@@ -12,6 +12,7 @@ import { muzzleEffects } from './muzzle.js';
 import { armory } from './units.js';
 import { graphicsControl, ULTRA } from './graphics.js';
 import { lightField } from './lighting.js';
+import { cutBounce } from './radiance.js';
 import { conflagration } from './fires.js';
 import { lens, softwareRenderer, supportsUltra } from './postprocess.js';
 import { fieldStores, handTools } from './equipment.js';
@@ -427,6 +428,7 @@ export function createView(canvas, kit, posters) {
         world.leg = s.leg;
         if (!menu && s.cuts?.length > world.cuts.length) {
             world.prints(s.cuts, world.cuts.length);
+            if (post) cutBounce(post.uniforms.bounce.value, s.cuts, world.cuts.length);
             world.carving.sync(s.cuts, options.reduced ? [] : events);
         }
         const free = !menu && !!s.camera;
@@ -566,7 +568,8 @@ export function createView(canvas, kit, posters) {
         sun.position.copy(eye);
         if (post) sun.position.addScaledVector(post.uniforms.dir.value, 59);
         else sun.position.add(new T.Vector3(36, 48, -17));
-        sun.target.position.set(eye.x, 0, eye.z);
+        // Keep direct shadows aligned with the baked light direction on rooftops.
+        sun.target.position.set(eye.x, post ? eye.y : 0, eye.z);
         const byDist = (v) => (v[0] - eye.x) ** 2 + (v[2] - eye.z) ** 2;
         world.lights.sort((a, b) => byDist(a) - byDist(b));
         spots.forEach((v, i) => v.position.set(...world.lights[i]));

@@ -5,18 +5,54 @@ import { smokeScreens, turbulenceTexture } from './smoke.js';
 import { Batch } from './scenery.js';
 import { exposedBrick, fracture } from './ruins.js';
 import { random } from './maps.js';
-import { storey, syncBreaks } from './landscape.js';
+import { roofFinish, storey, syncBreaks } from './landscape.js';
 
 const dark = 0x343b3c,
     beam = 0x67452e,
     brass = 0xe6a13e,
     cream = 0xf4dab3;
+function roofAccess(l, B, L) {
+    const {
+        side,
+        wall,
+        z,
+        exitX,
+        levels: [top],
+    } = l;
+    // Match the two hand positions and the rung spacing of the climbing rig.
+    const rail = l.x + (side > 0 ? -0.3 : 0.48);
+    const paint = 0xffb337;
+    for (const k of [-1, 1]) {
+        const edge = z + k * 0.46;
+        B(rail, top / 2 + 0.47, edge, 0.108, top + 0.94, 0.106, dark);
+        for (let h = 0.36; h < top; h += 1.6) {
+            B((wall + rail) / 2, h, edge, Math.abs(rail - wall), 0.108, 0.11, dark);
+            B(rail + side * 0.018, h, edge, 0.14, 0.16, 0.145, brass);
+        }
+        // Return grips and painted sleeves stand out from either approach.
+        const post = wall - side * 0.49;
+        B((post + rail) / 2, top + 0.94, edge, Math.abs(post - rail) + 0.11, 0.11, 0.106, paint);
+        B(post, top + 0.49, edge, 0.114, 0.94, 0.114, dark);
+        B(post, top + 0.125, edge, 0.27, 0.12, 0.21, brass);
+        for (const h of [1.32, top + 0.64]) B(rail, h, edge, 0.129, 0.54, 0.128, paint);
+        for (const h of [1.12, top + 0.8]) L(rail, h, edge, 0.132, 0.072, 0.131, 0xffdb81);
+    }
+    const west = side > 0;
+    for (let h = west ? 0.29 : 0.26; h < top; h += west ? 0.29 : 0.28)
+        B(rail, h, z, 0.1, 0.068, 0.94, h < 1.6 || h > top - 0.8 ? paint : 0xc2b599);
+    B((wall + exitX) / 2, top + 0.107, z, 1.31, 0.072, 1.09, dark);
+    for (let i = 0; i < 5; i++) B(exitX + side * i * 0.24, top + 0.15, z, 0.113, 0.025, 0.98, i % 2 ? 0x686865 : paint);
+}
+
 export function highGround(w, scene, mat, light, lamps, field = null, history = {}) {
     const land = new Batch(field, w.carving),
         lit = new Batch(null, w.carving),
         rand = random(746 + w.index);
     const B = (...v) => land.box(...v);
-    const L = (...v) => lit.box(...v);
+    const L = (...v) => {
+        land.field?.emission?.(...v);
+        lit.box(...v);
+    };
     const snow = w.index === 5,
         sand = w.index < 3;
     const coping = snow ? 0xe3ecf1 : sand ? 0xd4b288 : 0x9c9081;
@@ -116,8 +152,10 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
                 }
                 face(0, roof, 0.055, length + 0.77, 0.24, 0.68, coping);
                 face(0, roof - 0.23, 0.07, length + 0.65, 0.18, 0.51, beam);
-                face(0, roof + 0.27, -0.015, length + 0.49, 0.36, 0.48, plaster);
-                face(0, roof + 0.49, 0.035, length + 0.72, 0.108, 0.62, coping);
+                const gap = axis && side === s.roof.side ? 1.68 : 0;
+                const shift = (-s.roof.end * gap) / 2;
+                face(shift, roof + 0.27, 0, length + 0.27 - gap, 0.36, 0.34, plaster);
+                face(shift, roof + 0.49, 0.035, length + 0.36 - gap, 0.108, 0.48, coping);
                 face(0, 2.7, 0.18, 3.54, 0.18, 0.31, beam);
                 for (const k of [-1, 1]) {
                     face(k * 1.55, 1.3, 0.15, 0.159, 2.6, 0.24, beam);
@@ -155,9 +193,40 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
             B(x - 1.94, top + 2.72, z - 1.94, 0.26, 0.061, 0.26, dark);
             lamps.push([x - 1.94, top + 2.58, z - 1.94]);
         } else {
-            B(x - width * 0.28, roof + 0.65, z + depth * 0.29, 0.83, 1.3, 0.72, 0x945440);
-            B(x - width * 0.28, roof + 1.32, z + depth * 0.29, 0.98, 0.17, 0.82, dark);
-            B(x, roof + 0.04, z, width, 0.09, depth, coping);
+            roofAccess(s.roof, B, L);
+            const c = s.chimney;
+            B(c.x, roof + 0.65, c.z, c.w, 1.3, c.d, 0x945440);
+            B(c.x, roof + 1.32, c.z, 0.98, 0.17, 0.82, dark);
+            // Weathered roof panels, flashing and two recessed drains. The
+            // entire walking surface stays level all the way to the ladder.
+            const cols = Math.ceil(width / 1.85),
+                rows = Math.ceil(depth / 2.5);
+            const dw = width / cols,
+                dd = depth / rows;
+            const tile = snow ? 0xd9e1eb : sand && w.index !== 0 ? 0xc1976a : 0x727274;
+            const wear = random(Math.round(9235 + x * 48 + z));
+            for (let u = 0; u < cols; u++)
+                for (let v = 0; v < rows; v++)
+                    B(
+                        x + (u + 0.5 - cols / 2) * dw,
+                        roofFinish - 0.045,
+                        z + (v + 0.5 - rows / 2) * dd,
+                        dw - 0.018,
+                        0.09,
+                        dd - 0.018,
+                        tile,
+                        0.76 + wear() * 0.24,
+                    );
+            B(c.x, roof + 0.145, c.z, 1.14, 0.135, 1.03, dark);
+            for (const k of [-1, 1]) {
+                B(c.x + k * 0.21, roof + 1.51, c.z, 0.29, 0.26, 0.32, 0x855140);
+                B(c.x + k * 0.21, roof + 1.65, c.z, 0.35, 0.08, 0.36, beam);
+                B(c.x + k * 0.21, roof + 1.695, c.z, 0.23, 0.02, 0.23, 0x282222);
+                const dx = x + k * s.roof.side * (width / 2 - 0.66),
+                    dz = z - k * s.roof.end * (depth / 2 - 0.64);
+                B(dx, roofFinish + 0.013, dz, 0.52, 0.028, 0.48, dark);
+                for (let j = -2; j <= 2; j++) B(dx + j * 0.09, roofFinish + 0.037, dz, 0.036, 0.025, 0.42, 0x808689);
+            }
         }
     }
     for (const obj of w.street) if (['tank', 'lorry', 'car'].includes(obj.model)) streetscape(obj, w.index, land, lit);

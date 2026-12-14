@@ -107,8 +107,11 @@ export function excavation(world, Batch, scene) {
             block = world.site.blocks[wall.block];
         const axis = wall.w < wall.d ? 0 : 2,
             u = 2 - axis;
-        const side = Math.sign(axis ? wall.z - block[1] : wall.x - block[0]);
-        const depth = (axis ? wall.z : wall.x) + side * 0.329;
+        const centre = axis ? wall.z : wall.x;
+        const side = wall.panes
+            ? Math.sign((c[axis] + c[axis + 3]) / 2 - centre)
+            : Math.sign(centre - block[axis ? 1 : 0]);
+        const depth = centre + side * (wall.panes ? 0.232 : 0.329);
         const x = (c[u] + c[u + 3]) / 2,
             y = (c[1] + c[4]) / 2;
         const rnd = random(6637 + wall.serial * 113),

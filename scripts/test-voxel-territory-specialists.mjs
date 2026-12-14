@@ -3,7 +3,7 @@ import { createMatch, step, move, snapshot, fire, ability } from '../ui/js/deskt
 import { clear, floorAt, trace, field, nearest, visible } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { terrainFor, syncBreaks } from '../ui/js/desktop/apps/voxel-territory/landscape.js';
 import { softGround } from '../ui/js/desktop/apps/voxel-territory/verges.js';
-import { avoid } from '../ui/js/desktop/apps/voxel-territory/vantage.js';
+import { avoid, station } from '../ui/js/desktop/apps/voxel-territory/vantage.js';
 import { activate, blast, equipmentTick, equipmentView, mineLimit, known } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { profile, gear, slots, resupply } from '../ui/js/desktop/apps/voxel-territory/loadout.js';
 import { heatTick, sidestepFire } from '../ui/js/desktop/apps/voxel-territory/heat.js';
@@ -438,6 +438,23 @@ function positions() {
         assert.equal(w.street.filter((b) => b.model === 'tank').length, 2);
         for (const b of w.street) assert.ok(!clear(w, b.x, b.z));
         const routes = field(w, { x: -54, z: 0 });
+        const facades = w.access.filter((l) => l.side);
+        assert.equal(facades.length, 2);
+        for (const l of facades) {
+            const y = l.levels[0];
+            assert.ok(routes[nearest(w, l.x, l.z)], 'unreachable facade ladder ' + i);
+            for (let h = 0; h <= y; h += 0.1) assert.ok(clear(w, l.x, l.z, h, 0.41), 'blocked facade ladder');
+            for (let offset = -0.94; offset < 1.04; offset += 0.1)
+                assert.ok(clear(w, l.wall + l.side * offset, l.z, y), 'blocked parapet opening');
+            assert.ok(!clear(w, l.wall, l.z - l.end * 2, y), 'missing parapet');
+            const roof = { x: l.exitX, z: l.z, y };
+            const responder = { ...p, x: l.x, z: l.z };
+            assert.equal(station(g, responder, 'assist', roof), l);
+            assert.equal(responder.perch.y, y);
+            const inside = { ...p, x: l.wall - l.side * 0.2, z: l.z, y: 0, vy: 0 };
+            move(g, inside, 0, 0, 1 / 60, 1);
+            assert.notEqual(inside.rungs, l, 'climbed through the wall');
+        }
         for (const s of w.structures) {
             const l = s.lift;
             assert.ok(routes[nearest(w, l.x, l.z)], 'unreachable ladder ' + i);
@@ -516,24 +533,38 @@ function automaticClimbing() {
         const { g, p, w } = setup(4, i);
         for (const b of g.actors.slice(1)) b.hp = 0;
         for (const l of [...w.access, ...w.ladders]) {
-            const yaw = l.deck ? Math.PI : 0;
+            const yaw = l.deck || l.side > 0 ? Math.PI : 0;
             const start = { x: l.x - Math.cos(yaw) * 0.86, z: l.z, y: 0, vy: 0, apex: 0 };
             Object.assign(p, start, { yaw: yaw + Math.PI });
             step(g, { up: true });
             assert.ok(!p.climbing, 'caught a ladder while moving away');
             Object.assign(p, start, { yaw });
-            for (let n = 0; n < 27; n++) step(g, { up: true });
+            // Exterior approaches include the short walk to the first rung.
+            for (let n = 0; n < (l.side ? 44 : 27); n++) step(g, { up: true });
             assert.ok(p.y > 0.7 && snapshot(g).actors[0].climbing, 'forward alone must climb');
             const grip = p.y;
             for (let n = 0; n < 7; n++) step(g, {});
             assert.equal(p.y, grip, 'sliding while idle');
             step(g, { down: true });
             assert.ok(p.y < grip);
-            for (let n = 0; n < 540 && p.y < l.levels.at(-1) - 0.001; n++) step(g, { up: true });
+            const onLadder = (input) => {
+                const before = p.x;
+                step(g, input);
+                if (l.side && p.y > 12) assert.ok(Math.abs(before - p.x) < 0.06, 'snapped across the roof edge');
+            };
+            for (let n = 0; n < 540 && p.y < l.levels.at(-1) - 0.001; n++) onLadder({ up: true });
             assert.equal(p.y, l.levels.at(-1));
             assert.ok(!p.climbing && clear(w, p.x, p.z, p.y));
             assert.ok(Math.abs(floorAt(w, p.x, p.z, p.y) - p.y) < 0.01, 'unsafe dismount');
-            for (let n = 0; n < 520 && p.y > 0.001; n++) step(g, { down: true });
+            if (l.side) {
+                for (let n = 0; n < 18; n++) onLadder({ down: true });
+                const halfway = p.x;
+                onLadder({});
+                assert.equal(p.x, halfway);
+                onLadder({ up: true });
+                assert.ok((halfway - p.x) * l.side > 0);
+            }
+            for (let n = 0; n < 520 && p.y > 0.001; n++) onLadder({ down: true });
             assert.equal(p.y, 0);
             assert.ok(!p.climbing);
         }
@@ -546,9 +577,11 @@ function botClimbing() {
         for (const a of g.actors.slice(1)) a.hp = 0;
         for (const l of [...w.access, ...w.ladders]) {
             for (const y of l.levels) {
-                const s = w.structures.find((s) => s.lift === l);
-                const start = { x: l.deck ? l.foot + 1 : l.x - 1.8, z: l.z };
-                const end = l.deck ? { x: l.foot - 3, z: l.z } : { x: l.x + 0.1, z: s.z - 0.4 };
+                const s = w.structures.find((s) => s.lift === l || s.roof === l);
+                const start = { x: l.deck ? l.foot + 1 : l.x + (l.side || -1) * 1.8, z: l.z };
+                const end = l.deck ? { x: l.foot - 3, z: l.z }
+                    : l.side ? { x: l.exitX - l.side * 2, z: l.z - l.end * 1.45 }
+                    : { x: l.x + 0.1, z: s.z - 0.4 };
                 Object.assign(p, start, {
                     human: false,
                     y: 0,
@@ -566,7 +599,7 @@ function botClimbing() {
                         p.goal = start;
                         p.way = null;
                     }
-                    const target = up ? end : l.deck ? start : { x: l.x - 1.29, z: l.z };
+                    const target = up ? end : l.deck ? start : { x: l.x + (l.side ? l.side * 0.32 : -1.29), z: l.z };
                     let entries = 0,
                         grip = 0;
                     for (let tick = 0; tick < 180; tick++) {

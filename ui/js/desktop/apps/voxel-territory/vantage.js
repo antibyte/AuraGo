@@ -9,21 +9,24 @@ function outlook(g, a) {
     let best = null,
         price = 60;
     for (const s of g.world.structures) {
-        const travel = dist(a, s.lift);
-        if (travel > 29 || dist(o, s) > 32) continue;
-        const axis = Math.abs(o.x - s.x) > Math.abs(o.z - s.z);
-        for (const y of s.levels.slice().reverse())
-            for (const k of [-1, 1]) {
-                const x = s.x + (axis ? Math.sign(o.x - s.x) * (s.w / 2 - 0.62) : k * s.w * 0.22);
-                const z = s.z + (axis ? k * s.d * 0.22 : Math.sign(o.z - s.z) * (s.d / 2 - 0.62));
-                const target = { x, y, z, height: 1.75 };
-                if (floorAt(g.world, x, z, y) < y - 0.1 || !clear(g.world, x, z, y)) continue;
-                const score = travel + Math.abs(dist(o, target) - 18) - y * 0.55;
-                if (score < price && visible(g.world, target, { ...o, y: 0, height: 1.7 })) {
-                    best = { ...target, lift: s.lift };
-                    price = score;
+        if (dist(o, s) > 32) continue;
+        for (const lift of s.roof ? [s.lift, s.roof] : [s.lift]) {
+            const travel = dist(a, lift);
+            if (travel > 29) continue;
+            const axis = Math.abs(o.x - s.x) > Math.abs(o.z - s.z);
+            for (const y of lift.levels.slice().reverse())
+                for (const k of [-1, 1]) {
+                    const x = s.x + (axis ? Math.sign(o.x - s.x) * (s.w / 2 - 0.62) : k * s.w * 0.22);
+                    const z = s.z + (axis ? k * s.d * 0.22 : Math.sign(o.z - s.z) * (s.d / 2 - 0.62));
+                    const target = { x, y, z, height: 1.75 };
+                    if (floorAt(g.world, x, z, y) < y - 0.1 || !clear(g.world, x, z, y)) continue;
+                    const score = travel + Math.abs(dist(o, target) - 18) - y * 0.55;
+                    if (score < price && visible(g.world, target, { ...o, y: 0, height: 1.7 })) {
+                        best = { ...target, lift };
+                        price = score;
+                    }
                 }
-            }
+        }
     }
     return best;
 }
@@ -47,14 +50,16 @@ export function station(g, a, job, goal) {
             const s = g.world.structures.find((s) =>
                 !s.tower ? Math.abs(s.x - goal.x) < s.w / 2 && Math.abs(s.z - goal.z) < s.d / 2 : dist(s, goal) < 3,
             );
-            if (s)
+            if (s) {
+                const lift = s.roof && goal.y > s.levels.at(-1) + 0.15 ? s.roof : s.lift;
                 next = {
                     x: goal.x,
                     z: goal.z,
-                    y: s.levels.find((y) => y >= goal.y - 0.05) || s.levels.at(-1),
-                    lift: s.lift,
+                    y: lift.levels.find((y) => y >= goal.y - 0.05) || lift.levels.at(-1),
+                    lift,
                     rescue: true,
                 };
+            }
         } else if (a.role === 4 && g.mode !== 'survival' && g.time >= a.seekAt && ['guard', 'work'].includes(job)) {
             a.seekAt = g.time + 6;
             next = outlook(g, a);
@@ -101,14 +106,17 @@ export function platformStep(a, dt) {
         l = p.lift;
     const climbing = p.returning || a.y < p.y - 0.01;
     if ((a.y < 3 || a.landingAt !== l) && dist(l, a) > 1.25) return null;
-    if (climbing && Math.abs(a.x - l.x) < 1.35 && Math.abs(l.z - a.z) < 0.87) {
+    const atRoof = l.side && a.y >= l.levels[0] - 0.01;
+    const edgeX = atRoof ? l.exitX : l.x;
+    if (l.side && !atRoof && (a.x - l.wall) * l.side <= 0.3) return null;
+    if (climbing && Math.abs(a.x - edgeX) < (atRoof ? 0.35 : 1.35) && Math.abs(l.z - a.z) < (l.side ? 0.74 : 0.87)) {
         if (p.returning && a.y < 0.01) return [0, 0, 0];
         return cross(a, l, p.returning ? 0 : p.y);
     }
-    let { x, z } = climbing ? l : p;
+    let { x, z } = climbing ? { x: edgeX, z: l.z } : p;
     // Both routes around the open shaft travel via the same solid corner.
     // Keep a margin for the actor radius, including the walk back to the ladder.
-    if (a.y >= 3) {
+    if (a.y >= 3 && !atRoof) {
         const east = l.x - 1.05,
             south = l.z - 1.05;
         if ((a.z > south && x > east && z <= south) || (a.x > east && z > south && a.z <= south)) {

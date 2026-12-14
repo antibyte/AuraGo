@@ -76,7 +76,7 @@ export class Batch {
         this.palette = new Map();
     }
     box(x, y, z, w, h, d, color, shade = 1) {
-        this.field?.matter(x, y, z, w, h, d);
+        this.field?.matter(x, y, z, w, h, d, color, shade);
         const id = (Math.floor(x / 20) + 50) * 128 + Math.floor(z / 20);
         let b = this.cells.get(id);
         if (!b) {
@@ -161,7 +161,10 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
             : [0xa6a098, 0xc0ad8e, 0x948979, 0x867b6e];
     const lamps = [];
     const B = (...v) => land.box(...v);
-    const L = (...v) => lit.box(...v);
+    const L = (...v) => {
+        land.field?.emission?.(...v);
+        lit.box(...v);
+    };
     // Thick footings, passing doorways, shutters, cornices and rooflines.
     for (const [i, [x, z, wid, dep, h]] of site.blocks.entries()) {
         if (i === site.cathedral || w.homes.includes(i)) continue;
@@ -578,6 +581,10 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
     }
     landmarkDetail(w, B, L, fires);
     // Keep breakable furniture in the cuttable batch, out of the static light field.
+    if (w.cathedral) {
+        for (const b of [...w.cathedral.stone, ...w.cathedral.roofs])
+            field?.matter(b.x, b.y + b.h / 2, b.z, b.w, b.h, b.d, 0xe9cd9f);
+    }
     land.field = null;
     if (w.cathedral) cathedralView(w.cathedral, B, L, lamps);
     furnishings(w, B, L);

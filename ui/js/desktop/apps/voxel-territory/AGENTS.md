@@ -11,6 +11,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `game.js` owns the lifecycle from menu to results and cleanup.
 - `maps.js` defines six sites in campaign order. `world.js` owns collision, sight lines,
   floors and shared route costs. `landscape.js` supplies shared structure boxes, slopes and ladders.
+  Keep one exterior ladder on each of the two tall houses per map. Share the
+  corner, top landing and opening between bot navigation, collision, the map
+  and `landview.js`. Keep the interior ladder separate and align the exterior
+  rungs with the actor's grip in both orientations.
   `street.js` places parked vehicles and props with their collision boxes. `streetview.js`
   builds the static detail. `landview.js` draws structures, reversible break states and team flags.
   `verges.js` defines worn ground along travelled paths. Its shared grid supplies
@@ -55,7 +59,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `playback.js` samples the bots' staggered 30 Hz poses and selects the respawn camera.
   `observer.js` owns the independent free-flight camera and bot selection for Spectate.
   `graphics.js` owns the per-window 60 FPS controller. `lighting.js` projects light
-  through static voxels. `postprocess.js` owns HDR targets, depth effects and compositing.
+  through static voxels and tests local lights against walls. `radiance.js`
+  bakes colour, coverage and emissive windows
+  at half the grid resolution per axis. Apply new openings to that volume on
+  the same snapshot as the mesh cuts. `postprocess.js` owns HDR targets,
+  cone tracing, depth effects and compositing.
   `vegetation.js` supplies Ultra foliage. `plumes.js` integrates fire, smoke
   and dust through 3D volumes on every tier, including the overhead spectator view.
   `smoke.js` draws depth-tested grenade volumes and shares its turbulence texture.
@@ -116,8 +124,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Keep HUD text at display resolution and gameplay independent of rendering.
   Start Automatic on Ultra when supported. Use up to 160% scale on high-DPI screens.
   Start software rendering at 50% scale and keep the adaptive recovery path.
-  Fall back to High when Ultra is unavailable. Release render targets and the light
-  volume on shutdown or downgrade. Keep movable and breakable props out of the bake.
+  Fall back to High when Ultra is unavailable. Release render targets and both
+  light volumes on shutdown or downgrade. Keep movable and breakable props out of the bake.
 
 ## Work Guidance
 
@@ -176,7 +184,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   with distance, height and solid occlusion checks. Use only the strongest
   source per pulse. Steam and smoke never cause heat damage. Freeze flame
   and smoke motion and suppress embers and weather under reduced motion.
-  Keep depth-based reflections on wet paving and water in Ultra.
+  Keep depth-based reflections on wet paving, flat roofs and water in Ultra. Blend into
+  world-space radiance and sky where the depth buffer has no reliable hit.
 - Fit window frames and lintels below the cornice on every block. Check multiple
   phases of forward, backward and prone falls including ground contact. Reserve
   separate centred playback for local shots and keep the shared volume control.
@@ -193,12 +202,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   cover slots, reloads, knife reach, mortar arcs, bot and player disguises,
   soft-ground placement across sites, flag avoidance, interrupted scans,
   team visibility, progressive destruction, automatic climbing,
-  bot arrivals, ladder exits in both directions, fall damage, revival radio,
+  bot arrivals, two-way ladder exits including roof access, fall damage, revival radio,
   wagon sight lines, blast occlusion, drum chains and staged crate damage.
   Presentation checks cover facade clearance, volumetric blasts, private outlines,
   flag geometry, room clearances, the cathedral crossing, belfry shaft and individual
   glass panel cuts, frame placement, flash alignment and lifetime,
-  shared soot on prints, texture lifetime,
+  shared soot on prints, indirect colour, window removal, texture lifetime,
   mesh subtraction, camera cycling, pose interpolation, planted feet, ramps,
   rapid reversals, stepping off ledges, turning during recovery, synchronized step sounds, district
   geometry, motion settings, fire lifetimes, climbing, falling, revival,

@@ -1,6 +1,6 @@
 import { primary, items, gear } from './loadout.js';
 import { mineLimit, costFor } from './devices.js';
-import { terrainFor } from './landscape.js';
+import { facadeLadder, terrainFor } from './landscape.js';
 import { roles, sites, teams, clamp, rank, wrap, dist, spawns } from './maps.js';
 import { observerStrip } from './observer.js';
 import { RESPAWN_DELAY } from './rules.js';
@@ -121,6 +121,10 @@ export function mapView(canvas, index, s, heading = false, survival = s?.mode ==
             ctx.fillRect(x - 2.43, z - 2.1, 4.86, 1.08);
         }
         if (terrain.homes.includes(i) || i === site.cathedral) ladder(x + width / 2 - 1.09, z + depth / 2 - 1.09);
+        if (terrain.homes.includes(i)) {
+            const l = facadeLadder(index, site, i);
+            ladder(l.x, l.z);
+        }
     }
     function ladder(x, z) {
         ctx.fillStyle = '#283838';

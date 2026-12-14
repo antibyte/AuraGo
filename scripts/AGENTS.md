@@ -75,7 +75,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   fire and the recovery of bot sight after a blast.
   Check planted feet, step sounds, changes of direction, slope travel and
   landings on the rendered joints in the presentation suite. Check the room layouts,
-  frames and event-driven flashes in both camera views there as well.
+  frames and event-driven flashes in both camera views there as well. Verify
+  light volume updates and disposal there and both exterior ladder orientations
+  for players and bots in the specialist suite.
   Run `npm run test:voxel-territory` for the short gate and
   `node scripts/test-voxel-territory.mjs 100` for balance and observed bot
   equipment use across the six sites. Count mortar impacts, knife hits, uniform

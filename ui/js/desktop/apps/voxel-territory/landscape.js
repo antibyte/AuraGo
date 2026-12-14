@@ -77,6 +77,51 @@ const designs = [
 export const terrainFor = (index) => designs[index];
 export const storey = 3.2;
 export const towerHeight = 8.4;
+export const roofFinish = storey * 4 + 0.085;
+
+// One clear corner per house, in the same order as designs.homes.
+// The first sign selects the east/west wall, the second the end of that wall.
+const corners = [
+    [
+        [1, -1],
+        [1, -1],
+    ],
+    [
+        [1, -1],
+        [-1, 1],
+    ],
+    [
+        [1, 1],
+        [-1, 1],
+    ],
+    [
+        [1, -1],
+        [-1, 1],
+    ],
+    [
+        [1, -1],
+        [-1, 1],
+    ],
+    [
+        [1, -1],
+        [-1, 1],
+    ],
+];
+
+export function facadeLadder(index, site, i) {
+    const [side, end] = corners[index][designs[index].homes.indexOf(i)];
+    const [x, z, width, depth] = site.blocks[i];
+    const wall = x + (side * width) / 2;
+    return {
+        side,
+        end,
+        wall,
+        x: wall + side * 1.04,
+        z: z + end * (depth / 2 - 0.84),
+        exitX: wall - side * 0.94,
+        levels: [storey * 4],
+    };
+}
 
 export function landscape(index, site, box) {
     const { homes, towers, hills } = designs[index];
@@ -151,6 +196,20 @@ export function landscape(index, site, box) {
     };
     for (const i of homes) build(...site.blocks[i].slice(0, 4), false);
     for (const [x, z] of towers) build(x, z, 4.2, 4.2, true);
+    for (const [n, i] of homes.entries()) {
+        const s = structures[n],
+            l = facadeLadder(index, site, i);
+        s.roof = l;
+        access.push(l);
+        const y = l.levels[0];
+        // Keep the parapet continuous except for the ladder opening.
+        for (const k of [-1, 1]) {
+            const gap = k === l.side ? 1.68 : 0;
+            box(s.x, s.z + (k * s.d) / 2, s.w, 0.32, 0.54, 'rail', y);
+            box(s.x + (k * s.w) / 2, s.z - (l.end * gap) / 2, 0.32, s.d - gap, 0.54, 'rail', y);
+        }
+        s.chimney = box(s.x - l.side * (s.w / 2 - 0.85), s.z - l.end * (s.d / 2 - 0.85), 0.83, 0.72, 1.7, 'pillar', y);
+    }
     for (const [x, z] of hills) {
         for (let i = 0; i < 10; i++) {
             const size = 10.72 - 0.93 * i;
@@ -172,9 +231,14 @@ export function terrace(w, x, z, y, groundOnly = false) {
     return best;
 }
 
-// Both ladder designs share the same latch. The house ladder faces east
-// and the short walkway ladder faces west.
+// Approach an exterior rail from the street or from its roof opening.
 function reachable(a, l) {
+    if (l.side) {
+        const outside = (a.x - l.wall) * l.side;
+        if (Math.abs(a.z - l.z) >= 0.78) return false;
+        if (Math.abs(a.y - l.levels[0]) < 0.15 && outside >= -1.32 && outside <= 0.3) return true;
+        if (outside <= 0.3) return false;
+    }
     return Math.abs(a.x - l.x) < 1.36 && Math.abs(a.z - l.z) < 0.88;
 }
 
@@ -185,9 +249,10 @@ export function approach(w, a, forward, manual) {
         sin = Math.sin(a.yaw);
     const facing = (l) => {
         if (!reachable(a, l)) return false;
-        const x = l.x + (l.deck ? -0.27 : 0.48) - a.x,
+        const x = l.x + (l.deck || l.side > 0 ? -0.29 : 0.48) - a.x,
             z = l.z - a.z;
         if (forward < 0) return a.y > 0.08;
+        if (l.side && (a.x - l.x) * l.side > 0.18) return false;
         return cos * x + sin * z > Math.hypot(x, z) * 0.56 && (a.y < l.levels.at(-1) - 0.001 || a.topOut === l);
     };
     return w.access.some(facing) || w.ladders.some(facing) ? forward : 0;
@@ -220,16 +285,31 @@ export function climbAccess(w, a, climb, dt) {
         a.crossing?.level ??
         (climb > 0 ? ladder.levels.find((y) => y > a.y + 0.001) : ladder.levels.findLast((y) => y < a.y - 0.001) || 0);
     a.rungs = ladder;
-    a.ladderYaw = ladder.deck ? Math.PI : 0;
+    a.ladderYaw = ladder.deck || ladder.side > 0 ? Math.PI : 0;
     a.vy = 0;
     const previous = a.y;
-    a.y += Math.sign(climb) * Math.min(Math.abs(a.y - next), dt * (ladder.deck ? 3.6 : 3.8));
-    a.x = ladder.x;
+    const rise = dt * (ladder.deck ? 3.6 : 3.8);
     a.z = ladder.z;
+    // Keep hold of the last rung until both feet have crossed the lip.
+    // Using the current position allows pausing and reversing halfway across.
+    const lip = ladder.levels[0] - 0.025;
+    if (ladder.side && (climb > 0 ? a.y + rise >= lip : a.y >= lip)) {
+        const dx = (climb > 0 ? ladder.exitX : ladder.x) - a.x;
+        const stride = 5.8 * dt;
+        if (Math.abs(dx) > stride) {
+            a.x += Math.sign(dx) * stride;
+            a.apex = a.y = lip;
+            return true;
+        }
+        if (climb > 0) a.y = next;
+    }
+    a.y += Math.sign(climb) * Math.min(Math.abs(a.y - next), rise);
+    a.x = ladder.x;
     if (Math.abs(a.y - next) < 0.001) {
         a.y = next;
         a.rungs = null;
-        if (!ladder.deck || next > 0) a.x -= ladder.deck ? 0.91 : 1.29;
+        if (ladder.side) a.x = next > 0 ? ladder.exitX : ladder.x + ladder.side * 0.32;
+        else if (!ladder.deck || next > 0) a.x -= ladder.deck ? 0.91 : 1.29;
         if (a.crossing) {
             // The foot of a walkway can round to the upper grid cell.
             if (ladder.deck && next === 0) a.x = ladder.foot;

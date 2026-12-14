@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { bounceGrid } from './radiance.js';
 const W = 384,
     H = 256,
     Z = 66,
@@ -8,8 +9,13 @@ const W = 384,
 // reaching a volume. Light probes exclude mobile actors and loose cover.
 export function lightField() {
     const cells = new Uint8Array(N * Z);
-    function matter(x, y, z, w, h, d) {
+    const bounce = bounceGrid();
+    function emission(x, y, z, w, h, d, color, shade) {
+        bounce.paint(x, y, z, w, h, d, color, shade, true);
+    }
+    function matter(x, y, z, w, h, d, color = 0xbeb9a3, shade) {
         if (y + h * 0.5 < 0.19 || h < 0.085 || x > 64 || x < -64 || z > 43 || z < -43) return;
+        bounce.paint(x, y, z, w, h, d, color, shade);
         const x0 = Math.max(0, Math.floor((x - w * 0.5) * P + W / 2 + 0.24)),
             x1 = Math.min(W, Math.ceil((x + w * 0.5) * P + W / 2 - 0.24));
         const z0 = Math.max(0, Math.floor((z - d * 0.5) * P + H / 2 + 0.24)),
@@ -64,6 +70,8 @@ export function lightField() {
         tex.needsUpdate = true;
         post.field.value?.dispose();
         post.field.value = tex;
+        post.bounce.value?.dispose();
+        post.bounce.value = bounce.bake(v, night);
         post.dir.value.copy(dir);
         post.night.value = +night;
         post.haze.value.setHex([0x7196c2, 0xffd697, 0xffb378, 0xb6c1ba, 0xf19574, 0xfff0d7][index]);
@@ -71,8 +79,35 @@ export function lightField() {
         applyMasonryLight(material, post);
         return dir;
     }
-    return { matter, bake };
+    return { matter, emission, bake };
 }
+
+// Test the segment to a local light against the same walls that the
+// reflection cones use. Bias both ends to clear the wall and lamp housing.
+const pointVisibility = `
+    uniform highp sampler3D lightBounce;
+    float vtVisibility(vec3 point,vec3 normalWorld,vec3 offset){
+        float span=length(offset);
+        if(span<1.18||span>16.)return 1.;
+        vec3 start=point+normalWorld*.32;
+        vec3 path=offset-normalWorld*.32;
+        float obstruction=0.;
+        for(int j=0;j<8;j++){
+            float f=mix(.47/span,1.-.81/span,float(j)/7.);
+            vec3 uv=(start+path*f).xzy/vec3(128.,85.3333,22.)+vec3(.5,.5,0.);
+            obstruction=max(obstruction,textureLod(lightBounce,uv,0.).a);
+        }
+        return 1.-.79*smoothstep(.22,.91,obstruction)*smoothstep(1.18,2.4,span);
+    }
+`;
+const localLights = T.ShaderChunk.lights_fragment_begin.replace(
+    'getPointLightInfo( pointLight, geometryPosition, directLight );',
+    `getPointLightInfo( pointLight, geometryPosition, directLight );
+    if(directLight.visible && dot(geometryNormal,directLight.direction)>0.){
+        directLight.color*=vtVisibility(vtPoint,geometryNormal*mat3(viewMatrix),
+            (pointLight.position-geometryPosition)*mat3(viewMatrix));
+    }`,
+);
 
 // Keep the GPU uniforms independent of the temporary CPU occupancy map.
 function applyMasonryLight(material, post) {
@@ -80,9 +115,12 @@ function applyMasonryLight(material, post) {
     material.onBeforeCompile = function (shader, renderer) {
         previous(shader, renderer);
         shader.uniforms.lightGrid = post.field;
+        shader.uniforms.lightBounce = post.bounce;
+        shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', localLights);
         shader.uniforms.incoming = post.dir;
         shader.uniforms.afterDark = post.night;
         shader.fragmentShader =
+            pointVisibility +
             `uniform highp sampler3D lightGrid;uniform vec3 incoming;uniform float afterDark;
     ` +
             shader.fragmentShader.replace(

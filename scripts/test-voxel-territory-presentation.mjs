@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Matrix4, PerspectiveCamera, PointLight, Box3, Vector3, Scene, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { highGround } from '../ui/js/desktop/apps/voxel-territory/landview.js';
+import { lightField } from '../ui/js/desktop/apps/voxel-territory/lighting.js';
+import { lens } from '../ui/js/desktop/apps/voxel-territory/postprocess.js';
+import { cutBounce } from '../ui/js/desktop/apps/voxel-territory/radiance.js';
 import { damagedFront, fracture } from '../ui/js/desktop/apps/voxel-territory/ruins.js';
 import { conflagration } from '../ui/js/desktop/apps/voxel-territory/fires.js';
 import { heatTick, ignite } from '../ui/js/desktop/apps/voxel-territory/heat.js';
@@ -24,6 +27,55 @@ import { handTools } from '../ui/js/desktop/apps/voxel-territory/equipment.js';
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 import { createAudio } from '../ui/js/desktop/apps/voxel-territory/audio.js';
 import { createMatch, fire, snapshot, ability } from '../ui/js/desktop/apps/voxel-territory/match.js';
+
+function indirectLight() {
+    const view = lens({ getContext: () => ({ getInternalformatParameter: () => [] }) });
+    const field = lightField();
+    field.matter(0, 3, 0, 2, 4, 1, 0x375cb2);
+    field.emission(0, 3, 0, 1, 1, 0.06, 0xffac44);
+    field.matter(0, 3, 0, 1, 0.13, 0.12, 0x554331);
+    const material = new MeshStandardMaterial();
+    field.bake(0, material, view.uniforms);
+    const shader = { uniforms: {}, fragmentShader: '#include <lights_fragment_begin>\n#include <opaque_fragment>' };
+    material.onBeforeCompile(shader);
+    assert.ok(shader.fragmentShader.includes('directLight.color*=vtVisibility'), 'missing point light occlusion');
+    assert.equal(shader.uniforms.lightBounce, view.uniforms.bounce);
+    material.dispose();
+    const texture = view.uniforms.bounce.value;
+    assert.ok(texture.isData3DTexture && texture.generateMipmaps);
+    const { data, width, height, depth } = texture.image;
+    assert.deepEqual([width, height, depth], [192, 128, 33]);
+    const sample = (y) => {
+        const offset = ((Math.floor(y * 1.5) * height + height / 2) * width + width / 2) * 4;
+        return Array.from(data.subarray(offset, offset + 4));
+    };
+    const lit = sample(3), stone = sample(4.5);
+    assert.ok(lit[0] > 170 && lit[0] > lit[1] && lit[1] > lit[2], 'window lost its glow behind a mullion');
+    assert.ok(stone[2] > stone[0] && stone[3] === 255, 'wall colour missing');
+    assert.deepEqual(sample(9), [0, 0, 0, 0]);
+    const version = texture.version;
+    const aperture = [-0.62, 2.45, -0.57, 0.62, 3.55, 0.57, 1];
+    cutBounce(texture, [[...aperture, 0]], 0);
+    assert.equal(texture.version, version, 'small chip triggered a volume upload');
+    cutBounce(texture, [[...aperture, 1]], 0);
+    assert.deepEqual(sample(3), [0, 0, 0, 0]);
+    assert.deepEqual(sample(4.5), stone);
+    assert.equal(texture.version, version + 1);
+    cutBounce(texture, [[...aperture, 1]], 0);
+    assert.equal(texture.version, version + 1, 're-uploaded empty cells');
+    cutBounce(texture, [[-1, 4.2, -1, 1, 4.4, 1, 1, 2]], 0);
+    assert.deepEqual(sample(4.5), [0, 0, 0, 0], 'breach retained a reflective wall');
+    let disposed = 0;
+    texture.addEventListener('dispose', () => disposed++);
+    field.bake(1, new MeshStandardMaterial(), view.uniforms);
+    assert.equal(disposed, 1, 'retained previous map');
+    const next = view.uniforms.bounce.value;
+    const windowOffset = ((4 * height + height / 2) * width + width / 2) * 4;
+    assert.deepEqual(Array.from(next.image.data.slice(windowOffset, windowOffset + 4)), lit, 'cuts survived rebaking');
+    next.addEventListener('dispose', () => disposed++);
+    view.dispose();
+    assert.equal(disposed, 2, 'retained volume after downgrade');
+}
 
 function graphics() {
     const controller = graphicsControl(true);
@@ -911,10 +963,14 @@ function cathedralVisit() {
     const pane = c.windows.find((p) => p.id === 0);
     const x = pane.x + 0.16, y = pane.y + 0.13;
     const ray = (u, hit) => trace(w, u, y, pane.z + 1, 0, 0, -1, 2, hit);
+    const scene = new Scene();
+    const mirror = excavation(createMatch({ index: 0 }).world, Batch, scene);
     for (const state of ['cracked', 'shattered']) {
         const hit = {};
         const distance = ray(x, hit);
         assert.equal(chipAt(w, hit.box, { tx: x, ty: y, tz: pane.z + 1 - distance }, 2, 1), state);
+        mirror.sync(w.cuts);
+        assert.equal(scene.children.length, Number(state === 'cracked'));
     }
     assert.equal(ray(x), 2);
     assert.ok(ray(x + 0.8) < 1);
@@ -1069,6 +1125,7 @@ function firingEffects() {
 }
 
 export async function checkPresentation() {
+    indirectLight();
     cathedralVisit();
     furnishedRooms();
     firingEffects();
