@@ -116,6 +116,8 @@ On **Winterlinie → Gießerei 7**, the gold stair symbols mark two open stairwe
 
 Below the street, you hear water dripping in the crypt or a low mechanical hum in the works. Outside sounds fade as you descend. **G** shows the lower floor and highlights a continuous route between the openings. Both teams can use either entrance. In free flight, descend through an opening to follow the same route.
 
+Hits chip the tunnel walls, floors, steps and vaulted ceilings. Blasts tear away the facing in layers, throw fragments into the passage and leave soot on the exposed stone. The rock behind the lining stays solid. The walkways remain usable and the street above stays sealed.
+
 ### Team movement and cover
 
 Bots slow down near a crowded goal and keep a consistent direction around obstacles. They stay on the ladder until they reach the floor they chose. A change of orders takes effect after they step off.

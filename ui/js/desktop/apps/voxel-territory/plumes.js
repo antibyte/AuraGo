@@ -197,8 +197,10 @@ export function blastVolumes(scene, world, field, ultra) {
                 const r = scale * (1.84 + 3.63 * f) * (1 - Math.exp(-age * 5.2));
                 const h = age * (0.27 + f * 0.79) + 0.1;
                 const radius = scale * (0.31 + Math.sqrt(age) * (1.76 + f * 0.61));
-                matrix.makeScale(radius, radius * (j % 3 ? 0.47 : 0.82), radius * 0.94);
-                matrix.setPosition(Math.cos(angle) * r, h, Math.sin(angle) * r);
+                const extent = radius * (j % 3 ? 0.47 : 0.82);
+                const lift = e.ceiling === undefined ? h : Math.min(h, e.ceiling - e.y - extent);
+                matrix.makeScale(radius, extent, radius * 0.94);
+                matrix.setPosition(Math.cos(angle) * r, lift, Math.sin(angle) * r);
                 for (let n = 0; n < layers; n++) mesh.setMatrixAt(j * layers + n, matrix);
             }
             mesh.instanceMatrix.needsUpdate = true;

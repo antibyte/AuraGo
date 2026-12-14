@@ -4,7 +4,7 @@ import { sites, clamp } from './maps.js';
 
 import { traceConvoy } from './convoy.js';
 import { cathedralPlan } from './cathedral.js';
-import { bed, below, opening, passagePlan } from './passages.js';
+import { below, opening, passagePlan } from './passages.js';
 import { roomPlan } from './rooms.js';
 import { streetPlan } from './street.js';
 import { landscape, terrainFor, terrace } from './landscape.js';
@@ -124,6 +124,12 @@ export function makeWorld(index) {
         fields: new Map(),
         maxZ: site.water ? site.water - 0.4 : 38,
     };
+    // Keep broad horizontal surfaces out of the street bins. They still need
+    // stable solid IDs so the worker and renderer replay exactly the same cuts.
+    for (const slab of world.tunnel?.slabs || []) {
+        slab.serial = walls.length;
+        walls.push(slab);
+    }
     for (const [i, block] of site.blocks.entries()) {
         const damage = damagedFront(world, i, windowRows(block[4]));
         if (damage && !world.homes.includes(i)) world.burning.push(damage.source);
@@ -245,7 +251,6 @@ export function trace(w, x, y, z, dx, dy, dz, limit, impact = null) {
     if (w.convoy) traceConvoy(w.convoy, x, y, z, dx, dy, dz, reach, test);
     if (w.tunnel && (y < 0 || y + dy * reach < 0)) {
         for (const slab of w.tunnel.slabs) test(slab, x, y, z, ax, ay, az);
-        if (dy < 0) reach = Math.min(reach, Math.max(0, (bed - y) / dy));
     } else if (dy < 0) reach = Math.min(reach, -y / dy);
     return reach;
 }

@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Matrix4, PerspectiveCamera, PointLight, Box3, Vector3, Scene, MeshBasicMaterial, MeshStandardMaterial } from 'three';
+import { Matrix4, PerspectiveCamera, PointLight, Box3, Raycaster, Vector3, Scene, MeshBasicMaterial, MeshStandardMaterial } from 'three';
+import { undergroundView } from '../ui/js/desktop/apps/voxel-territory/underground.js';
+import { bed, vaultBottom } from '../ui/js/desktop/apps/voxel-territory/passages.js';
 import { highGround } from '../ui/js/desktop/apps/voxel-territory/landview.js';
 import { lightField } from '../ui/js/desktop/apps/voxel-territory/lighting.js';
 import { lens } from '../ui/js/desktop/apps/voxel-territory/postprocess.js';
 import { cutBounce } from '../ui/js/desktop/apps/voxel-territory/radiance.js';
 import { damagedFront, fracture } from '../ui/js/desktop/apps/voxel-territory/ruins.js';
 import { conflagration } from '../ui/js/desktop/apps/voxel-territory/fires.js';
-import { heatTick, ignite } from '../ui/js/desktop/apps/voxel-territory/heat.js';
+import { blastCloud, heatTick, ignite } from '../ui/js/desktop/apps/voxel-territory/heat.js';
 import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { AUTO, ULTRA, graphicsControl } from '../ui/js/desktop/apps/voxel-territory/graphics.js';
 import { frontage } from '../ui/js/desktop/apps/voxel-territory/district.js';
@@ -299,6 +301,100 @@ function falls() {
     rig.dispose();
 }
 
+function sampleSoot(field, x, y, z) {
+    const { data, width, height, depth } = field.image;
+    const row = Math.floor(y * 2) + depth - 38;
+    return data[Math.floor(x * 2 + width / 2) + width * (Math.floor(z * 2 + height / 2) + height * row)];
+}
+
+function tunnelDamage() {
+    // Strike the crypt niches and the painted service corridor in the actual game batches.
+    for (const [index, x, z] of [[0, -3.18, -16], [4, 2.18, -3]]) {
+        const g = createMatch({ index }), w = g.world;
+        const view = createMatch({ index }).world, scene = new Scene();
+        const material = masonry(), light = new MeshBasicMaterial(), history = {};
+        const soot = sootField(view, material, history);
+        const carving = view.carving = excavation(view, Batch, scene);
+        const spots = Array.from({ length: 4 }, () => new PointLight());
+        const draw = undergroundView(view, scene, material, light, spots, Batch, soot.texture);
+        const eye = new Vector3(x, bed + 1.53, z);
+        assert.ok(draw(eye, 0, true));
+        const forward = new Vector3(0, 0, 1);
+        function renderedDepth(y) {
+            scene.updateMatrixWorld(true);
+            const ray = new Raycaster(new Vector3(x, y, z), forward, 0, 5);
+            const hit = ray.intersectObjects(scene.children).find(h => h.object.material.uniforms?.vtSoot);
+            assert.ok(hit, 'visible gap behind tunnel lining');
+            assert.equal(hit.object.material.uniforms.vtSoot.value, soot.texture);
+            return hit.distance;
+        }
+        const player = g.actors[0];
+        Object.assign(player, { x, y: bed, z, yaw: Math.PI / 2, pitch: 0, slot: 2 });
+        const depth = (world, y) => trace(world, x, y, z, 0, 0, 1, 5);
+        const y = bed + player.height * 0.9;
+        const before = depth(w, y);
+        const initial = renderedDepth(y);
+        fire(g, player);
+        assert.equal(g.events.at(-1).cut, 'chip');
+        carving.sync(w.cuts);
+        assert.ok(Math.abs(depth(w, y) - before - 0.125) < 1e-6);
+        assert.ok(Math.abs(renderedDepth(y) - depth(w, y)) < 1e-5 && renderedDepth(y) > initial);
+        for (const dy of [-1, 1]) {
+            const ray = hit => trace(w, x, y, z, 0, dy, 0, 8, hit);
+            const start = ray();
+            for (let i = 0; i < 6; i++) {
+                const hit = {}, distance = ray(hit);
+                chipAt(w, hit.box, { tx: x, ty: y + dy * distance, tz: z }, hit.axis, -dy);
+            }
+            assert.ok(Math.abs(ray() - start - (dy < 0 ? 0.125 : 0.375)) < 1e-6);
+        }
+        const event = { owner: 0, team: player.team, kind: 'launcher', x, y: eye.y, z: z + 1.32 };
+        blast(g, event);
+        const hit = snapshot(g);
+        carving.sync(hit.cuts, hit.events);
+        draw(eye, 1, false);
+        soot(hit.events, false);
+        const burst = hit.events.find(e => e.type === 'blast');
+        assert.ok(burst.masonry.pieces.some(b => b[4] < -1), 'no underground masonry fragments');
+        assert.ok(Math.abs(depth(w, y) - before - 0.375) < 1e-6);
+        assert.equal(depth(w, y), depth(view, y));
+        assert.ok(Math.abs(renderedDepth(y) - depth(w, y)) < 1e-5, 'rendered crater disagrees with ray');
+        assert.ok(renderedDepth(bed + 0.035) < 2, 'floor cuts exposed the sky under the wall');
+        assert.ok(sampleSoot(soot.texture, x, y, z + 1.55) > 90);
+        assert.equal(sampleSoot(soot.texture, x, 0.1, z), 0, 'soot reached the street');
+        assert.equal(trace(w, x, 1, z, 0, -1, 0, 9), 1, 'pavement breached from below');
+        assert.ok(clear(w, x, z, bed) && !clear(w, x, z + 1.9, bed));
+        assert.ok(w.cuts.every(c => c[4] < 0 && c[0] < c[3] && c[1] < c[4] && c[2] < c[5]));
+        const cloud = blastCloud(burst, 1.4, {});
+        assert.ok(cloud.y + cloud.height <= vaultBottom + 1e-6, 'cloud leaked through the vault');
+        // A lamp lost while the camera was outside must not light the damaged wall on return.
+        const lamp = spots[0].position.clone();
+        draw(new Vector3(0, 3, 35), 2, false);
+        blast(g, { ...event, kind: 'grenade', x: lamp.x, y: lamp.y, z: lamp.z });
+        const next = snapshot(g);
+        carving.sync(next.cuts, next.events);
+        draw(lamp, 3, true);
+        assert.ok(spots.every(s => s.position.distanceTo(lamp) > 0.1), 'detached tunnel light');
+        if (index === 4) {
+            const port = w.tunnel.ports[0];
+            const sx = port.x + port.side / 6;
+            const stair = () => trace(w, sx, 1, port.z, 0, -1, 0, 8);
+            const top = stair();
+            blast(g, { ...event, kind: 'grenade', x: sx, z: port.z, y: 1 - top + 0.07 });
+            assert.ok(Math.abs(stair() - top - 0.125) < 1e-6, 'stair tread did not chip');
+        }
+        const other = masonry(true);
+        const replay = sootField(view, other, history);
+        assert.equal(replay.texture.image.data, soot.texture.image.data);
+        replay([], true);
+        assert.ok(!history.soot.some(Boolean));
+        scene.traverse(m => { m.geometry?.dispose(); m.material?.dispose(); });
+        material.dispose();
+        other.dispose();
+        light.dispose();
+    }
+}
+
 function smokeStains() {
     const w = createMatch({ index: 0 }).world;
     const c = w.fragile.find((b) => b.kind === 'crate');
@@ -321,9 +417,8 @@ function smokeStains() {
     assert.match(print.fragmentShader, /texture\(vtSoot/);
     assert.doesNotMatch(print.fragmentShader, /vtGround/);
     assert.ok(shader.uniforms.vtGround.value.isDataTexture);
-    const { data, width, height } = field.image;
-    const sample = (x, y, z) =>
-        data[Math.floor(x * 2 + width / 2) + width * (Math.floor(z * 2 + height / 2) + height * Math.floor(y * 2 + 2))];
+    const { data } = field.image;
+    const sample = (x, y, z) => sampleSoot(field, x, y, z);
     const e = { type: 'blast', x: c.x0 - 0.48, y: 0.68, z: c.z, radius: 5.5 };
     draw([e], false);
     assert.ok(sample(c.x0 - 0.25, 0.65, c.z) > 160, 'no surface deposit');
@@ -1170,6 +1265,7 @@ export async function checkPresentation() {
     cameras();
     observerFlight();
     meshCuts();
+    tunnelDamage();
     graphics();
     facades();
     architecture();

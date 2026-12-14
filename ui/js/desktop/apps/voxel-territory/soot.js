@@ -19,22 +19,44 @@ export function surfaceCoordinates(shader) {
 // it on the surviving geometry, so a new breach never leaves a floating decal.
 const width = 256,
     depth = 176,
-    height = 40;
+    top = 19;
 const cell = (x, y, z) => x + width * (z + depth * y);
 
-function deposit(data, world, e) {
+// The upper edge stays fixed. Only maps with underground rooms allocate
+// the extra slices. ShaderMaterial and standard materials use the same UVs.
+export const sootShader = `
+    uniform highp sampler3D vtSoot;
+    vec3 vtStain(vec3 light, vec3 point, vec3 outside, float flecks, float ash) {
+        vec3 size = vec3(textureSize(vtSoot, 0));
+        vec3 uv = (point + outside * .16).xzy;
+        uv.z -= ${top.toFixed(1)};
+        uv = uv * 2. / size + vec3(.5,.5,1.);
+        float film = texture(vtSoot,uv).r;
+        if(film>.005 && all(lessThan(abs(uv-.5),vec3(.5)))) {
+            float charred = smoothstep(.02,.93,film*(.86+.25*ash+.24*flecks));
+            light *= mix(vec3(1.),vec3(.085,.062,.047),charred);
+            light += vec3(.013,.010,.008)*flecks*charred;
+        }
+        return light;
+    }
+`;
+
+function deposit(data, world, e, height) {
     const radius = e.radius * (e.code === 'fuel' ? 0.96 : 0.79);
     const reach = 2 * radius;
     const cx = width / 2 + e.x * 2,
-        cy = 2 + e.y * 2,
+        cy = height + (e.y - top) * 2,
         cz = depth / 2 + e.z * 2;
     const seed = e.x * 2.67 + e.z * 5.2;
-    for (let j = Math.max(0, Math.floor(cy - reach)); j < Math.min(height, cy + reach * 1.65); j++) {
+    const end = Math.min(e.ceiling === undefined ? height : height - top * 2, cy + reach * 1.65);
+    for (let j = Math.max(0, Math.floor(cy - reach)); j < end; j++) {
         const dy = (j + 0.5 - cy) * 0.5;
         const rise = Math.max(0, dy / radius);
         const shift = rise * (0.32 + Math.sin(seed + dy * 1.3) * 0.24);
         for (let k = Math.max(0, Math.floor(cz - reach)); k < Math.min(depth, cz + reach); k++)
             for (let i = Math.max(0, Math.floor(cx - reach)); i < Math.min(width, cx + reach); i++) {
+                const n = cell(i, j, k);
+                if (data[n] === 255) continue;
                 const dx = (i + 0.5 - cx) * 0.5,
                     dz = (k + 0.5 - cz) * 0.5;
                 const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
@@ -47,13 +69,13 @@ function deposit(data, world, e) {
                 // Stop deposition at the first receiving surface. Allow a
                 // fraction of a cell so thin walls darken on the exposed side.
                 if (d > 0.34 && trace(world, e.x, e.y, e.z, dx / d, dy / d, dz / d, d) < d - 0.28) continue;
-                const n = cell(i, j, k);
                 data[n] += Math.round((255 - data[n]) * clamp(intensity * 1.57, 0, 1));
             }
     }
 }
 
 export function sootField(world, material, history) {
+    const height = 2 * (top + (world.tunnel ? 6 : 1));
     const data = (history.soot ??= new Uint8Array(width * depth * height));
     const map = new T.Data3DTexture(data, width, depth, height);
     map.format = T.RedFormat;
@@ -68,21 +90,13 @@ export function sootField(world, material, history) {
             if (target !== material) surfaceCoordinates(shader);
             shader.uniforms.vtSoot = { value: map };
             shader.fragmentShader =
-                'uniform highp sampler3D vtSoot;\n' +
+                sootShader +
                 shader.fragmentShader.replace(
                     '#include <opaque_fragment>',
                     `
             vec3 outside = transformDirectionByInverseViewMatrix(normal, viewMatrix);
-            vec3 point = vtPoint + outside * .16;
-            vec3 sootUV = point.xzy / vec3(128.,88.,20.) + vec3(.5,.5,.05);
-            float film = texture(vtSoot,sootUV).r;
-            if(film>.005 && all(lessThan(abs(sootUV-.5),vec3(.5)))) {
-                float flecks = vtNoise(floor(vtPoint*17.));
-                float ash = vtNoise(floor(vtPoint*vec3(3.1,1.3,3.1)));
-                float charred = smoothstep(.02,.93,film*(.86+.25*ash+.24*flecks));
-                outgoingLight *= mix(vec3(1.),vec3(.085,.062,.047),charred);
-                outgoingLight += vec3(.013,.010,.008)*flecks*charred;
-            }
+            outgoingLight = vtStain(outgoingLight,vtPoint,outside,
+                vtNoise(floor(vtPoint*17.)),vtNoise(floor(vtPoint*vec3(3.1,1.3,3.1))));
             #include <opaque_fragment>
         `,
                 );
@@ -97,11 +111,12 @@ export function sootField(world, material, history) {
         }
         for (const e of events)
             if (e.type === 'blast') {
-                deposit(data, world, e);
+                deposit(data, world, e, height);
                 map.needsUpdate = true;
                 history.stained = true;
             }
     };
     update.coat = coat;
+    update.texture = map;
     return update;
 }

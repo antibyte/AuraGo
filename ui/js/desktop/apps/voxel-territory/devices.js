@@ -5,6 +5,7 @@ import { event, points, suffer, SENSE } from './rules.js';
 import { gear } from './loadout.js';
 import { softGround } from './verges.js';
 import { floorAt, rebuild, visible, trace, clear, withinReach } from './world.js';
+import { opening, vaultBottom } from './passages.js';
 
 export const mineLimit = 10;
 export const mineCount = (g, team) => g.devices.filter((m) => m.kind === 'mine' && m.team === team).length;
@@ -38,9 +39,12 @@ export function blast(g, p) {
         owner = g.actors[p.owner];
     const [range, power] = effects[p.kind];
     // Resolve the event before casualties, then attach the actual cuts and hit positions.
-    const masonry = p.kind === 'launcher' || p.kind === 'mortar' || p.kind === 'fuel' ? { first: w.cuts.length } : null;
+    const underground = w.tunnel && p.y < 0;
+    const masonry = underground || p.kind === 'launcher' || p.kind === 'mortar' || p.kind === 'fuel'
+        ? { first: w.cuts.length } : null;
     const strikes = [];
     const source = { x: p.x, y: p.y, z: p.z, radius: range, code: p.kind };
+    if (underground && !opening(w.tunnel, p.x, p.z)) source.ceiling = vaultBottom;
     event(g, 'blast', owner, p.kind, { ...source, masonry, strikes });
     w.blasts.push(blastCloud(source, 0, { source, born: g.time, until: g.time + 2.35 }));
     for (const b of g.actors) {

@@ -1,6 +1,7 @@
 import { clamp } from './maps.js';
 import { trace, floorAt } from './world.js';
 import { suffer } from './rules.js';
+import { bed } from './passages.js';
 
 // Track the visible core in the worker and the full plume in the renderer.
 // The faint drifting fringe never hides an actor on its own.
@@ -13,6 +14,12 @@ export function blastCloud(source, age, out) {
     out.height = out.width * (0.83 + 0.28 * Math.min(1, age));
     out.x = source.x + wind * 0.22;
     out.y = source.y + out.height * 0.29 + age * scale * 1.64;
+    if (source.ceiling !== undefined) {
+        // The rising cloud spreads along the vault. Keep its core and the
+        // rendered volume on the same side of the street as the blast.
+        out.height = Math.min(out.height, (source.ceiling - bed) * 0.5);
+        out.y = Math.min(out.y, source.ceiling - out.height);
+    }
     out.z = source.z + wind * 0.069;
     out.radius = out.width * blastCore * clamp((2.35 - age) / 0.91, 0, 1);
     out.scale = scale;

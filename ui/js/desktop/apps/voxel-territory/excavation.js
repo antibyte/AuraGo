@@ -37,6 +37,9 @@ export function excavation(world, Batch, scene) {
             const entries = tiles.get(id);
             if (!entries) return;
             for (const e of entries) {
+                // A floor cut can touch a buried wall footing. Only its own
+                // solid can lose backing, while surface trim follows any cut.
+                if (e.box[8] !== undefined && e.box[8] !== cut[6]) continue;
                 if (!overlaps(e.box, cut) || seen.has(e)) continue;
                 seen.add(e);
                 const { mesh, changed } = e.group;
@@ -50,7 +53,7 @@ export function excavation(world, Batch, scene) {
                 const pieces = current || [e.box.slice(0, 6)];
                 // Only material actually present before this cut can shed fragments.
                 // Keep position and colour local to the renderer, off the worker channel.
-                if (masonry && mesh.castShadow) {
+                if (masonry && (mesh.castShadow || mesh.material.userData.shedsDebris)) {
                     const piecesRemoved = (masonry.pieces ??= []);
                     for (const box of pieces) {
                         if (piecesRemoved.length >= 384) break;

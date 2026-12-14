@@ -108,7 +108,8 @@ export function applyCut(w, c) {
     const a = w.walls[c[6]];
     if (a) {
         indexHole(a, c);
-        if (c[7] === 2 || c[7] === 3) a.solids = subtract(a.solids || [bounds(a)], c);
+        if ((c[7] === 2 || c[7] === 3) && a.lining?.axis !== 1)
+            a.solids = subtract(a.solids || [bounds(a)], c);
     }
     w.cuts.push(c);
 }
@@ -191,7 +192,7 @@ function glassAt(w, a, p) {
 
 const voxel = 0.125;
 export function chipAt(w, a, contact, axis, facing) {
-    if (a && !chip.has(a.kind)) return;
+    if (a && !a.lining && !chip.has(a.kind)) return;
     const p = [contact.tx, contact.ty, contact.tz];
     if (!a && Math.abs(p[1]) > 0.001) return;
     const pane = a && glassAt(w, a, p);
@@ -208,11 +209,73 @@ export function chipAt(w, a, contact, axis, facing) {
     // Include the outward render skin without consuming another solid cell.
     if (!a || Math.abs(p[axis] - bounds(a)[side]) < 0.003) c[side] += facing * (a?.block !== undefined ? 0.32 : 0.12);
     const back = axis + (facing < 0 ? 3 : 0);
-    if (a && (c[back] - bounds(a)[back]) * facing <= 0) c[back] -= facing * 0.22;
+    if (a?.lining) {
+        const { axis: n, sign, depth, trim } = a.lining;
+        const b = bounds(a);
+        // The underside of the street and its paving share a solid core.
+        const street = n === 1 && sign < 0 && p[1] > -0.3;
+        const normal = street ? 1 : sign;
+        const face = b[n + (normal > 0 ? 3 : 0)];
+        const stop = face - normal * (street ? voxel : depth);
+        if (normal > 0) c[n] = Math.max(c[n], stop);
+        else c[n + 3] = Math.min(c[n + 3], stop);
+        if (c[n + 3] - c[n] <= 0.0011) return;
+        if (axis === n && facing === normal && Math.abs(p[n] - face) < 0.003 && !street)
+            c[side] = face + normal * trim;
+        for (let i = 0; i < 3; i++) {
+            if (i === n) continue;
+            c[i] = Math.max(c[i], b[i]);
+            c[i + 3] = Math.min(c[i + 3], b[i + 3]);
+            if (c[i + 3] <= c[i]) return;
+        }
+    } else if (a && (c[back] - bounds(a)[back]) * facing <= 0) c[back] -= facing * 0.22;
     const change = [...c, a?.serial ?? -1, 0];
     if (pane) change.push(pane.bounds);
     applyCut(w, change);
     return pane ? 'cracked' : 'chip';
+}
+
+// Step inwards in shallow courses. Every course has a smaller footprint,
+// leaving exposed returns in the stone and a continuous load-bearing back.
+function crater(w, a, centre, radius) {
+    const { axis, sign, depth, trim } = a.lining;
+    const b = bounds(a);
+    const face = b[axis + (sign > 0 ? 3 : 0)];
+    const distance = (centre[axis] - face) * sign;
+    if (distance > radius || distance < -depth) return;
+    const u = axis === 0 ? 2 : 0, v = axis === 1 ? 2 : 1;
+    const x = centre[u], y = centre[v];
+    if (x + radius <= b[u] || x - radius >= b[u + 3] || y + radius <= b[v] || y - radius >= b[v + 3]) return;
+    const pitch = 2 * voxel;
+    for (let inset = 0; inset < depth; inset += voxel) {
+        const reach = (radius - inset * 1.65) ** 2 - Math.max(0, distance + inset) ** 2;
+        if (reach <= 0) break;
+        const first = Math.floor(Math.max(y - radius, b[v]) / pitch);
+        const end = Math.min(y + radius, b[v + 3]);
+        let strip = null;
+        for (let j = first; j * pitch < end; j++) {
+            const r2 = reach - ((j + 0.5) * pitch - y) ** 2;
+            if (r2 <= 0) continue;
+            const span = Math.sqrt(r2);
+            const c = b.slice();
+            c[u] = Math.max(b[u], Math.floor((x - span) / voxel) * voxel);
+            c[u + 3] = Math.min(b[u + 3], Math.ceil((x + span) / voxel) * voxel);
+            if (c[u] >= c[u + 3]) continue;
+            c[v] = Math.max(b[v], j * pitch);
+            c[v + 3] = Math.min(b[v + 3], (j + 1) * pitch);
+            // Merge identical neighbouring rows before indexing or sending
+            // them to the renderer. Most wall segments span several rows.
+            if (strip && strip[u] === c[u] && strip[u + 3] === c[u + 3] && strip[v + 3] === c[v]) {
+                strip[v + 3] = c[v + 3];
+                continue;
+            }
+            if (strip) applyCut(w, strip);
+            c[axis + (sign > 0 ? 3 : 0)] = face + sign * (inset ? -inset : trim);
+            c[axis + (sign < 0 ? 3 : 0)] = face - sign * (inset + voxel);
+            strip = [...c, a.serial, 2];
+        }
+        if (strip) applyCut(w, strip);
+    }
 }
 
 // Through-cuts have stepped edges. They extend through the trim on both
@@ -220,6 +283,11 @@ export function chipAt(w, a, contact, axis, facing) {
 export function breach(w, p) {
     const radius = { launcher: 1.88, bomb: 2.17, satchel: 1.67, support: 1.34, grenade: 0.69, mortar: 1.09, fuel: 1.56 }[p.kind];
     if (!radius) return false;
+    if (w.tunnel && p.y < 0) {
+        const centre = [p.x, p.y, p.z];
+        for (const a of w.walls) if (a.lining) crater(w, a, centre, radius);
+        return false;
+    }
     let walk = false;
     for (const a of w.walls) {
         if (a.gone || !brick.has(a.kind) || a.kind === 'panel') continue;

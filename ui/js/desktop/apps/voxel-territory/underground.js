@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { random } from './maps.js';
-import { bed, opening } from './passages.js';
+import { bed, opening, vaultBottom } from './passages.js';
+import { sootShader } from './soot.js';
 
 const iron = 0x444749,
     brass = 0xc89248,
@@ -60,10 +61,11 @@ function remains(b, seated, lean) {
 
 // Finite light pools below the pavement. The street's irradiance volume
 // starts at y=0, so leaking its sky term into the vault would erase shadows.
-function stoneMaterial(crypt, lamps, mouths) {
+function stoneMaterial(crypt, lamps, mouths, soot) {
     return new T.ShaderMaterial({
         vertexColors: true,
         uniforms: {
+            vtSoot: { value: soot },
             bulbs: { value: lamps },
             shafts: { value: mouths },
             fire: { value: crypt ? 1 : 0 },
@@ -79,6 +81,7 @@ function stoneMaterial(crypt, lamps, mouths) {
             }
         `,
         fragmentShader: `
+            ${sootShader}
             varying vec3 tint,wn,wp;
             uniform vec4 bulbs[6];
             uniform vec2 shafts[2];
@@ -110,6 +113,7 @@ function stoneMaterial(crypt, lamps, mouths) {
                 }
                 vec3 c=tint*diff*(.69+.38*grit+.29*veins)+gloss;
                 c*=.74+.26*smoothstep(-4.81,-4.43,wp.y+max(n.y,0.));
+                c=mix(c,vtStain(c,wp,n,grit,veins),.86);
                 float range=length(cameraPosition-wp);
                 float fog=1.-exp(-range*range*.0021);
                 c=mix(c,mix(vec3(.041,.085,.096),vec3(.025,.032,.048),fire),fog);
@@ -183,7 +187,8 @@ function entrance(p, B, L) {
         for (let i = 0; i < 24; i++) {
             const cx = x + side * (4 - (i + 0.5) / 3),
                 y = -0.2 * (i + 1);
-            B(cx, y - 0.11, z, 0.337, 0.22, 3, 0x847d72, i % 2 ? 0.89 : 1);
+            const height = y - bed + 0.22;
+            B(cx, y - height / 2, z, 1 / 3, height, 3, 0x847d72, i % 2 ? 0.89 : 1);
             B(cx - side * 0.13, y + 0.004, z, 0.052, 0.012, 2.87, i % 3 ? 0x4b4945 : 0xffc14c);
             if (i % 4 === 0) for (const s of signs) L(cx, y + 0.16, z + s * 1.385, 0.27, 0.078, 0.07, 0x93d2dc);
         }
@@ -218,7 +223,13 @@ function lights(root, lamps, crypt) {
         }),
     );
     root.add(haze);
-    if (!crypt) return;
+    function refresh() {
+        const points = geometry.attributes.position;
+        lamps.forEach((p, i) => points.setXYZ(i, p.x, p.y, p.z));
+        points.needsUpdate = true;
+        geometry.setDrawRange(0, lamps.length);
+    }
+    if (!crypt) return { refresh };
     const flames = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial(), lamps.length * 7);
     const color = new T.Color(),
         matrix = new T.Matrix4();
@@ -228,7 +239,7 @@ function lights(root, lamps, crypt) {
     }
     flames.frustumCulled = false;
     root.add(flames);
-    return (time) => {
+    function animate(time) {
         let i = 0;
         for (const p of lamps) {
             for (let j = 0; j < 7; j++) {
@@ -247,8 +258,10 @@ function lights(root, lamps, crypt) {
                 flames.setMatrixAt(i++, matrix);
             }
         }
+        flames.count = i;
         flames.instanceMatrix.needsUpdate = true;
-    };
+    }
+    return { refresh, animate };
 }
 
 function vault(b, crypt) {
@@ -302,12 +315,13 @@ function pipes(t, B, L) {
     }
 }
 
-export function undergroundView(t, scene, masonry, light, spots, Batch) {
+export function undergroundView(world, scene, masonry, light, spots, Batch, soot) {
+    const t = world.tunnel;
     const crypt = t.ports[0].well;
     const randomValue = random(crypt ? 1867 : 5721);
-    const surface = new Batch(),
-        vaults = new Batch(),
-        luminous = new Batch();
+    const surface = new Batch(null, crypt ? null : world.carving),
+        vaults = new Batch(null, world.carving),
+        luminous = new Batch(null, world.carving);
     const B = vaults.box.bind(vaults),
         L = luminous.box.bind(luminous);
     const root = new T.Group();
@@ -316,10 +330,10 @@ export function undergroundView(t, scene, masonry, light, spots, Batch) {
     surface.finish(scene, masonry);
     const lamps = [];
     for (const { x, z } of t.tiles) {
-        B(x, bed - 0.089, z, 1.002, 0.166, 1.002, basalt);
+        B(x, bed - 0.253, z, 1, 0.494, 1, basalt);
         const shade = 0.77 + randomValue() * 0.32;
         B(x, bed - 0.036, z, 0.985, 0.072, 0.984, crypt ? 0x756859 : 0x6d7069, shade);
-        if (!opening(t, x, z)) B(x, -0.856, z, 1, 0.12, 1, crypt ? 0x52463d : 0x555952, shade);
+        if (!opening(t, x, z)) B(x, vaultBottom + 0.24, z, 1, 0.48, 1, crypt ? 0x52463d : 0x555952, shade);
         if (crypt) {
             if (randomValue() < 0.36) {
                 for (let j = 0; j < 5; j++) {
@@ -347,7 +361,10 @@ export function undergroundView(t, scene, masonry, light, spots, Batch) {
         const { x, z, dx, dz } = wall;
         const b = face(B, wall),
             lit = face(L, wall);
-        b(0, 2, 0, 1.004, 4, 0.178, crypt ? 0x463d38 : 0x676863);
+        const a = wall.body;
+        // Continue the backing into the footings so even a low corner hit
+        // exposes stone at the base of the recess.
+        B(a.x, bed + 1.8, a.z, a.w, 4.4, a.d, crypt ? 0x675342 : 0x77766b, 1, a.serial);
         if (crypt) {
             for (let j = 0; j < 10; j++) {
                 const color = randomValue() < 0.21 ? 0x837764 : 0x978370;
@@ -452,23 +469,45 @@ export function undergroundView(t, scene, masonry, light, spots, Batch) {
         crypt,
         bulbs,
         t.ports.map((p) => new T.Vector2(p.x, p.z)),
+        soot,
     );
+    stone.userData.shedsDebris = true;
     vaults.finish(root, stone, false);
     const closest = lamps.slice();
     luminous.finish(scene, light, false);
-    const animate = lights(root, lamps, crypt);
+    const fixtures = lights(root, lamps, crypt);
+    let seen = 0;
     const streetPower = spots[0].intensity;
     let submerged = false;
     return (eye, time, reduced) => {
         root.visible = eye.y < 0 || t.ports.some((p) => Math.hypot(eye.x - p.x, eye.z - p.z) < 15 + eye.y * 2);
         if (root.visible) {
+            // Replay newly removed fixtures even when the camera was above ground.
+            for (; seen < world.cuts.length; seen++) {
+                const c = world.cuts[seen];
+                if (c[1] >= 0) continue;
+                for (let i = lamps.length - 1; i >= 0; i--) {
+                    const p = lamps[i];
+                    if (p.x < c[0] || p.x >= c[3] || p.y < c[1] || p.y >= c[4] || p.z < c[2] || p.z >= c[5]) continue;
+                    lamps.splice(i, 1);
+                    closest.splice(closest.indexOf(p), 1);
+                }
+            }
+            if (lamps.length !== fixtures.count) {
+                fixtures.refresh();
+                fixtures.count = lamps.length;
+            }
             const tick = reduced ? 0 : time;
-            animate?.(tick);
+            fixtures.animate?.(tick);
             stone.uniforms.drift.value = tick * 0.31;
             for (const p of lamps) p.d = (p.x - eye.x) ** 2 + (p.z - eye.z) ** 2;
             closest.sort((a, b) => a.d - b.d);
             for (let i = 0; i < bulbs.length; i++) {
                 const p = closest[i];
+                if (!p) {
+                    bulbs[i].set(0, 0, 0, 0);
+                    continue;
+                }
                 const f = crypt ? 1 + 0.105 * Math.sin(tick * 9 + p.x) + 0.069 * Math.cos(tick * 17 + p.z) : 1;
                 bulbs[i].set(p.x, p.y, p.z, f * (crypt ? 6.7 : 6.4));
             }

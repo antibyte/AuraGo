@@ -20,6 +20,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   route layers only at the two landings. `underground.js` draws wells, stairs,
   vaults and local lighting. Restore street lights on exit and hold the flames
   still in reduced motion. The map and free camera share the passage plan.
+  Keep the sacrificial lining and solid backing in `passages.js` aligned with
+  the stepped recesses in `erosion.js`. Only the owning solid can cut a buried
+  wall footing. Retain the walking plane, roof and separation from the street.
+  Share the masonry soot texture with the vault shader. Remove broken light
+  sources on cut replay, including cuts made while the tunnel was hidden.
   `street.js` places parked vehicles and props with their collision boxes. `streetview.js`
   builds the static detail. `landview.js` draws structures, reversible break states and team flags.
   `verges.js` defines worn ground along travelled paths. Its shared grid supplies
@@ -215,7 +220,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Presentation checks cover facade clearance, volumetric blasts, private outlines,
   flag geometry, room clearances, the cathedral crossing, belfry shaft and individual
   glass panel cuts, frame placement, flash alignment and lifetime,
-  shared soot on prints, indirect colour, window removal, texture lifetime,
+  shared soot on prints, tunnel impact depths against rendered geometry,
+  intact wall footings and street isolation, indirect colour, window removal, texture lifetime,
   mesh subtraction, camera cycling, pose interpolation, planted feet, ramps,
   rapid reversals, stepping off ledges, turning during recovery, synchronized step sounds, district
   geometry, motion settings, fire lifetimes, climbing, falling, revival,

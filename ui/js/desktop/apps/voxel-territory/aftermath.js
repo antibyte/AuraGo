@@ -2,6 +2,7 @@ import * as T from 'three';
 import { impactEffects } from './impact.js';
 import { blastVolumes } from './plumes.js';
 import { clamp } from './maps.js';
+import { floorAt } from './world.js';
 
 // One bounded set of instances per material. Marks are separate from the
 // transient effects so quiet scenes do not upload every old scar every frame.
@@ -47,14 +48,16 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
         const fuel = e.code === 'fuel';
         const heat = Math.max(0, 1 - age / (fuel ? 1.37 : 0.91));
         const strength = scale * heat ** 3 * (reduced ? 15 : ultra ? 142 : 79);
+        const ceiling = e.ceiling ?? Infinity;
         if (strength > glow.intensity) {
-            glow.position.set(e.x, e.y + 0.64 + age, e.z);
+            glow.position.set(e.x, Math.min(ceiling, e.y + 0.64 + age), e.z);
             glow.intensity = strength;
         }
         if (reduced || age > 2.45) return;
         // Ejecta travel in solid angle, with a different arc and cooling
         // time for each fragment. Short ember trails follow the same arc.
         const seed = e.x * 4 + e.z * 7;
+        const ground = e.y < 0 ? floorAt(world, e.x, e.z, e.y) : 0;
         for (let i = 0; i < (ultra ? 102 : 59); i++) {
             const angle = i * 2.39996 + seed;
             const variation = ((i * 17) % 43) / 43;
@@ -71,7 +74,7 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
             for (let j = 0; j < (spark && ultra ? 3 : 1); j++) {
                 const f = time - j * 0.008;
                 const y = e.y + 0.16 + f * (vy - 6.45 * f);
-                if (f < 0 || y < 0.02) break;
+                if (f < 0 || y < ground + 0.02 || y > ceiling) break;
                 const r = (horizontal * f) / (1 + 0.58 * f);
                 const d = size * (1 - j * 0.28);
                 const color = spark

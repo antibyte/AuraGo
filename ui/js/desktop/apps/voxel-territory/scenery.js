@@ -76,7 +76,7 @@ export class Batch {
         this.cells = new Map();
         this.palette = new Map();
     }
-    box(x, y, z, w, h, d, color, shade = 1) {
+    box(x, y, z, w, h, d, color, shade = 1, solidId) {
         this.field?.matter(x, y, z, w, h, d, color, shade);
         const id = (Math.floor(x / 20) + 50) * 128 + Math.floor(z / 20);
         let b = this.cells.get(id);
@@ -91,8 +91,11 @@ export class Batch {
         }
         const p = [x, y, z],
             s = [w / 2, h / 2, d / 2];
-        if (this.carving)
-            (b.boxes ??= []).push([x - s[0], y - s[1], z - s[2], x + s[0], y + s[1], z + s[2], color, shade]);
+        if (this.carving) {
+            const box = [x - s[0], y - s[1], z - s[2], x + s[0], y + s[1], z + s[2], color, shade];
+            if (solidId !== undefined) box.push(solidId);
+            (b.boxes ??= []).push(box);
+        }
         for (let axis = 0; axis < 3; axis++)
             for (const sign of [-1, 1]) {
                 const u = (axis + 1) % 3,

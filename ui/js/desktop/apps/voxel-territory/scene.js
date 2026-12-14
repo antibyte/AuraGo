@@ -385,7 +385,7 @@ export function createView(canvas, kit, posters) {
             scene.add(l);
             return l;
         });
-        underground = world.tunnel && undergroundView(world.tunnel, scene, mat, light, spots, Batch);
+        underground = world.tunnel && undergroundView(world, scene, mat, light, spots, Batch, soot.texture);
         world.lights = lights;
     }
     function resize(quality, ratio) {

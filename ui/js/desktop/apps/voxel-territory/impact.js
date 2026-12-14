@@ -51,7 +51,11 @@ function scatter(world, e) {
         const speed = (0.8 + rnd() * 0.64) * (1.14 - size);
         const normal = side * (1.15 + rnd() * 4.55) * speed;
         const tangent = ((acrossX ? x - e.x : z - e.z) * 1.6 + rnd() * 4 - 2) * speed;
-        const vy = (0.7 + (y - e.y) * 1.8 + rnd() * 4.4) * speed;
+        let vy = (0.7 + (y - e.y) * 1.8 + rnd() * 4.4) * speed;
+        if (e.ceiling !== undefined) {
+            const space = e.ceiling - y - size;
+            vy = space < 0 ? -Math.abs(vy) : Math.min(vy, Math.sqrt(24 * space));
+        }
         const floor = Math.min(y, floorAt(world, x, z, y)) + size * 0.38;
         const impact = (vy + Math.sqrt(vy * vy + 24 * Math.max(0, y - floor))) / 12;
         stones.push({

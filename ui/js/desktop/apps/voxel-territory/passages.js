@@ -3,6 +3,13 @@ import { subtract } from './erosion.js';
 // Both the street plan and the lower floor use metres. Each path is the
 // centreline of a three-metre barrel vault, widened locally into chambers.
 export const bed = -4.8;
+export const vaultBottom = -0.916;
+// Inward normal, sacrificial depth and the reach of detailing into the aisle.
+// Leave solid rock behind each lining, including where two outside corners meet.
+function line(body, axis, sign, depth, trim) {
+    body.lining = { axis, sign, depth, trim };
+    return body;
+}
 const port = (x, z, side, well) => ({ x, z, side, well, half: well ? 1.5 : 4 });
 const crypt = {
     ports: [port(-27, -5, -1, true), port(26, -11, 1, true)],
@@ -152,8 +159,15 @@ export function passagePlan(index, box) {
             if (cells.has(key(x + dx, z + dz))) continue;
             const wx = x + dx * 0.5,
                 wz = z + dz * 0.5;
-            walls.push({ x: wx, z: wz, dx, dz });
-            box(wx, wz, dx ? 0.18 : 1.02, dz ? 0.18 : 1.02, 4, 'tunnel', bed);
+            const left = cells.has(key(x - dz, z - dx)) ? 0 : 0.46;
+            const right = cells.has(key(x + dz, z + dx)) ? 0 : 0.46;
+            const offset = (right - left) / 2, span = 1 + left + right;
+            const body = box(
+                wx + dx * 0.185 + dz * offset, wz + dz * 0.185 + dx * offset,
+                dx ? 0.55 : span, dz ? 0.55 : span, 4, 'tunnel', bed,
+            );
+            line(body, dx ? 0 : 2, -dx || -dz, 0.375, 0.61);
+            walls.push({ x: wx, z: wz, dx, dz, body });
         }
     }
     for (const p of plan.ports) {
@@ -166,19 +180,14 @@ export function passagePlan(index, box) {
         if (!well) {
             for (let i = 0; i < 24; i++) {
                 const h = (23 - i) * 0.2;
-                if (h) box(x + side * (4 - (i + 0.5) / 3), z, 1 / 3, 3, h, 'trim', bed);
+                if (h) line(box(x + side * (4 - (i + 0.5) / 3), z, 1 / 3, 3, h, 'trim', bed), 1, 1, 0.125, 0.04);
             }
         }
     }
     // The same apertures cut the ray-occluding slab and the visible paving.
-    const slabs = paving(plan, [-61, -0.8, -41, 61, 0, 41]).map(([x0, y, z0, x1, , z1]) => ({
-        x0,
-        y,
-        z0,
-        x1,
-        z1,
-        h: 0.8,
-        kind: 'tunnel',
-    }));
+    const slabs = paving(plan, [-61, -0.8, -41, 61, 0, 41]).map(([x0, , z0, x1, , z1]) =>
+        line({ x0, z0, x1, z1, y: vaultBottom, h: -vaultBottom, kind: 'tunnel' }, 1, -1, 0.375, 0.53),
+    );
+    slabs.push(line({ x0: -61, z0: -41, x1: 61, z1: 41, y: bed - 0.5, h: 0.5, kind: 'tunnel' }, 1, 1, 0.125, 0.06));
     return { ...plan, tiles, walls, slabs };
 }

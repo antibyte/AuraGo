@@ -80,6 +80,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   light volume updates and disposal there and both exterior ladder orientations
   for players and bots in the specialist suite. Check both directions through
   wells and stairs, including physical sight separation between floors.
+  Compare the rendered tunnel cuts with simulation rays on both sites.
+  Check floor and ceiling depth, soot isolation and the exposed wall base.
   Count matches with a living bot crossing each tunnel in the long run.
   Run `npm run test:voxel-territory` for the short gate and
   `node scripts/test-voxel-territory.mjs 100` for balance and observed bot
