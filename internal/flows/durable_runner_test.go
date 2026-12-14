@@ -38,9 +38,17 @@ func TestDurableMissionTriggerRejectsNonManualProvenance(t *testing.T) {
 			t.Fatalf("trigger %q: %v", trigger, err)
 		}
 	}
-	var runs, checkpoints int
-	if err := store.db.QueryRow(`SELECT (SELECT COUNT(*) FROM flow_runs), (SELECT COUNT(*) FROM flow_checkpoints)`).Scan(&runs, &checkpoints); err != nil || runs != 0 || checkpoints != 0 {
-		t.Fatalf("runs=%d checkpoints=%d err=%v", runs, checkpoints, err)
+	// The service records one asynchronous start failure for this streak.
+	waitStartFailures(s)
+	failures := startFailureRuns(t, s, req.Flow.ID)
+	if len(failures) != 1 || failures[0].Durable || failures[0].Status != RunError {
+		t.Fatal("expected one non-durable FLOW_START_FAILED record")
+	}
+	var runs, steps, checkpoints int
+	err := store.db.QueryRow(`SELECT (SELECT COUNT(*) FROM flow_runs),
+		(SELECT COUNT(*) FROM flow_run_steps), (SELECT COUNT(*) FROM flow_checkpoints)`).Scan(&runs, &steps, &checkpoints)
+	if err != nil || runs != 1 || steps != 0 || checkpoints != 0 {
+		t.Fatalf("runs=%d steps=%d checkpoints=%d err=%v", runs, steps, checkpoints, err)
 	}
 }
 
