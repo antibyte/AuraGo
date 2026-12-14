@@ -226,9 +226,13 @@ export function terrace(w, x, z, y, groundOnly = false) {
     let best = 0;
     if (!tiles) return 0;
     for (const b of tiles) {
-        if (b.kind !== 'hill' && (groundOnly || b.kind !== 'landing')) continue;
+        if (b.kind !== 'hill' && (groundOnly || (b.kind !== 'landing' && b.kind !== 'rubble'))) continue;
         if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue;
-        if (b.kind === 'hill' || y >= b.y + b.h - 0.15) best = Math.max(best, b.y + b.h);
+        if (b.solids) {
+            for (const s of b.solids)
+                if (y >= s[4] - 0.15 && x >= s[0] && x <= s[3] && z >= s[2] && z <= s[5])
+                    best = Math.max(best, s[4]);
+        } else if (b.kind === 'hill' || y >= b.y + b.h - 0.15) best = Math.max(best, b.y + b.h);
     }
     return best;
 }

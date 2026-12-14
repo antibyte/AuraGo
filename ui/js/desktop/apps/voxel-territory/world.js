@@ -110,6 +110,10 @@ export function makeWorld(index) {
         debris: [],
         burning: [],
         cuts: [],
+        box,
+        rubble: [],
+        falling: [],
+        checkedCuts: 0,
         glass: new Map(),
         smoke: [],
         blasts: [],
@@ -134,6 +138,12 @@ export function makeWorld(index) {
         const damage = damagedFront(world, i, windowRows(block[4]));
         if (damage && !world.homes.includes(i)) world.burning.push(damage.source);
     }
+    // Keep bearing spans separate from the window and breakaway panel IDs.
+    for (const a of walls) if (a.kind === 'wall' && a.block !== undefined) a.bearing = a.block;
+    for (const [n, i] of world.homes.entries())
+        for (const a of world.structures[n].parts)
+            if (a.kind === 'lowerWall' || a.kind === 'sill') a.bearing = i;
+    for (const a of cathedral?.stone || []) if (a.kind === 'wall' && !a.y) a.bearing = site.cathedral;
     rebuild(world);
     return world;
 }

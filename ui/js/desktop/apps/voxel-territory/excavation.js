@@ -1,11 +1,12 @@
 import * as T from 'three';
 import { random } from './maps.js';
-import { applyCut, overlaps, subtract } from './erosion.js';
+import { applyCut, overlaps, subtract, RUBBLE, FALL } from './erosion.js';
+import { rubbleMesh } from './collapse-view.js';
 
 // Original static geometry stays resident. Remove the affected box's triangles
 // from its index and remesh just its surviving pieces in a small local batch.
 // This also updates shadow casters. No render-target mask is needed.
-export function excavation(world, Batch, scene) {
+export function excavation(world, Batch, scene, material) {
     const cracks = new Map();
     const tiles = new Map(),
         dirty = new Set();
@@ -32,6 +33,13 @@ export function excavation(world, Batch, scene) {
         }
     }
     function remove(cut, masonry) {
+        const loose = cut[7] !== FALL && world.walls[cut[6]]?.kind === 'rubble';
+        if (loose) {
+            const a = world.walls[cut[6]];
+            // Clear loose chips and projecting beams with their last support.
+            if (a.solids?.length === 0)
+                cut = [a.x0 - 1.6, -0.1, a.z0 - 1.6, a.x1 + 1.6, a.h + 0.4, a.z1 + 1.6, a.serial, cut[7]];
+        }
         const seen = new Set();
         visit(cut, (id) => {
             const entries = tiles.get(id);
@@ -39,7 +47,7 @@ export function excavation(world, Batch, scene) {
             for (const e of entries) {
                 // A floor cut can touch a buried wall footing. Only its own
                 // solid can lose backing, while surface trim follows any cut.
-                if (e.box[8] !== undefined && e.box[8] !== cut[6]) continue;
+                if ((loose || e.box[8] !== undefined) && e.box[8] !== cut[6]) continue;
                 if (!overlaps(e.box, cut) || seen.has(e)) continue;
                 seen.add(e);
                 const { mesh, changed } = e.group;
@@ -152,9 +160,19 @@ export function excavation(world, Batch, scene) {
         if (!log || world.cuts.length === log.length) return;
         // Replaying the edit log on a tier change must not replay old blasts.
         const impacts = events.filter((e) => e.masonry);
+        let pile;
         for (let i = world.cuts.length; i < log.length; i++) {
             applyCut(world, log[i]);
-            const hit = log[i][7] === 2 && impacts.find((e) => e.masonry.first <= i && i < e.masonry.end);
+            const kind = log[i][7];
+            if (kind === RUBBLE) {
+                if (scene && material) {
+                    pile ??= new Batch(null, world.carving);
+                    rubbleMesh(pile, world.rubble.at(-1), world.site);
+                    if (log[i + 1]?.[7] !== RUBBLE) pile.finish(scene, material);
+                }
+                continue;
+            }
+            const hit = (kind === 2 || kind === FALL) && impacts.find((e) => e.masonry.first <= i && i < e.masonry.end);
             remove(log[i], hit?.masonry);
             if (scene && (log[i][8] || log[i][7])) glass(log[i]);
         }

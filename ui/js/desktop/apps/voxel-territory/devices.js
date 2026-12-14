@@ -1,4 +1,5 @@
 import { ignite, blastCloud } from './heat.js';
+import { structureTick } from './collapse.js';
 import { applyCut, chipAt, breach } from './erosion.js';
 import { rank, clamp, dist } from './maps.js';
 import { event, points, suffer, SENSE } from './rules.js';
@@ -438,6 +439,7 @@ function inspect(g, a, dt) {
 export function equipmentTick(g, dt) {
     if (g.world.reactions.length) reactions(g);
     for (let i = g.shells.length - 1; i >= 0; i--) if (advance(g, g.shells[i], dt)) g.shells.splice(i, 1);
+    structureTick(g);
     const blasts = g.world.blasts;
     for (let i = blasts.length - 1; i >= 0; i--) {
         const cloud = blasts[i];

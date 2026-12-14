@@ -1,7 +1,7 @@
 import { expose, uniformSource } from './scouting.js';
 import { bed } from './passages.js';
 import { dist, wrap, clamp } from './maps.js';
-import { visible, nearest, point, nextStep, floorAt, focusHeight, trace } from './world.js';
+import { visible, nearest, point, nextStep, cell, field, floorAt, focusHeight, trace } from './world.js';
 import { ability, move, fire } from './match.js';
 import { chooseWeapon, useEquipment, vergeGoal } from './tactics.js';
 import { station, platformStep, deckStep, avoid } from './vantage.js';
@@ -94,6 +94,55 @@ function passageGoal(g, a, attack) {
         }
     }
     return a.passageTrip[0];
+}
+
+// A remembered firing position is fixed. Never track the opponent through
+// the pile. Test the actual surviving stone, including any subsequent holes.
+function screened(w, from, to) {
+    const dx = to.x - from.x, dy = 1.04 - from.y, dz = to.z - from.z;
+    const d = Math.hypot(dx, dy, dz);
+    if (d < 0.1) return false;
+    const hit = {};
+    trace(w, from.x, from.y, from.z, dx / d, dy / d, dz / d, d, hit);
+    return hit.box?.kind === 'rubble';
+}
+
+function shelter(g, a) {
+    const w = g.world;
+    if (!w.rubble.length || a.y < -0.05 || a.y > 0.2 || a.perch || a.crossing) return null;
+    const old = a.shelter;
+    const enemy = a.target;
+    const from = enemy ? { x: enemy.x, y: enemy.y + enemy.height * 0.9, z: enemy.z } : old?.from;
+    if (old?.life === a.life && old.until > g.time && screened(w, from, old) &&
+        nearest(w, old.x, old.z) === old.cell && field(w, a)[old.cell]) return old;
+    a.shelter = null;
+    if (!enemy) return null;
+    let best = Infinity;
+    for (const b of w.rubble) {
+        if (b.h < 1.1 || dist(b, a) > 7 || b.solids?.length === 0) continue;
+        const d = dist(b, from);
+        if (d < 0.1) continue;
+        const dx = (b.x - from.x) / d, dz = (b.z - from.z) / d;
+        // A low shoulder can occupy the closest cell. Search behind the
+        // actual silhouette rather than snapping sideways out of cover.
+        const x = Math.round(b.x + dx * 1.9), z = Math.round(b.z + dz * 1.9);
+        for (let i = x - 1; i <= x + 1; i++)
+            for (let j = z - 1; j <= z + 1; j++) {
+                if (Math.abs(i) > 58 || j < -37 || j > w.maxZ) continue;
+                const id = cell(i, j);
+                if (!w.walk[id] || w.level[id]) continue;
+                const c = { x: i, z: j };
+                if (dist(c, b) > 3.1 || !screened(w, from, c)) continue;
+                const steps = field(w, a)[id];
+                if (!steps || steps > 11) continue;
+                const cost = steps + dist(c, g.objective) * 0.2;
+                if (cost < best) {
+                    best = cost;
+                    a.shelter = { ...c, cell: id, from, life: a.life, until: g.time + Math.min(3, 1.25 + steps * 0.2) };
+                }
+            }
+    }
+    return a.shelter;
 }
 
 export function think(g, a) {
@@ -193,6 +242,10 @@ export function think(g, a) {
         const r = slot % 3 === 0 || (o.working && slot % 2 === 0) ? 2.85 : 5 + slot * 0.56;
         propose(52, 'guard', { x: o.x + Math.cos(angle) * r, z: o.z + Math.sin(angle) * r });
     }
+    if (value < 70 && (a.hp < a.max * 0.5 || a.reload || a.shelter?.until > g.time)) {
+        const spot = shelter(g, a);
+        if (spot) propose(70, 'cover', spot);
+    }
     if (a.target && (a.hp < a.max * 0.5 || a.reload) && value < 70) {
         // When under pressure choose a nearby screened position on the objective side.
         let best = Infinity,
@@ -222,6 +275,15 @@ export function think(g, a) {
     const flank = passageGoal(g, a, attack);
     if (flank) propose(85, 'passage', flank);
     if (a.retreat?.until > g.time) propose(140, 'withdraw', a.retreat);
+    if (a.y === 0 && !a.crossing && !a.perch)
+        for (const f of g.world.falling) {
+            const out = f.side * ((f.n ? a.z : a.x) - f.wall);
+            if (out < -0.4 || out > 2.8 || Math.abs(f.n ? a.x - f.x : a.z - f.z) > 2.45) continue;
+            const x = a.x + (f.n ? 0 : f.side * (3.4 - out));
+            const z = a.z + (f.n ? f.side * (3.4 - out) : 0);
+            const cell = nearest(g.world, x, z);
+            if (field(g.world, a)[cell]) propose(150, 'withdraw', point(cell));
+        }
     if (job === 'assist') {
         goal.owner = a.id;
         goal.reserved = g.time + 0.6;

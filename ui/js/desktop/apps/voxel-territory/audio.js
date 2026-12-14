@@ -241,6 +241,14 @@ export function createAudio(asset, options) {
                     play('foley/stone1', gain * 0.83, pan, false, 0.079, 0.69, true);
                     if (dist < 24) play('foley/shot1', Math.min(0.72, gain * 1.25), pan, false, 0.046, 0.33, true);
                 }
+            } else if (e.type === 'collapse' && dist < 42) {
+                if (e.panes.length) play('foley/metal', gain * 0.35, pan, false, 0.05, 2.3, indoor);
+                play('foley/wood2', gain * 0.62, pan, false, 0, 0.52, true);
+                play('foley/stone1', gain * 0.91, pan, false, 0.15, 0.44, true);
+                play('foley/stone2', gain * 0.63, pan * 0.92, false, e.duration * 0.64, 0.58, indoor);
+            } else if (e.type === 'settle' && dist < 42) {
+                play('foley/stone2', gain, pan, false, 0, 0.35, true);
+                play('foley/stone1', gain * 0.51, pan, false, 0.18, 0.85, indoor);
             } else if (e.type === 'splinter' && dist < 24) {
                 const rate = 0.74 + ((e.cover + e.stage) % 5) * 0.064;
                 const level = e.stage === 4 ? 0.64 : 0.42;

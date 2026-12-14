@@ -333,7 +333,6 @@ export function createView(canvas, kit, posters) {
 
         const site = sites[index];
         scene = new T.Scene();
-        world.carving = excavation(world, Batch, scene);
         const density = ultra
             ? [0.016, 0.0105, 0.014, 0.021, 0.016, 0.018]
             : [0.019, 0.014, 0.017, 0.024, 0.021, 0.022];
@@ -342,7 +341,8 @@ export function createView(canvas, kit, posters) {
         const mat = masonry(ultra, index),
             light = new T.MeshBasicMaterial({ vertexColors: true });
         if (ultra) light.color.setRGB(2.55, 2.38, 1.9);
-        const sources = [];
+        world.carving = excavation(world, Batch, scene, mat);
+        const sources = (world.openings = []);
         soot = sootField(world, mat, history);
         const lights = town(world, scene, mat, light, field, sources);
         world.prints = inscriptions(world, scene, posters, soot.coat);

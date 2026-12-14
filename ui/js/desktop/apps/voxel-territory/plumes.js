@@ -178,7 +178,7 @@ export function blastVolumes(scene, world, field, ultra) {
         (dustPass ? dust : pool).push(mesh);
         return mesh;
     }
-    return (bursts, fires, t, reduced) => {
+    return (bursts, fires, t, reduced, collapses = []) => {
         let used = 0,
             hazy = 0;
         function grit(e, age, scale) {
@@ -238,6 +238,7 @@ export function blastVolumes(scene, world, field, ultra) {
             }
         }
         for (const e of bursts) emit(e, false);
+        for (const e of collapses) grit(e, Math.max(0, t - e.time), e.scale);
         for (const f of fires) emit(f, true);
         while (hazy < dust.length) {
             dust[hazy].count = 0;

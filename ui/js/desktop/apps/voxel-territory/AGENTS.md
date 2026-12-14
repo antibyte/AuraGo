@@ -32,6 +32,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `convoy.js` shares wagon geometry, orientation and damaged tilt between
   rendering and world queries. Keep the moving load out of static route fields.
   `erosion.js` owns shared facade openings, per-pane damage and solid subtraction.
+  `collapse.js` checks damaged supports, releases local floors and roof edges,
+  breaks the adjoining window bays and places solid cover at ground contact.
+  `collapse-view.js` animates the removed pieces and builds cuttable rubble.
   `excavation.js` rebuilds affected mesh pieces. `inscriptions.js` places paper
   posters, paintings and enamel signs. `paintings.js` generates the six landscape studies.
   `rooms.js` places the furniture, solid volumes and wall art on ordinary room floors.
@@ -184,6 +187,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Match crate break heights to the three physical cuts (kind 3). Ignite the
   rubble only on the fourth stage, even when one event exceeds all thresholds.
   Resolve each fuel drum once and keep the original owner through the chain.
+- Measure connected full-depth gaps only on damaged bearing spans. Preserve
+  ladder dismounts and keep piles clear of actors, tunnel entrances and objectives.
+  Replay a structural cut (kind 4) across the affected solids and a settled pile
+  (kind 5) as new solids in log order. Events drive only sound, dust and motion.
+  Retire unsupported observation points and stale paths. Check the surviving
+  cover against a remembered sight line before a bot stays there.
 - Tint only the local view for 0.3 seconds on damage. Match pool height to the
   rendered pavement or storey and clear the pool when the casualty returns.
   Suppress droplets and flying masonry with reduced motion. Replay existing
@@ -222,6 +231,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   glass panel cuts, frame placement, flash alignment and lifetime,
   shared soot on prints, tunnel impact depths against rendered geometry,
   intact wall footings and street isolation, indirect colour, window removal, texture lifetime,
+  partial collapse, whole panes at fracture edges, lost floors, reachable bot
+  cover, rubble damage and edit replay,
   mesh subtraction, camera cycling, pose interpolation, planted feet, ramps,
   rapid reversals, stepping off ledges, turning during recovery, synchronized step sounds, district
   geometry, motion settings, fire lifetimes, climbing, falling, revival,

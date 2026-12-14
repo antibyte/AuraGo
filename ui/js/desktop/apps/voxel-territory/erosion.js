@@ -43,7 +43,9 @@ export function subtract(pieces, hole) {
     return next;
 }
 export const bounds = (a) => [a.x0, a.y, a.z0, a.x1, a.y + a.h, a.z1];
-const brick = new Set(['wall', 'arch', 'sill', 'upperWall', 'lowerWall', 'panel', 'furniture']);
+export const FALL = 4, RUBBLE = 5;
+const brick = new Set(['wall', 'arch', 'sill', 'upperWall', 'lowerWall', 'panel', 'furniture', 'rubble']);
+const structure = new Set(['wall', 'arch', 'sill', 'upperWall', 'lowerWall', 'furniture', 'landing', 'loft', 'rail', 'pillar']);
 const chip = new Set([
     ...brick,
     'tree',
@@ -105,11 +107,29 @@ export function solidEntry(a, lo, hi, x, y, z, dx, dy, dz, impact) {
 // The compact edit log belongs to this match and leg. The worker transfers
 // only its new tail. A rebuilt view can replay the full sequence locally.
 export function applyCut(w, c) {
-    const a = w.walls[c[6]];
-    if (a) {
-        indexHole(a, c);
-        if ((c[7] === 2 || c[7] === 3) && a.lining?.axis !== 1)
+    if (c[7] === RUBBLE) {
+        // Append in log order so subsequent hits address the same solid after a view rebuild.
+        const [x, y, z, right, top, far] = c;
+        w.rubble.push(w.box((x + right) / 2, (z + far) / 2, right - x, far - z, top - y, 'rubble', y));
+    } else if (c[7] === FALL) {
+        for (const a of w.walls) {
+            if (!structure.has(a.kind) || a.lining || !overlaps(bounds(a), c)) continue;
+            indexHole(a, c);
             a.solids = subtract(a.solids || [bounds(a)], c);
+        }
+        for (const sources of [w.burning, w.openings || []])
+            for (let i = sources.length - 1; i >= 0; i--) {
+                const { x, y, z } = sources[i];
+                if (x >= c[0] && y >= c[1] && z >= c[2] && x <= c[3] && y <= c[4] && z <= c[5])
+                    sources.splice(i, 1);
+            }
+    } else {
+        const a = w.walls[c[6]];
+        if (a) {
+            indexHole(a, c);
+            if ((c[7] === 2 || c[7] === 3) && a.lining?.axis !== 1)
+                a.solids = subtract(a.solids || [bounds(a)], c);
+        }
     }
     w.cuts.push(c);
 }
@@ -122,6 +142,18 @@ export function posterBay(w, i, axis, side) {
     if (axis && i % 2) return false;
     const fire = damagedFront(w, i, windowRows(h));
     return !(fire && fire.axis === axis && fire.side === side);
+}
+
+// The facade builder, direct hits and structural failures must agree on
+// which bays have glass, even on a burned facade or a poster wall.
+export function windowBay(w, i, axis, side, row, j, damage) {
+    const length = w.site.blocks[i][axis ? 3 : 2];
+    const count = Math.floor(length / 3.15);
+    const u = -length / 2 + ((j + 0.5) * length) / count;
+    const hit = damage?.axis === axis && damage.side === side && row.y === damage.y && Math.abs(u - damage.u) < 0.001;
+    if (row.y < 3 && Math.abs(u) < 2.35 && !hit) return null;
+    const poster = j === 0 && row.y < 3 && posterBay(w, i, axis, side);
+    return { u, hit, poster, id: [i, axis ? 0 : 2, side, j, row.y].join('/') };
 }
 
 function glassAt(w, a, p) {
@@ -161,23 +193,13 @@ function glassAt(w, a, p) {
     const center = axis ? x : z;
     const n = Math.floor(len / 3.15);
     const j = Math.floor(((p[across] - center) / len + 0.5) * n);
-    const u = len * ((j + 0.5) / n - 0.5);
-    if (Math.abs(p[across] - center - u) > 0.573) return null;
     const rows = windowRows(h);
     const row = rows.find((r) => Math.abs(p[1] - r.y) <= r.half - 0.12);
-    if (!row || (row.y < 3 && Math.abs(u) < 2.35)) return null;
+    if (!row || j < 0 || j >= n) return null;
     const normal = axis ? Math.sign(a.z - z) : Math.sign(a.x - x);
-    if (!j && row.y < 3 && posterBay(w, a.block, axis ? 0 : 1, normal)) return null;
-    const burnt = damagedFront(w, a.block, rows);
-    if (
-        burnt &&
-        burnt.axis === (axis ? 0 : 1) &&
-        burnt.side === normal &&
-        Math.abs(u - burnt.u) < 0.001 &&
-        burnt.y === row.y
-    )
-        return null;
-    const id = [a.block, axis, normal, j, row.y].join('/');
+    const bay = windowBay(w, a.block, axis ? 0 : 1, normal, row, j, damagedFront(w, a.block, rows));
+    if (!bay || bay.poster || bay.hit || Math.abs(p[across] - center - bay.u) > 0.573) return null;
+    const { u, id } = bay;
     const count = w.glass.get(id) || 0;
     w.glass.set(id, count + 1);
     const c = bounds(a);
@@ -290,7 +312,7 @@ export function breach(w, p) {
     }
     let walk = false;
     for (const a of w.walls) {
-        if (a.gone || !brick.has(a.kind) || a.kind === 'panel') continue;
+        if (a.gone || !brick.has(a.kind) || a.kind === 'panel' || a.solids?.length === 0) continue;
         const axis = a.w < a.d ? 0 : 2,
             across = 2 - axis;
         const lateral = axis ? p.x : p.z;
@@ -321,6 +343,12 @@ export function breach(w, p) {
             c[4] = high;
             c[across] = lateral - span;
             c[across + 3] = lateral + span;
+            if (a.kind === 'rubble')
+                for (let k = 0; k < 3; k++) {
+                    c[k] = Math.max(c[k], b[k] - 0.12);
+                    c[k + 3] = Math.min(c[k + 3], b[k + 3] + 0.12);
+                }
+            if (a.solids && !a.solids.some((s) => overlaps(s, c))) continue;
             applyCut(w, [...c, a.serial, 2]);
             if (low < 1.8) walk = true;
         }

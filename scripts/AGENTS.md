@@ -82,6 +82,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   wells and stairs, including physical sight separation between floors.
   Compare the rendered tunnel cuts with simulation rays on both sites.
   Check floor and ceiling depth, soot isolation and the exposed wall base.
+  The presentation suite runs `test-voxel-territory-collapse.mjs` to compare
+  damaged supports, window edges and rubble with scene rays, player footing,
+  bot paths, crouched cover and replay after a graphics change.
   Count matches with a living bot crossing each tunnel in the long run.
   Run `npm run test:voxel-territory` for the short gate and
   `node scripts/test-voxel-territory.mjs 100` for balance and observed bot

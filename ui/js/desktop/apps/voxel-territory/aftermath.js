@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { impactEffects } from './impact.js';
 import { blastVolumes } from './plumes.js';
+import { fallingMasonry } from './collapse-view.js';
 import { clamp } from './maps.js';
 import { floorAt } from './world.js';
 
@@ -8,6 +9,7 @@ import { floorAt } from './world.js';
 // transient effects so quiet scenes do not upload every old scar every frame.
 export function aftermath(scene, world, pool, voxel, solid, lights, ultra, history, field) {
     const volume = blastVolumes(scene, world, field, ultra);
+    const collapse = fallingMasonry(pool, history);
     const cuts = pool(1536);
     const impacts = impactEffects(world, pool, voxel, history);
     const glow = ultra ? new T.PointLight(0xffad52, 0, 17, 1.53) : new T.PointLight(0xff9f4b, 0, 13, 1.64);
@@ -131,6 +133,7 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
     return (s, t, events, menu, reduced) => {
         let dirty = false;
         impacts(menu ? null : s, t, events, t < last || menu, reduced);
+        const dust = collapse(events, t, t < last || menu || reduced);
         if (t < last || menu) {
             bursts = [];
             shards = [];
@@ -155,6 +158,7 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
         for (const e of events) {
             if (e.type === 'blast') bursts.push(e);
             if (e.type === 'splinter' && !reduced) shards.push(e);
+            if (e.type === 'collapse' && !reduced) splinters.push(...e.panes);
             if (e.cut === 'shattered' || e.cut === 'cracked') splinters.push(e);
             if (e.type === 'shot' && !e.cut && e.surface && (e.cover === undefined || !world.fragile[e.cover].gone)) {
                 marks.push(e);
@@ -168,10 +172,11 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
                 for (let j = 0; j < (e.cut === 'shattered' ? 35 : 6); j++) {
                     const angle = j * 2.39996;
                     const depth = e.facing * (0.18 + age * (0.55 + (j % 8) * 0.21));
-                    const lateral = Math.cos(angle) * (0.06 + age * 1.95);
-                    const y = e.ty + age * (1.9 + Math.sin(angle) * 2.1) - 5.9 * age * age;
+                    const lateral = Math.cos(angle) * (0.06 + age * 1.95 + (e.width || 0) * 0.41);
+                    const y = e.ty + Math.sin(angle * 2) * (e.height || 0) * 0.42 +
+                        age * (1.9 + Math.sin(angle) * 2.1) - 5.9 * age * age;
                     if (y < 0.03) continue;
-                    const size = 0.025 + (j % 4) * 0.009;
+                    const size = (e.width ? 0.044 : 0.025) + (j % 4) * 0.009;
                     voxel(
                         j % 3 ? solid : lights,
                         e.tx + (e.axis ? lateral : depth),
@@ -195,7 +200,7 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
         bursts = bursts.filter((e) => t - e.time < 3.65).slice(-12);
         shards = shards.filter((e) => t - e.time < 2.1).slice(-9);
         Object.assign(history, { marks, bursts, shards, last });
-        volume(bursts, s.debris ?? [], t, reduced);
+        volume(bursts, s.debris ?? [], t, reduced, dust);
         if (!reduced) for (const e of shards) splinter(e, t);
         for (const e of bursts) burst(e, t, reduced);
     };

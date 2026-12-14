@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { landmarkDetail, telescope, blades } from './landmarks.js';
 import { frontage, verge, ridge } from './district.js';
-import { windowRows, posterBay } from './erosion.js';
+import { windowRows, windowBay } from './erosion.js';
 import { cargo as wagonParts, placeConvoy } from './convoy.js';
 import { canopy } from './vegetation.js';
 import { damagedFront, burnedWindow, brokenRoof, exposedBrick } from './ruins.js';
@@ -233,11 +233,11 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
                 const windows = Math.floor(len / 3.15);
                 for (const { y, half } of rows)
                     for (let j = 0; j < windows; j++) {
-                        const u = -len / 2 + ((j + 0.5) * len) / windows;
-                        const hit = scarred && y === damage.y && Math.abs(u - damage.u) < 0.001;
-                        if (y < 3 && Math.abs(u) < 2.35 && !hit) continue;
+                        const bay = windowBay(w, i, axis, side, { y }, j, damage);
+                        if (!bay) continue;
+                        const { u, hit } = bay;
                         const warm = rnd() < (site.mood === 'night' ? 0.63 : 0.26);
-                        if (j === 0 && y < 3 && posterBay(w, i, axis, side)) continue;
+                        if (bay.poster) continue;
                         if (hit) {
                             burnedWindow(face, damage, 3917 + i * 47 + w.index, !!field);
                             continue;

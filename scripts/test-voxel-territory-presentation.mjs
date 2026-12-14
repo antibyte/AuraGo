@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { checkCollapse } from './test-voxel-territory-collapse.mjs';
 import { readFileSync } from 'node:fs';
 import { Matrix4, PerspectiveCamera, PointLight, Box3, Raycaster, Vector3, Scene, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { undergroundView } from '../ui/js/desktop/apps/voxel-territory/underground.js';
@@ -1257,6 +1258,7 @@ function firingEffects() {
 }
 
 export async function checkPresentation() {
+    checkCollapse();
     indirectLight();
     cathedralVisit();
     furnishedRooms();

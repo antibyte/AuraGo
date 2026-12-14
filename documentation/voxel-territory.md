@@ -118,6 +118,8 @@ Below the street, you hear water dripping in the crypt or a low mechanical hum i
 
 Hits chip the tunnel walls, floors, steps and vaulted ceilings. Blasts tear away the facing in layers, throw fragments into the passage and leave soot on the exposed stone. The rock behind the lining stays solid. The walkways remain usable and the street above stays sealed.
 
+Above ground, a wide gap through a supporting wall can bring down part of the upper floors and roof. Windows along the broken edge shatter, including panes that extend beyond the opening. Watch your footing on damaged storeys. When the rubble lands, you can crouch behind it for cover. Further hits can break it apart. Bots move away from falling masonry, find new routes and use the surviving rubble for cover.
+
 ### Team movement and cover
 
 Bots slow down near a crowded goal and keep a consistent direction around obstacles. They stay on the ladder until they reach the floor they chose. A change of orders takes effect after they step off.
