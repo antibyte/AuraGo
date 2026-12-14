@@ -96,6 +96,7 @@ func (c *fakeMQTTClient) Unsubscribe(topics ...string) pahomqtt.Token {
 	return newFakeMQTTToken(nil)
 }
 func (c *fakeMQTTClient) AddRoute(topic string, callback pahomqtt.MessageHandler) {}
+func (c *fakeMQTTClient) DeleteRoute(topic string)                                {}
 func (c *fakeMQTTClient) OptionsReader() pahomqtt.ClientOptionsReader {
 	return pahomqtt.ClientOptionsReader{}
 }
