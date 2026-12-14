@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { createMatch, step, move, snapshot, fire } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { createMatch, step, move, snapshot, fire, ability } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { clear, floorAt, trace, field, nearest, visible } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { terrainFor, syncBreaks } from '../ui/js/desktop/apps/voxel-territory/landscape.js';
 import { activate, blast, equipmentTick, mineLimit, known } from '../ui/js/desktop/apps/voxel-territory/devices.js';
-import { profile, gear, slots } from '../ui/js/desktop/apps/voxel-territory/loadout.js';
+import { profile, gear, slots, resupply } from '../ui/js/desktop/apps/voxel-territory/loadout.js';
 import { heatTick, sidestepFire } from '../ui/js/desktop/apps/voxel-territory/heat.js';
 import { useEquipment, chooseWeapon } from '../ui/js/desktop/apps/voxel-territory/tactics.js';
 import { placeConvoy } from '../ui/js/desktop/apps/voxel-territory/convoy.js';
@@ -17,6 +17,142 @@ function setup(role = 0, index = 0) {
     Object.assign(p, { x: -56, z: 0, yaw: 0 });
     return { g, p, w: g.world };
 }
+function sharedKnife() {
+    for (let role = 0; role < 5; role++) {
+        const { g, p } = setup(role);
+        const b = Object.assign(g.actors[8], { x: -55 });
+        const before = b.hp;
+        const stock = [p.ammo, p.pistol];
+        step(g, { slot: 1, shoot: true });
+        assert.equal(gear(p), 'knife');
+        assert.equal(b.hp, before - 43);
+        assert.equal(snapshot(g).actors[0].swing, g.time);
+        step(g, { shoot: true });
+        assert.equal(b.hp, before - 43, 'repeated swing before recovery');
+        assert.deepEqual([p.ammo, p.pistol], stock);
+        Object.assign(p, { slot: 3, human: false, target: b });
+        chooseWeapon(g, p);
+        assert.equal(p.slot, 1);
+        g.time = 1;
+        p.yaw = Math.PI;
+        fire(g, p);
+        assert.equal(b.hp, before - 43, 'hit behind actor');
+        p.yaw = 0;
+        b.x = -53;
+        g.time = 2;
+        fire(g, p);
+        assert.equal(b.hp, before - 43, 'out of reach');
+    }
+}
+
+function mortarArc() {
+    const { g, p, w } = setup();
+    p.pitch = -0.112;
+    step(g, { slot: 6 });
+    const projected = snapshot(g).arc;
+    assert.equal(gear(p), 'mortar');
+    assert.ok(projected);
+    assert.equal(g.shells.length, 0);
+    step(g, { shoot: true });
+    assert.equal(p.shells, 2);
+    assert.equal(p.slot, 6);
+    assert.equal(g.shells[0].kind, 'mortar');
+    advanceReactions(g, 24);
+    assert.ok(g.shells[0].y > 6);
+    advanceReactions(g, 24);
+    const impact = g.events.find((e) => e.type === 'blast' && e.code === 'mortar');
+    assert.ok(impact);
+    assert.deepEqual({ x: impact.x, y: impact.y, z: impact.z }, projected);
+    assert.equal(g.shells.length, 0);
+    assert.equal(activate(g, p), false, 'charge gate');
+    resupply(p, { amount: 1 });
+    assert.equal(p.shells, 3);
+    Object.assign(p, { charge: 1, vy: 1 });
+    assert.equal(snapshot(g).arc, null);
+    assert.equal(activate(g, p), false);
+    assert.equal(p.shells, 3);
+    Object.assign(p, { vy: 0, role: 2 });
+    assert.equal(activate(g, p, 'mortar'), false);
+    const bot = setup();
+    const target = Object.assign(bot.g.actors[8], { x: -36, z: -2 });
+    Object.assign(bot.p, { human: false, z: -2, target, ready: 0 });
+    assert.ok(useEquipment(bot.g, bot.p));
+    assert.equal(bot.g.shells[0].kind, 'mortar');
+    assert.equal(gear(snapshot(bot.g).actors[0]), 'mortar');
+    const blocked = setup();
+    const other = Object.assign(blocked.g.actors[8], { x: -36, z: -2 });
+    Object.assign(blocked.p, { human: false, z: -2, target: other, ready: 0 });
+    Object.assign(blocked.g.actors[2], { x: -36, z: -2 });
+    useEquipment(blocked.g, blocked.p);
+    assert.equal(blocked.p.shells, 3, 'ignored teammate at marker');
+}
+
+function stolenUniform(bot = false) {
+    const { g, p, w } = setup(4);
+    for (const a of g.actors.slice(1)) a.hp = 0;
+    p.human = !bot;
+    const b = Object.assign(g.actors[8], {
+        x: bot ? -53 : -55,
+        down: 0,
+        respawn: 9,
+        fall: { speed: 0, vy: 0, from: 0 },
+    });
+    if (!bot) {
+        for (let i = 0; i < 215; i++) step(g, { use: true });
+        assert.ok(p.disguiseTime > 1.7 && !p.disguise);
+        step(g, {});
+        assert.equal(p.disguiseTime, 0);
+        g.actors[9].target = p;
+    }
+    for (let i = 0; i < (bot ? 340 : 216); i++) step(g, { use: !bot });
+    assert.ok(p.disguise > g.time);
+    assert.equal(g.actors[9].target, null);
+    assert.equal(p.coverName, b.name);
+    assert.equal(p.coverRole, b.role);
+    assert.equal(p.role, 4);
+    assert.equal(b.uniformTaken, true);
+    const s = snapshot(g);
+    assert.equal(s.actors[0].coverName, b.name);
+    assert.equal(s.events.filter((e) => e.type === 'uniform' && e.code === 'disguise').length, 1);
+    return { g, p, w };
+}
+
+function undercover() {
+    const { g, p, w } = stolenUniform();
+    const guard = Object.assign(g.actors[9], { x: -54, yaw: Math.PI, hp: 100, role: 0 });
+    think(g, guard);
+    assert.equal(guard.target, null, 'ordinary opponent recognised a disguise');
+    guard.target = p;
+    steer(g, guard, 1 / 30);
+    assert.equal(guard.target, null, 'retained old target');
+    guard.role = 4;
+    guard.yaw = 0;
+    think(g, guard);
+    assert.ok(p.disguise > g.time, 'spotted from behind');
+    guard.yaw = Math.PI;
+    w.smoke.push({ x: -55, z: 0, y: 1.2, radius: 3 });
+    think(g, guard);
+    assert.ok(p.disguise > g.time, 'spotted through smoke');
+    w.smoke.length = 0;
+    think(g, guard);
+    assert.equal(p.disguise, 0);
+    assert.equal(guard.target, p);
+    assert.ok(p.mark > g.time);
+    assert.equal(g.events.filter((e) => e.type === 'uniform' && e.code === 'exposed').length, 1);
+    const other = stolenUniform(true);
+    other.p.slot = 1;
+    fire(other.g, other.p);
+    assert.ok(other.p.disguise > other.g.time);
+    other.g.time += 1;
+    other.p.slot = 3;
+    fire(other.g, other.p);
+    assert.equal(other.p.disguise, 0, 'shot kept disguise');
+    const player = setup(4);
+    const masked = Object.assign(player.g.actors[8], { x: -46, disguise: 100 });
+    assert.ok(ability(player.g, player.p));
+    assert.equal(masked.disguise, 0);
+}
+
 function kits() {
     for (let i = 0; i < 5; i++) {
         const { g, p } = setup(i);
@@ -808,6 +944,9 @@ function blockedSight() {
 }
 
 export function checkSpecialists() {
+    sharedKnife();
+    mortarArc();
+    undercover();
     cargoDamage();
     blockedSight();
     heatDamage();

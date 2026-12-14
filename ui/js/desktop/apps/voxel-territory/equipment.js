@@ -138,7 +138,39 @@ export function fieldStores(scene, index) {
 function gadget(box, key) {
     const dark = 0x323837,
         leather = 0x784934;
-    if (key === 'launcher') {
+    if (key === 'knife') {
+        // Stepped silhouette and a bright bevel that catches the rim light.
+        box(0, 0, 0.026, 0.067, 0.088, 0.238, leather);
+        for (let i = 0; i < 8; i++) box(0, 0, 0.123 - i * 0.028, 0.075, 0.092, 0.008, i % 3 === 0 ? webbing : 0x432d24);
+        box(0, 0, 0.154, 0.087, 0.094, 0.032, edge);
+        box(0, 0, -0.106, 0.084, 0.162, 0.026, 0xb38a51);
+        box(0, 0.01, -0.27, 0.032, 0.072, 0.3, 0x899899);
+        box(0, -0.026, -0.27, 0.026, 0.014, 0.3, 0xe4eeed);
+        for (const sign of [-1, 1]) box(sign * 0.016, 0.021, -0.258, 0.003, 0.012, 0.23, 0x526266);
+        for (let i = 0; i < 7; i++) {
+            const h = 0.07 - i * 0.01;
+            box(0, -0.003 + i * 0.004, -0.428 - i * 0.017, 0.028, h, 0.018, 0xaab8b8);
+            box(0, -0.003 + i * 0.004 - h / 2, -0.428 - i * 0.017, 0.022, 0.009, 0.018, 0xf6f7ed);
+        }
+    } else if (key === 'mortar') {
+        const barrel = 0x46514b;
+        for (let i = -3; i <= 3; i++) {
+            const width = [0.22, 0.21, 0.177, 0.118][Math.abs(i)];
+            box(0, 0.029 * i, -0.232, width, 0.03, 0.87, i > 1 ? 0x687467 : barrel);
+            for (const z of [0.11, -0.16, -0.601])
+                box(0, i * 0.033, z, width + 0.027, 0.034, 0.058, z === -0.16 ? 0x9a7848 : dark);
+        }
+        for (const sign of [-1, 1]) {
+            box(sign * 0.123, -0.058, -0.21, 0.041, 0.092, 0.45, edge);
+            box(sign * 0.144, -0.058, -0.241, 0.007, 0.063, 0.071, gold);
+            for (let i = 0; i < 5; i++) box(sign * 0.046, 0.106, -0.326 + 0.026 * i, 0.018, 0.009, 0.012, enamel);
+        }
+        box(0, -0.094, 0.04, 0.131, 0.15, 0.119, leather);
+        box(0, 0.12, -0.06, 0.105, 0.067, 0.117, 0x303934);
+        for (let i = 0; i < 5; i++)
+            box((i - 2) * 0.016, 0.134 - 0.005 * (i - 2) ** 2, 0.001, 0.012, 0.012, 0.007, gold);
+        box(0, 0.089, -0.48, 0.121, 0.023, 0.026, webbing);
+    } else if (key === 'launcher') {
         for (let i = 0; i < 5; i++) {
             const size = 0.165 - 0.017 * Math.abs(i - 2);
             box(0, 0.01, -0.19, size, 0.038, 0.97, olive);
@@ -181,6 +213,16 @@ function gadget(box, key) {
     }
 }
 
+export function heldItem(key) {
+    return model((box) => gadget(box, key));
+}
+
+// The first-person overlay and the character rig sample a single action clock.
+export function swingPose(a, time) {
+    const t = clamp((time - (a.swing ?? -5)) / 0.47, 0, 1);
+    return Math.sin(Math.PI * Math.pow(t, 0.68));
+}
+
 export function handTools(overlay) {
     const hand = new T.Group();
     const items = {
@@ -190,8 +232,19 @@ export function handTools(overlay) {
         adrenaline: model((box) => aidTool(box, 1, true)),
         tool: model((box) => aidTool(box, 2, false)),
     };
-    for (const key of ['grenade', 'pistol', 'mine', 'smoke', 'satchel', 'bomb', 'support', 'launcher'])
-        items[key] = model((box) => gadget(box, key));
+    for (const key of [
+        'knife',
+        'grenade',
+        'pistol',
+        'mine',
+        'smoke',
+        'satchel',
+        'bomb',
+        'support',
+        'launcher',
+        'mortar',
+    ])
+        items[key] = heldItem(key);
     for (const item of Object.values(items)) hand.add(item);
     const glove = model((box) => {
         box(0.04, -0.127, 0.075, 0.15, 0.235, 0.17, olive);
@@ -201,13 +254,13 @@ export function handTools(overlay) {
     });
     hand.add(glove);
     overlay.add(hand);
-    return (p, time, bob) => {
+    return (p, time, bob, reduced = false) => {
         const key = p?.hp ? gear(p) : null;
         const name = items[key] ? key : null;
         hand.visible = !!name;
         if (!name) return false;
         for (const key in items) items[key].visible = key === name;
-        const pack = p.slot === 6 || name === 'mine';
+        const pack = (p.slot === 6 && name !== 'mortar') || name === 'mine';
         glove.position.set(pack ? 0.079 : 0, pack ? 0 : -0.08, pack ? 0.083 : 0);
         const swing = clamp(1 - (time - p.usedAt) / 0.39, 0, 1);
         hand.position.set(
@@ -215,9 +268,21 @@ export function handTools(overlay) {
             (pack ? -0.255 : -0.174) + bob - 0.09 * Math.sin(Math.PI * swing),
             -0.66 - swing * 0.14,
         );
-        hand.rotation.set(pack ? 0.16 : -0.51, -0.39, pack ? -0.12 : 0.34);
+        hand.rotation.set(pack ? 0.16 : -0.51, -0.39, pack ? -0.12 : 0.34, 'XYZ');
         hand.scale.setScalar(pack ? 0.59 : 0.72);
-        if (name === 'launcher' || name === 'pistol') {
+        if (name === 'knife') {
+            const f = swingPose(p, time) * (reduced ? 0.22 : 1);
+            hand.position.set(0.209 - 0.2 * f, -0.144 + bob + 0.064 * f, -0.457 - 0.129 * f);
+            hand.rotation.set(0.72 - 0.64 * f, 0.53 + 0.76 * f, -0.41 - 1.08 * f, 'YXZ');
+            glove.position.set(-0.011, -0.01, -0.021);
+            hand.scale.setScalar(0.78);
+        } else if (name === 'mortar') {
+            const kick = reduced ? 0 : clamp(1 - (time - (p.loft ?? -5)) * 3.8, 0, 1);
+            hand.position.set(0.246, -0.222 + bob - 0.057 * kick, -0.579 + 0.042 * kick);
+            hand.rotation.set(0.49 + 0.072 * kick, 0.025, -0.073, 'YXZ');
+            glove.position.set(0.028, -0.132, -0.001);
+            hand.scale.setScalar(0.82);
+        } else if (name === 'launcher' || name === 'pistol') {
             const kick = clamp(1 - (time - p.shot) * 7, 0, 1);
             hand.rotation.set(0.072 + kick * 0.17, 0.19, 0.015);
             hand.position.set(0.184, -0.146 + bob - 0.13 * Math.sin(p.reload * 2.15), -0.55 + kick * 0.052);

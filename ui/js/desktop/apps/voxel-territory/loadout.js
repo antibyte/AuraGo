@@ -11,20 +11,27 @@ export const primary = [
 const sidearm = { key: 'pistol', clip: 8, delay: 0.23, power: 15, spread: 1.15 };
 export const profile = (a) => (a.slot === 2 ? sidearm : primary[a.role]);
 export const items = [
-    { 5: 'launcher' },
+    { 5: 'launcher', 6: 'mortar' },
     { 5: 'syringe', 6: 'health', 8: 'adrenaline' },
     { 5: 'tool', 6: 'bomb', 10: 'mine' },
     { 5: 'support', 6: 'ammo' },
     { 5: 'smoke', 6: 'satchel', 7: 'binoculars' },
 ];
 export const gear = (a) =>
-    a.slot === 7 ? 'binoculars' : a.slot === 4 ? 'grenade' : items[a.role][a.slot] || profile(a).key;
+    a.slot === 1
+        ? 'knife'
+        : a.slot === 7
+          ? 'binoculars'
+          : a.slot === 4
+            ? 'grenade'
+            : items[a.role][a.slot] || profile(a).key;
 export const slots = (role, xp) => [
+    1,
     2,
     3,
     4,
     5,
-    ...(role !== 0 ? [6] : []),
+    6,
     ...(role === 2 ? [10] : []),
     ...(role === 4 || role === 3 || rank(xp[6]) >= 1 ? [7] : []),
 ];
@@ -38,6 +45,9 @@ export function loadout(a, extra) {
         spare: 24,
         grenades,
         rockets: a.role === 0 ? 3 : 0,
+        shells: a.role === 0 ? 3 : 0,
+        swing: -5,
+        loft: -5,
         scan: 0,
         focusMine: null,
         perch: null,
@@ -76,7 +86,10 @@ export function resupply(a, p) {
     a.reserve = Math.min(a.capacity, a.reserve + type.clip * factor);
     a.spare = Math.min(24, a.spare + 8 * factor);
     a.grenades = Math.min(type.grenades, a.grenades + 1);
-    if (a.role === 0) a.rockets = Math.min(3, a.rockets + 1);
+    if (a.role === 0) {
+        a.rockets = Math.min(3, a.rockets + 1);
+        a.shells = Math.min(3, a.shells + 1);
+    }
     a.syringes = Math.min(a.limit, a.syringes + 1);
     if (!a.ammo && a.slot === 3) reload(a);
 }

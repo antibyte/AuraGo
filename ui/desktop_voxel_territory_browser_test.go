@@ -337,6 +337,15 @@ await start();window.loaded=true;
 	page.MustEval(`()=>{key("Digit5");key("Digit5",false)}`)
 	page.Timeout(5 * time.Second).MustWait(`()=>vt().player.slot===5 && /Panzerfaust/.test(document.querySelector('.vt-count').textContent)`)
 	shot("launcher")
+	page.MustEval(`()=>{key("Digit6");key("Digit6",false)}`)
+	page.Timeout(5 * time.Second).MustWait(`()=>vt().player.slot===6 && vt().player.shells===3 && document.querySelector('.vt-count').textContent.includes('Mörser')`)
+	shot("mortar")
+	page.MustEval(`()=>{key("Digit1");key("Digit1",false)}`)
+	page.Timeout(5 * time.Second).MustWait(`()=>vt().player.slot===1 && document.querySelector('.vt-count').textContent.includes('Messer')`)
+	shot("knife")
+	page.MustEval(`()=>{const c=document.querySelector('.vt-canvas');
+        for(const type of ['mousedown','mouseup']) c.dispatchEvent(new MouseEvent(type,{bubbles:true,button:0}))}`)
+	page.Timeout(5 * time.Second).MustWait(`()=>vt().player.swing>0 && vt().player.shells===3`)
 	t.Log("Six missions loaded")
 	for i, mode := range []string{"stopwatch", "survival"} {
 		page.MustEval(`i=>{key('Escape');click('.vt-modal button',4);click('.vt-option',i+2);click('.vt-launch')}`, i)

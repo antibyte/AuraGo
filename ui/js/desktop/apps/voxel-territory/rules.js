@@ -54,7 +54,8 @@ export function incapacitate(g, b, attacker, head) {
     b.deaths++;
     b.speed = 0;
     b.using = false;
-    b.disguise = 0;
+    b.disguise = b.disguiseTime = 0;
+    b.uniformTaken = false;
     b.lean = 0;
     b.integrity = 40;
     b.slot = 3;

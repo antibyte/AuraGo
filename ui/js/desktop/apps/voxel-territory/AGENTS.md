@@ -25,6 +25,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `loadout.js` defines inventory and reload rules. `devices.js` owns the match-local effects,
   queued crate breaks and drum chains, team marks and the player-filtered view of equipment. `vantage.js` selects bot observation points.
   `tactics.js` chooses bot equipment and shares medic boosts with player controls.
+  `scouting.js` owns uniform eligibility, uninterrupted interaction, identity
+  changes and exposure. Use the same rules in the HUD, player actions and AI.
   `heat.js` simulates exposure, debris fires and avoidance independently of the GPU.
   `match.js` owns the match clock, formats, objectives and seeded state.
   `rules.js` owns health, hit zones, casualties, skill tracks and scoring.
@@ -120,6 +122,15 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   and obstruction checks in the simulation for both teams. Bots use the same
   actions and consumables as players. Preview trajectories with the simulation's
   collision routine without applying effects or advancing the random stream.
+- Keep the knife on 1 for every role and the soldier mortar on 6. Share swing
+  timing across first-person and world rigs. Use one fixed-step arc for the marker
+  and live projectile. Preserve inventory and charge on a rejected action.
+- A scout can take one uniform per fallen opponent in 1.8 seconds until revival
+  or respawn. Record the source life and copy the name and class. Clear hostile
+  targets on completion. Show the disguise to opponents and free observers.
+  Preserve the true team for scoring, supplies and allied identification.
+  A shot, offensive explosive, casualty or visible enemy scout reveal ends it.
+  Ordinary bot perception, proximity and previous marks cannot expose a disguise.
 - Only scout sightings publish an opposing mine to the team. A level-four battle
   sense outline is private. Exclude private and pending contacts from the map.
   Restore cover, devices and navigation on a new match and between stopwatch legs.
@@ -159,7 +170,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Run `npm run test:voxel-territory` and `node scripts/test-voxel-territory.mjs 100`.
   The rule checks cover hit zones, shared supplies, revival and respawn deadlines,
   class progression, mobility, vehicle repair and format transitions. Specialist tests
-  cover slots, reloads, team visibility, progressive destruction, automatic climbing,
+  cover slots, reloads, knife reach, mortar arcs, bot and player disguises,
+  team visibility, progressive destruction, automatic climbing,
   bot arrivals, ladder exits in both directions, fall damage, revival radio,
   wagon sight lines, blast occlusion, drum chains and staged crate damage.
   Presentation checks cover facade clearance, volumetric blasts, soot persistence,
@@ -167,7 +179,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   rapid reversals, stepping off ledges, turning during recovery, synchronized step sounds, district
   geometry, motion settings, fire lifetimes, climbing, falling, revival,
   audio priority, automatic startup, pool placement, fragment lifetimes and effects across switches.
-  Browser checks exercise the graphics selector, a fuel blast and both sides of
+  Browser checks exercise knife and mortar selection, the graphics selector, a fuel blast and both sides of
   a smoke screen. Check map and radio orders on a fresh deployment before
   casualties can remove eligible bots. With `AURAGO_VT_BENCHMARK=1`, inspect both the
   standard sample and the separate frame rate inside smoke.

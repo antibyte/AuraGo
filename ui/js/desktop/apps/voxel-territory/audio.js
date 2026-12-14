@@ -167,7 +167,7 @@ export function createAudio(asset, options) {
                     pan,
                     false,
                     0,
-                    blast ? 0.48 : 0.73,
+                    blast ? 0.48 : e.code === 'mortar' ? 0.51 : 0.73,
                     true,
                     own,
                 );
@@ -184,6 +184,11 @@ export function createAudio(asset, options) {
             } else if (e.type === 'land' && dist < 12) {
                 play('foley/stone2', gain * 0.61, pan, false, 0, 0.68, indoor);
                 if (e.id === s.player) play('foley/hit', 0.49, 0, false, 0.038, 0.74);
+            } else if (e.type === 'uniform' && (e.id === p.id || (e.code === 'exposed' && e.source === p.id))) {
+                play('foley/click', 0.37, 0, false, 0, e.code === 'exposed' ? 0.81 : 1.26);
+            } else if (e.type === 'swing' && dist < 10) {
+                play('foley/metal', gain * 0.26, pan, false, 0, 1.63);
+                if (e.hit) play('foley/hit', gain * 0.48, pan, false, 0.065, 0.83);
             } else if (e.type === 'shot' && dist < 53) {
                 const own = e.id === s.player;
                 const clip = s.actors[e.id].role % 3;
@@ -203,15 +208,7 @@ export function createAudio(asset, options) {
             } else if (e.type === 'foot' && dist < 10) {
                 const surface =
                     e.y > 0.4 ? 'wood' : s.index === 5 ? 'snow' : [1, 2].includes(s.index) ? 'sand' : 'stone';
-                play(
-                    'foley/' + surface + e.side,
-                    gain * 0.3,
-                    pan,
-                    false,
-                    0,
-                    0.95 + (e.id % 4) * 0.03,
-                    indoor,
-                );
+                play('foley/' + surface + e.side, gain * 0.3, pan, false, 0, 0.95 + (e.id % 4) * 0.03, indoor);
             } else if (e.type === 'pickup' && e.id === s.player) {
                 play(e.code === 'health' ? 'foley/click' : 'foley/metal', 0.38, 0);
             } else if (e.type === 'skill') play('foley/metal', gain * 0.18, pan);

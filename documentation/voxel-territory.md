@@ -47,12 +47,12 @@ The camera switches to another living bot when the one you follow falls. With no
 | --- | --- |
 | W A S D, mouse | Move and look |
 | Left click, right click | Use selected item, zoom |
-| 2, 3 or 0, 4 | Sidearm, primary, grenade |
+| 1, 2, 3 or 0, 4 | Knife, sidearm, primary, grenade |
 | 5, 6, 7, wheel | Class items, cycle available equipment |
 | B | Binoculars for scouts, field support and anyone with the first battle sense upgrade |
 | Q, E | Lean left or right. Release before firing. |
 | Shift, Space, Ctrl, Z | Sprint, jump, crouch, toggle prone |
-| F or Enter | Interact with a mission object or teammate. |
+| F or Enter | Interact with an object or teammate, or hold to take a uniform as a scout. |
 | R, X | Reload, class shortcut |
 | G or M | Open the tactical map. Click a base symbol to choose deployment, or another location to send two teammates. |
 | V | Ask for a medic, supplies, a regroup or help at the objective |
@@ -86,11 +86,15 @@ The numbers in the class panel select items. Left click activates the selected i
 
 | Class | 3 | 5 | 6 | 7 |
 | --- | --- | --- | --- | --- |
-| Soldier | Heavy machine gun | Launcher | — | Binoculars after the first battle sense upgrade |
+| Soldier | Heavy machine gun | Launcher | Mortar | Binoculars after the first battle sense upgrade |
 | Medic | Compact automatic | Syringe | Medipack | Binoculars after the first battle sense upgrade |
 | Engineer | Carbine | Tools | Timed charge | Mine |
 | Field support | Compact automatic | Air support | Ammo pack | Binoculars |
 | Scout | Scoped rifle | Smoke | Remote charge, then trigger | Binoculars |
+
+All five classes carry a knife on **1**. The first-person swing and the animation on another player share a clock. A swing consumes no ammunition. Only a nearby character in front of you can be hit, and solid cover stops the swing.
+
+Soldiers start with three mortar rounds. Select **6** to see a gold landing marker and its distance. The marker follows the same arc as the in-game projectile, including intervening scenery. The HUD reports a blocked path if the arc cannot start. A launch costs 60% of the class bar before upgrades.
 
 Each team can have ten active mines. Allied mines appear on the map. A scout holding a visible opposing mine in the binocular view completes a short scan and marks it for the team. Level four battle sense reveals nearby outlines only to that player. Engineers can clear revealed devices with their class tool. Bot decisions use the same team knowledge. A new match or the next stopwatch leg resets all devices.
 
@@ -127,12 +131,15 @@ A revive keeps the current class and equipment. Regular deployment restores the 
 Each site has five supply racks and two additional first-aid bags. Follow the green crosses and amber bars on the map. Walk over a pack to use it. It stays there if the relevant supplies are already full. Rack slots replenish independently after eight seconds, loose bags after eighteen. A dropped bag remains for thirty seconds. Both teams and the carrier may collect it. Walls and floors block collection.
 
 - Medics select **6** and click to drop a pack worth 20 health points. Select **5** and click near a fallen teammate to spend a syringe. A regular revive restores half the player's ordinary health. Medics start with ten syringes. The revival radio line plays only when you revive someone or receive a revive, at most once every 35 seconds.
-- Support selects **6** and clicks to drop ammunition. A pack adds one primary magazine, sidearm ammunition and one grenade up to each limit. It replenishes a medic's syringe stock by one and the soldier's launcher reserve by one. Both types of bag need half a power bar to deploy. Each spends 25% of a full bar before upgrades.
+- Support selects **6** and clicks to drop ammunition. A pack adds one primary magazine, sidearm ammunition and one grenade up to each limit. It replenishes a medic's syringe stock by one and both of the soldier's special ammunition reserves by one each. Both types of bag need half a power bar to deploy. Each spends 25% of a full bar before upgrades.
 - Engineers select **5** and hold the left button to build a command post or repair a stopped transport. A working post speeds up class recharge for its team. Enemy engineers and scouts can disable it. Defenders can interrupt an escort. Repairs resume the existing route.
-- Scouts have smoke on **5**. The cloud expands, billows and clears ten seconds after impact. It blocks bot vision even at close range. You can still collect supplies inside it. All graphics presets show volumetric smoke. Scouts can mark visible opponents and hold interact over a fallen enemy to take a disguise. Firing or being marked cancels it. Soldiers can brace for five seconds.
+- Scouts have smoke on **5**. The cloud expands, billows and clears ten seconds after impact. It blocks bot vision even at close range. You can still collect supplies inside it. All graphics presets show volumetric smoke.
+- To take a uniform as a scout, stay beside a fallen opponent and hold **F** or **Enter** for 1.8 seconds. You can do this during the revival window and until the opponent returns. Only one scout can take each uniform. Enemies see the fallen player's name, team colours and class outfit. Your teammates still see you. You keep your own skills and equipment.
+- Firing, using offensive explosives or going down ends the disguise. A knife swing or smoke cloud preserves it. Enemy scouts can expose a disguise with **X** or a click in binocular view (**B**). They need a clear view of the disguised character in front of them. A successful reveal marks the character for four seconds. Bot scouts check their field of view automatically.
+- Soldiers can brace for five seconds with **X**.
 - Press **Tab** to see class skills, light weapons and battle sense. Upgrades unlock at 20, 50, 90 and 140 XP. Giving a teammate a pack awards one point on pickup. Reviving a teammate awards four. Medic upgrades improve starting supplies, reduce pack cost, restore full regular health on revive, then unlock adrenaline with **5** twice and a click. It spends a syringe and a full charge for ten seconds of protection and unlimited stamina.
 
-Bots switch between the primary and sidearm, reload during lulls and use grenades and class equipment when conditions allow. They check visible obstructions and nearby teammates before committing to an action. Engineers and scouts can open blocked routes. Bots avoid fire, give way to teammates and react to visible threats near the objective.
+Bots switch between the knife, primary and sidearm, reload during lulls and use grenades and class equipment when conditions allow. Soldiers can select the mortar. Scouts seek uniforms, crouch to take them and hold their fire while disguised. Other bots drop existing targets as soon as the uniform changes. They check visible obstructions and nearby teammates before committing to an action. Engineers and scouts can open blocked routes. Bots avoid fire, give way to teammates and react to visible threats near the objective.
 
 ### Gameplay references
 

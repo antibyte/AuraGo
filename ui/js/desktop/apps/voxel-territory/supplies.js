@@ -99,7 +99,7 @@ export function wants(a, kind) {
               a.syringes < a.limit ||
               a.spare < 24 ||
               a.grenades < primary[a.role].grenades ||
-              (a.role === 0 && a.rockets < 3);
+              (a.role === 0 && (a.rockets < 3 || a.shells < 3));
 }
 
 export function packCost(a) {
@@ -282,7 +282,6 @@ export function postTick(g, dt) {
     if (p.progress >= 1) {
         p.progress = 0;
         p.owner = p.owner === -1 ? team : -1;
-        worker.disguise = 0;
         points(g, worker, 5);
         event(g, 'radio', worker, 'done');
     }

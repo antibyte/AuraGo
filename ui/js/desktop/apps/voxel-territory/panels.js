@@ -7,6 +7,7 @@ import { RESPAWN_DELAY } from './rules.js';
 import { bindings } from './store.js';
 import { AUTO, ULTRA, qualityNames, TARGET_FPS } from './graphics.js';
 import { visible } from './world.js';
+import { uniformSource, uniformSeconds } from './scouting.js';
 function keyName(code, tr) {
     if (code === 'Space') return tr('space');
     return (
@@ -45,6 +46,7 @@ function specialties(role, tr, menu = false) {
 }
 function kitText(role, tr, details = false) {
     return [
+        '1 ' + tr('knife'),
         '2 ' + tr('pistol'),
         '3 ' + tr(primary[role].key),
         '4 ' + tr('grenade'),
@@ -740,15 +742,17 @@ export function createHud(root, tr, opts) {
             ? ''
             : tr(item === 'binoculars' ? 'optics' : item === 'satchel' && s.remote ? 'detonate' : item);
         const count =
-            item === 'launcher'
-                ? a.rockets
-                : item === 'grenade'
-                  ? a.grenades
-                  : item === 'mine'
-                    ? s.mineCount + '/' + mineLimit
-                    : (a.slot === 5 || a.slot === 8) && medic
-                      ? a.syringes
-                      : null;
+            item === 'mortar'
+                ? a.shells
+                : item === 'launcher'
+                  ? a.rockets
+                  : item === 'grenade'
+                    ? a.grenades
+                    : item === 'mine'
+                      ? s.mineCount + '/' + mineLimit
+                      : (a.slot === 5 || a.slot === 8) && medic
+                        ? a.syringes
+                        : null;
         const num = a.slot === 8 ? '5 × 2' : a.slot === 7 ? 'B' : a.slot === 10 ? '7' : a.slot;
         write(
             'count',
@@ -868,16 +872,19 @@ export function createHud(root, tr, opts) {
             )
         )
             action = '5  +  ◉   ' + tr('syringe') + '   ×' + a.syringes;
-        if (a.hp && a.role === 4) {
-            if (a.disguise > s.time) action = tr('disguise');
-            else if (
-                s.actors.some(
-                    (b) => b.team !== a.team && !b.hp && b.down > s.time && !b.uniformTaken && dist(a, b) < 1.9,
-                )
-            )
-                action = key('use') + '  ' + tr('disguise') + '   ' + Math.floor((a.disguiseTime / 1.8) * 100) + '%';
-        }
         const w = view.world();
+        if (a.hp && a.role === 4) {
+            if (a.disguise > s.time) action = tr('disguise') + '  ·  ' + a.coverName;
+            else if (uniformSource(w, s.actors, a, s.time))
+                action =
+                    key('use') +
+                    '  ' +
+                    tr('disguise') +
+                    '   ' +
+                    Math.floor((a.disguiseTime / uniformSeconds) * 100) +
+                    '%';
+        }
+        if (a.hp && item === 'mortar') action = s.arc ? '◎  ' + Math.round(dist(a, s.arc)) + ' m' : tr('blocked');
         if (a.hp && (w.access.some((l) => dist(a, l) < 1.9) || w.ladders.some((l) => dist(a, l) < 1.55))) {
             action = key('up') + ' / ' + key('down') + '   ' + tr('climb') + '   ' + Math.round(a.y * 10) / 10 + ' m';
         }
@@ -893,7 +900,7 @@ export function createHud(root, tr, opts) {
             action = '◉  ' + tr('defuse');
         if (
             a.hp &&
-            ['mine', 'satchel', 'bomb', 'launcher', 'smoke', 'support'].includes(item) &&
+            ['mine', 'satchel', 'bomb', 'launcher', 'mortar', 'smoke', 'support'].includes(item) &&
             !(item === 'satchel' && s.remote)
         ) {
             const need = costFor(item, rank(s.xp[a.role]));
@@ -901,11 +908,14 @@ export function createHud(root, tr, opts) {
             if (item === 'mine' && s.mineCount >= mineLimit)
                 action = tr('mine') + '   ' + mineLimit + ' / ' + mineLimit;
         }
+        if (a.hp && item === 'mortar' && !a.shells) action = tr('ammo') + '  ×0';
+        if (a.hp && a.exposedUntil > s.time) action = tr('exposed');
         write('notice', self.hp ? action : '');
         if (watching) write('guide', survival ? '' : key('classes') + '  ' + tr('classes'));
         for (const actor of s.actors) {
             const tag = tags[actor.id],
-                friendly = actor.team === a.team;
+                masked = actor.hp && actor.team !== a.team && actor.disguise > s.time,
+                friendly = actor.team === a.team || masked;
             tag.hidden = true;
             if (
                 actor === a ||
@@ -919,7 +929,11 @@ export function createHud(root, tr, opts) {
             const name = actor.hp ? (friendly ? (medic && actor.hp < actor.max ? '✚' : '▾') : '◆') : '✚';
             tag.textContent =
                 name +
-                (friendly && nearby ? ' ' + actor.name + (medic && actor.hp ? '  ' + Math.ceil(actor.hp) : '') : '');
+                (friendly && nearby
+                    ? ' ' +
+                      (masked ? actor.coverName : actor.name) +
+                      (medic && actor.hp ? '  ' + Math.ceil(actor.hp) : '')
+                    : '');
             tag.style.left = pos[0] * 100 + '%';
             tag.style.top = pos[1] * 100 + '%';
             tag.style.color = friendly ? (actor.hp ? '#99e3d2' : '#ff6151') : '#ff6e54';

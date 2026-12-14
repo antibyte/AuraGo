@@ -1,6 +1,6 @@
 import { clamp, dist, rank } from './maps.js';
 import { primary, reload } from './loadout.js';
-import { activate, mineCount, mineLimit, costFor, previewLanding } from './devices.js';
+import { activate, mineCount, mineLimit, costFor, previewLanding, arcPreview } from './devices.js';
 import { trace, visible } from './world.js';
 import { event } from './rules.js';
 
@@ -10,11 +10,12 @@ export function chooseWeapon(g, a) {
     if (a.reload > 0) return;
     const close = a.target && dist(a, a.target) < 8;
     const pistol = (a.pistol || a.spare) && ((!a.ammo && (!a.reserve || close)) || (a.role === 4 && close && a.pistol));
-    const slot = pistol ? 2 : 3;
+    const slot = close && dist(a, a.target) < (a.slot === 1 ? 1.6 : 1.36) ? 1 : pistol ? 2 : 3;
     if (a.slot !== slot) {
         a.slot = slot;
         a.next = Math.max(a.next, g.time + 0.13);
     }
+    if (slot === 1) return;
     const rounds = slot === 2 ? a.pistol : a.ammo;
     const capacity = slot === 2 ? 8 : primary[a.role].clip;
     if (!rounds || (!a.target && rounds < capacity * 0.33)) reload(a);
@@ -44,14 +45,35 @@ function friendNear(g, a, location, radius) {
 
 // Reject a blocked or unsafe option, then fall back to ordinary play.
 // A smoke screen is useful in a contested sector or near a casualty.
-function attempt(g, a, kind, slot, delay) {
-    if (!activate(g, a, kind)) return false;
+function attempt(g, a, kind, slot, delay, target) {
+    if (!activate(g, a, kind, target)) return false;
     a.deviceAt = g.time + delay;
     a.showSlot = slot;
     a.showUntil = g.time + 0.58;
     return true;
 }
 function ranged(g, a, b, d) {
+    if (
+        a.role === 0 &&
+        a.shells &&
+        d >= 18 &&
+        d <= 36 &&
+        a.charge >= costFor('mortar', rank(a.xp[0])) &&
+        a.tryAt <= g.time &&
+        a.ready <= g.time &&
+        Math.cos(a.yaw - Math.atan2(b.z - a.z, b.x - a.x)) > 0.98
+    ) {
+        const spot = arcPreview(g.world, a, b);
+        if (
+            spot &&
+            dist(spot, b) < 2 &&
+            Math.abs(spot.y - b.y) < 2 &&
+            !friendNear(g, a, spot, 5) &&
+            !g.shells.some((s) => s.team === a.team && s.kind === 'mortar') &&
+            attempt(g, a, 'mortar', 6, 11, b)
+        )
+            return true;
+    }
     const heavy = a.role === 0 && a.rockets && d > 9 && a.charge >= costFor('launcher', rank(a.xp[0]));
     const support = a.role === 3 && a.charge >= costFor('support', rank(a.xp[3])) && d > 11;
     const screen =
@@ -108,7 +130,16 @@ function opening(g, a) {
 }
 
 export function useEquipment(g, a) {
-    if (a.climbing || a.using || a.shield > g.time || a.reload) return false;
+    if (
+        a.climbing ||
+        a.using ||
+        a.shield > g.time ||
+        a.reload ||
+        a.slot === 1 ||
+        a.disguise > g.time ||
+        a.job === 'uniform'
+    )
+        return false;
     const target = a.target;
     if (a.role === 4) {
         const remote = g.devices.find((m) => m.kind === 'satchel' && m.owner === a.id);
@@ -126,7 +157,7 @@ export function useEquipment(g, a) {
     }
     if (g.time < a.deviceAt || a.next > g.time) return false;
     if (target) {
-        if (!visible(g.world, a, target)) return false;
+        if (target.disguise > g.time || !visible(g.world, a, target)) return false;
         const d = dist(a, target);
         return ranged(g, a, target, d);
     }

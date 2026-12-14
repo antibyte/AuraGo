@@ -1,6 +1,7 @@
 import { roles, STEP, rank, random, clamp, dist, wrap, spawns } from './maps.js';
-import { makeWorld, rebuild, nearest, point, floorAt, sweep, clear, trace, visible } from './world.js';
+import { makeWorld, rebuild, nearest, point, floorAt, sweep, clear, trace, visible, withinReach } from './world.js';
 import { placeConvoy } from './convoy.js';
+import { changeUniform, expose } from './scouting.js';
 import { boostMedic } from './tactics.js';
 import { heatTick } from './heat.js';
 import { think, steer } from './squad.js';
@@ -12,6 +13,7 @@ import {
     chargeTimes,
     contactZone,
     damage,
+    suffer,
     refresh,
     joinWave,
     ACCURACY,
@@ -180,6 +182,11 @@ function spawn(g, a) {
         frag: false,
         disguise: 0,
         uniformTaken: false,
+        coverRole: null,
+        coverName: null,
+        exposedUntil: 0,
+        uniformId: null,
+        uniformLife: null,
         disguiseTime: 0,
         charge: 1,
         energy: 1,
@@ -311,8 +318,40 @@ function finish(g, team) {
     g.winner = team;
     if (team !== 2) event(g, 'radio', g.actors[g.player], team === g.team ? 'win' : 'defeat');
 }
+function swing(g, a) {
+    a.swing = g.time;
+    a.next = g.time + 0.53;
+    a.shield = 0;
+    let victim,
+        nearest = 1.65;
+    const dx = Math.cos(a.yaw),
+        dz = Math.sin(a.yaw);
+    for (const b of g.actors) {
+        if (b === a || !b.hp || b.shield > g.time) continue;
+        const x = b.x - a.x,
+            z = b.z - a.z;
+        const y = b.y + b.height * 0.57 - a.y - a.height * 0.69;
+        const gap = Math.hypot(x, y, z);
+        const facing = (x * dx + z * dz) * Math.cos(a.pitch) + y * Math.sin(a.pitch);
+        if (gap >= nearest || facing < gap * 0.65 || !withinReach(g.world, a, b)) continue;
+        nearest = gap;
+        victim = b;
+    }
+    const hit = !!victim && (g.friendly || victim.team !== a.team);
+    event(g, 'swing', a, 'knife', {
+        hit,
+        victim: victim?.id,
+        tx: victim?.x,
+        ty: victim && victim.y + victim.height * 0.62,
+        tz: victim?.z,
+    });
+    if (hit) suffer(g, victim, a, 43, false, a);
+}
+
 export function fire(g, a, spread = 0) {
     if (a.climbing || a.next > g.time || a.reload > 0 || a.hp <= 0 || a.lean || (a.prone && a.speed > 0)) return;
+    if (a.slot === 1) return swing(g, a);
+    if (a.slot !== 2 && a.slot !== 3) return;
     if (!(a.slot === 2 ? a.pistol : a.ammo)) {
         reload(a);
         return;
@@ -384,8 +423,8 @@ export function ability(g, a) {
         let any = false;
         for (const b of g.actors)
             if (b.team !== a.team && b.hp > 0 && dist(a, b) < 35 && visible(g.world, a, b)) {
+                if (b.disguise > g.time && !expose(g, a, b)) continue;
                 b.mark = g.time + 4;
-                b.disguise = 0;
                 any = true;
             }
         if (!any) return false;
@@ -515,38 +554,16 @@ function control(g, p, c) {
         c.slot = 0;
     }
     p.using = !!c.use || (p.role === 2 && p.slot === 5 && !!c.shoot && !p.lean);
-    if (p.role === 4 && p.using && p.disguise <= g.time) {
-        const uniform = g.actors.find(
-            (b) =>
-                b.team !== p.team &&
-                !b.hp &&
-                b.down > g.time &&
-                !b.uniformTaken &&
-                dist(p, b) < 1.9 &&
-                Math.abs(p.y - b.y) < 0.9 &&
-                visible(g.world, p, { ...b, height: 0.38 }),
-        );
-        if (uniform) {
-            if (p.uniformId !== uniform.id) p.disguiseTime = 0;
-            p.uniformId = uniform.id;
-            p.disguiseTime += STEP;
-            if (p.disguiseTime >= 1.8) {
-                uniform.uniformTaken = true;
-                p.disguise = g.duration + 1;
-                p.mark = 0;
-                points(g, p, 5);
-            }
-        } else p.disguiseTime = 0;
-    } else p.disguiseTime = 0;
     if (!c.shoot) p.releaseFire = false;
     if (c.shoot && !p.lean && !p.releaseFire) {
-        if (p.slot === 2 || p.slot === 3) fire(g, p, (c.zoom ? 0.002 : 0.009) * (p.prone ? 0.45 : c.duck ? 0.7 : 1));
+        if (p.slot === 1 || p.slot === 2 || p.slot === 3)
+            fire(g, p, (c.zoom ? 0.002 : 0.009) * (p.prone ? 0.45 : c.duck ? 0.7 : 1));
         else if (p.slot === 7) {
             if (p.role === 4) ability(g, p);
         } else if (
             p.slot === 4 ||
             (p.slot === 5 && [0, 3, 4].includes(p.role)) ||
-            (p.slot === 6 && [2, 4].includes(p.role)) ||
+            (p.slot === 6 && [0, 2, 4].includes(p.role)) ||
             p.slot === 10
         )
             activate(g, p);
@@ -581,7 +598,6 @@ function serviceVehicle(g, o, dt) {
     if (o.service >= 1) {
         o.broken = !o.broken;
         o.service = 0;
-        worker.disguise = 0;
         if (!o.broken) o.protectedUntil = g.time + 35;
         points(g, worker, o.broken ? 5 : 3);
         event(g, 'radio', worker, 'done');
@@ -621,7 +637,7 @@ function objectiveTick(g, dt) {
     o.working = work > 0;
     const power = clamp((work > 0 ? Math.sqrt(work) : 0) / (1 + enemies * 0.8), 0, 1.8);
     // Each site's objective clock accounts for travel time and contested work.
-    const pacing = [10.85, 9.18, 10.05, 10.45, 10.72, 15.15][g.index];
+    const pacing = [11.35, 9.18, 10.05, 10.45, 10.72, 15.15][g.index];
     if (o.path) {
         if (serviceVehicle(g, o, dt)) return;
         const [tx, tz] = o.path[o.part];
@@ -706,6 +722,7 @@ export function step(g, c = {}) {
             if (g.tick % 24 === a.id) think(g, a);
             steer(g, a, dt);
         }
+        if (a.role === 4) changeUniform(g, a, dt, a.using && (a.human ? c.use && !c.shoot : a.job === 'uniform'));
     }
     if (g.tick % 4 === 0) equipmentTick(g, 4 * STEP);
     if (g.tick % 10 === 0) heatTick(g);
@@ -742,6 +759,9 @@ export function snapshot(g, cutOffset = 0) {
         spare: a.spare,
         grenades: a.grenades,
         rockets: a.rockets,
+        shells: a.shells,
+        swing: a.swing,
+        loft: a.loft,
         scan: a.id === g.player ? a.scan : 0,
         climbing: a.climbing,
         ladderYaw: a.ladderYaw,
@@ -754,6 +774,9 @@ export function snapshot(g, cutOffset = 0) {
         headshot: a.headshot,
         assists: a.assists,
         disguise: a.disguise,
+        coverRole: a.coverRole,
+        coverName: a.coverName,
+        exposedUntil: a.exposedUntil,
         disguiseTime: a.disguiseTime,
         uniformTaken: a.uniformTaken,
         capacity: a.capacity,

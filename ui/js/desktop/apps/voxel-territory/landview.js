@@ -361,8 +361,29 @@ function effects(scene, w, ultra, history) {
                     voxel(lights, x, y + 0.129, z, 0.091, 0.042, 0.087, Math.sin(t * 12) > 0 ? c : 0xffbf57);
                 }
             }
-            for (const m of s.shells)
-                voxel(lights, m.x, m.y, m.z, 0.175, 0.175, 0.175, m.kind === 'launcher' ? 0xffd69c : 0x87845f);
+            // A depth-tested ground marker shares the worker's preview.
+            if (s.arc) {
+                const { x, y, z } = s.arc;
+                for (let i = 0; i < 24; i++) {
+                    const angle = (i * Math.PI) / 12;
+                    const size = i % 6 === 0 ? 0.19 : 0.088;
+                    voxel(
+                        lights,
+                        x + 0.82 * Math.cos(angle),
+                        y + 0.025,
+                        z + 0.82 * Math.sin(angle),
+                        size,
+                        0.049,
+                        size,
+                        0xffcb61,
+                    );
+                }
+            }
+            for (const m of s.shells) {
+                const high = m.kind === 'mortar';
+                voxel(lights, m.x, m.y, m.z, 0.175, 0.175, 0.175, high || m.kind === 'launcher' ? 0xffd69c : 0x87845f);
+                if (high) voxel(solid, m.x, m.y + 0.04, m.z, 0.135, 0.274, 0.14, 0x535540, t * 6);
+            }
         }
         smoke(menu ? [] : s.smoke, t, reduced);
         battle(s, t, events, menu, reduced);

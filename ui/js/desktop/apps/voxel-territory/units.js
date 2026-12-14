@@ -2,6 +2,7 @@ import * as T from 'three';
 import { clamp } from './maps.js';
 import { fallMotion, poseFall } from './fall.js';
 import { movement, ease } from './motion.js';
+import { heldItem, swingPose } from './equipment.js';
 import { footwork } from './footwork.js';
 
 function partGeometry(data, palette) {
@@ -202,9 +203,20 @@ function alive(rig, a, m, ground, reduced) {
         loading * 0.54 - roll * 0.65 - 0.1 * prone,
         'YXZ',
     );
+    if (a.slot === 1) {
+        const f = swingPose(a, m.time) * (reduced ? 0.22 : 1);
+        prop.position.x += 0.093 - 0.195 * f;
+        prop.position.z -= 0.082 + 0.118 * f;
+        prop.rotation.x += 0.52 - 0.58 * f;
+        prop.rotation.y += 0.17 + 0.93 * f;
+        prop.rotation.z -= 0.19 + f;
+    } else if (a.role === 0 && a.slot === 6) {
+        prop.rotation.x += 0.61;
+        prop.position.y -= 0.038;
+    }
     for (const { upper, arm, sign } of limbs) {
         upper.position.set(sign * 0.23, 0.47 + sign * support * 0.009, sign * 0.018 * step);
-        poseArm(upper, arm, sign, prop, sign < 0 ? loading : 0);
+        poseArm(upper, arm, sign, prop, sign < 0 ? (a.slot === 1 ? 1 : loading) : 0);
         const reach = work + prone * (1 - work) * move;
         if (reach > 0.001) {
             const action = sign * (work * Math.sin(m.time * 7.7) + prone * step);
@@ -435,6 +447,7 @@ export function armory(kit) {
                 sleeves.push({ sign, hand, cuff });
             }
         }
+        const regular = prop.geometry;
         const rig = { root, body, limbs, head, prop, pack, sleeves };
         const sample = movement();
         const transition = first ? null : transitions(rig);
@@ -444,6 +457,13 @@ export function armory(kit) {
                 hands(rig, a, m, reduced);
                 return m;
             }
+            const item = a.slot === 1 ? 'knife' : a.slot === 6 && a.role === 0 ? 'mortar' : null;
+            if (item && !cache.has(item)) {
+                const mesh = heldItem(item);
+                mesh.material.dispose();
+                cache.set(item, mesh.geometry.scale(0.8, 0.8, 0.8).translate(0, -0.04, -0.055));
+            }
+            prop.geometry = item ? cache.get(item) : regular;
             const finish = transition(a, time);
             helmet.visible = a.helmet !== false;
             let m;

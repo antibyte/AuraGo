@@ -525,7 +525,8 @@ export function createView(canvas, kit, posters) {
                     reduced ? 0 : tilt - p.lean * 0.32 + recoil * 0.57,
                     'YXZ',
                 );
-                arms.root.visible = !tools(climbing ? null : p, s.time, bob) && !!p.hp && !binoculars && !scoped;
+                arms.root.visible =
+                    !tools(climbing ? null : p, s.time, bob, reduced) && !!p.hp && !binoculars && !scoped;
                 lamp.intensity = lightFlash + (s.time - p.shot < 0.055 ? 1.2 : 0);
                 if (post) rim.color.setHex(lightFlash > 0.08 ? 0xffba70 : 0xa8d7fc);
             }
@@ -535,13 +536,15 @@ export function createView(canvas, kit, posters) {
                     continue;
                 }
                 let model = units[a.id];
-                const uniform = !free && a.disguise > s.time && a.team !== p.team && a.mark <= s.time ? p.team : a.team;
-                if (!model || model.role !== a.role || model.team !== uniform) {
+                const masked = a.hp && a.disguise > s.time && (free || a.team !== p.team);
+                const uniform = masked ? 1 - a.team : a.team;
+                const outfit = masked ? (a.coverRole ?? a.role) : a.role;
+                if (!model || model.role !== outfit || model.team !== uniform) {
                     if (model) unitRoot.remove(model.root);
-                    units[a.id] = model = rig.soldier(uniform, a.role, a.id % 3);
+                    units[a.id] = model = rig.soldier(uniform, outfit, a.id % 3);
                     unitRoot.add(model.root);
                 }
-                model.root.visible = a.hp > 0 || a.down > s.time;
+                model.root.visible = a.hp > 0 || !!a.fall || a.down > s.time;
                 if (model.root.visible) footfall(a, model.update(a, s.time, false, floor, room, reduced));
             }
         }

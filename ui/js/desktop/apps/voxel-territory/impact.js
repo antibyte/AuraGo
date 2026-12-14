@@ -164,7 +164,8 @@ export function impactEffects(world, pool, voxel, history) {
             showers = [];
         } else
             for (const e of events) {
-                if (e.type === 'shot' && e.hit) sprays.push(spray(world, e.victim, e.time, e.tx, e.ty, e.tz, e.x, e.z));
+                if ((e.type === 'shot' || e.type === 'swing') && e.hit)
+                    sprays.push(spray(world, e.victim, e.time, e.tx, e.ty, e.tz, e.x, e.z));
                 if (e.type !== 'blast') continue;
                 for (const b of e.strikes || []) sprays.push(spray(world, b.id, e.time, b.x, b.y, b.z, e.x, e.z));
                 if (e.masonry) {

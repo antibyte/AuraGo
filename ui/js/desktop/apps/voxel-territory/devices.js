@@ -13,12 +13,13 @@ const effects = {
     fuel: [5.4, 122],
     grenade: [4.8, 104],
     launcher: [6, 150],
+    mortar: [5, 116],
     bomb: [7, 155],
     satchel: [5.6, 130],
     support: [5.2, 110],
     mine: [3.35, 126],
 };
-const costs = { mine: 0.5, bomb: 1, satchel: 0.75, launcher: 1, grenade: 0, smoke: 0.5, support: 1 };
+const costs = { mine: 0.5, bomb: 1, satchel: 0.75, launcher: 1, mortar: 0.6, grenade: 0, smoke: 0.5, support: 1 };
 export const costFor = (item, level) => costs[item] * (level >= 3 ? 0.75 : 1);
 const pocket = (g, a, kind) => g.devices.find((m) => m.owner === a.id && m.kind === kind);
 function endpoint(w, p, x, y, z) {
@@ -36,7 +37,7 @@ export function blast(g, p) {
         owner = g.actors[p.owner];
     const [range, power] = effects[p.kind];
     // Resolve the event before casualties, then attach the actual cuts and hit positions.
-    const masonry = p.kind === 'launcher' || p.kind === 'fuel' ? { first: w.cuts.length } : null;
+    const masonry = p.kind === 'launcher' || p.kind === 'mortar' || p.kind === 'fuel' ? { first: w.cuts.length } : null;
     const strikes = [];
     const source = { x: p.x, y: p.y, z: p.z, radius: range, code: p.kind };
     event(g, 'blast', owner, p.kind, { ...source, masonry, strikes });
@@ -172,7 +173,7 @@ function takedown(g, a) {
     a.next = g.time + 0.4;
     return true;
 }
-export function activate(g, a, item = gear(a)) {
+export function activate(g, a, item = gear(a), target = null) {
     if (a.next > g.time || a.reload || a.hp <= 0 || a.lean || !Object.hasOwn(costs, item)) return false;
     if (item === 'satchel' && takedown(g, a)) return true;
     const cost = costFor(item, rank(a.xp[a.role]));
@@ -198,19 +199,79 @@ export function activate(g, a, item = gear(a)) {
         p.marked = false;
         g.devices.push(p);
     } else {
-        velocity(p, a, item, a.pitch, g.time);
+        if (item === 'mortar') {
+            if (a.role !== 0 || !a.shells || !arc(w, p, a, target)) return false;
+            a.shells--;
+            a.loft = g.time;
+        } else velocity(p, a, item, a.pitch, g.time);
         g.shells.push(p);
         if (item === 'grenade') a.grenades--;
         if (item === 'launcher') a.rockets--;
     }
     a.next = g.time + 0.72;
     a.releaseFire = true;
-    a.shield = a.disguise = 0;
+    a.shield = 0;
+    if (item !== 'smoke') a.disguise = 0;
     a.charge = Math.max(0, a.charge - cost);
-    event(g, item === 'launcher' ? 'launch' : 'skill', a, item);
-    if (a.human && item !== 'satchel' && item !== 'mine') a.slot = 3;
+    event(g, item === 'launcher' || item === 'mortar' ? 'launch' : 'skill', a, item);
+    if (a.human && item !== 'mortar' && item !== 'satchel' && item !== 'mine') a.slot = 3;
     return true;
 }
+// A fixed animation curve in normalized game time. The preview and the
+// worker traverse the same segments so an overhang can interrupt the effect.
+function arc(world, p, a, target) {
+    const dx = Math.cos(a.yaw),
+        dz = Math.sin(a.yaw);
+    const y = a.y + a.height * 0.9;
+    if (a.vy || a.climbing || trace(world, a.x, y, a.z, 0, 1, 0, 3) < 3) return false;
+    if (!target) {
+        const c = Math.cos(a.pitch),
+            s = Math.sin(a.pitch);
+        const length = trace(world, a.x, y, a.z, dx * c, s, dz * c, 36);
+        const d = length < 36 ? c * length : 30;
+        const x = a.x + dx * d,
+            z = a.z + dz * d;
+        target = { x, z, y: length < 36 ? y + s * length : floorAt(world, x, z, 20) };
+    }
+    const distance = dist(a, target);
+    if (distance < 7 || distance > 36 || Math.abs(target.x) > 59.8 || Math.abs(target.z) > 39.8) return false;
+    Object.assign(p, {
+        x: a.x,
+        y,
+        z: a.z,
+        fromX: a.x,
+        fromY: y,
+        fromZ: a.z,
+        toX: target.x,
+        toY: target.y + 0.13,
+        toZ: target.z,
+        frame: 0,
+    });
+    return true;
+}
+function arcStep(g, p, preview) {
+    const t = ++p.frame / 48;
+    const dx = p.fromX + (p.toX - p.fromX) * t - p.x,
+        dy = p.fromY + (p.toY - p.fromY) * t + 36 * t * (1 - t) - p.y,
+        dz = p.fromZ + (p.toZ - p.fromZ) * t - p.z;
+    const d = Math.hypot(dx, dy, dz);
+    const length = trace(g.world, p.x, p.y, p.z, dx / d, dy / d, dz / d, d);
+    const part = length < d ? Math.max(0, length - 0.07) / d : 1;
+    p.x += dx * part;
+    p.y += dy * part;
+    p.z += dz * part;
+    if (length >= d && t < 1) return false;
+    if (!preview) blast(g, p);
+    return true;
+}
+export function arcPreview(world, a, target) {
+    const p = {};
+    if (!arc(world, p, a, target)) return null;
+    const view = { world };
+    while (!arcStep(view, p, true)) {}
+    return { x: p.x, y: p.y, z: p.z };
+}
+
 function velocity(p, a, item, pitch, time) {
     const speed = item === 'launcher' ? 46 : 16;
     p.y = a.y + a.height * 0.9;
@@ -250,6 +311,7 @@ function land(g, p) {
     } else blast(g, p);
 }
 function advance(g, p, dt, preview = false) {
+    if (p.kind === 'mortar') return arcStep(g, p, preview);
     if (p.kind !== 'launcher') p.vy -= 17 * dt;
     const v = Math.hypot(p.vx, p.vy, p.vz) || 0.001,
         dx = p.vx / v,
@@ -372,6 +434,7 @@ export function equipmentView(g, a) {
     }
     return {
         devices,
+        arc: a.hp && a.role === 0 && a.slot === 6 && !g.botsOnly ? arcPreview(g.world, a) : null,
         mineCount: mineCount(g, a.team),
         broken: g.world.broken.slice(),
         shells: g.shells.map(({ x, y, z, kind }) => ({ x, y, z, kind })),

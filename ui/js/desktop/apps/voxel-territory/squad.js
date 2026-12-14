@@ -1,4 +1,5 @@
-import { dist, wrap, clamp, rank } from './maps.js';
+import { expose, uniformSource } from './scouting.js';
+import { dist, wrap, clamp } from './maps.js';
 import { visible, nearest, point, nextStep, floorAt, focusHeight, trace } from './world.js';
 import { ability, move, fire } from './match.js';
 import { chooseWeapon, useEquipment } from './tactics.js';
@@ -18,7 +19,9 @@ function perceive(g, a) {
             dz = b.z - a.z,
             ds = dx * dx + dz * dz;
         if (ds > (a.role === 4 && a.y >= 3.2 ? 52 : 38) ** 2) continue;
-        if (b.disguise > g.time && b.mark <= g.time && ds > 9 && !(a.role === 3 && rank(a.xp[3]) >= 4)) continue;
+        if (b.disguise > g.time && !expose(g, a, b)) continue;
+        // Don't immediately waste a new uniform on a routine encounter.
+        if (a.disguise > g.time && (g.time - a.concealedAt < 4 || dist(a, g.objective) > 7 || ds > 81)) continue;
         const bearing = wrap(Math.atan2(dz, dx) - a.yaw);
         const heard = ds < 18 ** 2 && g.time - b.lastShot < 0.5;
         if (Math.abs(bearing) > 1.35 && ds > 16 && !heard && a.alert < g.time) continue;
@@ -43,7 +46,13 @@ function perceive(g, a) {
     } else if (g.time > a.lookUntil) {
         // A scout's report changes facing only. Firing still requires a new sighting.
         const marked = g.actors.find(
-            (b) => b.team !== a.team && b.hp && b.mark > g.time && dist(a, b) < 24 && visible(g.world, a, b),
+            (b) =>
+                b.team !== a.team &&
+                b.hp &&
+                b.disguise <= g.time &&
+                b.mark > g.time &&
+                dist(a, b) < 24 &&
+                visible(g.world, a, b),
         );
         if (marked) {
             a.memory = { x: marked.x, z: marked.z };
@@ -165,6 +174,10 @@ export function think(g, a) {
         }
         if (cover) propose(70, 'cover', cover);
     }
+    if (a.role === 4 && !a.perch && !a.target && !a.crossing && !a.avoidFire && a.disguise <= g.time) {
+        const body = uniformSource(g.world, g.actors, a, g.time, 10);
+        if (body) propose(84 - dist(a, body), 'uniform', body);
+    }
     if (a.retreat?.until > g.time) propose(140, 'withdraw', a.retreat);
     if (job === 'assist') {
         goal.owner = a.id;
@@ -178,17 +191,24 @@ export function think(g, a) {
     }
     const pos = point(nearest(g.world, goal.x, goal.z));
     if (a.job !== job || !a.goal || dist(pos, a.goal) > 0.9) a.way = null;
+    if (job === 'uniform') a.recover = null;
     a.job = job;
     a.goal = pos;
     chooseWeapon(g, a);
     const busy = useEquipment(g, a);
     if (
         !busy &&
+        a.disguise <= g.time &&
+        job !== 'uniform' &&
         (a.role === 1 || a.role === 3 || (a.role === 2 && attack) || a.target) &&
         !(
             a.role === 0 &&
             (a.braced > g.time ||
-                (a.rockets && a.charge >= 0.99 && a.target && dist(a, a.target) > 9 && a.deviceAt <= g.time))
+                ((a.rockets || a.shells) &&
+                    a.charge >= 0.6 &&
+                    a.target &&
+                    dist(a, a.target) > 9 &&
+                    a.deviceAt <= g.time))
         ) &&
         ability(g, a)
     ) {
@@ -264,14 +284,16 @@ export function steer(g, a, dt) {
     }
     const goal = a.recover || a.goal;
     const holding = a.job === 'cover' && dist(a, goal) < (a.height < 1.6 ? 1.52 : 1.16);
-    a.height = holding ? 1.15 : 1.75;
+    const changing = a.job === 'uniform' && uniformSource(g.world, g.actors, a, g.time);
+    a.height = holding || changing ? 1.15 : 1.75;
     a.using =
+        !!changing ||
         (['repair', 'disable'].includes(a.job) && dist(a, g.objective) < 2.9) ||
         (a.job === 'post' && dist(a, g.post) < 2.5) ||
         (dist(a, g.objective) < 4.4 &&
             a.team === g.attack &&
             (g.objective.kind === 'build' ? a.role === 2 : ['evacuate', 'transmit'].includes(g.objective.kind)));
-    let [dx, dz, climb] = route(g, a, goal, dt);
+    let [dx, dz, climb] = changing ? [0, 0, 0] : route(g, a, goal, dt);
     if (climb) {
         a.strideX = a.strideZ = 0;
         a.headingX = a.headingZ = a.movingUntil = 0;
@@ -281,7 +303,11 @@ export function steer(g, a, dt) {
     }
     // A sighting belongs to this pose only. Never read a hidden actor's
     // changing coordinates between decisions, even at point-blank range.
-    if (a.target && (!a.target.hp || a.target.shield > g.time || !visible(g.world, a, a.target))) a.target = null;
+    if (
+        a.target &&
+        (!a.target.hp || a.target.disguise > g.time || a.target.shield > g.time || !visible(g.world, a, a.target))
+    )
+        a.target = null;
     if (!a.target) {
         a.target = null;
         // Only a deliberate stride changes idle facing. Do not turn to track
@@ -289,14 +315,16 @@ export function steer(g, a, dt) {
         a.headingX += (a.strideX - a.headingX) * 0.32;
         a.headingZ += (a.strideZ - a.headingZ) * 0.32;
         if (a.headingX ** 2 + a.headingZ ** 2 > 1.6) a.movingUntil = g.time + 0.22;
-        const focus = a.memory && g.time < a.lookUntil ? a.memory : a.movingUntil > g.time ? null : g.objective;
+        const focus =
+            changing || (a.memory && g.time < a.lookUntil ? a.memory : a.movingUntil > g.time ? null : g.objective);
         const x = focus ? focus.x - a.x : a.headingX;
         const z = focus ? focus.z - a.z : a.headingZ;
         if (x * x + z * z > 0.25) {
             const turn = wrap(Math.atan2(z, x) - a.yaw);
             a.yaw = wrap(a.yaw + clamp(turn * 0.45, -dt * 5, dt * 5));
         }
-        a.pitch *= 0.8;
+        if (changing) a.pitch += (-0.64 - a.pitch) * 0.2;
+        else a.pitch *= 0.8;
     } else {
         const b = a.target;
         const delta = wrap(Math.atan2(b.z - a.z, b.x - a.x) - a.yaw);

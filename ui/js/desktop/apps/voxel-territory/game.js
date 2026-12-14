@@ -293,7 +293,7 @@ export async function mountGame(host, ctx) {
         const action =
             Object.keys(opts.keys).find((k) => opts.keys[k] === e.code) ||
             { KeyM: 'map', Enter: 'use', KeyC: 'duck' }[e.code];
-        if (mode === 'play' && !action && (/^Digit[0234567]$/.test(e.code) || e.code === 'KeyB')) {
+        if (mode === 'play' && !action && (/^Digit[01234567]$/.test(e.code) || e.code === 'KeyB')) {
             e.preventDefault();
             e.stopPropagation();
             if (!observer && down && !e.repeat && state?.actors[state.player].hp)
@@ -433,7 +433,7 @@ export async function mountGame(host, ctx) {
             events.push(...contacts);
             frames++;
             sound.consume(events, pov, view.world(), hud.caption);
-            if (!observer && events.some((e) => e.type === 'shot' && e.id === s.player && e.hit)) hud.hit(s.time);
+            if (!observer && events.some((e) => (e.type === 'shot' || e.type === 'swing') && e.id === s.player && e.hit)) hud.hit(s.time);
             hud.update(s, view, zoom);
         }
         frame = requestAnimationFrame(update);
