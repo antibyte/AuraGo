@@ -27,9 +27,7 @@
     const ECHO_DIVISIONS = ['off', '1/4', '1/8', '1/8T', '1/16', '1/16T'];
     const SCALES = ['major', 'minor', 'dorian', 'phrygian', 'lydian', 'mixolydian', 'harmonic_minor', 'pentatonic_minor', 'hirajoshi'];
 
-    // The effect rack schema. The audio implementation lives in
-    // synth-studio-fx.js; this table is the single source of truth for
-    // validation, for the default chain and for the rack UI.
+    // Shared rack schema for validation, defaults and the UI. Audio lives in synth-studio-fx.js.
     const FX_TYPES = [
         { id: 'chorus', params: [
             { key: 'mix', min: 0, max: 1, step: 0.01, def: 0.3 },
@@ -275,11 +273,8 @@
         return known;
     }
 
-    // Programmable synths are browser-local, so a project saved in one browser
-    // may reference a patch another browser does not hold. The id itself is
-    // the validated contract: any well-formed `user-*` id is accepted, the
-    // voice engine falls back to a plain wave for a missing patch, and the
-    // sound panel offers to design it again.
+    // Browser-local patches may be absent here. Accept valid user IDs so the engine
+    // can play a plain wave and the sound panel can offer to recreate the patch.
     const USER_INSTRUMENT = /^user-[A-Za-z0-9_-]{1,95}$/;
 
     function assertInstrument(value, version = 3) {
@@ -748,12 +743,8 @@
         return patterns.find(pattern => pattern.id === id) || null;
     }
 
-    // Composed showcase phrases: four-bar progressions in A minor at 112 BPM
-    // (Am | F | C | G cycles, Dm-Em-F-E build on the dominant, an F-G-Em-Am
-    // break and an F | G | Am | Am ending). Unlike the factory patterns, every
-    // phrase follows the harmony bar by bar, so the demo is a song rather than
-    // a one-bar loop. The phrases stay demo-local: the pattern library keeps
-    // its concise factory vocabulary.
+    // Demo-only four-bar phrases in A minor at 112 BPM. The Am-F-C-G cycle builds through
+    // Dm-Em-F-E, breaks on F-G-Em-Am and ends on F-G-Am-Am. Factory patterns stay separate.
     function demoPhrases() {
         const phrase = (id, instrument, notes, barsCount = 4) => makePattern(id, `${id.charAt(0).toUpperCase()}${id.slice(1)}`.split('-').join(' '), 'demo', instrument, notes, BAR * barsCount);
         const d = 'drums-kit', chord = (base, pitches, velocity) => pitches.map((pitch, i) => [pitch, base, 1800, velocity[i]]);
@@ -912,9 +903,7 @@
         return bars;
     }
 
-    // Every arrangement — the showcase demo and the three templates — is built
-    // from the same declarative plan, so the arrangement stays reviewable data
-    // instead of hand-built state.
+    // The showcase and the three templates share one declarative arrangement format.
     function arrangement(name, tempo, plan) {
         const project = create(name);
         project.tempo = tempo;

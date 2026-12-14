@@ -104,6 +104,12 @@ func TestDesktopSculptedThemesBrowser(t *testing.T) {
       }`, id)
 			capture("still")
 			s.page.MustSetViewport(390, 844, 1, true)
+			defer s.page.MustSetViewport(1440, 900, 1, false)
+			// A mobile viewport alone can still report a mouse on desktop Chrome.
+			if err := (proto.EmulationSetTouchEmulationEnabled{Enabled: true}).Call(s.page); err != nil {
+				t.Fatal(err)
+			}
+			defer (proto.EmulationSetTouchEmulationEnabled{Enabled: false}).Call(s.page)
 			s.waitFor(t, "portrait still", 8*time.Second, `id=>getComputedStyle(document.body).backgroundImage.includes(id+'-portrait.webp')`, id)
 			s.eval(t, `async id=>{
           const image=new Image();image.src='/img/wallpapers/themes/'+id+'-portrait.webp';await image.decode();
@@ -117,7 +123,6 @@ func TestDesktopSculptedThemesBrowser(t *testing.T) {
 			s.closeAllWindows(t)
 			s.settle(t)
 			capture("portrait")
-			s.page.MustSetViewport(1440, 900, 1, false)
 		})
 	}
 }

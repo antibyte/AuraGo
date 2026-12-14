@@ -45,7 +45,7 @@ normal data directory to retain the installed helper across container updates.
 
 ## Accounts, grants and credentials
 
-Secrets live only in Vault keys `oauth_gog_client_<id>` and `oauth_gog_token:<id>`.
+AuraGo stores the OAuth client secret and login tokens for each account in the encrypted Vault.
 These use the existing OAuth secret export-deny policy. Processes receive a
 short-lived access token, an isolated `GOG_HOME`, and a minimal environment;
 they cannot use a pre-existing local gog login. Refreshes are serialized per

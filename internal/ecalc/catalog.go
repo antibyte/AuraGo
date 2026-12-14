@@ -1,7 +1,6 @@
 package ecalc
 
 import (
-	"embed"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -14,9 +13,6 @@ import (
 
 	"gopkg.in/yaml.v3"
 )
-
-//go:embed catalog
-var catalogFS embed.FS
 
 // Locales are the 16 desktop locales. Every name in the catalog is written in all of them; docs and warnings need
 // English and German and fall back to English for the rest.
@@ -196,12 +192,12 @@ var (
 // Default returns the embedded catalog, loaded and validated once.
 func Default() (*Catalog, error) {
 	defaultOnce.Do(func() {
-		sub, err := fs.Sub(catalogFS, "catalog")
+		files, err := embeddedCatalog()
 		if err != nil {
-			defaultErr = err
+			defaultErr = fmt.Errorf("open embedded ECalc catalog: %w", err)
 			return
 		}
-		defaultCat, defaultErr = Load(sub)
+		defaultCat, defaultErr = Load(files)
 	})
 	return defaultCat, defaultErr
 }

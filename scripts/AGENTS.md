@@ -10,6 +10,7 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
 
 ## Local Contracts
 
+- `build-ecalc-catalog.py` stores the sorted catalog YAML with fixed ZIP metadata and compresses the archive with XZ. Regenerate and verify it as described in `../internal/ecalc/AGENTS.md`.
 - `build_beyond_art.py` imports the base atlas and delegates `--scenes <rawdir>` to
   `beyond_scenes.py`. Run `python scripts/build_beyond_art.py --check` to validate
   both packs. See `assets/beyond/AGENTS.md` for generation, provenance and budgets.

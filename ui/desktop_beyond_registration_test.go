@@ -37,7 +37,7 @@ const (
 var beyondRegModules = []string{
 	"core.js", "i18n.js", "net.js", "store.js", "art.js", "home.js", "stuhkreis.js",
 	"scene-sound.js", "cinema.js", "incognito.js", "oracle.js", "episode.js", "studio.js",
-	"robinson-world.js", "robinson-render.js", "robinson-anim.js", "robinson-log.js", "app.js",
+	"robinson-world.js", "robinson-terrain.js", "robinson-render.js", "robinson-anim.js", "robinson-log.js", "app.js",
 }
 
 var beyondRegLocales = []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"}

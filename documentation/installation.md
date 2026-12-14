@@ -162,7 +162,7 @@ wins:
 1. `AURAGO_MASTER_KEY` in the environment, including the systemd `EnvironmentFile=`.
 2. `AURAGO_MASTER_KEY_FILE` — a file with the raw key, not a dotenv file.
 3. `/run/secrets/aurago_master_key` — a Docker secret.
-4. `/etc/aurago/master.key` — a dotenv file with the line `AURAGO_MASTER_KEY=<hex>`.
+4. `/etc/aurago/master.key` — a dotenv file that sets `AURAGO_MASTER_KEY` to the hexadecimal key.
 5. `<configDir>/.env` — the local dotenv file next to `config.yaml`.
 
 The key must consist of exactly 64 hexadecimal characters (32 bytes).

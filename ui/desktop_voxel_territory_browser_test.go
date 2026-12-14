@@ -113,7 +113,7 @@ await start();window.loaded=true;
 		l.Set("mute-audio")
 		l.Set("enable-unsafe-swiftshader")
 	})
-	page := browser.MustPage("about:blank").Timeout(7 * time.Minute)
+	page := browser.MustPage("about:blank").Timeout(12 * time.Minute)
 	t.Cleanup(func() { _ = page.Close() })
 	page.MustSetViewport(1440, 900, 1, false)
 	if benchmark {
@@ -148,7 +148,8 @@ await start();window.loaded=true;
 	if !page.MustEval(`()=>document.querySelector('.vt-music').getAttribute('aria-pressed')==='true'`).Bool() {
 		page.MustElement(".vt-music").MustClick()
 	}
-	page.Timeout(20 * time.Second).MustWait(`()=>menuTracks.length===1&&menuTracks[0].source.context.state==='running'`)
+	// Allow the 201-second stereo track to decode during shader compilation.
+	page.Timeout(time.Minute).MustWait(`()=>menuTracks.length===1&&menuTracks[0].source.context.state==='running'`)
 	if !page.MustEval(`()=>{const b=menuTracks[0].source.buffer;
         if(Math.abs(b.duration-201)>.02||b.numberOfChannels!==2)return false;
         const samples=b.getChannelData(0);
@@ -207,6 +208,18 @@ await start();window.loaded=true;
 	}
 	quality(4, initial)
 	t.Logf("Initial rendering settings %s", page.MustEval(`()=>JSON.stringify(vt().graphics)`).Str())
+	// Keep the full-size quality probes, surveys and hardware measurements.
+	// Reuse the compact desktop viewport for input checks on software WebGL.
+	compact := !benchmark && os.Getenv("AURAGO_VT_SURVEY") != "1" && os.Getenv("AURAGO_VT_POINTER") != "1"
+	inputTimeout := 5 * time.Second
+	if compact {
+		// On SwiftShader, an Ultra frame can stall the main thread longer
+		// than a UI transition. Use the actual low preset for interaction.
+		page.MustEval(`()=>click('.vt-gear')`)
+		quality(0, 0)
+		inputTimeout = 15 * time.Second
+		page.MustSetViewport(820, 570, 1, false)
+	}
 	page.MustEval(`()=>{document.querySelectorAll('.vt-choices')[2].children[2].click()}`)
 	if !page.MustEval(`()=>menuTracks.length===1&&document.querySelector('.vt-music').getAttribute('aria-pressed')==='true'`).Bool() {
 		t.Fatal("settings or class selection restarted the title")
@@ -229,13 +242,13 @@ await start();window.loaded=true;
 	page.MustEval(`()=>{window.screenDistance=null}`)
 	page.MustEval(`()=>{key("Digit7");key("Digit7",false)}`)
 	page.Timeout(6 * time.Second).MustWait(`()=>vt().player.slot===10 && document.querySelector('.vt-count').textContent.includes('Mine')`)
-	page.Timeout(5 * time.Second).MustWait(`()=>document.querySelector('.vt-notice').textContent.includes('Mine legen')`)
+	page.Timeout(inputTimeout).MustWait(`()=>document.querySelector('.vt-notice').textContent.includes('Mine legen')`)
 	shot("engineer")
 	page.MustEval(`()=>{const c=document.querySelector('.vt-canvas');
         for(const type of ['mousedown','mouseup']) c.dispatchEvent(new MouseEvent(type,{bubbles:true,button:0}))}`)
-	page.Timeout(5 * time.Second).MustWait(`()=>vt().mineCount>=1 && vt().player.charge<.7`)
+	page.Timeout(inputTimeout).MustWait(`()=>vt().mineCount>=1 && vt().player.charge<.7`)
 	page.MustEval(`()=>{key("Digit2");key("Digit2",false)}`)
-	page.Timeout(5 * time.Second).MustWait(`()=>vt().player.slot===2&&vt().player.pistol===8`)
+	page.Timeout(inputTimeout).MustWait(`()=>vt().player.slot===2&&vt().player.pistol===8`)
 	page.MustEval(`()=>{key("Digit3");key("Digit3",false)}`)
 	if !page.MustEval(`()=>vt().player.role===2`).Bool() {
 		t.Fatal("class selection lost on deployment")
@@ -301,26 +314,26 @@ await start();window.loaded=true;
 		shot(fmt.Sprintf("action-%d", i))
 		if i == 4 {
 			page.MustEval(`()=>{key("KeyB");key("KeyB",false)}`)
-			page.Timeout(5 * time.Second).MustWait(`()=>vt().player.slot===7 && !!document.querySelector('.vt-optics')`)
+			page.Timeout(inputTimeout).MustWait(`()=>vt().player.slot===7 && !!document.querySelector('.vt-optics')`)
 			shot("binoculars")
 			page.MustEval(`()=>{key("Digit3");key("Digit3",false);document.querySelector('.vt-canvas').dispatchEvent(new MouseEvent("mousedown",{bubbles:true,button:2}))}`)
-			page.Timeout(5 * time.Second).MustWait(`()=>vt().player.slot===3 && !!document.querySelector('.vt-scope')`)
+			page.Timeout(inputTimeout).MustWait(`()=>vt().player.slot===3 && !!document.querySelector('.vt-scope')`)
 			shot("scope")
 			page.MustEval(`()=>document.querySelector('.vt-canvas').dispatchEvent(new MouseEvent("mouseup",{bubbles:true,button:2}))`)
 		}
 		if i == 1 || i == 3 {
 			page.MustEval(`()=>{key("Digit6");key("Digit6",false)}`)
-			page.Timeout(5 * time.Second).MustWait(`()=>vt().player.slot===6 && /Medipack|Munition/.test(document.querySelector('.vt-count').textContent)`)
+			page.Timeout(inputTimeout).MustWait(`()=>vt().player.slot===6 && /Medipack|Munition/.test(document.querySelector('.vt-count').textContent)`)
 			page.MustEval(`()=>{const c=document.querySelector('.vt-canvas');
                 for(const type of ['mousedown','mouseup']) c.dispatchEvent(new MouseEvent(type,{bubbles:true,button:0}))}`)
-			page.Timeout(5 * time.Second).MustWait(`()=>vt().player.charge<.9 && vt().packCount>12`)
+			page.Timeout(inputTimeout).MustWait(`()=>vt().player.charge<.9 && vt().packCount>12`)
 			if i == 1 {
 				shot("medic")
 				page.MustEval(`()=>key("Digit5")`)
-				page.Timeout(5 * time.Second).MustWait(`()=>vt().player.slot===5 && vt().player.syringes===10`)
+				page.Timeout(inputTimeout).MustWait(`()=>vt().player.slot===5 && vt().player.syringes===10`)
 			}
 			page.MustEval(`()=>key("Digit3")`)
-			page.Timeout(5 * time.Second).MustWait(`()=>vt().player.slot===3`)
+			page.Timeout(inputTimeout).MustWait(`()=>vt().player.slot===3`)
 		}
 		check()
 		page.MustEval(`()=>{key('Escape');click('.vt-modal button',4)}`)
@@ -336,17 +349,17 @@ await start();window.loaded=true;
 	page.MustEval(`()=>{key('Escape');click('.vt-modal button',4);document.querySelectorAll('.vt-choices')[2].children[0].click();click('.vt-launch')}`)
 	page.Timeout(10 * time.Second).MustWait(`()=>vt()?.player?.role===0&&vt().tick>10`)
 	page.MustEval(`()=>{key("Digit5");key("Digit5",false)}`)
-	page.Timeout(5 * time.Second).MustWait(`()=>vt().player.slot===5 && /Panzerfaust/.test(document.querySelector('.vt-count').textContent)`)
+	page.Timeout(inputTimeout).MustWait(`()=>vt().player.slot===5 && /Panzerfaust/.test(document.querySelector('.vt-count').textContent)`)
 	shot("launcher")
 	page.MustEval(`()=>{key("Digit6");key("Digit6",false)}`)
-	page.Timeout(5 * time.Second).MustWait(`()=>vt().player.slot===6 && vt().player.shells===3 && document.querySelector('.vt-count').textContent.includes('Mörser')`)
+	page.Timeout(inputTimeout).MustWait(`()=>vt().player.slot===6 && vt().player.shells===3 && document.querySelector('.vt-count').textContent.includes('Mörser')`)
 	shot("mortar")
 	page.MustEval(`()=>{key("Digit1");key("Digit1",false)}`)
-	page.Timeout(5 * time.Second).MustWait(`()=>vt().player.slot===1 && document.querySelector('.vt-count').textContent.includes('Messer')`)
+	page.Timeout(inputTimeout).MustWait(`()=>vt().player.slot===1 && document.querySelector('.vt-count').textContent.includes('Messer')`)
 	shot("knife")
 	page.MustEval(`()=>{const c=document.querySelector('.vt-canvas');
         for(const type of ['mousedown','mouseup']) c.dispatchEvent(new MouseEvent(type,{bubbles:true,button:0}))}`)
-	page.Timeout(5 * time.Second).MustWait(`()=>vt().player.swing>0 && vt().player.shells===3`)
+	page.Timeout(inputTimeout).MustWait(`()=>vt().player.swing>0 && vt().player.shells===3`)
 	t.Log("Six missions loaded")
 	for i, mode := range []string{"stopwatch", "survival"} {
 		page.MustEval(`i=>{key('Escape');click('.vt-modal button',4);click('.vt-option',i+2);click('.vt-launch')}`, i)
@@ -354,7 +367,9 @@ await start();window.loaded=true;
 		check()
 	}
 	t.Log("Medic and supply packs, equipment switching and both extra modes verified")
-	page.MustSetViewport(1440, 900, 1, false)
+	if !compact {
+		page.MustSetViewport(1440, 900, 1, false)
+	}
 	page.MustEval(`()=>{key('Escape');click('.vt-modal button',4);click('.vt-arrow');click('.vt-option',0);
             window.preWatchStats=document.querySelector('.vt-service').textContent;click('.vt-observe')}`)
 	page.Timeout(15 * time.Second).MustWait(`()=>vt().observing&&vt().actors===16&&vt().tick>10&&vt().camera&&

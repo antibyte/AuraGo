@@ -31,21 +31,13 @@ func TestEasyDragLabBrowser(t *testing.T) {
 	t.Logf("lab total: %s", time.Since(total).Round(time.Second))
 }
 
-// labContexts are the 14 registry themes, with Fruity and Minimal in both schemes (16 contexts, as the colour test).
+// Exercise the same registry themes and colour schemes as the static checks.
 func labContexts(t *testing.T) []string {
 	t.Helper()
-	themes := parseDesktopThemeRegistry(t)
-	if len(themes) != 14 {
-		t.Fatalf("the theme registry lists %d themes, want 14", len(themes))
-	}
-	var names []string
-	for _, theme := range themes {
-		switch theme.ID {
-		case "fruity", "minimal":
-			names = append(names, theme.ID+"-light", theme.ID+"-dark")
-		default:
-			names = append(names, theme.ID)
-		}
+	contexts := easyDragS0ThemeContexts(t)
+	names := make([]string, len(contexts))
+	for i, ctx := range contexts {
+		names[i] = ctx.Name
 	}
 	return names
 }

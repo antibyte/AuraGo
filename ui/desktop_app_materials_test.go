@@ -649,6 +649,7 @@ var desktopAppMaterialsExempt = map[string]string{
 	"/css/theme-optics.css":                    "no painted region: places the shared WebGL backdrop layer; its colours come from the per-theme recipes, not from shell tokens",
 	"/css/desktop-app-wasbas-manual.css":       "theme-independent skin: the WasBas Handbook window, painted from its own light and dark --wbm-* tokens like the printed book",
 	"/css/wasbas-manual-content.css":           "theme-independent skin: the WasBas Handbook chapter typography, shared with the print book",
+	"/css/wasbas-forms.css":                    "theme-independent skin: the WasBas form runtime's VB6 client windows and the six form skins of a project (AuraGo dark and light, iOS, Futuristic, Glossy Black, Glass)",
 }
 
 var desktopAppStylesheetPattern = regexp.MustCompile(`'(/css/[A-Za-z0-9_.\-]+\.css)'`)

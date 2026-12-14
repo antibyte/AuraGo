@@ -21335,6 +21335,18 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     }
 }
 
+@media (max-width: 520px) and (hover: none), (max-width: 520px) and (pointer: coarse) {
+    .desktop-body:is([data-theme="dimension"], [data-theme="giger"]):not([data-shell="dock"]) .vd-taskbar {
+        max-width: calc(100vw - 12px);
+        padding-inline: 5px;
+    }
+    .desktop-body:is([data-theme="dimension"], [data-theme="giger"]):not([data-shell="dock"]) .vd-taskbar-system {
+        max-width: none;
+        padding-inline: 2px;
+        gap: 2px;
+    }
+}
+
 @media (forced-colors: active) {
     .desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-start-button > :not(.vd-sculpt-badge) { opacity: 1; }
     .desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-start-button:not(:has(.vd-sculpt-badge))::before,
@@ -21411,7 +21423,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     --ds-color-accent-glow: #83e7ff37;
     --ds-color-control-active: #163d61;
     --ds-color-inner-highlight: #a4d5ff51;
-    --ds-color-success-fg: #81edd0;
+    --ds-color-success-fg: #4ad29c;
     --ds-color-warning-fg: #ffce80;
     --ds-color-danger-fg: #ff938e;
     --ds-color-info-fg: #8bc7ff;
@@ -21700,7 +21712,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     --ds-color-accent-glow: #8de6ca37;
     --ds-color-control-active: #26433b;
     --ds-color-inner-highlight: #c7b99451;
-    --ds-color-success-fg: #81edd0;
+    --ds-color-success-fg: #4ad29c;
     --ds-color-warning-fg: #ffce80;
     --ds-color-danger-fg: #ff938e;
     --ds-color-info-fg: #8bc7ff;

@@ -19,8 +19,13 @@ func TestDesktopAuraDriftAnimalsBrowser(t *testing.T) {
 	page := auraDriftFixture(t).CancelTimeout().Timeout(12 * time.Minute)
 	t.Cleanup(func() { _ = page.Close() })
 	requireWebGL2(t, page)
-	auraDriftReopen(page, map[string]interface{}{"quality": "low", "reducedMotion": false, "weapons": true}, "")
+	// This test measures bones and world coordinates. Keep the full resolution
+	// for requested screenshots, and bound raster work on software GL in CI.
 	artifacts := auraDriftArtifactDir(t, "drift-animals")
+	if artifacts == "" {
+		page.MustSetViewport(640, 400, 1, false)
+	}
+	auraDriftReopen(page, map[string]interface{}{"quality": "low", "reducedMotion": false, "weapons": true}, "")
 	ok := func(label, result string) {
 		t.Helper()
 		if !strings.HasPrefix(result, "ok") {
@@ -42,8 +47,10 @@ func TestDesktopAuraDriftAnimalsBrowser(t *testing.T) {
 	/* Every rig the renderer builds is kept, so the test can look at the bones and the skinned
 	   vertices. A late model swaps a stand-in and rebuilds the stage, so only the rigs that are
 	   still in the scene count; `phase` tells the rigs of the stage from the pooled ones. */
-	page.MustEval(`async()=>{
+	page.MustEval(`async capture=>{
         const AD=AuraDriftCore,T=AuraDriftThree,makeR=AD.createAnimalRig;
+        // Keep all 120 Hz physics ticks. Present at the mixer's 50 ms frame cap.
+        window.__probeSize=capture?[960,640,1]:[360,240,1];
         window.__sink=[];window.__phase='stage';
         AD.createAnimalRig=(...args)=>{const rig=makeR(...args);if(rig){rig.pooled=window.__phase==='pool';window.__sink.push(rig);}return rig;};
         window.__animals={
@@ -66,7 +73,7 @@ func TestDesktopAuraDriftAnimalsBrowser(t *testing.T) {
             moved(a,b){if(a.length!==b.length)return true;for(let i=0;i<a.length;i++)if(Math.abs(a[i]-b[i])>1e-5)return true;return false;}
         };
         await AuraDriftApp.debug.start({mode:'quick',trackId:'alpenpass',opponents:0});
-    }`)
+    }`, artifacts != "")
 	auraDriftSkipCountdown(t, page)
 
 	/* ---- the live race: the herd of the alpine track ------------------------------------------------ */
@@ -85,7 +92,7 @@ func TestDesktopAuraDriftAnimalsBrowser(t *testing.T) {
         d.warp((c.s-40)/race.track.length);
         let guard=0;
         while(guard++<Math.ceil(c.period*8)+8&&!race.features.animals.some(a=>a.crossing===c.id&&a.state==='walk'))d.fastForward(0.25,{renderEvery:100000});
-        d.fastForward(1.5,{renderEvery:2});
+        d.fastForward(1.5,{renderEvery:6});
         const walkers=race.features.animals.filter(a=>a.crossing===c.id&&a.state==='walk');
         if(!walkers.length)return 'the herd never walks: '+JSON.stringify(race.features.animals.map(a=>a.state));
         const expected=2*c.half/c.walk,rows=[];let checked=0;
@@ -107,7 +114,7 @@ func TestDesktopAuraDriftAnimalsBrowser(t *testing.T) {
         const d=AuraDriftApp.debug,A=window.__animals,rig=A.feature(window.__walk.kind,window.__walk.id);
         if(!rig)return 'the walking animal lost its rig';
         const before=A.signature(rig),b=A.bounds(rig);
-        d.fastForward(0.5,{renderEvery:2});
+        d.fastForward(0.5,{renderEvery:6});
         const moved=A.moved(before,A.signature(rig)),feet=b.low-b.ground,top=b.high-b.ground;
         const out={moved:moved,feet:+feet.toFixed(3),top:+top.toFixed(3),height:rig.meta.height};
         if(!moved)return 'the walk clip did not move the bones: '+JSON.stringify(out);
@@ -138,7 +145,7 @@ func TestDesktopAuraDriftAnimalsBrowser(t *testing.T) {
         car.v.x=a.x-0.4;car.v.y=a.y;car.v.z=0;car.v.airborne=false;car.v.vx=14;car.v.vy=0;car.v.psi=0;
         d.fastForward(AD.STEP*2,{renderEvery:1});
         if(a.state!=='flying')return 'driving into the animal did not hit it: '+a.state;
-        d.fastForward(0.2,{renderEvery:1});
+        d.fastForward(0.2,{renderEvery:6});
         const hit={mode:rig.mode,visible:rig.group.visible,moved:A.moved(before,A.signature(rig))};
         if(rig.mode!=='flail'||!rig.group.visible||!hit.moved)return 'a hit animal does not flail: '+JSON.stringify(hit);
         /* Hold the picture while the animal is in the air. */
@@ -154,7 +161,7 @@ func TestDesktopAuraDriftAnimalsBrowser(t *testing.T) {
         const rig=a?A.feature(a.kind,a.id):null;
         if(!rig)return 'the hit animal is gone: '+JSON.stringify(race.features.animals.map(x=>x.state));
         const modes=[rig.mode];let guard=0;
-        while(guard++<600&&a.state!=='idle'&&a.state!=='walk'){d.fastForward(AD.STEP*3,{renderEvery:1});if(modes[modes.length-1]!==rig.mode)modes.push(rig.mode);}
+        while(guard++<300&&a.state!=='idle'&&a.state!=='walk'){d.fastForward(AD.STEP*6,{renderEvery:6});if(modes[modes.length-1]!==rig.mode)modes.push(rig.mode);}
         if(modes.join('>')!=='flail>trot>idle'&&modes.join('>')!=='flail>trot>walk')return 'the animal did not trot back: '+modes.join('>');
         return 'ok '+JSON.stringify({modes:modes.join('>')});
     }`).Str())
@@ -163,7 +170,7 @@ func TestDesktopAuraDriftAnimalsBrowser(t *testing.T) {
         const d=AuraDriftApp.debug;
         window.__phase='pool';
         d.give('cow');d.fire();
-        d.fastForward(0.35,{renderEvery:1});
+        d.fastForward(0.35,{renderEvery:6});
         const fly=window.__animals.pool().find(r=>r.kind==='cow'&&r.seed===3);
         if(!fly)return 'the cow projectile has no rig: '+window.__animals.pool().length;
         if(fly.mode!=='flail'||!fly.group.visible)return 'the cow projectile does not flail: '+fly.mode+' visible '+fly.group.visible;
@@ -177,8 +184,8 @@ func TestDesktopAuraDriftAnimalsBrowser(t *testing.T) {
         const AD=AuraDriftCore,d=AuraDriftApp.debug;
         d.freeze(false);
         let trot=false,idle=false,guard=0;
-        while(guard++<400&&!idle){
-            d.fastForward(AD.STEP*3,{renderEvery:1});
+        while(guard++<200&&!idle){
+            d.fastForward(AD.STEP*6,{renderEvery:6});
             const b=window.__animals.pool().find(r=>r.kind==='cow'&&r.seed===9);
             if(!b)continue;
             if(b.mode==='trot')trot=true;
@@ -186,6 +193,7 @@ func TestDesktopAuraDriftAnimalsBrowser(t *testing.T) {
         }
         if(!trot)return 'the landed cow does not trot off';
         if(!idle)return 'the cow does not come to rest';
+        d.freeze(true);
         return 'ok '+JSON.stringify({trot:trot,idle:idle});
     }`).Str())
 
@@ -206,7 +214,7 @@ func TestDesktopAuraDriftAnimalsBrowser(t *testing.T) {
             const canvas=document.createElement('canvas');canvas.id='animal-probe';
             canvas.style.cssText='position:fixed;inset:0;width:960px;height:640px;z-index:999999';document.body.append(canvas);
             const r=AD.createRenderer3D(canvas,{quality:'low'},window.t);
-            r.setQuality('low');r.resize(960,640,1);
+            r.setQuality('low');r.resize(...window.__probeSize);
             r.setTrack(track,race);
             if(typeof r.sceneReady==='function')await Promise.resolve(r.sceneReady()).catch(()=>null);
             /* The first quarter of the first walk of the herd. */
@@ -224,11 +232,12 @@ func TestDesktopAuraDriftAnimalsBrowser(t *testing.T) {
             };
             const frame=dt=>{race.time+=dt;AD.updateFeatures(race,fs,dt);follow();r.render(race,pose,dt,false);};
             /* Late models swap stand-ins and rebuild the stage: let that pass before the walk is measured. */
-            for(let i=0;i<70;i++)frame(1/60);
+            for(let i=0;i<23;i++)frame(1/20);
+            frame(1/60);
             rig=A.feature(a.kind,a.id);
             if(!rig)return 'no rig for the herd of '+id+': '+JSON.stringify(A.live().map(x=>x.kind+':'+x.seed));
             const before=A.signature(rig);
-            for(let i=0;i<45;i++)frame(1/60);
+            for(let i=0;i<15;i++)frame(1/20);
             rig=A.feature(a.kind,a.id)||rig;
             window.__probe={r:r,race:race,fs:fs,c:c,a:a,pose:pose,frame:frame,follow:follow,canvas:canvas};
             const expected=2*c.half/c.walk,b=A.bounds(rig),feet=b.low-b.ground,top=b.high-b.ground;
@@ -262,7 +271,7 @@ func TestDesktopAuraDriftAnimalsBrowser(t *testing.T) {
             let rig=A.feature(a.kind,a.id);
             if(!rig)return 'the waiting animal lost its rig';
             rig.speed=0;
-            for(let i=0;i<45;i++){P.follow();P.r.render(P.race,P.pose,1/60,false);}
+            for(let i=0;i<15;i++){P.follow();P.r.render(P.race,P.pose,1/20,false);}
             rig=A.feature(a.kind,a.id);
             const b=A.bounds(rig),feet=b.low-b.ground;
             const out={mode:rig.mode,visible:rig.group.visible,feet:+feet.toFixed(3),top:+(b.high-b.ground).toFixed(3)};
@@ -303,7 +312,7 @@ func TestDesktopAuraDriftAnimalsBrowser(t *testing.T) {
         const canvas=document.createElement('canvas');canvas.id='animal-probe';
         canvas.style.cssText='position:fixed;inset:0;width:960px;height:640px;z-index:999999';document.body.append(canvas);
         const r=AD.createRenderer3D(canvas,{quality:'low'},window.t);
-        r.setQuality('low');r.resize(960,640,1);
+        r.setQuality('low');r.resize(...window.__probeSize);
         r.setTrack(track,race);
         if(typeof r.sceneReady==='function')await Promise.resolve(r.sceneReady()).catch(()=>null);
         const pose={eye:[at.x,3,at.y],target:[c.x,1,c.y],fov:40,roll:0};
@@ -319,7 +328,10 @@ func TestDesktopAuraDriftAnimalsBrowser(t *testing.T) {
         window.__phase='pool';
         AD.giveWeapon(race,car,'cow');car.weaponLock=0;AD.fireWeapon(race,car);
         let flying=true;
-        for(let i=0;i<Math.round(0.6/AD.STEP)&&flying;i++){step();flying=shoot();r.render(race,pose,AD.STEP,false);}
+        for(let i=0;i<Math.round(0.6/AD.STEP)&&flying;i++){
+            step();flying=shoot();
+            if((i+1)%6===0)r.render(race,pose,6*AD.STEP,false);
+        }
         const fly=window.__animals.pool().find(x=>x.kind==='cow'&&x.seed===3);
         window.__probe={r:r,race:race,canvas:canvas,pose:pose,step:step};
         const out={state:race.state,projectiles:race.projectiles.filter(p=>p.type==='cow').length,mode:fly&&fly.mode,visible:fly&&fly.group.visible};
@@ -338,7 +350,7 @@ func TestDesktopAuraDriftAnimalsBrowser(t *testing.T) {
             P.step();
             if(!cow)cow=window.__animals.pool().find(x=>x.kind==='cow'&&x.seed===9);
             if(cow){const g=cow.group.position;P.pose.eye=[g.x+6,g.y+2.4,g.z+6];P.pose.target=[g.x,g.y+1.2,g.z];}
-            P.r.render(race,P.pose,AD.STEP,false);
+            if((i+1)%6===0)P.r.render(race,P.pose,6*AD.STEP,false);
         }
         if(!cow)return 'the landed cow has no rig: '+JSON.stringify(window.__animals.pool().map(x=>x.kind+':'+x.seed));
         const out={mode:cow.mode,visible:cow.group.visible,scale:+cow.group.scale.x.toFixed(2)};
@@ -361,7 +373,7 @@ func TestDesktopAuraDriftAnimalsBrowser(t *testing.T) {
         const canvas=document.createElement('canvas');canvas.id='animal-probe';
         canvas.style.cssText='position:fixed;inset:0;width:960px;height:640px;z-index:999999';document.body.append(canvas);
         const r=AD.createRenderer3D(canvas,{quality:'low'},window.t);
-        r.setQuality('low');r.resize(960,640,1);
+        r.setQuality('low');r.resize(...window.__probeSize);
         const pose={eye:[at.x,3,at.y],target:[c.x,1,c.y],fov:45,roll:0};
         window.__phase='stage';window.__sink=[];
         let before=-1,skinned=-1;

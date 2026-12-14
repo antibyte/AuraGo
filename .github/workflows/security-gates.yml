@@ -182,7 +182,10 @@ jobs:
         include:
           - name: General A-M
             run: '^Test[A-M]'
-            skip: '^TestConfigRefresh(Populated|RealSections)Browser$|^TestDesktop|^Test(Desktop)?(AuraDrift|Pinball)|^TestDesktop(Leafy|Minigolf|Orbit)'
+            skip: '^TestConfigRefresh(Populated|RealSections)Browser$|^TestDesktop|^Test(Desktop)?(AuraDrift|Pinball)|^TestDesktop(Leafy|Minigolf|Orbit)|^TestEasyDragLab(Pseudo)?Browser$'
+          - name: EasyDrag lab
+            run: '^TestEasyDragLab(Pseudo)?Browser$'
+            skip: '^$'
           - name: General remaining
             run: '.'
             skip: '^TestConfigRefresh(Populated|RealSections)Browser$|^TestDesktop|^Test(Desktop)?(AuraDrift|Pinball)|^TestDesktop(Leafy|Minigolf|Orbit)|^Test[A-M]'

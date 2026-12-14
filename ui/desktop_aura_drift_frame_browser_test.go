@@ -2,6 +2,7 @@ package ui
 
 import (
 	"testing"
+	"time"
 
 	"github.com/go-rod/rod/lib/input"
 )
@@ -11,7 +12,9 @@ func TestDesktopAuraDriftSteeringFrameBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	for _, quality := range []string{"high", "ultra"} {
 		t.Run(quality, func(t *testing.T) {
-			page := auraDriftFixture(t)
+			// Two race starts and framebuffer readbacks share a page on software GL.
+			page := auraDriftFixture(t).CancelTimeout().Timeout(6 * time.Minute)
+			defer page.CancelTimeout()
 			requireWebGL2(t, page)
 			page.MustSetViewport(960, 640, 1, false)
 			auraDriftReopen(page, map[string]interface{}{"quality": quality}, "")

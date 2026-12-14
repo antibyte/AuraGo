@@ -199,17 +199,24 @@ func (e *beyondEnv) poll(t *testing.T, runID string, since int64) beyondRunAnswe
 // waitRun polls until the run has ended and returns the whole event list.
 func (e *beyondEnv) waitRun(t *testing.T, runID string) beyondRunAnswer {
 	t.Helper()
-	deadline := time.Now().Add(15 * time.Second)
+	// Use the client cursor while the run is active. Repeatedly serializing a
+	// whole island and its growing event log competes with the race-instrumented
+	// model loop. Fetch the complete snapshot and history at the end.
+	deadline := time.Now().Add(90 * time.Second)
 	var ans beyondRunAnswer
 	for time.Now().Before(deadline) {
-		ans = e.poll(t, runID, 0)
+		since := ans.Seq
+		ans = e.poll(t, runID, since)
 		switch ans.Status {
 		case beyond.StatusFinished, beyond.StatusFailed, beyond.StatusStopped:
+			if since != 0 {
+				return e.poll(t, runID, 0)
+			}
 			return ans
 		}
-		time.Sleep(5 * time.Millisecond)
+		time.Sleep(50 * time.Millisecond)
 	}
-	t.Fatalf("the run did not end: %+v", ans)
+	t.Fatalf("%s run did not end (status %s, sequence %d)", ans.Kind, ans.Status, ans.Seq)
 	return ans
 }
 

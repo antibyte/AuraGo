@@ -1,7 +1,9 @@
 package ui
 
 import (
+	"slices"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -14,32 +16,32 @@ func TestDesktopCameraHandoffIntegrationBrowser(t *testing.T) {
 	page := browser.MustPage(newPrecisionSmokeOrigin(t) + "/")
 	t.Cleanup(func() { _ = page.Close() })
 	page.MustSetViewport(1200, 800, 1, false)
-	page.MustSetDocumentContent(`<!doctype html><html><head><meta charset="utf-8"></head><body class="desktop-body" data-theme="standard">
+	page.MustSetDocumentContent(`<!doctype html><html><head><meta charset="utf-8">
+<style>
+body{margin:0}
+.app-slot{display:flex;flex-direction:column;width:100%;height:100vh;min-width:0;min-height:0}
+.app-slot>*{min-width:0;min-height:0;flex:1}
+</style></head><body class="desktop-body" data-theme="standard">
 <div id="camera" class="app-slot"></div><div id="pixel" class="app-slot"></div><div id="studio" class="app-slot"></div>
 </body></html>`)
-	for _, name := range []string{
-		"css/camera.css",
-		"css/pixel.css",
-		"css/desktop-stickers.css",
-		"css/pixel-stickers.css",
-		"css/pixel-layers.css",
-		"css/pixel-filters.css",
-		"css/pixel-generators.css",
-		"css/pixel-cutout.css",
-		"css/pixel-selection.css",
-		"css/pixel-tools-pro.css",
-		"css/pixel-paint.css",
-		"css/pixel-smart.css",
-		"css/pixel-text3d.css",
-		"css/desktop-app-common.css",
-		"css/desktop-app-video-studio.css",
-	} {
+	styles := slices.Concat([]string{"css/camera.css"}, pixelAppStylePaths, []string{
+		"css/desktop-app-common.css", "css/desktop-app-video-studio.css",
+	})
+	for _, name := range styles {
 		if err := page.AddStyleTag("", normalizeAssetText(mustReadUIFile(t, name))); err != nil {
 			t.Fatalf("load %s: %v", name, err)
 		}
 	}
 	page.MustEval(handoffFixtureJS)
-	for _, name := range handoffAppScripts {
+	// Both apps load the shared sticker scripts. Match the desktop's one-time script loading.
+	scripts := slices.Clone(pixelAppScriptPaths)
+	for _, path := range videoStudioAppScripts(t) {
+		name := strings.TrimPrefix(path, "/")
+		if !slices.Contains(scripts, name) {
+			scripts = append(scripts, name)
+		}
+	}
+	for _, name := range append(scripts, "js/desktop/apps/camera.js") {
 		if err := page.AddScriptTag("", normalizeAssetText(mustReadUIFile(t, name))); err != nil {
 			t.Fatalf("load %s: %v", name, err)
 		}
@@ -176,84 +178,6 @@ func TestDesktopCameraHandoffIntegrationBrowser(t *testing.T) {
 	if page.MustEval(`() => !!document.querySelector('#studio-ro [data-camera-import]')`).Bool() || !page.MustEval(`() => (document.querySelector('#studio-ro [data-notice-text]')?.textContent || '').includes('Read-only')`).Bool() {
 		t.Fatalf("read-only studio import = %s", state)
 	}
-}
-
-var handoffAppScripts = []string{
-	"js/desktop/shared/sticker-catalog.js",
-	"js/desktop/shared/sticker-library.js",
-	"js/desktop/apps/video-studio-icons.js",
-	"js/desktop/apps/video-studio-time.js",
-	"js/desktop/apps/video-studio-effects.js",
-	"js/desktop/apps/video-studio-picture.js",
-	"js/desktop/apps/video-studio-media.js",
-	"js/desktop/apps/video-studio-gl.js",
-	"js/desktop/apps/video-studio-shaders.js",
-	"js/desktop/apps/video-studio-compositor.js",
-	"js/desktop/apps/video-studio-painter2d.js",
-	"js/desktop/apps/video-studio-preview.js",
-	"js/desktop/apps/video-studio-timeline.js",
-	"js/desktop/apps/video-studio-ruler.js",
-	"js/desktop/apps/video-studio-edit.js",
-	"js/desktop/apps/video-studio-keyframe-edit.js",
-	"js/desktop/apps/video-studio-navigation.js",
-	"js/desktop/apps/video-studio-source-edit.js",
-	"js/desktop/apps/video-studio-folders.js",
-	"js/desktop/apps/video-studio-inspector.js",
-	"js/desktop/apps/video-studio-colorwheel.js",
-	"js/desktop/apps/video-studio-core.js",
-	"js/desktop/apps/video-studio-library.js",
-	"js/desktop/apps/video-studio-effects-library.js",
-	"js/desktop/apps/video-studio-artwork.js",
-	"js/desktop/apps/video-studio-jobs.js",
-	"js/desktop/apps/video-studio-stage.js",
-	"js/desktop/apps/video-studio-mask.js",
-	"js/desktop/apps/video-studio-editing.js",
-	"js/desktop/apps/video-studio-keyframes.js",
-	"js/desktop/apps/video-studio-inspector-effects.js",
-	"js/desktop/apps/video-studio-source.js",
-	"js/desktop/apps/video-studio-tracks.js",
-	"js/desktop/apps/video-studio-markers.js",
-	"js/desktop/apps/video-studio-transport.js",
-	"js/desktop/apps/video-studio-rangerender.js",
-	"js/desktop/apps/video-studio-derive.js",
-	"js/desktop/apps/video-studio-projects.js",
-	"js/desktop/apps/video-studio-mediabin.js",
-	"js/desktop/apps/video-studio-menus.js",
-	"js/desktop/apps/video-studio.js",
-	"js/desktop/apps/pixel-state.js",
-	"js/desktop/apps/pixel-lib-core.js",
-	"js/desktop/apps/pixel-lib-fx.js",
-	"js/desktop/apps/pixel-lib-gen.js",
-	"js/desktop/apps/pixel-lib-cutout.js",
-	"js/desktop/apps/pixel-lib-inpaint.js",
-	"js/desktop/apps/pixel-lib-paint.js",
-	"js/desktop/apps/pixel-lib-wet.js",
-	"js/desktop/apps/pixel-lib-text3d.js",
-	"js/desktop/apps/pixel-core.js",
-	"js/desktop/apps/pixel-view.js",
-	"js/desktop/apps/pixel-canvas.js",
-	"js/desktop/apps/pixel-tools.js",
-	"js/desktop/apps/pixel-actions.js",
-	"js/desktop/apps/pixel-filters.js",
-	"js/desktop/apps/pixel-events.js",
-	"js/desktop/apps/pixel-stickers.js",
-	"js/desktop/apps/pixel-layers.js",
-	"js/desktop/apps/pixel-selection.js",
-	"js/desktop/apps/pixel-brush.js",
-	"js/desktop/apps/pixel-tools-pro.js",
-	"js/desktop/apps/pixel-paint.js",
-	"js/desktop/apps/pixel-paint-ui.js",
-	"js/desktop/apps/pixel-transform.js",
-	"js/desktop/apps/pixel-generators.js",
-	"js/desktop/apps/pixel-cutout.js",
-	"js/desktop/apps/pixel-smart.js",
-	"js/desktop/apps/pixel-commands.js",
-	"js/desktop/apps/pixel-ora.js",
-	"js/desktop/apps/pixel-text3d-gl.js",
-	"js/desktop/apps/pixel-text3d.js",
-	"js/desktop/apps/pixel-text3d-ui.js",
-	"js/desktop/apps/pixel.js",
-	"js/desktop/apps/camera.js",
 }
 
 const handoffFixtureJS = `() => {
@@ -397,7 +321,7 @@ const handoffFixtureJS = `() => {
 			if (box.getBoundingClientRect().width > window.innerWidth + 1) problems.push(root + ' wider than viewport');
 			button.scrollIntoView({ block: 'center', inline: 'nearest' });
 			const rect = button.getBoundingClientRect();
-			if (rect.width < 2 || rect.height < 2 || rect.left < -1 || rect.right > window.innerWidth + 1 || rect.top < -1 || rect.bottom > window.innerHeight + 1) problems.push(control + ' unreachable');
+			if (rect.width < 2 || rect.height < 2 || rect.left < -1 || rect.right > window.innerWidth + 1 || rect.top < -1 || rect.bottom > window.innerHeight + 1) problems.push(control + ' unreachable ' + JSON.stringify(rect));
 		});
 		if (document.documentElement.scrollWidth > window.innerWidth + 2) problems.push('page overflow');
 		return problems.join('; ');

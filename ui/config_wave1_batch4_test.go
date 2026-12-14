@@ -111,8 +111,10 @@ func TestConfigWave1Batch4SecretsAndRuntimeActions(t *testing.T) {
 	}
 
 	desktop := readWave0File(t, "cfg/virtual_desktop.js")
-	if got := strings.Count(desktop, `data-config-action-draft="false"`); got != 4 {
-		t.Errorf("virtual_desktop: want 4 runtime-only status checks, found %d", got)
+	// The four runtime-only status checks (the desktop, Video Studio, Retro Games and Storymaker) plus the two Disk
+	// Management actions: the pairing key save and the service check both act on the live service, not on the draft.
+	if got := strings.Count(desktop, `data-config-action-draft="false"`); got != 6 {
+		t.Errorf("virtual_desktop: want 6 runtime-only actions, found %d", got)
 	}
 	for _, want := range []string{"cfgActionResult.html('vd-cfg-result')", "cfgActionResult.html('vd-video-studio-result')", "cfgActionResult.html('vd-retro-games-result')", "cfgActionResult.html('vd-storymaker-result')"} {
 		if !strings.Contains(desktop, want) {

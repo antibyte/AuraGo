@@ -13,7 +13,7 @@ Original sprite sheets, emblem and icon for the Beyond Desktop app. Pictures in 
 - `studio` and `studio-table` frame the four armchairs. The three 2×2 `guests-*` sheets use the project portraits in `internal/beyond/personas.go` order. Generate each matching `speaking-*` sheet from its seated reference, preserving feet, chairs, scale and orientation. Keep `studio.js` aligned by persona ID.
 - `python scripts/build_beyond_art.py --scenes <rawdir>` imports the twenty same-named PNGs together. `--check` verifies both catalogues, alpha and frames, exact sheet sets and byte limits of 10 MiB for Incognito, 12 MiB for Oracle, 4 MiB for Stuhlkreis and 512 KiB for previews. The 1.5 MB base pack limit remains independent.
 - `ui/img/beyond/*.webp`, `atlas.json`, `provenance.json`: the shipped pack; `atlas.json` carries the frame rectangles the renderer draws.
-- The renderer (`ui/js/desktop/apps/beyond/art.js`, `robinson-render.js`) reads the atlas; it never loads a raw sheet.
+- The renderer (`ui/js/desktop/apps/beyond/art.js`, `robinson-terrain.js`, `robinson-render.js`) reads the atlas; it never loads a raw sheet.
 
 ## Local Contracts
 

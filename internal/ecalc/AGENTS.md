@@ -64,6 +64,7 @@
 
 ## Work Guidance
 
+- After changing any catalog YAML, run `go generate ./internal/ecalc` with Python 3 and commit `catalog.zip.xz` with the sources. The runtime opens the in-memory ZIP once during `Default`, with an 8 MiB unpacked limit. Only tests embed the raw YAML. `TestEmbeddedCatalogMatchesSources` compares the complete file set and bytes.
 - To add or change a calculator: edit `catalog/calculators/*.yaml` (quote every expression and text string; use the micro sign U+00B5 and the Greek omega U+03A9, never the look-alike code points), add or update `testdata/vectors/calculators/<id>.json`, run the tests, regenerate the snapshot with `go test ./internal/ecalc -run TestCatalogSnapshot -update` and review its diff, then update the UI schematic id and the manual when the change is visible to users.
 - Every file in `testdata/vectors/calculators/` is `<calc>.json` and names a calculator of the catalog (`TestCalculatorVectorFilesNameACalculator`, and the same check in `npm run test:ecalc`), so writing the vectors before the YAML goes red. The tests that count the catalog follow it (the basics category is pinned by id, the item total by the catalog itself), so adding a category file does not break them.
 - `testdata/catalog.en.json` is generated; never edit it by hand. A stale snapshot fails `TestCatalogSnapshot`.

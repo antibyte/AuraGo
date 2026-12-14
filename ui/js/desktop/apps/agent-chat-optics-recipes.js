@@ -103,6 +103,20 @@
             speed: 0.45,
             blend: 'screen'
         },
+        dimension: {
+            optics: 'facet',
+            palette: { primary: '#10182a', secondary: '#547dff', accent: '#83e7ff' },
+            intensity: 0.52,
+            speed: 0.45,
+            blend: 'screen'
+        },
+        giger: {
+            optics: 'caustic',
+            palette: { primary: '#151715', secondary: '#8de6ca', accent: '#e1c697' },
+            intensity: 0.58,
+            speed: 0.5,
+            blend: 'screen'
+        },
         minimal: {
             optics: 'aurora',
             palette: { primary: '#f7f7f8', secondary: '#eceef2', accent: '#9aa3b2' },

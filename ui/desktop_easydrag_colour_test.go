@@ -257,7 +257,7 @@ func easyDragS0EvalMark(value string, decls map[string]string) ([3]float64, bool
 	return mixed, true
 }
 
-// easyDragS0ThemeContexts lists the 16 contexts: the 14 registry themes, Fruity and Minimal in both schemes.
+// easyDragS0ThemeContexts lists one context per registry theme; Fruity and Minimal come in both schemes.
 func easyDragS0ThemeContexts(t *testing.T) []easyDragS0ThemeContext {
 	t.Helper()
 	root := easyDragS0RuleRef{File: "css/desktop-base.css", Selector: ":root"}
@@ -360,7 +360,7 @@ func easyDragS0ScopedSelectors(t *testing.T, ed cssSheet, contexts []easyDragS0T
 	}
 }
 
-// TestEasyDragCategoryColourTokens checks, in each of the 16 theme contexts:
+// TestEasyDragCategoryColourTokens checks, in each theme context:
 //   - tiles: a coloured tile keeps 30 degrees of hue and 0.20 OKLab from each status colour, its icon reaches 3:1 on it;
 //   - groups: each coloured group token is a dedicated hex, keeps 0.20 OKLab from every status colour and 0.10 from the
 //     other group colours, sits in its name's hue window with chroma 0.08 and reaches 3:1 on the editor canvas (the well);
@@ -404,8 +404,9 @@ func TestEasyDragCategoryColourTokens(t *testing.T) {
 	}
 
 	contexts := easyDragS0ThemeContexts(t)
-	if len(contexts) != 16 {
-		t.Fatalf("got %d theme contexts, want 16 (14 themes, Fruity and Minimal in both schemes)", len(contexts))
+	// One context per registry theme; Fruity and Minimal are counted in both schemes.
+	if want := len(parseDesktopThemeRegistry(t)) + 2; len(contexts) != want {
+		t.Fatalf("got %d theme contexts, want %d (every registry theme, Fruity and Minimal in both schemes)", len(contexts), want)
 	}
 	easyDragS0ScopedSelectors(t, ed, contexts, presets, regexp.MustCompile(`^--ed-(?:group-(?:blue|green|amber|rose|violet)|mark-[a-z_]+|change)$`))
 
