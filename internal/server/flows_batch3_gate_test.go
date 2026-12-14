@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"aurago/internal/config"
 	"aurago/internal/flows"
 	"aurago/internal/tools"
 )
@@ -22,7 +23,7 @@ func TestB3BridgeNotesAPausedQueuedRun(t *testing.T) {
 	if m, _ := s.MissionManagerV2.Get(rec.MissionID); m.LastResult != "" {
 		t.Fatalf("a run cancelled while queued noted the mission: %+v", m)
 	}
-	s.Cfg.Tools.Missions.ReadOnly = true
+	c15PublishConfig(t, s, func(cfg *config.Config) { cfg.Tools.Missions.ReadOnly = true })
 	bridge.FlowRunFinished(unstarted(flows.RunsPausedCode))
 	m, _ := s.MissionManagerV2.Get(rec.MissionID)
 	if m.LastResult != tools.MissionResultError || !strings.Contains(m.LastOutput, "paused") || m.RunCount != 0 {
