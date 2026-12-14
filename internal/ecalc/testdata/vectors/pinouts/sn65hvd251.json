@@ -1,0 +1,66 @@
+{
+  "pinout": "sn65hvd251",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 2,
+        "ground": 1,
+        "power": 1,
+        "signal": 2,
+        "io": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D",
+          "type": "data",
+          "ref": "Texas Instruments SN65HVD251 datasheet SLLS545G, p. 4, SOIC pin assignment"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Texas Instruments SN65HVD251 datasheet SLLS545G, p. 4, SOIC pin assignment"
+        },
+        {
+          "number": "3",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Texas Instruments SN65HVD251 datasheet SLLS545G, p. 4, SOIC pin assignment"
+        },
+        {
+          "number": "6",
+          "name": "CANL",
+          "type": "io",
+          "ref": "Texas Instruments SN65HVD251 datasheet SLLS545G, p. 4, SOIC pin assignment"
+        },
+        {
+          "number": "7",
+          "name": "CANH",
+          "type": "io",
+          "ref": "Texas Instruments SN65HVD251 datasheet SLLS545G, p. 4, SOIC pin assignment"
+        },
+        {
+          "number": "8",
+          "name": "RS",
+          "type": "signal",
+          "ref": "Texas Instruments SN65HVD251 datasheet SLLS545G, p. 4, SOIC pin assignment"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "CAN transceiver",
+          "ref": "Texas Instruments SN65HVD251 datasheet SLLS545G, p. 4, SOIC pin assignment"
+        },
+        {
+          "param": "interface",
+          "text": "CAN",
+          "ref": "Texas Instruments SN65HVD251 datasheet SLLS545G, p. 4, SOIC pin assignment"
+        }
+      ]
+    }
+  ]
+}

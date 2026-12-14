@@ -1,0 +1,62 @@
+{
+  "pinout": "stp75nf75",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "G",
+          "type": "signal",
+          "ref": "STMicroelectronics STP75NF75 datasheet, p. 1, TO-220 and internal schematic, absolute maximum ratings and electrical characteristics"
+        },
+        {
+          "number": "2",
+          "name": "D",
+          "type": "signal",
+          "ref": "STMicroelectronics STP75NF75 datasheet, p. 1, TO-220 and internal schematic, absolute maximum ratings and electrical characteristics"
+        },
+        {
+          "number": "3",
+          "name": "S",
+          "type": "signal",
+          "ref": "STMicroelectronics STP75NF75 datasheet, p. 1, TO-220 and internal schematic, absolute maximum ratings and electrical characteristics"
+        }
+      ],
+      "spec_count": 5,
+      "specs": [
+        {
+          "param": "type",
+          "text": "N-channel power MOSFET",
+          "ref": "STMicroelectronics STP75NF75 datasheet, p. 1, TO-220 and internal schematic, absolute maximum ratings and electrical characteristics"
+        },
+        {
+          "param": "vds",
+          "max": 75.0,
+          "ref": "STMicroelectronics STP75NF75 datasheet, p. 1, TO-220 and internal schematic, absolute maximum ratings and electrical characteristics"
+        },
+        {
+          "param": "vgs",
+          "cond": "±",
+          "max": 20.0,
+          "ref": "STMicroelectronics STP75NF75 datasheet, p. 1, TO-220 and internal schematic, absolute maximum ratings and electrical characteristics"
+        },
+        {
+          "param": "id",
+          "cond": "TC = 25 °C",
+          "max": 80.0,
+          "ref": "STMicroelectronics STP75NF75 datasheet, p. 1, TO-220 and internal schematic, absolute maximum ratings and electrical characteristics"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 10 V, ID = 40 A",
+          "max": 0.011,
+          "ref": "STMicroelectronics STP75NF75 datasheet, p. 1, TO-220 and internal schematic, absolute maximum ratings and electrical characteristics"
+        }
+      ]
+    }
+  ]
+}

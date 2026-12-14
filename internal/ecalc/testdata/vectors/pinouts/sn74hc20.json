@@ -1,0 +1,66 @@
+{
+  "pinout": "sn74hc20",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 10,
+        "nc": 2,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "1A",
+          "type": "signal",
+          "ref": "Texas Instruments SN74HC20 datasheet SCLS086G, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "3",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Texas Instruments SN74HC20 datasheet SCLS086G, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "6",
+          "name": "1Y",
+          "type": "signal",
+          "ref": "Texas Instruments SN74HC20 datasheet SCLS086G, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "8",
+          "name": "2Y",
+          "type": "signal",
+          "ref": "Texas Instruments SN74HC20 datasheet SCLS086G, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "11",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Texas Instruments SN74HC20 datasheet SCLS086G, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "14",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Texas Instruments SN74HC20 datasheet SCLS086G, p. 3, DIP pin assignment"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "NAND gate",
+          "ref": "Texas Instruments SN74HC20 datasheet SCLS086G, p. 3, DIP pin assignment"
+        },
+        {
+          "param": "vsupply",
+          "min": 2.0,
+          "max": 6.0,
+          "ref": "Texas Instruments SN74HC20 datasheet SCLS086G, p. 3, DIP pin assignment"
+        }
+      ]
+    }
+  ]
+}

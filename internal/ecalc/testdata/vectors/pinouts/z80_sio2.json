@@ -1,0 +1,72 @@
+{
+  "pinout": "z80_sio2",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 12,
+        "signal": 26,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D1",
+          "type": "data",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 71, Fig. 2, Pin Assignments and pin descriptions"
+        },
+        {
+          "number": "9",
+          "name": "+5V",
+          "type": "power",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 71, Fig. 2, Pin Assignments and pin descriptions"
+        },
+        {
+          "number": "20",
+          "name": "CLK",
+          "type": "signal",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 71, Fig. 2, Pin Assignments and pin descriptions"
+        },
+        {
+          "number": "26",
+          "name": "TxDB",
+          "type": "data",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 71, Fig. 2, Pin Assignments and pin descriptions"
+        },
+        {
+          "number": "27",
+          "name": "/TxCB",
+          "type": "signal",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 71, Fig. 2, Pin Assignments and pin descriptions"
+        },
+        {
+          "number": "28",
+          "name": "/RxCB",
+          "type": "signal",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 71, Fig. 2, Pin Assignments and pin descriptions"
+        },
+        {
+          "number": "31",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 71, Fig. 2, Pin Assignments and pin descriptions"
+        },
+        {
+          "number": "40",
+          "name": "D0",
+          "type": "data",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 71, Fig. 2, Pin Assignments and pin descriptions"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Serial I/O",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 71, Fig. 2, Pin Assignments and pin descriptions"
+        }
+      ]
+    }
+  ]
+}

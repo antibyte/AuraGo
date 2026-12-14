@@ -1,0 +1,72 @@
+{
+  "pinout": "mos6567",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 24,
+        "signal": 13,
+        "power": 2,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "DB6",
+          "type": "data",
+          "ref": "Commodore / MOS Technology 6567 VIC-II datasheet, preliminary sheet, p. 1, pin configuration"
+        },
+        {
+          "number": "13",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Commodore / MOS Technology 6567 VIC-II datasheet, preliminary sheet, p. 1, pin configuration"
+        },
+        {
+          "number": "20",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Commodore / MOS Technology 6567 VIC-II datasheet, preliminary sheet, p. 1, pin configuration"
+        },
+        {
+          "number": "23",
+          "name": "A11",
+          "type": "data",
+          "ref": "Commodore / MOS Technology 6567 VIC-II datasheet, preliminary sheet, p. 1, pin configuration"
+        },
+        {
+          "number": "29",
+          "name": "A5/A13",
+          "type": "data",
+          "ref": "Commodore / MOS Technology 6567 VIC-II datasheet, preliminary sheet, p. 1, pin configuration"
+        },
+        {
+          "number": "34",
+          "name": "A10",
+          "type": "data",
+          "ref": "Commodore / MOS Technology 6567 VIC-II datasheet, preliminary sheet, p. 1, pin configuration"
+        },
+        {
+          "number": "35",
+          "name": "DB11",
+          "type": "data",
+          "ref": "Commodore / MOS Technology 6567 VIC-II datasheet, preliminary sheet, p. 1, pin configuration"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Commodore / MOS Technology 6567 VIC-II datasheet, preliminary sheet, p. 1, pin configuration"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Video controller",
+          "ref": "Commodore / MOS Technology 6567 VIC-II datasheet, preliminary sheet, p. 1, pin configuration"
+        }
+      ]
+    }
+  ]
+}

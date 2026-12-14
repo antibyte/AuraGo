@@ -1,0 +1,52 @@
+{
+  "pinout": "lf353",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 6,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "1OUT",
+          "type": "signal",
+          "ref": "Texas Instruments LF353 datasheet SLOS012C, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "4",
+          "name": "V-",
+          "type": "power",
+          "ref": "Texas Instruments LF353 datasheet SLOS012C, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "5",
+          "name": "2IN+",
+          "type": "signal",
+          "ref": "Texas Instruments LF353 datasheet SLOS012C, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "7",
+          "name": "2OUT",
+          "type": "signal",
+          "ref": "Texas Instruments LF353 datasheet SLOS012C, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "8",
+          "name": "V+",
+          "type": "power",
+          "ref": "Texas Instruments LF353 datasheet SLOS012C, p. 3, DIP pin assignment"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Dual op amp",
+          "ref": "Texas Instruments LF353 datasheet SLOS012C, p. 3, DIP pin assignment"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "pinout": "lm380",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 4,
+        "ground": 7,
+        "nc": 2,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "BYPASS",
+          "type": "signal",
+          "ref": "Texas Instruments LM380 datasheet SNAS546C, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "2",
+          "name": "IN+",
+          "type": "signal",
+          "ref": "Texas Instruments LM380 datasheet SNAS546C, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "6",
+          "name": "IN-",
+          "type": "signal",
+          "ref": "Texas Instruments LM380 datasheet SNAS546C, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "7",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Texas Instruments LM380 datasheet SNAS546C, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "8",
+          "name": "OUT",
+          "type": "signal",
+          "ref": "Texas Instruments LM380 datasheet SNAS546C, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "14",
+          "name": "VS",
+          "type": "power",
+          "ref": "Texas Instruments LM380 datasheet SNAS546C, p. 1, DIP pin assignment"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Audio amplifier",
+          "ref": "Texas Instruments LM380 datasheet SNAS546C, p. 1, DIP pin assignment"
+        },
+        {
+          "param": "vsupply",
+          "min": 10.0,
+          "max": 22.0,
+          "ref": "Texas Instruments LM380 datasheet SNAS546C, p. 1, DIP pin assignment"
+        }
+      ]
+    }
+  ]
+}

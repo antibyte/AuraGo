@@ -1,0 +1,71 @@
+{
+  "pinout": "ina126",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 6,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "2",
+          "name": "VIN-",
+          "type": "signal",
+          "ref": "Texas Instruments INA126 datasheet SBOS062D, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "3",
+          "name": "VIN+",
+          "type": "signal",
+          "ref": "Texas Instruments INA126 datasheet SBOS062D, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "5",
+          "name": "REF",
+          "type": "signal",
+          "ref": "Texas Instruments INA126 datasheet SBOS062D, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "6",
+          "name": "VO",
+          "type": "signal",
+          "ref": "Texas Instruments INA126 datasheet SBOS062D, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "7",
+          "name": "V+",
+          "type": "power",
+          "ref": "Texas Instruments INA126 datasheet SBOS062D, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "1",
+          "name": "RG",
+          "type": "signal",
+          "ref": "Texas Instruments INA126 datasheet SBOS062D, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "8",
+          "name": "RG",
+          "type": "signal",
+          "ref": "Texas Instruments INA126 datasheet SBOS062D, p. 3, DIP pin assignment"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Instrumentation amplifier",
+          "ref": "Texas Instruments INA126 datasheet SBOS062D, p. 3, DIP pin assignment"
+        },
+        {
+          "param": "vsupply",
+          "cond": "± per rail, dual supply",
+          "min": 1.35,
+          "max": 18.0,
+          "ref": "Texas Instruments INA126 datasheet SBOS062D, p. 3, DIP pin assignment"
+        }
+      ]
+    }
+  ]
+}

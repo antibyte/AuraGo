@@ -1,0 +1,455 @@
+# Package drawings and key data are documented in documentation/ecalc-sources/pinouts/ics/.
+
+- id: sn74hc10
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN74HC10 (DIP-14)", da: "SN74HC10 (DIP-14)", de: "SN74HC10 (DIP-14)", el: "SN74HC10 (DIP-14)", en: "SN74HC10 (DIP-14)", es: "SN74HC10 (DIP-14)", fr: "SN74HC10 (DIP-14)", hi: "SN74HC10 (DIP-14)", it: "SN74HC10 (DIP-14)", ja: "SN74HC10 (DIP-14)", nl: "SN74HC10 (DIP-14)", "no": "SN74HC10 (DIP-14)", pl: "SN74HC10 (DIP-14)", pt: "SN74HC10 (DIP-14)", sv: "SN74HC10 (DIP-14)", zh: "SN74HC10 (DIP-14)"}
+  doc: {en: "3 independent NAND gates with 3 inputs per gate. DIP-14, top view.", de: "3 unabhängige NAND-Gatter mit jeweils 3 Eingängen. DIP-14, Draufsicht."}
+  notes: {en: "Gate 1 spans both rows. Its inputs are at pins 1, 2 and 13 and its output is at pin 12.", de: "Gatter 1 verteilt sich auf beide Pinreihen. Seine Eingänge liegen an Pin 1, 2 und 13, der Ausgang an Pin 12."}
+  tags: ["sn74hc10", "dip-14", "dip14", "nand", "gate", "gatter", "cmos", "74hc10", "hc10", "7410", "logic", "logik"]
+  source: "Texas Instruments SN74HC10 datasheet SCLS083E, p. 3, DIP pin assignment"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "NAND gate", de: "NAND-Gatter"}}
+    - {param: "vsupply", min: "2 V", max: "6 V"}
+  pins:
+    - {number: "1", name: "1A", function: {en: "Gate 1, input A", de: "Gatter 1, Eingang A"}, type: "signal"}
+    - {number: "2", name: "1B", function: {en: "Gate 1, input B", de: "Gatter 1, Eingang B"}, type: "signal"}
+    - {number: "3", name: "2A", function: {en: "Gate 2, input A", de: "Gatter 2, Eingang A"}, type: "signal"}
+    - {number: "4", name: "2B", function: {en: "Gate 2, input B", de: "Gatter 2, Eingang B"}, type: "signal"}
+    - {number: "5", name: "2C", function: {en: "Gate 2, input C", de: "Gatter 2, Eingang C"}, type: "signal"}
+    - {number: "6", name: "2Y", function: {en: "Gate 2 output", de: "Ausgang von Gatter 2"}, type: "signal"}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "3Y", function: {en: "Gate 3 output", de: "Ausgang von Gatter 3"}, type: "signal"}
+    - {number: "9", name: "3A", function: {en: "Gate 3, input A", de: "Gatter 3, Eingang A"}, type: "signal"}
+    - {number: "10", name: "3B", function: {en: "Gate 3, input B", de: "Gatter 3, Eingang B"}, type: "signal"}
+    - {number: "11", name: "3C", function: {en: "Gate 3, input C", de: "Gatter 3, Eingang C"}, type: "signal"}
+    - {number: "12", name: "1Y", function: {en: "Gate 1 output", de: "Ausgang von Gatter 1"}, type: "signal"}
+    - {number: "13", name: "1C", function: {en: "Gate 1, input C", de: "Gatter 1, Eingang C"}, type: "signal"}
+    - {number: "14", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: sn74hc11
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN74HC11 (DIP-14)", da: "SN74HC11 (DIP-14)", de: "SN74HC11 (DIP-14)", el: "SN74HC11 (DIP-14)", en: "SN74HC11 (DIP-14)", es: "SN74HC11 (DIP-14)", fr: "SN74HC11 (DIP-14)", hi: "SN74HC11 (DIP-14)", it: "SN74HC11 (DIP-14)", ja: "SN74HC11 (DIP-14)", nl: "SN74HC11 (DIP-14)", "no": "SN74HC11 (DIP-14)", pl: "SN74HC11 (DIP-14)", pt: "SN74HC11 (DIP-14)", sv: "SN74HC11 (DIP-14)", zh: "SN74HC11 (DIP-14)"}
+  doc: {en: "3 independent AND gates with 3 inputs per gate. DIP-14, top view.", de: "3 unabhängige UND-Gatter mit jeweils 3 Eingängen. DIP-14, Draufsicht."}
+  notes: {en: "Gate 1 spans both rows. Its inputs are at pins 1, 2 and 13 and its output is at pin 12.", de: "Gatter 1 verteilt sich auf beide Pinreihen. Seine Eingänge liegen an Pin 1, 2 und 13, der Ausgang an Pin 12."}
+  tags: ["sn74hc11", "dip-14", "dip14", "and", "und", "gate", "gatter", "cmos", "74hc11", "hc11", "7411", "logic", "logik"]
+  source: "Texas Instruments SN74HC11 datasheet SCLS084E, p. 3, DIP pin assignment"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "AND gate", de: "UND-Gatter"}}
+    - {param: "vsupply", min: "2 V", max: "6 V"}
+  pins:
+    - {number: "1", name: "1A", function: {en: "Gate 1, input A", de: "Gatter 1, Eingang A"}, type: "signal"}
+    - {number: "2", name: "1B", function: {en: "Gate 1, input B", de: "Gatter 1, Eingang B"}, type: "signal"}
+    - {number: "3", name: "2A", function: {en: "Gate 2, input A", de: "Gatter 2, Eingang A"}, type: "signal"}
+    - {number: "4", name: "2B", function: {en: "Gate 2, input B", de: "Gatter 2, Eingang B"}, type: "signal"}
+    - {number: "5", name: "2C", function: {en: "Gate 2, input C", de: "Gatter 2, Eingang C"}, type: "signal"}
+    - {number: "6", name: "2Y", function: {en: "Gate 2 output", de: "Ausgang von Gatter 2"}, type: "signal"}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "3Y", function: {en: "Gate 3 output", de: "Ausgang von Gatter 3"}, type: "signal"}
+    - {number: "9", name: "3A", function: {en: "Gate 3, input A", de: "Gatter 3, Eingang A"}, type: "signal"}
+    - {number: "10", name: "3B", function: {en: "Gate 3, input B", de: "Gatter 3, Eingang B"}, type: "signal"}
+    - {number: "11", name: "3C", function: {en: "Gate 3, input C", de: "Gatter 3, Eingang C"}, type: "signal"}
+    - {number: "12", name: "1Y", function: {en: "Gate 1 output", de: "Ausgang von Gatter 1"}, type: "signal"}
+    - {number: "13", name: "1C", function: {en: "Gate 1, input C", de: "Gatter 1, Eingang C"}, type: "signal"}
+    - {number: "14", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: sn74hc20
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN74HC20 (DIP-14)", da: "SN74HC20 (DIP-14)", de: "SN74HC20 (DIP-14)", el: "SN74HC20 (DIP-14)", en: "SN74HC20 (DIP-14)", es: "SN74HC20 (DIP-14)", fr: "SN74HC20 (DIP-14)", hi: "SN74HC20 (DIP-14)", it: "SN74HC20 (DIP-14)", ja: "SN74HC20 (DIP-14)", nl: "SN74HC20 (DIP-14)", "no": "SN74HC20 (DIP-14)", pl: "SN74HC20 (DIP-14)", pt: "SN74HC20 (DIP-14)", sv: "SN74HC20 (DIP-14)", zh: "SN74HC20 (DIP-14)"}
+  doc: {en: "2 independent NAND gates with 4 inputs per gate. DIP-14, top view.", de: "2 unabhängige NAND-Gatter mit jeweils 4 Eingängen. DIP-14, Draufsicht."}
+  notes: {en: "Pins 3 and 11 have no internal connection. The two outputs flank ground at pins 6 and 8.", de: "Pin 3 und 11 sind intern unbeschaltet. Die Ausgänge liegen beidseits des Masseanschlusses an Pin 6 und 8."}
+  tags: ["sn74hc20", "dip-14", "dip14", "nand", "gate", "gatter", "cmos", "74hc20", "hc20", "7420", "logic", "logik"]
+  source: "Texas Instruments SN74HC20 datasheet SCLS086G, p. 3, DIP pin assignment"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "NAND gate", de: "NAND-Gatter"}}
+    - {param: "vsupply", min: "2 V", max: "6 V"}
+  pins:
+    - {number: "1", name: "1A", function: {en: "Gate 1, input A", de: "Gatter 1, Eingang A"}, type: "signal"}
+    - {number: "2", name: "1B", function: {en: "Gate 1, input B", de: "Gatter 1, Eingang B"}, type: "signal"}
+    - {number: "3", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+    - {number: "4", name: "1C", function: {en: "Gate 1, input C", de: "Gatter 1, Eingang C"}, type: "signal"}
+    - {number: "5", name: "1D", function: {en: "Gate 1, input D", de: "Gatter 1, Eingang D"}, type: "signal"}
+    - {number: "6", name: "1Y", function: {en: "Gate 1 output", de: "Ausgang von Gatter 1"}, type: "signal"}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "2Y", function: {en: "Gate 2 output", de: "Ausgang von Gatter 2"}, type: "signal"}
+    - {number: "9", name: "2A", function: {en: "Gate 2, input A", de: "Gatter 2, Eingang A"}, type: "signal"}
+    - {number: "10", name: "2B", function: {en: "Gate 2, input B", de: "Gatter 2, Eingang B"}, type: "signal"}
+    - {number: "11", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+    - {number: "12", name: "2C", function: {en: "Gate 2, input C", de: "Gatter 2, Eingang C"}, type: "signal"}
+    - {number: "13", name: "2D", function: {en: "Gate 2, input D", de: "Gatter 2, Eingang D"}, type: "signal"}
+    - {number: "14", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: sn74hc21
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN74HC21 (DIP-14)", da: "SN74HC21 (DIP-14)", de: "SN74HC21 (DIP-14)", el: "SN74HC21 (DIP-14)", en: "SN74HC21 (DIP-14)", es: "SN74HC21 (DIP-14)", fr: "SN74HC21 (DIP-14)", hi: "SN74HC21 (DIP-14)", it: "SN74HC21 (DIP-14)", ja: "SN74HC21 (DIP-14)", nl: "SN74HC21 (DIP-14)", "no": "SN74HC21 (DIP-14)", pl: "SN74HC21 (DIP-14)", pt: "SN74HC21 (DIP-14)", sv: "SN74HC21 (DIP-14)", zh: "SN74HC21 (DIP-14)"}
+  doc: {en: "2 independent AND gates with 4 inputs per gate. DIP-14, top view.", de: "2 unabhängige UND-Gatter mit jeweils 4 Eingängen. DIP-14, Draufsicht."}
+  notes: {en: "Pins 3 and 11 have no internal connection. The two outputs flank ground at pins 6 and 8.", de: "Pin 3 und 11 sind intern unbeschaltet. Die Ausgänge liegen beidseits des Masseanschlusses an Pin 6 und 8."}
+  tags: ["sn74hc21", "dip-14", "dip14", "and", "und", "gate", "gatter", "cmos", "74hc21", "hc21", "7421", "logic", "logik"]
+  source: "Texas Instruments SN74HC21 datasheet SCLS087F, p. 3, DIP pin assignment"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "AND gate", de: "UND-Gatter"}}
+    - {param: "vsupply", min: "2 V", max: "6 V"}
+  pins:
+    - {number: "1", name: "1A", function: {en: "Gate 1, input A", de: "Gatter 1, Eingang A"}, type: "signal"}
+    - {number: "2", name: "1B", function: {en: "Gate 1, input B", de: "Gatter 1, Eingang B"}, type: "signal"}
+    - {number: "3", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+    - {number: "4", name: "1C", function: {en: "Gate 1, input C", de: "Gatter 1, Eingang C"}, type: "signal"}
+    - {number: "5", name: "1D", function: {en: "Gate 1, input D", de: "Gatter 1, Eingang D"}, type: "signal"}
+    - {number: "6", name: "1Y", function: {en: "Gate 1 output", de: "Ausgang von Gatter 1"}, type: "signal"}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "2Y", function: {en: "Gate 2 output", de: "Ausgang von Gatter 2"}, type: "signal"}
+    - {number: "9", name: "2A", function: {en: "Gate 2, input A", de: "Gatter 2, Eingang A"}, type: "signal"}
+    - {number: "10", name: "2B", function: {en: "Gate 2, input B", de: "Gatter 2, Eingang B"}, type: "signal"}
+    - {number: "11", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+    - {number: "12", name: "2C", function: {en: "Gate 2, input C", de: "Gatter 2, Eingang C"}, type: "signal"}
+    - {number: "13", name: "2D", function: {en: "Gate 2, input D", de: "Gatter 2, Eingang D"}, type: "signal"}
+    - {number: "14", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: sn74hc27
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN74HC27 (DIP-14)", da: "SN74HC27 (DIP-14)", de: "SN74HC27 (DIP-14)", el: "SN74HC27 (DIP-14)", en: "SN74HC27 (DIP-14)", es: "SN74HC27 (DIP-14)", fr: "SN74HC27 (DIP-14)", hi: "SN74HC27 (DIP-14)", it: "SN74HC27 (DIP-14)", ja: "SN74HC27 (DIP-14)", nl: "SN74HC27 (DIP-14)", "no": "SN74HC27 (DIP-14)", pl: "SN74HC27 (DIP-14)", pt: "SN74HC27 (DIP-14)", sv: "SN74HC27 (DIP-14)", zh: "SN74HC27 (DIP-14)"}
+  doc: {en: "3 independent NOR gates with 3 inputs per gate. DIP-14, top view.", de: "3 unabhängige NOR-Gatter mit jeweils 3 Eingängen. DIP-14, Draufsicht."}
+  notes: {en: "Gate 1 spans both rows. Its inputs are at pins 1, 2 and 13 and its output is at pin 12.", de: "Gatter 1 verteilt sich auf beide Pinreihen. Seine Eingänge liegen an Pin 1, 2 und 13, der Ausgang an Pin 12."}
+  tags: ["sn74hc27", "dip-14", "dip14", "nor", "gate", "gatter", "cmos", "74hc27", "hc27", "7427", "logic", "logik"]
+  source: "Texas Instruments SN74HC27 datasheet SCLS088E, p. 3, DIP pin assignment"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "NOR gate", de: "NOR-Gatter"}}
+    - {param: "vsupply", min: "2 V", max: "6 V"}
+  pins:
+    - {number: "1", name: "1A", function: {en: "Gate 1, input A", de: "Gatter 1, Eingang A"}, type: "signal"}
+    - {number: "2", name: "1B", function: {en: "Gate 1, input B", de: "Gatter 1, Eingang B"}, type: "signal"}
+    - {number: "3", name: "2A", function: {en: "Gate 2, input A", de: "Gatter 2, Eingang A"}, type: "signal"}
+    - {number: "4", name: "2B", function: {en: "Gate 2, input B", de: "Gatter 2, Eingang B"}, type: "signal"}
+    - {number: "5", name: "2C", function: {en: "Gate 2, input C", de: "Gatter 2, Eingang C"}, type: "signal"}
+    - {number: "6", name: "2Y", function: {en: "Gate 2 output", de: "Ausgang von Gatter 2"}, type: "signal"}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "3Y", function: {en: "Gate 3 output", de: "Ausgang von Gatter 3"}, type: "signal"}
+    - {number: "9", name: "3A", function: {en: "Gate 3, input A", de: "Gatter 3, Eingang A"}, type: "signal"}
+    - {number: "10", name: "3B", function: {en: "Gate 3, input B", de: "Gatter 3, Eingang B"}, type: "signal"}
+    - {number: "11", name: "3C", function: {en: "Gate 3, input C", de: "Gatter 3, Eingang C"}, type: "signal"}
+    - {number: "12", name: "1Y", function: {en: "Gate 1 output", de: "Ausgang von Gatter 1"}, type: "signal"}
+    - {number: "13", name: "1C", function: {en: "Gate 1, input C", de: "Gatter 1, Eingang C"}, type: "signal"}
+    - {number: "14", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: sn74hc132
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN74HC132 (DIP-14)", da: "SN74HC132 (DIP-14)", de: "SN74HC132 (DIP-14)", el: "SN74HC132 (DIP-14)", en: "SN74HC132 (DIP-14)", es: "SN74HC132 (DIP-14)", fr: "SN74HC132 (DIP-14)", hi: "SN74HC132 (DIP-14)", it: "SN74HC132 (DIP-14)", ja: "SN74HC132 (DIP-14)", nl: "SN74HC132 (DIP-14)", "no": "SN74HC132 (DIP-14)", pl: "SN74HC132 (DIP-14)", pt: "SN74HC132 (DIP-14)", sv: "SN74HC132 (DIP-14)", zh: "SN74HC132 (DIP-14)"}
+  doc: {en: "4 independent NAND gates with 2 inputs per gate and Schmitt-trigger inputs. DIP-14, top view.", de: "4 unabhängige NAND-Gatter mit jeweils 2 Eingängen mit Schmitt-Trigger-Verhalten. DIP-14, Draufsicht."}
+  notes: {en: "Each input has hysteresis. The four outputs are at pins 3, 6, 8 and 11.", de: "Jeder Eingang besitzt eine Hysterese. Die vier Ausgänge liegen an Pin 3, 6, 8 und 11."}
+  tags: ["sn74hc132", "dip-14", "dip14", "nand", "gate", "gatter", "cmos", "schmitt trigger", "hysterese", "74hc132", "hc132", "74132", "logic", "logik"]
+  source: "Texas Instruments SN74HC132 datasheet SCLS034H, p. 3, DIP pin assignment"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "NAND gate", de: "NAND-Gatter"}}
+    - {param: "vsupply", min: "2 V", max: "6 V"}
+  pins:
+    - {number: "1", name: "1A", function: {en: "Gate 1, input A", de: "Gatter 1, Eingang A"}, type: "signal"}
+    - {number: "2", name: "1B", function: {en: "Gate 1, input B", de: "Gatter 1, Eingang B"}, type: "signal"}
+    - {number: "3", name: "1Y", function: {en: "Gate 1 output", de: "Ausgang von Gatter 1"}, type: "signal"}
+    - {number: "4", name: "2A", function: {en: "Gate 2, input A", de: "Gatter 2, Eingang A"}, type: "signal"}
+    - {number: "5", name: "2B", function: {en: "Gate 2, input B", de: "Gatter 2, Eingang B"}, type: "signal"}
+    - {number: "6", name: "2Y", function: {en: "Gate 2 output", de: "Ausgang von Gatter 2"}, type: "signal"}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "3Y", function: {en: "Gate 3 output", de: "Ausgang von Gatter 3"}, type: "signal"}
+    - {number: "9", name: "3A", function: {en: "Gate 3, input A", de: "Gatter 3, Eingang A"}, type: "signal"}
+    - {number: "10", name: "3B", function: {en: "Gate 3, input B", de: "Gatter 3, Eingang B"}, type: "signal"}
+    - {number: "11", name: "4Y", function: {en: "Gate 4 output", de: "Ausgang von Gatter 4"}, type: "signal"}
+    - {number: "12", name: "4A", function: {en: "Gate 4, input A", de: "Gatter 4, Eingang A"}, type: "signal"}
+    - {number: "13", name: "4B", function: {en: "Gate 4, input B", de: "Gatter 4, Eingang B"}, type: "signal"}
+    - {number: "14", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: cd4012b
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4012B (DIP-14)", da: "CD4012B (DIP-14)", de: "CD4012B (DIP-14)", el: "CD4012B (DIP-14)", en: "CD4012B (DIP-14)", es: "CD4012B (DIP-14)", fr: "CD4012B (DIP-14)", hi: "CD4012B (DIP-14)", it: "CD4012B (DIP-14)", ja: "CD4012B (DIP-14)", nl: "CD4012B (DIP-14)", "no": "CD4012B (DIP-14)", pl: "CD4012B (DIP-14)", pt: "CD4012B (DIP-14)", sv: "CD4012B (DIP-14)", zh: "CD4012B (DIP-14)"}
+  doc: {en: "2 CMOS NAND gates with 4 inputs each. DIP-14, top view.", de: "2 CMOS-NAND-Gatter mit jeweils 4 Eingängen. DIP-14, Draufsicht."}
+  notes: {en: "The outputs are at pins 1 and 13. Pins 6 and 8 are unused on either side of VSS.", de: "Die Ausgänge liegen an Pin 1 und 13. Beidseits von VSS bleiben Pin 6 und 8 unbelegt."}
+  tags: ["cd4012b", "dip-14", "dip14", "nand", "gate", "gatter", "4012b", "4012", "cd4012", "cmos", "logic", "logik", "4000 series"]
+  source: "Texas Instruments CD4012B datasheet SCHS021D, p. 1, DIP pin assignment"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "NAND gate", de: "NAND-Gatter"}}
+  pins:
+    - {number: "1", name: "J", function: {en: "NAND output for A, B, C, D", de: "NAND-Ausgang für A, B, C, D"}, type: "signal"}
+    - {number: "2", name: "A", function: {en: "Input A for output J", de: "Eingang A für Ausgang J"}, type: "signal"}
+    - {number: "3", name: "B", function: {en: "Input B for output J", de: "Eingang B für Ausgang J"}, type: "signal"}
+    - {number: "4", name: "C", function: {en: "Input C for output J", de: "Eingang C für Ausgang J"}, type: "signal"}
+    - {number: "5", name: "D", function: {en: "Input D for output J", de: "Eingang D für Ausgang J"}, type: "signal"}
+    - {number: "6", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+    - {number: "7", name: "VSS", function: {en: "Ground reference", de: "Massebezug"}, type: "ground"}
+    - {number: "8", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+    - {number: "9", name: "E", function: {en: "Input E for output K", de: "Eingang E für Ausgang K"}, type: "signal"}
+    - {number: "10", name: "F", function: {en: "Input F for output K", de: "Eingang F für Ausgang K"}, type: "signal"}
+    - {number: "11", name: "G", function: {en: "Input G for output K", de: "Eingang G für Ausgang K"}, type: "signal"}
+    - {number: "12", name: "H", function: {en: "Input H for output K", de: "Eingang H für Ausgang K"}, type: "signal"}
+    - {number: "13", name: "K", function: {en: "NAND output for E, F, G, H", de: "NAND-Ausgang für E, F, G, H"}, type: "signal"}
+    - {number: "14", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: cd4072b
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4072B (DIP-14)", da: "CD4072B (DIP-14)", de: "CD4072B (DIP-14)", el: "CD4072B (DIP-14)", en: "CD4072B (DIP-14)", es: "CD4072B (DIP-14)", fr: "CD4072B (DIP-14)", hi: "CD4072B (DIP-14)", it: "CD4072B (DIP-14)", ja: "CD4072B (DIP-14)", nl: "CD4072B (DIP-14)", "no": "CD4072B (DIP-14)", pl: "CD4072B (DIP-14)", pt: "CD4072B (DIP-14)", sv: "CD4072B (DIP-14)", zh: "CD4072B (DIP-14)"}
+  doc: {en: "2 CMOS OR gates with 4 inputs each. DIP-14, top view.", de: "2 CMOS-ODER-Gatter mit jeweils 4 Eingängen. DIP-14, Draufsicht."}
+  notes: {en: "The outputs are at pins 1 and 13. Pins 6 and 8 are unused on either side of VSS.", de: "Die Ausgänge liegen an Pin 1 und 13. Beidseits von VSS bleiben Pin 6 und 8 unbelegt."}
+  tags: ["cd4072b", "dip-14", "dip14", "or", "oder", "gate", "gatter", "4072b", "4072", "cd4072", "cmos", "logic", "logik", "4000 series"]
+  source: "Texas Instruments CD4072B datasheet SCHS056D, p. 4, DIP pin assignment"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "OR gate", de: "ODER-Gatter"}}
+  pins:
+    - {number: "1", name: "J", function: {en: "OR output for A, B, C, D", de: "ODER-Ausgang für A, B, C, D"}, type: "signal"}
+    - {number: "2", name: "A", function: {en: "Input A for output J", de: "Eingang A für Ausgang J"}, type: "signal"}
+    - {number: "3", name: "B", function: {en: "Input B for output J", de: "Eingang B für Ausgang J"}, type: "signal"}
+    - {number: "4", name: "C", function: {en: "Input C for output J", de: "Eingang C für Ausgang J"}, type: "signal"}
+    - {number: "5", name: "D", function: {en: "Input D for output J", de: "Eingang D für Ausgang J"}, type: "signal"}
+    - {number: "6", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+    - {number: "7", name: "VSS", function: {en: "Ground reference", de: "Massebezug"}, type: "ground"}
+    - {number: "8", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+    - {number: "9", name: "E", function: {en: "Input E for output K", de: "Eingang E für Ausgang K"}, type: "signal"}
+    - {number: "10", name: "F", function: {en: "Input F for output K", de: "Eingang F für Ausgang K"}, type: "signal"}
+    - {number: "11", name: "G", function: {en: "Input G for output K", de: "Eingang G für Ausgang K"}, type: "signal"}
+    - {number: "12", name: "H", function: {en: "Input H for output K", de: "Eingang H für Ausgang K"}, type: "signal"}
+    - {number: "13", name: "K", function: {en: "OR output for E, F, G, H", de: "ODER-Ausgang für E, F, G, H"}, type: "signal"}
+    - {number: "14", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: cd4082b
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4082B (DIP-14)", da: "CD4082B (DIP-14)", de: "CD4082B (DIP-14)", el: "CD4082B (DIP-14)", en: "CD4082B (DIP-14)", es: "CD4082B (DIP-14)", fr: "CD4082B (DIP-14)", hi: "CD4082B (DIP-14)", it: "CD4082B (DIP-14)", ja: "CD4082B (DIP-14)", nl: "CD4082B (DIP-14)", "no": "CD4082B (DIP-14)", pl: "CD4082B (DIP-14)", pt: "CD4082B (DIP-14)", sv: "CD4082B (DIP-14)", zh: "CD4082B (DIP-14)"}
+  doc: {en: "2 CMOS AND gates with 4 inputs each. DIP-14, top view.", de: "2 CMOS-UND-Gatter mit jeweils 4 Eingängen. DIP-14, Draufsicht."}
+  notes: {en: "The outputs are at pins 1 and 13. Pins 6 and 8 are unused on either side of VSS.", de: "Die Ausgänge liegen an Pin 1 und 13. Beidseits von VSS bleiben Pin 6 und 8 unbelegt."}
+  tags: ["cd4082b", "dip-14", "dip14", "and", "und", "gate", "gatter", "4082b", "4082", "cd4082", "cmos", "logic", "logik", "4000 series"]
+  source: "Texas Instruments CD4082B datasheet SCHS057C, p. 4, DIP pin assignment"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "AND gate", de: "UND-Gatter"}}
+  pins:
+    - {number: "1", name: "J", function: {en: "AND output for D, C, B, A", de: "UND-Ausgang für D, C, B, A"}, type: "signal"}
+    - {number: "2", name: "D", function: {en: "Input D for output J", de: "Eingang D für Ausgang J"}, type: "signal"}
+    - {number: "3", name: "C", function: {en: "Input C for output J", de: "Eingang C für Ausgang J"}, type: "signal"}
+    - {number: "4", name: "B", function: {en: "Input B for output J", de: "Eingang B für Ausgang J"}, type: "signal"}
+    - {number: "5", name: "A", function: {en: "Input A for output J", de: "Eingang A für Ausgang J"}, type: "signal"}
+    - {number: "6", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+    - {number: "7", name: "VSS", function: {en: "Ground reference", de: "Massebezug"}, type: "ground"}
+    - {number: "8", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+    - {number: "9", name: "E", function: {en: "Input E for output K", de: "Eingang E für Ausgang K"}, type: "signal"}
+    - {number: "10", name: "F", function: {en: "Input F for output K", de: "Eingang F für Ausgang K"}, type: "signal"}
+    - {number: "11", name: "G", function: {en: "Input G for output K", de: "Eingang G für Ausgang K"}, type: "signal"}
+    - {number: "12", name: "H", function: {en: "Input H for output K", de: "Eingang H für Ausgang K"}, type: "signal"}
+    - {number: "13", name: "K", function: {en: "AND output for E, F, G, H", de: "UND-Ausgang für E, F, G, H"}, type: "signal"}
+    - {number: "14", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: cd4023b
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4023B (DIP-14)", da: "CD4023B (DIP-14)", de: "CD4023B (DIP-14)", el: "CD4023B (DIP-14)", en: "CD4023B (DIP-14)", es: "CD4023B (DIP-14)", fr: "CD4023B (DIP-14)", hi: "CD4023B (DIP-14)", it: "CD4023B (DIP-14)", ja: "CD4023B (DIP-14)", nl: "CD4023B (DIP-14)", "no": "CD4023B (DIP-14)", pl: "CD4023B (DIP-14)", pt: "CD4023B (DIP-14)", sv: "CD4023B (DIP-14)", zh: "CD4023B (DIP-14)"}
+  doc: {en: "3 CMOS NAND gates with 3 inputs each. DIP-14, top view.", de: "3 CMOS-NAND-Gatter mit jeweils 3 Eingängen. DIP-14, Draufsicht."}
+  notes: {en: "Inputs A and B share one side. The third input C at pin 8 is next to output J at pin 9.", de: "A und B liegen auf derselben Seite. Der dritte Eingang C an Pin 8 liegt neben dem zugehörigen Ausgang J an Pin 9."}
+  tags: ["cd4023b", "dip-14", "dip14", "nand", "gate", "gatter", "4023b", "4023", "cd4023", "cmos", "logic", "logik", "4000 series"]
+  source: "Texas Instruments CD4023B datasheet SCHS021D, p. 1, DIP pin assignment"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "NAND gate", de: "NAND-Gatter"}}
+  pins:
+    - {number: "1", name: "A", function: {en: "Input A for output J", de: "Eingang A für Ausgang J"}, type: "signal"}
+    - {number: "2", name: "B", function: {en: "Input B for output J", de: "Eingang B für Ausgang J"}, type: "signal"}
+    - {number: "3", name: "D", function: {en: "Input D for output K", de: "Eingang D für Ausgang K"}, type: "signal"}
+    - {number: "4", name: "E", function: {en: "Input E for output K", de: "Eingang E für Ausgang K"}, type: "signal"}
+    - {number: "5", name: "F", function: {en: "Input F for output K", de: "Eingang F für Ausgang K"}, type: "signal"}
+    - {number: "6", name: "K", function: {en: "NAND output for D, E, F", de: "NAND-Ausgang für D, E, F"}, type: "signal"}
+    - {number: "7", name: "VSS", function: {en: "Ground reference", de: "Massebezug"}, type: "ground"}
+    - {number: "8", name: "C", function: {en: "Input C for output J", de: "Eingang C für Ausgang J"}, type: "signal"}
+    - {number: "9", name: "J", function: {en: "NAND output for A, B, C", de: "NAND-Ausgang für A, B, C"}, type: "signal"}
+    - {number: "10", name: "L", function: {en: "NAND output for G, H, I", de: "NAND-Ausgang für G, H, I"}, type: "signal"}
+    - {number: "11", name: "I", function: {en: "Input I for output L", de: "Eingang I für Ausgang L"}, type: "signal"}
+    - {number: "12", name: "H", function: {en: "Input H for output L", de: "Eingang H für Ausgang L"}, type: "signal"}
+    - {number: "13", name: "G", function: {en: "Input G for output L", de: "Eingang G für Ausgang L"}, type: "signal"}
+    - {number: "14", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: cd4073b
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4073B (DIP-14)", da: "CD4073B (DIP-14)", de: "CD4073B (DIP-14)", el: "CD4073B (DIP-14)", en: "CD4073B (DIP-14)", es: "CD4073B (DIP-14)", fr: "CD4073B (DIP-14)", hi: "CD4073B (DIP-14)", it: "CD4073B (DIP-14)", ja: "CD4073B (DIP-14)", nl: "CD4073B (DIP-14)", "no": "CD4073B (DIP-14)", pl: "CD4073B (DIP-14)", pt: "CD4073B (DIP-14)", sv: "CD4073B (DIP-14)", zh: "CD4073B (DIP-14)"}
+  doc: {en: "3 CMOS AND gates with 3 inputs each. DIP-14, top view.", de: "3 CMOS-UND-Gatter mit jeweils 3 Eingängen. DIP-14, Draufsicht."}
+  notes: {en: "Inputs A and B share one side. The third input C at pin 8 is next to output J at pin 9.", de: "A und B liegen auf derselben Seite. Der dritte Eingang C an Pin 8 liegt neben dem zugehörigen Ausgang J an Pin 9."}
+  tags: ["cd4073b", "dip-14", "dip14", "and", "und", "gate", "gatter", "4073b", "4073", "cd4073", "cmos", "logic", "logik", "4000 series"]
+  source: "Texas Instruments CD4073B datasheet SCHS057C, p. 4, DIP pin assignment"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "AND gate", de: "UND-Gatter"}}
+  pins:
+    - {number: "1", name: "A", function: {en: "Input A for output J", de: "Eingang A für Ausgang J"}, type: "signal"}
+    - {number: "2", name: "B", function: {en: "Input B for output J", de: "Eingang B für Ausgang J"}, type: "signal"}
+    - {number: "3", name: "D", function: {en: "Input D for output K", de: "Eingang D für Ausgang K"}, type: "signal"}
+    - {number: "4", name: "E", function: {en: "Input E for output K", de: "Eingang E für Ausgang K"}, type: "signal"}
+    - {number: "5", name: "F", function: {en: "Input F for output K", de: "Eingang F für Ausgang K"}, type: "signal"}
+    - {number: "6", name: "K", function: {en: "AND output for D, E, F", de: "UND-Ausgang für D, E, F"}, type: "signal"}
+    - {number: "7", name: "VSS", function: {en: "Ground reference", de: "Massebezug"}, type: "ground"}
+    - {number: "8", name: "C", function: {en: "Input C for output J", de: "Eingang C für Ausgang J"}, type: "signal"}
+    - {number: "9", name: "J", function: {en: "AND output for A, B, C", de: "UND-Ausgang für A, B, C"}, type: "signal"}
+    - {number: "10", name: "L", function: {en: "AND output for G, H, I", de: "UND-Ausgang für G, H, I"}, type: "signal"}
+    - {number: "11", name: "I", function: {en: "Input I for output L", de: "Eingang I für Ausgang L"}, type: "signal"}
+    - {number: "12", name: "H", function: {en: "Input H for output L", de: "Eingang H für Ausgang L"}, type: "signal"}
+    - {number: "13", name: "G", function: {en: "Input G for output L", de: "Eingang G für Ausgang L"}, type: "signal"}
+    - {number: "14", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: cd4075b
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4075B (DIP-14)", da: "CD4075B (DIP-14)", de: "CD4075B (DIP-14)", el: "CD4075B (DIP-14)", en: "CD4075B (DIP-14)", es: "CD4075B (DIP-14)", fr: "CD4075B (DIP-14)", hi: "CD4075B (DIP-14)", it: "CD4075B (DIP-14)", ja: "CD4075B (DIP-14)", nl: "CD4075B (DIP-14)", "no": "CD4075B (DIP-14)", pl: "CD4075B (DIP-14)", pt: "CD4075B (DIP-14)", sv: "CD4075B (DIP-14)", zh: "CD4075B (DIP-14)"}
+  doc: {en: "3 CMOS OR gates with 3 inputs each. DIP-14, top view.", de: "3 CMOS-ODER-Gatter mit jeweils 3 Eingängen. DIP-14, Draufsicht."}
+  notes: {en: "Inputs A and B share one side. The third input C at pin 8 is next to output J at pin 9.", de: "A und B liegen auf derselben Seite. Der dritte Eingang C an Pin 8 liegt neben dem zugehörigen Ausgang J an Pin 9."}
+  tags: ["cd4075b", "dip-14", "dip14", "or", "oder", "gate", "gatter", "4075b", "4075", "cd4075", "cmos", "logic", "logik", "4000 series"]
+  source: "Texas Instruments CD4075B datasheet SCHS056D, p. 4, DIP pin assignment"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "OR gate", de: "ODER-Gatter"}}
+  pins:
+    - {number: "1", name: "A", function: {en: "Input A for output J", de: "Eingang A für Ausgang J"}, type: "signal"}
+    - {number: "2", name: "B", function: {en: "Input B for output J", de: "Eingang B für Ausgang J"}, type: "signal"}
+    - {number: "3", name: "D", function: {en: "Input D for output K", de: "Eingang D für Ausgang K"}, type: "signal"}
+    - {number: "4", name: "E", function: {en: "Input E for output K", de: "Eingang E für Ausgang K"}, type: "signal"}
+    - {number: "5", name: "F", function: {en: "Input F for output K", de: "Eingang F für Ausgang K"}, type: "signal"}
+    - {number: "6", name: "K", function: {en: "OR output for D, E, F", de: "ODER-Ausgang für D, E, F"}, type: "signal"}
+    - {number: "7", name: "VSS", function: {en: "Ground reference", de: "Massebezug"}, type: "ground"}
+    - {number: "8", name: "C", function: {en: "Input C for output J", de: "Eingang C für Ausgang J"}, type: "signal"}
+    - {number: "9", name: "J", function: {en: "OR output for A, B, C", de: "ODER-Ausgang für A, B, C"}, type: "signal"}
+    - {number: "10", name: "L", function: {en: "OR output for G, H, I", de: "ODER-Ausgang für G, H, I"}, type: "signal"}
+    - {number: "11", name: "I", function: {en: "Input I for output L", de: "Eingang I für Ausgang L"}, type: "signal"}
+    - {number: "12", name: "H", function: {en: "Input H for output L", de: "Eingang H für Ausgang L"}, type: "signal"}
+    - {number: "13", name: "G", function: {en: "Input G for output L", de: "Eingang G für Ausgang L"}, type: "signal"}
+    - {number: "14", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: cd4077b
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4077B (DIP-14)", da: "CD4077B (DIP-14)", de: "CD4077B (DIP-14)", el: "CD4077B (DIP-14)", en: "CD4077B (DIP-14)", es: "CD4077B (DIP-14)", fr: "CD4077B (DIP-14)", hi: "CD4077B (DIP-14)", it: "CD4077B (DIP-14)", ja: "CD4077B (DIP-14)", nl: "CD4077B (DIP-14)", "no": "CD4077B (DIP-14)", pl: "CD4077B (DIP-14)", pt: "CD4077B (DIP-14)", sv: "CD4077B (DIP-14)", zh: "CD4077B (DIP-14)"}
+  doc: {en: "4 CMOS XNOR gates with 2 inputs each. DIP-14, top view.", de: "4 CMOS-XNOR-Gatter mit jeweils 2 Eingängen. DIP-14, Draufsicht."}
+  notes: {en: "Each output goes high when the two inputs match. The outputs sit in pairs at 3 and 4 and at 10 and 11.", de: "Sind beide Eingänge gleich, wird der Ausgang High. Die Ausgänge liegen paarweise an Pin 3 und 4 sowie 10 und 11."}
+  tags: ["cd4077b", "dip-14", "dip14", "xnor", "gate", "gatter", "4077b", "4077", "cd4077", "cmos", "logic", "logik", "4000 series"]
+  source: "Texas Instruments CD4077B datasheet SCHS055E, p. 2, DIP pin assignment"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "XNOR gate", de: "XNOR-Gatter"}}
+  pins:
+    - {number: "1", name: "A", function: {en: "Input A for output J", de: "Eingang A für Ausgang J"}, type: "signal"}
+    - {number: "2", name: "B", function: {en: "Input B for output J", de: "Eingang B für Ausgang J"}, type: "signal"}
+    - {number: "3", name: "J", function: {en: "XNOR output for A, B", de: "XNOR-Ausgang für A, B"}, type: "signal"}
+    - {number: "4", name: "K", function: {en: "XNOR output for C, D", de: "XNOR-Ausgang für C, D"}, type: "signal"}
+    - {number: "5", name: "C", function: {en: "Input C for output K", de: "Eingang C für Ausgang K"}, type: "signal"}
+    - {number: "6", name: "D", function: {en: "Input D for output K", de: "Eingang D für Ausgang K"}, type: "signal"}
+    - {number: "7", name: "VSS", function: {en: "Ground reference", de: "Massebezug"}, type: "ground"}
+    - {number: "8", name: "E", function: {en: "Input E for output L", de: "Eingang E für Ausgang L"}, type: "signal"}
+    - {number: "9", name: "F", function: {en: "Input F for output L", de: "Eingang F für Ausgang L"}, type: "signal"}
+    - {number: "10", name: "L", function: {en: "XNOR output for E, F", de: "XNOR-Ausgang für E, F"}, type: "signal"}
+    - {number: "11", name: "M", function: {en: "XNOR output for G, H", de: "XNOR-Ausgang für G, H"}, type: "signal"}
+    - {number: "12", name: "G", function: {en: "Input G for output M", de: "Eingang G für Ausgang M"}, type: "signal"}
+    - {number: "13", name: "H", function: {en: "Input H for output M", de: "Eingang H für Ausgang M"}, type: "signal"}
+    - {number: "14", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: cd4068b
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4068B (DIP-14)", da: "CD4068B (DIP-14)", de: "CD4068B (DIP-14)", el: "CD4068B (DIP-14)", en: "CD4068B (DIP-14)", es: "CD4068B (DIP-14)", fr: "CD4068B (DIP-14)", hi: "CD4068B (DIP-14)", it: "CD4068B (DIP-14)", ja: "CD4068B (DIP-14)", nl: "CD4068B (DIP-14)", "no": "CD4068B (DIP-14)", pl: "CD4068B (DIP-14)", pt: "CD4068B (DIP-14)", sv: "CD4068B (DIP-14)", zh: "CD4068B (DIP-14)"}
+  doc: {en: "Eight-input CMOS gate with complementary outputs. DIP-14, top view.", de: "CMOS-Gatter mit acht Eingängen und komplementären Ausgängen. DIP-14, Draufsicht."}
+  notes: {en: "K at pin 1 gives the AND result and J at pin 13 its inverse. Pins 6 and 8 are unused.", de: "K an Pin 1 liefert die UND-Verknüpfung und J an Pin 13 deren Umkehrung. Pin 6 und 8 sind unbelegt."}
+  tags: ["cd4068b", "dip-14", "dip14", "gate", "gatter", "nand", "and", "und", "4068b", "4068", "cd4068", "cmos", "logic", "logik", "4000 series"]
+  source: "Texas Instruments CD4068B datasheet SCHS053C, p. 1, DIP pin assignment"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "NAND / AND", de: "NAND / AND"}}
+  pins:
+    - {number: "1", name: "K", function: {en: "AND output", de: "UND-Ausgang"}, type: "signal"}
+    - {number: "2", name: "A", function: {en: "Input A", de: "Eingang A"}, type: "signal"}
+    - {number: "3", name: "B", function: {en: "Input B", de: "Eingang B"}, type: "signal"}
+    - {number: "4", name: "C", function: {en: "Input C", de: "Eingang C"}, type: "signal"}
+    - {number: "5", name: "D", function: {en: "Input D", de: "Eingang D"}, type: "signal"}
+    - {number: "6", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+    - {number: "7", name: "VSS", function: {en: "Ground reference", de: "Massebezug"}, type: "ground"}
+    - {number: "8", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+    - {number: "9", name: "E", function: {en: "Input E", de: "Eingang E"}, type: "signal"}
+    - {number: "10", name: "F", function: {en: "Input F", de: "Eingang F"}, type: "signal"}
+    - {number: "11", name: "G", function: {en: "Input G", de: "Eingang G"}, type: "signal"}
+    - {number: "12", name: "H", function: {en: "Input H", de: "Eingang H"}, type: "signal"}
+    - {number: "13", name: "J", function: {en: "NAND output", de: "NAND-Ausgang"}, type: "signal"}
+    - {number: "14", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: cd40106b
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD40106B (DIP-14)", da: "CD40106B (DIP-14)", de: "CD40106B (DIP-14)", el: "CD40106B (DIP-14)", en: "CD40106B (DIP-14)", es: "CD40106B (DIP-14)", fr: "CD40106B (DIP-14)", hi: "CD40106B (DIP-14)", it: "CD40106B (DIP-14)", ja: "CD40106B (DIP-14)", nl: "CD40106B (DIP-14)", "no": "CD40106B (DIP-14)", pl: "CD40106B (DIP-14)", pt: "CD40106B (DIP-14)", sv: "CD40106B (DIP-14)", zh: "CD40106B (DIP-14)"}
+  doc: {en: "Six independent inverters with Schmitt-trigger inputs. DIP-14, top view.", de: "Sechs unabhängige Inverter mit Schmitt-Trigger-Eingängen. DIP-14, Draufsicht."}
+  notes: {en: "Each input has separate rising and falling thresholds. Pin pairs 1–2 and 13–12 illustrate the reversed order of the two rows.", de: "Jeder Eingang hat getrennte Schaltschwellen für steigende und fallende Pegel. Die Pinpaare 1–2 und 13–12 zeigen die gegenläufige Anordnung der beiden Reihen."}
+  tags: ["cd40106b", "dip-14", "dip14", "schmitt trigger", "inverter", "invertierer", "hysteresis", "hysterese", "40106b", "40106", "cd40106", "cmos", "logic", "logik", "4000 series"]
+  source: "Texas Instruments CD40106B datasheet SCHS097F, p. 3, DIP pin assignment"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "Schmitt inverter", de: "Schmitt-Inverter"}}
+  pins:
+    - {number: "1", name: "A", function: {en: "Schmitt-trigger input for output G", de: "Schmitt-Trigger-Eingang für Ausgang G"}, type: "signal"}
+    - {number: "2", name: "G", function: {en: "Inverted output for input A", de: "Invertierter Ausgang für Eingang A"}, type: "signal"}
+    - {number: "3", name: "B", function: {en: "Schmitt-trigger input for output H", de: "Schmitt-Trigger-Eingang für Ausgang H"}, type: "signal"}
+    - {number: "4", name: "H", function: {en: "Inverted output for input B", de: "Invertierter Ausgang für Eingang B"}, type: "signal"}
+    - {number: "5", name: "C", function: {en: "Schmitt-trigger input for output I", de: "Schmitt-Trigger-Eingang für Ausgang I"}, type: "signal"}
+    - {number: "6", name: "I", function: {en: "Inverted output for input C", de: "Invertierter Ausgang für Eingang C"}, type: "signal"}
+    - {number: "7", name: "VSS", function: {en: "Ground reference", de: "Massebezug"}, type: "ground"}
+    - {number: "8", name: "J", function: {en: "Inverted output for input D", de: "Invertierter Ausgang für Eingang D"}, type: "signal"}
+    - {number: "9", name: "D", function: {en: "Schmitt-trigger input for output J", de: "Schmitt-Trigger-Eingang für Ausgang J"}, type: "signal"}
+    - {number: "10", name: "K", function: {en: "Inverted output for input E", de: "Invertierter Ausgang für Eingang E"}, type: "signal"}
+    - {number: "11", name: "E", function: {en: "Schmitt-trigger input for output K", de: "Schmitt-Trigger-Eingang für Ausgang K"}, type: "signal"}
+    - {number: "12", name: "L", function: {en: "Inverted output for input F", de: "Invertierter Ausgang für Eingang F"}, type: "signal"}
+    - {number: "13", name: "F", function: {en: "Schmitt-trigger input for output L", de: "Schmitt-Trigger-Eingang für Ausgang L"}, type: "signal"}
+    - {number: "14", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: cd4007ub
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4007UB (DIP-14)", da: "CD4007UB (DIP-14)", de: "CD4007UB (DIP-14)", el: "CD4007UB (DIP-14)", en: "CD4007UB (DIP-14)", es: "CD4007UB (DIP-14)", fr: "CD4007UB (DIP-14)", hi: "CD4007UB (DIP-14)", it: "CD4007UB (DIP-14)", ja: "CD4007UB (DIP-14)", nl: "CD4007UB (DIP-14)", "no": "CD4007UB (DIP-14)", pl: "CD4007UB (DIP-14)", pt: "CD4007UB (DIP-14)", sv: "CD4007UB (DIP-14)", zh: "CD4007UB (DIP-14)"}
+  doc: {en: "Two complementary MOS pairs and a CMOS inverter. DIP-14, top view.", de: "Zwei komplementäre MOS-Paare und ein CMOS-Inverter. DIP-14, Draufsicht."}
+  notes: {en: "The two drains of pair 3 meet at pin 12. The substrate connections share VSS and VDD. Pins 3, 6 and 10 drive the gate pairs.", de: "Bei Paar 3 sind beide Drains an Pin 12 verbunden. Die Substrate liegen an VSS und VDD. Pin 3, 6 und 10 steuern die Gate-Paare."}
+  tags: ["cd4007ub", "dip-14", "dip14", "mosfet", "inverter", "transistor array", "complementary", "komplementär", "4007ub", "4007", "cd4007", "cmos", "logic", "logik", "4000 series"]
+  source: "Texas Instruments CD4007UB datasheet SCHS018C, p. 1, DIP pin assignment and functional diagram, cross-checked against onsemi MC14007UB"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "CMOS array", de: "CMOS-Array"}}
+  pins:
+    - {number: "1", name: "D2P", function: {en: "Drain Q2P", de: "Drain Q2P"}, type: "signal"}
+    - {number: "2", name: "S2P", function: {en: "Source Q2P", de: "Source Q2P"}, type: "signal"}
+    - {number: "3", name: "G2", function: {en: "Common gates of pair 2", de: "Gemeinsame Gates von Paar 2"}, type: "signal"}
+    - {number: "4", name: "S2N", function: {en: "Source Q2N", de: "Source Q2N"}, type: "signal"}
+    - {number: "5", name: "D2N", function: {en: "Drain Q2N", de: "Drain Q2N"}, type: "signal"}
+    - {number: "6", name: "G1", function: {en: "Common gates of pair 1", de: "Gemeinsame Gates von Paar 1"}, type: "signal"}
+    - {number: "7", name: "VSS", function: {en: "N-channel substrate and source of Q1N", de: "N-Kanal-Substrat und Source von Q1N"}, type: "ground"}
+    - {number: "8", name: "D1N", function: {en: "Drain Q1N", de: "Drain Q1N"}, type: "signal"}
+    - {number: "9", name: "S3N", function: {en: "Source Q3N", de: "Source Q3N"}, type: "signal"}
+    - {number: "10", name: "G3", function: {en: "Common gates of pair 3", de: "Gemeinsame Gates von Paar 3"}, type: "signal"}
+    - {number: "11", name: "S3P", function: {en: "Source Q3P", de: "Source Q3P"}, type: "signal"}
+    - {number: "12", name: "D3", function: {en: "Common drain of pair 3, inverter output", de: "Gemeinsamer Drain von Paar 3, Inverterausgang"}, type: "signal"}
+    - {number: "13", name: "D1P", function: {en: "Drain Q1P", de: "Drain Q1P"}, type: "signal"}
+    - {number: "14", name: "VDD", function: {en: "P-channel substrate and source of Q1P", de: "P-Kanal-Substrat und Source von Q1P"}, type: "power"}

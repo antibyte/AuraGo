@@ -1,0 +1,102 @@
+{
+  "pinout": "mos6581",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 12,
+        "data": 13,
+        "ground": 1,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "CAP1A",
+          "type": "signal",
+          "ref": "Commodore / MOS Technology 6581 SID datasheet, pp. 1, 2 and 8, pin configuration, block diagram and electrical characteristics"
+        },
+        {
+          "number": "5",
+          "name": "/RES",
+          "type": "signal",
+          "ref": "Commodore / MOS Technology 6581 SID datasheet, pp. 1, 2 and 8, pin configuration, block diagram and electrical characteristics"
+        },
+        {
+          "number": "8",
+          "name": "/CS",
+          "type": "signal",
+          "ref": "Commodore / MOS Technology 6581 SID datasheet, pp. 1, 2 and 8, pin configuration, block diagram and electrical characteristics"
+        },
+        {
+          "number": "14",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Commodore / MOS Technology 6581 SID datasheet, pp. 1, 2 and 8, pin configuration, block diagram and electrical characteristics"
+        },
+        {
+          "number": "15",
+          "name": "D0",
+          "type": "data",
+          "ref": "Commodore / MOS Technology 6581 SID datasheet, pp. 1, 2 and 8, pin configuration, block diagram and electrical characteristics"
+        },
+        {
+          "number": "22",
+          "name": "D7",
+          "type": "data",
+          "ref": "Commodore / MOS Technology 6581 SID datasheet, pp. 1, 2 and 8, pin configuration, block diagram and electrical characteristics"
+        },
+        {
+          "number": "23",
+          "name": "POTY",
+          "type": "signal",
+          "ref": "Commodore / MOS Technology 6581 SID datasheet, pp. 1, 2 and 8, pin configuration, block diagram and electrical characteristics"
+        },
+        {
+          "number": "24",
+          "name": "POTX",
+          "type": "signal",
+          "ref": "Commodore / MOS Technology 6581 SID datasheet, pp. 1, 2 and 8, pin configuration, block diagram and electrical characteristics"
+        },
+        {
+          "number": "25",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Commodore / MOS Technology 6581 SID datasheet, pp. 1, 2 and 8, pin configuration, block diagram and electrical characteristics"
+        },
+        {
+          "number": "27",
+          "name": "AUDIO OUT",
+          "type": "signal",
+          "ref": "Commodore / MOS Technology 6581 SID datasheet, pp. 1, 2 and 8, pin configuration, block diagram and electrical characteristics"
+        },
+        {
+          "number": "28",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Commodore / MOS Technology 6581 SID datasheet, pp. 1, 2 and 8, pin configuration, block diagram and electrical characteristics"
+        }
+      ],
+      "spec_count": 3,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Three-voice synthesizer",
+          "ref": "Commodore / MOS Technology 6581 SID datasheet, pp. 1, 2 and 8, pin configuration, block diagram and electrical characteristics"
+        },
+        {
+          "param": "vsupply",
+          "cond": "VCC",
+          "typ": 5.0,
+          "ref": "Commodore / MOS Technology 6581 SID datasheet, pp. 1, 2 and 8, pin configuration, block diagram and electrical characteristics"
+        },
+        {
+          "param": "vsupply",
+          "cond": "VDD",
+          "typ": 12.0,
+          "ref": "Commodore / MOS Technology 6581 SID datasheet, pp. 1, 2 and 8, pin configuration, block diagram and electrical characteristics"
+        }
+      ]
+    }
+  ]
+}

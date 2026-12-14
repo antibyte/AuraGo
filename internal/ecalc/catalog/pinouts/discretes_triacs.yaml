@@ -1,0 +1,169 @@
+# Package drawings and key data are documented in documentation/ecalc-sources/pinouts/discretes/.
+
+- id: bta06
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "BTA06-600B (TO-220)", da: "BTA06-600B (TO-220)", de: "BTA06-600B (TO-220)", el: "BTA06-600B (TO-220)", en: "BTA06-600B (TO-220)", es: "BTA06-600B (TO-220)", fr: "BTA06-600B (TO-220)", hi: "BTA06-600B (TO-220)", it: "BTA06-600B (TO-220)", ja: "BTA06-600B (TO-220)", nl: "BTA06-600B (TO-220)", "no": "BTA06-600B (TO-220)", pl: "BTA06-600B (TO-220)", pt: "BTA06-600B (TO-220)", sv: "BTA06-600B (TO-220)", zh: "BTA06-600B (TO-220)"}
+  doc: {en: "6 A bidirectional thyristor for 600 V in TO-220AB. TO-220, front view, marking facing you and leads pointing down.", de: "Bidirektionaler Thyristor für 6 A und 600 V im TO-220AB. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The mounting tab is electrically insulated. A1 is the reference for the gate. The 6 A rating refers to RMS current at a case temperature of 105 °C.", de: "Die Kühlfahne ist elektrisch isoliert. A1 ist das Bezugspotenzial des Gates. Die 6 A sind der Effektivwert bei einer Gehäusetemperatur von 105 °C."}
+  tags: ["bta06", "bta06-600b", "to-220", "to220", "bta06-600brg", "st", "stmicroelectronics", "triac", "thyristor", "mt1", "mt2", "a1", "a2", "gate", "to-220ab"]
+  source: "STMicroelectronics BTA06-600B series datasheet, p. 1, TO-220AB drawing, ratings, electrical characteristics and product selection"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "TRIAC, isolated tab", de: "TRIAC, isolierte Fahne"}}
+    - {param: "vdrm", max: "600 V"}
+    - {param: "vrrm", max: "600 V"}
+    - {param: "it_rms", max: "6 A", cond: {en: "TC = 105 °C", de: "TC = 105 °C"}}
+    - {param: "igt", max: "50 mA", cond: {en: "Quadrants I, II, III", de: "Quadranten I, II, III"}}
+  pins:
+    - {number: "1", name: "A1", function: {en: "Main terminal 1 (MT1), gate reference", de: "Hauptanschluss 1 (MT1), Gate-Bezug"}, type: "signal"}
+    - {number: "2", name: "A2", function: {en: "Main terminal 2 (MT2)", de: "Hauptanschluss 2 (MT2)"}, type: "signal"}
+    - {number: "3", name: "G", function: {en: "Gate, trigger terminal", de: "Gate, Zündanschluss"}, type: "signal"}
+
+- id: bta08
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "BTA08-600B (TO-220)", da: "BTA08-600B (TO-220)", de: "BTA08-600B (TO-220)", el: "BTA08-600B (TO-220)", en: "BTA08-600B (TO-220)", es: "BTA08-600B (TO-220)", fr: "BTA08-600B (TO-220)", hi: "BTA08-600B (TO-220)", it: "BTA08-600B (TO-220)", ja: "BTA08-600B (TO-220)", nl: "BTA08-600B (TO-220)", "no": "BTA08-600B (TO-220)", pl: "BTA08-600B (TO-220)", pt: "BTA08-600B (TO-220)", sv: "BTA08-600B (TO-220)", zh: "BTA08-600B (TO-220)"}
+  doc: {en: "8 A bidirectional thyristor for 600 V in TO-220AB. TO-220, front view, marking facing you and leads pointing down.", de: "Bidirektionaler Thyristor für 8 A und 600 V im TO-220AB. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The mounting tab is electrically insulated. A1 is the reference for the gate. The 8 A rating refers to RMS current at a case temperature of 100 °C.", de: "Die Kühlfahne ist elektrisch isoliert. A1 ist das Bezugspotenzial des Gates. Die 8 A sind der Effektivwert bei einer Gehäusetemperatur von 100 °C."}
+  tags: ["bta08", "bta08-600b", "to-220", "to220", "bta08-600brg", "st", "stmicroelectronics", "triac", "thyristor", "mt1", "mt2", "a1", "a2", "gate", "to-220ab"]
+  source: "STMicroelectronics BTA08-600B series datasheet, p. 1, TO-220AB drawing, ratings, electrical characteristics and product selection"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "TRIAC, isolated tab", de: "TRIAC, isolierte Fahne"}}
+    - {param: "vdrm", max: "600 V"}
+    - {param: "vrrm", max: "600 V"}
+    - {param: "it_rms", max: "8 A", cond: {en: "TC = 100 °C", de: "TC = 100 °C"}}
+    - {param: "igt", max: "50 mA", cond: {en: "Quadrants I, II, III", de: "Quadranten I, II, III"}}
+  pins:
+    - {number: "1", name: "A1", function: {en: "Main terminal 1 (MT1), gate reference", de: "Hauptanschluss 1 (MT1), Gate-Bezug"}, type: "signal"}
+    - {number: "2", name: "A2", function: {en: "Main terminal 2 (MT2)", de: "Hauptanschluss 2 (MT2)"}, type: "signal"}
+    - {number: "3", name: "G", function: {en: "Gate, trigger terminal", de: "Gate, Zündanschluss"}, type: "signal"}
+
+- id: btb08
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "BTB08-600B (TO-220)", da: "BTB08-600B (TO-220)", de: "BTB08-600B (TO-220)", el: "BTB08-600B (TO-220)", en: "BTB08-600B (TO-220)", es: "BTB08-600B (TO-220)", fr: "BTB08-600B (TO-220)", hi: "BTB08-600B (TO-220)", it: "BTB08-600B (TO-220)", ja: "BTB08-600B (TO-220)", nl: "BTB08-600B (TO-220)", "no": "BTB08-600B (TO-220)", pl: "BTB08-600B (TO-220)", pt: "BTB08-600B (TO-220)", sv: "BTB08-600B (TO-220)", zh: "BTB08-600B (TO-220)"}
+  doc: {en: "8 A bidirectional thyristor for 600 V in TO-220AB. TO-220, front view, marking facing you and leads pointing down.", de: "Bidirektionaler Thyristor für 8 A und 600 V im TO-220AB. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The metal tab connects to A2 at pin 2. A1 is the reference for the gate. The 8 A rating refers to RMS current at a case temperature of 110 °C.", de: "Die Metallfahne ist mit A2 an Pin 2 verbunden. A1 ist das Bezugspotenzial des Gates. Die 8 A sind der Effektivwert bei einer Gehäusetemperatur von 110 °C."}
+  tags: ["btb08", "btb08-600b", "to-220", "to220", "btb08-600brg", "st", "stmicroelectronics", "triac", "thyristor", "mt1", "mt2", "a1", "a2", "gate", "to-220ab"]
+  source: "STMicroelectronics BTB08-600B series datasheet, p. 1, TO-220AB drawing, ratings, electrical characteristics and product selection"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "TRIAC, tab at A2", de: "TRIAC, Fahne an A2"}}
+    - {param: "vdrm", max: "600 V"}
+    - {param: "vrrm", max: "600 V"}
+    - {param: "it_rms", max: "8 A", cond: {en: "TC = 110 °C", de: "TC = 110 °C"}}
+    - {param: "igt", max: "50 mA", cond: {en: "Quadrants I, II, III", de: "Quadranten I, II, III"}}
+  pins:
+    - {number: "1", name: "A1", function: {en: "Main terminal 1 (MT1), gate reference", de: "Hauptanschluss 1 (MT1), Gate-Bezug"}, type: "signal"}
+    - {number: "2", name: "A2", function: {en: "Main terminal 2 (MT2), also on the tab", de: "Hauptanschluss 2 (MT2), auch an der Kühlfahne"}, type: "signal"}
+    - {number: "3", name: "G", function: {en: "Gate, trigger terminal", de: "Gate, Zündanschluss"}, type: "signal"}
+
+- id: bta10
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "BTA10-600B (TO-220)", da: "BTA10-600B (TO-220)", de: "BTA10-600B (TO-220)", el: "BTA10-600B (TO-220)", en: "BTA10-600B (TO-220)", es: "BTA10-600B (TO-220)", fr: "BTA10-600B (TO-220)", hi: "BTA10-600B (TO-220)", it: "BTA10-600B (TO-220)", ja: "BTA10-600B (TO-220)", nl: "BTA10-600B (TO-220)", "no": "BTA10-600B (TO-220)", pl: "BTA10-600B (TO-220)", pt: "BTA10-600B (TO-220)", sv: "BTA10-600B (TO-220)", zh: "BTA10-600B (TO-220)"}
+  doc: {en: "10 A bidirectional thyristor for 600 V in TO-220AB. TO-220, front view, marking facing you and leads pointing down.", de: "Bidirektionaler Thyristor für 10 A und 600 V im TO-220AB. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The mounting tab is electrically insulated. A1 is the reference for the gate. The 10 A rating refers to RMS current at a case temperature of 95 °C.", de: "Die Kühlfahne ist elektrisch isoliert. A1 ist das Bezugspotenzial des Gates. Die 10 A sind der Effektivwert bei einer Gehäusetemperatur von 95 °C."}
+  tags: ["bta10", "bta10-600b", "to-220", "to220", "bta10-600brg", "st", "stmicroelectronics", "triac", "thyristor", "mt1", "mt2", "a1", "a2", "gate", "to-220ab"]
+  source: "STMicroelectronics BTA10-600B series datasheet, p. 1, TO-220AB drawing, ratings, electrical characteristics and product selection"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "TRIAC, isolated tab", de: "TRIAC, isolierte Fahne"}}
+    - {param: "vdrm", max: "600 V"}
+    - {param: "vrrm", max: "600 V"}
+    - {param: "it_rms", max: "10 A", cond: {en: "TC = 95 °C", de: "TC = 95 °C"}}
+    - {param: "igt", max: "50 mA", cond: {en: "Quadrants I, II, III", de: "Quadranten I, II, III"}}
+  pins:
+    - {number: "1", name: "A1", function: {en: "Main terminal 1 (MT1), gate reference", de: "Hauptanschluss 1 (MT1), Gate-Bezug"}, type: "signal"}
+    - {number: "2", name: "A2", function: {en: "Main terminal 2 (MT2)", de: "Hauptanschluss 2 (MT2)"}, type: "signal"}
+    - {number: "3", name: "G", function: {en: "Gate, trigger terminal", de: "Gate, Zündanschluss"}, type: "signal"}
+
+- id: bta12
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "BTA12-600B (TO-220)", da: "BTA12-600B (TO-220)", de: "BTA12-600B (TO-220)", el: "BTA12-600B (TO-220)", en: "BTA12-600B (TO-220)", es: "BTA12-600B (TO-220)", fr: "BTA12-600B (TO-220)", hi: "BTA12-600B (TO-220)", it: "BTA12-600B (TO-220)", ja: "BTA12-600B (TO-220)", nl: "BTA12-600B (TO-220)", "no": "BTA12-600B (TO-220)", pl: "BTA12-600B (TO-220)", pt: "BTA12-600B (TO-220)", sv: "BTA12-600B (TO-220)", zh: "BTA12-600B (TO-220)"}
+  doc: {en: "12 A bidirectional thyristor for 600 V in TO-220AB. TO-220, front view, marking facing you and leads pointing down.", de: "Bidirektionaler Thyristor für 12 A und 600 V im TO-220AB. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The mounting tab is electrically insulated. A1 is the reference for the gate. The 12 A rating refers to RMS current at a case temperature of 90 °C.", de: "Die Kühlfahne ist elektrisch isoliert. A1 ist das Bezugspotenzial des Gates. Die 12 A sind der Effektivwert bei einer Gehäusetemperatur von 90 °C."}
+  tags: ["bta12", "bta12-600b", "to-220", "to220", "bta12-600brg", "st", "stmicroelectronics", "triac", "thyristor", "mt1", "mt2", "a1", "a2", "gate", "to-220ab"]
+  source: "STMicroelectronics BTA12-600B series datasheet, p. 1, TO-220AB drawing, ratings, electrical characteristics and product selection"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "TRIAC, isolated tab", de: "TRIAC, isolierte Fahne"}}
+    - {param: "vdrm", max: "600 V"}
+    - {param: "vrrm", max: "600 V"}
+    - {param: "it_rms", max: "12 A", cond: {en: "TC = 90 °C", de: "TC = 90 °C"}}
+    - {param: "igt", max: "50 mA", cond: {en: "Quadrants I, II, III", de: "Quadranten I, II, III"}}
+  pins:
+    - {number: "1", name: "A1", function: {en: "Main terminal 1 (MT1), gate reference", de: "Hauptanschluss 1 (MT1), Gate-Bezug"}, type: "signal"}
+    - {number: "2", name: "A2", function: {en: "Main terminal 2 (MT2)", de: "Hauptanschluss 2 (MT2)"}, type: "signal"}
+    - {number: "3", name: "G", function: {en: "Gate, trigger terminal", de: "Gate, Zündanschluss"}, type: "signal"}
+
+- id: btb16
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "BTB16-600B (TO-220)", da: "BTB16-600B (TO-220)", de: "BTB16-600B (TO-220)", el: "BTB16-600B (TO-220)", en: "BTB16-600B (TO-220)", es: "BTB16-600B (TO-220)", fr: "BTB16-600B (TO-220)", hi: "BTB16-600B (TO-220)", it: "BTB16-600B (TO-220)", ja: "BTB16-600B (TO-220)", nl: "BTB16-600B (TO-220)", "no": "BTB16-600B (TO-220)", pl: "BTB16-600B (TO-220)", pt: "BTB16-600B (TO-220)", sv: "BTB16-600B (TO-220)", zh: "BTB16-600B (TO-220)"}
+  doc: {en: "16 A bidirectional thyristor for 600 V in TO-220AB. TO-220, front view, marking facing you and leads pointing down.", de: "Bidirektionaler Thyristor für 16 A und 600 V im TO-220AB. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The metal tab connects to A2 at pin 2. A1 is the reference for the gate. The 16 A rating refers to RMS current at a case temperature of 100 °C.", de: "Die Metallfahne ist mit A2 an Pin 2 verbunden. A1 ist das Bezugspotenzial des Gates. Die 16 A sind der Effektivwert bei einer Gehäusetemperatur von 100 °C."}
+  tags: ["btb16", "btb16-600b", "to-220", "to220", "btb16-600brg", "st", "stmicroelectronics", "triac", "thyristor", "mt1", "mt2", "a1", "a2", "gate", "to-220ab"]
+  source: "STMicroelectronics BTB16-600B series datasheet, p. 1, TO-220AB drawing, ratings, electrical characteristics and product selection"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "TRIAC, tab at A2", de: "TRIAC, Fahne an A2"}}
+    - {param: "vdrm", max: "600 V"}
+    - {param: "vrrm", max: "600 V"}
+    - {param: "it_rms", max: "16 A", cond: {en: "TC = 100 °C", de: "TC = 100 °C"}}
+    - {param: "igt", max: "50 mA", cond: {en: "Quadrants I, II, III", de: "Quadranten I, II, III"}}
+  pins:
+    - {number: "1", name: "A1", function: {en: "Main terminal 1 (MT1), gate reference", de: "Hauptanschluss 1 (MT1), Gate-Bezug"}, type: "signal"}
+    - {number: "2", name: "A2", function: {en: "Main terminal 2 (MT2), also on the tab", de: "Hauptanschluss 2 (MT2), auch an der Kühlfahne"}, type: "signal"}
+    - {number: "3", name: "G", function: {en: "Gate, trigger terminal", de: "Gate, Zündanschluss"}, type: "signal"}
+
+- id: bta24
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "BTA24-600CW (TO-220)", da: "BTA24-600CW (TO-220)", de: "BTA24-600CW (TO-220)", el: "BTA24-600CW (TO-220)", en: "BTA24-600CW (TO-220)", es: "BTA24-600CW (TO-220)", fr: "BTA24-600CW (TO-220)", hi: "BTA24-600CW (TO-220)", it: "BTA24-600CW (TO-220)", ja: "BTA24-600CW (TO-220)", nl: "BTA24-600CW (TO-220)", "no": "BTA24-600CW (TO-220)", pl: "BTA24-600CW (TO-220)", pt: "BTA24-600CW (TO-220)", sv: "BTA24-600CW (TO-220)", zh: "BTA24-600CW (TO-220)"}
+  doc: {en: "25 A bidirectional thyristor for 600 V in TO-220AB. TO-220, front view, marking facing you and leads pointing down.", de: "Bidirektionaler Thyristor für 25 A und 600 V im TO-220AB. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The mounting tab is electrically insulated. A1 is the reference for the gate. The 25 A rating refers to RMS current at a case temperature of 75 °C.", de: "Die Kühlfahne ist elektrisch isoliert. A1 ist das Bezugspotenzial des Gates. Die 25 A sind der Effektivwert bei einer Gehäusetemperatur von 75 °C."}
+  tags: ["bta24", "bta24-600cw", "to-220", "to220", "bta24-600cwrg", "st", "stmicroelectronics", "triac", "thyristor", "mt1", "mt2", "a1", "a2", "gate", "to-220ab", "snubberless"]
+  source: "STMicroelectronics BTA24-600CW series datasheet, p. 1, TO-220AB drawing, ratings, electrical characteristics and product selection"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "TRIAC, isolated tab", de: "TRIAC, isolierte Fahne"}}
+    - {param: "vdrm", max: "600 V"}
+    - {param: "vrrm", max: "600 V"}
+    - {param: "it_rms", max: "25 A", cond: {en: "TC = 75 °C", de: "TC = 75 °C"}}
+    - {param: "igt", max: "35 mA", cond: {en: "Quadrants I, II, III", de: "Quadranten I, II, III"}}
+  pins:
+    - {number: "1", name: "A1", function: {en: "Main terminal 1 (MT1), gate reference", de: "Hauptanschluss 1 (MT1), Gate-Bezug"}, type: "signal"}
+    - {number: "2", name: "A2", function: {en: "Main terminal 2 (MT2)", de: "Hauptanschluss 2 (MT2)"}, type: "signal"}
+    - {number: "3", name: "G", function: {en: "Gate, trigger terminal", de: "Gate, Zündanschluss"}, type: "signal"}
+
+- id: t410
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "T410-600T (TO-220)", da: "T410-600T (TO-220)", de: "T410-600T (TO-220)", el: "T410-600T (TO-220)", en: "T410-600T (TO-220)", es: "T410-600T (TO-220)", fr: "T410-600T (TO-220)", hi: "T410-600T (TO-220)", it: "T410-600T (TO-220)", ja: "T410-600T (TO-220)", nl: "T410-600T (TO-220)", "no": "T410-600T (TO-220)", pl: "T410-600T (TO-220)", pt: "T410-600T (TO-220)", sv: "T410-600T (TO-220)", zh: "T410-600T (TO-220)"}
+  doc: {en: "4 A bidirectional thyristor for 600 V in TO-220AB. TO-220, front view, marking facing you and leads pointing down.", de: "Bidirektionaler Thyristor für 4 A und 600 V im TO-220AB. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The metal tab connects to A2 at pin 2. A1 is the reference for the gate. The 4 A rating refers to RMS current at a case temperature of 110 °C.", de: "Die Metallfahne ist mit A2 an Pin 2 verbunden. A1 ist das Bezugspotenzial des Gates. Die 4 A sind der Effektivwert bei einer Gehäusetemperatur von 110 °C."}
+  tags: ["t410", "t410-600t", "to-220", "to220", "st", "stmicroelectronics", "triac", "thyristor", "mt1", "mt2", "a1", "a2", "gate", "to-220ab"]
+  source: "STMicroelectronics T410-600T series datasheet, p. 1, TO-220AB drawing, ratings, electrical characteristics and product selection"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "TRIAC, tab at A2", de: "TRIAC, Fahne an A2"}}
+    - {param: "vdrm", max: "600 V"}
+    - {param: "vrrm", max: "600 V"}
+    - {param: "it_rms", max: "4 A", cond: {en: "TC = 110 °C", de: "TC = 110 °C"}}
+    - {param: "igt", max: "10 mA", cond: {en: "Quadrants I, II, III", de: "Quadranten I, II, III"}}
+  pins:
+    - {number: "1", name: "A1", function: {en: "Main terminal 1 (MT1), gate reference", de: "Hauptanschluss 1 (MT1), Gate-Bezug"}, type: "signal"}
+    - {number: "2", name: "A2", function: {en: "Main terminal 2 (MT2), also on the tab", de: "Hauptanschluss 2 (MT2), auch an der Kühlfahne"}, type: "signal"}
+    - {number: "3", name: "G", function: {en: "Gate, trigger terminal", de: "Gate, Zündanschluss"}, type: "signal"}

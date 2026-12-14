@@ -1,0 +1,885 @@
+# Package drawings and key data are documented in documentation/ecalc-sources/pinouts/ics/.
+
+- id: z80
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Zilog Z80 CPU / Z8400 (DIP-40)", da: "Zilog Z80 CPU / Z8400 (DIP-40)", de: "Zilog Z80 CPU / Z8400 (DIP-40)", el: "Zilog Z80 CPU / Z8400 (DIP-40)", en: "Zilog Z80 CPU / Z8400 (DIP-40)", es: "Zilog Z80 CPU / Z8400 (DIP-40)", fr: "Zilog Z80 CPU / Z8400 (DIP-40)", hi: "Zilog Z80 CPU / Z8400 (DIP-40)", it: "Zilog Z80 CPU / Z8400 (DIP-40)", ja: "Zilog Z80 CPU / Z8400 (DIP-40)", nl: "Zilog Z80 CPU / Z8400 (DIP-40)", "no": "Zilog Z80 CPU / Z8400 (DIP-40)", pl: "Zilog Z80 CPU / Z8400 (DIP-40)", pt: "Zilog Z80 CPU / Z8400 (DIP-40)", sv: "Zilog Z80 CPU / Z8400 (DIP-40)", zh: "Zilog Z80 CPU / Z8400 (DIP-40)"}
+  doc: {en: "Zilog Z80 microprocessor with a 16-bit address bus. DIP-40, top view.", de: "Zilog-Z80-Mikroprozessor mit 16-Bit-Adressbus. DIP-40, Draufsicht."}
+  notes: {en: "The address lines wrap around pin 1. D0 and D1 sit next to each other on pins 14 and 15. A leading slash marks active-low signals.", de: "Die Adressleitungen laufen über Pin 1 hinweg. D0 und D1 liegen nebeneinander an Pin 14 und 15. Ein vorangestellter Schrägstrich kennzeichnet Low-aktive Signale."}
+  tags: ["z80", "zilog z80 cpu / z8400", "dip-40", "dip40", "retro", "retrocomputing", "home computer", "heimcomputer", "zilog", "z-80", "z80 cpu", "z8400", "z80a", "spectrum", "msx", "cpc", "cpu", "mikroprozessor"]
+  source: "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 5, Fig. 2, Pin Assignments and pin descriptions"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "8-bit CPU", de: "8-Bit-CPU"}}
+  pins:
+    - {number: "1", name: "A11", function: {en: "Address bit 11", de: "Adressbit 11"}, type: "data"}
+    - {number: "2", name: "A12", function: {en: "Address bit 12", de: "Adressbit 12"}, type: "data"}
+    - {number: "3", name: "A13", function: {en: "Address bit 13", de: "Adressbit 13"}, type: "data"}
+    - {number: "4", name: "A14", function: {en: "Address bit 14", de: "Adressbit 14"}, type: "data"}
+    - {number: "5", name: "A15", function: {en: "Address bit 15", de: "Adressbit 15"}, type: "data"}
+    - {number: "6", name: "CLK", function: {en: "System clock input", de: "Systemtakteingang"}, type: "signal"}
+    - {number: "7", name: "D4", function: {en: "Data bus bit 4", de: "Datenbusbit 4"}, type: "data"}
+    - {number: "8", name: "D3", function: {en: "Data bus bit 3", de: "Datenbusbit 3"}, type: "data"}
+    - {number: "9", name: "D5", function: {en: "Data bus bit 5", de: "Datenbusbit 5"}, type: "data"}
+    - {number: "10", name: "D6", function: {en: "Data bus bit 6", de: "Datenbusbit 6"}, type: "data"}
+    - {number: "11", name: "+5V", function: {en: "5 V supply", de: "5-V-Versorgung"}, type: "power"}
+    - {number: "12", name: "D2", function: {en: "Data bus bit 2", de: "Datenbusbit 2"}, type: "data"}
+    - {number: "13", name: "D7", function: {en: "Data bus bit 7", de: "Datenbusbit 7"}, type: "data"}
+    - {number: "14", name: "D0", function: {en: "Data bus bit 0", de: "Datenbusbit 0"}, type: "data"}
+    - {number: "15", name: "D1", function: {en: "Data bus bit 1", de: "Datenbusbit 1"}, type: "data"}
+    - {number: "16", name: "/INT", function: {en: "Maskable interrupt request, active low", de: "Maskierbare Interrupt-Anforderung, aktiv low"}, type: "signal"}
+    - {number: "17", name: "/NMI", function: {en: "Non-maskable interrupt, active low", de: "Nicht maskierbarer Interrupt, aktiv low"}, type: "signal"}
+    - {number: "18", name: "/HALT", function: {en: "Halt, active low", de: "Prozessorhalt, aktiv low"}, type: "signal"}
+    - {number: "19", name: "/MREQ", function: {en: "Memory request, active low", de: "Speicherzugriff, aktiv low"}, type: "signal"}
+    - {number: "20", name: "/IORQ", function: {en: "I/O request, active low", de: "E/A-Zugriff, aktiv low"}, type: "signal"}
+    - {number: "21", name: "/RD", function: {en: "Read strobe, active low", de: "Lesesignal, aktiv low"}, type: "signal"}
+    - {number: "22", name: "/WR", function: {en: "Write strobe, active low", de: "Schreibsignal, aktiv low"}, type: "signal"}
+    - {number: "23", name: "/BUSACK", function: {en: "Bus grant, active low", de: "Busfreigabe, aktiv low"}, type: "signal"}
+    - {number: "24", name: "/WAIT", function: {en: "Extend the current bus cycle, active low", de: "Buszyklus verlängern, aktiv low"}, type: "signal"}
+    - {number: "25", name: "/BUSREQ", function: {en: "Bus request, active low", de: "Busanforderung, aktiv low"}, type: "signal"}
+    - {number: "26", name: "/RESET", function: {en: "Reset, active low", de: "Rücksetzen, aktiv low"}, type: "signal"}
+    - {number: "27", name: "/M1", function: {en: "First machine cycle, active low", de: "Erster Maschinenzyklus, aktiv low"}, type: "signal"}
+    - {number: "28", name: "/RFSH", function: {en: "Dynamic memory refresh, active low", de: "Auffrischung des dynamischen Speichers, aktiv low"}, type: "signal"}
+    - {number: "29", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "30", name: "A0", function: {en: "Address bit 0", de: "Adressbit 0"}, type: "data"}
+    - {number: "31", name: "A1", function: {en: "Address bit 1", de: "Adressbit 1"}, type: "data"}
+    - {number: "32", name: "A2", function: {en: "Address bit 2", de: "Adressbit 2"}, type: "data"}
+    - {number: "33", name: "A3", function: {en: "Address bit 3", de: "Adressbit 3"}, type: "data"}
+    - {number: "34", name: "A4", function: {en: "Address bit 4", de: "Adressbit 4"}, type: "data"}
+    - {number: "35", name: "A5", function: {en: "Address bit 5", de: "Adressbit 5"}, type: "data"}
+    - {number: "36", name: "A6", function: {en: "Address bit 6", de: "Adressbit 6"}, type: "data"}
+    - {number: "37", name: "A7", function: {en: "Address bit 7", de: "Adressbit 7"}, type: "data"}
+    - {number: "38", name: "A8", function: {en: "Address bit 8", de: "Adressbit 8"}, type: "data"}
+    - {number: "39", name: "A9", function: {en: "Address bit 9", de: "Adressbit 9"}, type: "data"}
+    - {number: "40", name: "A10", function: {en: "Address bit 10", de: "Adressbit 10"}, type: "data"}
+
+- id: z80_pio
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Zilog Z80 PIO / Z8420 (DIP-40)", da: "Zilog Z80 PIO / Z8420 (DIP-40)", de: "Zilog Z80 PIO / Z8420 (DIP-40)", el: "Zilog Z80 PIO / Z8420 (DIP-40)", en: "Zilog Z80 PIO / Z8420 (DIP-40)", es: "Zilog Z80 PIO / Z8420 (DIP-40)", fr: "Zilog Z80 PIO / Z8420 (DIP-40)", hi: "Zilog Z80 PIO / Z8420 (DIP-40)", it: "Zilog Z80 PIO / Z8420 (DIP-40)", ja: "Zilog Z80 PIO / Z8420 (DIP-40)", nl: "Zilog Z80 PIO / Z8420 (DIP-40)", "no": "Zilog Z80 PIO / Z8420 (DIP-40)", pl: "Zilog Z80 PIO / Z8420 (DIP-40)", pt: "Zilog Z80 PIO / Z8420 (DIP-40)", sv: "Zilog Z80 PIO / Z8420 (DIP-40)", zh: "Zilog Z80 PIO / Z8420 (DIP-40)"}
+  doc: {en: "Z80 parallel interface with two programmable 8-bit ports. DIP-40, top view.", de: "Parallele Z80-Schnittstelle mit zwei programmierbaren 8-Bit-Ports. DIP-40, Draufsicht."}
+  notes: {en: "B/A selects a port. C/D selects its control or data register. Each port has its own ready and strobe pair.", de: "B/A wählt den Port, C/D dessen Steuer- oder Datenregister. Jeder Port besitzt eigene Ready- und Strobe-Leitungen."}
+  tags: ["z80_pio", "zilog z80 pio / z8420", "dip-40", "dip40", "retro", "retrocomputing", "home computer", "heimcomputer", "zilog", "z80", "z-80", "z8420", "z80pio", "pio", "parallel", "i/o"]
+  source: "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 45, Fig. 2, Pin Assignments and pin descriptions"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "Parallel I/O", de: "Parallele E/A"}}
+  pins:
+    - {number: "1", name: "D2", function: {en: "Data bus bit 2", de: "Datenbusbit 2"}, type: "data"}
+    - {number: "2", name: "D7", function: {en: "Data bus bit 7", de: "Datenbusbit 7"}, type: "data"}
+    - {number: "3", name: "D6", function: {en: "Data bus bit 6", de: "Datenbusbit 6"}, type: "data"}
+    - {number: "4", name: "/CE", function: {en: "Chip enable, active low", de: "Bausteinfreigabe, aktiv low"}, type: "signal"}
+    - {number: "5", name: "C/D", function: {en: "Control high, data low", de: "Steuerwort bei High, Daten bei Low"}, type: "signal"}
+    - {number: "6", name: "B/A", function: {en: "Port B high, port A low", de: "Port B bei High, Port A bei Low"}, type: "signal"}
+    - {number: "7", name: "A7", function: {en: "Port A, bit 7", de: "Port A, Bit 7"}, type: "io"}
+    - {number: "8", name: "A6", function: {en: "Port A, bit 6", de: "Port A, Bit 6"}, type: "io"}
+    - {number: "9", name: "A5", function: {en: "Port A, bit 5", de: "Port A, Bit 5"}, type: "io"}
+    - {number: "10", name: "A4", function: {en: "Port A, bit 4", de: "Port A, Bit 4"}, type: "io"}
+    - {number: "11", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "12", name: "A3", function: {en: "Port A, bit 3", de: "Port A, Bit 3"}, type: "io"}
+    - {number: "13", name: "A2", function: {en: "Port A, bit 2", de: "Port A, Bit 2"}, type: "io"}
+    - {number: "14", name: "A1", function: {en: "Port A, bit 1", de: "Port A, Bit 1"}, type: "io"}
+    - {number: "15", name: "A0", function: {en: "Port A, bit 0", de: "Port A, Bit 0"}, type: "io"}
+    - {number: "16", name: "/ASTB", function: {en: "Port A strobe, active low", de: "Strobe für Port A, aktiv low"}, type: "signal"}
+    - {number: "17", name: "/BSTB", function: {en: "Port B strobe, active low", de: "Strobe für Port B, aktiv low"}, type: "signal"}
+    - {number: "18", name: "ARDY", function: {en: "Port A ready output", de: "Bereitschaftsausgang für Port A"}, type: "signal"}
+    - {number: "19", name: "D0", function: {en: "Data bus bit 0", de: "Datenbusbit 0"}, type: "data"}
+    - {number: "20", name: "D1", function: {en: "Data bus bit 1", de: "Datenbusbit 1"}, type: "data"}
+    - {number: "21", name: "BRDY", function: {en: "Port B ready output", de: "Bereitschaftsausgang für Port B"}, type: "signal"}
+    - {number: "22", name: "IEO", function: {en: "Interrupt enable to next device", de: "Interrupt-Freigabe zum nächsten Baustein"}, type: "signal"}
+    - {number: "23", name: "/INT", function: {en: "Maskable interrupt request, active low", de: "Maskierbare Interrupt-Anforderung, aktiv low"}, type: "signal"}
+    - {number: "24", name: "IEI", function: {en: "Interrupt enable from preceding device", de: "Interrupt-Freigabe vom vorherigen Baustein"}, type: "signal"}
+    - {number: "25", name: "CLK", function: {en: "System clock input", de: "Systemtakteingang"}, type: "signal"}
+    - {number: "26", name: "+5V", function: {en: "5 V supply", de: "5-V-Versorgung"}, type: "power"}
+    - {number: "27", name: "B0", function: {en: "Port B, bit 0", de: "Port B, Bit 0"}, type: "io"}
+    - {number: "28", name: "B1", function: {en: "Port B, bit 1", de: "Port B, Bit 1"}, type: "io"}
+    - {number: "29", name: "B2", function: {en: "Port B, bit 2", de: "Port B, Bit 2"}, type: "io"}
+    - {number: "30", name: "B3", function: {en: "Port B, bit 3", de: "Port B, Bit 3"}, type: "io"}
+    - {number: "31", name: "B4", function: {en: "Port B, bit 4", de: "Port B, Bit 4"}, type: "io"}
+    - {number: "32", name: "B5", function: {en: "Port B, bit 5", de: "Port B, Bit 5"}, type: "io"}
+    - {number: "33", name: "B6", function: {en: "Port B, bit 6", de: "Port B, Bit 6"}, type: "io"}
+    - {number: "34", name: "B7", function: {en: "Port B, bit 7", de: "Port B, Bit 7"}, type: "io"}
+    - {number: "35", name: "/RD", function: {en: "Read strobe, active low", de: "Lesesignal, aktiv low"}, type: "signal"}
+    - {number: "36", name: "/IORQ", function: {en: "I/O request, active low", de: "E/A-Zugriff, aktiv low"}, type: "signal"}
+    - {number: "37", name: "/M1", function: {en: "First machine cycle, active low", de: "Erster Maschinenzyklus, aktiv low"}, type: "signal"}
+    - {number: "38", name: "D5", function: {en: "Data bus bit 5", de: "Datenbusbit 5"}, type: "data"}
+    - {number: "39", name: "D4", function: {en: "Data bus bit 4", de: "Datenbusbit 4"}, type: "data"}
+    - {number: "40", name: "D3", function: {en: "Data bus bit 3", de: "Datenbusbit 3"}, type: "data"}
+
+- id: z80_ctc
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Zilog Z80 CTC / Z8430 (DIP-28)", da: "Zilog Z80 CTC / Z8430 (DIP-28)", de: "Zilog Z80 CTC / Z8430 (DIP-28)", el: "Zilog Z80 CTC / Z8430 (DIP-28)", en: "Zilog Z80 CTC / Z8430 (DIP-28)", es: "Zilog Z80 CTC / Z8430 (DIP-28)", fr: "Zilog Z80 CTC / Z8430 (DIP-28)", hi: "Zilog Z80 CTC / Z8430 (DIP-28)", it: "Zilog Z80 CTC / Z8430 (DIP-28)", ja: "Zilog Z80 CTC / Z8430 (DIP-28)", nl: "Zilog Z80 CTC / Z8430 (DIP-28)", "no": "Zilog Z80 CTC / Z8430 (DIP-28)", pl: "Zilog Z80 CTC / Z8430 (DIP-28)", pt: "Zilog Z80 CTC / Z8430 (DIP-28)", sv: "Zilog Z80 CTC / Z8430 (DIP-28)", zh: "Zilog Z80 CTC / Z8430 (DIP-28)"}
+  doc: {en: "Four programmable Z80 counter and timer channels. DIP-28, top view.", de: "Vier programmierbare Zähler- und Timerkanäle für den Z80. DIP-28, Draufsicht."}
+  notes: {en: "All four channels have a clock or trigger input. Only channels 0 through 2 have an external zero-count output.", de: "Alle vier Kanäle besitzen einen Takt- oder Triggereingang. Nur die Kanäle 0 bis 2 führen den Nulldurchgang nach außen."}
+  tags: ["z80_ctc", "zilog z80 ctc / z8430", "dip-28", "dip28", "retro", "retrocomputing", "home computer", "heimcomputer", "zilog", "z80", "z-80", "z8430", "z80ctc", "ctc", "timer", "counter", "zähler"]
+  source: "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 59, Fig. 2, Pin Assignments and pin descriptions"
+  shape: {type: "dip", pins: 28}
+  specs:
+    - {param: "type", text: {en: "Counter/timer", de: "Zähler und Timer"}}
+  pins:
+    - {number: "1", name: "D4", function: {en: "Data bus bit 4", de: "Datenbusbit 4"}, type: "data"}
+    - {number: "2", name: "D5", function: {en: "Data bus bit 5", de: "Datenbusbit 5"}, type: "data"}
+    - {number: "3", name: "D6", function: {en: "Data bus bit 6", de: "Datenbusbit 6"}, type: "data"}
+    - {number: "4", name: "D7", function: {en: "Data bus bit 7", de: "Datenbusbit 7"}, type: "data"}
+    - {number: "5", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "6", name: "/RD", function: {en: "Read strobe, active low", de: "Lesesignal, aktiv low"}, type: "signal"}
+    - {number: "7", name: "ZC/TO0", function: {en: "Channel 0, zero count or timer output", de: "Kanal 0, Nulldurchgangs- oder Timerausgang"}, type: "signal"}
+    - {number: "8", name: "ZC/TO1", function: {en: "Channel 1, zero count or timer output", de: "Kanal 1, Nulldurchgangs- oder Timerausgang"}, type: "signal"}
+    - {number: "9", name: "ZC/TO2", function: {en: "Channel 2, zero count or timer output", de: "Kanal 2, Nulldurchgangs- oder Timerausgang"}, type: "signal"}
+    - {number: "10", name: "/IORQ", function: {en: "I/O request, active low", de: "E/A-Zugriff, aktiv low"}, type: "signal"}
+    - {number: "11", name: "IEO", function: {en: "Interrupt enable to next device", de: "Interrupt-Freigabe zum nächsten Baustein"}, type: "signal"}
+    - {number: "12", name: "/INT", function: {en: "Maskable interrupt request, active low", de: "Maskierbare Interrupt-Anforderung, aktiv low"}, type: "signal"}
+    - {number: "13", name: "IEI", function: {en: "Interrupt enable from preceding device", de: "Interrupt-Freigabe vom vorherigen Baustein"}, type: "signal"}
+    - {number: "14", name: "/M1", function: {en: "First machine cycle, active low", de: "Erster Maschinenzyklus, aktiv low"}, type: "signal"}
+    - {number: "15", name: "CLK", function: {en: "System clock input", de: "Systemtakteingang"}, type: "signal"}
+    - {number: "16", name: "/CE", function: {en: "Chip enable, active low", de: "Bausteinfreigabe, aktiv low"}, type: "signal"}
+    - {number: "17", name: "/RESET", function: {en: "Reset, active low", de: "Rücksetzen, aktiv low"}, type: "signal"}
+    - {number: "18", name: "CS0", function: {en: "Channel select bit 0", de: "Kanalauswahlbit 0"}, type: "signal"}
+    - {number: "19", name: "CS1", function: {en: "Channel select bit 1", de: "Kanalauswahlbit 1"}, type: "signal"}
+    - {number: "20", name: "CLK/TRG3", function: {en: "Channel 3, clock or trigger input", de: "Kanal 3, Takt- oder Triggereingang"}, type: "signal"}
+    - {number: "21", name: "CLK/TRG2", function: {en: "Channel 2, clock or trigger input", de: "Kanal 2, Takt- oder Triggereingang"}, type: "signal"}
+    - {number: "22", name: "CLK/TRG1", function: {en: "Channel 1, clock or trigger input", de: "Kanal 1, Takt- oder Triggereingang"}, type: "signal"}
+    - {number: "23", name: "CLK/TRG0", function: {en: "Channel 0, clock or trigger input", de: "Kanal 0, Takt- oder Triggereingang"}, type: "signal"}
+    - {number: "24", name: "+5V", function: {en: "5 V supply", de: "5-V-Versorgung"}, type: "power"}
+    - {number: "25", name: "D0", function: {en: "Data bus bit 0", de: "Datenbusbit 0"}, type: "data"}
+    - {number: "26", name: "D1", function: {en: "Data bus bit 1", de: "Datenbusbit 1"}, type: "data"}
+    - {number: "27", name: "D2", function: {en: "Data bus bit 2", de: "Datenbusbit 2"}, type: "data"}
+    - {number: "28", name: "D3", function: {en: "Data bus bit 3", de: "Datenbusbit 3"}, type: "data"}
+
+- id: z80_sio2
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Zilog Z80 SIO/2 / Z8442 (DIP-40)", da: "Zilog Z80 SIO/2 / Z8442 (DIP-40)", de: "Zilog Z80 SIO/2 / Z8442 (DIP-40)", el: "Zilog Z80 SIO/2 / Z8442 (DIP-40)", en: "Zilog Z80 SIO/2 / Z8442 (DIP-40)", es: "Zilog Z80 SIO/2 / Z8442 (DIP-40)", fr: "Zilog Z80 SIO/2 / Z8442 (DIP-40)", hi: "Zilog Z80 SIO/2 / Z8442 (DIP-40)", it: "Zilog Z80 SIO/2 / Z8442 (DIP-40)", ja: "Zilog Z80 SIO/2 / Z8442 (DIP-40)", nl: "Zilog Z80 SIO/2 / Z8442 (DIP-40)", "no": "Zilog Z80 SIO/2 / Z8442 (DIP-40)", pl: "Zilog Z80 SIO/2 / Z8442 (DIP-40)", pt: "Zilog Z80 SIO/2 / Z8442 (DIP-40)", sv: "Zilog Z80 SIO/2 / Z8442 (DIP-40)", zh: "Zilog Z80 SIO/2 / Z8442 (DIP-40)"}
+  doc: {en: "Dual synchronous and asynchronous serial controller for the Z80. DIP-40, top view.", de: "Zweikanal-Controller für synchrone und asynchrone serielle Übertragung am Z80. DIP-40, Draufsicht."}
+  notes: {en: "This is the SIO/2 pin map. Channel B has separate receive and transmit clocks at pins 28 and 27. The SIO/0 and SIO/1 use different connections.", de: "Diese Belegung gilt für den SIO/2. Kanal B hat getrennte Empfangs- und Sendetakte an Pin 28 und 27. Beim SIO/0 und SIO/1 weichen die Anschlüsse ab."}
+  tags: ["z80_sio2", "zilog z80 sio/2 / z8442", "dip-40", "dip40", "retro", "retrocomputing", "home computer", "heimcomputer", "zilog", "z80", "z-80", "z8442", "z80sio", "sio", "sio/2", "uart", "serial", "seriell"]
+  source: "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 71, Fig. 2, Pin Assignments and pin descriptions"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "Serial I/O", de: "Serielle E/A"}}
+  pins:
+    - {number: "1", name: "D1", function: {en: "Data bus bit 1", de: "Datenbusbit 1"}, type: "data"}
+    - {number: "2", name: "D3", function: {en: "Data bus bit 3", de: "Datenbusbit 3"}, type: "data"}
+    - {number: "3", name: "D5", function: {en: "Data bus bit 5", de: "Datenbusbit 5"}, type: "data"}
+    - {number: "4", name: "D7", function: {en: "Data bus bit 7", de: "Datenbusbit 7"}, type: "data"}
+    - {number: "5", name: "/INT", function: {en: "Maskable interrupt request, active low", de: "Maskierbare Interrupt-Anforderung, aktiv low"}, type: "signal"}
+    - {number: "6", name: "IEI", function: {en: "Interrupt enable from preceding device", de: "Interrupt-Freigabe vom vorherigen Baustein"}, type: "signal"}
+    - {number: "7", name: "IEO", function: {en: "Interrupt enable to next device", de: "Interrupt-Freigabe zum nächsten Baustein"}, type: "signal"}
+    - {number: "8", name: "/M1", function: {en: "First machine cycle, active low", de: "Erster Maschinenzyklus, aktiv low"}, type: "signal"}
+    - {number: "9", name: "+5V", function: {en: "5 V supply", de: "5-V-Versorgung"}, type: "power"}
+    - {number: "10", name: "W/RDYA", function: {en: "Wait or ready, channel A", de: "Warten oder bereit, Kanal A"}, type: "signal"}
+    - {number: "11", name: "/SYNCA", function: {en: "Synchronisation, channel A", de: "Synchronisation, Kanal A"}, type: "signal"}
+    - {number: "12", name: "RxDA", function: {en: "Receive data, channel A", de: "Empfangsdaten, Kanal A"}, type: "data"}
+    - {number: "13", name: "/RxCA", function: {en: "Receiver clock, channel A", de: "Empfangstakt, Kanal A"}, type: "signal"}
+    - {number: "14", name: "/TxCA", function: {en: "Transmitter clock, channel A", de: "Sendetakt, Kanal A"}, type: "signal"}
+    - {number: "15", name: "TxDA", function: {en: "Transmit data, channel A", de: "Sendedaten, Kanal A"}, type: "data"}
+    - {number: "16", name: "/DTRA", function: {en: "Data terminal ready, active low, channel A", de: "Endgerät bereit, aktiv low, Kanal A"}, type: "signal"}
+    - {number: "17", name: "/RTSA", function: {en: "Request to send, active low, channel A", de: "Sendeanforderung, aktiv low, Kanal A"}, type: "signal"}
+    - {number: "18", name: "/CTSA", function: {en: "Clear to send, active low, channel A", de: "Sendefreigabe, aktiv low, Kanal A"}, type: "signal"}
+    - {number: "19", name: "/DCDA", function: {en: "Data carrier detect, active low, channel A", de: "Träger erkannt, aktiv low, Kanal A"}, type: "signal"}
+    - {number: "20", name: "CLK", function: {en: "System clock input", de: "Systemtakteingang"}, type: "signal"}
+    - {number: "21", name: "/RESET", function: {en: "Reset, active low", de: "Rücksetzen, aktiv low"}, type: "signal"}
+    - {number: "22", name: "/DCDB", function: {en: "Data carrier detect, active low, channel B", de: "Träger erkannt, aktiv low, Kanal B"}, type: "signal"}
+    - {number: "23", name: "/CTSB", function: {en: "Clear to send, active low, channel B", de: "Sendefreigabe, aktiv low, Kanal B"}, type: "signal"}
+    - {number: "24", name: "/RTSB", function: {en: "Request to send, active low, channel B", de: "Sendeanforderung, aktiv low, Kanal B"}, type: "signal"}
+    - {number: "25", name: "/DTRB", function: {en: "Data terminal ready, active low, channel B", de: "Endgerät bereit, aktiv low, Kanal B"}, type: "signal"}
+    - {number: "26", name: "TxDB", function: {en: "Transmit data, channel B", de: "Sendedaten, Kanal B"}, type: "data"}
+    - {number: "27", name: "/TxCB", function: {en: "Transmitter clock, channel B", de: "Sendetakt, Kanal B"}, type: "signal"}
+    - {number: "28", name: "/RxCB", function: {en: "Receiver clock, channel B", de: "Empfangstakt, Kanal B"}, type: "signal"}
+    - {number: "29", name: "RxDB", function: {en: "Receive data, channel B", de: "Empfangsdaten, Kanal B"}, type: "data"}
+    - {number: "30", name: "W/RDYB", function: {en: "Wait or ready, channel B", de: "Warten oder bereit, Kanal B"}, type: "signal"}
+    - {number: "31", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "32", name: "/RD", function: {en: "Read strobe, active low", de: "Lesesignal, aktiv low"}, type: "signal"}
+    - {number: "33", name: "C/D", function: {en: "Control high, data low", de: "Steuerwort bei High, Daten bei Low"}, type: "signal"}
+    - {number: "34", name: "B/A", function: {en: "Port B high, port A low", de: "Port B bei High, Port A bei Low"}, type: "signal"}
+    - {number: "35", name: "/CE", function: {en: "Chip enable, active low", de: "Bausteinfreigabe, aktiv low"}, type: "signal"}
+    - {number: "36", name: "/IORQ", function: {en: "I/O request, active low", de: "E/A-Zugriff, aktiv low"}, type: "signal"}
+    - {number: "37", name: "D6", function: {en: "Data bus bit 6", de: "Datenbusbit 6"}, type: "data"}
+    - {number: "38", name: "D4", function: {en: "Data bus bit 4", de: "Datenbusbit 4"}, type: "data"}
+    - {number: "39", name: "D2", function: {en: "Data bus bit 2", de: "Datenbusbit 2"}, type: "data"}
+    - {number: "40", name: "D0", function: {en: "Data bus bit 0", de: "Datenbusbit 0"}, type: "data"}
+
+- id: mos6502
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MOS 6502 (DIP-40)", da: "MOS 6502 (DIP-40)", de: "MOS 6502 (DIP-40)", el: "MOS 6502 (DIP-40)", en: "MOS 6502 (DIP-40)", es: "MOS 6502 (DIP-40)", fr: "MOS 6502 (DIP-40)", hi: "MOS 6502 (DIP-40)", it: "MOS 6502 (DIP-40)", ja: "MOS 6502 (DIP-40)", nl: "MOS 6502 (DIP-40)", "no": "MOS 6502 (DIP-40)", pl: "MOS 6502 (DIP-40)", pt: "MOS 6502 (DIP-40)", sv: "MOS 6502 (DIP-40)", zh: "MOS 6502 (DIP-40)"}
+  doc: {en: "NMOS 6502 CPU with separate clock input and two phase outputs. DIP-40, top view.", de: "NMOS-Prozessor 6502 mit einem Takteingang und zwei Taktausgängen. DIP-40, Draufsicht."}
+  notes: {en: "Both VSS pins are ground. The clock enters at pin 37. Pins 3 and 39 carry the two output phases. This is the original NMOS version.", de: "Beide VSS-Pins sind Masseanschlüsse. Der Takt liegt an Pin 37 an. Pin 3 und 39 geben die beiden Taktphasen aus. Gezeigt ist die ursprüngliche NMOS-Ausführung."}
+  tags: ["mos6502", "mos 6502", "dip-40", "dip40", "retro", "retrocomputing", "home computer", "heimcomputer", "6502", "mos technology", "mcs6502", "nmos", "cpu", "apple ii", "vic-20", "vc20", "pet", "atari"]
+  source: "Commodore Semiconductor Group, NMOS 6500 Microprocessors, p. 10, 6502 40 pin package"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "8-bit CPU", de: "8-Bit-CPU"}}
+  pins:
+    - {number: "1", name: "VSS", function: {en: "Ground reference", de: "Massebezug"}, type: "ground"}
+    - {number: "2", name: "RDY", function: {en: "Ready input", de: "Bereitschaftseingang"}, type: "signal"}
+    - {number: "3", name: "Φ1", function: {en: "Phase 1 clock output", de: "Taktausgang für Phase 1"}, type: "signal"}
+    - {number: "4", name: "/IRQ", function: {en: "Interrupt request, active low", de: "Interrupt-Anforderung, aktiv low"}, type: "signal"}
+    - {number: "5", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+    - {number: "6", name: "/NMI", function: {en: "Non-maskable interrupt, active low", de: "Nicht maskierbarer Interrupt, aktiv low"}, type: "signal"}
+    - {number: "7", name: "SYNC", function: {en: "Opcode fetch indicator", de: "Kennzeichnet das Lesen eines Opcodes"}, type: "signal"}
+    - {number: "8", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "9", name: "A0", function: {en: "Address bit 0", de: "Adressbit 0"}, type: "data"}
+    - {number: "10", name: "A1", function: {en: "Address bit 1", de: "Adressbit 1"}, type: "data"}
+    - {number: "11", name: "A2", function: {en: "Address bit 2", de: "Adressbit 2"}, type: "data"}
+    - {number: "12", name: "A3", function: {en: "Address bit 3", de: "Adressbit 3"}, type: "data"}
+    - {number: "13", name: "A4", function: {en: "Address bit 4", de: "Adressbit 4"}, type: "data"}
+    - {number: "14", name: "A5", function: {en: "Address bit 5", de: "Adressbit 5"}, type: "data"}
+    - {number: "15", name: "A6", function: {en: "Address bit 6", de: "Adressbit 6"}, type: "data"}
+    - {number: "16", name: "A7", function: {en: "Address bit 7", de: "Adressbit 7"}, type: "data"}
+    - {number: "17", name: "A8", function: {en: "Address bit 8", de: "Adressbit 8"}, type: "data"}
+    - {number: "18", name: "A9", function: {en: "Address bit 9", de: "Adressbit 9"}, type: "data"}
+    - {number: "19", name: "A10", function: {en: "Address bit 10", de: "Adressbit 10"}, type: "data"}
+    - {number: "20", name: "A11", function: {en: "Address bit 11", de: "Adressbit 11"}, type: "data"}
+    - {number: "21", name: "VSS", function: {en: "Ground reference", de: "Massebezug"}, type: "ground"}
+    - {number: "22", name: "A12", function: {en: "Address bit 12", de: "Adressbit 12"}, type: "data"}
+    - {number: "23", name: "A13", function: {en: "Address bit 13", de: "Adressbit 13"}, type: "data"}
+    - {number: "24", name: "A14", function: {en: "Address bit 14", de: "Adressbit 14"}, type: "data"}
+    - {number: "25", name: "A15", function: {en: "Address bit 15", de: "Adressbit 15"}, type: "data"}
+    - {number: "26", name: "D7", function: {en: "Data bus bit 7", de: "Datenbusbit 7"}, type: "data"}
+    - {number: "27", name: "D6", function: {en: "Data bus bit 6", de: "Datenbusbit 6"}, type: "data"}
+    - {number: "28", name: "D5", function: {en: "Data bus bit 5", de: "Datenbusbit 5"}, type: "data"}
+    - {number: "29", name: "D4", function: {en: "Data bus bit 4", de: "Datenbusbit 4"}, type: "data"}
+    - {number: "30", name: "D3", function: {en: "Data bus bit 3", de: "Datenbusbit 3"}, type: "data"}
+    - {number: "31", name: "D2", function: {en: "Data bus bit 2", de: "Datenbusbit 2"}, type: "data"}
+    - {number: "32", name: "D1", function: {en: "Data bus bit 1", de: "Datenbusbit 1"}, type: "data"}
+    - {number: "33", name: "D0", function: {en: "Data bus bit 0", de: "Datenbusbit 0"}, type: "data"}
+    - {number: "34", name: "R/W", function: {en: "Read high, write low", de: "Lesen bei High, Schreiben bei Low"}, type: "signal"}
+    - {number: "35", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+    - {number: "36", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+    - {number: "37", name: "Φ0", function: {en: "Clock input", de: "Takteingang"}, type: "signal"}
+    - {number: "38", name: "SO", function: {en: "Set overflow flag", de: "Überlaufflag setzen"}, type: "signal"}
+    - {number: "39", name: "Φ2", function: {en: "Phase 2 clock output", de: "Taktausgang für Phase 2"}, type: "signal"}
+    - {number: "40", name: "/RES", function: {en: "Reset, active low", de: "Rücksetzen, aktiv low"}, type: "signal"}
+
+- id: mos6510
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MOS 6510 (DIP-40)", da: "MOS 6510 (DIP-40)", de: "MOS 6510 (DIP-40)", el: "MOS 6510 (DIP-40)", en: "MOS 6510 (DIP-40)", es: "MOS 6510 (DIP-40)", fr: "MOS 6510 (DIP-40)", hi: "MOS 6510 (DIP-40)", it: "MOS 6510 (DIP-40)", ja: "MOS 6510 (DIP-40)", nl: "MOS 6510 (DIP-40)", "no": "MOS 6510 (DIP-40)", pl: "MOS 6510 (DIP-40)", pt: "MOS 6510 (DIP-40)", sv: "MOS 6510 (DIP-40)", zh: "MOS 6510 (DIP-40)"}
+  doc: {en: "Commodore 64 CPU with a six-bit I/O port. DIP-40, top view.", de: "CPU des Commodore 64 mit einem 6-Bit-E/A-Port. DIP-40, Draufsicht."}
+  notes: {en: "P0 to P5 run from pin 29 down to 24. AEC controls the bus interface. The clock input is on pin 1, where the 6502 has ground.", de: "P0 bis P5 liegen in absteigender Reihenfolge an Pin 29 bis 24. AEC steuert die Busschnittstelle. An Pin 1 liegt der Takteingang, beim 6502 dagegen Masse."}
+  tags: ["mos6510", "mos 6510", "dip-40", "dip40", "retro", "retrocomputing", "home computer", "heimcomputer", "mos technology", "commodore", "6510", "c64", "commodore 64", "cpu", "6502", "nmos"]
+  source: "Commodore / MOS Technology 6510 datasheet, p. 1, 6510 column of Pin Configurations"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "8-bit CPU with I/O", de: "8-Bit-CPU mit E/A"}}
+  pins:
+    - {number: "1", name: "Φ0", function: {en: "Clock input", de: "Takteingang"}, type: "signal"}
+    - {number: "2", name: "RDY", function: {en: "Ready input", de: "Bereitschaftseingang"}, type: "signal"}
+    - {number: "3", name: "/IRQ", function: {en: "Interrupt request, active low", de: "Interrupt-Anforderung, aktiv low"}, type: "signal"}
+    - {number: "4", name: "/NMI", function: {en: "Non-maskable interrupt, active low", de: "Nicht maskierbarer Interrupt, aktiv low"}, type: "signal"}
+    - {number: "5", name: "AEC", function: {en: "Address enable control", de: "Steuerung der Adressfreigabe"}, type: "signal"}
+    - {number: "6", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "7", name: "A0", function: {en: "Address bit 0", de: "Adressbit 0"}, type: "data"}
+    - {number: "8", name: "A1", function: {en: "Address bit 1", de: "Adressbit 1"}, type: "data"}
+    - {number: "9", name: "A2", function: {en: "Address bit 2", de: "Adressbit 2"}, type: "data"}
+    - {number: "10", name: "A3", function: {en: "Address bit 3", de: "Adressbit 3"}, type: "data"}
+    - {number: "11", name: "A4", function: {en: "Address bit 4", de: "Adressbit 4"}, type: "data"}
+    - {number: "12", name: "A5", function: {en: "Address bit 5", de: "Adressbit 5"}, type: "data"}
+    - {number: "13", name: "A6", function: {en: "Address bit 6", de: "Adressbit 6"}, type: "data"}
+    - {number: "14", name: "A7", function: {en: "Address bit 7", de: "Adressbit 7"}, type: "data"}
+    - {number: "15", name: "A8", function: {en: "Address bit 8", de: "Adressbit 8"}, type: "data"}
+    - {number: "16", name: "A9", function: {en: "Address bit 9", de: "Adressbit 9"}, type: "data"}
+    - {number: "17", name: "A10", function: {en: "Address bit 10", de: "Adressbit 10"}, type: "data"}
+    - {number: "18", name: "A11", function: {en: "Address bit 11", de: "Adressbit 11"}, type: "data"}
+    - {number: "19", name: "A12", function: {en: "Address bit 12", de: "Adressbit 12"}, type: "data"}
+    - {number: "20", name: "A13", function: {en: "Address bit 13", de: "Adressbit 13"}, type: "data"}
+    - {number: "21", name: "VSS", function: {en: "Ground reference", de: "Massebezug"}, type: "ground"}
+    - {number: "22", name: "A14", function: {en: "Address bit 14", de: "Adressbit 14"}, type: "data"}
+    - {number: "23", name: "A15", function: {en: "Address bit 15", de: "Adressbit 15"}, type: "data"}
+    - {number: "24", name: "P5", function: {en: "Port bit 5", de: "Bit 5 des E/A-Ports"}, type: "io"}
+    - {number: "25", name: "P4", function: {en: "Port bit 4", de: "Bit 4 des E/A-Ports"}, type: "io"}
+    - {number: "26", name: "P3", function: {en: "Port bit 3", de: "Bit 3 des E/A-Ports"}, type: "io"}
+    - {number: "27", name: "P2", function: {en: "Port bit 2", de: "Bit 2 des E/A-Ports"}, type: "io"}
+    - {number: "28", name: "P1", function: {en: "Port bit 1", de: "Bit 1 des E/A-Ports"}, type: "io"}
+    - {number: "29", name: "P0", function: {en: "Port bit 0", de: "Bit 0 des E/A-Ports"}, type: "io"}
+    - {number: "30", name: "DB7", function: {en: "Data bus bit 7", de: "Datenbusbit 7"}, type: "data"}
+    - {number: "31", name: "DB6", function: {en: "Data bus bit 6", de: "Datenbusbit 6"}, type: "data"}
+    - {number: "32", name: "DB5", function: {en: "Data bus bit 5", de: "Datenbusbit 5"}, type: "data"}
+    - {number: "33", name: "DB4", function: {en: "Data bus bit 4", de: "Datenbusbit 4"}, type: "data"}
+    - {number: "34", name: "DB3", function: {en: "Data bus bit 3", de: "Datenbusbit 3"}, type: "data"}
+    - {number: "35", name: "DB2", function: {en: "Data bus bit 2", de: "Datenbusbit 2"}, type: "data"}
+    - {number: "36", name: "DB1", function: {en: "Data bus bit 1", de: "Datenbusbit 1"}, type: "data"}
+    - {number: "37", name: "DB0", function: {en: "Data bus bit 0", de: "Datenbusbit 0"}, type: "data"}
+    - {number: "38", name: "R/W", function: {en: "Read high, write low", de: "Lesen bei High, Schreiben bei Low"}, type: "signal"}
+    - {number: "39", name: "Φ2", function: {en: "Phase 2 clock output", de: "Taktausgang für Phase 2"}, type: "signal"}
+    - {number: "40", name: "/RES", function: {en: "Reset, active low", de: "Rücksetzen, aktiv low"}, type: "signal"}
+
+- id: r6522
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Rockwell R6522 VIA (DIP-40)", da: "Rockwell R6522 VIA (DIP-40)", de: "Rockwell R6522 VIA (DIP-40)", el: "Rockwell R6522 VIA (DIP-40)", en: "Rockwell R6522 VIA (DIP-40)", es: "Rockwell R6522 VIA (DIP-40)", fr: "Rockwell R6522 VIA (DIP-40)", hi: "Rockwell R6522 VIA (DIP-40)", it: "Rockwell R6522 VIA (DIP-40)", ja: "Rockwell R6522 VIA (DIP-40)", nl: "Rockwell R6522 VIA (DIP-40)", "no": "Rockwell R6522 VIA (DIP-40)", pl: "Rockwell R6522 VIA (DIP-40)", pt: "Rockwell R6522 VIA (DIP-40)", sv: "Rockwell R6522 VIA (DIP-40)", zh: "Rockwell R6522 VIA (DIP-40)"}
+  doc: {en: "Parallel interface with two 8-bit ports, a shift register and two timers. DIP-40, top view.", de: "Parallelschnittstelle mit zwei 8-Bit-Ports, Schieberegister und zwei Timern. DIP-40, Draufsicht."}
+  notes: {en: "CS1 at pin 24 is active high and CS2 at pin 23 is active low. RS0 to RS3 select the internal register.", de: "CS1 an Pin 24 ist High-aktiv und CS2 an Pin 23 Low-aktiv. RS0 bis RS3 wählen das interne Register aus."}
+  tags: ["r6522", "rockwell r6522 via", "dip-40", "dip40", "retro", "retrocomputing", "home computer", "heimcomputer", "6522", "via", "6522 via", "rockwell", "mos6522", "mos 6522", "6502", "commodore", "vic-20", "pet", "bbc micro"]
+  source: "Rockwell R6522 VIA, Pin Configuration and Chip Selects, transcription archived at Zimmers"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "Versatile Interface Adapter", de: "Vielseitiger Schnittstellenbaustein"}}
+  pins:
+    - {number: "1", name: "VSS", function: {en: "Ground reference", de: "Massebezug"}, type: "ground"}
+    - {number: "2", name: "PA0", function: {en: "Port A, bit 0", de: "Port A, Bit 0"}, type: "io"}
+    - {number: "3", name: "PA1", function: {en: "Port A, bit 1", de: "Port A, Bit 1"}, type: "io"}
+    - {number: "4", name: "PA2", function: {en: "Port A, bit 2", de: "Port A, Bit 2"}, type: "io"}
+    - {number: "5", name: "PA3", function: {en: "Port A, bit 3", de: "Port A, Bit 3"}, type: "io"}
+    - {number: "6", name: "PA4", function: {en: "Port A, bit 4", de: "Port A, Bit 4"}, type: "io"}
+    - {number: "7", name: "PA5", function: {en: "Port A, bit 5", de: "Port A, Bit 5"}, type: "io"}
+    - {number: "8", name: "PA6", function: {en: "Port A, bit 6", de: "Port A, Bit 6"}, type: "io"}
+    - {number: "9", name: "PA7", function: {en: "Port A, bit 7", de: "Port A, Bit 7"}, type: "io"}
+    - {number: "10", name: "PB0", function: {en: "Port B, bit 0", de: "Port B, Bit 0"}, type: "io"}
+    - {number: "11", name: "PB1", function: {en: "Port B, bit 1", de: "Port B, Bit 1"}, type: "io"}
+    - {number: "12", name: "PB2", function: {en: "Port B, bit 2", de: "Port B, Bit 2"}, type: "io"}
+    - {number: "13", name: "PB3", function: {en: "Port B, bit 3", de: "Port B, Bit 3"}, type: "io"}
+    - {number: "14", name: "PB4", function: {en: "Port B, bit 4", de: "Port B, Bit 4"}, type: "io"}
+    - {number: "15", name: "PB5", function: {en: "Port B, bit 5", de: "Port B, Bit 5"}, type: "io"}
+    - {number: "16", name: "PB6", function: {en: "Port B, bit 6", de: "Port B, Bit 6"}, type: "io"}
+    - {number: "17", name: "PB7", function: {en: "Port B, bit 7", de: "Port B, Bit 7"}, type: "io"}
+    - {number: "18", name: "CB1", function: {en: "Port B control line 1", de: "Steuerleitung 1 für Port B"}, type: "signal"}
+    - {number: "19", name: "CB2", function: {en: "Port B control line 2", de: "Steuerleitung 2 für Port B"}, type: "signal"}
+    - {number: "20", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "21", name: "/IRQ", function: {en: "Interrupt request, active low", de: "Interrupt-Anforderung, aktiv low"}, type: "signal"}
+    - {number: "22", name: "R/W", function: {en: "Read high, write low", de: "Lesen bei High, Schreiben bei Low"}, type: "signal"}
+    - {number: "23", name: "/CS2", function: {en: "Chip select 2, active low", de: "Chipauswahl 2, aktiv low"}, type: "signal"}
+    - {number: "24", name: "CS1", function: {en: "Chip select 1, active high", de: "Chipauswahl 1, aktiv high"}, type: "signal"}
+    - {number: "25", name: "Φ2", function: {en: "Phase 2 clock input", de: "Takteingang für Phase 2"}, type: "signal"}
+    - {number: "26", name: "D7", function: {en: "Data bus bit 7", de: "Datenbusbit 7"}, type: "data"}
+    - {number: "27", name: "D6", function: {en: "Data bus bit 6", de: "Datenbusbit 6"}, type: "data"}
+    - {number: "28", name: "D5", function: {en: "Data bus bit 5", de: "Datenbusbit 5"}, type: "data"}
+    - {number: "29", name: "D4", function: {en: "Data bus bit 4", de: "Datenbusbit 4"}, type: "data"}
+    - {number: "30", name: "D3", function: {en: "Data bus bit 3", de: "Datenbusbit 3"}, type: "data"}
+    - {number: "31", name: "D2", function: {en: "Data bus bit 2", de: "Datenbusbit 2"}, type: "data"}
+    - {number: "32", name: "D1", function: {en: "Data bus bit 1", de: "Datenbusbit 1"}, type: "data"}
+    - {number: "33", name: "D0", function: {en: "Data bus bit 0", de: "Datenbusbit 0"}, type: "data"}
+    - {number: "34", name: "/RES", function: {en: "Reset, active low", de: "Rücksetzen, aktiv low"}, type: "signal"}
+    - {number: "35", name: "RS3", function: {en: "Register select bit 3", de: "Registerauswahlbit 3"}, type: "data"}
+    - {number: "36", name: "RS2", function: {en: "Register select bit 2", de: "Registerauswahlbit 2"}, type: "data"}
+    - {number: "37", name: "RS1", function: {en: "Register select bit 1", de: "Registerauswahlbit 1"}, type: "data"}
+    - {number: "38", name: "RS0", function: {en: "Register select bit 0", de: "Registerauswahlbit 0"}, type: "data"}
+    - {number: "39", name: "CA2", function: {en: "Port A control line 2", de: "Steuerleitung 2 für Port A"}, type: "signal"}
+    - {number: "40", name: "CA1", function: {en: "Port A control line 1", de: "Steuerleitung 1 für Port A"}, type: "signal"}
+
+- id: mos6526
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MOS 6526 CIA (DIP-40)", da: "MOS 6526 CIA (DIP-40)", de: "MOS 6526 CIA (DIP-40)", el: "MOS 6526 CIA (DIP-40)", en: "MOS 6526 CIA (DIP-40)", es: "MOS 6526 CIA (DIP-40)", fr: "MOS 6526 CIA (DIP-40)", hi: "MOS 6526 CIA (DIP-40)", it: "MOS 6526 CIA (DIP-40)", ja: "MOS 6526 CIA (DIP-40)", nl: "MOS 6526 CIA (DIP-40)", "no": "MOS 6526 CIA (DIP-40)", pl: "MOS 6526 CIA (DIP-40)", pt: "MOS 6526 CIA (DIP-40)", sv: "MOS 6526 CIA (DIP-40)", zh: "MOS 6526 CIA (DIP-40)"}
+  doc: {en: "Commodore 64 interface with two 8-bit ports and a time-of-day clock. DIP-40, top view.", de: "Schnittstellenbaustein des Commodore 64 mit zwei 8-Bit-Ports und Echtzeituhr. DIP-40, Draufsicht."}
+  notes: {en: "The two ports occupy pins 2 through 17. TOD is the dedicated time reference. The serial port uses SP and CNT on pins 39 and 40.", de: "Die beiden Ports belegen Pin 2 bis 17. TOD liefert die Zeitreferenz der Uhr. Der serielle Port nutzt SP und CNT an Pin 39 und 40."}
+  tags: ["mos6526", "mos 6526 cia", "dip-40", "dip40", "retro", "retrocomputing", "home computer", "heimcomputer", "mos technology", "commodore", "mos 6526", "6526", "c64", "commodore 64", "c128", "cia", "cia1", "cia2", "6502", "parallel", "timer"]
+  source: "Commodore / MOS Technology 6526 CIA datasheet, p. 1, pin configuration"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "Complex Interface Adapter", de: "Komplexer Schnittstellenbaustein"}}
+  pins:
+    - {number: "1", name: "VSS", function: {en: "Ground reference", de: "Massebezug"}, type: "ground"}
+    - {number: "2", name: "PA0", function: {en: "Port A, bit 0", de: "Port A, Bit 0"}, type: "io"}
+    - {number: "3", name: "PA1", function: {en: "Port A, bit 1", de: "Port A, Bit 1"}, type: "io"}
+    - {number: "4", name: "PA2", function: {en: "Port A, bit 2", de: "Port A, Bit 2"}, type: "io"}
+    - {number: "5", name: "PA3", function: {en: "Port A, bit 3", de: "Port A, Bit 3"}, type: "io"}
+    - {number: "6", name: "PA4", function: {en: "Port A, bit 4", de: "Port A, Bit 4"}, type: "io"}
+    - {number: "7", name: "PA5", function: {en: "Port A, bit 5", de: "Port A, Bit 5"}, type: "io"}
+    - {number: "8", name: "PA6", function: {en: "Port A, bit 6", de: "Port A, Bit 6"}, type: "io"}
+    - {number: "9", name: "PA7", function: {en: "Port A, bit 7", de: "Port A, Bit 7"}, type: "io"}
+    - {number: "10", name: "PB0", function: {en: "Port B, bit 0", de: "Port B, Bit 0"}, type: "io"}
+    - {number: "11", name: "PB1", function: {en: "Port B, bit 1", de: "Port B, Bit 1"}, type: "io"}
+    - {number: "12", name: "PB2", function: {en: "Port B, bit 2", de: "Port B, Bit 2"}, type: "io"}
+    - {number: "13", name: "PB3", function: {en: "Port B, bit 3", de: "Port B, Bit 3"}, type: "io"}
+    - {number: "14", name: "PB4", function: {en: "Port B, bit 4", de: "Port B, Bit 4"}, type: "io"}
+    - {number: "15", name: "PB5", function: {en: "Port B, bit 5", de: "Port B, Bit 5"}, type: "io"}
+    - {number: "16", name: "PB6", function: {en: "Port B, bit 6", de: "Port B, Bit 6"}, type: "io"}
+    - {number: "17", name: "PB7", function: {en: "Port B, bit 7", de: "Port B, Bit 7"}, type: "io"}
+    - {number: "18", name: "/PC", function: {en: "Port handshake output, active low", de: "Handshake-Ausgang für den Port, aktiv low"}, type: "signal"}
+    - {number: "19", name: "TOD", function: {en: "Time-of-day clock input", de: "Takteingang der Echtzeituhr"}, type: "signal"}
+    - {number: "20", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "21", name: "/IRQ", function: {en: "Interrupt request, active low", de: "Interrupt-Anforderung, aktiv low"}, type: "signal"}
+    - {number: "22", name: "R/W", function: {en: "Read high, write low", de: "Lesen bei High, Schreiben bei Low"}, type: "signal"}
+    - {number: "23", name: "/CS", function: {en: "Chip select, active low", de: "Chipauswahl, aktiv low"}, type: "signal"}
+    - {number: "24", name: "/FLAG", function: {en: "External event input, active low", de: "Eingang für externe Ereignisse, aktiv low"}, type: "signal"}
+    - {number: "25", name: "Φ2", function: {en: "Phase 2 clock input", de: "Takteingang für Phase 2"}, type: "signal"}
+    - {number: "26", name: "DB7", function: {en: "Data bus bit 7", de: "Datenbusbit 7"}, type: "data"}
+    - {number: "27", name: "DB6", function: {en: "Data bus bit 6", de: "Datenbusbit 6"}, type: "data"}
+    - {number: "28", name: "DB5", function: {en: "Data bus bit 5", de: "Datenbusbit 5"}, type: "data"}
+    - {number: "29", name: "DB4", function: {en: "Data bus bit 4", de: "Datenbusbit 4"}, type: "data"}
+    - {number: "30", name: "DB3", function: {en: "Data bus bit 3", de: "Datenbusbit 3"}, type: "data"}
+    - {number: "31", name: "DB2", function: {en: "Data bus bit 2", de: "Datenbusbit 2"}, type: "data"}
+    - {number: "32", name: "DB1", function: {en: "Data bus bit 1", de: "Datenbusbit 1"}, type: "data"}
+    - {number: "33", name: "DB0", function: {en: "Data bus bit 0", de: "Datenbusbit 0"}, type: "data"}
+    - {number: "34", name: "/RES", function: {en: "Reset, active low", de: "Rücksetzen, aktiv low"}, type: "signal"}
+    - {number: "35", name: "RS3", function: {en: "Register select bit 3", de: "Registerauswahlbit 3"}, type: "data"}
+    - {number: "36", name: "RS2", function: {en: "Register select bit 2", de: "Registerauswahlbit 2"}, type: "data"}
+    - {number: "37", name: "RS1", function: {en: "Register select bit 1", de: "Registerauswahlbit 1"}, type: "data"}
+    - {number: "38", name: "RS0", function: {en: "Register select bit 0", de: "Registerauswahlbit 0"}, type: "data"}
+    - {number: "39", name: "SP", function: {en: "Serial data", de: "Serielle Daten"}, type: "io"}
+    - {number: "40", name: "CNT", function: {en: "Serial clock and counter input", de: "Serieller Takt und Zählereingang"}, type: "signal"}
+
+- id: mos6581
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MOS 6581 SID (DIP-28)", da: "MOS 6581 SID (DIP-28)", de: "MOS 6581 SID (DIP-28)", el: "MOS 6581 SID (DIP-28)", en: "MOS 6581 SID (DIP-28)", es: "MOS 6581 SID (DIP-28)", fr: "MOS 6581 SID (DIP-28)", hi: "MOS 6581 SID (DIP-28)", it: "MOS 6581 SID (DIP-28)", ja: "MOS 6581 SID (DIP-28)", nl: "MOS 6581 SID (DIP-28)", "no": "MOS 6581 SID (DIP-28)", pl: "MOS 6581 SID (DIP-28)", pt: "MOS 6581 SID (DIP-28)", sv: "MOS 6581 SID (DIP-28)", zh: "MOS 6581 SID (DIP-28)"}
+  doc: {en: "Commodore 64 Sound Interface Device with three voices and an analog filter. DIP-28, top view.", de: "Soundchip des Commodore 64 mit drei Stimmen und Analogfilter. DIP-28, Draufsicht."}
+  notes: {en: "On the 6581 the two supply pins have different voltages. VCC at pin 25 takes 5 V and VDD at pin 28 takes 12 V. Pins 1–4 form two pairs for the filter capacitors. These ratings apply to the 6581.", de: "Beim 6581 liegen an den beiden Versorgungspins unterschiedliche Spannungen an. VCC an Pin 25 benötigt 5 V und VDD an Pin 28 benötigt 12 V. Pin 1 bis 4 bilden zwei Paare für die Filterkondensatoren. Die Angaben gelten für den 6581."}
+  tags: ["mos6581", "mos 6581 sid", "dip-28", "dip28", "retro", "retrocomputing", "home computer", "heimcomputer", "mos technology", "commodore", "mos 6581", "6581", "sid", "sound interface device", "mos sid", "commodore sid", "6581 sid", "c64", "commodore 64", "c128", "soundchip", "synthesizer", "audio", "filter", "chiptune"]
+  source: "Commodore / MOS Technology 6581 SID datasheet, pp. 1, 2 and 8, pin configuration, block diagram and electrical characteristics"
+  shape: {type: "dip", pins: 28}
+  specs:
+    - {param: "type", text: {en: "Three-voice synthesizer", de: "Dreistimmiger Synthesizer"}}
+    - {param: "vsupply", typ: "5 V", cond: {en: "VCC", de: "VCC"}}
+    - {param: "vsupply", typ: "12 V", cond: {en: "VDD", de: "VDD"}}
+  pins:
+    - {number: "1", name: "CAP1A", function: {en: "Filter capacitor 1, terminal A", de: "Filterkondensator 1, Anschluss A"}, type: "signal"}
+    - {number: "2", name: "CAP1B", function: {en: "Filter capacitor 1, terminal B", de: "Filterkondensator 1, Anschluss B"}, type: "signal"}
+    - {number: "3", name: "CAP2A", function: {en: "Filter capacitor 2, terminal A", de: "Filterkondensator 2, Anschluss A"}, type: "signal"}
+    - {number: "4", name: "CAP2B", function: {en: "Filter capacitor 2, terminal B", de: "Filterkondensator 2, Anschluss B"}, type: "signal"}
+    - {number: "5", name: "/RES", function: {en: "Reset, active low", de: "Rücksetzen, aktiv low"}, type: "signal"}
+    - {number: "6", name: "Φ2", function: {en: "Phase 2 clock input", de: "Takteingang für Phase 2"}, type: "signal"}
+    - {number: "7", name: "R/W", function: {en: "Read high, write low", de: "Lesen bei High, Schreiben bei Low"}, type: "signal"}
+    - {number: "8", name: "/CS", function: {en: "Chip select, active low", de: "Chipauswahl, aktiv low"}, type: "signal"}
+    - {number: "9", name: "A0", function: {en: "Address bit 0", de: "Adressbit 0"}, type: "data"}
+    - {number: "10", name: "A1", function: {en: "Address bit 1", de: "Adressbit 1"}, type: "data"}
+    - {number: "11", name: "A2", function: {en: "Address bit 2", de: "Adressbit 2"}, type: "data"}
+    - {number: "12", name: "A3", function: {en: "Address bit 3", de: "Adressbit 3"}, type: "data"}
+    - {number: "13", name: "A4", function: {en: "Address bit 4", de: "Adressbit 4"}, type: "data"}
+    - {number: "14", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "15", name: "D0", function: {en: "Data bus bit 0", de: "Datenbusbit 0"}, type: "data"}
+    - {number: "16", name: "D1", function: {en: "Data bus bit 1", de: "Datenbusbit 1"}, type: "data"}
+    - {number: "17", name: "D2", function: {en: "Data bus bit 2", de: "Datenbusbit 2"}, type: "data"}
+    - {number: "18", name: "D3", function: {en: "Data bus bit 3", de: "Datenbusbit 3"}, type: "data"}
+    - {number: "19", name: "D4", function: {en: "Data bus bit 4", de: "Datenbusbit 4"}, type: "data"}
+    - {number: "20", name: "D5", function: {en: "Data bus bit 5", de: "Datenbusbit 5"}, type: "data"}
+    - {number: "21", name: "D6", function: {en: "Data bus bit 6", de: "Datenbusbit 6"}, type: "data"}
+    - {number: "22", name: "D7", function: {en: "Data bus bit 7", de: "Datenbusbit 7"}, type: "data"}
+    - {number: "23", name: "POTY", function: {en: "Potentiometer input Y", de: "Potentiometereingang Y"}, type: "signal"}
+    - {number: "24", name: "POTX", function: {en: "Potentiometer input X", de: "Potentiometereingang X"}, type: "signal"}
+    - {number: "25", name: "VCC", function: {en: "5 V digital supply", de: "5-V-Digitalversorgung"}, type: "power"}
+    - {number: "26", name: "EXT IN", function: {en: "External audio input", de: "Externer Audioeingang"}, type: "signal"}
+    - {number: "27", name: "AUDIO OUT", function: {en: "Analog audio output", de: "Analoger Audioausgang"}, type: "signal"}
+    - {number: "28", name: "VDD", function: {en: "12 V analog supply", de: "12-V-Analogversorgung"}, type: "power"}
+
+- id: mos6567
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MOS 6567 VIC-II (DIP-40)", da: "MOS 6567 VIC-II (DIP-40)", de: "MOS 6567 VIC-II (DIP-40)", el: "MOS 6567 VIC-II (DIP-40)", en: "MOS 6567 VIC-II (DIP-40)", es: "MOS 6567 VIC-II (DIP-40)", fr: "MOS 6567 VIC-II (DIP-40)", hi: "MOS 6567 VIC-II (DIP-40)", it: "MOS 6567 VIC-II (DIP-40)", ja: "MOS 6567 VIC-II (DIP-40)", nl: "MOS 6567 VIC-II (DIP-40)", "no": "MOS 6567 VIC-II (DIP-40)", pl: "MOS 6567 VIC-II (DIP-40)", pt: "MOS 6567 VIC-II (DIP-40)", sv: "MOS 6567 VIC-II (DIP-40)", zh: "MOS 6567 VIC-II (DIP-40)"}
+  doc: {en: "NTSC video controller for the Commodore 64. DIP-40, top view.", de: "NTSC-Videocontroller des Commodore 64. DIP-40, Draufsicht."}
+  notes: {en: "Pins 24–29 carry two address bits each in successive phases. DB8 to DB11 carry the four color bits. This drawing shows the original 40-pin VIC-II.", de: "Pin 24 bis 29 übertragen in aufeinanderfolgenden Phasen je zwei Adressbits. DB8 bis DB11 führen die vier Farbbits. Gezeigt ist der ursprüngliche VIC-II mit 40 Pins."}
+  tags: ["mos6567", "mos 6567 vic-ii", "dip-40", "dip40", "retro", "retrocomputing", "home computer", "heimcomputer", "mos technology", "commodore", "mos 6567", "6567", "vic ii", "vic-ii", "vicii", "c64", "commodore 64", "ntsc", "video", "grafik"]
+  source: "Commodore / MOS Technology 6567 VIC-II datasheet, preliminary sheet, p. 1, pin configuration"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "Video controller", de: "Videocontroller"}}
+  pins:
+    - {number: "1", name: "DB6", function: {en: "Data bus bit 6", de: "Datenbusbit 6"}, type: "data"}
+    - {number: "2", name: "DB5", function: {en: "Data bus bit 5", de: "Datenbusbit 5"}, type: "data"}
+    - {number: "3", name: "DB4", function: {en: "Data bus bit 4", de: "Datenbusbit 4"}, type: "data"}
+    - {number: "4", name: "DB3", function: {en: "Data bus bit 3", de: "Datenbusbit 3"}, type: "data"}
+    - {number: "5", name: "DB2", function: {en: "Data bus bit 2", de: "Datenbusbit 2"}, type: "data"}
+    - {number: "6", name: "DB1", function: {en: "Data bus bit 1", de: "Datenbusbit 1"}, type: "data"}
+    - {number: "7", name: "DB0", function: {en: "Data bus bit 0", de: "Datenbusbit 0"}, type: "data"}
+    - {number: "8", name: "/IRQ", function: {en: "Interrupt request, active low", de: "Interrupt-Anforderung, aktiv low"}, type: "signal"}
+    - {number: "9", name: "LP", function: {en: "Light pen input", de: "Lichtgriffeleingang"}, type: "signal"}
+    - {number: "10", name: "/CS", function: {en: "Chip select, active low", de: "Chipauswahl, aktiv low"}, type: "signal"}
+    - {number: "11", name: "R/W", function: {en: "Read high, write low", de: "Lesen bei High, Schreiben bei Low"}, type: "signal"}
+    - {number: "12", name: "BA", function: {en: "Bus available output", de: "Ausgang für Busverfügbarkeit"}, type: "signal"}
+    - {number: "13", name: "VDD", function: {en: "Additional supply for the original VIC-II", de: "Zusätzliche Versorgung des ursprünglichen VIC-II"}, type: "power"}
+    - {number: "14", name: "COLOR", function: {en: "Chrominance output", de: "Farbsignalausgang"}, type: "signal"}
+    - {number: "15", name: "SYNC/LUM", function: {en: "Sync and luminance output", de: "Ausgang für Synchronisation und Helligkeit"}, type: "signal"}
+    - {number: "16", name: "AEC", function: {en: "Address enable control", de: "Steuerung der Adressfreigabe"}, type: "signal"}
+    - {number: "17", name: "Φ0", function: {en: "CPU clock output", de: "Taktausgang für die CPU"}, type: "signal"}
+    - {number: "18", name: "/RAS", function: {en: "Row address strobe, active low", de: "Zeilenadresssignal, aktiv low"}, type: "signal"}
+    - {number: "19", name: "/CAS", function: {en: "Column address strobe, active low", de: "Spaltenadresssignal, aktiv low"}, type: "signal"}
+    - {number: "20", name: "VSS", function: {en: "Ground reference", de: "Massebezug"}, type: "ground"}
+    - {number: "21", name: "COLOR CLK", function: {en: "Color reference clock input", de: "Eingang für den Farbträgertakt"}, type: "signal"}
+    - {number: "22", name: "VIDEO CLK", function: {en: "Video clock input", de: "Videotakteingang"}, type: "signal"}
+    - {number: "23", name: "A11", function: {en: "Address bit 11", de: "Adressbit 11"}, type: "data"}
+    - {number: "24", name: "A0/A8", function: {en: "Multiplexed address bits 0 and 8", de: "Gemultiplexte Adressbits 0 und 8"}, type: "data"}
+    - {number: "25", name: "A1/A9", function: {en: "Multiplexed address bits 1 and 9", de: "Gemultiplexte Adressbits 1 und 9"}, type: "data"}
+    - {number: "26", name: "A2/A10", function: {en: "Multiplexed address bits 2 and 10", de: "Gemultiplexte Adressbits 2 und 10"}, type: "data"}
+    - {number: "27", name: "A3/A11", function: {en: "Multiplexed address bits 3 and 11", de: "Gemultiplexte Adressbits 3 und 11"}, type: "data"}
+    - {number: "28", name: "A4/A12", function: {en: "Multiplexed address bits 4 and 12", de: "Gemultiplexte Adressbits 4 und 12"}, type: "data"}
+    - {number: "29", name: "A5/A13", function: {en: "Multiplexed address bits 5 and 13", de: "Gemultiplexte Adressbits 5 und 13"}, type: "data"}
+    - {number: "30", name: "A6", function: {en: "Address bit 6", de: "Adressbit 6"}, type: "data"}
+    - {number: "31", name: "A7", function: {en: "Address bit 7", de: "Adressbit 7"}, type: "data"}
+    - {number: "32", name: "A8", function: {en: "Address bit 8", de: "Adressbit 8"}, type: "data"}
+    - {number: "33", name: "A9", function: {en: "Address bit 9", de: "Adressbit 9"}, type: "data"}
+    - {number: "34", name: "A10", function: {en: "Address bit 10", de: "Adressbit 10"}, type: "data"}
+    - {number: "35", name: "DB11", function: {en: "Color data bit 3", de: "Farbdatenbit 3"}, type: "data"}
+    - {number: "36", name: "DB10", function: {en: "Color data bit 2", de: "Farbdatenbit 2"}, type: "data"}
+    - {number: "37", name: "DB9", function: {en: "Color data bit 1", de: "Farbdatenbit 1"}, type: "data"}
+    - {number: "38", name: "DB8", function: {en: "Color data bit 0", de: "Farbdatenbit 0"}, type: "data"}
+    - {number: "39", name: "DB7", function: {en: "Data bus bit 7", de: "Datenbusbit 7"}, type: "data"}
+    - {number: "40", name: "VCC", function: {en: "Logic supply", de: "Logikversorgung"}, type: "power"}
+
+- id: mos6532
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MOS 6532 RIOT (DIP-40)", da: "MOS 6532 RIOT (DIP-40)", de: "MOS 6532 RIOT (DIP-40)", el: "MOS 6532 RIOT (DIP-40)", en: "MOS 6532 RIOT (DIP-40)", es: "MOS 6532 RIOT (DIP-40)", fr: "MOS 6532 RIOT (DIP-40)", hi: "MOS 6532 RIOT (DIP-40)", it: "MOS 6532 RIOT (DIP-40)", ja: "MOS 6532 RIOT (DIP-40)", nl: "MOS 6532 RIOT (DIP-40)", "no": "MOS 6532 RIOT (DIP-40)", pl: "MOS 6532 RIOT (DIP-40)", pt: "MOS 6532 RIOT (DIP-40)", sv: "MOS 6532 RIOT (DIP-40)", zh: "MOS 6532 RIOT (DIP-40)"}
+  doc: {en: "Memory, parallel ports and interval timer for 6502 systems. DIP-40, top view.", de: "Speicher, Parallelports und Intervalltimer für 6502-Systeme. DIP-40, Draufsicht."}
+  notes: {en: "The port B pins run in descending bit order across pin 20. The RAM select line distinguishes RAM from the peripheral registers.", de: "Die Bits von Port B liegen in absteigender Reihenfolge beidseits von Pin 20. Die RAM-Auswahl unterscheidet Speicher und Peripherieregister."}
+  tags: ["mos6532", "mos 6532 riot", "dip-40", "dip40", "retro", "retrocomputing", "home computer", "heimcomputer", "mos technology", "commodore", "mos 6532", "6532", "riot", "6502", "atari 2600", "ram", "timer"]
+  source: "Commodore / MOS Technology 6532 RIOT datasheet, p. 1, pin configuration"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "RAM, I/O and timer", de: "RAM, E/A und Timer"}}
+  pins:
+    - {number: "1", name: "VSS", function: {en: "Ground reference", de: "Massebezug"}, type: "ground"}
+    - {number: "2", name: "A5", function: {en: "Address bit 5", de: "Adressbit 5"}, type: "data"}
+    - {number: "3", name: "A4", function: {en: "Address bit 4", de: "Adressbit 4"}, type: "data"}
+    - {number: "4", name: "A3", function: {en: "Address bit 3", de: "Adressbit 3"}, type: "data"}
+    - {number: "5", name: "A2", function: {en: "Address bit 2", de: "Adressbit 2"}, type: "data"}
+    - {number: "6", name: "A1", function: {en: "Address bit 1", de: "Adressbit 1"}, type: "data"}
+    - {number: "7", name: "A0", function: {en: "Address bit 0", de: "Adressbit 0"}, type: "data"}
+    - {number: "8", name: "PA0", function: {en: "Port A, bit 0", de: "Port A, Bit 0"}, type: "io"}
+    - {number: "9", name: "PA1", function: {en: "Port A, bit 1", de: "Port A, Bit 1"}, type: "io"}
+    - {number: "10", name: "PA2", function: {en: "Port A, bit 2", de: "Port A, Bit 2"}, type: "io"}
+    - {number: "11", name: "PA3", function: {en: "Port A, bit 3", de: "Port A, Bit 3"}, type: "io"}
+    - {number: "12", name: "PA4", function: {en: "Port A, bit 4", de: "Port A, Bit 4"}, type: "io"}
+    - {number: "13", name: "PA5", function: {en: "Port A, bit 5", de: "Port A, Bit 5"}, type: "io"}
+    - {number: "14", name: "PA6", function: {en: "Port A, bit 6", de: "Port A, Bit 6"}, type: "io"}
+    - {number: "15", name: "PA7", function: {en: "Port A, bit 7", de: "Port A, Bit 7"}, type: "io"}
+    - {number: "16", name: "PB7", function: {en: "Port B, bit 7", de: "Port B, Bit 7"}, type: "io"}
+    - {number: "17", name: "PB6", function: {en: "Port B, bit 6", de: "Port B, Bit 6"}, type: "io"}
+    - {number: "18", name: "PB5", function: {en: "Port B, bit 5", de: "Port B, Bit 5"}, type: "io"}
+    - {number: "19", name: "PB4", function: {en: "Port B, bit 4", de: "Port B, Bit 4"}, type: "io"}
+    - {number: "20", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "21", name: "PB3", function: {en: "Port B, bit 3", de: "Port B, Bit 3"}, type: "io"}
+    - {number: "22", name: "PB2", function: {en: "Port B, bit 2", de: "Port B, Bit 2"}, type: "io"}
+    - {number: "23", name: "PB1", function: {en: "Port B, bit 1", de: "Port B, Bit 1"}, type: "io"}
+    - {number: "24", name: "PB0", function: {en: "Port B, bit 0", de: "Port B, Bit 0"}, type: "io"}
+    - {number: "25", name: "/IRQ", function: {en: "Interrupt request, active low", de: "Interrupt-Anforderung, aktiv low"}, type: "signal"}
+    - {number: "26", name: "DB7", function: {en: "Data bus bit 7", de: "Datenbusbit 7"}, type: "data"}
+    - {number: "27", name: "DB6", function: {en: "Data bus bit 6", de: "Datenbusbit 6"}, type: "data"}
+    - {number: "28", name: "DB5", function: {en: "Data bus bit 5", de: "Datenbusbit 5"}, type: "data"}
+    - {number: "29", name: "DB4", function: {en: "Data bus bit 4", de: "Datenbusbit 4"}, type: "data"}
+    - {number: "30", name: "DB3", function: {en: "Data bus bit 3", de: "Datenbusbit 3"}, type: "data"}
+    - {number: "31", name: "DB2", function: {en: "Data bus bit 2", de: "Datenbusbit 2"}, type: "data"}
+    - {number: "32", name: "DB1", function: {en: "Data bus bit 1", de: "Datenbusbit 1"}, type: "data"}
+    - {number: "33", name: "DB0", function: {en: "Data bus bit 0", de: "Datenbusbit 0"}, type: "data"}
+    - {number: "34", name: "/RES", function: {en: "Reset, active low", de: "Rücksetzen, aktiv low"}, type: "signal"}
+    - {number: "35", name: "R/W", function: {en: "Read high, write low", de: "Lesen bei High, Schreiben bei Low"}, type: "signal"}
+    - {number: "36", name: "/RS", function: {en: "RAM select, active low", de: "RAM-Auswahl, aktiv low"}, type: "signal"}
+    - {number: "37", name: "/CS2", function: {en: "Chip select 2, active low", de: "Chipauswahl 2, aktiv low"}, type: "signal"}
+    - {number: "38", name: "CS1", function: {en: "Chip select 1, active high", de: "Chipauswahl 1, aktiv high"}, type: "signal"}
+    - {number: "39", name: "Φ2", function: {en: "Phase 2 clock input", de: "Takteingang für Phase 2"}, type: "signal"}
+    - {number: "40", name: "A6", function: {en: "Address bit 6", de: "Adressbit 6"}, type: "data"}
+
+- id: mos6551
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MOS 6551 ACIA (DIP-28)", da: "MOS 6551 ACIA (DIP-28)", de: "MOS 6551 ACIA (DIP-28)", el: "MOS 6551 ACIA (DIP-28)", en: "MOS 6551 ACIA (DIP-28)", es: "MOS 6551 ACIA (DIP-28)", fr: "MOS 6551 ACIA (DIP-28)", hi: "MOS 6551 ACIA (DIP-28)", it: "MOS 6551 ACIA (DIP-28)", ja: "MOS 6551 ACIA (DIP-28)", nl: "MOS 6551 ACIA (DIP-28)", "no": "MOS 6551 ACIA (DIP-28)", pl: "MOS 6551 ACIA (DIP-28)", pt: "MOS 6551 ACIA (DIP-28)", sv: "MOS 6551 ACIA (DIP-28)", zh: "MOS 6551 ACIA (DIP-28)"}
+  doc: {en: "Asynchronous serial interface for the 6502 bus. DIP-28, top view.", de: "Asynchrone serielle Schnittstelle für den 6502-Bus. DIP-28, Draufsicht."}
+  notes: {en: "TxD and RxD are on pins 10 and 12. The data bus starts at DB0 on pin 18. The receive clock has its own pin.", de: "TxD und RxD liegen an Pin 10 und 12. Der Datenbus beginnt mit DB0 an Pin 18. Für den Empfangstakt gibt es einen eigenen Anschluss."}
+  tags: ["mos6551", "mos 6551 acia", "dip-28", "dip28", "retro", "retrocomputing", "home computer", "heimcomputer", "mos technology", "commodore", "mos 6551", "6551", "acia", "uart", "6502", "serial", "seriell", "rs232"]
+  source: "Commodore / MOS Technology 6551 ACIA datasheet, p. 1, pin configuration"
+  shape: {type: "dip", pins: 28}
+  specs:
+    - {param: "type", text: {en: "Serial interface", de: "Serielle Schnittstelle"}}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "2", name: "CS0", function: {en: "Chip select 0, active high", de: "Chipauswahl 0, aktiv high"}, type: "signal"}
+    - {number: "3", name: "/CS1", function: {en: "Chip select 1, active low", de: "Chipauswahl 1, aktiv low"}, type: "signal"}
+    - {number: "4", name: "/RES", function: {en: "Reset, active low", de: "Rücksetzen, aktiv low"}, type: "signal"}
+    - {number: "5", name: "RxC", function: {en: "Receiver clock", de: "Empfangstakt"}, type: "signal"}
+    - {number: "6", name: "XTAL1", function: {en: "Crystal oscillator input", de: "Quarzoszillatoreingang"}, type: "signal"}
+    - {number: "7", name: "XTAL2", function: {en: "Crystal oscillator output", de: "Quarzoszillatorausgang"}, type: "signal"}
+    - {number: "8", name: "/RTS", function: {en: "Request to send, active low", de: "Sendeanforderung, aktiv low"}, type: "signal"}
+    - {number: "9", name: "/CTS", function: {en: "Clear to send, active low", de: "Sendefreigabe, aktiv low"}, type: "signal"}
+    - {number: "10", name: "TxD", function: {en: "Transmit data", de: "Sendedaten"}, type: "data"}
+    - {number: "11", name: "/DTR", function: {en: "Data terminal ready, active low", de: "Endgerät bereit, aktiv low"}, type: "signal"}
+    - {number: "12", name: "RxD", function: {en: "Receive data", de: "Empfangsdaten"}, type: "data"}
+    - {number: "13", name: "RS0", function: {en: "Register select bit 0", de: "Registerauswahlbit 0"}, type: "data"}
+    - {number: "14", name: "RS1", function: {en: "Register select bit 1", de: "Registerauswahlbit 1"}, type: "data"}
+    - {number: "15", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "16", name: "/DCD", function: {en: "Data carrier detect, active low", de: "Träger erkannt, aktiv low"}, type: "signal"}
+    - {number: "17", name: "/DSR", function: {en: "Data set ready, active low", de: "Modem bereit, aktiv low"}, type: "signal"}
+    - {number: "18", name: "DB0", function: {en: "Data bus bit 0", de: "Datenbusbit 0"}, type: "data"}
+    - {number: "19", name: "DB1", function: {en: "Data bus bit 1", de: "Datenbusbit 1"}, type: "data"}
+    - {number: "20", name: "DB2", function: {en: "Data bus bit 2", de: "Datenbusbit 2"}, type: "data"}
+    - {number: "21", name: "DB3", function: {en: "Data bus bit 3", de: "Datenbusbit 3"}, type: "data"}
+    - {number: "22", name: "DB4", function: {en: "Data bus bit 4", de: "Datenbusbit 4"}, type: "data"}
+    - {number: "23", name: "DB5", function: {en: "Data bus bit 5", de: "Datenbusbit 5"}, type: "data"}
+    - {number: "24", name: "DB6", function: {en: "Data bus bit 6", de: "Datenbusbit 6"}, type: "data"}
+    - {number: "25", name: "DB7", function: {en: "Data bus bit 7", de: "Datenbusbit 7"}, type: "data"}
+    - {number: "26", name: "/IRQ", function: {en: "Interrupt request, active low", de: "Interrupt-Anforderung, aktiv low"}, type: "signal"}
+    - {number: "27", name: "Φ2", function: {en: "Phase 2 clock input", de: "Takteingang für Phase 2"}, type: "signal"}
+    - {number: "28", name: "R/W", function: {en: "Read high, write low", de: "Lesen bei High, Schreiben bei Low"}, type: "signal"}
+
+- id: w65c816s
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "WDC W65C816S (DIP-40)", da: "WDC W65C816S (DIP-40)", de: "WDC W65C816S (DIP-40)", el: "WDC W65C816S (DIP-40)", en: "WDC W65C816S (DIP-40)", es: "WDC W65C816S (DIP-40)", fr: "WDC W65C816S (DIP-40)", hi: "WDC W65C816S (DIP-40)", it: "WDC W65C816S (DIP-40)", ja: "WDC W65C816S (DIP-40)", nl: "WDC W65C816S (DIP-40)", "no": "WDC W65C816S (DIP-40)", pl: "WDC W65C816S (DIP-40)", pt: "WDC W65C816S (DIP-40)", sv: "WDC W65C816S (DIP-40)", zh: "WDC W65C816S (DIP-40)"}
+  doc: {en: "16-bit extension of the 6502 architecture with a multiplexed bank address. DIP-40, top view.", de: "16-Bit-Erweiterung der 6502-Architektur mit gemultiplexter Bankadresse. DIP-40, Draufsicht."}
+  notes: {en: "D0 through D7 share pins with the bank address. VPB identifies a vector access and E indicates emulation mode.", de: "D0 bis D7 teilen sich die Anschlüsse mit der Bankadresse. VPB kennzeichnet einen Vektorzugriff, E zeigt den Emulationsmodus an."}
+  tags: ["w65c816s", "wdc w65c816s", "dip-40", "dip40", "retro", "retrocomputing", "home computer", "heimcomputer", "wdc", "65c816", "65816", "6502", "apple iigs", "cpu"]
+  source: "Western Design Center W65C816S, Fig. 2-2, 40-pin DIP and pin descriptions"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "16-bit CPU", de: "16-Bit-CPU"}}
+  pins:
+    - {number: "1", name: "VPB", function: {en: "Vector pull, active low", de: "Vektorabruf, aktiv low"}, type: "signal"}
+    - {number: "2", name: "RDY", function: {en: "Ready input", de: "Bereitschaftseingang"}, type: "signal"}
+    - {number: "3", name: "ABORTB", function: {en: "Abort instruction, active low", de: "Befehl abbrechen, aktiv low"}, type: "signal"}
+    - {number: "4", name: "IRQB", function: {en: "Maskable interrupt, active low", de: "Maskierbarer Interrupt, aktiv low"}, type: "signal"}
+    - {number: "5", name: "MLB", function: {en: "Memory lock, active low", de: "Speichersperre, aktiv low"}, type: "signal"}
+    - {number: "6", name: "NMIB", function: {en: "Non-maskable interrupt, active low", de: "Nicht maskierbarer Interrupt, aktiv low"}, type: "signal"}
+    - {number: "7", name: "VPA", function: {en: "Valid program address", de: "Gültige Programmadresse"}, type: "signal"}
+    - {number: "8", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "9", name: "A0", function: {en: "Address bit 0", de: "Adressbit 0"}, type: "data"}
+    - {number: "10", name: "A1", function: {en: "Address bit 1", de: "Adressbit 1"}, type: "data"}
+    - {number: "11", name: "A2", function: {en: "Address bit 2", de: "Adressbit 2"}, type: "data"}
+    - {number: "12", name: "A3", function: {en: "Address bit 3", de: "Adressbit 3"}, type: "data"}
+    - {number: "13", name: "A4", function: {en: "Address bit 4", de: "Adressbit 4"}, type: "data"}
+    - {number: "14", name: "A5", function: {en: "Address bit 5", de: "Adressbit 5"}, type: "data"}
+    - {number: "15", name: "A6", function: {en: "Address bit 6", de: "Adressbit 6"}, type: "data"}
+    - {number: "16", name: "A7", function: {en: "Address bit 7", de: "Adressbit 7"}, type: "data"}
+    - {number: "17", name: "A8", function: {en: "Address bit 8", de: "Adressbit 8"}, type: "data"}
+    - {number: "18", name: "A9", function: {en: "Address bit 9", de: "Adressbit 9"}, type: "data"}
+    - {number: "19", name: "A10", function: {en: "Address bit 10", de: "Adressbit 10"}, type: "data"}
+    - {number: "20", name: "A11", function: {en: "Address bit 11", de: "Adressbit 11"}, type: "data"}
+    - {number: "21", name: "VSS", function: {en: "Ground reference", de: "Massebezug"}, type: "ground"}
+    - {number: "22", name: "A12", function: {en: "Address bit 12", de: "Adressbit 12"}, type: "data"}
+    - {number: "23", name: "A13", function: {en: "Address bit 13", de: "Adressbit 13"}, type: "data"}
+    - {number: "24", name: "A14", function: {en: "Address bit 14", de: "Adressbit 14"}, type: "data"}
+    - {number: "25", name: "A15", function: {en: "Address bit 15", de: "Adressbit 15"}, type: "data"}
+    - {number: "26", name: "D7", function: {en: "Data bit 7 and bank address A23", de: "Datenbit 7 und Bankadresse A23"}, type: "data"}
+    - {number: "27", name: "D6", function: {en: "Data bit 6 and bank address A22", de: "Datenbit 6 und Bankadresse A22"}, type: "data"}
+    - {number: "28", name: "D5", function: {en: "Data bit 5 and bank address A21", de: "Datenbit 5 und Bankadresse A21"}, type: "data"}
+    - {number: "29", name: "D4", function: {en: "Data bit 4 and bank address A20", de: "Datenbit 4 und Bankadresse A20"}, type: "data"}
+    - {number: "30", name: "D3", function: {en: "Data bit 3 and bank address A19", de: "Datenbit 3 und Bankadresse A19"}, type: "data"}
+    - {number: "31", name: "D2", function: {en: "Data bit 2 and bank address A18", de: "Datenbit 2 und Bankadresse A18"}, type: "data"}
+    - {number: "32", name: "D1", function: {en: "Data bit 1 and bank address A17", de: "Datenbit 1 und Bankadresse A17"}, type: "data"}
+    - {number: "33", name: "D0", function: {en: "Data bit 0 and bank address A16", de: "Datenbit 0 und Bankadresse A16"}, type: "data"}
+    - {number: "34", name: "RWB", function: {en: "Read high, write low", de: "Lesen bei High, Schreiben bei Low"}, type: "signal"}
+    - {number: "35", name: "E", function: {en: "Emulation mode output", de: "Ausgang für Emulationsmodus"}, type: "signal"}
+    - {number: "36", name: "BE", function: {en: "Bus enable input", de: "Busfreigabeeingang"}, type: "signal"}
+    - {number: "37", name: "PHI2", function: {en: "Phase 2 clock input", de: "Takteingang für Phase 2"}, type: "signal"}
+    - {number: "38", name: "MX", function: {en: "Multiplexed accumulator and index width flags", de: "Gemultiplexte Flags für Akkumulator- und Indexbreite"}, type: "signal"}
+    - {number: "39", name: "VDA", function: {en: "Valid data address", de: "Gültige Datenadresse"}, type: "signal"}
+    - {number: "40", name: "RESB", function: {en: "Reset, active low", de: "Rücksetzen, aktiv low"}, type: "signal"}
+
+- id: w65c02s
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "WDC W65C02S (DIP-40)", da: "WDC W65C02S (DIP-40)", de: "WDC W65C02S (DIP-40)", el: "WDC W65C02S (DIP-40)", en: "WDC W65C02S (DIP-40)", es: "WDC W65C02S (DIP-40)", fr: "WDC W65C02S (DIP-40)", hi: "WDC W65C02S (DIP-40)", it: "WDC W65C02S (DIP-40)", ja: "WDC W65C02S (DIP-40)", nl: "WDC W65C02S (DIP-40)", "no": "WDC W65C02S (DIP-40)", pl: "WDC W65C02S (DIP-40)", pt: "WDC W65C02S (DIP-40)", sv: "WDC W65C02S (DIP-40)", zh: "WDC W65C02S (DIP-40)"}
+  doc: {en: "CMOS member of the 6502 processor family. DIP-40, top view.", de: "CMOS-Prozessor der 6502-Familie. DIP-40, Draufsicht."}
+  notes: {en: "Pin 1 is the vector-pull output VPB. This differs from the original NMOS 6502. Pin 36 controls the bus drivers.", de: "Pin 1 ist der Vektorausgang VPB. Hier unterscheidet sich die Belegung vom ursprünglichen NMOS 6502. Pin 36 steuert die Bustreiber."}
+  tags: ["w65c02s", "wdc w65c02s", "dip-40", "dip40", "retro", "retrocomputing", "home computer", "heimcomputer", "wdc", "65c02", "6502", "65c02s", "cpu", "cmos"]
+  source: "Western Design Center W65C02S, Fig. 3-1, 40-pin PDIP and pin descriptions"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "8-bit CMOS CPU", de: "8-Bit-CMOS-CPU"}}
+  pins:
+    - {number: "1", name: "VPB", function: {en: "Vector pull, active low", de: "Vektorabruf, aktiv low"}, type: "signal"}
+    - {number: "2", name: "RDY", function: {en: "Ready input", de: "Bereitschaftseingang"}, type: "signal"}
+    - {number: "3", name: "PHI1O", function: {en: "Phase 1 clock output", de: "Taktausgang für Phase 1"}, type: "signal"}
+    - {number: "4", name: "IRQB", function: {en: "Maskable interrupt, active low", de: "Maskierbarer Interrupt, aktiv low"}, type: "signal"}
+    - {number: "5", name: "MLB", function: {en: "Memory lock, active low", de: "Speichersperre, aktiv low"}, type: "signal"}
+    - {number: "6", name: "NMIB", function: {en: "Non-maskable interrupt, active low", de: "Nicht maskierbarer Interrupt, aktiv low"}, type: "signal"}
+    - {number: "7", name: "SYNC", function: {en: "Opcode fetch indicator", de: "Kennzeichnet das Lesen eines Opcodes"}, type: "signal"}
+    - {number: "8", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "9", name: "A0", function: {en: "Address bit 0", de: "Adressbit 0"}, type: "data"}
+    - {number: "10", name: "A1", function: {en: "Address bit 1", de: "Adressbit 1"}, type: "data"}
+    - {number: "11", name: "A2", function: {en: "Address bit 2", de: "Adressbit 2"}, type: "data"}
+    - {number: "12", name: "A3", function: {en: "Address bit 3", de: "Adressbit 3"}, type: "data"}
+    - {number: "13", name: "A4", function: {en: "Address bit 4", de: "Adressbit 4"}, type: "data"}
+    - {number: "14", name: "A5", function: {en: "Address bit 5", de: "Adressbit 5"}, type: "data"}
+    - {number: "15", name: "A6", function: {en: "Address bit 6", de: "Adressbit 6"}, type: "data"}
+    - {number: "16", name: "A7", function: {en: "Address bit 7", de: "Adressbit 7"}, type: "data"}
+    - {number: "17", name: "A8", function: {en: "Address bit 8", de: "Adressbit 8"}, type: "data"}
+    - {number: "18", name: "A9", function: {en: "Address bit 9", de: "Adressbit 9"}, type: "data"}
+    - {number: "19", name: "A10", function: {en: "Address bit 10", de: "Adressbit 10"}, type: "data"}
+    - {number: "20", name: "A11", function: {en: "Address bit 11", de: "Adressbit 11"}, type: "data"}
+    - {number: "21", name: "VSS", function: {en: "Ground reference", de: "Massebezug"}, type: "ground"}
+    - {number: "22", name: "A12", function: {en: "Address bit 12", de: "Adressbit 12"}, type: "data"}
+    - {number: "23", name: "A13", function: {en: "Address bit 13", de: "Adressbit 13"}, type: "data"}
+    - {number: "24", name: "A14", function: {en: "Address bit 14", de: "Adressbit 14"}, type: "data"}
+    - {number: "25", name: "A15", function: {en: "Address bit 15", de: "Adressbit 15"}, type: "data"}
+    - {number: "26", name: "D7", function: {en: "Data bus bit 7", de: "Datenbusbit 7"}, type: "data"}
+    - {number: "27", name: "D6", function: {en: "Data bus bit 6", de: "Datenbusbit 6"}, type: "data"}
+    - {number: "28", name: "D5", function: {en: "Data bus bit 5", de: "Datenbusbit 5"}, type: "data"}
+    - {number: "29", name: "D4", function: {en: "Data bus bit 4", de: "Datenbusbit 4"}, type: "data"}
+    - {number: "30", name: "D3", function: {en: "Data bus bit 3", de: "Datenbusbit 3"}, type: "data"}
+    - {number: "31", name: "D2", function: {en: "Data bus bit 2", de: "Datenbusbit 2"}, type: "data"}
+    - {number: "32", name: "D1", function: {en: "Data bus bit 1", de: "Datenbusbit 1"}, type: "data"}
+    - {number: "33", name: "D0", function: {en: "Data bus bit 0", de: "Datenbusbit 0"}, type: "data"}
+    - {number: "34", name: "RWB", function: {en: "Read high, write low", de: "Lesen bei High, Schreiben bei Low"}, type: "signal"}
+    - {number: "35", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+    - {number: "36", name: "BE", function: {en: "Bus enable input", de: "Busfreigabeeingang"}, type: "signal"}
+    - {number: "37", name: "PHI2", function: {en: "Phase 2 clock input", de: "Takteingang für Phase 2"}, type: "signal"}
+    - {number: "38", name: "SOB", function: {en: "Set overflow, active low", de: "Überlaufflag setzen, aktiv low"}, type: "signal"}
+    - {number: "39", name: "PHI2O", function: {en: "Phase 2 clock output", de: "Taktausgang für Phase 2"}, type: "signal"}
+    - {number: "40", name: "RESB", function: {en: "Reset, active low", de: "Rücksetzen, aktiv low"}, type: "signal"}
+
+- id: mc6809
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Motorola MC6809 (DIP-40)", da: "Motorola MC6809 (DIP-40)", de: "Motorola MC6809 (DIP-40)", el: "Motorola MC6809 (DIP-40)", en: "Motorola MC6809 (DIP-40)", es: "Motorola MC6809 (DIP-40)", fr: "Motorola MC6809 (DIP-40)", hi: "Motorola MC6809 (DIP-40)", it: "Motorola MC6809 (DIP-40)", ja: "Motorola MC6809 (DIP-40)", nl: "Motorola MC6809 (DIP-40)", "no": "Motorola MC6809 (DIP-40)", pl: "Motorola MC6809 (DIP-40)", pt: "Motorola MC6809 (DIP-40)", sv: "Motorola MC6809 (DIP-40)", zh: "Motorola MC6809 (DIP-40)"}
+  doc: {en: "Motorola 6809 microprocessor with an on-chip oscillator. DIP-40, top view.", de: "Motorola-6809-Mikroprozessor mit integriertem Oszillator. DIP-40, Draufsicht."}
+  notes: {en: "The internal oscillator uses pins 38 and 39. E and Q at pins 34 and 35 are clock outputs on this version.", de: "Der interne Oszillator nutzt Pin 38 und 39. E und Q an Pin 34 und 35 sind bei dieser Version Taktausgänge."}
+  tags: ["mc6809", "motorola mc6809", "dip-40", "dip40", "retro", "retrocomputing", "home computer", "heimcomputer", "6809", "motorola", "cpu", "dragon 32", "trs-80", "coco"]
+  source: "Motorola MC6809 HMOS microprocessor, p. 1, Pin Assignment"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "8-bit CPU", de: "8-Bit-CPU"}}
+  pins:
+    - {number: "1", name: "VSS", function: {en: "Ground reference", de: "Massebezug"}, type: "ground"}
+    - {number: "2", name: "/NMI", function: {en: "Non-maskable interrupt, active low", de: "Nicht maskierbarer Interrupt, aktiv low"}, type: "signal"}
+    - {number: "3", name: "/IRQ", function: {en: "Interrupt request, active low", de: "Interrupt-Anforderung, aktiv low"}, type: "signal"}
+    - {number: "4", name: "/FIRQ", function: {en: "Fast interrupt request, active low", de: "Schnelle Interrupt-Anforderung, aktiv low"}, type: "signal"}
+    - {number: "5", name: "BS", function: {en: "Bus status output", de: "Busstatusausgang"}, type: "signal"}
+    - {number: "6", name: "BA", function: {en: "Bus available output", de: "Ausgang für Busverfügbarkeit"}, type: "signal"}
+    - {number: "7", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "8", name: "A0", function: {en: "Address bit 0", de: "Adressbit 0"}, type: "data"}
+    - {number: "9", name: "A1", function: {en: "Address bit 1", de: "Adressbit 1"}, type: "data"}
+    - {number: "10", name: "A2", function: {en: "Address bit 2", de: "Adressbit 2"}, type: "data"}
+    - {number: "11", name: "A3", function: {en: "Address bit 3", de: "Adressbit 3"}, type: "data"}
+    - {number: "12", name: "A4", function: {en: "Address bit 4", de: "Adressbit 4"}, type: "data"}
+    - {number: "13", name: "A5", function: {en: "Address bit 5", de: "Adressbit 5"}, type: "data"}
+    - {number: "14", name: "A6", function: {en: "Address bit 6", de: "Adressbit 6"}, type: "data"}
+    - {number: "15", name: "A7", function: {en: "Address bit 7", de: "Adressbit 7"}, type: "data"}
+    - {number: "16", name: "A8", function: {en: "Address bit 8", de: "Adressbit 8"}, type: "data"}
+    - {number: "17", name: "A9", function: {en: "Address bit 9", de: "Adressbit 9"}, type: "data"}
+    - {number: "18", name: "A10", function: {en: "Address bit 10", de: "Adressbit 10"}, type: "data"}
+    - {number: "19", name: "A11", function: {en: "Address bit 11", de: "Adressbit 11"}, type: "data"}
+    - {number: "20", name: "A12", function: {en: "Address bit 12", de: "Adressbit 12"}, type: "data"}
+    - {number: "21", name: "A13", function: {en: "Address bit 13", de: "Adressbit 13"}, type: "data"}
+    - {number: "22", name: "A14", function: {en: "Address bit 14", de: "Adressbit 14"}, type: "data"}
+    - {number: "23", name: "A15", function: {en: "Address bit 15", de: "Adressbit 15"}, type: "data"}
+    - {number: "24", name: "D7", function: {en: "Data bus bit 7", de: "Datenbusbit 7"}, type: "data"}
+    - {number: "25", name: "D6", function: {en: "Data bus bit 6", de: "Datenbusbit 6"}, type: "data"}
+    - {number: "26", name: "D5", function: {en: "Data bus bit 5", de: "Datenbusbit 5"}, type: "data"}
+    - {number: "27", name: "D4", function: {en: "Data bus bit 4", de: "Datenbusbit 4"}, type: "data"}
+    - {number: "28", name: "D3", function: {en: "Data bus bit 3", de: "Datenbusbit 3"}, type: "data"}
+    - {number: "29", name: "D2", function: {en: "Data bus bit 2", de: "Datenbusbit 2"}, type: "data"}
+    - {number: "30", name: "D1", function: {en: "Data bus bit 1", de: "Datenbusbit 1"}, type: "data"}
+    - {number: "31", name: "D0", function: {en: "Data bus bit 0", de: "Datenbusbit 0"}, type: "data"}
+    - {number: "32", name: "R/W", function: {en: "Read high, write low", de: "Lesen bei High, Schreiben bei Low"}, type: "signal"}
+    - {number: "33", name: "/DMA/BREQ", function: {en: "DMA or bus request, active low", de: "DMA- oder Busanforderung, aktiv low"}, type: "signal"}
+    - {number: "34", name: "E", function: {en: "Clock output E", de: "Taktausgang E"}, type: "signal"}
+    - {number: "35", name: "Q", function: {en: "Clock output Q", de: "Taktausgang Q"}, type: "signal"}
+    - {number: "36", name: "MRDY", function: {en: "Memory ready input", de: "Bereitschaftseingang für den Speicher"}, type: "signal"}
+    - {number: "37", name: "/RESET", function: {en: "Reset, active low", de: "Rücksetzen, aktiv low"}, type: "signal"}
+    - {number: "38", name: "EXTAL", function: {en: "Oscillator or external clock input", de: "Oszillator- oder externer Takteingang"}, type: "signal"}
+    - {number: "39", name: "XTAL", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "40", name: "/HALT", function: {en: "Halt, active low", de: "Prozessorhalt, aktiv low"}, type: "signal"}
+
+- id: mc6809e
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Motorola MC6809E (DIP-40)", da: "Motorola MC6809E (DIP-40)", de: "Motorola MC6809E (DIP-40)", el: "Motorola MC6809E (DIP-40)", en: "Motorola MC6809E (DIP-40)", es: "Motorola MC6809E (DIP-40)", fr: "Motorola MC6809E (DIP-40)", hi: "Motorola MC6809E (DIP-40)", it: "Motorola MC6809E (DIP-40)", ja: "Motorola MC6809E (DIP-40)", nl: "Motorola MC6809E (DIP-40)", "no": "Motorola MC6809E (DIP-40)", pl: "Motorola MC6809E (DIP-40)", pt: "Motorola MC6809E (DIP-40)", sv: "Motorola MC6809E (DIP-40)", zh: "Motorola MC6809E (DIP-40)"}
+  doc: {en: "Motorola 6809 microprocessor with external clock inputs. DIP-40, top view.", de: "Motorola-6809-Mikroprozessor mit externen Takteingängen. DIP-40, Draufsicht."}
+  notes: {en: "External E and Q clock inputs on pins 34 and 35 distinguish the E version. Pin 39 is the three-state control input.", de: "Externe Takteingänge E und Q an Pin 34 und 35 kennzeichnen die E-Version. Pin 39 schaltet die Bustreiber hochohmig."}
+  tags: ["mc6809e", "motorola mc6809e", "dip-40", "dip40", "retro", "retrocomputing", "home computer", "heimcomputer", "6809", "6809e", "motorola", "cpu", "dragon 32", "trs-80", "coco"]
+  source: "Motorola MC6809E HMOS microprocessor, p. 1, Pin Assignment"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "8-bit CPU", de: "8-Bit-CPU"}}
+  pins:
+    - {number: "1", name: "VSS", function: {en: "Ground reference", de: "Massebezug"}, type: "ground"}
+    - {number: "2", name: "/NMI", function: {en: "Non-maskable interrupt, active low", de: "Nicht maskierbarer Interrupt, aktiv low"}, type: "signal"}
+    - {number: "3", name: "/IRQ", function: {en: "Interrupt request, active low", de: "Interrupt-Anforderung, aktiv low"}, type: "signal"}
+    - {number: "4", name: "/FIRQ", function: {en: "Fast interrupt request, active low", de: "Schnelle Interrupt-Anforderung, aktiv low"}, type: "signal"}
+    - {number: "5", name: "BS", function: {en: "Bus status output", de: "Busstatusausgang"}, type: "signal"}
+    - {number: "6", name: "BA", function: {en: "Bus available output", de: "Ausgang für Busverfügbarkeit"}, type: "signal"}
+    - {number: "7", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "8", name: "A0", function: {en: "Address bit 0", de: "Adressbit 0"}, type: "data"}
+    - {number: "9", name: "A1", function: {en: "Address bit 1", de: "Adressbit 1"}, type: "data"}
+    - {number: "10", name: "A2", function: {en: "Address bit 2", de: "Adressbit 2"}, type: "data"}
+    - {number: "11", name: "A3", function: {en: "Address bit 3", de: "Adressbit 3"}, type: "data"}
+    - {number: "12", name: "A4", function: {en: "Address bit 4", de: "Adressbit 4"}, type: "data"}
+    - {number: "13", name: "A5", function: {en: "Address bit 5", de: "Adressbit 5"}, type: "data"}
+    - {number: "14", name: "A6", function: {en: "Address bit 6", de: "Adressbit 6"}, type: "data"}
+    - {number: "15", name: "A7", function: {en: "Address bit 7", de: "Adressbit 7"}, type: "data"}
+    - {number: "16", name: "A8", function: {en: "Address bit 8", de: "Adressbit 8"}, type: "data"}
+    - {number: "17", name: "A9", function: {en: "Address bit 9", de: "Adressbit 9"}, type: "data"}
+    - {number: "18", name: "A10", function: {en: "Address bit 10", de: "Adressbit 10"}, type: "data"}
+    - {number: "19", name: "A11", function: {en: "Address bit 11", de: "Adressbit 11"}, type: "data"}
+    - {number: "20", name: "A12", function: {en: "Address bit 12", de: "Adressbit 12"}, type: "data"}
+    - {number: "21", name: "A13", function: {en: "Address bit 13", de: "Adressbit 13"}, type: "data"}
+    - {number: "22", name: "A14", function: {en: "Address bit 14", de: "Adressbit 14"}, type: "data"}
+    - {number: "23", name: "A15", function: {en: "Address bit 15", de: "Adressbit 15"}, type: "data"}
+    - {number: "24", name: "D7", function: {en: "Data bus bit 7", de: "Datenbusbit 7"}, type: "data"}
+    - {number: "25", name: "D6", function: {en: "Data bus bit 6", de: "Datenbusbit 6"}, type: "data"}
+    - {number: "26", name: "D5", function: {en: "Data bus bit 5", de: "Datenbusbit 5"}, type: "data"}
+    - {number: "27", name: "D4", function: {en: "Data bus bit 4", de: "Datenbusbit 4"}, type: "data"}
+    - {number: "28", name: "D3", function: {en: "Data bus bit 3", de: "Datenbusbit 3"}, type: "data"}
+    - {number: "29", name: "D2", function: {en: "Data bus bit 2", de: "Datenbusbit 2"}, type: "data"}
+    - {number: "30", name: "D1", function: {en: "Data bus bit 1", de: "Datenbusbit 1"}, type: "data"}
+    - {number: "31", name: "D0", function: {en: "Data bus bit 0", de: "Datenbusbit 0"}, type: "data"}
+    - {number: "32", name: "R/W", function: {en: "Read high, write low", de: "Lesen bei High, Schreiben bei Low"}, type: "signal"}
+    - {number: "33", name: "BUSY", function: {en: "Bus busy output", de: "Ausgang für Busbelegung"}, type: "signal"}
+    - {number: "34", name: "E", function: {en: "Clock input E", de: "Takteingang E"}, type: "signal"}
+    - {number: "35", name: "Q", function: {en: "Clock input Q", de: "Takteingang Q"}, type: "signal"}
+    - {number: "36", name: "AVMA", function: {en: "Advance valid memory address", de: "Vorankündigung einer gültigen Speicheradresse"}, type: "signal"}
+    - {number: "37", name: "/RESET", function: {en: "Reset, active low", de: "Rücksetzen, aktiv low"}, type: "signal"}
+    - {number: "38", name: "LIC", function: {en: "Last instruction cycle", de: "Letzter Zyklus des Befehls"}, type: "signal"}
+    - {number: "39", name: "TSC", function: {en: "Three-state control", de: "Steuerung des hochohmigen Zustands"}, type: "signal"}
+    - {number: "40", name: "/HALT", function: {en: "Halt, active low", de: "Prozessorhalt, aktiv low"}, type: "signal"}
+
+- id: mc6821
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Motorola MC6821 PIA (DIP-40)", da: "Motorola MC6821 PIA (DIP-40)", de: "Motorola MC6821 PIA (DIP-40)", el: "Motorola MC6821 PIA (DIP-40)", en: "Motorola MC6821 PIA (DIP-40)", es: "Motorola MC6821 PIA (DIP-40)", fr: "Motorola MC6821 PIA (DIP-40)", hi: "Motorola MC6821 PIA (DIP-40)", it: "Motorola MC6821 PIA (DIP-40)", ja: "Motorola MC6821 PIA (DIP-40)", nl: "Motorola MC6821 PIA (DIP-40)", "no": "Motorola MC6821 PIA (DIP-40)", pl: "Motorola MC6821 PIA (DIP-40)", pt: "Motorola MC6821 PIA (DIP-40)", sv: "Motorola MC6821 PIA (DIP-40)", zh: "Motorola MC6821 PIA (DIP-40)"}
+  doc: {en: "Two programmable 8-bit peripheral ports for Motorola buses. DIP-40, top view.", de: "Zwei programmierbare 8-Bit-Peripherieports für Motorola-Busse. DIP-40, Draufsicht."}
+  notes: {en: "Each port provides two control lines and its own interrupt output. E at pin 25 is the bus enable input.", de: "Jeder Port besitzt zwei Steuerleitungen und einen eigenen Interruptausgang. E an Pin 25 ist der Freigabeeingang des Busses."}
+  tags: ["mc6821", "motorola mc6821 pia", "dip-40", "dip40", "retro", "retrocomputing", "home computer", "heimcomputer", "6821", "pia", "6821 pia", "6809", "6800", "motorola", "parallel"]
+  source: "Motorola MC6821 Peripheral Interface Adapter, p. 1, Pin Assignment"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "Peripheral Interface Adapter", de: "Peripherieschnittstelle"}}
+  pins:
+    - {number: "1", name: "VSS", function: {en: "Ground reference", de: "Massebezug"}, type: "ground"}
+    - {number: "2", name: "PA0", function: {en: "Port A, bit 0", de: "Port A, Bit 0"}, type: "io"}
+    - {number: "3", name: "PA1", function: {en: "Port A, bit 1", de: "Port A, Bit 1"}, type: "io"}
+    - {number: "4", name: "PA2", function: {en: "Port A, bit 2", de: "Port A, Bit 2"}, type: "io"}
+    - {number: "5", name: "PA3", function: {en: "Port A, bit 3", de: "Port A, Bit 3"}, type: "io"}
+    - {number: "6", name: "PA4", function: {en: "Port A, bit 4", de: "Port A, Bit 4"}, type: "io"}
+    - {number: "7", name: "PA5", function: {en: "Port A, bit 5", de: "Port A, Bit 5"}, type: "io"}
+    - {number: "8", name: "PA6", function: {en: "Port A, bit 6", de: "Port A, Bit 6"}, type: "io"}
+    - {number: "9", name: "PA7", function: {en: "Port A, bit 7", de: "Port A, Bit 7"}, type: "io"}
+    - {number: "10", name: "PB0", function: {en: "Port B, bit 0", de: "Port B, Bit 0"}, type: "io"}
+    - {number: "11", name: "PB1", function: {en: "Port B, bit 1", de: "Port B, Bit 1"}, type: "io"}
+    - {number: "12", name: "PB2", function: {en: "Port B, bit 2", de: "Port B, Bit 2"}, type: "io"}
+    - {number: "13", name: "PB3", function: {en: "Port B, bit 3", de: "Port B, Bit 3"}, type: "io"}
+    - {number: "14", name: "PB4", function: {en: "Port B, bit 4", de: "Port B, Bit 4"}, type: "io"}
+    - {number: "15", name: "PB5", function: {en: "Port B, bit 5", de: "Port B, Bit 5"}, type: "io"}
+    - {number: "16", name: "PB6", function: {en: "Port B, bit 6", de: "Port B, Bit 6"}, type: "io"}
+    - {number: "17", name: "PB7", function: {en: "Port B, bit 7", de: "Port B, Bit 7"}, type: "io"}
+    - {number: "18", name: "CB1", function: {en: "Port B control line 1", de: "Steuerleitung 1 für Port B"}, type: "signal"}
+    - {number: "19", name: "CB2", function: {en: "Port B control line 2", de: "Steuerleitung 2 für Port B"}, type: "signal"}
+    - {number: "20", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "21", name: "R/W", function: {en: "Read high, write low", de: "Lesen bei High, Schreiben bei Low"}, type: "signal"}
+    - {number: "22", name: "CS0", function: {en: "Chip select 0, active high", de: "Chipauswahl 0, aktiv high"}, type: "signal"}
+    - {number: "23", name: "/CS2", function: {en: "Chip select 2, active low", de: "Chipauswahl 2, aktiv low"}, type: "signal"}
+    - {number: "24", name: "CS1", function: {en: "Chip select 1, active high", de: "Chipauswahl 1, aktiv high"}, type: "signal"}
+    - {number: "25", name: "E", function: {en: "Bus enable input", de: "Freigabeeingang des Busses"}, type: "signal"}
+    - {number: "26", name: "D7", function: {en: "Data bus bit 7", de: "Datenbusbit 7"}, type: "data"}
+    - {number: "27", name: "D6", function: {en: "Data bus bit 6", de: "Datenbusbit 6"}, type: "data"}
+    - {number: "28", name: "D5", function: {en: "Data bus bit 5", de: "Datenbusbit 5"}, type: "data"}
+    - {number: "29", name: "D4", function: {en: "Data bus bit 4", de: "Datenbusbit 4"}, type: "data"}
+    - {number: "30", name: "D3", function: {en: "Data bus bit 3", de: "Datenbusbit 3"}, type: "data"}
+    - {number: "31", name: "D2", function: {en: "Data bus bit 2", de: "Datenbusbit 2"}, type: "data"}
+    - {number: "32", name: "D1", function: {en: "Data bus bit 1", de: "Datenbusbit 1"}, type: "data"}
+    - {number: "33", name: "D0", function: {en: "Data bus bit 0", de: "Datenbusbit 0"}, type: "data"}
+    - {number: "34", name: "/RESET", function: {en: "Reset, active low", de: "Rücksetzen, aktiv low"}, type: "signal"}
+    - {number: "35", name: "RS1", function: {en: "Register select bit 1", de: "Registerauswahlbit 1"}, type: "data"}
+    - {number: "36", name: "RS0", function: {en: "Register select bit 0", de: "Registerauswahlbit 0"}, type: "data"}
+    - {number: "37", name: "/IRQB", function: {en: "Port B interrupt request, active low", de: "Interrupt-Anforderung von Port B, aktiv low"}, type: "signal"}
+    - {number: "38", name: "/IRQA", function: {en: "Port A interrupt request, active low", de: "Interrupt-Anforderung von Port A, aktiv low"}, type: "signal"}
+    - {number: "39", name: "CA2", function: {en: "Port A control line 2", de: "Steuerleitung 2 für Port A"}, type: "signal"}
+    - {number: "40", name: "CA1", function: {en: "Port A control line 1", de: "Steuerleitung 1 für Port A"}, type: "signal"}

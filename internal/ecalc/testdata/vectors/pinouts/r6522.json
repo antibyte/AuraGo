@@ -1,0 +1,67 @@
+{
+  "pinout": "r6522",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 1,
+        "io": 16,
+        "signal": 10,
+        "power": 1,
+        "data": 12
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Rockwell R6522 VIA, Pin Configuration and Chip Selects, transcription archived at Zimmers"
+        },
+        {
+          "number": "17",
+          "name": "PB7",
+          "type": "io",
+          "ref": "Rockwell R6522 VIA, Pin Configuration and Chip Selects, transcription archived at Zimmers"
+        },
+        {
+          "number": "20",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Rockwell R6522 VIA, Pin Configuration and Chip Selects, transcription archived at Zimmers"
+        },
+        {
+          "number": "23",
+          "name": "/CS2",
+          "type": "signal",
+          "ref": "Rockwell R6522 VIA, Pin Configuration and Chip Selects, transcription archived at Zimmers"
+        },
+        {
+          "number": "24",
+          "name": "CS1",
+          "type": "signal",
+          "ref": "Rockwell R6522 VIA, Pin Configuration and Chip Selects, transcription archived at Zimmers"
+        },
+        {
+          "number": "33",
+          "name": "D0",
+          "type": "data",
+          "ref": "Rockwell R6522 VIA, Pin Configuration and Chip Selects, transcription archived at Zimmers"
+        },
+        {
+          "number": "40",
+          "name": "CA1",
+          "type": "signal",
+          "ref": "Rockwell R6522 VIA, Pin Configuration and Chip Selects, transcription archived at Zimmers"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Versatile Interface Adapter",
+          "ref": "Rockwell R6522 VIA, Pin Configuration and Chip Selects, transcription archived at Zimmers"
+        }
+      ]
+    }
+  ]
+}

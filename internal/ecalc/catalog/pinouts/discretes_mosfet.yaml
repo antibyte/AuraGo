@@ -1,0 +1,421 @@
+# Package drawings and key data are documented in documentation/ecalc-sources/pinouts/discretes/.
+
+- id: irf510
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "IRF510 (TO-220)", da: "IRF510 (TO-220)", de: "IRF510 (TO-220)", el: "IRF510 (TO-220)", en: "IRF510 (TO-220)", es: "IRF510 (TO-220)", fr: "IRF510 (TO-220)", hi: "IRF510 (TO-220)", it: "IRF510 (TO-220)", ja: "IRF510 (TO-220)", nl: "IRF510 (TO-220)", "no": "IRF510 (TO-220)", pl: "IRF510 (TO-220)", pt: "IRF510 (TO-220)", sv: "IRF510 (TO-220)", zh: "IRF510 (TO-220)"}
+  doc: {en: "IRF510, 100 V N-channel power MOSFET from Vishay Siliconix. TO-220, front view, marking facing you and leads pointing down.", de: "IRF510, 100-V-Leistungs-MOSFET mit N-Kanal von Vishay Siliconix. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The drain is the center lead. The 540 mΩ limit for on-resistance applies at VGS = 10 V and ID = 3.4 A. The continuous current rating assumes a case temperature of 25 °C.", de: "Drain liegt in der Mitte. Der maximale Einschaltwiderstand von 540 mΩ gilt bei VGS = 10 V und ID = 3,4 A. Der angegebene Dauerstrom setzt eine Gehäusetemperatur von 25 °C voraus."}
+  tags: ["irf510", "to-220", "to220", "vishay siliconix", "power", "power mosfet", "mosfet", "fet", "transistor", "leistungsmosfet", "gate", "drain", "source", "n-channel", "n-kanal"]
+  source: "Vishay Siliconix IRF510 datasheet, p. 1, TO-220AB drawing, absolute maximum ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "N-channel power MOSFET", de: "N-Kanal-Leistungs-MOSFET"}}
+    - {param: "vds", max: "100 V"}
+    - {param: "vgs", max: "20 V", cond: {en: "±", de: "±"}}
+    - {param: "id", max: "5.6 A", cond: {en: "TC = 25 °C, VGS = 10 V", de: "TC = 25 °C, VGS = 10 V"}}
+    - {param: "rds_on", max: "540 mΩ", cond: {en: "VGS = 10 V, ID = 3.4 A", de: "VGS = 10 V, ID = 3.4 A"}}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate, control terminal", de: "Gate, Steueranschluss"}, type: "signal"}
+    - {number: "2", name: "D", function: {en: "Drain, center lead", de: "Drain, mittlerer Anschluss"}, type: "signal"}
+    - {number: "3", name: "S", function: {en: "Source, reference for VGS", de: "Source, Bezug für VGS"}, type: "signal"}
+
+- id: irf520
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "IRF520 (TO-220)", da: "IRF520 (TO-220)", de: "IRF520 (TO-220)", el: "IRF520 (TO-220)", en: "IRF520 (TO-220)", es: "IRF520 (TO-220)", fr: "IRF520 (TO-220)", hi: "IRF520 (TO-220)", it: "IRF520 (TO-220)", ja: "IRF520 (TO-220)", nl: "IRF520 (TO-220)", "no": "IRF520 (TO-220)", pl: "IRF520 (TO-220)", pt: "IRF520 (TO-220)", sv: "IRF520 (TO-220)", zh: "IRF520 (TO-220)"}
+  doc: {en: "IRF520, 100 V N-channel power MOSFET from Vishay Siliconix. TO-220, front view, marking facing you and leads pointing down.", de: "IRF520, 100-V-Leistungs-MOSFET mit N-Kanal von Vishay Siliconix. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The drain is the center lead. The 270 mΩ limit for on-resistance applies at VGS = 10 V and ID = 5.5 A. The continuous current rating assumes a case temperature of 25 °C.", de: "Drain liegt in der Mitte. Der maximale Einschaltwiderstand von 270 mΩ gilt bei VGS = 10 V und ID = 5,5 A. Der angegebene Dauerstrom setzt eine Gehäusetemperatur von 25 °C voraus."}
+  tags: ["irf520", "to-220", "to220", "vishay siliconix", "power", "power mosfet", "mosfet", "fet", "transistor", "leistungsmosfet", "gate", "drain", "source", "n-channel", "n-kanal"]
+  source: "Vishay Siliconix IRF520 datasheet, p. 1, TO-220AB drawing, absolute maximum ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "N-channel power MOSFET", de: "N-Kanal-Leistungs-MOSFET"}}
+    - {param: "vds", max: "100 V"}
+    - {param: "vgs", max: "20 V", cond: {en: "±", de: "±"}}
+    - {param: "id", max: "9.2 A", cond: {en: "TC = 25 °C, VGS = 10 V", de: "TC = 25 °C, VGS = 10 V"}}
+    - {param: "rds_on", max: "270 mΩ", cond: {en: "VGS = 10 V, ID = 5.5 A", de: "VGS = 10 V, ID = 5.5 A"}}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate, control terminal", de: "Gate, Steueranschluss"}, type: "signal"}
+    - {number: "2", name: "D", function: {en: "Drain, center lead", de: "Drain, mittlerer Anschluss"}, type: "signal"}
+    - {number: "3", name: "S", function: {en: "Source, reference for VGS", de: "Source, Bezug für VGS"}, type: "signal"}
+
+- id: irf530
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "IRF530 (TO-220)", da: "IRF530 (TO-220)", de: "IRF530 (TO-220)", el: "IRF530 (TO-220)", en: "IRF530 (TO-220)", es: "IRF530 (TO-220)", fr: "IRF530 (TO-220)", hi: "IRF530 (TO-220)", it: "IRF530 (TO-220)", ja: "IRF530 (TO-220)", nl: "IRF530 (TO-220)", "no": "IRF530 (TO-220)", pl: "IRF530 (TO-220)", pt: "IRF530 (TO-220)", sv: "IRF530 (TO-220)", zh: "IRF530 (TO-220)"}
+  doc: {en: "IRF530, 100 V N-channel power MOSFET from Vishay Siliconix. TO-220, front view, marking facing you and leads pointing down.", de: "IRF530, 100-V-Leistungs-MOSFET mit N-Kanal von Vishay Siliconix. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The drain is the center lead. The 160 mΩ limit for on-resistance applies at VGS = 10 V and ID = 8.4 A. The continuous current rating assumes a case temperature of 25 °C.", de: "Drain liegt in der Mitte. Der maximale Einschaltwiderstand von 160 mΩ gilt bei VGS = 10 V und ID = 8,4 A. Der angegebene Dauerstrom setzt eine Gehäusetemperatur von 25 °C voraus."}
+  tags: ["irf530", "to-220", "to220", "vishay siliconix", "power", "power mosfet", "mosfet", "fet", "transistor", "leistungsmosfet", "gate", "drain", "source", "n-channel", "n-kanal"]
+  source: "Vishay Siliconix IRF530 datasheet, p. 1, TO-220AB drawing, absolute maximum ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "N-channel power MOSFET", de: "N-Kanal-Leistungs-MOSFET"}}
+    - {param: "vds", max: "100 V"}
+    - {param: "vgs", max: "20 V", cond: {en: "±", de: "±"}}
+    - {param: "id", max: "14 A", cond: {en: "TC = 25 °C, VGS = 10 V", de: "TC = 25 °C, VGS = 10 V"}}
+    - {param: "rds_on", max: "160 mΩ", cond: {en: "VGS = 10 V, ID = 8.4 A", de: "VGS = 10 V, ID = 8.4 A"}}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate, control terminal", de: "Gate, Steueranschluss"}, type: "signal"}
+    - {number: "2", name: "D", function: {en: "Drain, center lead", de: "Drain, mittlerer Anschluss"}, type: "signal"}
+    - {number: "3", name: "S", function: {en: "Source, reference for VGS", de: "Source, Bezug für VGS"}, type: "signal"}
+
+- id: irf540
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "IRF540 (TO-220)", da: "IRF540 (TO-220)", de: "IRF540 (TO-220)", el: "IRF540 (TO-220)", en: "IRF540 (TO-220)", es: "IRF540 (TO-220)", fr: "IRF540 (TO-220)", hi: "IRF540 (TO-220)", it: "IRF540 (TO-220)", ja: "IRF540 (TO-220)", nl: "IRF540 (TO-220)", "no": "IRF540 (TO-220)", pl: "IRF540 (TO-220)", pt: "IRF540 (TO-220)", sv: "IRF540 (TO-220)", zh: "IRF540 (TO-220)"}
+  doc: {en: "IRF540, 100 V N-channel power MOSFET from Vishay Siliconix. TO-220, front view, marking facing you and leads pointing down.", de: "IRF540, 100-V-Leistungs-MOSFET mit N-Kanal von Vishay Siliconix. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The drain is the center lead. The 77 mΩ limit for on-resistance applies at VGS = 10 V and ID = 17 A. The continuous current rating assumes a case temperature of 25 °C.", de: "Drain liegt in der Mitte. Der maximale Einschaltwiderstand von 77 mΩ gilt bei VGS = 10 V und ID = 17 A. Der angegebene Dauerstrom setzt eine Gehäusetemperatur von 25 °C voraus."}
+  tags: ["irf540", "to-220", "to220", "vishay siliconix", "power", "power mosfet", "mosfet", "fet", "transistor", "leistungsmosfet", "gate", "drain", "source", "n-channel", "n-kanal"]
+  source: "Vishay Siliconix IRF540 datasheet, p. 1, TO-220AB drawing, absolute maximum ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "N-channel power MOSFET", de: "N-Kanal-Leistungs-MOSFET"}}
+    - {param: "vds", max: "100 V"}
+    - {param: "vgs", max: "20 V", cond: {en: "±", de: "±"}}
+    - {param: "id", max: "28 A", cond: {en: "TC = 25 °C, VGS = 10 V", de: "TC = 25 °C, VGS = 10 V"}}
+    - {param: "rds_on", max: "77 mΩ", cond: {en: "VGS = 10 V, ID = 17 A", de: "VGS = 10 V, ID = 17 A"}}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate, control terminal", de: "Gate, Steueranschluss"}, type: "signal"}
+    - {number: "2", name: "D", function: {en: "Drain, center lead", de: "Drain, mittlerer Anschluss"}, type: "signal"}
+    - {number: "3", name: "S", function: {en: "Source, reference for VGS", de: "Source, Bezug für VGS"}, type: "signal"}
+
+- id: irf9530
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "IRF9530 (TO-220)", da: "IRF9530 (TO-220)", de: "IRF9530 (TO-220)", el: "IRF9530 (TO-220)", en: "IRF9530 (TO-220)", es: "IRF9530 (TO-220)", fr: "IRF9530 (TO-220)", hi: "IRF9530 (TO-220)", it: "IRF9530 (TO-220)", ja: "IRF9530 (TO-220)", nl: "IRF9530 (TO-220)", "no": "IRF9530 (TO-220)", pl: "IRF9530 (TO-220)", pt: "IRF9530 (TO-220)", sv: "IRF9530 (TO-220)", zh: "IRF9530 (TO-220)"}
+  doc: {en: "IRF9530, 100 V P-channel power MOSFET from Vishay Siliconix. TO-220, front view, marking facing you and leads pointing down.", de: "IRF9530, 100-V-Leistungs-MOSFET mit P-Kanal von Vishay Siliconix. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The drain is the center lead. The 300 mΩ limit for on-resistance applies at VGS = -10 V and ID = -7.2 A. The voltage and current limits are given as magnitudes.", de: "Drain liegt in der Mitte. Der maximale Einschaltwiderstand von 300 mΩ gilt bei VGS = -10 V und ID = -7,2 A. Spannungs- und Stromgrenzen sind als Beträge angegeben."}
+  tags: ["irf9530", "to-220", "to220", "vishay siliconix", "power", "power mosfet", "mosfet", "fet", "transistor", "leistungsmosfet", "gate", "drain", "source", "p-channel", "p-kanal"]
+  source: "Vishay Siliconix IRF9530 datasheet, p. 1, TO-220AB drawing, absolute maximum ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "P-channel power MOSFET", de: "P-Kanal-Leistungs-MOSFET"}}
+    - {param: "vds", max: "100 V"}
+    - {param: "vgs", max: "20 V", cond: {en: "±", de: "±"}}
+    - {param: "id", max: "12 A", cond: {en: "TC = 25 °C, VGS = -10 V", de: "TC = 25 °C, VGS = -10 V"}}
+    - {param: "rds_on", max: "300 mΩ", cond: {en: "VGS = -10 V, ID = -7.2 A", de: "VGS = -10 V, ID = -7.2 A"}}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate, control terminal", de: "Gate, Steueranschluss"}, type: "signal"}
+    - {number: "2", name: "D", function: {en: "Drain, center lead", de: "Drain, mittlerer Anschluss"}, type: "signal"}
+    - {number: "3", name: "S", function: {en: "Source, reference for VGS", de: "Source, Bezug für VGS"}, type: "signal"}
+
+- id: irlz44
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "IRLZ44 (TO-220)", da: "IRLZ44 (TO-220)", de: "IRLZ44 (TO-220)", el: "IRLZ44 (TO-220)", en: "IRLZ44 (TO-220)", es: "IRLZ44 (TO-220)", fr: "IRLZ44 (TO-220)", hi: "IRLZ44 (TO-220)", it: "IRLZ44 (TO-220)", ja: "IRLZ44 (TO-220)", nl: "IRLZ44 (TO-220)", "no": "IRLZ44 (TO-220)", pl: "IRLZ44 (TO-220)", pt: "IRLZ44 (TO-220)", sv: "IRLZ44 (TO-220)", zh: "IRLZ44 (TO-220)"}
+  doc: {en: "IRLZ44, 60 V N-channel power MOSFET from Vishay Siliconix. TO-220, front view, marking facing you and leads pointing down.", de: "IRLZ44, 60-V-Leistungs-MOSFET mit N-Kanal von Vishay Siliconix. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The drain is the center lead. The 28 mΩ limit for on-resistance applies at VGS = 5 V and ID = 31 A. The continuous current rating assumes a case temperature of 25 °C.", de: "Drain liegt in der Mitte. Der maximale Einschaltwiderstand von 28 mΩ gilt bei VGS = 5 V und ID = 31 A. Der angegebene Dauerstrom setzt eine Gehäusetemperatur von 25 °C voraus."}
+  tags: ["irlz44", "to-220", "to220", "vishay siliconix", "logic-level", "power mosfet", "mosfet", "fet", "transistor", "leistungsmosfet", "gate", "drain", "source", "n-channel", "n-kanal", "logic level", "logikpegel"]
+  source: "Vishay Siliconix IRLZ44 datasheet, p. 1, TO-220AB drawing, absolute maximum ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "N-channel power MOSFET", de: "N-Kanal-Leistungs-MOSFET"}}
+    - {param: "vds", max: "60 V"}
+    - {param: "vgs", max: "10 V", cond: {en: "±", de: "±"}}
+    - {param: "id", max: "50 A", cond: {en: "TC = 25 °C, VGS = 5 V", de: "TC = 25 °C, VGS = 5 V"}}
+    - {param: "rds_on", max: "28 mΩ", cond: {en: "VGS = 5 V, ID = 31 A", de: "VGS = 5 V, ID = 31 A"}}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate, control terminal", de: "Gate, Steueranschluss"}, type: "signal"}
+    - {number: "2", name: "D", function: {en: "Drain, center lead", de: "Drain, mittlerer Anschluss"}, type: "signal"}
+    - {number: "3", name: "S", function: {en: "Source, reference for VGS", de: "Source, Bezug für VGS"}, type: "signal"}
+
+- id: stp16nf06
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "STP16NF06 (TO-220)", da: "STP16NF06 (TO-220)", de: "STP16NF06 (TO-220)", el: "STP16NF06 (TO-220)", en: "STP16NF06 (TO-220)", es: "STP16NF06 (TO-220)", fr: "STP16NF06 (TO-220)", hi: "STP16NF06 (TO-220)", it: "STP16NF06 (TO-220)", ja: "STP16NF06 (TO-220)", nl: "STP16NF06 (TO-220)", "no": "STP16NF06 (TO-220)", pl: "STP16NF06 (TO-220)", pt: "STP16NF06 (TO-220)", sv: "STP16NF06 (TO-220)", zh: "STP16NF06 (TO-220)"}
+  doc: {en: "STP16NF06, 60 V N-channel power MOSFET from STMicroelectronics. TO-220, front view, marking facing you and leads pointing down.", de: "STP16NF06, 60-V-Leistungs-MOSFET mit N-Kanal von STMicroelectronics. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The drain is the center lead. The 100 mΩ limit for on-resistance applies at VGS = 10 V and ID = 8 A. The continuous current rating assumes a case temperature of 25 °C.", de: "Drain liegt in der Mitte. Der maximale Einschaltwiderstand von 100 mΩ gilt bei VGS = 10 V und ID = 8 A. Der angegebene Dauerstrom setzt eine Gehäusetemperatur von 25 °C voraus."}
+  tags: ["stp16nf06", "to-220", "to220", "stmicroelectronics", "stripfet", "power mosfet", "mosfet", "fet", "transistor", "leistungsmosfet", "gate", "drain", "source", "n-channel", "n-kanal"]
+  source: "STMicroelectronics STP16NF06 datasheet, p. 1, TO-220 and internal schematic, absolute maximum ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "N-channel power MOSFET", de: "N-Kanal-Leistungs-MOSFET"}}
+    - {param: "vds", max: "60 V"}
+    - {param: "vgs", max: "20 V", cond: {en: "±", de: "±"}}
+    - {param: "id", max: "16 A", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: "rds_on", max: "100 mΩ", cond: {en: "VGS = 10 V, ID = 8 A", de: "VGS = 10 V, ID = 8 A"}}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate, control terminal", de: "Gate, Steueranschluss"}, type: "signal"}
+    - {number: "2", name: "D", function: {en: "Drain, center lead", de: "Drain, mittlerer Anschluss"}, type: "signal"}
+    - {number: "3", name: "S", function: {en: "Source, reference for VGS", de: "Source, Bezug für VGS"}, type: "signal"}
+
+- id: stp40nf10
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "STP40NF10 (TO-220)", da: "STP40NF10 (TO-220)", de: "STP40NF10 (TO-220)", el: "STP40NF10 (TO-220)", en: "STP40NF10 (TO-220)", es: "STP40NF10 (TO-220)", fr: "STP40NF10 (TO-220)", hi: "STP40NF10 (TO-220)", it: "STP40NF10 (TO-220)", ja: "STP40NF10 (TO-220)", nl: "STP40NF10 (TO-220)", "no": "STP40NF10 (TO-220)", pl: "STP40NF10 (TO-220)", pt: "STP40NF10 (TO-220)", sv: "STP40NF10 (TO-220)", zh: "STP40NF10 (TO-220)"}
+  doc: {en: "STP40NF10, 100 V N-channel power MOSFET from STMicroelectronics. TO-220, front view, marking facing you and leads pointing down.", de: "STP40NF10, 100-V-Leistungs-MOSFET mit N-Kanal von STMicroelectronics. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The drain is the center lead. The 28 mΩ limit for on-resistance applies at VGS = 10 V and ID = 25 A. The continuous current rating assumes a case temperature of 25 °C.", de: "Drain liegt in der Mitte. Der maximale Einschaltwiderstand von 28 mΩ gilt bei VGS = 10 V und ID = 25 A. Der angegebene Dauerstrom setzt eine Gehäusetemperatur von 25 °C voraus."}
+  tags: ["stp40nf10", "to-220", "to220", "stmicroelectronics", "stripfet", "power mosfet", "mosfet", "fet", "transistor", "leistungsmosfet", "gate", "drain", "source", "n-channel", "n-kanal"]
+  source: "STMicroelectronics STP40NF10 datasheet, p. 1, TO-220 and internal schematic, absolute maximum ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "N-channel power MOSFET", de: "N-Kanal-Leistungs-MOSFET"}}
+    - {param: "vds", max: "100 V"}
+    - {param: "vgs", max: "20 V", cond: {en: "±", de: "±"}}
+    - {param: "id", max: "50 A", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: "rds_on", max: "28 mΩ", cond: {en: "VGS = 10 V, ID = 25 A", de: "VGS = 10 V, ID = 25 A"}}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate, control terminal", de: "Gate, Steueranschluss"}, type: "signal"}
+    - {number: "2", name: "D", function: {en: "Drain, center lead", de: "Drain, mittlerer Anschluss"}, type: "signal"}
+    - {number: "3", name: "S", function: {en: "Source, reference for VGS", de: "Source, Bezug für VGS"}, type: "signal"}
+
+- id: stp45nf06
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "STP45NF06 (TO-220)", da: "STP45NF06 (TO-220)", de: "STP45NF06 (TO-220)", el: "STP45NF06 (TO-220)", en: "STP45NF06 (TO-220)", es: "STP45NF06 (TO-220)", fr: "STP45NF06 (TO-220)", hi: "STP45NF06 (TO-220)", it: "STP45NF06 (TO-220)", ja: "STP45NF06 (TO-220)", nl: "STP45NF06 (TO-220)", "no": "STP45NF06 (TO-220)", pl: "STP45NF06 (TO-220)", pt: "STP45NF06 (TO-220)", sv: "STP45NF06 (TO-220)", zh: "STP45NF06 (TO-220)"}
+  doc: {en: "STP45NF06, 60 V N-channel power MOSFET from STMicroelectronics. TO-220, front view, marking facing you and leads pointing down.", de: "STP45NF06, 60-V-Leistungs-MOSFET mit N-Kanal von STMicroelectronics. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The drain is the center lead. The 28 mΩ limit for on-resistance applies at VGS = 10 V and ID = 19 A. The continuous current rating assumes a case temperature of 25 °C.", de: "Drain liegt in der Mitte. Der maximale Einschaltwiderstand von 28 mΩ gilt bei VGS = 10 V und ID = 19 A. Der angegebene Dauerstrom setzt eine Gehäusetemperatur von 25 °C voraus."}
+  tags: ["stp45nf06", "to-220", "to220", "stmicroelectronics", "stripfet", "power mosfet", "mosfet", "fet", "transistor", "leistungsmosfet", "gate", "drain", "source", "n-channel", "n-kanal"]
+  source: "STMicroelectronics STP45NF06 datasheet, p. 1, TO-220 and internal schematic, absolute maximum ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "N-channel power MOSFET", de: "N-Kanal-Leistungs-MOSFET"}}
+    - {param: "vds", max: "60 V"}
+    - {param: "vgs", max: "20 V", cond: {en: "±", de: "±"}}
+    - {param: "id", max: "38 A", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: "rds_on", max: "28 mΩ", cond: {en: "VGS = 10 V, ID = 19 A", de: "VGS = 10 V, ID = 19 A"}}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate, control terminal", de: "Gate, Steueranschluss"}, type: "signal"}
+    - {number: "2", name: "D", function: {en: "Drain, center lead", de: "Drain, mittlerer Anschluss"}, type: "signal"}
+    - {number: "3", name: "S", function: {en: "Source, reference for VGS", de: "Source, Bezug für VGS"}, type: "signal"}
+
+- id: stp55nf06
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "STP55NF06 (TO-220)", da: "STP55NF06 (TO-220)", de: "STP55NF06 (TO-220)", el: "STP55NF06 (TO-220)", en: "STP55NF06 (TO-220)", es: "STP55NF06 (TO-220)", fr: "STP55NF06 (TO-220)", hi: "STP55NF06 (TO-220)", it: "STP55NF06 (TO-220)", ja: "STP55NF06 (TO-220)", nl: "STP55NF06 (TO-220)", "no": "STP55NF06 (TO-220)", pl: "STP55NF06 (TO-220)", pt: "STP55NF06 (TO-220)", sv: "STP55NF06 (TO-220)", zh: "STP55NF06 (TO-220)"}
+  doc: {en: "STP55NF06, 60 V N-channel power MOSFET from STMicroelectronics. TO-220, front view, marking facing you and leads pointing down.", de: "STP55NF06, 60-V-Leistungs-MOSFET mit N-Kanal von STMicroelectronics. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The drain is the center lead. The 18 mΩ limit for on-resistance applies at VGS = 10 V and ID = 27.5 A. The continuous current rating assumes a case temperature of 25 °C.", de: "Drain liegt in der Mitte. Der maximale Einschaltwiderstand von 18 mΩ gilt bei VGS = 10 V und ID = 27,5 A. Der angegebene Dauerstrom setzt eine Gehäusetemperatur von 25 °C voraus."}
+  tags: ["stp55nf06", "to-220", "to220", "stmicroelectronics", "stripfet", "power mosfet", "mosfet", "fet", "transistor", "leistungsmosfet", "gate", "drain", "source", "n-channel", "n-kanal"]
+  source: "STMicroelectronics STP55NF06 datasheet, p. 1, TO-220 and internal schematic, absolute maximum ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "N-channel power MOSFET", de: "N-Kanal-Leistungs-MOSFET"}}
+    - {param: "vds", max: "60 V"}
+    - {param: "vgs", max: "20 V", cond: {en: "±", de: "±"}}
+    - {param: "id", max: "50 A", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: "rds_on", max: "18 mΩ", cond: {en: "VGS = 10 V, ID = 27.5 A", de: "VGS = 10 V, ID = 27.5 A"}}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate, control terminal", de: "Gate, Steueranschluss"}, type: "signal"}
+    - {number: "2", name: "D", function: {en: "Drain, center lead", de: "Drain, mittlerer Anschluss"}, type: "signal"}
+    - {number: "3", name: "S", function: {en: "Source, reference for VGS", de: "Source, Bezug für VGS"}, type: "signal"}
+
+- id: stp60nf06
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "STP60NF06 (TO-220)", da: "STP60NF06 (TO-220)", de: "STP60NF06 (TO-220)", el: "STP60NF06 (TO-220)", en: "STP60NF06 (TO-220)", es: "STP60NF06 (TO-220)", fr: "STP60NF06 (TO-220)", hi: "STP60NF06 (TO-220)", it: "STP60NF06 (TO-220)", ja: "STP60NF06 (TO-220)", nl: "STP60NF06 (TO-220)", "no": "STP60NF06 (TO-220)", pl: "STP60NF06 (TO-220)", pt: "STP60NF06 (TO-220)", sv: "STP60NF06 (TO-220)", zh: "STP60NF06 (TO-220)"}
+  doc: {en: "STP60NF06, 60 V N-channel power MOSFET from STMicroelectronics. TO-220, front view, marking facing you and leads pointing down.", de: "STP60NF06, 60-V-Leistungs-MOSFET mit N-Kanal von STMicroelectronics. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The drain is the center lead. The 16 mΩ limit for on-resistance applies at VGS = 10 V and ID = 30 A. The continuous current rating assumes a case temperature of 25 °C.", de: "Drain liegt in der Mitte. Der maximale Einschaltwiderstand von 16 mΩ gilt bei VGS = 10 V und ID = 30 A. Der angegebene Dauerstrom setzt eine Gehäusetemperatur von 25 °C voraus."}
+  tags: ["stp60nf06", "to-220", "to220", "stmicroelectronics", "stripfet", "power mosfet", "mosfet", "fet", "transistor", "leistungsmosfet", "gate", "drain", "source", "n-channel", "n-kanal"]
+  source: "STMicroelectronics STP60NF06 datasheet, p. 1, TO-220 and internal schematic, absolute maximum ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "N-channel power MOSFET", de: "N-Kanal-Leistungs-MOSFET"}}
+    - {param: "vds", max: "60 V"}
+    - {param: "vgs", max: "20 V", cond: {en: "±", de: "±"}}
+    - {param: "id", max: "60 A", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: "rds_on", max: "16 mΩ", cond: {en: "VGS = 10 V, ID = 30 A", de: "VGS = 10 V, ID = 30 A"}}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate, control terminal", de: "Gate, Steueranschluss"}, type: "signal"}
+    - {number: "2", name: "D", function: {en: "Drain, center lead", de: "Drain, mittlerer Anschluss"}, type: "signal"}
+    - {number: "3", name: "S", function: {en: "Source, reference for VGS", de: "Source, Bezug für VGS"}, type: "signal"}
+
+- id: stp60nf10
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "STP60NF10 (TO-220)", da: "STP60NF10 (TO-220)", de: "STP60NF10 (TO-220)", el: "STP60NF10 (TO-220)", en: "STP60NF10 (TO-220)", es: "STP60NF10 (TO-220)", fr: "STP60NF10 (TO-220)", hi: "STP60NF10 (TO-220)", it: "STP60NF10 (TO-220)", ja: "STP60NF10 (TO-220)", nl: "STP60NF10 (TO-220)", "no": "STP60NF10 (TO-220)", pl: "STP60NF10 (TO-220)", pt: "STP60NF10 (TO-220)", sv: "STP60NF10 (TO-220)", zh: "STP60NF10 (TO-220)"}
+  doc: {en: "STP60NF10, 100 V N-channel power MOSFET from STMicroelectronics. TO-220, front view, marking facing you and leads pointing down.", de: "STP60NF10, 100-V-Leistungs-MOSFET mit N-Kanal von STMicroelectronics. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The drain is the center lead. The 23 mΩ limit for on-resistance applies at VGS = 10 V and ID = 40 A. The continuous current rating assumes a case temperature of 25 °C.", de: "Drain liegt in der Mitte. Der maximale Einschaltwiderstand von 23 mΩ gilt bei VGS = 10 V und ID = 40 A. Der angegebene Dauerstrom setzt eine Gehäusetemperatur von 25 °C voraus."}
+  tags: ["stp60nf10", "to-220", "to220", "stmicroelectronics", "stripfet", "power mosfet", "mosfet", "fet", "transistor", "leistungsmosfet", "gate", "drain", "source", "n-channel", "n-kanal"]
+  source: "STMicroelectronics STP60NF10 datasheet, p. 1, TO-220 and internal schematic, absolute maximum ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "N-channel power MOSFET", de: "N-Kanal-Leistungs-MOSFET"}}
+    - {param: "vds", max: "100 V"}
+    - {param: "vgs", max: "20 V", cond: {en: "±", de: "±"}}
+    - {param: "id", max: "80 A", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: "rds_on", max: "23 mΩ", cond: {en: "VGS = 10 V, ID = 40 A", de: "VGS = 10 V, ID = 40 A"}}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate, control terminal", de: "Gate, Steueranschluss"}, type: "signal"}
+    - {number: "2", name: "D", function: {en: "Drain, center lead", de: "Drain, mittlerer Anschluss"}, type: "signal"}
+    - {number: "3", name: "S", function: {en: "Source, reference for VGS", de: "Source, Bezug für VGS"}, type: "signal"}
+
+- id: stp75nf20
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "STP75NF20 (TO-220)", da: "STP75NF20 (TO-220)", de: "STP75NF20 (TO-220)", el: "STP75NF20 (TO-220)", en: "STP75NF20 (TO-220)", es: "STP75NF20 (TO-220)", fr: "STP75NF20 (TO-220)", hi: "STP75NF20 (TO-220)", it: "STP75NF20 (TO-220)", ja: "STP75NF20 (TO-220)", nl: "STP75NF20 (TO-220)", "no": "STP75NF20 (TO-220)", pl: "STP75NF20 (TO-220)", pt: "STP75NF20 (TO-220)", sv: "STP75NF20 (TO-220)", zh: "STP75NF20 (TO-220)"}
+  doc: {en: "STP75NF20, 200 V N-channel power MOSFET from STMicroelectronics. TO-220, front view, marking facing you and leads pointing down.", de: "STP75NF20, 200-V-Leistungs-MOSFET mit N-Kanal von STMicroelectronics. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The drain is the center lead. The 34 mΩ limit for on-resistance applies at VGS = 10 V and ID = 37 A. The continuous current rating assumes a case temperature of 25 °C.", de: "Drain liegt in der Mitte. Der maximale Einschaltwiderstand von 34 mΩ gilt bei VGS = 10 V und ID = 37 A. Der angegebene Dauerstrom setzt eine Gehäusetemperatur von 25 °C voraus."}
+  tags: ["stp75nf20", "to-220", "to220", "stmicroelectronics", "stripfet", "power mosfet", "mosfet", "fet", "transistor", "leistungsmosfet", "gate", "drain", "source", "n-channel", "n-kanal"]
+  source: "STMicroelectronics STP75NF20 datasheet, p. 1, TO-220 and internal schematic, absolute maximum ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "N-channel power MOSFET", de: "N-Kanal-Leistungs-MOSFET"}}
+    - {param: "vds", max: "200 V"}
+    - {param: "vgs", max: "20 V", cond: {en: "±", de: "±"}}
+    - {param: "id", max: "75 A", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: "rds_on", max: "34 mΩ", cond: {en: "VGS = 10 V, ID = 37 A", de: "VGS = 10 V, ID = 37 A"}}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate, control terminal", de: "Gate, Steueranschluss"}, type: "signal"}
+    - {number: "2", name: "D", function: {en: "Drain, center lead", de: "Drain, mittlerer Anschluss"}, type: "signal"}
+    - {number: "3", name: "S", function: {en: "Source, reference for VGS", de: "Source, Bezug für VGS"}, type: "signal"}
+
+- id: stp75nf75
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "STP75NF75 (TO-220)", da: "STP75NF75 (TO-220)", de: "STP75NF75 (TO-220)", el: "STP75NF75 (TO-220)", en: "STP75NF75 (TO-220)", es: "STP75NF75 (TO-220)", fr: "STP75NF75 (TO-220)", hi: "STP75NF75 (TO-220)", it: "STP75NF75 (TO-220)", ja: "STP75NF75 (TO-220)", nl: "STP75NF75 (TO-220)", "no": "STP75NF75 (TO-220)", pl: "STP75NF75 (TO-220)", pt: "STP75NF75 (TO-220)", sv: "STP75NF75 (TO-220)", zh: "STP75NF75 (TO-220)"}
+  doc: {en: "STP75NF75, 75 V N-channel power MOSFET from STMicroelectronics. TO-220, front view, marking facing you and leads pointing down.", de: "STP75NF75, 75-V-Leistungs-MOSFET mit N-Kanal von STMicroelectronics. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The drain is the center lead. The 11 mΩ limit for on-resistance applies at VGS = 10 V and ID = 40 A. The continuous current rating assumes a case temperature of 25 °C.", de: "Drain liegt in der Mitte. Der maximale Einschaltwiderstand von 11 mΩ gilt bei VGS = 10 V und ID = 40 A. Der angegebene Dauerstrom setzt eine Gehäusetemperatur von 25 °C voraus."}
+  tags: ["stp75nf75", "to-220", "to220", "stmicroelectronics", "stripfet", "power mosfet", "mosfet", "fet", "transistor", "leistungsmosfet", "gate", "drain", "source", "n-channel", "n-kanal"]
+  source: "STMicroelectronics STP75NF75 datasheet, p. 1, TO-220 and internal schematic, absolute maximum ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "N-channel power MOSFET", de: "N-Kanal-Leistungs-MOSFET"}}
+    - {param: "vds", max: "75 V"}
+    - {param: "vgs", max: "20 V", cond: {en: "±", de: "±"}}
+    - {param: "id", max: "80 A", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: "rds_on", max: "11 mΩ", cond: {en: "VGS = 10 V, ID = 40 A", de: "VGS = 10 V, ID = 40 A"}}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate, control terminal", de: "Gate, Steueranschluss"}, type: "signal"}
+    - {number: "2", name: "D", function: {en: "Drain, center lead", de: "Drain, mittlerer Anschluss"}, type: "signal"}
+    - {number: "3", name: "S", function: {en: "Source, reference for VGS", de: "Source, Bezug für VGS"}, type: "signal"}
+
+- id: stp80nf70
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "STP80NF70 (TO-220)", da: "STP80NF70 (TO-220)", de: "STP80NF70 (TO-220)", el: "STP80NF70 (TO-220)", en: "STP80NF70 (TO-220)", es: "STP80NF70 (TO-220)", fr: "STP80NF70 (TO-220)", hi: "STP80NF70 (TO-220)", it: "STP80NF70 (TO-220)", ja: "STP80NF70 (TO-220)", nl: "STP80NF70 (TO-220)", "no": "STP80NF70 (TO-220)", pl: "STP80NF70 (TO-220)", pt: "STP80NF70 (TO-220)", sv: "STP80NF70 (TO-220)", zh: "STP80NF70 (TO-220)"}
+  doc: {en: "STP80NF70, 68 V N-channel power MOSFET from STMicroelectronics. TO-220, front view, marking facing you and leads pointing down.", de: "STP80NF70, 68-V-Leistungs-MOSFET mit N-Kanal von STMicroelectronics. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The drain is the center lead. The 9.8 mΩ limit for on-resistance applies at VGS = 10 V and ID = 40 A. The continuous current rating assumes a case temperature of 25 °C.", de: "Drain liegt in der Mitte. Der maximale Einschaltwiderstand von 9,8 mΩ gilt bei VGS = 10 V und ID = 40 A. Der angegebene Dauerstrom setzt eine Gehäusetemperatur von 25 °C voraus."}
+  tags: ["stp80nf70", "to-220", "to220", "stmicroelectronics", "stripfet", "power mosfet", "mosfet", "fet", "transistor", "leistungsmosfet", "gate", "drain", "source", "n-channel", "n-kanal"]
+  source: "STMicroelectronics STP80NF70 datasheet, p. 1, TO-220 and internal schematic, absolute maximum ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "N-channel power MOSFET", de: "N-Kanal-Leistungs-MOSFET"}}
+    - {param: "vds", max: "68 V"}
+    - {param: "vgs", max: "20 V", cond: {en: "±", de: "±"}}
+    - {param: "id", max: "98 A", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: "rds_on", max: "9.8 mΩ", cond: {en: "VGS = 10 V, ID = 40 A", de: "VGS = 10 V, ID = 40 A"}}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate, control terminal", de: "Gate, Steueranschluss"}, type: "signal"}
+    - {number: "2", name: "D", function: {en: "Drain, center lead", de: "Drain, mittlerer Anschluss"}, type: "signal"}
+    - {number: "3", name: "S", function: {en: "Source, reference for VGS", de: "Source, Bezug für VGS"}, type: "signal"}
+
+- id: stp4nk60z
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "STP4NK60Z (TO-220)", da: "STP4NK60Z (TO-220)", de: "STP4NK60Z (TO-220)", el: "STP4NK60Z (TO-220)", en: "STP4NK60Z (TO-220)", es: "STP4NK60Z (TO-220)", fr: "STP4NK60Z (TO-220)", hi: "STP4NK60Z (TO-220)", it: "STP4NK60Z (TO-220)", ja: "STP4NK60Z (TO-220)", nl: "STP4NK60Z (TO-220)", "no": "STP4NK60Z (TO-220)", pl: "STP4NK60Z (TO-220)", pt: "STP4NK60Z (TO-220)", sv: "STP4NK60Z (TO-220)", zh: "STP4NK60Z (TO-220)"}
+  doc: {en: "STP4NK60Z, 600 V N-channel power MOSFET from STMicroelectronics. TO-220, front view, marking facing you and leads pointing down.", de: "STP4NK60Z, 600-V-Leistungs-MOSFET mit N-Kanal von STMicroelectronics. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The drain is the center lead. The 2000 mΩ limit for on-resistance applies at VGS = 10 V and ID = 2 A. The continuous current rating assumes a case temperature of 25 °C.", de: "Drain liegt in der Mitte. Der maximale Einschaltwiderstand von 2000 mΩ gilt bei VGS = 10 V und ID = 2 A. Der angegebene Dauerstrom setzt eine Gehäusetemperatur von 25 °C voraus."}
+  tags: ["stp4nk60z", "to-220", "to220", "stmicroelectronics", "supermesh", "power mosfet", "mosfet", "fet", "transistor", "leistungsmosfet", "gate", "drain", "source", "n-channel", "n-kanal"]
+  source: "STMicroelectronics STP4NK60Z datasheet, p. 1, TO-220 and internal schematic, absolute maximum ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "N-channel power MOSFET", de: "N-Kanal-Leistungs-MOSFET"}}
+    - {param: "vds", max: "600 V"}
+    - {param: "vgs", max: "30 V", cond: {en: "±", de: "±"}}
+    - {param: "id", max: "4 A", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: "rds_on", max: "2000 mΩ", cond: {en: "VGS = 10 V, ID = 2 A", de: "VGS = 10 V, ID = 2 A"}}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate, control terminal", de: "Gate, Steueranschluss"}, type: "signal"}
+    - {number: "2", name: "D", function: {en: "Drain, center lead", de: "Drain, mittlerer Anschluss"}, type: "signal"}
+    - {number: "3", name: "S", function: {en: "Source, reference for VGS", de: "Source, Bezug für VGS"}, type: "signal"}
+
+- id: stp5nk80z
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "STP5NK80Z (TO-220)", da: "STP5NK80Z (TO-220)", de: "STP5NK80Z (TO-220)", el: "STP5NK80Z (TO-220)", en: "STP5NK80Z (TO-220)", es: "STP5NK80Z (TO-220)", fr: "STP5NK80Z (TO-220)", hi: "STP5NK80Z (TO-220)", it: "STP5NK80Z (TO-220)", ja: "STP5NK80Z (TO-220)", nl: "STP5NK80Z (TO-220)", "no": "STP5NK80Z (TO-220)", pl: "STP5NK80Z (TO-220)", pt: "STP5NK80Z (TO-220)", sv: "STP5NK80Z (TO-220)", zh: "STP5NK80Z (TO-220)"}
+  doc: {en: "STP5NK80Z, 800 V N-channel power MOSFET from STMicroelectronics. TO-220, front view, marking facing you and leads pointing down.", de: "STP5NK80Z, 800-V-Leistungs-MOSFET mit N-Kanal von STMicroelectronics. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The drain is the center lead. The 2400 mΩ limit for on-resistance applies at VGS = 10 V and ID = 2.15 A. The continuous current rating assumes a case temperature of 25 °C.", de: "Drain liegt in der Mitte. Der maximale Einschaltwiderstand von 2400 mΩ gilt bei VGS = 10 V und ID = 2,15 A. Der angegebene Dauerstrom setzt eine Gehäusetemperatur von 25 °C voraus."}
+  tags: ["stp5nk80z", "to-220", "to220", "stmicroelectronics", "supermesh", "power mosfet", "mosfet", "fet", "transistor", "leistungsmosfet", "gate", "drain", "source", "n-channel", "n-kanal"]
+  source: "STMicroelectronics STP5NK80Z datasheet, p. 1, TO-220 and internal schematic, absolute maximum ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "N-channel power MOSFET", de: "N-Kanal-Leistungs-MOSFET"}}
+    - {param: "vds", max: "800 V"}
+    - {param: "vgs", max: "30 V", cond: {en: "±", de: "±"}}
+    - {param: "id", max: "4.3 A", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: "rds_on", max: "2400 mΩ", cond: {en: "VGS = 10 V, ID = 2.15 A", de: "VGS = 10 V, ID = 2.15 A"}}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate, control terminal", de: "Gate, Steueranschluss"}, type: "signal"}
+    - {number: "2", name: "D", function: {en: "Drain, center lead", de: "Drain, mittlerer Anschluss"}, type: "signal"}
+    - {number: "3", name: "S", function: {en: "Source, reference for VGS", de: "Source, Bezug für VGS"}, type: "signal"}
+
+- id: stp6nk60z
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "STP6NK60Z (TO-220)", da: "STP6NK60Z (TO-220)", de: "STP6NK60Z (TO-220)", el: "STP6NK60Z (TO-220)", en: "STP6NK60Z (TO-220)", es: "STP6NK60Z (TO-220)", fr: "STP6NK60Z (TO-220)", hi: "STP6NK60Z (TO-220)", it: "STP6NK60Z (TO-220)", ja: "STP6NK60Z (TO-220)", nl: "STP6NK60Z (TO-220)", "no": "STP6NK60Z (TO-220)", pl: "STP6NK60Z (TO-220)", pt: "STP6NK60Z (TO-220)", sv: "STP6NK60Z (TO-220)", zh: "STP6NK60Z (TO-220)"}
+  doc: {en: "STP6NK60Z, 600 V N-channel power MOSFET from STMicroelectronics. TO-220, front view, marking facing you and leads pointing down.", de: "STP6NK60Z, 600-V-Leistungs-MOSFET mit N-Kanal von STMicroelectronics. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The drain is the center lead. The 1200 mΩ limit for on-resistance applies at VGS = 10 V and ID = 3 A. The continuous current rating assumes a case temperature of 25 °C.", de: "Drain liegt in der Mitte. Der maximale Einschaltwiderstand von 1200 mΩ gilt bei VGS = 10 V und ID = 3 A. Der angegebene Dauerstrom setzt eine Gehäusetemperatur von 25 °C voraus."}
+  tags: ["stp6nk60z", "to-220", "to220", "stmicroelectronics", "supermesh", "power mosfet", "mosfet", "fet", "transistor", "leistungsmosfet", "gate", "drain", "source", "n-channel", "n-kanal"]
+  source: "STMicroelectronics STP6NK60Z datasheet, p. 1, TO-220 and internal schematic, absolute maximum ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "N-channel power MOSFET", de: "N-Kanal-Leistungs-MOSFET"}}
+    - {param: "vds", max: "600 V"}
+    - {param: "vgs", max: "30 V", cond: {en: "±", de: "±"}}
+    - {param: "id", max: "6 A", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: "rds_on", max: "1200 mΩ", cond: {en: "VGS = 10 V, ID = 3 A", de: "VGS = 10 V, ID = 3 A"}}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate, control terminal", de: "Gate, Steueranschluss"}, type: "signal"}
+    - {number: "2", name: "D", function: {en: "Drain, center lead", de: "Drain, mittlerer Anschluss"}, type: "signal"}
+    - {number: "3", name: "S", function: {en: "Source, reference for VGS", de: "Source, Bezug für VGS"}, type: "signal"}
+
+- id: stp9nk50z
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "STP9NK50Z (TO-220)", da: "STP9NK50Z (TO-220)", de: "STP9NK50Z (TO-220)", el: "STP9NK50Z (TO-220)", en: "STP9NK50Z (TO-220)", es: "STP9NK50Z (TO-220)", fr: "STP9NK50Z (TO-220)", hi: "STP9NK50Z (TO-220)", it: "STP9NK50Z (TO-220)", ja: "STP9NK50Z (TO-220)", nl: "STP9NK50Z (TO-220)", "no": "STP9NK50Z (TO-220)", pl: "STP9NK50Z (TO-220)", pt: "STP9NK50Z (TO-220)", sv: "STP9NK50Z (TO-220)", zh: "STP9NK50Z (TO-220)"}
+  doc: {en: "STP9NK50Z, 500 V N-channel power MOSFET from STMicroelectronics. TO-220, front view, marking facing you and leads pointing down.", de: "STP9NK50Z, 500-V-Leistungs-MOSFET mit N-Kanal von STMicroelectronics. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The drain is the center lead. The 850 mΩ limit for on-resistance applies at VGS = 10 V and ID = 3.6 A. The continuous current rating assumes a case temperature of 25 °C.", de: "Drain liegt in der Mitte. Der maximale Einschaltwiderstand von 850 mΩ gilt bei VGS = 10 V und ID = 3,6 A. Der angegebene Dauerstrom setzt eine Gehäusetemperatur von 25 °C voraus."}
+  tags: ["stp9nk50z", "to-220", "to220", "stmicroelectronics", "supermesh", "power mosfet", "mosfet", "fet", "transistor", "leistungsmosfet", "gate", "drain", "source", "n-channel", "n-kanal"]
+  source: "STMicroelectronics STP9NK50Z datasheet, p. 1, TO-220 and internal schematic, absolute maximum ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "N-channel power MOSFET", de: "N-Kanal-Leistungs-MOSFET"}}
+    - {param: "vds", max: "500 V"}
+    - {param: "vgs", max: "30 V", cond: {en: "±", de: "±"}}
+    - {param: "id", max: "7.2 A", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: "rds_on", max: "850 mΩ", cond: {en: "VGS = 10 V, ID = 3.6 A", de: "VGS = 10 V, ID = 3.6 A"}}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate, control terminal", de: "Gate, Steueranschluss"}, type: "signal"}
+    - {number: "2", name: "D", function: {en: "Drain, center lead", de: "Drain, mittlerer Anschluss"}, type: "signal"}
+    - {number: "3", name: "S", function: {en: "Source, reference for VGS", de: "Source, Bezug für VGS"}, type: "signal"}
+
+- id: stp10nk60z
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "STP10NK60Z (TO-220)", da: "STP10NK60Z (TO-220)", de: "STP10NK60Z (TO-220)", el: "STP10NK60Z (TO-220)", en: "STP10NK60Z (TO-220)", es: "STP10NK60Z (TO-220)", fr: "STP10NK60Z (TO-220)", hi: "STP10NK60Z (TO-220)", it: "STP10NK60Z (TO-220)", ja: "STP10NK60Z (TO-220)", nl: "STP10NK60Z (TO-220)", "no": "STP10NK60Z (TO-220)", pl: "STP10NK60Z (TO-220)", pt: "STP10NK60Z (TO-220)", sv: "STP10NK60Z (TO-220)", zh: "STP10NK60Z (TO-220)"}
+  doc: {en: "STP10NK60Z, 600 V N-channel power MOSFET from STMicroelectronics. TO-220, front view, marking facing you and leads pointing down.", de: "STP10NK60Z, 600-V-Leistungs-MOSFET mit N-Kanal von STMicroelectronics. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The drain is the center lead. The 750 mΩ limit for on-resistance applies at VGS = 10 V and ID = 4.5 A. The continuous current rating assumes a case temperature of 25 °C.", de: "Drain liegt in der Mitte. Der maximale Einschaltwiderstand von 750 mΩ gilt bei VGS = 10 V und ID = 4,5 A. Der angegebene Dauerstrom setzt eine Gehäusetemperatur von 25 °C voraus."}
+  tags: ["stp10nk60z", "to-220", "to220", "stmicroelectronics", "supermesh", "power mosfet", "mosfet", "fet", "transistor", "leistungsmosfet", "gate", "drain", "source", "n-channel", "n-kanal"]
+  source: "STMicroelectronics STP10NK60Z datasheet, p. 1, TO-220 and internal schematic, absolute maximum ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "N-channel power MOSFET", de: "N-Kanal-Leistungs-MOSFET"}}
+    - {param: "vds", max: "600 V"}
+    - {param: "vgs", max: "30 V", cond: {en: "±", de: "±"}}
+    - {param: "id", max: "10 A", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: "rds_on", max: "750 mΩ", cond: {en: "VGS = 10 V, ID = 4.5 A", de: "VGS = 10 V, ID = 4.5 A"}}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate, control terminal", de: "Gate, Steueranschluss"}, type: "signal"}
+    - {number: "2", name: "D", function: {en: "Drain, center lead", de: "Drain, mittlerer Anschluss"}, type: "signal"}
+    - {number: "3", name: "S", function: {en: "Source, reference for VGS", de: "Source, Bezug für VGS"}, type: "signal"}

@@ -1,0 +1,60 @@
+{
+  "pinout": "sn74hc126",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 4,
+        "data": 8,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "1OE",
+          "type": "signal",
+          "ref": "Texas Instruments SN74HC126 datasheet SCLS103F, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "3",
+          "name": "1Y",
+          "type": "data",
+          "ref": "Texas Instruments SN74HC126 datasheet SCLS103F, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "7",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Texas Instruments SN74HC126 datasheet SCLS103F, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "10",
+          "name": "3OE",
+          "type": "signal",
+          "ref": "Texas Instruments SN74HC126 datasheet SCLS103F, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "13",
+          "name": "4OE",
+          "type": "signal",
+          "ref": "Texas Instruments SN74HC126 datasheet SCLS103F, p. 3, DIP pin assignment"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Three-state buffer",
+          "ref": "Texas Instruments SN74HC126 datasheet SCLS103F, p. 3, DIP pin assignment"
+        },
+        {
+          "param": "vsupply",
+          "min": 2.0,
+          "max": 6.0,
+          "ref": "Texas Instruments SN74HC126 datasheet SCLS103F, p. 3, DIP pin assignment"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "pinout": "tlc274",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 12,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "1OUT",
+          "type": "signal",
+          "ref": "Texas Instruments TLC274 datasheet SLOS092E, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "4",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Texas Instruments TLC274 datasheet SLOS092E, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "7",
+          "name": "2OUT",
+          "type": "signal",
+          "ref": "Texas Instruments TLC274 datasheet SLOS092E, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "8",
+          "name": "3OUT",
+          "type": "signal",
+          "ref": "Texas Instruments TLC274 datasheet SLOS092E, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "11",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Texas Instruments TLC274 datasheet SLOS092E, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "14",
+          "name": "4OUT",
+          "type": "signal",
+          "ref": "Texas Instruments TLC274 datasheet SLOS092E, p. 3, DIP pin assignment"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Quad op amp",
+          "ref": "Texas Instruments TLC274 datasheet SLOS092E, p. 3, DIP pin assignment"
+        }
+      ]
+    }
+  ]
+}

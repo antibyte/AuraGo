@@ -1,0 +1,60 @@
+{
+  "pinout": "cd4015b",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 4,
+        "data": 10,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "CLKB",
+          "type": "signal",
+          "ref": "Texas Instruments CD4015B datasheet SCHS025D, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "2",
+          "name": "Q4B",
+          "type": "data",
+          "ref": "Texas Instruments CD4015B datasheet SCHS025D, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "7",
+          "name": "DATAA",
+          "type": "data",
+          "ref": "Texas Instruments CD4015B datasheet SCHS025D, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "8",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Texas Instruments CD4015B datasheet SCHS025D, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "10",
+          "name": "Q4A",
+          "type": "data",
+          "ref": "Texas Instruments CD4015B datasheet SCHS025D, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "15",
+          "name": "DATAB",
+          "type": "data",
+          "ref": "Texas Instruments CD4015B datasheet SCHS025D, p. 1, DIP pin assignment"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Shift register",
+          "ref": "Texas Instruments CD4015B datasheet SCHS025D, p. 1, DIP pin assignment"
+        }
+      ]
+    }
+  ]
+}

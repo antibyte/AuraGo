@@ -1,0 +1,150 @@
+# Package drawings and key data are documented in documentation/ecalc-sources/pinouts/ics/.
+
+- id: lm350
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "LM350 (TO-220)", da: "LM350 (TO-220)", de: "LM350 (TO-220)", el: "LM350 (TO-220)", en: "LM350 (TO-220)", es: "LM350 (TO-220)", fr: "LM350 (TO-220)", hi: "LM350 (TO-220)", it: "LM350 (TO-220)", ja: "LM350 (TO-220)", nl: "LM350 (TO-220)", "no": "LM350 (TO-220)", pl: "LM350 (TO-220)", pt: "LM350 (TO-220)", sv: "LM350 (TO-220)", zh: "LM350 (TO-220)"}
+  doc: {en: "Adjustable 3 A positive voltage regulator. TO-220, front view, marking facing you and leads pointing down.", de: "Einstellbarer positiver 3-A-Spannungsregler. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The center lead and mounting tab both carry the regulated output voltage. The adjustment pin is on the left.", de: "Am mittleren Anschluss und an der Kühlfahne liegt die geregelte Ausgangsspannung. Der Einstellanschluss befindet sich links."}
+  tags: ["lm350", "to-220", "to220", "lm350t", "linear", "regulator", "spannungsregler", "netzteil", "adjustable"]
+  source: "Texas Instruments LM350 datasheet SNVS772B, p. 1, TO-220 pin assignment"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "Linear regulator", de: "Linearregler"}}
+    - {param: "vout", min: "1.2 V", max: "33 V"}
+  pins:
+    - {number: "1", name: "ADJ", function: {en: "Output adjustment", de: "Einstellung der Ausgangsspannung"}, type: "signal"}
+    - {number: "2", name: "OUT", function: {en: "Regulated output and tab", de: "Geregelter Ausgang und Kühlfahne"}, type: "power"}
+    - {number: "3", name: "IN", function: {en: "Input supply", de: "Eingangsspannung"}, type: "power"}
+
+- id: lm2941
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "LM2941 (TO-220)", da: "LM2941 (TO-220)", de: "LM2941 (TO-220)", el: "LM2941 (TO-220)", en: "LM2941 (TO-220)", es: "LM2941 (TO-220)", fr: "LM2941 (TO-220)", hi: "LM2941 (TO-220)", it: "LM2941 (TO-220)", ja: "LM2941 (TO-220)", nl: "LM2941 (TO-220)", "no": "LM2941 (TO-220)", pl: "LM2941 (TO-220)", pt: "LM2941 (TO-220)", sv: "LM2941 (TO-220)", zh: "LM2941 (TO-220)"}
+  doc: {en: "Adjustable 1 A low-dropout regulator with shutdown input. TO-220, front view, marking facing you and leads pointing down.", de: "Einstellbarer 1-A-Low-Dropout-Regler mit Abschalteingang. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "ADJ and ON/OFF have separate pins. The center lead and the tab are at ground. This assignment applies to the five-lead KC package.", de: "ADJ und ON/OFF haben eigene Pins. Der mittlere Anschluss und die Kühlfahne liegen an Masse. Diese Belegung gilt für das fünfpolige KC-Gehäuse."}
+  tags: ["lm2941", "to-220", "to220", "ldo", "regulator", "spannungsregler", "low dropout", "adjustable"]
+  source: "Texas Instruments LM2941 datasheet SNVS770I, p. 3, TO-220 pin assignment"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3", "4", "5"]}
+  specs:
+    - {param: "type", text: {en: "LDO regulator", de: "LDO-Regler"}}
+    - {param: "vin", min: "6 V", max: "26 V"}
+    - {param: "vout", min: "5 V", max: "20 V"}
+  pins:
+    - {number: "1", name: "ADJ", function: {en: "Output adjustment", de: "Einstellung der Ausgangsspannung"}, type: "signal"}
+    - {number: "2", name: "ON/OFF", function: {en: "Output enable control", de: "Steuerung der Ausgangsfreigabe"}, type: "signal"}
+    - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "4", name: "IN", function: {en: "Input supply", de: "Eingangsspannung"}, type: "power"}
+    - {number: "5", name: "OUT", function: {en: "Regulated output", de: "Geregelter Ausgang"}, type: "power"}
+
+- id: lm723
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "LM723 (DIP-14)", da: "LM723 (DIP-14)", de: "LM723 (DIP-14)", el: "LM723 (DIP-14)", en: "LM723 (DIP-14)", es: "LM723 (DIP-14)", fr: "LM723 (DIP-14)", hi: "LM723 (DIP-14)", it: "LM723 (DIP-14)", ja: "LM723 (DIP-14)", nl: "LM723 (DIP-14)", "no": "LM723 (DIP-14)", pl: "LM723 (DIP-14)", pt: "LM723 (DIP-14)", sv: "LM723 (DIP-14)", zh: "LM723 (DIP-14)"}
+  doc: {en: "Adjustable regulator with reference, error amplifier and current limiting. DIP-14, top view.", de: "Einstellbarer Regler mit Referenz, Fehlerverstärker und Strombegrenzung. DIP-14, Draufsicht."}
+  notes: {en: "Pin 12 supplies the control circuit. VC at pin 11 is the collector of the output transistor. The internal reference is available at pin 6.", de: "Pin 12 versorgt die Regelschaltung. VC an Pin 11 ist der Kollektor des Ausgangstransistors. Die interne Referenz liegt an Pin 6 an."}
+  tags: ["lm723", "dip-14", "dip14", "ua723", "µa723", "723", "regulator", "spannungsregler", "netzteil", "linear"]
+  source: "Texas Instruments LM723 datasheet SNVS765C, p. 1, DIP pin assignment"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "Voltage regulator", de: "Spannungsregler"}}
+  pins:
+    - {number: "1", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+    - {number: "2", name: "CL", function: {en: "Current limit input", de: "Eingang für die Strombegrenzung"}, type: "signal"}
+    - {number: "3", name: "CS", function: {en: "Current sense input", de: "Strommesseingang"}, type: "signal"}
+    - {number: "4", name: "IN-", function: {en: "Inverting input", de: "Invertierender Eingang"}, type: "signal"}
+    - {number: "5", name: "IN+", function: {en: "Non-inverting input", de: "Nicht invertierender Eingang"}, type: "signal"}
+    - {number: "6", name: "VREF", function: {en: "Reference output", de: "Referenzausgang"}, type: "signal"}
+    - {number: "7", name: "V-", function: {en: "Negative supply or return", de: "Negative Versorgung oder Bezugspotenzial"}, type: "power"}
+    - {number: "8", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+    - {number: "9", name: "VZ", function: {en: "Internal Zener connection", de: "Anschluss der internen Z-Diode"}, type: "signal"}
+    - {number: "10", name: "VOUT", function: {en: "Regulated output", de: "Geregelter Ausgang"}, type: "power"}
+    - {number: "11", name: "VC", function: {en: "Collector of series pass transistor", de: "Kollektor des Längstransistors"}, type: "power"}
+    - {number: "12", name: "V+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "13", name: "COMP", function: {en: "Frequency compensation", de: "Frequenzkompensation"}, type: "signal"}
+    - {number: "14", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+
+- id: sg3524
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SG3524 (DIP-16)", da: "SG3524 (DIP-16)", de: "SG3524 (DIP-16)", el: "SG3524 (DIP-16)", en: "SG3524 (DIP-16)", es: "SG3524 (DIP-16)", fr: "SG3524 (DIP-16)", hi: "SG3524 (DIP-16)", it: "SG3524 (DIP-16)", ja: "SG3524 (DIP-16)", nl: "SG3524 (DIP-16)", "no": "SG3524 (DIP-16)", pl: "SG3524 (DIP-16)", pt: "SG3524 (DIP-16)", sv: "SG3524 (DIP-16)", zh: "SG3524 (DIP-16)"}
+  doc: {en: "Regulating pulse-width modulator with two output transistors. DIP-16, top view.", de: "Pulsweitenregler mit zwei Ausgangstransistoren. DIP-16, Draufsicht."}
+  notes: {en: "Both collectors and emitters are accessible. Pins 11 and 12 belong to output 1, pins 13 and 14 to output 2. RT and CT set the oscillator timing.", de: "Kollektoren und Emitter sind einzeln herausgeführt. Pin 11 und 12 gehören zu Ausgang 1, Pin 13 und 14 zu Ausgang 2. RT und CT bestimmen den Oszillatortakt."}
+  tags: ["sg3524", "dip-16", "dip16", "pwm", "switching regulator", "schaltregler", "schaltnetzteil", "smps"]
+  source: "Texas Instruments SG3524 datasheet SLVS077F, p. 2, DIP pin assignment"
+  shape: {type: "dip", pins: 16}
+  specs:
+    - {param: "type", text: {en: "PWM controller", de: "PWM-Regler"}}
+  pins:
+    - {number: "1", name: "IN-", function: {en: "Inverting input", de: "Invertierender Eingang"}, type: "signal"}
+    - {number: "2", name: "IN+", function: {en: "Non-inverting input", de: "Nicht invertierender Eingang"}, type: "signal"}
+    - {number: "3", name: "OSC", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "4", name: "CL+", function: {en: "Positive current limit input", de: "Positiver Eingang der Strombegrenzung"}, type: "signal"}
+    - {number: "5", name: "CL-", function: {en: "Negative current limit input", de: "Negativer Eingang der Strombegrenzung"}, type: "signal"}
+    - {number: "6", name: "RT", function: {en: "Timing resistor", de: "Zeitbestimmender Widerstand"}, type: "signal"}
+    - {number: "7", name: "CT", function: {en: "Timing capacitor", de: "Zeitbestimmender Kondensator"}, type: "signal"}
+    - {number: "8", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "9", name: "COMP", function: {en: "Compensation node", de: "Kompensationsanschluss"}, type: "signal"}
+    - {number: "10", name: "SHUTDOWN", function: {en: "Shutdown input", de: "Abschalteingang"}, type: "signal"}
+    - {number: "11", name: "E1", function: {en: "Emitter 1", de: "Emitter 1"}, type: "signal"}
+    - {number: "12", name: "C1", function: {en: "Collector 1", de: "Kollektor 1"}, type: "signal"}
+    - {number: "13", name: "C2", function: {en: "Collector 2", de: "Kollektor 2"}, type: "signal"}
+    - {number: "14", name: "E2", function: {en: "Emitter 2", de: "Emitter 2"}, type: "signal"}
+    - {number: "15", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "16", name: "REF", function: {en: "Reference output", de: "Referenzausgang"}, type: "signal"}
+
+- id: ucc27322
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "UCC27322 (SOIC-8)", da: "UCC27322 (SOIC-8)", de: "UCC27322 (SOIC-8)", el: "UCC27322 (SOIC-8)", en: "UCC27322 (SOIC-8)", es: "UCC27322 (SOIC-8)", fr: "UCC27322 (SOIC-8)", hi: "UCC27322 (SOIC-8)", it: "UCC27322 (SOIC-8)", ja: "UCC27322 (SOIC-8)", nl: "UCC27322 (SOIC-8)", "no": "UCC27322 (SOIC-8)", pl: "UCC27322 (SOIC-8)", pt: "UCC27322 (SOIC-8)", sv: "UCC27322 (SOIC-8)", zh: "UCC27322 (SOIC-8)"}
+  doc: {en: "Non-inverting low-side MOSFET driver with enable input. SOIC-8, top view.", de: "Nicht invertierender Low-Side-MOSFET-Treiber mit Freigabeeingang. SOIC-8, Draufsicht."}
+  notes: {en: "The two OUT pins belong to a single driver. AGND and PGND are the signal and power returns. Pins 1 and 8 both carry VDD.", de: "Die beiden OUT-Anschlüsse gehören zu einem einzigen Treiber. AGND und PGND sind Signal- und Leistungsmasse. Die Versorgung VDD liegt an Pin 1 und 8."}
+  tags: ["ucc27322", "soic-8", "soic8", "mosfet", "gate driver", "treiber", "low side", "pwm"]
+  source: "Texas Instruments UCC27322 datasheet SLUS504I, p. 5, SOIC pin assignment"
+  shape: {type: "soic", pins: 8}
+  specs:
+    - {param: "type", text: {en: "Gate driver", de: "Gate-Treiber"}}
+  pins:
+    - {number: "1", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "2", name: "IN", function: {en: "Non-inverting input", de: "Nicht invertierender Eingang"}, type: "signal"}
+    - {number: "3", name: "ENBL", function: {en: "Enable input", de: "Freigabeeingang"}, type: "signal"}
+    - {number: "4", name: "AGND", function: {en: "Analog ground", de: "Analogmasse"}, type: "ground"}
+    - {number: "5", name: "PGND", function: {en: "Power ground", de: "Leistungsmasse"}, type: "ground"}
+    - {number: "6", name: "OUT", function: {en: "Gate drive output", de: "Ausgang des Gate-Treibers"}, type: "signal"}
+    - {number: "7", name: "OUT", function: {en: "Gate drive output", de: "Ausgang des Gate-Treibers"}, type: "signal"}
+    - {number: "8", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: l293
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "L293 (DIP-16)", da: "L293 (DIP-16)", de: "L293 (DIP-16)", el: "L293 (DIP-16)", en: "L293 (DIP-16)", es: "L293 (DIP-16)", fr: "L293 (DIP-16)", hi: "L293 (DIP-16)", it: "L293 (DIP-16)", ja: "L293 (DIP-16)", nl: "L293 (DIP-16)", "no": "L293 (DIP-16)", pl: "L293 (DIP-16)", pt: "L293 (DIP-16)", sv: "L293 (DIP-16)", zh: "L293 (DIP-16)"}
+  doc: {en: "Quad half-H driver with two enable inputs. DIP-16, top view.", de: "Vier Halbbrückentreiber mit zwei Freigabeeingängen. DIP-16, Draufsicht."}
+  notes: {en: "VCC1 at pin 16 powers the logic. VCC2 at pin 8 powers the output stages. The L293 requires external clamp diodes for inductive loads. The L293D incorporates them.", de: "VCC1 an Pin 16 versorgt die Logik. VCC2 an Pin 8 speist die Endstufen. Der L293 benötigt für induktive Lasten externe Freilaufdioden. Beim L293D sind sie integriert."}
+  tags: ["l293", "dip-16", "dip16", "h bridge", "h-brücke", "motor", "driver", "motortreiber", "half bridge", "halbbrücke"]
+  source: "Texas Instruments L293 datasheet SLRS008D, p. 3, DIP pin assignment"
+  shape: {type: "dip", pins: 16}
+  specs:
+    - {param: "type", text: {en: "Half-H drivers", de: "Halbbrückentreiber"}}
+  pins:
+    - {number: "1", name: "1,2EN", function: {en: "Enable drivers 1 and 2", de: "Freigabe für Treiber 1 und 2"}, type: "signal"}
+    - {number: "2", name: "1A", function: {en: "Driver 1 input", de: "Eingang von Treiber 1"}, type: "signal"}
+    - {number: "3", name: "1Y", function: {en: "Driver 1 output", de: "Ausgang von Treiber 1"}, type: "signal"}
+    - {number: "4", name: "GND", function: {en: "Ground and heat sink", de: "Masse und Wärmeableitung"}, type: "ground"}
+    - {number: "5", name: "GND", function: {en: "Ground and heat sink", de: "Masse und Wärmeableitung"}, type: "ground"}
+    - {number: "6", name: "2Y", function: {en: "Driver 2 output", de: "Ausgang von Treiber 2"}, type: "signal"}
+    - {number: "7", name: "2A", function: {en: "Driver 2 input", de: "Eingang von Treiber 2"}, type: "signal"}
+    - {number: "8", name: "VCC2", function: {en: "Output stage supply", de: "Versorgung der Endstufen"}, type: "power"}
+    - {number: "9", name: "3,4EN", function: {en: "Enable drivers 3 and 4", de: "Freigabe für Treiber 3 und 4"}, type: "signal"}
+    - {number: "10", name: "3A", function: {en: "Driver 3 input", de: "Eingang von Treiber 3"}, type: "signal"}
+    - {number: "11", name: "3Y", function: {en: "Driver 3 output", de: "Ausgang von Treiber 3"}, type: "signal"}
+    - {number: "12", name: "GND", function: {en: "Ground and heat sink", de: "Masse und Wärmeableitung"}, type: "ground"}
+    - {number: "13", name: "GND", function: {en: "Ground and heat sink", de: "Masse und Wärmeableitung"}, type: "ground"}
+    - {number: "14", name: "4Y", function: {en: "Driver 4 output", de: "Ausgang von Treiber 4"}, type: "signal"}
+    - {number: "15", name: "4A", function: {en: "Driver 4 input", de: "Eingang von Treiber 4"}, type: "signal"}
+    - {number: "16", name: "VCC1", function: {en: "Logic supply", de: "Logikversorgung"}, type: "power"}

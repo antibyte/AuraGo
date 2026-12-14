@@ -1,0 +1,59 @@
+{
+  "pinout": "l293",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 10,
+        "ground": 4,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "1,2EN",
+          "type": "signal",
+          "ref": "Texas Instruments L293 datasheet SLRS008D, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "3",
+          "name": "1Y",
+          "type": "signal",
+          "ref": "Texas Instruments L293 datasheet SLRS008D, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "8",
+          "name": "VCC2",
+          "type": "power",
+          "ref": "Texas Instruments L293 datasheet SLRS008D, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "9",
+          "name": "3,4EN",
+          "type": "signal",
+          "ref": "Texas Instruments L293 datasheet SLRS008D, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "14",
+          "name": "4Y",
+          "type": "signal",
+          "ref": "Texas Instruments L293 datasheet SLRS008D, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "16",
+          "name": "VCC1",
+          "type": "power",
+          "ref": "Texas Instruments L293 datasheet SLRS008D, p. 3, DIP pin assignment"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Half-H drivers",
+          "ref": "Texas Instruments L293 datasheet SLRS008D, p. 3, DIP pin assignment"
+        }
+      ]
+    }
+  ]
+}

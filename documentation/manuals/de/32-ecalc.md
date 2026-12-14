@@ -6,7 +6,7 @@ Rest. Bei Widerständen schlägt es außerdem den nächsten Normwert aus einer E
 Normwerten** findet Normwerte, die in Reihe oder parallel einen Zielwiderstand erreichen.
 
 ECalc enthält 118 Rechner in zwölf Kategorien, 55 Nachschlagetabellen (siehe [Tabellen](#tabellen)), sieben Bauteilcode-Seiten (siehe
-[Bauteilcodes](#bauteilcodes)) und 467 Pinbelegungen von Steckverbindern, Stiftleisten, Modulen, ICs, Displays und Transistoren (siehe [Pinbelegungen](#pinbelegungen)).
+[Bauteilcodes](#bauteilcodes)) und 584 Pinbelegungen von Steckverbindern, Stiftleisten, Modulen, ICs, Displays und Transistoren (siehe [Pinbelegungen](#pinbelegungen)).
 Der Agent kann mit denselben Formeln rechnen, Tabellen, Codes und Pinbelegungen lesen und für dich einen
 Rechner öffnen (siehe [ECalc mit dem Agenten nutzen](#ecalc-mit-dem-agenten-nutzen)). ECalc läuft in deinem Browser. Es braucht keinen Provider und hat keinen
 eigenen Schalter unter **Konfiguration**.
@@ -453,7 +453,7 @@ Widerstandsfarben folgen IEC 60062:2016. Wo Hersteller noch eine ältere Toleran
 
 ## Pinbelegungen
 
-Die Kategorie **Pinbelegungen** enthält 467 Pinbelegungen von Steckverbindern, Stiftleisten, Modulen, IC-Gehäusen, Displays, Transistoren, Dioden und anderen Bauteilen mit Anschlüssen. Öffne eine Pinbelegung aus der Kategorie. Die Liste ist in die zehn Gruppen **Daten und Video**, **Audio**, **PC-Netzteil und Lüfter**, **Boards**, **Module und Sensoren**, **Displays und Anzeigen**, **Debug und Schnittstellen**, **ICs**, **Transistoren und Dioden** und **Fahrzeug und Netz** gegliedert. Die Gruppen **Displays und Anzeigen** sowie **Transistoren und Dioden** erklärt der Abschnitt [Kenndaten und Ersatztypen](#kenndaten-und-ersatztypen); die übrigen stehen am Ende dieses Abschnitts.
+Die Kategorie **Pinbelegungen** enthält 584 Pinbelegungen von Steckverbindern, Stiftleisten, Modulen, IC-Gehäusen, Displays, Transistoren, Dioden und anderen Bauteilen mit Anschlüssen. Öffne eine Pinbelegung aus der Kategorie. Die Liste ist in die zehn Gruppen **Daten und Video**, **Audio**, **PC-Netzteil und Lüfter**, **Boards**, **Module und Sensoren**, **Displays und Anzeigen**, **Debug und Schnittstellen**, **ICs**, **Transistoren und Dioden** und **Fahrzeug und Netz** gegliedert. Die Gruppen **Displays und Anzeigen** sowie **Transistoren und Dioden** erklärt der Abschnitt [Kenndaten und Ersatztypen](#kenndaten-und-ersatztypen); die übrigen stehen am Ende dieses Abschnitts.
 
 Eine Pinbelegungsseite zeigt:
 
@@ -466,7 +466,7 @@ Eine Pinbelegungsseite zeigt:
 - **Pin-Tabelle:** die Spalten **Pin**, **Name**, **Funktion**, **Typ**, **Ader** und **Hinweise**. Die Spalte Ader erscheint nur, wenn ein Pin der Variante eine Aderfarbe hat.
 - **Hinweise und Quelle:** unten auf der Seite die Hinweise der Pinbelegung und die Quelle, aus der sie stammt.
 
-**Zwei Ansichten.** 113 der 467 Pinbelegungen haben die Auswahl **Ansicht**. Ihre beiden Ansichten tragen die Namen der Pinbelegung, zum Beispiel *Stecker (Kabelende)* und *Buchse (am Host oder Hub)*. Die Zeichnung zeigt die Kontakte so, wie man sie sieht, wenn man auf die Steckseite schaut, also die Seite, an der das Gegenstück ansteckt. Stecker und Buchse liegen sich beim Stecken gegenüber. Von ihren Steckseiten gesehen sind sie deshalb spiegelbildlich: links und rechts vertauschen sich. ECalc zeichnet die gezeichnete Ansicht der Pinbelegung unverändert und die andere als Spiegelbild. Zahlen und Namen bleiben lesbar, aber die Kontakte wechseln die Seite der Zeichnung. Boards und ICs haben eine feste Ansicht ohne Auswahl; einzige Ausnahme ist die 40-polige Stiftleiste des Raspberry Pi, die eine Auswahl hat.
+**Zwei Ansichten.** 113 der 584 Pinbelegungen haben die Auswahl **Ansicht**. Ihre beiden Ansichten tragen die Namen der Pinbelegung, zum Beispiel *Stecker (Kabelende)* und *Buchse (am Host oder Hub)*. Die Zeichnung zeigt die Kontakte so, wie man sie sieht, wenn man auf die Steckseite schaut, also die Seite, an der das Gegenstück ansteckt. Stecker und Buchse liegen sich beim Stecken gegenüber. Von ihren Steckseiten gesehen sind sie deshalb spiegelbildlich: links und rechts vertauschen sich. ECalc zeichnet die gezeichnete Ansicht der Pinbelegung unverändert und die andere als Spiegelbild. Zahlen und Namen bleiben lesbar, aber die Kontakte wechseln die Seite der Zeichnung. Boards und ICs haben eine feste Ansicht ohne Auswahl; einzige Ausnahme ist die 40-polige Stiftleiste des Raspberry Pi, die eine Auswahl hat.
 
 **SOT-Gehäuse.** Die beiden SOT-Beispiele sind von oben gezeichnet, mit der Beschriftung nach oben, wie die Datenblätter sie zeigen. Bei SOT-23 liegt Pin 1 unten links, Pin 2 unten rechts und Pin 3 allein oben. Bei SOT-223 laufen die Pins 1 bis 3 unten von links nach rechts, und die Fahne ist Pin 4 oben. Wie die TO-92-Seite listen die SOT-Seiten nur Beispiele. Sie haben eine feste Ansicht ohne Auswahl.
 
@@ -830,6 +830,92 @@ Eine Pinbelegungsseite zeigt:
 - TDA2030 / TDA2030A / LM1875 (Pentawatt)
 - ICL7660 / ICL7660A (DIP-8)
 - LM3914 (DIP-18)
+- INA126 (DIP-8)
+- INA128 (DIP-8)
+- INA217 (DIP-8)
+- LF353 (DIP-8)
+- LF356 (DIP-8)
+- LM13700 (DIP-16)
+- LM318 (DIP-8)
+- LM380 (DIP-14)
+- OPA134 (DIP-8)
+- OPA2134 (DIP-8)
+- TL062 (DIP-8)
+- TL064 (DIP-14)
+- TLC272 (DIP-8)
+- TLC274 (DIP-14)
+- ADC0804 (DIP-20)
+- ADC0832 (DIP-8)
+- LM1881 (DIP-8)
+- LM331 (DIP-8)
+- LM567C (DIP-8)
+- L293 (DIP-16)
+- LM2941 (TO-220)
+- LM350 (TO-220)
+- LM723 (DIP-14)
+- SG3524 (DIP-16)
+- UCC27322 (SOIC-8)
+- SN65HVD251 (SOIC-8)
+- SN65HVD3082E (DIP-8)
+- SN75179B (DIP-8)
+- SN75188 (DIP-14)
+- SN75189 (DIP-14)
+- CD4007UB (DIP-14)
+- CD40106B (DIP-14)
+- CD4012B (DIP-14)
+- CD4023B (DIP-14)
+- CD4068B (DIP-14)
+- CD4072B (DIP-14)
+- CD4073B (DIP-14)
+- CD4075B (DIP-14)
+- CD4077B (DIP-14)
+- CD4082B (DIP-14)
+- SN74HC10 (DIP-14)
+- SN74HC11 (DIP-14)
+- SN74HC132 (DIP-14)
+- SN74HC20 (DIP-14)
+- SN74HC21 (DIP-14)
+- SN74HC27 (DIP-14)
+- CD4015B (DIP-16)
+- CD4024B (DIP-14)
+- CD4028B (DIP-16)
+- CD4029B (DIP-16)
+- CD4043B (DIP-16)
+- CD4510B (DIP-16)
+- CD4518B (DIP-16)
+- CD4520B (DIP-16)
+- CD4541B (DIP-14)
+- SN74HC112 (DIP-16)
+- SN74HC126 (DIP-14)
+- SN74HC166 (DIP-16)
+- SN74HC191 (DIP-16)
+- SN74HC240 (DIP-20)
+- SN74HC373 (DIP-20)
+- SN74LS47 (DIP-16)
+- SN74LS90 (DIP-14)
+- SN74LS93 (DIP-14)
+
+**Retro-ICs**
+
+Suche nach *retro* für Prozessoren, Schnittstellen und Spezialbausteine klassischer Heimcomputer. Beim MC6809 und MC6809E unterscheiden sich unter anderem die Taktanschlüsse. Beim Commodore SID 6581 sind die beiden Versorgungsspannungen direkt an den Pins angegeben.
+
+- MOS 6502 (DIP-40)
+- MOS 6510 (DIP-40)
+- MOS 6526 CIA (DIP-40)
+- MOS 6532 RIOT (DIP-40)
+- MOS 6551 ACIA (DIP-28)
+- MOS 6567 VIC-II (DIP-40)
+- MOS 6581 SID (DIP-28)
+- Motorola MC6809 (DIP-40)
+- Motorola MC6809E (DIP-40)
+- Motorola MC6821 PIA (DIP-40)
+- Rockwell R6522 VIA (DIP-40)
+- WDC W65C02S (DIP-40)
+- WDC W65C816S (DIP-40)
+- Zilog Z80 CPU / Z8400 (DIP-40)
+- Zilog Z80 CTC / Z8430 (DIP-28)
+- Zilog Z80 PIO / Z8420 (DIP-40)
+- Zilog Z80 SIO/2 / Z8442 (DIP-40)
 
 ### Fahrzeug und Netz
 
@@ -850,6 +936,8 @@ Eine Pinbelegungsseite zeigt:
 **Quelle.** Die Werte stammen aus dem Datenblatt des Herstellers, das unter **Quelle** unten auf der Seite genannt ist. Ein Wert, der dort nicht steht, fehlt im Block. Ein Wert, der aus anderen Angaben des Datenblatts abgeleitet ist und nicht gedruckt steht, ist in der Bedingung als abgeleitet gekennzeichnet. Prüfe wichtige Werte am Datenblatt deines Bauteils.
 
 **Zwei neue Gruppen.** Die Gruppe **Displays und Anzeigen** enthält Zeichen- und Grafik-LCDs, OLED-, TFT- und E-Paper-Anzeigen, LED-Matrizen, Siebensegment-Anzeigen und Nextion-Panels. Die Gruppe **Transistoren und Dioden** enthält Klein- und Leistungstransistoren, MOSFETs, Thyristoren und Triacs, Dioden, Brückengleichrichter und LEDs sowie die Beispiele TO-92, SOT-23 und SOT-223.
+
+Bei den Leistungshalbleitern zeigt die Pinbelegung auch, ob die Kühlfahne eines TRIACs isoliert ist. Beim BTA08-600B ist sie isoliert, beim BTB08-600B mit A2 verbunden. Die Kenndaten nennen die Temperatur, für die der angegebene Effektivstrom gilt.
 
 **Ersatztypen.** Die Tabellen **Ersatztypen** in der Kategorie **Tabellen** vergleichen Bauteile einer Klasse, etwa Kleinsignal-Transistoren, Leistungstransistoren, MOSFETs, Dioden, Spannungsregler oder Operationsverstärker. Jede Zeile ist ein Bauteil des Katalogs, jede Variante eine eigene Zeile. Die Spalte **Pins, von links nach rechts** nennt die Anschlüsse in der Zeichnung der Pinbelegungsseite, zum Beispiel C-B-E. Die Spalte **Ersatztypen** nennt die Bauteile, die es ersetzen können, mit einem dieser Begriffe:
 

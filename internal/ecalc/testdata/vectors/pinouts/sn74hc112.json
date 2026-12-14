@@ -1,0 +1,66 @@
+{
+  "pinout": "sn74hc112",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 6,
+        "data": 8,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "1CLK",
+          "type": "signal",
+          "ref": "Texas Instruments SN74HC112 datasheet SCLS099I, p. 2, DIP pin assignment"
+        },
+        {
+          "number": "4",
+          "name": "/1PRE",
+          "type": "signal",
+          "ref": "Texas Instruments SN74HC112 datasheet SCLS099I, p. 2, DIP pin assignment"
+        },
+        {
+          "number": "7",
+          "name": "/2Q",
+          "type": "data",
+          "ref": "Texas Instruments SN74HC112 datasheet SCLS099I, p. 2, DIP pin assignment"
+        },
+        {
+          "number": "8",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Texas Instruments SN74HC112 datasheet SCLS099I, p. 2, DIP pin assignment"
+        },
+        {
+          "number": "13",
+          "name": "2CLK",
+          "type": "signal",
+          "ref": "Texas Instruments SN74HC112 datasheet SCLS099I, p. 2, DIP pin assignment"
+        },
+        {
+          "number": "15",
+          "name": "/1CLR",
+          "type": "signal",
+          "ref": "Texas Instruments SN74HC112 datasheet SCLS099I, p. 2, DIP pin assignment"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "JK flip-flop",
+          "ref": "Texas Instruments SN74HC112 datasheet SCLS099I, p. 2, DIP pin assignment"
+        },
+        {
+          "param": "vsupply",
+          "min": 2.0,
+          "max": 6.0,
+          "ref": "Texas Instruments SN74HC112 datasheet SCLS099I, p. 2, DIP pin assignment"
+        }
+      ]
+    }
+  ]
+}

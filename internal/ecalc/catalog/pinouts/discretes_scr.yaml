@@ -1,0 +1,169 @@
+# Package drawings and key data are documented in documentation/ecalc-sources/pinouts/discretes/.
+
+- id: ts420
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "TS420-600T (TO-220)", da: "TS420-600T (TO-220)", de: "TS420-600T (TO-220)", el: "TS420-600T (TO-220)", en: "TS420-600T (TO-220)", es: "TS420-600T (TO-220)", fr: "TS420-600T (TO-220)", hi: "TS420-600T (TO-220)", it: "TS420-600T (TO-220)", ja: "TS420-600T (TO-220)", nl: "TS420-600T (TO-220)", "no": "TS420-600T (TO-220)", pl: "TS420-600T (TO-220)", pt: "TS420-600T (TO-220)", sv: "TS420-600T (TO-220)", zh: "TS420-600T (TO-220)"}
+  doc: {en: "600 V silicon controlled rectifier with a maximum gate trigger current of 0.2 mA. TO-220, front view, marking facing you and leads pointing down.", de: "600-V-Thyristor mit maximal 0,2 mA Gate-Zündstrom. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The center lead and the tab both connect to the anode. The gate at pin 3 is referenced to the cathode at pin 1. The RMS current limit applies at TC = 115 °C and a conduction angle of 180°.", de: "Der mittlere Anschluss und die Kühlfahne sind mit der Anode verbunden. Bezugspunkt für das Gate an Pin 3 ist die Kathode an Pin 1. Der Effektivwert des Durchlassstroms gilt bei TC = 115 °C und einem Stromflusswinkel von 180°."}
+  tags: ["ts420", "ts420-600t", "to-220", "to220", "stmicroelectronics", "scr", "thyristor", "controlled rectifier", "gleichrichter", "kathode", "gate", "anode", "to-220ab", "sensitive gate"]
+  source: "STMicroelectronics TS420-600T datasheet, p. 1, TO-220AB drawing and device summary, absolute ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "Sensitive-gate SCR", de: "Thyristor mit empfindlichem Gate"}}
+    - {param: "vdrm", max: "600 V"}
+    - {param: "vrrm", max: "600 V"}
+    - {param: "it_rms", max: "4 A", cond: {en: "TC = 115 °C, 180°", de: "TC = 115 °C, 180°"}}
+    - {param: "igt", max: "0.2 mA"}
+  pins:
+    - {number: "1", name: "K", function: {en: "Cathode, gate reference", de: "Kathode, Gate-Bezug"}, type: "signal"}
+    - {number: "2", name: "A", function: {en: "Anode, also connected to the tab", de: "Anode, auch mit der Kühlfahne verbunden"}, type: "signal"}
+    - {number: "3", name: "G", function: {en: "Gate, trigger terminal", de: "Gate, Zündanschluss"}, type: "signal"}
+
+- id: ts820
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "TS820-600T (TO-220)", da: "TS820-600T (TO-220)", de: "TS820-600T (TO-220)", el: "TS820-600T (TO-220)", en: "TS820-600T (TO-220)", es: "TS820-600T (TO-220)", fr: "TS820-600T (TO-220)", hi: "TS820-600T (TO-220)", it: "TS820-600T (TO-220)", ja: "TS820-600T (TO-220)", nl: "TS820-600T (TO-220)", "no": "TS820-600T (TO-220)", pl: "TS820-600T (TO-220)", pt: "TS820-600T (TO-220)", sv: "TS820-600T (TO-220)", zh: "TS820-600T (TO-220)"}
+  doc: {en: "600 V silicon controlled rectifier with a maximum gate trigger current of 0.2 mA. TO-220, front view, marking facing you and leads pointing down.", de: "600-V-Thyristor mit maximal 0,2 mA Gate-Zündstrom. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The center lead and the tab both connect to the anode. The gate at pin 3 is referenced to the cathode at pin 1. The RMS current limit applies at TC = 110 °C and a conduction angle of 180°.", de: "Der mittlere Anschluss und die Kühlfahne sind mit der Anode verbunden. Bezugspunkt für das Gate an Pin 3 ist die Kathode an Pin 1. Der Effektivwert des Durchlassstroms gilt bei TC = 110 °C und einem Stromflusswinkel von 180°."}
+  tags: ["ts820", "ts820-600t", "to-220", "to220", "stmicroelectronics", "scr", "thyristor", "controlled rectifier", "gleichrichter", "kathode", "gate", "anode", "to-220ab", "sensitive gate"]
+  source: "STMicroelectronics TS820-600T datasheet, p. 1, TO-220AB drawing and device summary, absolute ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "Sensitive-gate SCR", de: "Thyristor mit empfindlichem Gate"}}
+    - {param: "vdrm", max: "600 V"}
+    - {param: "vrrm", max: "600 V"}
+    - {param: "it_rms", max: "8 A", cond: {en: "TC = 110 °C, 180°", de: "TC = 110 °C, 180°"}}
+    - {param: "igt", max: "0.2 mA"}
+  pins:
+    - {number: "1", name: "K", function: {en: "Cathode, gate reference", de: "Kathode, Gate-Bezug"}, type: "signal"}
+    - {number: "2", name: "A", function: {en: "Anode, also connected to the tab", de: "Anode, auch mit der Kühlfahne verbunden"}, type: "signal"}
+    - {number: "3", name: "G", function: {en: "Gate, trigger terminal", de: "Gate, Zündanschluss"}, type: "signal"}
+
+- id: ts1220
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "TS1220-600T (TO-220)", da: "TS1220-600T (TO-220)", de: "TS1220-600T (TO-220)", el: "TS1220-600T (TO-220)", en: "TS1220-600T (TO-220)", es: "TS1220-600T (TO-220)", fr: "TS1220-600T (TO-220)", hi: "TS1220-600T (TO-220)", it: "TS1220-600T (TO-220)", ja: "TS1220-600T (TO-220)", nl: "TS1220-600T (TO-220)", "no": "TS1220-600T (TO-220)", pl: "TS1220-600T (TO-220)", pt: "TS1220-600T (TO-220)", sv: "TS1220-600T (TO-220)", zh: "TS1220-600T (TO-220)"}
+  doc: {en: "600 V silicon controlled rectifier with a maximum gate trigger current of 0.2 mA. TO-220, front view, marking facing you and leads pointing down.", de: "600-V-Thyristor mit maximal 0,2 mA Gate-Zündstrom. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The center lead and the tab both connect to the anode. The gate at pin 3 is referenced to the cathode at pin 1. The RMS current limit applies at TC = 105 °C and a conduction angle of 180°.", de: "Der mittlere Anschluss und die Kühlfahne sind mit der Anode verbunden. Bezugspunkt für das Gate an Pin 3 ist die Kathode an Pin 1. Der Effektivwert des Durchlassstroms gilt bei TC = 105 °C und einem Stromflusswinkel von 180°."}
+  tags: ["ts1220", "ts1220-600t", "to-220", "to220", "stmicroelectronics", "scr", "thyristor", "controlled rectifier", "gleichrichter", "kathode", "gate", "anode", "to-220ab", "sensitive gate"]
+  source: "STMicroelectronics TS1220-600T datasheet, p. 1, TO-220AB drawing and device summary, absolute ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "Sensitive-gate SCR", de: "Thyristor mit empfindlichem Gate"}}
+    - {param: "vdrm", max: "600 V"}
+    - {param: "vrrm", max: "600 V"}
+    - {param: "it_rms", max: "12 A", cond: {en: "TC = 105 °C, 180°", de: "TC = 105 °C, 180°"}}
+    - {param: "igt", max: "0.2 mA"}
+  pins:
+    - {number: "1", name: "K", function: {en: "Cathode, gate reference", de: "Kathode, Gate-Bezug"}, type: "signal"}
+    - {number: "2", name: "A", function: {en: "Anode, also connected to the tab", de: "Anode, auch mit der Kühlfahne verbunden"}, type: "signal"}
+    - {number: "3", name: "G", function: {en: "Gate, trigger terminal", de: "Gate, Zündanschluss"}, type: "signal"}
+
+- id: tyn612
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "TYN612RG (TO-220)", da: "TYN612RG (TO-220)", de: "TYN612RG (TO-220)", el: "TYN612RG (TO-220)", en: "TYN612RG (TO-220)", es: "TYN612RG (TO-220)", fr: "TYN612RG (TO-220)", hi: "TYN612RG (TO-220)", it: "TYN612RG (TO-220)", ja: "TYN612RG (TO-220)", nl: "TYN612RG (TO-220)", "no": "TYN612RG (TO-220)", pl: "TYN612RG (TO-220)", pt: "TYN612RG (TO-220)", sv: "TYN612RG (TO-220)", zh: "TYN612RG (TO-220)"}
+  doc: {en: "600 V silicon controlled rectifier with a maximum gate trigger current of 15 mA. TO-220, front view, marking facing you and leads pointing down.", de: "600-V-Thyristor mit maximal 15 mA Gate-Zündstrom. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The center lead and the tab both connect to the anode. The gate at pin 3 is referenced to the cathode at pin 1. The RMS current limit applies at TC = 110 °C and a conduction angle of 180°.", de: "Der mittlere Anschluss und die Kühlfahne sind mit der Anode verbunden. Bezugspunkt für das Gate an Pin 3 ist die Kathode an Pin 1. Der Effektivwert des Durchlassstroms gilt bei TC = 110 °C und einem Stromflusswinkel von 180°."}
+  tags: ["tyn612", "tyn612rg", "to-220", "to220", "stmicroelectronics", "scr", "thyristor", "controlled rectifier", "gleichrichter", "kathode", "gate", "anode", "to-220ab"]
+  source: "STMicroelectronics TYN612RG datasheet, p. 1, TO-220AB drawing and device summary, absolute ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "SCR", de: "Thyristor (SCR)"}}
+    - {param: "vdrm", max: "600 V"}
+    - {param: "vrrm", max: "600 V"}
+    - {param: "it_rms", max: "12 A", cond: {en: "TC = 110 °C, 180°", de: "TC = 110 °C, 180°"}}
+    - {param: "igt", max: "15 mA"}
+  pins:
+    - {number: "1", name: "K", function: {en: "Cathode, gate reference", de: "Kathode, Gate-Bezug"}, type: "signal"}
+    - {number: "2", name: "A", function: {en: "Anode, also connected to the tab", de: "Anode, auch mit der Kühlfahne verbunden"}, type: "signal"}
+    - {number: "3", name: "G", function: {en: "Gate, trigger terminal", de: "Gate, Zündanschluss"}, type: "signal"}
+
+- id: tyn616
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "TYN616RG (TO-220)", da: "TYN616RG (TO-220)", de: "TYN616RG (TO-220)", el: "TYN616RG (TO-220)", en: "TYN616RG (TO-220)", es: "TYN616RG (TO-220)", fr: "TYN616RG (TO-220)", hi: "TYN616RG (TO-220)", it: "TYN616RG (TO-220)", ja: "TYN616RG (TO-220)", nl: "TYN616RG (TO-220)", "no": "TYN616RG (TO-220)", pl: "TYN616RG (TO-220)", pt: "TYN616RG (TO-220)", sv: "TYN616RG (TO-220)", zh: "TYN616RG (TO-220)"}
+  doc: {en: "600 V silicon controlled rectifier with a maximum gate trigger current of 25 mA. TO-220, front view, marking facing you and leads pointing down.", de: "600-V-Thyristor mit maximal 25 mA Gate-Zündstrom. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The center lead and the tab both connect to the anode. The gate at pin 3 is referenced to the cathode at pin 1. The RMS current limit applies at TC = 110 °C and a conduction angle of 180°.", de: "Der mittlere Anschluss und die Kühlfahne sind mit der Anode verbunden. Bezugspunkt für das Gate an Pin 3 ist die Kathode an Pin 1. Der Effektivwert des Durchlassstroms gilt bei TC = 110 °C und einem Stromflusswinkel von 180°."}
+  tags: ["tyn616", "tyn616rg", "to-220", "to220", "stmicroelectronics", "scr", "thyristor", "controlled rectifier", "gleichrichter", "kathode", "gate", "anode", "to-220ab"]
+  source: "STMicroelectronics TYN616RG datasheet, p. 1, TO-220AB drawing and device summary, absolute ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "SCR", de: "Thyristor (SCR)"}}
+    - {param: "vdrm", max: "600 V"}
+    - {param: "vrrm", max: "600 V"}
+    - {param: "it_rms", max: "16 A", cond: {en: "TC = 110 °C, 180°", de: "TC = 110 °C, 180°"}}
+    - {param: "igt", max: "25 mA"}
+  pins:
+    - {number: "1", name: "K", function: {en: "Cathode, gate reference", de: "Kathode, Gate-Bezug"}, type: "signal"}
+    - {number: "2", name: "A", function: {en: "Anode, also connected to the tab", de: "Anode, auch mit der Kühlfahne verbunden"}, type: "signal"}
+    - {number: "3", name: "G", function: {en: "Gate, trigger terminal", de: "Gate, Zündanschluss"}, type: "signal"}
+
+- id: tyn625
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "TYN625RG (TO-220)", da: "TYN625RG (TO-220)", de: "TYN625RG (TO-220)", el: "TYN625RG (TO-220)", en: "TYN625RG (TO-220)", es: "TYN625RG (TO-220)", fr: "TYN625RG (TO-220)", hi: "TYN625RG (TO-220)", it: "TYN625RG (TO-220)", ja: "TYN625RG (TO-220)", nl: "TYN625RG (TO-220)", "no": "TYN625RG (TO-220)", pl: "TYN625RG (TO-220)", pt: "TYN625RG (TO-220)", sv: "TYN625RG (TO-220)", zh: "TYN625RG (TO-220)"}
+  doc: {en: "600 V silicon controlled rectifier with a maximum gate trigger current of 40 mA. TO-220, front view, marking facing you and leads pointing down.", de: "600-V-Thyristor mit maximal 40 mA Gate-Zündstrom. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The center lead and the tab both connect to the anode. The gate at pin 3 is referenced to the cathode at pin 1. The RMS current limit applies at TC = 100 °C and a conduction angle of 180°.", de: "Der mittlere Anschluss und die Kühlfahne sind mit der Anode verbunden. Bezugspunkt für das Gate an Pin 3 ist die Kathode an Pin 1. Der Effektivwert des Durchlassstroms gilt bei TC = 100 °C und einem Stromflusswinkel von 180°."}
+  tags: ["tyn625", "tyn625rg", "to-220", "to220", "stmicroelectronics", "scr", "thyristor", "controlled rectifier", "gleichrichter", "kathode", "gate", "anode", "to-220ab"]
+  source: "STMicroelectronics TYN625RG datasheet, p. 1, TO-220AB drawing and device summary, absolute ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "SCR", de: "Thyristor (SCR)"}}
+    - {param: "vdrm", max: "600 V"}
+    - {param: "vrrm", max: "600 V"}
+    - {param: "it_rms", max: "25 A", cond: {en: "TC = 100 °C, 180°", de: "TC = 100 °C, 180°"}}
+    - {param: "igt", max: "40 mA"}
+  pins:
+    - {number: "1", name: "K", function: {en: "Cathode, gate reference", de: "Kathode, Gate-Bezug"}, type: "signal"}
+    - {number: "2", name: "A", function: {en: "Anode, also connected to the tab", de: "Anode, auch mit der Kühlfahne verbunden"}, type: "signal"}
+    - {number: "3", name: "G", function: {en: "Gate, trigger terminal", de: "Gate, Zündanschluss"}, type: "signal"}
+
+- id: tyn640
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "TYN640RG (TO-220)", da: "TYN640RG (TO-220)", de: "TYN640RG (TO-220)", el: "TYN640RG (TO-220)", en: "TYN640RG (TO-220)", es: "TYN640RG (TO-220)", fr: "TYN640RG (TO-220)", hi: "TYN640RG (TO-220)", it: "TYN640RG (TO-220)", ja: "TYN640RG (TO-220)", nl: "TYN640RG (TO-220)", "no": "TYN640RG (TO-220)", pl: "TYN640RG (TO-220)", pt: "TYN640RG (TO-220)", sv: "TYN640RG (TO-220)", zh: "TYN640RG (TO-220)"}
+  doc: {en: "600 V silicon controlled rectifier with a maximum gate trigger current of 35 mA. TO-220, front view, marking facing you and leads pointing down.", de: "600-V-Thyristor mit maximal 35 mA Gate-Zündstrom. TO-220, Frontansicht mit Beschriftung nach vorn und Anschlüssen nach unten."}
+  notes: {en: "The center lead and the tab both connect to the anode. The gate at pin 3 is referenced to the cathode at pin 1. The RMS current limit applies at TC = 95 °C and a conduction angle of 180°.", de: "Der mittlere Anschluss und die Kühlfahne sind mit der Anode verbunden. Bezugspunkt für das Gate an Pin 3 ist die Kathode an Pin 1. Der Effektivwert des Durchlassstroms gilt bei TC = 95 °C und einem Stromflusswinkel von 180°."}
+  tags: ["tyn640", "tyn640rg", "to-220", "to220", "stmicroelectronics", "scr", "thyristor", "controlled rectifier", "gleichrichter", "kathode", "gate", "anode", "to-220ab"]
+  source: "STMicroelectronics TYN640RG datasheet, p. 1, TO-220AB drawing and device summary, absolute ratings and electrical characteristics"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "SCR", de: "Thyristor (SCR)"}}
+    - {param: "vdrm", max: "600 V"}
+    - {param: "vrrm", max: "600 V"}
+    - {param: "it_rms", max: "40 A", cond: {en: "TC = 95 °C, 180°", de: "TC = 95 °C, 180°"}}
+    - {param: "igt", max: "35 mA"}
+  pins:
+    - {number: "1", name: "K", function: {en: "Cathode, gate reference", de: "Kathode, Gate-Bezug"}, type: "signal"}
+    - {number: "2", name: "A", function: {en: "Anode, also connected to the tab", de: "Anode, auch mit der Kühlfahne verbunden"}, type: "signal"}
+    - {number: "3", name: "G", function: {en: "Gate, trigger terminal", de: "Gate, Zündanschluss"}, type: "signal"}
+
+- id: p0102al
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "P0102AL (SOT-23)", da: "P0102AL (SOT-23)", de: "P0102AL (SOT-23)", el: "P0102AL (SOT-23)", en: "P0102AL (SOT-23)", es: "P0102AL (SOT-23)", fr: "P0102AL (SOT-23)", hi: "P0102AL (SOT-23)", it: "P0102AL (SOT-23)", ja: "P0102AL (SOT-23)", nl: "P0102AL (SOT-23)", "no": "P0102AL (SOT-23)", pl: "P0102AL (SOT-23)", pt: "P0102AL (SOT-23)", sv: "P0102AL (SOT-23)", zh: "P0102AL (SOT-23)"}
+  doc: {en: "100 V silicon controlled rectifier with a maximum gate trigger current of 0.2 mA. SOT-23, top view, pin 1 at bottom left.", de: "100-V-Thyristor mit maximal 0,2 mA Gate-Zündstrom. SOT-23, Draufsicht mit Pin 1 unten links."}
+  notes: {en: "The single lead at the top is the anode. The cathode is at bottom left and the gate at bottom right. The RMS current limit applies at Tamb = 36 °C and a conduction angle of 180°.", de: "Oben liegt die Anode als einzelner Anschluss. Unten links befindet sich die Kathode, unten rechts das Gate. Der Effektivwert des Durchlassstroms gilt bei Tamb = 36 °C und einem Stromflusswinkel von 180°."}
+  tags: ["p0102al", "sot-23", "sot23", "stmicroelectronics", "scr", "thyristor", "controlled rectifier", "gleichrichter", "kathode", "gate", "anode", "sot23-3l", "sensitive gate"]
+  source: "STMicroelectronics P0102AL datasheet, p. 1, SOT23-3L drawing and device summary, absolute ratings and electrical characteristics"
+  shape: {type: "to", package: "sot23", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "Sensitive-gate SCR", de: "Thyristor mit empfindlichem Gate"}}
+    - {param: "vdrm", max: "100 V"}
+    - {param: "vrrm", max: "100 V"}
+    - {param: "it_rms", max: "0.25 A", cond: {en: "Tamb = 36 °C, 180°", de: "Tamb = 36 °C, 180°"}}
+    - {param: "igt", max: "0.2 mA"}
+  pins:
+    - {number: "1", name: "K", function: {en: "Cathode, gate reference", de: "Kathode, Gate-Bezug"}, type: "signal"}
+    - {number: "2", name: "G", function: {en: "Gate, trigger terminal", de: "Gate, Zündanschluss"}, type: "signal"}
+    - {number: "3", name: "A", function: {en: "Anode", de: "Anode"}, type: "signal"}

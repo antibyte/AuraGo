@@ -1,0 +1,67 @@
+{
+  "pinout": "mc6821",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 1,
+        "io": 16,
+        "signal": 12,
+        "power": 1,
+        "data": 10
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Motorola MC6821 Peripheral Interface Adapter, p. 1, Pin Assignment"
+        },
+        {
+          "number": "10",
+          "name": "PB0",
+          "type": "io",
+          "ref": "Motorola MC6821 Peripheral Interface Adapter, p. 1, Pin Assignment"
+        },
+        {
+          "number": "20",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Motorola MC6821 Peripheral Interface Adapter, p. 1, Pin Assignment"
+        },
+        {
+          "number": "25",
+          "name": "E",
+          "type": "signal",
+          "ref": "Motorola MC6821 Peripheral Interface Adapter, p. 1, Pin Assignment"
+        },
+        {
+          "number": "34",
+          "name": "/RESET",
+          "type": "signal",
+          "ref": "Motorola MC6821 Peripheral Interface Adapter, p. 1, Pin Assignment"
+        },
+        {
+          "number": "37",
+          "name": "/IRQB",
+          "type": "signal",
+          "ref": "Motorola MC6821 Peripheral Interface Adapter, p. 1, Pin Assignment"
+        },
+        {
+          "number": "40",
+          "name": "CA1",
+          "type": "signal",
+          "ref": "Motorola MC6821 Peripheral Interface Adapter, p. 1, Pin Assignment"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Peripheral Interface Adapter",
+          "ref": "Motorola MC6821 Peripheral Interface Adapter, p. 1, Pin Assignment"
+        }
+      ]
+    }
+  ]
+}

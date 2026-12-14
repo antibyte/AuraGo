@@ -2,7 +2,7 @@
 
 ECalc is a formula collection for electronics in the Virtual Desktop. A calculator page shows the circuit, the formula and the results side by side, and it recalculates while you type. You enter the values you know and ECalc works out the rest. For resistors it also suggests the nearest standard value from an E series, and the standard-value combiner finds standard values that reach a target resistance, in series or in parallel.
 
-ECalc has 118 calculators in twelve categories, 55 reference tables (see [Tables](#tables)), seven component code pages (see [Component Codes](#component-codes)) and 467 pinouts of connectors, board headers, modules, ICs, displays, transistors and other parts with pins (see [Pinouts](#pinouts)). The agent can calculate with the same formulas, read the tables, codes and pinouts, and open a calculator for you (see [Using ECalc from the Agent](#using-ecalc-from-the-agent)). ECalc runs in your browser. It needs no provider and has no switch of its own in **Config**.
+ECalc has 118 calculators in twelve categories, 55 reference tables (see [Tables](#tables)), seven component code pages (see [Component Codes](#component-codes)) and 584 pinouts of connectors, board headers, modules, ICs, displays, transistors and other parts with pins (see [Pinouts](#pinouts)). The agent can calculate with the same formulas, read the tables, codes and pinouts, and open a calculator for you (see [Using ECalc from the Agent](#using-ecalc-from-the-agent)). ECalc runs in your browser. It needs no provider and has no switch of its own in **Config**.
 
 ## Table of Contents
 1. [Opening ECalc](#opening-ecalc)
@@ -440,7 +440,7 @@ Resistor colours follow IEC 60062:2016. Where makers still print an older tolera
 
 ## Pinouts
 
-The **Pinouts** category holds 467 pinouts of connectors, board headers, modules, IC packages, displays, transistors and other parts with pins. Open a pinout from the category. The list is sorted into the ten groups **Data and video**, **Audio**, **PC power and fans**, **Boards**, **Modules and sensors**, **Displays**, **Debug and interfaces**, **ICs**, **Transistors and diodes** and **Vehicle and mains**. The groups **Displays** and **Transistors and diodes** are explained in [Key Data and Replacement Types](#key-data-and-replacement-types); the other groups are listed at the end of this section.
+The **Pinouts** category holds 584 pinouts of connectors, board headers, modules, IC packages, displays, transistors and other parts with pins. Open a pinout from the category. The list is sorted into the ten groups **Data and video**, **Audio**, **PC power and fans**, **Boards**, **Modules and sensors**, **Displays**, **Debug and interfaces**, **ICs**, **Transistors and diodes** and **Vehicle and mains**. The groups **Displays** and **Transistors and diodes** are explained in [Key Data and Replacement Types](#key-data-and-replacement-types); the other groups are listed at the end of this section.
 
 A pinout page shows:
 
@@ -453,7 +453,7 @@ A pinout page shows:
 - **Pin table:** the columns **Pin**, **Name**, **Function**, **Type**, **Wire** and **Notes**. The Wire column appears only when a pin of the variant has a wire colour.
 - **Notes and source:** the notes of the pinout and the source it was taken from, at the foot of the page.
 
-**Two views.** 113 of the 467 pinouts have a **View** choice. Their two views carry the names of the item, for example *Plug (cable end)* and *Receptacle (on the host or hub)*. The drawing shows the contacts as you see them when you look at the mating face, the face that meets the other part. A plug and its socket face each other when they are mated, so seen from their mating faces they are mirror images: left and right swap. ECalc draws the view that the pinout stores as its drawn view as it is, and the other view as the mirror image. Numbers and names stay readable, but the contacts move to the other side of the drawing. Boards and ICs have one fixed view and no choice. The Raspberry Pi 40-pin header is the one board with a View choice.
+**Two views.** 113 of the 584 pinouts have a **View** choice. Their two views carry the names of the item, for example *Plug (cable end)* and *Receptacle (on the host or hub)*. The drawing shows the contacts as you see them when you look at the mating face, the face that meets the other part. A plug and its socket face each other when they are mated, so seen from their mating faces they are mirror images: left and right swap. ECalc draws the view that the pinout stores as its drawn view as it is, and the other view as the mirror image. Numbers and names stay readable, but the contacts move to the other side of the drawing. Boards and ICs have one fixed view and no choice. The Raspberry Pi 40-pin header is the one board with a View choice.
 
 **SOT packages.** The two SOT examples are drawn from above, with the marking side up, as the datasheets show them. On SOT-23, pin 1 is at the lower left, pin 2 at the lower right and pin 3 alone at the top. On SOT-223, pins 1 to 3 run along the bottom from left to right, and the tab is pin 4 at the top. Like the TO-92 page, the SOT pages list examples only. They have one fixed view and no **View** choice.
 
@@ -817,6 +817,92 @@ A pinout page shows:
 - TDA2030 / TDA2030A / LM1875 (Pentawatt)
 - ICL7660 / ICL7660A (DIP-8)
 - LM3914 (DIP-18)
+- INA126 (DIP-8)
+- INA128 (DIP-8)
+- INA217 (DIP-8)
+- LF353 (DIP-8)
+- LF356 (DIP-8)
+- LM13700 (DIP-16)
+- LM318 (DIP-8)
+- LM380 (DIP-14)
+- OPA134 (DIP-8)
+- OPA2134 (DIP-8)
+- TL062 (DIP-8)
+- TL064 (DIP-14)
+- TLC272 (DIP-8)
+- TLC274 (DIP-14)
+- ADC0804 (DIP-20)
+- ADC0832 (DIP-8)
+- LM1881 (DIP-8)
+- LM331 (DIP-8)
+- LM567C (DIP-8)
+- L293 (DIP-16)
+- LM2941 (TO-220)
+- LM350 (TO-220)
+- LM723 (DIP-14)
+- SG3524 (DIP-16)
+- UCC27322 (SOIC-8)
+- SN65HVD251 (SOIC-8)
+- SN65HVD3082E (DIP-8)
+- SN75179B (DIP-8)
+- SN75188 (DIP-14)
+- SN75189 (DIP-14)
+- CD4007UB (DIP-14)
+- CD40106B (DIP-14)
+- CD4012B (DIP-14)
+- CD4023B (DIP-14)
+- CD4068B (DIP-14)
+- CD4072B (DIP-14)
+- CD4073B (DIP-14)
+- CD4075B (DIP-14)
+- CD4077B (DIP-14)
+- CD4082B (DIP-14)
+- SN74HC10 (DIP-14)
+- SN74HC11 (DIP-14)
+- SN74HC132 (DIP-14)
+- SN74HC20 (DIP-14)
+- SN74HC21 (DIP-14)
+- SN74HC27 (DIP-14)
+- CD4015B (DIP-16)
+- CD4024B (DIP-14)
+- CD4028B (DIP-16)
+- CD4029B (DIP-16)
+- CD4043B (DIP-16)
+- CD4510B (DIP-16)
+- CD4518B (DIP-16)
+- CD4520B (DIP-16)
+- CD4541B (DIP-14)
+- SN74HC112 (DIP-16)
+- SN74HC126 (DIP-14)
+- SN74HC166 (DIP-16)
+- SN74HC191 (DIP-16)
+- SN74HC240 (DIP-20)
+- SN74HC373 (DIP-20)
+- SN74LS47 (DIP-16)
+- SN74LS90 (DIP-14)
+- SN74LS93 (DIP-14)
+
+**Retro ICs**
+
+Search for *retro* to find processors, interfaces and custom chips from classic home computers. The MC6809 and MC6809E use different clock connections. The Commodore SID 6581 lists both supply voltages at their respective pins.
+
+- MOS 6502 (DIP-40)
+- MOS 6510 (DIP-40)
+- MOS 6526 CIA (DIP-40)
+- MOS 6532 RIOT (DIP-40)
+- MOS 6551 ACIA (DIP-28)
+- MOS 6567 VIC-II (DIP-40)
+- MOS 6581 SID (DIP-28)
+- Motorola MC6809 (DIP-40)
+- Motorola MC6809E (DIP-40)
+- Motorola MC6821 PIA (DIP-40)
+- Rockwell R6522 VIA (DIP-40)
+- WDC W65C02S (DIP-40)
+- WDC W65C816S (DIP-40)
+- Zilog Z80 CPU / Z8400 (DIP-40)
+- Zilog Z80 CTC / Z8430 (DIP-28)
+- Zilog Z80 PIO / Z8420 (DIP-40)
+- Zilog Z80 SIO/2 / Z8442 (DIP-40)
 
 ### Vehicle and mains
 
@@ -837,6 +923,8 @@ A pinout page shows:
 **Source.** The values come from the maker's datasheet, which is named under **Source** at the foot of the page. A value that the datasheet does not print is not in the block. A value that ECalc derived from other figures of the datasheet is marked as derived in its condition. Check a value that matters against the datasheet of your part.
 
 **The two new groups.** The group **Displays** holds character and graphic LCDs, OLED, TFT and e-paper displays, LED matrices, seven-segment displays and Nextion panels. The group **Transistors and diodes** holds small-signal and power transistors, MOSFETs, thyristors and triacs, diodes, bridge rectifiers and LEDs, and the examples TO-92, SOT-23 and SOT-223.
+
+The TRIAC pinouts identify the mounting tab. It is isolated on the BTA08-600B and connected to A2 on the BTB08-600B. The key data include the temperature at which the RMS current is rated.
 
 **Replacement types.** The **Replacement types** tables in the **Tables** category compare parts of one class, such as small-signal transistors, power transistors, MOSFETs, diodes, voltage regulators or op-amps. Each row is a part of the catalog, and each variant has its own row. The column **Pins, left to right** names the pins in the drawing of the part's pinout page, for example C-B-E. The column **Substitutes** names the parts that can replace it, with one of these terms:
 

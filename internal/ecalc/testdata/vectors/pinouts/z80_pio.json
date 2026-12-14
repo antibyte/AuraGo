@@ -1,0 +1,67 @@
+{
+  "pinout": "z80_pio",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 8,
+        "signal": 14,
+        "io": 16,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D2",
+          "type": "data",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 45, Fig. 2, Pin Assignments and pin descriptions"
+        },
+        {
+          "number": "11",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 45, Fig. 2, Pin Assignments and pin descriptions"
+        },
+        {
+          "number": "15",
+          "name": "A0",
+          "type": "io",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 45, Fig. 2, Pin Assignments and pin descriptions"
+        },
+        {
+          "number": "21",
+          "name": "BRDY",
+          "type": "signal",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 45, Fig. 2, Pin Assignments and pin descriptions"
+        },
+        {
+          "number": "26",
+          "name": "+5V",
+          "type": "power",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 45, Fig. 2, Pin Assignments and pin descriptions"
+        },
+        {
+          "number": "34",
+          "name": "B7",
+          "type": "io",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 45, Fig. 2, Pin Assignments and pin descriptions"
+        },
+        {
+          "number": "40",
+          "name": "D3",
+          "type": "data",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 45, Fig. 2, Pin Assignments and pin descriptions"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Parallel I/O",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 45, Fig. 2, Pin Assignments and pin descriptions"
+        }
+      ]
+    }
+  ]
+}

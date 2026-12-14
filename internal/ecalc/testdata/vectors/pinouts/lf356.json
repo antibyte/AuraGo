@@ -1,0 +1,59 @@
+{
+  "pinout": "lf356",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 5,
+        "power": 2,
+        "nc": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "BAL",
+          "type": "signal",
+          "ref": "Texas Instruments LF356 datasheet SNOSBH0D, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "2",
+          "name": "IN-",
+          "type": "signal",
+          "ref": "Texas Instruments LF356 datasheet SNOSBH0D, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "5",
+          "name": "BAL",
+          "type": "signal",
+          "ref": "Texas Instruments LF356 datasheet SNOSBH0D, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "6",
+          "name": "OUT",
+          "type": "signal",
+          "ref": "Texas Instruments LF356 datasheet SNOSBH0D, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "7",
+          "name": "V+",
+          "type": "power",
+          "ref": "Texas Instruments LF356 datasheet SNOSBH0D, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "8",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Texas Instruments LF356 datasheet SNOSBH0D, p. 3, DIP pin assignment"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "JFET op amp",
+          "ref": "Texas Instruments LF356 datasheet SNOSBH0D, p. 3, DIP pin assignment"
+        }
+      ]
+    }
+  ]
+}

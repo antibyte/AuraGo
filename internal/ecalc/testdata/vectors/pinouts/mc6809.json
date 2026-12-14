@@ -1,0 +1,90 @@
+{
+  "pinout": "mc6809",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 1,
+        "signal": 14,
+        "power": 1,
+        "data": 24
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Motorola MC6809 HMOS microprocessor, p. 1, Pin Assignment"
+        },
+        {
+          "number": "4",
+          "name": "/FIRQ",
+          "type": "signal",
+          "ref": "Motorola MC6809 HMOS microprocessor, p. 1, Pin Assignment"
+        },
+        {
+          "number": "7",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Motorola MC6809 HMOS microprocessor, p. 1, Pin Assignment"
+        },
+        {
+          "number": "23",
+          "name": "A15",
+          "type": "data",
+          "ref": "Motorola MC6809 HMOS microprocessor, p. 1, Pin Assignment"
+        },
+        {
+          "number": "31",
+          "name": "D0",
+          "type": "data",
+          "ref": "Motorola MC6809 HMOS microprocessor, p. 1, Pin Assignment"
+        },
+        {
+          "number": "34",
+          "name": "E",
+          "type": "signal",
+          "ref": "Motorola MC6809 HMOS microprocessor, p. 1, Pin Assignment"
+        },
+        {
+          "number": "40",
+          "name": "/HALT",
+          "type": "signal",
+          "ref": "Motorola MC6809 HMOS microprocessor, p. 1, Pin Assignment"
+        },
+        {
+          "number": "33",
+          "name": "/DMA/BREQ",
+          "type": "signal",
+          "ref": "Motorola MC6809 HMOS microprocessor, p. 1, Pin Assignment"
+        },
+        {
+          "number": "36",
+          "name": "MRDY",
+          "type": "signal",
+          "ref": "Motorola MC6809 HMOS microprocessor, p. 1, Pin Assignment"
+        },
+        {
+          "number": "38",
+          "name": "EXTAL",
+          "type": "signal",
+          "ref": "Motorola MC6809 HMOS microprocessor, p. 1, Pin Assignment"
+        },
+        {
+          "number": "39",
+          "name": "XTAL",
+          "type": "signal",
+          "ref": "Motorola MC6809 HMOS microprocessor, p. 1, Pin Assignment"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit CPU",
+          "ref": "Motorola MC6809 HMOS microprocessor, p. 1, Pin Assignment"
+        }
+      ]
+    }
+  ]
+}

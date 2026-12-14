@@ -1,0 +1,59 @@
+{
+  "pinout": "opa134",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "nc": 3,
+        "signal": 3,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Texas Instruments OPA134 datasheet SBOS058B, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "2",
+          "name": "IN-",
+          "type": "signal",
+          "ref": "Texas Instruments OPA134 datasheet SBOS058B, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "4",
+          "name": "V-",
+          "type": "power",
+          "ref": "Texas Instruments OPA134 datasheet SBOS058B, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "5",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Texas Instruments OPA134 datasheet SBOS058B, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "6",
+          "name": "OUT",
+          "type": "signal",
+          "ref": "Texas Instruments OPA134 datasheet SBOS058B, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "7",
+          "name": "V+",
+          "type": "power",
+          "ref": "Texas Instruments OPA134 datasheet SBOS058B, p. 3, DIP pin assignment"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Audio op amp",
+          "ref": "Texas Instruments OPA134 datasheet SBOS058B, p. 3, DIP pin assignment"
+        }
+      ]
+    }
+  ]
+}

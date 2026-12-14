@@ -1,0 +1,67 @@
+{
+  "pinout": "mos6532",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 1,
+        "data": 15,
+        "io": 16,
+        "power": 1,
+        "signal": 7
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Commodore / MOS Technology 6532 RIOT datasheet, p. 1, pin configuration"
+        },
+        {
+          "number": "8",
+          "name": "PA0",
+          "type": "io",
+          "ref": "Commodore / MOS Technology 6532 RIOT datasheet, p. 1, pin configuration"
+        },
+        {
+          "number": "16",
+          "name": "PB7",
+          "type": "io",
+          "ref": "Commodore / MOS Technology 6532 RIOT datasheet, p. 1, pin configuration"
+        },
+        {
+          "number": "20",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Commodore / MOS Technology 6532 RIOT datasheet, p. 1, pin configuration"
+        },
+        {
+          "number": "24",
+          "name": "PB0",
+          "type": "io",
+          "ref": "Commodore / MOS Technology 6532 RIOT datasheet, p. 1, pin configuration"
+        },
+        {
+          "number": "36",
+          "name": "/RS",
+          "type": "signal",
+          "ref": "Commodore / MOS Technology 6532 RIOT datasheet, p. 1, pin configuration"
+        },
+        {
+          "number": "40",
+          "name": "A6",
+          "type": "data",
+          "ref": "Commodore / MOS Technology 6532 RIOT datasheet, p. 1, pin configuration"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "RAM, I/O and timer",
+          "ref": "Commodore / MOS Technology 6532 RIOT datasheet, p. 1, pin configuration"
+        }
+      ]
+    }
+  ]
+}

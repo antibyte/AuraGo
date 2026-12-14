@@ -1,0 +1,61 @@
+{
+  "pinout": "bta24",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A1",
+          "type": "signal",
+          "ref": "STMicroelectronics BTA24-600CW series datasheet, p. 1, TO-220AB drawing, ratings, electrical characteristics and product selection"
+        },
+        {
+          "number": "2",
+          "name": "A2",
+          "type": "signal",
+          "ref": "STMicroelectronics BTA24-600CW series datasheet, p. 1, TO-220AB drawing, ratings, electrical characteristics and product selection"
+        },
+        {
+          "number": "3",
+          "name": "G",
+          "type": "signal",
+          "ref": "STMicroelectronics BTA24-600CW series datasheet, p. 1, TO-220AB drawing, ratings, electrical characteristics and product selection"
+        }
+      ],
+      "spec_count": 5,
+      "specs": [
+        {
+          "param": "type",
+          "text": "TRIAC, isolated tab",
+          "ref": "STMicroelectronics BTA24-600CW series datasheet, p. 1, TO-220AB drawing, ratings, electrical characteristics and product selection"
+        },
+        {
+          "param": "vdrm",
+          "max": 600.0,
+          "ref": "STMicroelectronics BTA24-600CW series datasheet, p. 1, TO-220AB drawing, ratings, electrical characteristics and product selection"
+        },
+        {
+          "param": "vrrm",
+          "max": 600.0,
+          "ref": "STMicroelectronics BTA24-600CW series datasheet, p. 1, TO-220AB drawing, ratings, electrical characteristics and product selection"
+        },
+        {
+          "param": "it_rms",
+          "cond": "TC = 75 °C",
+          "max": 25.0,
+          "ref": "STMicroelectronics BTA24-600CW series datasheet, p. 1, TO-220AB drawing, ratings, electrical characteristics and product selection"
+        },
+        {
+          "param": "igt",
+          "cond": "Quadrants I, II, III",
+          "max": 0.035,
+          "ref": "STMicroelectronics BTA24-600CW series datasheet, p. 1, TO-220AB drawing, ratings, electrical characteristics and product selection"
+        }
+      ]
+    }
+  ]
+}

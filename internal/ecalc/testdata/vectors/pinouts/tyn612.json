@@ -1,0 +1,60 @@
+{
+  "pinout": "tyn612",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "K",
+          "type": "signal",
+          "ref": "STMicroelectronics TYN612RG datasheet, p. 1, TO-220AB drawing and device summary, absolute ratings and electrical characteristics"
+        },
+        {
+          "number": "2",
+          "name": "A",
+          "type": "signal",
+          "ref": "STMicroelectronics TYN612RG datasheet, p. 1, TO-220AB drawing and device summary, absolute ratings and electrical characteristics"
+        },
+        {
+          "number": "3",
+          "name": "G",
+          "type": "signal",
+          "ref": "STMicroelectronics TYN612RG datasheet, p. 1, TO-220AB drawing and device summary, absolute ratings and electrical characteristics"
+        }
+      ],
+      "spec_count": 5,
+      "specs": [
+        {
+          "param": "type",
+          "text": "SCR",
+          "ref": "STMicroelectronics TYN612RG datasheet, p. 1, TO-220AB drawing and device summary, absolute ratings and electrical characteristics"
+        },
+        {
+          "param": "vdrm",
+          "max": 600.0,
+          "ref": "STMicroelectronics TYN612RG datasheet, p. 1, TO-220AB drawing and device summary, absolute ratings and electrical characteristics"
+        },
+        {
+          "param": "vrrm",
+          "max": 600.0,
+          "ref": "STMicroelectronics TYN612RG datasheet, p. 1, TO-220AB drawing and device summary, absolute ratings and electrical characteristics"
+        },
+        {
+          "param": "it_rms",
+          "cond": "TC = 110 °C, 180°",
+          "max": 12.0,
+          "ref": "STMicroelectronics TYN612RG datasheet, p. 1, TO-220AB drawing and device summary, absolute ratings and electrical characteristics"
+        },
+        {
+          "param": "igt",
+          "max": 0.015,
+          "ref": "STMicroelectronics TYN612RG datasheet, p. 1, TO-220AB drawing and device summary, absolute ratings and electrical characteristics"
+        }
+      ]
+    }
+  ]
+}

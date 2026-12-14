@@ -1,0 +1,71 @@
+{
+  "pinout": "lm723",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "nc": 3,
+        "signal": 7,
+        "power": 4
+      },
+      "pins": [
+        {
+          "number": "2",
+          "name": "CL",
+          "type": "signal",
+          "ref": "Texas Instruments LM723 datasheet SNVS765C, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "4",
+          "name": "IN-",
+          "type": "signal",
+          "ref": "Texas Instruments LM723 datasheet SNVS765C, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "6",
+          "name": "VREF",
+          "type": "signal",
+          "ref": "Texas Instruments LM723 datasheet SNVS765C, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "7",
+          "name": "V-",
+          "type": "power",
+          "ref": "Texas Instruments LM723 datasheet SNVS765C, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "10",
+          "name": "VOUT",
+          "type": "power",
+          "ref": "Texas Instruments LM723 datasheet SNVS765C, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "11",
+          "name": "VC",
+          "type": "power",
+          "ref": "Texas Instruments LM723 datasheet SNVS765C, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "12",
+          "name": "V+",
+          "type": "power",
+          "ref": "Texas Instruments LM723 datasheet SNVS765C, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "13",
+          "name": "COMP",
+          "type": "signal",
+          "ref": "Texas Instruments LM723 datasheet SNVS765C, p. 1, DIP pin assignment"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Voltage regulator",
+          "ref": "Texas Instruments LM723 datasheet SNVS765C, p. 1, DIP pin assignment"
+        }
+      ]
+    }
+  ]
+}

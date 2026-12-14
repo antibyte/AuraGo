@@ -1,0 +1,73 @@
+{
+  "pinout": "mos6526",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 1,
+        "io": 17,
+        "signal": 9,
+        "power": 1,
+        "data": 12
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Commodore / MOS Technology 6526 CIA datasheet, p. 1, pin configuration"
+        },
+        {
+          "number": "18",
+          "name": "/PC",
+          "type": "signal",
+          "ref": "Commodore / MOS Technology 6526 CIA datasheet, p. 1, pin configuration"
+        },
+        {
+          "number": "19",
+          "name": "TOD",
+          "type": "signal",
+          "ref": "Commodore / MOS Technology 6526 CIA datasheet, p. 1, pin configuration"
+        },
+        {
+          "number": "20",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Commodore / MOS Technology 6526 CIA datasheet, p. 1, pin configuration"
+        },
+        {
+          "number": "23",
+          "name": "/CS",
+          "type": "signal",
+          "ref": "Commodore / MOS Technology 6526 CIA datasheet, p. 1, pin configuration"
+        },
+        {
+          "number": "24",
+          "name": "/FLAG",
+          "type": "signal",
+          "ref": "Commodore / MOS Technology 6526 CIA datasheet, p. 1, pin configuration"
+        },
+        {
+          "number": "39",
+          "name": "SP",
+          "type": "io",
+          "ref": "Commodore / MOS Technology 6526 CIA datasheet, p. 1, pin configuration"
+        },
+        {
+          "number": "40",
+          "name": "CNT",
+          "type": "signal",
+          "ref": "Commodore / MOS Technology 6526 CIA datasheet, p. 1, pin configuration"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Complex Interface Adapter",
+          "ref": "Commodore / MOS Technology 6526 CIA datasheet, p. 1, pin configuration"
+        }
+      ]
+    }
+  ]
+}

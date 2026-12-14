@@ -1,0 +1,66 @@
+{
+  "pinout": "mos6551",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 1,
+        "signal": 14,
+        "data": 12,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Commodore / MOS Technology 6551 ACIA datasheet, p. 1, pin configuration"
+        },
+        {
+          "number": "5",
+          "name": "RxC",
+          "type": "signal",
+          "ref": "Commodore / MOS Technology 6551 ACIA datasheet, p. 1, pin configuration"
+        },
+        {
+          "number": "10",
+          "name": "TxD",
+          "type": "data",
+          "ref": "Commodore / MOS Technology 6551 ACIA datasheet, p. 1, pin configuration"
+        },
+        {
+          "number": "12",
+          "name": "RxD",
+          "type": "data",
+          "ref": "Commodore / MOS Technology 6551 ACIA datasheet, p. 1, pin configuration"
+        },
+        {
+          "number": "15",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Commodore / MOS Technology 6551 ACIA datasheet, p. 1, pin configuration"
+        },
+        {
+          "number": "18",
+          "name": "DB0",
+          "type": "data",
+          "ref": "Commodore / MOS Technology 6551 ACIA datasheet, p. 1, pin configuration"
+        },
+        {
+          "number": "28",
+          "name": "R/W",
+          "type": "signal",
+          "ref": "Commodore / MOS Technology 6551 ACIA datasheet, p. 1, pin configuration"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Serial interface",
+          "ref": "Commodore / MOS Technology 6551 ACIA datasheet, p. 1, pin configuration"
+        }
+      ]
+    }
+  ]
+}

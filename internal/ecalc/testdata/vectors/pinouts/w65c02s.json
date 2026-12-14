@@ -1,0 +1,67 @@
+{
+  "pinout": "w65c02s",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 13,
+        "power": 1,
+        "data": 24,
+        "ground": 1,
+        "nc": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VPB",
+          "type": "signal",
+          "ref": "Western Design Center W65C02S, Fig. 3-1, 40-pin PDIP and pin descriptions"
+        },
+        {
+          "number": "5",
+          "name": "MLB",
+          "type": "signal",
+          "ref": "Western Design Center W65C02S, Fig. 3-1, 40-pin PDIP and pin descriptions"
+        },
+        {
+          "number": "8",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Western Design Center W65C02S, Fig. 3-1, 40-pin PDIP and pin descriptions"
+        },
+        {
+          "number": "21",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Western Design Center W65C02S, Fig. 3-1, 40-pin PDIP and pin descriptions"
+        },
+        {
+          "number": "35",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Western Design Center W65C02S, Fig. 3-1, 40-pin PDIP and pin descriptions"
+        },
+        {
+          "number": "36",
+          "name": "BE",
+          "type": "signal",
+          "ref": "Western Design Center W65C02S, Fig. 3-1, 40-pin PDIP and pin descriptions"
+        },
+        {
+          "number": "40",
+          "name": "RESB",
+          "type": "signal",
+          "ref": "Western Design Center W65C02S, Fig. 3-1, 40-pin PDIP and pin descriptions"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit CMOS CPU",
+          "ref": "Western Design Center W65C02S, Fig. 3-1, 40-pin PDIP and pin descriptions"
+        }
+      ]
+    }
+  ]
+}

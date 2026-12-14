@@ -1,0 +1,67 @@
+{
+  "pinout": "sn74ls90",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 6,
+        "nc": 2,
+        "power": 1,
+        "data": 4,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "CKB",
+          "type": "signal",
+          "ref": "Texas Instruments SN74LS90 datasheet SDLS940A, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "5",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Texas Instruments SN74LS90 datasheet SDLS940A, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "10",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Texas Instruments SN74LS90 datasheet SDLS940A, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "12",
+          "name": "QA",
+          "type": "data",
+          "ref": "Texas Instruments SN74LS90 datasheet SDLS940A, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "14",
+          "name": "CKA",
+          "type": "signal",
+          "ref": "Texas Instruments SN74LS90 datasheet SDLS940A, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "6",
+          "name": "R9(1)",
+          "type": "signal",
+          "ref": "Texas Instruments SN74LS90 datasheet SDLS940A, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "7",
+          "name": "R9(2)",
+          "type": "signal",
+          "ref": "Texas Instruments SN74LS90 datasheet SDLS940A, p. 1, DIP pin assignment"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Decade counter",
+          "ref": "Texas Instruments SN74LS90 datasheet SDLS940A, p. 1, DIP pin assignment"
+        }
+      ]
+    }
+  ]
+}

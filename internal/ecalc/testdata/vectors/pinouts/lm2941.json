@@ -1,0 +1,65 @@
+{
+  "pinout": "lm2941",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 2,
+        "ground": 1,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "ADJ",
+          "type": "signal",
+          "ref": "Texas Instruments LM2941 datasheet SNVS770I, p. 3, TO-220 pin assignment"
+        },
+        {
+          "number": "2",
+          "name": "ON/OFF",
+          "type": "signal",
+          "ref": "Texas Instruments LM2941 datasheet SNVS770I, p. 3, TO-220 pin assignment"
+        },
+        {
+          "number": "3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Texas Instruments LM2941 datasheet SNVS770I, p. 3, TO-220 pin assignment"
+        },
+        {
+          "number": "4",
+          "name": "IN",
+          "type": "power",
+          "ref": "Texas Instruments LM2941 datasheet SNVS770I, p. 3, TO-220 pin assignment"
+        },
+        {
+          "number": "5",
+          "name": "OUT",
+          "type": "power",
+          "ref": "Texas Instruments LM2941 datasheet SNVS770I, p. 3, TO-220 pin assignment"
+        }
+      ],
+      "spec_count": 3,
+      "specs": [
+        {
+          "param": "type",
+          "text": "LDO regulator",
+          "ref": "Texas Instruments LM2941 datasheet SNVS770I, p. 3, TO-220 pin assignment"
+        },
+        {
+          "param": "vin",
+          "min": 6.0,
+          "max": 26.0,
+          "ref": "Texas Instruments LM2941 datasheet SNVS770I, p. 3, TO-220 pin assignment"
+        },
+        {
+          "param": "vout",
+          "min": 5.0,
+          "max": 20.0,
+          "ref": "Texas Instruments LM2941 datasheet SNVS770I, p. 3, TO-220 pin assignment"
+        }
+      ]
+    }
+  ]
+}

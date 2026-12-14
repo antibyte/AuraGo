@@ -1,0 +1,65 @@
+{
+  "pinout": "sg3524",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 14,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "IN-",
+          "type": "signal",
+          "ref": "Texas Instruments SG3524 datasheet SLVS077F, p. 2, DIP pin assignment"
+        },
+        {
+          "number": "5",
+          "name": "CL-",
+          "type": "signal",
+          "ref": "Texas Instruments SG3524 datasheet SLVS077F, p. 2, DIP pin assignment"
+        },
+        {
+          "number": "8",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Texas Instruments SG3524 datasheet SLVS077F, p. 2, DIP pin assignment"
+        },
+        {
+          "number": "11",
+          "name": "E1",
+          "type": "signal",
+          "ref": "Texas Instruments SG3524 datasheet SLVS077F, p. 2, DIP pin assignment"
+        },
+        {
+          "number": "13",
+          "name": "C2",
+          "type": "signal",
+          "ref": "Texas Instruments SG3524 datasheet SLVS077F, p. 2, DIP pin assignment"
+        },
+        {
+          "number": "15",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Texas Instruments SG3524 datasheet SLVS077F, p. 2, DIP pin assignment"
+        },
+        {
+          "number": "16",
+          "name": "REF",
+          "type": "signal",
+          "ref": "Texas Instruments SG3524 datasheet SLVS077F, p. 2, DIP pin assignment"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "PWM controller",
+          "ref": "Texas Instruments SG3524 datasheet SLVS077F, p. 2, DIP pin assignment"
+        }
+      ]
+    }
+  ]
+}

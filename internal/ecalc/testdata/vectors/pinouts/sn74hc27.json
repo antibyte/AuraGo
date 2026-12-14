@@ -1,0 +1,65 @@
+{
+  "pinout": "sn74hc27",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 12,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "1A",
+          "type": "signal",
+          "ref": "Texas Instruments SN74HC27 datasheet SCLS088E, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "6",
+          "name": "2Y",
+          "type": "signal",
+          "ref": "Texas Instruments SN74HC27 datasheet SCLS088E, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "8",
+          "name": "3Y",
+          "type": "signal",
+          "ref": "Texas Instruments SN74HC27 datasheet SCLS088E, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "12",
+          "name": "1Y",
+          "type": "signal",
+          "ref": "Texas Instruments SN74HC27 datasheet SCLS088E, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "13",
+          "name": "1C",
+          "type": "signal",
+          "ref": "Texas Instruments SN74HC27 datasheet SCLS088E, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "14",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Texas Instruments SN74HC27 datasheet SCLS088E, p. 3, DIP pin assignment"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "NOR gate",
+          "ref": "Texas Instruments SN74HC27 datasheet SCLS088E, p. 3, DIP pin assignment"
+        },
+        {
+          "param": "vsupply",
+          "min": 2.0,
+          "max": 6.0,
+          "ref": "Texas Instruments SN74HC27 datasheet SCLS088E, p. 3, DIP pin assignment"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "pinout": "lm350",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 1,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "ADJ",
+          "type": "signal",
+          "ref": "Texas Instruments LM350 datasheet SNVS772B, p. 1, TO-220 pin assignment"
+        },
+        {
+          "number": "2",
+          "name": "OUT",
+          "type": "power",
+          "ref": "Texas Instruments LM350 datasheet SNVS772B, p. 1, TO-220 pin assignment"
+        },
+        {
+          "number": "3",
+          "name": "IN",
+          "type": "power",
+          "ref": "Texas Instruments LM350 datasheet SNVS772B, p. 1, TO-220 pin assignment"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Linear regulator",
+          "ref": "Texas Instruments LM350 datasheet SNVS772B, p. 1, TO-220 pin assignment"
+        },
+        {
+          "param": "vout",
+          "min": 1.2,
+          "max": 33.0,
+          "ref": "Texas Instruments LM350 datasheet SNVS772B, p. 1, TO-220 pin assignment"
+        }
+      ]
+    }
+  ]
+}

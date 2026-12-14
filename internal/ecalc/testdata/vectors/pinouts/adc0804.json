@@ -1,0 +1,82 @@
+{
+  "pinout": "adc0804",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 9,
+        "ground": 2,
+        "data": 8,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/CS",
+          "type": "signal",
+          "ref": "Texas Instruments ADC0804 datasheet SNOSBI1C, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "5",
+          "name": "/INTR",
+          "type": "signal",
+          "ref": "Texas Instruments ADC0804 datasheet SNOSBI1C, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "8",
+          "name": "AGND",
+          "type": "ground",
+          "ref": "Texas Instruments ADC0804 datasheet SNOSBI1C, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "9",
+          "name": "VREF/2",
+          "type": "signal",
+          "ref": "Texas Instruments ADC0804 datasheet SNOSBI1C, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "10",
+          "name": "DGND",
+          "type": "ground",
+          "ref": "Texas Instruments ADC0804 datasheet SNOSBI1C, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "11",
+          "name": "DB7",
+          "type": "data",
+          "ref": "Texas Instruments ADC0804 datasheet SNOSBI1C, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "18",
+          "name": "DB0",
+          "type": "data",
+          "ref": "Texas Instruments ADC0804 datasheet SNOSBI1C, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "20",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Texas Instruments ADC0804 datasheet SNOSBI1C, p. 3, DIP pin assignment"
+        }
+      ],
+      "spec_count": 3,
+      "specs": [
+        {
+          "param": "type",
+          "text": "A/D converter",
+          "ref": "Texas Instruments ADC0804 datasheet SNOSBI1C, p. 3, DIP pin assignment"
+        },
+        {
+          "param": "resolution",
+          "text": "8 bit",
+          "ref": "Texas Instruments ADC0804 datasheet SNOSBI1C, p. 3, DIP pin assignment"
+        },
+        {
+          "param": "interface",
+          "text": "Parallel bus",
+          "ref": "Texas Instruments ADC0804 datasheet SNOSBI1C, p. 3, DIP pin assignment"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "pinout": "irlz44",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "G",
+          "type": "signal",
+          "ref": "Vishay Siliconix IRLZ44 datasheet, p. 1, TO-220AB drawing, absolute maximum ratings and electrical characteristics"
+        },
+        {
+          "number": "2",
+          "name": "D",
+          "type": "signal",
+          "ref": "Vishay Siliconix IRLZ44 datasheet, p. 1, TO-220AB drawing, absolute maximum ratings and electrical characteristics"
+        },
+        {
+          "number": "3",
+          "name": "S",
+          "type": "signal",
+          "ref": "Vishay Siliconix IRLZ44 datasheet, p. 1, TO-220AB drawing, absolute maximum ratings and electrical characteristics"
+        }
+      ],
+      "spec_count": 5,
+      "specs": [
+        {
+          "param": "type",
+          "text": "N-channel power MOSFET",
+          "ref": "Vishay Siliconix IRLZ44 datasheet, p. 1, TO-220AB drawing, absolute maximum ratings and electrical characteristics"
+        },
+        {
+          "param": "vds",
+          "max": 60.0,
+          "ref": "Vishay Siliconix IRLZ44 datasheet, p. 1, TO-220AB drawing, absolute maximum ratings and electrical characteristics"
+        },
+        {
+          "param": "vgs",
+          "cond": "±",
+          "max": 10.0,
+          "ref": "Vishay Siliconix IRLZ44 datasheet, p. 1, TO-220AB drawing, absolute maximum ratings and electrical characteristics"
+        },
+        {
+          "param": "id",
+          "cond": "TC = 25 °C, VGS = 5 V",
+          "max": 50.0,
+          "ref": "Vishay Siliconix IRLZ44 datasheet, p. 1, TO-220AB drawing, absolute maximum ratings and electrical characteristics"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 5 V, ID = 31 A",
+          "max": 0.028,
+          "ref": "Vishay Siliconix IRLZ44 datasheet, p. 1, TO-220AB drawing, absolute maximum ratings and electrical characteristics"
+        }
+      ]
+    }
+  ]
+}

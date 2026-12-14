@@ -1,0 +1,128 @@
+# Package drawings and key data are documented in documentation/ecalc-sources/pinouts/ics/.
+
+- id: sn75179b
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN75179B (DIP-8)", da: "SN75179B (DIP-8)", de: "SN75179B (DIP-8)", el: "SN75179B (DIP-8)", en: "SN75179B (DIP-8)", es: "SN75179B (DIP-8)", fr: "SN75179B (DIP-8)", hi: "SN75179B (DIP-8)", it: "SN75179B (DIP-8)", ja: "SN75179B (DIP-8)", nl: "SN75179B (DIP-8)", "no": "SN75179B (DIP-8)", pl: "SN75179B (DIP-8)", pt: "SN75179B (DIP-8)", sv: "SN75179B (DIP-8)", zh: "SN75179B (DIP-8)"}
+  doc: {en: "RS-422 and RS-485 line driver and receiver pair. DIP-8, top view.", de: "Leitungstreiber und Empfänger für RS-422 und RS-485. DIP-8, Draufsicht."}
+  notes: {en: "The receive pair A and B is separate from the transmit pair Y and Z. A and Y are the non-inverting connections.", de: "Das Empfangspaar A und B ist vom Sendepaar Y und Z getrennt. A und Y sind die nicht invertierenden Anschlüsse."}
+  tags: ["sn75179b", "dip-8", "dip8", "75179", "75179b", "rs485", "rs-485", "rs422", "rs-422", "full duplex", "vollduplex"]
+  source: "Texas Instruments SN75179B datasheet SLLS003G, p. 3, DIP pin assignment"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "Differential transceiver", de: "Differenzieller Transceiver"}}
+    - {param: "interface", text: {en: "RS-422 / RS-485", de: "RS-422 / RS-485"}}
+  pins:
+    - {number: "1", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "2", name: "R", function: {en: "Receive data output", de: "Empfangsdatenausgang"}, type: "data"}
+    - {number: "3", name: "D", function: {en: "Transmit data input", de: "Sendedateneingang"}, type: "data"}
+    - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "5", name: "Y", function: {en: "Non-inverting driver output", de: "Nicht invertierender Treiberausgang"}, type: "data"}
+    - {number: "6", name: "Z", function: {en: "Inverting driver output", de: "Invertierender Treiberausgang"}, type: "data"}
+    - {number: "7", name: "B", function: {en: "Inverting receiver input", de: "Invertierender Empfangseingang"}, type: "data"}
+    - {number: "8", name: "A", function: {en: "Non-inverting receiver input", de: "Nicht invertierender Empfangseingang"}, type: "data"}
+
+- id: sn75188
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN75188 (DIP-14)", da: "SN75188 (DIP-14)", de: "SN75188 (DIP-14)", el: "SN75188 (DIP-14)", en: "SN75188 (DIP-14)", es: "SN75188 (DIP-14)", fr: "SN75188 (DIP-14)", hi: "SN75188 (DIP-14)", it: "SN75188 (DIP-14)", ja: "SN75188 (DIP-14)", nl: "SN75188 (DIP-14)", "no": "SN75188 (DIP-14)", pl: "SN75188 (DIP-14)", pt: "SN75188 (DIP-14)", sv: "SN75188 (DIP-14)", zh: "SN75188 (DIP-14)"}
+  doc: {en: "Quad RS-232 line driver with positive and negative supply pins. DIP-14, top view.", de: "Vierfacher RS-232-Leitungstreiber mit positiver und negativer Versorgung. DIP-14, Draufsicht."}
+  notes: {en: "Channel 1 has one logic input. Channels 2 to 4 each have two. Ground is pin 7, with the negative rail at pin 1.", de: "Kanal 1 hat einen Logikeingang, die Kanäle 2 bis 4 haben je zwei. Masse liegt an Pin 7 und die negative Versorgung an Pin 1."}
+  tags: ["sn75188", "dip-14", "dip14", "75188", "mc1488", "1488", "rs232", "rs-232", "driver", "treiber", "serial", "seriell"]
+  source: "Texas Instruments SN75188 datasheet SLLS094C, p. 1, DIP pin assignment"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "RS-232 driver", de: "RS-232-Treiber"}}
+    - {param: "interface", text: {en: "RS-232", de: "RS-232"}}
+  pins:
+    - {number: "1", name: "VCC-", function: {en: "Negative supply", de: "Negative Versorgung"}, type: "power"}
+    - {number: "2", name: "1A", function: {en: "Driver 1, logic input A", de: "Treiber 1, Logikeingang A"}, type: "data"}
+    - {number: "3", name: "1Y", function: {en: "Driver 1, line output", de: "Treiber 1, Leitungsausgang"}, type: "data"}
+    - {number: "4", name: "2A", function: {en: "Driver 2, logic input A", de: "Treiber 2, Logikeingang A"}, type: "data"}
+    - {number: "5", name: "2B", function: {en: "Driver 2, logic input B", de: "Treiber 2, Logikeingang B"}, type: "data"}
+    - {number: "6", name: "2Y", function: {en: "Driver 2, line output", de: "Treiber 2, Leitungsausgang"}, type: "data"}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "3Y", function: {en: "Driver 3, line output", de: "Treiber 3, Leitungsausgang"}, type: "data"}
+    - {number: "9", name: "3A", function: {en: "Driver 3, logic input A", de: "Treiber 3, Logikeingang A"}, type: "data"}
+    - {number: "10", name: "3B", function: {en: "Driver 3, logic input B", de: "Treiber 3, Logikeingang B"}, type: "data"}
+    - {number: "11", name: "4Y", function: {en: "Driver 4, line output", de: "Treiber 4, Leitungsausgang"}, type: "data"}
+    - {number: "12", name: "4A", function: {en: "Driver 4, logic input A", de: "Treiber 4, Logikeingang A"}, type: "data"}
+    - {number: "13", name: "4B", function: {en: "Driver 4, logic input B", de: "Treiber 4, Logikeingang B"}, type: "data"}
+    - {number: "14", name: "VCC+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: sn75189
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN75189 (DIP-14)", da: "SN75189 (DIP-14)", de: "SN75189 (DIP-14)", el: "SN75189 (DIP-14)", en: "SN75189 (DIP-14)", es: "SN75189 (DIP-14)", fr: "SN75189 (DIP-14)", hi: "SN75189 (DIP-14)", it: "SN75189 (DIP-14)", ja: "SN75189 (DIP-14)", nl: "SN75189 (DIP-14)", "no": "SN75189 (DIP-14)", pl: "SN75189 (DIP-14)", pt: "SN75189 (DIP-14)", sv: "SN75189 (DIP-14)", zh: "SN75189 (DIP-14)"}
+  doc: {en: "Four RS-232 line receivers with individual response controls. DIP-14, top view.", de: "Vier RS-232-Leitungsempfänger mit einzeln einstellbarem Ansprechverhalten. DIP-14, Draufsicht."}
+  notes: {en: "The response control terminals are at pins 2, 5, 9 and 12. Each lies between the input and output of its channel.", de: "Die Anschlüsse zum Einstellen des Ansprechverhaltens liegen an Pin 2, 5, 9 und 12. Jeder befindet sich zwischen Ein- und Ausgang seines Kanals."}
+  tags: ["sn75189", "dip-14", "dip14", "75189", "mc1489", "1489", "rs232", "rs-232", "receiver", "empfänger", "serial", "seriell"]
+  source: "Texas Instruments SN75189 datasheet SLLS095D, p. 1, DIP pin assignment"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "RS-232 receiver", de: "RS-232-Empfänger"}}
+    - {param: "interface", text: {en: "RS-232", de: "RS-232"}}
+  pins:
+    - {number: "1", name: "1A", function: {en: "Channel 1, line input", de: "Kanal 1, Leitungseingang"}, type: "data"}
+    - {number: "2", name: "1CONT", function: {en: "Response control for receiver 1", de: "Ansprechverhalten von Empfänger 1"}, type: "signal"}
+    - {number: "3", name: "1Y", function: {en: "Channel 1, logic output", de: "Kanal 1, Logikausgang"}, type: "data"}
+    - {number: "4", name: "2A", function: {en: "Channel 2, line input", de: "Kanal 2, Leitungseingang"}, type: "data"}
+    - {number: "5", name: "2CONT", function: {en: "Response control for receiver 2", de: "Ansprechverhalten von Empfänger 2"}, type: "signal"}
+    - {number: "6", name: "2Y", function: {en: "Channel 2, logic output", de: "Kanal 2, Logikausgang"}, type: "data"}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "3Y", function: {en: "Channel 3, logic output", de: "Kanal 3, Logikausgang"}, type: "data"}
+    - {number: "9", name: "3CONT", function: {en: "Response control for receiver 3", de: "Ansprechverhalten von Empfänger 3"}, type: "signal"}
+    - {number: "10", name: "3A", function: {en: "Channel 3, line input", de: "Kanal 3, Leitungseingang"}, type: "data"}
+    - {number: "11", name: "4Y", function: {en: "Channel 4, logic output", de: "Kanal 4, Logikausgang"}, type: "data"}
+    - {number: "12", name: "4CONT", function: {en: "Response control for receiver 4", de: "Ansprechverhalten von Empfänger 4"}, type: "signal"}
+    - {number: "13", name: "4A", function: {en: "Channel 4, line input", de: "Kanal 4, Leitungseingang"}, type: "data"}
+    - {number: "14", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: sn65hvd251
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN65HVD251 (SOIC-8)", da: "SN65HVD251 (SOIC-8)", de: "SN65HVD251 (SOIC-8)", el: "SN65HVD251 (SOIC-8)", en: "SN65HVD251 (SOIC-8)", es: "SN65HVD251 (SOIC-8)", fr: "SN65HVD251 (SOIC-8)", hi: "SN65HVD251 (SOIC-8)", it: "SN65HVD251 (SOIC-8)", ja: "SN65HVD251 (SOIC-8)", nl: "SN65HVD251 (SOIC-8)", "no": "SN65HVD251 (SOIC-8)", pl: "SN65HVD251 (SOIC-8)", pt: "SN65HVD251 (SOIC-8)", sv: "SN65HVD251 (SOIC-8)", zh: "SN65HVD251 (SOIC-8)"}
+  doc: {en: "High-speed CAN line transceiver with slope control. SOIC-8, top view.", de: "High-Speed-CAN-Transceiver mit Flankensteuerung. SOIC-8, Draufsicht."}
+  notes: {en: "D and R are the logic-side transmit and receive lines. The bus pair is CANL on pin 6 and CANH on pin 7. RS controls the mode.", de: "D und R sind die Sende- und Empfangssignale auf der Logikseite. Das Buspaar besteht aus CANL an Pin 6 und CANH an Pin 7. RS bestimmt den Betriebsmodus."}
+  tags: ["sn65hvd251", "soic-8", "soic8", "65hvd251", "can", "canbus", "can-bus", "transceiver", "canh", "canl"]
+  source: "Texas Instruments SN65HVD251 datasheet SLLS545G, p. 4, SOIC pin assignment"
+  shape: {type: "soic", pins: 8}
+  specs:
+    - {param: "type", text: {en: "CAN transceiver", de: "CAN-Transceiver"}}
+    - {param: "interface", text: {en: "CAN", de: "CAN"}}
+  pins:
+    - {number: "1", name: "D", function: {en: "Transmit data input", de: "Sendedateneingang"}, type: "data"}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "4", name: "R", function: {en: "Receive data output", de: "Empfangsdatenausgang"}, type: "data"}
+    - {number: "5", name: "VREF", function: {en: "Reference output", de: "Referenzausgang"}, type: "signal"}
+    - {number: "6", name: "CANL", function: {en: "CAN low bus line", de: "CAN-Low-Busleitung"}, type: "io"}
+    - {number: "7", name: "CANH", function: {en: "CAN high bus line", de: "CAN-High-Busleitung"}, type: "io"}
+    - {number: "8", name: "RS", function: {en: "Mode and slope control", de: "Betriebsart und Flankensteuerung"}, type: "signal"}
+
+- id: sn65hvd3082e
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN65HVD3082E (DIP-8)", da: "SN65HVD3082E (DIP-8)", de: "SN65HVD3082E (DIP-8)", el: "SN65HVD3082E (DIP-8)", en: "SN65HVD3082E (DIP-8)", es: "SN65HVD3082E (DIP-8)", fr: "SN65HVD3082E (DIP-8)", hi: "SN65HVD3082E (DIP-8)", it: "SN65HVD3082E (DIP-8)", ja: "SN65HVD3082E (DIP-8)", nl: "SN65HVD3082E (DIP-8)", "no": "SN65HVD3082E (DIP-8)", pl: "SN65HVD3082E (DIP-8)", pt: "SN65HVD3082E (DIP-8)", sv: "SN65HVD3082E (DIP-8)", zh: "SN65HVD3082E (DIP-8)"}
+  doc: {en: "Low-power half-duplex RS-485 transceiver. DIP-8, top view.", de: "Stromsparender Halbduplex-Transceiver für RS-485. DIP-8, Draufsicht."}
+  notes: {en: "The driver and receiver share A and B. DE is active high and the receiver enable at pin 2 is active low.", de: "Treiber und Empfänger teilen sich A und B. DE ist High-aktiv und die Empfangsfreigabe an Pin 2 ist Low-aktiv."}
+  tags: ["sn65hvd3082e", "dip-8", "dip8", "65hvd3082e", "rs485", "rs-485", "half duplex", "halbduplex", "transceiver"]
+  source: "Texas Instruments SN65HVD3082E datasheet SLLS562O, p. 4, DIP pin assignment"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "RS-485 transceiver", de: "RS-485-Transceiver"}}
+    - {param: "interface", text: {en: "RS-485", de: "RS-485"}}
+  pins:
+    - {number: "1", name: "R", function: {en: "Receive data output", de: "Empfangsdatenausgang"}, type: "data"}
+    - {number: "2", name: "/RE", function: {en: "Receiver enable, active low", de: "Empfangsfreigabe, aktiv low"}, type: "signal"}
+    - {number: "3", name: "DE", function: {en: "Driver enable, active high", de: "Sendefreigabe, aktiv high"}, type: "signal"}
+    - {number: "4", name: "D", function: {en: "Transmit data input", de: "Sendedateneingang"}, type: "data"}
+    - {number: "5", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "6", name: "A", function: {en: "Non-inverting bus terminal", de: "Nicht invertierender Busanschluss"}, type: "io"}
+    - {number: "7", name: "B", function: {en: "Inverting bus terminal", de: "Invertierender Busanschluss"}, type: "io"}
+    - {number: "8", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}

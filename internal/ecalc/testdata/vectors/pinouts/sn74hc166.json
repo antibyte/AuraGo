@@ -1,0 +1,66 @@
+{
+  "pinout": "sn74hc166",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 10,
+        "signal": 4,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "SER",
+          "type": "data",
+          "ref": "Texas Instruments SN74HC166 datasheet SCLS117F, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "6",
+          "name": "CLK INH",
+          "type": "signal",
+          "ref": "Texas Instruments SN74HC166 datasheet SCLS117F, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "8",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Texas Instruments SN74HC166 datasheet SCLS117F, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "9",
+          "name": "/CLR",
+          "type": "signal",
+          "ref": "Texas Instruments SN74HC166 datasheet SCLS117F, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "13",
+          "name": "QH",
+          "type": "data",
+          "ref": "Texas Instruments SN74HC166 datasheet SCLS117F, p. 3, DIP pin assignment"
+        },
+        {
+          "number": "15",
+          "name": "SH/LD",
+          "type": "signal",
+          "ref": "Texas Instruments SN74HC166 datasheet SCLS117F, p. 3, DIP pin assignment"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Shift register",
+          "ref": "Texas Instruments SN74HC166 datasheet SCLS117F, p. 3, DIP pin assignment"
+        },
+        {
+          "param": "vsupply",
+          "min": 2.0,
+          "max": 6.0,
+          "ref": "Texas Instruments SN74HC166 datasheet SCLS117F, p. 3, DIP pin assignment"
+        }
+      ]
+    }
+  ]
+}

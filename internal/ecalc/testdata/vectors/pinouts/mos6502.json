@@ -1,0 +1,79 @@
+{
+  "pinout": "mos6502",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 2,
+        "signal": 10,
+        "nc": 3,
+        "power": 1,
+        "data": 24
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Commodore Semiconductor Group, NMOS 6500 Microprocessors, p. 10, 6502 40 pin package"
+        },
+        {
+          "number": "3",
+          "name": "Φ1",
+          "type": "signal",
+          "ref": "Commodore Semiconductor Group, NMOS 6500 Microprocessors, p. 10, 6502 40 pin package"
+        },
+        {
+          "number": "8",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Commodore Semiconductor Group, NMOS 6500 Microprocessors, p. 10, 6502 40 pin package"
+        },
+        {
+          "number": "20",
+          "name": "A11",
+          "type": "data",
+          "ref": "Commodore Semiconductor Group, NMOS 6500 Microprocessors, p. 10, 6502 40 pin package"
+        },
+        {
+          "number": "21",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Commodore Semiconductor Group, NMOS 6500 Microprocessors, p. 10, 6502 40 pin package"
+        },
+        {
+          "number": "26",
+          "name": "D7",
+          "type": "data",
+          "ref": "Commodore Semiconductor Group, NMOS 6500 Microprocessors, p. 10, 6502 40 pin package"
+        },
+        {
+          "number": "33",
+          "name": "D0",
+          "type": "data",
+          "ref": "Commodore Semiconductor Group, NMOS 6500 Microprocessors, p. 10, 6502 40 pin package"
+        },
+        {
+          "number": "37",
+          "name": "Φ0",
+          "type": "signal",
+          "ref": "Commodore Semiconductor Group, NMOS 6500 Microprocessors, p. 10, 6502 40 pin package"
+        },
+        {
+          "number": "40",
+          "name": "/RES",
+          "type": "signal",
+          "ref": "Commodore Semiconductor Group, NMOS 6500 Microprocessors, p. 10, 6502 40 pin package"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit CPU",
+          "ref": "Commodore Semiconductor Group, NMOS 6500 Microprocessors, p. 10, 6502 40 pin package"
+        }
+      ]
+    }
+  ]
+}

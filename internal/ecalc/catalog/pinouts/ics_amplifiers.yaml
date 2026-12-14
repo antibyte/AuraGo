@@ -1,0 +1,339 @@
+# Package drawings and key data are documented in documentation/ecalc-sources/pinouts/ics/.
+
+- id: lm318
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "LM318 (DIP-8)", da: "LM318 (DIP-8)", de: "LM318 (DIP-8)", el: "LM318 (DIP-8)", en: "LM318 (DIP-8)", es: "LM318 (DIP-8)", fr: "LM318 (DIP-8)", hi: "LM318 (DIP-8)", it: "LM318 (DIP-8)", ja: "LM318 (DIP-8)", nl: "LM318 (DIP-8)", "no": "LM318 (DIP-8)", pl: "LM318 (DIP-8)", pt: "LM318 (DIP-8)", sv: "LM318 (DIP-8)", zh: "LM318 (DIP-8)"}
+  doc: {en: "High-speed single operational amplifier with external compensation terminals. DIP-8, top view.", de: "Schneller Einzeloperationsverstärker mit Anschlüssen für die externe Kompensation. DIP-8, Draufsicht."}
+  notes: {en: "Pins 1 and 5 serve both balance and compensation. Pin 8 is the second compensation terminal.", de: "Pin 1 und 5 dienen dem Abgleich und der Kompensation. Pin 8 ist der zweite Kompensationsanschluss."}
+  tags: ["lm318", "dip-8", "dip8", "op amp", "opamp", "operationsverstärker", "opv", "amplifier", "verstärker", "analog", "high speed", "kompensation"]
+  source: "Texas Instruments LM318 datasheet SLOS063B, p. 1, DIP pin assignment"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "Op amp", de: "Operationsverstärker"}}
+  pins:
+    - {number: "1", name: "BAL/COMP1", function: {en: "Balance and compensation 1", de: "Abgleich und Kompensation 1"}, type: "signal"}
+    - {number: "2", name: "IN-", function: {en: "Inverting input", de: "Invertierender Eingang"}, type: "signal"}
+    - {number: "3", name: "IN+", function: {en: "Non-inverting input", de: "Nicht invertierender Eingang"}, type: "signal"}
+    - {number: "4", name: "V-", function: {en: "Negative supply or return", de: "Negative Versorgung oder Bezugspotenzial"}, type: "power"}
+    - {number: "5", name: "BAL/COMP3", function: {en: "Balance and compensation 3", de: "Abgleich und Kompensation 3"}, type: "signal"}
+    - {number: "6", name: "OUT", function: {en: "Amplifier output", de: "Verstärkerausgang"}, type: "signal"}
+    - {number: "7", name: "V+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "8", name: "COMP2", function: {en: "Compensation 2", de: "Kompensation 2"}, type: "signal"}
+
+- id: lf356
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "LF356 (DIP-8)", da: "LF356 (DIP-8)", de: "LF356 (DIP-8)", el: "LF356 (DIP-8)", en: "LF356 (DIP-8)", es: "LF356 (DIP-8)", fr: "LF356 (DIP-8)", hi: "LF356 (DIP-8)", it: "LF356 (DIP-8)", ja: "LF356 (DIP-8)", nl: "LF356 (DIP-8)", "no": "LF356 (DIP-8)", pl: "LF356 (DIP-8)", pt: "LF356 (DIP-8)", sv: "LF356 (DIP-8)", zh: "LF356 (DIP-8)"}
+  doc: {en: "Single operational amplifier with JFET inputs and offset adjustment. DIP-8, top view.", de: "Einzeloperationsverstärker mit JFET-Eingängen und Offsetabgleich. DIP-8, Draufsicht."}
+  notes: {en: "The two balance terminals are at pins 1 and 5. Pin 8 is unused in the DIP version.", de: "Die Anschlüsse zum Offsetabgleich liegen an Pin 1 und 5. Pin 8 ist beim DIP unbelegt."}
+  tags: ["lf356", "dip-8", "dip8", "op amp", "opamp", "operationsverstärker", "opv", "amplifier", "verstärker", "analog", "jfet", "balance"]
+  source: "Texas Instruments LF356 datasheet SNOSBH0D, p. 3, DIP pin assignment"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "JFET op amp", de: "JFET-Operationsverstärker"}}
+  pins:
+    - {number: "1", name: "BAL", function: {en: "Offset balance", de: "Offsetabgleich"}, type: "signal"}
+    - {number: "2", name: "IN-", function: {en: "Inverting input", de: "Invertierender Eingang"}, type: "signal"}
+    - {number: "3", name: "IN+", function: {en: "Non-inverting input", de: "Nicht invertierender Eingang"}, type: "signal"}
+    - {number: "4", name: "V-", function: {en: "Negative supply or return", de: "Negative Versorgung oder Bezugspotenzial"}, type: "power"}
+    - {number: "5", name: "BAL", function: {en: "Offset balance", de: "Offsetabgleich"}, type: "signal"}
+    - {number: "6", name: "OUT", function: {en: "Amplifier output", de: "Verstärkerausgang"}, type: "signal"}
+    - {number: "7", name: "V+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "8", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+
+- id: opa134
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "OPA134 (DIP-8)", da: "OPA134 (DIP-8)", de: "OPA134 (DIP-8)", el: "OPA134 (DIP-8)", en: "OPA134 (DIP-8)", es: "OPA134 (DIP-8)", fr: "OPA134 (DIP-8)", hi: "OPA134 (DIP-8)", it: "OPA134 (DIP-8)", ja: "OPA134 (DIP-8)", nl: "OPA134 (DIP-8)", "no": "OPA134 (DIP-8)", pl: "OPA134 (DIP-8)", pt: "OPA134 (DIP-8)", sv: "OPA134 (DIP-8)", zh: "OPA134 (DIP-8)"}
+  doc: {en: "Single FET-input amplifier for audio circuits. DIP-8, top view.", de: "Einzeloperationsverstärker mit FET-Eingang für Audioschaltungen. DIP-8, Draufsicht."}
+  notes: {en: "The single channel uses pins 2, 3 and 6. The OPA2134 has two channels with a different pin assignment.", de: "Der einzelne Kanal nutzt Pin 2, 3 und 6. Der OPA2134 besitzt zwei Kanäle mit anderer Pinbelegung."}
+  tags: ["opa134", "dip-8", "dip8", "op amp", "opamp", "operationsverstärker", "opv", "amplifier", "verstärker", "analog", "audio", "fet", "burr brown"]
+  source: "Texas Instruments OPA134 datasheet SBOS058B, p. 3, DIP pin assignment"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "Audio op amp", de: "Audio-Operationsverstärker"}}
+  pins:
+    - {number: "1", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+    - {number: "2", name: "IN-", function: {en: "Inverting input", de: "Invertierender Eingang"}, type: "signal"}
+    - {number: "3", name: "IN+", function: {en: "Non-inverting input", de: "Nicht invertierender Eingang"}, type: "signal"}
+    - {number: "4", name: "V-", function: {en: "Negative supply or return", de: "Negative Versorgung oder Bezugspotenzial"}, type: "power"}
+    - {number: "5", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+    - {number: "6", name: "OUT", function: {en: "Amplifier output", de: "Verstärkerausgang"}, type: "signal"}
+    - {number: "7", name: "V+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "8", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+
+- id: lf353
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "LF353 (DIP-8)", da: "LF353 (DIP-8)", de: "LF353 (DIP-8)", el: "LF353 (DIP-8)", en: "LF353 (DIP-8)", es: "LF353 (DIP-8)", fr: "LF353 (DIP-8)", hi: "LF353 (DIP-8)", it: "LF353 (DIP-8)", ja: "LF353 (DIP-8)", nl: "LF353 (DIP-8)", "no": "LF353 (DIP-8)", pl: "LF353 (DIP-8)", pt: "LF353 (DIP-8)", sv: "LF353 (DIP-8)", zh: "LF353 (DIP-8)"}
+  doc: {en: "JFET operational amplifier with 2 channels. DIP-8, top view.", de: "JFET-Operationsverstärker mit 2 Kanälen. DIP-8, Draufsicht."}
+  notes: {en: "The two outputs lie at pins 1 and 7. The supply connections are V- on pin 4 and V+ on pin 8.", de: "Die beiden Ausgänge liegen an Pin 1 und 7. Die Versorgung läuft über V- an Pin 4 und V+ an Pin 8."}
+  tags: ["lf353", "dip-8", "dip8", "op amp", "opamp", "operationsverstärker", "opv", "amplifier", "verstärker", "analog", "jfet", "dual"]
+  source: "Texas Instruments LF353 datasheet SLOS012C, p. 3, DIP pin assignment"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "Dual op amp", de: "Doppeloperationsverstärker"}}
+  pins:
+    - {number: "1", name: "1OUT", function: {en: "Amplifier output, channel 1", de: "Verstärkerausgang, Kanal 1"}, type: "signal"}
+    - {number: "2", name: "1IN-", function: {en: "Inverting input, channel 1", de: "Invertierender Eingang, Kanal 1"}, type: "signal"}
+    - {number: "3", name: "1IN+", function: {en: "Non-inverting input, channel 1", de: "Nicht invertierender Eingang, Kanal 1"}, type: "signal"}
+    - {number: "4", name: "V-", function: {en: "Negative supply or return", de: "Negative Versorgung oder Bezugspotenzial"}, type: "power"}
+    - {number: "5", name: "2IN+", function: {en: "Non-inverting input, channel 2", de: "Nicht invertierender Eingang, Kanal 2"}, type: "signal"}
+    - {number: "6", name: "2IN-", function: {en: "Inverting input, channel 2", de: "Invertierender Eingang, Kanal 2"}, type: "signal"}
+    - {number: "7", name: "2OUT", function: {en: "Amplifier output, channel 2", de: "Verstärkerausgang, Kanal 2"}, type: "signal"}
+    - {number: "8", name: "V+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: tl062
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "TL062 (DIP-8)", da: "TL062 (DIP-8)", de: "TL062 (DIP-8)", el: "TL062 (DIP-8)", en: "TL062 (DIP-8)", es: "TL062 (DIP-8)", fr: "TL062 (DIP-8)", hi: "TL062 (DIP-8)", it: "TL062 (DIP-8)", ja: "TL062 (DIP-8)", nl: "TL062 (DIP-8)", "no": "TL062 (DIP-8)", pl: "TL062 (DIP-8)", pt: "TL062 (DIP-8)", sv: "TL062 (DIP-8)", zh: "TL062 (DIP-8)"}
+  doc: {en: "Low-power JFET operational amplifier with 2 channels. DIP-8, top view.", de: "Stromsparender JFET-Operationsverstärker mit 2 Kanälen. DIP-8, Draufsicht."}
+  notes: {en: "The two outputs lie at pins 1 and 7. The supply connections are V- on pin 4 and V+ on pin 8.", de: "Die beiden Ausgänge liegen an Pin 1 und 7. Die Versorgung läuft über V- an Pin 4 und V+ an Pin 8."}
+  tags: ["tl062", "dip-8", "dip8", "op amp", "opamp", "operationsverstärker", "opv", "amplifier", "verstärker", "analog", "jfet", "low power", "dual"]
+  source: "Texas Instruments TL062 datasheet SLOS078N, p. 4, DIP pin assignment"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "Dual op amp", de: "Doppeloperationsverstärker"}}
+  pins:
+    - {number: "1", name: "1OUT", function: {en: "Amplifier output, channel 1", de: "Verstärkerausgang, Kanal 1"}, type: "signal"}
+    - {number: "2", name: "1IN-", function: {en: "Inverting input, channel 1", de: "Invertierender Eingang, Kanal 1"}, type: "signal"}
+    - {number: "3", name: "1IN+", function: {en: "Non-inverting input, channel 1", de: "Nicht invertierender Eingang, Kanal 1"}, type: "signal"}
+    - {number: "4", name: "V-", function: {en: "Negative supply or return", de: "Negative Versorgung oder Bezugspotenzial"}, type: "power"}
+    - {number: "5", name: "2IN+", function: {en: "Non-inverting input, channel 2", de: "Nicht invertierender Eingang, Kanal 2"}, type: "signal"}
+    - {number: "6", name: "2IN-", function: {en: "Inverting input, channel 2", de: "Invertierender Eingang, Kanal 2"}, type: "signal"}
+    - {number: "7", name: "2OUT", function: {en: "Amplifier output, channel 2", de: "Verstärkerausgang, Kanal 2"}, type: "signal"}
+    - {number: "8", name: "V+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: tl064
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "TL064 (DIP-14)", da: "TL064 (DIP-14)", de: "TL064 (DIP-14)", el: "TL064 (DIP-14)", en: "TL064 (DIP-14)", es: "TL064 (DIP-14)", fr: "TL064 (DIP-14)", hi: "TL064 (DIP-14)", it: "TL064 (DIP-14)", ja: "TL064 (DIP-14)", nl: "TL064 (DIP-14)", "no": "TL064 (DIP-14)", pl: "TL064 (DIP-14)", pt: "TL064 (DIP-14)", sv: "TL064 (DIP-14)", zh: "TL064 (DIP-14)"}
+  doc: {en: "Low-power JFET operational amplifier with 4 channels. DIP-14, top view.", de: "Stromsparender JFET-Operationsverstärker mit 4 Kanälen. DIP-14, Draufsicht."}
+  notes: {en: "Pins 7 and 8 are adjacent outputs. All four channels share V+ at pin 4 and V- at pin 11.", de: "Pin 7 und 8 sind benachbarte Ausgänge. Alle vier Kanäle teilen sich V+ an Pin 4 und V- an Pin 11."}
+  tags: ["tl064", "dip-14", "dip14", "op amp", "opamp", "operationsverstärker", "opv", "amplifier", "verstärker", "analog", "jfet", "low power", "quad"]
+  source: "Texas Instruments TL064 datasheet SLOS078N, p. 4, DIP pin assignment"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "Quad op amp", de: "Vierfachoperationsverstärker"}}
+  pins:
+    - {number: "1", name: "1OUT", function: {en: "Amplifier output, channel 1", de: "Verstärkerausgang, Kanal 1"}, type: "signal"}
+    - {number: "2", name: "1IN-", function: {en: "Inverting input, channel 1", de: "Invertierender Eingang, Kanal 1"}, type: "signal"}
+    - {number: "3", name: "1IN+", function: {en: "Non-inverting input, channel 1", de: "Nicht invertierender Eingang, Kanal 1"}, type: "signal"}
+    - {number: "4", name: "V+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "5", name: "2IN+", function: {en: "Non-inverting input, channel 2", de: "Nicht invertierender Eingang, Kanal 2"}, type: "signal"}
+    - {number: "6", name: "2IN-", function: {en: "Inverting input, channel 2", de: "Invertierender Eingang, Kanal 2"}, type: "signal"}
+    - {number: "7", name: "2OUT", function: {en: "Amplifier output, channel 2", de: "Verstärkerausgang, Kanal 2"}, type: "signal"}
+    - {number: "8", name: "3OUT", function: {en: "Amplifier output, channel 3", de: "Verstärkerausgang, Kanal 3"}, type: "signal"}
+    - {number: "9", name: "3IN-", function: {en: "Inverting input, channel 3", de: "Invertierender Eingang, Kanal 3"}, type: "signal"}
+    - {number: "10", name: "3IN+", function: {en: "Non-inverting input, channel 3", de: "Nicht invertierender Eingang, Kanal 3"}, type: "signal"}
+    - {number: "11", name: "V-", function: {en: "Negative supply or return", de: "Negative Versorgung oder Bezugspotenzial"}, type: "power"}
+    - {number: "12", name: "4IN+", function: {en: "Non-inverting input, channel 4", de: "Nicht invertierender Eingang, Kanal 4"}, type: "signal"}
+    - {number: "13", name: "4IN-", function: {en: "Inverting input, channel 4", de: "Invertierender Eingang, Kanal 4"}, type: "signal"}
+    - {number: "14", name: "4OUT", function: {en: "Amplifier output, channel 4", de: "Verstärkerausgang, Kanal 4"}, type: "signal"}
+
+- id: opa2134
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "OPA2134 (DIP-8)", da: "OPA2134 (DIP-8)", de: "OPA2134 (DIP-8)", el: "OPA2134 (DIP-8)", en: "OPA2134 (DIP-8)", es: "OPA2134 (DIP-8)", fr: "OPA2134 (DIP-8)", hi: "OPA2134 (DIP-8)", it: "OPA2134 (DIP-8)", ja: "OPA2134 (DIP-8)", nl: "OPA2134 (DIP-8)", "no": "OPA2134 (DIP-8)", pl: "OPA2134 (DIP-8)", pt: "OPA2134 (DIP-8)", sv: "OPA2134 (DIP-8)", zh: "OPA2134 (DIP-8)"}
+  doc: {en: "Audio FET operational amplifier with 2 channels. DIP-8, top view.", de: "Audio FET-Operationsverstärker mit 2 Kanälen. DIP-8, Draufsicht."}
+  notes: {en: "The two outputs lie at pins 1 and 7. The supply connections are V- on pin 4 and V+ on pin 8.", de: "Die beiden Ausgänge liegen an Pin 1 und 7. Die Versorgung läuft über V- an Pin 4 und V+ an Pin 8."}
+  tags: ["opa2134", "dip-8", "dip8", "op amp", "opamp", "operationsverstärker", "opv", "amplifier", "verstärker", "analog", "audio", "burr brown", "fet", "dual"]
+  source: "Texas Instruments OPA2134 datasheet SBOS058B, p. 3, DIP pin assignment"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "Dual op amp", de: "Doppeloperationsverstärker"}}
+  pins:
+    - {number: "1", name: "AOUT", function: {en: "Amplifier output, channel A", de: "Verstärkerausgang, Kanal A"}, type: "signal"}
+    - {number: "2", name: "AIN-", function: {en: "Inverting input, channel A", de: "Invertierender Eingang, Kanal A"}, type: "signal"}
+    - {number: "3", name: "AIN+", function: {en: "Non-inverting input, channel A", de: "Nicht invertierender Eingang, Kanal A"}, type: "signal"}
+    - {number: "4", name: "V-", function: {en: "Negative supply or return", de: "Negative Versorgung oder Bezugspotenzial"}, type: "power"}
+    - {number: "5", name: "BIN+", function: {en: "Non-inverting input, channel B", de: "Nicht invertierender Eingang, Kanal B"}, type: "signal"}
+    - {number: "6", name: "BIN-", function: {en: "Inverting input, channel B", de: "Invertierender Eingang, Kanal B"}, type: "signal"}
+    - {number: "7", name: "BOUT", function: {en: "Amplifier output, channel B", de: "Verstärkerausgang, Kanal B"}, type: "signal"}
+    - {number: "8", name: "V+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: tlc272
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "TLC272 (DIP-8)", da: "TLC272 (DIP-8)", de: "TLC272 (DIP-8)", el: "TLC272 (DIP-8)", en: "TLC272 (DIP-8)", es: "TLC272 (DIP-8)", fr: "TLC272 (DIP-8)", hi: "TLC272 (DIP-8)", it: "TLC272 (DIP-8)", ja: "TLC272 (DIP-8)", nl: "TLC272 (DIP-8)", "no": "TLC272 (DIP-8)", pl: "TLC272 (DIP-8)", pt: "TLC272 (DIP-8)", sv: "TLC272 (DIP-8)", zh: "TLC272 (DIP-8)"}
+  doc: {en: "LinCMOS operational amplifier with 2 channels. DIP-8, top view.", de: "LinCMOS-Operationsverstärker mit 2 Kanälen. DIP-8, Draufsicht."}
+  notes: {en: "The two outputs lie at pins 1 and 7. The supply connections are GND on pin 4 and VDD on pin 8.", de: "Die beiden Ausgänge liegen an Pin 1 und 7. Die Versorgung läuft über GND an Pin 4 und VDD an Pin 8."}
+  tags: ["tlc272", "dip-8", "dip8", "op amp", "opamp", "operationsverstärker", "opv", "amplifier", "verstärker", "analog", "cmos", "lincmos", "dual"]
+  source: "Texas Instruments TLC272 datasheet SLOS091F, p. 3, DIP pin assignment"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "Dual op amp", de: "Doppeloperationsverstärker"}}
+  pins:
+    - {number: "1", name: "1OUT", function: {en: "Amplifier output, channel 1", de: "Verstärkerausgang, Kanal 1"}, type: "signal"}
+    - {number: "2", name: "1IN-", function: {en: "Inverting input, channel 1", de: "Invertierender Eingang, Kanal 1"}, type: "signal"}
+    - {number: "3", name: "1IN+", function: {en: "Non-inverting input, channel 1", de: "Nicht invertierender Eingang, Kanal 1"}, type: "signal"}
+    - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "5", name: "2IN+", function: {en: "Non-inverting input, channel 2", de: "Nicht invertierender Eingang, Kanal 2"}, type: "signal"}
+    - {number: "6", name: "2IN-", function: {en: "Inverting input, channel 2", de: "Invertierender Eingang, Kanal 2"}, type: "signal"}
+    - {number: "7", name: "2OUT", function: {en: "Amplifier output, channel 2", de: "Verstärkerausgang, Kanal 2"}, type: "signal"}
+    - {number: "8", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: tlc274
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "TLC274 (DIP-14)", da: "TLC274 (DIP-14)", de: "TLC274 (DIP-14)", el: "TLC274 (DIP-14)", en: "TLC274 (DIP-14)", es: "TLC274 (DIP-14)", fr: "TLC274 (DIP-14)", hi: "TLC274 (DIP-14)", it: "TLC274 (DIP-14)", ja: "TLC274 (DIP-14)", nl: "TLC274 (DIP-14)", "no": "TLC274 (DIP-14)", pl: "TLC274 (DIP-14)", pt: "TLC274 (DIP-14)", sv: "TLC274 (DIP-14)", zh: "TLC274 (DIP-14)"}
+  doc: {en: "LinCMOS operational amplifier with 4 channels. DIP-14, top view.", de: "LinCMOS-Operationsverstärker mit 4 Kanälen. DIP-14, Draufsicht."}
+  notes: {en: "Pins 7 and 8 are adjacent outputs. All four channels share VDD at pin 4 and GND at pin 11.", de: "Pin 7 und 8 sind benachbarte Ausgänge. Alle vier Kanäle teilen sich VDD an Pin 4 und GND an Pin 11."}
+  tags: ["tlc274", "dip-14", "dip14", "op amp", "opamp", "operationsverstärker", "opv", "amplifier", "verstärker", "analog", "cmos", "lincmos", "quad"]
+  source: "Texas Instruments TLC274 datasheet SLOS092E, p. 3, DIP pin assignment"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "Quad op amp", de: "Vierfachoperationsverstärker"}}
+  pins:
+    - {number: "1", name: "1OUT", function: {en: "Amplifier output, channel 1", de: "Verstärkerausgang, Kanal 1"}, type: "signal"}
+    - {number: "2", name: "1IN-", function: {en: "Inverting input, channel 1", de: "Invertierender Eingang, Kanal 1"}, type: "signal"}
+    - {number: "3", name: "1IN+", function: {en: "Non-inverting input, channel 1", de: "Nicht invertierender Eingang, Kanal 1"}, type: "signal"}
+    - {number: "4", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "5", name: "2IN+", function: {en: "Non-inverting input, channel 2", de: "Nicht invertierender Eingang, Kanal 2"}, type: "signal"}
+    - {number: "6", name: "2IN-", function: {en: "Inverting input, channel 2", de: "Invertierender Eingang, Kanal 2"}, type: "signal"}
+    - {number: "7", name: "2OUT", function: {en: "Amplifier output, channel 2", de: "Verstärkerausgang, Kanal 2"}, type: "signal"}
+    - {number: "8", name: "3OUT", function: {en: "Amplifier output, channel 3", de: "Verstärkerausgang, Kanal 3"}, type: "signal"}
+    - {number: "9", name: "3IN-", function: {en: "Inverting input, channel 3", de: "Invertierender Eingang, Kanal 3"}, type: "signal"}
+    - {number: "10", name: "3IN+", function: {en: "Non-inverting input, channel 3", de: "Nicht invertierender Eingang, Kanal 3"}, type: "signal"}
+    - {number: "11", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "12", name: "4IN+", function: {en: "Non-inverting input, channel 4", de: "Nicht invertierender Eingang, Kanal 4"}, type: "signal"}
+    - {number: "13", name: "4IN-", function: {en: "Inverting input, channel 4", de: "Invertierender Eingang, Kanal 4"}, type: "signal"}
+    - {number: "14", name: "4OUT", function: {en: "Amplifier output, channel 4", de: "Verstärkerausgang, Kanal 4"}, type: "signal"}
+
+- id: ina128
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "INA128 (DIP-8)", da: "INA128 (DIP-8)", de: "INA128 (DIP-8)", el: "INA128 (DIP-8)", en: "INA128 (DIP-8)", es: "INA128 (DIP-8)", fr: "INA128 (DIP-8)", hi: "INA128 (DIP-8)", it: "INA128 (DIP-8)", ja: "INA128 (DIP-8)", nl: "INA128 (DIP-8)", "no": "INA128 (DIP-8)", pl: "INA128 (DIP-8)", pt: "INA128 (DIP-8)", sv: "INA128 (DIP-8)", zh: "INA128 (DIP-8)"}
+  doc: {en: "Precision instrumentation amplifier. DIP-8, top view.", de: "Präzisions-Instrumentenverstärker. DIP-8, Draufsicht."}
+  notes: {en: "The resistor between pins 1 and 8 sets the gain G = 1 + 50 kΩ / RG. REF on pin 5 defines the output reference.", de: "Der Widerstand zwischen Pin 1 und 8 bestimmt die Verstärkung G = 1 + 50 kΩ / RG. REF an Pin 5 legt das Bezugspotenzial des Ausgangs fest."}
+  tags: ["ina128", "dip-8", "dip8", "instrumentation amplifier", "instrumentenverstärker", "ina", "messverstärker", "analog", "differential", "burr brown"]
+  source: "Texas Instruments INA128 datasheet SBOS051G, p. 3, DIP pin assignment"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "Instrumentation amplifier", de: "Instrumentenverstärker"}}
+    - {param: "vsupply", min: "2.25 V", max: "18 V", cond: {en: "± per rail, dual supply", de: "± je Zweig bei symmetrischer Versorgung"}}
+  pins:
+    - {number: "1", name: "RG", function: {en: "Gain resistor terminal", de: "Anschluss für den Verstärkungswiderstand"}, type: "signal"}
+    - {number: "2", name: "VIN-", function: {en: "Inverting input", de: "Invertierender Eingang"}, type: "signal"}
+    - {number: "3", name: "VIN+", function: {en: "Non-inverting input", de: "Nicht invertierender Eingang"}, type: "signal"}
+    - {number: "4", name: "V-", function: {en: "Negative supply or return", de: "Negative Versorgung oder Bezugspotenzial"}, type: "power"}
+    - {number: "5", name: "REF", function: {en: "Output reference potential", de: "Bezugspotenzial des Ausgangs"}, type: "signal"}
+    - {number: "6", name: "VO", function: {en: "Amplifier output", de: "Verstärkerausgang"}, type: "signal"}
+    - {number: "7", name: "V+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "8", name: "RG", function: {en: "Gain resistor terminal", de: "Anschluss für den Verstärkungswiderstand"}, type: "signal"}
+
+- id: ina126
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "INA126 (DIP-8)", da: "INA126 (DIP-8)", de: "INA126 (DIP-8)", el: "INA126 (DIP-8)", en: "INA126 (DIP-8)", es: "INA126 (DIP-8)", fr: "INA126 (DIP-8)", hi: "INA126 (DIP-8)", it: "INA126 (DIP-8)", ja: "INA126 (DIP-8)", nl: "INA126 (DIP-8)", "no": "INA126 (DIP-8)", pl: "INA126 (DIP-8)", pt: "INA126 (DIP-8)", sv: "INA126 (DIP-8)", zh: "INA126 (DIP-8)"}
+  doc: {en: "Micropower instrumentation amplifier. DIP-8, top view.", de: "Stromsparender Instrumentenverstärker. DIP-8, Draufsicht."}
+  notes: {en: "The resistor between pins 1 and 8 sets the gain G = 5 + 80 kΩ / RG. REF on pin 5 defines the output reference.", de: "Der Widerstand zwischen Pin 1 und 8 bestimmt die Verstärkung G = 5 + 80 kΩ / RG. REF an Pin 5 legt das Bezugspotenzial des Ausgangs fest."}
+  tags: ["ina126", "dip-8", "dip8", "instrumentation amplifier", "instrumentenverstärker", "ina", "messverstärker", "analog", "differential", "burr brown"]
+  source: "Texas Instruments INA126 datasheet SBOS062D, p. 3, DIP pin assignment"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "Instrumentation amplifier", de: "Instrumentenverstärker"}}
+    - {param: "vsupply", min: "1.35 V", max: "18 V", cond: {en: "± per rail, dual supply", de: "± je Zweig bei symmetrischer Versorgung"}}
+  pins:
+    - {number: "1", name: "RG", function: {en: "Gain resistor terminal", de: "Anschluss für den Verstärkungswiderstand"}, type: "signal"}
+    - {number: "2", name: "VIN-", function: {en: "Inverting input", de: "Invertierender Eingang"}, type: "signal"}
+    - {number: "3", name: "VIN+", function: {en: "Non-inverting input", de: "Nicht invertierender Eingang"}, type: "signal"}
+    - {number: "4", name: "V-", function: {en: "Negative supply or return", de: "Negative Versorgung oder Bezugspotenzial"}, type: "power"}
+    - {number: "5", name: "REF", function: {en: "Output reference potential", de: "Bezugspotenzial des Ausgangs"}, type: "signal"}
+    - {number: "6", name: "VO", function: {en: "Amplifier output", de: "Verstärkerausgang"}, type: "signal"}
+    - {number: "7", name: "V+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "8", name: "RG", function: {en: "Gain resistor terminal", de: "Anschluss für den Verstärkungswiderstand"}, type: "signal"}
+
+- id: ina217
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "INA217 (DIP-8)", da: "INA217 (DIP-8)", de: "INA217 (DIP-8)", el: "INA217 (DIP-8)", en: "INA217 (DIP-8)", es: "INA217 (DIP-8)", fr: "INA217 (DIP-8)", hi: "INA217 (DIP-8)", it: "INA217 (DIP-8)", ja: "INA217 (DIP-8)", nl: "INA217 (DIP-8)", "no": "INA217 (DIP-8)", pl: "INA217 (DIP-8)", pt: "INA217 (DIP-8)", sv: "INA217 (DIP-8)", zh: "INA217 (DIP-8)"}
+  doc: {en: "Low-noise instrumentation amplifier for microphone preamplifiers. DIP-8, top view.", de: "Rauscharmer Instrumentenverstärker für Mikrofonvorverstärker. DIP-8, Draufsicht."}
+  notes: {en: "The resistor between pins 1 and 8 sets the gain G = 1 + 10 kΩ / RG. REF on pin 5 defines the output reference.", de: "Der Widerstand zwischen Pin 1 und 8 bestimmt die Verstärkung G = 1 + 10 kΩ / RG. REF an Pin 5 legt das Bezugspotenzial des Ausgangs fest."}
+  tags: ["ina217", "dip-8", "dip8", "instrumentation amplifier", "instrumentenverstärker", "ina", "messverstärker", "analog", "differential", "burr brown", "microphone", "mikrofon", "audio"]
+  source: "Texas Instruments INA217 datasheet SBOS247C, p. 4, DIP pin assignment"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "Instrumentation amplifier", de: "Instrumentenverstärker"}}
+    - {param: "vsupply", min: "4.5 V", max: "18 V", cond: {en: "± per rail, dual supply", de: "± je Zweig bei symmetrischer Versorgung"}}
+  pins:
+    - {number: "1", name: "RG1", function: {en: "Gain resistor terminal 1", de: "Anschluss 1 des Verstärkungswiderstands"}, type: "signal"}
+    - {number: "2", name: "VIN-", function: {en: "Inverting input", de: "Invertierender Eingang"}, type: "signal"}
+    - {number: "3", name: "VIN+", function: {en: "Non-inverting input", de: "Nicht invertierender Eingang"}, type: "signal"}
+    - {number: "4", name: "V-", function: {en: "Negative supply or return", de: "Negative Versorgung oder Bezugspotenzial"}, type: "power"}
+    - {number: "5", name: "REF", function: {en: "Output reference potential", de: "Bezugspotenzial des Ausgangs"}, type: "signal"}
+    - {number: "6", name: "VO", function: {en: "Amplifier output", de: "Verstärkerausgang"}, type: "signal"}
+    - {number: "7", name: "V+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "8", name: "RG2", function: {en: "Gain resistor terminal 2", de: "Anschluss 2 des Verstärkungswiderstands"}, type: "signal"}
+
+- id: lm13700
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "LM13700 (DIP-16)", da: "LM13700 (DIP-16)", de: "LM13700 (DIP-16)", el: "LM13700 (DIP-16)", en: "LM13700 (DIP-16)", es: "LM13700 (DIP-16)", fr: "LM13700 (DIP-16)", hi: "LM13700 (DIP-16)", it: "LM13700 (DIP-16)", ja: "LM13700 (DIP-16)", nl: "LM13700 (DIP-16)", "no": "LM13700 (DIP-16)", pl: "LM13700 (DIP-16)", pt: "LM13700 (DIP-16)", sv: "LM13700 (DIP-16)", zh: "LM13700 (DIP-16)"}
+  doc: {en: "Dual transconductance amplifier with linearizing diodes and separate buffers. DIP-16, top view.", de: "Zweifacher Transkonduktanzverstärker mit Linearisierungsdioden und separaten Puffern. DIP-16, Draufsicht."}
+  notes: {en: "The OTA current outputs are pins 5 and 12. Buffer inputs and outputs are separate, with the two buffer outputs side by side at pins 8 and 9.", de: "Die Stromausgänge der OTAs liegen an Pin 5 und 12. Die Puffer haben eigene Ein- und Ausgänge. Die beiden Pufferausgänge liegen nebeneinander an Pin 8 und 9."}
+  tags: ["lm13700", "dip-16", "dip16", "ota", "transconductance", "transkonduktanz", "analog", "synthesizer", "vca", "audio", "filter"]
+  source: "Texas Instruments LM13700 datasheet SNOSBW2F, p. 3, DIP pin assignment"
+  shape: {type: "dip", pins: 16}
+  specs:
+    - {param: "type", text: {en: "Dual OTA", de: "Doppel-OTA"}}
+  pins:
+    - {number: "1", name: "IABC1", function: {en: "Amplifier bias current, channel 1", de: "Steuerstrom des Verstärkers, Kanal 1"}, type: "signal"}
+    - {number: "2", name: "BIAS1", function: {en: "Linearizing diode bias, channel 1", de: "Vorspannung der Linearisierungsdioden, Kanal 1"}, type: "signal"}
+    - {number: "3", name: "IN+1", function: {en: "Non-inverting input, channel 1", de: "Nicht invertierender Eingang, Kanal 1"}, type: "signal"}
+    - {number: "4", name: "IN-1", function: {en: "Inverting input, channel 1", de: "Invertierender Eingang, Kanal 1"}, type: "signal"}
+    - {number: "5", name: "OUT1", function: {en: "Unbuffered current output, channel 1", de: "Ungepufferter Stromausgang, Kanal 1"}, type: "signal"}
+    - {number: "6", name: "V-", function: {en: "Negative supply or return", de: "Negative Versorgung oder Bezugspotenzial"}, type: "power"}
+    - {number: "7", name: "BUFIN1", function: {en: "Buffer input, channel 1", de: "Puffereingang, Kanal 1"}, type: "signal"}
+    - {number: "8", name: "BUFOUT1", function: {en: "Buffer output, channel 1", de: "Pufferausgang, Kanal 1"}, type: "signal"}
+    - {number: "9", name: "BUFOUT2", function: {en: "Buffer output, channel 2", de: "Pufferausgang, Kanal 2"}, type: "signal"}
+    - {number: "10", name: "BUFIN2", function: {en: "Buffer input, channel 2", de: "Puffereingang, Kanal 2"}, type: "signal"}
+    - {number: "11", name: "V+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "12", name: "OUT2", function: {en: "Unbuffered current output, channel 2", de: "Ungepufferter Stromausgang, Kanal 2"}, type: "signal"}
+    - {number: "13", name: "IN-2", function: {en: "Inverting input, channel 2", de: "Invertierender Eingang, Kanal 2"}, type: "signal"}
+    - {number: "14", name: "IN+2", function: {en: "Non-inverting input, channel 2", de: "Nicht invertierender Eingang, Kanal 2"}, type: "signal"}
+    - {number: "15", name: "BIAS2", function: {en: "Linearizing diode bias, channel 2", de: "Vorspannung der Linearisierungsdioden, Kanal 2"}, type: "signal"}
+    - {number: "16", name: "IABC2", function: {en: "Amplifier bias current, channel 2", de: "Steuerstrom des Verstärkers, Kanal 2"}, type: "signal"}
+
+- id: lm380
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "LM380 (DIP-14)", da: "LM380 (DIP-14)", de: "LM380 (DIP-14)", el: "LM380 (DIP-14)", en: "LM380 (DIP-14)", es: "LM380 (DIP-14)", fr: "LM380 (DIP-14)", hi: "LM380 (DIP-14)", it: "LM380 (DIP-14)", ja: "LM380 (DIP-14)", nl: "LM380 (DIP-14)", "no": "LM380 (DIP-14)", pl: "LM380 (DIP-14)", pt: "LM380 (DIP-14)", sv: "LM380 (DIP-14)", zh: "LM380 (DIP-14)"}
+  doc: {en: "2.5 W audio power amplifier in the 14-pin package. DIP-14, top view.", de: "Audio-Leistungsverstärker mit 2,5 W im 14-poligen Gehäuse. DIP-14, Draufsicht."}
+  notes: {en: "Ground pins 3 to 5 and 10 to 12 also conduct heat away from the chip. The output is at pin 8. The 8-pin version has its own layout.", de: "Die Massepins 3 bis 5 und 10 bis 12 leiten zusätzlich Wärme ab. Der Ausgang liegt an Pin 8. Die achtpolige Ausführung hat eine eigene Belegung."}
+  tags: ["lm380", "dip-14", "dip14", "audio", "verstärker", "power amplifier", "lautsprecher", "speaker"]
+  source: "Texas Instruments LM380 datasheet SNAS546C, p. 1, DIP pin assignment"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "Audio amplifier", de: "Audioverstärker"}}
+    - {param: "vsupply", min: "10 V", max: "22 V"}
+  pins:
+    - {number: "1", name: "BYPASS", function: {en: "Bypass capacitor terminal", de: "Anschluss für den Bypass-Kondensator"}, type: "signal"}
+    - {number: "2", name: "IN+", function: {en: "Non-inverting input", de: "Nicht invertierender Eingang"}, type: "signal"}
+    - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "5", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "6", name: "IN-", function: {en: "Inverting input", de: "Invertierender Eingang"}, type: "signal"}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "OUT", function: {en: "Amplifier output", de: "Verstärkerausgang"}, type: "signal"}
+    - {number: "9", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+    - {number: "10", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "11", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "12", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "13", name: "NC", function: {en: "No internal connection", de: "Intern nicht verbunden"}, type: "nc"}
+    - {number: "14", name: "VS", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}

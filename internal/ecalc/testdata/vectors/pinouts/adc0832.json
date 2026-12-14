@@ -1,0 +1,76 @@
+{
+  "pinout": "adc0832",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 4,
+        "ground": 1,
+        "data": 2,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/CS",
+          "type": "signal",
+          "ref": "Texas Instruments ADC0832 datasheet SNAS531B, p. 2, DIP pin assignment"
+        },
+        {
+          "number": "2",
+          "name": "CH0",
+          "type": "signal",
+          "ref": "Texas Instruments ADC0832 datasheet SNAS531B, p. 2, DIP pin assignment"
+        },
+        {
+          "number": "3",
+          "name": "CH1",
+          "type": "signal",
+          "ref": "Texas Instruments ADC0832 datasheet SNAS531B, p. 2, DIP pin assignment"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Texas Instruments ADC0832 datasheet SNAS531B, p. 2, DIP pin assignment"
+        },
+        {
+          "number": "5",
+          "name": "DI",
+          "type": "data",
+          "ref": "Texas Instruments ADC0832 datasheet SNAS531B, p. 2, DIP pin assignment"
+        },
+        {
+          "number": "6",
+          "name": "DO",
+          "type": "data",
+          "ref": "Texas Instruments ADC0832 datasheet SNAS531B, p. 2, DIP pin assignment"
+        },
+        {
+          "number": "8",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Texas Instruments ADC0832 datasheet SNAS531B, p. 2, DIP pin assignment"
+        }
+      ],
+      "spec_count": 3,
+      "specs": [
+        {
+          "param": "type",
+          "text": "A/D converter",
+          "ref": "Texas Instruments ADC0832 datasheet SNAS531B, p. 2, DIP pin assignment"
+        },
+        {
+          "param": "resolution",
+          "text": "8 bit",
+          "ref": "Texas Instruments ADC0832 datasheet SNAS531B, p. 2, DIP pin assignment"
+        },
+        {
+          "param": "interface",
+          "text": "Serial bus",
+          "ref": "Texas Instruments ADC0832 datasheet SNAS531B, p. 2, DIP pin assignment"
+        }
+      ]
+    }
+  ]
+}

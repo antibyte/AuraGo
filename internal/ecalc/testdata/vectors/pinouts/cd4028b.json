@@ -1,0 +1,59 @@
+{
+  "pinout": "cd4028b",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 14,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "4",
+          "type": "data",
+          "ref": "Texas Instruments CD4028B datasheet SCHS033C, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "3",
+          "name": "0",
+          "type": "data",
+          "ref": "Texas Instruments CD4028B datasheet SCHS033C, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "8",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Texas Instruments CD4028B datasheet SCHS033C, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "10",
+          "name": "A",
+          "type": "data",
+          "ref": "Texas Instruments CD4028B datasheet SCHS033C, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "13",
+          "name": "B",
+          "type": "data",
+          "ref": "Texas Instruments CD4028B datasheet SCHS033C, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "16",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Texas Instruments CD4028B datasheet SCHS033C, p. 1, DIP pin assignment"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "BCD decoder",
+          "ref": "Texas Instruments CD4028B datasheet SCHS033C, p. 1, DIP pin assignment"
+        }
+      ]
+    }
+  ]
+}

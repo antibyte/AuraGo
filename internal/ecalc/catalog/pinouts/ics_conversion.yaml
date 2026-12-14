@@ -1,0 +1,129 @@
+# Package drawings and key data are documented in documentation/ecalc-sources/pinouts/ics/.
+
+- id: lm567c
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "LM567C (DIP-8)", da: "LM567C (DIP-8)", de: "LM567C (DIP-8)", el: "LM567C (DIP-8)", en: "LM567C (DIP-8)", es: "LM567C (DIP-8)", fr: "LM567C (DIP-8)", hi: "LM567C (DIP-8)", it: "LM567C (DIP-8)", ja: "LM567C (DIP-8)", nl: "LM567C (DIP-8)", "no": "LM567C (DIP-8)", pl: "LM567C (DIP-8)", pt: "LM567C (DIP-8)", sv: "LM567C (DIP-8)", zh: "LM567C (DIP-8)"}
+  doc: {en: "PLL tone decoder with separate loop and output filters. DIP-8, top view.", de: "PLL-Tondekoder mit getrenntem Schleifen- und Ausgangsfilter. DIP-8, Draufsicht."}
+  notes: {en: "The timing resistor and capacitor use pins 5 and 6. The two filter capacitors have independent terminals on pins 1 and 2.", de: "Zeitbestimmender Widerstand und Kondensator liegen an Pin 5 und 6. Die beiden Filterkondensatoren besitzen eigene Anschlüsse an Pin 1 und 2."}
+  tags: ["lm567c", "dip-8", "dip8", "lm567", "ne567", "pll", "tondecoder", "tone decoder", "frequency", "frequenz", "audio"]
+  source: "Texas Instruments LM567C datasheet SNOSBQ4F, p. 3, DIP pin assignment"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "Tone decoder", de: "Tonfrequenzdekoder"}}
+    - {param: "vsupply", min: "3.5 V", max: "8.5 V"}
+  pins:
+    - {number: "1", name: "OF_CAP", function: {en: "Output filter capacitor", de: "Kondensator des Ausgangsfilters"}, type: "signal"}
+    - {number: "2", name: "LF_CAP", function: {en: "PLL loop filter capacitor", de: "Kondensator des PLL-Schleifenfilters"}, type: "signal"}
+    - {number: "3", name: "IN", function: {en: "Tone input", de: "Tonsignaleingang"}, type: "signal"}
+    - {number: "4", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "5", name: "T_RES", function: {en: "Timing resistor", de: "Zeitbestimmender Widerstand"}, type: "signal"}
+    - {number: "6", name: "T_CAP", function: {en: "Timing capacitor", de: "Zeitbestimmender Kondensator"}, type: "signal"}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "OUT", function: {en: "Decoder output", de: "Dekoderausgang"}, type: "signal"}
+
+- id: lm331
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "LM331 (DIP-8)", da: "LM331 (DIP-8)", de: "LM331 (DIP-8)", el: "LM331 (DIP-8)", en: "LM331 (DIP-8)", es: "LM331 (DIP-8)", fr: "LM331 (DIP-8)", hi: "LM331 (DIP-8)", it: "LM331 (DIP-8)", ja: "LM331 (DIP-8)", nl: "LM331 (DIP-8)", "no": "LM331 (DIP-8)", pl: "LM331 (DIP-8)", pt: "LM331 (DIP-8)", sv: "LM331 (DIP-8)", zh: "LM331 (DIP-8)"}
+  doc: {en: "Precision voltage-to-frequency converter. DIP-8, top view.", de: "Präzisions-Spannungs-Frequenz-Wandler. DIP-8, Draufsicht."}
+  notes: {en: "The frequency output on pin 3 is open collector. Pin 1 supplies the current pulses. The timing network has a separate connection at pin 5.", de: "Der Frequenzausgang an Pin 3 ist ein Open-Collector-Ausgang. Pin 1 liefert die Stromimpulse. Das Zeitglied besitzt einen eigenen Anschluss an Pin 5."}
+  tags: ["lm331", "dip-8", "dip8", "vfc", "v/f", "uf", "spannung", "frequenz", "converter", "wandler", "analog"]
+  source: "Texas Instruments LM331 datasheet SNOSBI2C, p. 4, DIP pin assignment"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "V/F converter", de: "U/f-Wandler"}}
+    - {param: "vsupply", min: "4 V", max: "40 V"}
+  pins:
+    - {number: "1", name: "IOUT", function: {en: "Current output", de: "Stromausgang"}, type: "signal"}
+    - {number: "2", name: "IREF", function: {en: "Reference current", de: "Referenzstrom"}, type: "signal"}
+    - {number: "3", name: "FOUT", function: {en: "Frequency output, open collector", de: "Frequenzausgang, Open Collector"}, type: "signal"}
+    - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "5", name: "R/C", function: {en: "RC timing network", de: "RC-Zeitglied"}, type: "signal"}
+    - {number: "6", name: "THRESH", function: {en: "Threshold input", de: "Schwellwerteingang"}, type: "signal"}
+    - {number: "7", name: "COMPIN", function: {en: "Comparator input", de: "Komparatoreingang"}, type: "signal"}
+    - {number: "8", name: "VS", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: lm1881
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "LM1881 (DIP-8)", da: "LM1881 (DIP-8)", de: "LM1881 (DIP-8)", el: "LM1881 (DIP-8)", en: "LM1881 (DIP-8)", es: "LM1881 (DIP-8)", fr: "LM1881 (DIP-8)", hi: "LM1881 (DIP-8)", it: "LM1881 (DIP-8)", ja: "LM1881 (DIP-8)", nl: "LM1881 (DIP-8)", "no": "LM1881 (DIP-8)", pl: "LM1881 (DIP-8)", pt: "LM1881 (DIP-8)", sv: "LM1881 (DIP-8)", zh: "LM1881 (DIP-8)"}
+  doc: {en: "Composite video sync separator. DIP-8, top view.", de: "Synchronimpulstrenner für Composite-Video. DIP-8, Draufsicht."}
+  notes: {en: "Pin 1 carries composite sync, pin 3 vertical sync. Pin 7 identifies the odd or even video field.", de: "Pin 1 liefert das zusammengesetzte Synchronsignal und Pin 3 den Vertikalimpuls. Pin 7 unterscheidet gerades und ungerades Halbbild."}
+  tags: ["lm1881", "dip-8", "dip8", "composite", "video", "pal", "ntsc", "cvbs", "fbas", "sync separator", "synchrontrenner"]
+  source: "Texas Instruments LM1881 datasheet SNLS384G, p. 3, DIP pin assignment"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "Sync separator", de: "Synchrontrenner"}}
+  pins:
+    - {number: "1", name: "CSOUT", function: {en: "Composite sync output", de: "Ausgang für das zusammengesetzte Synchronsignal"}, type: "signal"}
+    - {number: "2", name: "CVIN", function: {en: "Composite video input", de: "Composite-Videoeingang"}, type: "signal"}
+    - {number: "3", name: "VSOUT", function: {en: "Vertical sync output", de: "Ausgang für die Vertikalsynchronisation"}, type: "signal"}
+    - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "5", name: "BPOUT", function: {en: "Burst and back porch timing", de: "Zeitfenster für Farbburst und hintere Schwarzschulter"}, type: "signal"}
+    - {number: "6", name: "RSET", function: {en: "Timing resistor", de: "Zeitbestimmender Widerstand"}, type: "signal"}
+    - {number: "7", name: "OEOUT", function: {en: "Odd or even field output", de: "Kennung für gerades oder ungerades Halbbild"}, type: "signal"}
+    - {number: "8", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: adc0804
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ADC0804 (DIP-20)", da: "ADC0804 (DIP-20)", de: "ADC0804 (DIP-20)", el: "ADC0804 (DIP-20)", en: "ADC0804 (DIP-20)", es: "ADC0804 (DIP-20)", fr: "ADC0804 (DIP-20)", hi: "ADC0804 (DIP-20)", it: "ADC0804 (DIP-20)", ja: "ADC0804 (DIP-20)", nl: "ADC0804 (DIP-20)", "no": "ADC0804 (DIP-20)", pl: "ADC0804 (DIP-20)", pt: "ADC0804 (DIP-20)", sv: "ADC0804 (DIP-20)", zh: "ADC0804 (DIP-20)"}
+  doc: {en: "8-bit analog-to-digital converter with parallel bus. DIP-20, top view.", de: "8-Bit-Analog-Digital-Wandler mit parallelem Bus. DIP-20, Draufsicht."}
+  notes: {en: "Pin 11 is the most significant output and pin 18 the least significant. Analog and digital ground have separate terminals at pins 8 and 10.", de: "Pin 11 führt das höchstwertige und Pin 18 das niederwertigste Ergebnisbit. Analog- und Digitalmasse liegen getrennt an Pin 8 und 10."}
+  tags: ["adc0804", "dip-20", "dip20", "adc0804-n", "adc", "ad wandler", "analog digital", "parallel", "8 bit"]
+  source: "Texas Instruments ADC0804 datasheet SNOSBI1C, p. 3, DIP pin assignment"
+  shape: {type: "dip", pins: 20}
+  specs:
+    - {param: "type", text: {en: "A/D converter", de: "A/D-Wandler"}}
+    - {param: "resolution", text: {en: "8 bit", de: "8 Bit"}}
+    - {param: "interface", text: {en: "Parallel bus", de: "Parallelbus"}}
+  pins:
+    - {number: "1", name: "/CS", function: {en: "Chip select, active low", de: "Chipauswahl, aktiv low"}, type: "signal"}
+    - {number: "2", name: "/RD", function: {en: "Read strobe, active low", de: "Lesesignal, aktiv low"}, type: "signal"}
+    - {number: "3", name: "/WR", function: {en: "Write strobe, active low", de: "Schreibsignal, aktiv low"}, type: "signal"}
+    - {number: "4", name: "CLK IN", function: {en: "Clock input", de: "Takteingang"}, type: "signal"}
+    - {number: "5", name: "/INTR", function: {en: "Conversion complete, active low", de: "Wandlung beendet, aktiv low"}, type: "signal"}
+    - {number: "6", name: "VIN+", function: {en: "Positive analog input", de: "Positiver Analogeingang"}, type: "signal"}
+    - {number: "7", name: "VIN-", function: {en: "Negative analog input", de: "Negativer Analogeingang"}, type: "signal"}
+    - {number: "8", name: "AGND", function: {en: "Analog ground", de: "Analogmasse"}, type: "ground"}
+    - {number: "9", name: "VREF/2", function: {en: "Half-scale reference input", de: "Referenzeingang für die halbe Messspanne"}, type: "signal"}
+    - {number: "10", name: "DGND", function: {en: "Digital ground", de: "Digitalmasse"}, type: "ground"}
+    - {number: "11", name: "DB7", function: {en: "Parallel result bit 7", de: "Bit 7 des parallelen Ergebnisses"}, type: "data"}
+    - {number: "12", name: "DB6", function: {en: "Parallel result bit 6", de: "Bit 6 des parallelen Ergebnisses"}, type: "data"}
+    - {number: "13", name: "DB5", function: {en: "Parallel result bit 5", de: "Bit 5 des parallelen Ergebnisses"}, type: "data"}
+    - {number: "14", name: "DB4", function: {en: "Parallel result bit 4", de: "Bit 4 des parallelen Ergebnisses"}, type: "data"}
+    - {number: "15", name: "DB3", function: {en: "Parallel result bit 3", de: "Bit 3 des parallelen Ergebnisses"}, type: "data"}
+    - {number: "16", name: "DB2", function: {en: "Parallel result bit 2", de: "Bit 2 des parallelen Ergebnisses"}, type: "data"}
+    - {number: "17", name: "DB1", function: {en: "Parallel result bit 1", de: "Bit 1 des parallelen Ergebnisses"}, type: "data"}
+    - {number: "18", name: "DB0", function: {en: "Parallel result bit 0", de: "Bit 0 des parallelen Ergebnisses"}, type: "data"}
+    - {number: "19", name: "CLK R", function: {en: "Clock resistor terminal", de: "Anschluss des Taktwiderstands"}, type: "signal"}
+    - {number: "20", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: adc0832
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ADC0832 (DIP-8)", da: "ADC0832 (DIP-8)", de: "ADC0832 (DIP-8)", el: "ADC0832 (DIP-8)", en: "ADC0832 (DIP-8)", es: "ADC0832 (DIP-8)", fr: "ADC0832 (DIP-8)", hi: "ADC0832 (DIP-8)", it: "ADC0832 (DIP-8)", ja: "ADC0832 (DIP-8)", nl: "ADC0832 (DIP-8)", "no": "ADC0832 (DIP-8)", pl: "ADC0832 (DIP-8)", pt: "ADC0832 (DIP-8)", sv: "ADC0832 (DIP-8)", zh: "ADC0832 (DIP-8)"}
+  doc: {en: "8-bit serial analog-to-digital converter with two selectable inputs. DIP-8, top view.", de: "Serieller 8-Bit-Analog-Digital-Wandler mit zwei wählbaren Eingängen. DIP-8, Draufsicht."}
+  notes: {en: "The channel selection enters at DI. DO carries the conversion result. This version uses VCC as its internal voltage reference.", de: "Die Kanalwahl erfolgt über DI. DO liefert das Wandlungsergebnis. Diese Ausführung nutzt VCC als interne Spannungsreferenz."}
+  tags: ["adc0832", "dip-8", "dip8", "adc0832-n", "adc", "ad wandler", "analog digital", "serial", "seriell", "8 bit"]
+  source: "Texas Instruments ADC0832 datasheet SNAS531B, p. 2, DIP pin assignment"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "A/D converter", de: "A/D-Wandler"}}
+    - {param: "resolution", text: {en: "8 bit", de: "8 Bit"}}
+    - {param: "interface", text: {en: "Serial bus", de: "Serieller Bus"}}
+  pins:
+    - {number: "1", name: "/CS", function: {en: "Chip select, active low", de: "Chipauswahl, aktiv low"}, type: "signal"}
+    - {number: "2", name: "CH0", function: {en: "Analog input 0", de: "Analogeingang 0"}, type: "signal"}
+    - {number: "3", name: "CH1", function: {en: "Analog input 1", de: "Analogeingang 1"}, type: "signal"}
+    - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "5", name: "DI", function: {en: "Serial control input", de: "Serieller Steuereingang"}, type: "data"}
+    - {number: "6", name: "DO", function: {en: "Serial data output", de: "Serieller Datenausgang"}, type: "data"}
+    - {number: "7", name: "CLK", function: {en: "Serial clock", de: "Serieller Takt"}, type: "signal"}
+    - {number: "8", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}

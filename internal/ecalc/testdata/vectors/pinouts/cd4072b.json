@@ -1,0 +1,60 @@
+{
+  "pinout": "cd4072b",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 10,
+        "nc": 2,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "J",
+          "type": "signal",
+          "ref": "Texas Instruments CD4072B datasheet SCHS056D, p. 4, DIP pin assignment"
+        },
+        {
+          "number": "2",
+          "name": "A",
+          "type": "signal",
+          "ref": "Texas Instruments CD4072B datasheet SCHS056D, p. 4, DIP pin assignment"
+        },
+        {
+          "number": "6",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Texas Instruments CD4072B datasheet SCHS056D, p. 4, DIP pin assignment"
+        },
+        {
+          "number": "8",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Texas Instruments CD4072B datasheet SCHS056D, p. 4, DIP pin assignment"
+        },
+        {
+          "number": "13",
+          "name": "K",
+          "type": "signal",
+          "ref": "Texas Instruments CD4072B datasheet SCHS056D, p. 4, DIP pin assignment"
+        },
+        {
+          "number": "14",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Texas Instruments CD4072B datasheet SCHS056D, p. 4, DIP pin assignment"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "OR gate",
+          "ref": "Texas Instruments CD4072B datasheet SCHS056D, p. 4, DIP pin assignment"
+        }
+      ]
+    }
+  ]
+}

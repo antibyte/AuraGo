@@ -1,0 +1,65 @@
+{
+  "pinout": "ucc27322",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "signal": 4,
+        "ground": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Texas Instruments UCC27322 datasheet SLUS504I, p. 5, SOIC pin assignment"
+        },
+        {
+          "number": "3",
+          "name": "ENBL",
+          "type": "signal",
+          "ref": "Texas Instruments UCC27322 datasheet SLUS504I, p. 5, SOIC pin assignment"
+        },
+        {
+          "number": "4",
+          "name": "AGND",
+          "type": "ground",
+          "ref": "Texas Instruments UCC27322 datasheet SLUS504I, p. 5, SOIC pin assignment"
+        },
+        {
+          "number": "5",
+          "name": "PGND",
+          "type": "ground",
+          "ref": "Texas Instruments UCC27322 datasheet SLUS504I, p. 5, SOIC pin assignment"
+        },
+        {
+          "number": "6",
+          "name": "OUT",
+          "type": "signal",
+          "ref": "Texas Instruments UCC27322 datasheet SLUS504I, p. 5, SOIC pin assignment"
+        },
+        {
+          "number": "7",
+          "name": "OUT",
+          "type": "signal",
+          "ref": "Texas Instruments UCC27322 datasheet SLUS504I, p. 5, SOIC pin assignment"
+        },
+        {
+          "number": "8",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Texas Instruments UCC27322 datasheet SLUS504I, p. 5, SOIC pin assignment"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Gate driver",
+          "ref": "Texas Instruments UCC27322 datasheet SLUS504I, p. 5, SOIC pin assignment"
+        }
+      ]
+    }
+  ]
+}

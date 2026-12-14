@@ -1,0 +1,59 @@
+{
+  "pinout": "lm331",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 6,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "IOUT",
+          "type": "signal",
+          "ref": "Texas Instruments LM331 datasheet SNOSBI2C, p. 4, DIP pin assignment"
+        },
+        {
+          "number": "3",
+          "name": "FOUT",
+          "type": "signal",
+          "ref": "Texas Instruments LM331 datasheet SNOSBI2C, p. 4, DIP pin assignment"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Texas Instruments LM331 datasheet SNOSBI2C, p. 4, DIP pin assignment"
+        },
+        {
+          "number": "5",
+          "name": "R/C",
+          "type": "signal",
+          "ref": "Texas Instruments LM331 datasheet SNOSBI2C, p. 4, DIP pin assignment"
+        },
+        {
+          "number": "8",
+          "name": "VS",
+          "type": "power",
+          "ref": "Texas Instruments LM331 datasheet SNOSBI2C, p. 4, DIP pin assignment"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "V/F converter",
+          "ref": "Texas Instruments LM331 datasheet SNOSBI2C, p. 4, DIP pin assignment"
+        },
+        {
+          "param": "vsupply",
+          "min": 4.0,
+          "max": 40.0,
+          "ref": "Texas Instruments LM331 datasheet SNOSBI2C, p. 4, DIP pin assignment"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "pinout": "cd4077b",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 12,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "Texas Instruments CD4077B datasheet SCHS055E, p. 2, DIP pin assignment"
+        },
+        {
+          "number": "3",
+          "name": "J",
+          "type": "signal",
+          "ref": "Texas Instruments CD4077B datasheet SCHS055E, p. 2, DIP pin assignment"
+        },
+        {
+          "number": "4",
+          "name": "K",
+          "type": "signal",
+          "ref": "Texas Instruments CD4077B datasheet SCHS055E, p. 2, DIP pin assignment"
+        },
+        {
+          "number": "10",
+          "name": "L",
+          "type": "signal",
+          "ref": "Texas Instruments CD4077B datasheet SCHS055E, p. 2, DIP pin assignment"
+        },
+        {
+          "number": "11",
+          "name": "M",
+          "type": "signal",
+          "ref": "Texas Instruments CD4077B datasheet SCHS055E, p. 2, DIP pin assignment"
+        },
+        {
+          "number": "14",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Texas Instruments CD4077B datasheet SCHS055E, p. 2, DIP pin assignment"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "XNOR gate",
+          "ref": "Texas Instruments CD4077B datasheet SCHS055E, p. 2, DIP pin assignment"
+        }
+      ]
+    }
+  ]
+}

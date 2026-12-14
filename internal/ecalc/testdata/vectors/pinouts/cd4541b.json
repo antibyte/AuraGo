@@ -1,0 +1,60 @@
+{
+  "pinout": "cd4541b",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 10,
+        "nc": 2,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RTC",
+          "type": "signal",
+          "ref": "Texas Instruments CD4541B datasheet SCHS085E, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "5",
+          "name": "AR",
+          "type": "signal",
+          "ref": "Texas Instruments CD4541B datasheet SCHS085E, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "7",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Texas Instruments CD4541B datasheet SCHS085E, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "8",
+          "name": "OUT",
+          "type": "signal",
+          "ref": "Texas Instruments CD4541B datasheet SCHS085E, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "10",
+          "name": "MODE",
+          "type": "signal",
+          "ref": "Texas Instruments CD4541B datasheet SCHS085E, p. 1, DIP pin assignment"
+        },
+        {
+          "number": "13",
+          "name": "B",
+          "type": "signal",
+          "ref": "Texas Instruments CD4541B datasheet SCHS085E, p. 1, DIP pin assignment"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Programmable timer",
+          "ref": "Texas Instruments CD4541B datasheet SCHS085E, p. 1, DIP pin assignment"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "pinout": "z80",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 24,
+        "signal": 14,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A11",
+          "type": "data",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 5, Fig. 2, Pin Assignments and pin descriptions"
+        },
+        {
+          "number": "6",
+          "name": "CLK",
+          "type": "signal",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 5, Fig. 2, Pin Assignments and pin descriptions"
+        },
+        {
+          "number": "11",
+          "name": "+5V",
+          "type": "power",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 5, Fig. 2, Pin Assignments and pin descriptions"
+        },
+        {
+          "number": "14",
+          "name": "D0",
+          "type": "data",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 5, Fig. 2, Pin Assignments and pin descriptions"
+        },
+        {
+          "number": "20",
+          "name": "/IORQ",
+          "type": "signal",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 5, Fig. 2, Pin Assignments and pin descriptions"
+        },
+        {
+          "number": "21",
+          "name": "/RD",
+          "type": "signal",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 5, Fig. 2, Pin Assignments and pin descriptions"
+        },
+        {
+          "number": "26",
+          "name": "/RESET",
+          "type": "signal",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 5, Fig. 2, Pin Assignments and pin descriptions"
+        },
+        {
+          "number": "29",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 5, Fig. 2, Pin Assignments and pin descriptions"
+        },
+        {
+          "number": "40",
+          "name": "A10",
+          "type": "data",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 5, Fig. 2, Pin Assignments and pin descriptions"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit CPU",
+          "ref": "Zilog Z80 Family Product Specifications Handbook (February 1984), p. 5, Fig. 2, Pin Assignments and pin descriptions"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "pinout": "mos6510",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 8,
+        "power": 1,
+        "data": 24,
+        "ground": 1,
+        "io": 6
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "Φ0",
+          "type": "signal",
+          "ref": "Commodore / MOS Technology 6510 datasheet, p. 1, 6510 column of Pin Configurations"
+        },
+        {
+          "number": "5",
+          "name": "AEC",
+          "type": "signal",
+          "ref": "Commodore / MOS Technology 6510 datasheet, p. 1, 6510 column of Pin Configurations"
+        },
+        {
+          "number": "6",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Commodore / MOS Technology 6510 datasheet, p. 1, 6510 column of Pin Configurations"
+        },
+        {
+          "number": "21",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Commodore / MOS Technology 6510 datasheet, p. 1, 6510 column of Pin Configurations"
+        },
+        {
+          "number": "24",
+          "name": "P5",
+          "type": "io",
+          "ref": "Commodore / MOS Technology 6510 datasheet, p. 1, 6510 column of Pin Configurations"
+        },
+        {
+          "number": "29",
+          "name": "P0",
+          "type": "io",
+          "ref": "Commodore / MOS Technology 6510 datasheet, p. 1, 6510 column of Pin Configurations"
+        },
+        {
+          "number": "37",
+          "name": "DB0",
+          "type": "data",
+          "ref": "Commodore / MOS Technology 6510 datasheet, p. 1, 6510 column of Pin Configurations"
+        },
+        {
+          "number": "40",
+          "name": "/RES",
+          "type": "signal",
+          "ref": "Commodore / MOS Technology 6510 datasheet, p. 1, 6510 column of Pin Configurations"
+        }
+      ],
+      "spec_count": 1,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit CPU with I/O",
+          "ref": "Commodore / MOS Technology 6510 datasheet, p. 1, 6510 column of Pin Configurations"
+        }
+      ]
+    }
+  ]
+}
