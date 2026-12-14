@@ -3,7 +3,7 @@
 AuraGo pins Go 1.27.5 in `go.mod`, container builders, installers and release
 scripts. `GOTOOLCHAIN=auto` downloads that compiler when the host has an older Go.
 Release scripts select the exact compiler explicitly. The stripped executable
-budget is 200 MB (200,000,000 bytes). The recovery payload is capped at 1 MB
+budget is 225 MB (225,000,000 bytes). The recovery payload is capped at 1 MB
 within the 16 MB first-party resource budget. The compressed Forma runtime has
 its own 500 KB budget.
 

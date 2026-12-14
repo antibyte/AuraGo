@@ -1520,6 +1520,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 ## Verification
 
+- `TestDesktopECalcPinoutRealBrowser` opens the full catalog in a fresh browser for each consecutive batch of up to 128 pinouts. Retain every variant and view, the served ID checks and the empty catalog case.
+
 - Desktop apps use the server-owned `/api/desktop/integrations/` entry points
   for shared APIs, including fetch, EventSource and WebSocket URLs. Preserve the
   integration's own gates. `desktop_policy` updates the live shell policy and

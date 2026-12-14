@@ -7,8 +7,9 @@
 package examples
 
 import (
+	"archive/zip"
 	"bytes"
-	"embed"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -22,10 +23,9 @@ import (
 	"aurago/internal/wasbas/project"
 )
 
-// loadAssets enforces the same extension and size limits as the IDE.
-//
-//go:embed */*.bas */meta.json */assets/*
-var demoFS embed.FS
+//go:generate python ../../../scripts/wasbas/build-examples.py
+//go:embed gallery.zip
+var galleryZIP []byte
 
 // modulePattern matches the file name of a demo module.
 var modulePattern = regexp.MustCompile(`^[a-z][a-z0-9]*\.bas$`)
@@ -138,7 +138,14 @@ func IDs() []string {
 
 // all returns the demos sorted by Order and loads them on first use.
 func all() []demo {
-	loadOnce.Do(func() { demos, problems = loadAll(demoFS) })
+	loadOnce.Do(func() {
+		gallery, err := zip.NewReader(bytes.NewReader(galleryZIP), int64(len(galleryZIP)))
+		if err != nil {
+			problems = []string{fmt.Sprintf("open embedded gallery: %v", err)}
+			return
+		}
+		demos, problems = loadAll(gallery)
+	})
 	return demos
 }
 

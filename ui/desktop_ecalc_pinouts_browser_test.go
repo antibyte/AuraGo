@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"aurago/internal/ecalc"
+
 	"github.com/go-rod/rod/lib/input"
 )
 
@@ -479,14 +481,30 @@ func TestDesktopECalcPinoutCompactBrowser(t *testing.T) {
 	}
 }
 
-// TestDesktopECalcPinoutRealBrowser opens every pinout of the real catalog (none until the content is assembled) and checks its
-// drawing; it must pass with zero items as well.
+// Check every real pinout and view. Give each batch a fresh browser so a
+// growing catalog does not consume one page's entire deadline.
 func TestDesktopECalcPinoutRealBrowser(t *testing.T) {
+	catalog, err := ecalc.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	const batch = 128
+	count := len(catalog.Pinouts)
+	// An empty catalog still exercises the desktop and the served ID list.
+	for start := 0; start < max(1, count); start += batch {
+		end := min(start+batch, count)
+		t.Run("batch-"+strconv.Itoa(start/batch+1), func(t *testing.T) {
+			checkRealPinoutBatch(t, start, end)
+		})
+	}
+}
+
+func checkRealPinoutBatch(t *testing.T, start, end int) {
+	t.Helper()
 	f, _ := startPinouts(t)
 	page := f.Page
 	eval := func(js string) string { return page.MustEval(js).Str() }
 	f.CloseWindows()
-	// ---- the pinouts of the real catalog (none until the content is assembled): each one opens and draws soundly ---------------
 	page.MustEval(`()=>{window.ecalcWithReal=true;fixtureTheme('standard');}`)
 	f.OpenApp(`.ec-page`)
 	realIDs := []string{}
@@ -496,13 +514,16 @@ func TestDesktopECalcPinoutRealBrowser(t *testing.T) {
 	if len(realIDs) != len(f.Catalog.Pinouts) {
 		t.Fatalf("the served catalog holds %d pinouts, the engine %d", len(realIDs), len(f.Catalog.Pinouts))
 	}
-	for _, p := range f.Catalog.Pinouts {
+	for _, p := range f.Catalog.Pinouts[start:end] {
 		if !slices.Contains(realIDs, p.ID) {
 			t.Fatalf("the pinout %s is missing from the served catalog", p.ID)
 		}
 		reports := f.check(p.ID, "real")
 		pins, _, _ := p.PinsOf("")
-		if len(reports) == 0 || len(reports[0].Pins) != len(pins) {
+		if len(reports) == 0 {
+			t.Fatalf("real pinout %s returned no drawing", p.ID)
+		}
+		if len(reports[0].Pins) != len(pins) {
 			t.Fatalf("real pinout %s draws %d pins for %d pins", p.ID, len(reports[0].Pins), len(pins))
 		}
 	}

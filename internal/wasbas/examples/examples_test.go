@@ -1,8 +1,10 @@
 package examples
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
+	"embed"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -28,6 +30,40 @@ import (
 )
 
 var update = flag.Bool("update", false, "rewrite expect.out, expect.screen and expect.log from the L1 interpreter run")
+
+// Only tests embed the original gallery files alongside the release archive.
+//
+//go:embed */*.bas */meta.json */assets/*
+var gallerySources embed.FS
+
+func TestEmbeddedGalleryMatchesSources(t *testing.T) {
+	gallery, err := zip.NewReader(bytes.NewReader(galleryZIP), int64(len(galleryZIP)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	err = fs.WalkDir(gallerySources, ".", func(name string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		count++
+		want, err := gallerySources.ReadFile(name)
+		if err != nil {
+			return err
+		}
+		got, err := fs.ReadFile(gallery, name)
+		if err != nil || !bytes.Equal(got, want) {
+			t.Errorf("%s differs from the embedded gallery. Run go generate ./internal/wasbas/examples", name)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(gallery.File) != count {
+		t.Fatalf("embedded gallery has %d files, want %d. Run go generate ./internal/wasbas/examples", len(gallery.File), count)
+	}
+}
 
 // galleryIDs is the order of the demo gallery (Part 0 section 9.1; P4c CR-L1
 // appends the eight QB demos; P6 Part F appends the three 3D demos).
