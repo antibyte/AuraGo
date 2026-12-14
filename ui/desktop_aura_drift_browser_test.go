@@ -795,9 +795,13 @@ func TestDesktopAuraDriftModesSmokeBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	page := auraDriftFixture(t)
 	auraDriftReopen(page, map[string]interface{}{"quality": "low"}, "")
+	// Keep the same page across races, with an independent clock per mode.
+	base := page.CancelTimeout()
 	for _, mode := range []string{"quick", "time_trial", "cup", "daily", "drift_attack", "elimination", "hot_potato"} {
 		mode := mode
 		t.Run(mode, func(t *testing.T) {
+			page := base.Timeout(2 * time.Minute)
+			defer page.CancelTimeout()
 			page.MustEval(`async m=>{
                 await AuraDriftApp.debug.start({mode:m,trackId:'alpenpass',laps:1});
                 AuraDriftApp.debug.autopilot(true,{skill:1,ramps:true});
@@ -823,6 +827,8 @@ func TestDesktopAuraDriftModesSmokeBrowser(t *testing.T) {
 			auraDriftNoErrors(t, page)
 		})
 	}
+	page = base.Timeout(30 * time.Second)
+	defer page.CancelTimeout()
 	auraDriftCloseWindows(page)
 }
 

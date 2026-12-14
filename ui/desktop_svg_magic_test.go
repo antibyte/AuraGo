@@ -133,11 +133,16 @@ const svgMagicBrowserChecks = `async () => {
     if (!convert.disabled) throw new Error('Conversion enabled while the runtime is preparing');
     window.modelReady = true;
     await until(() => !convert.disabled);
-    const activeConvertBackground = getComputedStyle(convert).backgroundColor;
+    // Read the settled colours, including on browsers with transitions enabled.
+    const convertBackground = async () => {
+        await Promise.all(convert.getAnimations().filter(a => a.transitionProperty === 'background-color').map(a => a.finished));
+        return getComputedStyle(convert).backgroundColor;
+    };
+    const activeConvertBackground = await convertBackground();
     window.blockNextConversion = true;
     convert.click();
     await until(() => window.busyStatusReads === 1 && convert.disabled);
-    if (getComputedStyle(convert).backgroundColor === activeConvertBackground) {
+    if (await convertBackground() === activeConvertBackground) {
         throw new Error('Conversion still looks enabled after a VRAM failure');
     }
     const diagnostics = document.querySelector('.svg-magic-diagnostics');

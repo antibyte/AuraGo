@@ -293,11 +293,15 @@ func TestEasyDragActionsAgreeBrowser(t *testing.T) {
 			t.Fatalf("shortcut of %s: ran %d times, expected %d", id, res.Count, res.Expected)
 		}
 		fired += res.Count
-		// What the shortcut opened closes before the next one: the step view with its close button (Escape never closes it from
-		// an active field, and its name field has the focus), a dialog or quick-add with an Escape sent to the overlay itself
-		// (each listens on its own element, and the focus may sit on the desktop body).
+		// Detail fields keep Escape. A dialog handles Escape on the backdrop,
+		// while quick-add listens on its search field even if focus has moved.
 		for i := 0; i < 4 && p.MustEval(`()=>!!(document.querySelector('.ed-modal-backdrop')||document.querySelector('.ed-detail-backdrop')||document.querySelector('.ed-quick'))`).Bool(); i++ {
-			p.MustEval(`()=>{const close=document.querySelector('.ed-detail-backdrop:not(.is-closing) [data-ed-detail-close]');if(close){close.click();return;}const el=document.querySelector('.ed-modal-backdrop')||document.querySelector('.ed-quick');const target=(el&&el.contains(document.activeElement))?document.activeElement:el;if(target)target.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true,composed:true}));}`)
+			p.MustEval(`() => {
+				const close = document.querySelector('.ed-detail-backdrop:not(.is-closing) [data-ed-detail-close]');
+				if (close) { close.click(); return; }
+				const target = document.querySelector('.ed-modal-backdrop:not(.is-closing)') || document.querySelector('.ed-quick-search');
+				if (target) target.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true, cancelable:true, composed:true}));
+			}`)
 			p.MustEval(`()=>new Promise(r=>setTimeout(r,200))`)
 		}
 		s.wait(`()=>!document.querySelector('.ed-modal-backdrop') && !document.querySelector('.ed-detail-backdrop') && !document.querySelector('.ed-quick')`)
