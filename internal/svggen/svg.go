@@ -14,8 +14,10 @@ import (
 )
 
 const (
-	maxSVGBytes  = 2 << 20
-	svgNamespace = "http://www.w3.org/2000/svg"
+	maxSVGBytes     = 2 << 20
+	maxSVGElements  = 8000
+	maxPreviewBytes = 256 << 10
+	svgNamespace    = "http://www.w3.org/2000/svg"
 )
 
 var (
@@ -33,6 +35,7 @@ var svgElements = map[string]string{
 	"svg":            " viewBox width height version preserveAspectRatio ",
 	"g":              " ",
 	"defs":           " ",
+	"use":            " href x y ",
 	"path":           " d ",
 	"rect":           " x y width height rx ry ",
 	"circle":         " cx cy r ",
@@ -54,34 +57,74 @@ const svgCommon = " id fill fill-rule fill-opacity stroke stroke-width stroke-li
 
 type svgReference struct{ id, kind string }
 
-func svgDefinition(name string) bool {
-	return strings.Contains(" defs clipPath linearGradient radialGradient ", " "+name+" ")
+type svgElement struct {
+	name, reusableID string
+	firstElement     int
+	firstByte        int64
+}
+
+type svgTarget struct {
+	name     string
+	elements int
+	bytes    int64
+}
+
+func svgResource(name string) bool {
+	return name == "clipPath" || name == "linearGradient" || name == "radialGradient"
+}
+
+func svgShape(name string) bool {
+	return strings.Contains(" path rect circle ellipse line polyline polygon text ", " "+name+" ")
 }
 
 // safeSVG accepts only bounded static vector elements and writes a fresh SVG document.
 func safeSVG(raw string, area image.Rectangle) (string, error) {
-	if len(raw) > maxSVGBytes {
+	return sanitizeSVG(raw, area, false)
+}
+
+// Previews use the export allowlist, but may close an unfinished document
+// after its last fully decoded element. Never append markup to model text.
+func sanitizeSVG(raw string, area image.Rectangle, preview bool) (string, error) {
+	limit := maxSVGBytes
+	if preview {
+		limit = maxPreviewBytes
+	}
+	if len(raw) > limit {
 		return "", ErrSVG
 	}
+	// Photo-like drawings can start with unsupported effect definitions.
+	// In that case preview the base shapes and gradients only. No effect,
+	// pattern, or unverified reference is copied into the browser image.
+	baseShapes := preview && (strings.Contains(raw, "<filter") || strings.Contains(raw, "<pattern"))
 	first := svgStart.FindStringIndex(raw)
-	last := strings.LastIndex(raw, "</svg>")
-	if first == nil || last < first[0] || strings.Contains(raw[:first[0]], "<!") {
+	if first == nil || strings.Contains(raw[:first[0]], "<!") {
 		return "", ErrSVG
 	}
-	decoder := xml.NewDecoder(strings.NewReader(raw[first[0] : last+len("</svg>")]))
+	end := len(raw)
+	if last := strings.LastIndex(raw, "</svg>"); last >= first[0] {
+		end = last + len("</svg>")
+	} else if !preview {
+		return "", ErrSVG
+	}
+	decoder := xml.NewDecoder(strings.NewReader(raw[first[0]:end]))
 	var output bytes.Buffer
 	encoder := xml.NewEncoder(&output)
-	var stack []string
+	var stack []svgElement
 	var references []svgReference
-	ids := make(map[string]string)
-	elements, segments, definitions := 0, 0, 0
+	ids := make(map[string]svgTarget)
+	elements, segments, defsDepth, resourceDepth := 0, 0, 0, 0
 	geometry, closed := false, false
 	for {
+		offset := decoder.InputOffset()
 		token, err := decoder.Token()
 		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
+			var syntax *xml.SyntaxError
+			if preview && errors.As(err, &syntax) && syntax.Msg == "unexpected EOF" {
+				break
+			}
 			return "", ErrSVG
 		}
 		switch t := token.(type) {
@@ -89,19 +132,35 @@ func safeSVG(raw string, area image.Rectangle) (string, error) {
 			name := t.Name.Local
 			attrs, allowed := svgElements[name]
 			elements++
-			if !allowed || closed || elements > 8000 || len(stack) >= 32 ||
+			if elements > maxSVGElements || len(stack) >= 32 {
+				return "", ErrSVG
+			}
+			if closed ||
 				(t.Name.Space != "" && t.Name.Space != svgNamespace) ||
 				(name == "svg") != (len(stack) == 0) {
 				return "", ErrSVG
 			}
-			if svgDefinition(name) {
-				definitions++
+			if baseShapes && (name == "filter" || name == "pattern" || name == "use" || name == "clipPath" ||
+				defsDepth > 0 && resourceDepth == 0 && name != "linearGradient" && name != "radialGradient") {
+				if err := decoder.Skip(); err != nil {
+					return "", ErrSVG
+				}
+				continue
 			}
-			if definitions == 0 && strings.Contains(" path rect circle ellipse line polyline polygon text ", " "+name+" ") {
+			if !allowed {
+				return "", ErrSVG
+			}
+			if name == "defs" {
+				defsDepth++
+			} else if svgResource(name) {
+				resourceDepth++
+			}
+			if defsDepth == 0 && resourceDepth == 0 && (name == "use" || svgShape(name)) {
 				geometry = true
 			}
 			seen := make(map[string]bool, len(t.Attr))
 			start := xml.StartElement{Name: xml.Name{Local: name}}
+			element := svgElement{name: name}
 			values := make(map[string]string, 3)
 			for _, attr := range t.Attr {
 				key, value := attr.Name.Local, strings.TrimSpace(attr.Value)
@@ -113,6 +172,9 @@ func safeSVG(raw string, area image.Rectangle) (string, error) {
 					continue
 				}
 				if !strings.Contains(attrs+svgCommon, " "+key+" ") {
+					if baseShapes && !strings.HasPrefix(strings.ToLower(key), "on") {
+						continue
+					}
 					return "", ErrSVG
 				}
 				ref, ok := safeSVGAttr(key, value)
@@ -120,17 +182,26 @@ func safeSVG(raw string, area image.Rectangle) (string, error) {
 					return "", ErrSVG
 				}
 				if ref != "" {
-					// Prevent chained resource evaluation inside a definition.
-					if definitions > 0 {
+					if baseShapes && (key == "clip-path" || ids[ref].name == "") {
+						continue
+					}
+					// Shapes in defs may use gradient paint. Gradients and clips cannot reference assets.
+					if resourceDepth > 0 || defsDepth > 0 && key != "fill" && key != "stroke" {
 						return "", ErrSVG
 					}
 					references = append(references, svgReference{ref, key})
 				}
 				if key == "id" {
-					if ids[value] != "" {
-						return "", ErrSVG
+					if _, exists := ids[value]; exists {
+						// Keep the first element as the target of existing local references.
+						continue
 					}
-					ids[value] = name
+					ids[value] = svgTarget{name: name}
+					if len(stack) == 2 && stack[1].name == "defs" && (name == "g" || svgShape(name)) {
+						element.reusableID = value
+						element.firstElement = elements - 1
+						element.firstByte = offset
+					}
 				}
 				if key == "d" || key == "points" {
 					segments += len(value)
@@ -144,20 +215,33 @@ func safeSVG(raw string, area image.Rectangle) (string, error) {
 				}
 				start.Attr = append(start.Attr, xml.Attr{Name: xml.Name{Local: key}, Value: value})
 			}
+			if name == "use" && !seen["href"] {
+				return "", ErrSVG
+			}
 			if name == "svg" && !setSVGViewport(&start, values, area) {
 				return "", ErrSVG
 			}
 			if err := encoder.EncodeToken(start); err != nil {
 				return "", ErrSVG
 			}
-			stack = append(stack, name)
+			stack = append(stack, element)
 		case xml.EndElement:
 			if len(stack) == 0 {
 				return "", ErrSVG
 			}
-			name := stack[len(stack)-1]
-			if svgDefinition(name) {
-				definitions--
+			element := stack[len(stack)-1]
+			name := element.name
+			if name == "defs" {
+				defsDepth--
+			} else if svgResource(name) {
+				resourceDepth--
+			}
+			if element.reusableID != "" {
+				ids[element.reusableID] = svgTarget{
+					name:     name,
+					elements: elements - element.firstElement,
+					bytes:    decoder.InputOffset() - element.firstByte,
+				}
 			}
 			stack = stack[:len(stack)-1]
 			closed = len(stack) == 0
@@ -169,7 +253,7 @@ func safeSVG(raw string, area image.Rectangle) (string, error) {
 				continue
 			}
 			if len(stack) == 0 || len(t) > 16000 ||
-				!strings.Contains(" text tspan title desc ", " "+stack[len(stack)-1]+" ") {
+				!strings.Contains(" text tspan title desc ", " "+stack[len(stack)-1].name+" ") {
 				return "", ErrSVG
 			}
 			if err := encoder.EncodeToken(t); err != nil {
@@ -180,20 +264,37 @@ func safeSVG(raw string, area image.Rectangle) (string, error) {
 			return "", ErrSVG
 		}
 	}
+	expandedBytes := int64(end - first[0])
 	for _, ref := range references {
-		kind := ids[ref.id]
+		target := ids[ref.id]
 		switch ref.kind {
+		case "href":
+			// Keep the reference editable and charge its whole subtree against the limits.
+			elements += target.elements
+			expandedBytes += target.bytes
+			if target.elements == 0 || elements > maxSVGElements || expandedBytes > int64(limit) {
+				return "", ErrSVG
+			}
 		case "clip-path":
-			if kind != "clipPath" {
+			if target.name != "clipPath" {
 				return "", ErrSVG
 			}
 		default:
-			if kind != "linearGradient" && kind != "radialGradient" {
+			if target.name != "linearGradient" && target.name != "radialGradient" {
 				return "", ErrSVG
 			}
 		}
 	}
-	if !geometry || !closed || len(stack) != 0 || encoder.Flush() != nil || output.Len() > maxSVGBytes {
+	if !geometry || (!preview && (!closed || len(stack) != 0)) {
+		return "", ErrSVG
+	}
+	// Only close the allowed elements that have already been decoded and validated.
+	for i := len(stack) - 1; i >= 0; i-- {
+		if err := encoder.EncodeToken(xml.EndElement{Name: xml.Name{Local: stack[i].name}}); err != nil {
+			return "", ErrSVG
+		}
+	}
+	if encoder.Flush() != nil || output.Len() > limit {
 		return "", ErrSVG
 	}
 	return output.String(), nil
@@ -203,6 +304,9 @@ func safeSVGAttr(key, value string) (string, bool) {
 	switch key {
 	case "id":
 		return "", svgID.MatchString(value)
+	case "href":
+		id, local := strings.CutPrefix(value, "#")
+		return id, local && svgID.MatchString(id)
 	case "fill", "stroke", "stop-color", "clip-path":
 		if (key == "fill" || key == "stroke" || key == "clip-path") && strings.HasPrefix(value, "url(#") && strings.HasSuffix(value, ")") {
 			id := value[5 : len(value)-1]

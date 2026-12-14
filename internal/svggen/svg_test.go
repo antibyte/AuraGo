@@ -172,25 +172,29 @@ func TestSVGCompletionProtocol(t *testing.T) {
 					Text string   `json:"prompt_string"`
 					Data []string `json:"multimodal_data"`
 				} `json:"prompt"`
-				Temp  int      `json:"temperature"`
-				Limit int      `json:"n_predict"`
-				Stop  []string `json:"stop"`
+				Temp   int      `json:"temperature"`
+				Limit  int      `json:"n_predict"`
+				Stop   []string `json:"stop"`
+				Stream bool     `json:"stream"`
 			}
 			if err := json.NewDecoder(r.Body).Decode(&payload); err != nil ||
 				payload.Prompt.Text != "<__media_fixture__> SVG:" || len(payload.Prompt.Data) != 1 ||
 				payload.Prompt.Data[0] != "cG5n" || payload.Limit != 14000 || payload.Temp != 0 ||
-				len(payload.Stop) != 1 || payload.Stop[0] != "</svg>" {
+				len(payload.Stop) != 1 || payload.Stop[0] != "</svg>" || !payload.Stream {
 				t.Errorf("Unexpected completion request %+v", payload)
 			}
-			_ = json.NewEncoder(w).Encode(map[string]any{"content": "<svg>", "stop_type": "word", "stopping_word": "</svg>"})
+			w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
+			_, _ = w.Write([]byte("data: {\"content\":\"<svg>\",\"stop\":false}\n\n" +
+				"data: {\"stop\":true,\"stop_type\":\"word\",\"stopping_word\":\"</svg>\"}\n\n"))
 		default:
 			http.NotFound(w, r)
 		}
 	}))
 	defer server.Close()
-	svg, err := complete(t.Context(), server.Client(), server.URL, "test-key", []byte("png"), 14000)
-	if err != nil || svg != "<svg></svg>" {
-		t.Fatalf("SVG=%s error=%v", svg, err)
+	var draft string
+	svg, err := complete(t.Context(), server.Client(), server.URL, "test-key", []byte("png"), 14000, func(raw string) { draft = raw })
+	if err != nil || draft != "<svg>" || svg != "<svg></svg>" {
+		t.Fatalf("draft=%s SVG=%s error=%v", draft, svg, err)
 	}
 }
 
@@ -275,7 +279,14 @@ func TestRealSVGMagicGPU(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Minute)
 			defer cancel()
-			svg, err := manager.Convert(ctx, dir, input, func(phase string) { t.Log(phase) })
+			previews := 0
+			svg, err := manager.ConvertWithPreview(ctx, dir, input, func(phase string) { t.Log(phase) }, func(draft string) {
+				if !strings.HasPrefix(draft, "<svg ") || !strings.HasSuffix(draft, "</svg>") {
+					t.Error("incomplete preview")
+				}
+				previews++
+			})
+			t.Logf("%d live previews", previews)
 			if err != nil {
 				t.Fatalf("GPU conversion: %v (status %+v)", err, manager.Status(dir))
 			}

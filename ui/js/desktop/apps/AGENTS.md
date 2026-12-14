@@ -321,7 +321,8 @@
 - Verify `go test ./ui -run '(?i)(storymaker|videostudio)' -count=1 -timeout 20m` and `AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/server -run '^TestStorymakerAppRealServerBrowser$' -count=1 -timeout 15m`. The track builder runs in Node against the Go validator in `ui/desktop_storymaker_handoff_test.go`, and the launch parameter in `ui/desktop_video_studio_open_project_test.go`.
 ## SVG Magic
 
-- Load `js/shared/svg-magic-status.js` before `svg-magic.js` and use `desktop-app-svg-magic.css`. Poll automatic setup and show its current step, failure reason or file progress. After a VRAM error, refresh the diagnosis immediately and disable conversion until the server reports readiness. Accept one PNG or JPEG from the browser or a resolved Desktop path. Use the SVG Generator stream, preview the validated result through an image object URL, and save through the shared Desktop dialog. Cancel conversion on window disposal and revoke preview object URLs.
+- Load `js/shared/svg-magic-status.js` before `svg-magic.js` and use `desktop-app-svg-magic.css`. Poll automatic setup, show VRAM recovery as progress and use the shared conversion gate. Refresh status immediately after a memory failure. Accept one PNG or JPEG from the browser or a resolved Desktop path.
+- Replace the right-hand progress display with the first `preview` and update its image object URL on each subsequent draft. Keep the latest preview on failure and show the reason above it. Only a final `result` enables copy, download, comparison and the Desktop save dialog. Revoke superseded URLs and discard drafts on cancellation, replacement and disposal. Verify `TestDesktopSVGMagicBrowser` at both widths.
 
 ## Chibi Sensei
 

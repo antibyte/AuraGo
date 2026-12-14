@@ -1,13 +1,9 @@
 package svggen
 
 import (
-	"bytes"
 	"context"
-	"encoding/base64"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"os"
 	"os/exec"
@@ -34,8 +30,9 @@ var (
 )
 
 const (
-	longContextFreeMiB = 8192
-	runtimeStopTimeout = 10 * time.Second
+	mediumContextFreeMiB = 5500
+	longContextFreeMiB   = 8192
+	runtimeStopTimeout   = 10 * time.Second
 )
 
 type Device struct {
@@ -168,8 +165,9 @@ func runtimeCommand(ctx context.Context, runtime llamacpp.SVGRuntime, args ...st
 	return cmd
 }
 
-func probeRuntime(ctx context.Context, dataDir string, download func(onnxrt.DownloadStatus), step func(string, string)) (llamacpp.SVGRuntime, Device, error) {
+func probeRuntime(ctx context.Context, dataDir string, download func(onnxrt.DownloadStatus), step func(string, string), waiting func(Device)) (llamacpp.SVGRuntime, Device, error) {
 	var seen Device
+	var candidate llamacpp.SVGRuntime
 	reason := runtimeSetupFailure{phase: setupRuntime, err: llamacpp.ErrPreparedRuntime}
 	for _, backend := range []string{"cuda", "vulkan"} {
 		if step != nil {
@@ -189,56 +187,82 @@ func probeRuntime(ctx context.Context, dataDir string, download func(onnxrt.Down
 		if step != nil {
 			step(setupGPU, backend)
 		}
-		probe, cancel := context.WithTimeout(ctx, 10*time.Second)
-		log := llamacpp.NewLogBuffer(32 << 10)
-		cmd := runtimeCommand(probe, exe, "--verbose", "--list-devices")
-		cmd.Stdout, cmd.Stderr = log, log
-		if child, launchErr := llamacpp.StartChild(cmd); launchErr != nil {
-			err = fmt.Errorf("%w: %w", ErrRuntime, launchErr)
-		} else {
-			select {
-			case <-child.Done():
-				if cmd.ProcessState == nil || !cmd.ProcessState.Success() {
-					err = ErrRuntime
-				}
-			case <-probe.Done():
-				err = stopRuntime(child.Done(), child.Kill, probe.Err())
-			}
-		}
-		var stopping *runtimeStopping
-		if !errors.As(err, &stopping) && probe.Err() != nil {
-			err = probe.Err()
-		}
-		cancel()
-		if errors.As(err, &stopping) {
-			return llamacpp.SVGRuntime{}, seen, &runtimeSetupFailure{setupGPU, backend, err}
-		}
-		if ctx.Err() != nil {
-			return llamacpp.SVGRuntime{}, seen, &runtimeSetupFailure{setupGPU, backend, ctx.Err()}
-		}
-		if err != nil {
-			if seen.id == "" {
-				reason = runtimeSetupFailure{setupGPU, backend, err}
-			}
-			continue
-		}
-		drmRoot := ""
-		if runtime.GOOS == "linux" && backend == "vulkan" {
-			drmRoot = "/sys/class/drm"
-		}
-		device, err := availableDevice(log.String(), backend, drmRoot)
+		device, err := probeGPU(ctx, exe, backend)
 		if err == nil {
 			return exe, device, nil
 		}
+		var stopping *runtimeStopping
+		if errors.As(err, &stopping) || ctx.Err() != nil {
+			return llamacpp.SVGRuntime{}, seen, &runtimeSetupFailure{setupGPU, backend, err}
+		}
 		if seen.id == "" || device.TotalMiB > seen.TotalMiB {
-			seen = device
+			seen, candidate = device, exe
 			reason = runtimeSetupFailure{setupGPU, backend, err}
+		}
+	}
+	// Prefer any immediately usable backend before waiting for a busy one.
+	if errors.Is(reason.err, ErrVRAMBusy) {
+		seen, reason.err = waitForVRAM(ctx, seen, waiting, func() (Device, error) {
+			return probeGPU(ctx, candidate, reason.backend)
+		})
+		if reason.err == nil {
+			return candidate, seen, nil
 		}
 	}
 	return llamacpp.SVGRuntime{}, seen, &reason
 }
 
-type runner func(ctx context.Context, dataDir string, png []byte, update func(string, Device)) (string, error)
+func probeGPU(ctx context.Context, exe llamacpp.SVGRuntime, backend string) (Device, error) {
+	probe, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	log := llamacpp.NewLogBuffer(32 << 10)
+	cmd := runtimeCommand(probe, exe, "--verbose", "--list-devices")
+	cmd.Stdout, cmd.Stderr = log, log
+	child, err := llamacpp.StartChild(cmd)
+	if err != nil {
+		if probe.Err() != nil {
+			return Device{}, probe.Err()
+		}
+		return Device{}, fmt.Errorf("%w: %w", ErrRuntime, err)
+	}
+	select {
+	case <-child.Done():
+		if probe.Err() != nil {
+			return Device{}, probe.Err()
+		}
+		if cmd.ProcessState == nil || !cmd.ProcessState.Success() {
+			return Device{}, ErrRuntime
+		}
+	case <-probe.Done():
+		return Device{}, stopRuntime(child.Done(), child.Kill, probe.Err())
+	}
+	drmRoot := ""
+	if runtime.GOOS == "linux" && backend == "vulkan" {
+		drmRoot = "/sys/class/drm"
+	}
+	return availableDevice(log.String(), backend, drmRoot)
+}
+
+// Driver accounting can lag behind a model unload. Recheck the already
+// verified runtime, with fewer probes as the wait grows.
+func waitForVRAM(ctx context.Context, device Device, waiting func(Device), probe func() (Device, error)) (Device, error) {
+	until := time.Now().Add(30 * time.Second)
+	for delay := time.Second; ; delay = min(delay*2, 5*time.Second) {
+		waiting(device)
+		select {
+		case <-ctx.Done():
+			return device, ctx.Err()
+		case <-time.After(min(delay, time.Until(until))):
+		}
+		next, err := probe()
+		if !errors.Is(err, ErrVRAMBusy) || !time.Now().Before(until) {
+			return next, err
+		}
+		device = next
+	}
+}
+
+type runner func(ctx context.Context, dataDir string, png []byte, update func(string, Device), preview func(string)) (string, error)
 
 type runtimeStopping struct {
 	cause error
@@ -265,15 +289,22 @@ func generationLimits(freeMiB int) (contextSize, outputTokens int) {
 	if freeMiB >= longContextFreeMiB {
 		return 32768, 30000
 	}
+	// With the pinned decoder, another 8192 tokens cost 480 MiB of KV
+	// cache. Leave room for scratch buffers and driver allocations.
+	if freeMiB >= mediumContextFreeMiB {
+		return 24576, 22000
+	}
 	return 16384, 14000
 }
 
-func runLocal(ctx context.Context, dataDir string, png []byte, update func(string, Device)) (raw string, err error) {
-	exe, device, err := probeRuntime(ctx, dataDir, nil, nil)
-	update("starting", device)
+func runLocal(ctx context.Context, dataDir string, png []byte, update func(string, Device), preview func(string)) (raw string, err error) {
+	exe, device, err := probeRuntime(ctx, dataDir, nil, nil, func(device Device) {
+		update(setupWaitingVRAM, device)
+	})
 	if err != nil {
 		return "", err
 	}
+	update("starting", device)
 	root := modelRoot(dataDir)
 	for _, asset := range modelAssets {
 		if ctx.Err() != nil {
@@ -289,6 +320,37 @@ func runLocal(ctx context.Context, dataDir string, png []byte, update func(strin
 		return "", ctx.Err()
 	}
 
+	job := modelJob{exe: exe, device: device, root: root, png: png, update: update, preview: preview}
+	return runWithLimits(ctx, device.FreeMiB, job.generate)
+}
+
+// Retry a larger context only on allocation failure, after its process
+// has exited and before the model has emitted any output.
+func runWithLimits(ctx context.Context, freeMiB int, run func(context.Context, int, int, func()) (string, error)) (string, error) {
+	emitted := false
+	markOutput := func() { emitted = true }
+	size, tokens := generationLimits(freeMiB)
+	raw, err := run(ctx, size, tokens, markOutput)
+	var stopping *runtimeStopping
+	if freeMiB >= mediumContextFreeMiB && !emitted && ctx.Err() == nil &&
+		errors.Is(err, ErrVRAMBusy) && !errors.As(err, &stopping) {
+		size, tokens = generationLimits(llamacpp.SVGMinimumFreeMiB)
+		return run(ctx, size, tokens, markOutput)
+	}
+	return raw, err
+}
+
+type modelJob struct {
+	exe     llamacpp.SVGRuntime
+	device  Device
+	root    string
+	png     []byte
+	update  func(string, Device)
+	preview func(string)
+}
+
+func (job modelJob) generate(ctx context.Context, contextSize, outputTokens int, markOutput func()) (raw string, err error) {
+	device := job.device
 	port, err := llamacpp.LoopbackPort()
 	if err != nil {
 		return "", ErrRuntime
@@ -301,16 +363,15 @@ func runLocal(ctx context.Context, dataDir string, png []byte, update func(strin
 	defer releaseKey()
 	log := llamacpp.NewLogBuffer(256 << 10)
 	portText := strconv.Itoa(port)
-	contextSize, outputTokens := generationLimits(device.FreeMiB)
 	args := []string{
 		"--host", "127.0.0.1", "--port", portText, "--no-ui", "--no-slots", "--verbosity", "5",
-		"--model", filepath.Join(root, modelAssets[0].FileName),
-		"--mmproj", filepath.Join(root, modelAssets[1].FileName),
+		"--model", filepath.Join(job.root, modelAssets[0].FileName),
+		"--mmproj", filepath.Join(job.root, modelAssets[1].FileName),
 		"--device", device.id, "--mmproj-device", device.id, "--n-gpu-layers", "999",
 		"--parallel", "1", "--ctx-size", strconv.Itoa(contextSize), "--fit", "off", "--flash-attn", "on",
 		"--no-context-shift",
 	}
-	cmd := runtimeCommand(ctx, exe, args...)
+	cmd := runtimeCommand(ctx, job.exe, args...)
 	cmd.Env = append(cmd.Env, "LLAMA_API_KEY="+key)
 	cmd.Stdout, cmd.Stderr = log, log
 	child, err := llamacpp.StartChild(cmd)
@@ -334,8 +395,13 @@ func runLocal(ctx context.Context, dataDir string, png []byte, update func(strin
 	if !gpuOffloaded(log.String(), device.id) {
 		return "", ErrNoGPU
 	}
-	update("generating", device)
-	raw, err = complete(ctx, client, baseURL, key, png, outputTokens)
+	job.update("generating", device)
+	raw, err = complete(ctx, client, baseURL, key, job.png, outputTokens, func(partial string) {
+		markOutput()
+		if job.preview != nil {
+			job.preview(partial)
+		}
+	})
 	if err != nil {
 		return "", runtimeError(ctx, device.Backend, log.String(), err)
 	}
@@ -387,72 +453,4 @@ func waitReady(ctx context.Context, client *http.Client, endpoint string, done <
 			}
 		}
 	}
-}
-
-func complete(ctx context.Context, client *http.Client, endpoint, key string, png []byte, outputTokens int) (string, error) {
-	var props struct {
-		Marker string `json:"media_marker"`
-	}
-	if err := llamaJSON(ctx, client, http.MethodGet, endpoint+"/props", key, nil, 1<<20, &props); err != nil {
-		return "", err
-	}
-	if !strings.HasPrefix(props.Marker, "<__media") || !strings.HasSuffix(props.Marker, "__>") || len(props.Marker) > 128 {
-		return "", ErrRuntime
-	}
-	body := map[string]any{
-		"prompt": map[string]any{
-			"prompt_string":   props.Marker + " SVG:",
-			"multimodal_data": []string{base64.StdEncoding.EncodeToString(png)},
-		},
-		"temperature": 0, "n_predict": outputTokens, "cache_prompt": false, "stream": false,
-		"stop": []string{"</svg>"},
-	}
-	var result struct {
-		Content  string `json:"content"`
-		StopType string `json:"stop_type"`
-		StopWord string `json:"stopping_word"`
-	}
-	if err := llamaJSON(ctx, client, http.MethodPost, endpoint+"/completion", key, body, 8<<20, &result); err != nil {
-		return "", err
-	}
-	if result.StopType == "limit" {
-		return "", ErrOutputLimit
-	}
-	// The native completion endpoint removes the matched stop word.
-	if result.StopType == "word" && result.StopWord == "</svg>" {
-		result.Content += result.StopWord
-	}
-	return result.Content, nil
-}
-
-func llamaJSON(ctx context.Context, client *http.Client, method, url, key string, body any, limit int64, result any) error {
-	var input io.Reader
-	if body != nil {
-		data, err := json.Marshal(body)
-		if err != nil {
-			return ErrRuntime
-		}
-		input = bytes.NewReader(data)
-	}
-	req, err := http.NewRequestWithContext(ctx, method, url, input)
-	if err != nil {
-		return ErrRuntime
-	}
-	req.Header.Set("Authorization", "Bearer "+key)
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
-	}
-	res, err := client.Do(req)
-	if err != nil {
-		return ErrRuntime
-	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("%w: HTTP %d", ErrRuntime, res.StatusCode)
-	}
-	data, err := io.ReadAll(io.LimitReader(res.Body, limit+1))
-	if err != nil || int64(len(data)) > limit || json.Unmarshal(data, result) != nil {
-		return ErrRuntime
-	}
-	return nil
 }

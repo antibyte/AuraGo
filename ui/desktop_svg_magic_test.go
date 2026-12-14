@@ -45,7 +45,7 @@ func TestDesktopSVGMagicBrowser(t *testing.T) {
 	browser := newSmokeBrowser(t)
 	for _, width := range []int{960, 430} {
 		t.Run(fmt.Sprint(width), func(t *testing.T) {
-			page := browser.MustPage().Timeout(20 * time.Second)
+			page := browser.MustPage().Timeout(30 * time.Second)
 			defer page.Close()
 			page.MustSetViewport(width, 700, 1, false)
 			page.MustNavigate(server.URL + "/fixture").MustWaitLoad()
@@ -65,16 +65,18 @@ const svgMagicBrowserFixture = `<!doctype html><meta charset="utf-8"><meta name=
 const plainFetch = fetch;
 window.setup = plainFetch('/lang/svg_magic/en.json').then(r => r.json()).then(messages => {
     window.messages = messages;
+    window.revoked = new Set();
+    const revoke = URL.revokeObjectURL.bind(URL);
+    URL.revokeObjectURL = url => { revoked.add(url); revoke(url); };
+    window.firstStatus = {
+        enabled: true, desktop_enabled: true, state: 'installing',
+        setup: {phase: 'waiting_for_vram', backend: 'vulkan'},
+        device: {name: 'AMD Radeon Graphics', backend: 'vulkan', total_mib: 8192, free_mib: 1500}
+    };
     window.fetch = async (url, opts) => {
         if (!String(url).endsWith('/convert')) return plainFetch(url, opts);
         window.requestBody = opts.body;
         window.convertCalls = (window.convertCalls || 0) + 1;
-        if (window.waitForCancellation) {
-            return new Promise((resolve, reject) => opts.signal.addEventListener('abort', () => {
-                window.cancelled = true;
-                reject(new DOMException('Aborted', 'AbortError'));
-            }, { once: true }));
-        }
         if (window.blockNextConversion) {
             window.blockNextConversion = false;
             window.vramBusy = true;
@@ -82,14 +84,29 @@ window.setup = plainFetch('/lang/svg_magic/en.json').then(r => r.json()).then(me
                 headers: {'Content-Type': 'text/event-stream'}
             });
         }
-        const result = JSON.stringify({svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><rect width="4" height="4"/></svg>'});
-        return new Response('event: phase\ndata: {"state":"generating"}\n\nevent: result\ndata: '+result+'\n\n', {
+        const encoder = new TextEncoder();
+        return new Response(new ReadableStream({
+            start(controller) {
+                window.sendFrame = (event, payload) => {
+                    const frame = 'event: '+event+'\r\ndata: '+JSON.stringify(payload)+'\r\n\r\n';
+                    controller.enqueue(encoder.encode(frame.slice(0, -1)));
+                    controller.enqueue(encoder.encode(frame.slice(-1)));
+                    if (event === 'result' || event === 'failed') controller.close();
+                };
+                sendFrame('phase', {state:'freeing_vram'});
+                opts.signal.addEventListener('abort', () => {
+                    window.cancelled = true;
+                    controller.error(new DOMException('Aborted', 'AbortError'));
+                }, {once:true});
+            }
+        }), {
             headers: {'Content-Type': 'text/event-stream'}
         });
     };
     SVGMagicApp.render(document.querySelector('#host'), 'svg-window', {
         t: key => messages[key] || key,
         api: async () => {
+            if (window.firstStatus) return window.firstStatus;
             if (window.vramBusy) {
                 window.busyStatusReads = (window.busyStatusReads || 0) + 1;
                 return {
@@ -124,15 +141,45 @@ const svgMagicBrowserChecks = `async () => {
         }
         throw new Error('Condition timed out');
     };
+    const root = document.querySelector('.svg-magic');
+    const label = key => window.messages['svg_magic.' + key];
+    const statusTitle = root.querySelector('.svg-magic-status-title');
+    const diagnostics = root.querySelector('.svg-magic-diagnostics');
+    const refresh = root.querySelector('button[aria-label="' + label('refresh') + '"]');
     const convert = find('Convert to SVG');
     if (!convert.disabled) throw new Error('Conversion enabled without a raster image');
-    await until(() => document.querySelector('.svg-magic-diagnostics').textContent.includes('missing from this AuraGo build'));
+    if (root.dataset.state !== 'busy' || statusTitle.textContent !== label('state.waiting_for_vram') ||
+        !diagnostics.textContent.includes('AMD Radeon Graphics') || diagnostics.textContent.includes(label('state.vram_busy'))) {
+        throw new Error('Setup did not wait for GPU memory');
+    }
+    window.firstStatus = null;
+    refresh.click();
+    await until(() => diagnostics.textContent.includes('missing from this AuraGo build'));
+    const raster = document.createElement('canvas');
+    raster.width = raster.height = 120;
+    const ctx = raster.getContext('2d');
+    ctx.fillStyle = '#163a5a';
+    ctx.fillRect(0,0,120,120);
+    ctx.fillStyle = '#7eddce';
+    ctx.beginPath();
+    ctx.arc(60,60,44,0,Math.PI*2);
+    ctx.fill();
     const transfer = new DataTransfer();
-    transfer.items.add(new File([new Uint8Array([0x89,0x50,0x4e,0x47])],'example.png',{type:'image/png'}));
+    transfer.items.add(new File([await new Promise(resolve => raster.toBlob(resolve))],'example.png',{type:'image/png'}));
     document.querySelector('.svg-magic').dispatchEvent(new DragEvent('drop',{dataTransfer:transfer,bubbles:true,cancelable:true}));
     if (!convert.disabled) throw new Error('Conversion enabled while the runtime is preparing');
-    window.modelReady = true;
+    window.firstStatus = {
+        enabled: true, desktop_enabled: true, state: 'setup_failed', can_convert: true,
+        setup: {phase: 'gpu', backend: 'vulkan', error: 'vram_busy'}
+    };
+    refresh.click();
     await until(() => !convert.disabled);
+    if (root.dataset.state === 'error' || statusTitle.textContent !== label('state.ready') ||
+        diagnostics.textContent.includes(label('state.vram_busy'))) {
+        throw new Error('Reclaimable VRAM was presented as a startup failure');
+    }
+    window.firstStatus = null;
+    window.modelReady = true;
     const activeConvertBackground = getComputedStyle(convert).backgroundColor;
     window.blockNextConversion = true;
     convert.click();
@@ -140,7 +187,6 @@ const svgMagicBrowserChecks = `async () => {
     if (getComputedStyle(convert).backgroundColor === activeConvertBackground) {
         throw new Error('Conversion still looks enabled after a VRAM failure');
     }
-    const diagnostics = document.querySelector('.svg-magic-diagnostics');
     if (diagnostics.hidden || !diagnostics.textContent.includes('too little free VRAM') ||
         !diagnostics.textContent.includes('AMD Radeon Graphics') || !diagnostics.textContent.includes('7 of')) {
         throw new Error('The first status refresh did not show the current VRAM shortage');
@@ -151,33 +197,76 @@ const svgMagicBrowserChecks = `async () => {
     }
     window.vramBusy = false;
     await until(() => !convert.disabled);
-    convert.click();
     const save = find('Save to desktop');
+    const download = find('Download SVG');
+    const copy = root.querySelector('button[aria-label="' + label('copy') + '"]');
+    const image = root.querySelector('.svg-magic-result img');
+    const original = root.querySelector('.svg-magic-source img');
+    const originalURL = original.src;
+    const plateLabel = root.querySelector('.svg-magic-result .svg-magic-plate-label');
+    const pipeline = root.querySelector('.svg-magic-pipeline');
+    const draft = '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4"/></svg>';
+    const updated = draft.replace('width="4"', 'width="8"');
+    const final = draft.replace('</svg>', '<circle cx="2" cy="2" r="1"/></svg>');
+    const loaded = width => image.complete && image.naturalWidth === width && image.getBoundingClientRect().width > 0;
+    const canExport = () => !save.disabled || !download.disabled || !copy.disabled;
+    const preview = async () => {
+        await until(() => !pipeline.hidden && pipeline.textContent.includes(label('state.freeing_vram')));
+        sendFrame('phase', {state:'waiting_for_vram'});
+        await until(() => pipeline.textContent.includes(label('state.waiting_for_vram')));
+        sendFrame('phase', {state:'generating'});
+        sendFrame('preview', {svg:draft});
+        await until(() => loaded(4));
+        if (original.src !== originalURL || original.naturalWidth !== 120 || !pipeline.hidden ||
+            plateLabel.textContent !== label('preview') || image.alt !== label('preview') ||
+            canExport() || root.dataset.work !== 'on') throw new Error('First frame did not switch to a live preview');
+    };
+    convert.click();
+    await preview();
+    const firstURL = image.src;
+    sendFrame('preview', {svg:updated});
+    await until(() => loaded(8));
+    const secondURL = image.src;
+    sendFrame('phase', {state:'validating'});
+    await until(() => statusTitle.textContent === label('state.validating'));
+    if (secondURL === firstURL || !revoked.has(firstURL) || !loaded(8) || !pipeline.hidden || canExport()) {
+        throw new Error('Preview did not stay live or leaked the previous frame');
+    }
+    sendFrame('result', {svg:final});
     await until(() => !save.disabled);
+    if (plateLabel.textContent !== label('result') || image.src === secondURL || !revoked.has(secondURL)) {
+        throw new Error('Missing final image');
+    }
     save.click();
     await until(() => window.saved);
-    if (window.saved.defaultName !== 'example.svg' || !window.saved.content.includes('<rect')) throw new Error('Invalid save payload');
+    if (window.saved.defaultName !== 'example.svg' || window.saved.content !== final) throw new Error('Invalid save payload');
     if (!(window.requestBody instanceof File) || window.requestBody.type !== 'image/png') throw new Error('Invalid upload');
     if (!document.querySelector('.svg-magic figure:nth-child(2) img').src.startsWith('blob:')) throw new Error('Missing isolated SVG preview');
-    window.waitForCancellation = true;
+    convert.click();
+    await preview();
+    const lastURL = image.src;
+    sendFrame('failed', {error:'output_limit'});
+    await until(() => !convert.disabled);
+    if (!loaded(4) || image.src !== lastURL || canExport() || statusTitle.textContent !== label('state.output_limit') ||
+        plateLabel.textContent !== label('preview')) throw new Error('Output limit hid or promoted an unfinished drawing');
     convert.click();
     const cancel = find('Cancel');
-    await until(() => !cancel.hidden);
+    await preview();
+    const abortedURL = image.src;
     cancel.click();
     await until(() => window.cancelled && !convert.disabled);
+    if (!image.hidden || image.hasAttribute('src') || canExport() || !revoked.has(abortedURL) || !revoked.has(lastURL)) {
+        throw new Error('Cancellation kept a draft');
+    }
 
-    const root = document.querySelector('.svg-magic');
-    const statusTitle = document.querySelector('.svg-magic-status-title');
-    const messages = window.messages;
-    const label = key => messages['svg_magic.' + key];
     const [sourceView, resultView] = root.querySelectorAll('.svg-magic-view');
     const overflows = () => document.documentElement.scrollWidth > document.documentElement.clientWidth;
 
     // Ctrl+Enter starts the next conversion
-    window.waitForCancellation = false;
     const conversions = window.convertCalls;
     root.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', ctrlKey:true, bubbles:true, cancelable:true}));
     await until(() => window.convertCalls === conversions + 1);
+    sendFrame('result', {svg:final});
     await until(() => !save.disabled);
 
     // Compare: both plates share one cell, the divider moves with the keyboard and stays inside the window
@@ -225,7 +314,6 @@ const svgMagicBrowserChecks = `async () => {
     swatches[0].click();
 
     // Copy: the clipboard API first, the selection fallback when it is refused
-    const copy = root.querySelector('button[aria-label="' + label('copy') + '"]');
     let written = '';
     Object.defineProperty(navigator, 'clipboard', {configurable:true, value:{writeText: async text => { written = text; }}});
     copy.click();
@@ -252,7 +340,12 @@ const svgMagicBrowserChecks = `async () => {
     }
 
     if (overflows()) throw new Error('Window overflows horizontally');
+    window.cancelled = false;
+    convert.click();
+    await preview();
+    const disposedURL = image.src;
     SVGMagicApp.dispose('svg-window');
+    if (!window.cancelled || !revoked.has(disposedURL)) throw new Error('Disposal did not release a live preview');
 }`
 
 const svgGeneratorSettingsFixture = `<!doctype html><meta charset="utf-8"><html lang="de">
@@ -320,6 +413,12 @@ const svgGeneratorSettingsChecks = `async () => {
         device: {name: 'AMD Radeon Graphics', backend: 'vulkan', total_mib: 8192, free_mib: 6000}
     };
     await until(() => get('[role=status]').textContent === 'Bereit');
+    window.svgStatus.state = 'waiting_for_vram';
+    window.svgStatus.setup = {phase: 'gpu', backend: 'vulkan', error: 'vram_busy'};
+    await until(() => get('[role=status]').textContent === window.t('svg_magic.state.waiting_for_vram'));
+    if (!get('[data-svg-error]').hidden || !get('[data-svg-retry]').hidden) {
+        throw new Error('Waiting for VRAM exposed a stale failure');
+    }
     window.svgStatus = {
         enabled: true, desktop_enabled: true, state: 'setup_failed',
         setup: {phase: 'gpu', backend: 'vulkan', error: 'vram_busy'},

@@ -150,7 +150,13 @@ func (m *Manager) Prepare(ctx context.Context, dataDir string) (err error) {
 		m.status.Download = onnxrt.DownloadStatus{}
 		m.mu.Unlock()
 	}
-	_, device, err := probeRuntime(ctx, dataDir, progress, step)
+	waiting := func(device Device) {
+		m.mu.Lock()
+		m.setup = SetupStatus{Phase: setupWaitingVRAM, Backend: device.Backend}
+		m.status.Device = device
+		m.mu.Unlock()
+	}
+	_, device, err := probeRuntime(ctx, dataDir, progress, step, waiting)
 	m.mu.Lock()
 	m.status.Device = device
 	m.status.Download = onnxrt.DownloadStatus{}
@@ -174,7 +180,16 @@ func (m *Manager) Prepare(ctx context.Context, dataDir string) (err error) {
 }
 
 func (m *Manager) Convert(ctx context.Context, dataDir string, source []byte, progress func(string)) (string, error) {
-	return m.convert(ctx, dataDir, source, progress, runLocal)
+	return m.ConvertWithPreview(ctx, dataDir, source, progress, nil)
+}
+
+// ConvertWithPreview publishes passive drafts for this request only. Only a
+// successful return value is complete and suitable for export.
+func (m *Manager) ConvertWithPreview(ctx context.Context, dataDir string, source []byte, progress, preview func(string)) (string, error) {
+	if progress == nil {
+		progress = func(string) {}
+	}
+	return m.convert(ctx, dataDir, source, progress, preview, runLocal)
 }
 
 func (m *Manager) finishConversion(err error) {
@@ -192,7 +207,7 @@ func (m *Manager) finishConversion(err error) {
 	m.finish(err)
 }
 
-func (m *Manager) convert(ctx context.Context, dataDir string, source []byte, progress func(string), run runner) (out string, err error) {
+func (m *Manager) convert(ctx context.Context, dataDir string, source []byte, progress, preview func(string), run runner) (out string, err error) {
 	if !runtimeAvailable(dataDir) {
 		return "", llamacpp.ErrPreparedRuntime
 	}
@@ -217,7 +232,7 @@ func (m *Manager) convert(ctx context.Context, dataDir string, source []byte, pr
 		m.status.Device = device
 		m.mu.Unlock()
 		progress(state)
-	})
+	}, previewUpdates(area, preview))
 	if err != nil {
 		return "", err
 	}

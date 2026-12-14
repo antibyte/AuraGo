@@ -23,8 +23,10 @@ supervision and prepared-runtime receipts belong to the shared llama.cpp package
 - Setup status reports the phase, backend, current asset, transferred bytes,
   failure code and scheduled retry. Mark setup ready after the GPU and model
   have been verified. Keep raw process and download errors out of the status API.
-  Distinguish insufficient total VRAM from insufficient free VRAM. A GPU probe
-  or allocation failure during conversion invalidates readiness and triggers setup again.
+  Distinguish insufficient total VRAM from insufficient free VRAM. When no
+  backend is immediately usable, report `waiting_for_vram` and recheck a
+  compatible busy GPU over 30 seconds in setup and before conversion. A final
+  probe or allocation failure invalidates readiness and triggers setup again.
 - CUDA precedes Vulkan when both have usable memory. Vulkan admission excludes
   shared system memory. On Linux, a single identifiable RADV device with UMA
   can use the reserved VRAM reported by its AMD render node. Cap its total and
@@ -32,9 +34,19 @@ supervision and prepared-runtime receipts belong to the shared llama.cpp package
   A verified GPU backend must host all decoder layers and the vision projector.
   Request termination on completion or cancellation. Wait up to ten seconds in
   the conversion call and keep the slot busy until the child is reaped.
-- Decode with the runtime's media marker and fixed prompt. Export a complete
-  SVG using bounded passive elements and local gradient and clip references.
-  Reject active or external content and return a stable error code.
+- Use the runtime's media marker, fixed prompt and streamed completion.
+  Choose the 16K, 24K or 32K context by free VRAM. Retry an allocation
+  failure once at 16K only before output and after the larger child exits.
+- Validate both previews and exports through the passive SVG allowlist,
+  viewport crop and local reference checks. Limit drafts to 256 KiB and
+  throttle updates to one per 400 ms. Only previews may close unfinished
+  groups and show base shapes and gradients when filters or patterns are
+  unsupported. Require a terminal completion and full SVG validation for
+  export. Reject active or external content and return a stable error code.
+- A local `use` may reference a shape or group directly under root `defs`.
+  Charge each expansion against byte and element limits. Disallow chained
+  reuse and references inside gradients and clips. Keep the first occurrence
+  of an ID across elements and reject duplicate attributes on one element.
 
 ## Work Guidance
 
@@ -48,6 +60,10 @@ Run the SVG package and Desktop route tests. `TestSVGDeviceAdmissionUsesAMDReser
 covers available and occupied AMD reservations and ambiguous device matches.
 `TestSVGConversionVRAMFailureReopensSetup` verifies that a conversion memory
 failure revokes readiness and can be retried.
+`TestSVGWaitForVRAM`, `TestSVGGenerationLimits` and `TestSVGPreviewUpdates`
+cover delayed recovery, context fallback and progressive drawing.
+Verify `TestSafeSVGLocalUse`, `TestSafeSVGRepeatedIDs` and
+`TestSVGPreviewOmitsUnsupportedEffects` for the preview and export boundaries.
 The opt-in GPU smoke uses `AURAGO_SVG_SMOKE_DATA` with the prepared runtime and
 model pair. A software fixture cannot qualify GPU memory on a 5 GB card.
 

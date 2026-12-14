@@ -8,7 +8,7 @@
     const phases = ['preparing', 'starting', 'generating', 'validating'];
     const zoomLevels = [1, 2, 3, 4];
     const backgrounds = ['checker', 'light', 'dark'];
-    const setupStates = new Set(['runtime_missing', 'model_missing', 'installing']);
+    const setupStates = new Set(['runtime_missing', 'model_missing', 'installing', 'freeing_vram', 'waiting_for_vram']);
     const busyStates = new Set(['checking']);
     const successStates = new Set(['complete', 'saved', 'copied']);
     const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
@@ -81,7 +81,7 @@
         return '';
     }
 
-    async function consumeResult(response, onPhase) {
+    async function consumeResult(response, onPhase, onPreview) {
         if (!response.ok) {
             const error = await response.json().catch(() => ({}));
             throw new Error(error.code || error.error || 'runtime_failed');
@@ -106,8 +106,9 @@
                     if (!event || !json) continue;
                     const eventData = JSON.parse(json);
                     if (event === 'phase') onPhase(eventData.state);
+                    if (event === 'preview' && typeof eventData.svg === 'string' && eventData.svg) onPreview(eventData.svg);
                     if (event === 'failed') throw new Error(eventData.error);
-                    if (event === 'result' && typeof eventData.svg === 'string') return eventData.svg;
+                    if (event === 'result' && typeof eventData.svg === 'string' && eventData.svg) return eventData.svg;
                 }
             }
         } finally {
@@ -257,7 +258,7 @@
             foot.className = 'svg-magic-plate-foot';
             figure.append(head, surface, foot);
             previews.append(figure);
-            return { surface, view, image, meta, foot };
+            return { surface, view, image, name, meta, foot };
         }
 
         const original = plate('source', 'original');
@@ -399,7 +400,7 @@
         const save = button(resultGroup, 'save', 'save', saveWorkspace);
         save.title = 'Ctrl+S';
         const download = button(resultGroup, 'download', 'download', () => {
-            if (!svgURL) return;
+            if (!svg || !svgURL || active) return;
             const link = document.createElement('a');
             link.href = svgURL;
             link.download = filename();
@@ -447,7 +448,7 @@
         function runtimeKind() {
             if (!runtime) return 'error';
             if (!runtime.enabled || !runtime.desktop_enabled || runtime.readonly) return 'off';
-            if (runtime.state === 'ready') return 'ready';
+            if (window.AuraSVGMagicStatus.canConvert(runtime)) return 'ready';
             return setupStates.has(runtime.state) ? 'busy' : 'error';
         }
 
@@ -462,13 +463,13 @@
             const busy = !!active;
             open.disabled = busy;
             workspace.disabled = busy;
-            convert.disabled = busy || !source || readonly || !runtime?.enabled ||
-                !runtime.desktop_enabled || runtime.state !== 'ready';
+            convert.disabled = busy || !source || !window.AuraSVGMagicStatus.canConvert(runtime);
             convert.classList.toggle('is-busy', busy);
             cancel.hidden = !busy;
             save.disabled = !svg || readonly || busy || saving;
             download.disabled = !svg || busy;
-            config.hidden = runtime?.enabled && runtime?.desktop_enabled && runtime?.state !== 'setup_failed';
+            config.hidden = runtime?.enabled && runtime?.desktop_enabled &&
+                (runtime.state !== 'setup_failed' || window.AuraSVGMagicStatus.canConvert(runtime));
             refresh.hidden = busy;
             compareButton.disabled = !svg || busy;
             copy.disabled = !svg || busy;
@@ -539,12 +540,16 @@
         }
 
         function setStep(state) {
-            const index = phases.indexOf(state);
+            const waiting = state === 'freeing_vram' || state === 'waiting_for_vram';
+            const index = phases.indexOf(waiting ? 'preparing' : state);
             if (index < 0) return;
             steps.forEach((item, position) => {
                 item.dataset.state = position < index ? 'done' : position === index ? 'active' : 'pending';
             });
             stepLabel.textContent = stateLabel(state);
+            const title = pipeline.hidden ? stepLabel.textContent :
+                waiting ? context.t('svg_magic.setup.phase.gpu') : stateLabel('generating');
+            if (status.textContent !== title) status.textContent = title;
         }
 
         function showPlate(view) {
@@ -564,7 +569,10 @@
 
         function beginWork() {
             root.dataset.work = 'on';
+            showRuntime();
+            root.dataset.state = 'busy';
             startedAt = Date.now();
+            pipeline.append(timer);
             timer.textContent = '00:00';
             showPlate('working');
             setStep('preparing');
@@ -581,15 +589,40 @@
             tickTimer = null;
         }
 
+        function setResultLabel(label) {
+            result.name.textContent = label;
+            result.image.alt = label;
+            result.surface.dataset.label = label;
+        }
+
         function resetResult() {
             if (svgURL) URL.revokeObjectURL(svgURL);
             svgURL = '';
             svg = '';
+            setResultLabel(t('result'));
             result.image.removeAttribute('src');
             result.meta.textContent = '';
             showPlate('empty');
             setCompare(false);
             setZoom(1);
+        }
+
+        function showDrawing(value, final) {
+            const previous = svgURL;
+            const blob = new Blob([value], { type: 'image/svg+xml' });
+            svgURL = URL.createObjectURL(blob);
+            result.image.src = svgURL;
+            if (previous) URL.revokeObjectURL(previous);
+            if (!final && previous) return;
+
+            setResultLabel(final ? t('result') : t('preview'));
+            if (final) {
+                result.meta.textContent = [filename(), fmtBytes(blob.size)].filter(Boolean).join(' · ');
+            } else {
+                result.meta.replaceChildren(timer);
+                status.textContent = stepLabel.textContent;
+            }
+            showPlate('result');
         }
 
         function setSource(file, path = '') {
@@ -636,14 +669,14 @@
                 if (signal.aborted || request !== statusRequest) return;
                 if (typeof response?.enabled !== 'boolean') throw new Error('Invalid SVG status response');
                 runtime = response;
-                if (updateText && !active && !svg) showRuntime();
+                if (updateText && !active && !svgURL) showRuntime();
                 if (runtime.enabled && runtime.desktop_enabled && !runtime.readonly && runtime.state !== 'ready') {
                     pollTimer = setTimeout(refreshStatus, 1500);
                 }
             } catch (error) {
                 if (!signal.aborted && request === statusRequest) {
                     runtime = null;
-                    if (updateText && !active && !svg) {
+                    if (updateText && !active && !svgURL) {
                         showStatus({ title: window.AuraSVGMagicStatus.requestError(context.t, error.status, error.body?.error) });
                         root.dataset.state = 'error';
                     }
@@ -667,13 +700,18 @@
                     headers: { 'Content-Type': file ? type : 'application/json' },
                     body: file || JSON.stringify({ path })
                 });
-                const value = await consumeResult(response, setStep);
-                if (signal.aborted || job.signal.aborted) return;
+                const current = () => !signal.aborted && !job.signal.aborted && active === job;
+                const value = await consumeResult(response, state => {
+                    if (current()) setStep(state);
+                }, draft => {
+                    if (current()) showDrawing(draft, false);
+                });
+                if (!current()) {
+                    completion = 'cancelled';
+                    return;
+                }
+                showDrawing(value, true);
                 svg = value;
-                svgURL = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-                result.image.src = svgURL;
-                result.meta.textContent = [filename(), fmtBytes(new Blob([svg]).size)].filter(Boolean).join(' · ');
-                showPlate('result');
                 completion = 'complete';
             } catch (error) {
                 completion = job.signal.aborted ? 'cancelled' : error.message;
@@ -681,11 +719,16 @@
                 endWork();
                 if (active === job) active = null;
                 if (!signal.aborted) {
-                    if (completion === 'complete') feedback('complete');
-                    else showFailure(completion);
+                    if (completion === 'cancelled') resetResult();
                     const memoryBlocked = completion === 'vram_busy' || completion === 'vram_low';
                     if (memoryBlocked) runtime = null;
-                    else root.dataset.state = runtimeKind();
+                    if (svgURL) {
+                        // Keep the last safe preview visible on an output limit or a failed final validation.
+                        feedback(completion);
+                    } else {
+                        showFailure(completion);
+                        if (!memoryBlocked) showRuntime();
+                    }
                     controls();
                     refreshStatus(memoryBlocked);
                 }

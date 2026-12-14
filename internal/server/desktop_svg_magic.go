@@ -200,10 +200,14 @@ func (s *Server) handleSVGMagicConvert(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	go s.watchSVGMagic(ctx, dir, cancel)
-	s.streamSVGMagic(ctx, w, dir, data)
+	s.streamSVGMagic(ctx, w, dir, func(ctx context.Context, progress, preview func(string)) (string, error) {
+		return s.svgGenerator.ConvertWithPreview(ctx, dir, data, progress, preview)
+	})
 }
 
-func (s *Server) streamSVGMagic(ctx context.Context, w http.ResponseWriter, dataDir string, data []byte) {
+func (s *Server) streamSVGMagic(ctx context.Context, w http.ResponseWriter, dataDir string, convert func(context.Context, func(string), func(string)) (string, error)) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
 	rc := http.NewResponseController(w)
 	header := w.Header()
 	header.Set("Content-Type", "text/event-stream; charset=utf-8")
@@ -217,20 +221,28 @@ func (s *Server) streamSVGMagic(ctx context.Context, w http.ResponseWriter, data
 	if !flush(": svg-magic\n\n") {
 		return
 	}
-	type result struct {
-		svg string
-		err error
+	// One ordered queue keeps the final frame behind the last preview,
+	// including when the model immediately reaches its output limit.
+	type event struct {
+		name, key, value string
 	}
-	out := make(chan result, 1)
-	progress := make(chan string, 4)
+	events := make(chan event, 4)
+	publish := func(name, key, value string) {
+		select {
+		case events <- event{name, key, value}:
+		case <-ctx.Done():
+		}
+	}
 	go func() {
-		svg, err := s.svgGenerator.Convert(ctx, dataDir, data, func(state string) {
-			select {
-			case progress <- state:
-			case <-ctx.Done():
-			}
-		})
-		out <- result{svg, err}
+		defer close(events)
+		svg, err := convert(ctx,
+			func(state string) { publish("phase", "state", state) },
+			func(draft string) { publish("preview", "svg", draft) })
+		if err != nil {
+			publish("failed", "error", svggen.Code(err))
+		} else {
+			publish("result", "svg", svg)
+		}
 	}()
 	send := func(event, key, value string) bool {
 		raw, _ := json.Marshal(map[string]string{key: value})
@@ -238,30 +250,23 @@ func (s *Server) streamSVGMagic(ctx context.Context, w http.ResponseWriter, data
 	}
 	heartbeat := time.NewTicker(10 * time.Second)
 	defer heartbeat.Stop()
-	for {
+	for ctx.Err() == nil {
 		select {
 		case <-ctx.Done():
-			if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-				send("failed", "error", "timed_out")
+		case frame, open := <-events:
+			if ctx.Err() != nil {
+				break
 			}
-			return
-		case state := <-progress:
-			if !send("phase", "state", state) {
+			if !open || !s.svgMagicAllowed(dataDir) || !send(frame.name, frame.key, frame.value) {
 				return
 			}
 		case <-heartbeat.C:
 			if !flush(": ping\n\n") {
 				return
 			}
-		case res := <-out:
-			if ctx.Err() == nil && s.svgMagicAllowed(dataDir) {
-				if res.err != nil {
-					send("failed", "error", svggen.Code(res.err))
-				} else {
-					send("result", "svg", res.svg)
-				}
-			}
-			return
 		}
+	}
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		send("failed", "error", "timed_out")
 	}
 }

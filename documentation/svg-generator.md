@@ -7,9 +7,9 @@ The model download takes about 2.8 GB of disk space. The server GPU needs at lea
 5 GB of VRAM with at least 4500 MiB free for the vision encoder and the model.
 On Linux, AuraGo can use reserved VRAM on an integrated AMD GPU when it can match
 the RADV device to a single AMD render node. Setup displays the available VRAM
-and retries automatically when the current allocation leaves too little free.
-If free VRAM drops before a conversion, Config and SVG Magic show the shortage
-and SVG Magic waits for the GPU check to pass again.
+and checks again over 30 seconds if a compatible GPU is temporarily busy.
+SVG Magic also waits for memory at the start of a conversion. If memory stays
+occupied, Config and SVG Magic show the shortage and setup retries automatically.
 
 ## Use SVG Magic
 
@@ -22,14 +22,18 @@ and SVG Magic waits for the GPU check to pass again.
    window, click the source plate, use **Open image** or **From desktop**, or pick
    **Open with → SVG Magic** in File Manager.
 4. Convert it and use **Download SVG** or **Save to desktop**. A new
-   conversion starts after the current process stops. The output budget is
-   14,000 tokens, or 30,000 with at least 8 GiB of free VRAM. Dense photographs
-   can exceed that budget and return an output-limit error.
+   conversion starts after the current process stops. With at least 4500,
+   5500 or 8192 MiB of free VRAM, the output budget is 14,000, 22,000 or
+   30,000 tokens respectively. If the larger context fails to allocate before
+   generation starts, SVG Magic retries once with the smallest context.
 
 The window keeps the runtime state in the status capsule at the top, the source
 and the result on two plates, and the conversion in the action bar at the
-bottom. The result plate narrates the conversion phases and names a failure;
-the status capsule reports readiness and the saved or copied result. Narrow
+bottom. The first drawable shapes replace the progress display on the right.
+The preview updates as more shapes arrive. For drawings with unsupported
+filters or patterns it shows the base shapes and gradients. If a detailed
+image exceeds the output limit, the last preview stays visible with an error above it. Only
+the finished, validated SVG can be copied, downloaded or saved. Narrow
 windows stack the plates and collapse secondary buttons to icons with
 tooltips.
 

@@ -6,12 +6,58 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
 
 	"aurago/internal/config"
+	"aurago/internal/svggen"
 )
+
+func TestSVGMagicPreviewStream(t *testing.T) {
+	cfg := &config.Config{}
+	cfg.VirtualDesktop.Enabled = true
+	cfg.SVGGenerator.Enabled = true
+	cfg.Directories.DataDir = t.TempDir()
+	s := &Server{Cfg: cfg}
+	for _, tt := range []struct {
+		name string
+		err  error
+		last string
+	}{
+		{"complete", nil, "event: result\ndata: {\"svg\":\"final\"}"},
+		{"limited", svggen.ErrOutputLimit, "event: failed\ndata: {\"error\":\"output_limit\"}"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			s.streamSVGMagic(t.Context(), w, cfg.Directories.DataDir, func(_ context.Context, phase, preview func(string)) (string, error) {
+				phase("generating")
+				preview("first")
+				preview("second")
+				return "final", tt.err
+			})
+			want := ": svg-magic\n\nevent: phase\ndata: {\"state\":\"generating\"}\n\n" +
+				"event: preview\ndata: {\"svg\":\"first\"}\n\nevent: preview\ndata: {\"svg\":\"second\"}\n\n" + tt.last + "\n\n"
+			if !w.Flushed || w.Body.String() != want || w.Header().Get("Cache-Control") != "no-store" {
+				t.Fatalf("unexpected stream: %q", w.Body.String())
+			}
+		})
+	}
+	t.Run("access revoked", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		s.streamSVGMagic(t.Context(), w, cfg.Directories.DataDir, func(_ context.Context, phase, preview func(string)) (string, error) {
+			readonly := *cfg
+			readonly.VirtualDesktop.ReadOnly = true
+			s.cfgSnapshot.Store(&readonly)
+			preview("private")
+			return "private", nil
+		})
+		if strings.Contains(w.Body.String(), "private") {
+			t.Fatal("sent image data after write access was revoked")
+		}
+	})
+}
 
 func TestSVGMagicStatusAndAccess(t *testing.T) {
 	cfg := &config.Config{}

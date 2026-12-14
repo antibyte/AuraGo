@@ -7,6 +7,13 @@
     const format = (text, values) => text.replace(/\{(\w+)\}/g, (match, key) => values[key] ?? match);
     const backendName = backend => backend === 'cuda' ? 'CUDA' : backend === 'vulkan' ? 'Vulkan' : '';
 
+    // An on-demand backend may admit a conversion while an idle model still holds VRAM.
+    function canConvert(data) {
+        if (!data?.enabled || !data.desktop_enabled || data.readonly) return false;
+        if (data.state === 'ready') return !data.setup?.error && data.can_convert !== false;
+        return data.state === 'setup_failed' && data.can_convert === true && data.setup?.error === 'vram_busy';
+    }
+
     function assetName(id, t) {
         if (!id) return '';
         if (id.startsWith('unlimited-svg-mmproj')) return t('svg_magic.setup.asset.projector');
@@ -28,6 +35,11 @@
                 total: number.format(device.total_mib)
             })].filter(Boolean).join(' · ')
             : '';
+        const activity = data.state === 'installing' ? setup.phase : data.state;
+        if (activity === 'freeing_vram' || activity === 'waiting_for_vram') {
+            return { title: t('svg_magic.state.' + activity), gpu };
+        }
+        if (canConvert(data)) return { title: t('svg_magic.state.ready'), gpu };
         if (!setupStates.has(data.state) && !setup.error) {
             return { title: t('svg_magic.state.' + data.state), gpu };
         }
@@ -66,5 +78,5 @@
         return t('svg_magic.setup.status_unreachable');
     }
 
-    window.AuraSVGMagicStatus = { describe, requestError };
+    window.AuraSVGMagicStatus = { canConvert, describe, requestError };
 })();

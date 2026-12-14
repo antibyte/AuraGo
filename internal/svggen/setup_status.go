@@ -9,11 +9,12 @@ import (
 )
 
 const (
-	setupWaiting = "waiting"
-	setupRuntime = "runtime"
-	setupGPU     = "gpu"
-	setupModel   = "model"
-	setupReady   = "ready"
+	setupWaiting     = "waiting"
+	setupRuntime     = "runtime"
+	setupGPU         = "gpu"
+	setupWaitingVRAM = "waiting_for_vram"
+	setupModel       = "model"
+	setupReady       = "ready"
 )
 
 // SetupStatus is a value-free description of the current preparation step.
