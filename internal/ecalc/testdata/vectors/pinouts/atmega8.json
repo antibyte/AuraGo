@@ -1,0 +1,59 @@
+{
+  "pinout": "atmega8",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 23,
+        "power": 2,
+        "ground": 2,
+        "signal": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "PC6/RESET",
+          "type": "io",
+          "ref": "Atmel ATmega8(L) 2486AA, p. 2, PDIP pin configuration"
+        },
+        {
+          "number": "7",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Atmel ATmega8(L) 2486AA, p. 2, PDIP pin configuration"
+        },
+        {
+          "number": "17",
+          "name": "PB3/MOSI",
+          "type": "io",
+          "ref": "Atmel ATmega8(L) 2486AA, p. 2, PDIP pin configuration"
+        },
+        {
+          "number": "20",
+          "name": "AVCC",
+          "type": "power",
+          "ref": "Atmel ATmega8(L) 2486AA, p. 2, PDIP pin configuration"
+        },
+        {
+          "number": "28",
+          "name": "PC5/SCL",
+          "type": "io",
+          "ref": "Atmel ATmega8(L) 2486AA, p. 2, PDIP pin configuration"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit AVR MCU",
+          "ref": "Atmel ATmega8(L) 2486AA, p. 2, PDIP pin configuration"
+        },
+        {
+          "param": "interface",
+          "text": "UART, SPI, TWI, ISP",
+          "ref": "Atmel ATmega8(L) 2486AA, p. 2, PDIP pin configuration"
+        }
+      ]
+    }
+  ]
+}

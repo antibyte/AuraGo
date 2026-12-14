@@ -1,0 +1,77 @@
+{
+  "pinout": "adafruit_cp2105_friend",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 3,
+        "signal": 9,
+        "data": 8,
+        "ground": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "3V",
+          "type": "power",
+          "ref": "Adafruit CP2105 Friend guide, pp. 6–7, component photo, enhanced and standard port descriptions"
+        },
+        {
+          "number": "5",
+          "name": "RX1",
+          "type": "data",
+          "ref": "Adafruit CP2105 Friend guide, pp. 6–7, component photo, enhanced and standard port descriptions"
+        },
+        {
+          "number": "9",
+          "name": "5V",
+          "type": "power",
+          "ref": "Adafruit CP2105 Friend guide, pp. 6–7, component photo, enhanced and standard port descriptions"
+        },
+        {
+          "number": "14",
+          "name": "RX2",
+          "type": "data",
+          "ref": "Adafruit CP2105 Friend guide, pp. 6–7, component photo, enhanced and standard port descriptions"
+        },
+        {
+          "number": "17",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Adafruit CP2105 Friend guide, pp. 6–7, component photo, enhanced and standard port descriptions"
+        },
+        {
+          "number": "19",
+          "name": "TX1",
+          "type": "data",
+          "ref": "Adafruit CP2105 Friend guide, pp. 6–7, component photo, enhanced and standard port descriptions"
+        },
+        {
+          "number": "20",
+          "name": "RX2",
+          "type": "data",
+          "ref": "Adafruit CP2105 Friend guide, pp. 6–7, component photo, enhanced and standard port descriptions"
+        },
+        {
+          "number": "22",
+          "name": "5V",
+          "type": "power",
+          "ref": "Adafruit CP2105 Friend guide, pp. 6–7, component photo, enhanced and standard port descriptions"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Serial adapter module",
+          "ref": "Adafruit CP2105 Friend guide, pp. 6–7, component photo, enhanced and standard port descriptions"
+        },
+        {
+          "param": "interface",
+          "text": "USB ↔ 2 × UART",
+          "ref": "Adafruit CP2105 Friend guide, pp. 6–7, component photo, enhanced and standard port descriptions"
+        }
+      ]
+    }
+  ]
+}

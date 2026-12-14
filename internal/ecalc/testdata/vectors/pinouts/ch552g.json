@@ -1,0 +1,59 @@
+{
+  "pinout": "ch552g",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 12,
+        "signal": 1,
+        "ground": 1,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "P3.2/INT0",
+          "type": "io",
+          "ref": "WCH CH552/CH551 datasheet, pp. 3–5, CH552G package drawing and pin table"
+        },
+        {
+          "number": "6",
+          "name": "RST",
+          "type": "signal",
+          "ref": "WCH CH552/CH551 datasheet, pp. 3–5, CH552G package drawing and pin table"
+        },
+        {
+          "number": "12",
+          "name": "P3.6/UDP",
+          "type": "io",
+          "ref": "WCH CH552/CH551 datasheet, pp. 3–5, CH552G package drawing and pin table"
+        },
+        {
+          "number": "13",
+          "name": "P3.7/UDM",
+          "type": "io",
+          "ref": "WCH CH552/CH551 datasheet, pp. 3–5, CH552G package drawing and pin table"
+        },
+        {
+          "number": "16",
+          "name": "V33",
+          "type": "power",
+          "ref": "WCH CH552/CH551 datasheet, pp. 3–5, CH552G package drawing and pin table"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "USB MCU with 8051 core",
+          "ref": "WCH CH552/CH551 datasheet, pp. 3–5, CH552G package drawing and pin table"
+        },
+        {
+          "param": "interface",
+          "text": "USB, UART, SPI",
+          "ref": "WCH CH552/CH551 datasheet, pp. 3–5, CH552G package drawing and pin table"
+        }
+      ]
+    }
+  ]
+}

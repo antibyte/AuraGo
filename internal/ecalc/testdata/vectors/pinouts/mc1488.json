@@ -1,0 +1,58 @@
+{
+  "pinout": "mc1488",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "data": 11,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC-",
+          "type": "power",
+          "ref": "Texas Instruments MC1488/SN75188, pp. 1–2, N package top view and logic diagram"
+        },
+        {
+          "number": "3",
+          "name": "1Y",
+          "type": "data",
+          "ref": "Texas Instruments MC1488/SN75188, pp. 1–2, N package top view and logic diagram"
+        },
+        {
+          "number": "7",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Texas Instruments MC1488/SN75188, pp. 1–2, N package top view and logic diagram"
+        },
+        {
+          "number": "9",
+          "name": "3A",
+          "type": "data",
+          "ref": "Texas Instruments MC1488/SN75188, pp. 1–2, N package top view and logic diagram"
+        },
+        {
+          "number": "14",
+          "name": "VCC+",
+          "type": "power",
+          "ref": "Texas Instruments MC1488/SN75188, pp. 1–2, N package top view and logic diagram"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Quad driver",
+          "ref": "Texas Instruments MC1488/SN75188, pp. 1–2, N package top view and logic diagram"
+        },
+        {
+          "param": "interface",
+          "text": "TTL → RS-232",
+          "ref": "Texas Instruments MC1488/SN75188, pp. 1–2, N package top view and logic diagram"
+        }
+      ]
+    }
+  ]
+}

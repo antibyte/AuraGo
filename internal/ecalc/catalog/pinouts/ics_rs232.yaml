@@ -1,0 +1,257 @@
+# Package drawings and sources in documentation/ecalc-sources/pinouts/ics/.
+
+- id: max202
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MAX202 (SOIC-16)", da: "MAX202 (SOIC-16)", de: "MAX202 (SOIC-16)", el: "MAX202 (SOIC-16)", en: "MAX202 (SOIC-16)", es: "MAX202 (SOIC-16)", fr: "MAX202 (SOIC-16)", hi: "MAX202 (SOIC-16)", it: "MAX202 (SOIC-16)", ja: "MAX202 (SOIC-16)", nl: "MAX202 (SOIC-16)", "no": "MAX202 (SOIC-16)", pl: "MAX202 (SOIC-16)", pt: "MAX202 (SOIC-16)", sv: "MAX202 (SOIC-16)", zh: "MAX202 (SOIC-16)"}
+  doc: {en: "5 V dual RS-232 driver and receiver with a charge pump. SOIC-16, top view.", de: "Zweifacher RS-232-Treiber und -Empfänger mit Ladungspumpe für 5 V. SOIC-16, Draufsicht."}
+  notes: {en: "DIN and ROUT are logic pins. DOUT and RIN face the RS-232 cable. V+ and V− belong to the charge pump.", de: "DIN und ROUT führen Logikpegel. DOUT und RIN liegen auf der RS-232-Kabelseite. V+ und V− gehören zur Ladungspumpe."}
+  tags: ["max202", "soic-16", "soic16", "rs232", "rs-232", "tia-232", "eia-232", "uart", "serial", "seriell", "pegelwandler", "level shifter", "texas instruments", "ti", "max232", "max3232", "ladungspumpe"]
+  source: "Texas Instruments MAX202 SLLS576G, p. 3, Fig. 4-1 and Table 4-1"
+  shape: {type: "soic", pins: 16}
+  specs:
+    - {param: "type", text: {en: "Two drivers and two receivers", de: "Zwei Treiber und zwei Empfänger"}}
+    - {param: "interface", text: {en: "UART ↔ RS-232", de: "UART ↔ RS-232"}}
+  pins:
+    - {number: "1", name: "C1+", function: {en: "First charge pump capacitor, positive end", de: "Erster Ladungspumpenkondensator, Pluspol"}, type: "power"}
+    - {number: "2", name: "V+", function: {en: "Positive charge pump rail", de: "Positive Ladungspumpenspannung"}, type: "power"}
+    - {number: "3", name: "C1-", function: {en: "First charge pump capacitor, negative end", de: "Erster Ladungspumpenkondensator, Minuspol"}, type: "power"}
+    - {number: "4", name: "C2+", function: {en: "Second charge pump capacitor, positive end", de: "Zweiter Ladungspumpenkondensator, Pluspol"}, type: "power"}
+    - {number: "5", name: "C2-", function: {en: "Second charge pump capacitor, negative end", de: "Zweiter Ladungspumpenkondensator, Minuspol"}, type: "power"}
+    - {number: "6", name: "V-", function: {en: "Negative charge pump rail", de: "Negative Ladungspumpenspannung"}, type: "power"}
+    - {number: "7", name: "DOUT2", function: {en: "RS-232 output of driver 2", de: "RS-232-Ausgang von Treiber 2"}, type: "data"}
+    - {number: "8", name: "RIN2", function: {en: "RS-232 input of receiver 2", de: "RS-232-Eingang von Empfänger 2"}, type: "data"}
+    - {number: "9", name: "ROUT2", function: {en: "Logic output of receiver 2", de: "Logikausgang von Empfänger 2"}, type: "data"}
+    - {number: "10", name: "DIN2", function: {en: "Logic input of driver 2", de: "Logikeingang von Treiber 2"}, type: "data"}
+    - {number: "11", name: "DIN1", function: {en: "Logic input of driver 1", de: "Logikeingang von Treiber 1"}, type: "data"}
+    - {number: "12", name: "ROUT1", function: {en: "Logic output of receiver 1", de: "Logikausgang von Empfänger 1"}, type: "data"}
+    - {number: "13", name: "RIN1", function: {en: "RS-232 input of receiver 1", de: "RS-232-Eingang von Empfänger 1"}, type: "data"}
+    - {number: "14", name: "DOUT1", function: {en: "RS-232 output of driver 1", de: "RS-232-Ausgang von Treiber 1"}, type: "data"}
+    - {number: "15", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "16", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: max3232e
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MAX3232E (SOIC-16)", da: "MAX3232E (SOIC-16)", de: "MAX3232E (SOIC-16)", el: "MAX3232E (SOIC-16)", en: "MAX3232E (SOIC-16)", es: "MAX3232E (SOIC-16)", fr: "MAX3232E (SOIC-16)", hi: "MAX3232E (SOIC-16)", it: "MAX3232E (SOIC-16)", ja: "MAX3232E (SOIC-16)", nl: "MAX3232E (SOIC-16)", "no": "MAX3232E (SOIC-16)", pl: "MAX3232E (SOIC-16)", pt: "MAX3232E (SOIC-16)", sv: "MAX3232E (SOIC-16)", zh: "MAX3232E (SOIC-16)"}
+  doc: {en: "Dual-channel RS-232 transceiver with ESD protection on the bus pins. SOIC-16, top view.", de: "Zweikanal-RS-232-Transceiver mit ESD-Schutz an den Buspins. SOIC-16, Draufsicht."}
+  notes: {en: "DIN and ROUT are logic pins. DOUT and RIN face the RS-232 cable. V+ and V− belong to the charge pump.", de: "DIN und ROUT führen Logikpegel. DOUT und RIN liegen auf der RS-232-Kabelseite. V+ und V− gehören zur Ladungspumpe."}
+  tags: ["max3232e", "soic-16", "soic16", "rs232", "rs-232", "tia-232", "eia-232", "uart", "serial", "seriell", "pegelwandler", "level shifter", "texas instruments", "ti", "max232", "max3232", "ladungspumpe"]
+  source: "Texas Instruments MAX3232E SLLS664E, p. 3, Fig. 5-1 and Table 5-1"
+  shape: {type: "soic", pins: 16}
+  specs:
+    - {param: "type", text: {en: "Two drivers and two receivers", de: "Zwei Treiber und zwei Empfänger"}}
+    - {param: "interface", text: {en: "UART ↔ RS-232", de: "UART ↔ RS-232"}}
+  pins:
+    - {number: "1", name: "C1+", function: {en: "First charge pump capacitor, positive end", de: "Erster Ladungspumpenkondensator, Pluspol"}, type: "power"}
+    - {number: "2", name: "V+", function: {en: "Positive charge pump rail", de: "Positive Ladungspumpenspannung"}, type: "power"}
+    - {number: "3", name: "C1-", function: {en: "First charge pump capacitor, negative end", de: "Erster Ladungspumpenkondensator, Minuspol"}, type: "power"}
+    - {number: "4", name: "C2+", function: {en: "Second charge pump capacitor, positive end", de: "Zweiter Ladungspumpenkondensator, Pluspol"}, type: "power"}
+    - {number: "5", name: "C2-", function: {en: "Second charge pump capacitor, negative end", de: "Zweiter Ladungspumpenkondensator, Minuspol"}, type: "power"}
+    - {number: "6", name: "V-", function: {en: "Negative charge pump rail", de: "Negative Ladungspumpenspannung"}, type: "power"}
+    - {number: "7", name: "DOUT2", function: {en: "RS-232 output of driver 2", de: "RS-232-Ausgang von Treiber 2"}, type: "data"}
+    - {number: "8", name: "RIN2", function: {en: "RS-232 input of receiver 2", de: "RS-232-Eingang von Empfänger 2"}, type: "data"}
+    - {number: "9", name: "ROUT2", function: {en: "Logic output of receiver 2", de: "Logikausgang von Empfänger 2"}, type: "data"}
+    - {number: "10", name: "DIN2", function: {en: "Logic input of driver 2", de: "Logikeingang von Treiber 2"}, type: "data"}
+    - {number: "11", name: "DIN1", function: {en: "Logic input of driver 1", de: "Logikeingang von Treiber 1"}, type: "data"}
+    - {number: "12", name: "ROUT1", function: {en: "Logic output of receiver 1", de: "Logikausgang von Empfänger 1"}, type: "data"}
+    - {number: "13", name: "RIN1", function: {en: "RS-232 input of receiver 1", de: "RS-232-Eingang von Empfänger 1"}, type: "data"}
+    - {number: "14", name: "DOUT1", function: {en: "RS-232 output of driver 1", de: "RS-232-Ausgang von Treiber 1"}, type: "data"}
+    - {number: "15", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "16", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: trsf3232e
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "TRSF3232E (TSSOP-16)", da: "TRSF3232E (TSSOP-16)", de: "TRSF3232E (TSSOP-16)", el: "TRSF3232E (TSSOP-16)", en: "TRSF3232E (TSSOP-16)", es: "TRSF3232E (TSSOP-16)", fr: "TRSF3232E (TSSOP-16)", hi: "TRSF3232E (TSSOP-16)", it: "TRSF3232E (TSSOP-16)", ja: "TRSF3232E (TSSOP-16)", nl: "TRSF3232E (TSSOP-16)", "no": "TRSF3232E (TSSOP-16)", pl: "TRSF3232E (TSSOP-16)", pt: "TRSF3232E (TSSOP-16)", sv: "TRSF3232E (TSSOP-16)", zh: "TRSF3232E (TSSOP-16)"}
+  doc: {en: "Two-channel RS-232 transceiver rated for up to 1 Mbit/s. TSSOP-16, top view.", de: "Zweikanal-RS-232-Transceiver für bis zu 1 Mbit/s. TSSOP-16, Draufsicht."}
+  notes: {en: "DIN and ROUT are logic pins. DOUT and RIN face the RS-232 cable. V+ and V− belong to the charge pump.", de: "DIN und ROUT führen Logikpegel. DOUT und RIN liegen auf der RS-232-Kabelseite. V+ und V− gehören zur Ladungspumpe."}
+  tags: ["trsf3232e", "tssop-16", "tssop16", "rs232", "rs-232", "tia-232", "eia-232", "uart", "serial", "seriell", "pegelwandler", "level shifter", "texas instruments", "ti", "max232", "max3232", "ladungspumpe"]
+  source: "Texas Instruments TRSF3232E SLLS825C, p. 3, Fig. 4-1, PW package"
+  shape: {type: "soic", pins: 16}
+  specs:
+    - {param: "type", text: {en: "Two drivers and two receivers", de: "Zwei Treiber und zwei Empfänger"}}
+    - {param: "interface", text: {en: "UART ↔ RS-232", de: "UART ↔ RS-232"}}
+  pins:
+    - {number: "1", name: "C1+", function: {en: "First charge pump capacitor, positive end", de: "Erster Ladungspumpenkondensator, Pluspol"}, type: "power"}
+    - {number: "2", name: "V+", function: {en: "Positive charge pump rail", de: "Positive Ladungspumpenspannung"}, type: "power"}
+    - {number: "3", name: "C1-", function: {en: "First charge pump capacitor, negative end", de: "Erster Ladungspumpenkondensator, Minuspol"}, type: "power"}
+    - {number: "4", name: "C2+", function: {en: "Second charge pump capacitor, positive end", de: "Zweiter Ladungspumpenkondensator, Pluspol"}, type: "power"}
+    - {number: "5", name: "C2-", function: {en: "Second charge pump capacitor, negative end", de: "Zweiter Ladungspumpenkondensator, Minuspol"}, type: "power"}
+    - {number: "6", name: "V-", function: {en: "Negative charge pump rail", de: "Negative Ladungspumpenspannung"}, type: "power"}
+    - {number: "7", name: "DOUT2", function: {en: "RS-232 output of driver 2", de: "RS-232-Ausgang von Treiber 2"}, type: "data"}
+    - {number: "8", name: "RIN2", function: {en: "RS-232 input of receiver 2", de: "RS-232-Eingang von Empfänger 2"}, type: "data"}
+    - {number: "9", name: "ROUT2", function: {en: "Logic output of receiver 2", de: "Logikausgang von Empfänger 2"}, type: "data"}
+    - {number: "10", name: "DIN2", function: {en: "Logic input of driver 2", de: "Logikeingang von Treiber 2"}, type: "data"}
+    - {number: "11", name: "DIN1", function: {en: "Logic input of driver 1", de: "Logikeingang von Treiber 1"}, type: "data"}
+    - {number: "12", name: "ROUT1", function: {en: "Logic output of receiver 1", de: "Logikausgang von Empfänger 1"}, type: "data"}
+    - {number: "13", name: "RIN1", function: {en: "RS-232 input of receiver 1", de: "RS-232-Eingang von Empfänger 1"}, type: "data"}
+    - {number: "14", name: "DOUT1", function: {en: "RS-232 output of driver 1", de: "RS-232-Ausgang von Treiber 1"}, type: "data"}
+    - {number: "15", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "16", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: max3221
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MAX3221 (TSSOP-16)", da: "MAX3221 (TSSOP-16)", de: "MAX3221 (TSSOP-16)", el: "MAX3221 (TSSOP-16)", en: "MAX3221 (TSSOP-16)", es: "MAX3221 (TSSOP-16)", fr: "MAX3221 (TSSOP-16)", hi: "MAX3221 (TSSOP-16)", it: "MAX3221 (TSSOP-16)", ja: "MAX3221 (TSSOP-16)", nl: "MAX3221 (TSSOP-16)", "no": "MAX3221 (TSSOP-16)", pl: "MAX3221 (TSSOP-16)", pt: "MAX3221 (TSSOP-16)", sv: "MAX3221 (TSSOP-16)", zh: "MAX3221 (TSSOP-16)"}
+  doc: {en: "Single-channel RS-232 transceiver with automatic power-down. TSSOP-16, top view.", de: "Einkanal-RS-232-Transceiver mit automatischer Abschaltung. TSSOP-16, Draufsicht."}
+  notes: {en: "Pin 1 enables the receiver output. The logic side uses DIN and ROUT. Pins 8 and 13 are the cable side.", de: "Pin 1 gibt den Empfängerausgang frei. DIN und ROUT gehören zur Logikseite. Pin 8 und 13 führen die Kabelsignale."}
+  tags: ["max3221", "tssop-16", "tssop16", "rs232", "rs-232", "tia-232", "eia-232", "uart", "serial", "seriell", "pegelwandler", "level shifter", "texas instruments", "ti", "ladungspumpe", "auto power down"]
+  source: "Texas Instruments MAX3221 SLLS348P, p. 3, Fig. 5-1 and Table 5-1"
+  shape: {type: "soic", pins: 16}
+  specs:
+    - {param: "type", text: {en: "One driver and one receiver", de: "Ein Treiber und ein Empfänger"}}
+    - {param: "interface", text: {en: "UART ↔ RS-232", de: "UART ↔ RS-232"}}
+  pins:
+    - {number: "1", name: "/EN", function: {en: "Receiver output enable, active low", de: "Low-aktive Freigabe des Empfangsausgangs"}, type: "signal"}
+    - {number: "2", name: "C1+", function: {en: "First charge pump capacitor, positive end", de: "Erster Ladungspumpenkondensator, Pluspol"}, type: "power"}
+    - {number: "3", name: "V+", function: {en: "Positive charge pump rail", de: "Positive Ladungspumpenspannung"}, type: "power"}
+    - {number: "4", name: "C1-", function: {en: "First charge pump capacitor, negative end", de: "Erster Ladungspumpenkondensator, Minuspol"}, type: "power"}
+    - {number: "5", name: "C2+", function: {en: "Second charge pump capacitor, positive end", de: "Zweiter Ladungspumpenkondensator, Pluspol"}, type: "power"}
+    - {number: "6", name: "C2-", function: {en: "Second charge pump capacitor, negative end", de: "Zweiter Ladungspumpenkondensator, Minuspol"}, type: "power"}
+    - {number: "7", name: "V-", function: {en: "Negative charge pump rail", de: "Negative Ladungspumpenspannung"}, type: "power"}
+    - {number: "8", name: "RIN", function: {en: "RS-232 input of receiver 1", de: "RS-232-Eingang von Empfänger 1"}, type: "data"}
+    - {number: "9", name: "ROUT", function: {en: "Logic output of receiver 1", de: "Logikausgang von Empfänger 1"}, type: "data"}
+    - {number: "10", name: "/INVALID", function: {en: "Low when no valid RS-232 input is detected", de: "Low, wenn kein gültiges RS-232-Eingangssignal anliegt"}, type: "signal"}
+    - {number: "11", name: "DIN", function: {en: "Logic input of driver 1", de: "Logikeingang von Treiber 1"}, type: "data"}
+    - {number: "12", name: "FORCEON", function: {en: "Override automatic power-down", de: "Automatische Abschaltung übersteuern"}, type: "signal"}
+    - {number: "13", name: "DOUT", function: {en: "RS-232 output of driver 1", de: "RS-232-Ausgang von Treiber 1"}, type: "data"}
+    - {number: "14", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "15", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "16", name: "/FORCEOFF", function: {en: "Forced shutdown, active low", de: "Low-aktiver Abschalteingang"}, type: "signal"}
+
+- id: trsf3221e
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "TRSF3221E (TSSOP-16)", da: "TRSF3221E (TSSOP-16)", de: "TRSF3221E (TSSOP-16)", el: "TRSF3221E (TSSOP-16)", en: "TRSF3221E (TSSOP-16)", es: "TRSF3221E (TSSOP-16)", fr: "TRSF3221E (TSSOP-16)", hi: "TRSF3221E (TSSOP-16)", it: "TRSF3221E (TSSOP-16)", ja: "TRSF3221E (TSSOP-16)", nl: "TRSF3221E (TSSOP-16)", "no": "TRSF3221E (TSSOP-16)", pl: "TRSF3221E (TSSOP-16)", pt: "TRSF3221E (TSSOP-16)", sv: "TRSF3221E (TSSOP-16)", zh: "TRSF3221E (TSSOP-16)"}
+  doc: {en: "Single-channel RS-232 transceiver for up to 1 Mbit/s. TSSOP-16, top view.", de: "Einkanal-RS-232-Transceiver für bis zu 1 Mbit/s. TSSOP-16, Draufsicht."}
+  notes: {en: "Pin 1 enables the receiver output. The logic side uses DIN and ROUT. Pins 8 and 13 are the cable side.", de: "Pin 1 gibt den Empfängerausgang frei. DIN und ROUT gehören zur Logikseite. Pin 8 und 13 führen die Kabelsignale."}
+  tags: ["trsf3221e", "tssop-16", "tssop16", "rs232", "rs-232", "tia-232", "eia-232", "uart", "serial", "seriell", "pegelwandler", "level shifter", "texas instruments", "ti", "ladungspumpe", "auto power down"]
+  source: "Texas Instruments TRSF3221E SLLS822C, p. 3, PW pin configuration and Table 4-1"
+  shape: {type: "soic", pins: 16}
+  specs:
+    - {param: "type", text: {en: "One driver and one receiver", de: "Ein Treiber und ein Empfänger"}}
+    - {param: "interface", text: {en: "UART ↔ RS-232", de: "UART ↔ RS-232"}}
+  pins:
+    - {number: "1", name: "/EN", function: {en: "Receiver output enable, active low", de: "Low-aktive Freigabe des Empfangsausgangs"}, type: "signal"}
+    - {number: "2", name: "C1+", function: {en: "First charge pump capacitor, positive end", de: "Erster Ladungspumpenkondensator, Pluspol"}, type: "power"}
+    - {number: "3", name: "V+", function: {en: "Positive charge pump rail", de: "Positive Ladungspumpenspannung"}, type: "power"}
+    - {number: "4", name: "C1-", function: {en: "First charge pump capacitor, negative end", de: "Erster Ladungspumpenkondensator, Minuspol"}, type: "power"}
+    - {number: "5", name: "C2+", function: {en: "Second charge pump capacitor, positive end", de: "Zweiter Ladungspumpenkondensator, Pluspol"}, type: "power"}
+    - {number: "6", name: "C2-", function: {en: "Second charge pump capacitor, negative end", de: "Zweiter Ladungspumpenkondensator, Minuspol"}, type: "power"}
+    - {number: "7", name: "V-", function: {en: "Negative charge pump rail", de: "Negative Ladungspumpenspannung"}, type: "power"}
+    - {number: "8", name: "RIN", function: {en: "RS-232 input of receiver 1", de: "RS-232-Eingang von Empfänger 1"}, type: "data"}
+    - {number: "9", name: "ROUT", function: {en: "Logic output of receiver 1", de: "Logikausgang von Empfänger 1"}, type: "data"}
+    - {number: "10", name: "/INVALID", function: {en: "Low when no valid RS-232 input is detected", de: "Low, wenn kein gültiges RS-232-Eingangssignal anliegt"}, type: "signal"}
+    - {number: "11", name: "DIN", function: {en: "Logic input of driver 1", de: "Logikeingang von Treiber 1"}, type: "data"}
+    - {number: "12", name: "FORCEON", function: {en: "Override automatic power-down", de: "Automatische Abschaltung übersteuern"}, type: "signal"}
+    - {number: "13", name: "DOUT", function: {en: "RS-232 output of driver 1", de: "RS-232-Ausgang von Treiber 1"}, type: "data"}
+    - {number: "14", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "15", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "16", name: "/FORCEOFF", function: {en: "Forced shutdown, active low", de: "Low-aktiver Abschalteingang"}, type: "signal"}
+
+- id: max3238
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MAX3238 (TSSOP-28)", da: "MAX3238 (TSSOP-28)", de: "MAX3238 (TSSOP-28)", el: "MAX3238 (TSSOP-28)", en: "MAX3238 (TSSOP-28)", es: "MAX3238 (TSSOP-28)", fr: "MAX3238 (TSSOP-28)", hi: "MAX3238 (TSSOP-28)", it: "MAX3238 (TSSOP-28)", ja: "MAX3238 (TSSOP-28)", nl: "MAX3238 (TSSOP-28)", "no": "MAX3238 (TSSOP-28)", pl: "MAX3238 (TSSOP-28)", pt: "MAX3238 (TSSOP-28)", sv: "MAX3238 (TSSOP-28)", zh: "MAX3238 (TSSOP-28)"}
+  doc: {en: "Multichannel RS-232 transceiver for data and modem control lines. TSSOP-28, top view.", de: "Mehrkanal-RS-232-Transceiver für Daten- und Modemleitungen. TSSOP-28, Draufsicht."}
+  notes: {en: "ROUT1B is a separate noninverting monitor output. It remains active in standby. DIN and ROUT are the logic pins.", de: "ROUT1B ist ein separater, nicht invertierender Überwachungsausgang. Er bleibt im Standby aktiv. DIN und ROUT sind die Logikanschlüsse."}
+  tags: ["max3238", "tssop-28", "tssop28", "rs232", "rs-232", "tia-232", "eia-232", "uart", "serial", "seriell", "pegelwandler", "level shifter", "texas instruments", "ti", "ladungspumpe", "handshake"]
+  source: "Texas Instruments MAX3238 SLLS349J, p. 1, DB or PW top view and logic diagram"
+  shape: {type: "soic", pins: 28}
+  specs:
+    - {param: "type", text: {en: "Five drivers and three receivers", de: "Fünf Treiber und drei Empfänger"}}
+    - {param: "interface", text: {en: "UART ↔ RS-232", de: "UART ↔ RS-232"}}
+  pins:
+    - {number: "1", name: "C2+", function: {en: "Second charge pump capacitor, positive end", de: "Zweiter Ladungspumpenkondensator, Pluspol"}, type: "power"}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "C2-", function: {en: "Second charge pump capacitor, negative end", de: "Zweiter Ladungspumpenkondensator, Minuspol"}, type: "power"}
+    - {number: "4", name: "V-", function: {en: "Negative charge pump rail", de: "Negative Ladungspumpenspannung"}, type: "power"}
+    - {number: "5", name: "DOUT1", function: {en: "RS-232 output of driver 1", de: "RS-232-Ausgang von Treiber 1"}, type: "data"}
+    - {number: "6", name: "DOUT2", function: {en: "RS-232 output of driver 2", de: "RS-232-Ausgang von Treiber 2"}, type: "data"}
+    - {number: "7", name: "DOUT3", function: {en: "RS-232 output of driver 3", de: "RS-232-Ausgang von Treiber 3"}, type: "data"}
+    - {number: "8", name: "RIN1", function: {en: "RS-232 input of receiver 1", de: "RS-232-Eingang von Empfänger 1"}, type: "data"}
+    - {number: "9", name: "RIN2", function: {en: "RS-232 input of receiver 2", de: "RS-232-Eingang von Empfänger 2"}, type: "data"}
+    - {number: "10", name: "DOUT4", function: {en: "RS-232 output of driver 4", de: "RS-232-Ausgang von Treiber 4"}, type: "data"}
+    - {number: "11", name: "RIN3", function: {en: "RS-232 input of receiver 3", de: "RS-232-Eingang von Empfänger 3"}, type: "data"}
+    - {number: "12", name: "DOUT5", function: {en: "RS-232 output of driver 5", de: "RS-232-Ausgang von Treiber 5"}, type: "data"}
+    - {number: "13", name: "FORCEON", function: {en: "Override automatic power-down", de: "Automatische Abschaltung übersteuern"}, type: "signal"}
+    - {number: "14", name: "/FORCEOFF", function: {en: "Forced shutdown, active low", de: "Low-aktiver Abschalteingang"}, type: "signal"}
+    - {number: "15", name: "/INVALID", function: {en: "Low when no valid RS-232 input is detected", de: "Low, wenn kein gültiges RS-232-Eingangssignal anliegt"}, type: "signal"}
+    - {number: "16", name: "ROUT1B", function: {en: "Always-on noninverting logic monitor of receiver 1", de: "Ständig aktiver, nicht invertierender Logikausgang von Empfänger 1"}, type: "data"}
+    - {number: "17", name: "DIN5", function: {en: "Logic input of driver 5", de: "Logikeingang von Treiber 5"}, type: "data"}
+    - {number: "18", name: "ROUT3", function: {en: "Logic output of receiver 3", de: "Logikausgang von Empfänger 3"}, type: "data"}
+    - {number: "19", name: "DIN4", function: {en: "Logic input of driver 4", de: "Logikeingang von Treiber 4"}, type: "data"}
+    - {number: "20", name: "ROUT2", function: {en: "Logic output of receiver 2", de: "Logikausgang von Empfänger 2"}, type: "data"}
+    - {number: "21", name: "ROUT1", function: {en: "Logic output of receiver 1", de: "Logikausgang von Empfänger 1"}, type: "data"}
+    - {number: "22", name: "DIN3", function: {en: "Logic input of driver 3", de: "Logikeingang von Treiber 3"}, type: "data"}
+    - {number: "23", name: "DIN2", function: {en: "Logic input of driver 2", de: "Logikeingang von Treiber 2"}, type: "data"}
+    - {number: "24", name: "DIN1", function: {en: "Logic input of driver 1", de: "Logikeingang von Treiber 1"}, type: "data"}
+    - {number: "25", name: "C1-", function: {en: "First charge pump capacitor, negative end", de: "Erster Ladungspumpenkondensator, Minuspol"}, type: "power"}
+    - {number: "26", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "27", name: "V+", function: {en: "Positive charge pump rail", de: "Positive Ladungspumpenspannung"}, type: "power"}
+    - {number: "28", name: "C1+", function: {en: "First charge pump capacitor, positive end", de: "Erster Ladungspumpenkondensator, Pluspol"}, type: "power"}
+
+- id: mc1488
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MC1488 / SN75188 (DIP-14)", da: "MC1488 / SN75188 (DIP-14)", de: "MC1488 / SN75188 (DIP-14)", el: "MC1488 / SN75188 (DIP-14)", en: "MC1488 / SN75188 (DIP-14)", es: "MC1488 / SN75188 (DIP-14)", fr: "MC1488 / SN75188 (DIP-14)", hi: "MC1488 / SN75188 (DIP-14)", it: "MC1488 / SN75188 (DIP-14)", ja: "MC1488 / SN75188 (DIP-14)", nl: "MC1488 / SN75188 (DIP-14)", "no": "MC1488 / SN75188 (DIP-14)", pl: "MC1488 / SN75188 (DIP-14)", pt: "MC1488 / SN75188 (DIP-14)", sv: "MC1488 / SN75188 (DIP-14)", zh: "MC1488 / SN75188 (DIP-14)"}
+  doc: {en: "Four line drivers for classic serial interfaces. DIP-14, top view.", de: "Vier Leitungstreiber für klassische serielle Schnittstellen. DIP-14, Draufsicht."}
+  notes: {en: "Channel 1 has one logic input. Channels 2 to 4 each have two. This driver uses positive and negative supplies.", de: "Kanal 1 hat einen Logikeingang. Die Kanäle 2 bis 4 haben je zwei. Der Treiber nutzt eine positive und eine negative Versorgung."}
+  tags: ["mc1488", "mc1488 / sn75188", "dip-14", "dip14", "rs232", "rs-232", "tia-232", "eia-232", "uart", "serial", "seriell", "pegelwandler", "level shifter", "texas instruments", "ti", "sn75188", "1488", "retro", "ttl"]
+  source: "Texas Instruments MC1488/SN75188, pp. 1–2, N package top view and logic diagram"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "Quad driver", de: "Vierfachtreiber"}}
+    - {param: "interface", text: {en: "TTL → RS-232", de: "TTL → RS-232"}}
+  pins:
+    - {number: "1", name: "VCC-", function: {en: "Negative driver supply", de: "Negative Treiberversorgung"}, type: "power"}
+    - {number: "2", name: "1A", function: {en: "Logic input 1A", de: "Logikeingang 1A"}, type: "data"}
+    - {number: "3", name: "1Y", function: {en: "RS-232 output 1", de: "RS-232-Ausgang 1"}, type: "data"}
+    - {number: "4", name: "2A", function: {en: "Logic input 2A", de: "Logikeingang 2A"}, type: "data"}
+    - {number: "5", name: "2B", function: {en: "Logic input 2B", de: "Logikeingang 2B"}, type: "data"}
+    - {number: "6", name: "2Y", function: {en: "RS-232 output 2", de: "RS-232-Ausgang 2"}, type: "data"}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "3Y", function: {en: "RS-232 output 3", de: "RS-232-Ausgang 3"}, type: "data"}
+    - {number: "9", name: "3A", function: {en: "Logic input 3A", de: "Logikeingang 3A"}, type: "data"}
+    - {number: "10", name: "3B", function: {en: "Logic input 3B", de: "Logikeingang 3B"}, type: "data"}
+    - {number: "11", name: "4Y", function: {en: "RS-232 output 4", de: "RS-232-Ausgang 4"}, type: "data"}
+    - {number: "12", name: "4A", function: {en: "Logic input 4A", de: "Logikeingang 4A"}, type: "data"}
+    - {number: "13", name: "4B", function: {en: "Logic input 4B", de: "Logikeingang 4B"}, type: "data"}
+    - {number: "14", name: "VCC+", function: {en: "Positive driver supply", de: "Positive Treiberversorgung"}, type: "power"}
+
+- id: mc1489
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MC1489 / SN75189 (DIP-14)", da: "MC1489 / SN75189 (DIP-14)", de: "MC1489 / SN75189 (DIP-14)", el: "MC1489 / SN75189 (DIP-14)", en: "MC1489 / SN75189 (DIP-14)", es: "MC1489 / SN75189 (DIP-14)", fr: "MC1489 / SN75189 (DIP-14)", hi: "MC1489 / SN75189 (DIP-14)", it: "MC1489 / SN75189 (DIP-14)", ja: "MC1489 / SN75189 (DIP-14)", nl: "MC1489 / SN75189 (DIP-14)", "no": "MC1489 / SN75189 (DIP-14)", pl: "MC1489 / SN75189 (DIP-14)", pt: "MC1489 / SN75189 (DIP-14)", sv: "MC1489 / SN75189 (DIP-14)", zh: "MC1489 / SN75189 (DIP-14)"}
+  doc: {en: "Four receivers for classic serial interfaces. DIP-14, top view.", de: "Vier Empfänger für klassische serielle Schnittstellen. DIP-14, Draufsicht."}
+  notes: {en: "A is the RS-232 input and Y is the logic output. Each channel has a separate CONT terminal to adjust its response.", de: "A ist der RS-232-Eingang und Y der Logikausgang. Jeder Kanal hat einen eigenen CONT-Anschluss zum Anpassen des Ansprechverhaltens."}
+  tags: ["mc1489", "mc1489 / sn75189", "dip-14", "dip14", "rs232", "rs-232", "tia-232", "eia-232", "uart", "serial", "seriell", "pegelwandler", "level shifter", "texas instruments", "ti", "sn75189", "1489", "retro", "ttl"]
+  source: "Texas Instruments MC1489/SN75189, pp. 1–2, N package top view and logic diagram"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "Quad receiver", de: "Vierfachempfänger"}}
+    - {param: "interface", text: {en: "RS-232 → TTL", de: "RS-232 → TTL"}}
+  pins:
+    - {number: "1", name: "1A", function: {en: "RS-232 input 1A", de: "RS-232-Eingang 1A"}, type: "data"}
+    - {number: "2", name: "1CONT", function: {en: "Response control for receiver 1", de: "Ansprechverhalten von Empfänger 1"}, type: "signal"}
+    - {number: "3", name: "1Y", function: {en: "Logic output 1", de: "Logikausgang 1"}, type: "data"}
+    - {number: "4", name: "2A", function: {en: "RS-232 input 2A", de: "RS-232-Eingang 2A"}, type: "data"}
+    - {number: "5", name: "2CONT", function: {en: "Response control for receiver 2", de: "Ansprechverhalten von Empfänger 2"}, type: "signal"}
+    - {number: "6", name: "2Y", function: {en: "Logic output 2", de: "Logikausgang 2"}, type: "data"}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "3Y", function: {en: "Logic output 3", de: "Logikausgang 3"}, type: "data"}
+    - {number: "9", name: "3CONT", function: {en: "Response control for receiver 3", de: "Ansprechverhalten von Empfänger 3"}, type: "signal"}
+    - {number: "10", name: "3A", function: {en: "RS-232 input 3A", de: "RS-232-Eingang 3A"}, type: "data"}
+    - {number: "11", name: "4Y", function: {en: "Logic output 4", de: "Logikausgang 4"}, type: "data"}
+    - {number: "12", name: "4CONT", function: {en: "Response control for receiver 4", de: "Ansprechverhalten von Empfänger 4"}, type: "signal"}
+    - {number: "13", name: "4A", function: {en: "RS-232 input 4A", de: "RS-232-Eingang 4A"}, type: "data"}
+    - {number: "14", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}

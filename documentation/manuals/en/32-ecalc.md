@@ -2,7 +2,7 @@
 
 ECalc is a formula collection for electronics in the Virtual Desktop. A calculator page shows the circuit, the formula and the results side by side, and it recalculates while you type. You enter the values you know and ECalc works out the rest. For resistors it also suggests the nearest standard value from an E series, and the standard-value combiner finds standard values that reach a target resistance, in series or in parallel.
 
-ECalc has 118 calculators in twelve categories, 55 reference tables (see [Tables](#tables)), seven component code pages (see [Component Codes](#component-codes)) and 584 pinouts of connectors, board headers, modules, ICs, displays, transistors and other parts with pins (see [Pinouts](#pinouts)). The agent can calculate with the same formulas, read the tables, codes and pinouts, and open a calculator for you (see [Using ECalc from the Agent](#using-ecalc-from-the-agent)). ECalc runs in your browser. It needs no provider and has no switch of its own in **Config**.
+ECalc has 118 calculators in twelve categories, 55 reference tables (see [Tables](#tables)), seven component code pages (see [Component Codes](#component-codes)) and 671 pinouts of connectors, board headers, modules, ICs, displays, transistors and other parts with pins (see [Pinouts](#pinouts)). The agent can calculate with the same formulas, read the tables, codes and pinouts, and open a calculator for you (see [Using ECalc from the Agent](#using-ecalc-from-the-agent)). ECalc runs in your browser. It needs no provider and has no switch of its own in **Config**.
 
 ## Table of Contents
 1. [Opening ECalc](#opening-ecalc)
@@ -440,7 +440,7 @@ Resistor colours follow IEC 60062:2016. Where makers still print an older tolera
 
 ## Pinouts
 
-The **Pinouts** category holds 584 pinouts of connectors, board headers, modules, IC packages, displays, transistors and other parts with pins. Open a pinout from the category. The list is sorted into the ten groups **Data and video**, **Audio**, **PC power and fans**, **Boards**, **Modules and sensors**, **Displays**, **Debug and interfaces**, **ICs**, **Transistors and diodes** and **Vehicle and mains**. The groups **Displays** and **Transistors and diodes** are explained in [Key Data and Replacement Types](#key-data-and-replacement-types); the other groups are listed at the end of this section.
+The **Pinouts** category holds 671 pinouts of connectors, board headers, modules, IC packages, displays, transistors and other parts with pins. Open a pinout from the category. The list is sorted into the ten groups **Data and video**, **Audio**, **PC power and fans**, **Boards**, **Modules and sensors**, **Displays**, **Debug and interfaces**, **ICs**, **Transistors and diodes** and **Vehicle and mains**. The groups **Displays** and **Transistors and diodes** are explained in [Key Data and Replacement Types](#key-data-and-replacement-types); the other groups are listed at the end of this section.
 
 A pinout page shows:
 
@@ -453,9 +453,9 @@ A pinout page shows:
 - **Pin table:** the columns **Pin**, **Name**, **Function**, **Type**, **Wire** and **Notes**. The Wire column appears only when a pin of the variant has a wire colour.
 - **Notes and source:** the notes of the pinout and the source it was taken from, at the foot of the page.
 
-**Two views.** 113 of the 584 pinouts have a **View** choice. Their two views carry the names of the item, for example *Plug (cable end)* and *Receptacle (on the host or hub)*. The drawing shows the contacts as you see them when you look at the mating face, the face that meets the other part. A plug and its socket face each other when they are mated, so seen from their mating faces they are mirror images: left and right swap. ECalc draws the view that the pinout stores as its drawn view as it is, and the other view as the mirror image. Numbers and names stay readable, but the contacts move to the other side of the drawing. Boards and ICs have one fixed view and no choice. The Raspberry Pi 40-pin header is the one board with a View choice.
+**Two views.** 114 of the 671 pinouts have a **View** choice. Their two views carry the names of the item, for example *Plug (cable end)* and *Receptacle (on the host or hub)*. The drawing shows the contacts as you see them when you look at the mating face, the face that meets the other part. A plug and its socket face each other when they are mated, so seen from their mating faces they are mirror images: left and right swap. ECalc draws the view that the pinout stores as its drawn view as it is, and the other view as the mirror image. Numbers and names stay readable, but the contacts move to the other side of the drawing. ICs have one fixed view. You can switch views for the Raspberry Pi 40-pin header and the DE-9 on the Waveshare adapter.
 
-**SOT packages.** The two SOT examples are drawn from above, with the marking side up, as the datasheets show them. On SOT-23, pin 1 is at the lower left, pin 2 at the lower right and pin 3 alone at the top. On SOT-223, pins 1 to 3 run along the bottom from left to right, and the tab is pin 4 at the top. Like the TO-92 page, the SOT pages list examples only. They have one fixed view and no **View** choice.
+**SOT packages.** The SOT examples are drawn from above, with the marking side up, as the datasheets show them. On SOT-23, pin 1 is at the lower left, pin 2 at the lower right and pin 3 alone at the top. On SOT-223, pins 1 to 3 run along the bottom from left to right, and the tab is pin 4 at the top. Like the TO-92 page, the SOT pages list examples only. They have one fixed view and no **View** choice.
 
 **Pin colours.** Each contact is filled with the colour of its pin type. The legend names the types the pinout uses:
 
@@ -681,6 +681,22 @@ A pinout page shows:
 - PN532 NFC Module V3
 - HC-06 (4-pin)
 
+**Serial adapters**
+
+Match the board version and header label. TX and RX refer to the device named in the drawing. Check the power output and the logic voltage separately.
+
+- Waveshare CP2102 USB UART Board (Type A, H3)
+- Waveshare FT232 USB UART Board (Type A, PORT3)
+- Waveshare CH343 USB UART Board (Type A)
+- SparkFun Serial Basic (CH340, J2)
+- Adafruit FTDI Friend (FT232RL)
+- Adafruit CP2102N / CP2104 Friend (UART)
+- Adafruit CP2105 Friend (Dual UART)
+- Waveshare USB TO TTL (FT232, 2×4)
+- Waveshare RS232 Board (H3)
+- SparkFun RS232 Shifter (JP2)
+- Waveshare USB TO RS232/485/TTL (DE-9)
+
 ### Debug and interfaces
 
 - ARM JTAG (20-pin)
@@ -881,6 +897,92 @@ A pinout page shows:
 - SN74LS47 (DIP-16)
 - SN74LS90 (DIP-14)
 - SN74LS93 (DIP-14)
+
+**Microcontrollers and packages**
+
+Search for *PIC*, *AVR*, *8051* or *WCH*. Check both the full part number and the package. The CH32V003 routes SWIO to different pins depending on the package. QFP and QFN drawings show the top view. Pin 1 is beside the dot at the upper left and numbering proceeds counter-clockwise. See the notes for center pads. The pin list gives selected alternate functions, which depend on configuration.
+
+- PIC10F200 / PIC10F202 (SOT-23-6)
+- PIC12F508 / PIC12F509 (DIP-8)
+- PIC16F84A (DIP-18)
+- PIC16F88 (DIP-18)
+- PIC16F690 (DIP-20)
+- PIC16F876A / PIC16F873A (DIP-28)
+- PIC16F886 / PIC16F883 / PIC16F882 (DIP-28)
+- PIC16F887 / PIC16F884 (DIP-40)
+- PIC18F452 / PIC18F442 (DIP-40)
+- PIC18F2550 / PIC18F2455 (DIP-28)
+- PIC18F4550 / PIC18F4455 (DIP-40)
+- PIC12F1822 (DIP-8)
+- PIC16F1825 / PIC16F1824 / PIC16F1823 (DIP-14)
+- PIC32MX250F128B (SPDIP-28)
+- ATmega8 (DIP-28)
+- ATmega1284P / ATmega644PA (DIP-40)
+- ATmega328PB (TQFP-32)
+- ATmega32U4 / ATmega16U4 (TQFP-44)
+- ATmega128 (TQFP-64)
+- ATmega2560 / ATmega1280 / ATmega640 (TQFP-100)
+- ATmega4809 (DIP-40)
+- ATtiny202 / ATtiny402 (SOIC-8)
+- ATtiny204 / ATtiny404 (SOIC-14)
+- ATtiny406 (SOIC-20)
+- ATtiny1614 (SOIC-14)
+- ATtiny1616 (SOIC-20)
+- Intel 8051AH / 8031AH (DIP-40)
+- Intel 8052AH / 8032AH (DIP-40)
+- Intel 80C51BH / 80C31BH (DIP-40)
+- AT89C51 (DIP-40)
+- AT89C52 (DIP-40)
+- AT89S51 (DIP-40)
+- AT89S52 (DIP-40)
+- STC89C52RC HD (DIP-40)
+- AT89C2051 (DIP-20)
+- N76E003AT20 (TSSOP-20)
+- EFM8BB10F8G (SOIC-16)
+- STC8G1K08 (SOP-8)
+- STC8G1K08A (SOP-8)
+- CH552G (SOP-16)
+- CH552T (TSSOP-20)
+- CH32V003F4P6 (TSSOP-20)
+- CH32V003F4U6 (QFN-20)
+- CH32V003A4M6 (SOP-16)
+- CH32V003J4M6 (SOP-8)
+- CH32V006F8P6 (TSSOP-20)
+- CH32V203C8T6 (LQFP-48)
+- CH32V203F8P6 (TSSOP-20)
+
+**USB UART bridges and RS-232 level converters**
+
+USB UART bridges use logic levels on the serial side. An RS-232 line requires a suitable transceiver. Its drivers go from logic to cable and its receivers go in the opposite direction.
+
+- CH340C (SOP-16)
+- CH340B (SOP-16)
+- CH340N (SOP-8)
+- CH340E (MSOP-10)
+- CH340K (ESSOP-10)
+- CH343G (SOP-16)
+- CH343K (ESSOP-10)
+- CH343P (QFN-16)
+- CH9102F (QFN-24)
+- CH341A (SOP-28)
+- CH341T (SSOP-20)
+- CP2102 (QFN-28)
+- CP2104 (QFN-24)
+- CP2102N (QFN-28)
+- CP2102N (QFN-24)
+- CP2102N (QFN-20)
+- FT230XS (SSOP-16)
+- FT231XS (SSOP-20)
+- PL2303HXD (SSOP-28)
+- MCP2221A (DIP-14)
+- MAX202 (SOIC-16)
+- MAX3232E (SOIC-16)
+- TRSF3232E (TSSOP-16)
+- MAX3221 (TSSOP-16)
+- TRSF3221E (TSSOP-16)
+- MAX3238 (TSSOP-28)
+- MC1488 / SN75188 (DIP-14)
+- MC1489 / SN75189 (DIP-14)
 
 **Retro ICs**
 

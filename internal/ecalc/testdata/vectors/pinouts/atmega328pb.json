@@ -1,0 +1,65 @@
+{
+  "pinout": "atmega328pb",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 27,
+        "power": 2,
+        "ground": 2,
+        "signal": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "PD3/INT1",
+          "type": "io",
+          "ref": "Microchip ATmega328PB DS40001906C, p. 14, Fig. 5-1, 32 TQFP"
+        },
+        {
+          "number": "3",
+          "name": "PE0/SDA1",
+          "type": "io",
+          "ref": "Microchip ATmega328PB DS40001906C, p. 14, Fig. 5-1, 32 TQFP"
+        },
+        {
+          "number": "6",
+          "name": "PE1/SCL1",
+          "type": "io",
+          "ref": "Microchip ATmega328PB DS40001906C, p. 14, Fig. 5-1, 32 TQFP"
+        },
+        {
+          "number": "18",
+          "name": "AVCC",
+          "type": "power",
+          "ref": "Microchip ATmega328PB DS40001906C, p. 14, Fig. 5-1, 32 TQFP"
+        },
+        {
+          "number": "29",
+          "name": "PC6/RESET",
+          "type": "io",
+          "ref": "Microchip ATmega328PB DS40001906C, p. 14, Fig. 5-1, 32 TQFP"
+        },
+        {
+          "number": "32",
+          "name": "PD2/INT0",
+          "type": "io",
+          "ref": "Microchip ATmega328PB DS40001906C, p. 14, Fig. 5-1, 32 TQFP"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit AVR MCU",
+          "ref": "Microchip ATmega328PB DS40001906C, p. 14, Fig. 5-1, 32 TQFP"
+        },
+        {
+          "param": "interface",
+          "text": "2 × USART, 2 × SPI, 2 × TWI",
+          "ref": "Microchip ATmega328PB DS40001906C, p. 14, Fig. 5-1, 32 TQFP"
+        }
+      ]
+    }
+  ]
+}

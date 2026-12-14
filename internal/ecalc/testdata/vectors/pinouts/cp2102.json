@@ -1,0 +1,78 @@
+{
+  "pinout": "cp2102",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 10,
+        "ground": 1,
+        "data": 4,
+        "power": 2,
+        "nc": 11
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "DCD",
+          "type": "signal",
+          "ref": "Silicon Labs CP2102, pp. 6–7, Table 5 and QFN28 top view"
+        },
+        {
+          "number": "3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Silicon Labs CP2102, pp. 6–7, Table 5 and QFN28 top view"
+        },
+        {
+          "number": "4",
+          "name": "D+",
+          "type": "data",
+          "ref": "Silicon Labs CP2102, pp. 6–7, Table 5 and QFN28 top view"
+        },
+        {
+          "number": "7",
+          "name": "REGIN",
+          "type": "power",
+          "ref": "Silicon Labs CP2102, pp. 6–7, Table 5 and QFN28 top view"
+        },
+        {
+          "number": "11",
+          "name": "/SUSPEND",
+          "type": "signal",
+          "ref": "Silicon Labs CP2102, pp. 6–7, Table 5 and QFN28 top view"
+        },
+        {
+          "number": "25",
+          "name": "RXD",
+          "type": "data",
+          "ref": "Silicon Labs CP2102, pp. 6–7, Table 5 and QFN28 top view"
+        },
+        {
+          "number": "26",
+          "name": "TXD",
+          "type": "data",
+          "ref": "Silicon Labs CP2102, pp. 6–7, Table 5 and QFN28 top view"
+        },
+        {
+          "number": "28",
+          "name": "DTR",
+          "type": "signal",
+          "ref": "Silicon Labs CP2102, pp. 6–7, Table 5 and QFN28 top view"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "USB serial bridge",
+          "ref": "Silicon Labs CP2102, pp. 6–7, Table 5 and QFN28 top view"
+        },
+        {
+          "param": "interface",
+          "text": "USB ↔ UART",
+          "ref": "Silicon Labs CP2102, pp. 6–7, Table 5 and QFN28 top view"
+        }
+      ]
+    }
+  ]
+}

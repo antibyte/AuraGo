@@ -1,0 +1,65 @@
+{
+  "pinout": "i80c51bh",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 32,
+        "signal": 6,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "P1.0",
+          "type": "io",
+          "ref": "Intel Automotive 80C31BH/80C51BH/87C51, p. 4, PDIP drawing 270419-3"
+        },
+        {
+          "number": "10",
+          "name": "P3.0/RXD",
+          "type": "io",
+          "ref": "Intel Automotive 80C31BH/80C51BH/87C51, p. 4, PDIP drawing 270419-3"
+        },
+        {
+          "number": "20",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Intel Automotive 80C31BH/80C51BH/87C51, p. 4, PDIP drawing 270419-3"
+        },
+        {
+          "number": "29",
+          "name": "/PSEN",
+          "type": "signal",
+          "ref": "Intel Automotive 80C31BH/80C51BH/87C51, p. 4, PDIP drawing 270419-3"
+        },
+        {
+          "number": "39",
+          "name": "P0.0/AD0",
+          "type": "io",
+          "ref": "Intel Automotive 80C31BH/80C51BH/87C51, p. 4, PDIP drawing 270419-3"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Intel Automotive 80C31BH/80C51BH/87C51, p. 4, PDIP drawing 270419-3"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8051 family MCU",
+          "ref": "Intel Automotive 80C31BH/80C51BH/87C51, p. 4, PDIP drawing 270419-3"
+        },
+        {
+          "param": "interface",
+          "text": "UART",
+          "ref": "Intel Automotive 80C31BH/80C51BH/87C51, p. 4, PDIP drawing 270419-3"
+        }
+      ]
+    }
+  ]
+}

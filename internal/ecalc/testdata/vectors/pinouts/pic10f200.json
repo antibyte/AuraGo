@@ -1,0 +1,53 @@
+{
+  "pinout": "pic10f200",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 3,
+        "ground": 1,
+        "power": 1,
+        "signal": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GP0/ICSPDAT",
+          "type": "io",
+          "ref": "Microchip PIC10F200/202/204/206 DS40001239F, p. 2, Fig. 1, SOT-23-6, upper diagram"
+        },
+        {
+          "number": "2",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Microchip PIC10F200/202/204/206 DS40001239F, p. 2, Fig. 1, SOT-23-6, upper diagram"
+        },
+        {
+          "number": "5",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Microchip PIC10F200/202/204/206 DS40001239F, p. 2, Fig. 1, SOT-23-6, upper diagram"
+        },
+        {
+          "number": "6",
+          "name": "GP3/MCLR",
+          "type": "signal",
+          "ref": "Microchip PIC10F200/202/204/206 DS40001239F, p. 2, Fig. 1, SOT-23-6, upper diagram"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit PIC MCU",
+          "ref": "Microchip PIC10F200/202/204/206 DS40001239F, p. 2, Fig. 1, SOT-23-6, upper diagram"
+        },
+        {
+          "param": "interface",
+          "text": "ICSP, Timer0",
+          "ref": "Microchip PIC10F200/202/204/206 DS40001239F, p. 2, Fig. 1, SOT-23-6, upper diagram"
+        }
+      ]
+    }
+  ]
+}

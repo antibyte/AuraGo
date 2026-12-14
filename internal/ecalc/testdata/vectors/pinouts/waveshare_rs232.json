@@ -1,0 +1,59 @@
+{
+  "pinout": "waveshare_rs232",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "data": 2,
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Waveshare RS232 Board schematic, 232_H3 and U7_232 driver and receiver nets"
+        },
+        {
+          "number": "3",
+          "name": "R1O",
+          "type": "data",
+          "ref": "Waveshare RS232 Board schematic, 232_H3 and U7_232 driver and receiver nets"
+        },
+        {
+          "number": "4",
+          "name": "T1I",
+          "type": "data",
+          "ref": "Waveshare RS232 Board schematic, 232_H3 and U7_232 driver and receiver nets"
+        },
+        {
+          "number": "5",
+          "name": "MCU-CTS",
+          "type": "signal",
+          "ref": "Waveshare RS232 Board schematic, 232_H3 and U7_232 driver and receiver nets"
+        },
+        {
+          "number": "6",
+          "name": "MCU-RTS",
+          "type": "signal",
+          "ref": "Waveshare RS232 Board schematic, 232_H3 and U7_232 driver and receiver nets"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Serial adapter module",
+          "ref": "Waveshare RS232 Board schematic, 232_H3 and U7_232 driver and receiver nets"
+        },
+        {
+          "param": "interface",
+          "text": "UART ↔ RS-232",
+          "ref": "Waveshare RS232 Board schematic, 232_H3 and U7_232 driver and receiver nets"
+        }
+      ]
+    }
+  ]
+}

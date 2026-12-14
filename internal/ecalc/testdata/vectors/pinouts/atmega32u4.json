@@ -1,0 +1,72 @@
+{
+  "pinout": "atmega32u4",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 26,
+        "power": 7,
+        "data": 2,
+        "ground": 5,
+        "signal": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "PE6/INT6",
+          "type": "io",
+          "ref": "Atmel ATmega16U4/32U4 7766J, p. 3, Fig. 1-1, TQFP-44"
+        },
+        {
+          "number": "3",
+          "name": "D-",
+          "type": "data",
+          "ref": "Atmel ATmega16U4/32U4 7766J, p. 3, Fig. 1-1, TQFP-44"
+        },
+        {
+          "number": "4",
+          "name": "D+",
+          "type": "data",
+          "ref": "Atmel ATmega16U4/32U4 7766J, p. 3, Fig. 1-1, TQFP-44"
+        },
+        {
+          "number": "13",
+          "name": "RESET",
+          "type": "signal",
+          "ref": "Atmel ATmega16U4/32U4 7766J, p. 3, Fig. 1-1, TQFP-44"
+        },
+        {
+          "number": "18",
+          "name": "PD0/SCL",
+          "type": "io",
+          "ref": "Atmel ATmega16U4/32U4 7766J, p. 3, Fig. 1-1, TQFP-44"
+        },
+        {
+          "number": "33",
+          "name": "PE2/HWB",
+          "type": "io",
+          "ref": "Atmel ATmega16U4/32U4 7766J, p. 3, Fig. 1-1, TQFP-44"
+        },
+        {
+          "number": "44",
+          "name": "AVCC",
+          "type": "power",
+          "ref": "Atmel ATmega16U4/32U4 7766J, p. 3, Fig. 1-1, TQFP-44"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit AVR MCU",
+          "ref": "Atmel ATmega16U4/32U4 7766J, p. 3, Fig. 1-1, TQFP-44"
+        },
+        {
+          "param": "interface",
+          "text": "USB, USART, SPI, TWI",
+          "ref": "Atmel ATmega16U4/32U4 7766J, p. 3, Fig. 1-1, TQFP-44"
+        }
+      ]
+    }
+  ]
+}

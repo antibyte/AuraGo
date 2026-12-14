@@ -1,0 +1,535 @@
+# Package drawings and sources in documentation/ecalc-sources/pinouts/ics/.
+
+- id: pic10f200
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "PIC10F200 / PIC10F202 (SOT-23-6)", da: "PIC10F200 / PIC10F202 (SOT-23-6)", de: "PIC10F200 / PIC10F202 (SOT-23-6)", el: "PIC10F200 / PIC10F202 (SOT-23-6)", en: "PIC10F200 / PIC10F202 (SOT-23-6)", es: "PIC10F200 / PIC10F202 (SOT-23-6)", fr: "PIC10F200 / PIC10F202 (SOT-23-6)", hi: "PIC10F200 / PIC10F202 (SOT-23-6)", it: "PIC10F200 / PIC10F202 (SOT-23-6)", ja: "PIC10F200 / PIC10F202 (SOT-23-6)", nl: "PIC10F200 / PIC10F202 (SOT-23-6)", "no": "PIC10F200 / PIC10F202 (SOT-23-6)", pl: "PIC10F200 / PIC10F202 (SOT-23-6)", pt: "PIC10F200 / PIC10F202 (SOT-23-6)", sv: "PIC10F200 / PIC10F202 (SOT-23-6)", zh: "PIC10F200 / PIC10F202 (SOT-23-6)"}
+  doc: {en: "Small PIC with four port pins. SOT-23-6, top view.", de: "Kleiner PIC mit vier Portpins. SOT-23-6, Draufsicht."}
+  notes: {en: "Pin 1 is at the lower left. GP3 is input only and can serve as reset. The DIP-8 pin numbers differ.", de: "Pin 1 liegt unten links. GP3 ist ein reiner Eingang und kann den Reset auslösen. Im DIP-8 gilt eine andere Nummerierung."}
+  tags: ["pic10f200", "pic10f200 / pic10f202", "sot-23-6", "sot236", "pic", "microchip", "microcontroller", "mikrocontroller", "mcu", "icsp", "pic10", "pic10f", "pic10f202"]
+  source: "Microchip PIC10F200/202/204/206 DS40001239F, p. 2, Fig. 1, SOT-23-6, upper diagram"
+  shape: {type: "to", package: "sot23_6", pins: ["1", "2", "3", "4", "5", "6"]}
+  specs:
+    - {param: "type", text: {en: "8-bit PIC MCU", de: "8-Bit-PIC-Mikrocontroller"}}
+    - {param: "interface", text: {en: "ICSP, Timer0", de: "ICSP, Timer0"}}
+  pins:
+    - {number: "1", name: "GP0/ICSPDAT", function: {en: "Digital I/O 0, Programming data", de: "Digitaler Ein-/Ausgang 0, Programmierdaten"}, type: "io"}
+    - {number: "2", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "GP1/ICSPCLK", function: {en: "Digital I/O 1, Programming clock", de: "Digitaler Ein-/Ausgang 1, Programmiertakt"}, type: "io"}
+    - {number: "4", name: "GP2/T0CKI", function: {en: "Digital I/O 2, Timer 0 clock input", de: "Digitaler Ein-/Ausgang 2, Takteingang für Timer 0"}, type: "io"}
+    - {number: "5", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "6", name: "GP3/MCLR", function: {en: "Digital input, Active-low reset", de: "Digitaleingang, Low-aktiver Reset"}, type: "signal"}
+
+- id: pic12f508
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "PIC12F508 / PIC12F509 (DIP-8)", da: "PIC12F508 / PIC12F509 (DIP-8)", de: "PIC12F508 / PIC12F509 (DIP-8)", el: "PIC12F508 / PIC12F509 (DIP-8)", en: "PIC12F508 / PIC12F509 (DIP-8)", es: "PIC12F508 / PIC12F509 (DIP-8)", fr: "PIC12F508 / PIC12F509 (DIP-8)", hi: "PIC12F508 / PIC12F509 (DIP-8)", it: "PIC12F508 / PIC12F509 (DIP-8)", ja: "PIC12F508 / PIC12F509 (DIP-8)", nl: "PIC12F508 / PIC12F509 (DIP-8)", "no": "PIC12F508 / PIC12F509 (DIP-8)", pl: "PIC12F508 / PIC12F509 (DIP-8)", pt: "PIC12F508 / PIC12F509 (DIP-8)", sv: "PIC12F508 / PIC12F509 (DIP-8)", zh: "PIC12F508 / PIC12F509 (DIP-8)"}
+  doc: {en: "Baseline PIC with six port pins. DIP-8, top view.", de: "Baseline-PIC mit sechs Portpins. DIP-8, Draufsicht."}
+  notes: {en: "GP3 shares pin 4 with the reset and programming voltage input. GP4 and GP5 can serve the oscillator.", de: "GP3 teilt Pin 4 mit dem Reset und dem Eingang für die Programmierspannung. GP4 und GP5 können als Oszillatoranschlüsse dienen."}
+  tags: ["pic12f508", "pic12f508 / pic12f509", "dip-8", "dip8", "pic", "microchip", "microcontroller", "mikrocontroller", "mcu", "icsp", "pic12", "pic12f", "pic12f509"]
+  source: "Microchip PIC12F508/509/16F505 DS41236E, p. 4, 8-pin PDIP"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "8-bit PIC MCU", de: "8-Bit-PIC-Mikrocontroller"}}
+    - {param: "interface", text: {en: "ICSP, Timer0", de: "ICSP, Timer0"}}
+  pins:
+    - {number: "1", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "2", name: "GP5/OSC1", function: {en: "Digital I/O 5, Oscillator input", de: "Digitaler Ein-/Ausgang 5, Oszillatoreingang"}, type: "io"}
+    - {number: "3", name: "GP4/OSC2", function: {en: "Digital I/O 4, Oscillator output", de: "Digitaler Ein-/Ausgang 4, Oszillatorausgang"}, type: "io"}
+    - {number: "4", name: "GP3/MCLR", function: {en: "Digital input, Active-low reset", de: "Digitaleingang, Low-aktiver Reset"}, type: "signal"}
+    - {number: "5", name: "GP2/T0CKI", function: {en: "Digital I/O 2, Timer 0 clock input", de: "Digitaler Ein-/Ausgang 2, Takteingang für Timer 0"}, type: "io"}
+    - {number: "6", name: "GP1/ICSPCLK", function: {en: "Digital I/O 1, Programming clock", de: "Digitaler Ein-/Ausgang 1, Programmiertakt"}, type: "io"}
+    - {number: "7", name: "GP0/ICSPDAT", function: {en: "Digital I/O 0, Programming data", de: "Digitaler Ein-/Ausgang 0, Programmierdaten"}, type: "io"}
+    - {number: "8", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: pic16f84a
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "PIC16F84A (DIP-18)", da: "PIC16F84A (DIP-18)", de: "PIC16F84A (DIP-18)", el: "PIC16F84A (DIP-18)", en: "PIC16F84A (DIP-18)", es: "PIC16F84A (DIP-18)", fr: "PIC16F84A (DIP-18)", hi: "PIC16F84A (DIP-18)", it: "PIC16F84A (DIP-18)", ja: "PIC16F84A (DIP-18)", nl: "PIC16F84A (DIP-18)", "no": "PIC16F84A (DIP-18)", pl: "PIC16F84A (DIP-18)", pt: "PIC16F84A (DIP-18)", sv: "PIC16F84A (DIP-18)", zh: "PIC16F84A (DIP-18)"}
+  doc: {en: "Classic PIC with 13 port pins and data EEPROM. DIP-18, top view.", de: "Klassischer PIC mit 13 Portpins und Daten-EEPROM. DIP-18, Draufsicht."}
+  notes: {en: "RA4 doubles as the Timer0 input and has an open-drain output. Serial programming uses RB6 for clock and RB7 for data.", de: "RA4 dient auch als Timer0-Eingang und hat einen Open-Drain-Ausgang. Beim seriellen Programmieren führt RB6 den Takt und RB7 die Daten."}
+  tags: ["pic16f84a", "dip-18", "dip18", "pic", "microchip", "microcontroller", "mikrocontroller", "mcu", "icsp", "pic16", "pic16f", "pic16f84", "retro"]
+  source: "Microchip PIC16F84A DS35007B, pp. 3 and 6, 18-pin PDIP and Table 1-1, ICSP section"
+  shape: {type: "dip", pins: 18}
+  specs:
+    - {param: "type", text: {en: "8-bit PIC MCU", de: "8-Bit-PIC-Mikrocontroller"}}
+    - {param: "interface", text: {en: "ICSP, Timer0", de: "ICSP, Timer0"}}
+  pins:
+    - {number: "1", name: "RA2", function: {en: "Port A bit 2", de: "Port A, Bit 2"}, type: "io"}
+    - {number: "2", name: "RA3", function: {en: "Port A bit 3", de: "Port A, Bit 3"}, type: "io"}
+    - {number: "3", name: "RA4/T0CKI", function: {en: "Port A bit 4, Timer 0 clock input", de: "Port A, Bit 4, Takteingang für Timer 0"}, type: "io"}
+    - {number: "4", name: "MCLR/VPP", function: {en: "Active-low master clear and programming voltage", de: "Low-aktiver Reset und Programmierspannung"}, type: "signal"}
+    - {number: "5", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "6", name: "RB0/INT", function: {en: "Port B bit 0, External interrupt", de: "Port B, Bit 0, Externer Interrupt"}, type: "io"}
+    - {number: "7", name: "RB1", function: {en: "Port B bit 1", de: "Port B, Bit 1"}, type: "io"}
+    - {number: "8", name: "RB2", function: {en: "Port B bit 2", de: "Port B, Bit 2"}, type: "io"}
+    - {number: "9", name: "RB3", function: {en: "Port B bit 3", de: "Port B, Bit 3"}, type: "io"}
+    - {number: "10", name: "RB4", function: {en: "Port B bit 4", de: "Port B, Bit 4"}, type: "io"}
+    - {number: "11", name: "RB5", function: {en: "Port B bit 5", de: "Port B, Bit 5"}, type: "io"}
+    - {number: "12", name: "RB6/PGC", function: {en: "Port B bit 6, Programming clock", de: "Port B, Bit 6, Programmiertakt"}, type: "io"}
+    - {number: "13", name: "RB7/PGD", function: {en: "Port B bit 7, Programming data", de: "Port B, Bit 7, Programmierdaten"}, type: "io"}
+    - {number: "14", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "15", name: "OSC2", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "16", name: "OSC1", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "17", name: "RA0", function: {en: "Port A bit 0", de: "Port A, Bit 0"}, type: "io"}
+    - {number: "18", name: "RA1", function: {en: "Port A bit 1", de: "Port A, Bit 1"}, type: "io"}
+
+- id: pic16f88
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "PIC16F88 (DIP-18)", da: "PIC16F88 (DIP-18)", de: "PIC16F88 (DIP-18)", el: "PIC16F88 (DIP-18)", en: "PIC16F88 (DIP-18)", es: "PIC16F88 (DIP-18)", fr: "PIC16F88 (DIP-18)", hi: "PIC16F88 (DIP-18)", it: "PIC16F88 (DIP-18)", ja: "PIC16F88 (DIP-18)", nl: "PIC16F88 (DIP-18)", "no": "PIC16F88 (DIP-18)", pl: "PIC16F88 (DIP-18)", pt: "PIC16F88 (DIP-18)", sv: "PIC16F88 (DIP-18)", zh: "PIC16F88 (DIP-18)"}
+  doc: {en: "PIC with internal oscillator and seven analog channels. DIP-18, top view.", de: "PIC mit internem Oszillator und sieben Analogkanälen. DIP-18, Draufsicht."}
+  notes: {en: "The UART receives on RB2 and transmits on RB5. RB6 and RB7 can also be analog inputs AN5 and AN6.", de: "Die UART empfängt an RB2 und sendet an RB5. RB6 und RB7 können auch als Analogeingänge AN5 und AN6 arbeiten."}
+  tags: ["pic16f88", "dip-18", "dip18", "pic", "microchip", "microcontroller", "mikrocontroller", "mcu", "icsp", "pic16", "pic16f"]
+  source: "Microchip PIC16F87/88 DS30487D, p. 1, PIC16F88 18-pin diagram and pin descriptions"
+  shape: {type: "dip", pins: 18}
+  specs:
+    - {param: "type", text: {en: "8-bit PIC MCU", de: "8-Bit-PIC-Mikrocontroller"}}
+    - {param: "interface", text: {en: "ICSP, UART, SPI, I²C", de: "ICSP, UART, SPI, I²C"}}
+  pins:
+    - {number: "1", name: "RA2/AN2", function: {en: "Port A bit 2, analog input 2", de: "Port A, Bit 2, Analogeingang 2"}, type: "io"}
+    - {number: "2", name: "RA3/AN3", function: {en: "Port A bit 3, analog input 3", de: "Port A, Bit 3, Analogeingang 3"}, type: "io"}
+    - {number: "3", name: "RA4/AN4", function: {en: "Port A bit 4, analog input 4", de: "Port A, Bit 4, Analogeingang 4"}, type: "io"}
+    - {number: "4", name: "RA5/MCLR", function: {en: "Digital input, Active-low reset", de: "Digitaleingang, Low-aktiver Reset"}, type: "signal"}
+    - {number: "5", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "6", name: "RB0/INT", function: {en: "Port B bit 0, External interrupt", de: "Port B, Bit 0, Externer Interrupt"}, type: "io"}
+    - {number: "7", name: "RB1/SDA", function: {en: "Port B bit 1, I²C data", de: "Port B, Bit 1, I²C-Daten"}, type: "io"}
+    - {number: "8", name: "RB2/RX", function: {en: "Port B bit 2, UART receive", de: "Port B, Bit 2, UART-Empfangsleitung"}, type: "io"}
+    - {number: "9", name: "RB3/PGM", function: {en: "Port B bit 3, Low-voltage programming", de: "Port B, Bit 3, Niedervoltprogrammierung"}, type: "io"}
+    - {number: "10", name: "RB4/SCL", function: {en: "Port B bit 4, I²C clock", de: "Port B, Bit 4, I²C-Takt"}, type: "io"}
+    - {number: "11", name: "RB5/TX", function: {en: "Port B bit 5, UART transmit", de: "Port B, Bit 5, UART-Sendeleitung"}, type: "io"}
+    - {number: "12", name: "RB6/PGC", function: {en: "Port B bit 6, Programming clock", de: "Port B, Bit 6, Programmiertakt"}, type: "io"}
+    - {number: "13", name: "RB7/PGD", function: {en: "Port B bit 7, Programming data", de: "Port B, Bit 7, Programmierdaten"}, type: "io"}
+    - {number: "14", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "15", name: "RA6/OSC2", function: {en: "Port A bit 6, Oscillator output", de: "Port A, Bit 6, Oszillatorausgang"}, type: "io"}
+    - {number: "16", name: "RA7/OSC1", function: {en: "Port A bit 7, Oscillator input", de: "Port A, Bit 7, Oszillatoreingang"}, type: "io"}
+    - {number: "17", name: "RA0/AN0", function: {en: "Port A bit 0, analog input 0", de: "Port A, Bit 0, Analogeingang 0"}, type: "io"}
+    - {number: "18", name: "RA1/AN1", function: {en: "Port A bit 1, analog input 1", de: "Port A, Bit 1, Analogeingang 1"}, type: "io"}
+
+- id: pic16f690
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "PIC16F690 (DIP-20)", da: "PIC16F690 (DIP-20)", de: "PIC16F690 (DIP-20)", el: "PIC16F690 (DIP-20)", en: "PIC16F690 (DIP-20)", es: "PIC16F690 (DIP-20)", fr: "PIC16F690 (DIP-20)", hi: "PIC16F690 (DIP-20)", it: "PIC16F690 (DIP-20)", ja: "PIC16F690 (DIP-20)", nl: "PIC16F690 (DIP-20)", "no": "PIC16F690 (DIP-20)", pl: "PIC16F690 (DIP-20)", pt: "PIC16F690 (DIP-20)", sv: "PIC16F690 (DIP-20)", zh: "PIC16F690 (DIP-20)"}
+  doc: {en: "PIC with twelve analog channels and a serial port. DIP-20, top view.", de: "PIC mit zwölf Analogkanälen und serieller Schnittstelle. DIP-20, Draufsicht."}
+  notes: {en: "ICSP uses RA0 and RA1. Port B starts at RB4. The UART pins flank the serial clock pin RB6.", de: "ICSP nutzt RA0 und RA1. Port B beginnt bei RB4. Die UART-Anschlüsse liegen direkt neben dem Taktpin RB6."}
+  tags: ["pic16f690", "dip-20", "dip20", "pic", "microchip", "microcontroller", "mikrocontroller", "mcu", "icsp", "pic16", "pic16f", "uart"]
+  source: "Microchip PIC16F631/677/685/687/689/690 DS41262D, p. 8, PIC16F690 20-pin diagram and allocation table"
+  shape: {type: "dip", pins: 20}
+  specs:
+    - {param: "type", text: {en: "8-bit PIC MCU", de: "8-Bit-PIC-Mikrocontroller"}}
+    - {param: "interface", text: {en: "ICSP, EUSART, SPI, I²C", de: "ICSP, EUSART, SPI, I²C"}}
+  pins:
+    - {number: "1", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "2", name: "RA5/OSC1", function: {en: "Port A bit 5, Oscillator input", de: "Port A, Bit 5, Oszillatoreingang"}, type: "io"}
+    - {number: "3", name: "RA4/OSC2", function: {en: "Port A bit 4, Oscillator output", de: "Port A, Bit 4, Oszillatorausgang"}, type: "io"}
+    - {number: "4", name: "RA3/MCLR", function: {en: "Digital input, Active-low reset", de: "Digitaleingang, Low-aktiver Reset"}, type: "signal"}
+    - {number: "5", name: "RC5/CCP1", function: {en: "Port C bit 5, CCP1", de: "Port C, Bit 5, CCP1"}, type: "io"}
+    - {number: "6", name: "RC4", function: {en: "Port C bit 4", de: "Port C, Bit 4"}, type: "io"}
+    - {number: "7", name: "RC3/AN7", function: {en: "Port C bit 3, analog input 7", de: "Port C, Bit 3, Analogeingang 7"}, type: "io"}
+    - {number: "8", name: "RC6/AN8", function: {en: "Port C bit 6, analog input 8", de: "Port C, Bit 6, Analogeingang 8"}, type: "io"}
+    - {number: "9", name: "RC7/SDO", function: {en: "Port C bit 7, SDO", de: "Port C, Bit 7, SDO"}, type: "io"}
+    - {number: "10", name: "RB7/TX", function: {en: "Port B bit 7, UART transmit", de: "Port B, Bit 7, UART-Sendeleitung"}, type: "io"}
+    - {number: "11", name: "RB6/SCL", function: {en: "Port B bit 6, I²C clock", de: "Port B, Bit 6, I²C-Takt"}, type: "io"}
+    - {number: "12", name: "RB5/RX", function: {en: "Port B bit 5, UART receive", de: "Port B, Bit 5, UART-Empfangsleitung"}, type: "io"}
+    - {number: "13", name: "RB4/SDA", function: {en: "Port B bit 4, I²C data", de: "Port B, Bit 4, I²C-Daten"}, type: "io"}
+    - {number: "14", name: "RC2/AN6", function: {en: "Port C bit 2, analog input 6", de: "Port C, Bit 2, Analogeingang 6"}, type: "io"}
+    - {number: "15", name: "RC1/AN5", function: {en: "Port C bit 1, analog input 5", de: "Port C, Bit 1, Analogeingang 5"}, type: "io"}
+    - {number: "16", name: "RC0/AN4", function: {en: "Port C bit 0, analog input 4", de: "Port C, Bit 0, Analogeingang 4"}, type: "io"}
+    - {number: "17", name: "RA2/AN2", function: {en: "Port A bit 2, analog input 2", de: "Port A, Bit 2, Analogeingang 2"}, type: "io"}
+    - {number: "18", name: "RA1/ICSPCLK", function: {en: "Port A bit 1, Programming clock", de: "Port A, Bit 1, Programmiertakt"}, type: "io"}
+    - {number: "19", name: "RA0/ICSPDAT", function: {en: "Port A bit 0, Programming data", de: "Port A, Bit 0, Programmierdaten"}, type: "io"}
+    - {number: "20", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: pic16f876a
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "PIC16F876A / PIC16F873A (DIP-28)", da: "PIC16F876A / PIC16F873A (DIP-28)", de: "PIC16F876A / PIC16F873A (DIP-28)", el: "PIC16F876A / PIC16F873A (DIP-28)", en: "PIC16F876A / PIC16F873A (DIP-28)", es: "PIC16F876A / PIC16F873A (DIP-28)", fr: "PIC16F876A / PIC16F873A (DIP-28)", hi: "PIC16F876A / PIC16F873A (DIP-28)", it: "PIC16F876A / PIC16F873A (DIP-28)", ja: "PIC16F876A / PIC16F873A (DIP-28)", nl: "PIC16F876A / PIC16F873A (DIP-28)", "no": "PIC16F876A / PIC16F873A (DIP-28)", pl: "PIC16F876A / PIC16F873A (DIP-28)", pt: "PIC16F876A / PIC16F873A (DIP-28)", sv: "PIC16F876A / PIC16F873A (DIP-28)", zh: "PIC16F876A / PIC16F873A (DIP-28)"}
+  doc: {en: "28-pin member of the PIC16F87xA family with five ADC inputs. DIP-28, top view.", de: "28-poliger PIC16F87xA mit fünf ADC-Eingängen. DIP-28, Draufsicht."}
+  notes: {en: "SCL and SDA share pins 14 and 15 with the SPI clock and data input. Both VSS pins are ground.", de: "SCL und SDA teilen sich Pin 14 und 15 mit dem SPI-Takt und dem SPI-Dateneingang. Beide VSS-Pins sind Masse."}
+  tags: ["pic16f876a", "pic16f876a / pic16f873a", "dip-28", "dip28", "pic", "microchip", "microcontroller", "mikrocontroller", "mcu", "icsp", "pic16", "pic16f", "pic16f873a", "adc"]
+  source: "Microchip PIC16F87XA DS39582C, p. 2, 28-pin PDIP and pin descriptions"
+  shape: {type: "dip", pins: 28}
+  specs:
+    - {param: "type", text: {en: "8-bit PIC MCU", de: "8-Bit-PIC-Mikrocontroller"}}
+    - {param: "interface", text: {en: "ICSP, UART, SPI, I²C", de: "ICSP, UART, SPI, I²C"}}
+  pins:
+    - {number: "1", name: "MCLR/VPP", function: {en: "Active-low master clear and programming voltage", de: "Low-aktiver Reset und Programmierspannung"}, type: "signal"}
+    - {number: "2", name: "RA0/AN0", function: {en: "Port A bit 0, analog input 0", de: "Port A, Bit 0, Analogeingang 0"}, type: "io"}
+    - {number: "3", name: "RA1/AN1", function: {en: "Port A bit 1, analog input 1", de: "Port A, Bit 1, Analogeingang 1"}, type: "io"}
+    - {number: "4", name: "RA2/AN2", function: {en: "Port A bit 2, analog input 2", de: "Port A, Bit 2, Analogeingang 2"}, type: "io"}
+    - {number: "5", name: "RA3/AN3", function: {en: "Port A bit 3, analog input 3", de: "Port A, Bit 3, Analogeingang 3"}, type: "io"}
+    - {number: "6", name: "RA4/T0CKI", function: {en: "Port A bit 4, Timer 0 clock input", de: "Port A, Bit 4, Takteingang für Timer 0"}, type: "io"}
+    - {number: "7", name: "RA5/AN4", function: {en: "Port A bit 5, analog input 4", de: "Port A, Bit 5, Analogeingang 4"}, type: "io"}
+    - {number: "8", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "9", name: "OSC1", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "10", name: "OSC2", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "11", name: "RC0", function: {en: "Port C bit 0", de: "Port C, Bit 0"}, type: "io"}
+    - {number: "12", name: "RC1/CCP2", function: {en: "Port C bit 1, CCP2", de: "Port C, Bit 1, CCP2"}, type: "io"}
+    - {number: "13", name: "RC2/CCP1", function: {en: "Port C bit 2, CCP1", de: "Port C, Bit 2, CCP1"}, type: "io"}
+    - {number: "14", name: "RC3/SCL", function: {en: "Port C bit 3, I²C clock", de: "Port C, Bit 3, I²C-Takt"}, type: "io"}
+    - {number: "15", name: "RC4/SDA", function: {en: "Port C bit 4, I²C data", de: "Port C, Bit 4, I²C-Daten"}, type: "io"}
+    - {number: "16", name: "RC5/SDO", function: {en: "Port C bit 5, SDO", de: "Port C, Bit 5, SDO"}, type: "io"}
+    - {number: "17", name: "RC6/TX", function: {en: "Port C bit 6, UART transmit", de: "Port C, Bit 6, UART-Sendeleitung"}, type: "io"}
+    - {number: "18", name: "RC7/RX", function: {en: "Port C bit 7, UART receive", de: "Port C, Bit 7, UART-Empfangsleitung"}, type: "io"}
+    - {number: "19", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "20", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "21", name: "RB0/INT", function: {en: "Port B bit 0, External interrupt", de: "Port B, Bit 0, Externer Interrupt"}, type: "io"}
+    - {number: "22", name: "RB1", function: {en: "Port B bit 1", de: "Port B, Bit 1"}, type: "io"}
+    - {number: "23", name: "RB2", function: {en: "Port B bit 2", de: "Port B, Bit 2"}, type: "io"}
+    - {number: "24", name: "RB3/PGM", function: {en: "Port B bit 3, Low-voltage programming", de: "Port B, Bit 3, Niedervoltprogrammierung"}, type: "io"}
+    - {number: "25", name: "RB4", function: {en: "Port B bit 4", de: "Port B, Bit 4"}, type: "io"}
+    - {number: "26", name: "RB5", function: {en: "Port B bit 5", de: "Port B, Bit 5"}, type: "io"}
+    - {number: "27", name: "RB6/PGC", function: {en: "Port B bit 6, Programming clock", de: "Port B, Bit 6, Programmiertakt"}, type: "io"}
+    - {number: "28", name: "RB7/PGD", function: {en: "Port B bit 7, Programming data", de: "Port B, Bit 7, Programmierdaten"}, type: "io"}
+
+- id: pic16f886
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "PIC16F886 / PIC16F883 / PIC16F882 (DIP-28)", da: "PIC16F886 / PIC16F883 / PIC16F882 (DIP-28)", de: "PIC16F886 / PIC16F883 / PIC16F882 (DIP-28)", el: "PIC16F886 / PIC16F883 / PIC16F882 (DIP-28)", en: "PIC16F886 / PIC16F883 / PIC16F882 (DIP-28)", es: "PIC16F886 / PIC16F883 / PIC16F882 (DIP-28)", fr: "PIC16F886 / PIC16F883 / PIC16F882 (DIP-28)", hi: "PIC16F886 / PIC16F883 / PIC16F882 (DIP-28)", it: "PIC16F886 / PIC16F883 / PIC16F882 (DIP-28)", ja: "PIC16F886 / PIC16F883 / PIC16F882 (DIP-28)", nl: "PIC16F886 / PIC16F883 / PIC16F882 (DIP-28)", "no": "PIC16F886 / PIC16F883 / PIC16F882 (DIP-28)", pl: "PIC16F886 / PIC16F883 / PIC16F882 (DIP-28)", pt: "PIC16F886 / PIC16F883 / PIC16F882 (DIP-28)", sv: "PIC16F886 / PIC16F883 / PIC16F882 (DIP-28)", zh: "PIC16F886 / PIC16F883 / PIC16F882 (DIP-28)"}
+  doc: {en: "PIC16 with eleven ADC channels and an internal oscillator. DIP-28, top view.", de: "PIC16 mit elf ADC-Kanälen und internem Oszillator. DIP-28, Draufsicht."}
+  notes: {en: "RE3 is an input and shares pin 1 with MCLR and VPP. The programming clock and data are on the last two pins.", de: "RE3 ist ein Eingang und teilt Pin 1 mit MCLR und VPP. Programmiertakt und Daten liegen auf den beiden letzten Pins."}
+  tags: ["pic16f886", "pic16f886 / pic16f883 / pic16f882", "dip-28", "dip28", "pic", "microchip", "microcontroller", "mikrocontroller", "mcu", "icsp", "pic16", "pic16f", "pic16f883", "pic16f882", "adc"]
+  source: "Microchip PIC16F882/883/884/886/887 DS41291D, p. 5, 28-pin PDIP and pin allocation table"
+  shape: {type: "dip", pins: 28}
+  specs:
+    - {param: "type", text: {en: "8-bit PIC MCU", de: "8-Bit-PIC-Mikrocontroller"}}
+    - {param: "interface", text: {en: "ICSP, UART, SPI, I²C", de: "ICSP, UART, SPI, I²C"}}
+  pins:
+    - {number: "1", name: "RE3/MCLR", function: {en: "Digital input, Active-low reset", de: "Digitaleingang, Low-aktiver Reset"}, type: "signal"}
+    - {number: "2", name: "RA0/AN0", function: {en: "Port A bit 0, analog input 0", de: "Port A, Bit 0, Analogeingang 0"}, type: "io"}
+    - {number: "3", name: "RA1/AN1", function: {en: "Port A bit 1, analog input 1", de: "Port A, Bit 1, Analogeingang 1"}, type: "io"}
+    - {number: "4", name: "RA2/AN2", function: {en: "Port A bit 2, analog input 2", de: "Port A, Bit 2, Analogeingang 2"}, type: "io"}
+    - {number: "5", name: "RA3/AN3", function: {en: "Port A bit 3, analog input 3", de: "Port A, Bit 3, Analogeingang 3"}, type: "io"}
+    - {number: "6", name: "RA4/T0CKI", function: {en: "Port A bit 4, Timer 0 clock input", de: "Port A, Bit 4, Takteingang für Timer 0"}, type: "io"}
+    - {number: "7", name: "RA5/AN4", function: {en: "Port A bit 5, analog input 4", de: "Port A, Bit 5, Analogeingang 4"}, type: "io"}
+    - {number: "8", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "9", name: "RA7/OSC1", function: {en: "Port A bit 7, Oscillator input", de: "Port A, Bit 7, Oszillatoreingang"}, type: "io"}
+    - {number: "10", name: "RA6/OSC2", function: {en: "Port A bit 6, Oscillator output", de: "Port A, Bit 6, Oszillatorausgang"}, type: "io"}
+    - {number: "11", name: "RC0", function: {en: "Port C bit 0", de: "Port C, Bit 0"}, type: "io"}
+    - {number: "12", name: "RC1/CCP2", function: {en: "Port C bit 1, CCP2", de: "Port C, Bit 1, CCP2"}, type: "io"}
+    - {number: "13", name: "RC2/CCP1", function: {en: "Port C bit 2, CCP1", de: "Port C, Bit 2, CCP1"}, type: "io"}
+    - {number: "14", name: "RC3/SCL", function: {en: "Port C bit 3, I²C clock", de: "Port C, Bit 3, I²C-Takt"}, type: "io"}
+    - {number: "15", name: "RC4/SDA", function: {en: "Port C bit 4, I²C data", de: "Port C, Bit 4, I²C-Daten"}, type: "io"}
+    - {number: "16", name: "RC5/SDO", function: {en: "Port C bit 5, SDO", de: "Port C, Bit 5, SDO"}, type: "io"}
+    - {number: "17", name: "RC6/TX", function: {en: "Port C bit 6, UART transmit", de: "Port C, Bit 6, UART-Sendeleitung"}, type: "io"}
+    - {number: "18", name: "RC7/RX", function: {en: "Port C bit 7, UART receive", de: "Port C, Bit 7, UART-Empfangsleitung"}, type: "io"}
+    - {number: "19", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "20", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "21", name: "RB0/AN12", function: {en: "Port B bit 0, analog input 12", de: "Port B, Bit 0, Analogeingang 12"}, type: "io"}
+    - {number: "22", name: "RB1/AN10", function: {en: "Port B bit 1, analog input 10", de: "Port B, Bit 1, Analogeingang 10"}, type: "io"}
+    - {number: "23", name: "RB2/AN8", function: {en: "Port B bit 2, analog input 8", de: "Port B, Bit 2, Analogeingang 8"}, type: "io"}
+    - {number: "24", name: "RB3/PGM", function: {en: "Port B bit 3, Low-voltage programming", de: "Port B, Bit 3, Niedervoltprogrammierung"}, type: "io"}
+    - {number: "25", name: "RB4/AN11", function: {en: "Port B bit 4, analog input 11", de: "Port B, Bit 4, Analogeingang 11"}, type: "io"}
+    - {number: "26", name: "RB5/AN13", function: {en: "Port B bit 5, analog input 13", de: "Port B, Bit 5, Analogeingang 13"}, type: "io"}
+    - {number: "27", name: "RB6/ICSPCLK", function: {en: "Port B bit 6, Programming clock", de: "Port B, Bit 6, Programmiertakt"}, type: "io"}
+    - {number: "28", name: "RB7/ICSPDAT", function: {en: "Port B bit 7, Programming data", de: "Port B, Bit 7, Programmierdaten"}, type: "io"}
+
+- id: pic16f887
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "PIC16F887 / PIC16F884 (DIP-40)", da: "PIC16F887 / PIC16F884 (DIP-40)", de: "PIC16F887 / PIC16F884 (DIP-40)", el: "PIC16F887 / PIC16F884 (DIP-40)", en: "PIC16F887 / PIC16F884 (DIP-40)", es: "PIC16F887 / PIC16F884 (DIP-40)", fr: "PIC16F887 / PIC16F884 (DIP-40)", hi: "PIC16F887 / PIC16F884 (DIP-40)", it: "PIC16F887 / PIC16F884 (DIP-40)", ja: "PIC16F887 / PIC16F884 (DIP-40)", nl: "PIC16F887 / PIC16F884 (DIP-40)", "no": "PIC16F887 / PIC16F884 (DIP-40)", pl: "PIC16F887 / PIC16F884 (DIP-40)", pt: "PIC16F887 / PIC16F884 (DIP-40)", sv: "PIC16F887 / PIC16F884 (DIP-40)", zh: "PIC16F887 / PIC16F884 (DIP-40)"}
+  doc: {en: "PIC16 with Port D and fourteen ADC channels. DIP-40, top view.", de: "PIC16 mit Port D und vierzehn ADC-Kanälen. DIP-40, Draufsicht."}
+  notes: {en: "RE3 is an input and shares pin 1 with MCLR and VPP. The programming clock and data are on the last two pins.", de: "RE3 ist ein Eingang und teilt Pin 1 mit MCLR und VPP. Programmiertakt und Daten liegen auf den beiden letzten Pins."}
+  tags: ["pic16f887", "pic16f887 / pic16f884", "dip-40", "dip40", "pic", "microchip", "microcontroller", "mikrocontroller", "mcu", "icsp", "pic16", "pic16f", "pic16f884", "adc"]
+  source: "Microchip PIC16F882/883/884/886/887 DS41291D, p. 8, 40-pin PDIP and pin allocation table"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "8-bit PIC MCU", de: "8-Bit-PIC-Mikrocontroller"}}
+    - {param: "interface", text: {en: "ICSP, UART, SPI, I²C", de: "ICSP, UART, SPI, I²C"}}
+  pins:
+    - {number: "1", name: "RE3/MCLR", function: {en: "Digital input, Active-low reset", de: "Digitaleingang, Low-aktiver Reset"}, type: "signal"}
+    - {number: "2", name: "RA0/AN0", function: {en: "Port A bit 0, analog input 0", de: "Port A, Bit 0, Analogeingang 0"}, type: "io"}
+    - {number: "3", name: "RA1/AN1", function: {en: "Port A bit 1, analog input 1", de: "Port A, Bit 1, Analogeingang 1"}, type: "io"}
+    - {number: "4", name: "RA2/AN2", function: {en: "Port A bit 2, analog input 2", de: "Port A, Bit 2, Analogeingang 2"}, type: "io"}
+    - {number: "5", name: "RA3/AN3", function: {en: "Port A bit 3, analog input 3", de: "Port A, Bit 3, Analogeingang 3"}, type: "io"}
+    - {number: "6", name: "RA4/T0CKI", function: {en: "Port A bit 4, Timer 0 clock input", de: "Port A, Bit 4, Takteingang für Timer 0"}, type: "io"}
+    - {number: "7", name: "RA5/AN4", function: {en: "Port A bit 5, analog input 4", de: "Port A, Bit 5, Analogeingang 4"}, type: "io"}
+    - {number: "8", name: "RE0/AN5", function: {en: "Port E bit 0, analog input 5", de: "Port E, Bit 0, Analogeingang 5"}, type: "io"}
+    - {number: "9", name: "RE1/AN6", function: {en: "Port E bit 1, analog input 6", de: "Port E, Bit 1, Analogeingang 6"}, type: "io"}
+    - {number: "10", name: "RE2/AN7", function: {en: "Port E bit 2, analog input 7", de: "Port E, Bit 2, Analogeingang 7"}, type: "io"}
+    - {number: "11", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "12", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "13", name: "RA7/OSC1", function: {en: "Port A bit 7, Oscillator input", de: "Port A, Bit 7, Oszillatoreingang"}, type: "io"}
+    - {number: "14", name: "RA6/OSC2", function: {en: "Port A bit 6, Oscillator output", de: "Port A, Bit 6, Oszillatorausgang"}, type: "io"}
+    - {number: "15", name: "RC0", function: {en: "Port C bit 0", de: "Port C, Bit 0"}, type: "io"}
+    - {number: "16", name: "RC1/CCP2", function: {en: "Port C bit 1, CCP2", de: "Port C, Bit 1, CCP2"}, type: "io"}
+    - {number: "17", name: "RC2/CCP1", function: {en: "Port C bit 2, CCP1", de: "Port C, Bit 2, CCP1"}, type: "io"}
+    - {number: "18", name: "RC3/SCL", function: {en: "Port C bit 3, I²C clock", de: "Port C, Bit 3, I²C-Takt"}, type: "io"}
+    - {number: "19", name: "RD0", function: {en: "Port D bit 0", de: "Port D, Bit 0"}, type: "io"}
+    - {number: "20", name: "RD1", function: {en: "Port D bit 1", de: "Port D, Bit 1"}, type: "io"}
+    - {number: "21", name: "RD2", function: {en: "Port D bit 2", de: "Port D, Bit 2"}, type: "io"}
+    - {number: "22", name: "RD3", function: {en: "Port D bit 3", de: "Port D, Bit 3"}, type: "io"}
+    - {number: "23", name: "RC4/SDA", function: {en: "Port C bit 4, I²C data", de: "Port C, Bit 4, I²C-Daten"}, type: "io"}
+    - {number: "24", name: "RC5/SDO", function: {en: "Port C bit 5, SDO", de: "Port C, Bit 5, SDO"}, type: "io"}
+    - {number: "25", name: "RC6/TX", function: {en: "Port C bit 6, UART transmit", de: "Port C, Bit 6, UART-Sendeleitung"}, type: "io"}
+    - {number: "26", name: "RC7/RX", function: {en: "Port C bit 7, UART receive", de: "Port C, Bit 7, UART-Empfangsleitung"}, type: "io"}
+    - {number: "27", name: "RD4", function: {en: "Port D bit 4", de: "Port D, Bit 4"}, type: "io"}
+    - {number: "28", name: "RD5", function: {en: "Port D bit 5", de: "Port D, Bit 5"}, type: "io"}
+    - {number: "29", name: "RD6", function: {en: "Port D bit 6", de: "Port D, Bit 6"}, type: "io"}
+    - {number: "30", name: "RD7", function: {en: "Port D bit 7", de: "Port D, Bit 7"}, type: "io"}
+    - {number: "31", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "32", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "33", name: "RB0/AN12", function: {en: "Port B bit 0, analog input 12", de: "Port B, Bit 0, Analogeingang 12"}, type: "io"}
+    - {number: "34", name: "RB1/AN10", function: {en: "Port B bit 1, analog input 10", de: "Port B, Bit 1, Analogeingang 10"}, type: "io"}
+    - {number: "35", name: "RB2/AN8", function: {en: "Port B bit 2, analog input 8", de: "Port B, Bit 2, Analogeingang 8"}, type: "io"}
+    - {number: "36", name: "RB3/PGM", function: {en: "Port B bit 3, Low-voltage programming", de: "Port B, Bit 3, Niedervoltprogrammierung"}, type: "io"}
+    - {number: "37", name: "RB4/AN11", function: {en: "Port B bit 4, analog input 11", de: "Port B, Bit 4, Analogeingang 11"}, type: "io"}
+    - {number: "38", name: "RB5/AN13", function: {en: "Port B bit 5, analog input 13", de: "Port B, Bit 5, Analogeingang 13"}, type: "io"}
+    - {number: "39", name: "RB6/ICSPCLK", function: {en: "Port B bit 6, Programming clock", de: "Port B, Bit 6, Programmiertakt"}, type: "io"}
+    - {number: "40", name: "RB7/ICSPDAT", function: {en: "Port B bit 7, Programming data", de: "Port B, Bit 7, Programmierdaten"}, type: "io"}
+
+- id: pic18f452
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "PIC18F452 / PIC18F442 (DIP-40)", da: "PIC18F452 / PIC18F442 (DIP-40)", de: "PIC18F452 / PIC18F442 (DIP-40)", el: "PIC18F452 / PIC18F442 (DIP-40)", en: "PIC18F452 / PIC18F442 (DIP-40)", es: "PIC18F452 / PIC18F442 (DIP-40)", fr: "PIC18F452 / PIC18F442 (DIP-40)", hi: "PIC18F452 / PIC18F442 (DIP-40)", it: "PIC18F452 / PIC18F442 (DIP-40)", ja: "PIC18F452 / PIC18F442 (DIP-40)", nl: "PIC18F452 / PIC18F442 (DIP-40)", "no": "PIC18F452 / PIC18F442 (DIP-40)", pl: "PIC18F452 / PIC18F442 (DIP-40)", pt: "PIC18F452 / PIC18F442 (DIP-40)", sv: "PIC18F452 / PIC18F442 (DIP-40)", zh: "PIC18F452 / PIC18F442 (DIP-40)"}
+  doc: {en: "PIC18 with an eight-bit parallel slave port. DIP-40, top view.", de: "PIC18 mit parallelem 8-Bit-Slave-Port. DIP-40, Draufsicht."}
+  notes: {en: "Port D provides the parallel data lines. RC3 and RC4 carry the I²C signals on pins 18 and 23.", de: "Port D stellt die parallelen Datenleitungen bereit. RC3 und RC4 führen die I²C-Signale an Pin 18 und 23."}
+  tags: ["pic18f452", "pic18f452 / pic18f442", "dip-40", "dip40", "pic", "microchip", "microcontroller", "mikrocontroller", "mcu", "icsp", "pic18", "pic18f", "pic18f442"]
+  source: "Microchip PIC18FXX2 DS39564C, pp. 15–18, Table 1-3, PIC18F4X2 PDIP column"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "8-bit PIC MCU", de: "8-Bit-PIC-Mikrocontroller"}}
+    - {param: "interface", text: {en: "ICSP, UART, SPI, I²C", de: "ICSP, UART, SPI, I²C"}}
+  pins:
+    - {number: "1", name: "MCLR/VPP", function: {en: "Active-low master clear and programming voltage", de: "Low-aktiver Reset und Programmierspannung"}, type: "signal"}
+    - {number: "2", name: "RA0/AN0", function: {en: "Port A bit 0, analog input 0", de: "Port A, Bit 0, Analogeingang 0"}, type: "io"}
+    - {number: "3", name: "RA1/AN1", function: {en: "Port A bit 1, analog input 1", de: "Port A, Bit 1, Analogeingang 1"}, type: "io"}
+    - {number: "4", name: "RA2/AN2", function: {en: "Port A bit 2, analog input 2", de: "Port A, Bit 2, Analogeingang 2"}, type: "io"}
+    - {number: "5", name: "RA3/AN3", function: {en: "Port A bit 3, analog input 3", de: "Port A, Bit 3, Analogeingang 3"}, type: "io"}
+    - {number: "6", name: "RA4/T0CKI", function: {en: "Port A bit 4, Timer 0 clock input", de: "Port A, Bit 4, Takteingang für Timer 0"}, type: "io"}
+    - {number: "7", name: "RA5/AN4", function: {en: "Port A bit 5, analog input 4", de: "Port A, Bit 5, Analogeingang 4"}, type: "io"}
+    - {number: "8", name: "RE0/AN5", function: {en: "Port E bit 0, analog input 5", de: "Port E, Bit 0, Analogeingang 5"}, type: "io"}
+    - {number: "9", name: "RE1/AN6", function: {en: "Port E bit 1, analog input 6", de: "Port E, Bit 1, Analogeingang 6"}, type: "io"}
+    - {number: "10", name: "RE2/AN7", function: {en: "Port E bit 2, analog input 7", de: "Port E, Bit 2, Analogeingang 7"}, type: "io"}
+    - {number: "11", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "12", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "13", name: "OSC1", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "14", name: "RA6/OSC2", function: {en: "Port A bit 6, Oscillator output", de: "Port A, Bit 6, Oszillatorausgang"}, type: "io"}
+    - {number: "15", name: "RC0", function: {en: "Port C bit 0", de: "Port C, Bit 0"}, type: "io"}
+    - {number: "16", name: "RC1/CCP2", function: {en: "Port C bit 1, CCP2", de: "Port C, Bit 1, CCP2"}, type: "io"}
+    - {number: "17", name: "RC2/CCP1", function: {en: "Port C bit 2, CCP1", de: "Port C, Bit 2, CCP1"}, type: "io"}
+    - {number: "18", name: "RC3/SCL", function: {en: "Port C bit 3, I²C clock", de: "Port C, Bit 3, I²C-Takt"}, type: "io"}
+    - {number: "19", name: "RD0", function: {en: "Port D bit 0", de: "Port D, Bit 0"}, type: "io"}
+    - {number: "20", name: "RD1", function: {en: "Port D bit 1", de: "Port D, Bit 1"}, type: "io"}
+    - {number: "21", name: "RD2", function: {en: "Port D bit 2", de: "Port D, Bit 2"}, type: "io"}
+    - {number: "22", name: "RD3", function: {en: "Port D bit 3", de: "Port D, Bit 3"}, type: "io"}
+    - {number: "23", name: "RC4/SDA", function: {en: "Port C bit 4, I²C data", de: "Port C, Bit 4, I²C-Daten"}, type: "io"}
+    - {number: "24", name: "RC5/SDO", function: {en: "Port C bit 5, SDO", de: "Port C, Bit 5, SDO"}, type: "io"}
+    - {number: "25", name: "RC6/TX", function: {en: "Port C bit 6, UART transmit", de: "Port C, Bit 6, UART-Sendeleitung"}, type: "io"}
+    - {number: "26", name: "RC7/RX", function: {en: "Port C bit 7, UART receive", de: "Port C, Bit 7, UART-Empfangsleitung"}, type: "io"}
+    - {number: "27", name: "RD4", function: {en: "Port D bit 4", de: "Port D, Bit 4"}, type: "io"}
+    - {number: "28", name: "RD5", function: {en: "Port D bit 5", de: "Port D, Bit 5"}, type: "io"}
+    - {number: "29", name: "RD6", function: {en: "Port D bit 6", de: "Port D, Bit 6"}, type: "io"}
+    - {number: "30", name: "RD7", function: {en: "Port D bit 7", de: "Port D, Bit 7"}, type: "io"}
+    - {number: "31", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "32", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "33", name: "RB0/INT0", function: {en: "Port B bit 0, INT0", de: "Port B, Bit 0, INT0"}, type: "io"}
+    - {number: "34", name: "RB1/INT1", function: {en: "Port B bit 1, INT1", de: "Port B, Bit 1, INT1"}, type: "io"}
+    - {number: "35", name: "RB2/INT2", function: {en: "Port B bit 2, INT2", de: "Port B, Bit 2, INT2"}, type: "io"}
+    - {number: "36", name: "RB3", function: {en: "Port B bit 3", de: "Port B, Bit 3"}, type: "io"}
+    - {number: "37", name: "RB4", function: {en: "Port B bit 4", de: "Port B, Bit 4"}, type: "io"}
+    - {number: "38", name: "RB5/PGM", function: {en: "Port B bit 5, Low-voltage programming", de: "Port B, Bit 5, Niedervoltprogrammierung"}, type: "io"}
+    - {number: "39", name: "RB6/PGC", function: {en: "Port B bit 6, Programming clock", de: "Port B, Bit 6, Programmiertakt"}, type: "io"}
+    - {number: "40", name: "RB7/PGD", function: {en: "Port B bit 7, Programming data", de: "Port B, Bit 7, Programmierdaten"}, type: "io"}
+
+- id: pic18f2550
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "PIC18F2550 / PIC18F2455 (DIP-28)", da: "PIC18F2550 / PIC18F2455 (DIP-28)", de: "PIC18F2550 / PIC18F2455 (DIP-28)", el: "PIC18F2550 / PIC18F2455 (DIP-28)", en: "PIC18F2550 / PIC18F2455 (DIP-28)", es: "PIC18F2550 / PIC18F2455 (DIP-28)", fr: "PIC18F2550 / PIC18F2455 (DIP-28)", hi: "PIC18F2550 / PIC18F2455 (DIP-28)", it: "PIC18F2550 / PIC18F2455 (DIP-28)", ja: "PIC18F2550 / PIC18F2455 (DIP-28)", nl: "PIC18F2550 / PIC18F2455 (DIP-28)", "no": "PIC18F2550 / PIC18F2455 (DIP-28)", pl: "PIC18F2550 / PIC18F2455 (DIP-28)", pt: "PIC18F2550 / PIC18F2455 (DIP-28)", sv: "PIC18F2550 / PIC18F2455 (DIP-28)", zh: "PIC18F2550 / PIC18F2455 (DIP-28)"}
+  doc: {en: "PIC18 with an integrated full-speed USB interface. DIP-28, top view.", de: "PIC18 mit integrierter Full-Speed-USB-Schnittstelle. DIP-28, Draufsicht."}
+  notes: {en: "The USB pair uses RC4 and RC5. VUSB is the transceiver supply, separate from the USB cable’s VBUS line. I²C uses RB0 and RB1.", de: "Das USB-Paar liegt an RC4 und RC5. VUSB versorgt den Transceiver und ist von der VBUS-Leitung des USB-Kabels zu unterscheiden. I²C liegt an RB0 und RB1."}
+  tags: ["pic18f2550", "pic18f2550 / pic18f2455", "dip-28", "dip28", "pic", "microchip", "microcontroller", "mikrocontroller", "mcu", "icsp", "pic18", "pic18f", "pic18f2455", "usb"]
+  source: "Microchip PIC18F2455/2550/4455/4550 DS39632E, p. 4, 28-pin PDIP and USB module section"
+  shape: {type: "dip", pins: 28}
+  specs:
+    - {param: "type", text: {en: "8-bit PIC MCU", de: "8-Bit-PIC-Mikrocontroller"}}
+    - {param: "interface", text: {en: "USB, ICSP, UART, SPI, I²C", de: "USB, ICSP, UART, SPI, I²C"}}
+  pins:
+    - {number: "1", name: "RE3/MCLR", function: {en: "Digital input, Active-low reset", de: "Digitaleingang, Low-aktiver Reset"}, type: "signal"}
+    - {number: "2", name: "RA0/AN0", function: {en: "Port A bit 0, analog input 0", de: "Port A, Bit 0, Analogeingang 0"}, type: "io"}
+    - {number: "3", name: "RA1/AN1", function: {en: "Port A bit 1, analog input 1", de: "Port A, Bit 1, Analogeingang 1"}, type: "io"}
+    - {number: "4", name: "RA2/AN2", function: {en: "Port A bit 2, analog input 2", de: "Port A, Bit 2, Analogeingang 2"}, type: "io"}
+    - {number: "5", name: "RA3/AN3", function: {en: "Port A bit 3, analog input 3", de: "Port A, Bit 3, Analogeingang 3"}, type: "io"}
+    - {number: "6", name: "RA4/T0CKI", function: {en: "Port A bit 4, Timer 0 clock input", de: "Port A, Bit 4, Takteingang für Timer 0"}, type: "io"}
+    - {number: "7", name: "RA5/AN4", function: {en: "Port A bit 5, analog input 4", de: "Port A, Bit 5, Analogeingang 4"}, type: "io"}
+    - {number: "8", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "9", name: "OSC1", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "10", name: "RA6/OSC2", function: {en: "Port A bit 6, Oscillator output", de: "Port A, Bit 6, Oszillatorausgang"}, type: "io"}
+    - {number: "11", name: "RC0", function: {en: "Port C bit 0", de: "Port C, Bit 0"}, type: "io"}
+    - {number: "12", name: "RC1", function: {en: "Port C bit 1", de: "Port C, Bit 1"}, type: "io"}
+    - {number: "13", name: "RC2/CCP1", function: {en: "Port C bit 2, CCP1", de: "Port C, Bit 2, CCP1"}, type: "io"}
+    - {number: "14", name: "VUSB", function: {en: "USB transceiver supply and regulator capacitor", de: "USB-Transceiverversorgung und Stützkondensator"}, type: "power"}
+    - {number: "15", name: "RC4/D-", function: {en: "Port C bit 4, USB data D−", de: "Port C, Bit 4, USB-Daten D−"}, type: "io"}
+    - {number: "16", name: "RC5/D+", function: {en: "Port C bit 5, USB data D+", de: "Port C, Bit 5, USB-Daten D+"}, type: "io"}
+    - {number: "17", name: "RC6/TX", function: {en: "Port C bit 6, UART transmit", de: "Port C, Bit 6, UART-Sendeleitung"}, type: "io"}
+    - {number: "18", name: "RC7/RX", function: {en: "Port C bit 7, UART receive", de: "Port C, Bit 7, UART-Empfangsleitung"}, type: "io"}
+    - {number: "19", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "20", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "21", name: "RB0/SDA", function: {en: "Port B bit 0, I²C data", de: "Port B, Bit 0, I²C-Daten"}, type: "io"}
+    - {number: "22", name: "RB1/SCL", function: {en: "Port B bit 1, I²C clock", de: "Port B, Bit 1, I²C-Takt"}, type: "io"}
+    - {number: "23", name: "RB2/INT2", function: {en: "Port B bit 2, INT2", de: "Port B, Bit 2, INT2"}, type: "io"}
+    - {number: "24", name: "RB3/AN9", function: {en: "Port B bit 3, analog input 9", de: "Port B, Bit 3, Analogeingang 9"}, type: "io"}
+    - {number: "25", name: "RB4/AN11", function: {en: "Port B bit 4, analog input 11", de: "Port B, Bit 4, Analogeingang 11"}, type: "io"}
+    - {number: "26", name: "RB5/PGM", function: {en: "Port B bit 5, Low-voltage programming", de: "Port B, Bit 5, Niedervoltprogrammierung"}, type: "io"}
+    - {number: "27", name: "RB6/PGC", function: {en: "Port B bit 6, Programming clock", de: "Port B, Bit 6, Programmiertakt"}, type: "io"}
+    - {number: "28", name: "RB7/PGD", function: {en: "Port B bit 7, Programming data", de: "Port B, Bit 7, Programmierdaten"}, type: "io"}
+
+- id: pic18f4550
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "PIC18F4550 / PIC18F4455 (DIP-40)", da: "PIC18F4550 / PIC18F4455 (DIP-40)", de: "PIC18F4550 / PIC18F4455 (DIP-40)", el: "PIC18F4550 / PIC18F4455 (DIP-40)", en: "PIC18F4550 / PIC18F4455 (DIP-40)", es: "PIC18F4550 / PIC18F4455 (DIP-40)", fr: "PIC18F4550 / PIC18F4455 (DIP-40)", hi: "PIC18F4550 / PIC18F4455 (DIP-40)", it: "PIC18F4550 / PIC18F4455 (DIP-40)", ja: "PIC18F4550 / PIC18F4455 (DIP-40)", nl: "PIC18F4550 / PIC18F4455 (DIP-40)", "no": "PIC18F4550 / PIC18F4455 (DIP-40)", pl: "PIC18F4550 / PIC18F4455 (DIP-40)", pt: "PIC18F4550 / PIC18F4455 (DIP-40)", sv: "PIC18F4550 / PIC18F4455 (DIP-40)", zh: "PIC18F4550 / PIC18F4455 (DIP-40)"}
+  doc: {en: "PIC18 with an integrated full-speed USB interface. DIP-40, top view.", de: "PIC18 mit integrierter Full-Speed-USB-Schnittstelle. DIP-40, Draufsicht."}
+  notes: {en: "The USB pair uses RC4 and RC5. VUSB is the transceiver supply, separate from the USB cable’s VBUS line. I²C uses RB0 and RB1.", de: "Das USB-Paar liegt an RC4 und RC5. VUSB versorgt den Transceiver und ist von der VBUS-Leitung des USB-Kabels zu unterscheiden. I²C liegt an RB0 und RB1."}
+  tags: ["pic18f4550", "pic18f4550 / pic18f4455", "dip-40", "dip40", "pic", "microchip", "microcontroller", "mikrocontroller", "mcu", "icsp", "pic18", "pic18f", "pic18f4455", "usb"]
+  source: "Microchip PIC18F2455/2550/4455/4550 DS39632E, p. 4, 40-pin PDIP and USB module section"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "8-bit PIC MCU", de: "8-Bit-PIC-Mikrocontroller"}}
+    - {param: "interface", text: {en: "USB, ICSP, UART, SPI, I²C", de: "USB, ICSP, UART, SPI, I²C"}}
+  pins:
+    - {number: "1", name: "RE3/MCLR", function: {en: "Digital input, Active-low reset", de: "Digitaleingang, Low-aktiver Reset"}, type: "signal"}
+    - {number: "2", name: "RA0/AN0", function: {en: "Port A bit 0, analog input 0", de: "Port A, Bit 0, Analogeingang 0"}, type: "io"}
+    - {number: "3", name: "RA1/AN1", function: {en: "Port A bit 1, analog input 1", de: "Port A, Bit 1, Analogeingang 1"}, type: "io"}
+    - {number: "4", name: "RA2/AN2", function: {en: "Port A bit 2, analog input 2", de: "Port A, Bit 2, Analogeingang 2"}, type: "io"}
+    - {number: "5", name: "RA3/AN3", function: {en: "Port A bit 3, analog input 3", de: "Port A, Bit 3, Analogeingang 3"}, type: "io"}
+    - {number: "6", name: "RA4/T0CKI", function: {en: "Port A bit 4, Timer 0 clock input", de: "Port A, Bit 4, Takteingang für Timer 0"}, type: "io"}
+    - {number: "7", name: "RA5/AN4", function: {en: "Port A bit 5, analog input 4", de: "Port A, Bit 5, Analogeingang 4"}, type: "io"}
+    - {number: "8", name: "RE0/AN5", function: {en: "Port E bit 0, analog input 5", de: "Port E, Bit 0, Analogeingang 5"}, type: "io"}
+    - {number: "9", name: "RE1/AN6", function: {en: "Port E bit 1, analog input 6", de: "Port E, Bit 1, Analogeingang 6"}, type: "io"}
+    - {number: "10", name: "RE2/AN7", function: {en: "Port E bit 2, analog input 7", de: "Port E, Bit 2, Analogeingang 7"}, type: "io"}
+    - {number: "11", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "12", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "13", name: "OSC1", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "14", name: "RA6/OSC2", function: {en: "Port A bit 6, Oscillator output", de: "Port A, Bit 6, Oszillatorausgang"}, type: "io"}
+    - {number: "15", name: "RC0", function: {en: "Port C bit 0", de: "Port C, Bit 0"}, type: "io"}
+    - {number: "16", name: "RC1", function: {en: "Port C bit 1", de: "Port C, Bit 1"}, type: "io"}
+    - {number: "17", name: "RC2/CCP1", function: {en: "Port C bit 2, CCP1", de: "Port C, Bit 2, CCP1"}, type: "io"}
+    - {number: "18", name: "VUSB", function: {en: "USB transceiver supply and regulator capacitor", de: "USB-Transceiverversorgung und Stützkondensator"}, type: "power"}
+    - {number: "19", name: "RD0", function: {en: "Port D bit 0", de: "Port D, Bit 0"}, type: "io"}
+    - {number: "20", name: "RD1", function: {en: "Port D bit 1", de: "Port D, Bit 1"}, type: "io"}
+    - {number: "21", name: "RD2", function: {en: "Port D bit 2", de: "Port D, Bit 2"}, type: "io"}
+    - {number: "22", name: "RD3", function: {en: "Port D bit 3", de: "Port D, Bit 3"}, type: "io"}
+    - {number: "23", name: "RC4/D-", function: {en: "Port C bit 4, USB data D−", de: "Port C, Bit 4, USB-Daten D−"}, type: "io"}
+    - {number: "24", name: "RC5/D+", function: {en: "Port C bit 5, USB data D+", de: "Port C, Bit 5, USB-Daten D+"}, type: "io"}
+    - {number: "25", name: "RC6/TX", function: {en: "Port C bit 6, UART transmit", de: "Port C, Bit 6, UART-Sendeleitung"}, type: "io"}
+    - {number: "26", name: "RC7/RX", function: {en: "Port C bit 7, UART receive", de: "Port C, Bit 7, UART-Empfangsleitung"}, type: "io"}
+    - {number: "27", name: "RD4", function: {en: "Port D bit 4", de: "Port D, Bit 4"}, type: "io"}
+    - {number: "28", name: "RD5", function: {en: "Port D bit 5", de: "Port D, Bit 5"}, type: "io"}
+    - {number: "29", name: "RD6", function: {en: "Port D bit 6", de: "Port D, Bit 6"}, type: "io"}
+    - {number: "30", name: "RD7", function: {en: "Port D bit 7", de: "Port D, Bit 7"}, type: "io"}
+    - {number: "31", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "32", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "33", name: "RB0/SDA", function: {en: "Port B bit 0, I²C data", de: "Port B, Bit 0, I²C-Daten"}, type: "io"}
+    - {number: "34", name: "RB1/SCL", function: {en: "Port B bit 1, I²C clock", de: "Port B, Bit 1, I²C-Takt"}, type: "io"}
+    - {number: "35", name: "RB2/INT2", function: {en: "Port B bit 2, INT2", de: "Port B, Bit 2, INT2"}, type: "io"}
+    - {number: "36", name: "RB3/AN9", function: {en: "Port B bit 3, analog input 9", de: "Port B, Bit 3, Analogeingang 9"}, type: "io"}
+    - {number: "37", name: "RB4/AN11", function: {en: "Port B bit 4, analog input 11", de: "Port B, Bit 4, Analogeingang 11"}, type: "io"}
+    - {number: "38", name: "RB5/PGM", function: {en: "Port B bit 5, Low-voltage programming", de: "Port B, Bit 5, Niedervoltprogrammierung"}, type: "io"}
+    - {number: "39", name: "RB6/PGC", function: {en: "Port B bit 6, Programming clock", de: "Port B, Bit 6, Programmiertakt"}, type: "io"}
+    - {number: "40", name: "RB7/PGD", function: {en: "Port B bit 7, Programming data", de: "Port B, Bit 7, Programmierdaten"}, type: "io"}
+
+- id: pic12f1822
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "PIC12F1822 (DIP-8)", da: "PIC12F1822 (DIP-8)", de: "PIC12F1822 (DIP-8)", el: "PIC12F1822 (DIP-8)", en: "PIC12F1822 (DIP-8)", es: "PIC12F1822 (DIP-8)", fr: "PIC12F1822 (DIP-8)", hi: "PIC12F1822 (DIP-8)", it: "PIC12F1822 (DIP-8)", ja: "PIC12F1822 (DIP-8)", nl: "PIC12F1822 (DIP-8)", "no": "PIC12F1822 (DIP-8)", pl: "PIC12F1822 (DIP-8)", pt: "PIC12F1822 (DIP-8)", sv: "PIC12F1822 (DIP-8)", zh: "PIC12F1822 (DIP-8)"}
+  doc: {en: "Enhanced mid-range PIC with a six-pin port. DIP-8, top view.", de: "PIC der Enhanced-Mid-Range-Serie mit sechs Portanschlüssen. DIP-8, Draufsicht."}
+  notes: {en: "RA1 is shared between the I²C clock and the programming clock. RA3 is input only.", de: "RA1 führt je nach Betriebsart den I²C-Takt oder den Programmiertakt. RA3 ist ein reiner Eingang."}
+  tags: ["pic12f1822", "dip-8", "dip8", "microchip", "pic", "pic12", "pic12f", "mcu", "mikrocontroller", "microcontroller", "icsp", "uart"]
+  source: "Microchip PIC12F1822/16F182X product brief DS41406B, p. 3, 8-pin diagram and allocation table"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "8-bit PIC MCU", de: "8-Bit-PIC-Mikrocontroller"}}
+    - {param: "interface", text: {en: "ICSP, EUSART, SPI, I²C", de: "ICSP, EUSART, SPI, I²C"}}
+  pins:
+    - {number: "1", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "2", name: "RA5/OSC1", function: {en: "Port A bit 5, Oscillator input", de: "Port A, Bit 5, Oszillatoreingang"}, type: "io"}
+    - {number: "3", name: "RA4/OSC2", function: {en: "Port A bit 4, Oscillator output", de: "Port A, Bit 4, Oszillatorausgang"}, type: "io"}
+    - {number: "4", name: "RA3/MCLR", function: {en: "Digital input, Active-low reset", de: "Digitaleingang, Low-aktiver Reset"}, type: "signal"}
+    - {number: "5", name: "RA2/SDA", function: {en: "Port A bit 2, I²C data", de: "Port A, Bit 2, I²C-Daten"}, type: "io"}
+    - {number: "6", name: "RA1/ICSPCLK", function: {en: "Port A bit 1, Programming clock", de: "Port A, Bit 1, Programmiertakt"}, type: "io"}
+    - {number: "7", name: "RA0/ICSPDAT", function: {en: "Port A bit 0, Programming data", de: "Port A, Bit 0, Programmierdaten"}, type: "io"}
+    - {number: "8", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: pic16f1825
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "PIC16F1825 / PIC16F1824 / PIC16F1823 (DIP-14)", da: "PIC16F1825 / PIC16F1824 / PIC16F1823 (DIP-14)", de: "PIC16F1825 / PIC16F1824 / PIC16F1823 (DIP-14)", el: "PIC16F1825 / PIC16F1824 / PIC16F1823 (DIP-14)", en: "PIC16F1825 / PIC16F1824 / PIC16F1823 (DIP-14)", es: "PIC16F1825 / PIC16F1824 / PIC16F1823 (DIP-14)", fr: "PIC16F1825 / PIC16F1824 / PIC16F1823 (DIP-14)", hi: "PIC16F1825 / PIC16F1824 / PIC16F1823 (DIP-14)", it: "PIC16F1825 / PIC16F1824 / PIC16F1823 (DIP-14)", ja: "PIC16F1825 / PIC16F1824 / PIC16F1823 (DIP-14)", nl: "PIC16F1825 / PIC16F1824 / PIC16F1823 (DIP-14)", "no": "PIC16F1825 / PIC16F1824 / PIC16F1823 (DIP-14)", pl: "PIC16F1825 / PIC16F1824 / PIC16F1823 (DIP-14)", pt: "PIC16F1825 / PIC16F1824 / PIC16F1823 (DIP-14)", sv: "PIC16F1825 / PIC16F1824 / PIC16F1823 (DIP-14)", zh: "PIC16F1825 / PIC16F1824 / PIC16F1823 (DIP-14)"}
+  doc: {en: "Enhanced mid-range PIC with two I/O ports. DIP-14, top view.", de: "PIC der Enhanced-Mid-Range-Serie mit zwei E/A-Ports. DIP-14, Draufsicht."}
+  notes: {en: "RC4 and RC5 are selectable UART routes. The allocation depends on the alternate function register.", de: "RC4 und RC5 lassen sich als UART-Leitungen wählen. Die Zuordnung hängt vom Register für die Alternativfunktionen ab."}
+  tags: ["pic16f1825", "pic16f1825 / pic16f1824 / pic16f1823", "dip-14", "dip14", "microchip", "pic", "pic16", "pic16f", "pic16f1824", "pic16f1823", "mcu", "mikrocontroller", "microcontroller", "icsp", "uart"]
+  source: "Microchip PIC12F1822/16F182X product brief DS41406B, pp. 4–5, 14-pin diagram and allocation table"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "8-bit PIC MCU", de: "8-Bit-PIC-Mikrocontroller"}}
+    - {param: "interface", text: {en: "ICSP, EUSART, SPI, I²C", de: "ICSP, EUSART, SPI, I²C"}}
+  pins:
+    - {number: "1", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "2", name: "RA5", function: {en: "Port A bit 5", de: "Port A, Bit 5"}, type: "io"}
+    - {number: "3", name: "RA4", function: {en: "Port A bit 4", de: "Port A, Bit 4"}, type: "io"}
+    - {number: "4", name: "RA3/MCLR", function: {en: "Digital input, Active-low reset", de: "Digitaleingang, Low-aktiver Reset"}, type: "signal"}
+    - {number: "5", name: "RC5/RX", function: {en: "Port C bit 5, UART receive", de: "Port C, Bit 5, UART-Empfangsleitung"}, type: "io"}
+    - {number: "6", name: "RC4/TX", function: {en: "Port C bit 4, UART transmit", de: "Port C, Bit 4, UART-Sendeleitung"}, type: "io"}
+    - {number: "7", name: "RC3/AN7", function: {en: "Port C bit 3, analog input 7", de: "Port C, Bit 3, Analogeingang 7"}, type: "io"}
+    - {number: "8", name: "RC2/AN6", function: {en: "Port C bit 2, analog input 6", de: "Port C, Bit 2, Analogeingang 6"}, type: "io"}
+    - {number: "9", name: "RC1/SDA", function: {en: "Port C bit 1, I²C data", de: "Port C, Bit 1, I²C-Daten"}, type: "io"}
+    - {number: "10", name: "RC0/SCL", function: {en: "Port C bit 0, I²C clock", de: "Port C, Bit 0, I²C-Takt"}, type: "io"}
+    - {number: "11", name: "RA2/AN2", function: {en: "Port A bit 2, analog input 2", de: "Port A, Bit 2, Analogeingang 2"}, type: "io"}
+    - {number: "12", name: "RA1/ICSPCLK", function: {en: "Port A bit 1, Programming clock", de: "Port A, Bit 1, Programmiertakt"}, type: "io"}
+    - {number: "13", name: "RA0/ICSPDAT", function: {en: "Port A bit 0, Programming data", de: "Port A, Bit 0, Programmierdaten"}, type: "io"}
+    - {number: "14", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: pic32mx250f128b
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "PIC32MX250F128B (SPDIP-28)", da: "PIC32MX250F128B (SPDIP-28)", de: "PIC32MX250F128B (SPDIP-28)", el: "PIC32MX250F128B (SPDIP-28)", en: "PIC32MX250F128B (SPDIP-28)", es: "PIC32MX250F128B (SPDIP-28)", fr: "PIC32MX250F128B (SPDIP-28)", hi: "PIC32MX250F128B (SPDIP-28)", it: "PIC32MX250F128B (SPDIP-28)", ja: "PIC32MX250F128B (SPDIP-28)", nl: "PIC32MX250F128B (SPDIP-28)", "no": "PIC32MX250F128B (SPDIP-28)", pl: "PIC32MX250F128B (SPDIP-28)", pt: "PIC32MX250F128B (SPDIP-28)", sv: "PIC32MX250F128B (SPDIP-28)", zh: "PIC32MX250F128B (SPDIP-28)"}
+  doc: {en: "PIC32MX with a USB transceiver and remappable peripherals. SPDIP-28, top view.", de: "PIC32MX mit USB-Transceiver und umlegbaren Peripheriesignalen. SPDIP-28, Draufsicht."}
+  notes: {en: "USB D+ and D− share the second programming pair PGED2 and PGEC2. VCAP connects to the core regulator capacitor.", de: "USB D+ und D− teilen sich die Pins mit dem zweiten Programmierpaar PGED2 und PGEC2. An VCAP liegt der Kondensator des Kernspannungsreglers."}
+  tags: ["pic32mx250f128b", "spdip-28", "spdip28", "pic", "pic32", "pic32mx", "microchip", "microcontroller", "mikrocontroller", "mcu", "usb", "icsp"]
+  source: "Microchip PIC32MX1XX/2XX DS60001168K, p. 5, Table 4, 28-pin USB devices"
+  shape: {type: "dip", pins: 28}
+  specs:
+    - {param: "type", text: {en: "32-bit PIC MCU", de: "32-Bit-PIC-Mikrocontroller"}}
+    - {param: "interface", text: {en: "USB, ICSP, SPI, I²C", de: "USB, ICSP, SPI, I²C"}}
+  pins:
+    - {number: "1", name: "MCLR", function: {en: "Active-low master clear", de: "Low-aktiver Reset"}, type: "signal"}
+    - {number: "2", name: "RA0/AN0", function: {en: "Port A bit 0, analog input 0", de: "Port A, Bit 0, Analogeingang 0"}, type: "io"}
+    - {number: "3", name: "RA1/AN1", function: {en: "Port A bit 1, analog input 1", de: "Port A, Bit 1, Analogeingang 1"}, type: "io"}
+    - {number: "4", name: "RB0/PGED1", function: {en: "Port B bit 0, PGED1", de: "Port B, Bit 0, PGED1"}, type: "io"}
+    - {number: "5", name: "RB1/PGEC1", function: {en: "Port B bit 1, PGEC1", de: "Port B, Bit 1, PGEC1"}, type: "io"}
+    - {number: "6", name: "RB2/SDA2", function: {en: "Port B bit 2, I²C data 2", de: "Port B, Bit 2, I²C-Daten 2"}, type: "io"}
+    - {number: "7", name: "RB3/SCL2", function: {en: "Port B bit 3, I²C clock 2", de: "Port B, Bit 3, I²C-Takt 2"}, type: "io"}
+    - {number: "8", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "9", name: "RA2/OSC1", function: {en: "Port A bit 2, Oscillator input", de: "Port A, Bit 2, Oszillatoreingang"}, type: "io"}
+    - {number: "10", name: "RA3/OSC2", function: {en: "Port A bit 3, Oscillator output", de: "Port A, Bit 3, Oszillatorausgang"}, type: "io"}
+    - {number: "11", name: "RB4/SOSCI", function: {en: "Port B bit 4, SOSCI", de: "Port B, Bit 4, SOSCI"}, type: "io"}
+    - {number: "12", name: "RA4/SOSCO", function: {en: "Port A bit 4, SOSCO", de: "Port A, Bit 4, SOSCO"}, type: "io"}
+    - {number: "13", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "14", name: "RB5/USBID", function: {en: "Port B bit 5, USBID", de: "Port B, Bit 5, USBID"}, type: "io"}
+    - {number: "15", name: "VBUS", function: {en: "USB bus voltage monitor", de: "Überwachung der USB-Busspannung"}, type: "signal"}
+    - {number: "16", name: "RB7/INT0", function: {en: "Port B bit 7, INT0", de: "Port B, Bit 7, INT0"}, type: "io"}
+    - {number: "17", name: "RB8/SCL1", function: {en: "Port B bit 8, I²C clock 1", de: "Port B, Bit 8, I²C-Takt 1"}, type: "io"}
+    - {number: "18", name: "RB9/SDA1", function: {en: "Port B bit 9, I²C data 1", de: "Port B, Bit 9, I²C-Daten 1"}, type: "io"}
+    - {number: "19", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "20", name: "VCAP", function: {en: "Core regulator capacitor connection", de: "Kondensatoranschluss des Kernspannungsreglers"}, type: "power"}
+    - {number: "21", name: "RB10/D+", function: {en: "Port B1 bit 10, USB data D+", de: "Port B1, Bit 10, USB-Daten D+"}, type: "io"}
+    - {number: "22", name: "RB11/D-", function: {en: "Port B1 bit 11, USB data D−", de: "Port B1, Bit 11, USB-Daten D−"}, type: "io"}
+    - {number: "23", name: "VUSB3V3", function: {en: "3.3 V USB transceiver supply", de: "3,3-V-Versorgung des USB-Transceivers"}, type: "power"}
+    - {number: "24", name: "RB13/AN11", function: {en: "Port B1 bit 13, analog input 11", de: "Port B1, Bit 13, Analogeingang 11"}, type: "io"}
+    - {number: "25", name: "RB14/SCK1", function: {en: "Port B1 bit 14, SPI clock 1", de: "Port B1, Bit 14, SPI-Takt 1"}, type: "io"}
+    - {number: "26", name: "RB15/SCK2", function: {en: "Port B1 bit 15, SPI clock 2", de: "Port B1, Bit 15, SPI-Takt 2"}, type: "io"}
+    - {number: "27", name: "AVSS", function: {en: "Analog ground", de: "Analogmasse"}, type: "ground"}
+    - {number: "28", name: "AVDD", function: {en: "Analog supply", de: "Analogversorgung"}, type: "power"}

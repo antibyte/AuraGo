@@ -1,0 +1,67 @@
+{
+  "pinout": "cp2104",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 10,
+        "ground": 1,
+        "data": 4,
+        "power": 4,
+        "nc": 1,
+        "io": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RI",
+          "type": "signal",
+          "ref": "Silicon Labs CP2104, pp. 8–9, pin definitions and QFN24 top view"
+        },
+        {
+          "number": "3",
+          "name": "D+",
+          "type": "data",
+          "ref": "Silicon Labs CP2104, pp. 8–9, pin definitions and QFN24 top view"
+        },
+        {
+          "number": "5",
+          "name": "VIO",
+          "type": "power",
+          "ref": "Silicon Labs CP2104, pp. 8–9, pin definitions and QFN24 top view"
+        },
+        {
+          "number": "16",
+          "name": "VPP",
+          "type": "power",
+          "ref": "Silicon Labs CP2104, pp. 8–9, pin definitions and QFN24 top view"
+        },
+        {
+          "number": "21",
+          "name": "TXD",
+          "type": "data",
+          "ref": "Silicon Labs CP2104, pp. 8–9, pin definitions and QFN24 top view"
+        },
+        {
+          "number": "24",
+          "name": "DCD",
+          "type": "signal",
+          "ref": "Silicon Labs CP2104, pp. 8–9, pin definitions and QFN24 top view"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "USB serial bridge",
+          "ref": "Silicon Labs CP2104, pp. 8–9, pin definitions and QFN24 top view"
+        },
+        {
+          "param": "interface",
+          "text": "USB ↔ UART",
+          "ref": "Silicon Labs CP2104, pp. 8–9, pin definitions and QFN24 top view"
+        }
+      ]
+    }
+  ]
+}

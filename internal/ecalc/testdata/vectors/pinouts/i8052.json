@@ -1,0 +1,65 @@
+{
+  "pinout": "i8052",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 32,
+        "signal": 6,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "P1.0/T2",
+          "type": "io",
+          "ref": "Intel MCS 51 Automotive Microcontroller, p. 4, Fig. 3, 270499-3, Timer 2 callout"
+        },
+        {
+          "number": "10",
+          "name": "P3.0/RXD",
+          "type": "io",
+          "ref": "Intel MCS 51 Automotive Microcontroller, p. 4, Fig. 3, 270499-3, Timer 2 callout"
+        },
+        {
+          "number": "20",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Intel MCS 51 Automotive Microcontroller, p. 4, Fig. 3, 270499-3, Timer 2 callout"
+        },
+        {
+          "number": "29",
+          "name": "/PSEN",
+          "type": "signal",
+          "ref": "Intel MCS 51 Automotive Microcontroller, p. 4, Fig. 3, 270499-3, Timer 2 callout"
+        },
+        {
+          "number": "39",
+          "name": "P0.0/AD0",
+          "type": "io",
+          "ref": "Intel MCS 51 Automotive Microcontroller, p. 4, Fig. 3, 270499-3, Timer 2 callout"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Intel MCS 51 Automotive Microcontroller, p. 4, Fig. 3, 270499-3, Timer 2 callout"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8051 family MCU",
+          "ref": "Intel MCS 51 Automotive Microcontroller, p. 4, Fig. 3, 270499-3, Timer 2 callout"
+        },
+        {
+          "param": "interface",
+          "text": "UART",
+          "ref": "Intel MCS 51 Automotive Microcontroller, p. 4, Fig. 3, 270499-3, Timer 2 callout"
+        }
+      ]
+    }
+  ]
+}

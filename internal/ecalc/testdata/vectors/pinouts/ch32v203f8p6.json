@@ -1,0 +1,59 @@
+{
+  "pinout": "ch32v203f8p6",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 17,
+        "ground": 1,
+        "power": 1,
+        "signal": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "PB6/PA13",
+          "type": "io",
+          "ref": "WCH CH32V203DS0 V2.8, p. 16, section 3.1, CH32V203F8P6 left diagram"
+        },
+        {
+          "number": "2",
+          "name": "PB7/PA14",
+          "type": "io",
+          "ref": "WCH CH32V203DS0 V2.8, p. 16, section 3.1, CH32V203F8P6 left diagram"
+        },
+        {
+          "number": "4",
+          "name": "VDD",
+          "type": "power",
+          "ref": "WCH CH32V203DS0 V2.8, p. 16, section 3.1, CH32V203F8P6 left diagram"
+        },
+        {
+          "number": "10",
+          "name": "PA6/ADC6",
+          "type": "io",
+          "ref": "WCH CH32V203DS0 V2.8, p. 16, section 3.1, CH32V203F8P6 left diagram"
+        },
+        {
+          "number": "20",
+          "name": "PA10",
+          "type": "io",
+          "ref": "WCH CH32V203DS0 V2.8, p. 16, section 3.1, CH32V203F8P6 left diagram"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32-bit RISC-V MCU",
+          "ref": "WCH CH32V203DS0 V2.8, p. 16, section 3.1, CH32V203F8P6 left diagram"
+        },
+        {
+          "param": "interface",
+          "text": "USB, USART, SPI, I²C",
+          "ref": "WCH CH32V203DS0 V2.8, p. 16, section 3.1, CH32V203F8P6 left diagram"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "pinout": "at89s51",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 32,
+        "signal": 6,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "P1.0",
+          "type": "io",
+          "ref": "Atmel AT89S51 2487, p. 2, section 2.1, 40-lead PDIP"
+        },
+        {
+          "number": "8",
+          "name": "P1.7/SCK",
+          "type": "io",
+          "ref": "Atmel AT89S51 2487, p. 2, section 2.1, 40-lead PDIP"
+        },
+        {
+          "number": "10",
+          "name": "P3.0/RXD",
+          "type": "io",
+          "ref": "Atmel AT89S51 2487, p. 2, section 2.1, 40-lead PDIP"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Atmel AT89S51 2487, p. 2, section 2.1, 40-lead PDIP"
+        },
+        {
+          "number": "29",
+          "name": "/PSEN",
+          "type": "signal",
+          "ref": "Atmel AT89S51 2487, p. 2, section 2.1, 40-lead PDIP"
+        },
+        {
+          "number": "39",
+          "name": "P0.0/AD0",
+          "type": "io",
+          "ref": "Atmel AT89S51 2487, p. 2, section 2.1, 40-lead PDIP"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Atmel AT89S51 2487, p. 2, section 2.1, 40-lead PDIP"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8051 family MCU",
+          "ref": "Atmel AT89S51 2487, p. 2, section 2.1, 40-lead PDIP"
+        },
+        {
+          "param": "interface",
+          "text": "UART, ISP",
+          "ref": "Atmel AT89S51 2487, p. 2, section 2.1, 40-lead PDIP"
+        }
+      ]
+    }
+  ]
+}

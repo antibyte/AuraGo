@@ -1,0 +1,66 @@
+{
+  "pinout": "ch340b",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 1,
+        "data": 4,
+        "power": 2,
+        "signal": 8,
+        "nc": 1
+      },
+      "pins": [
+        {
+          "number": "2",
+          "name": "TXD",
+          "type": "data",
+          "ref": "WCH CH340 datasheet (I), pp. 2–4, CH340B package drawing and pin table"
+        },
+        {
+          "number": "6",
+          "name": "UD-",
+          "type": "data",
+          "ref": "WCH CH340 datasheet (I), pp. 2–4, CH340B package drawing and pin table"
+        },
+        {
+          "number": "7",
+          "name": "RST#",
+          "type": "signal",
+          "ref": "WCH CH340 datasheet (I), pp. 2–4, CH340B package drawing and pin table"
+        },
+        {
+          "number": "8",
+          "name": "NC",
+          "type": "nc",
+          "ref": "WCH CH340 datasheet (I), pp. 2–4, CH340B package drawing and pin table"
+        },
+        {
+          "number": "15",
+          "name": "TNOW",
+          "type": "signal",
+          "ref": "WCH CH340 datasheet (I), pp. 2–4, CH340B package drawing and pin table"
+        },
+        {
+          "number": "16",
+          "name": "VCC",
+          "type": "power",
+          "ref": "WCH CH340 datasheet (I), pp. 2–4, CH340B package drawing and pin table"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "USB serial bridge",
+          "ref": "WCH CH340 datasheet (I), pp. 2–4, CH340B package drawing and pin table"
+        },
+        {
+          "param": "interface",
+          "text": "USB ↔ UART",
+          "ref": "WCH CH340 datasheet (I), pp. 2–4, CH340B package drawing and pin table"
+        }
+      ]
+    }
+  ]
+}

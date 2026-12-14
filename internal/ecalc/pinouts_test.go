@@ -221,7 +221,7 @@ func TestLoadRejectsBrokenPinouts(t *testing.T) {
 		{"variants with other numbers", variantsOf(three, otherThree), "variant bb has other pin numbers than variant aa (missing 3; extra 9)"},
 		{"variant pin broken", variantsOf(three, strings.Replace(three, "type: data", "type: bus", 1)), "variant bb: pins: pin \"3\": type must be one of"},
 		// shapes
-		{"unknown shape type", mutate(t, basePinout, "type: rows", "type: ring"), "shape: type must be one of rows, dip, to, circular, jack, board, soic"},
+		{"unknown shape type", mutate(t, basePinout, "type: rows", "type: ring"), "shape: type must be one of rows, dip, to, circular, jack, board, soic, qfp, qfn"},
 		{"field of another type", mutate(t, basePinout, "    key: top", "    key: top\n    segments: [a, b]"), "shape: field segments is not used by type rows"},
 		{"rows without outline", mutate(t, basePinout, "    outline: rect\n", ""), "shape: type rows needs outline"},
 		{"unknown outline", mutate(t, basePinout, "outline: rect", "outline: oval"), `shape: outline must be one of card, displayport, dsub,`},

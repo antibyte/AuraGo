@@ -1,0 +1,59 @@
+{
+  "pinout": "pic16f887",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 1,
+        "io": 35,
+        "power": 2,
+        "ground": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RE3/MCLR",
+          "type": "signal",
+          "ref": "Microchip PIC16F882/883/884/886/887 DS41291D, p. 8, 40-pin PDIP and pin allocation table"
+        },
+        {
+          "number": "11",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Microchip PIC16F882/883/884/886/887 DS41291D, p. 8, 40-pin PDIP and pin allocation table"
+        },
+        {
+          "number": "18",
+          "name": "RC3/SCL",
+          "type": "io",
+          "ref": "Microchip PIC16F882/883/884/886/887 DS41291D, p. 8, 40-pin PDIP and pin allocation table"
+        },
+        {
+          "number": "31",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Microchip PIC16F882/883/884/886/887 DS41291D, p. 8, 40-pin PDIP and pin allocation table"
+        },
+        {
+          "number": "40",
+          "name": "RB7/ICSPDAT",
+          "type": "io",
+          "ref": "Microchip PIC16F882/883/884/886/887 DS41291D, p. 8, 40-pin PDIP and pin allocation table"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit PIC MCU",
+          "ref": "Microchip PIC16F882/883/884/886/887 DS41291D, p. 8, 40-pin PDIP and pin allocation table"
+        },
+        {
+          "param": "interface",
+          "text": "ICSP, UART, SPI, I²C",
+          "ref": "Microchip PIC16F882/883/884/886/887 DS41291D, p. 8, 40-pin PDIP and pin allocation table"
+        }
+      ]
+    }
+  ]
+}

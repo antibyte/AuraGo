@@ -1,0 +1,59 @@
+{
+  "pinout": "waveshare_ch343",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "data": 2,
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Waveshare CH343 USB UART Board, Pinouts table and Type A drawing"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Waveshare CH343 USB UART Board, Pinouts table and Type A drawing"
+        },
+        {
+          "number": "3",
+          "name": "TXD",
+          "type": "data",
+          "ref": "Waveshare CH343 USB UART Board, Pinouts table and Type A drawing"
+        },
+        {
+          "number": "4",
+          "name": "RXD",
+          "type": "data",
+          "ref": "Waveshare CH343 USB UART Board, Pinouts table and Type A drawing"
+        },
+        {
+          "number": "6",
+          "name": "CTS#",
+          "type": "signal",
+          "ref": "Waveshare CH343 USB UART Board, Pinouts table and Type A drawing"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Serial adapter module",
+          "ref": "Waveshare CH343 USB UART Board, Pinouts table and Type A drawing"
+        },
+        {
+          "param": "interface",
+          "text": "USB ↔ UART",
+          "ref": "Waveshare CH343 USB UART Board, Pinouts table and Type A drawing"
+        }
+      ]
+    }
+  ]
+}

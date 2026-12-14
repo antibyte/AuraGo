@@ -1,0 +1,64 @@
+{
+  "pinout": "waveshare_usb_rs232",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "nc": 6,
+        "data": 2,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Waveshare USB TO RS232/485/TTL user manual, pp. 3 and 10, male DB1 schematic and signal legend"
+        },
+        {
+          "number": "2",
+          "name": "RXD",
+          "type": "data",
+          "ref": "Waveshare USB TO RS232/485/TTL user manual, pp. 3 and 10, male DB1 schematic and signal legend"
+        },
+        {
+          "number": "3",
+          "name": "TXD",
+          "type": "data",
+          "ref": "Waveshare USB TO RS232/485/TTL user manual, pp. 3 and 10, male DB1 schematic and signal legend"
+        },
+        {
+          "number": "5",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Waveshare USB TO RS232/485/TTL user manual, pp. 3 and 10, male DB1 schematic and signal legend"
+        },
+        {
+          "number": "7",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Waveshare USB TO RS232/485/TTL user manual, pp. 3 and 10, male DB1 schematic and signal legend"
+        },
+        {
+          "number": "9",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Waveshare USB TO RS232/485/TTL user manual, pp. 3 and 10, male DB1 schematic and signal legend"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Serial adapter module",
+          "ref": "Waveshare USB TO RS232/485/TTL user manual, pp. 3 and 10, male DB1 schematic and signal legend"
+        },
+        {
+          "param": "interface",
+          "text": "USB ↔ RS-232",
+          "ref": "Waveshare USB TO RS232/485/TTL user manual, pp. 3 and 10, male DB1 schematic and signal legend"
+        }
+      ]
+    }
+  ]
+}

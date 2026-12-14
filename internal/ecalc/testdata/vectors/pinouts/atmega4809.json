@@ -1,0 +1,59 @@
+{
+  "pinout": "atmega4809",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 32,
+        "power": 3,
+        "ground": 3,
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "PC0",
+          "type": "io",
+          "ref": "Microchip ATmega4809 40-Pin DS40002104B, pp. 7–8, PDIP40 multiplexing table"
+        },
+        {
+          "number": "17",
+          "name": "AVDD",
+          "type": "power",
+          "ref": "Microchip ATmega4809 40-Pin DS40002104B, pp. 7–8, PDIP40 multiplexing table"
+        },
+        {
+          "number": "29",
+          "name": "PF6/RESET",
+          "type": "signal",
+          "ref": "Microchip ATmega4809 40-Pin DS40002104B, pp. 7–8, PDIP40 multiplexing table"
+        },
+        {
+          "number": "30",
+          "name": "UPDI",
+          "type": "signal",
+          "ref": "Microchip ATmega4809 40-Pin DS40002104B, pp. 7–8, PDIP40 multiplexing table"
+        },
+        {
+          "number": "40",
+          "name": "PA7",
+          "type": "io",
+          "ref": "Microchip ATmega4809 40-Pin DS40002104B, pp. 7–8, PDIP40 multiplexing table"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit AVR MCU",
+          "ref": "Microchip ATmega4809 40-Pin DS40002104B, pp. 7–8, PDIP40 multiplexing table"
+        },
+        {
+          "param": "interface",
+          "text": "UPDI, USART, TWI, SPI",
+          "ref": "Microchip ATmega4809 40-Pin DS40002104B, pp. 7–8, PDIP40 multiplexing table"
+        }
+      ]
+    }
+  ]
+}

@@ -40,13 +40,13 @@ const items = fixtures.concat(real);
 // Every outline of rows is drawn by some fixture, and so is every shape type.
 const outlines = new Set(fixtures.filter(item => item.shape.type === 'rows').map(item => item.shape.outline));
 assert.deepEqual([...outlines].sort(), [...Draw.OUTLINES].sort(), 'the fixtures draw every outline');
-assert.deepEqual([...new Set(fixtures.map(item => item.shape.type))].sort(), ['board', 'circular', 'dip', 'jack', 'rows', 'soic', 'to']);
+assert.deepEqual([...new Set(fixtures.map(item => item.shape.type))].sort(), ['board', 'circular', 'dip', 'jack', 'qfn', 'qfp', 'rows', 'soic', 'to']);
 
 const EPS = 0.51; // the layout rounds contacts to 0.01 and the width up to a whole unit
 const shapeNumbers = shape => {
     const list = [];
     if (shape.type === 'rows') shape.rows.forEach(row => row.pins.forEach(n => { if (n !== null) list.push(n); }));
-    else if (shape.type === 'dip' || shape.type === 'soic') for (let i = 1; i <= shape.pins; i++) list.push(String(i));
+    else if (['dip', 'soic', 'qfp', 'qfn'].includes(shape.type)) for (let i = 1; i <= shape.pins; i++) list.push(String(i));
     else if (shape.type === 'to') list.push(...shape.pins);
     else if (shape.type === 'circular') shape.positions.forEach(p => list.push(p.pin));
     else if (shape.type === 'jack') list.push(...shape.segments);
@@ -242,6 +242,16 @@ assert.equal(Draw.fitNumber('10', 'blade', 12, 16), 0, 'two digits do not fit a 
     assert.ok(soicLayout.shell.some(part => part.cls === 'ec-shell-lead'), 'the SOIC has gull-wing leads');
     const at = (layout, number) => layout.contacts.find(c => c.number === number);
     assert.ok(at(soicLayout, '1').x < at(soicLayout, '5').x && at(soicLayout, '1').y < at(soicLayout, '4').y && at(soicLayout, '5').y > at(soicLayout, '8').y, 'pin 1 at the upper left, counter-clockwise');
+    for (const item of fixtures.filter(entry => ['qfp', 'qfn'].includes(entry.shape.type))) {
+        const view = plain(Draw.layout(item.shape, item.pins, {}));
+        const count = item.shape.pins, n = count / 4;
+        const pin = i => at(view, String(i));
+        assert.ok(pin(1).mark && pin(1).y < pin(n).y && pin(1).x < pin(count).x, item.id + ' pin 1 on left near top');
+        assert.ok(pin(n + 1).y > pin(n).y && pin(n + 1).x < pin(2 * n).x, item.id + ' across bottom');
+        assert.ok(pin(2 * n + 1).x > pin(2 * n).x && pin(2 * n + 1).y > pin(3 * n).y, item.id + ' up right');
+        assert.ok(pin(3 * n + 1).y < pin(3 * n).y && pin(3 * n + 1).x > pin(count).x, item.id + ' across top');
+        assert.equal(view.shell.filter(part => part.cls === 'ec-shell-lead').length, item.shape.type === 'qfp' ? count : 0);
+    }
     function range8() { return Array.from({ length: 8 }, (_, i) => ({ number: String(i + 1), name: 'P' + (i + 1), type: 'signal', wire: '' })); }
 }
 

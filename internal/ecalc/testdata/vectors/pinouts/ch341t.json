@@ -1,0 +1,65 @@
+{
+  "pinout": "ch341t",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 10,
+        "data": 5,
+        "power": 3,
+        "ground": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "ACT#",
+          "type": "signal",
+          "ref": "WCH CH341 datasheet, pp. 2–3, sections 4.2 and 4.3, CH341T UART column"
+        },
+        {
+          "number": "3",
+          "name": "TXD",
+          "type": "data",
+          "ref": "WCH CH341 datasheet, pp. 2–3, sections 4.2 and 4.3, CH341T UART column"
+        },
+        {
+          "number": "7",
+          "name": "UD+",
+          "type": "data",
+          "ref": "WCH CH341 datasheet, pp. 2–3, sections 4.2 and 4.3, CH341T UART column"
+        },
+        {
+          "number": "11",
+          "name": "GND",
+          "type": "ground",
+          "ref": "WCH CH341 datasheet, pp. 2–3, sections 4.2 and 4.3, CH341T UART column"
+        },
+        {
+          "number": "14",
+          "name": "SLP#",
+          "type": "signal",
+          "ref": "WCH CH341 datasheet, pp. 2–3, sections 4.2 and 4.3, CH341T UART column"
+        },
+        {
+          "number": "20",
+          "name": "VCC",
+          "type": "power",
+          "ref": "WCH CH341 datasheet, pp. 2–3, sections 4.2 and 4.3, CH341T UART column"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "USB serial bridge",
+          "ref": "WCH CH341 datasheet, pp. 2–3, sections 4.2 and 4.3, CH341T UART column"
+        },
+        {
+          "param": "interface",
+          "text": "USB ↔ UART",
+          "ref": "WCH CH341 datasheet, pp. 2–3, sections 4.2 and 4.3, CH341T UART column"
+        }
+      ]
+    }
+  ]
+}

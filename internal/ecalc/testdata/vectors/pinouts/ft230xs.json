@@ -1,0 +1,66 @@
+{
+  "pinout": "ft230xs",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 4,
+        "signal": 3,
+        "power": 3,
+        "ground": 2,
+        "io": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "TXD",
+          "type": "data",
+          "ref": "FTDI FT230X FT_000566 v1.6, pp. 8–9, Fig. 3.2 and Tables 3.4–3.6, SSOP"
+        },
+        {
+          "number": "3",
+          "name": "VCCIO",
+          "type": "power",
+          "ref": "FTDI FT230X FT_000566 v1.6, pp. 8–9, Fig. 3.2 and Tables 3.4–3.6, SSOP"
+        },
+        {
+          "number": "7",
+          "name": "CBUS2",
+          "type": "io",
+          "ref": "FTDI FT230X FT_000566 v1.6, pp. 8–9, Fig. 3.2 and Tables 3.4–3.6, SSOP"
+        },
+        {
+          "number": "8",
+          "name": "USBDP",
+          "type": "data",
+          "ref": "FTDI FT230X FT_000566 v1.6, pp. 8–9, Fig. 3.2 and Tables 3.4–3.6, SSOP"
+        },
+        {
+          "number": "12",
+          "name": "VCC",
+          "type": "power",
+          "ref": "FTDI FT230X FT_000566 v1.6, pp. 8–9, Fig. 3.2 and Tables 3.4–3.6, SSOP"
+        },
+        {
+          "number": "16",
+          "name": "CBUS3",
+          "type": "io",
+          "ref": "FTDI FT230X FT_000566 v1.6, pp. 8–9, Fig. 3.2 and Tables 3.4–3.6, SSOP"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "USB serial bridge",
+          "ref": "FTDI FT230X FT_000566 v1.6, pp. 8–9, Fig. 3.2 and Tables 3.4–3.6, SSOP"
+        },
+        {
+          "param": "interface",
+          "text": "USB ↔ UART",
+          "ref": "FTDI FT230X FT_000566 v1.6, pp. 8–9, Fig. 3.2 and Tables 3.4–3.6, SSOP"
+        }
+      ]
+    }
+  ]
+}

@@ -62,8 +62,8 @@ func pinoutConnector(p *Pinout, pinCount int) string {
 		return fmt.Sprintf("%s connector, %s, %s contacts, %s", name, plural(len(s.Rows), "row", "rows"), s.Contact, pins)
 	case "dip":
 		return "DIP package, " + pins
-	case "soic":
-		return "SOIC package, " + pins
+	case "soic", "qfp", "qfn":
+		return strings.ToUpper(s.Type) + " package, " + pins
 	case "to":
 		return packageName(s.Package) + " package, " + pins
 	case "circular":
@@ -109,6 +109,8 @@ func pinoutView(p *Pinout) string {
 		return "Package seen from above: notch at the top, pin 1 at the top left, numbers run counter-clockwise."
 	case "soic":
 		return "SOIC seen from above: notch at the top, pin 1 at the top left, numbers run counter-clockwise, gull-wing pads on both long sides."
+	case "qfp", "qfn":
+		return strings.ToUpper(s.Type) + " seen from above with pin 1 at the upper left dot. Perimeter pins run counter-clockwise down the left edge first."
 	case "to":
 		name := packageName(s.Package)
 		switch s.Package {

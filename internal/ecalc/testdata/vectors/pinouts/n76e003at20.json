@@ -1,0 +1,58 @@
+{
+  "pinout": "n76e003at20",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 18,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "P0.5/AIN4",
+          "type": "io",
+          "ref": "Nuvoton N76E003, Rev. 1.08, pp. 11–15, N76E003AT20 pin configuration and pin descriptions"
+        },
+        {
+          "number": "7",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Nuvoton N76E003, Rev. 1.08, pp. 11–15, N76E003AT20 pin configuration and pin descriptions"
+        },
+        {
+          "number": "8",
+          "name": "P1.6/ICPDA",
+          "type": "io",
+          "ref": "Nuvoton N76E003, Rev. 1.08, pp. 11–15, N76E003AT20 pin configuration and pin descriptions"
+        },
+        {
+          "number": "9",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Nuvoton N76E003, Rev. 1.08, pp. 11–15, N76E003AT20 pin configuration and pin descriptions"
+        },
+        {
+          "number": "18",
+          "name": "P0.2/ICPCK",
+          "type": "io",
+          "ref": "Nuvoton N76E003, Rev. 1.08, pp. 11–15, N76E003AT20 pin configuration and pin descriptions"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8051 family MCU",
+          "ref": "Nuvoton N76E003, Rev. 1.08, pp. 11–15, N76E003AT20 pin configuration and pin descriptions"
+        },
+        {
+          "param": "interface",
+          "text": "UART, I²C, SPI, ICP",
+          "ref": "Nuvoton N76E003, Rev. 1.08, pp. 11–15, N76E003AT20 pin configuration and pin descriptions"
+        }
+      ]
+    }
+  ]
+}

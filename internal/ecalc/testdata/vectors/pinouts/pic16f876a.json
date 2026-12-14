@@ -1,0 +1,59 @@
+{
+  "pinout": "pic16f876a",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3,
+        "io": 22,
+        "ground": 2,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "MCLR/VPP",
+          "type": "signal",
+          "ref": "Microchip PIC16F87XA DS39582C, p. 2, 28-pin PDIP and pin descriptions"
+        },
+        {
+          "number": "8",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Microchip PIC16F87XA DS39582C, p. 2, 28-pin PDIP and pin descriptions"
+        },
+        {
+          "number": "14",
+          "name": "RC3/SCL",
+          "type": "io",
+          "ref": "Microchip PIC16F87XA DS39582C, p. 2, 28-pin PDIP and pin descriptions"
+        },
+        {
+          "number": "20",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Microchip PIC16F87XA DS39582C, p. 2, 28-pin PDIP and pin descriptions"
+        },
+        {
+          "number": "28",
+          "name": "RB7/PGD",
+          "type": "io",
+          "ref": "Microchip PIC16F87XA DS39582C, p. 2, 28-pin PDIP and pin descriptions"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit PIC MCU",
+          "ref": "Microchip PIC16F87XA DS39582C, p. 2, 28-pin PDIP and pin descriptions"
+        },
+        {
+          "param": "interface",
+          "text": "ICSP, UART, SPI, I²C",
+          "ref": "Microchip PIC16F87XA DS39582C, p. 2, 28-pin PDIP and pin descriptions"
+        }
+      ]
+    }
+  ]
+}

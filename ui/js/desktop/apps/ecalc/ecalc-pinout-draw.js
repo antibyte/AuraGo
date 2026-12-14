@@ -880,7 +880,50 @@
 
     // ---- layout and mirror image ------------------------------------------------------------------------------------------
 
-    const LAYOUTS = { rows: layoutRows, circular: layoutCircular, dip: layoutDip, soic: layoutDip, to: layoutTo, jack: layoutJack, board: layoutBoard };
+    // Square packages, top view. Each side follows the preceding one counter-clockwise.
+    // Pin 1 is beside the dot at the top of the left edge. QFN pads stop at the case.
+    function layoutQuad(shape, map) {
+        const perEdge = shape.pins / 4, leads = shape.type === 'qfp';
+        const pitch = shape.pins >= 100 ? 26 : 23, side = pitch * perEdge + 26;
+        const padW = shape.pins >= 100 ? 24 : 20, padH = 17, reach = leads ? 10 : 0;
+        const margin = Array.from({ length: 4 }, (_, edge) => {
+            let longest = 0;
+            for (let i = 1; i <= perEdge; i++) {
+                const pin = map.get(String(edge * perEdge + i));
+                longest = Math.max(longest, textWidth(pin?.name || '', NAME_FS));
+            }
+            return MARGIN + Math.ceil(longest) + 10 + reach + (edge % 2 ? padH : padW);
+        });
+        const [x, bottom, right, y] = margin;
+        const body = solid('ec-shell', roundRect(x, y, side, side, 5), 'epoxy');
+        const shell = [cast(body)], contacts = [];
+        for (let i = 0; i < shape.pins; i++) {
+            const edge = Math.floor(i / perEdge), vertical = edge % 2 === 1;
+            const along = 13 + pitch * ((i % perEdge) + 0.5);
+            const cx = [x - reach - padW / 2, x + along, x + side + reach + padW / 2, x + side - along][edge];
+            const cy = [y + along, y + side + reach + padH / 2, y + side - along, y - reach - padH / 2][edge];
+            const dir = edge === 0 || edge === 3 ? -1 : 1;
+            if (leads) {
+                const d = vertical
+                    ? roundRect(cx - 4, (dir < 0 ? cy : y + side - 1), 8, reach + padH / 2 + 1, 1)
+                    : roundRect((dir < 0 ? cx : x + side - 1), cy - 4, reach + padW / 2 + 1, 8, 1);
+                shell.push(solid('ec-shell-lead', d, 'tin'));
+            }
+            const c = contact(map, i + 1, { shape: 'rect', kind: 'square', x: cx, y: cy, w: padW, h: padH, r: 2 });
+            inside(c, fitNumber(c.number, 'square', padW, padH) || 9);
+            c.label = vertical
+                ? { x: cx - dir * NAME_FS * 0.36, y: cy + dir * (padH / 2 + 6), anchor: 'start', rotate: dir * 90 }
+                : { x: cx + dir * (padW / 2 + 6), y: cy + NAME_FS * 0.36, anchor: dir < 0 ? 'end' : 'start', rotate: 0 };
+            contacts.push(c);
+        }
+        markFirst(contacts);
+        shell.push(body, layer('ec-shell-detail', roundRect(x + 5, y + 3, side - 10, 2, 1), 'glint', { fx: true }),
+            layer('ec-shell-detail', circle(x + 14, contacts[0].y, 5), 'recess'));
+        return { width: x + side + right, height: y + side + bottom, shellBox: [x, y, x + side, y + side], shell, face: '', texts: [], contacts, mirrorable: false };
+    }
+
+
+    const LAYOUTS = { qfp: layoutQuad, qfn: layoutQuad, rows: layoutRows, circular: layoutCircular, dip: layoutDip, soic: layoutDip, to: layoutTo, jack: layoutJack, board: layoutBoard };
 
     function mirror(result) {
         const width = result.width, flip = x => width - x;

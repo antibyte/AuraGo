@@ -1,0 +1,72 @@
+{
+  "pinout": "ch9102f",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 11,
+        "ground": 1,
+        "data": 4,
+        "power": 3,
+        "io": 5
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RI",
+          "type": "signal",
+          "ref": "WCH CH9102 datasheet, pp. 2–3, CH9102F QFN24 and pin definitions"
+        },
+        {
+          "number": "3",
+          "name": "UD+",
+          "type": "data",
+          "ref": "WCH CH9102 datasheet, pp. 2–3, CH9102F QFN24 and pin definitions"
+        },
+        {
+          "number": "5",
+          "name": "VIO",
+          "type": "power",
+          "ref": "WCH CH9102 datasheet, pp. 2–3, CH9102F QFN24 and pin definitions"
+        },
+        {
+          "number": "8",
+          "name": "VBUS",
+          "type": "signal",
+          "ref": "WCH CH9102 datasheet, pp. 2–3, CH9102F QFN24 and pin definitions"
+        },
+        {
+          "number": "20",
+          "name": "RXD",
+          "type": "data",
+          "ref": "WCH CH9102 datasheet, pp. 2–3, CH9102F QFN24 and pin definitions"
+        },
+        {
+          "number": "21",
+          "name": "TXD",
+          "type": "data",
+          "ref": "WCH CH9102 datasheet, pp. 2–3, CH9102F QFN24 and pin definitions"
+        },
+        {
+          "number": "24",
+          "name": "DCD",
+          "type": "signal",
+          "ref": "WCH CH9102 datasheet, pp. 2–3, CH9102F QFN24 and pin definitions"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "USB serial bridge",
+          "ref": "WCH CH9102 datasheet, pp. 2–3, CH9102F QFN24 and pin definitions"
+        },
+        {
+          "param": "interface",
+          "text": "USB ↔ UART",
+          "ref": "WCH CH9102 datasheet, pp. 2–3, CH9102F QFN24 and pin definitions"
+        }
+      ]
+    }
+  ]
+}

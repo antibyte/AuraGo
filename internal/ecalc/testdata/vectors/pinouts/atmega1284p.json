@@ -1,0 +1,65 @@
+{
+  "pinout": "atmega1284p",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 32,
+        "signal": 4,
+        "power": 2,
+        "ground": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "PB0",
+          "type": "io",
+          "ref": "Microchip megaAVR DS40002070B, p. 11, Fig. 1-1, 40-pin PDIP"
+        },
+        {
+          "number": "9",
+          "name": "RESET",
+          "type": "signal",
+          "ref": "Microchip megaAVR DS40002070B, p. 11, Fig. 1-1, 40-pin PDIP"
+        },
+        {
+          "number": "14",
+          "name": "PD0/RXD0",
+          "type": "io",
+          "ref": "Microchip megaAVR DS40002070B, p. 11, Fig. 1-1, 40-pin PDIP"
+        },
+        {
+          "number": "22",
+          "name": "PC0/SCL",
+          "type": "io",
+          "ref": "Microchip megaAVR DS40002070B, p. 11, Fig. 1-1, 40-pin PDIP"
+        },
+        {
+          "number": "30",
+          "name": "AVCC",
+          "type": "power",
+          "ref": "Microchip megaAVR DS40002070B, p. 11, Fig. 1-1, 40-pin PDIP"
+        },
+        {
+          "number": "40",
+          "name": "PA0/ADC0",
+          "type": "io",
+          "ref": "Microchip megaAVR DS40002070B, p. 11, Fig. 1-1, 40-pin PDIP"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit AVR MCU",
+          "ref": "Microchip megaAVR DS40002070B, p. 11, Fig. 1-1, 40-pin PDIP"
+        },
+        {
+          "param": "interface",
+          "text": "2 × USART, SPI, TWI, JTAG",
+          "ref": "Microchip megaAVR DS40002070B, p. 11, Fig. 1-1, 40-pin PDIP"
+        }
+      ]
+    }
+  ]
+}

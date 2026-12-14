@@ -6,7 +6,7 @@ Rest. Bei Widerständen schlägt es außerdem den nächsten Normwert aus einer E
 Normwerten** findet Normwerte, die in Reihe oder parallel einen Zielwiderstand erreichen.
 
 ECalc enthält 118 Rechner in zwölf Kategorien, 55 Nachschlagetabellen (siehe [Tabellen](#tabellen)), sieben Bauteilcode-Seiten (siehe
-[Bauteilcodes](#bauteilcodes)) und 584 Pinbelegungen von Steckverbindern, Stiftleisten, Modulen, ICs, Displays und Transistoren (siehe [Pinbelegungen](#pinbelegungen)).
+[Bauteilcodes](#bauteilcodes)) und 671 Pinbelegungen von Steckverbindern, Stiftleisten, Modulen, ICs, Displays und Transistoren (siehe [Pinbelegungen](#pinbelegungen)).
 Der Agent kann mit denselben Formeln rechnen, Tabellen, Codes und Pinbelegungen lesen und für dich einen
 Rechner öffnen (siehe [ECalc mit dem Agenten nutzen](#ecalc-mit-dem-agenten-nutzen)). ECalc läuft in deinem Browser. Es braucht keinen Provider und hat keinen
 eigenen Schalter unter **Konfiguration**.
@@ -453,7 +453,7 @@ Widerstandsfarben folgen IEC 60062:2016. Wo Hersteller noch eine ältere Toleran
 
 ## Pinbelegungen
 
-Die Kategorie **Pinbelegungen** enthält 584 Pinbelegungen von Steckverbindern, Stiftleisten, Modulen, IC-Gehäusen, Displays, Transistoren, Dioden und anderen Bauteilen mit Anschlüssen. Öffne eine Pinbelegung aus der Kategorie. Die Liste ist in die zehn Gruppen **Daten und Video**, **Audio**, **PC-Netzteil und Lüfter**, **Boards**, **Module und Sensoren**, **Displays und Anzeigen**, **Debug und Schnittstellen**, **ICs**, **Transistoren und Dioden** und **Fahrzeug und Netz** gegliedert. Die Gruppen **Displays und Anzeigen** sowie **Transistoren und Dioden** erklärt der Abschnitt [Kenndaten und Ersatztypen](#kenndaten-und-ersatztypen); die übrigen stehen am Ende dieses Abschnitts.
+Die Kategorie **Pinbelegungen** enthält 671 Pinbelegungen von Steckverbindern, Stiftleisten, Modulen, IC-Gehäusen, Displays, Transistoren, Dioden und anderen Bauteilen mit Anschlüssen. Öffne eine Pinbelegung aus der Kategorie. Die Liste ist in die zehn Gruppen **Daten und Video**, **Audio**, **PC-Netzteil und Lüfter**, **Boards**, **Module und Sensoren**, **Displays und Anzeigen**, **Debug und Schnittstellen**, **ICs**, **Transistoren und Dioden** und **Fahrzeug und Netz** gegliedert. Die Gruppen **Displays und Anzeigen** sowie **Transistoren und Dioden** erklärt der Abschnitt [Kenndaten und Ersatztypen](#kenndaten-und-ersatztypen); die übrigen stehen am Ende dieses Abschnitts.
 
 Eine Pinbelegungsseite zeigt:
 
@@ -466,9 +466,9 @@ Eine Pinbelegungsseite zeigt:
 - **Pin-Tabelle:** die Spalten **Pin**, **Name**, **Funktion**, **Typ**, **Ader** und **Hinweise**. Die Spalte Ader erscheint nur, wenn ein Pin der Variante eine Aderfarbe hat.
 - **Hinweise und Quelle:** unten auf der Seite die Hinweise der Pinbelegung und die Quelle, aus der sie stammt.
 
-**Zwei Ansichten.** 113 der 584 Pinbelegungen haben die Auswahl **Ansicht**. Ihre beiden Ansichten tragen die Namen der Pinbelegung, zum Beispiel *Stecker (Kabelende)* und *Buchse (am Host oder Hub)*. Die Zeichnung zeigt die Kontakte so, wie man sie sieht, wenn man auf die Steckseite schaut, also die Seite, an der das Gegenstück ansteckt. Stecker und Buchse liegen sich beim Stecken gegenüber. Von ihren Steckseiten gesehen sind sie deshalb spiegelbildlich: links und rechts vertauschen sich. ECalc zeichnet die gezeichnete Ansicht der Pinbelegung unverändert und die andere als Spiegelbild. Zahlen und Namen bleiben lesbar, aber die Kontakte wechseln die Seite der Zeichnung. Boards und ICs haben eine feste Ansicht ohne Auswahl; einzige Ausnahme ist die 40-polige Stiftleiste des Raspberry Pi, die eine Auswahl hat.
+**Zwei Ansichten.** 114 der 671 Pinbelegungen haben die Auswahl **Ansicht**. Ihre beiden Ansichten tragen die Namen der Pinbelegung, zum Beispiel *Stecker (Kabelende)* und *Buchse (am Host oder Hub)*. Die Zeichnung zeigt die Kontakte so, wie man sie sieht, wenn man auf die Steckseite schaut, also die Seite, an der das Gegenstück ansteckt. Stecker und Buchse liegen sich beim Stecken gegenüber. Von ihren Steckseiten gesehen sind sie deshalb spiegelbildlich: links und rechts vertauschen sich. ECalc zeichnet die gezeichnete Ansicht der Pinbelegung unverändert und die andere als Spiegelbild. Zahlen und Namen bleiben lesbar, aber die Kontakte wechseln die Seite der Zeichnung. ICs haben eine feste Ansicht. Bei der 40-poligen Stiftleiste des Raspberry Pi und beim DE-9 des Waveshare-Adapters kannst Du die Ansicht wechseln.
 
-**SOT-Gehäuse.** Die beiden SOT-Beispiele sind von oben gezeichnet, mit der Beschriftung nach oben, wie die Datenblätter sie zeigen. Bei SOT-23 liegt Pin 1 unten links, Pin 2 unten rechts und Pin 3 allein oben. Bei SOT-223 laufen die Pins 1 bis 3 unten von links nach rechts, und die Fahne ist Pin 4 oben. Wie die TO-92-Seite listen die SOT-Seiten nur Beispiele. Sie haben eine feste Ansicht ohne Auswahl.
+**SOT-Gehäuse.** Die SOT-Beispiele sind von oben gezeichnet, mit der Beschriftung nach oben, wie die Datenblätter sie zeigen. Bei SOT-23 liegt Pin 1 unten links, Pin 2 unten rechts und Pin 3 allein oben. Bei SOT-223 laufen die Pins 1 bis 3 unten von links nach rechts, und die Fahne ist Pin 4 oben. Wie die TO-92-Seite listen die SOT-Seiten nur Beispiele. Sie haben eine feste Ansicht ohne Auswahl.
 
 **Pin-Farben.** Jeder Kontakt ist in der Farbe seines Pin-Typs gefüllt. Die Legende nennt die Typen der Pinbelegung:
 
@@ -694,6 +694,22 @@ Eine Pinbelegungsseite zeigt:
 - PN532 NFC Module V3
 - HC-06 (4-polig)
 
+**Serielle Adapter**
+
+Vergleiche bei Modulen die genaue Platine und die beschriftete Stiftleiste. Die Richtung von TX und RX gilt aus Sicht des angegebenen Geräts. Prüfe getrennt, welche Versorgung das Modul ausgibt und welche Logikpegel es verwendet.
+
+- Waveshare CP2102 USB UART Board (Type A, H3)
+- Waveshare FT232 USB UART Board (Type A, PORT3)
+- Waveshare CH343 USB UART Board (Type A)
+- SparkFun Serial Basic (CH340, J2)
+- Adafruit FTDI Friend (FT232RL)
+- Adafruit CP2102N / CP2104 Friend (UART)
+- Adafruit CP2105 Friend (Dual UART)
+- Waveshare USB TO TTL (FT232, 2×4)
+- Waveshare RS232 Board (H3)
+- SparkFun RS232 Shifter (JP2)
+- Waveshare USB TO RS232/485/TTL (DE-9)
+
 ### Debug und Schnittstellen
 
 - ARM JTAG (20-polig)
@@ -894,6 +910,92 @@ Eine Pinbelegungsseite zeigt:
 - SN74LS47 (DIP-16)
 - SN74LS90 (DIP-14)
 - SN74LS93 (DIP-14)
+
+**Mikrocontroller und Gehäuse**
+
+Suche nach *PIC*, *AVR*, *8051* oder *WCH*. Prüfe den vollständigen Typ und das Gehäuse. Beim CH32V003 liegt SWIO je nach Bauform an einem anderen Pin. Die QFP- und QFN-Zeichnungen zeigen den Chip von oben. Pin 1 liegt links oben neben dem Punkt. Die Nummerierung läuft gegen den Uhrzeigersinn. Angaben zum Mittelpad stehen in den Hinweisen. Die Pinliste nennt ausgewählte Alternativfunktionen. Ihre Verfügbarkeit hängt von der Konfiguration ab.
+
+- PIC10F200 / PIC10F202 (SOT-23-6)
+- PIC12F508 / PIC12F509 (DIP-8)
+- PIC16F84A (DIP-18)
+- PIC16F88 (DIP-18)
+- PIC16F690 (DIP-20)
+- PIC16F876A / PIC16F873A (DIP-28)
+- PIC16F886 / PIC16F883 / PIC16F882 (DIP-28)
+- PIC16F887 / PIC16F884 (DIP-40)
+- PIC18F452 / PIC18F442 (DIP-40)
+- PIC18F2550 / PIC18F2455 (DIP-28)
+- PIC18F4550 / PIC18F4455 (DIP-40)
+- PIC12F1822 (DIP-8)
+- PIC16F1825 / PIC16F1824 / PIC16F1823 (DIP-14)
+- PIC32MX250F128B (SPDIP-28)
+- ATmega8 (DIP-28)
+- ATmega1284P / ATmega644PA (DIP-40)
+- ATmega328PB (TQFP-32)
+- ATmega32U4 / ATmega16U4 (TQFP-44)
+- ATmega128 (TQFP-64)
+- ATmega2560 / ATmega1280 / ATmega640 (TQFP-100)
+- ATmega4809 (DIP-40)
+- ATtiny202 / ATtiny402 (SOIC-8)
+- ATtiny204 / ATtiny404 (SOIC-14)
+- ATtiny406 (SOIC-20)
+- ATtiny1614 (SOIC-14)
+- ATtiny1616 (SOIC-20)
+- Intel 8051AH / 8031AH (DIP-40)
+- Intel 8052AH / 8032AH (DIP-40)
+- Intel 80C51BH / 80C31BH (DIP-40)
+- AT89C51 (DIP-40)
+- AT89C52 (DIP-40)
+- AT89S51 (DIP-40)
+- AT89S52 (DIP-40)
+- STC89C52RC HD (DIP-40)
+- AT89C2051 (DIP-20)
+- N76E003AT20 (TSSOP-20)
+- EFM8BB10F8G (SOIC-16)
+- STC8G1K08 (SOP-8)
+- STC8G1K08A (SOP-8)
+- CH552G (SOP-16)
+- CH552T (TSSOP-20)
+- CH32V003F4P6 (TSSOP-20)
+- CH32V003F4U6 (QFN-20)
+- CH32V003A4M6 (SOP-16)
+- CH32V003J4M6 (SOP-8)
+- CH32V006F8P6 (TSSOP-20)
+- CH32V203C8T6 (LQFP-48)
+- CH32V203F8P6 (TSSOP-20)
+
+**USB-UART-Brücken und RS-232-Pegelwandler**
+
+USB-UART-Brücken arbeiten an der seriellen Seite mit Logikpegeln. Für eine RS-232-Leitung benötigen sie einen geeigneten Pegelwandler. Dessen Treiber führen von der Logik zum Kabel, die Empfänger in Gegenrichtung.
+
+- CH340C (SOP-16)
+- CH340B (SOP-16)
+- CH340N (SOP-8)
+- CH340E (MSOP-10)
+- CH340K (ESSOP-10)
+- CH343G (SOP-16)
+- CH343K (ESSOP-10)
+- CH343P (QFN-16)
+- CH9102F (QFN-24)
+- CH341A (SOP-28)
+- CH341T (SSOP-20)
+- CP2102 (QFN-28)
+- CP2104 (QFN-24)
+- CP2102N (QFN-28)
+- CP2102N (QFN-24)
+- CP2102N (QFN-20)
+- FT230XS (SSOP-16)
+- FT231XS (SSOP-20)
+- PL2303HXD (SSOP-28)
+- MCP2221A (DIP-14)
+- MAX202 (SOIC-16)
+- MAX3232E (SOIC-16)
+- TRSF3232E (TSSOP-16)
+- MAX3221 (TSSOP-16)
+- TRSF3221E (TSSOP-16)
+- MAX3238 (TSSOP-28)
+- MC1488 / SN75188 (DIP-14)
+- MC1489 / SN75189 (DIP-14)
 
 **Retro-ICs**
 

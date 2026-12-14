@@ -1,0 +1,65 @@
+{
+  "pinout": "stc89c52rc",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 32,
+        "signal": 6,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "P1.0/T2",
+          "type": "io",
+          "ref": "STC89/90 series technical manual, section 2.4.1, p. 46, STC89C52RC/RD+ HD PDIP40 diagram"
+        },
+        {
+          "number": "10",
+          "name": "P3.0/RXD",
+          "type": "io",
+          "ref": "STC89/90 series technical manual, section 2.4.1, p. 46, STC89C52RC/RD+ HD PDIP40 diagram"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "STC89/90 series technical manual, section 2.4.1, p. 46, STC89C52RC/RD+ HD PDIP40 diagram"
+        },
+        {
+          "number": "29",
+          "name": "/PSEN",
+          "type": "signal",
+          "ref": "STC89/90 series technical manual, section 2.4.1, p. 46, STC89C52RC/RD+ HD PDIP40 diagram"
+        },
+        {
+          "number": "39",
+          "name": "P0.0/AD0",
+          "type": "io",
+          "ref": "STC89/90 series technical manual, section 2.4.1, p. 46, STC89C52RC/RD+ HD PDIP40 diagram"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "STC89/90 series technical manual, section 2.4.1, p. 46, STC89C52RC/RD+ HD PDIP40 diagram"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8051 family MCU",
+          "ref": "STC89/90 series technical manual, section 2.4.1, p. 46, STC89C52RC/RD+ HD PDIP40 diagram"
+        },
+        {
+          "param": "interface",
+          "text": "UART, ISP",
+          "ref": "STC89/90 series technical manual, section 2.4.1, p. 46, STC89C52RC/RD+ HD PDIP40 diagram"
+        }
+      ]
+    }
+  ]
+}

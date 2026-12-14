@@ -1,0 +1,77 @@
+{
+  "pinout": "atmega2560",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 86,
+        "power": 5,
+        "ground": 5,
+        "signal": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "PG5",
+          "type": "io",
+          "ref": "Atmel ATmega640/1280/2560 2549Q, p. 2, Fig. 1-1, TQFP-100"
+        },
+        {
+          "number": "20",
+          "name": "PB1/SCK",
+          "type": "io",
+          "ref": "Atmel ATmega640/1280/2560 2549Q, p. 2, Fig. 1-1, TQFP-100"
+        },
+        {
+          "number": "30",
+          "name": "RESET",
+          "type": "signal",
+          "ref": "Atmel ATmega640/1280/2560 2549Q, p. 2, Fig. 1-1, TQFP-100"
+        },
+        {
+          "number": "43",
+          "name": "PD0/SCL",
+          "type": "io",
+          "ref": "Atmel ATmega640/1280/2560 2549Q, p. 2, Fig. 1-1, TQFP-100"
+        },
+        {
+          "number": "51",
+          "name": "PG0/WR",
+          "type": "io",
+          "ref": "Atmel ATmega640/1280/2560 2549Q, p. 2, Fig. 1-1, TQFP-100"
+        },
+        {
+          "number": "63",
+          "name": "PJ0/RXD3",
+          "type": "io",
+          "ref": "Atmel ATmega640/1280/2560 2549Q, p. 2, Fig. 1-1, TQFP-100"
+        },
+        {
+          "number": "76",
+          "name": "PA2/AD2",
+          "type": "io",
+          "ref": "Atmel ATmega640/1280/2560 2549Q, p. 2, Fig. 1-1, TQFP-100"
+        },
+        {
+          "number": "100",
+          "name": "AVCC",
+          "type": "power",
+          "ref": "Atmel ATmega640/1280/2560 2549Q, p. 2, Fig. 1-1, TQFP-100"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit AVR MCU",
+          "ref": "Atmel ATmega640/1280/2560 2549Q, p. 2, Fig. 1-1, TQFP-100"
+        },
+        {
+          "param": "interface",
+          "text": "4 × USART, SPI, TWI, JTAG",
+          "ref": "Atmel ATmega640/1280/2560 2549Q, p. 2, Fig. 1-1, TQFP-100"
+        }
+      ]
+    }
+  ]
+}

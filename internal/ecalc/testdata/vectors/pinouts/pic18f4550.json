@@ -1,0 +1,59 @@
+{
+  "pinout": "pic18f4550",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 2,
+        "io": 33,
+        "power": 3,
+        "ground": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RE3/MCLR",
+          "type": "signal",
+          "ref": "Microchip PIC18F2455/2550/4455/4550 DS39632E, p. 4, 40-pin PDIP and USB module section"
+        },
+        {
+          "number": "18",
+          "name": "VUSB",
+          "type": "power",
+          "ref": "Microchip PIC18F2455/2550/4455/4550 DS39632E, p. 4, 40-pin PDIP and USB module section"
+        },
+        {
+          "number": "23",
+          "name": "RC4/D-",
+          "type": "io",
+          "ref": "Microchip PIC18F2455/2550/4455/4550 DS39632E, p. 4, 40-pin PDIP and USB module section"
+        },
+        {
+          "number": "24",
+          "name": "RC5/D+",
+          "type": "io",
+          "ref": "Microchip PIC18F2455/2550/4455/4550 DS39632E, p. 4, 40-pin PDIP and USB module section"
+        },
+        {
+          "number": "40",
+          "name": "RB7/PGD",
+          "type": "io",
+          "ref": "Microchip PIC18F2455/2550/4455/4550 DS39632E, p. 4, 40-pin PDIP and USB module section"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit PIC MCU",
+          "ref": "Microchip PIC18F2455/2550/4455/4550 DS39632E, p. 4, 40-pin PDIP and USB module section"
+        },
+        {
+          "param": "interface",
+          "text": "USB, ICSP, UART, SPI, I²C",
+          "ref": "Microchip PIC18F2455/2550/4455/4550 DS39632E, p. 4, 40-pin PDIP and USB module section"
+        }
+      ]
+    }
+  ]
+}

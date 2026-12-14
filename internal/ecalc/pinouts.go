@@ -32,7 +32,7 @@ var (
 	pinoutDrawn      = []string{"plug", "socket"}
 	pinoutRowKeys    = []string{"none", "top", "bottom", "left", "right"}
 	pinoutConnectors = []string{"top", "bottom", "left", "right", "none"}
-	pinoutShapeTypes = []string{"rows", "dip", "to", "circular", "jack", "board", "soic"}
+	pinoutShapeTypes = []string{"rows", "dip", "to", "circular", "jack", "board", "soic", "qfp", "qfn"}
 )
 
 // toPackage is the rule of one package of a "to" shape: the allowed pin counts, the view that the page draws and, for a
@@ -131,11 +131,12 @@ type PinoutInner struct {
 	Rows  []PinoutRow
 }
 
-// PinoutShape is the typed shape. Type is rows, dip, to, circular, jack or board; the fields of the other types are zero.
+// PinoutShape is the typed shape. Only the fields of the selected type are populated.
 //
 //	rows:     Outline, Contact, Drawn (plug|socket), Rows, Key (none|top|bottom|left|right, none unless the outline is rect)
 //	dip:      DipPins (even, 4 to 64; the pins are "1" ... "N")
 //	soic:     DipPins (even, 4 to 64), drawn like a dip with gull-wing pads
+//	qfp, qfn: DipPins (8 to 144, equal numbers on all four sides), perimeter pins only
 //	to:       Package (see pinoutToPackages), ToPins, Key (only for a package with a mark, "" otherwise). to92/to220/to126/
 //	          to247 list the pins left to right as seen from the front. The SOT packages are seen from above (marking side
 //	          up): sot23 lists [pin 1 lower left, pin 2 lower right, pin 3 top centre] (exactly 3); sot223 lists [pins 1, 2,
@@ -176,7 +177,7 @@ func (s PinoutShape) Numbers() []string {
 	switch s.Type {
 	case "rows":
 		rows(s.Rows)
-	case "dip", "soic":
+	case "dip", "soic", "qfp", "qfn":
 		for i := 1; i <= s.DipPins; i++ {
 			out = append(out, strconv.Itoa(i))
 		}
@@ -307,6 +308,8 @@ var shapeFields = map[string][]string{
 	"rows":     {"outline", "contact", "drawn", "key", "rows"},
 	"dip":      {"pins"},
 	"soic":     {"pins"},
+	"qfp":      {"pins"},
+	"qfn":      {"pins"},
 	"to":       {"package", "key", "pins"},
 	"circular": {"contact", "drawn", "key", "positions"},
 	"jack":     {"segments"},
@@ -612,11 +615,17 @@ func buildShape(raw *rawPinoutShape, fail func(string, ...any)) (PinoutShape, []
 		if need("rows") {
 			s.Rows = shapeRows(fail, "rows", raw.Rows)
 		}
-	case "dip", "soic":
+	case "dip", "soic", "qfp", "qfn":
 		if need("pins") {
 			var n int
 			if raw.Pins.Kind != yaml.ScalarNode || raw.Pins.Decode(&n) != nil {
 				fail("shape: pins of a %s must be the number of pins", raw.Type)
+			} else if raw.Type == "qfp" || raw.Type == "qfn" {
+				if n < 8 || n > 144 || n%4 != 0 {
+					fail("shape: a %s needs a multiple of 4 pins from 8 to 144, got %d", raw.Type, n)
+				} else {
+					s.DipPins = n
+				}
 			} else if n < 4 || n > 64 || n%2 != 0 {
 				fail("shape: a %s has an even number of pins from 4 to 64, got %d", raw.Type, n)
 			} else {
@@ -907,7 +916,7 @@ func (p *Pinout) json(c *Catalog, lang string) pinoutJSON {
 		if s.KeyAngle != nil {
 			sj.Key = *s.KeyAngle
 		}
-	case "dip", "soic":
+	case "dip", "soic", "qfp", "qfn":
 		sj.Pins = s.DipPins
 	case "to":
 		sj.Pins = s.ToPins

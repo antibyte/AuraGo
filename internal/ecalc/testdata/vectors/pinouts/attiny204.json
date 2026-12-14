@@ -1,0 +1,52 @@
+{
+  "pinout": "attiny204",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "io": 12,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Microchip ATtiny202/204/402/404/406 DS40002318A, pp. 13–15 and 17, SOIC-14 and multiplexing table"
+        },
+        {
+          "number": "6",
+          "name": "PB3/RXD",
+          "type": "io",
+          "ref": "Microchip ATtiny202/204/402/404/406 DS40002318A, pp. 13–15 and 17, SOIC-14 and multiplexing table"
+        },
+        {
+          "number": "10",
+          "name": "PA0/UPDI",
+          "type": "io",
+          "ref": "Microchip ATtiny202/204/402/404/406 DS40002318A, pp. 13–15 and 17, SOIC-14 and multiplexing table"
+        },
+        {
+          "number": "14",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Microchip ATtiny202/204/402/404/406 DS40002318A, pp. 13–15 and 17, SOIC-14 and multiplexing table"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit AVR MCU",
+          "ref": "Microchip ATtiny202/204/402/404/406 DS40002318A, pp. 13–15 and 17, SOIC-14 and multiplexing table"
+        },
+        {
+          "param": "interface",
+          "text": "UPDI, USART, SPI, TWI",
+          "ref": "Microchip ATtiny202/204/402/404/406 DS40002318A, pp. 13–15 and 17, SOIC-14 and multiplexing table"
+        }
+      ]
+    }
+  ]
+}

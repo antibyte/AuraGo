@@ -1,0 +1,65 @@
+{
+  "pinout": "ch343k",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 4,
+        "ground": 1,
+        "power": 3,
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "UD+",
+          "type": "data",
+          "ref": "WCH CH343 datasheet, pp. 2–3, CH343K package and pin table"
+        },
+        {
+          "number": "3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "WCH CH343 datasheet, pp. 2–3, CH343K package and pin table"
+        },
+        {
+          "number": "4",
+          "name": "VDD5",
+          "type": "power",
+          "ref": "WCH CH343 datasheet, pp. 2–3, CH343K package and pin table"
+        },
+        {
+          "number": "6",
+          "name": "CTS/DTR",
+          "type": "signal",
+          "ref": "WCH CH343 datasheet, pp. 2–3, CH343K package and pin table"
+        },
+        {
+          "number": "7",
+          "name": "VIO",
+          "type": "power",
+          "ref": "WCH CH343 datasheet, pp. 2–3, CH343K package and pin table"
+        },
+        {
+          "number": "10",
+          "name": "V3",
+          "type": "power",
+          "ref": "WCH CH343 datasheet, pp. 2–3, CH343K package and pin table"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "USB serial bridge",
+          "ref": "WCH CH343 datasheet, pp. 2–3, CH343K package and pin table"
+        },
+        {
+          "param": "interface",
+          "text": "USB ↔ UART",
+          "ref": "WCH CH343 datasheet, pp. 2–3, CH343K package and pin table"
+        }
+      ]
+    }
+  ]
+}

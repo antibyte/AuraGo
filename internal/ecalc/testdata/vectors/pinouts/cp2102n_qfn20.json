@@ -1,0 +1,67 @@
+{
+  "pinout": "cp2102n_qfn20",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 4,
+        "ground": 2,
+        "data": 4,
+        "power": 2,
+        "signal": 7,
+        "nc": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GPIO1/RS485",
+          "type": "io",
+          "ref": "Silicon Labs CP2102N data sheet, Fig. 5.3 and Table 5.3, QFN20"
+        },
+        {
+          "number": "4",
+          "name": "D+",
+          "type": "data",
+          "ref": "Silicon Labs CP2102N data sheet, Fig. 5.3 and Table 5.3, QFN20"
+        },
+        {
+          "number": "12",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Silicon Labs CP2102N data sheet, Fig. 5.3 and Table 5.3, QFN20"
+        },
+        {
+          "number": "13",
+          "name": "WAKEUP",
+          "type": "signal",
+          "ref": "Silicon Labs CP2102N data sheet, Fig. 5.3 and Table 5.3, QFN20"
+        },
+        {
+          "number": "18",
+          "name": "TXD",
+          "type": "data",
+          "ref": "Silicon Labs CP2102N data sheet, Fig. 5.3 and Table 5.3, QFN20"
+        },
+        {
+          "number": "20",
+          "name": "GPIO2/TXT",
+          "type": "io",
+          "ref": "Silicon Labs CP2102N data sheet, Fig. 5.3 and Table 5.3, QFN20"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "USB serial bridge",
+          "ref": "Silicon Labs CP2102N data sheet, Fig. 5.3 and Table 5.3, QFN20"
+        },
+        {
+          "param": "interface",
+          "text": "USB ↔ UART",
+          "ref": "Silicon Labs CP2102N data sheet, Fig. 5.3 and Table 5.3, QFN20"
+        }
+      ]
+    }
+  ]
+}

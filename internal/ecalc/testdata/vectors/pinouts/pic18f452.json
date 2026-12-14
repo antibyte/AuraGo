@@ -1,0 +1,65 @@
+{
+  "pinout": "pic18f452",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 2,
+        "io": 34,
+        "power": 2,
+        "ground": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "MCLR/VPP",
+          "type": "signal",
+          "ref": "Microchip PIC18FXX2 DS39564C, pp. 15–18, Table 1-3, PIC18F4X2 PDIP column"
+        },
+        {
+          "number": "11",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Microchip PIC18FXX2 DS39564C, pp. 15–18, Table 1-3, PIC18F4X2 PDIP column"
+        },
+        {
+          "number": "18",
+          "name": "RC3/SCL",
+          "type": "io",
+          "ref": "Microchip PIC18FXX2 DS39564C, pp. 15–18, Table 1-3, PIC18F4X2 PDIP column"
+        },
+        {
+          "number": "23",
+          "name": "RC4/SDA",
+          "type": "io",
+          "ref": "Microchip PIC18FXX2 DS39564C, pp. 15–18, Table 1-3, PIC18F4X2 PDIP column"
+        },
+        {
+          "number": "31",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Microchip PIC18FXX2 DS39564C, pp. 15–18, Table 1-3, PIC18F4X2 PDIP column"
+        },
+        {
+          "number": "40",
+          "name": "RB7/PGD",
+          "type": "io",
+          "ref": "Microchip PIC18FXX2 DS39564C, pp. 15–18, Table 1-3, PIC18F4X2 PDIP column"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit PIC MCU",
+          "ref": "Microchip PIC18FXX2 DS39564C, pp. 15–18, Table 1-3, PIC18F4X2 PDIP column"
+        },
+        {
+          "param": "interface",
+          "text": "ICSP, UART, SPI, I²C",
+          "ref": "Microchip PIC18FXX2 DS39564C, pp. 15–18, Table 1-3, PIC18F4X2 PDIP column"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "pinout": "at89c52",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 32,
+        "signal": 6,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "P1.0/T2",
+          "type": "io",
+          "ref": "Atmel AT89C52 0313, p. 1, PDIP and Port 1 description"
+        },
+        {
+          "number": "10",
+          "name": "P3.0/RXD",
+          "type": "io",
+          "ref": "Atmel AT89C52 0313, p. 1, PDIP and Port 1 description"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Atmel AT89C52 0313, p. 1, PDIP and Port 1 description"
+        },
+        {
+          "number": "29",
+          "name": "/PSEN",
+          "type": "signal",
+          "ref": "Atmel AT89C52 0313, p. 1, PDIP and Port 1 description"
+        },
+        {
+          "number": "39",
+          "name": "P0.0/AD0",
+          "type": "io",
+          "ref": "Atmel AT89C52 0313, p. 1, PDIP and Port 1 description"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Atmel AT89C52 0313, p. 1, PDIP and Port 1 description"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8051 family MCU",
+          "ref": "Atmel AT89C52 0313, p. 1, PDIP and Port 1 description"
+        },
+        {
+          "param": "interface",
+          "text": "UART",
+          "ref": "Atmel AT89C52 0313, p. 1, PDIP and Port 1 description"
+        }
+      ]
+    }
+  ]
+}

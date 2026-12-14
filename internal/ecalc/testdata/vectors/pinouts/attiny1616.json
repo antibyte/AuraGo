@@ -1,0 +1,52 @@
+{
+  "pinout": "attiny1616",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "io": 18,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Microchip ATtiny1614/1616/1617 DS40001893B, pp. 14–15 and 18, SOIC-20 and multiplexing table"
+        },
+        {
+          "number": "8",
+          "name": "PB3/RXD",
+          "type": "io",
+          "ref": "Microchip ATtiny1614/1616/1617 DS40001893B, pp. 14–15 and 18, SOIC-20 and multiplexing table"
+        },
+        {
+          "number": "16",
+          "name": "PA0/UPDI",
+          "type": "io",
+          "ref": "Microchip ATtiny1614/1616/1617 DS40001893B, pp. 14–15 and 18, SOIC-20 and multiplexing table"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Microchip ATtiny1614/1616/1617 DS40001893B, pp. 14–15 and 18, SOIC-20 and multiplexing table"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit AVR MCU",
+          "ref": "Microchip ATtiny1614/1616/1617 DS40001893B, pp. 14–15 and 18, SOIC-20 and multiplexing table"
+        },
+        {
+          "param": "interface",
+          "text": "UPDI, USART, SPI, TWI",
+          "ref": "Microchip ATtiny1614/1616/1617 DS40001893B, pp. 14–15 and 18, SOIC-20 and multiplexing table"
+        }
+      ]
+    }
+  ]
+}

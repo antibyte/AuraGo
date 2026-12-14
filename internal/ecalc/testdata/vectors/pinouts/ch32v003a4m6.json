@@ -1,0 +1,58 @@
+{
+  "pinout": "ch32v003a4m6",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 14,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "PC1/SDA",
+          "type": "io",
+          "ref": "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003A4M6"
+        },
+        {
+          "number": "7",
+          "name": "PD1/SWIO",
+          "type": "io",
+          "ref": "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003A4M6"
+        },
+        {
+          "number": "14",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003A4M6"
+        },
+        {
+          "number": "15",
+          "name": "VDD",
+          "type": "power",
+          "ref": "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003A4M6"
+        },
+        {
+          "number": "16",
+          "name": "PC0",
+          "type": "io",
+          "ref": "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003A4M6"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32-bit RISC-V MCU",
+          "ref": "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003A4M6"
+        },
+        {
+          "param": "interface",
+          "text": "UART, I²C, SWIO",
+          "ref": "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003A4M6"
+        }
+      ]
+    }
+  ]
+}

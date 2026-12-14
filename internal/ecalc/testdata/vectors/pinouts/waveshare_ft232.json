@@ -1,0 +1,65 @@
+{
+  "pinout": "waveshare_ft232",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "data": 2,
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCCIO",
+          "type": "power",
+          "ref": "Waveshare FT232 USB UART Board Type A schematic, PORT3 pins 1–6, J1 and FT232RL"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Waveshare FT232 USB UART Board Type A schematic, PORT3 pins 1–6, J1 and FT232RL"
+        },
+        {
+          "number": "3",
+          "name": "TXD",
+          "type": "data",
+          "ref": "Waveshare FT232 USB UART Board Type A schematic, PORT3 pins 1–6, J1 and FT232RL"
+        },
+        {
+          "number": "4",
+          "name": "RXD",
+          "type": "data",
+          "ref": "Waveshare FT232 USB UART Board Type A schematic, PORT3 pins 1–6, J1 and FT232RL"
+        },
+        {
+          "number": "5",
+          "name": "RTS#",
+          "type": "signal",
+          "ref": "Waveshare FT232 USB UART Board Type A schematic, PORT3 pins 1–6, J1 and FT232RL"
+        },
+        {
+          "number": "6",
+          "name": "CTS#",
+          "type": "signal",
+          "ref": "Waveshare FT232 USB UART Board Type A schematic, PORT3 pins 1–6, J1 and FT232RL"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Serial adapter module",
+          "ref": "Waveshare FT232 USB UART Board Type A schematic, PORT3 pins 1–6, J1 and FT232RL"
+        },
+        {
+          "param": "interface",
+          "text": "USB ↔ UART",
+          "ref": "Waveshare FT232 USB UART Board Type A schematic, PORT3 pins 1–6, J1 and FT232RL"
+        }
+      ]
+    }
+  ]
+}

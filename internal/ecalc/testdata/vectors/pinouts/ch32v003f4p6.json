@@ -1,0 +1,58 @@
+{
+  "pinout": "ch32v003f4p6",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 18,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "PD4/ADC7",
+          "type": "io",
+          "ref": "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003F4P6"
+        },
+        {
+          "number": "7",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003F4P6"
+        },
+        {
+          "number": "9",
+          "name": "VDD",
+          "type": "power",
+          "ref": "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003F4P6"
+        },
+        {
+          "number": "18",
+          "name": "PD1/SWIO",
+          "type": "io",
+          "ref": "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003F4P6"
+        },
+        {
+          "number": "20",
+          "name": "PD3/ADC4",
+          "type": "io",
+          "ref": "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003F4P6"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32-bit RISC-V MCU",
+          "ref": "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003F4P6"
+        },
+        {
+          "param": "interface",
+          "text": "UART, SPI, I²C, SWIO",
+          "ref": "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003F4P6"
+        }
+      ]
+    }
+  ]
+}

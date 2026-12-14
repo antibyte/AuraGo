@@ -1,0 +1,65 @@
+{
+  "pinout": "pic16f690",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "io": 17,
+        "signal": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Microchip PIC16F631/677/685/687/689/690 DS41262D, p. 8, PIC16F690 20-pin diagram and allocation table"
+        },
+        {
+          "number": "4",
+          "name": "RA3/MCLR",
+          "type": "signal",
+          "ref": "Microchip PIC16F631/677/685/687/689/690 DS41262D, p. 8, PIC16F690 20-pin diagram and allocation table"
+        },
+        {
+          "number": "10",
+          "name": "RB7/TX",
+          "type": "io",
+          "ref": "Microchip PIC16F631/677/685/687/689/690 DS41262D, p. 8, PIC16F690 20-pin diagram and allocation table"
+        },
+        {
+          "number": "12",
+          "name": "RB5/RX",
+          "type": "io",
+          "ref": "Microchip PIC16F631/677/685/687/689/690 DS41262D, p. 8, PIC16F690 20-pin diagram and allocation table"
+        },
+        {
+          "number": "19",
+          "name": "RA0/ICSPDAT",
+          "type": "io",
+          "ref": "Microchip PIC16F631/677/685/687/689/690 DS41262D, p. 8, PIC16F690 20-pin diagram and allocation table"
+        },
+        {
+          "number": "20",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Microchip PIC16F631/677/685/687/689/690 DS41262D, p. 8, PIC16F690 20-pin diagram and allocation table"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit PIC MCU",
+          "ref": "Microchip PIC16F631/677/685/687/689/690 DS41262D, p. 8, PIC16F690 20-pin diagram and allocation table"
+        },
+        {
+          "param": "interface",
+          "text": "ICSP, EUSART, SPI, I²C",
+          "ref": "Microchip PIC16F631/677/685/687/689/690 DS41262D, p. 8, PIC16F690 20-pin diagram and allocation table"
+        }
+      ]
+    }
+  ]
+}

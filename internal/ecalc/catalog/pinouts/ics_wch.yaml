@@ -1,0 +1,324 @@
+# Package drawings and sources in documentation/ecalc-sources/pinouts/ics/.
+
+- id: ch552g
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CH552G (SOP-16)", da: "CH552G (SOP-16)", de: "CH552G (SOP-16)", el: "CH552G (SOP-16)", en: "CH552G (SOP-16)", es: "CH552G (SOP-16)", fr: "CH552G (SOP-16)", hi: "CH552G (SOP-16)", it: "CH552G (SOP-16)", ja: "CH552G (SOP-16)", nl: "CH552G (SOP-16)", "no": "CH552G (SOP-16)", pl: "CH552G (SOP-16)", pt: "CH552G (SOP-16)", sv: "CH552G (SOP-16)", zh: "CH552G (SOP-16)"}
+  doc: {en: "Enhanced 8051 with an integrated USB device controller. SOP-16, top view.", de: "Erweiterter 8051 mit integriertem USB-Gerätecontroller. SOP-16, Draufsicht."}
+  notes: {en: "P3.6 and P3.7 carry USB D+ and D−. The two pins use the V33 domain. This SOP version omits P1.2 and P1.3.", de: "P3.6 und P3.7 führen USB D+ und D−. Beide gehören zur V33-Domäne. Beim SOP fehlen P1.2 und P1.3."}
+  tags: ["ch552g", "sop-16", "sop16", "wch", "qinheng", "mcu", "mikrocontroller", "microcontroller", "8051", "8051 clone", "mcs51", "mcs-51", "ch55x", "ch552", "usb", "uart", "spi"]
+  source: "WCH CH552/CH551 datasheet, pp. 3–5, CH552G package drawing and pin table"
+  shape: {type: "soic", pins: 16}
+  specs:
+    - {param: "type", text: {en: "USB MCU with 8051 core", de: "USB-Mikrocontroller mit 8051-Kern"}}
+    - {param: "interface", text: {en: "USB, UART, SPI", de: "USB, UART, SPI"}}
+  pins:
+    - {number: "1", name: "P3.2/INT0", function: {en: "Port 3 bit 2, INT0", de: "Port 3, Bit 2, INT0"}, type: "io"}
+    - {number: "2", name: "P1.4", function: {en: "Port 1 bit 4", de: "Port 1, Bit 4"}, type: "io"}
+    - {number: "3", name: "P1.5/MOSI", function: {en: "Port 1 bit 5, SPI controller data out", de: "Port 1, Bit 5, SPI-Datenausgang des Controllers"}, type: "io"}
+    - {number: "4", name: "P1.6/MISO", function: {en: "Port 1 bit 6, SPI controller data in", de: "Port 1, Bit 6, SPI-Dateneingang des Controllers"}, type: "io"}
+    - {number: "5", name: "P1.7/SCK", function: {en: "Port 1 bit 7, SPI clock", de: "Port 1, Bit 7, SPI-Takt"}, type: "io"}
+    - {number: "6", name: "RST", function: {en: "Active-high reset input", de: "High-aktiver Reset-Eingang"}, type: "signal"}
+    - {number: "7", name: "P3.1/TXD", function: {en: "Port 3 bit 1, UART transmit", de: "Port 3, Bit 1, UART-Sendeleitung"}, type: "io"}
+    - {number: "8", name: "P3.0/RXD", function: {en: "Port 3 bit 0, UART receive", de: "Port 3, Bit 0, UART-Empfangsleitung"}, type: "io"}
+    - {number: "9", name: "P1.1/T2EX", function: {en: "Port 1 bit 1, T2EX", de: "Port 1, Bit 1, T2EX"}, type: "io"}
+    - {number: "10", name: "P3.3/INT1", function: {en: "Port 3 bit 3, INT1", de: "Port 3, Bit 3, INT1"}, type: "io"}
+    - {number: "11", name: "P3.4/T0", function: {en: "Port 3 bit 4, T0", de: "Port 3, Bit 4, T0"}, type: "io"}
+    - {number: "12", name: "P3.6/UDP", function: {en: "Port 3 bit 6, USB data D+", de: "Port 3, Bit 6, USB-Daten D+"}, type: "io"}
+    - {number: "13", name: "P3.7/UDM", function: {en: "Port 3 bit 7, USB data D−", de: "Port 3, Bit 7, USB-Daten D−"}, type: "io"}
+    - {number: "14", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "15", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "16", name: "V33", function: {en: "3.3 V regulator decoupling", de: "Abblockanschluss des 3,3-V-Reglers"}, type: "power"}
+
+- id: ch552t
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CH552T (TSSOP-20)", da: "CH552T (TSSOP-20)", de: "CH552T (TSSOP-20)", el: "CH552T (TSSOP-20)", en: "CH552T (TSSOP-20)", es: "CH552T (TSSOP-20)", fr: "CH552T (TSSOP-20)", hi: "CH552T (TSSOP-20)", it: "CH552T (TSSOP-20)", ja: "CH552T (TSSOP-20)", nl: "CH552T (TSSOP-20)", "no": "CH552T (TSSOP-20)", pl: "CH552T (TSSOP-20)", pt: "CH552T (TSSOP-20)", sv: "CH552T (TSSOP-20)", zh: "CH552T (TSSOP-20)"}
+  doc: {en: "Enhanced 8051 with an integrated USB device controller. TSSOP-20, top view.", de: "Erweiterter 8051 mit integriertem USB-Gerätecontroller. TSSOP-20, Draufsicht."}
+  notes: {en: "USB D+ and D− use pins 14 and 15. The TSSOP also exposes P1.2 and P1.3 for a crystal.", de: "USB D+ und D− liegen an Pin 14 und 15. Das TSSOP führt zusätzlich P1.2 und P1.3 für einen Quarz heraus."}
+  tags: ["ch552t", "tssop-20", "tssop20", "wch", "qinheng", "mcu", "mikrocontroller", "microcontroller", "8051", "8051 clone", "mcs51", "mcs-51", "ch55x", "ch552", "usb", "uart", "spi"]
+  source: "WCH CH552/CH551 datasheet, pp. 3–5, CH552T package drawing and pin table"
+  shape: {type: "soic", pins: 20}
+  specs:
+    - {param: "type", text: {en: "USB MCU with 8051 core", de: "USB-Mikrocontroller mit 8051-Kern"}}
+    - {param: "interface", text: {en: "USB, UART, SPI", de: "USB, UART, SPI"}}
+  pins:
+    - {number: "1", name: "P3.2/INT0", function: {en: "Port 3 bit 2, INT0", de: "Port 3, Bit 2, INT0"}, type: "io"}
+    - {number: "2", name: "P1.4", function: {en: "Port 1 bit 4", de: "Port 1, Bit 4"}, type: "io"}
+    - {number: "3", name: "P1.5/MOSI", function: {en: "Port 1 bit 5, SPI controller data out", de: "Port 1, Bit 5, SPI-Datenausgang des Controllers"}, type: "io"}
+    - {number: "4", name: "P1.6/MISO", function: {en: "Port 1 bit 6, SPI controller data in", de: "Port 1, Bit 6, SPI-Dateneingang des Controllers"}, type: "io"}
+    - {number: "5", name: "P1.7/SCK", function: {en: "Port 1 bit 7, SPI clock", de: "Port 1, Bit 7, SPI-Takt"}, type: "io"}
+    - {number: "6", name: "RST", function: {en: "Active-high reset input", de: "High-aktiver Reset-Eingang"}, type: "signal"}
+    - {number: "7", name: "P1.0/T2", function: {en: "Port 1 bit 0, T2", de: "Port 1, Bit 0, T2"}, type: "io"}
+    - {number: "8", name: "P1.1/T2EX", function: {en: "Port 1 bit 1, T2EX", de: "Port 1, Bit 1, T2EX"}, type: "io"}
+    - {number: "9", name: "P3.1/TXD", function: {en: "Port 3 bit 1, UART transmit", de: "Port 3, Bit 1, UART-Sendeleitung"}, type: "io"}
+    - {number: "10", name: "P3.0/RXD", function: {en: "Port 3 bit 0, UART receive", de: "Port 3, Bit 0, UART-Empfangsleitung"}, type: "io"}
+    - {number: "11", name: "P3.3/INT1", function: {en: "Port 3 bit 3, INT1", de: "Port 3, Bit 3, INT1"}, type: "io"}
+    - {number: "12", name: "P3.4/T0", function: {en: "Port 3 bit 4, T0", de: "Port 3, Bit 4, T0"}, type: "io"}
+    - {number: "13", name: "P3.5/T1", function: {en: "Port 3 bit 5, T1", de: "Port 3, Bit 5, T1"}, type: "io"}
+    - {number: "14", name: "P3.6/UDP", function: {en: "Port 3 bit 6, USB data D+", de: "Port 3, Bit 6, USB-Daten D+"}, type: "io"}
+    - {number: "15", name: "P3.7/UDM", function: {en: "Port 3 bit 7, USB data D−", de: "Port 3, Bit 7, USB-Daten D−"}, type: "io"}
+    - {number: "16", name: "P1.3/XO", function: {en: "Port 1 bit 3, XO", de: "Port 1, Bit 3, XO"}, type: "io"}
+    - {number: "17", name: "P1.2/XI", function: {en: "Port 1 bit 2, XI", de: "Port 1, Bit 2, XI"}, type: "io"}
+    - {number: "18", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "19", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "20", name: "V33", function: {en: "3.3 V regulator decoupling", de: "Abblockanschluss des 3,3-V-Reglers"}, type: "power"}
+
+- id: ch32v003f4p6
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CH32V003F4P6 (TSSOP-20)", da: "CH32V003F4P6 (TSSOP-20)", de: "CH32V003F4P6 (TSSOP-20)", el: "CH32V003F4P6 (TSSOP-20)", en: "CH32V003F4P6 (TSSOP-20)", es: "CH32V003F4P6 (TSSOP-20)", fr: "CH32V003F4P6 (TSSOP-20)", hi: "CH32V003F4P6 (TSSOP-20)", it: "CH32V003F4P6 (TSSOP-20)", ja: "CH32V003F4P6 (TSSOP-20)", nl: "CH32V003F4P6 (TSSOP-20)", "no": "CH32V003F4P6 (TSSOP-20)", pl: "CH32V003F4P6 (TSSOP-20)", pt: "CH32V003F4P6 (TSSOP-20)", sv: "CH32V003F4P6 (TSSOP-20)", zh: "CH32V003F4P6 (TSSOP-20)"}
+  doc: {en: "WCH RISC-V microcontroller with single-wire debug. TSSOP-20, top view.", de: "RISC-V-Mikrocontroller von WCH mit Eindraht-Debuganschluss. TSSOP-20, Draufsicht."}
+  notes: {en: "SWIO is on PD1 at pin 18. The default UART pair is PD5 and PD6. The QFN version starts at a different port pin.", de: "SWIO liegt auf PD1 an Pin 18. Die UART nutzt standardmäßig PD5 und PD6. Beim QFN beginnt die Nummerierung an einem anderen Portpin."}
+  tags: ["ch32v003f4p6", "tssop-20", "tssop20", "wch", "qinheng", "mcu", "mikrocontroller", "microcontroller", "riscv", "risc-v", "ch32", "ch32v", "ch32v003", "swio", "uart", "ch32v00x"]
+  source: "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003F4P6"
+  shape: {type: "soic", pins: 20}
+  specs:
+    - {param: "type", text: {en: "32-bit RISC-V MCU", de: "32-Bit-RISC-V-Mikrocontroller"}}
+    - {param: "interface", text: {en: "UART, SPI, I²C, SWIO", de: "UART, SPI, I²C, SWIO"}}
+  pins:
+    - {number: "1", name: "PD4/ADC7", function: {en: "Port D bit 4, analog input 7", de: "Port D, Bit 4, Analogeingang 7"}, type: "io"}
+    - {number: "2", name: "PD5/TX", function: {en: "Port D bit 5, UART transmit", de: "Port D, Bit 5, UART-Sendeleitung"}, type: "io"}
+    - {number: "3", name: "PD6/RX", function: {en: "Port D bit 6, UART receive", de: "Port D, Bit 6, UART-Empfangsleitung"}, type: "io"}
+    - {number: "4", name: "PD7/NRST", function: {en: "Port D bit 7, Active-low reset", de: "Port D, Bit 7, Low-aktiver Reset"}, type: "io"}
+    - {number: "5", name: "PA1/OSC1", function: {en: "Port A bit 1, Oscillator input", de: "Port A, Bit 1, Oszillatoreingang"}, type: "io"}
+    - {number: "6", name: "PA2/OSC2", function: {en: "Port A bit 2, Oscillator output", de: "Port A, Bit 2, Oszillatorausgang"}, type: "io"}
+    - {number: "7", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "PD0", function: {en: "Port D bit 0", de: "Port D, Bit 0"}, type: "io"}
+    - {number: "9", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "10", name: "PC0", function: {en: "Port C bit 0", de: "Port C, Bit 0"}, type: "io"}
+    - {number: "11", name: "PC1/SDA", function: {en: "Port C bit 1, I²C data", de: "Port C, Bit 1, I²C-Daten"}, type: "io"}
+    - {number: "12", name: "PC2/SCL", function: {en: "Port C bit 2, I²C clock", de: "Port C, Bit 2, I²C-Takt"}, type: "io"}
+    - {number: "13", name: "PC3", function: {en: "Port C bit 3", de: "Port C, Bit 3"}, type: "io"}
+    - {number: "14", name: "PC4/ADC2", function: {en: "Port C bit 4, analog input 2", de: "Port C, Bit 4, Analogeingang 2"}, type: "io"}
+    - {number: "15", name: "PC5/SCK", function: {en: "Port C bit 5, SPI clock", de: "Port C, Bit 5, SPI-Takt"}, type: "io"}
+    - {number: "16", name: "PC6/MOSI", function: {en: "Port C bit 6, SPI controller data out", de: "Port C, Bit 6, SPI-Datenausgang des Controllers"}, type: "io"}
+    - {number: "17", name: "PC7/MISO", function: {en: "Port C bit 7, SPI controller data in", de: "Port C, Bit 7, SPI-Dateneingang des Controllers"}, type: "io"}
+    - {number: "18", name: "PD1/SWIO", function: {en: "Port D bit 1, Single-wire debug", de: "Port D, Bit 1, Eindraht-Debugschnittstelle"}, type: "io"}
+    - {number: "19", name: "PD2/ADC3", function: {en: "Port D bit 2, analog input 3", de: "Port D, Bit 2, Analogeingang 3"}, type: "io"}
+    - {number: "20", name: "PD3/ADC4", function: {en: "Port D bit 3, analog input 4", de: "Port D, Bit 3, Analogeingang 4"}, type: "io"}
+
+- id: ch32v003f4u6
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CH32V003F4U6 (QFN-20)", da: "CH32V003F4U6 (QFN-20)", de: "CH32V003F4U6 (QFN-20)", el: "CH32V003F4U6 (QFN-20)", en: "CH32V003F4U6 (QFN-20)", es: "CH32V003F4U6 (QFN-20)", fr: "CH32V003F4U6 (QFN-20)", hi: "CH32V003F4U6 (QFN-20)", it: "CH32V003F4U6 (QFN-20)", ja: "CH32V003F4U6 (QFN-20)", nl: "CH32V003F4U6 (QFN-20)", "no": "CH32V003F4U6 (QFN-20)", pl: "CH32V003F4U6 (QFN-20)", pt: "CH32V003F4U6 (QFN-20)", sv: "CH32V003F4U6 (QFN-20)", zh: "CH32V003F4U6 (QFN-20)"}
+  doc: {en: "WCH RISC-V microcontroller with single-wire debug. QFN-20, top view.", de: "RISC-V-Mikrocontroller von WCH mit Eindraht-Debuganschluss. QFN-20, Draufsicht."}
+  notes: {en: "Pin 1 is PD7. The exposed underside pad 0 is VSS and is outside the perimeter drawing. SWIO is pin 15.", de: "Pin 1 ist PD7. Das freiliegende Pad 0 auf der Unterseite ist VSS. Die Zeichnung zeigt die Randkontakte. SWIO liegt an Pin 15."}
+  tags: ["ch32v003f4u6", "qfn-20", "qfn20", "wch", "qinheng", "mcu", "mikrocontroller", "microcontroller", "riscv", "risc-v", "ch32", "ch32v", "ch32v003", "swio", "uart", "ch32v00x"]
+  source: "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003F4U6 and VSS pad 0"
+  shape: {type: "qfn", pins: 20}
+  specs:
+    - {param: "type", text: {en: "32-bit RISC-V MCU", de: "32-Bit-RISC-V-Mikrocontroller"}}
+    - {param: "interface", text: {en: "UART, SPI, I²C, SWIO", de: "UART, SPI, I²C, SWIO"}}
+  pins:
+    - {number: "1", name: "PD7/NRST", function: {en: "Port D bit 7, Active-low reset", de: "Port D, Bit 7, Low-aktiver Reset"}, type: "io"}
+    - {number: "2", name: "PA1/OSC1", function: {en: "Port A bit 1, Oscillator input", de: "Port A, Bit 1, Oszillatoreingang"}, type: "io"}
+    - {number: "3", name: "PA2/OSC2", function: {en: "Port A bit 2, Oscillator output", de: "Port A, Bit 2, Oszillatorausgang"}, type: "io"}
+    - {number: "4", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "5", name: "PD0", function: {en: "Port D bit 0", de: "Port D, Bit 0"}, type: "io"}
+    - {number: "6", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "7", name: "PC0", function: {en: "Port C bit 0", de: "Port C, Bit 0"}, type: "io"}
+    - {number: "8", name: "PC1/SDA", function: {en: "Port C bit 1, I²C data", de: "Port C, Bit 1, I²C-Daten"}, type: "io"}
+    - {number: "9", name: "PC2/SCL", function: {en: "Port C bit 2, I²C clock", de: "Port C, Bit 2, I²C-Takt"}, type: "io"}
+    - {number: "10", name: "PC3", function: {en: "Port C bit 3", de: "Port C, Bit 3"}, type: "io"}
+    - {number: "11", name: "PC4/ADC2", function: {en: "Port C bit 4, analog input 2", de: "Port C, Bit 4, Analogeingang 2"}, type: "io"}
+    - {number: "12", name: "PC5/SCK", function: {en: "Port C bit 5, SPI clock", de: "Port C, Bit 5, SPI-Takt"}, type: "io"}
+    - {number: "13", name: "PC6/MOSI", function: {en: "Port C bit 6, SPI controller data out", de: "Port C, Bit 6, SPI-Datenausgang des Controllers"}, type: "io"}
+    - {number: "14", name: "PC7/MISO", function: {en: "Port C bit 7, SPI controller data in", de: "Port C, Bit 7, SPI-Dateneingang des Controllers"}, type: "io"}
+    - {number: "15", name: "PD1/SWIO", function: {en: "Port D bit 1, Single-wire debug", de: "Port D, Bit 1, Eindraht-Debugschnittstelle"}, type: "io"}
+    - {number: "16", name: "PD2/ADC3", function: {en: "Port D bit 2, analog input 3", de: "Port D, Bit 2, Analogeingang 3"}, type: "io"}
+    - {number: "17", name: "PD3/ADC4", function: {en: "Port D bit 3, analog input 4", de: "Port D, Bit 3, Analogeingang 4"}, type: "io"}
+    - {number: "18", name: "PD4/ADC7", function: {en: "Port D bit 4, analog input 7", de: "Port D, Bit 4, Analogeingang 7"}, type: "io"}
+    - {number: "19", name: "PD5/TX", function: {en: "Port D bit 5, UART transmit", de: "Port D, Bit 5, UART-Sendeleitung"}, type: "io"}
+    - {number: "20", name: "PD6/RX", function: {en: "Port D bit 6, UART receive", de: "Port D, Bit 6, UART-Empfangsleitung"}, type: "io"}
+
+- id: ch32v003a4m6
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CH32V003A4M6 (SOP-16)", da: "CH32V003A4M6 (SOP-16)", de: "CH32V003A4M6 (SOP-16)", el: "CH32V003A4M6 (SOP-16)", en: "CH32V003A4M6 (SOP-16)", es: "CH32V003A4M6 (SOP-16)", fr: "CH32V003A4M6 (SOP-16)", hi: "CH32V003A4M6 (SOP-16)", it: "CH32V003A4M6 (SOP-16)", ja: "CH32V003A4M6 (SOP-16)", nl: "CH32V003A4M6 (SOP-16)", "no": "CH32V003A4M6 (SOP-16)", pl: "CH32V003A4M6 (SOP-16)", pt: "CH32V003A4M6 (SOP-16)", sv: "CH32V003A4M6 (SOP-16)", zh: "CH32V003A4M6 (SOP-16)"}
+  doc: {en: "WCH RISC-V microcontroller with single-wire debug. SOP-16, top view.", de: "RISC-V-Mikrocontroller von WCH mit Eindraht-Debuganschluss. SOP-16, Draufsicht."}
+  notes: {en: "The SOP starts with the I²C pair. SWIO is at pin 7. PC5 is absent on this package.", de: "Das SOP beginnt mit dem I²C-Paar. SWIO liegt auf Pin 7. PC5 ist bei diesem Gehäuse nicht herausgeführt."}
+  tags: ["ch32v003a4m6", "sop-16", "sop16", "wch", "qinheng", "mcu", "mikrocontroller", "microcontroller", "riscv", "risc-v", "ch32", "ch32v", "ch32v003", "swio", "uart", "ch32v00x"]
+  source: "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003A4M6"
+  shape: {type: "soic", pins: 16}
+  specs:
+    - {param: "type", text: {en: "32-bit RISC-V MCU", de: "32-Bit-RISC-V-Mikrocontroller"}}
+    - {param: "interface", text: {en: "UART, I²C, SWIO", de: "UART, I²C, SWIO"}}
+  pins:
+    - {number: "1", name: "PC1/SDA", function: {en: "Port C bit 1, I²C data", de: "Port C, Bit 1, I²C-Daten"}, type: "io"}
+    - {number: "2", name: "PC2/SCL", function: {en: "Port C bit 2, I²C clock", de: "Port C, Bit 2, I²C-Takt"}, type: "io"}
+    - {number: "3", name: "PC3", function: {en: "Port C bit 3", de: "Port C, Bit 3"}, type: "io"}
+    - {number: "4", name: "PC4/ADC2", function: {en: "Port C bit 4, analog input 2", de: "Port C, Bit 4, Analogeingang 2"}, type: "io"}
+    - {number: "5", name: "PC6/MOSI", function: {en: "Port C bit 6, SPI controller data out", de: "Port C, Bit 6, SPI-Datenausgang des Controllers"}, type: "io"}
+    - {number: "6", name: "PC7/MISO", function: {en: "Port C bit 7, SPI controller data in", de: "Port C, Bit 7, SPI-Dateneingang des Controllers"}, type: "io"}
+    - {number: "7", name: "PD1/SWIO", function: {en: "Port D bit 1, Single-wire debug", de: "Port D, Bit 1, Eindraht-Debugschnittstelle"}, type: "io"}
+    - {number: "8", name: "PD4/ADC7", function: {en: "Port D bit 4, analog input 7", de: "Port D, Bit 4, Analogeingang 7"}, type: "io"}
+    - {number: "9", name: "PD5/TX", function: {en: "Port D bit 5, UART transmit", de: "Port D, Bit 5, UART-Sendeleitung"}, type: "io"}
+    - {number: "10", name: "PD6/RX", function: {en: "Port D bit 6, UART receive", de: "Port D, Bit 6, UART-Empfangsleitung"}, type: "io"}
+    - {number: "11", name: "PD7/NRST", function: {en: "Port D bit 7, Active-low reset", de: "Port D, Bit 7, Low-aktiver Reset"}, type: "io"}
+    - {number: "12", name: "PA1/OSC1", function: {en: "Port A bit 1, Oscillator input", de: "Port A, Bit 1, Oszillatoreingang"}, type: "io"}
+    - {number: "13", name: "PA2/OSC2", function: {en: "Port A bit 2, Oscillator output", de: "Port A, Bit 2, Oszillatorausgang"}, type: "io"}
+    - {number: "14", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "15", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "16", name: "PC0", function: {en: "Port C bit 0", de: "Port C, Bit 0"}, type: "io"}
+
+- id: ch32v003j4m6
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CH32V003J4M6 (SOP-8)", da: "CH32V003J4M6 (SOP-8)", de: "CH32V003J4M6 (SOP-8)", el: "CH32V003J4M6 (SOP-8)", en: "CH32V003J4M6 (SOP-8)", es: "CH32V003J4M6 (SOP-8)", fr: "CH32V003J4M6 (SOP-8)", hi: "CH32V003J4M6 (SOP-8)", it: "CH32V003J4M6 (SOP-8)", ja: "CH32V003J4M6 (SOP-8)", nl: "CH32V003J4M6 (SOP-8)", "no": "CH32V003J4M6 (SOP-8)", pl: "CH32V003J4M6 (SOP-8)", pt: "CH32V003J4M6 (SOP-8)", sv: "CH32V003J4M6 (SOP-8)", zh: "CH32V003J4M6 (SOP-8)"}
+  doc: {en: "WCH RISC-V microcontroller with single-wire debug. SOP-8, top view.", de: "RISC-V-Mikrocontroller von WCH mit Eindraht-Debuganschluss. SOP-8, Draufsicht."}
+  notes: {en: "Pin 1 bonds PD6 and PA1 together. Pin 8 bonds PD1 (SWIO), PD4 and PD5 together. Keep the shared GPIOs from driving opposing levels.", de: "Pin 1 verbindet PD6 mit PA1. An Pin 8 sind PD1 (SWIO), PD4 und PD5 zusammengeführt. An gemeinsam belegten Pins dürfen die Ausgänge keine gegensätzlichen Pegel treiben."}
+  tags: ["ch32v003j4m6", "sop-8", "sop8", "wch", "qinheng", "mcu", "mikrocontroller", "microcontroller", "riscv", "risc-v", "ch32", "ch32v", "ch32v003", "swio", "uart", "ch32v00x"]
+  source: "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003J4M6 and SOP8 column for shared pads"
+  shape: {type: "soic", pins: 8}
+  specs:
+    - {param: "type", text: {en: "32-bit RISC-V MCU", de: "32-Bit-RISC-V-Mikrocontroller"}}
+    - {param: "interface", text: {en: "UART, I²C, SWIO", de: "UART, I²C, SWIO"}}
+  pins:
+    - {number: "1", name: "PD6/PA1", function: {en: "PD6 UART RX and PA1 oscillator input on one lead", de: "PD6 mit UART-RX und PA1 als Oszillatoreingang am selben Pin"}, type: "io"}
+    - {number: "2", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "PA2/OSC2", function: {en: "Port A bit 2, Oscillator output", de: "Port A, Bit 2, Oszillatorausgang"}, type: "io"}
+    - {number: "4", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "5", name: "PC1/SDA", function: {en: "Port C bit 1, I²C data", de: "Port C, Bit 1, I²C-Daten"}, type: "io"}
+    - {number: "6", name: "PC2/SCL", function: {en: "Port C bit 2, I²C clock", de: "Port C, Bit 2, I²C-Takt"}, type: "io"}
+    - {number: "7", name: "PC4/ADC2", function: {en: "Port C bit 4, analog input 2", de: "Port C, Bit 4, Analogeingang 2"}, type: "io"}
+    - {number: "8", name: "PD1/PD4/PD5", function: {en: "PD1 debug SWIO, PD4 and PD5 UART TX on one lead", de: "PD1 mit SWIO, PD4 und PD5 mit UART-TX am selben Pin"}, type: "io"}
+
+- id: ch32v006f8p6
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CH32V006F8P6 (TSSOP-20)", da: "CH32V006F8P6 (TSSOP-20)", de: "CH32V006F8P6 (TSSOP-20)", el: "CH32V006F8P6 (TSSOP-20)", en: "CH32V006F8P6 (TSSOP-20)", es: "CH32V006F8P6 (TSSOP-20)", fr: "CH32V006F8P6 (TSSOP-20)", hi: "CH32V006F8P6 (TSSOP-20)", it: "CH32V006F8P6 (TSSOP-20)", ja: "CH32V006F8P6 (TSSOP-20)", nl: "CH32V006F8P6 (TSSOP-20)", "no": "CH32V006F8P6 (TSSOP-20)", pl: "CH32V006F8P6 (TSSOP-20)", pt: "CH32V006F8P6 (TSSOP-20)", sv: "CH32V006F8P6 (TSSOP-20)", zh: "CH32V006F8P6 (TSSOP-20)"}
+  doc: {en: "WCH RISC-V MCU with two serial ports. TSSOP-20, top view.", de: "WCH-RISC-V-Mikrocontroller mit zwei seriellen Schnittstellen. TSSOP-20, Draufsicht."}
+  notes: {en: "PD7 and PA4 share pin 4 with reset. Pin 18 is the single-wire debug port. The QFN version has a different layout.", de: "PD7 und PA4 teilen Pin 4 mit dem Reset. Pin 18 ist der Eindraht-Debuganschluss. Das QFN hat eine andere Belegung."}
+  tags: ["ch32v006f8p6", "tssop-20", "tssop20", "wch", "qinheng", "mcu", "mikrocontroller", "microcontroller", "riscv", "risc-v", "ch32", "ch32v", "ch32v006", "uart", "swio", "ch32v00x"]
+  source: "WCH CH32V006/005 datasheet V1.8, section 2.1.1, p. 14 (PDF p. 16), CH32V006F8P diagram"
+  shape: {type: "soic", pins: 20}
+  specs:
+    - {param: "type", text: {en: "32-bit RISC-V MCU", de: "32-Bit-RISC-V-Mikrocontroller"}}
+    - {param: "interface", text: {en: "UART, SPI, I²C, SWIO", de: "UART, SPI, I²C, SWIO"}}
+  pins:
+    - {number: "1", name: "PD4/ADC7", function: {en: "Port D bit 4, analog input 7", de: "Port D, Bit 4, Analogeingang 7"}, type: "io"}
+    - {number: "2", name: "PD5/TX", function: {en: "Port D bit 5, UART transmit", de: "Port D, Bit 5, UART-Sendeleitung"}, type: "io"}
+    - {number: "3", name: "PD6/RX", function: {en: "Port D bit 6, UART receive", de: "Port D, Bit 6, UART-Empfangsleitung"}, type: "io"}
+    - {number: "4", name: "PD7/PA4/RST", function: {en: "Shared PD7, PA4 and reset connection", de: "Gemeinsamer Anschluss für PD7, PA4 und Reset"}, type: "io"}
+    - {number: "5", name: "PA1/OSC1", function: {en: "Port A bit 1, Oscillator input", de: "Port A, Bit 1, Oszillatoreingang"}, type: "io"}
+    - {number: "6", name: "PA2/OSC2", function: {en: "Port A bit 2, Oscillator output", de: "Port A, Bit 2, Oszillatorausgang"}, type: "io"}
+    - {number: "7", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "PD0", function: {en: "Port D bit 0", de: "Port D, Bit 0"}, type: "io"}
+    - {number: "9", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "10", name: "PC0", function: {en: "Port C bit 0", de: "Port C, Bit 0"}, type: "io"}
+    - {number: "11", name: "PC1/SDA", function: {en: "Port C bit 1, I²C data", de: "Port C, Bit 1, I²C-Daten"}, type: "io"}
+    - {number: "12", name: "PC2/SCL", function: {en: "Port C bit 2, I²C clock", de: "Port C, Bit 2, I²C-Takt"}, type: "io"}
+    - {number: "13", name: "PC3", function: {en: "Port C bit 3", de: "Port C, Bit 3"}, type: "io"}
+    - {number: "14", name: "PC4/ADC2", function: {en: "Port C bit 4, analog input 2", de: "Port C, Bit 4, Analogeingang 2"}, type: "io"}
+    - {number: "15", name: "PC5/SCK", function: {en: "Port C bit 5, SPI clock", de: "Port C, Bit 5, SPI-Takt"}, type: "io"}
+    - {number: "16", name: "PC6/MOSI", function: {en: "Port C bit 6, SPI controller data out", de: "Port C, Bit 6, SPI-Datenausgang des Controllers"}, type: "io"}
+    - {number: "17", name: "PC7/MISO", function: {en: "Port C bit 7, SPI controller data in", de: "Port C, Bit 7, SPI-Dateneingang des Controllers"}, type: "io"}
+    - {number: "18", name: "PD1/SWIO", function: {en: "Port D bit 1, Single-wire debug", de: "Port D, Bit 1, Eindraht-Debugschnittstelle"}, type: "io"}
+    - {number: "19", name: "PD2/ADC3", function: {en: "Port D bit 2, analog input 3", de: "Port D, Bit 2, Analogeingang 3"}, type: "io"}
+    - {number: "20", name: "PD3/ADC4", function: {en: "Port D bit 3, analog input 4", de: "Port D, Bit 3, Analogeingang 4"}, type: "io"}
+
+- id: ch32v203c8t6
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CH32V203C8T6 (LQFP-48)", da: "CH32V203C8T6 (LQFP-48)", de: "CH32V203C8T6 (LQFP-48)", el: "CH32V203C8T6 (LQFP-48)", en: "CH32V203C8T6 (LQFP-48)", es: "CH32V203C8T6 (LQFP-48)", fr: "CH32V203C8T6 (LQFP-48)", hi: "CH32V203C8T6 (LQFP-48)", it: "CH32V203C8T6 (LQFP-48)", ja: "CH32V203C8T6 (LQFP-48)", nl: "CH32V203C8T6 (LQFP-48)", "no": "CH32V203C8T6 (LQFP-48)", pl: "CH32V203C8T6 (LQFP-48)", pt: "CH32V203C8T6 (LQFP-48)", sv: "CH32V203C8T6 (LQFP-48)", zh: "CH32V203C8T6 (LQFP-48)"}
+  doc: {en: "WCH RISC-V controller with two USB interfaces. LQFP-48, top view.", de: "RISC-V-Controller von WCH mit zwei USB-Schnittstellen. LQFP-48, Draufsicht."}
+  notes: {en: "USB1 uses PA11 and PA12, USB2 uses PB6 and PB7. This view shows the LQFP. VDD1 and VDD3 denote VDD_VIO_1 and VDD_VIO_3.", de: "USB1 nutzt PA11 und PA12, USB2 nutzt PB6 und PB7. Gezeigt ist das LQFP. VDD1 und VDD3 stehen für VDD_VIO_1 und VDD_VIO_3."}
+  tags: ["ch32v203c8t6", "lqfp-48", "lqfp48", "wch", "qinheng", "mcu", "mikrocontroller", "microcontroller", "riscv", "risc-v", "ch32", "ch32v", "ch32v203", "usb", "ch32v20x", "uart"]
+  source: "WCH CH32V203DS0 V2.8, p. 15, section 3.1, CH32V203CxT6 and Table 3-1-1"
+  shape: {type: "qfp", pins: 48}
+  specs:
+    - {param: "type", text: {en: "32-bit RISC-V MCU", de: "32-Bit-RISC-V-Mikrocontroller"}}
+    - {param: "interface", text: {en: "USB, USART, SPI, I²C", de: "USB, USART, SPI, I²C"}}
+  pins:
+    - {number: "1", name: "VBAT", function: {en: "Backup supply", de: "Pufferversorgung"}, type: "power"}
+    - {number: "2", name: "PC13", function: {en: "Port C1 bit 13", de: "Port C1, Bit 13"}, type: "io"}
+    - {number: "3", name: "PC14", function: {en: "Port C1 bit 14", de: "Port C1, Bit 14"}, type: "io"}
+    - {number: "4", name: "PC15", function: {en: "Port C1 bit 15", de: "Port C1, Bit 15"}, type: "io"}
+    - {number: "5", name: "PD0/OSC1", function: {en: "Port D bit 0, Oscillator input", de: "Port D, Bit 0, Oszillatoreingang"}, type: "io"}
+    - {number: "6", name: "PD1/OSC2", function: {en: "Port D bit 1, Oscillator output", de: "Port D, Bit 1, Oszillatorausgang"}, type: "io"}
+    - {number: "7", name: "NRST", function: {en: "Active-low reset input", de: "Low-aktiver Reset-Eingang"}, type: "signal"}
+    - {number: "8", name: "VSSA", function: {en: "Analog ground", de: "Analogmasse"}, type: "ground"}
+    - {number: "9", name: "VDDA", function: {en: "Analog supply", de: "Analogversorgung"}, type: "power"}
+    - {number: "10", name: "PA0/ADC0", function: {en: "Port A bit 0, analog input 0", de: "Port A, Bit 0, Analogeingang 0"}, type: "io"}
+    - {number: "11", name: "PA1/ADC1", function: {en: "Port A bit 1, analog input 1", de: "Port A, Bit 1, Analogeingang 1"}, type: "io"}
+    - {number: "12", name: "PA2/ADC2", function: {en: "Port A bit 2, analog input 2", de: "Port A, Bit 2, Analogeingang 2"}, type: "io"}
+    - {number: "13", name: "PA3/ADC3", function: {en: "Port A bit 3, analog input 3", de: "Port A, Bit 3, Analogeingang 3"}, type: "io"}
+    - {number: "14", name: "PA4/ADC4", function: {en: "Port A bit 4, analog input 4", de: "Port A, Bit 4, Analogeingang 4"}, type: "io"}
+    - {number: "15", name: "PA5/ADC5", function: {en: "Port A bit 5, analog input 5", de: "Port A, Bit 5, Analogeingang 5"}, type: "io"}
+    - {number: "16", name: "PA6/ADC6", function: {en: "Port A bit 6, analog input 6", de: "Port A, Bit 6, Analogeingang 6"}, type: "io"}
+    - {number: "17", name: "PA7/ADC7", function: {en: "Port A bit 7, analog input 7", de: "Port A, Bit 7, Analogeingang 7"}, type: "io"}
+    - {number: "18", name: "PB0/ADC8", function: {en: "Port B bit 0, analog input 8", de: "Port B, Bit 0, Analogeingang 8"}, type: "io"}
+    - {number: "19", name: "PB1/ADC9", function: {en: "Port B bit 1, analog input 9", de: "Port B, Bit 1, Analogeingang 9"}, type: "io"}
+    - {number: "20", name: "PB2/BOOT1", function: {en: "Port B bit 2, BOOT1", de: "Port B, Bit 2, BOOT1"}, type: "io"}
+    - {number: "21", name: "PB10", function: {en: "Port B1 bit 10", de: "Port B1, Bit 10"}, type: "io"}
+    - {number: "22", name: "PB11", function: {en: "Port B1 bit 11", de: "Port B1, Bit 11"}, type: "io"}
+    - {number: "23", name: "VSS1", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "24", name: "VDD1", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "25", name: "PB12", function: {en: "Port B1 bit 12", de: "Port B1, Bit 12"}, type: "io"}
+    - {number: "26", name: "PB13", function: {en: "Port B1 bit 13", de: "Port B1, Bit 13"}, type: "io"}
+    - {number: "27", name: "PB14", function: {en: "Port B1 bit 14", de: "Port B1, Bit 14"}, type: "io"}
+    - {number: "28", name: "PB15", function: {en: "Port B1 bit 15", de: "Port B1, Bit 15"}, type: "io"}
+    - {number: "29", name: "PA8", function: {en: "Port A bit 8", de: "Port A, Bit 8"}, type: "io"}
+    - {number: "30", name: "PA9", function: {en: "Port A bit 9", de: "Port A, Bit 9"}, type: "io"}
+    - {number: "31", name: "PA10", function: {en: "Port A1 bit 10", de: "Port A1, Bit 10"}, type: "io"}
+    - {number: "32", name: "PA11/UDM", function: {en: "Port A1 bit 11, USB data D−", de: "Port A1, Bit 11, USB-Daten D−"}, type: "io"}
+    - {number: "33", name: "PA12/UDP", function: {en: "Port A1 bit 12, USB data D+", de: "Port A1, Bit 12, USB-Daten D+"}, type: "io"}
+    - {number: "34", name: "PA13/SWDIO", function: {en: "Port A1 bit 13, Debug data", de: "Port A1, Bit 13, Debug-Daten"}, type: "io"}
+    - {number: "35", name: "VSS2", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "36", name: "VDD2", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "37", name: "PA14/SWCLK", function: {en: "Port A1 bit 14, Debug clock", de: "Port A1, Bit 14, Debug-Takt"}, type: "io"}
+    - {number: "38", name: "PA15", function: {en: "Port A1 bit 15", de: "Port A1, Bit 15"}, type: "io"}
+    - {number: "39", name: "PB3", function: {en: "Port B bit 3", de: "Port B, Bit 3"}, type: "io"}
+    - {number: "40", name: "PB4", function: {en: "Port B bit 4", de: "Port B, Bit 4"}, type: "io"}
+    - {number: "41", name: "PB5", function: {en: "Port B bit 5", de: "Port B, Bit 5"}, type: "io"}
+    - {number: "42", name: "PB6/USB2DM", function: {en: "Port B bit 6, USB2DM", de: "Port B, Bit 6, USB2DM"}, type: "io"}
+    - {number: "43", name: "PB7/USB2DP", function: {en: "Port B bit 7, USB2DP", de: "Port B, Bit 7, USB2DP"}, type: "io"}
+    - {number: "44", name: "BOOT0", function: {en: "Boot mode selection", de: "Auswahl des Startmodus"}, type: "signal"}
+    - {number: "45", name: "PB8", function: {en: "Port B bit 8", de: "Port B, Bit 8"}, type: "io"}
+    - {number: "46", name: "PB9", function: {en: "Port B bit 9", de: "Port B, Bit 9"}, type: "io"}
+    - {number: "47", name: "VSS3", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "48", name: "VDD3", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: ch32v203f8p6
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CH32V203F8P6 (TSSOP-20)", da: "CH32V203F8P6 (TSSOP-20)", de: "CH32V203F8P6 (TSSOP-20)", el: "CH32V203F8P6 (TSSOP-20)", en: "CH32V203F8P6 (TSSOP-20)", es: "CH32V203F8P6 (TSSOP-20)", fr: "CH32V203F8P6 (TSSOP-20)", hi: "CH32V203F8P6 (TSSOP-20)", it: "CH32V203F8P6 (TSSOP-20)", ja: "CH32V203F8P6 (TSSOP-20)", nl: "CH32V203F8P6 (TSSOP-20)", "no": "CH32V203F8P6 (TSSOP-20)", pl: "CH32V203F8P6 (TSSOP-20)", pt: "CH32V203F8P6 (TSSOP-20)", sv: "CH32V203F8P6 (TSSOP-20)", zh: "CH32V203F8P6 (TSSOP-20)"}
+  doc: {en: "Compact CH32V203 with shared USB and debug pins. TSSOP-20, top view.", de: "Kompakter CH32V203 mit gemeinsamen USB- und Debug-Pins. TSSOP-20, Draufsicht."}
+  notes: {en: "The F8P6 combines USB and debug on pins 1 and 2. The F6P6 package has a different assignment despite the same pin count.", de: "Der F8P6 kombiniert USB und Debug an Pin 1 und 2. Der F6P6 hat bei gleicher Pinzahl eine andere Belegung."}
+  tags: ["ch32v203f8p6", "tssop-20", "tssop20", "wch", "qinheng", "mcu", "mikrocontroller", "microcontroller", "riscv", "risc-v", "ch32", "ch32v", "ch32v203", "usb", "ch32v20x", "uart"]
+  source: "WCH CH32V203DS0 V2.8, p. 16, section 3.1, CH32V203F8P6 left diagram"
+  shape: {type: "soic", pins: 20}
+  specs:
+    - {param: "type", text: {en: "32-bit RISC-V MCU", de: "32-Bit-RISC-V-Mikrocontroller"}}
+    - {param: "interface", text: {en: "USB, USART, SPI, I²C", de: "USB, USART, SPI, I²C"}}
+  pins:
+    - {number: "1", name: "PB6/PA13", function: {en: "PB6, USB D− and PA13 debug data SWDIO", de: "PB6, USB D− und PA13 mit Debug-Daten SWDIO"}, type: "io"}
+    - {number: "2", name: "PB7/PA14", function: {en: "PB7, USB D+ and PA14 debug clock SWCLK", de: "PB7, USB D+ und PA14 mit Debug-Takt SWCLK"}, type: "io"}
+    - {number: "3", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "4", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "5", name: "NRST", function: {en: "Active-low reset input", de: "Low-aktiver Reset-Eingang"}, type: "signal"}
+    - {number: "6", name: "PA0/ADC0", function: {en: "Port A bit 0, analog input 0", de: "Port A, Bit 0, Analogeingang 0"}, type: "io"}
+    - {number: "7", name: "PA1/ADC1", function: {en: "Port A bit 1, analog input 1", de: "Port A, Bit 1, Analogeingang 1"}, type: "io"}
+    - {number: "8", name: "PA2/ADC2", function: {en: "Port A bit 2, analog input 2", de: "Port A, Bit 2, Analogeingang 2"}, type: "io"}
+    - {number: "9", name: "PA3/ADC3", function: {en: "Port A bit 3, analog input 3", de: "Port A, Bit 3, Analogeingang 3"}, type: "io"}
+    - {number: "10", name: "PA6/ADC6", function: {en: "Port A bit 6, analog input 6", de: "Port A, Bit 6, Analogeingang 6"}, type: "io"}
+    - {number: "11", name: "PA4/ADC4", function: {en: "Port A bit 4, analog input 4", de: "Port A, Bit 4, Analogeingang 4"}, type: "io"}
+    - {number: "12", name: "PA5/ADC5", function: {en: "Port A bit 5, analog input 5", de: "Port A, Bit 5, Analogeingang 5"}, type: "io"}
+    - {number: "13", name: "PA7/ADC7", function: {en: "Port A bit 7, analog input 7", de: "Port A, Bit 7, Analogeingang 7"}, type: "io"}
+    - {number: "14", name: "PB0/ADC8", function: {en: "Port B bit 0, analog input 8", de: "Port B, Bit 0, Analogeingang 8"}, type: "io"}
+    - {number: "15", name: "PB13", function: {en: "Port B1 bit 13", de: "Port B1, Bit 13"}, type: "io"}
+    - {number: "16", name: "PB14", function: {en: "Port B1 bit 14", de: "Port B1, Bit 14"}, type: "io"}
+    - {number: "17", name: "PB15", function: {en: "Port B1 bit 15", de: "Port B1, Bit 15"}, type: "io"}
+    - {number: "18", name: "PA8", function: {en: "Port A bit 8", de: "Port A, Bit 8"}, type: "io"}
+    - {number: "19", name: "PA9", function: {en: "Port A bit 9", de: "Port A, Bit 9"}, type: "io"}
+    - {number: "20", name: "PA10", function: {en: "Port A1 bit 10", de: "Port A1, Bit 10"}, type: "io"}

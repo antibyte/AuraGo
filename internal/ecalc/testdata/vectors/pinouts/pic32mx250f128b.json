@@ -1,0 +1,71 @@
+{
+  "pinout": "pic32mx250f128b",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 2,
+        "io": 19,
+        "ground": 3,
+        "power": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "MCLR",
+          "type": "signal",
+          "ref": "Microchip PIC32MX1XX/2XX DS60001168K, p. 5, Table 4, 28-pin USB devices"
+        },
+        {
+          "number": "8",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Microchip PIC32MX1XX/2XX DS60001168K, p. 5, Table 4, 28-pin USB devices"
+        },
+        {
+          "number": "15",
+          "name": "VBUS",
+          "type": "signal",
+          "ref": "Microchip PIC32MX1XX/2XX DS60001168K, p. 5, Table 4, 28-pin USB devices"
+        },
+        {
+          "number": "20",
+          "name": "VCAP",
+          "type": "power",
+          "ref": "Microchip PIC32MX1XX/2XX DS60001168K, p. 5, Table 4, 28-pin USB devices"
+        },
+        {
+          "number": "21",
+          "name": "RB10/D+",
+          "type": "io",
+          "ref": "Microchip PIC32MX1XX/2XX DS60001168K, p. 5, Table 4, 28-pin USB devices"
+        },
+        {
+          "number": "22",
+          "name": "RB11/D-",
+          "type": "io",
+          "ref": "Microchip PIC32MX1XX/2XX DS60001168K, p. 5, Table 4, 28-pin USB devices"
+        },
+        {
+          "number": "28",
+          "name": "AVDD",
+          "type": "power",
+          "ref": "Microchip PIC32MX1XX/2XX DS60001168K, p. 5, Table 4, 28-pin USB devices"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32-bit PIC MCU",
+          "ref": "Microchip PIC32MX1XX/2XX DS60001168K, p. 5, Table 4, 28-pin USB devices"
+        },
+        {
+          "param": "interface",
+          "text": "USB, ICSP, SPI, I²C",
+          "ref": "Microchip PIC32MX1XX/2XX DS60001168K, p. 5, Table 4, 28-pin USB devices"
+        }
+      ]
+    }
+  ]
+}

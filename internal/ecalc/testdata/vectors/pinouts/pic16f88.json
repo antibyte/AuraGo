@@ -1,0 +1,59 @@
+{
+  "pinout": "pic16f88",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 15,
+        "signal": 1,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RA2/AN2",
+          "type": "io",
+          "ref": "Microchip PIC16F87/88 DS30487D, p. 1, PIC16F88 18-pin diagram and pin descriptions"
+        },
+        {
+          "number": "4",
+          "name": "RA5/MCLR",
+          "type": "signal",
+          "ref": "Microchip PIC16F87/88 DS30487D, p. 1, PIC16F88 18-pin diagram and pin descriptions"
+        },
+        {
+          "number": "8",
+          "name": "RB2/RX",
+          "type": "io",
+          "ref": "Microchip PIC16F87/88 DS30487D, p. 1, PIC16F88 18-pin diagram and pin descriptions"
+        },
+        {
+          "number": "11",
+          "name": "RB5/TX",
+          "type": "io",
+          "ref": "Microchip PIC16F87/88 DS30487D, p. 1, PIC16F88 18-pin diagram and pin descriptions"
+        },
+        {
+          "number": "14",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Microchip PIC16F87/88 DS30487D, p. 1, PIC16F88 18-pin diagram and pin descriptions"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit PIC MCU",
+          "ref": "Microchip PIC16F87/88 DS30487D, p. 1, PIC16F88 18-pin diagram and pin descriptions"
+        },
+        {
+          "param": "interface",
+          "text": "ICSP, UART, SPI, I²C",
+          "ref": "Microchip PIC16F87/88 DS30487D, p. 1, PIC16F88 18-pin diagram and pin descriptions"
+        }
+      ]
+    }
+  ]
+}

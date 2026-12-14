@@ -1,0 +1,605 @@
+# Package drawings and sources in documentation/ecalc-sources/pinouts/ics/.
+
+- id: atmega8
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ATmega8 (DIP-28)", da: "ATmega8 (DIP-28)", de: "ATmega8 (DIP-28)", el: "ATmega8 (DIP-28)", en: "ATmega8 (DIP-28)", es: "ATmega8 (DIP-28)", fr: "ATmega8 (DIP-28)", hi: "ATmega8 (DIP-28)", it: "ATmega8 (DIP-28)", ja: "ATmega8 (DIP-28)", nl: "ATmega8 (DIP-28)", "no": "ATmega8 (DIP-28)", pl: "ATmega8 (DIP-28)", pt: "ATmega8 (DIP-28)", sv: "ATmega8 (DIP-28)", zh: "ATmega8 (DIP-28)"}
+  doc: {en: "Classic megaAVR with 8 KB of flash memory. DIP-28, top view.", de: "Klassischer megaAVR mit 8 KB Flash-Speicher. DIP-28, Draufsicht."}
+  notes: {en: "The serial programming lines use PB3 to PB5. The 28-pin package exposes six ADC channels.", de: "Die seriellen Programmierleitungen liegen auf PB3 bis PB5. Das 28-polige Gehäuse führt sechs ADC-Kanäle heraus."}
+  tags: ["atmega8", "dip-28", "dip28", "avr", "microchip", "atmel", "mcu", "microcontroller", "mikrocontroller", "atmega", "megaavr", "isp", "uart", "atmega8l"]
+  source: "Atmel ATmega8(L) 2486AA, p. 2, PDIP pin configuration"
+  shape: {type: "dip", pins: 28}
+  specs:
+    - {param: "type", text: {en: "8-bit AVR MCU", de: "8-Bit-AVR-Mikrocontroller"}}
+    - {param: "interface", text: {en: "UART, SPI, TWI, ISP", de: "UART, SPI, TWI, ISP"}}
+  pins:
+    - {number: "1", name: "PC6/RESET", function: {en: "Port C bit 6, Active-low reset", de: "Port C, Bit 6, Low-aktiver Reset"}, type: "io"}
+    - {number: "2", name: "PD0/RXD", function: {en: "Port D bit 0, UART receive", de: "Port D, Bit 0, UART-Empfangsleitung"}, type: "io"}
+    - {number: "3", name: "PD1/TXD", function: {en: "Port D bit 1, UART transmit", de: "Port D, Bit 1, UART-Sendeleitung"}, type: "io"}
+    - {number: "4", name: "PD2/INT0", function: {en: "Port D bit 2, INT0", de: "Port D, Bit 2, INT0"}, type: "io"}
+    - {number: "5", name: "PD3/INT1", function: {en: "Port D bit 3, INT1", de: "Port D, Bit 3, INT1"}, type: "io"}
+    - {number: "6", name: "PD4", function: {en: "Port D bit 4", de: "Port D, Bit 4"}, type: "io"}
+    - {number: "7", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "8", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "9", name: "PB6/XTAL1", function: {en: "Port B bit 6, Oscillator input", de: "Port B, Bit 6, Oszillatoreingang"}, type: "io"}
+    - {number: "10", name: "PB7/XTAL2", function: {en: "Port B bit 7, Oscillator output", de: "Port B, Bit 7, Oszillatorausgang"}, type: "io"}
+    - {number: "11", name: "PD5", function: {en: "Port D bit 5", de: "Port D, Bit 5"}, type: "io"}
+    - {number: "12", name: "PD6", function: {en: "Port D bit 6", de: "Port D, Bit 6"}, type: "io"}
+    - {number: "13", name: "PD7", function: {en: "Port D bit 7", de: "Port D, Bit 7"}, type: "io"}
+    - {number: "14", name: "PB0", function: {en: "Port B bit 0", de: "Port B, Bit 0"}, type: "io"}
+    - {number: "15", name: "PB1", function: {en: "Port B bit 1", de: "Port B, Bit 1"}, type: "io"}
+    - {number: "16", name: "PB2/SS", function: {en: "Port B bit 2, SPI select", de: "Port B, Bit 2, SPI-Auswahl"}, type: "io"}
+    - {number: "17", name: "PB3/MOSI", function: {en: "Port B bit 3, SPI controller data out", de: "Port B, Bit 3, SPI-Datenausgang des Controllers"}, type: "io"}
+    - {number: "18", name: "PB4/MISO", function: {en: "Port B bit 4, SPI controller data in", de: "Port B, Bit 4, SPI-Dateneingang des Controllers"}, type: "io"}
+    - {number: "19", name: "PB5/SCK", function: {en: "Port B bit 5, SPI clock", de: "Port B, Bit 5, SPI-Takt"}, type: "io"}
+    - {number: "20", name: "AVCC", function: {en: "Analog supply", de: "Analogversorgung"}, type: "power"}
+    - {number: "21", name: "AREF", function: {en: "ADC reference voltage", de: "Referenzspannung des A/D-Wandlers"}, type: "signal"}
+    - {number: "22", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "23", name: "PC0/ADC0", function: {en: "Port C bit 0, analog input 0", de: "Port C, Bit 0, Analogeingang 0"}, type: "io"}
+    - {number: "24", name: "PC1/ADC1", function: {en: "Port C bit 1, analog input 1", de: "Port C, Bit 1, Analogeingang 1"}, type: "io"}
+    - {number: "25", name: "PC2/ADC2", function: {en: "Port C bit 2, analog input 2", de: "Port C, Bit 2, Analogeingang 2"}, type: "io"}
+    - {number: "26", name: "PC3/ADC3", function: {en: "Port C bit 3, analog input 3", de: "Port C, Bit 3, Analogeingang 3"}, type: "io"}
+    - {number: "27", name: "PC4/SDA", function: {en: "Port C bit 4, I²C data", de: "Port C, Bit 4, I²C-Daten"}, type: "io"}
+    - {number: "28", name: "PC5/SCL", function: {en: "Port C bit 5, I²C clock", de: "Port C, Bit 5, I²C-Takt"}, type: "io"}
+
+- id: atmega1284p
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ATmega1284P / ATmega644PA (DIP-40)", da: "ATmega1284P / ATmega644PA (DIP-40)", de: "ATmega1284P / ATmega644PA (DIP-40)", el: "ATmega1284P / ATmega644PA (DIP-40)", en: "ATmega1284P / ATmega644PA (DIP-40)", es: "ATmega1284P / ATmega644PA (DIP-40)", fr: "ATmega1284P / ATmega644PA (DIP-40)", hi: "ATmega1284P / ATmega644PA (DIP-40)", it: "ATmega1284P / ATmega644PA (DIP-40)", ja: "ATmega1284P / ATmega644PA (DIP-40)", nl: "ATmega1284P / ATmega644PA (DIP-40)", "no": "ATmega1284P / ATmega644PA (DIP-40)", pl: "ATmega1284P / ATmega644PA (DIP-40)", pt: "ATmega1284P / ATmega644PA (DIP-40)", sv: "ATmega1284P / ATmega644PA (DIP-40)", zh: "ATmega1284P / ATmega644PA (DIP-40)"}
+  doc: {en: "40-pin AVR with two serial ports. DIP-40, top view.", de: "40-poliger AVR mit zwei seriellen Schnittstellen. DIP-40, Draufsicht."}
+  notes: {en: "The serial ports are on PD0 to PD3. With JTAG enabled, PC2 to PC5 serve as debug pins.", de: "Die seriellen Schnittstellen liegen auf PD0 bis PD3. Bei aktiviertem JTAG dienen PC2 bis PC5 zum Debuggen."}
+  tags: ["atmega1284p", "atmega1284p / atmega644pa", "dip-40", "dip40", "avr", "microchip", "atmel", "mcu", "microcontroller", "mikrocontroller", "atmega", "megaavr", "atmega644pa", "uart", "jtag", "sanguino"]
+  source: "Microchip megaAVR DS40002070B, p. 11, Fig. 1-1, 40-pin PDIP"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "8-bit AVR MCU", de: "8-Bit-AVR-Mikrocontroller"}}
+    - {param: "interface", text: {en: "2 × USART, SPI, TWI, JTAG", de: "2 × USART, SPI, TWI, JTAG"}}
+  pins:
+    - {number: "1", name: "PB0", function: {en: "Port B bit 0", de: "Port B, Bit 0"}, type: "io"}
+    - {number: "2", name: "PB1", function: {en: "Port B bit 1", de: "Port B, Bit 1"}, type: "io"}
+    - {number: "3", name: "PB2/INT2", function: {en: "Port B bit 2, INT2", de: "Port B, Bit 2, INT2"}, type: "io"}
+    - {number: "4", name: "PB3", function: {en: "Port B bit 3", de: "Port B, Bit 3"}, type: "io"}
+    - {number: "5", name: "PB4/SS", function: {en: "Port B bit 4, SPI select", de: "Port B, Bit 4, SPI-Auswahl"}, type: "io"}
+    - {number: "6", name: "PB5/MOSI", function: {en: "Port B bit 5, SPI controller data out", de: "Port B, Bit 5, SPI-Datenausgang des Controllers"}, type: "io"}
+    - {number: "7", name: "PB6/MISO", function: {en: "Port B bit 6, SPI controller data in", de: "Port B, Bit 6, SPI-Dateneingang des Controllers"}, type: "io"}
+    - {number: "8", name: "PB7/SCK", function: {en: "Port B bit 7, SPI clock", de: "Port B, Bit 7, SPI-Takt"}, type: "io"}
+    - {number: "9", name: "RESET", function: {en: "Active-low reset input", de: "Low-aktiver Reset-Eingang"}, type: "signal"}
+    - {number: "10", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "11", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "12", name: "XTAL2", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "13", name: "XTAL1", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "14", name: "PD0/RXD0", function: {en: "Port D bit 0, UART receive 0", de: "Port D, Bit 0, UART-Empfangsleitung 0"}, type: "io"}
+    - {number: "15", name: "PD1/TXD0", function: {en: "Port D bit 1, UART transmit 0", de: "Port D, Bit 1, UART-Sendeleitung 0"}, type: "io"}
+    - {number: "16", name: "PD2/RXD1", function: {en: "Port D bit 2, UART receive 1", de: "Port D, Bit 2, UART-Empfangsleitung 1"}, type: "io"}
+    - {number: "17", name: "PD3/TXD1", function: {en: "Port D bit 3, UART transmit 1", de: "Port D, Bit 3, UART-Sendeleitung 1"}, type: "io"}
+    - {number: "18", name: "PD4", function: {en: "Port D bit 4", de: "Port D, Bit 4"}, type: "io"}
+    - {number: "19", name: "PD5", function: {en: "Port D bit 5", de: "Port D, Bit 5"}, type: "io"}
+    - {number: "20", name: "PD6", function: {en: "Port D bit 6", de: "Port D, Bit 6"}, type: "io"}
+    - {number: "21", name: "PD7", function: {en: "Port D bit 7", de: "Port D, Bit 7"}, type: "io"}
+    - {number: "22", name: "PC0/SCL", function: {en: "Port C bit 0, I²C clock", de: "Port C, Bit 0, I²C-Takt"}, type: "io"}
+    - {number: "23", name: "PC1/SDA", function: {en: "Port C bit 1, I²C data", de: "Port C, Bit 1, I²C-Daten"}, type: "io"}
+    - {number: "24", name: "PC2/TCK", function: {en: "Port C bit 2, TCK", de: "Port C, Bit 2, TCK"}, type: "io"}
+    - {number: "25", name: "PC3/TMS", function: {en: "Port C bit 3, TMS", de: "Port C, Bit 3, TMS"}, type: "io"}
+    - {number: "26", name: "PC4/TDO", function: {en: "Port C bit 4, TDO", de: "Port C, Bit 4, TDO"}, type: "io"}
+    - {number: "27", name: "PC5/TDI", function: {en: "Port C bit 5, TDI", de: "Port C, Bit 5, TDI"}, type: "io"}
+    - {number: "28", name: "PC6/TOSC1", function: {en: "Port C bit 6, TOSC1", de: "Port C, Bit 6, TOSC1"}, type: "io"}
+    - {number: "29", name: "PC7/TOSC2", function: {en: "Port C bit 7, TOSC2", de: "Port C, Bit 7, TOSC2"}, type: "io"}
+    - {number: "30", name: "AVCC", function: {en: "Analog supply", de: "Analogversorgung"}, type: "power"}
+    - {number: "31", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "32", name: "AREF", function: {en: "ADC reference voltage", de: "Referenzspannung des A/D-Wandlers"}, type: "signal"}
+    - {number: "33", name: "PA7/ADC7", function: {en: "Port A bit 7, analog input 7", de: "Port A, Bit 7, Analogeingang 7"}, type: "io"}
+    - {number: "34", name: "PA6/ADC6", function: {en: "Port A bit 6, analog input 6", de: "Port A, Bit 6, Analogeingang 6"}, type: "io"}
+    - {number: "35", name: "PA5/ADC5", function: {en: "Port A bit 5, analog input 5", de: "Port A, Bit 5, Analogeingang 5"}, type: "io"}
+    - {number: "36", name: "PA4/ADC4", function: {en: "Port A bit 4, analog input 4", de: "Port A, Bit 4, Analogeingang 4"}, type: "io"}
+    - {number: "37", name: "PA3/ADC3", function: {en: "Port A bit 3, analog input 3", de: "Port A, Bit 3, Analogeingang 3"}, type: "io"}
+    - {number: "38", name: "PA2/ADC2", function: {en: "Port A bit 2, analog input 2", de: "Port A, Bit 2, Analogeingang 2"}, type: "io"}
+    - {number: "39", name: "PA1/ADC1", function: {en: "Port A bit 1, analog input 1", de: "Port A, Bit 1, Analogeingang 1"}, type: "io"}
+    - {number: "40", name: "PA0/ADC0", function: {en: "Port A bit 0, analog input 0", de: "Port A, Bit 0, Analogeingang 0"}, type: "io"}
+
+- id: atmega328pb
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ATmega328PB (TQFP-32)", da: "ATmega328PB (TQFP-32)", de: "ATmega328PB (TQFP-32)", el: "ATmega328PB (TQFP-32)", en: "ATmega328PB (TQFP-32)", es: "ATmega328PB (TQFP-32)", fr: "ATmega328PB (TQFP-32)", hi: "ATmega328PB (TQFP-32)", it: "ATmega328PB (TQFP-32)", ja: "ATmega328PB (TQFP-32)", nl: "ATmega328PB (TQFP-32)", "no": "ATmega328PB (TQFP-32)", pl: "ATmega328PB (TQFP-32)", pt: "ATmega328PB (TQFP-32)", sv: "ATmega328PB (TQFP-32)", zh: "ATmega328PB (TQFP-32)"}
+  doc: {en: "AVR with a second set of serial interfaces and Port E. TQFP-32, top view.", de: "AVR mit einem zweiten Satz serieller Schnittstellen und Port E. TQFP-32, Draufsicht."}
+  notes: {en: "This is the PB version. PE0 and PE1 occupy pins 3 and 6. The second USART uses PB3 and PB4.", de: "Gezeigt ist die PB-Version. PE0 und PE1 belegen Pin 3 und 6. Die zweite USART nutzt PB3 und PB4."}
+  tags: ["atmega328pb", "tqfp-32", "tqfp32", "avr", "microchip", "atmel", "mcu", "microcontroller", "mikrocontroller", "atmega", "megaavr", "uart", "spi"]
+  source: "Microchip ATmega328PB DS40001906C, p. 14, Fig. 5-1, 32 TQFP"
+  shape: {type: "qfp", pins: 32}
+  specs:
+    - {param: "type", text: {en: "8-bit AVR MCU", de: "8-Bit-AVR-Mikrocontroller"}}
+    - {param: "interface", text: {en: "2 × USART, 2 × SPI, 2 × TWI", de: "2 × USART, 2 × SPI, 2 × TWI"}}
+  pins:
+    - {number: "1", name: "PD3/INT1", function: {en: "Port D bit 3, INT1", de: "Port D, Bit 3, INT1"}, type: "io"}
+    - {number: "2", name: "PD4", function: {en: "Port D bit 4", de: "Port D, Bit 4"}, type: "io"}
+    - {number: "3", name: "PE0/SDA1", function: {en: "Port E bit 0, I²C data 1", de: "Port E, Bit 0, I²C-Daten 1"}, type: "io"}
+    - {number: "4", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "5", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "6", name: "PE1/SCL1", function: {en: "Port E bit 1, I²C clock 1", de: "Port E, Bit 1, I²C-Takt 1"}, type: "io"}
+    - {number: "7", name: "PB6/XTAL1", function: {en: "Port B bit 6, Oscillator input", de: "Port B, Bit 6, Oszillatoreingang"}, type: "io"}
+    - {number: "8", name: "PB7/XTAL2", function: {en: "Port B bit 7, Oscillator output", de: "Port B, Bit 7, Oszillatorausgang"}, type: "io"}
+    - {number: "9", name: "PD5", function: {en: "Port D bit 5", de: "Port D, Bit 5"}, type: "io"}
+    - {number: "10", name: "PD6", function: {en: "Port D bit 6", de: "Port D, Bit 6"}, type: "io"}
+    - {number: "11", name: "PD7", function: {en: "Port D bit 7", de: "Port D, Bit 7"}, type: "io"}
+    - {number: "12", name: "PB0", function: {en: "Port B bit 0", de: "Port B, Bit 0"}, type: "io"}
+    - {number: "13", name: "PB1", function: {en: "Port B bit 1", de: "Port B, Bit 1"}, type: "io"}
+    - {number: "14", name: "PB2/SS0", function: {en: "Port B bit 2, SS0", de: "Port B, Bit 2, SS0"}, type: "io"}
+    - {number: "15", name: "PB3/MOSI0", function: {en: "Port B bit 3, SPI controller data out 0", de: "Port B, Bit 3, SPI-Datenausgang des Controllers 0"}, type: "io"}
+    - {number: "16", name: "PB4/MISO0", function: {en: "Port B bit 4, SPI controller data in 0", de: "Port B, Bit 4, SPI-Dateneingang des Controllers 0"}, type: "io"}
+    - {number: "17", name: "PB5/SCK0", function: {en: "Port B bit 5, SPI clock 0", de: "Port B, Bit 5, SPI-Takt 0"}, type: "io"}
+    - {number: "18", name: "AVCC", function: {en: "Analog supply", de: "Analogversorgung"}, type: "power"}
+    - {number: "19", name: "PE2/ADC6", function: {en: "Port E bit 2, analog input 6", de: "Port E, Bit 2, Analogeingang 6"}, type: "io"}
+    - {number: "20", name: "AREF", function: {en: "ADC reference voltage", de: "Referenzspannung des A/D-Wandlers"}, type: "signal"}
+    - {number: "21", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "22", name: "PE3/ADC7", function: {en: "Port E bit 3, analog input 7", de: "Port E, Bit 3, Analogeingang 7"}, type: "io"}
+    - {number: "23", name: "PC0/ADC0", function: {en: "Port C bit 0, analog input 0", de: "Port C, Bit 0, Analogeingang 0"}, type: "io"}
+    - {number: "24", name: "PC1/ADC1", function: {en: "Port C bit 1, analog input 1", de: "Port C, Bit 1, Analogeingang 1"}, type: "io"}
+    - {number: "25", name: "PC2/ADC2", function: {en: "Port C bit 2, analog input 2", de: "Port C, Bit 2, Analogeingang 2"}, type: "io"}
+    - {number: "26", name: "PC3/ADC3", function: {en: "Port C bit 3, analog input 3", de: "Port C, Bit 3, Analogeingang 3"}, type: "io"}
+    - {number: "27", name: "PC4/SDA0", function: {en: "Port C bit 4, I²C data 0", de: "Port C, Bit 4, I²C-Daten 0"}, type: "io"}
+    - {number: "28", name: "PC5/SCL0", function: {en: "Port C bit 5, I²C clock 0", de: "Port C, Bit 5, I²C-Takt 0"}, type: "io"}
+    - {number: "29", name: "PC6/RESET", function: {en: "Port C bit 6, Active-low reset", de: "Port C, Bit 6, Low-aktiver Reset"}, type: "io"}
+    - {number: "30", name: "PD0/RXD0", function: {en: "Port D bit 0, UART receive 0", de: "Port D, Bit 0, UART-Empfangsleitung 0"}, type: "io"}
+    - {number: "31", name: "PD1/TXD0", function: {en: "Port D bit 1, UART transmit 0", de: "Port D, Bit 1, UART-Sendeleitung 0"}, type: "io"}
+    - {number: "32", name: "PD2/INT0", function: {en: "Port D bit 2, INT0", de: "Port D, Bit 2, INT0"}, type: "io"}
+
+- id: atmega32u4
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ATmega32U4 / ATmega16U4 (TQFP-44)", da: "ATmega32U4 / ATmega16U4 (TQFP-44)", de: "ATmega32U4 / ATmega16U4 (TQFP-44)", el: "ATmega32U4 / ATmega16U4 (TQFP-44)", en: "ATmega32U4 / ATmega16U4 (TQFP-44)", es: "ATmega32U4 / ATmega16U4 (TQFP-44)", fr: "ATmega32U4 / ATmega16U4 (TQFP-44)", hi: "ATmega32U4 / ATmega16U4 (TQFP-44)", it: "ATmega32U4 / ATmega16U4 (TQFP-44)", ja: "ATmega32U4 / ATmega16U4 (TQFP-44)", nl: "ATmega32U4 / ATmega16U4 (TQFP-44)", "no": "ATmega32U4 / ATmega16U4 (TQFP-44)", pl: "ATmega32U4 / ATmega16U4 (TQFP-44)", pt: "ATmega32U4 / ATmega16U4 (TQFP-44)", sv: "ATmega32U4 / ATmega16U4 (TQFP-44)", zh: "ATmega32U4 / ATmega16U4 (TQFP-44)"}
+  doc: {en: "USB AVR used in the Arduino Leonardo and Pro Micro. TQFP-44, top view.", de: "USB-AVR des Arduino Leonardo und Pro Micro. TQFP-44, Draufsicht."}
+  notes: {en: "USB uses pins 3 and 4. The separate hardware UART uses PD2 and PD3. These are IC numbers, independent of board header labels.", de: "USB liegt an Pin 3 und 4. Die separate Hardware-UART nutzt PD2 und PD3. Die Nummern beziehen sich auf den IC und unterscheiden sich von den Anschlüssen der Platine."}
+  tags: ["atmega32u4", "atmega32u4 / atmega16u4", "tqfp-44", "tqfp44", "avr", "microchip", "atmel", "mcu", "microcontroller", "mikrocontroller", "atmega", "atmega16u4", "megaavr", "usb", "arduino", "leonardo", "pro micro", "arduino micro", "uart"]
+  source: "Atmel ATmega16U4/32U4 7766J, p. 3, Fig. 1-1, TQFP-44"
+  shape: {type: "qfp", pins: 44}
+  specs:
+    - {param: "type", text: {en: "8-bit AVR MCU", de: "8-Bit-AVR-Mikrocontroller"}}
+    - {param: "interface", text: {en: "USB, USART, SPI, TWI", de: "USB, USART, SPI, TWI"}}
+  pins:
+    - {number: "1", name: "PE6/INT6", function: {en: "Port E bit 6, INT6", de: "Port E, Bit 6, INT6"}, type: "io"}
+    - {number: "2", name: "UVCC", function: {en: "USB supply", de: "USB-Versorgung"}, type: "power"}
+    - {number: "3", name: "D-", function: {en: "USB differential data line D−", de: "Differentielle USB-Datenleitung D−"}, type: "data"}
+    - {number: "4", name: "D+", function: {en: "USB differential data line D+", de: "Differentielle USB-Datenleitung D+"}, type: "data"}
+    - {number: "5", name: "UGND", function: {en: "USB ground", de: "USB-Masse"}, type: "ground"}
+    - {number: "6", name: "UCAP", function: {en: "USB regulator capacitor", de: "Kondensator des USB-Reglers"}, type: "power"}
+    - {number: "7", name: "VBUS", function: {en: "USB bus voltage", de: "USB-Busspannung"}, type: "power"}
+    - {number: "8", name: "PB0/SS", function: {en: "Port B bit 0, SPI select", de: "Port B, Bit 0, SPI-Auswahl"}, type: "io"}
+    - {number: "9", name: "PB1/SCK", function: {en: "Port B bit 1, SPI clock", de: "Port B, Bit 1, SPI-Takt"}, type: "io"}
+    - {number: "10", name: "PB2/MOSI", function: {en: "Port B bit 2, SPI controller data out", de: "Port B, Bit 2, SPI-Datenausgang des Controllers"}, type: "io"}
+    - {number: "11", name: "PB3/MISO", function: {en: "Port B bit 3, SPI controller data in", de: "Port B, Bit 3, SPI-Dateneingang des Controllers"}, type: "io"}
+    - {number: "12", name: "PB7", function: {en: "Port B bit 7", de: "Port B, Bit 7"}, type: "io"}
+    - {number: "13", name: "RESET", function: {en: "Active-low reset input", de: "Low-aktiver Reset-Eingang"}, type: "signal"}
+    - {number: "14", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "15", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "16", name: "XTAL2", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "17", name: "XTAL1", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "18", name: "PD0/SCL", function: {en: "Port D bit 0, I²C clock", de: "Port D, Bit 0, I²C-Takt"}, type: "io"}
+    - {number: "19", name: "PD1/SDA", function: {en: "Port D bit 1, I²C data", de: "Port D, Bit 1, I²C-Daten"}, type: "io"}
+    - {number: "20", name: "PD2/RXD1", function: {en: "Port D bit 2, UART receive 1", de: "Port D, Bit 2, UART-Empfangsleitung 1"}, type: "io"}
+    - {number: "21", name: "PD3/TXD1", function: {en: "Port D bit 3, UART transmit 1", de: "Port D, Bit 3, UART-Sendeleitung 1"}, type: "io"}
+    - {number: "22", name: "PD5", function: {en: "Port D bit 5", de: "Port D, Bit 5"}, type: "io"}
+    - {number: "23", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "24", name: "AVCC", function: {en: "Analog supply", de: "Analogversorgung"}, type: "power"}
+    - {number: "25", name: "PD4/ADC8", function: {en: "Port D bit 4, analog input 8", de: "Port D, Bit 4, Analogeingang 8"}, type: "io"}
+    - {number: "26", name: "PD6/ADC9", function: {en: "Port D bit 6, analog input 9", de: "Port D, Bit 6, Analogeingang 9"}, type: "io"}
+    - {number: "27", name: "PD7/ADC10", function: {en: "Port D bit 7, analog input 10", de: "Port D, Bit 7, Analogeingang 10"}, type: "io"}
+    - {number: "28", name: "PB4/ADC11", function: {en: "Port B bit 4, analog input 11", de: "Port B, Bit 4, Analogeingang 11"}, type: "io"}
+    - {number: "29", name: "PB5/ADC12", function: {en: "Port B bit 5, analog input 12", de: "Port B, Bit 5, Analogeingang 12"}, type: "io"}
+    - {number: "30", name: "PB6/ADC13", function: {en: "Port B bit 6, analog input 13", de: "Port B, Bit 6, Analogeingang 13"}, type: "io"}
+    - {number: "31", name: "PC6", function: {en: "Port C bit 6", de: "Port C, Bit 6"}, type: "io"}
+    - {number: "32", name: "PC7", function: {en: "Port C bit 7", de: "Port C, Bit 7"}, type: "io"}
+    - {number: "33", name: "PE2/HWB", function: {en: "Port E bit 2, HWB", de: "Port E, Bit 2, HWB"}, type: "io"}
+    - {number: "34", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "35", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "36", name: "PF7/ADC7", function: {en: "Port F bit 7, analog input 7", de: "Port F, Bit 7, Analogeingang 7"}, type: "io"}
+    - {number: "37", name: "PF6/ADC6", function: {en: "Port F bit 6, analog input 6", de: "Port F, Bit 6, Analogeingang 6"}, type: "io"}
+    - {number: "38", name: "PF5/ADC5", function: {en: "Port F bit 5, analog input 5", de: "Port F, Bit 5, Analogeingang 5"}, type: "io"}
+    - {number: "39", name: "PF4/ADC4", function: {en: "Port F bit 4, analog input 4", de: "Port F, Bit 4, Analogeingang 4"}, type: "io"}
+    - {number: "40", name: "PF1/ADC1", function: {en: "Port F bit 1, analog input 1", de: "Port F, Bit 1, Analogeingang 1"}, type: "io"}
+    - {number: "41", name: "PF0/ADC0", function: {en: "Port F bit 0, analog input 0", de: "Port F, Bit 0, Analogeingang 0"}, type: "io"}
+    - {number: "42", name: "AREF", function: {en: "ADC reference voltage", de: "Referenzspannung des A/D-Wandlers"}, type: "signal"}
+    - {number: "43", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "44", name: "AVCC", function: {en: "Analog supply", de: "Analogversorgung"}, type: "power"}
+
+- id: atmega128
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ATmega128 (TQFP-64)", da: "ATmega128 (TQFP-64)", de: "ATmega128 (TQFP-64)", el: "ATmega128 (TQFP-64)", en: "ATmega128 (TQFP-64)", es: "ATmega128 (TQFP-64)", fr: "ATmega128 (TQFP-64)", hi: "ATmega128 (TQFP-64)", it: "ATmega128 (TQFP-64)", ja: "ATmega128 (TQFP-64)", nl: "ATmega128 (TQFP-64)", "no": "ATmega128 (TQFP-64)", pl: "ATmega128 (TQFP-64)", pt: "ATmega128 (TQFP-64)", sv: "ATmega128 (TQFP-64)", zh: "ATmega128 (TQFP-64)"}
+  doc: {en: "AVR with external memory bus and 128 KB flash. TQFP-64, top view.", de: "AVR mit externem Speicherbus und 128 KB Flash. TQFP-64, Draufsicht."}
+  notes: {en: "Serial programming uses PE0 and PE1 for data and PB1 for the clock. PB2 and PB3 belong to the application SPI port.", de: "Beim seriellen Programmieren liegen die Daten an PE0 und PE1 und der Takt an PB1. PB2 und PB3 gehören zur SPI-Schnittstelle der Anwendung."}
+  tags: ["atmega128", "tqfp-64", "tqfp64", "avr", "microchip", "atmel", "mcu", "microcontroller", "mikrocontroller", "atmega", "megaavr", "isp", "uart", "jtag"]
+  source: "Atmel ATmega128 2467X, p. 2, Fig. 1, TQFP and serial programming section"
+  shape: {type: "qfp", pins: 64}
+  specs:
+    - {param: "type", text: {en: "8-bit AVR MCU", de: "8-Bit-AVR-Mikrocontroller"}}
+    - {param: "interface", text: {en: "2 × USART, SPI, TWI, JTAG", de: "2 × USART, SPI, TWI, JTAG"}}
+  pins:
+    - {number: "1", name: "PEN", function: {en: "Serial programming enable", de: "Freigabe der seriellen Programmierung"}, type: "signal"}
+    - {number: "2", name: "PE0/RXD0", function: {en: "Port E bit 0, UART receive 0", de: "Port E, Bit 0, UART-Empfangsleitung 0"}, type: "io"}
+    - {number: "3", name: "PE1/TXD0", function: {en: "Port E bit 1, UART transmit 0", de: "Port E, Bit 1, UART-Sendeleitung 0"}, type: "io"}
+    - {number: "4", name: "PE2", function: {en: "Port E bit 2", de: "Port E, Bit 2"}, type: "io"}
+    - {number: "5", name: "PE3", function: {en: "Port E bit 3", de: "Port E, Bit 3"}, type: "io"}
+    - {number: "6", name: "PE4", function: {en: "Port E bit 4", de: "Port E, Bit 4"}, type: "io"}
+    - {number: "7", name: "PE5", function: {en: "Port E bit 5", de: "Port E, Bit 5"}, type: "io"}
+    - {number: "8", name: "PE6", function: {en: "Port E bit 6", de: "Port E, Bit 6"}, type: "io"}
+    - {number: "9", name: "PE7", function: {en: "Port E bit 7", de: "Port E, Bit 7"}, type: "io"}
+    - {number: "10", name: "PB0/SS", function: {en: "Port B bit 0, SPI select", de: "Port B, Bit 0, SPI-Auswahl"}, type: "io"}
+    - {number: "11", name: "PB1/SCK", function: {en: "Port B bit 1, SPI clock", de: "Port B, Bit 1, SPI-Takt"}, type: "io"}
+    - {number: "12", name: "PB2/MOSI", function: {en: "Port B bit 2, SPI controller data out", de: "Port B, Bit 2, SPI-Datenausgang des Controllers"}, type: "io"}
+    - {number: "13", name: "PB3/MISO", function: {en: "Port B bit 3, SPI controller data in", de: "Port B, Bit 3, SPI-Dateneingang des Controllers"}, type: "io"}
+    - {number: "14", name: "PB4", function: {en: "Port B bit 4", de: "Port B, Bit 4"}, type: "io"}
+    - {number: "15", name: "PB5", function: {en: "Port B bit 5", de: "Port B, Bit 5"}, type: "io"}
+    - {number: "16", name: "PB6", function: {en: "Port B bit 6", de: "Port B, Bit 6"}, type: "io"}
+    - {number: "17", name: "PB7", function: {en: "Port B bit 7", de: "Port B, Bit 7"}, type: "io"}
+    - {number: "18", name: "PG3/TOSC2", function: {en: "Port G bit 3, TOSC2", de: "Port G, Bit 3, TOSC2"}, type: "io"}
+    - {number: "19", name: "PG4/TOSC1", function: {en: "Port G bit 4, TOSC1", de: "Port G, Bit 4, TOSC1"}, type: "io"}
+    - {number: "20", name: "RESET", function: {en: "Active-low reset input", de: "Low-aktiver Reset-Eingang"}, type: "signal"}
+    - {number: "21", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "22", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "23", name: "XTAL2", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "24", name: "XTAL1", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "25", name: "PD0/SCL", function: {en: "Port D bit 0, I²C clock", de: "Port D, Bit 0, I²C-Takt"}, type: "io"}
+    - {number: "26", name: "PD1/SDA", function: {en: "Port D bit 1, I²C data", de: "Port D, Bit 1, I²C-Daten"}, type: "io"}
+    - {number: "27", name: "PD2/RXD1", function: {en: "Port D bit 2, UART receive 1", de: "Port D, Bit 2, UART-Empfangsleitung 1"}, type: "io"}
+    - {number: "28", name: "PD3/TXD1", function: {en: "Port D bit 3, UART transmit 1", de: "Port D, Bit 3, UART-Sendeleitung 1"}, type: "io"}
+    - {number: "29", name: "PD4", function: {en: "Port D bit 4", de: "Port D, Bit 4"}, type: "io"}
+    - {number: "30", name: "PD5", function: {en: "Port D bit 5", de: "Port D, Bit 5"}, type: "io"}
+    - {number: "31", name: "PD6", function: {en: "Port D bit 6", de: "Port D, Bit 6"}, type: "io"}
+    - {number: "32", name: "PD7", function: {en: "Port D bit 7", de: "Port D, Bit 7"}, type: "io"}
+    - {number: "33", name: "PG0/WR", function: {en: "Port G bit 0, External memory write", de: "Port G, Bit 0, Externen Speicher schreiben"}, type: "io"}
+    - {number: "34", name: "PG1/RD", function: {en: "Port G bit 1, External memory read", de: "Port G, Bit 1, Externen Speicher lesen"}, type: "io"}
+    - {number: "35", name: "PC0/A8", function: {en: "Port C bit 0, address bit 8", de: "Port C, Bit 0, Adressbit 8"}, type: "io"}
+    - {number: "36", name: "PC1/A9", function: {en: "Port C bit 1, address bit 9", de: "Port C, Bit 1, Adressbit 9"}, type: "io"}
+    - {number: "37", name: "PC2/A10", function: {en: "Port C bit 2, address bit 10", de: "Port C, Bit 2, Adressbit 10"}, type: "io"}
+    - {number: "38", name: "PC3/A11", function: {en: "Port C bit 3, address bit 11", de: "Port C, Bit 3, Adressbit 11"}, type: "io"}
+    - {number: "39", name: "PC4/A12", function: {en: "Port C bit 4, address bit 12", de: "Port C, Bit 4, Adressbit 12"}, type: "io"}
+    - {number: "40", name: "PC5/A13", function: {en: "Port C bit 5, address bit 13", de: "Port C, Bit 5, Adressbit 13"}, type: "io"}
+    - {number: "41", name: "PC6/A14", function: {en: "Port C bit 6, address bit 14", de: "Port C, Bit 6, Adressbit 14"}, type: "io"}
+    - {number: "42", name: "PC7/A15", function: {en: "Port C bit 7, address bit 15", de: "Port C, Bit 7, Adressbit 15"}, type: "io"}
+    - {number: "43", name: "PG2/ALE", function: {en: "Port G bit 2, ALE", de: "Port G, Bit 2, ALE"}, type: "io"}
+    - {number: "44", name: "PA7/AD7", function: {en: "Port A bit 7, multiplexed address/data bit 7", de: "Port A, Bit 7, Adress-/Datenbit 7"}, type: "io"}
+    - {number: "45", name: "PA6/AD6", function: {en: "Port A bit 6, multiplexed address/data bit 6", de: "Port A, Bit 6, Adress-/Datenbit 6"}, type: "io"}
+    - {number: "46", name: "PA5/AD5", function: {en: "Port A bit 5, multiplexed address/data bit 5", de: "Port A, Bit 5, Adress-/Datenbit 5"}, type: "io"}
+    - {number: "47", name: "PA4/AD4", function: {en: "Port A bit 4, multiplexed address/data bit 4", de: "Port A, Bit 4, Adress-/Datenbit 4"}, type: "io"}
+    - {number: "48", name: "PA3/AD3", function: {en: "Port A bit 3, multiplexed address/data bit 3", de: "Port A, Bit 3, Adress-/Datenbit 3"}, type: "io"}
+    - {number: "49", name: "PA2/AD2", function: {en: "Port A bit 2, multiplexed address/data bit 2", de: "Port A, Bit 2, Adress-/Datenbit 2"}, type: "io"}
+    - {number: "50", name: "PA1/AD1", function: {en: "Port A bit 1, multiplexed address/data bit 1", de: "Port A, Bit 1, Adress-/Datenbit 1"}, type: "io"}
+    - {number: "51", name: "PA0/AD0", function: {en: "Port A bit 0, multiplexed address/data bit 0", de: "Port A, Bit 0, Adress-/Datenbit 0"}, type: "io"}
+    - {number: "52", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "53", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "54", name: "PF7/ADC7", function: {en: "Port F bit 7, analog input 7", de: "Port F, Bit 7, Analogeingang 7"}, type: "io"}
+    - {number: "55", name: "PF6/ADC6", function: {en: "Port F bit 6, analog input 6", de: "Port F, Bit 6, Analogeingang 6"}, type: "io"}
+    - {number: "56", name: "PF5/ADC5", function: {en: "Port F bit 5, analog input 5", de: "Port F, Bit 5, Analogeingang 5"}, type: "io"}
+    - {number: "57", name: "PF4/ADC4", function: {en: "Port F bit 4, analog input 4", de: "Port F, Bit 4, Analogeingang 4"}, type: "io"}
+    - {number: "58", name: "PF3/ADC3", function: {en: "Port F bit 3, analog input 3", de: "Port F, Bit 3, Analogeingang 3"}, type: "io"}
+    - {number: "59", name: "PF2/ADC2", function: {en: "Port F bit 2, analog input 2", de: "Port F, Bit 2, Analogeingang 2"}, type: "io"}
+    - {number: "60", name: "PF1/ADC1", function: {en: "Port F bit 1, analog input 1", de: "Port F, Bit 1, Analogeingang 1"}, type: "io"}
+    - {number: "61", name: "PF0/ADC0", function: {en: "Port F bit 0, analog input 0", de: "Port F, Bit 0, Analogeingang 0"}, type: "io"}
+    - {number: "62", name: "AREF", function: {en: "ADC reference voltage", de: "Referenzspannung des A/D-Wandlers"}, type: "signal"}
+    - {number: "63", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "64", name: "AVCC", function: {en: "Analog supply", de: "Analogversorgung"}, type: "power"}
+
+- id: atmega2560
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ATmega2560 / ATmega1280 / ATmega640 (TQFP-100)", da: "ATmega2560 / ATmega1280 / ATmega640 (TQFP-100)", de: "ATmega2560 / ATmega1280 / ATmega640 (TQFP-100)", el: "ATmega2560 / ATmega1280 / ATmega640 (TQFP-100)", en: "ATmega2560 / ATmega1280 / ATmega640 (TQFP-100)", es: "ATmega2560 / ATmega1280 / ATmega640 (TQFP-100)", fr: "ATmega2560 / ATmega1280 / ATmega640 (TQFP-100)", hi: "ATmega2560 / ATmega1280 / ATmega640 (TQFP-100)", it: "ATmega2560 / ATmega1280 / ATmega640 (TQFP-100)", ja: "ATmega2560 / ATmega1280 / ATmega640 (TQFP-100)", nl: "ATmega2560 / ATmega1280 / ATmega640 (TQFP-100)", "no": "ATmega2560 / ATmega1280 / ATmega640 (TQFP-100)", pl: "ATmega2560 / ATmega1280 / ATmega640 (TQFP-100)", pt: "ATmega2560 / ATmega1280 / ATmega640 (TQFP-100)", sv: "ATmega2560 / ATmega1280 / ATmega640 (TQFP-100)", zh: "ATmega2560 / ATmega1280 / ATmega640 (TQFP-100)"}
+  doc: {en: "100-pin AVR family used on Arduino Mega boards. TQFP-100, top view.", de: "100-polige AVR-Familie für Arduino-Mega-Platinen. TQFP-100, Draufsicht."}
+  notes: {en: "USART0 to USART3 use ports E, D, H and J respectively. The sixteen ADC inputs span ports F and K. The numbers follow the IC package.", de: "USART0 bis USART3 liegen der Reihe nach auf Port E, D, H und J. Die 16 ADC-Eingänge verteilen sich auf Port F und K. Die Nummern folgen dem IC-Gehäuse."}
+  tags: ["atmega2560", "atmega2560 / atmega1280 / atmega640", "tqfp-100", "tqfp100", "avr", "microchip", "atmel", "mcu", "microcontroller", "mikrocontroller", "atmega", "atmega1280", "atmega640", "megaavr", "arduino mega", "mega 2560", "uart", "jtag"]
+  source: "Atmel ATmega640/1280/2560 2549Q, p. 2, Fig. 1-1, TQFP-100"
+  shape: {type: "qfp", pins: 100}
+  specs:
+    - {param: "type", text: {en: "8-bit AVR MCU", de: "8-Bit-AVR-Mikrocontroller"}}
+    - {param: "interface", text: {en: "4 × USART, SPI, TWI, JTAG", de: "4 × USART, SPI, TWI, JTAG"}}
+  pins:
+    - {number: "1", name: "PG5", function: {en: "Port G bit 5", de: "Port G, Bit 5"}, type: "io"}
+    - {number: "2", name: "PE0/RXD0", function: {en: "Port E bit 0, UART receive 0", de: "Port E, Bit 0, UART-Empfangsleitung 0"}, type: "io"}
+    - {number: "3", name: "PE1/TXD0", function: {en: "Port E bit 1, UART transmit 0", de: "Port E, Bit 1, UART-Sendeleitung 0"}, type: "io"}
+    - {number: "4", name: "PE2", function: {en: "Port E bit 2", de: "Port E, Bit 2"}, type: "io"}
+    - {number: "5", name: "PE3", function: {en: "Port E bit 3", de: "Port E, Bit 3"}, type: "io"}
+    - {number: "6", name: "PE4", function: {en: "Port E bit 4", de: "Port E, Bit 4"}, type: "io"}
+    - {number: "7", name: "PE5", function: {en: "Port E bit 5", de: "Port E, Bit 5"}, type: "io"}
+    - {number: "8", name: "PE6", function: {en: "Port E bit 6", de: "Port E, Bit 6"}, type: "io"}
+    - {number: "9", name: "PE7", function: {en: "Port E bit 7", de: "Port E, Bit 7"}, type: "io"}
+    - {number: "10", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "11", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "12", name: "PH0/RXD2", function: {en: "Port H bit 0, UART receive 2", de: "Port H, Bit 0, UART-Empfangsleitung 2"}, type: "io"}
+    - {number: "13", name: "PH1/TXD2", function: {en: "Port H bit 1, UART transmit 2", de: "Port H, Bit 1, UART-Sendeleitung 2"}, type: "io"}
+    - {number: "14", name: "PH2", function: {en: "Port H bit 2", de: "Port H, Bit 2"}, type: "io"}
+    - {number: "15", name: "PH3", function: {en: "Port H bit 3", de: "Port H, Bit 3"}, type: "io"}
+    - {number: "16", name: "PH4", function: {en: "Port H bit 4", de: "Port H, Bit 4"}, type: "io"}
+    - {number: "17", name: "PH5", function: {en: "Port H bit 5", de: "Port H, Bit 5"}, type: "io"}
+    - {number: "18", name: "PH6", function: {en: "Port H bit 6", de: "Port H, Bit 6"}, type: "io"}
+    - {number: "19", name: "PB0/SS", function: {en: "Port B bit 0, SPI select", de: "Port B, Bit 0, SPI-Auswahl"}, type: "io"}
+    - {number: "20", name: "PB1/SCK", function: {en: "Port B bit 1, SPI clock", de: "Port B, Bit 1, SPI-Takt"}, type: "io"}
+    - {number: "21", name: "PB2/MOSI", function: {en: "Port B bit 2, SPI controller data out", de: "Port B, Bit 2, SPI-Datenausgang des Controllers"}, type: "io"}
+    - {number: "22", name: "PB3/MISO", function: {en: "Port B bit 3, SPI controller data in", de: "Port B, Bit 3, SPI-Dateneingang des Controllers"}, type: "io"}
+    - {number: "23", name: "PB4", function: {en: "Port B bit 4", de: "Port B, Bit 4"}, type: "io"}
+    - {number: "24", name: "PB5", function: {en: "Port B bit 5", de: "Port B, Bit 5"}, type: "io"}
+    - {number: "25", name: "PB6", function: {en: "Port B bit 6", de: "Port B, Bit 6"}, type: "io"}
+    - {number: "26", name: "PB7", function: {en: "Port B bit 7", de: "Port B, Bit 7"}, type: "io"}
+    - {number: "27", name: "PH7", function: {en: "Port H bit 7", de: "Port H, Bit 7"}, type: "io"}
+    - {number: "28", name: "PG3/TOSC2", function: {en: "Port G bit 3, TOSC2", de: "Port G, Bit 3, TOSC2"}, type: "io"}
+    - {number: "29", name: "PG4/TOSC1", function: {en: "Port G bit 4, TOSC1", de: "Port G, Bit 4, TOSC1"}, type: "io"}
+    - {number: "30", name: "RESET", function: {en: "Active-low reset input", de: "Low-aktiver Reset-Eingang"}, type: "signal"}
+    - {number: "31", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "32", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "33", name: "XTAL2", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "34", name: "XTAL1", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "35", name: "PL0", function: {en: "Port L bit 0", de: "Port L, Bit 0"}, type: "io"}
+    - {number: "36", name: "PL1", function: {en: "Port L bit 1", de: "Port L, Bit 1"}, type: "io"}
+    - {number: "37", name: "PL2", function: {en: "Port L bit 2", de: "Port L, Bit 2"}, type: "io"}
+    - {number: "38", name: "PL3", function: {en: "Port L bit 3", de: "Port L, Bit 3"}, type: "io"}
+    - {number: "39", name: "PL4", function: {en: "Port L bit 4", de: "Port L, Bit 4"}, type: "io"}
+    - {number: "40", name: "PL5", function: {en: "Port L bit 5", de: "Port L, Bit 5"}, type: "io"}
+    - {number: "41", name: "PL6", function: {en: "Port L bit 6", de: "Port L, Bit 6"}, type: "io"}
+    - {number: "42", name: "PL7", function: {en: "Port L bit 7", de: "Port L, Bit 7"}, type: "io"}
+    - {number: "43", name: "PD0/SCL", function: {en: "Port D bit 0, I²C clock", de: "Port D, Bit 0, I²C-Takt"}, type: "io"}
+    - {number: "44", name: "PD1/SDA", function: {en: "Port D bit 1, I²C data", de: "Port D, Bit 1, I²C-Daten"}, type: "io"}
+    - {number: "45", name: "PD2/RXD1", function: {en: "Port D bit 2, UART receive 1", de: "Port D, Bit 2, UART-Empfangsleitung 1"}, type: "io"}
+    - {number: "46", name: "PD3/TXD1", function: {en: "Port D bit 3, UART transmit 1", de: "Port D, Bit 3, UART-Sendeleitung 1"}, type: "io"}
+    - {number: "47", name: "PD4", function: {en: "Port D bit 4", de: "Port D, Bit 4"}, type: "io"}
+    - {number: "48", name: "PD5", function: {en: "Port D bit 5", de: "Port D, Bit 5"}, type: "io"}
+    - {number: "49", name: "PD6", function: {en: "Port D bit 6", de: "Port D, Bit 6"}, type: "io"}
+    - {number: "50", name: "PD7", function: {en: "Port D bit 7", de: "Port D, Bit 7"}, type: "io"}
+    - {number: "51", name: "PG0/WR", function: {en: "Port G bit 0, External memory write", de: "Port G, Bit 0, Externen Speicher schreiben"}, type: "io"}
+    - {number: "52", name: "PG1/RD", function: {en: "Port G bit 1, External memory read", de: "Port G, Bit 1, Externen Speicher lesen"}, type: "io"}
+    - {number: "53", name: "PC0/A8", function: {en: "Port C bit 0, address bit 8", de: "Port C, Bit 0, Adressbit 8"}, type: "io"}
+    - {number: "54", name: "PC1/A9", function: {en: "Port C bit 1, address bit 9", de: "Port C, Bit 1, Adressbit 9"}, type: "io"}
+    - {number: "55", name: "PC2/A10", function: {en: "Port C bit 2, address bit 10", de: "Port C, Bit 2, Adressbit 10"}, type: "io"}
+    - {number: "56", name: "PC3/A11", function: {en: "Port C bit 3, address bit 11", de: "Port C, Bit 3, Adressbit 11"}, type: "io"}
+    - {number: "57", name: "PC4/A12", function: {en: "Port C bit 4, address bit 12", de: "Port C, Bit 4, Adressbit 12"}, type: "io"}
+    - {number: "58", name: "PC5/A13", function: {en: "Port C bit 5, address bit 13", de: "Port C, Bit 5, Adressbit 13"}, type: "io"}
+    - {number: "59", name: "PC6/A14", function: {en: "Port C bit 6, address bit 14", de: "Port C, Bit 6, Adressbit 14"}, type: "io"}
+    - {number: "60", name: "PC7/A15", function: {en: "Port C bit 7, address bit 15", de: "Port C, Bit 7, Adressbit 15"}, type: "io"}
+    - {number: "61", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "62", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "63", name: "PJ0/RXD3", function: {en: "Port J bit 0, UART receive 3", de: "Port J, Bit 0, UART-Empfangsleitung 3"}, type: "io"}
+    - {number: "64", name: "PJ1/TXD3", function: {en: "Port J bit 1, UART transmit 3", de: "Port J, Bit 1, UART-Sendeleitung 3"}, type: "io"}
+    - {number: "65", name: "PJ2", function: {en: "Port J bit 2", de: "Port J, Bit 2"}, type: "io"}
+    - {number: "66", name: "PJ3", function: {en: "Port J bit 3", de: "Port J, Bit 3"}, type: "io"}
+    - {number: "67", name: "PJ4", function: {en: "Port J bit 4", de: "Port J, Bit 4"}, type: "io"}
+    - {number: "68", name: "PJ5", function: {en: "Port J bit 5", de: "Port J, Bit 5"}, type: "io"}
+    - {number: "69", name: "PJ6", function: {en: "Port J bit 6", de: "Port J, Bit 6"}, type: "io"}
+    - {number: "70", name: "PG2/ALE", function: {en: "Port G bit 2, ALE", de: "Port G, Bit 2, ALE"}, type: "io"}
+    - {number: "71", name: "PA7/AD7", function: {en: "Port A bit 7, multiplexed address/data bit 7", de: "Port A, Bit 7, Adress-/Datenbit 7"}, type: "io"}
+    - {number: "72", name: "PA6/AD6", function: {en: "Port A bit 6, multiplexed address/data bit 6", de: "Port A, Bit 6, Adress-/Datenbit 6"}, type: "io"}
+    - {number: "73", name: "PA5/AD5", function: {en: "Port A bit 5, multiplexed address/data bit 5", de: "Port A, Bit 5, Adress-/Datenbit 5"}, type: "io"}
+    - {number: "74", name: "PA4/AD4", function: {en: "Port A bit 4, multiplexed address/data bit 4", de: "Port A, Bit 4, Adress-/Datenbit 4"}, type: "io"}
+    - {number: "75", name: "PA3/AD3", function: {en: "Port A bit 3, multiplexed address/data bit 3", de: "Port A, Bit 3, Adress-/Datenbit 3"}, type: "io"}
+    - {number: "76", name: "PA2/AD2", function: {en: "Port A bit 2, multiplexed address/data bit 2", de: "Port A, Bit 2, Adress-/Datenbit 2"}, type: "io"}
+    - {number: "77", name: "PA1/AD1", function: {en: "Port A bit 1, multiplexed address/data bit 1", de: "Port A, Bit 1, Adress-/Datenbit 1"}, type: "io"}
+    - {number: "78", name: "PA0/AD0", function: {en: "Port A bit 0, multiplexed address/data bit 0", de: "Port A, Bit 0, Adress-/Datenbit 0"}, type: "io"}
+    - {number: "79", name: "PJ7", function: {en: "Port J bit 7", de: "Port J, Bit 7"}, type: "io"}
+    - {number: "80", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "81", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "82", name: "PK7/ADC15", function: {en: "Port K bit 7, analog input 15", de: "Port K, Bit 7, Analogeingang 15"}, type: "io"}
+    - {number: "83", name: "PK6/ADC14", function: {en: "Port K bit 6, analog input 14", de: "Port K, Bit 6, Analogeingang 14"}, type: "io"}
+    - {number: "84", name: "PK5/ADC13", function: {en: "Port K bit 5, analog input 13", de: "Port K, Bit 5, Analogeingang 13"}, type: "io"}
+    - {number: "85", name: "PK4/ADC12", function: {en: "Port K bit 4, analog input 12", de: "Port K, Bit 4, Analogeingang 12"}, type: "io"}
+    - {number: "86", name: "PK3/ADC11", function: {en: "Port K bit 3, analog input 11", de: "Port K, Bit 3, Analogeingang 11"}, type: "io"}
+    - {number: "87", name: "PK2/ADC10", function: {en: "Port K bit 2, analog input 10", de: "Port K, Bit 2, Analogeingang 10"}, type: "io"}
+    - {number: "88", name: "PK1/ADC9", function: {en: "Port K bit 1, analog input 9", de: "Port K, Bit 1, Analogeingang 9"}, type: "io"}
+    - {number: "89", name: "PK0/ADC8", function: {en: "Port K bit 0, analog input 8", de: "Port K, Bit 0, Analogeingang 8"}, type: "io"}
+    - {number: "90", name: "PF7/ADC7", function: {en: "Port F bit 7, analog input 7", de: "Port F, Bit 7, Analogeingang 7"}, type: "io"}
+    - {number: "91", name: "PF6/ADC6", function: {en: "Port F bit 6, analog input 6", de: "Port F, Bit 6, Analogeingang 6"}, type: "io"}
+    - {number: "92", name: "PF5/ADC5", function: {en: "Port F bit 5, analog input 5", de: "Port F, Bit 5, Analogeingang 5"}, type: "io"}
+    - {number: "93", name: "PF4/ADC4", function: {en: "Port F bit 4, analog input 4", de: "Port F, Bit 4, Analogeingang 4"}, type: "io"}
+    - {number: "94", name: "PF3/ADC3", function: {en: "Port F bit 3, analog input 3", de: "Port F, Bit 3, Analogeingang 3"}, type: "io"}
+    - {number: "95", name: "PF2/ADC2", function: {en: "Port F bit 2, analog input 2", de: "Port F, Bit 2, Analogeingang 2"}, type: "io"}
+    - {number: "96", name: "PF1/ADC1", function: {en: "Port F bit 1, analog input 1", de: "Port F, Bit 1, Analogeingang 1"}, type: "io"}
+    - {number: "97", name: "PF0/ADC0", function: {en: "Port F bit 0, analog input 0", de: "Port F, Bit 0, Analogeingang 0"}, type: "io"}
+    - {number: "98", name: "AREF", function: {en: "ADC reference voltage", de: "Referenzspannung des A/D-Wandlers"}, type: "signal"}
+    - {number: "99", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "100", name: "AVCC", function: {en: "Analog supply", de: "Analogversorgung"}, type: "power"}
+
+- id: atmega4809
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ATmega4809 (DIP-40)", da: "ATmega4809 (DIP-40)", de: "ATmega4809 (DIP-40)", el: "ATmega4809 (DIP-40)", en: "ATmega4809 (DIP-40)", es: "ATmega4809 (DIP-40)", fr: "ATmega4809 (DIP-40)", hi: "ATmega4809 (DIP-40)", it: "ATmega4809 (DIP-40)", ja: "ATmega4809 (DIP-40)", nl: "ATmega4809 (DIP-40)", "no": "ATmega4809 (DIP-40)", pl: "ATmega4809 (DIP-40)", pt: "ATmega4809 (DIP-40)", sv: "ATmega4809 (DIP-40)", zh: "ATmega4809 (DIP-40)"}
+  doc: {en: "40-pin megaAVR 0-series MCU with sixteen analog inputs. DIP-40, top view.", de: "40-poliger megaAVR der Serie 0 mit 16 Analogeingängen. DIP-40, Draufsicht."}
+  notes: {en: "UPDI has its own pin 30 next to RESET. The 48-pin version has a different pinout.", de: "UPDI hat einen eigenen Anschluss an Pin 30 neben RESET. Die 48-polige Version hat eine andere Belegung."}
+  tags: ["atmega4809", "dip-40", "dip40", "avr", "microchip", "atmel", "mcu", "microcontroller", "mikrocontroller", "atmega", "megaavr", "updi", "megaavr 0"]
+  source: "Microchip ATmega4809 40-Pin DS40002104B, pp. 7–8, PDIP40 multiplexing table"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "8-bit AVR MCU", de: "8-Bit-AVR-Mikrocontroller"}}
+    - {param: "interface", text: {en: "UPDI, USART, TWI, SPI", de: "UPDI, USART, TWI, SPI"}}
+  pins:
+    - {number: "1", name: "PC0", function: {en: "Port C bit 0", de: "Port C, Bit 0"}, type: "io"}
+    - {number: "2", name: "PC1", function: {en: "Port C bit 1", de: "Port C, Bit 1"}, type: "io"}
+    - {number: "3", name: "PC2", function: {en: "Port C bit 2", de: "Port C, Bit 2"}, type: "io"}
+    - {number: "4", name: "PC3", function: {en: "Port C bit 3", de: "Port C, Bit 3"}, type: "io"}
+    - {number: "5", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "6", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "7", name: "PC4", function: {en: "Port C bit 4", de: "Port C, Bit 4"}, type: "io"}
+    - {number: "8", name: "PC5", function: {en: "Port C bit 5", de: "Port C, Bit 5"}, type: "io"}
+    - {number: "9", name: "PD0/ADC0", function: {en: "Port D bit 0, analog input 0", de: "Port D, Bit 0, Analogeingang 0"}, type: "io"}
+    - {number: "10", name: "PD1/ADC1", function: {en: "Port D bit 1, analog input 1", de: "Port D, Bit 1, Analogeingang 1"}, type: "io"}
+    - {number: "11", name: "PD2/ADC2", function: {en: "Port D bit 2, analog input 2", de: "Port D, Bit 2, Analogeingang 2"}, type: "io"}
+    - {number: "12", name: "PD3/ADC3", function: {en: "Port D bit 3, analog input 3", de: "Port D, Bit 3, Analogeingang 3"}, type: "io"}
+    - {number: "13", name: "PD4/ADC4", function: {en: "Port D bit 4, analog input 4", de: "Port D, Bit 4, Analogeingang 4"}, type: "io"}
+    - {number: "14", name: "PD5/ADC5", function: {en: "Port D bit 5, analog input 5", de: "Port D, Bit 5, Analogeingang 5"}, type: "io"}
+    - {number: "15", name: "PD6/ADC6", function: {en: "Port D bit 6, analog input 6", de: "Port D, Bit 6, Analogeingang 6"}, type: "io"}
+    - {number: "16", name: "PD7/ADC7", function: {en: "Port D bit 7, analog input 7", de: "Port D, Bit 7, Analogeingang 7"}, type: "io"}
+    - {number: "17", name: "AVDD", function: {en: "Analog supply", de: "Analogversorgung"}, type: "power"}
+    - {number: "18", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "19", name: "PE0/ADC8", function: {en: "Port E bit 0, analog input 8", de: "Port E, Bit 0, Analogeingang 8"}, type: "io"}
+    - {number: "20", name: "PE1/ADC9", function: {en: "Port E bit 1, analog input 9", de: "Port E, Bit 1, Analogeingang 9"}, type: "io"}
+    - {number: "21", name: "PE2/ADC10", function: {en: "Port E bit 2, analog input 10", de: "Port E, Bit 2, Analogeingang 10"}, type: "io"}
+    - {number: "22", name: "PE3/ADC11", function: {en: "Port E bit 3, analog input 11", de: "Port E, Bit 3, Analogeingang 11"}, type: "io"}
+    - {number: "23", name: "PF0/TOSC1", function: {en: "Port F bit 0, TOSC1", de: "Port F, Bit 0, TOSC1"}, type: "io"}
+    - {number: "24", name: "PF1/TOSC2", function: {en: "Port F bit 1, TOSC2", de: "Port F, Bit 1, TOSC2"}, type: "io"}
+    - {number: "25", name: "PF2/ADC12", function: {en: "Port F bit 2, analog input 12", de: "Port F, Bit 2, Analogeingang 12"}, type: "io"}
+    - {number: "26", name: "PF3/ADC13", function: {en: "Port F bit 3, analog input 13", de: "Port F, Bit 3, Analogeingang 13"}, type: "io"}
+    - {number: "27", name: "PF4/ADC14", function: {en: "Port F bit 4, analog input 14", de: "Port F, Bit 4, Analogeingang 14"}, type: "io"}
+    - {number: "28", name: "PF5/ADC15", function: {en: "Port F bit 5, analog input 15", de: "Port F, Bit 5, Analogeingang 15"}, type: "io"}
+    - {number: "29", name: "PF6/RESET", function: {en: "Digital input, Active-low reset", de: "Digitaleingang, Low-aktiver Reset"}, type: "signal"}
+    - {number: "30", name: "UPDI", function: {en: "Single-wire programming and debugging", de: "Eindrahtanschluss zum Programmieren und Debuggen"}, type: "signal"}
+    - {number: "31", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "32", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "33", name: "PA0", function: {en: "Port A bit 0", de: "Port A, Bit 0"}, type: "io"}
+    - {number: "34", name: "PA1", function: {en: "Port A bit 1", de: "Port A, Bit 1"}, type: "io"}
+    - {number: "35", name: "PA2", function: {en: "Port A bit 2", de: "Port A, Bit 2"}, type: "io"}
+    - {number: "36", name: "PA3", function: {en: "Port A bit 3", de: "Port A, Bit 3"}, type: "io"}
+    - {number: "37", name: "PA4", function: {en: "Port A bit 4", de: "Port A, Bit 4"}, type: "io"}
+    - {number: "38", name: "PA5", function: {en: "Port A bit 5", de: "Port A, Bit 5"}, type: "io"}
+    - {number: "39", name: "PA6", function: {en: "Port A bit 6", de: "Port A, Bit 6"}, type: "io"}
+    - {number: "40", name: "PA7", function: {en: "Port A bit 7", de: "Port A, Bit 7"}, type: "io"}
+
+- id: attiny202
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ATtiny202 / ATtiny402 (SOIC-8)", da: "ATtiny202 / ATtiny402 (SOIC-8)", de: "ATtiny202 / ATtiny402 (SOIC-8)", el: "ATtiny202 / ATtiny402 (SOIC-8)", en: "ATtiny202 / ATtiny402 (SOIC-8)", es: "ATtiny202 / ATtiny402 (SOIC-8)", fr: "ATtiny202 / ATtiny402 (SOIC-8)", hi: "ATtiny202 / ATtiny402 (SOIC-8)", it: "ATtiny202 / ATtiny402 (SOIC-8)", ja: "ATtiny202 / ATtiny402 (SOIC-8)", nl: "ATtiny202 / ATtiny402 (SOIC-8)", "no": "ATtiny202 / ATtiny402 (SOIC-8)", pl: "ATtiny202 / ATtiny402 (SOIC-8)", pt: "ATtiny202 / ATtiny402 (SOIC-8)", sv: "ATtiny202 / ATtiny402 (SOIC-8)", zh: "ATtiny202 / ATtiny402 (SOIC-8)"}
+  doc: {en: "tinyAVR 0-series MCU with single-wire programming. SOIC-8, top view.", de: "tinyAVR der Serie 0 mit Eindraht-Programmierung. SOIC-8, Draufsicht."}
+  notes: {en: "PA0 shares UPDI with the configurable reset function. TWI uses PA1 and PA2.", de: "PA0 teilt sich UPDI mit der konfigurierbaren Reset-Funktion. TWI nutzt PA1 und PA2."}
+  tags: ["attiny202", "attiny202 / attiny402", "soic-8", "soic8", "avr", "microchip", "atmel", "mcu", "microcontroller", "mikrocontroller", "attiny", "tinyavr", "updi", "uart", "twi", "attiny402"]
+  source: "Microchip ATtiny202/204/402/404/406 DS40002318A, pp. 13–15 and 17, SOIC-8 and multiplexing table"
+  shape: {type: "soic", pins: 8}
+  specs:
+    - {param: "type", text: {en: "8-bit AVR MCU", de: "8-Bit-AVR-Mikrocontroller"}}
+    - {param: "interface", text: {en: "UPDI, USART, SPI, TWI", de: "UPDI, USART, SPI, TWI"}}
+  pins:
+    - {number: "1", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "2", name: "PA6", function: {en: "Port A bit 6", de: "Port A, Bit 6"}, type: "io"}
+    - {number: "3", name: "PA7", function: {en: "Port A bit 7", de: "Port A, Bit 7"}, type: "io"}
+    - {number: "4", name: "PA1/SDA", function: {en: "Port A bit 1, I²C data", de: "Port A, Bit 1, I²C-Daten"}, type: "io"}
+    - {number: "5", name: "PA2/SCL", function: {en: "Port A bit 2, I²C clock", de: "Port A, Bit 2, I²C-Takt"}, type: "io"}
+    - {number: "6", name: "PA0/UPDI", function: {en: "Port A bit 0, Programming and debugging", de: "Port A, Bit 0, Programmierung und Debugging"}, type: "io"}
+    - {number: "7", name: "PA3/EXTCLK", function: {en: "Port A bit 3, External clock input", de: "Port A, Bit 3, Externer Takteingang"}, type: "io"}
+    - {number: "8", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: attiny204
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ATtiny204 / ATtiny404 (SOIC-14)", da: "ATtiny204 / ATtiny404 (SOIC-14)", de: "ATtiny204 / ATtiny404 (SOIC-14)", el: "ATtiny204 / ATtiny404 (SOIC-14)", en: "ATtiny204 / ATtiny404 (SOIC-14)", es: "ATtiny204 / ATtiny404 (SOIC-14)", fr: "ATtiny204 / ATtiny404 (SOIC-14)", hi: "ATtiny204 / ATtiny404 (SOIC-14)", it: "ATtiny204 / ATtiny404 (SOIC-14)", ja: "ATtiny204 / ATtiny404 (SOIC-14)", nl: "ATtiny204 / ATtiny404 (SOIC-14)", "no": "ATtiny204 / ATtiny404 (SOIC-14)", pl: "ATtiny204 / ATtiny404 (SOIC-14)", pt: "ATtiny204 / ATtiny404 (SOIC-14)", sv: "ATtiny204 / ATtiny404 (SOIC-14)", zh: "ATtiny204 / ATtiny404 (SOIC-14)"}
+  doc: {en: "tinyAVR 0-series MCU with single-wire programming. SOIC-14, top view.", de: "tinyAVR der Serie 0 mit Eindraht-Programmierung. SOIC-14, Draufsicht."}
+  notes: {en: "PA0 shares UPDI with the configurable reset function. The standard UART route receives on PB3 and transmits on PB2.", de: "PA0 teilt sich UPDI mit der konfigurierbaren Reset-Funktion. Bei Standardbelegung empfängt die UART auf PB3 und sendet auf PB2."}
+  tags: ["attiny204", "attiny204 / attiny404", "soic-14", "soic14", "avr", "microchip", "atmel", "mcu", "microcontroller", "mikrocontroller", "attiny", "tinyavr", "updi", "uart", "twi", "attiny404"]
+  source: "Microchip ATtiny202/204/402/404/406 DS40002318A, pp. 13–15 and 17, SOIC-14 and multiplexing table"
+  shape: {type: "soic", pins: 14}
+  specs:
+    - {param: "type", text: {en: "8-bit AVR MCU", de: "8-Bit-AVR-Mikrocontroller"}}
+    - {param: "interface", text: {en: "UPDI, USART, SPI, TWI", de: "UPDI, USART, SPI, TWI"}}
+  pins:
+    - {number: "1", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "2", name: "PA4", function: {en: "Port A bit 4", de: "Port A, Bit 4"}, type: "io"}
+    - {number: "3", name: "PA5", function: {en: "Port A bit 5", de: "Port A, Bit 5"}, type: "io"}
+    - {number: "4", name: "PA6", function: {en: "Port A bit 6", de: "Port A, Bit 6"}, type: "io"}
+    - {number: "5", name: "PA7", function: {en: "Port A bit 7", de: "Port A, Bit 7"}, type: "io"}
+    - {number: "6", name: "PB3/RXD", function: {en: "Port B bit 3, UART receive", de: "Port B, Bit 3, UART-Empfangsleitung"}, type: "io"}
+    - {number: "7", name: "PB2/TXD", function: {en: "Port B bit 2, UART transmit", de: "Port B, Bit 2, UART-Sendeleitung"}, type: "io"}
+    - {number: "8", name: "PB1/SDA", function: {en: "Port B bit 1, I²C data", de: "Port B, Bit 1, I²C-Daten"}, type: "io"}
+    - {number: "9", name: "PB0/SCL", function: {en: "Port B bit 0, I²C clock", de: "Port B, Bit 0, I²C-Takt"}, type: "io"}
+    - {number: "10", name: "PA0/UPDI", function: {en: "Port A bit 0, Programming and debugging", de: "Port A, Bit 0, Programmierung und Debugging"}, type: "io"}
+    - {number: "11", name: "PA1", function: {en: "Port A bit 1", de: "Port A, Bit 1"}, type: "io"}
+    - {number: "12", name: "PA2", function: {en: "Port A bit 2", de: "Port A, Bit 2"}, type: "io"}
+    - {number: "13", name: "PA3/EXTCLK", function: {en: "Port A bit 3, External clock input", de: "Port A, Bit 3, Externer Takteingang"}, type: "io"}
+    - {number: "14", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: attiny406
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ATtiny406 (SOIC-20)", da: "ATtiny406 (SOIC-20)", de: "ATtiny406 (SOIC-20)", el: "ATtiny406 (SOIC-20)", en: "ATtiny406 (SOIC-20)", es: "ATtiny406 (SOIC-20)", fr: "ATtiny406 (SOIC-20)", hi: "ATtiny406 (SOIC-20)", it: "ATtiny406 (SOIC-20)", ja: "ATtiny406 (SOIC-20)", nl: "ATtiny406 (SOIC-20)", "no": "ATtiny406 (SOIC-20)", pl: "ATtiny406 (SOIC-20)", pt: "ATtiny406 (SOIC-20)", sv: "ATtiny406 (SOIC-20)", zh: "ATtiny406 (SOIC-20)"}
+  doc: {en: "tinyAVR 0-series MCU with single-wire programming. SOIC-20, top view.", de: "tinyAVR der Serie 0 mit Eindraht-Programmierung. SOIC-20, Draufsicht."}
+  notes: {en: "PA0 shares UPDI with the configurable reset function. The standard UART route receives on PB3 and transmits on PB2.", de: "PA0 teilt sich UPDI mit der konfigurierbaren Reset-Funktion. Bei Standardbelegung empfängt die UART auf PB3 und sendet auf PB2."}
+  tags: ["attiny406", "soic-20", "soic20", "avr", "microchip", "atmel", "mcu", "microcontroller", "mikrocontroller", "attiny", "tinyavr", "updi", "uart", "twi"]
+  source: "Microchip ATtiny202/204/402/404/406 DS40002318A, pp. 13–15 and 17, SOIC-20 and multiplexing table"
+  shape: {type: "soic", pins: 20}
+  specs:
+    - {param: "type", text: {en: "8-bit AVR MCU", de: "8-Bit-AVR-Mikrocontroller"}}
+    - {param: "interface", text: {en: "UPDI, USART, SPI, TWI", de: "UPDI, USART, SPI, TWI"}}
+  pins:
+    - {number: "1", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "2", name: "PA4", function: {en: "Port A bit 4", de: "Port A, Bit 4"}, type: "io"}
+    - {number: "3", name: "PA5", function: {en: "Port A bit 5", de: "Port A, Bit 5"}, type: "io"}
+    - {number: "4", name: "PA6", function: {en: "Port A bit 6", de: "Port A, Bit 6"}, type: "io"}
+    - {number: "5", name: "PA7", function: {en: "Port A bit 7", de: "Port A, Bit 7"}, type: "io"}
+    - {number: "6", name: "PB5", function: {en: "Port B bit 5", de: "Port B, Bit 5"}, type: "io"}
+    - {number: "7", name: "PB4", function: {en: "Port B bit 4", de: "Port B, Bit 4"}, type: "io"}
+    - {number: "8", name: "PB3/RXD", function: {en: "Port B bit 3, UART receive", de: "Port B, Bit 3, UART-Empfangsleitung"}, type: "io"}
+    - {number: "9", name: "PB2/TXD", function: {en: "Port B bit 2, UART transmit", de: "Port B, Bit 2, UART-Sendeleitung"}, type: "io"}
+    - {number: "10", name: "PB1/SDA", function: {en: "Port B bit 1, I²C data", de: "Port B, Bit 1, I²C-Daten"}, type: "io"}
+    - {number: "11", name: "PB0/SCL", function: {en: "Port B bit 0, I²C clock", de: "Port B, Bit 0, I²C-Takt"}, type: "io"}
+    - {number: "12", name: "PC0", function: {en: "Port C bit 0", de: "Port C, Bit 0"}, type: "io"}
+    - {number: "13", name: "PC1", function: {en: "Port C bit 1", de: "Port C, Bit 1"}, type: "io"}
+    - {number: "14", name: "PC2", function: {en: "Port C bit 2", de: "Port C, Bit 2"}, type: "io"}
+    - {number: "15", name: "PC3", function: {en: "Port C bit 3", de: "Port C, Bit 3"}, type: "io"}
+    - {number: "16", name: "PA0/UPDI", function: {en: "Port A bit 0, Programming and debugging", de: "Port A, Bit 0, Programmierung und Debugging"}, type: "io"}
+    - {number: "17", name: "PA1", function: {en: "Port A bit 1", de: "Port A, Bit 1"}, type: "io"}
+    - {number: "18", name: "PA2", function: {en: "Port A bit 2", de: "Port A, Bit 2"}, type: "io"}
+    - {number: "19", name: "PA3/EXTCLK", function: {en: "Port A bit 3, External clock input", de: "Port A, Bit 3, Externer Takteingang"}, type: "io"}
+    - {number: "20", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: attiny1614
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ATtiny1614 (SOIC-14)", da: "ATtiny1614 (SOIC-14)", de: "ATtiny1614 (SOIC-14)", el: "ATtiny1614 (SOIC-14)", en: "ATtiny1614 (SOIC-14)", es: "ATtiny1614 (SOIC-14)", fr: "ATtiny1614 (SOIC-14)", hi: "ATtiny1614 (SOIC-14)", it: "ATtiny1614 (SOIC-14)", ja: "ATtiny1614 (SOIC-14)", nl: "ATtiny1614 (SOIC-14)", "no": "ATtiny1614 (SOIC-14)", pl: "ATtiny1614 (SOIC-14)", pt: "ATtiny1614 (SOIC-14)", sv: "ATtiny1614 (SOIC-14)", zh: "ATtiny1614 (SOIC-14)"}
+  doc: {en: "tinyAVR 1-series MCU with single-wire programming. SOIC-14, top view.", de: "tinyAVR der Serie 1 mit Eindraht-Programmierung. SOIC-14, Draufsicht."}
+  notes: {en: "PA0 shares UPDI with the configurable reset function. The standard UART route receives on PB3 and transmits on PB2.", de: "PA0 teilt sich UPDI mit der konfigurierbaren Reset-Funktion. Bei Standardbelegung empfängt die UART auf PB3 und sendet auf PB2."}
+  tags: ["attiny1614", "soic-14", "soic14", "avr", "microchip", "atmel", "mcu", "microcontroller", "mikrocontroller", "attiny", "tinyavr", "updi", "uart", "twi"]
+  source: "Microchip ATtiny1614/1616/1617 DS40001893B, pp. 14–15 and 18, SOIC-14 and multiplexing table"
+  shape: {type: "soic", pins: 14}
+  specs:
+    - {param: "type", text: {en: "8-bit AVR MCU", de: "8-Bit-AVR-Mikrocontroller"}}
+    - {param: "interface", text: {en: "UPDI, USART, SPI, TWI", de: "UPDI, USART, SPI, TWI"}}
+  pins:
+    - {number: "1", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "2", name: "PA4", function: {en: "Port A bit 4", de: "Port A, Bit 4"}, type: "io"}
+    - {number: "3", name: "PA5", function: {en: "Port A bit 5", de: "Port A, Bit 5"}, type: "io"}
+    - {number: "4", name: "PA6", function: {en: "Port A bit 6", de: "Port A, Bit 6"}, type: "io"}
+    - {number: "5", name: "PA7", function: {en: "Port A bit 7", de: "Port A, Bit 7"}, type: "io"}
+    - {number: "6", name: "PB3/RXD", function: {en: "Port B bit 3, UART receive", de: "Port B, Bit 3, UART-Empfangsleitung"}, type: "io"}
+    - {number: "7", name: "PB2/TXD", function: {en: "Port B bit 2, UART transmit", de: "Port B, Bit 2, UART-Sendeleitung"}, type: "io"}
+    - {number: "8", name: "PB1/SDA", function: {en: "Port B bit 1, I²C data", de: "Port B, Bit 1, I²C-Daten"}, type: "io"}
+    - {number: "9", name: "PB0/SCL", function: {en: "Port B bit 0, I²C clock", de: "Port B, Bit 0, I²C-Takt"}, type: "io"}
+    - {number: "10", name: "PA0/UPDI", function: {en: "Port A bit 0, Programming and debugging", de: "Port A, Bit 0, Programmierung und Debugging"}, type: "io"}
+    - {number: "11", name: "PA1", function: {en: "Port A bit 1", de: "Port A, Bit 1"}, type: "io"}
+    - {number: "12", name: "PA2", function: {en: "Port A bit 2", de: "Port A, Bit 2"}, type: "io"}
+    - {number: "13", name: "PA3/EXTCLK", function: {en: "Port A bit 3, External clock input", de: "Port A, Bit 3, Externer Takteingang"}, type: "io"}
+    - {number: "14", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: attiny1616
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ATtiny1616 (SOIC-20)", da: "ATtiny1616 (SOIC-20)", de: "ATtiny1616 (SOIC-20)", el: "ATtiny1616 (SOIC-20)", en: "ATtiny1616 (SOIC-20)", es: "ATtiny1616 (SOIC-20)", fr: "ATtiny1616 (SOIC-20)", hi: "ATtiny1616 (SOIC-20)", it: "ATtiny1616 (SOIC-20)", ja: "ATtiny1616 (SOIC-20)", nl: "ATtiny1616 (SOIC-20)", "no": "ATtiny1616 (SOIC-20)", pl: "ATtiny1616 (SOIC-20)", pt: "ATtiny1616 (SOIC-20)", sv: "ATtiny1616 (SOIC-20)", zh: "ATtiny1616 (SOIC-20)"}
+  doc: {en: "tinyAVR 1-series MCU with single-wire programming. SOIC-20, top view.", de: "tinyAVR der Serie 1 mit Eindraht-Programmierung. SOIC-20, Draufsicht."}
+  notes: {en: "PA0 shares UPDI with the configurable reset function. The standard UART route receives on PB3 and transmits on PB2.", de: "PA0 teilt sich UPDI mit der konfigurierbaren Reset-Funktion. Bei Standardbelegung empfängt die UART auf PB3 und sendet auf PB2."}
+  tags: ["attiny1616", "soic-20", "soic20", "avr", "microchip", "atmel", "mcu", "microcontroller", "mikrocontroller", "attiny", "tinyavr", "updi", "uart", "twi"]
+  source: "Microchip ATtiny1614/1616/1617 DS40001893B, pp. 14–15 and 18, SOIC-20 and multiplexing table"
+  shape: {type: "soic", pins: 20}
+  specs:
+    - {param: "type", text: {en: "8-bit AVR MCU", de: "8-Bit-AVR-Mikrocontroller"}}
+    - {param: "interface", text: {en: "UPDI, USART, SPI, TWI", de: "UPDI, USART, SPI, TWI"}}
+  pins:
+    - {number: "1", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "2", name: "PA4", function: {en: "Port A bit 4", de: "Port A, Bit 4"}, type: "io"}
+    - {number: "3", name: "PA5", function: {en: "Port A bit 5", de: "Port A, Bit 5"}, type: "io"}
+    - {number: "4", name: "PA6", function: {en: "Port A bit 6", de: "Port A, Bit 6"}, type: "io"}
+    - {number: "5", name: "PA7", function: {en: "Port A bit 7", de: "Port A, Bit 7"}, type: "io"}
+    - {number: "6", name: "PB5", function: {en: "Port B bit 5", de: "Port B, Bit 5"}, type: "io"}
+    - {number: "7", name: "PB4", function: {en: "Port B bit 4", de: "Port B, Bit 4"}, type: "io"}
+    - {number: "8", name: "PB3/RXD", function: {en: "Port B bit 3, UART receive", de: "Port B, Bit 3, UART-Empfangsleitung"}, type: "io"}
+    - {number: "9", name: "PB2/TXD", function: {en: "Port B bit 2, UART transmit", de: "Port B, Bit 2, UART-Sendeleitung"}, type: "io"}
+    - {number: "10", name: "PB1/SDA", function: {en: "Port B bit 1, I²C data", de: "Port B, Bit 1, I²C-Daten"}, type: "io"}
+    - {number: "11", name: "PB0/SCL", function: {en: "Port B bit 0, I²C clock", de: "Port B, Bit 0, I²C-Takt"}, type: "io"}
+    - {number: "12", name: "PC0", function: {en: "Port C bit 0", de: "Port C, Bit 0"}, type: "io"}
+    - {number: "13", name: "PC1", function: {en: "Port C bit 1", de: "Port C, Bit 1"}, type: "io"}
+    - {number: "14", name: "PC2", function: {en: "Port C bit 2", de: "Port C, Bit 2"}, type: "io"}
+    - {number: "15", name: "PC3", function: {en: "Port C bit 3", de: "Port C, Bit 3"}, type: "io"}
+    - {number: "16", name: "PA0/UPDI", function: {en: "Port A bit 0, Programming and debugging", de: "Port A, Bit 0, Programmierung und Debugging"}, type: "io"}
+    - {number: "17", name: "PA1", function: {en: "Port A bit 1", de: "Port A, Bit 1"}, type: "io"}
+    - {number: "18", name: "PA2", function: {en: "Port A bit 2", de: "Port A, Bit 2"}, type: "io"}
+    - {number: "19", name: "PA3/EXTCLK", function: {en: "Port A bit 3, External clock input", de: "Port A, Bit 3, Externer Takteingang"}, type: "io"}
+    - {number: "20", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}

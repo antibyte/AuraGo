@@ -1,0 +1,65 @@
+{
+  "pinout": "efm8bb10f8g",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 13,
+        "ground": 1,
+        "power": 1,
+        "signal": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "P0.2",
+          "type": "io",
+          "ref": "Silicon Labs EFM8BB1 data sheet, pp. 42–43, Fig. 6.3 and Table 6.3, SOIC16"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Silicon Labs EFM8BB1 data sheet, pp. 42–43, Fig. 6.3 and Table 6.3, SOIC16"
+        },
+        {
+          "number": "5",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Silicon Labs EFM8BB1 data sheet, pp. 42–43, Fig. 6.3 and Table 6.3, SOIC16"
+        },
+        {
+          "number": "6",
+          "name": "/RST/C2CK",
+          "type": "signal",
+          "ref": "Silicon Labs EFM8BB1 data sheet, pp. 42–43, Fig. 6.3 and Table 6.3, SOIC16"
+        },
+        {
+          "number": "7",
+          "name": "P2.0/C2D",
+          "type": "io",
+          "ref": "Silicon Labs EFM8BB1 data sheet, pp. 42–43, Fig. 6.3 and Table 6.3, SOIC16"
+        },
+        {
+          "number": "16",
+          "name": "P0.3",
+          "type": "io",
+          "ref": "Silicon Labs EFM8BB1 data sheet, pp. 42–43, Fig. 6.3 and Table 6.3, SOIC16"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8051 family MCU",
+          "ref": "Silicon Labs EFM8BB1 data sheet, pp. 42–43, Fig. 6.3 and Table 6.3, SOIC16"
+        },
+        {
+          "param": "interface",
+          "text": "C2, UART, SPI, SMBus",
+          "ref": "Silicon Labs EFM8BB1 data sheet, pp. 42–43, Fig. 6.3 and Table 6.3, SOIC16"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "pinout": "mc1489",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 8,
+        "signal": 4,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "1A",
+          "type": "data",
+          "ref": "Texas Instruments MC1489/SN75189, pp. 1–2, N package top view and logic diagram"
+        },
+        {
+          "number": "3",
+          "name": "1Y",
+          "type": "data",
+          "ref": "Texas Instruments MC1489/SN75189, pp. 1–2, N package top view and logic diagram"
+        },
+        {
+          "number": "7",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Texas Instruments MC1489/SN75189, pp. 1–2, N package top view and logic diagram"
+        },
+        {
+          "number": "9",
+          "name": "3CONT",
+          "type": "signal",
+          "ref": "Texas Instruments MC1489/SN75189, pp. 1–2, N package top view and logic diagram"
+        },
+        {
+          "number": "14",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Texas Instruments MC1489/SN75189, pp. 1–2, N package top view and logic diagram"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Quad receiver",
+          "ref": "Texas Instruments MC1489/SN75189, pp. 1–2, N package top view and logic diagram"
+        },
+        {
+          "param": "interface",
+          "text": "RS-232 → TTL",
+          "ref": "Texas Instruments MC1489/SN75189, pp. 1–2, N package top view and logic diagram"
+        }
+      ]
+    }
+  ]
+}

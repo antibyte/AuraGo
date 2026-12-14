@@ -1,0 +1,66 @@
+{
+  "pinout": "ft231xs",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 7,
+        "power": 3,
+        "data": 4,
+        "ground": 2,
+        "io": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "DTR#",
+          "type": "signal",
+          "ref": "FTDI FT231X FT_000565 v1.2, pp. 9–10, SSOP20 schematic and pin descriptions"
+        },
+        {
+          "number": "3",
+          "name": "VCCIO",
+          "type": "power",
+          "ref": "FTDI FT231X FT_000565 v1.2, pp. 9–10, SSOP20 schematic and pin descriptions"
+        },
+        {
+          "number": "11",
+          "name": "USBDP",
+          "type": "data",
+          "ref": "FTDI FT231X FT_000565 v1.2, pp. 9–10, SSOP20 schematic and pin descriptions"
+        },
+        {
+          "number": "15",
+          "name": "VCC",
+          "type": "power",
+          "ref": "FTDI FT231X FT_000565 v1.2, pp. 9–10, SSOP20 schematic and pin descriptions"
+        },
+        {
+          "number": "18",
+          "name": "CBUS0",
+          "type": "io",
+          "ref": "FTDI FT231X FT_000565 v1.2, pp. 9–10, SSOP20 schematic and pin descriptions"
+        },
+        {
+          "number": "20",
+          "name": "TXD",
+          "type": "data",
+          "ref": "FTDI FT231X FT_000565 v1.2, pp. 9–10, SSOP20 schematic and pin descriptions"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "USB serial bridge",
+          "ref": "FTDI FT231X FT_000565 v1.2, pp. 9–10, SSOP20 schematic and pin descriptions"
+        },
+        {
+          "param": "interface",
+          "text": "USB ↔ UART",
+          "ref": "FTDI FT231X FT_000565 v1.2, pp. 9–10, SSOP20 schematic and pin descriptions"
+        }
+      ]
+    }
+  ]
+}

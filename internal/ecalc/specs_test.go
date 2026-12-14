@@ -809,6 +809,35 @@ func soicFixture(n int) string {
 	return fixtureItem("t_soic", "", "    type: soic\n    pins: "+itoa(n)+"\n", pins)
 }
 
+func TestQuadPackages(t *testing.T) {
+	for _, kind := range []string{"qfp", "qfn"} {
+		makeItem := func(n int) string {
+			return strings.ReplaceAll(soicFixture(n), "soic", kind)
+		}
+		for _, n := range []int{8, 24, 28, 44, 100, 144} {
+			cat := loadPinouts(t, makeItem(n))
+			p := cat.Pinout("t_" + kind)
+			if p.Shape.Type != kind || p.Shape.Drawn != "top" || len(p.Shape.Numbers()) != n || p.Shape.Numbers()[n-1] != itoa(n) {
+				t.Errorf("%s %d: shape = %+v", kind, n, p.Shape)
+			}
+			items, _ := jsonItems(t, cat, "en")
+			shape := items[0]["shape"].(map[string]any)
+			if len(shape) != 16 || shape["type"] != kind || shape["pins"] != float64(n) || shape["drawn"] != "top" {
+				t.Errorf("%s %d JSON shape = %v", kind, n, shape)
+			}
+			d, err := cat.DescribePinout(p.ID)
+			if err != nil || d.Connector != strings.ToUpper(kind)+" package, "+itoa(n)+" pins" || !strings.Contains(d.View, "counter-clockwise") {
+				t.Errorf("%s %d: %+v %v", kind, n, d, err)
+			}
+		}
+		for _, n := range []int{4, 18, 30, 148} {
+			if err := loadError(t, makeItem(n)); err == nil || !strings.Contains(err.Error(), "multiple of 4") {
+				t.Errorf("invalid %s %d: %v", kind, n, err)
+			}
+		}
+	}
+}
+
 func TestSoicShape(t *testing.T) {
 	for _, n := range []int{4, 8, 14, 16, 20, 64} {
 		cat := loadPinouts(t, soicFixture(n))

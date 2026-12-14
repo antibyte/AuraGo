@@ -1,0 +1,254 @@
+# Package drawings and sources in documentation/ecalc-sources/pinouts/modules/.
+
+- id: waveshare_cp2102
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Waveshare CP2102 USB UART Board (Type A, H3)", da: "Waveshare CP2102 USB UART Board (Type A, H3)", de: "Waveshare CP2102 USB UART Board (Type A, H3)", el: "Waveshare CP2102 USB UART Board (Type A, H3)", en: "Waveshare CP2102 USB UART Board (Type A, H3)", es: "Waveshare CP2102 USB UART Board (Type A, H3)", fr: "Waveshare CP2102 USB UART Board (Type A, H3)", hi: "Waveshare CP2102 USB UART Board (Type A, H3)", it: "Waveshare CP2102 USB UART Board (Type A, H3)", ja: "Waveshare CP2102 USB UART Board (Type A, H3)", nl: "Waveshare CP2102 USB UART Board (Type A, H3)", "no": "Waveshare CP2102 USB UART Board (Type A, H3)", pl: "Waveshare CP2102 USB UART Board (Type A, H3)", pt: "Waveshare CP2102 USB UART Board (Type A, H3)", sv: "Waveshare CP2102 USB UART Board (Type A, H3)", zh: "Waveshare CP2102 USB UART Board (Type A, H3)"}
+  doc: {en: "Waveshare USB adapter, six-pin H3 header in schematic order from VCCIO.", de: "Waveshare-USB-Adapter, sechspolige Stiftleiste H3 in Schaltplanreihenfolge ab VCCIO."}
+  notes: {en: "Pin 1 is the jumper-selected supply output. It does not set the CP2102 logic voltage. TXD connects to RX on the target. Side headers P1 and P2 are separate.", de: "Pin 1 gibt die per Steckbrücke gewählte Versorgung aus. Die Logikspannung des CP2102 ist davon unabhängig. TXD geht zum RX des Zielgeräts. Die seitlichen Leisten P1 und P2 sind separat."}
+  tags: ["waveshare_cp2102", "waveshare cp2102 usb uart board (type a, h3)", "modul", "module", "adapter", "seriell", "serial", "uart", "serielle schnittstelle", "usb", "usb ttl", "usb uart", "usb serial", "usb seriell", "usb-ttl", "usb-uart", "ttl", "usb to serial", "usb rs232", "usb/rs232", "usb-seriell", "waveshare", "cp2102", "cp2102 module", "cp2102 modul", "silabs"]
+  source: "Waveshare CP2102 Board schematic, H3 pins 1–6, H2 supply jumper and U2"
+  shape: {type: board, connector: right, left: ["1", "2", "3", "4", "5", "6"]}
+  specs:
+    - {param: "type", text: {en: "Serial adapter module", de: "Serielles Adaptermodul"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "VCCIO", function: {en: "Jumper-selected supply output", de: "Per Steckbrücke gewählter Versorgungsausgang"}, type: "power"}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "4", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "5", name: "RTS", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "6", name: "CTS", function: {en: "Clear to send input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+
+- id: waveshare_ft232
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Waveshare FT232 USB UART Board (Type A, PORT3)", da: "Waveshare FT232 USB UART Board (Type A, PORT3)", de: "Waveshare FT232 USB UART Board (Type A, PORT3)", el: "Waveshare FT232 USB UART Board (Type A, PORT3)", en: "Waveshare FT232 USB UART Board (Type A, PORT3)", es: "Waveshare FT232 USB UART Board (Type A, PORT3)", fr: "Waveshare FT232 USB UART Board (Type A, PORT3)", hi: "Waveshare FT232 USB UART Board (Type A, PORT3)", it: "Waveshare FT232 USB UART Board (Type A, PORT3)", ja: "Waveshare FT232 USB UART Board (Type A, PORT3)", nl: "Waveshare FT232 USB UART Board (Type A, PORT3)", "no": "Waveshare FT232 USB UART Board (Type A, PORT3)", pl: "Waveshare FT232 USB UART Board (Type A, PORT3)", pt: "Waveshare FT232 USB UART Board (Type A, PORT3)", sv: "Waveshare FT232 USB UART Board (Type A, PORT3)", zh: "Waveshare FT232 USB UART Board (Type A, PORT3)"}
+  doc: {en: "FT232RL USB adapter, six-pin PORT3 in schematic order from VCCIO.", de: "FT232RL-USB-Adapter, sechspoliger PORT3 in Schaltplanreihenfolge ab VCCIO."}
+  notes: {en: "J1 selects VCCIO for the FT232RL and pin 1 of PORT3. The separate PORT1 and PORT2 headers are outside this diagram.", de: "J1 wählt VCCIO für den FT232RL und Pin 1 von PORT3. Die zusätzlichen Anschlüsse PORT1 und PORT2 sind hier ausgeblendet."}
+  tags: ["waveshare_ft232", "waveshare ft232 usb uart board (type a, port3)", "modul", "module", "adapter", "seriell", "serial", "uart", "serielle schnittstelle", "usb", "usb ttl", "usb uart", "usb serial", "usb seriell", "usb-ttl", "usb-uart", "ttl", "usb to serial", "usb rs232", "usb/rs232", "usb-seriell", "waveshare", "ftdi", "ft232", "ft232rl", "ft232 modul"]
+  source: "Waveshare FT232 USB UART Board Type A schematic, PORT3 pins 1–6, J1 and FT232RL"
+  shape: {type: board, connector: right, left: ["1", "2", "3", "4", "5", "6"]}
+  specs:
+    - {param: "type", text: {en: "Serial adapter module", de: "Serielles Adaptermodul"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "VCCIO", function: {en: "Jumper-selected supply output", de: "Per Steckbrücke gewählter Versorgungsausgang"}, type: "power"}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "4", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "5", name: "RTS#", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "6", name: "CTS#", function: {en: "Clear to send input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+
+- id: waveshare_ch343
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Waveshare CH343 USB UART Board (Type A)", da: "Waveshare CH343 USB UART Board (Type A)", de: "Waveshare CH343 USB UART Board (Type A)", el: "Waveshare CH343 USB UART Board (Type A)", en: "Waveshare CH343 USB UART Board (Type A)", es: "Waveshare CH343 USB UART Board (Type A)", fr: "Waveshare CH343 USB UART Board (Type A)", hi: "Waveshare CH343 USB UART Board (Type A)", it: "Waveshare CH343 USB UART Board (Type A)", ja: "Waveshare CH343 USB UART Board (Type A)", nl: "Waveshare CH343 USB UART Board (Type A)", "no": "Waveshare CH343 USB UART Board (Type A)", pl: "Waveshare CH343 USB UART Board (Type A)", pt: "Waveshare CH343 USB UART Board (Type A)", sv: "Waveshare CH343 USB UART Board (Type A)", zh: "Waveshare CH343 USB UART Board (Type A)"}
+  doc: {en: "WCH serial adapter, six-pin UART header with USB on the right.", de: "Serieller WCH-Adapter, sechspolige UART-Leiste mit USB rechts."}
+  notes: {en: "Read the main header from VCC to CTS#. The jumper selects 5 V or 3.3 V for VCC. Numbers indicate positions in this view.", de: "Lies die Hauptleiste von VCC bis CTS#. Die Steckbrücke wählt 5 V oder 3,3 V für VCC. Die Nummern bezeichnen die Positionen in dieser Ansicht."}
+  tags: ["waveshare_ch343", "waveshare ch343 usb uart board (type a)", "modul", "module", "adapter", "seriell", "serial", "uart", "serielle schnittstelle", "usb", "usb ttl", "usb uart", "usb serial", "usb seriell", "usb-ttl", "usb-uart", "ttl", "usb to serial", "usb rs232", "usb/rs232", "usb-seriell", "waveshare", "wch", "ch343", "ch343g"]
+  source: "Waveshare CH343 USB UART Board, Pinouts table and Type A drawing"
+  shape: {type: board, connector: right, left: ["1", "2", "3", "4", "5", "6"]}
+  specs:
+    - {param: "type", text: {en: "Serial adapter module", de: "Serielles Adaptermodul"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "VCC", function: {en: "Jumper-selected auxiliary supply", de: "Über Steckbrücke gewählte Hilfsspannung"}, type: "power"}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "4", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "5", name: "RTS#", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "6", name: "CTS#", function: {en: "Clear to send input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+
+- id: sparkfun_serial_basic
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "SparkFun Serial Basic (CH340, J2)", da: "SparkFun Serial Basic (CH340, J2)", de: "SparkFun Serial Basic (CH340, J2)", el: "SparkFun Serial Basic (CH340, J2)", en: "SparkFun Serial Basic (CH340, J2)", es: "SparkFun Serial Basic (CH340, J2)", fr: "SparkFun Serial Basic (CH340, J2)", hi: "SparkFun Serial Basic (CH340, J2)", it: "SparkFun Serial Basic (CH340, J2)", ja: "SparkFun Serial Basic (CH340, J2)", nl: "SparkFun Serial Basic (CH340, J2)", "no": "SparkFun Serial Basic (CH340, J2)", pl: "SparkFun Serial Basic (CH340, J2)", pt: "SparkFun Serial Basic (CH340, J2)", sv: "SparkFun Serial Basic (CH340, J2)", zh: "SparkFun Serial Basic (CH340, J2)"}
+  doc: {en: "CH340 USB serial adapter, header J2 numbered from ground.", de: "CH340-USB-Seriell-Adapter, Stiftleiste J2 ab Masse nummeriert."}
+  notes: {en: "J2 pin 6 carries DTR for automatic reset. The default solder jumper selects 3.3 V for power and logic. The 5 V position changes both.", de: "J2 führt an Pin 6 DTR für den automatischen Reset. Die Lötbrücke wählt ab Werk 3,3 V für Versorgung und Logik. Die Stellung 5 V ändert beides."}
+  tags: ["sparkfun_serial_basic", "sparkfun serial basic (ch340, j2)", "modul", "module", "adapter", "seriell", "serial", "uart", "serielle schnittstelle", "usb", "usb ttl", "usb uart", "usb serial", "usb seriell", "usb-ttl", "usb-uart", "ttl", "usb to serial", "usb rs232", "usb/rs232", "usb-seriell", "sparkfun", "ch340", "ch340g", "wch", "ch340 modul", "ch340 module", "serial basic"]
+  source: "SparkFun Serial Basic CH340 v1.0 schematic, J2 and voltage select JP1"
+  shape: {type: board, connector: right, left: ["1", "2", "3", "4", "5", "6"]}
+  specs:
+    - {param: "type", text: {en: "Serial adapter module", de: "Serielles Adaptermodul"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "2", name: "CTS", function: {en: "Clear to send input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "3", name: "VCC", function: {en: "Jumper-selected auxiliary supply", de: "Über Steckbrücke gewählte Hilfsspannung"}, type: "power"}
+    - {number: "4", name: "TXO", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "5", name: "RXI", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "6", name: "DTR", function: {en: "Data terminal ready output, active low", de: "Endgerät bereit, Low-aktiver Ausgang"}, type: "signal"}
+
+- id: adafruit_ftdi_friend
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Adafruit FTDI Friend (FT232RL)", da: "Adafruit FTDI Friend (FT232RL)", de: "Adafruit FTDI Friend (FT232RL)", el: "Adafruit FTDI Friend (FT232RL)", en: "Adafruit FTDI Friend (FT232RL)", es: "Adafruit FTDI Friend (FT232RL)", fr: "Adafruit FTDI Friend (FT232RL)", hi: "Adafruit FTDI Friend (FT232RL)", it: "Adafruit FTDI Friend (FT232RL)", ja: "Adafruit FTDI Friend (FT232RL)", nl: "Adafruit FTDI Friend (FT232RL)", "no": "Adafruit FTDI Friend (FT232RL)", pl: "Adafruit FTDI Friend (FT232RL)", pt: "Adafruit FTDI Friend (FT232RL)", sv: "Adafruit FTDI Friend (FT232RL)", zh: "Adafruit FTDI Friend (FT232RL)"}
+  doc: {en: "FTDI Friend serial header, component side up with USB on the right.", de: "Serielle Stiftleiste des FTDI Friend, Bauteilseite oben und USB rechts."}
+  notes: {en: "The default header supplies 5 V while data uses 3.3 V logic. Read from the BLACK end toward GREEN. The sixth signal is RTS in the factory configuration.", de: "Die Leiste liefert ab Werk 5 V bei 3,3-V-Logik. Von BLACK nach GREEN lesen. Das sechste Signal ist in der Werkseinstellung RTS."}
+  tags: ["adafruit_ftdi_friend", "adafruit ftdi friend (ft232rl)", "modul", "module", "adapter", "seriell", "serial", "uart", "serielle schnittstelle", "usb", "usb ttl", "usb uart", "usb serial", "usb seriell", "usb-ttl", "usb-uart", "ttl", "usb to serial", "usb rs232", "usb/rs232", "usb-seriell", "adafruit", "ftdi", "ftdi friend", "ft232rl", "ft232"]
+  source: "Adafruit FTDI Friend guide, overview photograph on p. 3 and default wiring"
+  shape: {type: board, connector: right, left: ["1", "2", "3", "4", "5", "6"]}
+  specs:
+    - {param: "type", text: {en: "Serial adapter module", de: "Serielles Adaptermodul"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "2", name: "CTS", function: {en: "Clear to send input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "3", name: "VCC", function: {en: "5 V output in the default configuration", de: "5-V-Ausgang in der Werkseinstellung"}, type: "power"}
+    - {number: "4", name: "TX", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "5", name: "RX", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "6", name: "RTS", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+
+- id: adafruit_cp210x_friend
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Adafruit CP2102N / CP2104 Friend (UART)", da: "Adafruit CP2102N / CP2104 Friend (UART)", de: "Adafruit CP2102N / CP2104 Friend (UART)", el: "Adafruit CP2102N / CP2104 Friend (UART)", en: "Adafruit CP2102N / CP2104 Friend (UART)", es: "Adafruit CP2102N / CP2104 Friend (UART)", fr: "Adafruit CP2102N / CP2104 Friend (UART)", hi: "Adafruit CP2102N / CP2104 Friend (UART)", it: "Adafruit CP2102N / CP2104 Friend (UART)", ja: "Adafruit CP2102N / CP2104 Friend (UART)", nl: "Adafruit CP2102N / CP2104 Friend (UART)", "no": "Adafruit CP2102N / CP2104 Friend (UART)", pl: "Adafruit CP2102N / CP2104 Friend (UART)", pt: "Adafruit CP2102N / CP2104 Friend (UART)", sv: "Adafruit CP2102N / CP2104 Friend (UART)", zh: "Adafruit CP2102N / CP2104 Friend (UART)"}
+  doc: {en: "Adafruit CP2102N and CP2104 Friend, six-pin end header with USB on the right.", de: "Adafruit CP2102N und CP2104 Friend, sechspolige Stirnleiste mit USB rechts."}
+  notes: {en: "The 5 V power output is distinct from the 3.3 V logic. This view counts from GND to RTS. DTR is on the separate side header.", de: "Der 5-V-Versorgungsausgang ist von der 3,3-V-Logik getrennt. Die Ansicht zählt ab GND bis RTS. DTR liegt an der separaten Seitenleiste."}
+  tags: ["adafruit_cp210x_friend", "adafruit cp2102n / cp2104 friend (uart)", "modul", "module", "adapter", "seriell", "serial", "uart", "serielle schnittstelle", "usb", "usb ttl", "usb uart", "usb serial", "usb seriell", "usb-ttl", "usb-uart", "ttl", "usb to serial", "usb rs232", "usb/rs232", "usb-seriell", "adafruit", "cp2102n", "cp2104", "cp210x", "cp2102n friend", "cp2104 friend", "silabs"]
+  source: "Adafruit CP2104 and CP2102N Friend guide, pp. 6–8, Pinouts photographs and FTDI Data Pins"
+  shape: {type: board, connector: right, left: ["1", "2", "3", "4", "5", "6"]}
+  specs:
+    - {param: "type", text: {en: "Serial adapter module", de: "Serielles Adaptermodul"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "2", name: "CTS", function: {en: "Clear to send input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "3", name: "5V", function: {en: "USB 5 V output", de: "5-V-Ausgang vom USB-Anschluss"}, type: "power"}
+    - {number: "4", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "5", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "6", name: "RTS", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+
+- id: adafruit_cp2105_friend
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Adafruit CP2105 Friend (Dual UART)", da: "Adafruit CP2105 Friend (Dual UART)", de: "Adafruit CP2105 Friend (Dual UART)", el: "Adafruit CP2105 Friend (Dual UART)", en: "Adafruit CP2105 Friend (Dual UART)", es: "Adafruit CP2105 Friend (Dual UART)", fr: "Adafruit CP2105 Friend (Dual UART)", hi: "Adafruit CP2105 Friend (Dual UART)", it: "Adafruit CP2105 Friend (Dual UART)", ja: "Adafruit CP2105 Friend (Dual UART)", nl: "Adafruit CP2105 Friend (Dual UART)", "no": "Adafruit CP2105 Friend (Dual UART)", pl: "Adafruit CP2105 Friend (Dual UART)", pt: "Adafruit CP2105 Friend (Dual UART)", sv: "Adafruit CP2105 Friend (Dual UART)", zh: "Adafruit CP2105 Friend (Dual UART)"}
+  doc: {en: "Dual UART adapter with USB-C at the top and the components facing you.", de: "Zweifacher UART-Adapter mit USB-C oben und Blick auf die Bauteilseite."}
+  notes: {en: "The diagram numbers the left edge from top to bottom (port 1), then the right edge (port 2), then the bottom row from left to right. The four bottom data pads repeat the side signals. T1 and R2 stand for TX1 and RX2.", de: "Die Ansicht zählt zuerst links von oben nach unten (Port 1), dann rechts (Port 2), dann unten von links nach rechts. Die vier unteren Datenpads wiederholen die seitlichen Signale. T1 und R2 stehen für TX1 und RX2."}
+  tags: ["adafruit_cp2105_friend", "adafruit cp2105 friend (dual uart)", "modul", "module", "adapter", "seriell", "serial", "uart", "serielle schnittstelle", "usb", "usb ttl", "usb uart", "usb serial", "usb seriell", "usb-ttl", "usb-uart", "ttl", "usb to serial", "usb rs232", "usb/rs232", "usb-seriell", "adafruit", "cp2105", "dual uart", "silabs"]
+  source: "Adafruit CP2105 Friend guide, pp. 6–7, component photo, enhanced and standard port descriptions"
+  shape: {type: board, connector: top, left: ["1", "2", "3", "4", "5", "6", "7", "8"], right: ["9", "10", "11", "12", "13", "14", "15", "16"], bottom: ["17", "18", "19", "20", "21", "22"]}
+  specs:
+    - {param: "type", text: {en: "Serial adapter module", de: "Serielles Adaptermodul"}}
+    - {param: "interface", text: {en: "USB ↔ 2 × UART", de: "USB ↔ 2 × UART"}}
+  pins:
+    - {number: "1", name: "3V", function: {en: "3.3 V regulator output", de: "3,3-V-Reglerausgang"}, type: "power"}
+    - {number: "2", name: "DSR1", function: {en: "Data set ready input, active low on port 1", de: "Modem bereit, Low-aktiver Eingang an Port 1"}, type: "signal"}
+    - {number: "3", name: "CTS1", function: {en: "Clear to send input, active low on port 1", de: "Sendefreigabe, Low-aktiver Eingang an Port 1"}, type: "signal"}
+    - {number: "4", name: "RTS1", function: {en: "Request to send output, active low on port 1", de: "Sendeanforderung, Low-aktiver Ausgang an Port 1"}, type: "signal"}
+    - {number: "5", name: "RX1", function: {en: "UART receive input, from the target TX on port 1", de: "UART-Empfangseingang vom TX des Zielgeräts an Port 1"}, type: "data"}
+    - {number: "6", name: "TX1", function: {en: "UART transmit output, to the target RX on port 1", de: "UART-Sendeausgang zum RX des Zielgeräts an Port 1"}, type: "data"}
+    - {number: "7", name: "DTR1", function: {en: "Data terminal ready output, active low on port 1", de: "Endgerät bereit, Low-aktiver Ausgang an Port 1"}, type: "signal"}
+    - {number: "8", name: "RI1", function: {en: "Ring indicator input, active low on port 1", de: "Rufanzeige, Low-aktiver Eingang an Port 1"}, type: "signal"}
+    - {number: "9", name: "5V", function: {en: "USB 5 V output", de: "5-V-Ausgang vom USB-Anschluss"}, type: "power"}
+    - {number: "10", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "11", name: "RI2", function: {en: "Ring indicator input, active low on port 2", de: "Rufanzeige, Low-aktiver Eingang an Port 2"}, type: "signal"}
+    - {number: "12", name: "DTR2", function: {en: "Data terminal ready output, active low on port 2", de: "Endgerät bereit, Low-aktiver Ausgang an Port 2"}, type: "signal"}
+    - {number: "13", name: "TX2", function: {en: "UART transmit output, to the target RX on port 2", de: "UART-Sendeausgang zum RX des Zielgeräts an Port 2"}, type: "data"}
+    - {number: "14", name: "RX2", function: {en: "UART receive input, from the target TX on port 2", de: "UART-Empfangseingang vom TX des Zielgeräts an Port 2"}, type: "data"}
+    - {number: "15", name: "RTS2", function: {en: "Request to send output, active low on port 2", de: "Sendeanforderung, Low-aktiver Ausgang an Port 2"}, type: "signal"}
+    - {number: "16", name: "CTS2", function: {en: "Clear to send input, active low on port 2", de: "Sendefreigabe, Low-aktiver Eingang an Port 2"}, type: "signal"}
+    - {number: "17", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "18", name: "RX1", function: {en: "UART receive input, from the target TX on port 1", de: "UART-Empfangseingang vom TX des Zielgeräts an Port 1"}, type: "data"}
+    - {number: "19", name: "TX1", function: {en: "UART transmit output, to the target RX on port 1", de: "UART-Sendeausgang zum RX des Zielgeräts an Port 1"}, type: "data"}
+    - {number: "20", name: "RX2", function: {en: "UART receive input, from the target TX on port 2", de: "UART-Empfangseingang vom TX des Zielgeräts an Port 2"}, type: "data"}
+    - {number: "21", name: "TX2", function: {en: "UART transmit output, to the target RX on port 2", de: "UART-Sendeausgang zum RX des Zielgeräts an Port 2"}, type: "data"}
+    - {number: "22", name: "5V", function: {en: "USB 5 V output", de: "5-V-Ausgang vom USB-Anschluss"}, type: "power"}
+
+- id: waveshare_usb_ttl
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Waveshare USB TO TTL (FT232, 2×4)", da: "Waveshare USB TO TTL (FT232, 2×4)", de: "Waveshare USB TO TTL (FT232, 2×4)", el: "Waveshare USB TO TTL (FT232, 2×4)", en: "Waveshare USB TO TTL (FT232, 2×4)", es: "Waveshare USB TO TTL (FT232, 2×4)", fr: "Waveshare USB TO TTL (FT232, 2×4)", hi: "Waveshare USB TO TTL (FT232, 2×4)", it: "Waveshare USB TO TTL (FT232, 2×4)", ja: "Waveshare USB TO TTL (FT232, 2×4)", nl: "Waveshare USB TO TTL (FT232, 2×4)", "no": "Waveshare USB TO TTL (FT232, 2×4)", pl: "Waveshare USB TO TTL (FT232, 2×4)", pt: "Waveshare USB TO TTL (FT232, 2×4)", sv: "Waveshare USB TO TTL (FT232, 2×4)", zh: "Waveshare USB TO TTL (FT232, 2×4)"}
+  doc: {en: "FT232RL module, two-row Header 1 as numbered in the schematic.", de: "FT232RL-Modul, zweireihiger Header 1 nach Nummerierung im Schaltplan."}
+  notes: {en: "The diagram places pins 1 and 2 at the bottom, with RXD on the right. The upper pair is VCCIO and USB 5 V. Use the pin numbers to orient the connector.", de: "Pin 1 und 2 sind unten, RXD liegt rechts. Das obere Paar führt VCCIO und USB 5 V. Richte den Stecker anhand der Pinnummern aus."}
+  tags: ["waveshare_usb_ttl", "waveshare usb to ttl (ft232, 2×4)", "modul", "module", "adapter", "seriell", "serial", "uart", "serielle schnittstelle", "usb", "usb ttl", "usb uart", "usb serial", "usb seriell", "usb-ttl", "usb-uart", "ttl", "usb to serial", "usb rs232", "usb/rs232", "usb-seriell", "waveshare", "ftdi", "ft232", "usb to ttl", "ft232rl"]
+  source: "Waveshare USB TO TTL schematic, FT232 PORT3 Header 1 (4×2) and supply jumpers"
+  shape: {type: board, connector: none, left: ["8","6","4","2"], right: ["7","5","3","1"]}
+  specs:
+    - {param: "type", text: {en: "Serial adapter module", de: "Serielles Adaptermodul"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "2", name: "RTS#", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "3", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "4", name: "CTS#", function: {en: "Clear to send input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "5", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "6", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "7", name: "VCCIO", function: {en: "Jumper-selected supply output", de: "Per Steckbrücke gewählter Versorgungsausgang"}, type: "power"}
+    - {number: "8", name: "5V", function: {en: "USB 5 V output", de: "5-V-Ausgang vom USB-Anschluss"}, type: "power"}
+
+- id: waveshare_rs232
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Waveshare RS232 Board (H3)", da: "Waveshare RS232 Board (H3)", de: "Waveshare RS232 Board (H3)", el: "Waveshare RS232 Board (H3)", en: "Waveshare RS232 Board (H3)", es: "Waveshare RS232 Board (H3)", fr: "Waveshare RS232 Board (H3)", hi: "Waveshare RS232 Board (H3)", it: "Waveshare RS232 Board (H3)", ja: "Waveshare RS232 Board (H3)", nl: "Waveshare RS232 Board (H3)", "no": "Waveshare RS232 Board (H3)", pl: "Waveshare RS232 Board (H3)", pt: "Waveshare RS232 Board (H3)", sv: "Waveshare RS232 Board (H3)", zh: "Waveshare RS232 Board (H3)"}
+  doc: {en: "Logic header H3 of the Waveshare RS232 Board, counted from VCC.", de: "Logikanschluss H3 des Waveshare RS232 Board, ab VCC gezählt."}
+  notes: {en: "Pin 3 drives MCU RX and pin 4 accepts MCU TX. Pins 5 and 6 provide handshake. Only the logic header is shown. The DE-9 side carries RS-232 levels.", de: "Pin 3 führt zum RX des Controllers und Pin 4 nimmt dessen TX auf. Pin 5 und 6 dienen der Flusssteuerung. Gezeigt ist die Logikleiste. Am DE-9 liegen RS-232-Pegel an."}
+  tags: ["waveshare_rs232", "waveshare rs232 board (h3)", "modul", "module", "adapter", "seriell", "serial", "uart", "serielle schnittstelle", "rs232", "rs-232", "ttl", "pegelwandler", "level shifter", "db9", "de9", "waveshare", "max3232", "sp3232", "rs232 ttl", "rs232 modul"]
+  source: "Waveshare RS232 Board schematic, 232_H3 and U7_232 driver and receiver nets"
+  shape: {type: board, connector: right, left: ["1", "2", "3", "4", "5", "6"]}
+  specs:
+    - {param: "type", text: {en: "Serial adapter module", de: "Serielles Adaptermodul"}}
+    - {param: "interface", text: {en: "UART ↔ RS-232", de: "UART ↔ RS-232"}}
+  pins:
+    - {number: "1", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "R1O", function: {en: "Logic output to the MCU receive pin", de: "Logikausgang zum Empfangspin des Mikrocontrollers"}, type: "data"}
+    - {number: "4", name: "T1I", function: {en: "Logic input from the MCU transmit pin", de: "Logikeingang vom Sendepin des Mikrocontrollers"}, type: "data"}
+    - {number: "5", name: "MCU-CTS", function: {en: "Receiver output to MCU CTS", de: "Empfängerausgang zum CTS des Mikrocontrollers"}, type: "signal"}
+    - {number: "6", name: "MCU-RTS", function: {en: "Driver input from MCU RTS", de: "Treibereingang vom RTS des Mikrocontrollers"}, type: "signal"}
+
+- id: sparkfun_rs232_shifter
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "SparkFun RS232 Shifter (JP2)", da: "SparkFun RS232 Shifter (JP2)", de: "SparkFun RS232 Shifter (JP2)", el: "SparkFun RS232 Shifter (JP2)", en: "SparkFun RS232 Shifter (JP2)", es: "SparkFun RS232 Shifter (JP2)", fr: "SparkFun RS232 Shifter (JP2)", hi: "SparkFun RS232 Shifter (JP2)", it: "SparkFun RS232 Shifter (JP2)", ja: "SparkFun RS232 Shifter (JP2)", nl: "SparkFun RS232 Shifter (JP2)", "no": "SparkFun RS232 Shifter (JP2)", pl: "SparkFun RS232 Shifter (JP2)", pt: "SparkFun RS232 Shifter (JP2)", sv: "SparkFun RS232 Shifter (JP2)", zh: "SparkFun RS232 Shifter (JP2)"}
+  doc: {en: "Four-pin JP2 logic header on the SparkFun RS232 Shifter.", de: "Vierpolige JP2-Logikleiste des SparkFun RS232 Shifter."}
+  notes: {en: "Read from VCC toward RX. The adapter sends data out of TX to the controller and receives on RX. The DE-9 is on the RS-232 side.", de: "Lies von VCC bis RX. Der Adapter sendet über TX zum Controller und empfängt über RX. Der DE-9 liegt auf der RS-232-Seite."}
+  tags: ["sparkfun_rs232_shifter", "sparkfun rs232 shifter (jp2)", "modul", "module", "adapter", "seriell", "serial", "uart", "serielle schnittstelle", "rs232", "rs-232", "ttl", "pegelwandler", "level shifter", "db9", "de9", "sparkfun", "rs232 shifter", "rs232 ttl"]
+  source: "SparkFun RS232 Shifter schematic v15, JP2, U2 and JP1 RS-IN and RS-OUT nets"
+  shape: {type: board, connector: right, left: ["1","2","3","4"]}
+  specs:
+    - {param: "type", text: {en: "Serial adapter module", de: "Serielles Adaptermodul"}}
+    - {param: "interface", text: {en: "UART ↔ RS-232", de: "UART ↔ RS-232"}}
+  pins:
+    - {number: "1", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "TX", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "4", name: "RX", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+
+- id: waveshare_usb_rs232
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Waveshare USB TO RS232/485/TTL (DE-9)", da: "Waveshare USB TO RS232/485/TTL (DE-9)", de: "Waveshare USB TO RS232/485/TTL (DE-9)", el: "Waveshare USB TO RS232/485/TTL (DE-9)", en: "Waveshare USB TO RS232/485/TTL (DE-9)", es: "Waveshare USB TO RS232/485/TTL (DE-9)", fr: "Waveshare USB TO RS232/485/TTL (DE-9)", hi: "Waveshare USB TO RS232/485/TTL (DE-9)", it: "Waveshare USB TO RS232/485/TTL (DE-9)", ja: "Waveshare USB TO RS232/485/TTL (DE-9)", nl: "Waveshare USB TO RS232/485/TTL (DE-9)", "no": "Waveshare USB TO RS232/485/TTL (DE-9)", pl: "Waveshare USB TO RS232/485/TTL (DE-9)", pt: "Waveshare USB TO RS232/485/TTL (DE-9)", sv: "Waveshare USB TO RS232/485/TTL (DE-9)", zh: "Waveshare USB TO RS232/485/TTL (DE-9)"}
+  doc: {en: "The three connected lines on the adapter’s male RS-232 port.", de: "Die drei belegten Leitungen am RS-232-Stecker des Adapters."}
+  notes: {en: "View the mating face with the wider edge at the top. Only pins 2, 3 and 5 are wired in this version. The TTL and RS-485 headers are separate.", de: "Blick auf die Kontaktseite mit der breiten Kante oben. Bei dieser Version sind nur Pin 2, 3 und 5 belegt. TTL und RS-485 haben eigene Anschlüsse."}
+  tags: ["waveshare_usb_rs232", "waveshare usb to rs232/485/ttl (de-9)", "modul", "module", "adapter", "seriell", "serial", "uart", "serielle schnittstelle", "rs232", "rs-232", "ttl", "pegelwandler", "level shifter", "db9", "de9", "waveshare", "usb", "usb rs232", "usb/rs232", "usb-rs232", "usb to rs232", "rs485", "usb serial"]
+  source: "Waveshare USB TO RS232/485/TTL user manual, pp. 3 and 10, male DB1 schematic and signal legend"
+  shape: {type: rows, outline: dsub, contact: round, drawn: plug, rows: [{pins: ["1","2","3","4","5"]}, {pins: ["6","7","8","9"], offset: 0.5}]}
+  views:
+    plug: {en: "Adapter plug, mating face", de: "Adapterstecker, Kontaktseite"}
+    socket: {en: "Mating socket, contact side", de: "Gegenbuchse, Kontaktseite"}
+  specs:
+    - {param: "type", text: {en: "Serial adapter module", de: "Serielles Adaptermodul"}}
+    - {param: "interface", text: {en: "USB ↔ RS-232", de: "USB ↔ RS-232"}}
+  pins:
+    - {number: "1", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "2", name: "RXD", function: {en: "RS-232 data into the adapter", de: "RS-232-Daten zum Adapter"}, type: "data"}
+    - {number: "3", name: "TXD", function: {en: "RS-232 data from the adapter", de: "RS-232-Daten vom Adapter"}, type: "data"}
+    - {number: "4", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "5", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "6", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "7", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "8", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "9", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}

@@ -1,0 +1,53 @@
+{
+  "pinout": "pic12f1822",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "io": 5,
+        "signal": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Microchip PIC12F1822/16F182X product brief DS41406B, p. 3, 8-pin diagram and allocation table"
+        },
+        {
+          "number": "4",
+          "name": "RA3/MCLR",
+          "type": "signal",
+          "ref": "Microchip PIC12F1822/16F182X product brief DS41406B, p. 3, 8-pin diagram and allocation table"
+        },
+        {
+          "number": "6",
+          "name": "RA1/ICSPCLK",
+          "type": "io",
+          "ref": "Microchip PIC12F1822/16F182X product brief DS41406B, p. 3, 8-pin diagram and allocation table"
+        },
+        {
+          "number": "8",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Microchip PIC12F1822/16F182X product brief DS41406B, p. 3, 8-pin diagram and allocation table"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit PIC MCU",
+          "ref": "Microchip PIC12F1822/16F182X product brief DS41406B, p. 3, 8-pin diagram and allocation table"
+        },
+        {
+          "param": "interface",
+          "text": "ICSP, EUSART, SPI, I²C",
+          "ref": "Microchip PIC12F1822/16F182X product brief DS41406B, p. 3, 8-pin diagram and allocation table"
+        }
+      ]
+    }
+  ]
+}

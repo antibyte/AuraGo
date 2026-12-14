@@ -1,0 +1,65 @@
+{
+  "pinout": "waveshare_usb_ttl",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 2,
+        "signal": 2,
+        "ground": 2,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RXD",
+          "type": "data",
+          "ref": "Waveshare USB TO TTL schematic, FT232 PORT3 Header 1 (4×2) and supply jumpers"
+        },
+        {
+          "number": "2",
+          "name": "RTS#",
+          "type": "signal",
+          "ref": "Waveshare USB TO TTL schematic, FT232 PORT3 Header 1 (4×2) and supply jumpers"
+        },
+        {
+          "number": "3",
+          "name": "TXD",
+          "type": "data",
+          "ref": "Waveshare USB TO TTL schematic, FT232 PORT3 Header 1 (4×2) and supply jumpers"
+        },
+        {
+          "number": "4",
+          "name": "CTS#",
+          "type": "signal",
+          "ref": "Waveshare USB TO TTL schematic, FT232 PORT3 Header 1 (4×2) and supply jumpers"
+        },
+        {
+          "number": "7",
+          "name": "VCCIO",
+          "type": "power",
+          "ref": "Waveshare USB TO TTL schematic, FT232 PORT3 Header 1 (4×2) and supply jumpers"
+        },
+        {
+          "number": "8",
+          "name": "5V",
+          "type": "power",
+          "ref": "Waveshare USB TO TTL schematic, FT232 PORT3 Header 1 (4×2) and supply jumpers"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Serial adapter module",
+          "ref": "Waveshare USB TO TTL schematic, FT232 PORT3 Header 1 (4×2) and supply jumpers"
+        },
+        {
+          "param": "interface",
+          "text": "USB ↔ UART",
+          "ref": "Waveshare USB TO TTL schematic, FT232 PORT3 Header 1 (4×2) and supply jumpers"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "pinout": "ch32v006f8p6",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 18,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "PD4/ADC7",
+          "type": "io",
+          "ref": "WCH CH32V006/005 datasheet V1.8, section 2.1.1, p. 14 (PDF p. 16), CH32V006F8P diagram"
+        },
+        {
+          "number": "4",
+          "name": "PD7/PA4/RST",
+          "type": "io",
+          "ref": "WCH CH32V006/005 datasheet V1.8, section 2.1.1, p. 14 (PDF p. 16), CH32V006F8P diagram"
+        },
+        {
+          "number": "9",
+          "name": "VDD",
+          "type": "power",
+          "ref": "WCH CH32V006/005 datasheet V1.8, section 2.1.1, p. 14 (PDF p. 16), CH32V006F8P diagram"
+        },
+        {
+          "number": "18",
+          "name": "PD1/SWIO",
+          "type": "io",
+          "ref": "WCH CH32V006/005 datasheet V1.8, section 2.1.1, p. 14 (PDF p. 16), CH32V006F8P diagram"
+        },
+        {
+          "number": "20",
+          "name": "PD3/ADC4",
+          "type": "io",
+          "ref": "WCH CH32V006/005 datasheet V1.8, section 2.1.1, p. 14 (PDF p. 16), CH32V006F8P diagram"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32-bit RISC-V MCU",
+          "ref": "WCH CH32V006/005 datasheet V1.8, section 2.1.1, p. 14 (PDF p. 16), CH32V006F8P diagram"
+        },
+        {
+          "param": "interface",
+          "text": "UART, SPI, I²C, SWIO",
+          "ref": "WCH CH32V006/005 datasheet V1.8, section 2.1.1, p. 14 (PDF p. 16), CH32V006F8P diagram"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "pinout": "sparkfun_serial_basic",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 1,
+        "signal": 2,
+        "power": 1,
+        "data": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "SparkFun Serial Basic CH340 v1.0 schematic, J2 and voltage select JP1"
+        },
+        {
+          "number": "3",
+          "name": "VCC",
+          "type": "power",
+          "ref": "SparkFun Serial Basic CH340 v1.0 schematic, J2 and voltage select JP1"
+        },
+        {
+          "number": "4",
+          "name": "TXO",
+          "type": "data",
+          "ref": "SparkFun Serial Basic CH340 v1.0 schematic, J2 and voltage select JP1"
+        },
+        {
+          "number": "5",
+          "name": "RXI",
+          "type": "data",
+          "ref": "SparkFun Serial Basic CH340 v1.0 schematic, J2 and voltage select JP1"
+        },
+        {
+          "number": "6",
+          "name": "DTR",
+          "type": "signal",
+          "ref": "SparkFun Serial Basic CH340 v1.0 schematic, J2 and voltage select JP1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Serial adapter module",
+          "ref": "SparkFun Serial Basic CH340 v1.0 schematic, J2 and voltage select JP1"
+        },
+        {
+          "param": "interface",
+          "text": "USB ↔ UART",
+          "ref": "SparkFun Serial Basic CH340 v1.0 schematic, J2 and voltage select JP1"
+        }
+      ]
+    }
+  ]
+}

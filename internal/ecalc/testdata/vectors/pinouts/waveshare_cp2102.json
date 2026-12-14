@@ -1,0 +1,59 @@
+{
+  "pinout": "waveshare_cp2102",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "data": 2,
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCCIO",
+          "type": "power",
+          "ref": "Waveshare CP2102 Board schematic, H3 pins 1–6, H2 supply jumper and U2"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Waveshare CP2102 Board schematic, H3 pins 1–6, H2 supply jumper and U2"
+        },
+        {
+          "number": "3",
+          "name": "TXD",
+          "type": "data",
+          "ref": "Waveshare CP2102 Board schematic, H3 pins 1–6, H2 supply jumper and U2"
+        },
+        {
+          "number": "4",
+          "name": "RXD",
+          "type": "data",
+          "ref": "Waveshare CP2102 Board schematic, H3 pins 1–6, H2 supply jumper and U2"
+        },
+        {
+          "number": "6",
+          "name": "CTS",
+          "type": "signal",
+          "ref": "Waveshare CP2102 Board schematic, H3 pins 1–6, H2 supply jumper and U2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Serial adapter module",
+          "ref": "Waveshare CP2102 Board schematic, H3 pins 1–6, H2 supply jumper and U2"
+        },
+        {
+          "param": "interface",
+          "text": "USB ↔ UART",
+          "ref": "Waveshare CP2102 Board schematic, H3 pins 1–6, H2 supply jumper and U2"
+        }
+      ]
+    }
+  ]
+}

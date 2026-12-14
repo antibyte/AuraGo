@@ -1,0 +1,65 @@
+{
+  "pinout": "atmega128",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 5,
+        "io": 53,
+        "power": 3,
+        "ground": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "PEN",
+          "type": "signal",
+          "ref": "Atmel ATmega128 2467X, p. 2, Fig. 1, TQFP and serial programming section"
+        },
+        {
+          "number": "2",
+          "name": "PE0/RXD0",
+          "type": "io",
+          "ref": "Atmel ATmega128 2467X, p. 2, Fig. 1, TQFP and serial programming section"
+        },
+        {
+          "number": "11",
+          "name": "PB1/SCK",
+          "type": "io",
+          "ref": "Atmel ATmega128 2467X, p. 2, Fig. 1, TQFP and serial programming section"
+        },
+        {
+          "number": "20",
+          "name": "RESET",
+          "type": "signal",
+          "ref": "Atmel ATmega128 2467X, p. 2, Fig. 1, TQFP and serial programming section"
+        },
+        {
+          "number": "44",
+          "name": "PA7/AD7",
+          "type": "io",
+          "ref": "Atmel ATmega128 2467X, p. 2, Fig. 1, TQFP and serial programming section"
+        },
+        {
+          "number": "64",
+          "name": "AVCC",
+          "type": "power",
+          "ref": "Atmel ATmega128 2467X, p. 2, Fig. 1, TQFP and serial programming section"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit AVR MCU",
+          "ref": "Atmel ATmega128 2467X, p. 2, Fig. 1, TQFP and serial programming section"
+        },
+        {
+          "param": "interface",
+          "text": "2 × USART, SPI, TWI, JTAG",
+          "ref": "Atmel ATmega128 2467X, p. 2, Fig. 1, TQFP and serial programming section"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "pinout": "ch32v203c8t6",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 5,
+        "io": 37,
+        "signal": 2,
+        "ground": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VBAT",
+          "type": "power",
+          "ref": "WCH CH32V203DS0 V2.8, p. 15, section 3.1, CH32V203CxT6 and Table 3-1-1"
+        },
+        {
+          "number": "7",
+          "name": "NRST",
+          "type": "signal",
+          "ref": "WCH CH32V203DS0 V2.8, p. 15, section 3.1, CH32V203CxT6 and Table 3-1-1"
+        },
+        {
+          "number": "24",
+          "name": "VDD1",
+          "type": "power",
+          "ref": "WCH CH32V203DS0 V2.8, p. 15, section 3.1, CH32V203CxT6 and Table 3-1-1"
+        },
+        {
+          "number": "32",
+          "name": "PA11/UDM",
+          "type": "io",
+          "ref": "WCH CH32V203DS0 V2.8, p. 15, section 3.1, CH32V203CxT6 and Table 3-1-1"
+        },
+        {
+          "number": "37",
+          "name": "PA14/SWCLK",
+          "type": "io",
+          "ref": "WCH CH32V203DS0 V2.8, p. 15, section 3.1, CH32V203CxT6 and Table 3-1-1"
+        },
+        {
+          "number": "44",
+          "name": "BOOT0",
+          "type": "signal",
+          "ref": "WCH CH32V203DS0 V2.8, p. 15, section 3.1, CH32V203CxT6 and Table 3-1-1"
+        },
+        {
+          "number": "48",
+          "name": "VDD3",
+          "type": "power",
+          "ref": "WCH CH32V203DS0 V2.8, p. 15, section 3.1, CH32V203CxT6 and Table 3-1-1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32-bit RISC-V MCU",
+          "ref": "WCH CH32V203DS0 V2.8, p. 15, section 3.1, CH32V203CxT6 and Table 3-1-1"
+        },
+        {
+          "param": "interface",
+          "text": "USB, USART, SPI, I²C",
+          "ref": "WCH CH32V203DS0 V2.8, p. 15, section 3.1, CH32V203CxT6 and Table 3-1-1"
+        }
+      ]
+    }
+  ]
+}

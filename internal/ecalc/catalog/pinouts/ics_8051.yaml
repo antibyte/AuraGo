@@ -1,0 +1,588 @@
+# Package drawings and sources in documentation/ecalc-sources/pinouts/ics/.
+
+- id: i8051
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Intel 8051AH / 8031AH (DIP-40)", da: "Intel 8051AH / 8031AH (DIP-40)", de: "Intel 8051AH / 8031AH (DIP-40)", el: "Intel 8051AH / 8031AH (DIP-40)", en: "Intel 8051AH / 8031AH (DIP-40)", es: "Intel 8051AH / 8031AH (DIP-40)", fr: "Intel 8051AH / 8031AH (DIP-40)", hi: "Intel 8051AH / 8031AH (DIP-40)", it: "Intel 8051AH / 8031AH (DIP-40)", ja: "Intel 8051AH / 8031AH (DIP-40)", nl: "Intel 8051AH / 8031AH (DIP-40)", "no": "Intel 8051AH / 8031AH (DIP-40)", pl: "Intel 8051AH / 8031AH (DIP-40)", pt: "Intel 8051AH / 8031AH (DIP-40)", sv: "Intel 8051AH / 8031AH (DIP-40)", zh: "Intel 8051AH / 8031AH (DIP-40)"}
+  doc: {en: "Original MCS-51 with mask ROM and the ROMless 8031AH. DIP-40, top view.", de: "Ursprünglicher MCS-51 mit Masken-ROM und der 8031AH ohne internes ROM. DIP-40, Draufsicht."}
+  notes: {en: "The ROMless version fetches instructions externally. Port 0 carries the low address byte and data. Reset is active high.", de: "Die ROM-lose Version liest Befehle aus dem externen Speicher. Port 0 führt das untere Adressbyte und die Daten. Reset ist High-aktiv."}
+  tags: ["i8051", "intel 8051ah / 8031ah", "dip-40", "dip40", "8051", "mcs51", "mcs-51", "microcontroller", "mikrocontroller", "mcu", "8051ah", "8031", "8031ah", "intel", "retro", "uart"]
+  source: "Intel MCS 51 Automotive Microcontroller, p. 4, Fig. 3, 270499-3, PDIP"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "8051 family MCU", de: "Mikrocontroller der 8051-Familie"}}
+    - {param: "interface", text: {en: "UART", de: "UART"}}
+  pins:
+    - {number: "1", name: "P1.0", function: {en: "Port 1 bit 0", de: "Port 1, Bit 0"}, type: "io"}
+    - {number: "2", name: "P1.1", function: {en: "Port 1 bit 1", de: "Port 1, Bit 1"}, type: "io"}
+    - {number: "3", name: "P1.2", function: {en: "Port 1 bit 2", de: "Port 1, Bit 2"}, type: "io"}
+    - {number: "4", name: "P1.3", function: {en: "Port 1 bit 3", de: "Port 1, Bit 3"}, type: "io"}
+    - {number: "5", name: "P1.4", function: {en: "Port 1 bit 4", de: "Port 1, Bit 4"}, type: "io"}
+    - {number: "6", name: "P1.5", function: {en: "Port 1 bit 5", de: "Port 1, Bit 5"}, type: "io"}
+    - {number: "7", name: "P1.6", function: {en: "Port 1 bit 6", de: "Port 1, Bit 6"}, type: "io"}
+    - {number: "8", name: "P1.7", function: {en: "Port 1 bit 7", de: "Port 1, Bit 7"}, type: "io"}
+    - {number: "9", name: "RESET", function: {en: "Active-high reset input", de: "High-aktiver Reset-Eingang"}, type: "signal"}
+    - {number: "10", name: "P3.0/RXD", function: {en: "Port 3 bit 0, UART receive", de: "Port 3, Bit 0, UART-Empfangsleitung"}, type: "io"}
+    - {number: "11", name: "P3.1/TXD", function: {en: "Port 3 bit 1, UART transmit", de: "Port 3, Bit 1, UART-Sendeleitung"}, type: "io"}
+    - {number: "12", name: "P3.2/INT0", function: {en: "Port 3 bit 2, INT0", de: "Port 3, Bit 2, INT0"}, type: "io"}
+    - {number: "13", name: "P3.3/INT1", function: {en: "Port 3 bit 3, INT1", de: "Port 3, Bit 3, INT1"}, type: "io"}
+    - {number: "14", name: "P3.4/T0", function: {en: "Port 3 bit 4, T0", de: "Port 3, Bit 4, T0"}, type: "io"}
+    - {number: "15", name: "P3.5/T1", function: {en: "Port 3 bit 5, T1", de: "Port 3, Bit 5, T1"}, type: "io"}
+    - {number: "16", name: "P3.6/WR", function: {en: "Port 3 bit 6, External memory write", de: "Port 3, Bit 6, Externen Speicher schreiben"}, type: "io"}
+    - {number: "17", name: "P3.7/RD", function: {en: "Port 3 bit 7, External memory read", de: "Port 3, Bit 7, Externen Speicher lesen"}, type: "io"}
+    - {number: "18", name: "XTAL2", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "19", name: "XTAL1", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "20", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "21", name: "P2.0/A8", function: {en: "Port 2 bit 0, address bit 8", de: "Port 2, Bit 0, Adressbit 8"}, type: "io"}
+    - {number: "22", name: "P2.1/A9", function: {en: "Port 2 bit 1, address bit 9", de: "Port 2, Bit 1, Adressbit 9"}, type: "io"}
+    - {number: "23", name: "P2.2/A10", function: {en: "Port 2 bit 2, address bit 10", de: "Port 2, Bit 2, Adressbit 10"}, type: "io"}
+    - {number: "24", name: "P2.3/A11", function: {en: "Port 2 bit 3, address bit 11", de: "Port 2, Bit 3, Adressbit 11"}, type: "io"}
+    - {number: "25", name: "P2.4/A12", function: {en: "Port 2 bit 4, address bit 12", de: "Port 2, Bit 4, Adressbit 12"}, type: "io"}
+    - {number: "26", name: "P2.5/A13", function: {en: "Port 2 bit 5, address bit 13", de: "Port 2, Bit 5, Adressbit 13"}, type: "io"}
+    - {number: "27", name: "P2.6/A14", function: {en: "Port 2 bit 6, address bit 14", de: "Port 2, Bit 6, Adressbit 14"}, type: "io"}
+    - {number: "28", name: "P2.7/A15", function: {en: "Port 2 bit 7, address bit 15", de: "Port 2, Bit 7, Adressbit 15"}, type: "io"}
+    - {number: "29", name: "/PSEN", function: {en: "Read strobe for external program memory", de: "Lesesignal für externen Programmspeicher"}, type: "signal"}
+    - {number: "30", name: "ALE", function: {en: "Address latch enable", de: "Freigabe des Adressspeichers"}, type: "signal"}
+    - {number: "31", name: "/EA", function: {en: "External program memory selection", de: "Auswahl des externen Programmspeichers"}, type: "signal"}
+    - {number: "32", name: "P0.7/AD7", function: {en: "Port 0 bit 7, multiplexed address/data bit 7", de: "Port 0, Bit 7, Adress-/Datenbit 7"}, type: "io"}
+    - {number: "33", name: "P0.6/AD6", function: {en: "Port 0 bit 6, multiplexed address/data bit 6", de: "Port 0, Bit 6, Adress-/Datenbit 6"}, type: "io"}
+    - {number: "34", name: "P0.5/AD5", function: {en: "Port 0 bit 5, multiplexed address/data bit 5", de: "Port 0, Bit 5, Adress-/Datenbit 5"}, type: "io"}
+    - {number: "35", name: "P0.4/AD4", function: {en: "Port 0 bit 4, multiplexed address/data bit 4", de: "Port 0, Bit 4, Adress-/Datenbit 4"}, type: "io"}
+    - {number: "36", name: "P0.3/AD3", function: {en: "Port 0 bit 3, multiplexed address/data bit 3", de: "Port 0, Bit 3, Adress-/Datenbit 3"}, type: "io"}
+    - {number: "37", name: "P0.2/AD2", function: {en: "Port 0 bit 2, multiplexed address/data bit 2", de: "Port 0, Bit 2, Adress-/Datenbit 2"}, type: "io"}
+    - {number: "38", name: "P0.1/AD1", function: {en: "Port 0 bit 1, multiplexed address/data bit 1", de: "Port 0, Bit 1, Adress-/Datenbit 1"}, type: "io"}
+    - {number: "39", name: "P0.0/AD0", function: {en: "Port 0 bit 0, multiplexed address/data bit 0", de: "Port 0, Bit 0, Adress-/Datenbit 0"}, type: "io"}
+    - {number: "40", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: i8052
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Intel 8052AH / 8032AH (DIP-40)", da: "Intel 8052AH / 8032AH (DIP-40)", de: "Intel 8052AH / 8032AH (DIP-40)", el: "Intel 8052AH / 8032AH (DIP-40)", en: "Intel 8052AH / 8032AH (DIP-40)", es: "Intel 8052AH / 8032AH (DIP-40)", fr: "Intel 8052AH / 8032AH (DIP-40)", hi: "Intel 8052AH / 8032AH (DIP-40)", it: "Intel 8052AH / 8032AH (DIP-40)", ja: "Intel 8052AH / 8032AH (DIP-40)", nl: "Intel 8052AH / 8032AH (DIP-40)", "no": "Intel 8052AH / 8032AH (DIP-40)", pl: "Intel 8052AH / 8032AH (DIP-40)", pt: "Intel 8052AH / 8032AH (DIP-40)", sv: "Intel 8052AH / 8032AH (DIP-40)", zh: "Intel 8052AH / 8032AH (DIP-40)"}
+  doc: {en: "Intel MCS-51 with Timer 2 and its ROMless counterpart. DIP-40, top view.", de: "Intel MCS-51 mit Timer 2 und der Variante ohne internen Programmspeicher. DIP-40, Draufsicht."}
+  notes: {en: "The ROMless version fetches instructions externally. Port 0 carries the low address byte and data. Reset is active high.", de: "Die ROM-lose Version liest Befehle aus dem externen Speicher. Port 0 führt das untere Adressbyte und die Daten. Reset ist High-aktiv."}
+  tags: ["i8052", "intel 8052ah / 8032ah", "dip-40", "dip40", "8051", "mcs51", "mcs-51", "microcontroller", "mikrocontroller", "mcu", "8052ah", "8032", "8032ah", "intel", "retro", "uart", "8052", "mcs-52"]
+  source: "Intel MCS 51 Automotive Microcontroller, p. 4, Fig. 3, 270499-3, Timer 2 callout"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "8051 family MCU", de: "Mikrocontroller der 8051-Familie"}}
+    - {param: "interface", text: {en: "UART", de: "UART"}}
+  pins:
+    - {number: "1", name: "P1.0/T2", function: {en: "Port 1 bit 0, T2", de: "Port 1, Bit 0, T2"}, type: "io"}
+    - {number: "2", name: "P1.1/T2EX", function: {en: "Port 1 bit 1, T2EX", de: "Port 1, Bit 1, T2EX"}, type: "io"}
+    - {number: "3", name: "P1.2", function: {en: "Port 1 bit 2", de: "Port 1, Bit 2"}, type: "io"}
+    - {number: "4", name: "P1.3", function: {en: "Port 1 bit 3", de: "Port 1, Bit 3"}, type: "io"}
+    - {number: "5", name: "P1.4", function: {en: "Port 1 bit 4", de: "Port 1, Bit 4"}, type: "io"}
+    - {number: "6", name: "P1.5", function: {en: "Port 1 bit 5", de: "Port 1, Bit 5"}, type: "io"}
+    - {number: "7", name: "P1.6", function: {en: "Port 1 bit 6", de: "Port 1, Bit 6"}, type: "io"}
+    - {number: "8", name: "P1.7", function: {en: "Port 1 bit 7", de: "Port 1, Bit 7"}, type: "io"}
+    - {number: "9", name: "RESET", function: {en: "Active-high reset input", de: "High-aktiver Reset-Eingang"}, type: "signal"}
+    - {number: "10", name: "P3.0/RXD", function: {en: "Port 3 bit 0, UART receive", de: "Port 3, Bit 0, UART-Empfangsleitung"}, type: "io"}
+    - {number: "11", name: "P3.1/TXD", function: {en: "Port 3 bit 1, UART transmit", de: "Port 3, Bit 1, UART-Sendeleitung"}, type: "io"}
+    - {number: "12", name: "P3.2/INT0", function: {en: "Port 3 bit 2, INT0", de: "Port 3, Bit 2, INT0"}, type: "io"}
+    - {number: "13", name: "P3.3/INT1", function: {en: "Port 3 bit 3, INT1", de: "Port 3, Bit 3, INT1"}, type: "io"}
+    - {number: "14", name: "P3.4/T0", function: {en: "Port 3 bit 4, T0", de: "Port 3, Bit 4, T0"}, type: "io"}
+    - {number: "15", name: "P3.5/T1", function: {en: "Port 3 bit 5, T1", de: "Port 3, Bit 5, T1"}, type: "io"}
+    - {number: "16", name: "P3.6/WR", function: {en: "Port 3 bit 6, External memory write", de: "Port 3, Bit 6, Externen Speicher schreiben"}, type: "io"}
+    - {number: "17", name: "P3.7/RD", function: {en: "Port 3 bit 7, External memory read", de: "Port 3, Bit 7, Externen Speicher lesen"}, type: "io"}
+    - {number: "18", name: "XTAL2", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "19", name: "XTAL1", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "20", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "21", name: "P2.0/A8", function: {en: "Port 2 bit 0, address bit 8", de: "Port 2, Bit 0, Adressbit 8"}, type: "io"}
+    - {number: "22", name: "P2.1/A9", function: {en: "Port 2 bit 1, address bit 9", de: "Port 2, Bit 1, Adressbit 9"}, type: "io"}
+    - {number: "23", name: "P2.2/A10", function: {en: "Port 2 bit 2, address bit 10", de: "Port 2, Bit 2, Adressbit 10"}, type: "io"}
+    - {number: "24", name: "P2.3/A11", function: {en: "Port 2 bit 3, address bit 11", de: "Port 2, Bit 3, Adressbit 11"}, type: "io"}
+    - {number: "25", name: "P2.4/A12", function: {en: "Port 2 bit 4, address bit 12", de: "Port 2, Bit 4, Adressbit 12"}, type: "io"}
+    - {number: "26", name: "P2.5/A13", function: {en: "Port 2 bit 5, address bit 13", de: "Port 2, Bit 5, Adressbit 13"}, type: "io"}
+    - {number: "27", name: "P2.6/A14", function: {en: "Port 2 bit 6, address bit 14", de: "Port 2, Bit 6, Adressbit 14"}, type: "io"}
+    - {number: "28", name: "P2.7/A15", function: {en: "Port 2 bit 7, address bit 15", de: "Port 2, Bit 7, Adressbit 15"}, type: "io"}
+    - {number: "29", name: "/PSEN", function: {en: "Read strobe for external program memory", de: "Lesesignal für externen Programmspeicher"}, type: "signal"}
+    - {number: "30", name: "ALE", function: {en: "Address latch enable", de: "Freigabe des Adressspeichers"}, type: "signal"}
+    - {number: "31", name: "/EA", function: {en: "External program memory selection", de: "Auswahl des externen Programmspeichers"}, type: "signal"}
+    - {number: "32", name: "P0.7/AD7", function: {en: "Port 0 bit 7, multiplexed address/data bit 7", de: "Port 0, Bit 7, Adress-/Datenbit 7"}, type: "io"}
+    - {number: "33", name: "P0.6/AD6", function: {en: "Port 0 bit 6, multiplexed address/data bit 6", de: "Port 0, Bit 6, Adress-/Datenbit 6"}, type: "io"}
+    - {number: "34", name: "P0.5/AD5", function: {en: "Port 0 bit 5, multiplexed address/data bit 5", de: "Port 0, Bit 5, Adress-/Datenbit 5"}, type: "io"}
+    - {number: "35", name: "P0.4/AD4", function: {en: "Port 0 bit 4, multiplexed address/data bit 4", de: "Port 0, Bit 4, Adress-/Datenbit 4"}, type: "io"}
+    - {number: "36", name: "P0.3/AD3", function: {en: "Port 0 bit 3, multiplexed address/data bit 3", de: "Port 0, Bit 3, Adress-/Datenbit 3"}, type: "io"}
+    - {number: "37", name: "P0.2/AD2", function: {en: "Port 0 bit 2, multiplexed address/data bit 2", de: "Port 0, Bit 2, Adress-/Datenbit 2"}, type: "io"}
+    - {number: "38", name: "P0.1/AD1", function: {en: "Port 0 bit 1, multiplexed address/data bit 1", de: "Port 0, Bit 1, Adress-/Datenbit 1"}, type: "io"}
+    - {number: "39", name: "P0.0/AD0", function: {en: "Port 0 bit 0, multiplexed address/data bit 0", de: "Port 0, Bit 0, Adress-/Datenbit 0"}, type: "io"}
+    - {number: "40", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: i80c51bh
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Intel 80C51BH / 80C31BH (DIP-40)", da: "Intel 80C51BH / 80C31BH (DIP-40)", de: "Intel 80C51BH / 80C31BH (DIP-40)", el: "Intel 80C51BH / 80C31BH (DIP-40)", en: "Intel 80C51BH / 80C31BH (DIP-40)", es: "Intel 80C51BH / 80C31BH (DIP-40)", fr: "Intel 80C51BH / 80C31BH (DIP-40)", hi: "Intel 80C51BH / 80C31BH (DIP-40)", it: "Intel 80C51BH / 80C31BH (DIP-40)", ja: "Intel 80C51BH / 80C31BH (DIP-40)", nl: "Intel 80C51BH / 80C31BH (DIP-40)", "no": "Intel 80C51BH / 80C31BH (DIP-40)", pl: "Intel 80C51BH / 80C31BH (DIP-40)", pt: "Intel 80C51BH / 80C31BH (DIP-40)", sv: "Intel 80C51BH / 80C31BH (DIP-40)", zh: "Intel 80C51BH / 80C31BH (DIP-40)"}
+  doc: {en: "CMOS versions of the original MCS-51 architecture. DIP-40, top view.", de: "CMOS-Ausführungen der ursprünglichen MCS-51-Architektur. DIP-40, Draufsicht."}
+  notes: {en: "The ROMless version fetches instructions externally. Port 0 carries the low address byte and data. Reset is active high.", de: "Die ROM-lose Version liest Befehle aus dem externen Speicher. Port 0 führt das untere Adressbyte und die Daten. Reset ist High-aktiv."}
+  tags: ["i80c51bh", "intel 80c51bh / 80c31bh", "dip-40", "dip40", "8051", "mcs51", "mcs-51", "microcontroller", "mikrocontroller", "mcu", "80c51", "80c31", "80c51bh", "80c31bh", "intel", "retro", "uart"]
+  source: "Intel Automotive 80C31BH/80C51BH/87C51, p. 4, PDIP drawing 270419-3"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "8051 family MCU", de: "Mikrocontroller der 8051-Familie"}}
+    - {param: "interface", text: {en: "UART", de: "UART"}}
+  pins:
+    - {number: "1", name: "P1.0", function: {en: "Port 1 bit 0", de: "Port 1, Bit 0"}, type: "io"}
+    - {number: "2", name: "P1.1", function: {en: "Port 1 bit 1", de: "Port 1, Bit 1"}, type: "io"}
+    - {number: "3", name: "P1.2", function: {en: "Port 1 bit 2", de: "Port 1, Bit 2"}, type: "io"}
+    - {number: "4", name: "P1.3", function: {en: "Port 1 bit 3", de: "Port 1, Bit 3"}, type: "io"}
+    - {number: "5", name: "P1.4", function: {en: "Port 1 bit 4", de: "Port 1, Bit 4"}, type: "io"}
+    - {number: "6", name: "P1.5", function: {en: "Port 1 bit 5", de: "Port 1, Bit 5"}, type: "io"}
+    - {number: "7", name: "P1.6", function: {en: "Port 1 bit 6", de: "Port 1, Bit 6"}, type: "io"}
+    - {number: "8", name: "P1.7", function: {en: "Port 1 bit 7", de: "Port 1, Bit 7"}, type: "io"}
+    - {number: "9", name: "RESET", function: {en: "Active-high reset input", de: "High-aktiver Reset-Eingang"}, type: "signal"}
+    - {number: "10", name: "P3.0/RXD", function: {en: "Port 3 bit 0, UART receive", de: "Port 3, Bit 0, UART-Empfangsleitung"}, type: "io"}
+    - {number: "11", name: "P3.1/TXD", function: {en: "Port 3 bit 1, UART transmit", de: "Port 3, Bit 1, UART-Sendeleitung"}, type: "io"}
+    - {number: "12", name: "P3.2/INT0", function: {en: "Port 3 bit 2, INT0", de: "Port 3, Bit 2, INT0"}, type: "io"}
+    - {number: "13", name: "P3.3/INT1", function: {en: "Port 3 bit 3, INT1", de: "Port 3, Bit 3, INT1"}, type: "io"}
+    - {number: "14", name: "P3.4/T0", function: {en: "Port 3 bit 4, T0", de: "Port 3, Bit 4, T0"}, type: "io"}
+    - {number: "15", name: "P3.5/T1", function: {en: "Port 3 bit 5, T1", de: "Port 3, Bit 5, T1"}, type: "io"}
+    - {number: "16", name: "P3.6/WR", function: {en: "Port 3 bit 6, External memory write", de: "Port 3, Bit 6, Externen Speicher schreiben"}, type: "io"}
+    - {number: "17", name: "P3.7/RD", function: {en: "Port 3 bit 7, External memory read", de: "Port 3, Bit 7, Externen Speicher lesen"}, type: "io"}
+    - {number: "18", name: "XTAL2", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "19", name: "XTAL1", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "20", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "21", name: "P2.0/A8", function: {en: "Port 2 bit 0, address bit 8", de: "Port 2, Bit 0, Adressbit 8"}, type: "io"}
+    - {number: "22", name: "P2.1/A9", function: {en: "Port 2 bit 1, address bit 9", de: "Port 2, Bit 1, Adressbit 9"}, type: "io"}
+    - {number: "23", name: "P2.2/A10", function: {en: "Port 2 bit 2, address bit 10", de: "Port 2, Bit 2, Adressbit 10"}, type: "io"}
+    - {number: "24", name: "P2.3/A11", function: {en: "Port 2 bit 3, address bit 11", de: "Port 2, Bit 3, Adressbit 11"}, type: "io"}
+    - {number: "25", name: "P2.4/A12", function: {en: "Port 2 bit 4, address bit 12", de: "Port 2, Bit 4, Adressbit 12"}, type: "io"}
+    - {number: "26", name: "P2.5/A13", function: {en: "Port 2 bit 5, address bit 13", de: "Port 2, Bit 5, Adressbit 13"}, type: "io"}
+    - {number: "27", name: "P2.6/A14", function: {en: "Port 2 bit 6, address bit 14", de: "Port 2, Bit 6, Adressbit 14"}, type: "io"}
+    - {number: "28", name: "P2.7/A15", function: {en: "Port 2 bit 7, address bit 15", de: "Port 2, Bit 7, Adressbit 15"}, type: "io"}
+    - {number: "29", name: "/PSEN", function: {en: "Read strobe for external program memory", de: "Lesesignal für externen Programmspeicher"}, type: "signal"}
+    - {number: "30", name: "ALE", function: {en: "Address latch enable", de: "Freigabe des Adressspeichers"}, type: "signal"}
+    - {number: "31", name: "/EA", function: {en: "External program memory selection", de: "Auswahl des externen Programmspeichers"}, type: "signal"}
+    - {number: "32", name: "P0.7/AD7", function: {en: "Port 0 bit 7, multiplexed address/data bit 7", de: "Port 0, Bit 7, Adress-/Datenbit 7"}, type: "io"}
+    - {number: "33", name: "P0.6/AD6", function: {en: "Port 0 bit 6, multiplexed address/data bit 6", de: "Port 0, Bit 6, Adress-/Datenbit 6"}, type: "io"}
+    - {number: "34", name: "P0.5/AD5", function: {en: "Port 0 bit 5, multiplexed address/data bit 5", de: "Port 0, Bit 5, Adress-/Datenbit 5"}, type: "io"}
+    - {number: "35", name: "P0.4/AD4", function: {en: "Port 0 bit 4, multiplexed address/data bit 4", de: "Port 0, Bit 4, Adress-/Datenbit 4"}, type: "io"}
+    - {number: "36", name: "P0.3/AD3", function: {en: "Port 0 bit 3, multiplexed address/data bit 3", de: "Port 0, Bit 3, Adress-/Datenbit 3"}, type: "io"}
+    - {number: "37", name: "P0.2/AD2", function: {en: "Port 0 bit 2, multiplexed address/data bit 2", de: "Port 0, Bit 2, Adress-/Datenbit 2"}, type: "io"}
+    - {number: "38", name: "P0.1/AD1", function: {en: "Port 0 bit 1, multiplexed address/data bit 1", de: "Port 0, Bit 1, Adress-/Datenbit 1"}, type: "io"}
+    - {number: "39", name: "P0.0/AD0", function: {en: "Port 0 bit 0, multiplexed address/data bit 0", de: "Port 0, Bit 0, Adress-/Datenbit 0"}, type: "io"}
+    - {number: "40", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: at89c51
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "AT89C51 (DIP-40)", da: "AT89C51 (DIP-40)", de: "AT89C51 (DIP-40)", el: "AT89C51 (DIP-40)", en: "AT89C51 (DIP-40)", es: "AT89C51 (DIP-40)", fr: "AT89C51 (DIP-40)", hi: "AT89C51 (DIP-40)", it: "AT89C51 (DIP-40)", ja: "AT89C51 (DIP-40)", nl: "AT89C51 (DIP-40)", "no": "AT89C51 (DIP-40)", pl: "AT89C51 (DIP-40)", pt: "AT89C51 (DIP-40)", sv: "AT89C51 (DIP-40)", zh: "AT89C51 (DIP-40)"}
+  doc: {en: "Atmel flash MCU with two timers and a full-duplex UART. DIP-40, top view.", de: "Atmel-Flash-Mikrocontroller mit zwei Timern und Vollduplex-UART. DIP-40, Draufsicht."}
+  notes: {en: "Port 0 has open-drain outputs in GPIO mode. Pins 30 and 31 also carry the parallel programming signals.", de: "Port 0 hat im GPIO-Betrieb Open-Drain-Ausgänge. Pin 30 und 31 führen auch die Signale der parallelen Programmierung."}
+  tags: ["at89c51", "dip-40", "dip40", "8051", "mcs51", "mcs-51", "microcontroller", "mikrocontroller", "mcu", "atmel", "microchip", "at89", "8051 clone", "at89c", "retro", "uart"]
+  source: "Atmel AT89C51 0265G, p. 1, PDIP and Port 1 description"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "8051 family MCU", de: "Mikrocontroller der 8051-Familie"}}
+    - {param: "interface", text: {en: "UART", de: "UART"}}
+  pins:
+    - {number: "1", name: "P1.0", function: {en: "Port 1 bit 0", de: "Port 1, Bit 0"}, type: "io"}
+    - {number: "2", name: "P1.1", function: {en: "Port 1 bit 1", de: "Port 1, Bit 1"}, type: "io"}
+    - {number: "3", name: "P1.2", function: {en: "Port 1 bit 2", de: "Port 1, Bit 2"}, type: "io"}
+    - {number: "4", name: "P1.3", function: {en: "Port 1 bit 3", de: "Port 1, Bit 3"}, type: "io"}
+    - {number: "5", name: "P1.4", function: {en: "Port 1 bit 4", de: "Port 1, Bit 4"}, type: "io"}
+    - {number: "6", name: "P1.5", function: {en: "Port 1 bit 5", de: "Port 1, Bit 5"}, type: "io"}
+    - {number: "7", name: "P1.6", function: {en: "Port 1 bit 6", de: "Port 1, Bit 6"}, type: "io"}
+    - {number: "8", name: "P1.7", function: {en: "Port 1 bit 7", de: "Port 1, Bit 7"}, type: "io"}
+    - {number: "9", name: "RST", function: {en: "Active-high reset input", de: "High-aktiver Reset-Eingang"}, type: "signal"}
+    - {number: "10", name: "P3.0/RXD", function: {en: "Port 3 bit 0, UART receive", de: "Port 3, Bit 0, UART-Empfangsleitung"}, type: "io"}
+    - {number: "11", name: "P3.1/TXD", function: {en: "Port 3 bit 1, UART transmit", de: "Port 3, Bit 1, UART-Sendeleitung"}, type: "io"}
+    - {number: "12", name: "P3.2/INT0", function: {en: "Port 3 bit 2, INT0", de: "Port 3, Bit 2, INT0"}, type: "io"}
+    - {number: "13", name: "P3.3/INT1", function: {en: "Port 3 bit 3, INT1", de: "Port 3, Bit 3, INT1"}, type: "io"}
+    - {number: "14", name: "P3.4/T0", function: {en: "Port 3 bit 4, T0", de: "Port 3, Bit 4, T0"}, type: "io"}
+    - {number: "15", name: "P3.5/T1", function: {en: "Port 3 bit 5, T1", de: "Port 3, Bit 5, T1"}, type: "io"}
+    - {number: "16", name: "P3.6/WR", function: {en: "Port 3 bit 6, External memory write", de: "Port 3, Bit 6, Externen Speicher schreiben"}, type: "io"}
+    - {number: "17", name: "P3.7/RD", function: {en: "Port 3 bit 7, External memory read", de: "Port 3, Bit 7, Externen Speicher lesen"}, type: "io"}
+    - {number: "18", name: "XTAL2", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "19", name: "XTAL1", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "20", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "21", name: "P2.0/A8", function: {en: "Port 2 bit 0, address bit 8", de: "Port 2, Bit 0, Adressbit 8"}, type: "io"}
+    - {number: "22", name: "P2.1/A9", function: {en: "Port 2 bit 1, address bit 9", de: "Port 2, Bit 1, Adressbit 9"}, type: "io"}
+    - {number: "23", name: "P2.2/A10", function: {en: "Port 2 bit 2, address bit 10", de: "Port 2, Bit 2, Adressbit 10"}, type: "io"}
+    - {number: "24", name: "P2.3/A11", function: {en: "Port 2 bit 3, address bit 11", de: "Port 2, Bit 3, Adressbit 11"}, type: "io"}
+    - {number: "25", name: "P2.4/A12", function: {en: "Port 2 bit 4, address bit 12", de: "Port 2, Bit 4, Adressbit 12"}, type: "io"}
+    - {number: "26", name: "P2.5/A13", function: {en: "Port 2 bit 5, address bit 13", de: "Port 2, Bit 5, Adressbit 13"}, type: "io"}
+    - {number: "27", name: "P2.6/A14", function: {en: "Port 2 bit 6, address bit 14", de: "Port 2, Bit 6, Adressbit 14"}, type: "io"}
+    - {number: "28", name: "P2.7/A15", function: {en: "Port 2 bit 7, address bit 15", de: "Port 2, Bit 7, Adressbit 15"}, type: "io"}
+    - {number: "29", name: "/PSEN", function: {en: "Read strobe for external program memory", de: "Lesesignal für externen Programmspeicher"}, type: "signal"}
+    - {number: "30", name: "ALE/PROG", function: {en: "Address latch enable and programming pulse", de: "Adressübernahme und Programmierimpuls"}, type: "signal"}
+    - {number: "31", name: "/EA/VPP", function: {en: "External program memory selection and programming voltage", de: "Wahl des externen Programmspeichers und Programmierspannung"}, type: "signal"}
+    - {number: "32", name: "P0.7/AD7", function: {en: "Port 0 bit 7, multiplexed address/data bit 7", de: "Port 0, Bit 7, Adress-/Datenbit 7"}, type: "io"}
+    - {number: "33", name: "P0.6/AD6", function: {en: "Port 0 bit 6, multiplexed address/data bit 6", de: "Port 0, Bit 6, Adress-/Datenbit 6"}, type: "io"}
+    - {number: "34", name: "P0.5/AD5", function: {en: "Port 0 bit 5, multiplexed address/data bit 5", de: "Port 0, Bit 5, Adress-/Datenbit 5"}, type: "io"}
+    - {number: "35", name: "P0.4/AD4", function: {en: "Port 0 bit 4, multiplexed address/data bit 4", de: "Port 0, Bit 4, Adress-/Datenbit 4"}, type: "io"}
+    - {number: "36", name: "P0.3/AD3", function: {en: "Port 0 bit 3, multiplexed address/data bit 3", de: "Port 0, Bit 3, Adress-/Datenbit 3"}, type: "io"}
+    - {number: "37", name: "P0.2/AD2", function: {en: "Port 0 bit 2, multiplexed address/data bit 2", de: "Port 0, Bit 2, Adress-/Datenbit 2"}, type: "io"}
+    - {number: "38", name: "P0.1/AD1", function: {en: "Port 0 bit 1, multiplexed address/data bit 1", de: "Port 0, Bit 1, Adress-/Datenbit 1"}, type: "io"}
+    - {number: "39", name: "P0.0/AD0", function: {en: "Port 0 bit 0, multiplexed address/data bit 0", de: "Port 0, Bit 0, Adress-/Datenbit 0"}, type: "io"}
+    - {number: "40", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: at89c52
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "AT89C52 (DIP-40)", da: "AT89C52 (DIP-40)", de: "AT89C52 (DIP-40)", el: "AT89C52 (DIP-40)", en: "AT89C52 (DIP-40)", es: "AT89C52 (DIP-40)", fr: "AT89C52 (DIP-40)", hi: "AT89C52 (DIP-40)", it: "AT89C52 (DIP-40)", ja: "AT89C52 (DIP-40)", nl: "AT89C52 (DIP-40)", "no": "AT89C52 (DIP-40)", pl: "AT89C52 (DIP-40)", pt: "AT89C52 (DIP-40)", sv: "AT89C52 (DIP-40)", zh: "AT89C52 (DIP-40)"}
+  doc: {en: "Atmel flash MCU with a third timer on P1.0 and P1.1. DIP-40, top view.", de: "Atmel-Flash-Mikrocontroller mit drittem Timer an P1.0 und P1.1. DIP-40, Draufsicht."}
+  notes: {en: "Port 0 has open-drain outputs in GPIO mode. Pins 30 and 31 also carry the parallel programming signals.", de: "Port 0 hat im GPIO-Betrieb Open-Drain-Ausgänge. Pin 30 und 31 führen auch die Signale der parallelen Programmierung."}
+  tags: ["at89c52", "dip-40", "dip40", "8051", "mcs51", "mcs-51", "microcontroller", "mikrocontroller", "mcu", "atmel", "microchip", "at89", "8051 clone", "at89c", "retro", "uart", "8052", "mcs-52"]
+  source: "Atmel AT89C52 0313, p. 1, PDIP and Port 1 description"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "8051 family MCU", de: "Mikrocontroller der 8051-Familie"}}
+    - {param: "interface", text: {en: "UART", de: "UART"}}
+  pins:
+    - {number: "1", name: "P1.0/T2", function: {en: "Port 1 bit 0, T2", de: "Port 1, Bit 0, T2"}, type: "io"}
+    - {number: "2", name: "P1.1/T2EX", function: {en: "Port 1 bit 1, T2EX", de: "Port 1, Bit 1, T2EX"}, type: "io"}
+    - {number: "3", name: "P1.2", function: {en: "Port 1 bit 2", de: "Port 1, Bit 2"}, type: "io"}
+    - {number: "4", name: "P1.3", function: {en: "Port 1 bit 3", de: "Port 1, Bit 3"}, type: "io"}
+    - {number: "5", name: "P1.4", function: {en: "Port 1 bit 4", de: "Port 1, Bit 4"}, type: "io"}
+    - {number: "6", name: "P1.5", function: {en: "Port 1 bit 5", de: "Port 1, Bit 5"}, type: "io"}
+    - {number: "7", name: "P1.6", function: {en: "Port 1 bit 6", de: "Port 1, Bit 6"}, type: "io"}
+    - {number: "8", name: "P1.7", function: {en: "Port 1 bit 7", de: "Port 1, Bit 7"}, type: "io"}
+    - {number: "9", name: "RST", function: {en: "Active-high reset input", de: "High-aktiver Reset-Eingang"}, type: "signal"}
+    - {number: "10", name: "P3.0/RXD", function: {en: "Port 3 bit 0, UART receive", de: "Port 3, Bit 0, UART-Empfangsleitung"}, type: "io"}
+    - {number: "11", name: "P3.1/TXD", function: {en: "Port 3 bit 1, UART transmit", de: "Port 3, Bit 1, UART-Sendeleitung"}, type: "io"}
+    - {number: "12", name: "P3.2/INT0", function: {en: "Port 3 bit 2, INT0", de: "Port 3, Bit 2, INT0"}, type: "io"}
+    - {number: "13", name: "P3.3/INT1", function: {en: "Port 3 bit 3, INT1", de: "Port 3, Bit 3, INT1"}, type: "io"}
+    - {number: "14", name: "P3.4/T0", function: {en: "Port 3 bit 4, T0", de: "Port 3, Bit 4, T0"}, type: "io"}
+    - {number: "15", name: "P3.5/T1", function: {en: "Port 3 bit 5, T1", de: "Port 3, Bit 5, T1"}, type: "io"}
+    - {number: "16", name: "P3.6/WR", function: {en: "Port 3 bit 6, External memory write", de: "Port 3, Bit 6, Externen Speicher schreiben"}, type: "io"}
+    - {number: "17", name: "P3.7/RD", function: {en: "Port 3 bit 7, External memory read", de: "Port 3, Bit 7, Externen Speicher lesen"}, type: "io"}
+    - {number: "18", name: "XTAL2", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "19", name: "XTAL1", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "20", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "21", name: "P2.0/A8", function: {en: "Port 2 bit 0, address bit 8", de: "Port 2, Bit 0, Adressbit 8"}, type: "io"}
+    - {number: "22", name: "P2.1/A9", function: {en: "Port 2 bit 1, address bit 9", de: "Port 2, Bit 1, Adressbit 9"}, type: "io"}
+    - {number: "23", name: "P2.2/A10", function: {en: "Port 2 bit 2, address bit 10", de: "Port 2, Bit 2, Adressbit 10"}, type: "io"}
+    - {number: "24", name: "P2.3/A11", function: {en: "Port 2 bit 3, address bit 11", de: "Port 2, Bit 3, Adressbit 11"}, type: "io"}
+    - {number: "25", name: "P2.4/A12", function: {en: "Port 2 bit 4, address bit 12", de: "Port 2, Bit 4, Adressbit 12"}, type: "io"}
+    - {number: "26", name: "P2.5/A13", function: {en: "Port 2 bit 5, address bit 13", de: "Port 2, Bit 5, Adressbit 13"}, type: "io"}
+    - {number: "27", name: "P2.6/A14", function: {en: "Port 2 bit 6, address bit 14", de: "Port 2, Bit 6, Adressbit 14"}, type: "io"}
+    - {number: "28", name: "P2.7/A15", function: {en: "Port 2 bit 7, address bit 15", de: "Port 2, Bit 7, Adressbit 15"}, type: "io"}
+    - {number: "29", name: "/PSEN", function: {en: "Read strobe for external program memory", de: "Lesesignal für externen Programmspeicher"}, type: "signal"}
+    - {number: "30", name: "ALE/PROG", function: {en: "Address latch enable and programming pulse", de: "Adressübernahme und Programmierimpuls"}, type: "signal"}
+    - {number: "31", name: "/EA/VPP", function: {en: "External program memory selection and programming voltage", de: "Wahl des externen Programmspeichers und Programmierspannung"}, type: "signal"}
+    - {number: "32", name: "P0.7/AD7", function: {en: "Port 0 bit 7, multiplexed address/data bit 7", de: "Port 0, Bit 7, Adress-/Datenbit 7"}, type: "io"}
+    - {number: "33", name: "P0.6/AD6", function: {en: "Port 0 bit 6, multiplexed address/data bit 6", de: "Port 0, Bit 6, Adress-/Datenbit 6"}, type: "io"}
+    - {number: "34", name: "P0.5/AD5", function: {en: "Port 0 bit 5, multiplexed address/data bit 5", de: "Port 0, Bit 5, Adress-/Datenbit 5"}, type: "io"}
+    - {number: "35", name: "P0.4/AD4", function: {en: "Port 0 bit 4, multiplexed address/data bit 4", de: "Port 0, Bit 4, Adress-/Datenbit 4"}, type: "io"}
+    - {number: "36", name: "P0.3/AD3", function: {en: "Port 0 bit 3, multiplexed address/data bit 3", de: "Port 0, Bit 3, Adress-/Datenbit 3"}, type: "io"}
+    - {number: "37", name: "P0.2/AD2", function: {en: "Port 0 bit 2, multiplexed address/data bit 2", de: "Port 0, Bit 2, Adress-/Datenbit 2"}, type: "io"}
+    - {number: "38", name: "P0.1/AD1", function: {en: "Port 0 bit 1, multiplexed address/data bit 1", de: "Port 0, Bit 1, Adress-/Datenbit 1"}, type: "io"}
+    - {number: "39", name: "P0.0/AD0", function: {en: "Port 0 bit 0, multiplexed address/data bit 0", de: "Port 0, Bit 0, Adress-/Datenbit 0"}, type: "io"}
+    - {number: "40", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: at89s51
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "AT89S51 (DIP-40)", da: "AT89S51 (DIP-40)", de: "AT89S51 (DIP-40)", el: "AT89S51 (DIP-40)", en: "AT89S51 (DIP-40)", es: "AT89S51 (DIP-40)", fr: "AT89S51 (DIP-40)", hi: "AT89S51 (DIP-40)", it: "AT89S51 (DIP-40)", ja: "AT89S51 (DIP-40)", nl: "AT89S51 (DIP-40)", "no": "AT89S51 (DIP-40)", pl: "AT89S51 (DIP-40)", pt: "AT89S51 (DIP-40)", sv: "AT89S51 (DIP-40)", zh: "AT89S51 (DIP-40)"}
+  doc: {en: "Atmel flash MCU with two timers and a full-duplex UART. DIP-40, top view.", de: "Atmel-Flash-Mikrocontroller mit zwei Timern und Vollduplex-UART. DIP-40, Draufsicht."}
+  notes: {en: "Serial programming uses P1.5, P1.6 and P1.7 with RST held high. The UART uses P3.0 and P3.1.", de: "Für die serielle Programmierung dienen P1.5, P1.6 und P1.7 bei High-Pegel an RST. Die UART nutzt P3.0 und P3.1."}
+  tags: ["at89s51", "dip-40", "dip40", "8051", "mcs51", "mcs-51", "microcontroller", "mikrocontroller", "mcu", "atmel", "microchip", "at89", "8051 clone", "isp", "at89s", "uart"]
+  source: "Atmel AT89S51 2487, p. 2, section 2.1, 40-lead PDIP"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "8051 family MCU", de: "Mikrocontroller der 8051-Familie"}}
+    - {param: "interface", text: {en: "UART, ISP", de: "UART, ISP"}}
+  pins:
+    - {number: "1", name: "P1.0", function: {en: "Port 1 bit 0", de: "Port 1, Bit 0"}, type: "io"}
+    - {number: "2", name: "P1.1", function: {en: "Port 1 bit 1", de: "Port 1, Bit 1"}, type: "io"}
+    - {number: "3", name: "P1.2", function: {en: "Port 1 bit 2", de: "Port 1, Bit 2"}, type: "io"}
+    - {number: "4", name: "P1.3", function: {en: "Port 1 bit 3", de: "Port 1, Bit 3"}, type: "io"}
+    - {number: "5", name: "P1.4", function: {en: "Port 1 bit 4", de: "Port 1, Bit 4"}, type: "io"}
+    - {number: "6", name: "P1.5/MOSI", function: {en: "Port 1 bit 5, SPI controller data out", de: "Port 1, Bit 5, SPI-Datenausgang des Controllers"}, type: "io"}
+    - {number: "7", name: "P1.6/MISO", function: {en: "Port 1 bit 6, SPI controller data in", de: "Port 1, Bit 6, SPI-Dateneingang des Controllers"}, type: "io"}
+    - {number: "8", name: "P1.7/SCK", function: {en: "Port 1 bit 7, SPI clock", de: "Port 1, Bit 7, SPI-Takt"}, type: "io"}
+    - {number: "9", name: "RST", function: {en: "Active-high reset input", de: "High-aktiver Reset-Eingang"}, type: "signal"}
+    - {number: "10", name: "P3.0/RXD", function: {en: "Port 3 bit 0, UART receive", de: "Port 3, Bit 0, UART-Empfangsleitung"}, type: "io"}
+    - {number: "11", name: "P3.1/TXD", function: {en: "Port 3 bit 1, UART transmit", de: "Port 3, Bit 1, UART-Sendeleitung"}, type: "io"}
+    - {number: "12", name: "P3.2/INT0", function: {en: "Port 3 bit 2, INT0", de: "Port 3, Bit 2, INT0"}, type: "io"}
+    - {number: "13", name: "P3.3/INT1", function: {en: "Port 3 bit 3, INT1", de: "Port 3, Bit 3, INT1"}, type: "io"}
+    - {number: "14", name: "P3.4/T0", function: {en: "Port 3 bit 4, T0", de: "Port 3, Bit 4, T0"}, type: "io"}
+    - {number: "15", name: "P3.5/T1", function: {en: "Port 3 bit 5, T1", de: "Port 3, Bit 5, T1"}, type: "io"}
+    - {number: "16", name: "P3.6/WR", function: {en: "Port 3 bit 6, External memory write", de: "Port 3, Bit 6, Externen Speicher schreiben"}, type: "io"}
+    - {number: "17", name: "P3.7/RD", function: {en: "Port 3 bit 7, External memory read", de: "Port 3, Bit 7, Externen Speicher lesen"}, type: "io"}
+    - {number: "18", name: "XTAL2", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "19", name: "XTAL1", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "20", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "21", name: "P2.0/A8", function: {en: "Port 2 bit 0, address bit 8", de: "Port 2, Bit 0, Adressbit 8"}, type: "io"}
+    - {number: "22", name: "P2.1/A9", function: {en: "Port 2 bit 1, address bit 9", de: "Port 2, Bit 1, Adressbit 9"}, type: "io"}
+    - {number: "23", name: "P2.2/A10", function: {en: "Port 2 bit 2, address bit 10", de: "Port 2, Bit 2, Adressbit 10"}, type: "io"}
+    - {number: "24", name: "P2.3/A11", function: {en: "Port 2 bit 3, address bit 11", de: "Port 2, Bit 3, Adressbit 11"}, type: "io"}
+    - {number: "25", name: "P2.4/A12", function: {en: "Port 2 bit 4, address bit 12", de: "Port 2, Bit 4, Adressbit 12"}, type: "io"}
+    - {number: "26", name: "P2.5/A13", function: {en: "Port 2 bit 5, address bit 13", de: "Port 2, Bit 5, Adressbit 13"}, type: "io"}
+    - {number: "27", name: "P2.6/A14", function: {en: "Port 2 bit 6, address bit 14", de: "Port 2, Bit 6, Adressbit 14"}, type: "io"}
+    - {number: "28", name: "P2.7/A15", function: {en: "Port 2 bit 7, address bit 15", de: "Port 2, Bit 7, Adressbit 15"}, type: "io"}
+    - {number: "29", name: "/PSEN", function: {en: "Read strobe for external program memory", de: "Lesesignal für externen Programmspeicher"}, type: "signal"}
+    - {number: "30", name: "ALE/PROG", function: {en: "Address latch enable and programming pulse", de: "Adressübernahme und Programmierimpuls"}, type: "signal"}
+    - {number: "31", name: "/EA/VPP", function: {en: "External program memory selection and programming voltage", de: "Wahl des externen Programmspeichers und Programmierspannung"}, type: "signal"}
+    - {number: "32", name: "P0.7/AD7", function: {en: "Port 0 bit 7, multiplexed address/data bit 7", de: "Port 0, Bit 7, Adress-/Datenbit 7"}, type: "io"}
+    - {number: "33", name: "P0.6/AD6", function: {en: "Port 0 bit 6, multiplexed address/data bit 6", de: "Port 0, Bit 6, Adress-/Datenbit 6"}, type: "io"}
+    - {number: "34", name: "P0.5/AD5", function: {en: "Port 0 bit 5, multiplexed address/data bit 5", de: "Port 0, Bit 5, Adress-/Datenbit 5"}, type: "io"}
+    - {number: "35", name: "P0.4/AD4", function: {en: "Port 0 bit 4, multiplexed address/data bit 4", de: "Port 0, Bit 4, Adress-/Datenbit 4"}, type: "io"}
+    - {number: "36", name: "P0.3/AD3", function: {en: "Port 0 bit 3, multiplexed address/data bit 3", de: "Port 0, Bit 3, Adress-/Datenbit 3"}, type: "io"}
+    - {number: "37", name: "P0.2/AD2", function: {en: "Port 0 bit 2, multiplexed address/data bit 2", de: "Port 0, Bit 2, Adress-/Datenbit 2"}, type: "io"}
+    - {number: "38", name: "P0.1/AD1", function: {en: "Port 0 bit 1, multiplexed address/data bit 1", de: "Port 0, Bit 1, Adress-/Datenbit 1"}, type: "io"}
+    - {number: "39", name: "P0.0/AD0", function: {en: "Port 0 bit 0, multiplexed address/data bit 0", de: "Port 0, Bit 0, Adress-/Datenbit 0"}, type: "io"}
+    - {number: "40", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: at89s52
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "AT89S52 (DIP-40)", da: "AT89S52 (DIP-40)", de: "AT89S52 (DIP-40)", el: "AT89S52 (DIP-40)", en: "AT89S52 (DIP-40)", es: "AT89S52 (DIP-40)", fr: "AT89S52 (DIP-40)", hi: "AT89S52 (DIP-40)", it: "AT89S52 (DIP-40)", ja: "AT89S52 (DIP-40)", nl: "AT89S52 (DIP-40)", "no": "AT89S52 (DIP-40)", pl: "AT89S52 (DIP-40)", pt: "AT89S52 (DIP-40)", sv: "AT89S52 (DIP-40)", zh: "AT89S52 (DIP-40)"}
+  doc: {en: "Atmel flash MCU with a third timer on P1.0 and P1.1. DIP-40, top view.", de: "Atmel-Flash-Mikrocontroller mit drittem Timer an P1.0 und P1.1. DIP-40, Draufsicht."}
+  notes: {en: "Serial programming uses P1.5, P1.6 and P1.7 with RST held high. The UART uses P3.0 and P3.1.", de: "Für die serielle Programmierung dienen P1.5, P1.6 und P1.7 bei High-Pegel an RST. Die UART nutzt P3.0 und P3.1."}
+  tags: ["at89s52", "dip-40", "dip40", "8051", "mcs51", "mcs-51", "microcontroller", "mikrocontroller", "mcu", "atmel", "microchip", "at89", "8051 clone", "isp", "at89s", "uart", "8052", "mcs-52"]
+  source: "Atmel AT89S52 1919, p. 2, section 2.1, 40-lead PDIP"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "8051 family MCU", de: "Mikrocontroller der 8051-Familie"}}
+    - {param: "interface", text: {en: "UART, ISP", de: "UART, ISP"}}
+  pins:
+    - {number: "1", name: "P1.0/T2", function: {en: "Port 1 bit 0, T2", de: "Port 1, Bit 0, T2"}, type: "io"}
+    - {number: "2", name: "P1.1/T2EX", function: {en: "Port 1 bit 1, T2EX", de: "Port 1, Bit 1, T2EX"}, type: "io"}
+    - {number: "3", name: "P1.2", function: {en: "Port 1 bit 2", de: "Port 1, Bit 2"}, type: "io"}
+    - {number: "4", name: "P1.3", function: {en: "Port 1 bit 3", de: "Port 1, Bit 3"}, type: "io"}
+    - {number: "5", name: "P1.4", function: {en: "Port 1 bit 4", de: "Port 1, Bit 4"}, type: "io"}
+    - {number: "6", name: "P1.5/MOSI", function: {en: "Port 1 bit 5, SPI controller data out", de: "Port 1, Bit 5, SPI-Datenausgang des Controllers"}, type: "io"}
+    - {number: "7", name: "P1.6/MISO", function: {en: "Port 1 bit 6, SPI controller data in", de: "Port 1, Bit 6, SPI-Dateneingang des Controllers"}, type: "io"}
+    - {number: "8", name: "P1.7/SCK", function: {en: "Port 1 bit 7, SPI clock", de: "Port 1, Bit 7, SPI-Takt"}, type: "io"}
+    - {number: "9", name: "RST", function: {en: "Active-high reset input", de: "High-aktiver Reset-Eingang"}, type: "signal"}
+    - {number: "10", name: "P3.0/RXD", function: {en: "Port 3 bit 0, UART receive", de: "Port 3, Bit 0, UART-Empfangsleitung"}, type: "io"}
+    - {number: "11", name: "P3.1/TXD", function: {en: "Port 3 bit 1, UART transmit", de: "Port 3, Bit 1, UART-Sendeleitung"}, type: "io"}
+    - {number: "12", name: "P3.2/INT0", function: {en: "Port 3 bit 2, INT0", de: "Port 3, Bit 2, INT0"}, type: "io"}
+    - {number: "13", name: "P3.3/INT1", function: {en: "Port 3 bit 3, INT1", de: "Port 3, Bit 3, INT1"}, type: "io"}
+    - {number: "14", name: "P3.4/T0", function: {en: "Port 3 bit 4, T0", de: "Port 3, Bit 4, T0"}, type: "io"}
+    - {number: "15", name: "P3.5/T1", function: {en: "Port 3 bit 5, T1", de: "Port 3, Bit 5, T1"}, type: "io"}
+    - {number: "16", name: "P3.6/WR", function: {en: "Port 3 bit 6, External memory write", de: "Port 3, Bit 6, Externen Speicher schreiben"}, type: "io"}
+    - {number: "17", name: "P3.7/RD", function: {en: "Port 3 bit 7, External memory read", de: "Port 3, Bit 7, Externen Speicher lesen"}, type: "io"}
+    - {number: "18", name: "XTAL2", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "19", name: "XTAL1", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "20", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "21", name: "P2.0/A8", function: {en: "Port 2 bit 0, address bit 8", de: "Port 2, Bit 0, Adressbit 8"}, type: "io"}
+    - {number: "22", name: "P2.1/A9", function: {en: "Port 2 bit 1, address bit 9", de: "Port 2, Bit 1, Adressbit 9"}, type: "io"}
+    - {number: "23", name: "P2.2/A10", function: {en: "Port 2 bit 2, address bit 10", de: "Port 2, Bit 2, Adressbit 10"}, type: "io"}
+    - {number: "24", name: "P2.3/A11", function: {en: "Port 2 bit 3, address bit 11", de: "Port 2, Bit 3, Adressbit 11"}, type: "io"}
+    - {number: "25", name: "P2.4/A12", function: {en: "Port 2 bit 4, address bit 12", de: "Port 2, Bit 4, Adressbit 12"}, type: "io"}
+    - {number: "26", name: "P2.5/A13", function: {en: "Port 2 bit 5, address bit 13", de: "Port 2, Bit 5, Adressbit 13"}, type: "io"}
+    - {number: "27", name: "P2.6/A14", function: {en: "Port 2 bit 6, address bit 14", de: "Port 2, Bit 6, Adressbit 14"}, type: "io"}
+    - {number: "28", name: "P2.7/A15", function: {en: "Port 2 bit 7, address bit 15", de: "Port 2, Bit 7, Adressbit 15"}, type: "io"}
+    - {number: "29", name: "/PSEN", function: {en: "Read strobe for external program memory", de: "Lesesignal für externen Programmspeicher"}, type: "signal"}
+    - {number: "30", name: "ALE/PROG", function: {en: "Address latch enable and programming pulse", de: "Adressübernahme und Programmierimpuls"}, type: "signal"}
+    - {number: "31", name: "/EA/VPP", function: {en: "External program memory selection and programming voltage", de: "Wahl des externen Programmspeichers und Programmierspannung"}, type: "signal"}
+    - {number: "32", name: "P0.7/AD7", function: {en: "Port 0 bit 7, multiplexed address/data bit 7", de: "Port 0, Bit 7, Adress-/Datenbit 7"}, type: "io"}
+    - {number: "33", name: "P0.6/AD6", function: {en: "Port 0 bit 6, multiplexed address/data bit 6", de: "Port 0, Bit 6, Adress-/Datenbit 6"}, type: "io"}
+    - {number: "34", name: "P0.5/AD5", function: {en: "Port 0 bit 5, multiplexed address/data bit 5", de: "Port 0, Bit 5, Adress-/Datenbit 5"}, type: "io"}
+    - {number: "35", name: "P0.4/AD4", function: {en: "Port 0 bit 4, multiplexed address/data bit 4", de: "Port 0, Bit 4, Adress-/Datenbit 4"}, type: "io"}
+    - {number: "36", name: "P0.3/AD3", function: {en: "Port 0 bit 3, multiplexed address/data bit 3", de: "Port 0, Bit 3, Adress-/Datenbit 3"}, type: "io"}
+    - {number: "37", name: "P0.2/AD2", function: {en: "Port 0 bit 2, multiplexed address/data bit 2", de: "Port 0, Bit 2, Adress-/Datenbit 2"}, type: "io"}
+    - {number: "38", name: "P0.1/AD1", function: {en: "Port 0 bit 1, multiplexed address/data bit 1", de: "Port 0, Bit 1, Adress-/Datenbit 1"}, type: "io"}
+    - {number: "39", name: "P0.0/AD0", function: {en: "Port 0 bit 0, multiplexed address/data bit 0", de: "Port 0, Bit 0, Adress-/Datenbit 0"}, type: "io"}
+    - {number: "40", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: stc89c52rc
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "STC89C52RC HD (DIP-40)", da: "STC89C52RC HD (DIP-40)", de: "STC89C52RC HD (DIP-40)", el: "STC89C52RC HD (DIP-40)", en: "STC89C52RC HD (DIP-40)", es: "STC89C52RC HD (DIP-40)", fr: "STC89C52RC HD (DIP-40)", hi: "STC89C52RC HD (DIP-40)", it: "STC89C52RC HD (DIP-40)", ja: "STC89C52RC HD (DIP-40)", nl: "STC89C52RC HD (DIP-40)", "no": "STC89C52RC HD (DIP-40)", pl: "STC89C52RC HD (DIP-40)", pt: "STC89C52RC HD (DIP-40)", sv: "STC89C52RC HD (DIP-40)", zh: "STC89C52RC HD (DIP-40)"}
+  doc: {en: "STC 8051-compatible flash MCU, HD revision. DIP-40, top view.", de: "8051-kompatibler Flash-Mikrocontroller von STC in HD-Ausführung. DIP-40, Draufsicht."}
+  notes: {en: "This HD drawing uses PSEN, ALE and EA on pins 29–31. UART programming uses P3.0 and P3.1.", de: "In dieser HD-Ausführung liegen PSEN, ALE und EA auf Pin 29 bis 31. Die UART-Programmierung nutzt P3.0 und P3.1."}
+  tags: ["stc89c52rc", "stc89c52rc hd", "dip-40", "dip40", "8051", "mcs51", "mcs-51", "microcontroller", "mikrocontroller", "mcu", "stc", "stc89", "stc89c52", "isp", "8051 clone", "8051 kompatibel", "uart", "8052", "mcs-52"]
+  source: "STC89/90 series technical manual, section 2.4.1, p. 46, STC89C52RC/RD+ HD PDIP40 diagram"
+  shape: {type: "dip", pins: 40}
+  specs:
+    - {param: "type", text: {en: "8051 family MCU", de: "Mikrocontroller der 8051-Familie"}}
+    - {param: "interface", text: {en: "UART, ISP", de: "UART, ISP"}}
+  pins:
+    - {number: "1", name: "P1.0/T2", function: {en: "Port 1 bit 0, T2", de: "Port 1, Bit 0, T2"}, type: "io"}
+    - {number: "2", name: "P1.1/T2EX", function: {en: "Port 1 bit 1, T2EX", de: "Port 1, Bit 1, T2EX"}, type: "io"}
+    - {number: "3", name: "P1.2", function: {en: "Port 1 bit 2", de: "Port 1, Bit 2"}, type: "io"}
+    - {number: "4", name: "P1.3", function: {en: "Port 1 bit 3", de: "Port 1, Bit 3"}, type: "io"}
+    - {number: "5", name: "P1.4", function: {en: "Port 1 bit 4", de: "Port 1, Bit 4"}, type: "io"}
+    - {number: "6", name: "P1.5", function: {en: "Port 1 bit 5", de: "Port 1, Bit 5"}, type: "io"}
+    - {number: "7", name: "P1.6", function: {en: "Port 1 bit 6", de: "Port 1, Bit 6"}, type: "io"}
+    - {number: "8", name: "P1.7", function: {en: "Port 1 bit 7", de: "Port 1, Bit 7"}, type: "io"}
+    - {number: "9", name: "RST", function: {en: "Active-high reset input", de: "High-aktiver Reset-Eingang"}, type: "signal"}
+    - {number: "10", name: "P3.0/RXD", function: {en: "Port 3 bit 0, UART receive", de: "Port 3, Bit 0, UART-Empfangsleitung"}, type: "io"}
+    - {number: "11", name: "P3.1/TXD", function: {en: "Port 3 bit 1, UART transmit", de: "Port 3, Bit 1, UART-Sendeleitung"}, type: "io"}
+    - {number: "12", name: "P3.2/INT0", function: {en: "Port 3 bit 2, INT0", de: "Port 3, Bit 2, INT0"}, type: "io"}
+    - {number: "13", name: "P3.3/INT1", function: {en: "Port 3 bit 3, INT1", de: "Port 3, Bit 3, INT1"}, type: "io"}
+    - {number: "14", name: "P3.4/T0", function: {en: "Port 3 bit 4, T0", de: "Port 3, Bit 4, T0"}, type: "io"}
+    - {number: "15", name: "P3.5/T1", function: {en: "Port 3 bit 5, T1", de: "Port 3, Bit 5, T1"}, type: "io"}
+    - {number: "16", name: "P3.6/WR", function: {en: "Port 3 bit 6, External memory write", de: "Port 3, Bit 6, Externen Speicher schreiben"}, type: "io"}
+    - {number: "17", name: "P3.7/RD", function: {en: "Port 3 bit 7, External memory read", de: "Port 3, Bit 7, Externen Speicher lesen"}, type: "io"}
+    - {number: "18", name: "XTAL2", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "19", name: "XTAL1", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "20", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "21", name: "P2.0/A8", function: {en: "Port 2 bit 0, address bit 8", de: "Port 2, Bit 0, Adressbit 8"}, type: "io"}
+    - {number: "22", name: "P2.1/A9", function: {en: "Port 2 bit 1, address bit 9", de: "Port 2, Bit 1, Adressbit 9"}, type: "io"}
+    - {number: "23", name: "P2.2/A10", function: {en: "Port 2 bit 2, address bit 10", de: "Port 2, Bit 2, Adressbit 10"}, type: "io"}
+    - {number: "24", name: "P2.3/A11", function: {en: "Port 2 bit 3, address bit 11", de: "Port 2, Bit 3, Adressbit 11"}, type: "io"}
+    - {number: "25", name: "P2.4/A12", function: {en: "Port 2 bit 4, address bit 12", de: "Port 2, Bit 4, Adressbit 12"}, type: "io"}
+    - {number: "26", name: "P2.5/A13", function: {en: "Port 2 bit 5, address bit 13", de: "Port 2, Bit 5, Adressbit 13"}, type: "io"}
+    - {number: "27", name: "P2.6/A14", function: {en: "Port 2 bit 6, address bit 14", de: "Port 2, Bit 6, Adressbit 14"}, type: "io"}
+    - {number: "28", name: "P2.7/A15", function: {en: "Port 2 bit 7, address bit 15", de: "Port 2, Bit 7, Adressbit 15"}, type: "io"}
+    - {number: "29", name: "/PSEN", function: {en: "Read strobe for external program memory", de: "Lesesignal für externen Programmspeicher"}, type: "signal"}
+    - {number: "30", name: "ALE", function: {en: "Address latch enable", de: "Freigabe des Adressspeichers"}, type: "signal"}
+    - {number: "31", name: "/EA", function: {en: "External program memory selection", de: "Auswahl des externen Programmspeichers"}, type: "signal"}
+    - {number: "32", name: "P0.7/AD7", function: {en: "Port 0 bit 7, multiplexed address/data bit 7", de: "Port 0, Bit 7, Adress-/Datenbit 7"}, type: "io"}
+    - {number: "33", name: "P0.6/AD6", function: {en: "Port 0 bit 6, multiplexed address/data bit 6", de: "Port 0, Bit 6, Adress-/Datenbit 6"}, type: "io"}
+    - {number: "34", name: "P0.5/AD5", function: {en: "Port 0 bit 5, multiplexed address/data bit 5", de: "Port 0, Bit 5, Adress-/Datenbit 5"}, type: "io"}
+    - {number: "35", name: "P0.4/AD4", function: {en: "Port 0 bit 4, multiplexed address/data bit 4", de: "Port 0, Bit 4, Adress-/Datenbit 4"}, type: "io"}
+    - {number: "36", name: "P0.3/AD3", function: {en: "Port 0 bit 3, multiplexed address/data bit 3", de: "Port 0, Bit 3, Adress-/Datenbit 3"}, type: "io"}
+    - {number: "37", name: "P0.2/AD2", function: {en: "Port 0 bit 2, multiplexed address/data bit 2", de: "Port 0, Bit 2, Adress-/Datenbit 2"}, type: "io"}
+    - {number: "38", name: "P0.1/AD1", function: {en: "Port 0 bit 1, multiplexed address/data bit 1", de: "Port 0, Bit 1, Adress-/Datenbit 1"}, type: "io"}
+    - {number: "39", name: "P0.0/AD0", function: {en: "Port 0 bit 0, multiplexed address/data bit 0", de: "Port 0, Bit 0, Adress-/Datenbit 0"}, type: "io"}
+    - {number: "40", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: at89c2051
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "AT89C2051 (DIP-20)", da: "AT89C2051 (DIP-20)", de: "AT89C2051 (DIP-20)", el: "AT89C2051 (DIP-20)", en: "AT89C2051 (DIP-20)", es: "AT89C2051 (DIP-20)", fr: "AT89C2051 (DIP-20)", hi: "AT89C2051 (DIP-20)", it: "AT89C2051 (DIP-20)", ja: "AT89C2051 (DIP-20)", nl: "AT89C2051 (DIP-20)", "no": "AT89C2051 (DIP-20)", pl: "AT89C2051 (DIP-20)", pt: "AT89C2051 (DIP-20)", sv: "AT89C2051 (DIP-20)", zh: "AT89C2051 (DIP-20)"}
+  doc: {en: "Compact Atmel 8051 with analog comparator. DIP-20, top view.", de: "Kompakter 8051 von Atmel mit Analogkomparator. DIP-20, Draufsicht."}
+  notes: {en: "P3.6 is used internally. P1.0 and P1.1 double as comparator inputs and require external pull-ups in digital output mode.", de: "P3.6 ist intern belegt. P1.0 und P1.1 dienen auch als Komparatoreingänge und benötigen als Digitalausgänge externe Pull-ups."}
+  tags: ["at89c2051", "dip-20", "dip20", "8051", "mcs51", "mcs-51", "microcontroller", "mikrocontroller", "mcu", "atmel", "microchip", "at89", "89c2051", "uart"]
+  source: "Atmel AT89C2051 0368H, pp. 2–3, section 2.1, PDIP and Port 1 description"
+  shape: {type: "dip", pins: 20}
+  specs:
+    - {param: "type", text: {en: "8051 family MCU", de: "Mikrocontroller der 8051-Familie"}}
+    - {param: "interface", text: {en: "UART", de: "UART"}}
+  pins:
+    - {number: "1", name: "RST/VPP", function: {en: "Active-high reset and programming voltage", de: "High-aktiver Reset und Programmierspannung"}, type: "signal"}
+    - {number: "2", name: "P3.0/RXD", function: {en: "Port 3 bit 0, UART receive", de: "Port 3, Bit 0, UART-Empfangsleitung"}, type: "io"}
+    - {number: "3", name: "P3.1/TXD", function: {en: "Port 3 bit 1, UART transmit", de: "Port 3, Bit 1, UART-Sendeleitung"}, type: "io"}
+    - {number: "4", name: "XTAL2", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "5", name: "XTAL1", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "6", name: "P3.2/INT0", function: {en: "Port 3 bit 2, INT0", de: "Port 3, Bit 2, INT0"}, type: "io"}
+    - {number: "7", name: "P3.3/INT1", function: {en: "Port 3 bit 3, INT1", de: "Port 3, Bit 3, INT1"}, type: "io"}
+    - {number: "8", name: "P3.4/T0", function: {en: "Port 3 bit 4, T0", de: "Port 3, Bit 4, T0"}, type: "io"}
+    - {number: "9", name: "P3.5/T1", function: {en: "Port 3 bit 5, T1", de: "Port 3, Bit 5, T1"}, type: "io"}
+    - {number: "10", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "11", name: "P3.7", function: {en: "Port 3 bit 7", de: "Port 3, Bit 7"}, type: "io"}
+    - {number: "12", name: "P1.0/AIN0", function: {en: "Port 1 bit 0, analog input 0", de: "Port 1, Bit 0, Analogeingang 0"}, type: "io"}
+    - {number: "13", name: "P1.1/AIN1", function: {en: "Port 1 bit 1, analog input 1", de: "Port 1, Bit 1, Analogeingang 1"}, type: "io"}
+    - {number: "14", name: "P1.2", function: {en: "Port 1 bit 2", de: "Port 1, Bit 2"}, type: "io"}
+    - {number: "15", name: "P1.3", function: {en: "Port 1 bit 3", de: "Port 1, Bit 3"}, type: "io"}
+    - {number: "16", name: "P1.4", function: {en: "Port 1 bit 4", de: "Port 1, Bit 4"}, type: "io"}
+    - {number: "17", name: "P1.5", function: {en: "Port 1 bit 5", de: "Port 1, Bit 5"}, type: "io"}
+    - {number: "18", name: "P1.6", function: {en: "Port 1 bit 6", de: "Port 1, Bit 6"}, type: "io"}
+    - {number: "19", name: "P1.7", function: {en: "Port 1 bit 7", de: "Port 1, Bit 7"}, type: "io"}
+    - {number: "20", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: n76e003at20
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "N76E003AT20 (TSSOP-20)", da: "N76E003AT20 (TSSOP-20)", de: "N76E003AT20 (TSSOP-20)", el: "N76E003AT20 (TSSOP-20)", en: "N76E003AT20 (TSSOP-20)", es: "N76E003AT20 (TSSOP-20)", fr: "N76E003AT20 (TSSOP-20)", hi: "N76E003AT20 (TSSOP-20)", it: "N76E003AT20 (TSSOP-20)", ja: "N76E003AT20 (TSSOP-20)", nl: "N76E003AT20 (TSSOP-20)", "no": "N76E003AT20 (TSSOP-20)", pl: "N76E003AT20 (TSSOP-20)", pt: "N76E003AT20 (TSSOP-20)", sv: "N76E003AT20 (TSSOP-20)", zh: "N76E003AT20 (TSSOP-20)"}
+  doc: {en: "Nuvoton 1T 8051 with a 12-bit ADC and PWM outputs. TSSOP-20, top view.", de: "Nuvoton-8051 mit 1T-Kern, 12-Bit-ADC und PWM-Ausgängen. TSSOP-20, Draufsicht."}
+  notes: {en: "ICP programming uses P1.6 for data and P0.2 for clock. The TSSOP has VDD on pin 9 and ground on pin 7.", de: "Beim Programmieren über ICP führt P1.6 die Daten und P0.2 den Takt. Im TSSOP liegt VDD an Pin 9 und Masse an Pin 7."}
+  tags: ["n76e003at20", "tssop-20", "tssop20", "8051", "mcs51", "mcs-51", "microcontroller", "mikrocontroller", "mcu", "nuvoton", "numicro", "n76e003", "n76", "1t", "8051 clone", "uart", "icp"]
+  source: "Nuvoton N76E003, Rev. 1.08, pp. 11–15, N76E003AT20 pin configuration and pin descriptions"
+  shape: {type: "soic", pins: 20}
+  specs:
+    - {param: "type", text: {en: "8051 family MCU", de: "Mikrocontroller der 8051-Familie"}}
+    - {param: "interface", text: {en: "UART, I²C, SPI, ICP", de: "UART, I²C, SPI, ICP"}}
+  pins:
+    - {number: "1", name: "P0.5/AIN4", function: {en: "Port 0 bit 5, analog input 4", de: "Port 0, Bit 5, Analogeingang 4"}, type: "io"}
+    - {number: "2", name: "P0.6/TXD", function: {en: "Port 0 bit 6, UART transmit", de: "Port 0, Bit 6, UART-Sendeleitung"}, type: "io"}
+    - {number: "3", name: "P0.7/RXD", function: {en: "Port 0 bit 7, UART receive", de: "Port 0, Bit 7, UART-Empfangsleitung"}, type: "io"}
+    - {number: "4", name: "P2.0/RST", function: {en: "Port 2 bit 0, Active-low reset", de: "Port 2, Bit 0, Low-aktiver Reset"}, type: "io"}
+    - {number: "5", name: "P3.0/INT0", function: {en: "Port 3 bit 0, INT0", de: "Port 3, Bit 0, INT0"}, type: "io"}
+    - {number: "6", name: "P1.7/INT1", function: {en: "Port 1 bit 7, INT1", de: "Port 1, Bit 7, INT1"}, type: "io"}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "P1.6/ICPDA", function: {en: "Port 1 bit 6, Programming data", de: "Port 1, Bit 6, Programmierdaten"}, type: "io"}
+    - {number: "9", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "10", name: "P1.5/SS", function: {en: "Port 1 bit 5, SPI select", de: "Port 1, Bit 5, SPI-Auswahl"}, type: "io"}
+    - {number: "11", name: "P1.4/SDA", function: {en: "Port 1 bit 4, I²C data", de: "Port 1, Bit 4, I²C-Daten"}, type: "io"}
+    - {number: "12", name: "P1.3/SCL", function: {en: "Port 1 bit 3, I²C clock", de: "Port 1, Bit 3, I²C-Takt"}, type: "io"}
+    - {number: "13", name: "P1.2/PWM0", function: {en: "Port 1 bit 2, PWM0", de: "Port 1, Bit 2, PWM0"}, type: "io"}
+    - {number: "14", name: "P1.1/PWM1", function: {en: "Port 1 bit 1, PWM1", de: "Port 1, Bit 1, PWM1"}, type: "io"}
+    - {number: "15", name: "P1.0/SPCLK", function: {en: "Port 1 bit 0, SPI clock", de: "Port 1, Bit 0, SPI-Takt"}, type: "io"}
+    - {number: "16", name: "P0.0/MOSI", function: {en: "Port 0 bit 0, SPI controller data out", de: "Port 0, Bit 0, SPI-Datenausgang des Controllers"}, type: "io"}
+    - {number: "17", name: "P0.1/MISO", function: {en: "Port 0 bit 1, SPI controller data in", de: "Port 0, Bit 1, SPI-Dateneingang des Controllers"}, type: "io"}
+    - {number: "18", name: "P0.2/ICPCK", function: {en: "Port 0 bit 2, Programming clock", de: "Port 0, Bit 2, Programmiertakt"}, type: "io"}
+    - {number: "19", name: "P0.3/PWM5", function: {en: "Port 0 bit 3, PWM5", de: "Port 0, Bit 3, PWM5"}, type: "io"}
+    - {number: "20", name: "P0.4/PWM3", function: {en: "Port 0 bit 4, PWM3", de: "Port 0, Bit 4, PWM3"}, type: "io"}
+
+- id: efm8bb10f8g
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "EFM8BB10F8G (SOIC-16)", da: "EFM8BB10F8G (SOIC-16)", de: "EFM8BB10F8G (SOIC-16)", el: "EFM8BB10F8G (SOIC-16)", en: "EFM8BB10F8G (SOIC-16)", es: "EFM8BB10F8G (SOIC-16)", fr: "EFM8BB10F8G (SOIC-16)", hi: "EFM8BB10F8G (SOIC-16)", it: "EFM8BB10F8G (SOIC-16)", ja: "EFM8BB10F8G (SOIC-16)", nl: "EFM8BB10F8G (SOIC-16)", "no": "EFM8BB10F8G (SOIC-16)", pl: "EFM8BB10F8G (SOIC-16)", pt: "EFM8BB10F8G (SOIC-16)", sv: "EFM8BB10F8G (SOIC-16)", zh: "EFM8BB10F8G (SOIC-16)"}
+  doc: {en: "Silicon Labs EFM8 Busy Bee 1 with a configurable I/O crossbar. SOIC-16, top view.", de: "Silicon Labs EFM8 Busy Bee 1 mit konfigurierbarer Pinzuordnung. SOIC-16, Draufsicht."}
+  notes: {en: "The C2 debug clock shares the reset pin. C2D uses P2.0. Peripheral routing depends on the crossbar configuration.", de: "Der C2-Debugtakt teilt sich den Reset-Pin. C2D nutzt P2.0. Die Peripheriesignale hängen von der Crossbar-Konfiguration ab."}
+  tags: ["efm8bb10f8g", "soic-16", "soic16", "8051", "mcs51", "mcs-51", "microcontroller", "mikrocontroller", "mcu", "silabs", "silicon labs", "efm8", "efm8bb1", "busy bee", "8051 clone", "c2", "uart"]
+  source: "Silicon Labs EFM8BB1 data sheet, pp. 42–43, Fig. 6.3 and Table 6.3, SOIC16"
+  shape: {type: "soic", pins: 16}
+  specs:
+    - {param: "type", text: {en: "8051 family MCU", de: "Mikrocontroller der 8051-Familie"}}
+    - {param: "interface", text: {en: "C2, UART, SPI, SMBus", de: "C2, UART, SPI, SMBus"}}
+  pins:
+    - {number: "1", name: "P0.2", function: {en: "Port 0 bit 2", de: "Port 0, Bit 2"}, type: "io"}
+    - {number: "2", name: "P0.1", function: {en: "Port 0 bit 1", de: "Port 0, Bit 1"}, type: "io"}
+    - {number: "3", name: "P0.0", function: {en: "Port 0 bit 0", de: "Port 0, Bit 0"}, type: "io"}
+    - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "5", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "6", name: "/RST/C2CK", function: {en: "Active-low reset and C2 debug clock", de: "Low-aktiver Reset und C2-Debugtakt"}, type: "signal"}
+    - {number: "7", name: "P2.0/C2D", function: {en: "Port 2 bit 0, Programming data", de: "Port 2, Bit 0, Programmierdaten"}, type: "io"}
+    - {number: "8", name: "P1.3", function: {en: "Port 1 bit 3", de: "Port 1, Bit 3"}, type: "io"}
+    - {number: "9", name: "P1.2", function: {en: "Port 1 bit 2", de: "Port 1, Bit 2"}, type: "io"}
+    - {number: "10", name: "P1.1", function: {en: "Port 1 bit 1", de: "Port 1, Bit 1"}, type: "io"}
+    - {number: "11", name: "P1.0", function: {en: "Port 1 bit 0", de: "Port 1, Bit 0"}, type: "io"}
+    - {number: "12", name: "P0.7", function: {en: "Port 0 bit 7", de: "Port 0, Bit 7"}, type: "io"}
+    - {number: "13", name: "P0.6", function: {en: "Port 0 bit 6", de: "Port 0, Bit 6"}, type: "io"}
+    - {number: "14", name: "P0.5", function: {en: "Port 0 bit 5", de: "Port 0, Bit 5"}, type: "io"}
+    - {number: "15", name: "P0.4", function: {en: "Port 0 bit 4", de: "Port 0, Bit 4"}, type: "io"}
+    - {number: "16", name: "P0.3", function: {en: "Port 0 bit 3", de: "Port 0, Bit 3"}, type: "io"}
+
+- id: stc8g1k08
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "STC8G1K08 (SOP-8)", da: "STC8G1K08 (SOP-8)", de: "STC8G1K08 (SOP-8)", el: "STC8G1K08 (SOP-8)", en: "STC8G1K08 (SOP-8)", es: "STC8G1K08 (SOP-8)", fr: "STC8G1K08 (SOP-8)", hi: "STC8G1K08 (SOP-8)", it: "STC8G1K08 (SOP-8)", ja: "STC8G1K08 (SOP-8)", nl: "STC8G1K08 (SOP-8)", "no": "STC8G1K08 (SOP-8)", pl: "STC8G1K08 (SOP-8)", pt: "STC8G1K08 (SOP-8)", sv: "STC8G1K08 (SOP-8)", zh: "STC8G1K08 (SOP-8)"}
+  doc: {en: "STC 1T MCU with six port pins. SOP-8, top view.", de: "STC-Controller mit 1T-Kern und sechs Portpins. SOP-8, Draufsicht."}
+  notes: {en: "UART programming uses RXD on pin 5 and TXD on pin 6. P5.4 can be configured as reset.", de: "Die UART-Programmierung nutzt RXD an Pin 5 und TXD an Pin 6. P5.4 lässt sich als Reset konfigurieren."}
+  tags: ["stc8g1k08", "sop-8", "sop8", "8051", "mcs51", "mcs-51", "microcontroller", "mikrocontroller", "mcu", "stc", "stc8", "stc8g", "1t", "8051 clone", "uart", "isp"]
+  source: "STC8G1K08 Series Features, section 2.2.2, p. 12, SOP8"
+  shape: {type: "soic", pins: 8}
+  specs:
+    - {param: "type", text: {en: "8051 family MCU", de: "Mikrocontroller der 8051-Familie"}}
+    - {param: "interface", text: {en: "UART, I²C, SPI, ISP", de: "UART, I²C, SPI, ISP"}}
+  pins:
+    - {number: "1", name: "P5.4/RST", function: {en: "Port 5 bit 4, Active-low reset", de: "Port 5, Bit 4, Low-aktiver Reset"}, type: "io"}
+    - {number: "2", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "3", name: "P5.5", function: {en: "Port 5 bit 5", de: "Port 5, Bit 5"}, type: "io"}
+    - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "5", name: "P3.0/RXD", function: {en: "Port 3 bit 0, UART receive", de: "Port 3, Bit 0, UART-Empfangsleitung"}, type: "io"}
+    - {number: "6", name: "P3.1/TXD", function: {en: "Port 3 bit 1, UART transmit", de: "Port 3, Bit 1, UART-Sendeleitung"}, type: "io"}
+    - {number: "7", name: "P3.2/SCL", function: {en: "Port 3 bit 2, I²C clock", de: "Port 3, Bit 2, I²C-Takt"}, type: "io"}
+    - {number: "8", name: "P3.3/SDA", function: {en: "Port 3 bit 3, I²C data", de: "Port 3, Bit 3, I²C-Daten"}, type: "io"}
+
+- id: stc8g1k08a
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "STC8G1K08A (SOP-8)", da: "STC8G1K08A (SOP-8)", de: "STC8G1K08A (SOP-8)", el: "STC8G1K08A (SOP-8)", en: "STC8G1K08A (SOP-8)", es: "STC8G1K08A (SOP-8)", fr: "STC8G1K08A (SOP-8)", hi: "STC8G1K08A (SOP-8)", it: "STC8G1K08A (SOP-8)", ja: "STC8G1K08A (SOP-8)", nl: "STC8G1K08A (SOP-8)", "no": "STC8G1K08A (SOP-8)", pl: "STC8G1K08A (SOP-8)", pt: "STC8G1K08A (SOP-8)", sv: "STC8G1K08A (SOP-8)", zh: "STC8G1K08A (SOP-8)"}
+  doc: {en: "Compact STC 1T MCU with ADC inputs. SOP-8, top view.", de: "Kompakter STC-Controller mit 1T-Kern und ADC-Eingängen. SOP-8, Draufsicht."}
+  notes: {en: "P5.4 defaults to GPIO and can be set to reset. ADC0 to ADC3 are on P3.0 to P3.3. ADC4 and ADC5 use P5.4 and P5.5.", de: "P5.4 ist zunächst ein GPIO und lässt sich als Reset konfigurieren. ADC0 bis ADC3 liegen auf P3.0 bis P3.3. ADC4 und ADC5 nutzen P5.4 und P5.5."}
+  tags: ["stc8g1k08a", "sop-8", "sop8", "8051", "mcs51", "mcs-51", "microcontroller", "mikrocontroller", "mcu", "stc", "stc8", "stc8g", "1t", "8051 clone", "uart", "isp"]
+  source: "STC8G1K08A Series Features, pp. 4–5, section 2.1, SOP8"
+  shape: {type: "soic", pins: 8}
+  specs:
+    - {param: "type", text: {en: "8051 family MCU", de: "Mikrocontroller der 8051-Familie"}}
+    - {param: "interface", text: {en: "UART, I²C, SPI, ISP", de: "UART, I²C, SPI, ISP"}}
+  pins:
+    - {number: "1", name: "P5.4/RST", function: {en: "Port 5 bit 4, Active-low reset", de: "Port 5, Bit 4, Low-aktiver Reset"}, type: "io"}
+    - {number: "2", name: "VCC/AVCC", function: {en: "Digital and analog supply", de: "Digital- und Analogversorgung"}, type: "power"}
+    - {number: "3", name: "P5.5/ADC5", function: {en: "Port 5 bit 5, analog input 5", de: "Port 5, Bit 5, Analogeingang 5"}, type: "io"}
+    - {number: "4", name: "GND/AGND", function: {en: "Digital and analog ground", de: "Digital- und Analogmasse"}, type: "ground"}
+    - {number: "5", name: "P3.0/RXD", function: {en: "Port 3 bit 0, UART receive", de: "Port 3, Bit 0, UART-Empfangsleitung"}, type: "io"}
+    - {number: "6", name: "P3.1/TXD", function: {en: "Port 3 bit 1, UART transmit", de: "Port 3, Bit 1, UART-Sendeleitung"}, type: "io"}
+    - {number: "7", name: "P3.2/SCL", function: {en: "Port 3 bit 2, I²C clock", de: "Port 3, Bit 2, I²C-Takt"}, type: "io"}
+    - {number: "8", name: "P3.3/SDA", function: {en: "Port 3 bit 3, I²C data", de: "Port 3, Bit 3, I²C-Daten"}, type: "io"}

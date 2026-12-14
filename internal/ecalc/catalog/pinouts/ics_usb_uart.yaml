@@ -1,0 +1,677 @@
+# Package drawings and sources in documentation/ecalc-sources/pinouts/ics/.
+
+- id: ch340c
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CH340C (SOP-16)", da: "CH340C (SOP-16)", de: "CH340C (SOP-16)", el: "CH340C (SOP-16)", en: "CH340C (SOP-16)", es: "CH340C (SOP-16)", fr: "CH340C (SOP-16)", hi: "CH340C (SOP-16)", it: "CH340C (SOP-16)", ja: "CH340C (SOP-16)", nl: "CH340C (SOP-16)", "no": "CH340C (SOP-16)", pl: "CH340C (SOP-16)", pt: "CH340C (SOP-16)", sv: "CH340C (SOP-16)", zh: "CH340C (SOP-16)"}
+  doc: {en: "USB to logic-level UART with an internal oscillator. SOP-16, top view.", de: "USB-Wandler für UART mit Logikpegeln und integriertem Oszillator. SOP-16, Draufsicht."}
+  notes: {en: "Leave pin 7 open. Pin 8 is OUT# with a second DTR option on specific production lots. No external crystal is required.", de: "Pin 7 bleibt offen. Pin 8 ist OUT# und lässt sich bei bestimmten Fertigungslosen als zweites DTR einsetzen. Der Baustein benötigt keinen externen Quarz."}
+  tags: ["ch340c", "sop-16", "sop16", "wch", "qinheng", "usb", "uart", "usb uart", "usb to serial", "usb-serial", "usb seriell", "usb-seriell", "usb ttl", "serial", "seriell", "ttl", "usb converter", "usb wandler", "usb rs232", "usb/rs232", "usb-zu-uart", "usb-uart", "ch340"]
+  source: "WCH CH340 datasheet (I), pp. 2–4, CH340C package drawing and pin table"
+  shape: {type: "soic", pins: 16}
+  specs:
+    - {param: "type", text: {en: "USB serial bridge", de: "USB-Seriell-Wandler"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "2", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "3", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "4", name: "V3", function: {en: "Internal regulator and USB supply node", de: "Anschluss für internen Regler und USB-Versorgung"}, type: "power"}
+    - {number: "5", name: "UD+", function: {en: "USB differential data line D+", de: "Differentielle USB-Datenleitung D+"}, type: "data"}
+    - {number: "6", name: "UD-", function: {en: "USB differential data line D−", de: "Differentielle USB-Datenleitung D−"}, type: "data"}
+    - {number: "7", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "8", name: "OUT#", function: {en: "Software-controlled output, active low", de: "Programmgesteuerter Ausgang, Low-aktiv"}, type: "signal"}
+    - {number: "9", name: "CTS#", function: {en: "Clear to send input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "10", name: "DSR#", function: {en: "Data set ready input, active low", de: "Modem bereit, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "11", name: "RI#", function: {en: "Ring indicator input, active low", de: "Rufanzeige, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "12", name: "DCD#", function: {en: "Carrier detect input, active low", de: "Trägererkennung, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "13", name: "DTR#", function: {en: "Data terminal ready output, active low", de: "Endgerät bereit, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "14", name: "RTS#", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "15", name: "R232", function: {en: "RXD polarity selection, high selects inversion", de: "Wahl der RXD-Polarität, High aktiviert die Invertierung"}, type: "signal"}
+    - {number: "16", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: ch340b
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CH340B (SOP-16)", da: "CH340B (SOP-16)", de: "CH340B (SOP-16)", el: "CH340B (SOP-16)", en: "CH340B (SOP-16)", es: "CH340B (SOP-16)", fr: "CH340B (SOP-16)", hi: "CH340B (SOP-16)", it: "CH340B (SOP-16)", ja: "CH340B (SOP-16)", nl: "CH340B (SOP-16)", "no": "CH340B (SOP-16)", pl: "CH340B (SOP-16)", pt: "CH340B (SOP-16)", sv: "CH340B (SOP-16)", zh: "CH340B (SOP-16)"}
+  doc: {en: "USB to logic-level UART with an internal oscillator. SOP-16, top view.", de: "USB-Wandler für UART mit Logikpegeln und integriertem Oszillator. SOP-16, Draufsicht."}
+  notes: {en: "This version has an EEPROM. Pin 7 is reset, pin 8 is unused and pin 15 indicates transmission.", de: "Diese Version hat ein EEPROM. Pin 7 ist Reset, Pin 8 bleibt frei und Pin 15 zeigt den Sendebetrieb an."}
+  tags: ["ch340b", "sop-16", "sop16", "wch", "qinheng", "usb", "uart", "usb uart", "usb to serial", "usb-serial", "usb seriell", "usb-seriell", "usb ttl", "serial", "seriell", "ttl", "usb converter", "usb wandler", "usb rs232", "usb/rs232", "usb-zu-uart", "usb-uart", "ch340"]
+  source: "WCH CH340 datasheet (I), pp. 2–4, CH340B package drawing and pin table"
+  shape: {type: "soic", pins: 16}
+  specs:
+    - {param: "type", text: {en: "USB serial bridge", de: "USB-Seriell-Wandler"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "2", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "3", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "4", name: "V3", function: {en: "Internal regulator and USB supply node", de: "Anschluss für internen Regler und USB-Versorgung"}, type: "power"}
+    - {number: "5", name: "UD+", function: {en: "USB differential data line D+", de: "Differentielle USB-Datenleitung D+"}, type: "data"}
+    - {number: "6", name: "UD-", function: {en: "USB differential data line D−", de: "Differentielle USB-Datenleitung D−"}, type: "data"}
+    - {number: "7", name: "RST#", function: {en: "Active-low reset input", de: "Low-aktiver Reset-Eingang"}, type: "signal"}
+    - {number: "8", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "9", name: "CTS#", function: {en: "Clear to send input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "10", name: "DSR#", function: {en: "Data set ready input, active low", de: "Modem bereit, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "11", name: "RI#", function: {en: "Ring indicator input, active low", de: "Rufanzeige, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "12", name: "DCD#", function: {en: "Carrier detect input, active low", de: "Trägererkennung, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "13", name: "DTR#", function: {en: "Data terminal ready output, active low", de: "Endgerät bereit, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "14", name: "RTS#", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "15", name: "TNOW", function: {en: "Transmit activity output, active high", de: "High-aktiver Ausgang für Sendeaktivität"}, type: "signal"}
+    - {number: "16", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: ch340n
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CH340N (SOP-8)", da: "CH340N (SOP-8)", de: "CH340N (SOP-8)", el: "CH340N (SOP-8)", en: "CH340N (SOP-8)", es: "CH340N (SOP-8)", fr: "CH340N (SOP-8)", hi: "CH340N (SOP-8)", it: "CH340N (SOP-8)", ja: "CH340N (SOP-8)", nl: "CH340N (SOP-8)", "no": "CH340N (SOP-8)", pl: "CH340N (SOP-8)", pt: "CH340N (SOP-8)", sv: "CH340N (SOP-8)", zh: "CH340N (SOP-8)"}
+  doc: {en: "USB to logic-level UART with an internal oscillator. SOP-8, top view.", de: "USB-Wandler für UART mit Logikpegeln und integriertem Oszillator. SOP-8, Draufsicht."}
+  notes: {en: "RTS# is the only modem control line on this package. The logic UART is on pins 6 and 7.", de: "RTS# ist die einzige Modemsteuerleitung dieses Gehäuses. Die UART mit Logikpegeln liegt auf Pin 6 und 7."}
+  tags: ["ch340n", "sop-8", "sop8", "wch", "qinheng", "usb", "uart", "usb uart", "usb to serial", "usb-serial", "usb seriell", "usb-seriell", "usb ttl", "serial", "seriell", "ttl", "usb converter", "usb wandler", "usb rs232", "usb/rs232", "usb-zu-uart", "usb-uart", "ch340"]
+  source: "WCH CH340 datasheet (I), pp. 2–4, CH340N package drawing and pin table"
+  shape: {type: "soic", pins: 8}
+  specs:
+    - {param: "type", text: {en: "USB serial bridge", de: "USB-Seriell-Wandler"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "UD+", function: {en: "USB differential data line D+", de: "Differentielle USB-Datenleitung D+"}, type: "data"}
+    - {number: "2", name: "UD-", function: {en: "USB differential data line D−", de: "Differentielle USB-Datenleitung D−"}, type: "data"}
+    - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "4", name: "RTS#", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "5", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "6", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "7", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "8", name: "V3", function: {en: "Internal regulator and USB supply node", de: "Anschluss für internen Regler und USB-Versorgung"}, type: "power"}
+
+- id: ch340e
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CH340E (MSOP-10)", da: "CH340E (MSOP-10)", de: "CH340E (MSOP-10)", el: "CH340E (MSOP-10)", en: "CH340E (MSOP-10)", es: "CH340E (MSOP-10)", fr: "CH340E (MSOP-10)", hi: "CH340E (MSOP-10)", it: "CH340E (MSOP-10)", ja: "CH340E (MSOP-10)", nl: "CH340E (MSOP-10)", "no": "CH340E (MSOP-10)", pl: "CH340E (MSOP-10)", pt: "CH340E (MSOP-10)", sv: "CH340E (MSOP-10)", zh: "CH340E (MSOP-10)"}
+  doc: {en: "USB to logic-level UART with an internal oscillator. MSOP-10, top view.", de: "USB-Wandler für UART mit Logikpegeln und integriertem Oszillator. MSOP-10, Draufsicht."}
+  notes: {en: "TNOW on pin 6 indicates a transmission. RTS# and CTS# are available for hardware flow control.", de: "TNOW an Pin 6 zeigt den Sendebetrieb an. RTS# und CTS# ermöglichen eine Hardware-Flusssteuerung."}
+  tags: ["ch340e", "msop-10", "msop10", "wch", "qinheng", "usb", "uart", "usb uart", "usb to serial", "usb-serial", "usb seriell", "usb-seriell", "usb ttl", "serial", "seriell", "ttl", "usb converter", "usb wandler", "usb rs232", "usb/rs232", "usb-zu-uart", "usb-uart", "ch340"]
+  source: "WCH CH340 datasheet (I), pp. 2–4, CH340E package drawing and pin table"
+  shape: {type: "soic", pins: 10}
+  specs:
+    - {param: "type", text: {en: "USB serial bridge", de: "USB-Seriell-Wandler"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "UD+", function: {en: "USB differential data line D+", de: "Differentielle USB-Datenleitung D+"}, type: "data"}
+    - {number: "2", name: "UD-", function: {en: "USB differential data line D−", de: "Differentielle USB-Datenleitung D−"}, type: "data"}
+    - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "4", name: "RTS#", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "5", name: "CTS#", function: {en: "Clear to send input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "6", name: "TNOW", function: {en: "Transmit activity output, active high", de: "High-aktiver Ausgang für Sendeaktivität"}, type: "signal"}
+    - {number: "7", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "8", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "9", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "10", name: "V3", function: {en: "Internal regulator and USB supply node", de: "Anschluss für internen Regler und USB-Versorgung"}, type: "power"}
+
+- id: ch340k
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CH340K (ESSOP-10)", da: "CH340K (ESSOP-10)", de: "CH340K (ESSOP-10)", el: "CH340K (ESSOP-10)", en: "CH340K (ESSOP-10)", es: "CH340K (ESSOP-10)", fr: "CH340K (ESSOP-10)", hi: "CH340K (ESSOP-10)", it: "CH340K (ESSOP-10)", ja: "CH340K (ESSOP-10)", nl: "CH340K (ESSOP-10)", "no": "CH340K (ESSOP-10)", pl: "CH340K (ESSOP-10)", pt: "CH340K (ESSOP-10)", sv: "CH340K (ESSOP-10)", zh: "CH340K (ESSOP-10)"}
+  doc: {en: "USB to logic-level UART with an internal oscillator. ESSOP-10, top view.", de: "USB-Wandler für UART mit Logikpegeln und integriertem Oszillator. ESSOP-10, Draufsicht."}
+  notes: {en: "Pin 3 is the required ground. The exposed pad 0 underneath is an additional optional ground. Pin 4 is DTR# and pin 6 is RTS#.", de: "Pin 3 ist der erforderliche Masseanschluss. Das freiliegende Pad 0 auf der Unterseite ist eine zusätzliche optionale Masse. Pin 4 führt DTR# und Pin 6 RTS#."}
+  tags: ["ch340k", "essop-10", "essop10", "wch", "qinheng", "usb", "uart", "usb uart", "usb to serial", "usb-serial", "usb seriell", "usb-seriell", "usb ttl", "serial", "seriell", "ttl", "usb converter", "usb wandler", "usb rs232", "usb/rs232", "usb-zu-uart", "usb-uart", "ch340"]
+  source: "WCH CH340 datasheet (I), pp. 2–4, CH340K package drawing and pin table"
+  shape: {type: "soic", pins: 10}
+  specs:
+    - {param: "type", text: {en: "USB serial bridge", de: "USB-Seriell-Wandler"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "UD+", function: {en: "USB differential data line D+", de: "Differentielle USB-Datenleitung D+"}, type: "data"}
+    - {number: "2", name: "UD-", function: {en: "USB differential data line D−", de: "Differentielle USB-Datenleitung D−"}, type: "data"}
+    - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "4", name: "DTR#", function: {en: "Data terminal ready output, active low", de: "Endgerät bereit, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "5", name: "CTS#", function: {en: "Clear to send input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "6", name: "RTS#", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "7", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "8", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "9", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "10", name: "V3", function: {en: "Internal regulator and USB supply node", de: "Anschluss für internen Regler und USB-Versorgung"}, type: "power"}
+
+- id: ch343g
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CH343G (SOP-16)", da: "CH343G (SOP-16)", de: "CH343G (SOP-16)", el: "CH343G (SOP-16)", en: "CH343G (SOP-16)", es: "CH343G (SOP-16)", fr: "CH343G (SOP-16)", hi: "CH343G (SOP-16)", it: "CH343G (SOP-16)", ja: "CH343G (SOP-16)", nl: "CH343G (SOP-16)", "no": "CH343G (SOP-16)", pl: "CH343G (SOP-16)", pt: "CH343G (SOP-16)", sv: "CH343G (SOP-16)", zh: "CH343G (SOP-16)"}
+  doc: {en: "USB UART with a dedicated I/O supply. SOP-16, top view.", de: "USB-UART mit separater E/A-Versorgung. SOP-16, Draufsicht."}
+  notes: {en: "VIO sets the serial logic level. Pin 7 monitors USB bus voltage and pin 8 reports configuration status.", de: "VIO legt den Logikpegel fest. Pin 7 überwacht die USB-Busspannung und Pin 8 meldet den Konfigurationsstatus."}
+  tags: ["ch343g", "sop-16", "sop16", "wch", "qinheng", "usb", "uart", "usb uart", "usb to serial", "usb-serial", "usb seriell", "usb-seriell", "usb ttl", "serial", "seriell", "ttl", "usb converter", "usb wandler", "usb rs232", "usb/rs232", "usb-zu-uart", "usb-uart", "ch343"]
+  source: "WCH CH343 datasheet, pp. 2–3, CH343G package and pin table"
+  shape: {type: "soic", pins: 16}
+  specs:
+    - {param: "type", text: {en: "USB serial bridge", de: "USB-Seriell-Wandler"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "2", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "3", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "4", name: "V3", function: {en: "Internal regulator and USB supply node", de: "Anschluss für internen Regler und USB-Versorgung"}, type: "power"}
+    - {number: "5", name: "UD+", function: {en: "USB differential data line D+", de: "Differentielle USB-Datenleitung D+"}, type: "data"}
+    - {number: "6", name: "UD-", function: {en: "USB differential data line D−", de: "Differentielle USB-Datenleitung D−"}, type: "data"}
+    - {number: "7", name: "VBUS", function: {en: "USB bus voltage detection input", de: "Eingang zur Erkennung der USB-Busspannung"}, type: "signal"}
+    - {number: "8", name: "ACT#", function: {en: "USB configuration status output, active low", de: "Low-aktiver Ausgang für den USB-Konfigurationsstatus"}, type: "signal"}
+    - {number: "9", name: "DCD", function: {en: "Carrier detect input, active low", de: "Trägererkennung, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "10", name: "DTR", function: {en: "Data terminal ready output, active low", de: "Endgerät bereit, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "11", name: "RTS", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "12", name: "DSR", function: {en: "Data set ready input, active low", de: "Modem bereit, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "13", name: "CTS", function: {en: "Clear to send input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "14", name: "RI", function: {en: "Ring indicator input, active low", de: "Rufanzeige, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "15", name: "VIO", function: {en: "I/O supply for the serial interface", de: "E/A-Versorgung der seriellen Schnittstelle"}, type: "power"}
+    - {number: "16", name: "VDD5", function: {en: "Supply input for the internal regulator", de: "Versorgungseingang des internen Reglers"}, type: "power"}
+
+- id: ch343k
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CH343K (ESSOP-10)", da: "CH343K (ESSOP-10)", de: "CH343K (ESSOP-10)", el: "CH343K (ESSOP-10)", en: "CH343K (ESSOP-10)", es: "CH343K (ESSOP-10)", fr: "CH343K (ESSOP-10)", hi: "CH343K (ESSOP-10)", it: "CH343K (ESSOP-10)", ja: "CH343K (ESSOP-10)", nl: "CH343K (ESSOP-10)", "no": "CH343K (ESSOP-10)", pl: "CH343K (ESSOP-10)", pt: "CH343K (ESSOP-10)", sv: "CH343K (ESSOP-10)", zh: "CH343K (ESSOP-10)"}
+  doc: {en: "USB UART with a dedicated I/O supply. ESSOP-10, top view.", de: "USB-UART mit separater E/A-Versorgung. ESSOP-10, Draufsicht."}
+  notes: {en: "Pin 6 supports CTS or DTR. The underside pad 0 is an additional ground. VDD5 and VIO are separate inputs.", de: "Pin 6 unterstützt CTS oder DTR. Pad 0 auf der Unterseite ist eine zusätzliche Masse. VDD5 und VIO sind separate Eingänge."}
+  tags: ["ch343k", "essop-10", "essop10", "wch", "qinheng", "usb", "uart", "usb uart", "usb to serial", "usb-serial", "usb seriell", "usb-seriell", "usb ttl", "serial", "seriell", "ttl", "usb converter", "usb wandler", "usb rs232", "usb/rs232", "usb-zu-uart", "usb-uart", "ch343"]
+  source: "WCH CH343 datasheet, pp. 2–3, CH343K package and pin table"
+  shape: {type: "soic", pins: 10}
+  specs:
+    - {param: "type", text: {en: "USB serial bridge", de: "USB-Seriell-Wandler"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "UD+", function: {en: "USB differential data line D+", de: "Differentielle USB-Datenleitung D+"}, type: "data"}
+    - {number: "2", name: "UD-", function: {en: "USB differential data line D−", de: "Differentielle USB-Datenleitung D−"}, type: "data"}
+    - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "4", name: "VDD5", function: {en: "Supply input for the internal regulator", de: "Versorgungseingang des internen Reglers"}, type: "power"}
+    - {number: "5", name: "RTS", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "6", name: "CTS/DTR", function: {en: "Clear to send input or data terminal ready output", de: "Eingang für Sendefreigabe oder Ausgang für Endgerätebereitschaft"}, type: "signal"}
+    - {number: "7", name: "VIO", function: {en: "I/O supply for the serial interface", de: "E/A-Versorgung der seriellen Schnittstelle"}, type: "power"}
+    - {number: "8", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "9", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "10", name: "V3", function: {en: "Internal regulator and USB supply node", de: "Anschluss für internen Regler und USB-Versorgung"}, type: "power"}
+
+- id: ch343p
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CH343P (QFN-16)", da: "CH343P (QFN-16)", de: "CH343P (QFN-16)", el: "CH343P (QFN-16)", en: "CH343P (QFN-16)", es: "CH343P (QFN-16)", fr: "CH343P (QFN-16)", hi: "CH343P (QFN-16)", it: "CH343P (QFN-16)", ja: "CH343P (QFN-16)", nl: "CH343P (QFN-16)", "no": "CH343P (QFN-16)", pl: "CH343P (QFN-16)", pt: "CH343P (QFN-16)", sv: "CH343P (QFN-16)", zh: "CH343P (QFN-16)"}
+  doc: {en: "USB UART with a dedicated I/O supply. QFN-16, top view.", de: "USB-UART mit separater E/A-Versorgung. QFN-16, Draufsicht."}
+  notes: {en: "This version includes an EEPROM. Pin 1 is VIO. The underside pad 0 is an additional ground.", de: "Diese Version enthält ein EEPROM. Pin 1 führt VIO. Pad 0 auf der Unterseite ist eine zusätzliche Masse."}
+  tags: ["ch343p", "qfn-16", "qfn16", "wch", "qinheng", "usb", "uart", "usb uart", "usb to serial", "usb-serial", "usb seriell", "usb-seriell", "usb ttl", "serial", "seriell", "ttl", "usb converter", "usb wandler", "usb rs232", "usb/rs232", "usb-zu-uart", "usb-uart", "ch343"]
+  source: "WCH CH343 datasheet, pp. 2–3, CH343P package and pin table"
+  shape: {type: "qfn", pins: 16}
+  specs:
+    - {param: "type", text: {en: "USB serial bridge", de: "USB-Seriell-Wandler"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "VIO", function: {en: "I/O supply for the serial interface", de: "E/A-Versorgung der seriellen Schnittstelle"}, type: "power"}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "VDD5", function: {en: "Supply input for the internal regulator", de: "Versorgungseingang des internen Reglers"}, type: "power"}
+    - {number: "4", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "5", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "6", name: "V3", function: {en: "Internal regulator and USB supply node", de: "Anschluss für internen Regler und USB-Versorgung"}, type: "power"}
+    - {number: "7", name: "UD+", function: {en: "USB differential data line D+", de: "Differentielle USB-Datenleitung D+"}, type: "data"}
+    - {number: "8", name: "UD-", function: {en: "USB differential data line D−", de: "Differentielle USB-Datenleitung D−"}, type: "data"}
+    - {number: "9", name: "VBUS", function: {en: "USB bus voltage detection input", de: "Eingang zur Erkennung der USB-Busspannung"}, type: "signal"}
+    - {number: "10", name: "ACT#", function: {en: "USB configuration status output, active low", de: "Low-aktiver Ausgang für den USB-Konfigurationsstatus"}, type: "signal"}
+    - {number: "11", name: "DCD", function: {en: "Carrier detect input, active low", de: "Trägererkennung, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "12", name: "DTR", function: {en: "Data terminal ready output, active low", de: "Endgerät bereit, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "13", name: "RTS", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "14", name: "DSR", function: {en: "Data set ready input, active low", de: "Modem bereit, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "15", name: "CTS", function: {en: "Clear to send input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "16", name: "RI", function: {en: "Ring indicator input, active low", de: "Rufanzeige, Low-aktiver Eingang"}, type: "signal"}
+
+- id: ch9102f
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CH9102F (QFN-24)", da: "CH9102F (QFN-24)", de: "CH9102F (QFN-24)", el: "CH9102F (QFN-24)", en: "CH9102F (QFN-24)", es: "CH9102F (QFN-24)", fr: "CH9102F (QFN-24)", hi: "CH9102F (QFN-24)", it: "CH9102F (QFN-24)", ja: "CH9102F (QFN-24)", nl: "CH9102F (QFN-24)", "no": "CH9102F (QFN-24)", pl: "CH9102F (QFN-24)", pt: "CH9102F (QFN-24)", sv: "CH9102F (QFN-24)", zh: "CH9102F (QFN-24)"}
+  doc: {en: "USB UART with programmable I/O and a separate serial supply. QFN-24, top view.", de: "USB-UART mit programmierbaren Ein-/Ausgängen und eigener E/A-Versorgung. QFN-24, Draufsicht."}
+  notes: {en: "VIO at pin 5 sets the logic level. The underside pad 0 is an additional ground. The factory drawing is rotated here so pin 1 is at the upper left.", de: "VIO an Pin 5 legt den Logikpegel fest. Das unterseitige Pad 0 ist eine zusätzliche Masse. Die Darstellung ist so gedreht, dass Pin 1 oben links liegt."}
+  tags: ["ch9102f", "qfn-24", "qfn24", "wch", "qinheng", "usb", "uart", "usb uart", "usb to serial", "usb-serial", "usb seriell", "usb-seriell", "usb ttl", "serial", "seriell", "ttl", "usb converter", "usb wandler", "usb rs232", "usb/rs232", "usb-zu-uart", "usb-uart", "ch9102"]
+  source: "WCH CH9102 datasheet, pp. 2–3, CH9102F QFN24 and pin definitions"
+  shape: {type: "qfn", pins: 24}
+  specs:
+    - {param: "type", text: {en: "USB serial bridge", de: "USB-Seriell-Wandler"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "RI", function: {en: "Ring indicator input, active low", de: "Rufanzeige, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "UD+", function: {en: "USB differential data line D+", de: "Differentielle USB-Datenleitung D+"}, type: "data"}
+    - {number: "4", name: "UD-", function: {en: "USB differential data line D−", de: "Differentielle USB-Datenleitung D−"}, type: "data"}
+    - {number: "5", name: "VIO", function: {en: "I/O supply for the serial interface", de: "E/A-Versorgung der seriellen Schnittstelle"}, type: "power"}
+    - {number: "6", name: "V3", function: {en: "Internal regulator and USB supply node", de: "Anschluss für internen Regler und USB-Versorgung"}, type: "power"}
+    - {number: "7", name: "VDD5", function: {en: "Supply input for the internal regulator", de: "Versorgungseingang des internen Reglers"}, type: "power"}
+    - {number: "8", name: "VBUS", function: {en: "USB bus voltage detection input", de: "Eingang zur Erkennung der USB-Busspannung"}, type: "signal"}
+    - {number: "9", name: "RST#", function: {en: "Active-low reset input", de: "Low-aktiver Reset-Eingang"}, type: "signal"}
+    - {number: "10", name: "ACT#", function: {en: "USB configuration status output, active low", de: "Low-aktiver Ausgang für den USB-Konfigurationsstatus"}, type: "signal"}
+    - {number: "11", name: "GPIO3/WAKE", function: {en: "Configurable I/O or remote wake", de: "Konfigurierbarer Ein-/Ausgang oder Fernaufwecken"}, type: "io"}
+    - {number: "12", name: "GPIO2/TNOW", function: {en: "Configurable I/O or transmit active", de: "Konfigurierbarer Ein-/Ausgang oder Senden aktiv"}, type: "io"}
+    - {number: "13", name: "GPIO1/RXS", function: {en: "Configurable I/O or receive status", de: "Konfigurierbarer Ein-/Ausgang oder Empfangsstatus"}, type: "io"}
+    - {number: "14", name: "GPIO0/TXS", function: {en: "Configurable I/O or transmit status", de: "Konfigurierbarer Ein-/Ausgang oder Sendestatus"}, type: "io"}
+    - {number: "15", name: "SUSPEND#", function: {en: "Low during USB suspend", de: "Low im USB-Ruhezustand"}, type: "signal"}
+    - {number: "16", name: "GPIO4", function: {en: "Configurable I/O 4", de: "Konfigurierbarer Ein-/Ausgang 4"}, type: "io"}
+    - {number: "17", name: "SUSPEND", function: {en: "High during USB suspend", de: "High im USB-Ruhezustand"}, type: "signal"}
+    - {number: "18", name: "CTS", function: {en: "Clear to send input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "19", name: "RTS", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "20", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "21", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "22", name: "DSR", function: {en: "Data set ready input, active low", de: "Modem bereit, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "23", name: "DTR", function: {en: "Data terminal ready output, active low", de: "Endgerät bereit, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "24", name: "DCD", function: {en: "Carrier detect input, active low", de: "Trägererkennung, Low-aktiver Eingang"}, type: "signal"}
+
+- id: ch341a
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CH341A (SOP-28)", da: "CH341A (SOP-28)", de: "CH341A (SOP-28)", el: "CH341A (SOP-28)", en: "CH341A (SOP-28)", es: "CH341A (SOP-28)", fr: "CH341A (SOP-28)", hi: "CH341A (SOP-28)", it: "CH341A (SOP-28)", ja: "CH341A (SOP-28)", nl: "CH341A (SOP-28)", "no": "CH341A (SOP-28)", pl: "CH341A (SOP-28)", pt: "CH341A (SOP-28)", sv: "CH341A (SOP-28)", zh: "CH341A (SOP-28)"}
+  doc: {en: "WCH USB interface controller in asynchronous UART mode. SOP-28, top view.", de: "WCH-USB-Schnittstellencontroller im asynchronen UART-Modus. SOP-28, Draufsicht."}
+  notes: {en: "These labels apply to UART mode. The SPI and parallel modes reuse several pins. Pin 21 is RTS# in the manufacturer’s UART table.", de: "Die Beschriftung gilt für den UART-Modus. SPI und Parallelbetrieb belegen mehrere Pins anders. Pin 21 ist laut UART-Tabelle des Herstellers RTS#."}
+  tags: ["ch341a", "sop-28", "sop28", "wch", "qinheng", "usb", "uart", "usb uart", "usb to serial", "usb-serial", "usb seriell", "usb-seriell", "usb ttl", "serial", "seriell", "ttl", "usb converter", "usb wandler", "usb rs232", "usb/rs232", "usb-zu-uart", "usb-uart", "ch341"]
+  source: "WCH CH341 datasheet, pp. 2–3, sections 4.2 and 4.3, CH341A UART column"
+  shape: {type: "soic", pins: 28}
+  specs:
+    - {param: "type", text: {en: "USB serial bridge", de: "USB-Seriell-Wandler"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "ACT#", function: {en: "USB configuration status output, active low", de: "Low-aktiver Ausgang für den USB-Konfigurationsstatus"}, type: "signal"}
+    - {number: "2", name: "RSTI", function: {en: "External reset input, active high", de: "Externer Reset-Eingang, High-aktiv"}, type: "signal"}
+    - {number: "3", name: "IN7", function: {en: "Auxiliary digital input", de: "Zusätzlicher Digitaleingang"}, type: "signal"}
+    - {number: "4", name: "ROV#", function: {en: "Receive buffer overflow, active low", de: "Empfangspuffer voll, Low-aktiver Überlaufausgang"}, type: "signal"}
+    - {number: "5", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "6", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "7", name: "INT#", function: {en: "External interrupt request", de: "Externe Interruptanforderung"}, type: "signal"}
+    - {number: "8", name: "IN3", function: {en: "Auxiliary digital input", de: "Zusätzlicher Digitaleingang"}, type: "signal"}
+    - {number: "9", name: "V3", function: {en: "Internal regulator and USB supply node", de: "Anschluss für internen Regler und USB-Versorgung"}, type: "power"}
+    - {number: "10", name: "UD+", function: {en: "USB differential data line D+", de: "Differentielle USB-Datenleitung D+"}, type: "data"}
+    - {number: "11", name: "UD-", function: {en: "USB differential data line D−", de: "Differentielle USB-Datenleitung D−"}, type: "data"}
+    - {number: "12", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "13", name: "XI", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "14", name: "XO", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "15", name: "CTS#", function: {en: "Clear to send input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "16", name: "DSR#", function: {en: "Data set ready input, active low", de: "Modem bereit, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "17", name: "RI#", function: {en: "Ring indicator input, active low", de: "Rufanzeige, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "18", name: "DCD#", function: {en: "Carrier detect input, active low", de: "Trägererkennung, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "19", name: "OUT#", function: {en: "Software-controlled output, active low", de: "Programmgesteuerter Ausgang, Low-aktiv"}, type: "signal"}
+    - {number: "20", name: "DTR#", function: {en: "Data terminal ready output, active low", de: "Endgerät bereit, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "21", name: "RTS#", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "22", name: "SLP#", function: {en: "Sleep status output, active low", de: "Ruhezustand, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "23", name: "SDA", function: {en: "I²C serial data", de: "Serielle I²C-Daten"}, type: "data"}
+    - {number: "24", name: "SCL", function: {en: "I²C serial clock", de: "Serieller I²C-Takt"}, type: "signal"}
+    - {number: "25", name: "RDY#", function: {en: "Receiver ready output, active low", de: "Empfangsbereitschaft, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "26", name: "TNOW", function: {en: "Transmit activity output, active high", de: "High-aktiver Ausgang für Sendeaktivität"}, type: "signal"}
+    - {number: "27", name: "TEN#", function: {en: "Transmit enable input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "28", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: ch341t
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CH341T (SSOP-20)", da: "CH341T (SSOP-20)", de: "CH341T (SSOP-20)", el: "CH341T (SSOP-20)", en: "CH341T (SSOP-20)", es: "CH341T (SSOP-20)", fr: "CH341T (SSOP-20)", hi: "CH341T (SSOP-20)", it: "CH341T (SSOP-20)", ja: "CH341T (SSOP-20)", nl: "CH341T (SSOP-20)", "no": "CH341T (SSOP-20)", pl: "CH341T (SSOP-20)", pt: "CH341T (SSOP-20)", sv: "CH341T (SSOP-20)", zh: "CH341T (SSOP-20)"}
+  doc: {en: "WCH USB interface controller in asynchronous UART mode. SSOP-20, top view.", de: "WCH-USB-Schnittstellencontroller im asynchronen UART-Modus. SSOP-20, Draufsicht."}
+  notes: {en: "The UART is on pins 3 and 4. Both ground pins and both supply pins are present in this SSOP. The two-wire mode reuses pins.", de: "Die UART liegt auf Pin 3 und 4. Das SSOP hat je zwei Masse- und Versorgungspins. Im Zweidrahtmodus ändert sich die Pinbelegung."}
+  tags: ["ch341t", "ssop-20", "ssop20", "wch", "qinheng", "usb", "uart", "usb uart", "usb to serial", "usb-serial", "usb seriell", "usb-seriell", "usb ttl", "serial", "seriell", "ttl", "usb converter", "usb wandler", "usb rs232", "usb/rs232", "usb-zu-uart", "usb-uart", "ch341"]
+  source: "WCH CH341 datasheet, pp. 2–3, sections 4.2 and 4.3, CH341T UART column"
+  shape: {type: "soic", pins: 20}
+  specs:
+    - {param: "type", text: {en: "USB serial bridge", de: "USB-Seriell-Wandler"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "ACT#", function: {en: "USB configuration status output, active low", de: "Low-aktiver Ausgang für den USB-Konfigurationsstatus"}, type: "signal"}
+    - {number: "2", name: "ROV#", function: {en: "Receive buffer overflow, active low", de: "Empfangspuffer voll, Low-aktiver Überlaufausgang"}, type: "signal"}
+    - {number: "3", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "4", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "5", name: "INT#", function: {en: "External interrupt request", de: "Externe Interruptanforderung"}, type: "signal"}
+    - {number: "6", name: "V3", function: {en: "Internal regulator and USB supply node", de: "Anschluss für internen Regler und USB-Versorgung"}, type: "power"}
+    - {number: "7", name: "UD+", function: {en: "USB differential data line D+", de: "Differentielle USB-Datenleitung D+"}, type: "data"}
+    - {number: "8", name: "UD-", function: {en: "USB differential data line D−", de: "Differentielle USB-Datenleitung D−"}, type: "data"}
+    - {number: "9", name: "XI", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "10", name: "XO", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "11", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "12", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "13", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "14", name: "SLP#", function: {en: "Sleep status output, active low", de: "Ruhezustand, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "15", name: "SDA", function: {en: "I²C serial data", de: "Serielle I²C-Daten"}, type: "data"}
+    - {number: "16", name: "SCL", function: {en: "I²C serial clock", de: "Serieller I²C-Takt"}, type: "signal"}
+    - {number: "17", name: "RDY#", function: {en: "Receiver ready output, active low", de: "Empfangsbereitschaft, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "18", name: "TNOW", function: {en: "Transmit activity output, active high", de: "High-aktiver Ausgang für Sendeaktivität"}, type: "signal"}
+    - {number: "19", name: "TEN#", function: {en: "Transmit enable input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "20", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: cp2102
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CP2102 (QFN-28)", da: "CP2102 (QFN-28)", de: "CP2102 (QFN-28)", el: "CP2102 (QFN-28)", en: "CP2102 (QFN-28)", es: "CP2102 (QFN-28)", fr: "CP2102 (QFN-28)", hi: "CP2102 (QFN-28)", it: "CP2102 (QFN-28)", ja: "CP2102 (QFN-28)", nl: "CP2102 (QFN-28)", "no": "CP2102 (QFN-28)", pl: "CP2102 (QFN-28)", pt: "CP2102 (QFN-28)", sv: "CP2102 (QFN-28)", zh: "CP2102 (QFN-28)"}
+  doc: {en: "Classic Silicon Labs USB to UART bridge with modem control. QFN-28, top view.", de: "Klassischer USB-UART-Wandler von Silicon Labs mit Modemsteuerung. QFN-28, Draufsicht."}
+  notes: {en: "Pins 13 to 22 are NC on the original CP2102. The underside pad is ground. VBUS detects the bus voltage and REGIN supplies the regulator.", de: "Pin 13 bis 22 sind beim ursprünglichen CP2102 unbeschaltet. Das unterseitige Pad liegt an Masse. VBUS erkennt die Busspannung und REGIN versorgt den Regler."}
+  tags: ["cp2102", "qfn-28", "qfn28", "silabs", "silicon labs", "usb xpress", "usbxpress", "usb", "uart", "usb uart", "usb to serial", "usb-serial", "usb seriell", "usb-seriell", "usb ttl", "serial", "seriell", "ttl", "usb converter", "usb wandler", "usb rs232", "usb/rs232", "usb-zu-uart", "usb-uart", "cp210x", "cp2102 classic"]
+  source: "Silicon Labs CP2102, pp. 6–7, Table 5 and QFN28 top view"
+  shape: {type: "qfn", pins: 28}
+  specs:
+    - {param: "type", text: {en: "USB serial bridge", de: "USB-Seriell-Wandler"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "DCD", function: {en: "Carrier detect input, active low", de: "Trägererkennung, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "2", name: "RI", function: {en: "Ring indicator input, active low", de: "Rufanzeige, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "4", name: "D+", function: {en: "USB differential data line D+", de: "Differentielle USB-Datenleitung D+"}, type: "data"}
+    - {number: "5", name: "D-", function: {en: "USB differential data line D−", de: "Differentielle USB-Datenleitung D−"}, type: "data"}
+    - {number: "6", name: "VDD", function: {en: "Internal regulator output or supply input", de: "Interner Reglerausgang oder Versorgungseingang"}, type: "power"}
+    - {number: "7", name: "REGIN", function: {en: "Supply input for the internal regulator", de: "Versorgungseingang des internen Reglers"}, type: "power"}
+    - {number: "8", name: "VBUS", function: {en: "USB bus voltage detection input", de: "Eingang zur Erkennung der USB-Busspannung"}, type: "signal"}
+    - {number: "9", name: "/RST", function: {en: "Active-low reset input and open-drain reset output", de: "Low-aktiver Reset-Eingang und Open-Drain-Reset-Ausgang"}, type: "signal"}
+    - {number: "10", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "11", name: "/SUSPEND", function: {en: "Low during USB suspend", de: "Low im USB-Ruhezustand"}, type: "signal"}
+    - {number: "12", name: "SUSPEND", function: {en: "High during USB suspend", de: "High im USB-Ruhezustand"}, type: "signal"}
+    - {number: "13", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "14", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "15", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "16", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "17", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "18", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "19", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "20", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "21", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "22", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "23", name: "CTS", function: {en: "Clear to send input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "24", name: "RTS", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "25", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "26", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "27", name: "DSR", function: {en: "Data set ready input, active low", de: "Modem bereit, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "28", name: "DTR", function: {en: "Data terminal ready output, active low", de: "Endgerät bereit, Low-aktiver Ausgang"}, type: "signal"}
+
+- id: cp2104
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CP2104 (QFN-24)", da: "CP2104 (QFN-24)", de: "CP2104 (QFN-24)", el: "CP2104 (QFN-24)", en: "CP2104 (QFN-24)", es: "CP2104 (QFN-24)", fr: "CP2104 (QFN-24)", hi: "CP2104 (QFN-24)", it: "CP2104 (QFN-24)", ja: "CP2104 (QFN-24)", nl: "CP2104 (QFN-24)", "no": "CP2104 (QFN-24)", pl: "CP2104 (QFN-24)", pt: "CP2104 (QFN-24)", sv: "CP2104 (QFN-24)", zh: "CP2104 (QFN-24)"}
+  doc: {en: "USB UART with four GPIOs and separate I/O supply. QFN-24, top view.", de: "USB-UART mit vier GPIOs und separater E/A-Versorgung. QFN-24, Draufsicht."}
+  notes: {en: "The underside pad is an optional ground. Pin 16 is VPP for programming. The 24-pin CP2102N leaves pin 16 open.", de: "Das Pad auf der Unterseite ist eine optionale Masse. Pin 16 ist VPP zum Programmieren. Beim 24-poligen CP2102N bleibt Pin 16 frei."}
+  tags: ["cp2104", "qfn-24", "qfn24", "silabs", "silicon labs", "usb xpress", "usbxpress", "usb", "uart", "usb uart", "usb to serial", "usb-serial", "usb seriell", "usb-seriell", "usb ttl", "serial", "seriell", "ttl", "usb converter", "usb wandler", "usb rs232", "usb/rs232", "usb-zu-uart", "usb-uart", "cp210x"]
+  source: "Silicon Labs CP2104, pp. 8–9, pin definitions and QFN24 top view"
+  shape: {type: "qfn", pins: 24}
+  specs:
+    - {param: "type", text: {en: "USB serial bridge", de: "USB-Seriell-Wandler"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "RI", function: {en: "Ring indicator input, active low", de: "Rufanzeige, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "D+", function: {en: "USB differential data line D+", de: "Differentielle USB-Datenleitung D+"}, type: "data"}
+    - {number: "4", name: "D-", function: {en: "USB differential data line D−", de: "Differentielle USB-Datenleitung D−"}, type: "data"}
+    - {number: "5", name: "VIO", function: {en: "I/O supply for the serial interface", de: "E/A-Versorgung der seriellen Schnittstelle"}, type: "power"}
+    - {number: "6", name: "VDD", function: {en: "Internal regulator output or supply input", de: "Interner Reglerausgang oder Versorgungseingang"}, type: "power"}
+    - {number: "7", name: "REGIN", function: {en: "Supply input for the internal regulator", de: "Versorgungseingang des internen Reglers"}, type: "power"}
+    - {number: "8", name: "VBUS", function: {en: "USB bus voltage detection input", de: "Eingang zur Erkennung der USB-Busspannung"}, type: "signal"}
+    - {number: "9", name: "/RST", function: {en: "Active-low reset input and open-drain reset output", de: "Low-aktiver Reset-Eingang und Open-Drain-Reset-Ausgang"}, type: "signal"}
+    - {number: "10", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "11", name: "GPIO3", function: {en: "Configurable I/O 3", de: "Konfigurierbarer Ein-/Ausgang 3"}, type: "io"}
+    - {number: "12", name: "GPIO2", function: {en: "Configurable I/O 2", de: "Konfigurierbarer Ein-/Ausgang 2"}, type: "io"}
+    - {number: "13", name: "GPIO1", function: {en: "Configurable I/O 1", de: "Konfigurierbarer Ein-/Ausgang 1"}, type: "io"}
+    - {number: "14", name: "GPIO0", function: {en: "Configurable I/O 0", de: "Konfigurierbarer Ein-/Ausgang 0"}, type: "io"}
+    - {number: "15", name: "/SUSPEND", function: {en: "Low during USB suspend", de: "Low im USB-Ruhezustand"}, type: "signal"}
+    - {number: "16", name: "VPP", function: {en: "Programming supply capacitor for OTP memory", de: "Kondensator für die Programmierspannung des OTP-Speichers"}, type: "power"}
+    - {number: "17", name: "SUSPEND", function: {en: "High during USB suspend", de: "High im USB-Ruhezustand"}, type: "signal"}
+    - {number: "18", name: "CTS", function: {en: "Clear to send input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "19", name: "RTS", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "20", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "21", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "22", name: "DSR", function: {en: "Data set ready input, active low", de: "Modem bereit, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "23", name: "DTR", function: {en: "Data terminal ready output, active low", de: "Endgerät bereit, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "24", name: "DCD", function: {en: "Carrier detect input, active low", de: "Trägererkennung, Low-aktiver Eingang"}, type: "signal"}
+
+- id: cp2102n_qfn28
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CP2102N (QFN-28)", da: "CP2102N (QFN-28)", de: "CP2102N (QFN-28)", el: "CP2102N (QFN-28)", en: "CP2102N (QFN-28)", es: "CP2102N (QFN-28)", fr: "CP2102N (QFN-28)", hi: "CP2102N (QFN-28)", it: "CP2102N (QFN-28)", ja: "CP2102N (QFN-28)", nl: "CP2102N (QFN-28)", "no": "CP2102N (QFN-28)", pl: "CP2102N (QFN-28)", pt: "CP2102N (QFN-28)", sv: "CP2102N (QFN-28)", zh: "CP2102N (QFN-28)"}
+  doc: {en: "Silicon Labs USB UART with configurable GPIO functions. QFN-28, top view.", de: "USB-UART von Silicon Labs mit konfigurierbaren GPIO-Funktionen. QFN-28, Draufsicht."}
+  notes: {en: "This package brings out three charging signals and seven GPIOs. The center pad is ground.", de: "Dieses Gehäuse führt drei Ladesignale und sieben GPIOs heraus. Das Mittelpad ist Masse."}
+  tags: ["cp2102n_qfn28", "cp2102n", "qfn-28", "qfn28", "silabs", "silicon labs", "usb xpress", "usbxpress", "usb", "uart", "usb uart", "usb to serial", "usb-serial", "usb seriell", "usb-seriell", "usb ttl", "serial", "seriell", "ttl", "usb converter", "usb wandler", "usb rs232", "usb/rs232", "usb-zu-uart", "usb-uart", "cp210x", "cp2102n-a02-gqfn28"]
+  source: "Silicon Labs CP2102N data sheet, Fig. 5.1 and Table 5.1, QFN28"
+  shape: {type: "qfn", pins: 28}
+  specs:
+    - {param: "type", text: {en: "USB serial bridge", de: "USB-Seriell-Wandler"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "DCD", function: {en: "Carrier detect input, active low", de: "Trägererkennung, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "2", name: "RI/CLK", function: {en: "Active-low ring indicator input or clock output", de: "Low-aktiver Rufeingang oder Taktausgang"}, type: "signal"}
+    - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "4", name: "D+", function: {en: "USB differential data line D+", de: "Differentielle USB-Datenleitung D+"}, type: "data"}
+    - {number: "5", name: "D-", function: {en: "USB differential data line D−", de: "Differentielle USB-Datenleitung D−"}, type: "data"}
+    - {number: "6", name: "VDD", function: {en: "Internal regulator output or supply input", de: "Interner Reglerausgang oder Versorgungseingang"}, type: "power"}
+    - {number: "7", name: "VREGIN", function: {en: "Supply input for the internal regulator", de: "Versorgungseingang des internen Reglers"}, type: "power"}
+    - {number: "8", name: "VBUS", function: {en: "USB bus voltage detection input", de: "Eingang zur Erkennung der USB-Busspannung"}, type: "signal"}
+    - {number: "9", name: "/RST", function: {en: "Active-low reset input and open-drain reset output", de: "Low-aktiver Reset-Eingang und Open-Drain-Reset-Ausgang"}, type: "signal"}
+    - {number: "10", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "11", name: "/SUSPEND", function: {en: "Low during USB suspend", de: "Low im USB-Ruhezustand"}, type: "signal"}
+    - {number: "12", name: "SUSPEND", function: {en: "High during USB suspend", de: "High im USB-Ruhezustand"}, type: "signal"}
+    - {number: "13", name: "CHREN", function: {en: "Charger enable output", de: "Freigabeausgang für das Ladegerät"}, type: "signal"}
+    - {number: "14", name: "CHR1", function: {en: "Charger detection status", de: "Status der Ladegeräterkennung"}, type: "signal"}
+    - {number: "15", name: "CHR0", function: {en: "Charger detection status", de: "Status der Ladegeräterkennung"}, type: "signal"}
+    - {number: "16", name: "GPIO3/WAKE", function: {en: "Configurable I/O or remote wake", de: "Konfigurierbarer Ein-/Ausgang oder Fernaufwecken"}, type: "io"}
+    - {number: "17", name: "GPIO2/RS485", function: {en: "Configurable I/O or RS-485 direction", de: "Konfigurierbarer Ein-/Ausgang oder RS-485-Richtung"}, type: "io"}
+    - {number: "18", name: "GPIO1/RXT", function: {en: "Configurable I/O or receive LED", de: "Konfigurierbarer Ein-/Ausgang oder Empfangs-LED"}, type: "io"}
+    - {number: "19", name: "GPIO0/TXT", function: {en: "Configurable I/O or transmit LED", de: "Konfigurierbarer Ein-/Ausgang oder Sende-LED"}, type: "io"}
+    - {number: "20", name: "GPIO6", function: {en: "Configurable I/O 6", de: "Konfigurierbarer Ein-/Ausgang 6"}, type: "io"}
+    - {number: "21", name: "GPIO5", function: {en: "Configurable I/O 5", de: "Konfigurierbarer Ein-/Ausgang 5"}, type: "io"}
+    - {number: "22", name: "GPIO4", function: {en: "Configurable I/O 4", de: "Konfigurierbarer Ein-/Ausgang 4"}, type: "io"}
+    - {number: "23", name: "CTS", function: {en: "Clear to send input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "24", name: "RTS", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "25", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "26", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "27", name: "DSR", function: {en: "Data set ready input, active low", de: "Modem bereit, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "28", name: "DTR", function: {en: "Data terminal ready output, active low", de: "Endgerät bereit, Low-aktiver Ausgang"}, type: "signal"}
+
+- id: cp2102n_qfn24
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CP2102N (QFN-24)", da: "CP2102N (QFN-24)", de: "CP2102N (QFN-24)", el: "CP2102N (QFN-24)", en: "CP2102N (QFN-24)", es: "CP2102N (QFN-24)", fr: "CP2102N (QFN-24)", hi: "CP2102N (QFN-24)", it: "CP2102N (QFN-24)", ja: "CP2102N (QFN-24)", nl: "CP2102N (QFN-24)", "no": "CP2102N (QFN-24)", pl: "CP2102N (QFN-24)", pt: "CP2102N (QFN-24)", sv: "CP2102N (QFN-24)", zh: "CP2102N (QFN-24)"}
+  doc: {en: "Silicon Labs USB UART with configurable GPIO functions. QFN-24, top view.", de: "USB-UART von Silicon Labs mit konfigurierbaren GPIO-Funktionen. QFN-24, Draufsicht."}
+  notes: {en: "Pin 5 sets the I/O supply. Pins 10 and 16 are NC. The center pad is ground.", de: "Pin 5 legt die E/A-Versorgung fest. Pin 10 und 16 bleiben frei. Das Mittelpad ist Masse."}
+  tags: ["cp2102n_qfn24", "cp2102n", "qfn-24", "qfn24", "silabs", "silicon labs", "usb xpress", "usbxpress", "usb", "uart", "usb uart", "usb to serial", "usb-serial", "usb seriell", "usb-seriell", "usb ttl", "serial", "seriell", "ttl", "usb converter", "usb wandler", "usb rs232", "usb/rs232", "usb-zu-uart", "usb-uart", "cp210x", "cp2102n-a02-gqfn24"]
+  source: "Silicon Labs CP2102N data sheet, Fig. 5.2 and Table 5.2, QFN24"
+  shape: {type: "qfn", pins: 24}
+  specs:
+    - {param: "type", text: {en: "USB serial bridge", de: "USB-Seriell-Wandler"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "RI/CLK", function: {en: "Active-low ring indicator input or clock output", de: "Low-aktiver Rufeingang oder Taktausgang"}, type: "signal"}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "D+", function: {en: "USB differential data line D+", de: "Differentielle USB-Datenleitung D+"}, type: "data"}
+    - {number: "4", name: "D-", function: {en: "USB differential data line D−", de: "Differentielle USB-Datenleitung D−"}, type: "data"}
+    - {number: "5", name: "VIO", function: {en: "I/O supply for the serial interface", de: "E/A-Versorgung der seriellen Schnittstelle"}, type: "power"}
+    - {number: "6", name: "VDD", function: {en: "Internal regulator output or supply input", de: "Interner Reglerausgang oder Versorgungseingang"}, type: "power"}
+    - {number: "7", name: "VREGIN", function: {en: "Supply input for the internal regulator", de: "Versorgungseingang des internen Reglers"}, type: "power"}
+    - {number: "8", name: "VBUS", function: {en: "USB bus voltage detection input", de: "Eingang zur Erkennung der USB-Busspannung"}, type: "signal"}
+    - {number: "9", name: "/RST", function: {en: "Active-low reset input and open-drain reset output", de: "Low-aktiver Reset-Eingang und Open-Drain-Reset-Ausgang"}, type: "signal"}
+    - {number: "10", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "11", name: "GPIO3/WAKE", function: {en: "Configurable I/O or remote wake", de: "Konfigurierbarer Ein-/Ausgang oder Fernaufwecken"}, type: "io"}
+    - {number: "12", name: "GPIO2/RS485", function: {en: "Configurable I/O or RS-485 direction", de: "Konfigurierbarer Ein-/Ausgang oder RS-485-Richtung"}, type: "io"}
+    - {number: "13", name: "GPIO1/RXT", function: {en: "Configurable I/O or receive LED", de: "Konfigurierbarer Ein-/Ausgang oder Empfangs-LED"}, type: "io"}
+    - {number: "14", name: "GPIO0/TXT", function: {en: "Configurable I/O or transmit LED", de: "Konfigurierbarer Ein-/Ausgang oder Sende-LED"}, type: "io"}
+    - {number: "15", name: "/SUSPEND", function: {en: "Low during USB suspend", de: "Low im USB-Ruhezustand"}, type: "signal"}
+    - {number: "16", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "17", name: "SUSPEND", function: {en: "High during USB suspend", de: "High im USB-Ruhezustand"}, type: "signal"}
+    - {number: "18", name: "CTS", function: {en: "Clear to send input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "19", name: "RTS", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "20", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "21", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "22", name: "DSR", function: {en: "Data set ready input, active low", de: "Modem bereit, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "23", name: "DTR", function: {en: "Data terminal ready output, active low", de: "Endgerät bereit, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "24", name: "DCD", function: {en: "Carrier detect input, active low", de: "Trägererkennung, Low-aktiver Eingang"}, type: "signal"}
+
+- id: cp2102n_qfn20
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CP2102N (QFN-20)", da: "CP2102N (QFN-20)", de: "CP2102N (QFN-20)", el: "CP2102N (QFN-20)", en: "CP2102N (QFN-20)", es: "CP2102N (QFN-20)", fr: "CP2102N (QFN-20)", hi: "CP2102N (QFN-20)", it: "CP2102N (QFN-20)", ja: "CP2102N (QFN-20)", nl: "CP2102N (QFN-20)", "no": "CP2102N (QFN-20)", pl: "CP2102N (QFN-20)", pt: "CP2102N (QFN-20)", sv: "CP2102N (QFN-20)", zh: "CP2102N (QFN-20)"}
+  doc: {en: "Silicon Labs USB UART with configurable GPIO functions. QFN-20, top view.", de: "USB-UART von Silicon Labs mit konfigurierbaren GPIO-Funktionen. QFN-20, Draufsicht."}
+  notes: {en: "This version has a dedicated WAKEUP pin and no DTR output. Pins 3 and 12 and the center pad are ground.", de: "Diese Version hat einen eigenen WAKEUP-Pin und keinen DTR-Ausgang. Pin 3, Pin 12 und das Mittelpad sind Masse."}
+  tags: ["cp2102n_qfn20", "cp2102n", "qfn-20", "qfn20", "silabs", "silicon labs", "usb xpress", "usbxpress", "usb", "uart", "usb uart", "usb to serial", "usb-serial", "usb seriell", "usb-seriell", "usb ttl", "serial", "seriell", "ttl", "usb converter", "usb wandler", "usb rs232", "usb/rs232", "usb-zu-uart", "usb-uart", "cp210x", "cp2102n-a02-gqfn20"]
+  source: "Silicon Labs CP2102N data sheet, Fig. 5.3 and Table 5.3, QFN20"
+  shape: {type: "qfn", pins: 20}
+  specs:
+    - {param: "type", text: {en: "USB serial bridge", de: "USB-Seriell-Wandler"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "GPIO1/RS485", function: {en: "Configurable I/O or RS-485 direction", de: "Konfigurierbarer Ein-/Ausgang oder RS-485-Richtung"}, type: "io"}
+    - {number: "2", name: "GPIO0/CLK", function: {en: "Configurable I/O or clock output", de: "Konfigurierbarer Ein-/Ausgang oder Taktausgang"}, type: "io"}
+    - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "4", name: "D+", function: {en: "USB differential data line D+", de: "Differentielle USB-Datenleitung D+"}, type: "data"}
+    - {number: "5", name: "D-", function: {en: "USB differential data line D−", de: "Differentielle USB-Datenleitung D−"}, type: "data"}
+    - {number: "6", name: "VDD", function: {en: "Internal regulator output or supply input", de: "Interner Reglerausgang oder Versorgungseingang"}, type: "power"}
+    - {number: "7", name: "VREGIN", function: {en: "Supply input for the internal regulator", de: "Versorgungseingang des internen Reglers"}, type: "power"}
+    - {number: "8", name: "VBUS", function: {en: "USB bus voltage detection input", de: "Eingang zur Erkennung der USB-Busspannung"}, type: "signal"}
+    - {number: "9", name: "/RST", function: {en: "Active-low reset input and open-drain reset output", de: "Low-aktiver Reset-Eingang und Open-Drain-Reset-Ausgang"}, type: "signal"}
+    - {number: "10", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "11", name: "/SUSPEND", function: {en: "Low during USB suspend", de: "Low im USB-Ruhezustand"}, type: "signal"}
+    - {number: "12", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "13", name: "WAKEUP", function: {en: "USB remote wake input", de: "Eingang zum Aufwecken des USB-Hosts"}, type: "signal"}
+    - {number: "14", name: "SUSPEND", function: {en: "High during USB suspend", de: "High im USB-Ruhezustand"}, type: "signal"}
+    - {number: "15", name: "CTS", function: {en: "Clear to send input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "16", name: "RTS", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "17", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "18", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "19", name: "GPIO3/RXT", function: {en: "Configurable I/O or receive LED", de: "Konfigurierbarer Ein-/Ausgang oder Empfangs-LED"}, type: "io"}
+    - {number: "20", name: "GPIO2/TXT", function: {en: "Configurable I/O or transmit LED", de: "Konfigurierbarer Ein-/Ausgang oder Sende-LED"}, type: "io"}
+
+- id: ft230xs
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "FT230XS (SSOP-16)", da: "FT230XS (SSOP-16)", de: "FT230XS (SSOP-16)", el: "FT230XS (SSOP-16)", en: "FT230XS (SSOP-16)", es: "FT230XS (SSOP-16)", fr: "FT230XS (SSOP-16)", hi: "FT230XS (SSOP-16)", it: "FT230XS (SSOP-16)", ja: "FT230XS (SSOP-16)", nl: "FT230XS (SSOP-16)", "no": "FT230XS (SSOP-16)", pl: "FT230XS (SSOP-16)", pt: "FT230XS (SSOP-16)", sv: "FT230XS (SSOP-16)", zh: "FT230XS (SSOP-16)"}
+  doc: {en: "FTDI X-series UART bridge with RTS and CTS. SSOP-16, top view.", de: "UART-Wandler der FTDI-X-Serie mit RTS und CTS. SSOP-16, Draufsicht."}
+  notes: {en: "VCCIO sets the serial logic level. CBUS0 to CBUS3 have programmable functions. The QFN variant uses different numbers.", de: "VCCIO bestimmt den Logikpegel. Die Funktionen von CBUS0 bis CBUS3 sind programmierbar. Die QFN-Variante ist anders nummeriert."}
+  tags: ["ft230xs", "ssop-16", "ssop16", "ftdi", "usb", "uart", "usb uart", "usb to serial", "usb-serial", "usb seriell", "usb-seriell", "usb ttl", "serial", "seriell", "ttl", "usb converter", "usb wandler", "usb rs232", "usb/rs232", "usb-zu-uart", "usb-uart", "ft230x", "ft230"]
+  source: "FTDI FT230X FT_000566 v1.6, pp. 8–9, Fig. 3.2 and Tables 3.4–3.6, SSOP"
+  shape: {type: "soic", pins: 16}
+  specs:
+    - {param: "type", text: {en: "USB serial bridge", de: "USB-Seriell-Wandler"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "2", name: "RTS#", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "3", name: "VCCIO", function: {en: "I/O supply for the serial interface", de: "E/A-Versorgung der seriellen Schnittstelle"}, type: "power"}
+    - {number: "4", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "5", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "6", name: "CTS#", function: {en: "Clear to send input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "7", name: "CBUS2", function: {en: "Configurable I/O 2", de: "Konfigurierbarer Ein-/Ausgang 2"}, type: "io"}
+    - {number: "8", name: "USBDP", function: {en: "USB differential data line D+", de: "Differentielle USB-Datenleitung D+"}, type: "data"}
+    - {number: "9", name: "USBDM", function: {en: "USB differential data line D−", de: "Differentielle USB-Datenleitung D−"}, type: "data"}
+    - {number: "10", name: "3V3OUT", function: {en: "3.3 V regulator output or input in 3.3 V mode", de: "3,3-V-Reglerausgang bzw. Eingang im 3,3-V-Betrieb"}, type: "power"}
+    - {number: "11", name: "RESET#", function: {en: "Active-low reset input", de: "Low-aktiver Reset-Eingang"}, type: "signal"}
+    - {number: "12", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "13", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "14", name: "CBUS1", function: {en: "Configurable I/O 1", de: "Konfigurierbarer Ein-/Ausgang 1"}, type: "io"}
+    - {number: "15", name: "CBUS0", function: {en: "Configurable I/O 0", de: "Konfigurierbarer Ein-/Ausgang 0"}, type: "io"}
+    - {number: "16", name: "CBUS3", function: {en: "Configurable I/O 3", de: "Konfigurierbarer Ein-/Ausgang 3"}, type: "io"}
+
+- id: ft231xs
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "FT231XS (SSOP-20)", da: "FT231XS (SSOP-20)", de: "FT231XS (SSOP-20)", el: "FT231XS (SSOP-20)", en: "FT231XS (SSOP-20)", es: "FT231XS (SSOP-20)", fr: "FT231XS (SSOP-20)", hi: "FT231XS (SSOP-20)", it: "FT231XS (SSOP-20)", ja: "FT231XS (SSOP-20)", nl: "FT231XS (SSOP-20)", "no": "FT231XS (SSOP-20)", pl: "FT231XS (SSOP-20)", pt: "FT231XS (SSOP-20)", sv: "FT231XS (SSOP-20)", zh: "FT231XS (SSOP-20)"}
+  doc: {en: "FTDI X-series UART bridge with full modem handshake. SSOP-20, top view.", de: "UART-Wandler der FTDI-X-Serie mit vollständigen Modemsignalen. SSOP-20, Draufsicht."}
+  notes: {en: "TXD and DTR# face each other at the pin 1 end. VCCIO supplies the serial I/O. Use the SSOP pin numbering here.", de: "TXD und DTR# liegen sich am Ende mit Pin 1 gegenüber. VCCIO versorgt die seriellen Ein- und Ausgänge. Gezeigt ist die SSOP-Nummerierung."}
+  tags: ["ft231xs", "ssop-20", "ssop20", "ftdi", "usb", "uart", "usb uart", "usb to serial", "usb-serial", "usb seriell", "usb-seriell", "usb ttl", "serial", "seriell", "ttl", "usb converter", "usb wandler", "usb rs232", "usb/rs232", "usb-zu-uart", "usb-uart", "ft231x", "ft231"]
+  source: "FTDI FT231X FT_000565 v1.2, pp. 9–10, SSOP20 schematic and pin descriptions"
+  shape: {type: "soic", pins: 20}
+  specs:
+    - {param: "type", text: {en: "USB serial bridge", de: "USB-Seriell-Wandler"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "DTR#", function: {en: "Data terminal ready output, active low", de: "Endgerät bereit, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "2", name: "RTS#", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "3", name: "VCCIO", function: {en: "I/O supply for the serial interface", de: "E/A-Versorgung der seriellen Schnittstelle"}, type: "power"}
+    - {number: "4", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "5", name: "RI#", function: {en: "Ring indicator input, active low", de: "Rufanzeige, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "6", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "7", name: "DSR#", function: {en: "Data set ready input, active low", de: "Modem bereit, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "8", name: "DCD#", function: {en: "Carrier detect input, active low", de: "Trägererkennung, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "9", name: "CTS#", function: {en: "Clear to send input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "10", name: "CBUS2", function: {en: "Configurable I/O 2", de: "Konfigurierbarer Ein-/Ausgang 2"}, type: "io"}
+    - {number: "11", name: "USBDP", function: {en: "USB differential data line D+", de: "Differentielle USB-Datenleitung D+"}, type: "data"}
+    - {number: "12", name: "USBDM", function: {en: "USB differential data line D−", de: "Differentielle USB-Datenleitung D−"}, type: "data"}
+    - {number: "13", name: "3V3OUT", function: {en: "3.3 V regulator output or input in 3.3 V mode", de: "3,3-V-Reglerausgang bzw. Eingang im 3,3-V-Betrieb"}, type: "power"}
+    - {number: "14", name: "RESET#", function: {en: "Active-low reset input", de: "Low-aktiver Reset-Eingang"}, type: "signal"}
+    - {number: "15", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "16", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "17", name: "CBUS1", function: {en: "Configurable I/O 1", de: "Konfigurierbarer Ein-/Ausgang 1"}, type: "io"}
+    - {number: "18", name: "CBUS0", function: {en: "Configurable I/O 0", de: "Konfigurierbarer Ein-/Ausgang 0"}, type: "io"}
+    - {number: "19", name: "CBUS3", function: {en: "Configurable I/O 3", de: "Konfigurierbarer Ein-/Ausgang 3"}, type: "io"}
+    - {number: "20", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+
+- id: pl2303hxd
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "PL2303HXD (SSOP-28)", da: "PL2303HXD (SSOP-28)", de: "PL2303HXD (SSOP-28)", el: "PL2303HXD (SSOP-28)", en: "PL2303HXD (SSOP-28)", es: "PL2303HXD (SSOP-28)", fr: "PL2303HXD (SSOP-28)", hi: "PL2303HXD (SSOP-28)", it: "PL2303HXD (SSOP-28)", ja: "PL2303HXD (SSOP-28)", nl: "PL2303HXD (SSOP-28)", "no": "PL2303HXD (SSOP-28)", pl: "PL2303HXD (SSOP-28)", pt: "PL2303HXD (SSOP-28)", sv: "PL2303HXD (SSOP-28)", zh: "PL2303HXD (SSOP-28)"}
+  doc: {en: "PL-2303HX revision D USB serial bridge. SSOP-28, top view.", de: "USB-Seriell-Wandler PL-2303HX in Revision D. SSOP-28, Draufsicht."}
+  notes: {en: "Only the HXD revision is shown. VDD_325 supplies the UART pins. The reserved pin 28 must remain open. A hash marks active-low signals.", de: "Die Belegung gilt für Revision HXD. VDD_325 versorgt die UART-Pins. Der reservierte Pin 28 bleibt offen. Eine Raute kennzeichnet Low-aktive Signale."}
+  tags: ["pl2303hxd", "ssop-28", "ssop28", "prolific", "usb", "uart", "usb uart", "usb to serial", "usb-serial", "usb seriell", "usb-seriell", "usb ttl", "serial", "seriell", "ttl", "usb converter", "usb wandler", "usb rs232", "usb/rs232", "usb-zu-uart", "usb-uart", "pl2303", "pl-2303", "pl2303hx", "pl-2303hx", "pl-2303hxd"]
+  source: "Prolific PL-2303HX Rev D v1.4.4, pp. 11 and 13, Fig. 4-1 and SSOP28 pin descriptions"
+  shape: {type: "soic", pins: 28}
+  specs:
+    - {param: "type", text: {en: "USB serial bridge", de: "USB-Seriell-Wandler"}}
+    - {param: "interface", text: {en: "USB ↔ UART", de: "USB ↔ UART"}}
+  pins:
+    - {number: "1", name: "TXD", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "2", name: "DTR#", function: {en: "Data terminal ready output, active low", de: "Endgerät bereit, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "3", name: "RTS#", function: {en: "Request to send output, active low", de: "Sendeanforderung, Low-aktiver Ausgang"}, type: "signal"}
+    - {number: "4", name: "VDD_325", function: {en: "I/O supply for the serial interface", de: "E/A-Versorgung der seriellen Schnittstelle"}, type: "power"}
+    - {number: "5", name: "RXD", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "6", name: "RI#", function: {en: "Ring indicator input, active low", de: "Rufanzeige, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "9", name: "DSR#", function: {en: "Data set ready input, active low", de: "Modem bereit, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "10", name: "DCD#", function: {en: "Carrier detect input, active low", de: "Trägererkennung, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "11", name: "CTS#", function: {en: "Clear to send input, active low", de: "Sendefreigabe, Low-aktiver Eingang"}, type: "signal"}
+    - {number: "12", name: "SHTD_N", function: {en: "External RS-232 transceiver shutdown control", de: "Abschaltsignal für den externen RS-232-Transceiver"}, type: "signal"}
+    - {number: "13", name: "GP3", function: {en: "Configurable I/O 3", de: "Konfigurierbarer Ein-/Ausgang 3"}, type: "io"}
+    - {number: "14", name: "GP2", function: {en: "Configurable I/O 2", de: "Konfigurierbarer Ein-/Ausgang 2"}, type: "io"}
+    - {number: "15", name: "DP", function: {en: "USB differential data line D+", de: "Differentielle USB-Datenleitung D+"}, type: "data"}
+    - {number: "16", name: "DM", function: {en: "USB differential data line D−", de: "Differentielle USB-Datenleitung D−"}, type: "data"}
+    - {number: "17", name: "VO_33", function: {en: "3.3 V regulator output", de: "3,3-V-Reglerausgang"}, type: "power"}
+    - {number: "18", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "19", name: "RESET#", function: {en: "Active-low reset input", de: "Low-aktiver Reset-Eingang"}, type: "signal"}
+    - {number: "20", name: "VDD_5", function: {en: "Supply input for the internal regulator", de: "Versorgungseingang des internen Reglers"}, type: "power"}
+    - {number: "21", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "22", name: "GP0", function: {en: "Configurable I/O 0", de: "Konfigurierbarer Ein-/Ausgang 0"}, type: "io"}
+    - {number: "23", name: "GP1", function: {en: "Configurable I/O 1", de: "Konfigurierbarer Ein-/Ausgang 1"}, type: "io"}
+    - {number: "24", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "25", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "26", name: "TEST", function: {en: "Test mode control", de: "Steuereingang für Testbetrieb"}, type: "signal"}
+    - {number: "27", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "28", name: "RESERVED", function: {en: "Reserved, leave floating", de: "Reserviert, offen lassen"}, type: "nc"}
+
+- id: mcp2221a
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MCP2221A (DIP-14)", da: "MCP2221A (DIP-14)", de: "MCP2221A (DIP-14)", el: "MCP2221A (DIP-14)", en: "MCP2221A (DIP-14)", es: "MCP2221A (DIP-14)", fr: "MCP2221A (DIP-14)", hi: "MCP2221A (DIP-14)", it: "MCP2221A (DIP-14)", ja: "MCP2221A (DIP-14)", nl: "MCP2221A (DIP-14)", "no": "MCP2221A (DIP-14)", pl: "MCP2221A (DIP-14)", pt: "MCP2221A (DIP-14)", sv: "MCP2221A (DIP-14)", zh: "MCP2221A (DIP-14)"}
+  doc: {en: "USB bridge for UART and I²C with four programmable pins. DIP-14, top view.", de: "USB-Brücke für UART und I²C mit vier programmierbaren Pins. DIP-14, Draufsicht."}
+  notes: {en: "URX receives at pin 5 and UTX transmits at pin 6. The I²C pair on pins 9 and 10 operates independently of the UART.", de: "URX empfängt an Pin 5 und UTX sendet an Pin 6. Das I²C-Paar an Pin 9 und 10 arbeitet unabhängig von der UART."}
+  tags: ["mcp2221a", "dip-14", "dip14", "microchip", "usb", "uart", "usb uart", "usb to serial", "usb-serial", "usb seriell", "usb-seriell", "usb ttl", "serial", "seriell", "ttl", "usb converter", "usb wandler", "usb rs232", "usb/rs232", "usb-zu-uart", "usb-uart", "i2c", "mcp2221", "usb i2c"]
+  source: "Microchip MCP2221A DS20005565B, pp. 2–3, PDIP drawing and Table 1-1"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "USB serial bridge", de: "USB-Seriell-Wandler"}}
+    - {param: "interface", text: {en: "USB ↔ UART, I²C", de: "USB ↔ UART, I²C"}}
+  pins:
+    - {number: "1", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "2", name: "GP0", function: {en: "Configurable I/O 0", de: "Konfigurierbarer Ein-/Ausgang 0"}, type: "io"}
+    - {number: "3", name: "GP1", function: {en: "Configurable I/O 1", de: "Konfigurierbarer Ein-/Ausgang 1"}, type: "io"}
+    - {number: "4", name: "/RST", function: {en: "Active-low reset input", de: "Low-aktiver Reset-Eingang"}, type: "signal"}
+    - {number: "5", name: "URX", function: {en: "UART receive input, from the target TX", de: "UART-Empfangseingang vom TX des Zielgeräts"}, type: "data"}
+    - {number: "6", name: "UTX", function: {en: "UART transmit output, to the target RX", de: "UART-Sendeausgang zum RX des Zielgeräts"}, type: "data"}
+    - {number: "7", name: "GP2", function: {en: "Configurable I/O 2", de: "Konfigurierbarer Ein-/Ausgang 2"}, type: "io"}
+    - {number: "8", name: "GP3", function: {en: "Configurable I/O 3", de: "Konfigurierbarer Ein-/Ausgang 3"}, type: "io"}
+    - {number: "9", name: "SDA", function: {en: "I²C serial data", de: "Serielle I²C-Daten"}, type: "data"}
+    - {number: "10", name: "SCL", function: {en: "I²C serial clock", de: "Serieller I²C-Takt"}, type: "signal"}
+    - {number: "11", name: "VUSB", function: {en: "USB transceiver supply and regulator capacitor", de: "USB-Transceiverversorgung und Stützkondensator"}, type: "power"}
+    - {number: "12", name: "D-", function: {en: "USB differential data line D−", de: "Differentielle USB-Datenleitung D−"}, type: "data"}
+    - {number: "13", name: "D+", function: {en: "USB differential data line D+", de: "Differentielle USB-Datenleitung D+"}, type: "data"}
+    - {number: "14", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}

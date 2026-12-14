@@ -1,0 +1,65 @@
+{
+  "pinout": "adafruit_cp210x_friend",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 1,
+        "signal": 2,
+        "power": 1,
+        "data": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Adafruit CP2104 and CP2102N Friend guide, pp. 6–8, Pinouts photographs and FTDI Data Pins"
+        },
+        {
+          "number": "2",
+          "name": "CTS",
+          "type": "signal",
+          "ref": "Adafruit CP2104 and CP2102N Friend guide, pp. 6–8, Pinouts photographs and FTDI Data Pins"
+        },
+        {
+          "number": "3",
+          "name": "5V",
+          "type": "power",
+          "ref": "Adafruit CP2104 and CP2102N Friend guide, pp. 6–8, Pinouts photographs and FTDI Data Pins"
+        },
+        {
+          "number": "4",
+          "name": "TXD",
+          "type": "data",
+          "ref": "Adafruit CP2104 and CP2102N Friend guide, pp. 6–8, Pinouts photographs and FTDI Data Pins"
+        },
+        {
+          "number": "5",
+          "name": "RXD",
+          "type": "data",
+          "ref": "Adafruit CP2104 and CP2102N Friend guide, pp. 6–8, Pinouts photographs and FTDI Data Pins"
+        },
+        {
+          "number": "6",
+          "name": "RTS",
+          "type": "signal",
+          "ref": "Adafruit CP2104 and CP2102N Friend guide, pp. 6–8, Pinouts photographs and FTDI Data Pins"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Serial adapter module",
+          "ref": "Adafruit CP2104 and CP2102N Friend guide, pp. 6–8, Pinouts photographs and FTDI Data Pins"
+        },
+        {
+          "param": "interface",
+          "text": "USB ↔ UART",
+          "ref": "Adafruit CP2104 and CP2102N Friend guide, pp. 6–8, Pinouts photographs and FTDI Data Pins"
+        }
+      ]
+    }
+  ]
+}

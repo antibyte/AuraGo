@@ -1,0 +1,64 @@
+{
+  "pinout": "max202",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 7,
+        "data": 8,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "C1+",
+          "type": "power",
+          "ref": "Texas Instruments MAX202 SLLS576G, p. 3, Fig. 4-1 and Table 4-1"
+        },
+        {
+          "number": "7",
+          "name": "DOUT2",
+          "type": "data",
+          "ref": "Texas Instruments MAX202 SLLS576G, p. 3, Fig. 4-1 and Table 4-1"
+        },
+        {
+          "number": "8",
+          "name": "RIN2",
+          "type": "data",
+          "ref": "Texas Instruments MAX202 SLLS576G, p. 3, Fig. 4-1 and Table 4-1"
+        },
+        {
+          "number": "11",
+          "name": "DIN1",
+          "type": "data",
+          "ref": "Texas Instruments MAX202 SLLS576G, p. 3, Fig. 4-1 and Table 4-1"
+        },
+        {
+          "number": "14",
+          "name": "DOUT1",
+          "type": "data",
+          "ref": "Texas Instruments MAX202 SLLS576G, p. 3, Fig. 4-1 and Table 4-1"
+        },
+        {
+          "number": "16",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Texas Instruments MAX202 SLLS576G, p. 3, Fig. 4-1 and Table 4-1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Two drivers and two receivers",
+          "ref": "Texas Instruments MAX202 SLLS576G, p. 3, Fig. 4-1 and Table 4-1"
+        },
+        {
+          "param": "interface",
+          "text": "UART ↔ RS-232",
+          "ref": "Texas Instruments MAX202 SLLS576G, p. 3, Fig. 4-1 and Table 4-1"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "pinout": "cp2102n_qfn28",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 13,
+        "ground": 1,
+        "data": 4,
+        "power": 2,
+        "nc": 1,
+        "io": 7
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "DCD",
+          "type": "signal",
+          "ref": "Silicon Labs CP2102N data sheet, Fig. 5.1 and Table 5.1, QFN28"
+        },
+        {
+          "number": "4",
+          "name": "D+",
+          "type": "data",
+          "ref": "Silicon Labs CP2102N data sheet, Fig. 5.1 and Table 5.1, QFN28"
+        },
+        {
+          "number": "13",
+          "name": "CHREN",
+          "type": "signal",
+          "ref": "Silicon Labs CP2102N data sheet, Fig. 5.1 and Table 5.1, QFN28"
+        },
+        {
+          "number": "15",
+          "name": "CHR0",
+          "type": "signal",
+          "ref": "Silicon Labs CP2102N data sheet, Fig. 5.1 and Table 5.1, QFN28"
+        },
+        {
+          "number": "17",
+          "name": "GPIO2/RS485",
+          "type": "io",
+          "ref": "Silicon Labs CP2102N data sheet, Fig. 5.1 and Table 5.1, QFN28"
+        },
+        {
+          "number": "26",
+          "name": "TXD",
+          "type": "data",
+          "ref": "Silicon Labs CP2102N data sheet, Fig. 5.1 and Table 5.1, QFN28"
+        },
+        {
+          "number": "28",
+          "name": "DTR",
+          "type": "signal",
+          "ref": "Silicon Labs CP2102N data sheet, Fig. 5.1 and Table 5.1, QFN28"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "USB serial bridge",
+          "ref": "Silicon Labs CP2102N data sheet, Fig. 5.1 and Table 5.1, QFN28"
+        },
+        {
+          "param": "interface",
+          "text": "USB ↔ UART",
+          "ref": "Silicon Labs CP2102N data sheet, Fig. 5.1 and Table 5.1, QFN28"
+        }
+      ]
+    }
+  ]
+}

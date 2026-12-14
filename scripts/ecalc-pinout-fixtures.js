@@ -176,6 +176,10 @@
     out.push(item('fx_pin_soic16', 'ics', 'Fixture: SOIC-16', shape({ type: 'soic', drawn: 'top', pins: 16 }), range(1, 16)));
     out.push(item('fx_pin_soic64', 'ics', 'Fixture: SOIC-64 (dicht)', shape({ type: 'soic', drawn: 'top', pins: 64 }), range(1, 64)));
 
+    for (const [type, pins] of [['qfn', 8], ['qfn', 28], ['qfp', 44], ['qfp', 100], ['qfp', 144]]) {
+        out.push(item('fx_pin_' + type + pins, 'ics', type.toUpperCase() + '-' + pins, shape({ type, drawn: 'top', pins }), range(1, pins)));
+    }
+
     // ---- key data: long names and conditions, all three sections, specs that change with the variant ----
     const spec = (param, section, symbol, name, dim, unit, min, typ, max, text, cond) => ({
         param, section, symbol, name, dim, unit: unit || '', min: min === undefined ? null : min, typ: typ === undefined ? null : typ, max: max === undefined ? null : max,

@@ -1,0 +1,58 @@
+{
+  "pinout": "ch32v003j4m6",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 6,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "PD6/PA1",
+          "type": "io",
+          "ref": "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003J4M6 and SOP8 column for shared pads"
+        },
+        {
+          "number": "2",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003J4M6 and SOP8 column for shared pads"
+        },
+        {
+          "number": "4",
+          "name": "VDD",
+          "type": "power",
+          "ref": "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003J4M6 and SOP8 column for shared pads"
+        },
+        {
+          "number": "7",
+          "name": "PC4/ADC2",
+          "type": "io",
+          "ref": "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003J4M6 and SOP8 column for shared pads"
+        },
+        {
+          "number": "8",
+          "name": "PD1/PD4/PD5",
+          "type": "io",
+          "ref": "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003J4M6 and SOP8 column for shared pads"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32-bit RISC-V MCU",
+          "ref": "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003J4M6 and SOP8 column for shared pads"
+        },
+        {
+          "param": "interface",
+          "text": "UART, I²C, SWIO",
+          "ref": "WCH CH32V003DS0 V1.7, pp. 9–11, sections 2.1 and 2.2, CH32V003J4M6 and SOP8 column for shared pads"
+        }
+      ]
+    }
+  ]
+}

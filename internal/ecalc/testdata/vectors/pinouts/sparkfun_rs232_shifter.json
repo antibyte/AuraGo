@@ -1,0 +1,52 @@
+{
+  "pinout": "sparkfun_rs232_shifter",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "data": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "SparkFun RS232 Shifter schematic v15, JP2, U2 and JP1 RS-IN and RS-OUT nets"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "SparkFun RS232 Shifter schematic v15, JP2, U2 and JP1 RS-IN and RS-OUT nets"
+        },
+        {
+          "number": "3",
+          "name": "TX",
+          "type": "data",
+          "ref": "SparkFun RS232 Shifter schematic v15, JP2, U2 and JP1 RS-IN and RS-OUT nets"
+        },
+        {
+          "number": "4",
+          "name": "RX",
+          "type": "data",
+          "ref": "SparkFun RS232 Shifter schematic v15, JP2, U2 and JP1 RS-IN and RS-OUT nets"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Serial adapter module",
+          "ref": "SparkFun RS232 Shifter schematic v15, JP2, U2 and JP1 RS-IN and RS-OUT nets"
+        },
+        {
+          "param": "interface",
+          "text": "UART ↔ RS-232",
+          "ref": "SparkFun RS232 Shifter schematic v15, JP2, U2 and JP1 RS-IN and RS-OUT nets"
+        }
+      ]
+    }
+  ]
+}

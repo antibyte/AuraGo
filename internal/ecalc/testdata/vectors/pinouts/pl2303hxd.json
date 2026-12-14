@@ -1,0 +1,73 @@
+{
+  "pinout": "pl2303hxd",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 4,
+        "signal": 9,
+        "power": 3,
+        "ground": 3,
+        "nc": 5,
+        "io": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "TXD",
+          "type": "data",
+          "ref": "Prolific PL-2303HX Rev D v1.4.4, pp. 11 and 13, Fig. 4-1 and SSOP28 pin descriptions"
+        },
+        {
+          "number": "4",
+          "name": "VDD_325",
+          "type": "power",
+          "ref": "Prolific PL-2303HX Rev D v1.4.4, pp. 11 and 13, Fig. 4-1 and SSOP28 pin descriptions"
+        },
+        {
+          "number": "5",
+          "name": "RXD",
+          "type": "data",
+          "ref": "Prolific PL-2303HX Rev D v1.4.4, pp. 11 and 13, Fig. 4-1 and SSOP28 pin descriptions"
+        },
+        {
+          "number": "15",
+          "name": "DP",
+          "type": "data",
+          "ref": "Prolific PL-2303HX Rev D v1.4.4, pp. 11 and 13, Fig. 4-1 and SSOP28 pin descriptions"
+        },
+        {
+          "number": "16",
+          "name": "DM",
+          "type": "data",
+          "ref": "Prolific PL-2303HX Rev D v1.4.4, pp. 11 and 13, Fig. 4-1 and SSOP28 pin descriptions"
+        },
+        {
+          "number": "20",
+          "name": "VDD_5",
+          "type": "power",
+          "ref": "Prolific PL-2303HX Rev D v1.4.4, pp. 11 and 13, Fig. 4-1 and SSOP28 pin descriptions"
+        },
+        {
+          "number": "28",
+          "name": "RESERVED",
+          "type": "nc",
+          "ref": "Prolific PL-2303HX Rev D v1.4.4, pp. 11 and 13, Fig. 4-1 and SSOP28 pin descriptions"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "USB serial bridge",
+          "ref": "Prolific PL-2303HX Rev D v1.4.4, pp. 11 and 13, Fig. 4-1 and SSOP28 pin descriptions"
+        },
+        {
+          "param": "interface",
+          "text": "USB ↔ UART",
+          "ref": "Prolific PL-2303HX Rev D v1.4.4, pp. 11 and 13, Fig. 4-1 and SSOP28 pin descriptions"
+        }
+      ]
+    }
+  ]
+}
