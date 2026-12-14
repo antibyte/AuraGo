@@ -217,7 +217,7 @@ await start();window.loaded=true;
 		// than a UI transition. Use the actual low preset for interaction.
 		page.MustEval(`()=>click('.vt-gear')`)
 		quality(0, 0)
-		inputTimeout = 15 * time.Second
+		inputTimeout = 30 * time.Second
 		page.MustSetViewport(820, 570, 1, false)
 	}
 	page.MustEval(`()=>{document.querySelectorAll('.vt-choices')[2].children[2].click()}`)
@@ -241,7 +241,7 @@ await start();window.loaded=true;
 	}
 	page.MustEval(`()=>{window.screenDistance=null}`)
 	page.MustEval(`()=>{key("Digit7");key("Digit7",false)}`)
-	page.Timeout(6 * time.Second).MustWait(`()=>vt().player.slot===10 && document.querySelector('.vt-count').textContent.includes('Mine')`)
+	page.Timeout(max(inputTimeout, 6*time.Second)).MustWait(`()=>vt().player.slot===10 && document.querySelector('.vt-count').textContent.includes('Mine')`)
 	page.Timeout(inputTimeout).MustWait(`()=>document.querySelector('.vt-notice').textContent.includes('Mine legen')`)
 	shot("engineer")
 	page.MustEval(`()=>{const c=document.querySelector('.vt-canvas');

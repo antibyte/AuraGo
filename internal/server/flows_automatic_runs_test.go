@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	"aurago/internal/config"
 	"aurago/internal/flows"
 	"aurago/internal/tools"
 )
@@ -48,15 +49,19 @@ func TestAudit23AutomaticRunsFollowReadOnlyAndTheFlowsSwitch(t *testing.T) {
 			t.Errorf("%s: a run was started", what)
 		}
 	}
-	s.Cfg.Tools.Missions.ReadOnly = true
+	c15PublishConfig(t, s, func(cfg *config.Config) { cfg.Tools.Missions.ReadOnly = true })
 	refused("read-only missions", tools.ErrFlowRunsPaused)
-	s.Cfg.Tools.Missions.ReadOnly = false
-	s.Cfg.Flows.Enabled = false
+	c15PublishConfig(t, s, func(cfg *config.Config) {
+		cfg.Tools.Missions.ReadOnly = false
+		cfg.Flows.Enabled = false
+	})
 	refused("flows switched off", tools.ErrFlowsUnavailable)
-	s.Cfg.Flows.Enabled = true
-	s.Cfg.Tools.Missions.Enabled = false
+	c15PublishConfig(t, s, func(cfg *config.Config) {
+		cfg.Flows.Enabled = true
+		cfg.Tools.Missions.Enabled = false
+	})
 	refused("missions switched off", tools.ErrFlowsUnavailable)
-	s.Cfg.Tools.Missions.Enabled = true
+	c15PublishConfig(t, s, func(cfg *config.Config) { cfg.Tools.Missions.Enabled = true })
 
 	before := runs()
 	if err := hooks.StartFlowRun(rec.MissionID, "", "manual", ""); err != nil {

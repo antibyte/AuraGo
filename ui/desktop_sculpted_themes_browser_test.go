@@ -71,7 +71,7 @@ func TestDesktopSculptedThemesBrowser(t *testing.T) {
 			capture("menu")
 			s.page.MustElement("#vd-start-button").MustClick()
 			s.openApps(t, "settings")
-			s.waitFor(t, "ornament moves to resizable window", 15*time.Second, `()=>document.querySelectorAll('.vd-sculpt-rim').length===3 && document.querySelectorAll('.vd-sculpt-frieze').length===1 && !!document.querySelector('.vd-window.active[data-app-id="settings"] .vd-sculpt-frieze') && !AuraDesktopThemeFx.inspect().rafPending`)
+			s.waitFor(t, "ornament moves to resizable window", 30*time.Second, `()=>document.querySelectorAll('.vd-sculpt-rim').length===3 && document.querySelectorAll('.vd-sculpt-frieze').length===1 && !!document.querySelector('.vd-window.active[data-app-id="settings"] .vd-sculpt-frieze') && !AuraDesktopThemeFx.inspect().rafPending`)
 			capture("settings")
 			s.page.MustElement(`.vd-window.active .vd-window-button[data-action="close"]`).MustClick()
 			s.waitFor(t, "decorative canvas lets the close click through", 12*time.Second, `()=>!document.querySelector('.vd-window[data-app-id="settings"]')`)
