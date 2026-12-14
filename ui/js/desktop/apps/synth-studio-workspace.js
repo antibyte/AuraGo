@@ -4,6 +4,54 @@
     const MODE_NAME = { notes: 'arrange', sound: 'sound', performance: 'perform', mix: 'mix', strudel: 'strudel', rb338: 'rb338', tracker: 'tracker', sid: 'sid' };
     const PERFORM_TABS = ['stage', 'compose'];
 
+    // A saved panel can reopen during a real click or during passive session restore.
+    // Only the latter needs to wait for input. Neither is evidence of blocked audio.
+    function deferPanelAudio(opts) {
+        return opts?.restored && !navigator.userActivation?.isActive;
+    }
+
+    function createPanelAudio(signal, changed) {
+        let blocked = false, attempt = 0, timer, watched;
+        function setBlocked(value) {
+            if (blocked === value || signal.aborted) return;
+            blocked = value;
+            changed(value);
+        }
+        function reset() {
+            attempt++;
+            clearTimeout(timer);
+            watched?.removeEventListener('statechange', stateChanged);
+            watched = null;
+            setBlocked(false);
+        }
+        function stateChanged() {
+            if (watched?.state !== 'suspended') reset();
+        }
+        signal.addEventListener('abort', reset, { once: true });
+
+        async function resume(context) {
+            if (!context || context.state === 'closed' || signal.aborted) return;
+            if (watched !== context) {
+                reset();
+                watched = context;
+                context.addEventListener('statechange', stateChanged);
+            }
+            const id = ++attempt;
+            clearTimeout(timer);
+            // Some browsers leave resume() pending until the next gesture. Give normal
+            // startup time to finish and ignore late answers after switching panels.
+            const check = () => {
+                if (id === attempt) setBlocked(context.state === 'suspended');
+            };
+            if (context.state === 'suspended') timer = setTimeout(check, 1000);
+            try { await context.resume(); } catch (_) { /* check the live state below */ }
+            if (id !== attempt) return;
+            clearTimeout(timer);
+            check();
+        }
+        return { resume, reset, get blocked() { return blocked; } };
+    }
+
     function create(root, options) {
         const { tr, signal } = options, key = 'aurago:synth-studio:view:2';
         const LIMITS = { height: [160, 900] };
@@ -360,5 +408,5 @@
         };
     }
 
-    window.SynthStudioWorkspace = { create };
+    window.SynthStudioWorkspace = { create, deferPanelAudio, createPanelAudio };
 })();

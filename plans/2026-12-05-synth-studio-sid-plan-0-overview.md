@@ -740,7 +740,7 @@ Undo and redo return the inverse syncs.
   - `isGoatSong` bytes go to the editor;
   - everything else goes to the Player;
   - an explicit `view` wins.
-- A non-restored activation creates the AudioContext inside the click. A restored activation sets `gesturePending` and shows the RB-338/Tracker click-to-start notice.
+- Create the AudioContext during the opening gesture. On passive restore, `gesturePending` waits silently for panel input. Show the sound prompt only if the context remains suspended after a resume attempt.
 - Engines: **one LiveEngine per owner.** The editor (`owner:'editor'`) uses `goat`; the Player (`owner:'player'`) uses `sidplay`.
 - `guardClose`: if modified and not read-only, it asks `confirm(tr('mode_sid'), tr('sd_close_confirm'))`. On yes it sets `discarded = true` and clears the draft.
 - `dispose` saves the draft unless the panel was discarded.

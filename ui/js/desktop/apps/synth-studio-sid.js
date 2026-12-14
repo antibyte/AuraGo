@@ -124,7 +124,8 @@
           try { context = Host.createContext(); } catch (err) { console.error(err); fail('sd_err_audio'); return null; }
           return context;
       }
-      function resumeContext() { if (context && context.state === 'suspended') context.resume().catch(() => {}).finally(refresh); }
+      const panelAudio = window.SynthStudioWorkspace.createPanelAudio(sig, refresh);
+      function resumeContext() { panelAudio.resume(context); }
       function closeLive(owner) {
           const r = lives.get(owner);
           if (!r) return;
@@ -512,17 +513,17 @@
           const playing = !!(rec && rec.ready && rec.snap && rec.snap.playing);
           let state = 'loading';
           if (failed) state = 'error';
-          else if (gesturePending) state = 'blocked';
+          else if (panelAudio.blocked) state = 'blocked';
           else if (!context || (prefs.view === 'player' && !rec)) state = 'idle';
           else if (playing) state = 'playing';
           else if (ready) state = 'ready';
           sd.dataset.sdState = state;
           sd.dataset.sdView = prefs.view;
           sd.toggleAttribute('data-sd-ready', ready);
-          const text = failed || (gesturePending ? tr('sd_audio_blocked') : state === 'loading' && active ? tr('sd_loading') : '');
+          const text = failed || (state === 'blocked' ? tr('sd_audio_blocked') : state === 'loading' && active ? tr('sd_loading') : '');
           bannerText.textContent = text;
           banner.hidden = !text;
-          banner.dataset.sdTone = failed ? 'error' : gesturePending ? 'blocked' : 'loading';
+          banner.dataset.sdTone = state;
           retry.hidden = !failed;
           const ro = readonly();
           sd.querySelectorAll('.ss-sd-toolbar [data-sd-action]').forEach(b => {
@@ -539,7 +540,11 @@
 
       // ---- activation ----
       const gestureBoot = () => {
-          if (!gesturePending || !active || disposed) return;
+          if (!active || disposed) return;
+          if (!gesturePending) {
+              if (context?.state === 'suspended') resumeContext();
+              return;
+          }
           gesturePending = false;
           if (bootAudio()) { resumeContext(); bootView(); }
           refresh();
@@ -549,13 +554,14 @@
           const was = active;
           active = !!next;
           if (active) {
-              if (opts && opts.restored && !context) gesturePending = true;
+              if (!context && window.SynthStudioWorkspace.deferPanelAudio(opts)) gesturePending = true;
               else { gesturePending = false; if (bootAudio()) { resumeContext(); bootView(); } }
               if (!frame) frame = requestAnimationFrame(tick);
               if (!draftChecked) { draftChecked = true; checkDraft(); }
               const m = modules[prefs.view];
               if (m && typeof m.render === 'function') { try { m.render(); } catch (err) { console.error(err); } }
           } else if (was) {
+              panelAudio.reset();
               saveDraftNow();
               if (frame) { cancelAnimationFrame(frame); frame = 0; }
               sd.dataset.sdPeak = '0';

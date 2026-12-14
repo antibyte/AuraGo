@@ -96,6 +96,29 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	reopen(`{"panel":"mix"}`)
 	check("restored Mix mode opens without errors", `()=>fixtureErrors.length===0&&!!synthInstance()`)
 	check("restored Mix mode shows the populated master panel", `()=>{const p=document.querySelector('[data-master-panel]');return !p.hidden&&p.querySelectorAll('[data-master-param]').length===14&&document.querySelector('[data-work-tab=mix]').getAttribute('aria-selected')==='true'}`)
+	// No user gesture has occurred yet. Restoring a saved panel is not an audio failure.
+	for _, panel := range []struct{ mode, prefix string }{{"tracker", "tk"}, {"rb338", "rb"}, {"sid", "sd"}} {
+		reopen(fmt.Sprintf(`{"panel":"%s"}`, panel.mode))
+		check("restored "+panel.mode+" waits without a blocked audio warning", fmt.Sprintf(`()=> {
+			const app = document.querySelector('.ss-app'), panel = app.querySelector('[data-%[2]s-state]');
+			return app.dataset.mode === '%[1]s' && panel?.getAttribute('data-%[2]s-state') === 'idle' &&
+				![...app.querySelectorAll('[role=status]')].some(e => e.getClientRects().length && e.textContent.includes(t('synthStudio.%[2]s_audio_blocked')));
+		}`, panel.mode, panel.prefix))
+	}
+	page.MustElement("[data-sd-docstate]").MustClick()
+	waitForJSBool(t, page, `()=>!!document.querySelector('.ss-sd[data-sd-ready]') && synthInstance().sid().live().output.context.state === 'running'`)
+	check("first click starts restored SID Studio", `()=>document.querySelector('[data-sd-banner]').hidden && !fixtureErrors.length`)
+	// Refuse a resume on the real context, then let the next panel click retry it.
+	page.MustEval(`async()=> {
+		const ctx = synthInstance().sid().live().output.context;
+		await ctx.suspend();
+		ctx.resume = () => Promise.reject(new DOMException('Gesture required', 'NotAllowedError'));
+	}`)
+	page.MustElement("[data-sd-docstate]").MustClick()
+	waitForJSBool(t, page, `()=>document.querySelector('[data-sd-banner-text]').textContent === t('synthStudio.sd_audio_blocked')`)
+	page.MustEval(`()=>delete synthInstance().sid().live().output.context.resume`)
+	page.MustElement("[data-sd-banner]").MustClick()
+	waitForJSBool(t, page, `()=>document.querySelector('[data-sd-banner]').hidden && synthInstance().sid().live().output.context.state === 'running'`)
 	reopen("")
 	check("stored mode restored for later checks", `()=>fixtureErrors.length===0&&document.querySelector('[data-master-panel]').hidden`)
 	page.MustElement("[data-template=electronic]").MustClick()
@@ -549,6 +572,15 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 			t.Fatalf("%s is not served: status %d, length %d", asset, resp.StatusCode, size)
 		}
 	}
+	page.MustEval(`()=> {
+		const host = SynthStudioRB338Host, live = host.live;
+		host.live = opts => {
+			host.live = live;
+			const engine = live(opts);
+			window.rbContext = engine.context;
+			return engine;
+		};
+	}`)
 	page.MustElement("[data-work-tab=rb338]").MustClick()
 	waitForJSBool(t, page, `()=>!!document.querySelector('.ss-rb338-workbench[data-rb-ready]')||document.querySelector('.ss-rb338-workbench')?.dataset.rbState==='error'`)
 	check("RB-338 engine is ready", `()=>fixtureErrors.length===0&&!!document.querySelector('.ss-rb338-workbench[data-rb-ready]')`)
@@ -583,6 +615,8 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	waitForJSBool(t, page, `()=>{const p=synthInstance().project(),t=p.tracks.find(x=>x.instrument==='audio'&&x.clips[0]?.audio?.kind==='rb338');return !!t||fixtureErrors.length>0}`)
 	waitForJSBool(t, page, `()=>{const p=synthInstance().project(),t=p.tracks.find(x=>x.instrument==='audio'&&x.clips[0]?.audio?.kind==='rb338');const b=t&&SynthStudioRB338Host.clips.buffer(t.clips[0]);if(!b)return false;let m=0;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)m=Math.max(m,Math.abs(d[i]))}window.rbPeak=m;return m>0}`)
 	check("Send to Arrange adds a rendered RB-338 audio clip in a v4 project", `()=>fixtureErrors.length===0&&synthInstance().project().version===4&&window.rbPeak>0`)
+	waitForJSBool(t, page, `()=>rbContext.state === 'suspended'`)
+	check("pausing the hidden rack preserves the Arrange confirmation", `()=>document.querySelector('[data-notice]').textContent === t('synthStudio.rb_sent')`)
 	rbDemos := page.MustEval(`async()=>{const l=await (await fetch('/js/desktop/apps/rb338-demos/demos.json')).json();return l[0].title}`).Str()
 	page.MustElement("[data-work-tab=rb338]").MustClick()
 	page.MustElement(".ss-rb338-workbench [data-action=rb-demos]").MustClick()

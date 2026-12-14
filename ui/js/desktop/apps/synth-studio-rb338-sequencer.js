@@ -762,13 +762,12 @@
             active = !!next;
             section.dataset.rbActive = active ? 'true' : 'false';
             if (active) {
-                if (!host) {
-                    // restored view: no AudioContext outside a gesture, the first click or key in the rack starts the engine
-                    if (opts && opts.restored) awaitGesture(); else ensureHost();
-                } else wake();
+                if (!host && !root.SynthStudioWorkspace.deferPanelAudio(opts)) ensureHost();
+                wake();
                 renderAll();
                 startLoop();
             } else {
+                panelAudio.reset();
                 stopLoop();
                 if (was) { autosave(); if (hooks.leave) hooks.leave(); }
                 if (host && !transport.playing && typeof host.suspend === 'function') { try { host.suspend(); } catch (_) { /* closing */ } }

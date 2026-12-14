@@ -246,7 +246,8 @@
         }
 
         // state
-        let host = null, hostState = 'idle', active = false, disposed = false, rafId = 0, blockedShown = false;
+        let host = null, hostState = 'idle', active = false, disposed = false, rafId = 0;
+        const panelAudio = root.SynthStudioWorkspace.createPanelAudio(sig, syncBlocked);
         let snap = null;
         let seq = 0, lastSent = 0, flushToken = 0;
         let transport = M.createTransport();
@@ -439,6 +440,7 @@
         }
         function fail(key, detail) {
             hostState = 'error';
+            panelAudio.reset();
             section.dataset.rbState = 'error';
             section.removeAttribute('data-rb-ready');
             setLoadText(tr(key), true);
@@ -473,7 +475,7 @@
             setInfo(m.info);
             applyDefaults(m.defaults);
             hostState = 'ready';
-            section.dataset.rbState = 'ready';
+            section.dataset.rbState = panelAudio.blocked ? 'waiting' : 'ready';
             section.setAttribute('data-rb-ready', '');
             lastMerges = null;
             if (restoreModified) { modified = true; restoreModified = false; }
@@ -530,14 +532,6 @@
                 host = null;
                 fail('rb_load_failed', err && err.message ? err.message : '');
             }
-            const ctx = host && host.context;
-            if (ctx && typeof ctx.addEventListener === 'function') ctx.addEventListener('statechange', syncBlocked, { signal: sig });
-        }
-        // The engine is not booted outside a gesture: the rack waits for the first click or key inside it.
-        function awaitGesture() {
-            if (host || hostState !== 'idle' || disposed) return;
-            section.dataset.rbState = 'waiting';
-            setLoadText(tr('rb_audio_blocked'), false);
         }
         function gestureBoot() {
             if (!active || disposed) return;
@@ -548,17 +542,14 @@
             ensureHost();
             wake();
         }
-        // The blocked notice follows the live context: shown while suspended after a resume, cleared once running.
-        function syncBlocked() {
-            const state = host && host.context ? host.context.state : '';
-            if (state === 'suspended' && !blockedShown) { blockedShown = true; say(tr('rb_audio_blocked')); }
-            else if (state !== 'suspended' && blockedShown) { blockedShown = false; say(''); }
+        // Keep the prompt inside the rack so a resume cannot erase an Arrange notice.
+        function syncBlocked(blocked) {
+            if (disposed || hostState === 'error') return;
+            section.dataset.rbState = blocked ? 'waiting' : hostState;
+            if (blocked || hostState === 'loading') setLoadText(tr(blocked ? 'rb_audio_blocked' : 'rb_loading'), false);
         }
         function wake() {
-            if (!host || typeof host.resume !== 'function') return;
-            let p;
-            try { p = host.resume(); } catch (_) { return; }
-            if (p && typeof p.then === 'function') p.then(syncBlocked, syncBlocked);
+            if (active && host) panelAudio.resume(host.context);
         }
 
         // ---- bindings --------------------------------------------------------------------------
@@ -1587,13 +1578,12 @@
             active = !!next;
             section.dataset.rbActive = active ? 'true' : 'false';
             if (active) {
-                if (!host) {
-                    // restored view: no AudioContext outside a gesture, the first click or key in the rack starts the engine
-                    if (opts && opts.restored) awaitGesture(); else ensureHost();
-                } else wake();
+                if (!host && !root.SynthStudioWorkspace.deferPanelAudio(opts)) ensureHost();
+                wake();
                 renderAll();
                 startLoop();
             } else {
+                panelAudio.reset();
                 stopLoop();
                 if (was) { autosave(); if (hooks.leave) hooks.leave(); }
                 if (host && !transport.playing && typeof host.suspend === 'function') { try { host.suspend(); } catch (_) { /* closing */ } }

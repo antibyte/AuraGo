@@ -553,7 +553,7 @@ The module is UMD (`module.exports` in Node, `root.SynthStudioTrackerAbi` elsewh
 - `create(section, opts) → Panel`.
 - `opts = {tr, esc, signal, root, windowId, notice, blocked, readonly, confirm(title, text), beforePlay(), sendToArrange(payload), ctx}`.
 - `Panel = {activate(active, {restored}?), stop(), isPlaying(), isModified(), openBytes(bytes, name, {view:'editor'|'player'}?), song() → Song|null, snapshot() → last snap|null, dispose()}`.
-- On a non-restored activation the panel creates the AudioContext inside the click. A restored activation shows the RB-338 click-to-start notice.
+- Create the AudioContext during the opening gesture. On passive restore, wait silently for panel input. Show the sound prompt only if the context remains suspended after a resume attempt.
 
 **ViewContext** (what the panel passes to view modules)
 ```
