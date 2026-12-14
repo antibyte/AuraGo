@@ -6,6 +6,7 @@ import { cargo as wagonParts, placeConvoy } from './convoy.js';
 import { canopy } from './vegetation.js';
 import { damagedFront, burnedWindow, brokenRoof, exposedBrick } from './ruins.js';
 import { random, clamp } from './maps.js';
+import { furnishings } from './furnishings.js';
 import { groundMap, roadside } from './verges.js';
 import { surfaceCoordinates } from './soot.js';
 
@@ -361,20 +362,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
         }
         // Exposed beams, suspended warm bulbs and a band of interior woodwork.
         for (let u = -wid / 2 + 1; u < wid / 2; u += 2.45) B(x + u, 3.12, z, 0.2, 0.3, dep, trim);
-        for (const s of [-1, 1]) B(x + s * wid * 0.24, 1.22, z - dep / 2 + 0.25, 2.25, 1.9, 0.12, trim);
-        // Painted dado and map boards stay flush with the collision hull.
         for (const side of [-1, 1]) {
-            B(x + side * wid * 0.28, 1.28, z - dep / 2 + 0.34, 1.84, 1.22, 0.065, 0xb3a47e);
-            for (let j = 0; j < 6; j++)
-                B(
-                    x + side * wid * 0.28 - 0.6 + j * 0.22,
-                    1.14 + (j % 3) * 0.125,
-                    z - dep / 2 + 0.39,
-                    0.26,
-                    0.09,
-                    0.04,
-                    0x7d5140,
-                );
             B(x + wid / 2 - 0.23, 0.59, z + (side * (dep + 3)) / 4, 0.09, 1.18, (dep - 3) / 2, trim);
         }
         B(x, 2.98, z, 0.08, 0.56, 0.08, iron);
@@ -588,6 +576,9 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
         }
     }
     landmarkDetail(w, B, L, fires);
+    // Keep breakable furniture in the cuttable batch, out of the static light field.
+    land.field = null;
+    furnishings(w, B, L);
     land.finish(root, mat);
     lit.finish(root, lightMat, false);
     return lamps;

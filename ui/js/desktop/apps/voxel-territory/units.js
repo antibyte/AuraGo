@@ -50,9 +50,9 @@ const downAxis = new T.Vector3(0, -1, 0),
     wrist = new T.Vector3(),
     bendDir = new T.Vector3();
 const parentInverse = new T.Quaternion();
-function poseArm(upper, arm, sign, prop, release = 0) {
+function poseArm(upper, arm, sign, prop, release = 0, compact = false) {
     wrist
-        .set(sign * 0.022, -0.042, sign < 0 ? -0.275 : -0.055)
+        .set(sign * 0.022, compact ? -0.099 : -0.042, compact ? (sign < 0 ? -0.066 : 0) : sign < 0 ? -0.275 : -0.055)
         .applyQuaternion(prop.quaternion)
         .add(prop.position);
     wrist.x -= 0.045 * release;
@@ -210,13 +210,15 @@ function alive(rig, a, m, ground, reduced) {
         prop.rotation.x += 0.52 - 0.58 * f;
         prop.rotation.y += 0.17 + 0.93 * f;
         prop.rotation.z -= 0.19 + f;
+    } else if (a.slot === 2) {
+        prop.position.z -= 0.142;
     } else if (a.role === 0 && a.slot === 6) {
         prop.rotation.x += 0.61;
         prop.position.y -= 0.038;
     }
     for (const { upper, arm, sign } of limbs) {
         upper.position.set(sign * 0.23, 0.47 + sign * support * 0.009, sign * 0.018 * step);
-        poseArm(upper, arm, sign, prop, sign < 0 ? (a.slot === 1 ? 1 : loading) : 0);
+        poseArm(upper, arm, sign, prop, sign < 0 ? (a.slot === 1 ? 1 : loading) : 0, a.slot === 2);
         const reach = work + prone * (1 - work) * move;
         if (reach > 0.001) {
             const action = sign * (work * Math.sin(m.time * 7.7) + prone * step);
@@ -457,7 +459,16 @@ export function armory(kit) {
                 hands(rig, a, m, reduced);
                 return m;
             }
-            const item = a.slot === 1 ? 'knife' : a.slot === 6 && a.role === 0 ? 'mortar' : null;
+            const item =
+                a.slot === 1
+                    ? 'knife'
+                    : a.slot === 2
+                      ? 'pistol'
+                      : a.role === 0 && a.slot === 5
+                        ? 'launcher'
+                        : a.role === 0 && a.slot === 6
+                          ? 'mortar'
+                          : null;
             if (item && !cache.has(item)) {
                 const mesh = heldItem(item);
                 mesh.material.dispose();
@@ -481,7 +492,7 @@ export function armory(kit) {
             finish?.();
             return finish ? null : m;
         };
-        return { root, update, team, role };
+        return { root, prop, update, team, role };
     }
     return {
         soldier,

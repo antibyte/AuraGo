@@ -66,7 +66,7 @@ The map, radio, scores and class screens pause the local match. Use the same key
 
 Watch a teammate in free flight to see each boot stay in place during the supporting part of a step. A turn starts with the gaze and shoulders, followed by a shift of weight and small pivot steps. Running, changing direction, ducking, crawling, jumping and landing use the figure's actual motion and the ground under each foot. The same stride drives the first-person hands and the alternating footstep sounds.
 
-These poses leave movement speeds, hit detection and mouse aiming unchanged. Enable **Reduced motion** to remove idle glances, breathing sway, hand drift and camera bob.
+These poses leave movement speeds, hit detection and mouse aiming unchanged. A brief muzzle flash lights the hands and nearby surfaces, followed by a wisp of smoke. The flash follows the animated model in first person and while watching bots. **Reduced motion** disables the flash, its light and smoke, idle glances, breathing sway, hand drift and camera bob.
 
 ### Graphics and performance
 
@@ -108,7 +108,9 @@ Bots slow down near a crowded goal and keep a consistent direction around obstac
 
 The rail wagon blocks sight and shots as it travels, turns or tilts after damage. Parked vehicles, gates, walkways and market awnings also provide cover. Bots can remember where they last saw someone. They need a clear view to keep tracking a moving opponent, even one marked by a scout.
 
-Weathered printed posters occupy wall bays and interiors. Painted enamel signs identify local buildings. Both follow holes in their supporting walls and pick up the same uneven soot deposits as the surrounding masonry.
+All six districts have furnished ground floors and upstairs rooms. Look for desks with green lamps and letters, bookshelves, radios, cots and patterned rugs. The furniture leaves the doorways and ladder landings open. Larger pieces can block movement and sight, and take damage.
+
+Six original framed landscapes hang alongside weathered posters. Painted enamel signs identify local buildings. All three follow holes in their supporting walls and pick up the same uneven soot deposits as the surrounding masonry.
 
 A pistol hit takes a 12.5 cm cell out of an ordinary wall. Repeated hits deepen the opening. The first hit on a sealed pane chips and cracks the glass. The second shatters it, opening a sight line. Existing open windows stay open. Parked vehicles remain fixed cover. Repeated hits can break carts, stalls and the striped brick panels beside archways. A pair of crates loses its lid on the struck side first. Two more stages strip away planks and lower the cover. You can see and move through the resulting gaps as soon as they are large enough. Only the final collapse leaves burning rubble.
 

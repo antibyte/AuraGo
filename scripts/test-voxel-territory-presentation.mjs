@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Box3, Vector3, Scene, MeshBasicMaterial, MeshStandardMaterial } from 'three';
+import { Matrix4, PerspectiveCamera, PointLight, Box3, Vector3, Scene, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { highGround } from '../ui/js/desktop/apps/voxel-territory/landview.js';
 import { damagedFront, fracture } from '../ui/js/desktop/apps/voxel-territory/ruins.js';
 import { conflagration } from '../ui/js/desktop/apps/voxel-territory/fires.js';
@@ -15,6 +15,10 @@ import { blast } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { excavation } from '../ui/js/desktop/apps/voxel-territory/excavation.js';
 import { sootField } from '../ui/js/desktop/apps/voxel-territory/soot.js';
 import { Batch, machinery, masonry, windowRows } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
+import { clear, trace } from '../ui/js/desktop/apps/voxel-territory/world.js';
+import { furnishings } from '../ui/js/desktop/apps/voxel-territory/furnishings.js';
+import { muzzleEffects } from '../ui/js/desktop/apps/voxel-territory/muzzle.js';
+import { handTools } from '../ui/js/desktop/apps/voxel-territory/equipment.js';
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 import { createAudio } from '../ui/js/desktop/apps/voxel-territory/audio.js';
 import { createMatch, fire, snapshot, ability } from '../ui/js/desktop/apps/voxel-territory/match.js';
@@ -870,7 +874,156 @@ function impacts() {
     });
 }
 
+function furnishedRooms() {
+    const studies = new Set();
+    for (let index = 0; index < sites.length; index++) {
+        const { world: w } = createMatch({ index });
+        assert.equal(w.rooms.length, w.site.blocks.length + 6);
+        for (const room of w.rooms) {
+            const [x, z, width, depth] = w.site.blocks[room.block];
+            assert.ok(room.pieces.length >= 4);
+            for (const p of room.pieces) {
+                assert.equal(clear(w, p.x, p.z, room.y, 0.1), false, p.kind + ' lacks collision');
+                if (!room.floor) {
+                    assert.ok(Math.abs(x - p.x) >= 1.5 + (p.axis ? p.d : p.w) / 2);
+                    assert.ok(Math.abs(z - p.z) >= 1.5 + (p.axis ? p.w : p.d) / 2);
+                }
+            }
+            if (room.floor) {
+                const s = w.structures.find((b) => b.x === x && b.z === z);
+                const y = s.levels[room.floor - 1];
+                for (const axis of [0, 1])
+                    for (const side of [-1, 1])
+                        for (const k of [-1, 1]) {
+                            const tx = x + (axis ? side * (width / 2 - 0.62) : k * width * 0.22);
+                            const tz = z + (axis ? k * depth * 0.22 : side * (depth / 2 - 0.62));
+                            const ax = s.lift.x - 1.29,
+                                az = s.lift.z - (axis && side > 0 ? 1.29 : 0);
+                            for (let step = 0; step <= 40; step++) {
+                                const t = step / 40;
+                                assert.ok(clear(w, ax + t * (tx - ax), az + t * (tz - az), y), 'window access blocked');
+                            }
+                        }
+            }
+            const [painting, poster] = room.prints;
+            assert.ok(painting.painting && !poster.painting);
+            studies.add(painting.id);
+            for (const p of room.prints) {
+                const nx = p.axis ? p.face : 0,
+                    nz = p.axis ? 0 : p.face;
+                for (const k of [-0.5, 0.5]) {
+                    const px = p.x + (p.axis ? 0 : k * p.w);
+                    const pz = p.z + (p.axis ? k * p.w : 0);
+                    const backing = trace(w, px, p.y, pz, -nx, 0, -nz, 1);
+                    assert.ok(backing > 0 && backing < 0.1, 'print across a window or doorway');
+                }
+            }
+            const boxes = [];
+            furnishings(
+                { ...w, rooms: [room] },
+                (...b) => boxes.push(b),
+                (...b) => boxes.push(b),
+            );
+            assert.ok(boxes.every((b) => b.slice(0, 7).every(Number.isFinite) && Math.min(...b.slice(3, 6)) > 0));
+            const p = painting;
+            const back = boxes.find(([x, y, z]) => Math.abs(y - p.y) < 0.0001 && Math.hypot(x - p.x, z - p.z) < 0.05);
+            assert.ok(back);
+            const clearance = p.face * (p.axis ? p.x - back[0] : p.z - back[2]) - back[p.axis ? 3 : 5] / 2;
+            assert.ok(clearance > 0 && clearance < 0.01, 'frame covers the painting');
+        }
+    }
+    assert.equal(studies.size, 6);
+}
+
+function firingEffects() {
+    const overlay = new Scene(),
+        lamp = new PointLight();
+    const fx = muzzleEffects(overlay);
+    const tools = handTools(overlay),
+        camera = new PerspectiveCamera();
+    const rig = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
+    const first = rig.soldier(0, 0, 0, true),
+        bot = rig.soldier(0, 0, 0);
+    const g = createMatch({ index: 3, role: 0 });
+    g.time = 5;
+    fire(g, g.actors[0]);
+    const s = snapshot(g),
+        p = s.actors[0];
+    const shot = s.events.find((e) => e.type === 'shot');
+    assert.ok(shot);
+    const core = overlay.getObjectByName('vt-flash-core');
+    const remote = fx.world.getObjectByName('vt-flash-core');
+    const smoke = overlay.getObjectByName('vt-flash-haze');
+    function frame(events, local, reduced = false) {
+        lamp.intensity = 0;
+        fx.begin(s, events, reduced);
+        const a = fx.present(p),
+            model = local ? first : bot;
+        model.update(
+            a,
+            s.time,
+            false,
+            () => 0,
+            () => true,
+            reduced,
+        );
+        const node = (local && tools(a, s.time, 0, reduced)) || model.prop;
+        fx.draw(a, node, camera, local ? lamp : null);
+        fx.finish();
+        return node;
+    }
+    frame([], true);
+    assert.equal(core.visible, false, 'a pose alone replayed a flash');
+    frame([shot], true);
+    assert.ok(core.visible && lamp.intensity > 0 && !remote.visible);
+    s.time += 0.025;
+    frame([], false);
+    assert.ok(!core.visible && remote.visible, 'switching camera duplicated a flash');
+    s.time += 0.065;
+    frame([], true);
+    assert.ok(!core.visible && smoke.visible && lamp.intensity === 0);
+    s.time += 0.3;
+    frame([], true);
+    assert.ok(!smoke.visible && !core.visible);
+    for (const slot of [2, 3, 5, 6])
+        for (const local of [false, true]) {
+            s.time++;
+            p.slot = slot === 5 ? 3 : slot;
+            const event = {
+                ...shot,
+                slot,
+                time: s.time,
+                type: slot < 5 ? 'shot' : 'launch',
+                code: slot === 5 ? 'launcher' : slot === 6 ? 'mortar' : '',
+            };
+            const node = frame([event], local);
+            const cells = local ? core : remote;
+            assert.ok(cells.visible && cells.count >= 3);
+            assert.equal(p.slot, slot === 5 ? 3 : slot, 'changed the selected slot');
+            const matrix = new Matrix4();
+            cells.getMatrixAt(0, matrix);
+            const point = node.worldToLocal(new Vector3().setFromMatrixPosition(matrix));
+            assert.ok(
+                point.z < node.geometry.boundingBox.min.z && Math.hypot(point.x, point.y) < 0.06,
+                'detached flash',
+            );
+            frame([event], local, true);
+            assert.ok(!remote.visible && !core.visible && !smoke.visible && !lamp.intensity);
+        }
+    frame([{ ...shot, time: s.time, type: 'swing' }], true);
+    assert.ok(!core.visible && !smoke.visible);
+    rig.dispose();
+    for (const group of [fx.world, overlay])
+        group.traverse((m) => {
+            m.geometry?.dispose();
+            m.material?.dispose();
+            if (m.isInstancedMesh) m.dispose();
+        });
+}
+
 export async function checkPresentation() {
+    furnishedRooms();
+    firingEffects();
     impacts();
     cameras();
     observerFlight();

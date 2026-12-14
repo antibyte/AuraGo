@@ -8,6 +8,7 @@ import { inscriptions } from './inscriptions.js';
 import { Batch, town, machinery, masonry } from './scenery.js';
 import { sootField } from './soot.js';
 import { highGround } from './landview.js';
+import { muzzleEffects } from './muzzle.js';
 import { armory } from './units.js';
 import { graphicsControl, ULTRA } from './graphics.js';
 import { lightField } from './lighting.js';
@@ -278,6 +279,7 @@ export function createView(canvas, kit, posters) {
         hud = new T.PerspectiveCamera(48, 1, 0.03, 10);
     const overlay = new T.Scene(),
         tools = handTools(overlay),
+        flashes = muzzleEffects(overlay),
         rig = armory(kit),
         unitRoot = new T.Group();
     const fill = new T.HemisphereLight(0xfff6df, 0x8295a6, 2.1);
@@ -314,7 +316,7 @@ export function createView(canvas, kit, posters) {
         if (!reset && world?.index === index && !!post === ultra) return;
         if (reset || world?.index !== index) history = {};
         if (scene) {
-            scene.remove(unitRoot);
+            scene.remove(unitRoot, flashes.world);
             disposeTree(scene);
         }
         if (ultra) post ??= lens(renderer);
@@ -372,7 +374,7 @@ export function createView(canvas, kit, posters) {
         sun.shadow.bias = ultra ? -0.00015 : -0.00032;
         sun.shadow.normalBias = ultra ? 0.019 : 0.034;
         sun.shadow.camera.updateProjectionMatrix();
-        scene.add(sun, sun.target, unitRoot);
+        scene.add(sun, sun.target, unitRoot, flashes.world);
         spots = Array.from({ length: 4 }, () => {
             const l = ultra
                 ? new T.PointLight(0xffaf58, night ? 24 : 9.3, 10, 1.46)
@@ -443,6 +445,7 @@ export function createView(canvas, kit, posters) {
                   : options.fov;
         camera.updateProjectionMatrix();
         const reduced = options.reduced;
+        flashes.begin(s, events, menu || reduced);
         if (menu) {
             impactShake = lightFlash = lamp.intensity = 0;
             if (post) rim.color.setHex(0xa8d7fc);
@@ -474,7 +477,7 @@ export function createView(canvas, kit, posters) {
             unitRoot.visible = false;
         } else {
             unitRoot.visible = true;
-            const p = s.camera ?? s.actors[s.player];
+            const p = s.camera ?? flashes.present(s.actors[s.player]);
             if (preview) preview.root.visible = false;
             if (free) {
                 camera.position.set(p.x, p.y, p.z);
@@ -525,12 +528,15 @@ export function createView(canvas, kit, posters) {
                     reduced ? 0 : tilt - p.lean * 0.32 + recoil * 0.57,
                     'YXZ',
                 );
-                arms.root.visible =
-                    !tools(climbing ? null : p, s.time, bob, reduced) && !!p.hp && !binoculars && !scoped;
-                lamp.intensity = lightFlash + (s.time - p.shot < 0.055 ? 1.2 : 0);
+                const held = tools(climbing ? null : p, s.time, bob, reduced);
+                arms.root.visible = !held && !!p.hp && !binoculars && !scoped;
+                lamp.position.set(0.23, 0.05, -0.8);
+                lamp.intensity = lightFlash;
+                flashes.draw(p, held || arms.prop, camera, lamp, scoped);
                 if (post) rim.color.setHex(lightFlash > 0.08 ? 0xffba70 : 0xa8d7fc);
             }
-            for (const a of s.actors) {
+            for (const actor of s.actors) {
+                const a = flashes.present(actor);
                 if (a.id === s.player) {
                     if (units[a.id]) units[a.id].root.visible = false;
                     continue;
@@ -545,9 +551,13 @@ export function createView(canvas, kit, posters) {
                     unitRoot.add(model.root);
                 }
                 model.root.visible = a.hp > 0 || !!a.fall || a.down > s.time;
-                if (model.root.visible) footfall(a, model.update(a, s.time, false, floor, room, reduced));
+                if (model.root.visible) {
+                    footfall(a, model.update(a, s.time, false, floor, room, reduced));
+                    flashes.draw(a, model.prop, camera);
+                }
             }
         }
+        flashes.finish();
         const t = menu ? clock : s.time;
         const eye = camera.position;
         sky.position.copy(eye);

@@ -71,7 +71,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   Check drum chains, staged crate openings, soot persistence, volumetric
   fire and the recovery of bot sight after a blast.
   Check planted feet, step sounds, changes of direction, slope travel and
-  landings on the rendered joints in the presentation suite.
+  landings on the rendered joints in the presentation suite. Check the room layouts,
+  frames and event-driven flashes in both camera views there as well.
   Run `npm run test:voxel-territory` for the short gate and
   `node scripts/test-voxel-territory.mjs 100` for balance and observed bot
   equipment use across the six sites. Count mortar impacts, knife hits, uniform

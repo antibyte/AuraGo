@@ -19,7 +19,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   rendering and world queries. Keep the moving load out of static route fields.
   `erosion.js` owns shared facade openings, per-pane damage and solid subtraction.
   `excavation.js` rebuilds affected mesh pieces. `inscriptions.js` places paper
-  posters and enamel signs. `aftermath.js` draws shards, sparks and impact marks.
+  posters, paintings and enamel signs. `paintings.js` generates the six landscape studies.
+  `rooms.js` places the furniture, solid volumes and wall art on every accessible floor.
+  `furnishings.js` renders the pieces in the existing cuttable batches. Keep the four
+  entries, supplies, ladders and routes from the landings to all windows clear.
+  `aftermath.js` draws shards, sparks and impact marks.
   `soot.js` shares a single occlusion-tested stain field with paper and enamel.
   Masonry owns its texture. Keep stains across cuts and graphics changes,
   then clear them for a new leg or match.
@@ -36,6 +40,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `supplies.js` owns racks, packs, revives and radio posts. `squad.js`
   owns perception, utility decisions and movement. `worker.js` schedules the simulation.
 - `scene.js`, `scenery.js` and `units.js` draw the world and animated figures.
+  `muzzle.js` draws short flashes, light and fading wisps from new shot and launch
+  events, anchored to the active mesh in either view. Clear them on reset and
+  reduced motion. Keep the visual follow-through separate from the selected slot.
   `motion.js` derives gait, weight transfer, breathing and contact timing from
   each interpolated pose. `footwork.js` plants the boots in world space and
   solves the legs against the local floor. `units.js` blends support changes
@@ -184,7 +191,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   bot arrivals, ladder exits in both directions, fall damage, revival radio,
   wagon sight lines, blast occlusion, drum chains and staged crate damage.
   Presentation checks cover facade clearance, volumetric blasts, private outlines,
-  flag geometry, shared soot on prints, texture lifetime,
+  flag geometry, room clearances, frame placement, flash alignment and lifetime,
+  shared soot on prints, texture lifetime,
   mesh subtraction, camera cycling, pose interpolation, planted feet, ramps,
   rapid reversals, stepping off ledges, turning during recovery, synchronized step sounds, district
   geometry, motion settings, fire lifetimes, climbing, falling, revival,

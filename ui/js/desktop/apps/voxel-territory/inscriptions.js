@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { paintings } from './paintings.js';
 import { random } from './maps.js';
 import { posterBay, overlaps, subtract } from './erosion.js';
 
@@ -145,6 +146,10 @@ function sheets(scene, texture, cols, rows, metal, coat) {
 export function inscriptions(w, scene, image, coat) {
     const posters = sheets(scene, new T.Texture(image), 3, 2, false, coat);
     const signs = sheets(scene, enamel(w.index), 1, 3, true, coat);
+    const gallery = sheets(scene, paintings(), 3, 2, false, coat);
+    for (const room of w.rooms)
+        for (const p of room.prints)
+            (p.painting ? gallery : posters).add(p.id, p.axis, p.face, p.x, p.y, p.z, p.w, p.h);
     let design = [0, 2, 4, 5, 1, 3][w.index];
     for (const [i, [x, z, width, depth]] of w.site.blocks.entries()) {
         if (w.homes.includes(i)) {
@@ -159,16 +164,7 @@ export function inscriptions(w, scene, image, coat) {
                     1.25,
                     1.4,
                 );
-                posters.add(
-                    design++ % 6,
-                    1,
-                    -side,
-                    x + side * (width / 2 - 0.224),
-                    1.58,
-                    z + (depth + 3) * 0.25,
-                    1.12,
-                    1.28,
-                );
+                design++;
             }
             continue;
         }
@@ -198,8 +194,10 @@ export function inscriptions(w, scene, image, coat) {
     }
     posters.refresh();
     signs.refresh();
+    gallery.refresh();
     return (log, offset) => {
         posters.sync(log, offset);
         signs.sync(log, offset);
+        gallery.sync(log, offset);
     };
 }

@@ -288,6 +288,6 @@ export function handTools(overlay) {
             hand.position.set(0.184, -0.146 + bob - 0.13 * Math.sin(p.reload * 2.15), -0.55 + kick * 0.052);
             glove.position.set(0.015, -0.09, 0.042);
         }
-        return true;
+        return items[name];
     };
 }

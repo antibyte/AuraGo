@@ -3,6 +3,7 @@ import { damagedFront } from './ruins.js';
 import { sites, clamp } from './maps.js';
 
 import { traceConvoy } from './convoy.js';
+import { roomPlan } from './rooms.js';
 import { streetPlan } from './street.js';
 import { landscape, terrainFor, terrace } from './landscape.js';
 // One collision description drives movement, line tests, route planning and the scene.
@@ -86,6 +87,7 @@ export function makeWorld(index) {
             for (let i = 6; i < a.length; i += 2) box(a.start + i, a.z + s * 1.35, 0.1, 0.12, 0.98, 'trim', 3);
         }
     }
+    const rooms = roomPlan(index, site, terrain.homes, box);
     const fragile = walls.filter((a) => ['panel', 'crate', 'prop'].includes(a.kind));
     fragile.forEach((b, id) => {
         b.id = id;
@@ -94,6 +96,7 @@ export function makeWorld(index) {
     });
     const world = {
         ...terrain,
+        rooms,
         street,
         fragile,
         broken: [],

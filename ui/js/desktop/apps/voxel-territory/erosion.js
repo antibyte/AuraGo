@@ -43,7 +43,7 @@ export function subtract(pieces, hole) {
     return next;
 }
 export const bounds = (a) => [a.x0, a.y, a.z0, a.x1, a.y + a.h, a.z1];
-const brick = new Set(['wall', 'arch', 'sill', 'upperWall', 'lowerWall', 'panel']);
+const brick = new Set(['wall', 'arch', 'sill', 'upperWall', 'lowerWall', 'panel', 'furniture']);
 const chip = new Set([
     ...brick,
     'tree',
