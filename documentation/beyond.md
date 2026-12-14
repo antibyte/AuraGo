@@ -2,8 +2,8 @@
 
 Beyond is a Desktop app for watching four AI experiments. In **Incognito**,
 three raccoons try to pass for one human. **The Oracle of Hintertupfingen**
-tries to make a preposterous prediction come true. **Stuhkreis** gives four
-personalities a topic to debate. **Robinson** strands one agent on an island
+tries to make a preposterous prediction come true. **Stuhlkreis** brings four
+personalities together for a late-night debate. **Robinson** strands one agent on an island
 with a lighter and a shovel. All four run on the AuraGo host.
 
 ## Enable Beyond
@@ -125,16 +125,22 @@ decision. A day can continue without further oracle calls after success or
 after the last wonder. Opening the paper, changing the camera and previewing
 scenes make no model calls.
 
-## Stuhkreis
+## Stuhlkreis
 
-1. Open **Stuhkreis**. Four personalities are drawn at random and shown with
-   their pictures. **Reshuffle** draws a new cast; a cast can be started for
-   ten minutes and is used up by the start.
+1. Open **Stuhlkreis**. Four of the twelve personalities take a seat in the
+   illustrated studio. **Reshuffle** draws a new cast. You have ten minutes
+   to start a discussion with each cast. Starting again draws fresh guests.
+   Configuration and API paths keep the original spelling `stuhkreis`.
 2. Choose one of the ten topics — they climb from everyday questions through
    philosophy to the absurd. **Random topic** picks one.
-3. **Start**. The active speaker is highlighted; every contribution appears in
-   the chat with name, mood and the person it addresses. You only watch.
-4. **Speed** (1×, 2×, 4×) sets how fast a contribution is typed out.
+3. Press **Start** to watch the guests debate. The camera follows the speaker
+   and frames both guests for direct replies. Click any portrait for a close-up,
+   use the wheel to zoom and drag to pan. Double-click for the full stage.
+   Switch the director back on to follow the conversation again. Reduced
+   motion starts in overview and displays each contribution immediately.
+4. **Speed** (1×, 2×, 4×) controls the typewriter and stage effects. The
+   scrolling transcript retains the full text, mood, addressee and summary.
+   Use the sound controls below the stage to mix the room, effects and voice.
 5. **Read aloud** appears when Phonon is selected in Speech Output and the local voices are ready for the discussion language. It reads contributions and the summary in order with the matching bundled voice for each speaker. Turn it off at any time. The browser remembers the setting.
 6. **Stop** ends the discussion and playback. The transcript stays visible.
 
@@ -152,7 +158,7 @@ contribution.
 | Cut off at the token limit | Larger allowance if the route has room for it |
 | Nothing usable in it | Reminder and a larger allowance when possible |
 
-Stuhkreis starts with an output allowance of 1,200 tokens. Reasoning routes
+Stuhlkreis starts with an output allowance of 1,200 tokens. Reasoning routes
 start with a target of 8,192 because hidden reasoning shares that allowance.
 Both the model's output limit and its available context can lower the allowance.
 The operator log records the fitted limit and any reasoning usage the provider
@@ -221,7 +227,7 @@ Each step starts with one model call. The castaway receives the full personality
 text and tendencies, the map, known objects, vitals and recent log entries.
 It answers with a thought and at most one tool call. Further tool calls in a
 complete answer are ignored and reported. The default allowance is 600 tokens,
-with the same reasoning and context rules as in Stuhkreis. A cut answer is
+with the same reasoning and context rules as in Stuhlkreis. A cut answer is
 discarded in full and can get one retry with a larger allowance. If recovery
 fails, the run ends with the token-limit message.
 

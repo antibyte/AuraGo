@@ -9,7 +9,13 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "ui/img/beyond/scenes"
 ART = ROOT / "assets/beyond/art"
-CAP = {"incognito": 10 << 20, "oracle": 12 << 20, "preview": 512 << 10}
+CAP = {"incognito": 10 << 20, "oracle": 12 << 20, "stuhkreis": 4 << 20, "preview": 512 << 10}
+
+
+def portraits(*names):
+    return [f"ui/img/personas/{name}.png" for name in names]
+
+
 # (group, columns, rows, transparent, reference sheets)
 SHEETS = {
     "theatres": ("incognito", 2, 2, False, []),
@@ -23,6 +29,15 @@ SHEETS = {
     "curios": ("oracle", 4, 4, True, []),
     "oracle": ("oracle", 2, 2, True, []),
     "posters": ("preview", 1, 2, False, ["coats", "oracle", "village"]),
+    "studio": ("stuhkreis", 1, 1, False, []),
+    "studio-table": ("stuhkreis", 1, 1, True, []),
+    "guests-a": ("stuhkreis", 2, 2, True, portraits("servant", "neutral", "professional", "mistress")),
+    "guests-b": ("stuhkreis", 2, 2, True, portraits("thinker", "evil", "secretary", "psycho")),
+    "guests-c": ("stuhkreis", 2, 2, True, portraits("punk", "friend", "mcp", "terminator")),
+    "speaking-a": ("stuhkreis", 2, 2, True, ["guests-a"]),
+    "speaking-b": ("stuhkreis", 2, 2, True, ["guests-b"]),
+    "speaking-c": ("stuhkreis", 2, 2, True, ["guests-c"]),
+    "studio-poster": ("preview", 1, 1, False, portraits("punk", "thinker", "evil", "neutral")),
 }
 
 
@@ -55,8 +70,7 @@ def budgets(sheets):
     for group, cap in CAP.items():
         total = sum(row["bytes"] for row in sheets.values() if row["pack"] == group)
         if group == "preview":
-            total += sum((OUT.parent / (key + "-bg.webp")).stat().st_size
-                         for key in ("robinson", "stuhkreis"))
+            total += (OUT.parent / "robinson-bg.webp").stat().st_size
         if total > cap:
             raise ValueError(f"{group} exceeds {cap} bytes")
         print(f"Beyond {group}: {total} / {cap} bytes")
@@ -67,10 +81,13 @@ def build(raw):
     for name in SHEETS:
         png = (raw / (name + ".png")).read_bytes()
         image = Image.open(io.BytesIO(png))
-        if name == "posters":
+        preview = SHEETS[name][0] == "preview"
+        if preview:
             image.thumbnail((736, 736), Image.Resampling.LANCZOS)
+        elif name == "studio-table":
+            image.thumbnail((1200, 600), Image.Resampling.LANCZOS)
         encoded = io.BytesIO()
-        image.save(encoded, "WEBP", quality=78 if name == "posters" else 92, method=5)
+        image.save(encoded, "WEBP", quality=78 if preview else 92, method=5)
         payloads[name] = encoded.getvalue()
         sheets[name] = describe(name, payloads[name], digest(png))
     budgets(sheets)

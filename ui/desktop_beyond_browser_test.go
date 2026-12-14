@@ -1651,7 +1651,7 @@ func TestDesktopBeyondBrowserReadAloud(t *testing.T) {
 	}
 	page.MustEval(`()=>{window.SYSTEM_LANG='de';document.documentElement.lang='de';}`)
 	b.open()
-	b.card("Stuhkreis")
+	b.card("Stuhlkreis")
 	b.wait(20*time.Second, "cropped portraits and the enabled speech control", `()=>{
 		const portraits=[...document.querySelectorAll('.by-seat-poster')];
 		return portraits.length===4&&portraits.every(i=>i.complete&&i.naturalWidth>0&&getComputedStyle(i).clipPath.startsWith('inset(3%'))&&
@@ -1661,11 +1661,22 @@ func TestDesktopBeyondBrowserReadAloud(t *testing.T) {
 	page.MustEval(`()=>{
 		const NativeAudio=window.Audio;
 		window.__beyondAudio=[];window.__beyondEnded=0;
-		window.Audio=function(url){const audio=new NativeAudio(url);window.__beyondAudio.push(audio);audio.addEventListener('ended',()=>window.__beyondEnded++);return audio;};
+		window.__studioBeds=[];window.__studioSeats=[];
+		window.Audio=function(url){
+			const audio=url ? new NativeAudio(url) : new NativeAudio();
+			if(url?.startsWith('blob:')){
+				window.__beyondAudio.push(audio);
+				audio.addEventListener('playing',()=>window.__studioSeats.push(document.querySelector('.by-screen')?.dataset.seat),{once:true});
+				audio.addEventListener('ended',()=>window.__beyondEnded++);
+			} else window.__studioBeds.push(audio);
+			return audio;
+		};
 	}`)
 	page.MustElement(".by-stuhkreis .by-btn-primary").MustClick()
 	b.fx.release(2)
 	b.wait(15*time.Second, "the first WAV starts playing", `()=>window.__beyondAudio.length===1&&window.__beyondAudio[0].currentTime>0&&!window.__beyondAudio[0].paused`)
+	b.wait(5*time.Second, "reduced motion keeps the overview and speech ducks the studio", `()=>document.querySelector('.by-director').getAttribute('aria-pressed')==='false' &&
+		window.__studioBeds.filter(s=>s.loop&&s.volume>0&&s.volume<0.02).length===2`)
 	page.MustElement(".by-read-aloud").MustClick()
 	b.wait(10*time.Second, "toggle pauses the in-flight audio", `()=>window.__beyondAudio[0].paused&&document.querySelector('.by-read-aloud').getAttribute('aria-pressed')==='false'`)
 	b.fx.release(2)
@@ -1674,6 +1685,9 @@ func TestDesktopBeyondBrowserReadAloud(t *testing.T) {
 	b.fx.with(func(f *beyondBrowserFixtures) { f.gated = false; f.resyncNext = true })
 	b.wait(30*time.Second, "four contributions and one separate summary", `()=>document.querySelector('.by-turns').textContent==='Züge: 4 von 4'&&document.querySelectorAll('.by-msg').length===5&&document.querySelector('.by-summary-label')?.textContent==='Zusammenfassung'`)
 	b.wait(30*time.Second, "the remaining contributions and summary play in order", `()=>window.__beyondAudio.length===4&&window.__beyondEnded===3`)
+	b.same("the illuminated seat follows playback across resync", `()=>JSON.stringify(window.__studioSeats)`, []string{"0", "2", "3", "0"})
+	b.wait(5*time.Second, "the studio releases the loops after the summary", `()=>window.__studioBeds.filter(s=>s.loop).every(s=>s.paused&&!s.hasAttribute('src')) &&
+		document.querySelector('.by-screen').dataset.phase==='overview'`)
 	b.fx.with(func(f *beyondBrowserFixtures) {
 		if len(f.spoken) != 4 || f.spoken[0].Data["text"] != beyondBrowserTurnTexts[0] ||
 			f.spoken[1].Data["text"] != beyondBrowserTurnTexts[2] || f.spoken[2].Data["text"] != beyondBrowserTurnTexts[3] ||
@@ -1685,8 +1699,16 @@ func TestDesktopBeyondBrowserReadAloud(t *testing.T) {
 	b.shot("stuhkreis-summary-1280x800")
 	page.MustElement(".by-read-aloud").MustClick()
 	b.reopen()
-	b.card("Stuhkreis")
+	b.card("Stuhlkreis")
 	b.wait(10*time.Second, "the off preference survives reopening", `()=>document.querySelector('.by-read-aloud')?.getAttribute('aria-pressed')==='false'`)
+	page.MustSetViewport(390, 844, 1, true)
+	page.MustEval(`()=>{const a=auditTest;a.refreshSpacesForViewport();a.applyWindowSnap(a.state.windows.get(a.state.activeWindowId).element,'maximize');}`)
+	b.click(".by-mix summary")
+	b.wait(10*time.Second, "all three faders and voice controls fit in portrait", `()=>{const rail=document.querySelector('.by-body');
+		const controls=[...document.querySelectorAll('.by-mix input,.by-read-aloud')];
+		return controls.length===4 && rail.scrollWidth<=rail.clientWidth+1 && controls.every(n=>{const r=n.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=390;});}`)
+	b.shot("studio-mixer-portrait")
+	b.check("studio mixer")
 }
 
 func TestDesktopBeyondBrowser(t *testing.T) {

@@ -3,7 +3,17 @@
     'use strict';
     const packs = {
         incognito: ['theatres', 'coats', 'troupe', 'hosts', 'props', 'driving'],
-        oracle: ['village', 'vfolk', 'curios', 'oracle']
+        oracle: ['village', 'vfolk', 'curios', 'oracle'],
+        stuhkreis: [
+            'studio',
+            'studio-table',
+            'guests-a',
+            'guests-b',
+            'guests-c',
+            'speaking-a',
+            'speaking-b',
+            'speaking-c'
+        ]
     };
     const clamp = BY.core.clamp;
     const base = BY.art.BASE + 'scenes/';
@@ -87,7 +97,7 @@
             const target = follow ? view.camera(clock) : manual;
             const blend = motion ? 1 - Math.exp(-dt / 225) : 1;
             for (const key of ['zoom', 'x', 'y']) cam[key] += (target[key] - cam[key]) * blend;
-            // Keep the entire village accessible. Paint the gutters with a dim
+            // Keep the entire stage accessible. Paint the gutters with a dim
             // continuation of the setting so no element has to stretch.
             const ratio = Math.max(width / 1536, height / 1024);
             scale = Math.min(width / 1536, height / 1024) * cam.zoom;
@@ -224,6 +234,11 @@
                 speed = value;
             },
             zoom,
+            focus: function (target) {
+                detach();
+                Object.assign(manual, target);
+                schedule();
+            },
             overview,
             dispose: function () {
                 disposed = true;
@@ -234,5 +249,68 @@
             }
         };
     }
-    BY.cinema = { create };
+    const { el } = BY.core;
+    function control(text, click, extra) {
+        const b = el('button', 'by-btn ' + (extra || ''), text);
+        b.type = 'button';
+        b.addEventListener('click', click);
+        return b;
+    }
+    function pressed(b, on) {
+        b.setAttribute('aria-pressed', String(on));
+        b.classList.toggle('is-selected', on);
+    }
+
+    // Every illustrated stage uses the same camera gestures and sound mix.
+    function controls(canvas, camera, sound, T, onVoice) {
+        const label = (id) => T.pick('desktop.beyond_scene_', id);
+        let auto = !BY.core.reducedMotion();
+        let ambiance = 0.38,
+            effects = 0.7;
+        const follow = control(
+            label('director'),
+            function () {
+                auto = !auto;
+                pressed(follow, auto);
+                camera.auto(auto);
+            },
+            'by-btn-ghost by-director'
+        );
+        pressed(follow, auto);
+        canvas.addEventListener('manualcamera', () => {
+            auto = false;
+            pressed(follow, false);
+        });
+        const minus = control('−', () => camera.zoom(1 / 1.25));
+        const plus = control('+', () => camera.zoom(1.25));
+        minus.setAttribute('aria-label', T.t('desktop.beyond_zoom_out'));
+        plus.setAttribute('aria-label', T.t('desktop.beyond_zoom_in'));
+        const overview = control('1:1', camera.overview);
+        const mix = el('details', 'by-mix');
+        mix.append(el('summary', '', label('sound')));
+        function slider(id, value, fn) {
+            const row = el('label', '', label(id));
+            const input = el('input');
+            input.type = 'range';
+            input.min = '0';
+            input.max = '1';
+            input.step = '.05';
+            input.value = String(value);
+            input.addEventListener('input', () => {
+                fn(Number(input.value));
+                sound.setLevels(ambiance, effects);
+            });
+            row.append(input);
+            mix.append(row);
+        }
+        slider('ambient', ambiance, (n) => (ambiance = n));
+        slider('effects', effects, (n) => (effects = n));
+        if (onVoice) {
+            onVoice(0.85);
+            slider('voice', 0.85, onVoice);
+        }
+        sound.setLevels(ambiance, effects);
+        return { minus, overview, plus, follow, mix };
+    }
+    BY.cinema = { create, control, pressed, controls };
 })(window.Beyond);

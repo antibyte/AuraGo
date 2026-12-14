@@ -6,7 +6,8 @@
 
 The module exposes `window.Beyond.sceneSound.create()`, returning:
 
-- `start(scene)`: start the scene's ambience. Call it synchronously from a trusted user gesture so the browser allows audible playback. Valid scene names are `restaurant`, `kindergarten`, `apartment`, `driving`, `wedding` and `village`. An invalid name stops playback and returns `false`.
+- `start(scene)` starts the scene's ambience. Call it from a trusted user gesture for audible playback. Valid names are `restaurant`, `kindergarten`, `apartment`, `driving`, `wedding`, `village` and `stuhkreis`. An invalid name stops playback and returns `false`.
+- `finish()` releases the ambience and plays applause once. The studio calls it after the last local line finishes. The opening uses a bell and the summary a paper rustle. Stopping or closing cancels all remaining audio.
 - `setEnabled(bool)`: stop and release all audio when disabled; resume the remembered ambience scene when enabled. Call from the sound toggle's user gesture.
 - `setLevels(ambience, effects)`: independently set ambience and effect gains from 0 to 1. Non-finite or non-number arguments leave that gain unchanged. Returns the resulting gains.
 - `cue(id)`: play one of `step`, `rustle`, `knock`, `clink`, `stumble`, `reveal`, `applause`, `door`, `bell`, `rain`, `splash`, `bird`, `magic`, `success` or `failure`. Returns `false` when disabled, before a scene starts, or for an unknown cue.
@@ -21,6 +22,7 @@ Bed levels below are relative to the independently configurable ambience gain. E
 
 | Scene | Bed | What the recordings provide | Limit |
 | --- | --- | --- | --- |
+| `stuhkreis` | City at 0.14 and restaurant at 0.09 | Quiet room tone and audience murmur | The audience effect uses dining-room chatter. |
 | `restaurant` | Berlin restaurant at 0.29 | Guests, plates and cutlery | The field recording includes indistinct voices. |
 | `kindergarten` | City birds at 0.34 and tree wind at 0.20 | A quiet outdoor schoolyard/garden | No recorded children or classroom sound; the bird loop is not a school recording. |
 | `apartment` | Low-level city/room texture at 0.16 and soft rain at 0.24 | A quiet rainy nighttime atmosphere | The city clip may read as room tone/crickets; there is no verified indoor HVAC recording. |

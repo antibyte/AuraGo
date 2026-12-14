@@ -19,7 +19,9 @@
         const image = el('img');
         image.alt = '';
         image.decoding = 'async';
-        image.src = BY.art.BASE + (id === 'incognito' || id === 'oracle' ? 'scenes/posters.webp' : id + '-bg.webp');
+        const posters = { incognito: 'scenes/posters.webp', oracle: 'scenes/posters.webp',
+            stuhkreis: 'scenes/studio-poster.webp', robinson: 'robinson-bg.webp' };
+        image.src = BY.art.BASE + posters[id];
         art.appendChild(image);
         box.appendChild(art);
         box.appendChild(el('h2', 'by-card-title', T.t(titleKey)));

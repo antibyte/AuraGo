@@ -36,7 +36,7 @@ const (
 // beyondRegModules lists the modules in the order the loader loads them.
 var beyondRegModules = []string{
 	"core.js", "i18n.js", "net.js", "store.js", "art.js", "home.js", "stuhkreis.js",
-	"scene-sound.js", "cinema.js", "incognito.js", "oracle.js", "episode.js",
+	"scene-sound.js", "cinema.js", "incognito.js", "oracle.js", "episode.js", "studio.js",
 	"robinson-world.js", "robinson-render.js", "robinson-anim.js", "robinson-log.js", "app.js",
 }
 

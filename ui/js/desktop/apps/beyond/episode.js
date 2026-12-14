@@ -2,16 +2,7 @@
 (function (BY) {
     'use strict';
     const { el, clear, plain, clock } = BY.core;
-    function control(text, click, extra) {
-        const b = el('button', 'by-btn ' + (extra || ''), text);
-        b.type = 'button';
-        b.addEventListener('click', click);
-        return b;
-    }
-    function pressed(b, on) {
-        b.setAttribute('aria-pressed', String(on));
-        b.classList.toggle('is-selected', on);
-    }
+    const { control, pressed } = BY.cinema;
     function render(session, kind) {
         const { ctx, T } = session;
         let meta = session.meta;
@@ -49,7 +40,6 @@
             closed = false,
             artReady = false;
         let inside = false,
-            auto = !BY.core.reducedMotion(),
             speech = false,
             speed = 1,
             active = false;
@@ -59,11 +49,9 @@
             abort,
             playing,
             interrupt,
-            voiceLevel = 0.85,
+            voiceLevel,
             lastSeq = 0;
         let mission = 'restaurant',
-            ambiance = 0.38,
-            effects = 0.7,
             used = false,
             stopping = false,
             fade;
@@ -93,25 +81,6 @@
             'by-btn-ghost by-open-coat'
         );
         pressed(coat, false);
-        const follow = control(
-            label('director'),
-            function () {
-                auto = !auto;
-                pressed(follow, auto);
-                camera.auto(auto);
-            },
-            'by-btn-ghost by-director'
-        );
-        pressed(follow, auto);
-        canvas.addEventListener('manualcamera', () => {
-            auto = false;
-            pressed(follow, false);
-        });
-        const minus = control('−', () => camera.zoom(1 / 1.25));
-        const plus = control('+', () => camera.zoom(1.25));
-        minus.setAttribute('aria-label', T.t('desktop.beyond_zoom_out'));
-        plus.setAttribute('aria-label', T.t('desktop.beyond_zoom_in'));
-        const overview = control('1:1', camera.overview);
         const tempo = control(
             '1×',
             () => {
@@ -135,31 +104,18 @@
         );
         pressed(read, false);
         read.hidden = !meta.read_aloud;
-        const mix = el('details', 'by-mix');
-        mix.append(el('summary', '', label('sound')));
-        function slider(id, value, fn) {
-            const row = el('label', '', label(id));
-            const input = el('input');
-            input.type = 'range';
-            input.min = '0';
-            input.max = '1';
-            input.step = '.05';
-            input.value = String(value);
-            input.addEventListener('input', () => {
-                fn(Number(input.value));
-                sound.setLevels(ambiance, effects);
-            });
-            row.append(input);
-            mix.append(row);
-        }
-        slider('ambient', ambiance, (n) => (ambiance = n));
-        slider('effects', effects, (n) => (effects = n));
-        if (meta.read_aloud)
-            slider('voice', voiceLevel, (n) => {
-                voiceLevel = n;
-                if (playing) playing.volume = n;
-            });
-        sound.setLevels(ambiance, effects);
+        const { minus, overview, plus, follow, mix } = BY.cinema.controls(
+            canvas,
+            camera,
+            sound,
+            T,
+            meta.read_aloud
+                ? (n) => {
+                      voiceLevel = n;
+                      if (playing) playing.volume = n;
+                  }
+                : null
+        );
         bar.append(launch);
         if (isVillage) bar.append(book, fresh);
         else bar.append(missionPick, castBtn, coat);

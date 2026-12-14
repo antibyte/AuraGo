@@ -40,6 +40,10 @@
     });
 
     const SCENES = Object.freeze({
+        stuhkreis: [
+            { asset: 'city', gain: 0.14 },
+            { asset: 'restaurant', gain: 0.09 }
+        ],
         restaurant: [
             { asset: 'restaurant', gain: 0.29 }
         ],
@@ -279,6 +283,13 @@
             return enabled;
         }
 
+        function finish() {
+            if (disposed || !currentScene) return;
+            stopBeds();
+            cue('applause');
+            currentScene = null;
+        }
+
         function setLevels(ambience, effects) {
             if (disposed) return { ambience: ambienceGain, effects: effectsGain };
             ambienceGain = clampGain(ambience, ambienceGain);
@@ -308,6 +319,7 @@
 
         return {
             start: start,
+            finish: finish,
             setEnabled: setEnabled,
             cue: cue,
             duck: duck,

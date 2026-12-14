@@ -573,5 +573,292 @@
         368
       ]
     ]
+  },
+  "studio": {
+    "pack": "stuhkreis",
+    "tool": "Codex ImageGen",
+    "prompt": "Create a beautiful original 1536 by 1024 landscape 3:2 theatrical BACKGROUND PAINTING for an illustrated comic late-night talk show. Full bleed. Wide straight-on symmetric master shot from the front audience, no audience visible. Luxurious fantastical 1950s European art deco broadcast studio at midnight. The upper half is a huge semicircular panoramic window, barely divided by slim bronze art deco mullions, showing a wonderful luminous layered handpainted indigo teal violet night city skyline with glowing windows, tiny roof chimneys, stars, whimsical crescent moon in the top right, receding atmospheric perspective. Arch around window, stepped inner arcs of warm round glowing marquee bulbs, rich glossy mahogany, fluted brass and black lacquer. Heavy sculpted deep garnet red velvet theater drapes gathered with gold tassels framing leftmost and rightmost edges of frame, stage spotlights hanging in two upper corners with soft atmospheric amber shafts. At top center a small gorgeous illuminated vintage sculptural ribbon microphone emblem with tiny symmetrical brass wings and golden stylized soundwaves, entirely within top 20%, NO letters anywhere. The lower 52 percent is a broad completely empty glossy parquet studio floor with one enormous patterned warm dark wine and muted orange Persian rug in an ellipse stretching the entire width like a stage, in perspective. Show its golden woven ornamental border in the front. Footlights reflecting on dark curved stage apron at very bottom. Warm atmospheric luxurious color and dimensional storybook gouache brushwork, crisp confident shapes with fine graphic etched accents and a few luminous bloom highlights, a mix of mid-century theatrical poster illustration and a sumptuous painted animated feature film environment, charming and handmade, visually striking but perfectly readable. Empty open stage for separately composited characters. Absolutely no people, no faces, no chairs, no furniture, no seating, no tables, no electronics on the floor, no microphone stands, no signage, no watermarks, no typography, no text, no interface.",
+    "references": [],
+    "sourceSha256": "194982c92002c851374d2d6dfd11eda70188a80a9d40d4aea5ebda09bb206e1a",
+    "sha256": "fe31665d2f895984e62e13180731219c986de2b36f2ae544fba9ed899e88cb44",
+    "bytes": 579472,
+    "frames": [
+      [
+        0,
+        0,
+        1536,
+        1024
+      ]
+    ]
+  },
+  "studio-table": {
+    "pack": "stuhkreis",
+    "tool": "Codex ImageGen",
+    "prompt": "Create ONE very wide and low, complete, isolated midcentury oval coffee table for a lavishly illustrated original late night talk show, on TRUE transparent background. A single foreground prop seen from front at a slightly elevated angle, visible top surface. Elegant low broad oval glossy mahogany tabletop with gold trim, tapered legs with gold feet and exquisite black fluted brass art deco details. Its total width is roughly 3 times as large as the total visible height. A vintage gleaming silver and golden chrome ribbon broadcast microphone on a short black tabletop stand at the center, two white porcelain espresso cups with gilded saucers to left and right, a small round stack of biscuits on a tiny dish, an open small notebook with fountain pen. No steam. Silhouette clear and cohesive. Dramatic warm amber and soft blue rim lighting on the contours. Beautiful dimensional animated feature film environment, sumptuous painterly gouache texture, clean precise lines, whimsical golden-age European advertising illustration. Entire object, include the legs, leave generous transparent margins all around, centered. Landscape. No shadows outside the table, no floor, no surroundings, no chairs, no background, no letters, no watermark, no characters.",
+    "references": [],
+    "sourceSha256": "112f5fcab3d8facd4f4f12350536ac8df0cd811f2a82393543abbdd3eae0f13a",
+    "sha256": "8d9e84283728f99c077004ff98ff1fa5764ed3bec8ef8fcd2d044ce0850f116b",
+    "bytes": 115056,
+    "frames": [
+      [
+        0,
+        0,
+        1200,
+        400
+      ]
+    ]
+  },
+  "guests-a": {
+    "pack": "stuhkreis",
+    "tool": "Codex ImageGen",
+    "prompt": "A SQUARE 1:1 transparent sprite atlas for a lavishly illustrated original late night talk show, exactly FOUR separate complete seated characters WITH THEIR CHAIRS, one centered per equal quadrant in a perfect two-column, two-row grid. Reference images 1,2,3,4 show the original face and hairstyle of each guest in reading order. Show them in full body with exaggerated large heads, short legs, detailed expressive faces, theatrical eyebrows and engaging lively gestures, each comfortably sitting deep in their OWN posh burnt-orange caramel velvet midcentury club armchair with rounded upholstered armrests, piping, brass studs, short tapered dark wooden legs and golden feet. Match chair design, angle, scale and elevation across all four sprites. All chairs and characters in slight three quarter view, all facing toward the viewer's RIGHT, conversational, guest gazing right. Show all the chair, all hands, all feet, from top of hair to soles of shoes. Upper left: suave polite slim adult male butler in tuxedo and white gloves, lifting one small china teacup by the handle, one eyebrow raised. Upper right: thoughtful adult woman, short silver bob, cream turtleneck, teal trousers, crossed legs, steepled fingers. Lower left: earnest young adult manager man with black square glasses and navy business suit, explaining with a confident open palm. Lower right: haughty adult lady commander with black hair bun, high collared black uniform with gold frogging and epaulettes, crossed legs and arms, amused smirk. Style: high-end animated feature film caricatures, dimensional hand painted gouache and colored pencil illustration with fine dark aubergine key lines and beautiful fabric texture, sophisticated warm amber key light and delicate turquoise blue rim backlight. Big clear graphic silhouettes. Each separate sprite occupies 90% of the width and height of its own quadrant, with a transparent vertical AND horizontal gutter running through the exact center of this square, clear margin all around. NO overlaps, no touching, no clipping. No floor shadows, no backgrounds, no additional furniture, no microphones, absolutely no text or lettering or borders, no divider lines. True transparent background.",
+    "references": [
+      "ui/img/personas/servant.png",
+      "ui/img/personas/neutral.png",
+      "ui/img/personas/professional.png",
+      "ui/img/personas/mistress.png"
+    ],
+    "sourceSha256": "e1a7a1f077b0a55fdd80dbd1cb0922db30e9f567bfc546baf5ac02b3e24b0620",
+    "sha256": "28fc1e59cee8d353d03404f4042d791d28d935d09f5e1caab2ddda71fa4f2f52",
+    "bytes": 456414,
+    "frames": [
+      [
+        0,
+        0,
+        627,
+        627
+      ],
+      [
+        627,
+        0,
+        627,
+        627
+      ],
+      [
+        0,
+        627,
+        627,
+        627
+      ],
+      [
+        627,
+        627,
+        627,
+        627
+      ]
+    ]
+  },
+  "guests-b": {
+    "pack": "stuhkreis",
+    "tool": "Codex ImageGen",
+    "prompt": "A SQUARE 1:1 transparent sprite atlas for a lavishly illustrated original late night talk show, exactly FOUR separate complete seated characters WITH THEIR CHAIRS, one centered per equal quadrant in a perfect two-column, two-row grid. Reference images 1,2,3,4 show the original face and hairstyle of each guest in reading order. Show them in full body with exaggerated large heads, short legs, detailed expressive faces, theatrical eyebrows and engaging lively gestures, each comfortably sitting deep in their OWN posh burnt-orange caramel velvet midcentury club armchair with rounded upholstered armrests, piping, brass studs, short tapered dark wooden legs and golden feet. Match chair design, angle, scale and elevation across all four sprites. All chairs and characters in slight three quarter view, all facing toward the viewer's RIGHT, conversational, guest gazing right. Show all the chair, all hands, all feet, from top of hair to soles of shoes. Upper left: contemplative eccentric grey haired elderly professor with round glasses and beard, brown suit with a golden trim, stroking his chin. Upper right: dramatic male vampire in elegant black evening suit and red lined high collar black cape, red gemstone, mischievous toothy grin with two little fangs, holding forth with one hand raised. Lower left: charming adult woman assistant, large round glasses and brown bun, white blouse with black ribbon and dark skirt balancing a clipboard and pencil on her knee. Lower right: zany comical exuberant man with tousled grassy green hair and a beige canvas outfit with brown belt, unrestrained delighted laugh, wide eyes and tongue out, waving a hand enthusiastically. Style: high-end animated feature film caricatures, dimensional hand painted gouache and colored pencil illustration with fine dark aubergine key lines and beautiful fabric texture, sophisticated warm amber key light and delicate turquoise blue rim backlight. Big clear graphic silhouettes. Each separate sprite occupies 90% of the width and height of its own quadrant, with a transparent vertical AND horizontal gutter running through the exact center of this square, clear margin all around. NO overlaps, no touching, no clipping. No floor shadows, no backgrounds, no additional furniture, no microphones, absolutely no text or lettering or borders, no divider lines. True transparent background.",
+    "references": [
+      "ui/img/personas/thinker.png",
+      "ui/img/personas/evil.png",
+      "ui/img/personas/secretary.png",
+      "ui/img/personas/psycho.png"
+    ],
+    "sourceSha256": "afee52f6087c04bc6dd8eaf06f6902ef55bedc827efccc677c4fe62754c57c1b",
+    "sha256": "5224acdcf9cd4c52adba38e88ec86d0f2e314208adff8229005e0fa4ba49987e",
+    "bytes": 546220,
+    "frames": [
+      [
+        0,
+        0,
+        627,
+        627
+      ],
+      [
+        627,
+        0,
+        627,
+        627
+      ],
+      [
+        0,
+        627,
+        627,
+        627
+      ],
+      [
+        627,
+        627,
+        627,
+        627
+      ]
+    ]
+  },
+  "guests-c": {
+    "pack": "stuhkreis",
+    "tool": "Codex ImageGen",
+    "prompt": "A SQUARE 1:1 transparent sprite atlas for a lavishly illustrated original late night talk show, exactly FOUR separate complete seated characters WITH THEIR CHAIRS, one centered per equal quadrant in a perfect two-column, two-row grid. Reference images 1,2,3,4 show the original face and hairstyle of each guest in reading order. Show them in full body with exaggerated large heads, short legs, detailed expressive faces, theatrical eyebrows and engaging lively gestures, each comfortably sitting deep in their OWN posh burnt-orange caramel velvet midcentury club armchair with rounded upholstered armrests, piping, brass studs, short tapered dark wooden legs and golden feet. Match chair design, angle, scale and elevation across all four sprites. All chairs and characters in slight three quarter view, all facing toward the viewer's RIGHT, conversational, guest gazing right. Show all the chair, all hands, all feet, from top of hair to soles of shoes. Upper left: witty rebellious adult punk woman with hot pink asymmetric short hair, piercings, black studded leather jacket lifting a finger in a challenge. Upper right: friendly smiling young adult with curly brown hair and blue hoodie and sneakers leaning forward with elbows on knees. Lower left: original geometric sci-fi glossy dark navy robot with bright red and orange glowing smiling hexagon digital face according to reference, electronic body in smart fitted tuxedo and green bow tie, cheerfully gesturing. Lower right: original playful slightly goofy retrofuturist bare chrome robot with round skull-like dome and large red lens, metallic grinning mechanical teeth, tiny dark red bow tie and smart mustard-colored dinner jacket, crossed legs, pondering arm on chair. Both robots friendly and funny cartoon talk-show guests. Style: high-end animated feature film caricatures, dimensional hand painted gouache and colored pencil illustration with fine dark aubergine key lines and beautiful fabric texture, sophisticated warm amber key light and delicate turquoise blue rim backlight. Big clear graphic silhouettes. Each separate sprite occupies 90% of the width and height of its own quadrant, with a transparent vertical AND horizontal gutter running through the exact center of this square, clear margin all around. NO overlaps, no touching, no clipping. No floor shadows, no backgrounds, no additional furniture, no microphones, absolutely no text or lettering or borders, no divider lines. True transparent background.",
+    "references": [
+      "ui/img/personas/punk.png",
+      "ui/img/personas/friend.png",
+      "ui/img/personas/mcp.png",
+      "ui/img/personas/terminator.png"
+    ],
+    "sourceSha256": "cb0b35cbd992fd0115ed9209a7cd8f18c66ea5d05ce73c1d4719b130b1ce82e8",
+    "sha256": "7679a6f7b4b7f4cf1c179f9b9a56ebd43c50da9eafe37dd809983192a24c8286",
+    "bytes": 545688,
+    "frames": [
+      [
+        0,
+        0,
+        627,
+        627
+      ],
+      [
+        627,
+        0,
+        627,
+        627
+      ],
+      [
+        0,
+        627,
+        627,
+        627
+      ],
+      [
+        627,
+        627,
+        627,
+        627
+      ]
+    ]
+  },
+  "speaking-a": {
+    "pack": "stuhkreis",
+    "tool": "Codex ImageGen",
+    "prompt": "Edit this exact square four sprite sheet for a second keyframe. Same FOUR original fully clothed adult characters, same rightward facing direction, illustration style, scale, hair, lighting and wardrobe. It is critical the four same chairs, legs, seat backs and shoes stay in exactly the SAME positions as in the provided reference. Keep them entirely within the four equal quadrants of a SQUARE 2 by 2 grid as before. Preserve the silhouette around the bottom half. Keep the transparency. Change ONLY facial expressions and gestures of the characters: a lively moment telling their story, each is speaking, expressive eyes looking toward the viewer's right. Top left: the butler with mouth open delivering a delicious anecdote and holding his teacup a little lower, raising his free index finger excitedly. Top right: the silver haired woman now talking enthusiastically, mouth visibly open and gesturing with both palms up. Bottom left: the young businessman mid-sentence with eyebrows raised, one hand nudging his glasses up by the rim, the other in his lap. Bottom right: the lady commander arches one eyebrow and makes an emphatic point, lips open in a cheeky laugh while she raises one index finger, the other arm resting across her torso. Exactly two arms and two hands per person. All sit in their own original armchair. No overlaps, no clipping. Keep all four complete, especially the feet and the hair. Leave a small but clear totally transparent border around each quadrant's contents. No letters, no text, no marks, no background, no ground or shadows. True transparency.",
+    "references": [
+      "guests-a"
+    ],
+    "sourceSha256": "c4ec1877c1d7be629ffe0b5f3e8043ffe669f0c4765f5e19eee065a68b2f852c",
+    "sha256": "72a7e436992ed7997c1c0264d6d1d35b010842271b608df2e346d62786a9b3fb",
+    "bytes": 412800,
+    "frames": [
+      [
+        0,
+        0,
+        627,
+        627
+      ],
+      [
+        627,
+        0,
+        627,
+        627
+      ],
+      [
+        0,
+        627,
+        627,
+        627
+      ],
+      [
+        627,
+        627,
+        627,
+        627
+      ]
+    ]
+  },
+  "speaking-b": {
+    "pack": "stuhkreis",
+    "tool": "Codex ImageGen",
+    "prompt": "Edit this exact square four sprite sheet for a second keyframe. Same FOUR original fully clothed adult characters, same rightward facing direction, illustration style, scale, hair, lighting and wardrobe. It is critical the four same chairs, legs, seat backs and shoes stay in exactly the SAME positions as in the provided reference. Keep them entirely within the four equal quadrants of a SQUARE 2 by 2 grid as before. Preserve the silhouette around the bottom half. Keep the transparency. Change ONLY facial expressions and gestures of the characters: a lively moment telling their story, each is speaking, expressive eyes looking toward the viewer's right. Top left: old professor gets an idea, raises an index finger, mouth wide open in excitement. Top right: the vampire leans forward and theatrically places a hand over his heart while making a dramatic declaration. Bottom left: the secretary with clipboard, bright eyed, mouth open speaking and holding her pencil up enthusiastically to make a point. Lower right: green haired man calms down, now talking with eyes wide, tongue inside mouth and both hands held up to convey an outlandish idea. Exactly two arms and two hands per person. All sit in their own original armchair. No overlaps, no clipping. Keep all four complete, especially the feet and the hair. Leave a small but clear totally transparent border around each quadrant's contents. No letters, no text, no marks, no background, no ground or shadows. True transparency.",
+    "references": [
+      "guests-b"
+    ],
+    "sourceSha256": "a5364ff7bed5e1262e010da5632b8f50a65e7abf8d0d73e417d95f6c684349c7",
+    "sha256": "e8fdfbe365c19b2242d414e37b33f9aa224c73494830fd110ffb5b7b139263c2",
+    "bytes": 480150,
+    "frames": [
+      [
+        0,
+        0,
+        627,
+        627
+      ],
+      [
+        627,
+        0,
+        627,
+        627
+      ],
+      [
+        0,
+        627,
+        627,
+        627
+      ],
+      [
+        627,
+        627,
+        627,
+        627
+      ]
+    ]
+  },
+  "speaking-c": {
+    "pack": "stuhkreis",
+    "tool": "Codex ImageGen",
+    "prompt": "Edit this exact square four sprite sheet for a second keyframe. Same FOUR original fully clothed adult characters, same rightward facing direction, illustration style, scale, hair, lighting and wardrobe. It is critical the four same chairs, legs, seat backs and shoes stay in exactly the SAME positions as in the provided reference. Keep them entirely within the four equal quadrants of a SQUARE 2 by 2 grid as before. Preserve the silhouette around the bottom half. Keep the transparency. Change ONLY facial expressions and gestures of the characters: a lively moment telling their story, each is speaking, expressive eyes looking toward the viewer's right. Top left: the pink-haired woman speaking with both palms wide up in mock disbelief, shrugging and grinning. Top right: the hoodie guy with an animated kindly face, mouth open, leaning forward, one hand to his chest with thumb indicating himself as he tells a joke. Bottom left: tuxedo robot raises one index finger, red angular smiling display face becomes three little bright glowing parallel waveform bars where the mouth was. Bottom right: the whimsical robot with a small red bow tie and yellow dinner jacket speaking, jaw slightly open, raising his index finger in mock academic lecture. Exactly two arms and two hands per person. All sit in their own original armchair. No overlaps, no clipping. Keep all four complete, especially the feet and the hair. Leave a small but clear totally transparent border around each quadrant's contents. No letters, no text, no marks, no background, no ground or shadows. True transparency.",
+    "references": [
+      "guests-c"
+    ],
+    "sourceSha256": "29bca7a8343f7a222772dcc0989220fe9ff9967abe32a539b46211eb43faaa06",
+    "sha256": "6e02b8eeb906aad62485a5a79fc8c9f205a91d0c239b31753f23575684686972",
+    "bytes": 496690,
+    "frames": [
+      [
+        0,
+        0,
+        627,
+        627
+      ],
+      [
+        627,
+        0,
+        627,
+        627
+      ],
+      [
+        0,
+        627,
+        627,
+        627
+      ],
+      [
+        627,
+        627,
+        627,
+        627
+      ]
+    ]
+  },
+  "studio-poster": {
+    "pack": "preview",
+    "tool": "Codex ImageGen",
+    "prompt": "Create a visually stunning cinematic landscape, ultrawide 2.45:1 hand-painted illustrated programme poster. A charming late night talk show comedy with four ORIGINAL fully clothed adult characters from the reference portraits in the order shown. A warm, lively exchange, jubilant and funny. Tight ensemble shot of four guests framed at mid-chest level with their EXPRESSIVE FACES all aligned on the same eye level in the central horizontal band of the image. Keep 20 percent of height empty above and below for banner cropping. A vintage gleaming golden broadcast microphone in the center. From the far left to right: the cheeky pink haired pierced punk woman with studded black leather jacket pointing toward the right with a mischievous eye, the astonished old professor with round glasses and a white beard pondering what he just heard, the dramatic laughing vampire with black swept-back hair and huge scarlet collar gesticulating to the left, the amused silver bob haired woman in ivory turtleneck on the far right trying not to laugh. All look inward, each sitting in an orange velvet armchair. In the background a luxurious art deco 1950s wood paneled European talkshow studio. Small sliver of heavy red velvet curtains framing either side, huge panoramic arched window of deep peacock blue starry night above the golden glowing lights of a distant city, a crescendo of glowing warm marquee bulbs along the arc. Warm amber key light, cyan edge highlights, rich gouache brushwork, subtle colored pencil key lines, gorgeous high-end feature animation character illustration. Original storybook painted theatrical art, no 3D render. Full bleed illustration. Absolutely NO text, NO letters, NO numbers, NO signs, no watermark, no frame.",
+    "references": [
+      "ui/img/personas/punk.png",
+      "ui/img/personas/thinker.png",
+      "ui/img/personas/evil.png",
+      "ui/img/personas/neutral.png"
+    ],
+    "sourceSha256": "c731ac31b2514d330b14b46e462cf2d1c5ff6094f5237c63dc99ad770217969a",
+    "sha256": "f5d29666cd1fe8705829942f2e0745b7c7d8a33bee90c5d806d5ce99d8c76ce8",
+    "bytes": 61968,
+    "frames": [
+      [
+        0,
+        0,
+        736,
+        300
+      ]
+    ]
   }
 }
