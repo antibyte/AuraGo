@@ -15,6 +15,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   corner, top landing and opening between bot navigation, collision, the map
   and `landview.js`. Keep the interior ladder separate and align the exterior
   rungs with the actor's grip in both orientations.
+  `passages.js` defines the Hafenfeuer crypt and Gießerei 7 service maze.
+  Keep the openings in the pavement and sight slab identical. Connect separate
+  route layers only at the two landings. `underground.js` draws wells, stairs,
+  vaults and local lighting. Restore street lights on exit and hold the flames
+  still in reduced motion. The map and free camera share the passage plan.
   `street.js` places parked vehicles and props with their collision boxes. `streetview.js`
   builds the static detail. `landview.js` draws structures, reversible break states and team flags.
   `verges.js` defines worn ground along travelled paths. Its shared grid supplies
@@ -78,7 +83,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `panels.js` owns menus, radio captions and HUD. Styles live in
   `ui/css/desktop-app-voxel-territory.css`. `store.js` owns the local profile.
   `equipment.js` renders held tools, racks and drops from the same supply layouts.
-  `audio.js` owns gesture-gated playback, mixing and cleanup.
+  `audio.js` owns gesture-gated playback, mixing and cleanup. Crossfade the
+  street loop and generated tunnel ambience for the current listener. Keep
+  radio calls clear across floors and stop both loops on a map change.
 
 ## Local Contracts
 
@@ -202,7 +209,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   cover slots, reloads, knife reach, mortar arcs, bot and player disguises,
   soft-ground placement across sites, flag avoidance, interrupted scans,
   team visibility, progressive destruction, automatic climbing,
-  bot arrivals, two-way ladder exits including roof access, fall damage, revival radio,
+  bot arrivals, two-way ladder exits including roof access, player and bot
+  tunnel traversal in both directions, slab occlusion, fall damage, revival radio,
   wagon sight lines, blast occlusion, drum chains and staged crate damage.
   Presentation checks cover facade clearance, volumetric blasts, private outlines,
   flag geometry, room clearances, the cathedral crossing, belfry shaft and individual
@@ -219,6 +227,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Check observer input isolation, free flight, both teams and save continuity.
   At 100+ rounds per map the attack win fraction must be 35–65% on every map.
   Verify actual use of every weapon category across the self-play sample.
+  Verify bot crossings in both underground districts during self-play.
   Inspect the 30 Hz reversal count and longest climb alongside the win rates.
 - Run `go test ./internal/desktop -run TestBuiltinVoxelTerritoryApp` and
   `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopVoxelTerritoryBrowser -count=1`.

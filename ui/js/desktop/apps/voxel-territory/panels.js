@@ -1,4 +1,5 @@
 import { primary, items, gear } from './loadout.js';
+import { passages } from './passages.js';
 import { mineLimit, costFor } from './devices.js';
 import { facadeLadder, terrainFor } from './landscape.js';
 import { roles, sites, teams, clamp, rank, wrap, dist, spawns } from './maps.js';
@@ -185,8 +186,41 @@ export function mapView(canvas, index, s, heading = false, survival = s?.mode ==
             ctx.fillRect(p.x - 0.35, p.z - 3.5, 0.7, 2.1);
         }
     }
+    const tunnel = passages(index);
+    const viewer = s && (s.camera ?? s.actors[s.player]);
+    const underground = viewer?.y < -0.3;
+    if (tunnel) {
+        if (underground) {
+            ctx.fillStyle = '#09171be8';
+            ctx.fillRect(-60, -40, 120, 80);
+            ctx.strokeStyle = ctx.fillStyle = '#856e51';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'square';
+            for (const path of tunnel.paths) {
+                ctx.beginPath();
+                for (const [x, z] of path) ctx.lineTo(x, z);
+                ctx.stroke();
+            }
+            for (const [x,z,r] of tunnel.chambers) ctx.fillRect(x-r-0.5,z-r-0.5,2*r+1,2*r+1);
+            ctx.lineWidth = 0.24;
+            ctx.strokeStyle = '#ffdda1';
+            ctx.beginPath();
+            for (const [x,z] of tunnel.paths[0]) ctx.lineTo(x,z);
+            ctx.stroke();
+        }
+        for (const {x,z,well} of tunnel.ports) {
+            dot(x,z,2.4,'#10232b');
+            if (well) {
+                dot(x,z,1.8,'#ffcc6d');
+                dot(x,z,1.05,'#224856');
+            } else {
+                ctx.fillStyle = '#ffcc6d';
+                for (let i=0; i<3; i++) ctx.fillRect(x-1.42+i*0.98,z+0.6-i*0.84,1.05,0.64);
+            }
+        }
+    }
     if (s) {
-        if (!survival) {
+        if (!survival && !underground) {
             const locations = s.botsOnly ? [] : spawns(s);
             for (const spawn of locations) {
                 const { x, z, base } = spawn;
@@ -201,6 +235,7 @@ export function mapView(canvas, index, s, heading = false, survival = s?.mode ==
             }
         }
         for (const p of s.packs || []) {
+            if ((p.y < -0.3) !== underground) continue;
             if (p.owner !== -1 && (p.ready > s.time || (!s.botsOnly && s.actors[p.owner].team !== s.team))) continue;
             const x = p.x + (p.rack ? (p.kind === 'health' ? -1.35 : 1.35) : 0);
             ctx.globalAlpha = p.ready > s.time ? 0.25 : 1;
@@ -216,17 +251,17 @@ export function mapView(canvas, index, s, heading = false, survival = s?.mode ==
             ctx.globalAlpha = 1;
         }
         for (const a of s.actors) {
-            if (a.id === s.player || (!s.botsOnly && a.team !== s.team) || !a.down) continue;
+            if ((a.y < -0.3) !== underground || a.id === s.player || (!s.botsOnly && a.team !== s.team) || !a.down) continue;
             dot(a.x, a.z, 1.55, '#ac392f');
             ctx.fillStyle = 'white';
             ctx.fillRect(a.x - 1.1, a.z - 0.34, 2.2, 0.68);
             ctx.fillRect(a.x - 0.34, a.z - 1.1, 0.68, 2.2);
         }
         for (const a of s.actors)
-            if (a.id !== s.player && a.hp && (s.botsOnly || a.team === s.team || a.mark > s.time))
+            if ((a.y < -0.3) === underground && a.id !== s.player && a.hp && (s.botsOnly || a.team === s.team || a.mark > s.time))
                 dot(a.x, a.z, 1.18, a.team === jade ? '#7cd4c2' : '#ff5852');
         if (s.order) dot(s.order.x, s.order.z, 2.1, '#ffb647');
-        const p = s.camera ?? s.actors[s.player];
+        const p = viewer;
         ctx.translate(p.x, p.z);
         ctx.rotate(p.yaw);
         ctx.fillStyle = 'white';

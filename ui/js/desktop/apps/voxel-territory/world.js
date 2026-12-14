@@ -4,6 +4,7 @@ import { sites, clamp } from './maps.js';
 
 import { traceConvoy } from './convoy.js';
 import { cathedralPlan } from './cathedral.js';
+import { bed, below, opening, passagePlan } from './passages.js';
 import { roomPlan } from './rooms.js';
 import { streetPlan } from './street.js';
 import { landscape, terrainFor, terrace } from './landscape.js';
@@ -11,7 +12,8 @@ import { landscape, terrainFor, terrace } from './landscape.js';
 export const WIDTH = 121,
     HEIGHT = 81;
 export const cell = (x, z) => (Math.round(z) + 40) * WIDTH + Math.round(x) + 60;
-export const point = (i) => ({ x: (i % WIDTH) - 60, z: Math.floor(i / WIDTH) - 40 });
+const layer = WIDTH * HEIGHT;
+export const point = (i) => ({ x: (i % WIDTH) - 60, z: Math.floor((i % layer) / WIDTH) - 40 });
 const ceiling = 3.2;
 export function makeWorld(index) {
     const site = sites[index],
@@ -100,6 +102,7 @@ export function makeWorld(index) {
         ...terrain,
         cathedral,
         rooms,
+        tunnel: passagePlan(index, box),
         street,
         fragile,
         broken: [],
@@ -129,6 +132,10 @@ export function makeWorld(index) {
     return world;
 }
 export function floorAt(w, x, z, oldY = 0, groundOnly = false) {
+    if (w.tunnel && !groundOnly) {
+        const p = opening(w.tunnel, x, z);
+        if (p || oldY < -0.3) return below(p, x);
+    }
     for (const a of w.decks) {
         if (Math.abs(z - a.z) > 1.4 || x < a.start || x > a.start + a.length) continue;
         const h = ceiling * Math.min(1, (x - a.start) / 6);
@@ -138,6 +145,10 @@ export function floorAt(w, x, z, oldY = 0, groundOnly = false) {
 }
 export function clear(w, x, z, y = 0, r = 0.38, h = 1.77) {
     if (Math.abs(x) > 58.5 || z < -37.5 || z > w.maxZ) return false;
+    if (w.tunnel && y < -0.18) {
+        const p = opening(w.tunnel, x, z);
+        if (p ? y + 0.31 < below(p, x) : y + h > -0.8) return false;
+    }
     for (const a of w.bins[cell(x, z)]) {
         if (
             a.gone ||
@@ -232,7 +243,10 @@ export function trace(w, x, y, z, dx, dy, dz, limit, impact = null) {
             }
     }
     if (w.convoy) traceConvoy(w.convoy, x, y, z, dx, dy, dz, reach, test);
-    if (dy < 0) reach = Math.min(reach, -y / dy);
+    if (w.tunnel && (y < 0 || y + dy * reach < 0)) {
+        for (const slab of w.tunnel.slabs) test(slab, x, y, z, ax, ay, az);
+        if (dy < 0) reach = Math.min(reach, Math.max(0, (bed - y) / dy));
+    } else if (dy < 0) reach = Math.min(reach, -y / dy);
     return reach;
 }
 // Interactions involving physical contact retain the solid distance check
@@ -271,18 +285,29 @@ function lineClear(w, a, b, sight) {
 }
 export function rebuild(w) {
     w.fields.clear();
-    const walk = (w.walk = new Uint8Array(WIDTH * HEIGHT));
+    const walk = (w.walk = new Uint8Array(w.tunnel ? 2 * layer : layer));
     const level = (w.level = new Float32Array(walk.length));
-    for (let i = 0; i < walk.length; i++) {
+    for (let i = 0; i < layer; i++) {
         const { x, z } = point(i);
         const y = (level[i] = floorAt(w, x, z, ceiling, true));
-        walk[i] = +clear(w, x, z, y, 0.45);
+        walk[i] = +(!(w.tunnel && opening(w.tunnel, x, z)) && clear(w, x, z, y, 0.45));
+    }
+    // A lower node may share coordinates with a completely unrelated street.
+    // Only the two landings join the layers, including after a gate rebuild.
+    if (w.tunnel) {
+        for (const { x, z } of w.tunnel.tiles) {
+            if (w.tunnel.ports.some((p) => !p.well && (x - p.x) * p.side >= 4)) continue;
+            const i = layer + cell(x, z);
+            level[i] = below(opening(w.tunnel, x, z), x);
+            walk[i] = +clear(w, x, z, level[i], 0.38);
+        }
     }
     w.links = Array.from(walk, () => []);
     for (let i = 0; i < walk.length; i++)
         if (walk[i]) {
             for (const k of [-1, 1, -WIDTH, WIDTH]) {
-                if (walk[i + k] && Math.abs(level[i] - level[i + k]) < 0.6) w.links[i].push(i + k);
+                if (walk[i + k] && Math.abs(level[i] - level[i + k]) < (i >= layer ? 0.61 : 0.6))
+                    w.links[i].push(i + k);
             }
             for (const a of [-1, 1])
                 for (const b of [-WIDTH, WIDTH]) {
@@ -290,6 +315,14 @@ export function rebuild(w) {
                         w.links[i].push(i + a + b);
                 }
         }
+    for (const p of w.tunnel?.ports || []) {
+        const top = cell(p.x + p.side * Math.ceil(p.half), p.z);
+        const foot = top - p.side + layer;
+        if (walk[top] && walk[foot]) {
+            w.links[top].push(foot);
+            w.links[foot].push(top);
+        }
+    }
     for (const ladder of w.ladders) {
         const i = cell(ladder.x, ladder.z);
         for (let a = i - 1; a <= i + 1; a++)
@@ -299,19 +332,20 @@ export function rebuild(w) {
             }
     }
 }
-export function nearest(w, x, z) {
-    const i = cell(clamp(x, -58, 58), clamp(z, -37, w.maxZ));
+export function nearest(w, x, z, y = 0) {
+    const offset = w.tunnel && y < -0.01 ? layer : 0;
+    const i = offset + cell(clamp(x, -58, 58), clamp(z, -37, w.maxZ));
     if (w.walk[i]) return i;
     for (let r = 1; r < 24; r++)
         for (let d = -r; d <= r; d++) {
             for (const k of [r + d * WIDTH, -r + d * WIDTH, d + r * WIDTH, d - r * WIDTH])
-                if (w.walk[i + k]) return i + k;
+                if (i + k >= offset && i + k < offset + layer && w.walk[i + k]) return i + k;
         }
     throw Error('Inaccessible position');
 }
 // Cache shared shortest-path trees. A door change invalidates every tree synchronously.
 export function field(w, target) {
-    const goal = nearest(w, target.x, target.z);
+    const goal = nearest(w, target.x, target.z, target.y);
     const cached = w.fields.get(goal);
     if (cached) return cached;
     const costs = new Uint16Array(w.walk.length),
@@ -335,7 +369,7 @@ export function field(w, target) {
 }
 export function nextStep(w, p, target) {
     const costs = field(w, target);
-    let i = nearest(w, p.x, p.z);
+    let i = nearest(w, p.x, p.z, p.y);
     if (costs[i] <= 1) return { ...point(i), y: w.level[i] };
     let best = i,
         score = Infinity;

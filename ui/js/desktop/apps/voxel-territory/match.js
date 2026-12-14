@@ -150,6 +150,8 @@ function spawn(g, a) {
         topOut: null,
         rungs: null,
         crossing: null,
+        passageTrip: null,
+        wellDirection: 0,
         strideX: 0,
         strideZ: 0,
         headingX: 0,
@@ -589,7 +591,7 @@ function serviceVehicle(g, o, dt) {
         (a) =>
             a.hp &&
             a.using &&
-            a.y < 1 &&
+            Math.abs(a.y) < 1 &&
             dist(a, o) < 3 &&
             (o.broken ? a.team === g.attack && a.role === 2 : a.team !== g.attack && (a.role === 4 || a.role === 2)),
     );
@@ -615,7 +617,7 @@ function objectiveTick(g, dt) {
         flagForce = 0,
         work = 0;
     for (const a of g.actors) {
-        if (!a.hp) continue;
+        if (!a.hp || a.y < -0.3) continue;
         if ((a.x - flag[0]) ** 2 + (a.z - flag[1]) ** 2 < 16) flagForce += a.team === g.attack ? 1 : -1;
         if ((a.x - o.x) ** 2 + (a.z - o.z) ** 2 > 4.5 ** 2 || a.y > 2.6) continue;
         if (a.team !== g.attack) {
@@ -640,7 +642,7 @@ function objectiveTick(g, dt) {
     o.working = work > 0;
     const power = clamp((work > 0 ? Math.sqrt(work) : 0) / (1 + enemies * 0.8), 0, 1.8);
     // Each site's objective clock accounts for travel time and contested work.
-    const pacing = [11.35, 9.18, 10.05, 10.45, 10.72, 15.15][g.index];
+    const pacing = [11.35, 9.18, 10.05, 10.45, 11.3, 15.15][g.index];
     if (o.path) {
         if (serviceVehicle(g, o, dt)) return;
         const [tx, tz] = o.path[o.part];
@@ -670,7 +672,7 @@ function objectiveTick(g, dt) {
     }
     if (g.progress < 1) return;
     for (const a of g.actors)
-        if (a.team === g.attack && a.hp && dist(a, o) < 6) points(g, a, 10, a.role === 2 ? 2 : SENSE);
+        if (a.team === g.attack && a.hp && a.y >= -0.3 && dist(a, o) < 6) points(g, a, 10, a.role === 2 ? 2 : SENSE);
     if (g.stage === 2) finish(g, g.attack);
     else {
         event(g, 'radio', g.actors[g.player], g.team === g.attack ? 'done' : 'lost');

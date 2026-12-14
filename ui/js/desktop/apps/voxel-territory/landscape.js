@@ -1,3 +1,5 @@
+import { bed } from './passages.js';
+
 // The same boxes define walkable floors, solid walls, sight lines and the visible masonry.
 const designs = [
     {
@@ -242,8 +244,26 @@ function reachable(a, l) {
     return Math.abs(a.x - l.x) < 1.36 && Math.abs(a.z - l.z) < 0.88;
 }
 
+function wellAt(w, a) {
+    if (!w.tunnel?.ports[0].well) return;
+    return w.tunnel.ports.find((p) => {
+        const d = (a.x - p.x) * p.side;
+        return Math.abs(a.z - p.z) < 0.72 && d >= -0.02 && d <= (a.y < -0.04 ? 1.48 : 2.08);
+    });
+}
+
 export function approach(w, a, forward, manual) {
     if (!forward || a.prone || a.vy > 0) return 0;
+    if (a.rungs?.well) return forward * a.wellDirection;
+    const well = wellAt(w, a);
+    if (well && a.y <= 0.08) {
+        const descending = a.y > -0.04;
+        const sign = descending ? -1 : 1;
+        if (manual || forward * Math.cos(a.yaw) * well.side * sign > 0.6) {
+            a.wellDirection = sign * forward;
+            return sign;
+        }
+    }
     if (manual || a.rungs) return forward;
     const cos = Math.cos(a.yaw),
         sin = Math.sin(a.yaw);
@@ -258,6 +278,29 @@ export function approach(w, a, forward, manual) {
     return w.access.some(facing) || w.ladders.some(facing) ? forward : 0;
 }
 
+// The ladder is on the outside wall. Ease across its rim before lowering
+// the climber, and leave the shaft facing the direction of travel.
+function climbWell(a, p, climb, dt) {
+    const up = climb > 0;
+    a.rungs = p;
+    a.vy = 0;
+    a.z = p.z;
+    a.ladderYaw = p.side * (a.human ? a.wellDirection : climb) < 0 ? Math.PI : 0;
+    const d = (a.x - p.x) * p.side;
+    if (a.y > -0.04 && ((!up && d > 0.91) || (up && d < 2))) {
+        a.x = p.x + p.side * Math.max(0.9, Math.min(2, d + Math.sign(climb) * 5.8 * dt));
+        a.apex = a.y = up ? -0.025 : 0;
+        if (!up || (a.x - p.x) * p.side < 1.999) return true;
+    } else {
+        a.x = p.x + p.side * 0.9;
+        a.apex = a.y = Math.max(bed, Math.min(-0.025, a.y + climb * dt * 3.6));
+        if (up || a.y > bed) return true;
+    }
+    a.apex = a.y = up ? 0 : bed;
+    a.rungs = a.way = a.crossing = a.recover = null;
+    return true;
+}
+
 export function climbAccess(w, a, climb, dt) {
     if (!climb) {
         a.topOut = null;
@@ -266,6 +309,8 @@ export function climbAccess(w, a, climb, dt) {
         a.rungs = null;
         return false;
     }
+    const well = a.crossing?.ladder?.well ? a.crossing.ladder : a.rungs?.well ? a.rungs : a.human && wellAt(w, a);
+    if (well && (climb > 0 ? a.y < 0 || a.rungs === well : a.y > bed)) return climbWell(a, well, climb, dt);
     if (a.human && a.topOut && climb > 0 && reachable(a, a.topOut)) return true;
     a.topOut = null;
     if (a.human && a.landingDelay > 0 && a.lastClimb === climb && reachable(a, a.landingAt)) {

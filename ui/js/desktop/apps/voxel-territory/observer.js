@@ -1,4 +1,5 @@
 import { clamp, wrap, roles, teams } from './maps.js';
+import { passages, opening, below, bed } from './passages.js';
 import { gear } from './loadout.js';
 
 // One camera per window, independent of the worker and of the normal respawn view.
@@ -40,7 +41,26 @@ export function observerControls() {
         camera.yaw = wrap(camera.yaw + x);
         camera.pitch = clamp(camera.pitch + y, -1.54, 1.54);
     }
-    function fly(now) {
+    // Free flight can enter either shaft. Keep the camera in excavated
+    // space once below ground, otherwise a turn would reveal the void.
+    function corridor(t, x, z) {
+        if (t.chambers.some(([u, v, r]) => Math.max(Math.abs(x - u), Math.abs(z - v)) < r + 0.26)) return true;
+        for (const path of t.paths) {
+            for (let i = 1; i < path.length; i++) {
+                const [u, v] = path[i - 1],
+                    [a, b] = path[i];
+                if (
+                    x > Math.min(u, a) - 1.26 &&
+                    x < Math.max(u, a) + 1.26 &&
+                    z > Math.min(v, b) - 1.26 &&
+                    z < Math.max(v, b) + 1.26
+                )
+                    return true;
+            }
+        }
+        return false;
+    }
+    function fly(now, index) {
         const dt = clamp((now - (previous ?? now)) / 1000, 0, 0.1);
         previous = now;
         const forward = held.has('up') - held.has('down');
@@ -53,9 +73,26 @@ export function observerControls() {
         const dz = Math.sin(yaw) * along + Math.cos(yaw) * right;
         const dy = forward * Math.sin(pitch) + rise;
         const speed = (dt * (held.has('sprint') ? 15 : 7.5)) / Math.max(1, Math.hypot(dx, dy, dz));
-        camera.x = clamp(camera.x + dx * speed, -59, 59);
-        camera.z = clamp(camera.z + dz * speed, -39, 39);
-        camera.y = clamp(camera.y + dy * speed, 0.28, 38);
+        const t = passages(index);
+        const steps = Math.max(1, Math.ceil(speed / 0.2));
+        for (let i = 0; i < steps; i++) {
+            const x = clamp(camera.x + (dx * speed) / steps, -59, 59);
+            const z = clamp(camera.z + (dz * speed) / steps, -39, 39);
+            const y = camera.y + (dy * speed) / steps;
+            const port = t && opening(t, x, z);
+            if (port) {
+                camera.y = clamp(y, below(port, x) + 0.38, 38);
+            } else if (t && camera.y < 0.27) {
+                if (camera.y > -1 || !corridor(t, x, z)) {
+                    const old = opening(t, camera.x, camera.z);
+                    camera.y = old ? clamp(y, below(old, camera.x) + 0.38, 38) : clamp(y, bed + 0.28, -1.08);
+                    continue;
+                }
+                camera.y = clamp(y, bed + 0.28, -1.08);
+            } else camera.y = clamp(y, 0.28, 38);
+            camera.x = x;
+            camera.z = z;
+        }
     }
     function view(s, now) {
         if (!camera || leg !== s.leg) {
@@ -67,7 +104,7 @@ export function observerControls() {
             camera = { x, y: 9.6, z, yaw: Math.atan2(s.objective.z - z, s.objective.x - x), pitch: -0.51 };
         }
         if (selected >= 0 && !s.actors[selected].hp) cycle(s, 1);
-        if (selected < 0 && now !== undefined) fly(now);
+        if (selected < 0 && now !== undefined) fly(now, s.index);
         const actor = s.actors[selected];
         return { ...s, player: selected, watching: selected, camera: actor ? null : camera, team: actor?.team ?? 0 };
     }

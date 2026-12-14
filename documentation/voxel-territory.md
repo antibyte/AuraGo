@@ -108,6 +108,16 @@ Face a ladder and walk forward (**W**) to climb automatically. Hold **S** to des
 
 On **Sandsturm → Hafenfeuer**, look for the twin copper roofs between the port office and the bridge. All four doors lead to the crossing in the nave. Enter through the south portal between the two towers and turn right immediately. The ladder on the east wall goes straight up to the open bell chamber, 15.6 metres above the floor. Walk forward facing the brass rungs to climb. Release forward on the platform. Return to the hatch and hold **S** to climb down.
 
+### Underground routes
+
+On **Sandsturm → Hafenfeuer**, look for the gold rings on **G**. Each marks a well. Walk forward through the gap between the brass grips to descend. Release the key to pause. At the other end of the torchlit crypt, face the rungs and walk forward to climb out.
+
+On **Winterlinie → Gießerei 7**, the gold stair symbols mark two open stairwells with amber rails. Follow the service corridors between the northwest and southeast districts. The passages loop around five junctions and include dead ends.
+
+Below the street, you hear water dripping in the crypt or a low mechanical hum in the works. Outside sounds fade as you descend. **G** shows the lower floor and highlights a continuous route between the openings. Both teams can use either entrance. In free flight, descend through an opening to follow the same route.
+
+### Team movement and cover
+
 Bots slow down near a crowded goal and keep a consistent direction around obstacles. They stay on the ladder until they reach the floor they chose. A change of orders takes effect after they step off.
 
 The rail wagon blocks sight and shots as it travels, turns or tilts after damage. Parked vehicles, gates, walkways and market awnings also provide cover. Bots can remember where they last saw someone. They need a clear view to keep tracking a moving opponent, even one marked by a scout.

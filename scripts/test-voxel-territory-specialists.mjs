@@ -1067,7 +1067,56 @@ function blockedSight() {
     }
 }
 
+function tunnelRoutes() {
+    for (const index of [0, 4]) {
+        for (const direction of [0, 1]) {
+            const { g, p, w } = setup(0, index);
+            const port = w.tunnel.ports[direction];
+            const exit = w.tunnel.ports[1 - direction];
+            const via = w.tunnel.via;
+            const street = port.x + port.side * (Math.ceil(port.half) + 1);
+            // The pavement must separate two overlapping positions, including sight lines.
+            assert.equal(floorAt(w, via.x, via.z, 0), 0);
+            assert.equal(floorAt(w, via.x, via.z, via.y), via.y);
+            assert.ok(trace(w, via.x, via.y + 1.5, via.z, 0, 1, 0, 9) < 3);
+            assert.equal(trace(w, via.x, 1, via.z, 0, -1, 0, 9), 1);
+            assert.ok(trace(w, port.x, 1, port.z, 0, -1, 0, 9) > 3);
+            assert.ok(field(w, via)[nearest(w, street, port.z)]);
+            assert.ok(clear(w, street, port.z));
+            for (const b of g.actors) if (b !== p) Object.assign(b, { hp: 0, respawn: 999 });
+            const hp = p.hp;
+            Object.assign(p, { x: street, z: port.z, yaw: port.side < 0 ? 0 : Math.PI });
+            for (let i = 0; i < 300 && p.y > via.y; i++) step(g, { up: true });
+            assert.equal(p.y, via.y, 'walk down from the street');
+            assert.ok(!p.rungs);
+            p.yaw += Math.PI;
+            for (let i = 0; i < 300 && (p.y < 0 || p.rungs); i++) step(g, { up: true });
+            assert.equal(p.y, 0);
+            assert.ok((p.x - port.x) * port.side >= port.half);
+            assert.equal(p.hp, hp, 'controlled descent should not cause fall damage');
+
+            // Use the ordinary planner and acceleration, including every turn and both lips.
+            const sim = createMatch({ index, botsOnly: true });
+            const bot = sim.actors[direction * 8 + 5];
+            sim.stage = direction ? 0 : 1;
+            for (const peer of sim.actors) if (peer !== bot) peer.hp = 0;
+            Object.assign(bot, { x: street, z: port.z });
+            let middle = false;
+            for (let i = 0; i < 900 && !bot.passageAfter; i++) {
+                sim.time = i / 30;
+                if (i % 5 === 0) think(sim, bot);
+                steer(sim, bot, 1 / 30);
+                if (bot.y === via.y && Math.hypot(bot.x - via.x, bot.z - via.z) < 1.2) middle = true;
+            }
+            assert.ok(middle && bot.passageAfter && !bot.crossing && !bot.rungs);
+            assert.equal(bot.y, 0);
+            assert.ok((bot.x - exit.x) * exit.side >= exit.half && Math.abs(bot.z - exit.z) < 1.2);
+        }
+    }
+}
+
 export function checkSpecialists() {
+    tunnelRoutes();
     sharedKnife();
     mortarArc();
     undercover();

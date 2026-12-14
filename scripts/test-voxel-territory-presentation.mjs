@@ -664,12 +664,16 @@ function climbing() {
 async function sound() {
     const played = [];
     const node = () => ({
-        gain: { setTargetAtTime() {} }, delayTime: {}, frequency: {}, pan: {}, playbackRate: {}, threshold: {}, ratio: {},
+        gain: { setTargetAtTime(value) { this.target = value; } }, delayTime: {}, frequency: {}, pan: {}, playbackRate: {}, threshold: {}, ratio: {},
         connect(n) { this.next = n; return n; },
         start() { played.push(this); },
         stop() { this.stopped = true; },
     });
     const context = {
+        createBuffer: (_, length) => {
+            const samples = new Float32Array(length);
+            return { getChannelData: () => samples };
+        },
         createGain: node, createDelay: node, createWaveShaper: node, createBiquadFilter: node,
         createDynamicsCompressor: node, createBufferSource: node, createStereoPanner: node,
         currentTime: 0, destination: {}, state: 'running', async close() {}, decodeAudioData: (data) => data,
@@ -716,6 +720,20 @@ async function sound() {
         const middle = (curve.length - 1) / 2;
         const localGain = own.next.gain.value * curve[middle + 1] * middle;
         assert.ok(localGain > 2 * shots[0].next.next.gain.value);
+        world.tunnel = true;
+        const frame = { actors, player: 1, index: 0 };
+        actors[1].y = -4.8;
+        audio.consume([], frame, world);
+        const ambience = played.at(-1);
+        assert.ok(ambience.loop && ambience.next.gain.target === 1);
+        const samples = ambience.buffer.getChannelData(0);
+        assert.ok(samples.every((v) => Number.isFinite(v) && Math.abs(v) < 0.2));
+        assert.ok(samples.some((v) => Math.abs(v) > 0.04));
+        actors[1].y = 0;
+        audio.consume([], frame, world);
+        assert.equal(ambience.next.gain.target, 0);
+        audio.start(1);
+        assert.ok(ambience.stopped);
         audio.dispose();
         assert.ok(played.every((n) => n.stopped));
     } finally {
@@ -758,6 +776,25 @@ function observerFlight() {
     assert.deepEqual(controls.view(s,1400).camera,before);
     s.leg++;
     assert.deepEqual(controls.view(s,1500).camera,origin);
+
+    for (const index of [0,4]) {
+        const match = createMatch({index,botsOnly:true});
+        const s = snapshot(match);
+        const pilot = observerControls();
+        const camera = pilot.view(s,0).camera;
+        const {ports,via} = match.world.tunnel;
+        Object.assign(camera, {x: via.x, y: 1.4, z: via.z});
+        pilot.key(s, 'duck', true);
+        for (let i=1;i<=8;i++) pilot.view(s,100*i);
+        assert.ok(camera.y>0, 'free camera fell through intact pavement');
+        Object.assign(camera, {x: ports[0].x, z: ports[0].z});
+        for (let i=9;i<=16;i++) pilot.view(s,100*i);
+        assert.ok(camera.y < -1.5, 'free camera cannot enter the opening');
+        pilot.key(s, 'duck', false);
+        pilot.key(s, 'jump', true);
+        for (let i=17;i<=25;i++) pilot.view(s,100*i);
+        assert.ok(camera.y>0, 'free camera cannot exit');
+    }
 
     const motion=playback();
     const round=createMatch({botsOnly:true});

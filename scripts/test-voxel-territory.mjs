@@ -132,6 +132,10 @@ function motionProbe(game) {
             } else {
                 t.speed = t.turn = t.moves = t.turns = t.climbing = 0;
             }
+            if (a.hp && a.y < -4 && Math.abs(a.x) > 23) {
+                if (t.entered && t.entered !== Math.sign(a.x)) stats.crossed = true;
+                t.entered = Math.sign(a.x);
+            } else if (!a.hp || a.y >= 0) t.entered = 0;
             t.climbing = a.climbing && a.hp ? t.climbing + 1 : 0;
             stats.longestClimb = Math.max(stats.longestClimb, t.climbing);
             t.life = a.hp ? a.life : null;
@@ -261,6 +265,11 @@ if (!isMainThread) {
             'stages',
             [0, 1, 2].map((n) => r.filter((x) => x.stage === n).length),
         );
+        if (rounds >= 100 && (i === 0 || i === 4)) {
+            const crossings = r.filter((x) => x.motion.crossed).length;
+            console.log(sites[i].name, 'matches with bot tunnel crossings', crossings);
+            assert.ok(crossings, 'no bot traversed the tunnel in self-play');
+        }
         assert.equal(r.length, rounds);
         if (rounds >= 100 && (wins / rounds < 0.35 || wins / rounds > 0.65)) {
             console.error('Attack win rate outside target: ' + sites[i].name);

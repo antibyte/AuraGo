@@ -7,6 +7,7 @@ import { excavation } from './excavation.js';
 import { inscriptions } from './inscriptions.js';
 import { Batch, town, machinery, masonry } from './scenery.js';
 import { sootField } from './soot.js';
+import { undergroundView } from './underground.js';
 import { highGround } from './landview.js';
 import { muzzleEffects } from './muzzle.js';
 import { armory } from './units.js';
@@ -172,7 +173,7 @@ function atmosphere(w, scene, post) {
         item = new T.Object3D(),
         color = new T.Color();
     return (time, dt, camera, events, reduced, stage) => {
-        weather.visible = !reduced;
+        weather.visible = !reduced && camera.position.y >= 0;
         // Wrap around the observer, but keep the wind and drops fixed in world space.
         if (!reduced) {
             let next = 0;
@@ -304,6 +305,7 @@ export function createView(canvas, kit, posters) {
         stage,
         stores,
         land,
+        underground,
         soot,
         preview,
         arms,
@@ -383,6 +385,7 @@ export function createView(canvas, kit, posters) {
             scene.add(l);
             return l;
         });
+        underground = world.tunnel && undergroundView(world.tunnel, scene, mat, light, spots, Batch);
         world.lights = lights;
     }
     function resize(quality, ratio) {
@@ -571,8 +574,10 @@ export function createView(canvas, kit, posters) {
         // Keep direct shadows aligned with the baked light direction on rooftops.
         sun.target.position.set(eye.x, post ? eye.y : 0, eye.z);
         const byDist = (v) => (v[0] - eye.x) ** 2 + (v[2] - eye.z) ** 2;
-        world.lights.sort((a, b) => byDist(a) - byDist(b));
-        spots.forEach((v, i) => v.position.set(...world.lights[i]));
+        if (!underground?.(eye, t, reduced)) {
+            world.lights.sort((a, b) => byDist(a) - byDist(b));
+            spots.forEach((v, i) => v.position.set(...world.lights[i]));
+        }
         world.open = s.stage >= 2 || s.mode === 'survival';
         world.smoke = menu ? [] : s.smoke;
         land(s, t, events, menu, reduced);

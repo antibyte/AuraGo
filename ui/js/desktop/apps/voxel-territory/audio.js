@@ -5,6 +5,39 @@ const closeGain = [2.95, 1.12, 2.24];
 const headroom = 3;
 const theme = 'music/theme';
 
+// A short seamless resonance bed. Soft water drops leave irregular returns
+// in the vault, while the works carry a slower metallic beat.
+function tunnelAmbience(context, crypt) {
+    const rate = 16000,
+        data = context.createBuffer(1, rate * 16, rate);
+    const out = data.getChannelData(0);
+    const turn = Math.PI * 2;
+    for (let i = 0; i < out.length; i++) {
+        const t = i / rate;
+        const swell = 0.6 - 0.4 * Math.cos((turn * t) / 8);
+        const low = crypt ? 84.25 : 61.5;
+        out[i] =
+            (0.023 * Math.sin(turn * t * low) +
+                0.018 * Math.sin(turn * t * (low + 0.3125)) +
+                0.013 * swell * Math.sin(turn * t * (crypt ? 127.5 : 123))) *
+            swell;
+    }
+    const times = crypt ? [0.4, 2.87, 3.28, 8.73, 11.9, 14.13] : [1, 4.93, 8.96, 13];
+    for (const [j, at] of times.entries()) {
+        for (let i = 0; i < rate; i++) {
+            const t = i / rate;
+            const note = crypt ? 759 + j * 69 + 262 * (1 - Math.exp(-t * 16)) : 216;
+            const ring = Math.sin(turn * note * t) + 0.37 * Math.sin(turn * note * t * 1.93);
+            const v = 0.069 * ring * (1 - Math.exp(-t * 550)) * Math.exp(-t * (crypt ? 20 : 8));
+            const offset = Math.round(at * rate) + i;
+            out[offset] += v;
+            out[offset + 2192] += v * 0.35;
+            out[offset + 5024] += v * 0.16;
+        }
+    }
+    return data;
+}
+
 export function createAudio(asset, options) {
     let context,
         bus,
@@ -13,6 +46,9 @@ export function createAudio(asset, options) {
         compressor,
         loop,
         titleLevel,
+        outsideLevel,
+        passage,
+        below = false,
         selected = '',
         generation = 0,
         dead = false,
@@ -110,6 +146,10 @@ export function createAudio(asset, options) {
         if (repeat) {
             loop = source;
             if (path === theme) titleLevel = gain.gain;
+            else {
+                outsideLevel = gain.gain;
+                if (below) outsideLevel.value = 0.044;
+            }
         }
     }
     function stopAll(fade = false) {
@@ -124,7 +164,9 @@ export function createAudio(asset, options) {
             }
             voices.clear();
         }
-        titleLevel = null;
+        passage?.source.stop();
+        passage = outsideLevel = titleLevel = null;
+        below = false;
         loop = null;
     }
     function select(path) {
@@ -137,19 +179,41 @@ export function createAudio(asset, options) {
     }
     function start(index) {
         unlock();
+        // Adjacent missions can share the same outdoor loop.
+        if (passage) select('');
         select('foley/' + ['sea', 'wind', 'wind', 'rain', 'wind', 'wind'][index]);
         for (const id of ['shot1', 'shot2', 'shot3', 'click', 'hit', 'metal', 'stone1', 'stone2', 'crack'])
             if (context) buffer('foley/' + id);
     }
+    function shelter(inside, crypt) {
+        if (!context || dead || below === inside || !options.volume) return;
+        below = inside;
+        if (!passage) {
+            const source = context.createBufferSource(),
+                gain = context.createGain();
+            source.buffer = tunnelAmbience(context, crypt);
+            source.loop = true;
+            gain.gain.value = 0;
+            source.connect(gain).connect(bus);
+            source.start();
+            passage = { source, level: gain.gain };
+        }
+        passage.level.setTargetAtTime(inside ? 1 : 0, context.currentTime, 0.23);
+        outsideLevel?.setTargetAtTime(inside ? 0.044 : 0.28, context.currentTime, 0.23);
+    }
     function consume(events, s, world, subtitle) {
         const p = s.camera ?? s.actors[s.player];
-        const indoor = world.site.blocks.some(([x, z, w, d]) => Math.abs(p.x - x) < w / 2 && Math.abs(p.z - z) < d / 2);
+        const inside = !!world.tunnel && p.y < -1;
+        if (world.tunnel) shelter(inside, s.index === 0);
+        const indoor =
+            inside || world.site.blocks.some(([x, z, w, d]) => Math.abs(p.x - x) < w / 2 && Math.abs(p.z - z) < d / 2);
         for (const e of events) {
             const dx = e.x - p.x,
                 dz = e.z - p.z,
                 dist = Math.hypot(dx, dz, s.camera ? p.y - e.y : 0);
             const pan = (dz * Math.cos(p.yaw) - dx * Math.sin(p.yaw)) / (dist + 0.5);
-            const gain = 1 / (1 + dist * 0.17);
+            const acrossFloor = world.tunnel && e.y < -1 !== inside;
+            const gain = (acrossFloor ? 0.16 : 1) / (1 + dist * 0.17);
             if (e.type === 'radio') {
                 if (e.team !== p.team || (e.time + 1 < radioUntil && e.code === 'contact')) continue;
                 const wait = Math.max(e.delay || 0, radioUntil - e.time, 0);

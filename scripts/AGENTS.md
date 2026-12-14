@@ -77,7 +77,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   landings on the rendered joints in the presentation suite. Check the room layouts,
   frames and event-driven flashes in both camera views there as well. Verify
   light volume updates and disposal there and both exterior ladder orientations
-  for players and bots in the specialist suite.
+  for players and bots in the specialist suite. Check both directions through
+  wells and stairs, including physical sight separation between floors.
+  Count matches with a living bot crossing each tunnel in the long run.
   Run `npm run test:voxel-territory` for the short gate and
   `node scripts/test-voxel-territory.mjs 100` for balance and observed bot
   equipment use across the six sites. Count mortar impacts, knife hits, uniform

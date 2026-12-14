@@ -7,6 +7,7 @@ import { canopy } from './vegetation.js';
 import { damagedFront, burnedWindow, brokenRoof, exposedBrick } from './ruins.js';
 import { random, clamp } from './maps.js';
 import { cathedralView } from './cathedral-view.js';
+import { paving } from './passages.js';
 import { furnishings } from './furnishings.js';
 import { groundMap, roadside } from './verges.js';
 import { surfaceCoordinates } from './soot.js';
@@ -470,19 +471,26 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
         }
     }
     const maxZ = site.water || 40;
-    roadside(w.index,B);
+    const street = w.tunnel ? (x, y, z, width, height, depth, ...args) => {
+        if (w.tunnel.ports.some((p) => Math.abs(x - p.x) < p.half + width / 2 && Math.abs(z - p.z) < 1.5 + depth / 2)) return;
+        B(x, y, z, width, height, depth, ...args);
+    } : B;
+    roadside(w.index,street);
     // Bounded paving slabs keep a single cut local.
     for (let x = -61; x < 61; x += 10)
         for (let z = -40; z < maxZ; z += 10) {
             const width = Math.min(10, 61 - x),
                 depth = Math.min(10, maxZ - z);
-            B(x + width / 2, -0.4, z + depth / 2, width, 0.8, depth, site.ground);
+            if (w.tunnel) {
+                for (const [u,,v,a,,b] of paving(w.tunnel,[x,-0.8,z,x+width,0,z+depth]))
+                    B((a+u)/2, -0.4, (b+v)/2, a-u, 0.8, b-v, site.ground);
+            } else B(x + width / 2, -0.4, z + depth / 2, width, 0.8, depth, site.ground);
         }
     for (let j = 0; j < 1750; j++) {
         const x = rnd() * 118 - 59,
             z = rnd() * (maxZ + 38) - 38;
         const width = 0.24 + rnd() * 1.36;
-        B(x, 0.006, z, width, 0.012, 0.14 + rnd() * 0.75, site.ground, 0.74 + rnd() * 0.42);
+        street(x, 0.006, z, width, 0.012, 0.14 + rnd() * 0.75, site.ground, 0.74 + rnd() * 0.42);
         if (
             !industrial &&
             j % 4 === 0 &&
@@ -493,7 +501,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
                     return edge > 0.51 && edge < 2.8;
                 }))
         )
-            verge(B, x, z, rnd, w.index);
+            verge(street, x, z, rnd, w.index);
     }
     if (site.water)
         for (let k = -58; k <= 58; k += 4) {

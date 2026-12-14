@@ -1,4 +1,5 @@
 import { expose, uniformSource } from './scouting.js';
+import { bed } from './passages.js';
 import { dist, wrap, clamp } from './maps.js';
 import { visible, nearest, point, nextStep, floorAt, focusHeight, trace } from './world.js';
 import { ability, move, fire } from './match.js';
@@ -60,6 +61,41 @@ function perceive(g, a) {
         }
     }
 }
+// Reserve a single runner per side for the long flank. Route via the
+// lower floor so that a shorter street route cannot abandon it midway.
+function passageGoal(g, a, attack) {
+    const t = g.world.tunnel;
+    if (!t || g.mode === 'survival' || a.id % 8 !== 5) return;
+    if (!a.passageTrip) {
+        if (a.passageAfter > g.time || a.y !== 0 || a.perch || a.crossing) return;
+        const start = t.ports[attack ? 0 : 1],
+            end = t.ports[attack ? 1 : 0];
+        if (attack ? g.stage < 1 : g.stage >= 2) return;
+        if ((a.x - start.x) * start.side < -18 && (attack || g.time > 4)) return;
+        const landing = (p) => ({ x: p.x + p.side * (Math.ceil(p.half) - 1), z: p.z, y: bed });
+        a.passageTrip = [
+            landing(start),
+            t.via,
+            landing(end),
+            {
+                x: end.x + end.side * (Math.ceil(end.half) + 1),
+                z: end.z,
+                y: 0,
+            },
+        ];
+    }
+    const goal = a.passageTrip[0];
+    if (dist(a, goal) < 1.1 && (goal.y < 0 ? a.y < -0.25 : a.y >= 0)) {
+        a.passageTrip.shift();
+        if (!a.passageTrip.length) {
+            a.passageTrip = null;
+            a.passageAfter = g.time + 80;
+            return;
+        }
+    }
+    return a.passageTrip[0];
+}
+
 export function think(g, a) {
     perceive(g, a);
     const o = g.objective,
@@ -100,7 +136,8 @@ export function think(g, a) {
                       ? 77
                       : 0;
             const d = dist(a, b);
-            if (need && d < 22 && (b.down || a.charge >= 0.5)) propose(need - d * 1.8, 'assist', b);
+            if (need && d < 22 && a.y < -1 === b.y < -1 && (b.down || a.charge >= 0.5))
+                propose(need - d * 1.8, 'assist', b);
         }
     }
     // Prefer a nearby bag over a long retreat. Empty reserves make supply urgent.
@@ -109,7 +146,7 @@ export function think(g, a) {
     const hurt = a.hp < a.max * 0.72;
     if (!holding && (hurt || a.reserve < primary[a.role].clip || (a.role === 1 && !a.syringes))) {
         for (const p of g.packs) {
-            if (p.ready > g.time || !wants(a, p.kind)) continue;
+            if (p.ready > g.time || !wants(a, p.kind) || a.y < -1 !== p.y < -1) continue;
             const d = dist(a, p);
             if (p.kind === 'health' && hurt && d < (a.hp < 32 ? 16 : 9))
                 propose((a.hp < 32 ? 96 : 78) - d * 1.6, 'pickup', p);
@@ -182,19 +219,23 @@ export function think(g, a) {
         const patch = vergeGoal(g, a);
         if (patch) propose(60, 'verge', patch);
     }
+    const flank = passageGoal(g, a, attack);
+    if (flank) propose(85, 'passage', flank);
     if (a.retreat?.until > g.time) propose(140, 'withdraw', a.retreat);
     if (job === 'assist') {
         goal.owner = a.id;
         goal.reserved = g.time + 0.6;
     }
-    const watch = station(g, a, job, goal);
+    const watch = a.y >= 0 && station(g, a, job, goal);
     if (watch) {
         goal = watch;
         job = a.perch.rescue ? job : 'watch';
         a.recover = null;
     }
-    const pos = point(nearest(g.world, goal.x, goal.z));
-    if (a.job !== job || !a.goal || dist(pos, a.goal) > 0.9) a.way = null;
+    const destination = nearest(g.world, goal.x, goal.z, goal.y);
+    const pos = point(destination);
+    if (goal.y < -0.01) pos.y = g.world.level[destination];
+    if (a.job !== job || !a.goal || dist(pos, a.goal) > 0.9 || a.goal.y !== pos.y) a.way = null;
     if (job === 'uniform') a.recover = null;
     a.job = job;
     a.goal = pos;
@@ -227,9 +268,9 @@ export function think(g, a) {
             a.stuck++;
             a.way = null;
             // Re-centre on a reachable cell before requesting a fresh path.
-            const cell = nearest(g.world, a.x + (g.random() - 0.5) * 3, a.z + (g.random() - 0.5) * 3);
+            const cell = nearest(g.world, a.x + (g.random() - 0.5) * 3, a.z + (g.random() - 0.5) * 3, a.y);
             // A small correction should never trigger a trip up or down a ladder.
-            a.recover = Math.abs(g.world.level[cell] - a.y) < 1 ? point(cell) : null;
+            a.recover = Math.abs(g.world.level[cell] - a.y) < 1 ? { ...point(cell), y: g.world.level[cell] } : null;
         } else a.stuck = 0;
         a.timeCheck = g.time + 1.4;
         a.lastX = a.x;
@@ -244,6 +285,13 @@ function route(g, a, goal, dt) {
     if (platform) return platform;
     if (!a.way || dist(a, a.way) < 0.25) a.way = nextStep(g.world, a, goal);
     const k = a.way;
+    if (g.world.tunnel && a.y < 0 !== k.y < 0) {
+        const well = g.world.tunnel.ports.find((p) => p.well && k.z === p.z && Math.abs(k.x - p.x) <= 2);
+        if (well) {
+            a.crossing = { ladder: well, level: k.y < 0 ? bed : 0 };
+            return [0, 0, k.y < 0 ? -1 : 1];
+        }
+    }
     const crossing = deckStep(g.world, a, k);
     if (crossing) return crossing;
     const speed = (a.target ? 3.65 : 5.7) + a.tempo * 0.9;
@@ -265,7 +313,7 @@ function walk(g, a, dx, dz, dt) {
         z = a.z;
     // At a walkway edge or open shaft, keep the supported component of
     // motion. A neighbour yielding to another bot must not push it off.
-    if (a.y >= 3 && a.vy === 0) {
+    if ((a.y >= 3 || (g.world.tunnel && a.y === 0)) && a.vy === 0) {
         if (floorAt(g.world, x + vx * dt, z, a.y) < a.y - 0.3) vx = 0;
         if (floorAt(g.world, x + vx * dt, z + vz * dt, a.y) < a.y - 0.3) vz = 0;
     }

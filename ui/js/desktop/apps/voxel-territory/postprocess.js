@@ -76,7 +76,7 @@ const shadows =
        vec3 n=normalize(cross(abs(l.z)<abs(r.z)?l:r,abs(b.z)<abs(t.z)?b:t));
        vec3 point=eye+toWorld*p;
        vec3 wn=toWorld*n;
-       vec4 bounceLight=gather(point,wn);
+       vec4 bounceLight=point.y<-.01?vec4(0.):gather(point,wn);
        vec3 local=vec3(0.);
        float phase=6.283*jitter;
        vec2 axis=vec2(cos(phase),sin(phase));
@@ -103,10 +103,10 @@ const shadows =
     float mist=0.;
     for(int i=0;i<12;i++){
        vec3 tc=grid(pos);
-       float sun=texture(field,tc).r;
+       float sun=pos.y<0.?0.:texture(field,tc).r;
        scatter+=sun*exp(-.108*max(0.,pos.y));
        // Soft light pools around emissive surfaces within the clear segment.
-       if(i%2==0){
+       if(i%2==0&&pos.y>=0.){
           vec3 warm=textureLod(bounce,tc,1.56).rgb;
           mist+=max(0.,warm.r-.12)*max(0.,warm.r-warm.b-.045);
        }
