@@ -3,6 +3,7 @@ import { damagedFront } from './ruins.js';
 import { sites, clamp } from './maps.js';
 
 import { traceConvoy } from './convoy.js';
+import { cathedralPlan } from './cathedral.js';
 import { roomPlan } from './rooms.js';
 import { streetPlan } from './street.js';
 import { landscape, terrainFor, terrace } from './landscape.js';
@@ -40,7 +41,7 @@ export function makeWorld(index) {
         return a;
     }
     for (const [i, [x, z, w, d, h]] of site.blocks.entries()) {
-        if (terrainFor(index).homes.includes(i)) continue;
+        if (i === site.cathedral || terrainFor(index).homes.includes(i)) continue;
         const start = walls.length;
         for (const k of [-1, 1]) {
             for (const sign of [-1, 1]) {
@@ -87,6 +88,7 @@ export function makeWorld(index) {
             for (let i = 6; i < a.length; i += 2) box(a.start + i, a.z + s * 1.35, 0.1, 0.12, 0.98, 'trim', 3);
         }
     }
+    const cathedral = cathedralPlan(site, terrain, box);
     const rooms = roomPlan(index, site, terrain.homes, box);
     const fragile = walls.filter((a) => ['panel', 'crate', 'prop'].includes(a.kind));
     fragile.forEach((b, id) => {
@@ -96,6 +98,7 @@ export function makeWorld(index) {
     });
     const world = {
         ...terrain,
+        cathedral,
         rooms,
         street,
         fragile,

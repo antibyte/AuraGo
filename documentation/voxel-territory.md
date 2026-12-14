@@ -104,9 +104,13 @@ Turquoise flags identify your team's mines on the ground and map. Enemy mines ha
 
 Gold ladder symbols on **G** lead to two lookout towers and two houses per map. Each house has three upper floors, accessible from a ladder in the corner. Face a ladder and walk forward (**W**) to climb automatically. Hold **S** to descend. Releasing both keys pauses on the rungs. Each landing gives you a moment to step off before you climb further. Strafe or jump to let go mid-climb. The steps in the landscape are walkable. Contour squares identify three hills per mission.
 
+On **Sandsturm → Hafenfeuer**, look for the twin copper roofs between the port office and the bridge. All four doors lead to the crossing in the nave. Enter through the south portal between the two towers and turn right immediately. The ladder on the east wall goes straight up to the open bell chamber, 15.6 metres above the floor. Walk forward facing the brass rungs to climb. Release forward on the platform. Return to the hatch and hold **S** to climb down.
+
 Bots slow down near a crowded goal and keep a consistent direction around obstacles. They stay on the ladder until they reach the floor they chose. A change of orders takes effect after they step off.
 
 The rail wagon blocks sight and shots as it travels, turns or tilts after damage. Parked vehicles, gates, walkways and market awnings also provide cover. Bots can remember where they last saw someone. They need a clear view to keep tracking a moving opponent, even one marked by a scout.
+
+The cathedral has two rows of pews, a side altar and a pipe organ. The rose windows and tall stained-glass windows lose individual panels when damaged.
 
 All six districts have furnished ground floors and upstairs rooms. Look for desks with green lamps and letters, bookshelves, radios, cots and patterned rugs. The furniture leaves the doorways and ladder landings open. Larger pieces can block movement and sight, and take damage.
 

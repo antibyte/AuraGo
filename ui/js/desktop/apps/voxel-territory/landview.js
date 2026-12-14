@@ -90,6 +90,8 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
                     B(lift.x + 0.83, h + 0.28 + i * 0.15, lift.z, 0.16, 0.089, 0.51, brass);
             }
         }
+        // The belfry shares the shaft, landing planks and ladder hardware.
+        if (s === w.cathedral?.tower) continue;
         for (const axis of [0, 1])
             for (const side of [-1, 1]) {
                 const length = axis ? depth : width;

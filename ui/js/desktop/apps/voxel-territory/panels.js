@@ -115,7 +115,12 @@ export function mapView(canvas, index, s, heading = false, survival = s?.mode ==
         ctx.strokeStyle = heading ? '#c5c6b8' : '#e0d1a7';
         ctx.lineWidth = 0.42;
         ctx.strokeRect(x - width / 2, z - depth / 2, width, depth);
-        if (terrain.homes.includes(i)) ladder(x + width / 2 - 1.09, z + depth / 2 - 1.09);
+        if (i === site.cathedral) {
+            ctx.fillStyle = heading ? '#ffdf9f' : '#f5deb3';
+            ctx.fillRect(x - 0.53, z - 4.1, 1.06, 7.6);
+            ctx.fillRect(x - 2.43, z - 2.1, 4.86, 1.08);
+        }
+        if (terrain.homes.includes(i) || i === site.cathedral) ladder(x + width / 2 - 1.09, z + depth / 2 - 1.09);
     }
     function ladder(x, z) {
         ctx.fillStyle = '#283838';

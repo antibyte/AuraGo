@@ -124,6 +124,34 @@ export function posterBay(w, i, axis, side) {
 }
 
 function glassAt(w, a, p) {
+    if (a.panes) {
+        // Break a single leaded panel at a time, keeping the surrounding stone.
+        for (const pane of a.panes) {
+            const axis = pane.axis ? 0 : 2;
+            const across = 2 - axis;
+            const u = pane.axis ? pane.z : pane.x;
+            const fx = (p[across] - u) / pane.w + 0.5;
+            const fy = (p[1] - pane.y) / pane.h + 0.5;
+            const edge = Math.abs(fx - 0.5);
+            if (edge >= 0.5 || fy <= 0 || fy >= 1) continue;
+            if (pane.id === 0 ? Math.hypot(edge, fy - 0.5) > 0.47 : fy > 0.99 - 0.26 * (2 * edge) ** 2) continue;
+            const cols = pane.id === 0 ? 6 : 3;
+            const i = Math.floor(fx * cols),
+                j = Math.floor(fy * 6);
+            const id = [a.serial, u, i, j].join('/');
+            const count = w.glass.get(id) || 0;
+            w.glass.set(id, count + 1);
+            const c = bounds(a);
+            c[axis] -= 0.12;
+            c[axis + 3] += 0.12;
+            c[across] = u + (i / cols - 0.5) * pane.w;
+            c[across + 3] = c[across] + pane.w / cols;
+            c[1] = pane.y + (j / 6 - 0.5) * pane.h;
+            c[4] = c[1] + pane.h / 6;
+            return { bounds: c, shatter: count > 0, axis, normal: Math.sign(p[axis] - (axis ? a.z : a.x)) };
+        }
+        return null;
+    }
     if (a.block === undefined) return null;
     const [x, z, width, depth, h] = w.site.blocks[a.block];
     const axis = a.w < a.d ? 0 : 2,

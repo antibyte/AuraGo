@@ -433,7 +433,7 @@ function cargoDamage() {
 function positions() {
     for (let i = 0; i < 6; i++) {
         const { g, p, w } = setup(4, i);
-        assert.equal(w.structures.length, 4);
+        assert.equal(w.structures.length, i === 0 ? 5 : 4);
         assert.equal(w.street.length, 11);
         assert.equal(w.street.filter((b) => b.model === 'tank').length, 2);
         for (const b of w.street) assert.ok(!clear(w, b.x, b.z));
@@ -443,7 +443,8 @@ function positions() {
             assert.ok(routes[nearest(w, l.x, l.z)], 'unreachable ladder ' + i);
             Object.assign(p, { x: l.x, z: l.z, y: 0, vy: 0, landingDelay: 0 });
             for (const h of l.levels) {
-                for (let n = 0; n < 340 && p.y < h - 0.001; n++) move(g, p, 0, 0, 1 / 120, 1);
+                const ticks = s === w.cathedral?.tower ? 500 : 340;
+                for (let n = 0; n < ticks && p.y < h - 0.001; n++) move(g, p, 0, 0, 1 / 120, 1);
                 assert.equal(p.y, h);
                 move(g, p, 0, 0, 1 / 120);
                 assert.ok(clear(w, p.x, p.z, h), 'invalid landing ' + i);

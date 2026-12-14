@@ -16,6 +16,8 @@ import { excavation } from '../ui/js/desktop/apps/voxel-territory/excavation.js'
 import { sootField } from '../ui/js/desktop/apps/voxel-territory/soot.js';
 import { Batch, machinery, masonry, windowRows } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { clear, trace } from '../ui/js/desktop/apps/voxel-territory/world.js';
+import { cathedralView } from '../ui/js/desktop/apps/voxel-territory/cathedral-view.js';
+import { chipAt } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
 import { furnishings } from '../ui/js/desktop/apps/voxel-territory/furnishings.js';
 import { muzzleEffects } from '../ui/js/desktop/apps/voxel-territory/muzzle.js';
 import { handTools } from '../ui/js/desktop/apps/voxel-territory/equipment.js';
@@ -80,7 +82,7 @@ function architecture() {
         for (const f of stacks) assert.ok(f.steam && f.y > 3 && f.size > 0);
         let signs = 0;
         for (const [i, [, , width, depth, height]] of site.blocks.entries()) {
-            if (world.homes.includes(i)) continue;
+            if (world.homes.includes(i) || site.cathedral === i) continue;
             const face = (u, y, v, w, h, d, color, glow) => {
                 checkBox(u, y, v, w, h, d, color);
                 assert.ok(y + h / 2 <= height + 0.001);
@@ -874,11 +876,56 @@ function impacts() {
     });
 }
 
+function cathedralVisit() {
+    const { world: w } = createMatch({ index: 0 });
+    const c = w.cathedral, lift = c.tower.lift;
+    assert.ok(c && w.access.includes(lift) && w.structures.includes(c.tower));
+    assert.deepEqual(lift.levels, [c.top]);
+    assert.ok(c.top > c.eaves && c.top >= 15);
+    assert.ok(c.pews.length >= 10 && c.piers.length >= 6 && c.windows.length >= 12);
+    assert.ok(!w.rooms.some((r) => r.block === w.site.cathedral));
+    for (const b of [...c.pews, ...c.piers, c.altar, c.organ]) assert.ok(!clear(w, b.x, b.z));
+    for (const side of [-1, 1]) {
+        for (let d = 0; d < c.end + 1; d += 0.125) {
+            assert.ok(clear(w, c.x, c.z + side * d), 'blocked nave');
+            if (d < c.half + 1) assert.ok(clear(w, c.x + side * d, c.z), 'blocked transept');
+        }
+    }
+    assert.ok(trace(w, c.x, 0.5, c.z, 0, 1, 0, 20) > 10, 'house ceiling inside nave');
+    for (let i = 0; i <= 80; i++) {
+        const d = i / 80;
+        assert.ok(clear(w, lift.x, lift.z, d * c.top), 'obstruction in ladder shaft');
+        assert.ok(clear(w, c.x + d * (lift.x - c.x), lift.z), 'blocked ladder approach');
+    }
+    const parts = [], lights = [], lamps = [];
+    cathedralView(c, (...b) => parts.push(b), (...b) => lights.push(b), lamps);
+    assert.ok(lights.length && lamps.length);
+    for (const [x, y, z, width, height, depth, color] of [...parts, ...lights]) {
+        assert.ok([x, y, z, width, height, depth, color].every(Number.isFinite));
+        assert.ok(Math.min(width, height, depth) > 0);
+        if (y + height / 2 < 0.1 || y - height / 2 > c.top + 1.77) continue;
+        assert.ok(Math.abs(x - lift.x) >= width / 2 + 0.38 || Math.abs(z - lift.z) >= depth / 2 + 0.38,
+            'rendered obstruction in ladder shaft');
+    }
+    // A broken rose panel opens on both faces without taking the next one with it.
+    const pane = c.windows.find((p) => p.id === 0);
+    const x = pane.x + 0.16, y = pane.y + 0.13;
+    const ray = (u, hit) => trace(w, u, y, pane.z + 1, 0, 0, -1, 2, hit);
+    for (const state of ['cracked', 'shattered']) {
+        const hit = {};
+        const distance = ray(x, hit);
+        assert.equal(chipAt(w, hit.box, { tx: x, ty: y, tz: pane.z + 1 - distance }, 2, 1), state);
+    }
+    assert.equal(ray(x), 2);
+    assert.ok(ray(x + 0.8) < 1);
+    for (let index = 1; index < sites.length; index++) assert.equal(createMatch({ index }).world.cathedral, null);
+}
+
 function furnishedRooms() {
     const studies = new Set();
     for (let index = 0; index < sites.length; index++) {
         const { world: w } = createMatch({ index });
-        assert.equal(w.rooms.length, w.site.blocks.length + 6);
+        assert.equal(w.rooms.length + Number(!!w.cathedral), w.site.blocks.length + 6);
         for (const room of w.rooms) {
             const [x, z, width, depth] = w.site.blocks[room.block];
             assert.ok(room.pieces.length >= 4);
@@ -1022,6 +1069,7 @@ function firingEffects() {
 }
 
 export async function checkPresentation() {
+    cathedralVisit();
     furnishedRooms();
     firingEffects();
     impacts();

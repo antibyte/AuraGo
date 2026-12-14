@@ -20,7 +20,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `erosion.js` owns shared facade openings, per-pane damage and solid subtraction.
   `excavation.js` rebuilds affected mesh pieces. `inscriptions.js` places paper
   posters, paintings and enamel signs. `paintings.js` generates the six landscape studies.
-  `rooms.js` places the furniture, solid volumes and wall art on every accessible floor.
+  `rooms.js` places the furniture, solid volumes and wall art on ordinary room floors.
+  On Hafenfeuer, `cathedral.js` supplies the nave, window panels and belfry to both
+  worlds. `cathedral-view.js` draws its masonry and furnishings. `stained-glass.js`
+  supplies the rose and lancets to the same cuttable print layer as the town.
+  Keep both crossing aisles clear. Register the east belfry as an extra structure
+  with one continuous interior ladder, an open hatch and a solid dismount.
   `furnishings.js` renders the pieces in the existing cuttable batches. Keep the four
   entries, supplies, ladders and routes from the landings to all windows clear.
   `aftermath.js` draws shards, sparks and impact marks.
@@ -191,7 +196,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   bot arrivals, ladder exits in both directions, fall damage, revival radio,
   wagon sight lines, blast occlusion, drum chains and staged crate damage.
   Presentation checks cover facade clearance, volumetric blasts, private outlines,
-  flag geometry, room clearances, frame placement, flash alignment and lifetime,
+  flag geometry, room clearances, the cathedral crossing, belfry shaft and individual
+  glass panel cuts, frame placement, flash alignment and lifetime,
   shared soot on prints, texture lifetime,
   mesh subtraction, camera cycling, pose interpolation, planted feet, ramps,
   rapid reversals, stepping off ledges, turning during recovery, synchronized step sounds, district

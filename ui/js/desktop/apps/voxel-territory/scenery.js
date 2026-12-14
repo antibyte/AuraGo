@@ -6,6 +6,7 @@ import { cargo as wagonParts, placeConvoy } from './convoy.js';
 import { canopy } from './vegetation.js';
 import { damagedFront, burnedWindow, brokenRoof, exposedBrick } from './ruins.js';
 import { random, clamp } from './maps.js';
+import { cathedralView } from './cathedral-view.js';
 import { furnishings } from './furnishings.js';
 import { groundMap, roadside } from './verges.js';
 import { surfaceCoordinates } from './soot.js';
@@ -163,7 +164,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
     const L = (...v) => lit.box(...v);
     // Thick footings, passing doorways, shutters, cornices and rooflines.
     for (const [i, [x, z, wid, dep, h]] of site.blocks.entries()) {
-        if (w.homes.includes(i)) continue;
+        if (i === site.cathedral || w.homes.includes(i)) continue;
         const stucco = wallColors[(i + w.index) % wallColors.length],
             trim = south ? 0x9c6c47 : 0x594538;
         const shutter = south ? [0x426b73, 0x807146, 0x685544][i % 3] : 0x39464a;
@@ -371,7 +372,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
     }
     // Sagging cables between the facades. Emit in short voxel runs.
     for (let i = 1; i < site.blocks.length; i++) {
-        if (w.homes.includes(i - 1) || w.homes.includes(i)) continue;
+        if (w.homes.includes(i - 1) || w.homes.includes(i) || i === site.cathedral || i - 1 === site.cathedral) continue;
         const [x, z, , , h] = site.blocks[i - 1],
             [u, v, , , k] = site.blocks[i];
         const steps = Math.ceil(Math.hypot(u - x, v - z) * 4);
@@ -578,6 +579,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
     landmarkDetail(w, B, L, fires);
     // Keep breakable furniture in the cuttable batch, out of the static light field.
     land.field = null;
+    if (w.cathedral) cathedralView(w.cathedral, B, L, lamps);
     furnishings(w, B, L);
     land.finish(root, mat);
     lit.finish(root, lightMat, false);

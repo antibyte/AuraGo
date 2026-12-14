@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { stainedGlass } from './stained-glass.js';
 import { paintings } from './paintings.js';
 import { random } from './maps.js';
 import { posterBay, overlaps, subtract } from './erosion.js';
@@ -73,7 +74,7 @@ function enamel(index) {
 
 // Keep the original rectangle for UVs. A missing piece cuts through the paper
 // or plate with the underlying wall, leaving its surviving print undistorted.
-function sheets(scene, texture, cols, rows, metal, coat) {
+function sheets(scene, texture, cols, rows, metal, coat, luminous = false) {
     texture.colorSpace = T.SRGBColorSpace;
     texture.anisotropy = 8;
     texture.needsUpdate = true;
@@ -83,6 +84,10 @@ function sheets(scene, texture, cols, rows, metal, coat) {
         roughness: metal ? 0.49 : 0.97,
         metalness: metal ? 0.16 : 0,
     });
+    if (luminous) {
+        material.emissiveMap = texture;
+        material.emissive.setRGB(1.48, 1.48, 1.48);
+    }
     coat(material);
     const mesh = new T.Mesh(new T.BufferGeometry(), material);
     mesh.receiveShadow = true;
@@ -147,11 +152,28 @@ export function inscriptions(w, scene, image, coat) {
     const posters = sheets(scene, new T.Texture(image), 3, 2, false, coat);
     const signs = sheets(scene, enamel(w.index), 1, 3, true, coat);
     const gallery = sheets(scene, paintings(), 3, 2, false, coat);
+    const glass = w.cathedral && sheets(scene, stainedGlass(), 3, 1, false, coat, true);
+    if (glass) {
+        for (const p of w.cathedral.windows)
+            for (const face of [-1, 1])
+                glass.add(
+                    p.id,
+                    p.axis,
+                    face,
+                    p.x + (p.axis ? face * 0.225 : 0),
+                    p.y,
+                    p.z + (p.axis ? 0 : face * 0.225),
+                    p.w,
+                    p.h,
+                );
+        glass.refresh();
+    }
     for (const room of w.rooms)
         for (const p of room.prints)
             (p.painting ? gallery : posters).add(p.id, p.axis, p.face, p.x, p.y, p.z, p.w, p.h);
     let design = [0, 2, 4, 5, 1, 3][w.index];
     for (const [i, [x, z, width, depth]] of w.site.blocks.entries()) {
+        if (i === w.site.cathedral) continue;
         if (w.homes.includes(i)) {
             for (const side of [-1, 1]) {
                 posters.add(
@@ -199,5 +221,6 @@ export function inscriptions(w, scene, image, coat) {
         posters.sync(log, offset);
         signs.sync(log, offset);
         gallery.sync(log, offset);
+        glass?.sync(log, offset);
     };
 }
