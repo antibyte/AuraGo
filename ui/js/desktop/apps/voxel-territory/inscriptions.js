@@ -72,7 +72,7 @@ function enamel(index) {
 
 // Keep the original rectangle for UVs. A missing piece cuts through the paper
 // or plate with the underlying wall, leaving its surviving print undistorted.
-function sheets(scene, texture, cols, rows, metal) {
+function sheets(scene, texture, cols, rows, metal, coat) {
     texture.colorSpace = T.SRGBColorSpace;
     texture.anisotropy = 8;
     texture.needsUpdate = true;
@@ -82,6 +82,7 @@ function sheets(scene, texture, cols, rows, metal) {
         roughness: metal ? 0.49 : 0.97,
         metalness: metal ? 0.16 : 0,
     });
+    coat(material);
     const mesh = new T.Mesh(new T.BufferGeometry(), material);
     mesh.receiveShadow = true;
     scene.add(mesh);
@@ -141,9 +142,9 @@ function sheets(scene, texture, cols, rows, metal) {
     return { add, refresh, sync };
 }
 
-export function inscriptions(w, scene, image) {
-    const posters = sheets(scene, new T.Texture(image), 3, 2, false);
-    const signs = sheets(scene, enamel(w.index), 1, 3, true);
+export function inscriptions(w, scene, image, coat) {
+    const posters = sheets(scene, new T.Texture(image), 3, 2, false, coat);
+    const signs = sheets(scene, enamel(w.index), 1, 3, true, coat);
     let design = [0, 2, 4, 5, 1, 3][w.index];
     for (const [i, [x, z, width, depth]] of w.site.blocks.entries()) {
         if (w.homes.includes(i)) {

@@ -229,6 +229,7 @@ await start();window.loaded=true;
 	page.MustEval(`()=>{window.screenDistance=null}`)
 	page.MustEval(`()=>{key("Digit7");key("Digit7",false)}`)
 	page.Timeout(6 * time.Second).MustWait(`()=>vt().player.slot===10 && document.querySelector('.vt-count').textContent.includes('Mine')`)
+	page.Timeout(5 * time.Second).MustWait(`()=>document.querySelector('.vt-notice').textContent.includes('Mine legen')`)
 	shot("engineer")
 	page.MustEval(`()=>{const c=document.querySelector('.vt-canvas');
         for(const type of ['mousedown','mouseup']) c.dispatchEvent(new MouseEvent(type,{bubbles:true,button:0}))}`)

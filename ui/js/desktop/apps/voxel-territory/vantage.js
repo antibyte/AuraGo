@@ -138,20 +138,21 @@ export function avoid(g, a, dx, dz) {
             }
             continue;
         }
-        if (m.kind !== 'mine' || m.team === a.team || Math.abs(m.y - a.y) > 0.62 || !known(a, m)) continue;
+        if (m.kind !== 'mine' || Math.abs(m.y - a.y) > 0.62 || !known(a, m)) continue;
         const d = dist(m, a);
-        if (d > 2.75) continue;
+        const own = m.team === a.team;
+        if (d > (own ? 2.15 : 2.75)) continue;
         const x = (a.x - m.x) / (d || 1),
             z = (a.z - m.z) / (d || 1);
         const inward = dx * x + dz * z;
-        if (a.role === 2 && !a.target) {
+        if (!own && a.role === 2 && !a.target) {
             if (d < 1.78) return [0, 0];
             continue;
         }
         // Slow the inward component continuously and commit to one side.
         // Re-evaluating the tangent against a waypoint inside the hazard
         // changes its sign every time the bot crosses the waypoint's bearing.
-        const push = clamp((1.8 - d) * 7 - inward, 0, 10);
+        const push = clamp(((own ? 1.08 : 1.8) - d) * 7 - inward, 0, 10);
         if (!push) continue;
         const goal = a.recover || a.goal;
         if (a.detour?.obstacle !== m || a.detour.until < g.time) {
@@ -161,8 +162,8 @@ export function avoid(g, a, dx, dz) {
         a.detour.until = g.time + 1;
         const side = a.detour.side;
         const lateral = dx * z - dz * x;
-        const speed = dist(goal, m) > 1.65 ? side * 4 : 0;
-        const turn = (speed - lateral) * clamp((2.75 - d) * 1.7, 0, 1);
+        const speed = dist(goal, m) > (own ? 1 : 1.65) ? side * (own ? 3.2 : 4) : 0;
+        const turn = (speed - lateral) * clamp(((own ? 2.15 : 2.75) - d) * 1.7, 0, 1);
         dx += x * push + z * turn;
         dz += z * push - x * turn;
         a.way = null;

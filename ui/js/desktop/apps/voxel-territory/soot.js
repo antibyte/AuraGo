@@ -2,6 +2,19 @@ import * as T from 'three';
 import { trace } from './world.js';
 import { clamp } from './maps.js';
 
+// Printed surfaces share the masonry coordinates without inheriting its brick pattern.
+export function surfaceCoordinates(shader) {
+    shader.vertexShader =
+        'varying vec3 vtPoint;\n' +
+        shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            '#include <begin_vertex>\nvtPoint=(modelMatrix*vec4(position,1.)).xyz;',
+        );
+    shader.fragmentShader =
+        'varying vec3 vtPoint;\nfloat vtNoise(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}\n' +
+        shader.fragmentShader;
+}
+
 // One half-metre, single-channel stain field for the whole district. Sample
 // it on the surviving geometry, so a new breach never leaves a floating decal.
 const width = 256,
@@ -47,15 +60,18 @@ export function sootField(world, material, history) {
     map.minFilter = map.magFilter = T.LinearFilter;
     map.needsUpdate = true;
     material.addEventListener('dispose', () => map.dispose());
-    const before = material.onBeforeCompile;
-    material.onBeforeCompile = function (shader, renderer) {
-        before(shader, renderer);
-        shader.uniforms.vtSoot = { value: map };
-        shader.fragmentShader =
-            'uniform highp sampler3D vtSoot;\n' +
-            shader.fragmentShader.replace(
-                '#include <opaque_fragment>',
-                `
+    // The masonry owns the texture. A cut replaces a print's geometry only.
+    function coat(target) {
+        const before = target.onBeforeCompile;
+        target.onBeforeCompile = function (shader, renderer) {
+            before.call(target, shader, renderer);
+            if (target !== material) surfaceCoordinates(shader);
+            shader.uniforms.vtSoot = { value: map };
+            shader.fragmentShader =
+                'uniform highp sampler3D vtSoot;\n' +
+                shader.fragmentShader.replace(
+                    '#include <opaque_fragment>',
+                    `
             vec3 outside = transformDirectionByInverseViewMatrix(normal, viewMatrix);
             vec3 point = vtPoint + outside * .16;
             vec3 sootUV = point.xzy / vec3(128.,88.,20.) + vec3(.5,.5,.05);
@@ -69,9 +85,11 @@ export function sootField(world, material, history) {
             }
             #include <opaque_fragment>
         `,
-            );
-    };
-    return (events, reset) => {
+                );
+        };
+    }
+    coat(material);
+    const update = (events, reset) => {
         if (reset && history.stained) {
             data.fill(0);
             history.stained = false;
@@ -84,4 +102,6 @@ export function sootField(world, material, history) {
                 history.stained = true;
             }
     };
+    update.coat = coat;
+    return update;
 }

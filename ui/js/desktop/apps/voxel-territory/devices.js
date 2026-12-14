@@ -3,6 +3,7 @@ import { applyCut, chipAt, breach } from './erosion.js';
 import { rank, clamp, dist } from './maps.js';
 import { event, points, suffer, SENSE } from './rules.js';
 import { gear } from './loadout.js';
+import { softGround } from './verges.js';
 import { floorAt, rebuild, visible, trace, clear, withinReach } from './world.js';
 
 export const mineLimit = 10;
@@ -173,27 +174,60 @@ function takedown(g, a) {
     a.next = g.time + 0.4;
     return true;
 }
+// The preview and the action query the identical contact point, including
+// short placement against cover. No hidden opposing device affects this result.
+function groundContact(g, a) {
+    const w = g.world,
+        dx = Math.cos(a.yaw),
+        dz = Math.sin(a.yaw);
+    const d = clamp(trace(w, a.x, a.y + 0.11, a.z, dx, 0, dz, 1.18) - 0.22, 0, 0.94);
+    const x = a.x + dx * d,
+        z = a.z + dz * d;
+    const floor = floorAt(w, x, z, a.y),
+        y = floor + 0.11;
+    const clearSpot =
+        Math.abs(y - a.y) <= 0.39 &&
+        clear(w, x, z, y, 0.17, 0.1) &&
+        !g.devices.some((m) => m.team === a.team && Math.hypot(x - m.x, z - m.z) < 1 && Math.abs(y - m.y) < 0.7);
+    return { x, y, z, clearSpot, floor };
+}
+export function mineSite(g, a) {
+    const { x, y, z, clearSpot, floor } = groundContact(g, a);
+    const soil = softGround(g.index, x, floor, z);
+    // The terminals, rack boxes and posts are interactive scenery. Their
+    // feet have no player collision, but must never hide a planted marker.
+    const valid =
+        soil &&
+        clearSpot &&
+        a.role === 2 &&
+        !a.vy &&
+        !a.climbing &&
+        a.y === 0 &&
+        !(Math.abs(x - g.post.x) < 0.72 && Math.abs(z - g.post.z) < 0.55) &&
+        !g.packs.some((p) => p.rack && Math.abs(x - p.x) < 0.49 && Math.abs(z - p.z) < 0.59) &&
+        !g.world.site.route.some(
+            ([tx, tz, kind]) => kind !== 'escort' && Math.abs(x - tx) < 0.66 && Math.abs(z - tz) < 0.52,
+        ) &&
+        Math.hypot(x - g.world.site.flag[0], z - g.world.site.flag[1]) > 0.48 &&
+        trace(g.world, x, y, z, 0, 1, 0, 0.82) >= 0.82;
+    return { x, y, z, soil, valid };
+}
+
 export function activate(g, a, item = gear(a), target = null) {
     if (a.next > g.time || a.reload || a.hp <= 0 || a.lean || !Object.hasOwn(costs, item)) return false;
     if (item === 'satchel' && takedown(g, a)) return true;
     const cost = costFor(item, rank(a.xp[a.role]));
     if (a.charge < cost || (item === 'grenade' && !a.grenades) || (item === 'launcher' && !a.rockets)) return false;
-    const w = g.world,
-        dx = Math.cos(a.yaw),
-        dz = Math.sin(a.yaw);
+    const w = g.world;
     const p = { owner: a.id, team: a.team, kind: item, x: a.x, z: a.z, y: a.y + 0.11, height: 0.21 };
     if (['mine', 'bomb', 'satchel'].includes(item)) {
-        if (a.vy || (item === 'mine' && mineCount(g, a.team) >= mineLimit)) return false;
-        const d = Math.min(0.94, trace(w, p.x, p.y, p.z, dx, 0, dz, 1.18) - 0.22);
-        p.x += dx * Math.max(0, d);
-        p.z += dz * Math.max(0, d);
-        p.y = floorAt(w, p.x, p.z, a.y) + 0.11;
-        if (
-            Math.abs(p.y - a.y) > 0.39 ||
-            !clear(w, p.x, p.z, p.y, 0.17, 0.1) ||
-            g.devices.some((m) => m.team === a.team && dist(p, m) < 1 && Math.abs(p.y - m.y) < 0.7)
-        )
-            return false;
+        if (a.vy) return false;
+        const mine = item === 'mine';
+        const at = mine ? mineSite(g, a) : groundContact(g, a);
+        if (mine ? !at.valid || mineCount(g, a.team) >= mineLimit : !at.clearSpot) return false;
+        p.x = at.x;
+        p.y = at.y;
+        p.z = at.z;
         p.live = g.time + 1.4;
         p.until = item === 'bomb' ? g.time + 5 : Infinity;
         p.marked = false;
@@ -343,11 +377,16 @@ function advance(g, p, dt, preview = false) {
     return false;
 }
 
+function inOptics(a, m, d, forward) {
+    const y = m.y - a.y - a.height * 0.9;
+    return forward * Math.cos(a.pitch) + y * Math.sin(a.pitch) >= Math.hypot(d, y) * 0.988;
+}
+
 // Scan only what lies inside the binocular view. An unconfirmed contact
 // never reaches another player's snapshot or the squad's route choices.
 function inspect(g, a, dt) {
     const engineer = a.role === 2 && (a.human ? a.slot === 5 && a.using : !a.target);
-    const scout = a.role === 4 && (a.human ? a.slot === 7 : !a.target);
+    const scout = a.role === 4 && !a.climbing && (a.human ? a.slot === 7 : !a.target && a.job !== 'uniform');
     let at = null,
         score = Infinity;
     if (engineer || scout) {
@@ -359,9 +398,7 @@ function inspect(g, a, dt) {
             } else {
                 if (m.marked || m.kind !== 'mine' || d > 42) continue;
                 const f = (m.x - a.x) * Math.cos(a.yaw) + (m.z - a.z) * Math.sin(a.yaw);
-                const y = m.y - a.y - a.height * 0.9;
-                if (a.human ? f * Math.cos(a.pitch) + y * Math.sin(a.pitch) < Math.hypot(d, y) * 0.988 : f < d * 0.775)
-                    continue;
+                if (a.human ? !inOptics(a, m, d, f) : f < d * 0.775) continue;
             }
             if (d < score && visible(g.world, a, m)) {
                 at = m;
@@ -372,10 +409,23 @@ function inspect(g, a, dt) {
     if (!at || a.focusMine !== at) a.scan = 0;
     a.focusMine = at;
     if (!at) return;
+    if (scout && !a.human) {
+        a.showSlot = 7;
+        a.showUntil = g.time + dt;
+        // Start the confirmation timer only once the bot has centred its optics.
+        const forward = (at.x - a.x) * Math.cos(a.yaw) + (at.z - a.z) * Math.sin(a.yaw);
+        if (!inOptics(a, at, score, forward)) {
+            a.scan = 0;
+            return;
+        }
+    }
     a.scan = Math.min(1, a.scan + dt / (engineer ? 1.05 : a.human ? 0.72 : 1.15));
     if (a.scan < 0.999) return;
     if (engineer) g.devices.splice(g.devices.indexOf(at), 1);
-    else at.marked = true;
+    else {
+        at.marked = true;
+        a.spottedUntil = g.time + 1.65;
+    }
     a.focusMine = null;
     a.scan = 0;
     points(g, a, engineer ? 4 : 3);
@@ -426,6 +476,16 @@ export function equipmentTick(g, dt) {
 }
 export function equipmentView(g, a) {
     const devices = [];
+    const count = mineCount(g, a.team);
+    const placement = a.hp && a.role === 2 && a.slot === 10 && !g.botsOnly ? mineSite(g, a) : null;
+    if (placement)
+        placement.ready =
+            placement.valid &&
+            count < mineLimit &&
+            !a.reload &&
+            !a.lean &&
+            a.next <= g.time &&
+            a.charge >= costFor('mine', rank(a.xp[2]));
     for (const m of g.devices) {
         if (g.botsOnly && m.kind === 'mine' && !m.marked) continue;
         const hidden = m.kind === 'mine' && m.team !== a.team && !m.marked;
@@ -435,7 +495,9 @@ export function equipmentView(g, a) {
     return {
         devices,
         arc: a.hp && a.role === 0 && a.slot === 6 && !g.botsOnly ? arcPreview(g.world, a) : null,
-        mineCount: mineCount(g, a.team),
+        mineCount: count,
+        placement,
+        spotted: !g.botsOnly && a.spottedUntil > g.time,
         broken: g.world.broken.slice(),
         shells: g.shells.map(({ x, y, z, kind }) => ({ x, y, z, kind })),
         smoke: g.world.smoke.map((m) => ({ ...m })),

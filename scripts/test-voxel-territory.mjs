@@ -154,6 +154,8 @@ function run(index, seed) {
                 if (e.type === 'shot') used.add(e.slot === 2 ? 'pistol' : 'primary');
                 if (e.type === 'swing' && e.hit) used.add('knife');
                 if (e.type === 'uniform') used.add(e.code);
+                if (e.type === 'skill' && e.code === 'mine') used.add('placed');
+                if (e.type === 'skill' && e.code === 'spot') used.add('marked');
                 if (e.type === 'blast' || e.type === 'skill' && e.code === 'smoke') used.add(e.code);
             }
             game.events.length = 0;
@@ -242,7 +244,7 @@ if (!isMainThread) {
             repeated: games.reduce((n, r) => n + r.motion.repeated, 0),
             longestClimb: Math.max(...games.map(r => r.motion.longestClimb)) / 30,
         });
-        const equipment = ['primary', 'pistol', 'grenade', 'launcher', 'mine', 'bomb', 'support', 'smoke', 'satchel', 'mortar', 'knife', 'disguise', 'exposed'];
+        const equipment = ['primary', 'pistol', 'grenade', 'launcher', 'mine', 'bomb', 'support', 'smoke', 'satchel', 'mortar', 'knife', 'disguise', 'exposed', 'placed', 'marked'];
         const counts = Object.fromEntries(equipment.map(key => [key, games.filter(g => g.used.includes(key)).length]));
         console.log('Bot matches with each item', counts);
         for (const key of equipment) assert.ok(counts[key], 'unused in self-play: ' + key);

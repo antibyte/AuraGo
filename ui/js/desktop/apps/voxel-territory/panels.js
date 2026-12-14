@@ -8,6 +8,7 @@ import { bindings } from './store.js';
 import { AUTO, ULTRA, qualityNames, TARGET_FPS } from './graphics.js';
 import { visible } from './world.js';
 import { uniformSource, uniformSeconds } from './scouting.js';
+import { groundMap } from './verges.js';
 function keyName(code, tr) {
     if (code === 'Space') return tr('space');
     return (
@@ -57,6 +58,22 @@ function kitText(role, tr, details = false) {
         .join(' · ');
 }
 
+// Cache a translucent copy of the exact surface mask, separate from the
+// GPU data. Never copy device positions into this static map layer.
+const groundLayers = [];
+function groundLayer(index) {
+    if (groundLayers[index]) return groundLayers[index];
+    const { width, height, pixels } = groundMap(index);
+    const layer = document.createElement('canvas');
+    layer.width = width;
+    layer.height = height;
+    const ctx = layer.getContext('2d');
+    const ink = ctx.createImageData(width, height);
+    ink.data.set(pixels);
+    for (let i = 3; i < ink.data.length; i += 4) if (ink.data[i]) ink.data[i] = 150;
+    ctx.putImageData(ink, 0, 0);
+    return (groundLayers[index] = layer);
+}
 export function mapView(canvas, index, s, heading = false, survival = s?.mode === 'survival') {
     const ctx = canvas.getContext('2d'),
         site = sites[index];
@@ -84,6 +101,7 @@ export function mapView(canvas, index, s, heading = false, survival = s?.mode ==
         ctx.lineTo(60, i);
         ctx.stroke();
     }
+    ctx.drawImage(groundLayer(index), -60, -40, 120, 80);
     const terrain = terrainFor(index);
     for (const [x, z] of terrain.hills)
         for (let k = 0; k < 3; k++) {
@@ -111,8 +129,12 @@ export function mapView(canvas, index, s, heading = false, survival = s?.mode ==
     for (const [i, [x, z]] of site.cover.entries()) if (!s?.broken?.includes(i)) ctx.fillRect(x - 1, z - 0.8, 2, 1.6);
     for (const m of s?.devices || []) {
         if (m.local || m.kind !== 'mine') continue;
-        dot(m.x, m.z, 1.03, '#192323');
-        dot(m.x, m.z, 0.69, m.team === jade ? '#6cfaac' : '#ff5844');
+        ctx.fillStyle = '#141d1c';
+        ctx.fillRect(m.x - 0.29, m.z - 3.1, 0.58, 3.3);
+        ctx.fillRect(m.x, m.z - 3.08, 2.52, 1.98);
+        ctx.fillStyle = m.team === jade ? '#60f3bd' : '#ff5844';
+        ctx.fillRect(m.x + 0.21, m.z - 2.85, 2.05, 1.48);
+        dot(m.x, m.z, 0.52, ctx.fillStyle);
     }
     const [gx, gz] = site.gate;
     if (!survival && (!s || s.stage < 2)) {
@@ -903,12 +925,16 @@ export function createHud(root, tr, opts) {
             ['mine', 'satchel', 'bomb', 'launcher', 'mortar', 'smoke', 'support'].includes(item) &&
             !(item === 'satchel' && s.remote)
         ) {
+            if (item === 'mine' && s.placement) {
+                action = s.placement.valid ? '◉  ' + tr('mineFree') : tr(s.placement.soil ? 'mineBlocked' : 'mineSoil');
+            }
             const need = costFor(item, rank(s.xp[a.role]));
             if (a.charge < need) action = tr('charge') + '   ≥ ' + Math.ceil(need * 100) + '%';
             if (item === 'mine' && s.mineCount >= mineLimit)
                 action = tr('mine') + '   ' + mineLimit + ' / ' + mineLimit;
         }
         if (a.hp && item === 'mortar' && !a.shells) action = tr('ammo') + '  ×0';
+        if (a.hp && s.spotted && !a.scan) action = '⚑  ' + tr('mineMarked');
         if (a.hp && a.exposedUntil > s.time) action = tr('exposed');
         write('notice', self.hp ? action : '');
         if (watching) write('guide', survival ? '' : key('classes') + '  ' + tr('classes'));

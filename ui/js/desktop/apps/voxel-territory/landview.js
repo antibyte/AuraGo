@@ -332,13 +332,39 @@ function effects(scene, w, ultra, history) {
         group.setMatrixAt(group.count, dummy.matrix);
         group.setColorAt(group.count++, color.set(c));
     }
+    // Folded cloth keeps a readable silhouette from a high or side camera.
+    // The local scan outline never gets a pole or team colours.
+    function pennant(x, y, z, own, t, reduced) {
+        const color = own ? 0x25d7ac : 0xfa4334;
+        const phase = reduced ? 0 : t * 3.6 + x + z;
+        voxel(solid, x, y + 0.34, z, 0.027, 0.79, 0.027, 0x383832);
+        voxel(lights, x, y + 0.747, z, 0.036, 0.035, 0.036, 0xe2d6ae);
+        for (let i = 0; i < 7; i++) {
+            const ripple = 0.023 * Math.sin(phase - i * 0.89);
+            const px = x - 0.032 - i * 0.048,
+                py = y + 0.592 - 0.002 * i + ripple * 0.4,
+                pz = z + 0.026 * i + ripple;
+            const height = 0.209 - (own ? 0.013 : 0.006) * i;
+            voxel(lights, px, py, pz, 0.049, height, 0.048, i === 1 ? 0xffefcf : color);
+            voxel(solid, px, py - height * 0.5, pz, 0.05, 0.019, 0.049, own ? 0x205d54 : 0x85251c);
+        }
+    }
     const battle = aftermath(scene, w, pool, voxel, solid, lights, ultra, history, field);
     return (s, t, events, menu, reduced = false) => {
         for (const g of groups) g.count = 0;
         if (!menu) {
+            if (s.placement) {
+                const { x, y, z, ready } = s.placement;
+                const ink = ready ? 0x66efbd : 0xff6146;
+                for (let dx of [-1, 1])
+                    for (let dz of [-1, 1]) {
+                        voxel(lights, x + 0.21 * dx, y - 0.067, z + 0.154 * dz, 0.022, 0.021, 0.134, ink);
+                        voxel(lights, x + 0.154 * dx, y - 0.067, z + 0.21 * dz, 0.134, 0.021, 0.022, ink);
+                    }
+            }
             for (const m of s.devices) {
                 const { x, y, z } = m;
-                const c = m.team === s.team ? 0x71e0c2 : 0xff744e;
+                const c = m.local ? 0xffce65 : m.team === s.team ? 0x71e0c2 : 0xff744e;
                 if (m.kind === 'mine') {
                     if (!m.local) {
                         voxel(solid, x, y - 0.051, z, 0.38, 0.1, 0.38, 0x505038);
@@ -348,10 +374,7 @@ function effects(scene, w, ultra, history) {
                         voxel(lights, x + k * 0.193, y, z, 0.022, 0.03, 0.398, c);
                         voxel(lights, x, y, z + k * 0.193, 0.398, 0.03, 0.022, c);
                     }
-                    if (!m.local) {
-                        voxel(solid, x + 0.13, y + 0.27, z, 0.019, 0.54, 0.019, dark);
-                        voxel(lights, x + 0.215, y + 0.48, z, 0.18, 0.12, 0.067, c);
-                    }
+                    if (!m.local) pennant(x + 0.14, y, z, m.team === s.team, t, reduced);
                 } else if (m.kind === 'support') {
                     for (let i = 0; i < 7; i++)
                         voxel(lights, x + 0.2 * Math.sin(i + t * 2), y + i * 0.34, z, 0.15, 0.29, 0.15, 0xf38847);

@@ -75,7 +75,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   Run `npm run test:voxel-territory` for the short gate and
   `node scripts/test-voxel-territory.mjs 100` for balance and observed bot
   equipment use across the six sites. Count mortar impacts, knife hits, uniform
-  changes and scout reveals in actual matches. The long run also reports consecutive
+  changes, scout reveals, mine placements and completed mine scans separately.
+  The long run also reports consecutive
   movement reversals and the longest uninterrupted climb. See
   `../ui/js/desktop/apps/voxel-territory/AGENTS.md` for behavior and browser coverage.
   `node scripts/preview-voxel-territory.mjs [locale]` assembles an offline HTML

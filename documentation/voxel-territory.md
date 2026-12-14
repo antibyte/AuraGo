@@ -96,7 +96,9 @@ All five classes carry a knife on **1**. The first-person swing and the animatio
 
 Soldiers start with three mortar rounds. Select **6** to see a gold landing marker and its distance. The marker follows the same arc as the in-game projectile, including intervening scenery. The HUD reports a blocked path if the arc cannot start. A launch costs 60% of the class bar before upgrades.
 
-Each team can have ten active mines. Allied mines appear on the map. A scout holding a visible opposing mine in the binocular view completes a short scan and marks it for the team. Level four battle sense reveals nearby outlines only to that player. Engineers can clear revealed devices with their class tool. Bot decisions use the same team knowledge. A new match or the next stopwatch leg resets all devices.
+Every district has worn tracks, broken stretches of paving with exposed soil and grassy verges. Their colours also appear on the map. With the engineer's **7** selected, look down to see the placement brackets. Green means the position is available. Red means the surface, space or charge prevents placement. Stone, intact paving, stairs and upper storeys stay hard. A rejected click preserves your charge. Each team can have ten active mines.
+
+Turquoise flags identify your team's mines on the ground and map. Enemy mines have no public marker until a scout centres one in the binocular view (**B**) and finishes the scan. Losing sight, including in smoke, interrupts it. A completed scan adds a red flag for the scout's entire team. Level four battle sense only provides a private nearby outline. Bot engineers use the same ground and placement checks. Bots steer around friendly and identified enemy flags. Engineers can clear revealed devices with their class tool. A new match or the next stopwatch leg resets all devices.
 
 ### Heights and cover
 
@@ -106,7 +108,7 @@ Bots slow down near a crowded goal and keep a consistent direction around obstac
 
 The rail wagon blocks sight and shots as it travels, turns or tilts after damage. Parked vehicles, gates, walkways and market awnings also provide cover. Bots can remember where they last saw someone. They need a clear view to keep tracking a moving opponent, even one marked by a scout.
 
-Weathered printed posters occupy wall bays and interiors. Painted enamel signs identify local buildings. Both follow holes in their supporting walls.
+Weathered printed posters occupy wall bays and interiors. Painted enamel signs identify local buildings. Both follow holes in their supporting walls and pick up the same uneven soot deposits as the surrounding masonry.
 
 A pistol hit takes a 12.5 cm cell out of an ordinary wall. Repeated hits deepen the opening. The first hit on a sealed pane chips and cracks the glass. The second shatters it, opening a sight line. Existing open windows stay open. Parked vehicles remain fixed cover. Repeated hits can break carts, stalls and the striped brick panels beside archways. A pair of crates loses its lid on the struck side first. Two more stages strip away planks and lower the cover. You can see and move through the resulting gaps as soon as they are large enough. Only the final collapse leaves burning rubble.
 

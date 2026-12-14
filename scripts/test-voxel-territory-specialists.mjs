@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { createMatch, step, move, snapshot, fire, ability } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { clear, floorAt, trace, field, nearest, visible } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { terrainFor, syncBreaks } from '../ui/js/desktop/apps/voxel-territory/landscape.js';
-import { activate, blast, equipmentTick, mineLimit, known } from '../ui/js/desktop/apps/voxel-territory/devices.js';
+import { softGround } from '../ui/js/desktop/apps/voxel-territory/verges.js';
+import { avoid } from '../ui/js/desktop/apps/voxel-territory/vantage.js';
+import { activate, blast, equipmentTick, equipmentView, mineLimit, known } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { profile, gear, slots, resupply } from '../ui/js/desktop/apps/voxel-territory/loadout.js';
 import { heatTick, sidestepFire } from '../ui/js/desktop/apps/voxel-territory/heat.js';
 import { useEquipment, chooseWeapon } from '../ui/js/desktop/apps/voxel-territory/tactics.js';
@@ -212,6 +214,12 @@ function kits() {
     step(g, { slot: 9 });
     assert.equal(gear(p), 'binoculars');
     step(g, { slot: 7, shoot: true });
+    assert.equal(g.devices.length, 0, 'hard paving accepted a mine');
+    assert.equal(snapshot(g).placement.soil, false);
+    assert.equal(p.charge, 1);
+    assert.equal(p.next, 0);
+    p.z = -5;
+    step(g, { slot: 7, shoot: true });
     assert.equal(g.devices.length, 1);
     step(g, { slot: 3, shoot: true });
     assert.equal(p.ammo, profile(p).clip);
@@ -223,13 +231,92 @@ function kits() {
     assert.equal(p.grenades, 1);
 }
 
+function terrainAndFlags() {
+    for (let index = 0; index < 6; index++) {
+        const { g, p } = setup(2, index);
+        for (const actor of g.actors.slice(1)) actor.hp = 0;
+        Object.assign(p, { human: false, x: g.objective.x - 4, z: g.objective.z + 3 });
+        let detour = false;
+        for (let i = 0; i < 420 && !g.devices.length; i++) {
+            step(g);
+            detour ||= p.job === 'verge';
+        }
+        const m = g.devices[0];
+        assert.equal(m?.kind, 'mine', 'bot failed on site ' + index);
+        assert.ok(softGround(index, m.x, 0, m.z));
+        if (index === 1) assert.ok(detour, 'bot did not walk to the soft tile');
+        assert.equal(softGround(index, m.x, 3.2, m.z), false, 'upper storey');
+        for (const [x, z] of g.world.site.blocks) assert.equal(softGround(index, x, 0, z), false, 'indoor floor');
+    }
+    const { g, p, w } = setup(2);
+    p.slot = 10;
+    assert.equal(snapshot(g).placement.ready, false);
+    assert.equal(activate(g, p), false);
+    Object.assign(p, { z: -5, vy: 1 });
+    assert.equal(activate(g, p), false);
+    p.vy = 0;
+    assert.ok(activate(g, p));
+    const m = g.devices[0];
+    const mate = g.actors[3],
+        scout = g.actors[12],
+        foe = g.actors[8];
+    Object.assign(mate, { x: m.x - 1.6, z: m.z, goal: { x: m.x + 4, z: m.z } });
+    Object.assign(foe, { x: mate.x, z: mate.z, goal: mate.goal });
+    assert.ok(Math.abs(avoid(g, mate, 5, 0)[1]) > 0, 'own flag ignored');
+    assert.deepEqual(avoid(g, foe, 5, 0), [5, 0], 'enemy knew a hidden location');
+    assert.equal(equipmentView(g, mate).devices[0].local, false);
+    assert.deepEqual(equipmentView(g, foe).devices, []);
+    Object.assign(scout, { x: m.x + 6, z: m.z, yaw: Math.PI, pitch: Math.atan2(m.y - 1.575, 6), human: true, slot: 7 });
+    advanceReactions(g, 12);
+    assert.ok(scout.scan > 0 && scout.scan < 1);
+    assert.ok(equipmentView(g, scout).devices[0].local);
+    w.smoke.push({ x: m.x + 3, z: m.z, y: 0.9, radius: 2, born: g.time - 1, until: g.time + 10 });
+    advanceReactions(g, 32);
+    assert.equal(scout.scan, 0, 'smoke did not interrupt scan');
+    assert.equal(m.marked, false);
+    assert.deepEqual(equipmentView(g, foe).devices, []);
+    w.smoke.length = 0;
+    scout.human = false;
+    scout.slot = 3;
+    advanceReactions(g, 2);
+    assert.equal(snapshot(g).actors[scout.id].slot, 7, 'bot did not use binoculars');
+    advanceReactions(g, 36);
+    assert.equal(m.marked, true);
+    assert.equal(equipmentView(g, foe).devices[0].local, false);
+    assert.ok(Math.abs(avoid(g, foe, 5, 0)[1]) > 0, 'marked contact ignored');
+    assert.ok(equipmentView(g, scout).spotted);
+    // Check an entire crossing, including the approach and rejoining the route.
+    for (const walker of [mate, foe]) {
+        Object.assign(walker, { x: m.x - 2.65, z: m.z, way: null, detour: null, job: 'guard' });
+        let closest = Infinity;
+        for (let i = 0; i < 125; i++) {
+            g.time += 1 / 30;
+            steer(g, walker, 1 / 30);
+            closest = Math.min(closest, Math.hypot(walker.x - m.x, walker.z - m.z));
+        }
+        assert.ok(closest > (walker === mate ? 0.55 : 1.07), 'walked across a flagged cell');
+        assert.ok(Math.hypot(walker.x - walker.goal.x, walker.z - walker.goal.z) < 0.55, 'failed to rejoin route');
+        walker.z = 0;
+    }
+    const rack = setup(2, 4);
+    Object.assign(rack.p, { x: -32.94, z: -1, slot: 10 });
+    assert.ok(snapshot(rack.g).placement.soil);
+    assert.equal(activate(rack.g, rack.p), false, 'inside supply rack');
+}
+
 function mines() {
     const { g, p } = setup(2);
     const foe = g.actors[8],
         scout = g.actors[12],
         engineer = g.actors[10];
-    step(g, { slot: 7, shoot: true });
+    p.z = -5;
+    step(g, { slot: 7 });
+    const target = snapshot(g).placement;
+    assert.ok(target.valid && target.soil);
+    step(g, { shoot: true });
     const m = g.devices[0];
+    assert.equal(target.x, m.x);
+    assert.equal(target.z, m.z);
     assert.equal(snapshot(g).devices.length, 1);
     assert.equal(snapshot(g).mineCount, 1);
     g.player = foe.id;
@@ -262,11 +349,14 @@ function mines() {
     for (let i = 0; i < 36; i++) equipmentTick(g, 1 / 30);
     assert.equal(g.devices.length, 0);
     assert.equal(engineer.xp[2], 4);
+    // Leave just one contact in the test area when the next batch goes live.
+    scout.z = engineer.z = 0;
     for (let j = 0; j < mineLimit; j++) {
-        Object.assign(p, { x: -56, z: -10 + j * 2, next: 0, charge: 1 });
+        Object.assign(p, { x: -56 + (j % 5) * 1.48, z: j < 5 ? -6 : -4.8, next: 0, charge: 1 });
         assert.ok(activate(g, p, 'mine'));
     }
-    Object.assign(p, { x: -56, z: 14, next: 0, charge: 1 });
+    Object.assign(p, { x: -48.6, z: -6, next: 0, charge: 1 });
+    assert.ok(equipmentView(g, p).placement.valid, 'test needs an otherwise free spot');
     assert.equal(activate(g, p, 'mine'), false);
     g.time = 4;
     Object.assign(foe, { x: g.devices[0].x, z: g.devices[0].z });
@@ -961,6 +1051,7 @@ export function checkSpecialists() {
     radio();
     surfaceDamage();
     kits();
+    terrainAndFlags();
     mines();
     positions();
     destruction();

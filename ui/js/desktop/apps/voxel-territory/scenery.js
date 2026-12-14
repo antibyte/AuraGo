@@ -6,21 +6,24 @@ import { cargo as wagonParts, placeConvoy } from './convoy.js';
 import { canopy } from './vegetation.js';
 import { damagedFront, burnedWindow, brokenRoof, exposedBrick } from './ruins.js';
 import { random, clamp } from './maps.js';
+import { groundMap, roadside } from './verges.js';
+import { surfaceCoordinates } from './soot.js';
 
 // Bake static, colour-graded architecture into spatially culled, indexed batches.
 // The shader adds stone, grain and plaster detail on a fixed world-space grid.
-export function masonry(ultra = false) {
+export function masonry(ultra = false, index = 0) {
+    const { pixels, width, height } = groundMap(index);
+    const surface = new T.DataTexture(pixels, width, height);
+    surface.colorSpace = T.SRGBColorSpace;
+    surface.needsUpdate = true;
     const m = new T.MeshLambertMaterial({ vertexColors: true });
     if (ultra) m.defines = { VT_ULTRA: 1 };
+    m.addEventListener('dispose', () => surface.dispose());
     m.onBeforeCompile = (shader) => {
-        shader.vertexShader =
-            'varying vec3 vtPoint;\n' +
-            shader.vertexShader.replace(
-                '#include <begin_vertex>',
-                '#include <begin_vertex>\nvtPoint=(modelMatrix*vec4(position,1.)).xyz;',
-            );
+        surfaceCoordinates(shader);
+        shader.uniforms.vtGround = { value: surface };
         shader.fragmentShader =
-            'varying vec3 vtPoint;\nfloat vtNoise(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}\n' +
+            'uniform sampler2D vtGround;\n' +
             shader.fragmentShader.replace(
                 '#include <color_fragment>',
                 `
@@ -41,6 +44,10 @@ export function masonry(ultra = false) {
             tile.x+=.5*mod(floor(tile.y),2.);
             if(vtPoint.y>0.02&&vtPoint.y<1.38)patina*=.85+.15*step(.048,min(fract(tile.x),fract(tile.y)));
             if(vtPoint.y>=-.01&&vtPoint.y<.021) {
+                vec4 surface=texture(vtGround,vtPoint.xz/vec2(120.,80.)+.5);
+                if (surface.a>0.) {
+                    diffuseColor.rgb=surface.rgb*(.85+.22*b+.18*(a-.5));
+                } else {
                 vec2 stones=vtPoint.xz*vec2(2.42,3.8);
                 stones.x+=.5*mod(floor(stones.y),2.);
                 vec2 uv=abs(fract(stones)-.5);
@@ -51,6 +58,7 @@ export function masonry(ultra = false) {
                 #else
                 patina*=mix(1.,(.94+.26*vtNoise(vec3(floor(stones),1.))-.37*bevel),fade*wear);
                 #endif
+                }
             }
             diffuseColor.rgb*=mix(1.,patina,.5+.5*fade);
         `,
@@ -470,6 +478,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
         }
     }
     const maxZ = site.water || 40;
+    roadside(w.index,B);
     // Bounded paving slabs keep a single cut local.
     for (let x = -61; x < 61; x += 10)
         for (let z = -40; z < maxZ; z += 10) {

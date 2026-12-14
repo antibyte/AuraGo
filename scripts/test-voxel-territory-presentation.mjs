@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Box3, Vector3, Scene, MeshBasicMaterial } from 'three';
+import { Box3, Vector3, Scene, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { highGround } from '../ui/js/desktop/apps/voxel-territory/landview.js';
 import { damagedFront, fracture } from '../ui/js/desktop/apps/voxel-territory/ruins.js';
 import { conflagration } from '../ui/js/desktop/apps/voxel-territory/fires.js';
@@ -250,6 +250,19 @@ function smokeStains() {
     const shader = { uniforms: {}, vertexShader: '', fragmentShader: '#include <opaque_fragment>' };
     material.onBeforeCompile(shader);
     const field = shader.uniforms.vtSoot.value;
+    const paper = new MeshStandardMaterial();
+    draw.coat(paper);
+    const print = {
+        uniforms: {},
+        vertexShader: '#include <begin_vertex>',
+        fragmentShader: '#include <opaque_fragment>',
+    };
+    paper.onBeforeCompile(print);
+    assert.equal(print.uniforms.vtSoot.value, field, 'separate texture would drift after cuts');
+    assert.match(print.vertexShader, /vtPoint=.*modelMatrix/);
+    assert.match(print.fragmentShader, /texture\(vtSoot/);
+    assert.doesNotMatch(print.fragmentShader, /vtGround/);
+    assert.ok(shader.uniforms.vtGround.value.isDataTexture);
     const { data, width, height } = field.image;
     const sample = (x, y, z) =>
         data[Math.floor(x * 2 + width / 2) + width * (Math.floor(z * 2 + height / 2) + height * Math.floor(y * 2 + 2))];
@@ -271,6 +284,8 @@ function smokeStains() {
     field.addEventListener('dispose', () => {
         freed = true;
     });
+    paper.dispose();
+    assert.equal(freed, false, 'paper freed the shared soot field');
     material.dispose();
     upgraded.dispose();
     assert.ok(freed);
@@ -290,6 +305,13 @@ function effects() {
     const hit = { type: 'shot', surface: b.kind, axis: 0, facing: -1, tx: b.x0, ty: 1, tz: b.z, cover: b.id };
     render(s, 1, [], false);
     const baseline = count();
+    const marker = { kind: 'mine', team: 1, x: -32, z: 10, y: 0.11, local: true };
+    render({ ...s, devices: [marker] }, 1, [], false);
+    const local = count();
+    assert.equal(local, baseline + 4, 'private outline leaked a flag');
+    marker.local = false;
+    render({ ...s, devices: [marker] }, 1, [], false);
+    assert.ok(count() > local + 8, 'missing public pennant');
     render(s, 2, [hit], false);
     assert.ok(count() > baseline, 'missing mark');
     render(s, 3, Array(610).fill(hit), false);

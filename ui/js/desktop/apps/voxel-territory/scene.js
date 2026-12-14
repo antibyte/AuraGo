@@ -334,13 +334,13 @@ export function createView(canvas, kit, posters) {
             : [0.019, 0.014, 0.017, 0.024, 0.021, 0.022];
         scene.fog = new T.FogExp2(site.fog, density[index]);
         sky = skyDome(site, scene, ultra);
-        const mat = masonry(ultra),
+        const mat = masonry(ultra, index),
             light = new T.MeshBasicMaterial({ vertexColors: true });
         if (ultra) light.color.setRGB(2.55, 2.38, 1.9);
         const sources = [];
         soot = sootField(world, mat, history);
         const lights = town(world, scene, mat, light, field, sources);
-        world.prints = inscriptions(world, scene, posters);
+        world.prints = inscriptions(world, scene, posters, soot.coat);
         fires = conflagration(scene, world, sources, ultra);
         land = highGround(world, scene, mat, light, lights, field, history);
         if (field) {

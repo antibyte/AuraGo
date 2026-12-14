@@ -1,7 +1,8 @@
 import { clamp, dist, rank } from './maps.js';
 import { primary, reload } from './loadout.js';
 import { activate, mineCount, mineLimit, costFor, previewLanding, arcPreview } from './devices.js';
-import { trace, visible } from './world.js';
+import { trace, visible, cell } from './world.js';
+import { softGround } from './verges.js';
 import { event } from './rules.js';
 
 // A bot can switch to its sidearm under pressure. Reload the primary once
@@ -129,6 +130,61 @@ function opening(g, a) {
     return true;
 }
 
+function readyForGround(g, a) {
+    return (
+        a.role === 2 &&
+        a.y === 0 &&
+        !a.target &&
+        !a.using &&
+        !a.vy &&
+        !a.climbing &&
+        a.shield <= g.time &&
+        !a.reload &&
+        a.next <= g.time &&
+        a.deviceAt <= g.time &&
+        a.charge >= costFor('mine', rank(a.xp[2])) &&
+        dist(a, g.objective) < 9 &&
+        mineCount(g, a.team) < mineLimit &&
+        !g.devices.some((m) => m.team === a.team && dist(m, a) < 4)
+    );
+}
+
+// A brief detour to an accessible soft tile may interrupt ordinary walking,
+// never orders, rescues or construction. Keep the chosen tile until arrival.
+export function vergeGoal(g, a) {
+    if (!readyForGround(g, a) || a.perch || a.recover || a.avoidFire || a.crossing) return null;
+    const w = g.world;
+    if (a.job === 'verge') {
+        if (g.time >= a.vergeUntil || dist(a, a.goal) < 0.48) {
+            a.tryVerge = g.time + 4;
+            return null;
+        }
+        return a.goal;
+    }
+    if (a.tryVerge > g.time) return null;
+    a.tryVerge = g.time + 0.6;
+    let goal = null,
+        best = 4.8;
+    for (let z = Math.round(a.z) - 4; z <= Math.round(a.z) + 4; z++)
+        for (let x = Math.round(a.x) - 4; x <= Math.round(a.x) + 4; x++) {
+            const d = Math.hypot(x - a.x, z - a.z);
+            if (
+                d < 0.6 ||
+                d >= best ||
+                !w.walk[cell(x, z)] ||
+                w.level[cell(x, z)] !== 0 ||
+                !softGround(g.index, x, 0, z)
+            )
+                continue;
+            const candidate = { x, y: 0, z, height: 0.22 };
+            if (dist(g.objective, candidate) >= 8.9 || !visible(w, a, candidate)) continue;
+            goal = candidate;
+            best = d;
+        }
+    if (goal) a.vergeUntil = g.time + 1.6;
+    return goal;
+}
+
 export function useEquipment(g, a) {
     if (
         a.climbing ||
@@ -169,13 +225,6 @@ export function useEquipment(g, a) {
         opening(g, a)
     )
         return true;
-    if (
-        a.role === 2 &&
-        a.y < 2.6 &&
-        dist(a, g.objective) < 9 &&
-        mineCount(g, a.team) < mineLimit &&
-        !g.devices.some((m) => m.team === a.team && dist(m, a) < 4)
-    )
-        return attempt(g, a, 'mine', 10, 24);
+    if (readyForGround(g, a)) return attempt(g, a, 'mine', 10, 24);
     return false;
 }

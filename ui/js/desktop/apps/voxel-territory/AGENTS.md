@@ -12,14 +12,17 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - `maps.js` defines six sites in campaign order. `world.js` owns collision, sight lines,
   floors and shared route costs. `landscape.js` supplies shared structure boxes, slopes and ladders.
   `street.js` places parked vehicles and props with their collision boxes. `streetview.js`
-  builds the static detail. `landview.js` draws structures and reversible break states.
+  builds the static detail. `landview.js` draws structures, reversible break states and team flags.
+  `verges.js` defines worn ground along travelled paths. Its shared grid supplies
+  paving colour, vegetation, the map layer and soft-ground checks in the simulation.
   `convoy.js` shares wagon geometry, orientation and damaged tilt between
   rendering and world queries. Keep the moving load out of static route fields.
   `erosion.js` owns shared facade openings, per-pane damage and solid subtraction.
   `excavation.js` rebuilds affected mesh pieces. `inscriptions.js` places paper
   posters and enamel signs. `aftermath.js` draws shards, sparks and impact marks.
-  `soot.js` deposits occlusion-tested stains on surviving scenery. Retain the
-  field across graphics changes and clear it for a new leg or match.
+  `soot.js` shares a single occlusion-tested stain field with paper and enamel.
+  Masonry owns its texture. Keep stains across cuts and graphics changes,
+  then clear them for a new leg or match.
   `impact.js` places droplets, blood pools and masonry fragments from the live hit
   events, fall poses and the removed pieces recorded by `excavation.js`.
   `loadout.js` defines inventory and reload rules. `devices.js` owns the match-local effects,
@@ -131,8 +134,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Preserve the true team for scoring, supplies and allied identification.
   A shot, offensive explosive, casualty or visible enemy scout reveal ends it.
   Ordinary bot perception, proximity and previous marks cannot expose a disguise.
-- Only scout sightings publish an opposing mine to the team. A level-four battle
-  sense outline is private. Exclude private and pending contacts from the map.
+- Use the projected soft-ground point and clearance in `devices.js` for both
+  engineers and the placement preview. Refuse hard paving and upper floors
+  without spending charge. Use the same rule for bot detours.
+- Only a completed scout binocular scan publishes an opposing mine. Smoke and
+  broken sight reset progress. Local battle sense and pending scan outlines
+  have no map symbol or flag. Use turquoise for allies and red for confirmed
+  opponents. Bots avoid both and can clear known enemy devices.
   Restore cover, devices and navigation on a new match and between stopwatch legs.
   Use the nearest visible surface for impact wear. Clear marks on destroyed objects
   and update routes on a breach. Respect reduced motion for flashes, debris and shake.
@@ -171,10 +179,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   The rule checks cover hit zones, shared supplies, revival and respawn deadlines,
   class progression, mobility, vehicle repair and format transitions. Specialist tests
   cover slots, reloads, knife reach, mortar arcs, bot and player disguises,
+  soft-ground placement across sites, flag avoidance, interrupted scans,
   team visibility, progressive destruction, automatic climbing,
   bot arrivals, ladder exits in both directions, fall damage, revival radio,
   wagon sight lines, blast occlusion, drum chains and staged crate damage.
-  Presentation checks cover facade clearance, volumetric blasts, soot persistence,
+  Presentation checks cover facade clearance, volumetric blasts, private outlines,
+  flag geometry, shared soot on prints, texture lifetime,
   mesh subtraction, camera cycling, pose interpolation, planted feet, ramps,
   rapid reversals, stepping off ledges, turning during recovery, synchronized step sounds, district
   geometry, motion settings, fire lifetimes, climbing, falling, revival,

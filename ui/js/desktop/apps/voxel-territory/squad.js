@@ -2,7 +2,7 @@ import { expose, uniformSource } from './scouting.js';
 import { dist, wrap, clamp } from './maps.js';
 import { visible, nearest, point, nextStep, floorAt, focusHeight, trace } from './world.js';
 import { ability, move, fire } from './match.js';
-import { chooseWeapon, useEquipment } from './tactics.js';
+import { chooseWeapon, useEquipment, vergeGoal } from './tactics.js';
 import { station, platformStep, deckStep, avoid } from './vantage.js';
 import { primary } from './loadout.js';
 import { sidestepFire } from './heat.js';
@@ -178,6 +178,10 @@ export function think(g, a) {
         const body = uniformSource(g.world, g.actors, a, g.time, 10);
         if (body) propose(84 - dist(a, body), 'uniform', body);
     }
+    if (a.role === 2 && value < 60) {
+        const patch = vergeGoal(g, a);
+        if (patch) propose(60, 'verge', patch);
+    }
     if (a.retreat?.until > g.time) propose(140, 'withdraw', a.retreat);
     if (job === 'assist') {
         goal.owner = a.id;
@@ -315,15 +319,20 @@ export function steer(g, a, dt) {
         a.headingX += (a.strideX - a.headingX) * 0.32;
         a.headingZ += (a.strideZ - a.headingZ) * 0.32;
         if (a.headingX ** 2 + a.headingZ ** 2 > 1.6) a.movingUntil = g.time + 0.22;
+        const studying = a.role === 4 && !changing && a.focusMine && !a.focusMine.marked ? a.focusMine : null;
         const focus =
-            changing || (a.memory && g.time < a.lookUntil ? a.memory : a.movingUntil > g.time ? null : g.objective);
+            changing ||
+            studying ||
+            (a.job === 'verge' ? a.goal : null) ||
+            (a.memory && g.time < a.lookUntil ? a.memory : a.movingUntil > g.time ? null : g.objective);
         const x = focus ? focus.x - a.x : a.headingX;
         const z = focus ? focus.z - a.z : a.headingZ;
         if (x * x + z * z > 0.25) {
             const turn = wrap(Math.atan2(z, x) - a.yaw);
             a.yaw = wrap(a.yaw + clamp(turn * 0.45, -dt * 5, dt * 5));
         }
-        if (changing) a.pitch += (-0.64 - a.pitch) * 0.2;
+        if (studying) a.pitch += (Math.atan2(studying.y - a.y - a.height * 0.9, Math.hypot(x, z)) - a.pitch) * 0.28;
+        else if (changing) a.pitch += (-0.64 - a.pitch) * 0.2;
         else a.pitch *= 0.8;
     } else {
         const b = a.target;
