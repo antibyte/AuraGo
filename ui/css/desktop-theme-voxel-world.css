@@ -208,8 +208,20 @@
 .desktop-body[data-theme="voxel_world"] .vd-taskbar :is(button:not(.vd-start-button), [tabindex], .vd-clock):focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; box-shadow: var(--vd-theme-voxel-raised), 0 0 0 1px #000000; }
 .desktop-body[data-theme="voxel_world"] .vd-taskbar .vd-clock:focus-visible { box-shadow: 0 0 0 1px #000000; }
 
-/* Text straight on the strip: light with a hard 2 px shadow. */
-.desktop-body[data-theme="voxel_world"] .vd-taskbar .vd-clock { padding: 0 8px; color: #ffffff; font-weight: 700; text-shadow: 2px 2px 0 #222222; }
+/* A recessed readout stays legible where the sky shows through the bar. */
+.desktop-body[data-theme="voxel_world"] .vd-taskbar .vd-clock {
+    padding: 0 8px;
+    background: #222820;
+    border-radius: 0;
+    box-shadow: inset 2px 2px #10120f, inset -2px -2px #747a72;
+    color: #f0ffda;
+    font-weight: 700;
+    text-shadow: 2px 2px 0 #10120f;
+}
+.desktop-body[data-theme="voxel_world"] .vd-clock[aria-expanded="true"] {
+    color: #fff;
+    box-shadow: inset 2px 2px #10120f, inset -2px -2px #b1ed72;
+}
 .desktop-body[data-theme="voxel_world"] .vd-taskbar .vd-notification-icon { font-size: 16px; filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, .4)); }
 .desktop-body[data-theme="voxel_world"] .vd-notification-badge { top: -6px; right: -6px; min-width: 16px; height: 16px; padding: 0 3px; border: 2px solid #000000; border-radius: 0; background: #b33a2b; color: #ffffff; font: 700 10px/12px var(--vd-font-ui); box-sizing: border-box; }
 .desktop-body[data-theme="voxel_world"] .vd-live-speech-button::after,

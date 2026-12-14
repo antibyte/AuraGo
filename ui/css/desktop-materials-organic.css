@@ -6,27 +6,21 @@
  * are darkened or warmed so --vd-text (#F4EBE1) and --vd-theme-muted (#C4AF9B) keep 4.5:1 or better. */
 
 .desktop-body[data-theme="organic"] {
-    /* Canvas: dark walnut 3D grain figure under a balanced deepening shade */
+    /* A matte finish under text, with the brighter cuts reserved for trim. */
     --vd-mat-canvas-color: #22160F;
-    --vd-mat-canvas:
-        linear-gradient(180deg, rgba(10, 5, 2, 0.22) 0%, rgba(10, 5, 2, 0.42) 100%),
-        var(--vd-organic-wood-tile),
-        var(--vd-mat-canvas-color);
+    --vd-mat-canvas: var(--vd-organic-wood-surface), var(--vd-mat-canvas-color);
 
     /* Bar: richer carved wood header, gleaming brass inlay along the bottom */
     --vd-mat-bar-color: #3A2616;
-    --vd-mat-bar:
-        linear-gradient(180deg, rgba(255, 234, 190, 0.18) 0%, rgba(255, 224, 170, 0.04) 46%, rgba(8, 4, 2, 0.38) 100%),
-        var(--vd-organic-wood-tile),
-        var(--vd-mat-bar-color);
+    --vd-mat-bar: linear-gradient(#1b0c0759, #180a0666), var(--vd-organic-wood-header), var(--vd-mat-bar-color);
     --vd-mat-bar-edge: inset 0 1px 0 rgba(255, 248, 222, 0.36), inset 0 -1px 0 rgba(252, 224, 146, 0.92), inset 0 -2px 0 rgba(8, 4, 2, 0.68), 0 2px 6px rgba(6, 3, 1, 0.5);
 
     /* Side: oxblood leather desk blotter with fine pebble grain and a gleaming brass stitch seam near the right edge */
     --vd-mat-side-color: #3A1A14;
     --vd-mat-side:
-        repeating-linear-gradient(180deg, rgba(248, 214, 126, 0.96) 0 5px, transparent 5px 9px) right 6px top 0 / 2px 100% no-repeat,
-        repeating-linear-gradient(180deg, rgba(8, 3, 1, 0.72) 0 5px, transparent 5px 9px) right 5px top 2px / 2px 100% no-repeat,
-        radial-gradient(ellipse 130% 55% at 30% 0%, rgba(196, 84, 62, 0.2), transparent 70%),
+        repeating-linear-gradient(180deg, #edbf78ba 0 4px, transparent 4px 7px) right 6px top 0 / 1px 100% no-repeat,
+        repeating-linear-gradient(180deg, #180902ba 0 5px, transparent 5px 7px) right 5px top 1px / 2px 100% no-repeat,
+        radial-gradient(ellipse at 30% 0%, #823d2d59, #25100bc4),
         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='7' stitchTiles='stitch' result='n'/%3E%3CfeColorMatrix in='n' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.75 0 0 0 -0.25' result='d'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.6' numOctaves='2' seed='23' stitchTiles='stitch' result='m'/%3E%3CfeColorMatrix in='m' values='0 0 0 0 0.85 0 0 0 0 0.45 0 0 0 0 0.35 0.51 0 0 0 -0.26' result='l'/%3E%3CfeMerge%3E%3CfeMergeNode in='d'/%3E%3CfeMergeNode in='l'/%3E%3C/feMerge%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23a)'/%3E%3C/svg%3E") 0 0 / 96px 96px,
         var(--vd-mat-side-color);
     --vd-mat-side-edge: inset -1px 0 0 rgba(242, 202, 112, 0.72), inset 0 0 26px rgba(0, 0, 0, 0.42);
@@ -38,9 +32,8 @@
         radial-gradient(circle 4.5px at 42% 38%, #FFFDF0 0, #F6D67C 1.2px, #BE8B2C 2.7px, #68440A 3.8px, rgba(14, 7, 2, 0.65) 4.4px, transparent 4.5px) right 7px top 7px / 10px 10px no-repeat,
         radial-gradient(circle 4.5px at 42% 38%, #FFFDF0 0, #F6D67C 1.2px, #BE8B2C 2.7px, #68440A 3.8px, rgba(14, 7, 2, 0.65) 4.4px, transparent 4.5px) left 7px bottom 7px / 10px 10px no-repeat,
         radial-gradient(circle 4.5px at 42% 38%, #FFFDF0 0, #F6D67C 1.2px, #BE8B2C 2.7px, #68440A 3.8px, rgba(14, 7, 2, 0.65) 4.4px, transparent 4.5px) right 7px bottom 7px / 10px 10px no-repeat,
-        radial-gradient(ellipse 115% 85% at 22% 0%, rgba(252, 204, 126, 0.16), transparent 60%),
-        linear-gradient(180deg, rgba(255, 232, 186, 0.11) 0%, rgba(124, 76, 36, 0.08) 50%, rgba(12, 6, 2, 0.24) 100%),
-        var(--vd-organic-wood-tile),
+        linear-gradient(172deg, #1d0d053d, #1d0e08b8),
+        var(--vd-organic-walnut) 50% 46% / var(--vd-organic-board-size) no-repeat,
         var(--vd-mat-card-color);
     --vd-mat-card-border: rgba(238, 198, 108, 0.64);
     --vd-mat-card-radius: 18px;
@@ -61,15 +54,15 @@
     /* Buttons: carved wood with a glossy brass rim */
     --vd-mat-btn-color: #5A3A22;
     --vd-mat-btn:
-        linear-gradient(180deg, rgba(255, 236, 188, 0.22) 0%, rgba(8, 4, 2, 0.24) 100%),
-        var(--vd-organic-wood-tile),
+        linear-gradient(180deg, #f8d5a12b, #260f042b 34%, #16090375),
+        var(--vd-organic-key),
         var(--vd-mat-btn-color);
     --vd-mat-btn-hover:
-        linear-gradient(180deg, rgba(255, 244, 204, 0.36) 0%, rgba(223, 180, 88, 0.14) 52%, rgba(8, 4, 2, 0.18) 100%),
-        var(--vd-organic-wood-tile),
+        linear-gradient(180deg, #ffe2af47, #d8963d21 40%, #2f13074d),
+        var(--vd-organic-key),
         var(--vd-mat-btn-color);
-    --vd-mat-btn-border: rgba(240, 200, 110, 0.74);
-    --vd-mat-btn-radius: 14px;
+    --vd-mat-btn-border: rgba(240, 200, 110, 0.52);
+    --vd-mat-btn-radius: 10px;
     --vd-mat-btn-shadow: var(--vd-organic-brass-rim), 0 2px 6px rgba(8, 4, 2, 0.52);
     --vd-mat-btn-text: #FAEAD2;
 
@@ -83,7 +76,7 @@
 
     /* Selection: bright brass wash with a gleaming brass marker */
     --vd-mat-selected-color: #573D1E;
-    --vd-mat-selected: linear-gradient(90deg, rgba(244, 204, 112, 0.34), rgba(223, 180, 88, 0.12)), var(--vd-mat-selected-color);
+    --vd-mat-selected: linear-gradient(90deg, #a8743078, #50290926), var(--vd-mat-selected-color);
     --vd-mat-selected-text: #FFF4DC;
     --vd-mat-selected-edge: inset 3px 0 0 #F4D37C, inset 0 1px 0 rgba(255, 248, 222, 0.34);
     --vd-mat-hover: rgba(232, 190, 100, 0.2);

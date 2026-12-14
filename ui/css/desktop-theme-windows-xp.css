@@ -130,7 +130,14 @@
 /* Task buttons ask for 160 px and shrink together only once the bar is full (a grid track of 42 to 160 px under the base water-filling row); the labelled agent button is an icon like the other tray entries. */
 .desktop-body[data-theme="windows_xp"] .vd-taskbar-windows { grid-auto-columns: minmax(42px, 160px); }
 .desktop-body[data-theme="windows_xp"] .vd-task-button { flex: 0 1 160px; min-width: 42px; max-width: 160px; padding: 0 8px; gap: 6px; font-size: 12px; }
-.desktop-body[data-theme="windows_xp"] .vd-task-button.running::after { left: 8px; }
+.desktop-body[data-theme="windows_xp"] .vd-task-button.running::after {
+    left: 7px;
+    width: 16px;
+    height: 2px;
+    background: #badbff;
+    box-shadow: 0 1px #114492;
+}
+.desktop-body[data-theme="windows_xp"] .vd-task-button.active::after { background: #fff; }
 .desktop-body[data-theme="windows_xp"] .vd-taskbar-system { gap: 4px; }
 .desktop-body[data-theme="windows_xp"] .vd-taskbar-system .vd-agent-button { width: 34px; min-width: 34px; padding: 0; }
 .desktop-body[data-theme="windows_xp"] .vd-taskbar-system .vd-agent-button > span:last-child { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -245,7 +252,7 @@
 .desktop-body[data-theme="windows_xp"][data-start-menu="xp"] .vd-start-pane { grid-column: 1; grid-row: 1 / span 2; min-width: 0; }
 .desktop-body[data-theme="windows_xp"][data-start-menu="xp"] .vd-start-xp-links { grid-column: 2; grid-row: 1; display: grid; align-content: start; gap: 2px; padding: 8px; border-left: 1px solid #99b5d8; }
 .desktop-body[data-theme="windows_xp"][data-start-menu="xp"] .vd-start-xp-link { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 38px; padding: 5px 7px; border: 1px solid transparent; border-radius: 3px; background: transparent; color: #24466f; font: 700 12px/1.3 var(--vd-font-ui); text-align: left; }
-.desktop-body[data-theme="windows_xp"] .vd-start-xp-link > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.desktop-body[data-theme="windows_xp"] .vd-start-xp-link > span:last-child { min-width: 0; text-wrap: balance; hyphens: auto; overflow-wrap: anywhere; }
 .desktop-body[data-theme="windows_xp"][data-start-menu="xp"] .vd-start-xp-link:hover,
 .desktop-body[data-theme="windows_xp"][data-start-menu="xp"] .vd-start-xp-link:focus-visible { border-color: #b1c8e3; background: #dce9f8; color: #163f79; }
 .desktop-body[data-theme="windows_xp"][data-start-menu="xp"] .vd-start-rail { grid-column: 2; grid-row: 2; min-width: 0; min-height: 0; flex-direction: column; align-items: stretch; gap: 2px; padding: 8px; overflow: hidden auto; border-top: 1px solid #a5bfdc; border-left: 1px solid #99b5d8; border-right: 0; background: transparent; scrollbar-width: thin; }
@@ -462,7 +469,7 @@
 .desktop-body[data-theme="windows_xp"] .vd-wm-badge-pinned { background: #fde3df; color: #8f1d14; }
 .desktop-body[data-theme="windows_xp"] .vd-wm-btn.vd-wm-btn-delete { color: #a8231a; }
 @media (max-width: 480px) {
-    .desktop-body[data-theme="windows_xp"][data-start-menu="xp"] .vd-start-body { grid-template-columns: minmax(0, 1fr) 44%; }
+    .desktop-body[data-theme="windows_xp"][data-start-menu="xp"] .vd-start-body { grid-template-columns: minmax(0, 1fr) 46%; }
     .desktop-body[data-theme="windows_xp"][data-start-menu="xp"] .vd-start-xp-links { gap: 0; padding: 4px; }
     .desktop-body[data-theme="windows_xp"][data-start-menu="xp"] .vd-start-xp-link { padding: 4px; gap: 6px; font-size: 11px; }
     .desktop-body[data-theme="windows_xp"] .vd-start-category { padding-inline: 3px; gap: 6px; }

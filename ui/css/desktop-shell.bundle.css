@@ -2839,11 +2839,12 @@
     content: '';
     position: absolute;
     bottom: 2px;
-    left: 12px;
-    width: 16px;
+    left: calc(50% - 5px);
+    width: 10px;
     height: 3px;
     border-radius: 2px;
     background: currentColor;
+    pointer-events: none;
 }
 
 .vd-task-count {
@@ -3188,9 +3189,43 @@
 
 .vd-start-search {
     position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
     flex: 0 0 auto;
     padding: var(--ds-space-3);
     border-bottom: 1px solid var(--ds-color-border-subtle);
+}
+
+/* Share the input's grid cell so the lens follows each skin's padding and
+   touch height. The native clear button keeps the far end of the field. */
+.vd-start-search input,
+.vd-start-search::before {
+    grid-area: 1 / 1;
+    min-width: 0;
+}
+
+@media (forced-colors: none) {
+    .vd-start-search::before {
+        content: "";
+        z-index: 1;
+        width: 17px;
+        height: 17px;
+        margin-inline-start: 13px;
+        background: var(--vd-theme-muted);
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='8.5' cy='8.5' r='6'/%3E%3Cpath d='M13 13l5 5'/%3E%3C/svg%3E") center / contain no-repeat;
+        pointer-events: none;
+    }
+
+    .vd-start-search:focus-within::before { background: var(--vd-mat-heading-color); }
+    .desktop-body[data-scheme="dark"] .vd-start-search:focus-within::before { background: var(--vd-accent); }
+    .desktop-body[data-theme] .vd-start-menu .vd-start-search input { padding-inline-start: 39px; }
+    .desktop-body[data-theme="fruity"] .vd-start-menu .vd-start-search input { padding-inline-end: 39px; }
+    .desktop-body:is([data-theme="amiga"], [data-theme="voxel_world"]) .vd-start-search::before {
+        width: 16px;
+        height: 16px;
+        mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M2 0h8v2h2v8h-2v2H2v-2H0V2h2zm0 2v8h8V2zm8 8h3v2h2v2h1v2h-3v-2h-2v-2h-1z'/%3E%3C/svg%3E");
+    }
 }
 
 .vd-start-search::after {
@@ -3422,6 +3457,8 @@
 }
 
 .vd-start-pane-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-size: 13px;
     font-weight: 700;
     letter-spacing: -0.01em;
@@ -3429,9 +3466,17 @@
 }
 
 .vd-start-pane-count {
+    flex: none;
+    min-width: 2em;
+    text-align: center;
+    padding-inline: .5em;
+    line-height: 1.65;
+    border-radius: var(--vd-mat-btn-radius);
+    background: color-mix(in srgb, var(--vd-accent) 11%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vd-accent) 23%, transparent);
     font-size: 11px;
     font-weight: 600;
-    color: var(--vd-muted);
+    color: var(--vd-text);
     font-variant-numeric: tabular-nums;
 }
 
@@ -3656,13 +3701,40 @@
 }
 
 .vd-start-recent-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    overflow-wrap: anywhere;
     padding: 8px 12px 4px;
     font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: var(--vd-muted);
-    opacity: 0.7;
+    color: var(--vd-mat-label-color);
+}
+
+.vd-start-section-label::after {
+    content: "";
+    flex: 1 1 0;
+    min-width: 0;
+    height: 1px;
+    background: var(--vd-mat-rule);
+    opacity: .56;
+    pointer-events: none;
+}
+
+/* Keyboard navigation keeps a sliver of the neighbouring row in view. */
+.vd-start-apps .vd-start-item {
+    scroll-margin-block: 6px;
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .desktop-body:not([data-animations="false"]):not([data-theme="amiga"]) .vd-start-search::before {
+        transition: transform 170ms var(--vd-shell-feedback-ease);
+    }
+    .desktop-body:not([data-animations="false"]):not([data-theme="amiga"]) .vd-start-searching .vd-start-search::before {
+        transform: rotate(-12deg) scale(1.08);
+    }
 }
 
 .vd-start-recent-item {
@@ -3764,6 +3836,8 @@
     .vd-start-menu {
         left: 0 !important;
         right: 0 !important;
+        /* Centre the sheet inside the accessibility layer's viewport limit. */
+        margin-inline: auto;
         bottom: var(--vd-mobile-taskbar-reserve, calc(54px + env(safe-area-inset-bottom, 0px))) !important;
         width: 100vw !important;
         height: min(70dvh, calc(var(--vd-visual-height, 100dvh) - var(--vd-mobile-taskbar-reserve, calc(54px + env(safe-area-inset-bottom, 0px))) - 8px));
@@ -3878,6 +3952,15 @@
 
     .desktop-body[data-theme="fruity"] .vd-start-grid {
         grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    }
+}
+
+/* Soften a partially visible category at either end of the swipe strip.
+   The clear area ends inside the strip's padding, before the first chip. */
+@media (max-width: 640px) and (forced-colors: none) {
+    .desktop-body:not([data-start-menu="xp"], [data-high-contrast="true"], [data-theme="amiga"], [data-theme="voxel_world"]) .vd-start-rail {
+        mask-image: linear-gradient(90deg, transparent, black 10px, black calc(100% - 10px), transparent);
+        scroll-padding-inline: 12px;
     }
 }
 
@@ -10012,19 +10095,6 @@
     position: relative;
 }
 
-.desktop-body[data-theme="standard"] .vd-task-button.running:not(.active)::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: 3px;
-    width: 10px;
-    height: 2px;
-    border-radius: 999px;
-    background: rgba(var(--vd-accent-r), var(--vd-accent-g), var(--vd-accent-b), 0.58);
-    transform: translateX(-50%);
-    pointer-events: none;
-}
-
 .desktop-body[data-theme="standard"] .vd-start-menu::before,
 .desktop-body[data-theme="fruity"] .vd-start-menu::before,
 .desktop-body[data-theme="standard"] .vd-context-menu::before,
@@ -10237,8 +10307,6 @@
     margin: 2px 4px 4px;
     padding: 8px 10px 6px;
     letter-spacing: 0.08em;
-    opacity: 0.78;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .desktop-body[data-theme="standard"] .vd-start-item {
@@ -10268,11 +10336,10 @@
 }
 
 .desktop-body[data-theme="fruity"] .vd-start-recent-label {
-    padding: 6px 8px 2px;
+    padding: 6px 8px;
     font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.06em;
-    opacity: 0.62;
 }
 
 .desktop-body[data-theme="fruity"] .vd-start-item {
@@ -14256,12 +14323,14 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 .desktop-body[data-theme="cyberpunk"] .vd-task-button:hover { border-color: rgba(0, 240, 255, 0.6); background: rgba(0, 240, 255, 0.12); }
 .desktop-body[data-theme="cyberpunk"] .vd-task-button.active { border-color: rgba(0, 240, 255, 0.5); background: rgba(0, 240, 255, 0.1); box-shadow: none; }
 
-/* Every task button is an open window: a short cyan tick; the focused one carries the yellow underline. */
-.desktop-body[data-theme="cyberpunk"] .vd-task-button::after {
+/* A cyan tick for an open window, a yellow underline for the focused window. */
+.desktop-body[data-theme="cyberpunk"] .vd-task-button.running::after {
     content: "";
     position: absolute;
     left: calc(50% - 5px);
     right: calc(50% - 5px);
+    width: auto;
+    border-radius: 0;
     bottom: 0;
     height: 2px;
     background: rgba(0, 240, 255, 0.55);
@@ -17480,41 +17549,56 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     --modal-surface: #2B1C13;
     --bg-glass: rgba(43, 28, 19, 0.96);
 
-    /* Skin geometry, 3D relief SVG walnut figure + pore texture, and glossy brass shaders */
+    /* Skin geometry, walnut veneer and turned brass */
     --vd-taskbar-height: 52px;
     --vd-taskbar-gap: calc(var(--vd-taskbar-height) + var(--vd-taskbar-offset, 0px));
     --vd-start-button-size: 40px;
     --vd-organic-title-h: 42px;
     --vd-organic-menubar-h: 30px;
     --vd-organic-side-w: 118px;
-    /* Pre-rendered from img/themes/organic_wood.svg (2x and 3x WebP). The live SVG filter cost ~1 s of raster per
-     * wood surface at phone pixel ratios and made the whole desktop crawl on mobile. */
-    --vd-organic-wood-tile: image-set(url("/img/themes/organic_wood_2x.webp") 2x, url("/img/themes/organic_wood_3x.webp") 3x);
+    /* One full sheet, never tiled. Cut the rails, panels and keys from different
+       parts of the same walnut. Keep the pores visible even on narrow controls. */
+    --vd-organic-walnut: url("/img/themes/organic-walnut.webp");
+    --vd-organic-board-size: max(100%, 760px) max(100%, 760px);
+    --vd-organic-key: var(--vd-organic-walnut) var(--vd-organic-key-crop, 26% 62%) / max(100%, 560px) max(100%, 560px) no-repeat;
+    --vd-organic-rail:
+        var(--vd-organic-walnut) 50% 34% / max(100%, 860px) max(100%, 670px) no-repeat;
     --vd-organic-wood-header:
-        linear-gradient(180deg, rgba(255, 234, 192, 0.2) 0%, rgba(255, 228, 180, 0.04) 44%, rgba(8, 4, 2, 0.36) 100%),
-        radial-gradient(ellipse 95% 140% at 50% 0%, rgba(232, 174, 98, 0.16), transparent 68%),
-        var(--vd-organic-wood-tile);
+        linear-gradient(180deg, #ffdb9780, #ffd59419 3px, transparent 9px, #1d090536 72%, #12070099),
+        linear-gradient(112deg, #16080245, #ffcb8021 24%, transparent 42%, #17070238 92%),
+        var(--vd-organic-rail);
     --vd-organic-wood-panel:
-        radial-gradient(ellipse 115% 85% at 24% 8%, rgba(236, 178, 104, 0.12), transparent 62%),
-        linear-gradient(180deg, rgba(255, 234, 194, 0.07) 0%, rgba(8, 4, 2, 0.26) 100%),
-        var(--vd-organic-wood-tile);
+        radial-gradient(ellipse at 30% 14%, #20100a52, #150a05a6 92%),
+        var(--vd-organic-walnut) 65% 52% / var(--vd-organic-board-size) no-repeat;
     --vd-organic-wood-surface:
-        linear-gradient(180deg, rgba(16, 10, 6, 0.10) 0%, rgba(12, 7, 4, 0.26) 100%),
-        var(--vd-organic-wood-tile);
+        linear-gradient(165deg, #1e0f08a6, #120907c9),
+        var(--vd-organic-walnut) 38% 82% / var(--vd-organic-board-size) no-repeat;
     --vd-organic-wood-recess:
-        linear-gradient(180deg, rgba(8, 4, 2, 0.52) 0%, rgba(12, 6, 3, 0.38) 100%),
-        var(--vd-organic-wood-tile);
+        linear-gradient(180deg, #100703e8, #130906c9),
+        var(--vd-organic-walnut) 10% 12% / var(--vd-organic-board-size) no-repeat;
+    --vd-organic-brushed:
+        repeating-linear-gradient(178deg, #fffae627 0 1px, #77380012 1px 2px, transparent 2px 4px);
     --vd-organic-brass-fill:
+        var(--vd-organic-brushed),
         linear-gradient(180deg, rgba(255, 253, 240, 0.48) 0%, rgba(255, 248, 220, 0.16) 44%, rgba(120, 78, 14, 0.12) 50%, rgba(255, 242, 198, 0.22) 100%),
         linear-gradient(132deg, #FFF6D0 0%, #F1CE76 18%, #C79434 42%, #B58226 52%, #F5DA8C 74%, #FFF1BE 86%, #BF8D2E 100%);
     --vd-organic-brass-hover:
+        var(--vd-organic-brushed),
         linear-gradient(180deg, rgba(255, 254, 246, 0.62) 0%, rgba(255, 250, 228, 0.22) 44%, rgba(120, 78, 14, 0.08) 50%, rgba(255, 246, 210, 0.28) 100%),
         linear-gradient(132deg, #FFF9DE 0%, #F9DC8E 18%, #D6A544 42%, #C49232 52%, #FCE5A0 74%, #FFF6CE 86%, #CE9E3E 100%);
     --vd-organic-brass-stud:
         radial-gradient(ellipse 36% 24% at 35% 24%, rgba(255, 254, 246, 0.96) 0%, rgba(255, 248, 224, 0.45) 52%, rgba(255, 248, 224, 0) 100%),
         radial-gradient(ellipse 52% 28% at 68% 82%, rgba(255, 234, 174, 0.48) 0%, rgba(255, 234, 174, 0) 75%),
         radial-gradient(circle at 46% 36%, #FFF1BE 0%, #E6BD60 36%, #B48224 68%, #68450B 92%, #A67B28 100%);
-    --vd-organic-brass-rim: inset 0 1px 0 rgba(255, 248, 220, 0.56), inset 0 2px 3px rgba(246, 212, 128, 0.14), inset 0 -1px 0 rgba(10, 5, 2, 0.74), 0 0 0 1px rgba(238, 198, 108, 0.48);
+    --vd-organic-brass-rim: inset 0 1px #fff3cc68, inset 0 -2px 2px #190b0599, 0 1px 1px #090301ba;
+}
+
+/* Offset each key along both axes so adjacent controls never share the
+   same knot. A fixed cut remains available without sibling-index(). */
+@supports (background-position: mod(sibling-index() * 23%, 95%) 50%) {
+    .desktop-body[data-theme="organic"] {
+        --vd-organic-key-crop: mod(sibling-index() * 23%, 95%) mod(sibling-index() * 9%, 88%);
+    }
 }
 
 /* Warm amber ambient polish */
@@ -17530,8 +17614,8 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     border: 1px solid rgba(238, 198, 108, 0.58);
     border-bottom: 0;
     border-radius: 22px 22px 0 0;
-    background-color: #281911;
-    background-image: var(--vd-organic-wood-header);
+    background: var(--vd-organic-wood-header), #281911;
+    background-position: center, center, 50% 74%;
     box-shadow: var(--vd-organic-brass-rim), 0 -12px 36px rgba(6, 3, 1, 0.68);
 }
 
@@ -17621,7 +17705,16 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     color: var(--vd-text);
 }
 
-/* Active task button carries a bright polished brass bar underneath */
+/* A set pin for a background window, a brass inlay for the foreground. */
+.desktop-body[data-theme="organic"] .vd-task-button.running:not(.active)::after {
+    left: calc(50% - 2px);
+    bottom: 3px;
+    width: 4px;
+    height: 4px;
+    background: var(--vd-organic-brass-stud);
+    box-shadow: 0 0 0 1px #180a06, 0 1px 1px 1px #fdcf7738;
+}
+
 .desktop-body[data-theme="organic"] .vd-task-button.active::after {
     content: "";
     position: absolute;
@@ -17691,20 +17784,31 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     letter-spacing: 0.02em;
 }
 
+.desktop-body[data-theme="organic"] .vd-taskbar .vd-clock {
+    border-radius: 8px;
+    color: #ffebba;
+    background: var(--vd-organic-wood-recess), #1a0e07;
+    box-shadow: inset 0 1px 3px #0f0604c9, 0 1px #fff0c650;
+    text-shadow: 0 1px #150908;
+}
+
+.desktop-body[data-theme="organic"] .vd-clock[aria-expanded="true"] {
+    color: #fff3da;
+    box-shadow: inset 0 0 0 1px #ebc675, inset 0 0 7px #f7c45940, 0 1px #160903;
+}
+
 /* ---- Windows: heavily rounded walnut frames with gleaming brass inlay and turned brass control studs ---- */
 .desktop-body[data-theme="organic"] .vd-window {
     grid-template-rows: var(--vd-organic-title-h) minmax(0, 1fr);
     border-radius: var(--vd-window-radius);
     border: 1px solid rgba(232, 190, 100, 0.44);
-    background-color: var(--vd-theme-app-bg);
-    background-image: var(--vd-organic-wood-panel);
+    background: var(--vd-organic-wood-panel), var(--vd-theme-app-bg);
     box-shadow: 0 22px 60px rgba(6, 3, 1, 0.68), inset 0 1px 0 rgba(255, 244, 212, 0.3), inset 0 0 0 1px rgba(236, 196, 104, 0.16);
 }
 
 /* Window content carries the subtle walnut surface grain instead of flat solid fill (the Settings app paints its own regions from the app materials) */
 .desktop-body[data-theme="organic"] :is(.vd-window-content, .vd-wm-cards) {
-    background-color: var(--vd-theme-app-bg);
-    background-image: var(--vd-organic-wood-surface);
+    background: var(--vd-organic-wood-surface), var(--vd-theme-app-bg);
 }
 
 .desktop-body[data-theme="organic"] :is(.vd-theme-card, .vd-screensaver-card, .vd-sound-card) {
@@ -17744,10 +17848,11 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 /* Titlebar: carved grain header with a gleaming brass bottom inlay hairline */
 .desktop-body[data-theme="organic"] .vd-window-titlebar {
     min-height: var(--vd-organic-title-h);
-    background-color: #281911;
-    background-image: var(--vd-organic-wood-header);
-    border-bottom: 1px solid rgba(242, 202, 112, 0.54);
-    box-shadow: inset 0 1px 0 rgba(255, 248, 222, 0.44), inset 0 -1px 0 rgba(255, 236, 178, 0.32), 0 1px 0 rgba(8, 4, 1, 0.74);
+    background:
+        linear-gradient(90deg, #805228, #f8d78e 21%, #aa7330 58%, #e8ba6a 89%, #694521) bottom / 100% 1px no-repeat,
+        var(--vd-organic-wood-header), #281911;
+    border-bottom: 1px solid #1d0d06;
+    box-shadow: inset 0 1px #fff4ce66, inset 0 -4px 4px #1206015c, 0 2px 4px #12070270;
 }
 
 .desktop-body[data-theme="organic"] .vd-window:not(.active) .vd-window-titlebar {
@@ -17766,7 +17871,8 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 }
 
 .desktop-body[data-theme="organic"] .vd-window.active .vd-window-title {
-    color: #FAEAD2;
+    color: #FFF1D4;
+    text-shadow: 0 1px 1px #160801, 0 0 5px #220e03;
 }
 
 .desktop-body[data-theme="organic"] .vd-window-subtitle {
@@ -17804,7 +17910,8 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     border: 0;
     border-radius: 50%;
     background: var(--vd-organic-brass-stud);
-    box-shadow: inset 0 1px 1px rgba(255, 254, 244, 0.92), inset 0 -1px 2px rgba(64, 38, 6, 0.8), 0 0 5px rgba(244, 204, 112, 0.25), 0 1px 3px rgba(6, 3, 1, 0.85);
+    box-shadow: inset 0 1px 1px #fffef4eb, inset 0 -1px 2px #402606cc,
+        0 0 0 2px #1f0e06, 0 1px 0 2px #ffe2a37d, 0 -1px 2px 2px #0e0502a6;
     pointer-events: none;
 }
 
@@ -17899,8 +18006,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 .desktop-body[data-theme="organic"] :is(.vd-start-menu, .vd-context-menu, .vd-context-submenu-popover, .vd-window-menu-popover, .vd-notification-center, .vd-clock-popup, .vd-taskbar-thumbnail, .vd-spotlight, .vd-shortcuts-panel, .vd-modal, .vd-file-dialog, .vd-widget-manager, .vd-widget-drawer) {
     border: 1px solid var(--vd-theme-border-strong);
     border-radius: var(--vd-theme-radius-panel);
-    background-color: var(--vd-theme-panel-bg);
-    background-image: var(--vd-organic-wood-panel);
+    background: var(--vd-organic-wood-panel), var(--vd-theme-panel-bg);
     box-shadow: var(--vd-theme-shadow-panel);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -17911,8 +18017,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 
 /* Outrank desktop-polish.css (.desktop-body.desktop-body[data-theme] .vd-start-menu) so the wood texture stays intact */
 .desktop-body[data-theme="organic"].desktop-body[data-theme="organic"] :is(.vd-start-menu, .vd-context-menu) {
-    background-color: var(--vd-theme-panel-bg);
-    background-image: var(--vd-organic-wood-panel);
+    background: var(--vd-organic-wood-panel), var(--vd-theme-panel-bg);
 }
 
 .desktop-body[data-theme="organic"] .vd-start-menu {
@@ -17926,8 +18031,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 }
 
 .desktop-body[data-theme="organic"] .vd-start-search {
-    background-color: #281911;
-    background-image: var(--vd-organic-wood-header);
+    background: var(--vd-organic-wood-header), #281911;
     border-bottom: 1px solid rgba(236, 196, 104, 0.42);
     box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.34);
 }
@@ -17935,8 +18039,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 .desktop-body[data-theme="organic"] .vd-start-search input {
     border: 1px solid rgba(232, 190, 100, 0.46);
     border-radius: 999px;
-    background-color: #160E09;
-    background-image: var(--vd-organic-wood-recess);
+    background: var(--vd-organic-wood-recess), #160E09;
     box-shadow: inset 0 2px 6px rgba(4, 2, 1, 0.72), 0 1px 0 rgba(255, 242, 204, 0.14);
     color: var(--vd-text);
 }
@@ -17952,7 +18055,27 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 
 .desktop-body[data-theme="organic"] .vd-start-rail {
     border-right-color: rgba(232, 190, 100, 0.34);
-    background-color: rgba(16, 9, 5, 0.44);
+    background: linear-gradient(90deg, #180b045c, #1d100885 95%, #10070499);
+    box-shadow: inset -1px 0 #160801, 1px 0 #ffda8c24;
+}
+
+.desktop-body[data-theme="organic"] .vd-start-pane-title {
+    font: 700 16px/1.25 var(--vd-mat-heading-font);
+    color: var(--vd-mat-heading-color);
+    text-shadow: 0 1px 2px #150905;
+}
+
+.desktop-body[data-theme="organic"] .vd-start-pane-count,
+.desktop-body[data-theme="organic"] .vd-start-category[aria-selected="true"] .vd-start-category-count {
+    background: var(--vd-organic-brass-fill);
+    box-shadow: inset 0 1px #fff4bb, 0 1px 2px #160903;
+    color: var(--vd-accent-contrast);
+    opacity: 1;
+}
+
+.desktop-body[data-theme="organic"] .vd-start-section-label {
+    letter-spacing: .12em;
+    text-shadow: 0 1px #180b05;
 }
 
 .desktop-body[data-theme="organic"] .vd-start-rail-indicator {
@@ -18014,8 +18137,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 }
 
 .desktop-body[data-theme="organic"] :is(.vd-file-dialog-header, .vd-notification-header, .vd-clock-popup-head) {
-    background-color: #281911;
-    background-image: var(--vd-organic-wood-header);
+    background: var(--vd-organic-wood-header), #281911;
     border-bottom: 1px solid rgba(242, 202, 112, 0.46);
     box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.34), inset 0 -1px 0 rgba(255, 236, 178, 0.22);
 }
@@ -18069,8 +18191,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 .desktop-body[data-theme="organic"] :is(.vd-modal-input, .vd-spotlight-input, .vd-select, .vd-input) {
     border: 1px solid rgba(232, 190, 100, 0.46);
     border-radius: 14px;
-    background-color: #160E09;
-    background-image: var(--vd-organic-wood-recess);
+    background: var(--vd-organic-wood-recess), #160E09;
     box-shadow: inset 0 2px 5px rgba(6, 3, 1, 0.65), 0 1px 0 rgba(255, 242, 204, 0.14);
     color: var(--vd-text);
 }
@@ -18078,8 +18199,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 .desktop-body[data-theme="organic"] .vd-toast {
     border: 1px solid rgba(242, 202, 112, 0.6);
     border-radius: 18px;
-    background-color: var(--vd-theme-panel-bg);
-    background-image: var(--vd-organic-wood-panel);
+    background: var(--vd-organic-wood-panel), var(--vd-theme-panel-bg);
     box-shadow: var(--vd-theme-shadow-panel), var(--vd-organic-brass-rim);
 }
 
@@ -18155,8 +18275,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 .desktop-body[data-theme="organic"] :is(.vd-widget:not(.vd-sticky-note):not([data-leafy-owner]), .vd-widget-frame) {
     border-radius: 22px;
     border-color: rgba(242, 202, 112, 0.52);
-    background-color: var(--vd-theme-panel-bg);
-    background-image: var(--vd-organic-wood-panel);
+    background: var(--vd-organic-wood-panel), var(--vd-theme-panel-bg);
     box-shadow: var(--vd-theme-shadow-panel), var(--vd-organic-brass-rim);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -18227,9 +18346,9 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 
 /* ---- Polish round 5: switcher, snap, marquee, spotlight, F1 keys, widget drawer, scrollbars ---- */
 /* Window overview: a wooden panel; cards are brass-framed wooden tiles, the selected one gets a gleaming brass inlay and warm glow */
-.desktop-body[data-theme="organic"] .vd-window-overview-panel { border-color: var(--vd-theme-border-strong); border-radius: 26px; background-color: var(--vd-theme-panel-bg); background-image: var(--vd-organic-wood-panel); box-shadow: var(--vd-theme-shadow-modal); }
-.desktop-body[data-theme="organic"] .vd-window-overview-header { background-color: #281911; background-image: var(--vd-organic-wood-header); border-bottom: 1px solid rgba(242, 202, 112, 0.46); border-radius: 25px 25px 0 0; box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.34); }
-.desktop-body[data-theme="organic"] .vd-window-overview-card { border: 1px solid rgba(238, 198, 108, 0.52); border-radius: 18px; background-color: var(--vd-theme-panel-bg); background-image: var(--vd-organic-wood-panel); box-shadow: var(--vd-organic-brass-rim), 0 10px 24px rgba(6, 3, 1, 0.6); transition: border-color 160ms ease, box-shadow 160ms ease; }
+.desktop-body[data-theme="organic"] .vd-window-overview-panel { border-color: var(--vd-theme-border-strong); border-radius: 26px; background: var(--vd-organic-wood-panel), var(--vd-theme-panel-bg); box-shadow: var(--vd-theme-shadow-modal); }
+.desktop-body[data-theme="organic"] .vd-window-overview-header { background: var(--vd-organic-wood-header), #281911; border-bottom: 1px solid rgba(242, 202, 112, 0.46); border-radius: 25px 25px 0 0; box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.34); }
+.desktop-body[data-theme="organic"] .vd-window-overview-card { border: 1px solid rgba(238, 198, 108, 0.52); border-radius: 18px; background: var(--vd-organic-wood-panel), var(--vd-theme-panel-bg); box-shadow: var(--vd-organic-brass-rim), 0 10px 24px rgba(6, 3, 1, 0.6); transition: border-color 160ms ease, box-shadow 160ms ease; }
 .desktop-body[data-theme="organic"] .vd-window-overview-card:hover { border-color: rgba(250, 218, 136, 0.78); }
 .desktop-body[data-theme="organic"] .vd-window-overview-card:is(.is-selected, .is-active) { border-color: rgba(255, 244, 204, 0.94); box-shadow: inset 0 0 0 2px rgba(20, 12, 6, 0.9), inset 0 0 0 3px rgba(242, 202, 112, 0.88), 0 0 24px rgba(248, 204, 104, 0.52), 0 12px 28px rgba(6, 3, 1, 0.7); }
 .desktop-body[data-theme="organic"] .vd-window-overview-card:is(.is-selected, .is-active) .vd-window-overview-card-title { color: #FAEAD2; font-weight: 600; }
@@ -18248,7 +18367,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 /* Widget drawer: a wooden side board with glossy brass edge; cards are recessed plates */
 .desktop-body[data-theme="organic"] .vd-widget-drawer { border-width: 0 0 0 2px; border-left-color: rgba(248, 214, 128, 0.74); border-radius: 26px 0 0 26px; box-shadow: -12px 0 36px rgba(6, 3, 1, 0.6), inset 2px 0 0 rgba(20, 12, 6, 0.6); }
 .desktop-body[data-theme="organic"] .vd-widget-drawer-title { color: #F8E3A6; }
-.desktop-body[data-theme="organic"] .vd-widget-drawer-card { border: 1px solid rgba(232, 190, 100, 0.42); border-radius: 16px; background-color: #160E09; background-image: var(--vd-organic-wood-recess); box-shadow: inset 0 1px 0 rgba(255, 244, 212, 0.16); transition: transform 180ms cubic-bezier(0.22, 0.84, 0.24, 1), border-color 160ms ease, box-shadow 160ms ease; }
+.desktop-body[data-theme="organic"] .vd-widget-drawer-card { border: 1px solid rgba(232, 190, 100, 0.42); border-radius: 16px; background: var(--vd-organic-wood-recess), #160E09; box-shadow: inset 0 1px 0 rgba(255, 244, 212, 0.16); transition: transform 180ms cubic-bezier(0.22, 0.84, 0.24, 1), border-color 160ms ease, box-shadow 160ms ease; }
 .desktop-body[data-theme="organic"] .vd-widget-drawer-card:hover { border-color: rgba(250, 218, 136, 0.74); box-shadow: inset 3px 0 0 var(--vd-accent), 0 0 12px rgba(244, 204, 112, 0.22), 0 4px 12px rgba(6, 3, 1, 0.5); transform: translateX(-2px); }
 .desktop-body[data-theme="organic"] .vd-widget-drawer-card-title { color: #FAEAD2; }
 .desktop-body[data-theme="organic"] .vd-widget-drawer-close:hover { border-color: rgba(248, 214, 128, 0.68); border-radius: 50%; background: rgba(223, 180, 88, 0.24); }
@@ -18603,12 +18722,13 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     width: 4px;
     height: 4px;
     border-radius: 50%;
-    background: #3f8f6e;
-    box-shadow: 0 0 0 1px rgba(8, 18, 14, .7);
+    background: #0e201a;
+    box-shadow: 0 0 0 1px #08120e, 0 1px 0 1px #c9efda52;
     pointer-events: none;
     transition: background-color 140ms ease, box-shadow 140ms ease;
 }
-.desktop-body[data-theme="electronic_dreams"] .vd-task-button.active::before { background: #ffbf4d; box-shadow: 0 0 0 1px rgba(8, 18, 14, .7), 0 0 6px 1px rgba(230, 168, 58, .75); }
+.desktop-body[data-theme="electronic_dreams"] .vd-task-button.running::before { background: #65d8a4; box-shadow: 0 0 0 1px #08120e, 0 0 4px #55e0c290; }
+.desktop-body[data-theme="electronic_dreams"] .vd-task-button.active::before { background: #ffdc84; box-shadow: 0 0 0 1px #b77624, 0 0 6px 1px #ffae32bd; }
 .desktop-body[data-theme="electronic_dreams"] :is(.vd-start-button, .vd-task-button, .vd-taskbar-pin):active { border-color: #f0b455; background: linear-gradient(180deg, #1c2b24, #2f4538); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .5); }
 
 /* Start button: an amber power ring that breathes while hovered. */
@@ -18924,7 +19044,14 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 /* Task buttons ask for 160 px and shrink together only once the bar is full (a grid track of 42 to 160 px under the base water-filling row); the labelled agent button is an icon like the other tray entries. */
 .desktop-body[data-theme="windows_xp"] .vd-taskbar-windows { grid-auto-columns: minmax(42px, 160px); }
 .desktop-body[data-theme="windows_xp"] .vd-task-button { flex: 0 1 160px; min-width: 42px; max-width: 160px; padding: 0 8px; gap: 6px; font-size: 12px; }
-.desktop-body[data-theme="windows_xp"] .vd-task-button.running::after { left: 8px; }
+.desktop-body[data-theme="windows_xp"] .vd-task-button.running::after {
+    left: 7px;
+    width: 16px;
+    height: 2px;
+    background: #badbff;
+    box-shadow: 0 1px #114492;
+}
+.desktop-body[data-theme="windows_xp"] .vd-task-button.active::after { background: #fff; }
 .desktop-body[data-theme="windows_xp"] .vd-taskbar-system { gap: 4px; }
 .desktop-body[data-theme="windows_xp"] .vd-taskbar-system .vd-agent-button { width: 34px; min-width: 34px; padding: 0; }
 .desktop-body[data-theme="windows_xp"] .vd-taskbar-system .vd-agent-button > span:last-child { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -19039,7 +19166,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 .desktop-body[data-theme="windows_xp"][data-start-menu="xp"] .vd-start-pane { grid-column: 1; grid-row: 1 / span 2; min-width: 0; }
 .desktop-body[data-theme="windows_xp"][data-start-menu="xp"] .vd-start-xp-links { grid-column: 2; grid-row: 1; display: grid; align-content: start; gap: 2px; padding: 8px; border-left: 1px solid #99b5d8; }
 .desktop-body[data-theme="windows_xp"][data-start-menu="xp"] .vd-start-xp-link { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 38px; padding: 5px 7px; border: 1px solid transparent; border-radius: 3px; background: transparent; color: #24466f; font: 700 12px/1.3 var(--vd-font-ui); text-align: left; }
-.desktop-body[data-theme="windows_xp"] .vd-start-xp-link > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.desktop-body[data-theme="windows_xp"] .vd-start-xp-link > span:last-child { min-width: 0; text-wrap: balance; hyphens: auto; overflow-wrap: anywhere; }
 .desktop-body[data-theme="windows_xp"][data-start-menu="xp"] .vd-start-xp-link:hover,
 .desktop-body[data-theme="windows_xp"][data-start-menu="xp"] .vd-start-xp-link:focus-visible { border-color: #b1c8e3; background: #dce9f8; color: #163f79; }
 .desktop-body[data-theme="windows_xp"][data-start-menu="xp"] .vd-start-rail { grid-column: 2; grid-row: 2; min-width: 0; min-height: 0; flex-direction: column; align-items: stretch; gap: 2px; padding: 8px; overflow: hidden auto; border-top: 1px solid #a5bfdc; border-left: 1px solid #99b5d8; border-right: 0; background: transparent; scrollbar-width: thin; }
@@ -19256,7 +19383,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 .desktop-body[data-theme="windows_xp"] .vd-wm-badge-pinned { background: #fde3df; color: #8f1d14; }
 .desktop-body[data-theme="windows_xp"] .vd-wm-btn.vd-wm-btn-delete { color: #a8231a; }
 @media (max-width: 480px) {
-    .desktop-body[data-theme="windows_xp"][data-start-menu="xp"] .vd-start-body { grid-template-columns: minmax(0, 1fr) 44%; }
+    .desktop-body[data-theme="windows_xp"][data-start-menu="xp"] .vd-start-body { grid-template-columns: minmax(0, 1fr) 46%; }
     .desktop-body[data-theme="windows_xp"][data-start-menu="xp"] .vd-start-xp-links { gap: 0; padding: 4px; }
     .desktop-body[data-theme="windows_xp"][data-start-menu="xp"] .vd-start-xp-link { padding: 4px; gap: 6px; font-size: 11px; }
     .desktop-body[data-theme="windows_xp"] .vd-start-category { padding-inline: 3px; gap: 6px; }
@@ -19807,8 +19934,20 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 .desktop-body[data-theme="voxel_world"] .vd-taskbar :is(button:not(.vd-start-button), [tabindex], .vd-clock):focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; box-shadow: var(--vd-theme-voxel-raised), 0 0 0 1px #000000; }
 .desktop-body[data-theme="voxel_world"] .vd-taskbar .vd-clock:focus-visible { box-shadow: 0 0 0 1px #000000; }
 
-/* Text straight on the strip: light with a hard 2 px shadow. */
-.desktop-body[data-theme="voxel_world"] .vd-taskbar .vd-clock { padding: 0 8px; color: #ffffff; font-weight: 700; text-shadow: 2px 2px 0 #222222; }
+/* A recessed readout stays legible where the sky shows through the bar. */
+.desktop-body[data-theme="voxel_world"] .vd-taskbar .vd-clock {
+    padding: 0 8px;
+    background: #222820;
+    border-radius: 0;
+    box-shadow: inset 2px 2px #10120f, inset -2px -2px #747a72;
+    color: #f0ffda;
+    font-weight: 700;
+    text-shadow: 2px 2px 0 #10120f;
+}
+.desktop-body[data-theme="voxel_world"] .vd-clock[aria-expanded="true"] {
+    color: #fff;
+    box-shadow: inset 2px 2px #10120f, inset -2px -2px #b1ed72;
+}
 .desktop-body[data-theme="voxel_world"] .vd-taskbar .vd-notification-icon { font-size: 16px; filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, .4)); }
 .desktop-body[data-theme="voxel_world"] .vd-notification-badge { top: -6px; right: -6px; min-width: 16px; height: 16px; padding: 0 3px; border: 2px solid #000000; border-radius: 0; background: #b33a2b; color: #ffffff; font: 700 10px/12px var(--vd-font-ui); box-sizing: border-box; }
 .desktop-body[data-theme="voxel_world"] .vd-live-speech-button::after,
@@ -20574,8 +20713,8 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 .desktop-body[data-theme="orbit"] .vd-task-button:hover:active { transform: translateY(-1px) scale(.96); }
 .desktop-body[data-theme="orbit"] .vd-task-button.active { border-color: rgba(92, 225, 255, .45); background: rgba(92, 225, 255, .12); box-shadow: 0 0 16px rgba(92, 225, 255, .18), inset 0 1px 0 rgba(210, 235, 255, .1); }
 
-/* Every task button is an open window: a dim dot; the focused one carries the cyan orbit dot. */
-.desktop-body[data-theme="orbit"] .vd-task-button::after {
+/* A dim star for an open window and a cyan core for the focused window. */
+.desktop-body[data-theme="orbit"] .vd-task-button.running::after {
     content: "";
     position: absolute;
     left: 50%;
@@ -20588,7 +20727,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     pointer-events: none;
 }
 
-.desktop-body[data-theme="orbit"] .vd-task-button.active::after { background: #5ce1ff; box-shadow: 0 0 6px 1px rgba(92, 225, 255, .8); }
+.desktop-body[data-theme="orbit"] .vd-task-button.active::after { background: #dcfcff; box-shadow: 0 0 0 1px #5ce1ff, 0 0 7px 2px #5ce1ffab; }
 
 .desktop-body[data-theme="orbit"] .vd-clock { color: #cfe9ff; font: 600 15px/1 var(--vd-orbit-display); letter-spacing: .08em; text-shadow: 0 0 8px rgba(92, 225, 255, .45); }
 /* 420 px: the tray scrolls inside the pill when it is wider than 100vw - 152px, which hid the agent button: tighter gaps and tracking keep it whole. */
@@ -23353,27 +23492,21 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
  * are darkened or warmed so --vd-text (#F4EBE1) and --vd-theme-muted (#C4AF9B) keep 4.5:1 or better. */
 
 .desktop-body[data-theme="organic"] {
-    /* Canvas: dark walnut 3D grain figure under a balanced deepening shade */
+    /* A matte finish under text, with the brighter cuts reserved for trim. */
     --vd-mat-canvas-color: #22160F;
-    --vd-mat-canvas:
-        linear-gradient(180deg, rgba(10, 5, 2, 0.22) 0%, rgba(10, 5, 2, 0.42) 100%),
-        var(--vd-organic-wood-tile),
-        var(--vd-mat-canvas-color);
+    --vd-mat-canvas: var(--vd-organic-wood-surface), var(--vd-mat-canvas-color);
 
     /* Bar: richer carved wood header, gleaming brass inlay along the bottom */
     --vd-mat-bar-color: #3A2616;
-    --vd-mat-bar:
-        linear-gradient(180deg, rgba(255, 234, 190, 0.18) 0%, rgba(255, 224, 170, 0.04) 46%, rgba(8, 4, 2, 0.38) 100%),
-        var(--vd-organic-wood-tile),
-        var(--vd-mat-bar-color);
+    --vd-mat-bar: linear-gradient(#1b0c0759, #180a0666), var(--vd-organic-wood-header), var(--vd-mat-bar-color);
     --vd-mat-bar-edge: inset 0 1px 0 rgba(255, 248, 222, 0.36), inset 0 -1px 0 rgba(252, 224, 146, 0.92), inset 0 -2px 0 rgba(8, 4, 2, 0.68), 0 2px 6px rgba(6, 3, 1, 0.5);
 
     /* Side: oxblood leather desk blotter with fine pebble grain and a gleaming brass stitch seam near the right edge */
     --vd-mat-side-color: #3A1A14;
     --vd-mat-side:
-        repeating-linear-gradient(180deg, rgba(248, 214, 126, 0.96) 0 5px, transparent 5px 9px) right 6px top 0 / 2px 100% no-repeat,
-        repeating-linear-gradient(180deg, rgba(8, 3, 1, 0.72) 0 5px, transparent 5px 9px) right 5px top 2px / 2px 100% no-repeat,
-        radial-gradient(ellipse 130% 55% at 30% 0%, rgba(196, 84, 62, 0.2), transparent 70%),
+        repeating-linear-gradient(180deg, #edbf78ba 0 4px, transparent 4px 7px) right 6px top 0 / 1px 100% no-repeat,
+        repeating-linear-gradient(180deg, #180902ba 0 5px, transparent 5px 7px) right 5px top 1px / 2px 100% no-repeat,
+        radial-gradient(ellipse at 30% 0%, #823d2d59, #25100bc4),
         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='7' stitchTiles='stitch' result='n'/%3E%3CfeColorMatrix in='n' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.75 0 0 0 -0.25' result='d'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.6' numOctaves='2' seed='23' stitchTiles='stitch' result='m'/%3E%3CfeColorMatrix in='m' values='0 0 0 0 0.85 0 0 0 0 0.45 0 0 0 0 0.35 0.51 0 0 0 -0.26' result='l'/%3E%3CfeMerge%3E%3CfeMergeNode in='d'/%3E%3CfeMergeNode in='l'/%3E%3C/feMerge%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23a)'/%3E%3C/svg%3E") 0 0 / 96px 96px,
         var(--vd-mat-side-color);
     --vd-mat-side-edge: inset -1px 0 0 rgba(242, 202, 112, 0.72), inset 0 0 26px rgba(0, 0, 0, 0.42);
@@ -23385,9 +23518,8 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
         radial-gradient(circle 4.5px at 42% 38%, #FFFDF0 0, #F6D67C 1.2px, #BE8B2C 2.7px, #68440A 3.8px, rgba(14, 7, 2, 0.65) 4.4px, transparent 4.5px) right 7px top 7px / 10px 10px no-repeat,
         radial-gradient(circle 4.5px at 42% 38%, #FFFDF0 0, #F6D67C 1.2px, #BE8B2C 2.7px, #68440A 3.8px, rgba(14, 7, 2, 0.65) 4.4px, transparent 4.5px) left 7px bottom 7px / 10px 10px no-repeat,
         radial-gradient(circle 4.5px at 42% 38%, #FFFDF0 0, #F6D67C 1.2px, #BE8B2C 2.7px, #68440A 3.8px, rgba(14, 7, 2, 0.65) 4.4px, transparent 4.5px) right 7px bottom 7px / 10px 10px no-repeat,
-        radial-gradient(ellipse 115% 85% at 22% 0%, rgba(252, 204, 126, 0.16), transparent 60%),
-        linear-gradient(180deg, rgba(255, 232, 186, 0.11) 0%, rgba(124, 76, 36, 0.08) 50%, rgba(12, 6, 2, 0.24) 100%),
-        var(--vd-organic-wood-tile),
+        linear-gradient(172deg, #1d0d053d, #1d0e08b8),
+        var(--vd-organic-walnut) 50% 46% / var(--vd-organic-board-size) no-repeat,
         var(--vd-mat-card-color);
     --vd-mat-card-border: rgba(238, 198, 108, 0.64);
     --vd-mat-card-radius: 18px;
@@ -23408,15 +23540,15 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     /* Buttons: carved wood with a glossy brass rim */
     --vd-mat-btn-color: #5A3A22;
     --vd-mat-btn:
-        linear-gradient(180deg, rgba(255, 236, 188, 0.22) 0%, rgba(8, 4, 2, 0.24) 100%),
-        var(--vd-organic-wood-tile),
+        linear-gradient(180deg, #f8d5a12b, #260f042b 34%, #16090375),
+        var(--vd-organic-key),
         var(--vd-mat-btn-color);
     --vd-mat-btn-hover:
-        linear-gradient(180deg, rgba(255, 244, 204, 0.36) 0%, rgba(223, 180, 88, 0.14) 52%, rgba(8, 4, 2, 0.18) 100%),
-        var(--vd-organic-wood-tile),
+        linear-gradient(180deg, #ffe2af47, #d8963d21 40%, #2f13074d),
+        var(--vd-organic-key),
         var(--vd-mat-btn-color);
-    --vd-mat-btn-border: rgba(240, 200, 110, 0.74);
-    --vd-mat-btn-radius: 14px;
+    --vd-mat-btn-border: rgba(240, 200, 110, 0.52);
+    --vd-mat-btn-radius: 10px;
     --vd-mat-btn-shadow: var(--vd-organic-brass-rim), 0 2px 6px rgba(8, 4, 2, 0.52);
     --vd-mat-btn-text: #FAEAD2;
 
@@ -23430,7 +23562,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 
     /* Selection: bright brass wash with a gleaming brass marker */
     --vd-mat-selected-color: #573D1E;
-    --vd-mat-selected: linear-gradient(90deg, rgba(244, 204, 112, 0.34), rgba(223, 180, 88, 0.12)), var(--vd-mat-selected-color);
+    --vd-mat-selected: linear-gradient(90deg, #a8743078, #50290926), var(--vd-mat-selected-color);
     --vd-mat-selected-text: #FFF4DC;
     --vd-mat-selected-edge: inset 3px 0 0 #F4D37C, inset 0 1px 0 rgba(255, 248, 222, 0.34);
     --vd-mat-hover: rgba(232, 190, 100, 0.2);
@@ -24367,26 +24499,31 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     background-image: radial-gradient(circle at var(--vd-rx, 50%) var(--vd-ry, 50%), rgba(var(--vd-reveal), 0.14), transparent 72%);
 }
 
-/* Standard taskbar: each window button carries a small light that stretches into an accent
- * pill for the focused window. */
-.desktop-body[data-theme="standard"] .vd-task-button::after {
+/* Standard taskbar: only running apps have a light. Extend it without resizing
+ * the button or painting a dot under launchers that have no open window. */
+.desktop-body[data-theme="standard"] .vd-task-button.running::after {
     content: "";
     position: absolute;
     left: 50%;
     bottom: 2px;
-    width: 6px;
+    width: 18px;
     height: 3px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.4);
-    transform: translateX(-50%);
+    background: rgba(var(--vd-accent-r), var(--vd-accent-g), var(--vd-accent-b), .68);
+    transform: translateX(-50%) scaleX(.48);
     pointer-events: none;
-    transition: width 260ms cubic-bezier(0.32, 0.72, 0, 1), background-color 200ms ease, box-shadow 200ms ease;
 }
 
 .desktop-body[data-theme="standard"] .vd-task-button.active::after {
-    width: 18px;
+    transform: translateX(-50%);
     background: var(--vd-accent);
     box-shadow: 0 0 8px color-mix(in srgb, var(--vd-accent) 65%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .desktop-body[data-theme="standard"]:not([data-animations="false"]) .vd-task-button.running::after {
+        transition: transform 230ms var(--vd-shell-feedback-ease), box-shadow 160ms var(--vd-shell-feedback-ease);
+    }
 }
 
 /* A new notification swings the bell once and pops its badge (polish-runtime.js). */
@@ -24573,7 +24710,6 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
         animation: none !important;
     }
 
-    .desktop-body[data-theme="standard"] .vd-task-button::after,
     .vd-toast,
     .vd-icon > :is(.vd-sprite-icon, .vd-theme-icon, .vd-app-logo-icon, .vd-icon-letter),
     .desktop-body :is(.vd-fullscreen-button, .vd-notification-button, .vd-quick-settings-button, .vd-taskbar-pin, .vd-space-pager-btn, .vd-show-desktop-btn, .vd-taskbar-widget-btn, .vd-live-speech-button) {
@@ -24776,6 +24912,12 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 
 .desktop-body[data-theme="fruity"][data-shell="dock"] .vd-dock-button {
     transition: transform 160ms cubic-bezier(0.3, 1.5, 0.5, 1), filter 150ms var(--ds-motion-ease-standard, ease);
+}
+
+/* Keep long names inside the magnified label. The button retains the full title. */
+.desktop-body[data-theme="fruity"] .vd-dock-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .desktop-body[data-theme="fruity"][data-shell="dock"]:not([data-animations="false"]) .vd-dock-button.running::after,
@@ -25051,6 +25193,89 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     box-shadow: none;
 }
 
+/* Keep the clock face tall enough for its bevel without shrinking touch targets. */
+:where(.desktop-body[data-theme="organic"], .desktop-body[data-theme="voxel_world"]) .vd-taskbar .vd-clock {
+    min-height: 26px;
+}
+
+/* Preserve the menu columns. The rims of the keycaps use the gap around
+   the shortcut, so a long translated command has the same space as before. */
+@media (forced-colors: none) {
+    .desktop-body:not([data-high-contrast="true"]) :is(.vd-context-item, .vd-window-menu-item) > kbd:not(:empty) {
+        font-variant-numeric: tabular-nums;
+        border-radius: min(3px, var(--vd-mat-btn-radius));
+        background: color-mix(in srgb, currentColor 7%, transparent);
+        box-shadow:
+            0 0 0 2px color-mix(in srgb, currentColor 7%, transparent),
+            0 1px 0 2px color-mix(in srgb, currentColor 22%, transparent);
+    }
+}
+
+/* The short rule after each Start group borrows the finish of a panel
+   divider. Keep the line flexible so a translation can use the full row. */
+@media (forced-colors: none) {
+    .desktop-body[data-theme="standard"] .vd-start-section-label::after {
+        background: linear-gradient(90deg, var(--vd-accent) 0 16px, transparent 16px 20px, var(--vd-border-bright) 20px, transparent);
+    }
+    .desktop-body[data-theme="fruity"] .vd-start-section-label::after {
+        background: linear-gradient(90deg, currentColor, transparent);
+        opacity: .24;
+    }
+    .desktop-body:is([data-theme="amiga"], [data-theme="windows_xp"], [data-theme="voxel_world"]) .vd-start-section-label::after {
+        height: 2px;
+        opacity: .86;
+    }
+    .desktop-body[data-theme="amiga"] .vd-start-pane-count {
+        background: #bbb;
+        box-shadow: var(--vd-theme-amiga-sunken);
+        line-height: 1.25;
+    }
+    .desktop-body[data-theme="minimal"] .vd-start-section-label::after { opacity: .14; }
+    .desktop-body[data-theme="minimal"] .vd-start-pane-count {
+        background: none;
+        box-shadow: none;
+        border-inline-start: 1px solid var(--vd-border);
+        border-radius: 0;
+        padding-inline-start: .8em;
+        line-height: 1;
+    }
+    .desktop-body[data-theme="cyberpunk"] .vd-start-section-label::after {
+        height: 5px;
+        background:
+            repeating-linear-gradient(115deg, currentColor 0 2px, transparent 2px 4px) left center / 15px 100% no-repeat,
+            var(--vd-mat-rule) right center / calc(100% - 19px) 1px no-repeat;
+    }
+    .desktop-body[data-theme="electronic_dreams"] .vd-start-section-label::after {
+        height: 7px;
+        background:
+            radial-gradient(circle at 4px 50%, #122a20 1px, #f8b96c 1.5px 2.5px, transparent 3px),
+            var(--vd-mat-rule) right center / calc(100% - 6px) 1px no-repeat;
+        opacity: .88;
+    }
+    .desktop-body:is([data-theme="crazy"], [data-theme="lollipop"]) .vd-start-section-label::after {
+        height: 3px;
+        border-radius: 2px;
+        mask-image: linear-gradient(90deg, black, transparent 85%);
+    }
+    .desktop-body:is([data-theme="black_gloss"], [data-theme="dimension"], [data-theme="giger"], [data-theme="green_slime"]) .vd-start-pane-count {
+        background: var(--vd-mat-btn);
+        color: var(--vd-mat-btn-text);
+        box-shadow: var(--vd-mat-btn-shadow);
+    }
+    .desktop-body:is([data-theme="dimension"], [data-theme="giger"], [data-theme="green_slime"]) .vd-start-pane-title {
+        font-family: var(--vd-mat-heading-font);
+        color: var(--vd-mat-heading-color);
+        letter-spacing: var(--vd-mat-heading-tracking);
+    }
+    .desktop-body[data-theme="orbit"] .vd-start-section-label::after {
+        height: 7px;
+        background:
+            radial-gradient(circle at 20% 50%, white 1px, #70dfff 1.5px, transparent 3.5px),
+            var(--vd-mat-rule) center / 100% 1px no-repeat;
+        opacity: .8;
+    }
+}
+
 /* Focus links a window to its launcher. Use the same silhouette and timing on both
    surfaces without moving either hit target or disturbing window transforms. */
 .desktop-body {
@@ -25064,6 +25289,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 
 .desktop-body[data-theme="fruity"] {
     --vd-emblem-radius: 38%;
+    --vd-emblem-shadow: 0 2px 4px #17294b14, inset 0 1px #ffffff61, inset 0 -1px #27558224;
     --vd-emblem-motion: vd-emblem-bounce;
     --vd-emblem-duration: 350ms;
 }
@@ -25091,8 +25317,9 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     --vd-emblem-duration: 400ms;
 }
 .desktop-body[data-theme="organic"] {
-    --vd-emblem-radius: 55% 22%;
-    --vd-emblem-shadow: 0 1px 2px #160903ab, inset 0 1px #ffe4a3aa, inset 0 -1px #6c3817;
+    --vd-emblem-radius: 50%;
+    --vd-emblem-shade: radial-gradient(ellipse at 38% 25%, #f7d58d54, #2e1308b8 72%);
+    --vd-emblem-shadow: 0 1px 2px #160903ab, inset 0 0 0 1px #c4934e, inset 0 2px #ffefbf91, inset 0 -2px #4e2913;
 }
 .desktop-body[data-theme="electronic_dreams"] {
     --vd-emblem-radius: 3px;
@@ -25107,6 +25334,8 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 }
 .desktop-body[data-theme="green_slime"] {
     --vd-emblem-radius: 62% 38% 52% 48%;
+    --vd-emblem-shade: radial-gradient(ellipse at 32% 20%, #f7ffd78a, #b8ef422e 29%, #20370666 76%);
+    --vd-emblem-shadow: inset 0 1px #ecffa5a1, inset 0 -1px #93c538a8, 0 2px 4px #1523057a;
     --vd-emblem-motion: vd-emblem-bounce;
     --vd-emblem-duration: 400ms;
 }
@@ -25118,9 +25347,22 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 }
 .desktop-body[data-theme="orbit"] {
     --vd-emblem-radius: 50%;
+    --vd-emblem-size: 2px;
     --vd-emblem-shadow: 0 0 0 1px #68e3ff66, 0 0 10px #62d8ff52;
     --vd-emblem-motion: vd-emblem-twist;
     --vd-emblem-duration: 480ms;
+}
+.desktop-body[data-theme="dimension"] {
+    --vd-emblem-radius: 42% 27%;
+    --vd-emblem-shade: linear-gradient(130deg, #acf7ff63, #528dff30 43%, #c6b3ff4a 44%, #100c4859);
+    --vd-emblem-shadow: inset 0 1px #dcfcffcc, inset 0 0 0 1px #8cd8ff7a, 0 1px 6px #509bff38;
+    --vd-emblem-motion: vd-emblem-twist;
+}
+.desktop-body[data-theme="giger"] {
+    --vd-emblem-radius: 48% 48% 56% 56%;
+    --vd-emblem-shade: radial-gradient(ellipse at center, #8de6ca4a, #071210bd 70%);
+    --vd-emblem-shadow: inset 0 1px #e0d1a7be, inset 0 -1px #806b45, 0 1px 3px #010501ae;
+    --vd-emblem-duration: 380ms;
 }
 .desktop-body[data-theme="minimal"] {
     --vd-emblem-shadow: none;

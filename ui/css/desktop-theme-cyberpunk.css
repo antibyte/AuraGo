@@ -215,12 +215,14 @@
 .desktop-body[data-theme="cyberpunk"] .vd-task-button:hover { border-color: rgba(0, 240, 255, 0.6); background: rgba(0, 240, 255, 0.12); }
 .desktop-body[data-theme="cyberpunk"] .vd-task-button.active { border-color: rgba(0, 240, 255, 0.5); background: rgba(0, 240, 255, 0.1); box-shadow: none; }
 
-/* Every task button is an open window: a short cyan tick; the focused one carries the yellow underline. */
-.desktop-body[data-theme="cyberpunk"] .vd-task-button::after {
+/* A cyan tick for an open window, a yellow underline for the focused window. */
+.desktop-body[data-theme="cyberpunk"] .vd-task-button.running::after {
     content: "";
     position: absolute;
     left: calc(50% - 5px);
     right: calc(50% - 5px);
+    width: auto;
+    border-radius: 0;
     bottom: 0;
     height: 2px;
     background: rgba(0, 240, 255, 0.55);

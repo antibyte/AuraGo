@@ -377,8 +377,8 @@
 .desktop-body[data-theme="orbit"] .vd-task-button:hover:active { transform: translateY(-1px) scale(.96); }
 .desktop-body[data-theme="orbit"] .vd-task-button.active { border-color: rgba(92, 225, 255, .45); background: rgba(92, 225, 255, .12); box-shadow: 0 0 16px rgba(92, 225, 255, .18), inset 0 1px 0 rgba(210, 235, 255, .1); }
 
-/* Every task button is an open window: a dim dot; the focused one carries the cyan orbit dot. */
-.desktop-body[data-theme="orbit"] .vd-task-button::after {
+/* A dim star for an open window and a cyan core for the focused window. */
+.desktop-body[data-theme="orbit"] .vd-task-button.running::after {
     content: "";
     position: absolute;
     left: 50%;
@@ -391,7 +391,7 @@
     pointer-events: none;
 }
 
-.desktop-body[data-theme="orbit"] .vd-task-button.active::after { background: #5ce1ff; box-shadow: 0 0 6px 1px rgba(92, 225, 255, .8); }
+.desktop-body[data-theme="orbit"] .vd-task-button.active::after { background: #dcfcff; box-shadow: 0 0 0 1px #5ce1ff, 0 0 7px 2px #5ce1ffab; }
 
 .desktop-body[data-theme="orbit"] .vd-clock { color: #cfe9ff; font: 600 15px/1 var(--vd-orbit-display); letter-spacing: .08em; text-shadow: 0 0 8px rgba(92, 225, 255, .45); }
 /* 420 px: the tray scrolls inside the pill when it is wider than 100vw - 152px, which hid the agent button: tighter gaps and tracking keep it whole. */

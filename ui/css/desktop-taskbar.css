@@ -480,11 +480,12 @@
     content: '';
     position: absolute;
     bottom: 2px;
-    left: 12px;
-    width: 16px;
+    left: calc(50% - 5px);
+    width: 10px;
     height: 3px;
     border-radius: 2px;
     background: currentColor;
+    pointer-events: none;
 }
 
 .vd-task-count {

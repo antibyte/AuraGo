@@ -377,19 +377,6 @@
     position: relative;
 }
 
-.desktop-body[data-theme="standard"] .vd-task-button.running:not(.active)::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: 3px;
-    width: 10px;
-    height: 2px;
-    border-radius: 999px;
-    background: rgba(var(--vd-accent-r), var(--vd-accent-g), var(--vd-accent-b), 0.58);
-    transform: translateX(-50%);
-    pointer-events: none;
-}
-
 .desktop-body[data-theme="standard"] .vd-start-menu::before,
 .desktop-body[data-theme="fruity"] .vd-start-menu::before,
 .desktop-body[data-theme="standard"] .vd-context-menu::before,
@@ -602,8 +589,6 @@
     margin: 2px 4px 4px;
     padding: 8px 10px 6px;
     letter-spacing: 0.08em;
-    opacity: 0.78;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .desktop-body[data-theme="standard"] .vd-start-item {
@@ -633,11 +618,10 @@
 }
 
 .desktop-body[data-theme="fruity"] .vd-start-recent-label {
-    padding: 6px 8px 2px;
+    padding: 6px 8px;
     font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.06em;
-    opacity: 0.62;
 }
 
 .desktop-body[data-theme="fruity"] .vd-start-item {

@@ -105,41 +105,56 @@
     --modal-surface: #2B1C13;
     --bg-glass: rgba(43, 28, 19, 0.96);
 
-    /* Skin geometry, 3D relief SVG walnut figure + pore texture, and glossy brass shaders */
+    /* Skin geometry, walnut veneer and turned brass */
     --vd-taskbar-height: 52px;
     --vd-taskbar-gap: calc(var(--vd-taskbar-height) + var(--vd-taskbar-offset, 0px));
     --vd-start-button-size: 40px;
     --vd-organic-title-h: 42px;
     --vd-organic-menubar-h: 30px;
     --vd-organic-side-w: 118px;
-    /* Pre-rendered from img/themes/organic_wood.svg (2x and 3x WebP). The live SVG filter cost ~1 s of raster per
-     * wood surface at phone pixel ratios and made the whole desktop crawl on mobile. */
-    --vd-organic-wood-tile: image-set(url("/img/themes/organic_wood_2x.webp") 2x, url("/img/themes/organic_wood_3x.webp") 3x);
+    /* One full sheet, never tiled. Cut the rails, panels and keys from different
+       parts of the same walnut. Keep the pores visible even on narrow controls. */
+    --vd-organic-walnut: url("/img/themes/organic-walnut.webp");
+    --vd-organic-board-size: max(100%, 760px) max(100%, 760px);
+    --vd-organic-key: var(--vd-organic-walnut) var(--vd-organic-key-crop, 26% 62%) / max(100%, 560px) max(100%, 560px) no-repeat;
+    --vd-organic-rail:
+        var(--vd-organic-walnut) 50% 34% / max(100%, 860px) max(100%, 670px) no-repeat;
     --vd-organic-wood-header:
-        linear-gradient(180deg, rgba(255, 234, 192, 0.2) 0%, rgba(255, 228, 180, 0.04) 44%, rgba(8, 4, 2, 0.36) 100%),
-        radial-gradient(ellipse 95% 140% at 50% 0%, rgba(232, 174, 98, 0.16), transparent 68%),
-        var(--vd-organic-wood-tile);
+        linear-gradient(180deg, #ffdb9780, #ffd59419 3px, transparent 9px, #1d090536 72%, #12070099),
+        linear-gradient(112deg, #16080245, #ffcb8021 24%, transparent 42%, #17070238 92%),
+        var(--vd-organic-rail);
     --vd-organic-wood-panel:
-        radial-gradient(ellipse 115% 85% at 24% 8%, rgba(236, 178, 104, 0.12), transparent 62%),
-        linear-gradient(180deg, rgba(255, 234, 194, 0.07) 0%, rgba(8, 4, 2, 0.26) 100%),
-        var(--vd-organic-wood-tile);
+        radial-gradient(ellipse at 30% 14%, #20100a52, #150a05a6 92%),
+        var(--vd-organic-walnut) 65% 52% / var(--vd-organic-board-size) no-repeat;
     --vd-organic-wood-surface:
-        linear-gradient(180deg, rgba(16, 10, 6, 0.10) 0%, rgba(12, 7, 4, 0.26) 100%),
-        var(--vd-organic-wood-tile);
+        linear-gradient(165deg, #1e0f08a6, #120907c9),
+        var(--vd-organic-walnut) 38% 82% / var(--vd-organic-board-size) no-repeat;
     --vd-organic-wood-recess:
-        linear-gradient(180deg, rgba(8, 4, 2, 0.52) 0%, rgba(12, 6, 3, 0.38) 100%),
-        var(--vd-organic-wood-tile);
+        linear-gradient(180deg, #100703e8, #130906c9),
+        var(--vd-organic-walnut) 10% 12% / var(--vd-organic-board-size) no-repeat;
+    --vd-organic-brushed:
+        repeating-linear-gradient(178deg, #fffae627 0 1px, #77380012 1px 2px, transparent 2px 4px);
     --vd-organic-brass-fill:
+        var(--vd-organic-brushed),
         linear-gradient(180deg, rgba(255, 253, 240, 0.48) 0%, rgba(255, 248, 220, 0.16) 44%, rgba(120, 78, 14, 0.12) 50%, rgba(255, 242, 198, 0.22) 100%),
         linear-gradient(132deg, #FFF6D0 0%, #F1CE76 18%, #C79434 42%, #B58226 52%, #F5DA8C 74%, #FFF1BE 86%, #BF8D2E 100%);
     --vd-organic-brass-hover:
+        var(--vd-organic-brushed),
         linear-gradient(180deg, rgba(255, 254, 246, 0.62) 0%, rgba(255, 250, 228, 0.22) 44%, rgba(120, 78, 14, 0.08) 50%, rgba(255, 246, 210, 0.28) 100%),
         linear-gradient(132deg, #FFF9DE 0%, #F9DC8E 18%, #D6A544 42%, #C49232 52%, #FCE5A0 74%, #FFF6CE 86%, #CE9E3E 100%);
     --vd-organic-brass-stud:
         radial-gradient(ellipse 36% 24% at 35% 24%, rgba(255, 254, 246, 0.96) 0%, rgba(255, 248, 224, 0.45) 52%, rgba(255, 248, 224, 0) 100%),
         radial-gradient(ellipse 52% 28% at 68% 82%, rgba(255, 234, 174, 0.48) 0%, rgba(255, 234, 174, 0) 75%),
         radial-gradient(circle at 46% 36%, #FFF1BE 0%, #E6BD60 36%, #B48224 68%, #68450B 92%, #A67B28 100%);
-    --vd-organic-brass-rim: inset 0 1px 0 rgba(255, 248, 220, 0.56), inset 0 2px 3px rgba(246, 212, 128, 0.14), inset 0 -1px 0 rgba(10, 5, 2, 0.74), 0 0 0 1px rgba(238, 198, 108, 0.48);
+    --vd-organic-brass-rim: inset 0 1px #fff3cc68, inset 0 -2px 2px #190b0599, 0 1px 1px #090301ba;
+}
+
+/* Offset each key along both axes so adjacent controls never share the
+   same knot. A fixed cut remains available without sibling-index(). */
+@supports (background-position: mod(sibling-index() * 23%, 95%) 50%) {
+    .desktop-body[data-theme="organic"] {
+        --vd-organic-key-crop: mod(sibling-index() * 23%, 95%) mod(sibling-index() * 9%, 88%);
+    }
 }
 
 /* Warm amber ambient polish */
@@ -155,8 +170,8 @@
     border: 1px solid rgba(238, 198, 108, 0.58);
     border-bottom: 0;
     border-radius: 22px 22px 0 0;
-    background-color: #281911;
-    background-image: var(--vd-organic-wood-header);
+    background: var(--vd-organic-wood-header), #281911;
+    background-position: center, center, 50% 74%;
     box-shadow: var(--vd-organic-brass-rim), 0 -12px 36px rgba(6, 3, 1, 0.68);
 }
 
@@ -246,7 +261,16 @@
     color: var(--vd-text);
 }
 
-/* Active task button carries a bright polished brass bar underneath */
+/* A set pin for a background window, a brass inlay for the foreground. */
+.desktop-body[data-theme="organic"] .vd-task-button.running:not(.active)::after {
+    left: calc(50% - 2px);
+    bottom: 3px;
+    width: 4px;
+    height: 4px;
+    background: var(--vd-organic-brass-stud);
+    box-shadow: 0 0 0 1px #180a06, 0 1px 1px 1px #fdcf7738;
+}
+
 .desktop-body[data-theme="organic"] .vd-task-button.active::after {
     content: "";
     position: absolute;
@@ -316,20 +340,31 @@
     letter-spacing: 0.02em;
 }
 
+.desktop-body[data-theme="organic"] .vd-taskbar .vd-clock {
+    border-radius: 8px;
+    color: #ffebba;
+    background: var(--vd-organic-wood-recess), #1a0e07;
+    box-shadow: inset 0 1px 3px #0f0604c9, 0 1px #fff0c650;
+    text-shadow: 0 1px #150908;
+}
+
+.desktop-body[data-theme="organic"] .vd-clock[aria-expanded="true"] {
+    color: #fff3da;
+    box-shadow: inset 0 0 0 1px #ebc675, inset 0 0 7px #f7c45940, 0 1px #160903;
+}
+
 /* ---- Windows: heavily rounded walnut frames with gleaming brass inlay and turned brass control studs ---- */
 .desktop-body[data-theme="organic"] .vd-window {
     grid-template-rows: var(--vd-organic-title-h) minmax(0, 1fr);
     border-radius: var(--vd-window-radius);
     border: 1px solid rgba(232, 190, 100, 0.44);
-    background-color: var(--vd-theme-app-bg);
-    background-image: var(--vd-organic-wood-panel);
+    background: var(--vd-organic-wood-panel), var(--vd-theme-app-bg);
     box-shadow: 0 22px 60px rgba(6, 3, 1, 0.68), inset 0 1px 0 rgba(255, 244, 212, 0.3), inset 0 0 0 1px rgba(236, 196, 104, 0.16);
 }
 
 /* Window content carries the subtle walnut surface grain instead of flat solid fill (the Settings app paints its own regions from the app materials) */
 .desktop-body[data-theme="organic"] :is(.vd-window-content, .vd-wm-cards) {
-    background-color: var(--vd-theme-app-bg);
-    background-image: var(--vd-organic-wood-surface);
+    background: var(--vd-organic-wood-surface), var(--vd-theme-app-bg);
 }
 
 .desktop-body[data-theme="organic"] :is(.vd-theme-card, .vd-screensaver-card, .vd-sound-card) {
@@ -369,10 +404,11 @@
 /* Titlebar: carved grain header with a gleaming brass bottom inlay hairline */
 .desktop-body[data-theme="organic"] .vd-window-titlebar {
     min-height: var(--vd-organic-title-h);
-    background-color: #281911;
-    background-image: var(--vd-organic-wood-header);
-    border-bottom: 1px solid rgba(242, 202, 112, 0.54);
-    box-shadow: inset 0 1px 0 rgba(255, 248, 222, 0.44), inset 0 -1px 0 rgba(255, 236, 178, 0.32), 0 1px 0 rgba(8, 4, 1, 0.74);
+    background:
+        linear-gradient(90deg, #805228, #f8d78e 21%, #aa7330 58%, #e8ba6a 89%, #694521) bottom / 100% 1px no-repeat,
+        var(--vd-organic-wood-header), #281911;
+    border-bottom: 1px solid #1d0d06;
+    box-shadow: inset 0 1px #fff4ce66, inset 0 -4px 4px #1206015c, 0 2px 4px #12070270;
 }
 
 .desktop-body[data-theme="organic"] .vd-window:not(.active) .vd-window-titlebar {
@@ -391,7 +427,8 @@
 }
 
 .desktop-body[data-theme="organic"] .vd-window.active .vd-window-title {
-    color: #FAEAD2;
+    color: #FFF1D4;
+    text-shadow: 0 1px 1px #160801, 0 0 5px #220e03;
 }
 
 .desktop-body[data-theme="organic"] .vd-window-subtitle {
@@ -429,7 +466,8 @@
     border: 0;
     border-radius: 50%;
     background: var(--vd-organic-brass-stud);
-    box-shadow: inset 0 1px 1px rgba(255, 254, 244, 0.92), inset 0 -1px 2px rgba(64, 38, 6, 0.8), 0 0 5px rgba(244, 204, 112, 0.25), 0 1px 3px rgba(6, 3, 1, 0.85);
+    box-shadow: inset 0 1px 1px #fffef4eb, inset 0 -1px 2px #402606cc,
+        0 0 0 2px #1f0e06, 0 1px 0 2px #ffe2a37d, 0 -1px 2px 2px #0e0502a6;
     pointer-events: none;
 }
 
@@ -524,8 +562,7 @@
 .desktop-body[data-theme="organic"] :is(.vd-start-menu, .vd-context-menu, .vd-context-submenu-popover, .vd-window-menu-popover, .vd-notification-center, .vd-clock-popup, .vd-taskbar-thumbnail, .vd-spotlight, .vd-shortcuts-panel, .vd-modal, .vd-file-dialog, .vd-widget-manager, .vd-widget-drawer) {
     border: 1px solid var(--vd-theme-border-strong);
     border-radius: var(--vd-theme-radius-panel);
-    background-color: var(--vd-theme-panel-bg);
-    background-image: var(--vd-organic-wood-panel);
+    background: var(--vd-organic-wood-panel), var(--vd-theme-panel-bg);
     box-shadow: var(--vd-theme-shadow-panel);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -536,8 +573,7 @@
 
 /* Outrank desktop-polish.css (.desktop-body.desktop-body[data-theme] .vd-start-menu) so the wood texture stays intact */
 .desktop-body[data-theme="organic"].desktop-body[data-theme="organic"] :is(.vd-start-menu, .vd-context-menu) {
-    background-color: var(--vd-theme-panel-bg);
-    background-image: var(--vd-organic-wood-panel);
+    background: var(--vd-organic-wood-panel), var(--vd-theme-panel-bg);
 }
 
 .desktop-body[data-theme="organic"] .vd-start-menu {
@@ -551,8 +587,7 @@
 }
 
 .desktop-body[data-theme="organic"] .vd-start-search {
-    background-color: #281911;
-    background-image: var(--vd-organic-wood-header);
+    background: var(--vd-organic-wood-header), #281911;
     border-bottom: 1px solid rgba(236, 196, 104, 0.42);
     box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.34);
 }
@@ -560,8 +595,7 @@
 .desktop-body[data-theme="organic"] .vd-start-search input {
     border: 1px solid rgba(232, 190, 100, 0.46);
     border-radius: 999px;
-    background-color: #160E09;
-    background-image: var(--vd-organic-wood-recess);
+    background: var(--vd-organic-wood-recess), #160E09;
     box-shadow: inset 0 2px 6px rgba(4, 2, 1, 0.72), 0 1px 0 rgba(255, 242, 204, 0.14);
     color: var(--vd-text);
 }
@@ -577,7 +611,27 @@
 
 .desktop-body[data-theme="organic"] .vd-start-rail {
     border-right-color: rgba(232, 190, 100, 0.34);
-    background-color: rgba(16, 9, 5, 0.44);
+    background: linear-gradient(90deg, #180b045c, #1d100885 95%, #10070499);
+    box-shadow: inset -1px 0 #160801, 1px 0 #ffda8c24;
+}
+
+.desktop-body[data-theme="organic"] .vd-start-pane-title {
+    font: 700 16px/1.25 var(--vd-mat-heading-font);
+    color: var(--vd-mat-heading-color);
+    text-shadow: 0 1px 2px #150905;
+}
+
+.desktop-body[data-theme="organic"] .vd-start-pane-count,
+.desktop-body[data-theme="organic"] .vd-start-category[aria-selected="true"] .vd-start-category-count {
+    background: var(--vd-organic-brass-fill);
+    box-shadow: inset 0 1px #fff4bb, 0 1px 2px #160903;
+    color: var(--vd-accent-contrast);
+    opacity: 1;
+}
+
+.desktop-body[data-theme="organic"] .vd-start-section-label {
+    letter-spacing: .12em;
+    text-shadow: 0 1px #180b05;
 }
 
 .desktop-body[data-theme="organic"] .vd-start-rail-indicator {
@@ -639,8 +693,7 @@
 }
 
 .desktop-body[data-theme="organic"] :is(.vd-file-dialog-header, .vd-notification-header, .vd-clock-popup-head) {
-    background-color: #281911;
-    background-image: var(--vd-organic-wood-header);
+    background: var(--vd-organic-wood-header), #281911;
     border-bottom: 1px solid rgba(242, 202, 112, 0.46);
     box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.34), inset 0 -1px 0 rgba(255, 236, 178, 0.22);
 }
@@ -694,8 +747,7 @@
 .desktop-body[data-theme="organic"] :is(.vd-modal-input, .vd-spotlight-input, .vd-select, .vd-input) {
     border: 1px solid rgba(232, 190, 100, 0.46);
     border-radius: 14px;
-    background-color: #160E09;
-    background-image: var(--vd-organic-wood-recess);
+    background: var(--vd-organic-wood-recess), #160E09;
     box-shadow: inset 0 2px 5px rgba(6, 3, 1, 0.65), 0 1px 0 rgba(255, 242, 204, 0.14);
     color: var(--vd-text);
 }
@@ -703,8 +755,7 @@
 .desktop-body[data-theme="organic"] .vd-toast {
     border: 1px solid rgba(242, 202, 112, 0.6);
     border-radius: 18px;
-    background-color: var(--vd-theme-panel-bg);
-    background-image: var(--vd-organic-wood-panel);
+    background: var(--vd-organic-wood-panel), var(--vd-theme-panel-bg);
     box-shadow: var(--vd-theme-shadow-panel), var(--vd-organic-brass-rim);
 }
 
@@ -780,8 +831,7 @@
 .desktop-body[data-theme="organic"] :is(.vd-widget:not(.vd-sticky-note):not([data-leafy-owner]), .vd-widget-frame) {
     border-radius: 22px;
     border-color: rgba(242, 202, 112, 0.52);
-    background-color: var(--vd-theme-panel-bg);
-    background-image: var(--vd-organic-wood-panel);
+    background: var(--vd-organic-wood-panel), var(--vd-theme-panel-bg);
     box-shadow: var(--vd-theme-shadow-panel), var(--vd-organic-brass-rim);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -852,9 +902,9 @@
 
 /* ---- Polish round 5: switcher, snap, marquee, spotlight, F1 keys, widget drawer, scrollbars ---- */
 /* Window overview: a wooden panel; cards are brass-framed wooden tiles, the selected one gets a gleaming brass inlay and warm glow */
-.desktop-body[data-theme="organic"] .vd-window-overview-panel { border-color: var(--vd-theme-border-strong); border-radius: 26px; background-color: var(--vd-theme-panel-bg); background-image: var(--vd-organic-wood-panel); box-shadow: var(--vd-theme-shadow-modal); }
-.desktop-body[data-theme="organic"] .vd-window-overview-header { background-color: #281911; background-image: var(--vd-organic-wood-header); border-bottom: 1px solid rgba(242, 202, 112, 0.46); border-radius: 25px 25px 0 0; box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.34); }
-.desktop-body[data-theme="organic"] .vd-window-overview-card { border: 1px solid rgba(238, 198, 108, 0.52); border-radius: 18px; background-color: var(--vd-theme-panel-bg); background-image: var(--vd-organic-wood-panel); box-shadow: var(--vd-organic-brass-rim), 0 10px 24px rgba(6, 3, 1, 0.6); transition: border-color 160ms ease, box-shadow 160ms ease; }
+.desktop-body[data-theme="organic"] .vd-window-overview-panel { border-color: var(--vd-theme-border-strong); border-radius: 26px; background: var(--vd-organic-wood-panel), var(--vd-theme-panel-bg); box-shadow: var(--vd-theme-shadow-modal); }
+.desktop-body[data-theme="organic"] .vd-window-overview-header { background: var(--vd-organic-wood-header), #281911; border-bottom: 1px solid rgba(242, 202, 112, 0.46); border-radius: 25px 25px 0 0; box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.34); }
+.desktop-body[data-theme="organic"] .vd-window-overview-card { border: 1px solid rgba(238, 198, 108, 0.52); border-radius: 18px; background: var(--vd-organic-wood-panel), var(--vd-theme-panel-bg); box-shadow: var(--vd-organic-brass-rim), 0 10px 24px rgba(6, 3, 1, 0.6); transition: border-color 160ms ease, box-shadow 160ms ease; }
 .desktop-body[data-theme="organic"] .vd-window-overview-card:hover { border-color: rgba(250, 218, 136, 0.78); }
 .desktop-body[data-theme="organic"] .vd-window-overview-card:is(.is-selected, .is-active) { border-color: rgba(255, 244, 204, 0.94); box-shadow: inset 0 0 0 2px rgba(20, 12, 6, 0.9), inset 0 0 0 3px rgba(242, 202, 112, 0.88), 0 0 24px rgba(248, 204, 104, 0.52), 0 12px 28px rgba(6, 3, 1, 0.7); }
 .desktop-body[data-theme="organic"] .vd-window-overview-card:is(.is-selected, .is-active) .vd-window-overview-card-title { color: #FAEAD2; font-weight: 600; }
@@ -873,7 +923,7 @@
 /* Widget drawer: a wooden side board with glossy brass edge; cards are recessed plates */
 .desktop-body[data-theme="organic"] .vd-widget-drawer { border-width: 0 0 0 2px; border-left-color: rgba(248, 214, 128, 0.74); border-radius: 26px 0 0 26px; box-shadow: -12px 0 36px rgba(6, 3, 1, 0.6), inset 2px 0 0 rgba(20, 12, 6, 0.6); }
 .desktop-body[data-theme="organic"] .vd-widget-drawer-title { color: #F8E3A6; }
-.desktop-body[data-theme="organic"] .vd-widget-drawer-card { border: 1px solid rgba(232, 190, 100, 0.42); border-radius: 16px; background-color: #160E09; background-image: var(--vd-organic-wood-recess); box-shadow: inset 0 1px 0 rgba(255, 244, 212, 0.16); transition: transform 180ms cubic-bezier(0.22, 0.84, 0.24, 1), border-color 160ms ease, box-shadow 160ms ease; }
+.desktop-body[data-theme="organic"] .vd-widget-drawer-card { border: 1px solid rgba(232, 190, 100, 0.42); border-radius: 16px; background: var(--vd-organic-wood-recess), #160E09; box-shadow: inset 0 1px 0 rgba(255, 244, 212, 0.16); transition: transform 180ms cubic-bezier(0.22, 0.84, 0.24, 1), border-color 160ms ease, box-shadow 160ms ease; }
 .desktop-body[data-theme="organic"] .vd-widget-drawer-card:hover { border-color: rgba(250, 218, 136, 0.74); box-shadow: inset 3px 0 0 var(--vd-accent), 0 0 12px rgba(244, 204, 112, 0.22), 0 4px 12px rgba(6, 3, 1, 0.5); transform: translateX(-2px); }
 .desktop-body[data-theme="organic"] .vd-widget-drawer-card-title { color: #FAEAD2; }
 .desktop-body[data-theme="organic"] .vd-widget-drawer-close:hover { border-color: rgba(248, 214, 128, 0.68); border-radius: 50%; background: rgba(223, 180, 88, 0.24); }
