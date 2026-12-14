@@ -1538,8 +1538,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   smoke without screenshots uses device scale 0.5 and selects Low through Settings
   after initial load and fresh-profile reset to bound software-GPU cost. CSS viewport
   sizes stay unchanged; screenshots and benchmarks retain device scale 1 and their
-  requested quality. All physics/audio/input/layout checks and the 15-minute page
-  budget remain. This machine's
+  requested quality. Keep all physics/audio/input/layout checks within a 22-minute
+  page deadline and the 30-minute CI test budget. This machine's
   headless Chrome reports `prefers-reduced-motion: reduce`, so the smoke emulates
   `no-preference` only for its first intro check, resets it, and then requires that
   later loads under reduced motion start no flight. It loads the finale of each world of manifest v2

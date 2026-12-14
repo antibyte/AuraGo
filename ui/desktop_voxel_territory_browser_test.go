@@ -217,8 +217,12 @@ await start();window.loaded=true;
 		// than a UI transition. Use the actual low preset for interaction.
 		page.MustEval(`()=>click('.vt-gear')`)
 		quality(0, 0)
-		inputTimeout = 30 * time.Second
+		inputTimeout = 15 * time.Second
 		page.MustSetViewport(820, 570, 1, false)
+		// Lower only the WebGL backing resolution. Keep the HUD and hit
+		// targets at the original CSS size while the real worker advances.
+		page.MustEval(`()=>{Object.assign(document.querySelector('.vt-canvas').style,{
+            width:'50%',height:'50%',transformOrigin:'0 0',transform:'scale(2)'})}`)
 	}
 	page.MustEval(`()=>{document.querySelectorAll('.vt-choices')[2].children[2].click()}`)
 	if !page.MustEval(`()=>menuTracks.length===1&&document.querySelector('.vt-music').getAttribute('aria-pressed')==='true'`).Bool() {
@@ -240,6 +244,18 @@ await start();window.loaded=true;
 		check()
 	}
 	page.MustEval(`()=>{window.screenDistance=null}`)
+	restartMatch := func() {
+		t.Helper()
+		page.MustEval(`()=>{key('Escape');click('.vt-modal button',4)}`)
+		page.MustWait(`()=>vt().mode==='menu'&&!vt().worker`)
+		page.MustEval(`()=>click('.vt-launch')`)
+		page.MustWait(`()=>vt().mode==='play'&&vt().actors===16&&vt().tick>10`)
+	}
+	if compact {
+		// The worker keeps advancing during slow software-rendered smoke
+		// frames. Start input checks with a fresh, controllable player.
+		restartMatch()
+	}
 	page.MustEval(`()=>{key("Digit7");key("Digit7",false)}`)
 	page.Timeout(max(inputTimeout, 6*time.Second)).MustWait(`()=>vt().player.slot===10 && document.querySelector('.vt-count').textContent.includes('Mine')`)
 	page.Timeout(inputTimeout).MustWait(`()=>document.querySelector('.vt-notice').textContent.includes('Mine legen')`)
@@ -262,10 +278,7 @@ await start();window.loaded=true;
 	page.MustEval(`()=>{key('Tab');key('KeyL');click('.vt-modal button',3)}`)
 	// Slow software rendering can leave the squad fighting for many seconds
 	// during the preceding checks. Issue both orders before the first losses.
-	page.MustEval(`()=>{key('Escape');click('.vt-modal button',4)}`)
-	page.MustWait(`()=>vt().mode==='menu'&&!vt().worker`)
-	page.MustEval(`()=>click('.vt-launch')`)
-	page.MustWait(`()=>vt().mode==='play'&&vt().actors===16&&vt().tick>10`)
+	restartMatch()
 	page.MustEval(`()=>key('KeyG')`)
 	page.MustWait(`()=>vt().mode==='map'`)
 	shot("supplies")
@@ -286,11 +299,16 @@ await start();window.loaded=true;
 	page.MustEval(`()=>{window.casualty='out'}`)
 	page.Timeout(8 * time.Second).MustWait(`()=>window.teammates.includes(vt().watching)&&/10 s/.test(document.querySelector('.vt-status').textContent)`)
 	shot("watch")
-	page.MustEval(`()=>{window.firstMate=vt().watching;window.cycle=button=>document.querySelector('.vt-canvas')
-        .dispatchEvent(new MouseEvent('mousedown',{button,bubbles:true}));cycle(0)}`)
-	page.Timeout(6 * time.Second).MustWait(`()=>vt().watching!==firstMate&&teammates.includes(vt().watching)`)
-	page.MustEval(`()=>cycle(2)`)
-	page.Timeout(6 * time.Second).MustWait(`()=>vt().watching===firstMate`)
+	// Both mouse handlers are synchronous. Check the round trip against
+	// one roster before another worker snapshot changes who is available.
+	page.MustEval(`()=>{const first=vt().watching;
+        window.cycle=button=>document.querySelector('.vt-canvas')
+            .dispatchEvent(new MouseEvent('mousedown',{button,bubbles:true}));
+        cycle(0);
+        if(vt().watching===first||!teammates.includes(vt().watching))throw Error('camera did not advance to a teammate');
+        cycle(2);
+        if(vt().watching!==first)throw Error('camera did not return to the first teammate');
+    }`)
 	page.MustEval(`()=>{window.casualty=null}`)
 	page.Timeout(8 * time.Second).MustWait(`()=>vt().watching===-1&&vt().player.hp>0&&!document.querySelector('.vt-status').textContent`)
 	check()
