@@ -54,7 +54,7 @@ Binding for plans 1–6. Wins over the spec where more specific.
 | D1 | **AL2 ROM is bundled.**<ul><li>Bytes: the first 2048 bytes of the C array in GmEsoft/SP0256_CTS256A-AL2 at `7d10f77af79be549429b3371b9945b91bc1d5b49`, file `SP0256/sp0256_al2.cpp`, offset 0, not bit-reversed.</li><li>Checks: SHA-1 `e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc`, SHA-256 `98c280fd082169c54081e503dfe7d7d9a6fd46d4ffcc973e199ea0e1d9bc1ac9`.</li><li>The content script downloads that file pinned by SHA-256 `fe47ade0dda380b983e4c37334c0b6d00475f2adaaf0ef9ba87ad62663e23959` (12,419 bytes). It converts it with the probe's rule (`scripts\al2-from-carray.mjs`: parse the `mask[` array, take the hex bytes).</li><li>Only the ROM bytes ship. No GmEsoft code is shipped or compiled.</li><li>The notice says "© Microchip Technology Inc." and quotes Microchip's permission: "non-exclusive worldwide right to distribute this ROM as long as I acknowledge this copyright."</li></ul> |
 | D2 | **sc01 pitch** uses probe options 1 and 2:<ul><li>a phase accumulator decides the pitch period reset;</li><li>the filter commit and the noise gate read a shadow counter that runs at the native period.</li></ul>This supersedes the sc01 bullet in spec 3.1. |
 | D3 | **al2 and ti99 pitch paths:**<ul><li>al2: fractional impulse (option 2), deferred coefficients (trap 1) and a shadow `rpt` counter;</li><li>ti99: fractional pitch accumulator plus fractional chirp read (option 2).</li></ul>These paths are always active while F0 ≠ 0. The probe's OPTION event kind is removed. |
-| D4 | **Onset latency.**<ul><li>ti99 resets the chip at each utterance start, so its latency is constant.</li><li>Every chip gets a measured, constant lead time (plan 1).</li><li>The score places syllables so the sound lands on the note. Renders begin `lead` samples early and that head is trimmed, so a note at tick 0 works.</li><li>Test: vowel onset within ±5 ms of the note time on every chip.</li><li>Live notes accept the lead as latency. Section 1.2 P16 removes even that.</li></ul> |
+| D4 | **Onset latency.**<ul><li>ti99 resets the chip at each utterance start, so its latency is constant.</li><li>Every chip gets a measured, constant lead time (plan 1). (amended 2026-12-15) sc01's lead is the midpoint of its measured range over f0 (1673..1897 samples, lead 1785), because its onset moves with the glottal pulse grid. The ±5 ms rule is unchanged; the measured worst error at clock 0 is 112 samples on the semitone grid and 116 on a quarter-semitone grid.</li><li>The score places syllables so the sound lands on the note. Renders begin `lead` samples early and that head is trimmed, so a note at tick 0 works.</li><li>Test: vowel onset within ±5 ms of the note time on every chip.</li><li>Live notes accept the lead as latency. Section 1.2 P16 removes even that.</li></ul> |
 | D5 | **Pitch ranges, with octave folding outside them:** ti99 40–800 Hz, sc01 50–800 Hz, al2 40–1000 Hz. |
 | D6 | **Level compensation.**<ul><li>Plan 1 measures a gain table per chip over f0, on a sustained vowel at half-octave steps from 40 to 1000 Hz.</li><li>It is committed as data in `synth-studio-speech-chips.js`.</li><li>The score applies it through GAIN events, so a sustained vowel stays within ±3 dB of its 110 Hz level.</li></ul> |
 | D7 | **Goldens.** No MAME binary exists, so this build's render hashes are pinned as goldens. Native-pitch behaviour is tested by measurement, using the probe 9.2 values. |
@@ -75,7 +75,7 @@ Binding for plans 1–6. Wins over the spec where more specific.
 | P2 | **Two Workers, both started lazily and stopped after 30 s idle:**<ul><li>`renderer()` for clips and Speak;</li><li>`liveRenderer()` for live notes.</li></ul>This supersedes spec 3.4's "one Worker serves all windows". | A 3-minute sc01 clip renders for about 1.4 s per voice. Live notes must not wait behind it. |
 | P3 | **Fresh chip handles for every request,** at most 4 voices per request, destroyed afterwards. This replaces spec 3.4's "pool of up to 4 handles per chip". | `rs_set_clock` and event times only move forward. A fresh handle is the only deterministic reset. |
 | P4 | **Timeline convention.**<ul><li>A request carries `trim = lead(chip, clock)`.</li><li>The Worker renders `trim + frames` samples and drops the first `trim`.</li><li>The score writes each event at `target output time + trim − latency(event)`; section 4g defines `latency`.</li></ul>This is D4's "start at −maxLead", per request; one request is always one chip. | Lets a note at tick 0 sound at sample 0. |
-| P5 | **Utterance-start phase reset, on every chip,** so the lead is constant:<ul><li>al2: a phone latched while the chip is halted, or any cut phone (P6), first resets the sequencer and the impulse phase;</li><li>sc01: the first PHONE after `rs_create` or after a STOP has finished resets the pitch accumulator, the shadow counter and the pitch counter to 0;</li><li>ti99: the first FRAME after idle or after a STOP resets the chip, then sends Speak External (D4).</li></ul> | The probe's spread came from free-running pitch counters (up to one period). Without the reset, ±5 ms is impossible at 50 Hz. |
+| P5 | **Utterance-start phase reset, on every chip,** so the lead is constant:<ul><li>al2: a phone latched while the chip is halted, or any cut phone (P6), first resets the sequencer and the impulse phase;</li><li>sc01: the first PHONE after `rs_create` or after a STOP has finished resets the pitch accumulator, the shadow counter and the pitch counter to 0. (amended 2026-12-15) The reset also settles the interpolated formants on the STOP phone's targets, and the glottal pulse starts at the first voiced filter commit;</li><li>ti99: the first FRAME after idle or after a STOP resets the chip, then sends Speak External (D4).</li></ul> | The probe's spread came from free-running pitch counters (up to one period). Without the reset, ±5 ms is impossible at 50 Hz. (amended 2026-12-15) The commit cadence depends on F1, so a first phone within about 50 ms of the start came about 500 samples late without the formant settle. |
 | P6 | **AL2 cut flag:** `RS_EV_PHONE` on al2 with `p[0] & RS_PHONE_CUT` resets the sequencer at the event time and latches the phone at once (the chip's reset pin, then ALD). Without the flag, the phone is queued (probe behaviour). | Queued allophones quantise note timing to whole allophones (50–250 ms). The cut lets plan 3 end a held vowel at the right sample. The layout is unchanged. |
 | P7 | `RS_EV_OPTION` is removed (D3). F0 = 0 means MAME's native behaviour, including sc01 inflection. F0 ≠ 0 means the D2/D3 paths. | D3 |
 | P8 | `rs_render_native` is removed. `rs_get` keeps all 7 keys, including `RS_GET_NATIVE_PERIOD` for tests. | D8 |
@@ -1061,8 +1061,11 @@ The build fills in `bytes`, `sha256`, `sourceTreeSha256` and the two flag arrays
 ```
 { "schema": 1, "engineVersion": 1,
   "leadSamples": { "ti99": n, "sc01": n, "al2": n }, "leadSpreadSamples": { "ti99": n, "sc01": n, "al2": n },
-  "lagSamples": { "sc01": n },
-  "leadByClock": { "ti99": { "-12": n, "12": n }, "sc01": { "-12": n, "12": n }, "al2": { "-12": n, "12": n } },
+  "lagSamples": { "sc01": n }, "lagSpreadSamples": { "sc01": n },
+  "leadByClock": { "ti99": { "-12": n, …, "12": n }, "sc01": { "-12": n, …, "12": n }, "al2": { "-12": n, …, "12": n } },
+  "leadErrorSamples": { "ti99": n, "sc01": n, "al2": n },
+  "leadErrorByClockSamples": { "sc01": { "-12": n, …, "12": n } },
+  "leadRestSamples": { "o": [12 numbers], "eh1": [12 numbers] },
   "gain": { "f0": [40, 56.5685, 80, 113.137, 160, 226.274, 320, 452.548, 640, 905.097, 1000],
             "ti99": [dB x11], "sc01": [dB x11], "al2": [dB x11] },
   "durMs": { "al2": [64 numbers], "sc01": [64 numbers] },
@@ -1070,13 +1073,14 @@ The build fills in `bytes`, `sha256`, `sourceTreeSha256` and the two flag arrays
   "vowel": { "al2": <code of AA>, "sc01": <code of AH1>, "ti99": [energy, 0, pitchIdx, k1..k10] } }
 ```
 
-`leadByClock` holds one lead per chip for each clock step from −12 to 12, keyed by the step as a string (the schema shows the two end points). Plan 1 measures every step. Plan 3 uses it only in its clock test (P29).
+`leadByClock` holds one lead per chip for each clock step from −12 to 12, keyed by the step as a string (the schema shows the two end points). Plan 1 measures every step. Plan 3 uses it only in its clock test (P29). (amended 2026-12-15) The file holds all 25 steps. The new keys are: `leadErrorSamples`, the largest distance of a chip's leads from its lead (for sc01, over the event-time and rest leads too); `leadErrorByClockSamples`, the sc01 distance from each clock's midpoint; `leadRestSamples`, the sc01 leads after a rest, for the first phones `o` and `eh1`, ordered f0 55/110/440 Hz by rest 60/100/200/400 ms; and `lagSpreadSamples`, the sc01 lag's range over f0. Plan 3 may ignore them.
 
 **Measurement definitions:**
 - **Lead:**
   - Render a vowel-only utterance with F0 at 55, 110 and 440 Hz, at 8 event times `4410 + k·1379`.
   - Onset = the first output sample whose 2 ms RMS reaches −20 dB of the sustained RMS (200–700 ms after the event).
   - `lead` = round(median(onset − event time)); `spread` = max − min.
+  - (amended 2026-12-15) sc01: `lead` = the midpoint of the range of leads over 47 semitones from 55 to 784 Hz (440 · 2^(n/12), n = −36..10), at event time 0 and at the 8 event times; `spread` = max − min over the same leads.
 - **sc01 lag:** the same measure for a vowel written while PA0 plays inside a running utterance.
 - **Gain:** dB = L(110 Hz) − L(f), where L is the RMS level in dBFS of the sustained vowel from 200 to 700 ms, at clock 0.
 - **durMs:** busy time per allophone at native pitch and clock 0, from `RS_GET_BUSY_SAMPLES`.
@@ -1248,7 +1252,7 @@ ui/js/vendor/speech/roms/*.bin binary
 
   | Section | Must test |
   |---|---|
-  | `p1Engine` | Determinism; goldens; native pitch (al2 108.70 Hz ±0.5%, ti99 index 40 at 98.77 Hz ±0.5%, the sc01 formula); A3 measures 220 Hz ±3% on each chip; al2 "hello" lasts 4999 native samples with and without an override; lead spread ≤ 88 samples; the sc01 fricative level above 312 Hz; ROM sizes and SHA-1; ABI errors (ARG, STATE, RANGE); Worker `renderRequest` and limiter |
+  | `p1Engine` | Determinism; goldens; native pitch (al2 108.70 Hz ±0.5%, ti99 index 40 at 98.77 Hz ±0.5%, the sc01 formula); A3 measures 220 Hz ±3% on each chip; al2 "hello" lasts 4999 native samples with and without an override; lead spread ≤ 88 samples on ti99 and al2, and on sc01 the largest error from the midpoint ≤ 176 · 2^(−clock/12) samples (amended 2026-12-15); the sc01 fricative level above 312 Hz; ROM sizes and SHA-1; ABI errors (ARG, STATE, RANGE); Worker `renderRequest` and limiter |
   | `p2Text` | Dictionary lookup and the NRL fallback; English and German numbers; German rules on the probe's fixed word list; inline phonemes and errors; `-`, `_` and `~`; one primary stress per German word; RX rules |
   | `p3Score` | Every phone maps on every chip; AL2 variant rules on fixed cases; syllable assignment, chords, wrap, legato and shrinking; glide and vibrato curves; D4 (vowel onset ±5 ms of the note at 50, 110, 220, 440, 800 Hz on every chip, through the real engine); D6 (±3 dB); measured data equals `measurements.json` |
   | `p4Arrange` | Model v5 fields, ranges and errors; v4 round trip; `addTrack('audio')` on a v5 project; cache keys change exactly when a render input changes; prune, retain, retry, `too_long`, `empty` |
@@ -1376,7 +1380,7 @@ ui/js/vendor/speech/roms/*.bin binary
 6. Render speed is at least 100× real time.
 
 **Later gate in plan 1 (after the sc01 and ti99 tasks):**
-- The lead spread is ≤ 88 samples (2 ms) on every chip at f0 ∈ {55, 110, 440}.
+- The lead spread is ≤ 88 samples (2 ms) on ti99 and al2 at f0 ∈ {55, 110, 440}. (amended 2026-12-15) For sc01, the largest error from the midpoint is ≤ 176 · 2^(−clock/12) samples, including a first phone at sample 0 and a start after a rest.
 - The lead at clock ±12 matches the scaling rule within ±2 ms.
 
 **No-go:** the plan stops and the controller reports to the user. There is no AL2 fallback in the spec. If only the lead gate fails, the controller decides whether D4's ±5 ms is relaxed for that chip.

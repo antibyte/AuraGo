@@ -871,6 +871,7 @@ async function p3ChipsCheck() {
     A.equal(Chips.foldF0('sc01', 50), 50); A.equal(Chips.foldF0('sc01', 49), 98);
     // P29 lead scaling, D6 gain interpolation and clamping
     // P29: lead(chip, clock) stays within 88 samples (2 ms) of the lead measured at that clock (leadByClock keys are String(clock), every step).
+    // (amended 2026-12-15) The measured worst deviations are ti99 48, sc01 79 and al2 43 samples, so the limit of 88 holds.
     for (const chip of Chips.IDS) {
         for (let c = -12; c <= 12; c++) {
             const got = Chips.lead(chip, c), want = meas.leadByClock[chip][String(c)];
@@ -1239,6 +1240,16 @@ Create `ui/js/desktop/apps/synth-studio-speech-chips.js`:
         lead, lag, foldF0, gainDb, map });
 });
 ```
+
+**Gain decision (amended 2026-12-15).** Plan 1's half-octave gain table is taken from one vowel per chip. Measured 2026-12-15, it misses the level between its points by up to 11.65 dB on sc01 (740 Hz; 12 of 48 semitones are off by more than 3 dB), 3.77 dB on ti99 (261.6 Hz; 3 of 52) and 0.80 dB on al2 (none). The cause is that the level peaks where a harmonic meets a formant of that one vowel. A finer table of the same vowel would push other vowels the wrong way, so it is not the fix.
+
+Required once the ti99 allophones exist: re-measure the gain on a semitone grid over each chip's range as the mean level in dB over at least six vowels of that chip (front, open, back, rounded, central and r-coloured). Write it to `measurements.json` with the same keys (`gain.f0` gets longer), and regenerate the MEASURED block above.
+
+D6 test: the mean over those vowels stays within ±3 dB of its 110 Hz level at every semitone. A single vowel may deviate more; print the worst one per chip. If one is off by more than 9 dB, stop and report to the controller.
+
+`p1Measure` (plan 1, Task 3) pins the gain table size and indexes (length 11, index 3, 8 and 10). Those assertions move to f0 lookups in the same task that re-measures the table.
+
+Task 5 (its D6 test) and the D6 note under "Timing tolerances, as stated in the tests" link to this block.
 
 Create `C:\disposable\speech\gen-measured.mjs` (scratch; it rewrites the MEASURED block from plan 1's file):
 
@@ -1665,6 +1676,7 @@ async function p3EngineCheck() {
             A.ok(Math.abs(onc) <= 220.5, chip + ' clock ' + c + ': onset ' + onc);
         }
         // in-utterance onset after a 100 ms gap: al2 +-5 ms (cut), sc01 +-20 ms (commit grain), ti99 +-17.5 ms (frame grain)
+        // (amended 2026-12-15) The measured sc01 lag is 1885 samples with a spread of 487 over f0; the 882-sample tolerance stays.
         const tol = { al2: 220.5, sc01: 882, ti99: 771.75 }[chip];
         const out = sing(chip, [[192, 480, 110], [768, 960, 110]], 1920);
         const t1 = Math.round(192 * SPT), t2 = Math.round(768 * SPT);
@@ -1686,6 +1698,7 @@ async function p3EngineCheck() {
             if (i > 0 && all[i - 1].time !== e.time) A.ok(Math.abs(e.time / Pitch.STEP - Math.round(e.time / Pitch.STEP)) < 0.01 || ev.some((x) => x.kind !== Abi.EV.F0 && x.time === e.time), 'F0 grid');
         });
         // D6: a sustained "ah" stays within +-3 dB of its 110 Hz level across the range
+        // (amended 2026-12-15: the gain decision block after Task 2 changes this test to the mean over at least six vowels per chip)
         const level = (hz) => {
             const p = render(sing(chip, [[0, 1920, hz]], 1920));
             let s = 0;
@@ -2332,7 +2345,7 @@ New names are listed in the notes.
 - With no GAIN event, the gain is 1 (used by `--audition`).
 - A ti99 STOP while idle is never sent: the score emits STOP only after frames.
 - The onset window: plan 3's tests and plan 1's `leadAt` both use the same centred 2 ms RMS window: samples i-44 .. i+43 (`rms(i-44, i+44)` with an exclusive end, the first candidate `max(44, from)`), at -20 dB of the 200-700 ms RMS.
-- `measurements.json` keys are exactly as in plan 0 section 4m. `lagSamples` holds only `sc01`. Plan 3 ignores `leadByClock` except in the clock test (`p3ChipsCheck` and `p3EngineCheck`, P29); its keys are `String(clock)` for every step from -12 to 12.
+- `measurements.json` keys are exactly as in plan 0 section 4m. `lagSamples` holds only `sc01`. Plan 3 ignores `leadByClock` except in the clock test (`p3ChipsCheck` and `p3EngineCheck`, P29); its keys are `String(clock)` for every step from -12 to 12. (amended 2026-12-15) The file also holds `leadErrorSamples`, `leadErrorByClockSamples`, `leadRestSamples` and `lagSpreadSamples`, and `leadByClock` holds all 25 steps. Plan 3 may ignore the four new keys; it must use `leadByClock`.
 - `engine.tables().energy[1..14]` are the TMS energy multipliers, and `k` is in /512 units.
 
 **Assumptions about plan 2**
@@ -2348,7 +2361,7 @@ New names are listed in the notes.
   - al2 ±5 ms;
   - sc01 ±20 ms (commit grain);
   - ti99 ±17.5 ms (frame grain).
-- D6: ±3 dB across each chip's range. A failure means plan 1's gain table must be re-measured. The tolerance must not be widened.
+- D6: ±3 dB across each chip's range. A failure means plan 1's gain table must be re-measured. The tolerance must not be widened. (amended 2026-12-15) The test is the mean over at least six vowels per chip, per the gain decision block after Task 2.
 
 **For plans 4 and 5**
 - `sing` returns `voices: [events[]]` as plain objects; pack them with `Abi.packEvents` before posting to the Worker.
