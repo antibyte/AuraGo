@@ -359,6 +359,56 @@ function p1Worker(M) {
     assert.equal(self.closed, true, 'close');
 }
 
+// D7 golden renders. The event lists are the fixtures; goldens.json holds the SHA-256 of the Float32 LE output.
+function p1GoldenFixtures(A) {
+    const E = A.EV;
+    const seq = (time, codes, firstKind, restKind) => codes.map((code, i) => ({ time, kind: i ? restKind : firstKind, code }));
+    const frames = (time, n) => Array.from({ length: n }, () => ({ time, kind: E.FRAME, p: [10, 0, 40, 16, 16, 8, 8, 8, 8, 8, 4, 4, 4] }));
+    const HELLO_AL2 = [27, 7, 45, 53, 3];
+    const HELLO_SC01 = [27, 2, 24, 38, 55, 3];
+    return [
+        { id: 'al2-hello', chip: 'al2', clock: 0, frames: 26460, events: seq(0, HELLO_AL2, E.PHONE, E.PHONE) },
+        { id: 'al2-hello-f220-gain', chip: 'al2', clock: 0, frames: 30870,
+            events: [{ time: 0, kind: E.F0, value: 220 }, ...seq(2205, HELLO_AL2, E.PHONE, E.PHONE), { time: 13230, kind: E.GAIN, value: 0.5 }] },
+        { id: 'al2-cut-clock-5', chip: 'al2', clock: -5, frames: 22050,
+            events: [{ time: 0, kind: E.F0, value: 110 }, ...seq(0, new Array(16).fill(24), E.PHONE, E.PHONE), { time: 13230, kind: E.PHONE, code: 0, p: [A.PHONE_CUT] }] },
+        { id: 'sc01-hello', chip: 'sc01', clock: 0, frames: 52920,
+            events: [...seq(0, HELLO_SC01, E.PHONE, E.PHONE_WAIT), { time: 0, kind: E.STOP }] },
+        { id: 'sc01-hello-f220-inflection', chip: 'sc01', clock: 0, frames: 52920,
+            events: [{ time: 0, kind: E.INFLECTION, code: 2 }, { time: 0, kind: E.F0, value: 220 }, ...seq(0, HELLO_SC01, E.PHONE, E.PHONE_WAIT), { time: 0, kind: E.STOP }] },
+        { id: 'sc01-two-utterances-clock7', chip: 'sc01', clock: 7, frames: 52920,
+            events: [{ time: 0, kind: E.F0, value: 150 }, ...seq(0, [21, 21], E.PHONE, E.PHONE_WAIT), { time: 0, kind: E.STOP },
+                ...seq(30870, [21, 3], E.PHONE, E.PHONE_WAIT), { time: 30870, kind: E.STOP }] },
+        { id: 'ti99-vowel', chip: 'ti99', clock: 0, frames: 44100, events: [...frames(0, 40), { time: 0, kind: E.STOP }] },
+        { id: 'ti99-vowel-f220-clock-12', chip: 'ti99', clock: -12, frames: 44100,
+            events: [{ time: 0, kind: E.F0, value: 220 }, ...frames(0, 20), { time: 0, kind: E.STOP }] },
+        { id: 'ti99-two-utterances', chip: 'ti99', clock: 0, frames: 44100,
+            events: [{ time: 0, kind: E.F0, value: 130 }, ...frames(0, 40), { time: 0, kind: E.STOP }, ...frames(11025, 10), { time: 11025, kind: E.STOP }] }
+    ];
+}
+
+function p1GoldenRenders(M) {
+    const eng = M.loadEngine(), roms = M.loadRoms();
+    return p1GoldenFixtures(M.Abi).map((g) => ({
+        id: g.id, chip: g.chip, clock: g.clock, frames: g.frames,
+        sha256: pcmHash(M.renderVoice(eng, roms, g.chip, g.events, g.frames, g.clock).x)
+    }));
+}
+
+async function p1PinGoldens() {
+    const M = await p1Load();
+    const doc = { schema: 1, engineVersion: M.Abi.ENGINE_VERSION, renders: p1GoldenRenders(M) };
+    fs.writeFileSync(path.join(ROOT, 'tools', 'speech-wasm', 'goldens.json'), JSON.stringify(doc, null, 2) + '\n');
+    console.log('synth-studio-speech: pinned ' + doc.renders.length + ' goldens');
+}
+
+function p1Goldens(M) {
+    const want = JSON.parse(readText('tools/speech-wasm/goldens.json'));
+    assert.equal(want.schema, 1);
+    assert.equal(want.engineVersion, M.Abi.ENGINE_VERSION, 'goldens.json is for another engine version');
+    assert.deepEqual(p1GoldenRenders(M), want.renders, 'golden renders differ: an output change needs an RS_ENGINE_VERSION bump, --pin-goldens and measure.mjs --write');
+}
+
 async function p1Engine() {
     const M = await p1Load();
     p1Vendor(M);
@@ -371,9 +421,11 @@ async function p1Engine() {
     p1Determinism(M);
     p1Measure(M);
     p1Worker(M);
+    p1Goldens(M);
 }
 
 async function main() {
+    if (process.argv.includes('--pin-goldens')) { await p1PinGoldens(); return; }
     await p1Engine();
     console.log('synth-studio-speech: all checks passed');
 }
