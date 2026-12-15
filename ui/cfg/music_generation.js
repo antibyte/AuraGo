@@ -76,7 +76,9 @@ function renderMusicGenerationSection(section) {
                 options: [{value: '', label: 'ACE-Step 1.5'}, {value: MUSIC_LOCAL_FLASH, label: 'ACE Music V1 Flash · Q4_0'}],
                 onchange: 'musicLocalModelChanged(this.value)'
             });
-            const flashHelp = flash ? `<p class="field-help" data-music-flash-help>${key('flash_help')} <a href="https://acemusic.ai" target="_blank" rel="noopener noreferrer">ACE Music</a> · <a href="https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">${key('flash_license')}</a></p>` : '';
+            const flashHelp = flash ? `
+                <div class="cfg-note-banner cfg-note-banner-warning" role="note" data-music-flash-speed>${escapeHtml(key('flash_speed_warning'))}</div>
+                <p class="field-help" data-music-flash-help>${escapeHtml(key('flash_help'))} <a href="https://acemusic.ai" target="_blank" rel="noopener noreferrer">ACE Music</a> · <a href="https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">${escapeHtml(key('flash_license'))}</a></p>` : '';
             groups.push({ title: key('local_provider'), desc: key('local_help'), content: modelSelect + flashHelp + `<div class="field-grid two-cols">`
                 + `<label>${key('backend')}<select class="field-select" data-path="music_generation.local.backend">${backends}</select><span class="field-help">${key('vulkan_help')}</span></label>`
                 + `<label>${key('device')}<input class="field-input" list="music-local-devices" data-path="music_generation.local.device" value="${escapeAttr(options.device || 'auto')}"><datalist id="music-local-devices"><option value="auto"></option></datalist><span class="field-help">${key('device_help')}</span></label>`

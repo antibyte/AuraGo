@@ -132,22 +132,25 @@ func TestLocalMusicConfigBrowser(t *testing.T) {
 	if !page.MustEval(`() => {
     const field = name => document.querySelector('[data-path="music_generation.local.'+name+'"]');
     const select = (name, value) => {const e=field(name); e.value=value; e.dispatchEvent(new Event('change',{bubbles:true}));};
-    if (field('model')?.value !== '' || field('model').selectedOptions[0].text !== 'ACE-Step 1.5') return false;
+    if (field('model')?.value !== '' || field('model').selectedOptions[0].text !== 'ACE-Step 1.5' || document.querySelector('[data-music-flash-speed]')) return false;
     select('backend','cuda');
     select('device','cuda:1');
     select('timeout_seconds','1690');
     select('model','ace-music-v1-flash-q4');
     const local = configData.music_generation.local;
     const provider = document.querySelector('select[data-path="music_generation.provider"]');
+    const warning = document.querySelector('[data-music-flash-speed]');
     const ok = local.model==='ace-music-v1-flash-q4' && local.backend==='auto' && local.device==='auto' &&
+        warning?.offsetHeight > 0 && warning.scrollWidth <= warning.clientWidth &&
+        warning.textContent.includes('schwächeren Grafikkarten') && warning.textContent.includes('iGPU') && warning.textContent.includes('sehr langsam') &&
         provider.selectedOptions[0].text==='Lokale Musik' && !provider.querySelector('[data-config-choice-preserved]') &&
         field('vram_reserve_gb').value==='0' && field('timeout_seconds').value==='1690' && field('device').value==='auto' && field('backend').options.length===2 &&
         field('backend').options[1].value==='vulkan' && !!document.querySelector('[data-music-flash-help] a[href="https://acemusic.ai"]') &&
         musicLocalError('acestep_no_compatible_gpu').includes('5 GiB') && isDirty;
     select('model','');
-    return ok && !document.querySelector('[data-music-flash-help]') && field('backend').options.length===6;
+    return ok && !document.querySelector('[data-music-flash-help], [data-music-flash-speed]') && field('backend').options.length===6;
   }`).Bool() {
-		t.Fatal("Flash selection, device reset, license link or switching back to ACE-Step failed")
+		t.Fatal("Flash selection, performance warning, device reset, license link or switching back to ACE-Step failed")
 	}
 	if !page.MustEval(`() => {
     configData.music_generation.provider = 'removed-provider';
@@ -245,7 +248,7 @@ func TestLocalMusicLocaleCoverage(t *testing.T) {
 				}
 			}
 			if !strings.Contains(file, "/desktop/") {
-				for _, key := range strings.Fields("flash_help flash_license flash_gpu vram_busy action_start action_stop action_recheck action_start_done action_stop_done action_recheck_done action_pending action_failed status_unavailable") {
+				for _, key := range strings.Fields("flash_help flash_speed_warning flash_license flash_gpu vram_busy action_start action_stop action_recheck action_start_done action_stop_done action_recheck_done action_pending action_failed status_unavailable") {
 					if values["config.music_gen."+key] == "" {
 						t.Errorf("missing %s in %s", key, file)
 					}

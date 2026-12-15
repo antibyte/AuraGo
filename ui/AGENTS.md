@@ -350,8 +350,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Music Generation exposes ACE-Step by default and optional ACE Music V1
   Flash Q4 under the same local provider. Include `aurago-acestep-local`
   in both the selector and its missing-provider check without adding it to
-  the shared provider registry. Keep model switching draft-safe,
-  constrain Flash to Auto/Vulkan and retain the model terms link. Verify
+  the shared provider registry. Keep model switching draft-safe and
+  constrain Flash to Auto/Vulkan. Show the speed warning for low-end and
+  integrated GPUs and the model terms link only when Flash is selected. Verify
   `TestLocalMusicConfigBrowser` and `TestLocalMusicLocaleCoverage`.
 
 - Speech to text mounts `cfg/local_asr.js` under `whisper`. Keep verified install, repair, testing, disablement and removal on the dedicated admin API. Show disk, RAM, VRAM and CPU consent before activation. Preserve unrelated drafts and guard asynchronous status by the mounted panel. Verify `TestConfigNanoBrowser`.
