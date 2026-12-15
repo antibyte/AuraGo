@@ -298,7 +298,8 @@ contents of the General Instrument SP0256-AL2 speech chip. Microchip Technology 
 copyright and owns the algorithms and data in it. In an email of 9 August 2007 Microchip's legal
 department told Joe Zbiciak: "Yes, you may distribute the ROM data specified below so long as you
 acknowledge Microchip's ownership of the algorithms." The email is addressed to him; it does not say
-that the permission covers other distributors. It is quoted at
+that the permission covers other distributors. It is included by decision of the AuraGo project
+owner. It is quoted at
 https://k1.spdns.de/Vintage/Sinclair/82/Peripherals/Currah%20uSpeech/Technical%20Information/SP0256-AL2%20ROM%20Image%20COPY.html
 Its bytes were taken from the data array in https://github.com/GmEsoft/SP0256_CTS256A-AL2 at commit
 7d10f77af79be549429b3371b9945b91bc1d5b49; no code from that repository is shipped or compiled.
@@ -306,8 +307,8 @@ Its bytes were taken from the data array in https://github.com/GmEsoft/SP0256_CT
 division of Federal Screw Works), from https://github.com/badvision/jace at commit
 935697d0ee9d6972be5356be38fbc904bc4a0c6a. Neither the source repository nor the file states a
 copyright holder or a licence for the ROM contents; the licence status is unknown. It is included by
-decision of the AuraGo project owner. URLs, sizes and
-hashes are pinned in `tools/speech-content/sources.json`, and `roms/NOTICE.txt` repeats this notice.
+decision of the AuraGo project owner. URLs, sizes and hashes are pinned in
+`tools/speech-content/sources.json`, and `roms/NOTICE.txt` repeats this notice.
 
 ## Browser Linux (unkernel)
 
