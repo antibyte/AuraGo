@@ -169,6 +169,22 @@ void votrax_sc01_device::inflection_w(uint8_t data)
 // pulse and the first filter commit come at a fixed delay after its first phone is written.
 void votrax_sc01_device::utterance_reset()
 {
+	m_voice_hold = true;   // AuraGo voicing start (P5): hold the glottal cycle until the first voiced commit
+	// AuraGo utterance start (P5): every utterance starts from the settled idle formants, so the filter commit
+	// cadence (set by F1) does not depend on how far the previous phone or the power-on state had moved them.
+	// m_rom_* still holds the STOP phone here, because the first phone is written after this reset.
+	if(m_cur_va >> 4)
+		m_cur_va = 0;   // a voiced commit here would release the voicing hold
+	for(int round = 0; round < 256; round++) {
+		const u8 f1 = m_cur_f1, f2 = m_cur_f2, f2q = m_cur_f2q, f3 = m_cur_f3;
+		interpolate(m_cur_f1,  m_rom_f1);
+		interpolate(m_cur_f2,  m_rom_f2);
+		interpolate(m_cur_f2q, m_rom_f2q);
+		interpolate(m_cur_f3,  m_rom_f3);
+		if(f1 == m_cur_f1 && f2 == m_cur_f2 && f2q == m_cur_f2q && f3 == m_cur_f3)
+			break;
+	}
+	filters_commit(true);
 	m_pitch = 0;
 	m_pitch_shadow = 0;
 	m_pitch_phase = 0;
@@ -454,9 +470,13 @@ void votrax_sc01_device::chip_update()
 		// wide so a long target period cannot wrap it.
 		m_pitch = (m_pitch + 1) & 0xffff;
 		const u32 prev = m_pitch_phase;
-		m_pitch_phase += m_pitch_inc;
-		if(m_pitch_phase < prev)
+		if(!m_voice_hold)   // AuraGo voicing start (P5): the phase accumulator waits for the voicing start
+			m_pitch_phase += m_pitch_inc;
+		if(m_pitch_phase < prev) {
 			m_pitch = 0;
+			// AuraGo voicing start (P5): the first pulse after the voicing start refreshes the filter commit once
+			if(!m_voice_hold && m_voice_pulses++ == 0) filters_commit(false);
+		}
 	} else {
 	m_pitch = (m_pitch + 1) & 0xff;
 	if(m_pitch == (0xe0 ^ (m_inflection << 5) ^ (m_filt_f1 << 1)) + 2)
@@ -490,6 +510,12 @@ void votrax_sc01_device::filters_commit(bool force)
 	m_filt_fa = m_cur_fa >> 4;
 	m_filt_fc = m_cur_fc >> 4;
 	m_filt_va = m_cur_va >> 4;
+	if(m_voice_hold && m_filt_va) {   // AuraGo voicing start (P5): the first commit with voice starts the glottal cycle here
+		m_voice_hold = false;
+		m_pitch = 0;
+		m_pitch_phase = 0;
+		m_voice_pulses = 0;
+	}
 
 	if(force || m_filt_f1 != m_cur_f1 >> 4) {
 		m_filt_f1 = m_cur_f1 >> 4;
@@ -564,7 +590,7 @@ float votrax_sc01_device::analog_calc() // AuraGo: was sound_stream::sample_t (f
 	// Voice-only path.
 	// 1. Pick up the pitch wave
 
-	double v = m_pitch >= (9 << 3) ? 0 : s_glottal_wave[m_pitch >> 3];
+	double v = (m_voice_hold || m_pitch >= (9 << 3)) ? 0 : s_glottal_wave[m_pitch >> 3];
 
 	// 2. Multiply by the initial amplifier.  It's linear on the die,
 	// even if it's not in the patent.

@@ -6,8 +6,8 @@
   "mame": "ff00703ad65a44f4f4a5762bf5495f78423fdf56",
   "wasm": {
     "file": "speech.wasm",
-    "bytes": 60664,
-    "sha256": "b05657fade80fe1e5461da4ca56ba58b876c4c6aed1f360702cb6ff1172a6240"
+    "bytes": 61086,
+    "sha256": "d49a7cc9e8258df34495c63bb45c83b985df65e6edecc7ed20dc3df4897e2e5e"
   },
   "imports": [
     "env.emscripten_notify_memory_growth"
@@ -28,7 +28,7 @@
     "rs_ti99_tables",
     "rs_get"
   ],
-  "sourceTreeSha256": "c0574756402eddc9be2978a30f59cf7e566e7d91c3cdc0945c23766922b044a2",
+  "sourceTreeSha256": "a006c20b382a271e57e769efbc4343389f95e3fe4273c6d3cccad7073a4ecb83",
   "flags": {
     "compile": [
       "-O3",

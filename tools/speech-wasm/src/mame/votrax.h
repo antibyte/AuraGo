@@ -79,6 +79,8 @@ private:
 	// AuraGo pitch patch (D2)
 	u32 m_pitch_inc = 0;                            // 0 = native pitch counter; else f0 / cclock * 2^32
 	u32 m_pitch_phase = 0;                          // phase accumulator; a wrap restarts m_pitch
+	int m_voice_pulses = 0;                         // glottal pulses since the voicing start
+	bool m_voice_hold = false;                      // AuraGo voicing start (P5): the glottis is silent until the first voiced commit
 	u8  m_pitch_shadow;                             // native 8-bit pitch counter for the commit and the noise gate
 
 	// Inputs
