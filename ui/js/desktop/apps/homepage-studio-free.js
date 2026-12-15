@@ -298,11 +298,35 @@
             return end;
         }
 
+        // A small icon (or dot) directly beside one text line stays in a row with it: icon at its size,
+        // text takes the rest, icon centred on the first line of the text.
+        function putPair(nodes, x0, width, y) {
+            if (nodes.length !== 2 || nodes.some(nd => nd.type !== 'leaf' || (T.kids.get(nd.i) || []).length)) return null;
+            const small = i => { const it = its[i], r = frameD(it); return r[2] <= 64 && r[3] <= 64 && !it.bleed &&
+                (it.type === 'icon' || (it.type === 'shape' && it.kind !== 'line')); };
+            const k = small(nodes[0].i) ? 0 : small(nodes[1].i) ? 1 : -1;
+            if (k < 0) return null;
+            const ii = nodes[k].i, ti = nodes[1 - k].i, ic = its[ii], tx = its[ti];
+            if (!isAuto(tx.type) || isBox(tx) || tx.type === 'gallery') return null;
+            const ir = frameD(ic), tr = frameD(tx), mid = ir[1] + ir[3] / 2;
+            const dg = k === 0 ? tr[0] - (ir[0] + ir[2]) : ir[0] - (tr[0] + tr[2]);
+            if (mid < tr[1] || mid > tr[1] + tr[3] || dg > 48 || dg < -8) return null;
+            const g = clamp(dg, 8, 20), tw = width - ir[2] - g;
+            if (tw < 60) return null;
+            const th = autoHeight(tx, tw), line = Math.min(th, Math.ceil(lineHeight(tx) * fontSize(tx, 'm', 'main')));
+            const iy = ir[3] <= line ? y + round((line - ir[3]) / 2) : y, ty = ir[3] <= line ? y : y + round((ir[3] - line) / 2);
+            out[ii] = [k === 0 ? x0 : x0 + width - ir[2], iy, ir[2], ir[3]];
+            out[ti] = [k === 0 ? x0 + ir[2] + g : x0, ty, tw, th];
+            return Math.max(iy + ir[3], ty + th);
+        }
+
         function place(nd, x0, width, y, depth, ref) {
             if (nd.type === 'leaf') return leaf(nd.i, x0, width, y, depth, ref);
             if (nd.type === 'row') {
                 const total = band(nd.children, width);
                 if (total != null) return putBand(nd.children, x0, width, y, total, ref);
+                const pair = putPair(nd.children, x0, width, y);
+                if (pair != null) return pair;
             }
             return stack(nd.children, x0, width, y, depth, ref);
         }

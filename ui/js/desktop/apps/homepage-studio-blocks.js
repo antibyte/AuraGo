@@ -468,7 +468,18 @@
 
     // Keep the original v1 stylesheet stable. Optional overrides use the page
     // container (not the desktop window or the width of a nested column).
-    // Scenes of empty image places. 4 to 6 reuse the gallery rules of the stylesheet under another selector; 2 and 3 tint the default scene.
+    // Scenes of empty image places. 4 to 6 reuse the gallery rules of the stylesheet under another selector; 2 (night) and 3 (sage morning) are drawn here.
+    const ridge = (k, part, pts, bg) => '.art.s' + k + part + '{clip-path:polygon(' + pts + ');background:' + bg + '}';
+    const scenery = {
+        2: '.art.s2{background:radial-gradient(circle at 72% 26%,#f3efd8 0 8%,transparent 8.4%),linear-gradient(180deg,#0d1b3d,#2c2f78)}' +
+            ridge(2, '::before', '0 58%,24% 30%,52% 62%,100% 36%,100% 100%,0 100%', '#3d4f7c') +
+            ridge(2, ' span', '0 80%,45% 52%,70% 66%,100% 50%,100% 100%,0 100%', '#28375f') +
+            ridge(2, '::after', '0 74%,30% 84%,64% 92%,100% 78%,100% 100%,0 100%', '#121c3a'),
+        3: '.art.s3{background:radial-gradient(circle at 30% 30%,#fbefb8 0 10%,transparent 10.4%),linear-gradient(180deg,#e9efdc,#f6f1de)}' +
+            ridge(3, '::before', '0 55%,30% 38%,62% 58%,100% 42%,100% 100%,0 100%', '#b7c79d') +
+            ridge(3, ' span', '0 75%,40% 58%,70% 70%,100% 60%,100% 100%,0 100%', '#8fa27a') +
+            ridge(3, '::after', '0 85%,35% 90%,70% 82%,100% 92%,100% 100%,0 100%', '#4f5f45')
+    };
     function artCSS(page) {
         const used = new Set();
         walk(page, b => { if (b.type === 'image' && b.art > 1) used.add(b.art); });
@@ -478,8 +489,7 @@
         let css = '';
         for (const k of [2, 3, 4, 5, 6]) {
             if (!used.has(k)) continue;
-            css += k === 2 ? '.art.s2{filter:hue-rotate(40deg)}' : k === 3 ? '.art.s3{filter:hue-rotate(-55deg)}' :
-                scene(k, '.gallery .art') + (k > 4 ? scene(k, '.gallery .v' + (k - 3)) : '');
+            css += k < 4 ? scenery[k] : scene(k, '.gallery .art') + (k > 4 ? scene(k, '.gallery .v' + (k - 3)) : '');
         }
         return css;
     }

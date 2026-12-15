@@ -174,6 +174,9 @@
 .hpb-overlay .hpb-secbar [data-sec=move] { cursor: grab; touch-action: none; }
 .hpb .hpb-overlay .hpb-secbar { width: 36px; padding: 3px; align-items: center; }
 .hpb .hpb-overlay .hpb-secbar button { width: 28px; height: 28px; min-width: 28px; min-height: 28px; }
+/* Narrow stage: a horizontal bar inside the top edge of the selected section. */
+.hpb .hpb-overlay .hpb-secbar.is-top { left: 6px; flex-direction: row; width: auto; height: 32px; padding: 2px 3px; }
+.hpb .hpb-overlay .hpb-secbar.is-top button { width: 28px; height: 26px; min-height: 26px; }
 .hpb .hpb-overlay .hpb-convert {
     position: absolute; left: 0; top: 0; z-index: 3; translate: -100% 0; pointer-events: auto;
     height: 30px; min-height: 30px; padding: 0 12px 0 9px; gap: 7px; font-size: 12px; font-weight: 700; white-space: nowrap;

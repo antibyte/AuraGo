@@ -1,19 +1,22 @@
 /* Section presets of the Homepage Studio library. Pure data builders: no DOM.
 
    Every preset returns one or more top-level blocks. Most of them are free sections whose frames sit on a
-   12-column grid (column 70 px, gutter 24 px, content 1104 px, centred in the section). Colours are theme
+   12-column grid over 1120 px with 24 px gutters (the content width of a default page), centred in the section. Colours are theme
    tokens (@paper, @ink, @accent) and the fonts are the page fonts, so a preset adopts every template.
    Image places stay empty: they render the neutral placeholder artwork of the editor.
    build(label, page) reads its sample texts through label('sec_<id>_<name>'). */
 (function () {
     'use strict';
     const B = window.HomepageStudioBlocks;
-    const PITCH = 94, GRID = 1104, MIN_W = 1120;
+    const GRID = 1120, MIN_W = 1120, PITCH = (GRID + 24) / 12;
     const round = Math.round;
-    // [x, width] of `span` columns that start at column `start`
-    const col = (start, span) => [start * PITCH, span * PITCH - 24];
+    // [x, width] of `span` columns that start at column `start`; whole pixels, gutters stay 24 px
+    const edge = c => round(c * PITCH);
+    const col = (start, span) => [edge(start), edge(start + span) - 24 - edge(start)];
     // Average glyph width per em. Deliberately a little wide: a frame that is too tall is harmless, one that is too short grows.
-    const EM = { body: .5, head: .49, caps: .66 };
+    const EM = { body: .5, head: .47, caps: .66 };
+    // Order of the built-in scenes for pages with several pictures.
+    const SCENES = [1, 5, 6, 4, 3, 2];
     const DESIGN = ['weight', 'caps', 'tracking', 'lineHeight', 'heading', 'headingSize', 'opacity', 'elevation', 'fill2', 'angle',
         'hover', 'enter', 'filter', 'mask', 'cta', 'border', 'edge', 'edgeShape'];
 
@@ -39,6 +42,7 @@
         const ox = round((width - GRID) / 2);
         const list = [];
         let groups = 0, scenes = 0;
+        const F = window.HomepageStudioFree;
         const text = key => label('sec_' + id + '_' + key);
         const bottom = b => b.f.d[1] + b.f.d[3];
         const item = (type, props) => Object.assign(B.makeBlock(type, label), { pad: 0, align: 'left', radius: 0 }, props);
@@ -58,6 +62,15 @@
         const api = {
             width, ox, text, bottom, put, items: list,
             group: () => ++groups,
+            labelWidth: (key, plain) => round(text(key).length * 8.8 + (plain ? 8 : 64)),
+            // Phone layout for presets that need their own: the height of a text item at the phone font size.
+            phoneHeight(b, w) {
+                const size = F.fontSize(b, 'm', 'main'), heading = b.type === 'heading';
+                const caps = b.design && b.design.caps, tracking = (b.design && b.design.tracking) || 0;
+                const lines = lineCount(heading ? b.title : b.text, w, size, caps ? EM.caps : heading ? EM.head : EM.body, tracking);
+                return heightOf(lines, size, heading ? ((b.design && b.design.lineHeight) || 104) / 100 : 1.6);
+            },
+            phone(b, rect) { b.f.m = rect.map(round); return b; },
             // Moves decoration whose size depends on the finished layout to the back.
             behind(b) { list.splice(list.indexOf(b), 1); list.unshift(b); return b; },
             heading(key, [x, w], y, o = {}) {
@@ -96,7 +109,7 @@
             photo(rect, o = {}) {
                 const radius = o.radius || 0, props = { caption: '', radius };
                 // Each picture of a preset shows another built-in scene (1 to 6).
-                if (o.art !== 0 && scenes < 6) props.art = ++scenes;
+                props.art = o.art || SCENES[scenes++ % SCENES.length];
                 return put(item('image', props), rect, o);
             },
             icon(name, [x, y, s], o = {}) {
@@ -132,7 +145,7 @@
             build(label, page) {
                 const k = kit('hero_editorial', label, page), [lx, lw] = col(0, 7), [rx, rw] = col(7, 5);
                 k.shape('ellipse', [rx - 72, 436, 210, 210], { bg: '@accent' });
-                k.photo([rx, 64, rw, 584], { mask: 'arch', enter: 'fade', hover: 'grow' });
+                k.photo([rx, 64, rw, 584], { art: 1, mask: 'arch', enter: 'fade', hover: 'grow' });
                 k.shape('ellipse', [rx + rw - 136, 508, 116, 116], { bg: '@ink' });
                 k.icon('arrow-up-right', [rx + rw - 98, 546, 40], { fg: '@paper' });
                 k.shape('star', [rx + rw - 64, 40, 64, 64], { bg: '@accent' });
@@ -150,9 +163,9 @@
             id: 'hero_bold', cat: 'hero',
             build(label, page) {
                 const k = kit('hero_bold', label, page), [px, pw] = col(8, 4);
-                k.photo([px, 96, pw, 480], { rot: 3, elevation: 'strong', filter: 'contrast', enter: 'fade' });
+                k.photo([px, 96, pw, 480], { art: 2, rot: 3, elevation: 'strong', filter: 'contrast', enter: 'fade' });
                 k.shape('ellipse', [640, 400, 230, 230], { bg: '@accent' });
-                const eyebrow = k.eyebrow('eyebrow', col(0, 6), 100, { tracking: 3 });
+                const eyebrow = k.eyebrow('eyebrow', col(0, 6), 100, { tracking: 3, fg: '@paper', opacity: 75 });
                 const title = k.heading('title', col(0, 8), k.bottom(eyebrow) + 20,
                     { size: 112, weight: 900, caps: true, tracking: -3, lineHeight: 100, level: 'h1', enter: 'up' });
                 const lead = k.copy('lead', col(0, 5), k.bottom(title) + 32, { size: 19 });
@@ -171,14 +184,30 @@
                     { ...centre, size: 88, weight: 800, lineHeight: 100, level: 'h1', enter: 'up' });
                 const lead = k.copy('lead', col(3, 6), k.bottom(title) + 24, { ...centre, size: 20 });
                 const y = k.bottom(lead) + 32, w1 = 200, w2 = 200, x = round((GRID - w1 - w2 - 16) / 2);
-                k.button('primary', x, y, { w: w1, hover: 'lift' });
-                k.button('secondary', x + w1 + 16, y, { w: w2, cta: 'outline' });
+                const main = k.button('primary', x, y, { w: w1, hover: 'lift' });
+                const second = k.button('secondary', x + w1 + 16, y, { w: w2, cta: 'outline' });
                 const top = y + 52 + 72;
-                k.shape('blob', [150, top - 30, 804, 340], { bg: '@accent', opacity: 14 });
-                k.photo([96, top + 50, 318, 240], { rot: -6, radius: 16, filter: 'warm', elevation: 'medium', enter: 'fade' });
-                k.photo([690, top + 50, 318, 240], { rot: 6, radius: 16, filter: 'soft', elevation: 'medium', enter: 'fade' });
-                k.photo([354, top, 396, 300], { radius: 16, elevation: 'strong', enter: 'zoom' });
-                return [k.done(top + 300 + 96)];
+                const blob = k.shape('blob', [160, top - 30, 804, 340], { bg: '@accent', opacity: 14 });
+                const left = k.photo([104, top + 50, 318, 240], { art: 5, rot: -6, radius: 16, filter: 'warm', elevation: 'medium', enter: 'fade' });
+                const right = k.photo([698, top + 50, 318, 240], { art: 6, rot: 6, radius: 16, filter: 'soft', elevation: 'medium', enter: 'fade' });
+                const middle = k.photo([362, top, 396, 300], { art: 1, radius: 16, elevation: 'strong', enter: 'zoom' });
+                const section = k.done(top + 300 + 96);
+                // Phone: the texts, then the three pictures as an overlapping fan.
+                let at = 28;
+                for (const [b, gap] of [[eyebrow, 14], [title, 14], [lead, 24]]) {
+                    const h = k.phoneHeight(b, 330);
+                    k.phone(b, [10, at, 330, h]);
+                    at += h + gap;
+                }
+                k.phone(main, [6, at, 163, 52]);
+                k.phone(second, [181, at, 163, 52]);
+                at += 52 + 48;
+                k.phone(blob, [10, at - 16, 330, 200]);
+                k.phone(left, [2, at + 40, 166, 124]);
+                k.phone(right, [182, at + 40, 166, 124]);
+                k.phone(middle, [70, at, 210, 158]);
+                section.h.m = at + 158 + 48;
+                return [section];
             }
         },
         {
@@ -195,10 +224,10 @@
             id: 'about_story', cat: 'about',
             build(label, page) {
                 const k = kit('about_story', label, page), [rx, rw] = col(6, 6);
-                k.shape('rect', [36, 116, 500, 600], { bg: '@accent', radius: 28 });
-                k.photo([0, 80, 500, 600], { radius: 28, elevation: 'medium', enter: 'fade' });
-                k.shape('ellipse', [440, 44, 104, 104], { bg: '@ink', group: k.group() });
-                k.icon('award', [468, 72, 48], { fg: '@paper', group: 1 });
+                const plate = k.shape('rect', [36, 116, 500, 600], { bg: '@accent', radius: 28 });
+                const photo = k.photo([0, 80, 500, 600], { art: 6, radius: 28, elevation: 'medium', enter: 'fade' });
+                const disc = k.shape('ellipse', [440, 44, 104, 104], { bg: '@ink', group: k.group() });
+                const glyph = k.icon('award', [468, 72, 48], { fg: '@paper', group: 1 });
                 const eyebrow = k.eyebrow('eyebrow', [rx, rw], 128);
                 const title = k.heading('title', [rx, rw], k.bottom(eyebrow) + 16, { size: 56, weight: 700, enter: 'up' });
                 const first = k.copy('first', [rx, rw], k.bottom(title) + 24);
@@ -206,8 +235,29 @@
                 const line = k.rule([rx, rw], k.bottom(second) + 24, {});
                 const name = k.heading('name', [rx, 300], k.bottom(line) + 20, { size: 22, weight: 700, level: 'h3' });
                 const role = k.copy('role', [rx, 300], k.bottom(name) + 4, { size: 15, opacity: 70 });
-                k.button('more', rx + rw - 150, k.bottom(line) + 28, { w: 150, cta: 'plain', hover: 'dim' });
-                return [k.done(Math.max(776, k.bottom(role) + 96))];
+                const more = k.labelWidth('more', true);
+                const link = k.button('more', rx + rw - more, k.bottom(line) + 28, { w: more, cta: 'plain', hover: 'dim' });
+                const section = k.done(Math.max(776, k.bottom(role) + 96));
+                // Phone: the badge sits on the corner of the photo.
+                k.phone(plate, [24, 52, 326, 326]);
+                k.phone(photo, [0, 28, 326, 326]);
+                k.phone(disc, [262, 4, 76, 76]);
+                k.phone(glyph, [280, 22, 40, 40]);
+                let at = 404;
+                for (const [b, gap] of [[eyebrow, 10], [title, 16], [first, 10], [second, 18]]) {
+                    const h = k.phoneHeight(b, 350);
+                    k.phone(b, [0, at, 350, h]);
+                    at += h + gap;
+                }
+                k.phone(line, [0, at, 350, 2]);
+                at += 18;
+                k.phone(name, [0, at, 350, k.phoneHeight(name, 350)]);
+                at += k.phoneHeight(name, 350) + 2;
+                k.phone(role, [0, at, 350, k.phoneHeight(role, 350)]);
+                at += k.phoneHeight(role, 350) + 14;
+                k.phone(link, [0, at, more, 36]);
+                section.h.m = at + 36 + 40;
+                return [section];
             }
         },
         {
@@ -215,9 +265,9 @@
             build(label, page) {
                 const k = kit('about_values', label, page);
                 const eyebrow = k.eyebrow('eyebrow', col(0, 6), 96);
-                const title = k.heading('title', col(0, 7), k.bottom(eyebrow) + 16, { size: 64, weight: 800, enter: 'up' });
+                const title = k.heading('title', col(0, 8), k.bottom(eyebrow) + 16, { size: 56, weight: 800, enter: 'up' });
                 const lead = k.copy('lead', col(8, 4), k.bottom(eyebrow) + 20, { size: 18 });
-                const y0 = Math.max(k.bottom(title), k.bottom(lead)) + 80, icons = ['heart', 'compass', 'sparkles'];
+                const y0 = Math.max(k.bottom(title), k.bottom(lead)) + 64, icons = ['heart', 'compass', 'sparkles'];
                 let low = 0;
                 icons.forEach((name, i) => {
                     const [x, w] = col(i * 4, 4), id = String(i + 1), g = k.group();
@@ -247,7 +297,7 @@
                 let low = 0;
                 people.forEach((p, i) => {
                     const [x, w] = col(i * 4, 4), id = String(i + 1);
-                    const photo = k.photo([x, y0 + p.dy, w, p.h], { mask: p.mask, filter: p.filter, enter: 'fade', hover: 'grow' });
+                    const photo = k.photo([x, y0 + p.dy, w, p.h], { art: 4 + i, mask: p.mask, filter: p.filter, enter: 'fade', hover: 'grow' });
                     const name = k.heading('n' + id, [x, w], k.bottom(photo) + 20, { size: 24, weight: 700, level: 'h3' });
                     const role = k.copy('r' + id, [x, w], k.bottom(name) + 4, { size: 15, opacity: 70 });
                     low = Math.max(low, k.bottom(role));
@@ -263,7 +313,7 @@
                 const eyebrow = k.eyebrow('eyebrow', col(0, 6), 96);
                 const title = k.heading('title', col(0, 7), k.bottom(eyebrow) + 16, { size: 56, weight: 800, enter: 'up' });
                 const lead = k.copy('lead', col(8, 4), k.bottom(eyebrow) + 20, { size: 18 });
-                const y0 = Math.max(k.bottom(title), k.bottom(lead)) + 80, icons = ['pen-tool', 'layers', 'rocket'];
+                const y0 = Math.max(k.bottom(title), k.bottom(lead)) + 64, icons = ['pen-tool', 'layers', 'rocket'];
                 let low = 0;
                 icons.forEach((name, i) => {
                     const [x, w] = col(i * 4, 4), id = String(i + 1), g = k.group(), middle = i === 1;
@@ -274,7 +324,7 @@
                     badge(k, name, [x + 32, top + 32, 64], { group: g, bg: middle ? '@paper' : '@accent', fg: middle ? '@accent' : '@paper' });
                     const head = k.heading('s' + id, [x + 32, w - 64], top + 128, { size: 28, weight: 700, level: 'h3', fg: ink, group: g });
                     k.copy('t' + id, [x + 32, w - 64], k.bottom(head) + 12, { size: 17, fg: ink, group: g });
-                    const link = k.button('more', x + 32, top + height - 32 - 36, { w: 150, h: 36, cta: 'plain', fg: ink, hover: 'dim', group: g });
+                    const link = k.button('more', x + 32, top + height - 32 - 36, { w: k.labelWidth('more', true), h: 36, cta: 'plain', fg: ink, hover: 'dim', group: g });
                     low = Math.max(low, k.bottom(link));
                 });
                 return [k.done(low + 110)];
@@ -322,7 +372,7 @@
                     const head = k.heading(id + '_title', [x + 28, w - 56], y0 + 92, { size: 22, weight: 700, level: 'h3', group: g });
                     k.copy(id + '_text', [x + 28, w - 56], k.bottom(head) + 6, { size: 15, opacity: 80, group: g });
                 });
-                k.photo([dx, y0 + 224, dw, 200], { radius: 32, filter: 'warm', hover: 'grow', enter: 'fade' });
+                k.photo([dx, y0 + 224, dw, 200], { art: 3, radius: 32, filter: 'warm', hover: 'grow', enter: 'fade' });
                 k.shape('rect', [dx + 24, y0 + 224 + 200 - 24 - 40, 188, 40], { bg: '@paper', radius: 20, elevation: 'soft', group: 4 });
                 k.copy('d_chip', [dx + 24, 188], y0 + 224 + 200 - 24 - 40 + 8, { size: 14, weight: 700, align: 'center', group: 4 });
                 return [k.done(y0 + 424 + 110)];
@@ -350,14 +400,15 @@
             id: 'gallery_showcase', cat: 'gallery',
             build(label, page) {
                 const k = kit('gallery_showcase', label, page), [sx, sw] = col(8, 4);
-                k.photo([0, 96, 760, 520], { radius: 12, enter: 'fade', hover: 'grow' });
-                k.photo([sx, 96, sw, 250], { radius: 12, filter: 'warm', hover: 'grow' });
-                k.photo([sx, 370, sw, 246], { radius: 12, filter: 'soft', hover: 'grow' });
+                const [bx, bw] = col(0, 8);
+                k.photo([bx, 96, bw, 520], { radius: 12, enter: 'fade', hover: 'grow' });
+                k.photo([sx, 96, sw, 248], { radius: 12, filter: 'warm', hover: 'grow' });
+                k.photo([sx, 368, sw, 248], { radius: 12, filter: 'soft', hover: 'grow' });
                 k.shape('rect', [420, 468, 440, 236], { bg: '@paper', radius: 24, elevation: 'strong', group: 1 });
                 const eyebrow = k.eyebrow('eyebrow', [452, 376], 500, { group: 1 });
                 const title = k.heading('title', [452, 376], k.bottom(eyebrow) + 10, { size: 32, weight: 800, group: 1 });
                 const text = k.copy('text', [452, 376], k.bottom(title) + 10, { size: 15, group: 1 });
-                k.button('more', 452, 704 - 28 - 32, { w: 140, h: 32, cta: 'plain', hover: 'dim', group: 1 });
+                k.button('more', 452, 704 - 28 - 32, { w: k.labelWidth('more', true), h: 32, cta: 'plain', hover: 'dim', group: 1 });
                 return [k.done(Math.max(800, k.bottom(text) + 100))];
             }
         },
@@ -392,7 +443,7 @@
                 const name = k.heading('name', [qx + 96, 360], y + 8, { size: 20, weight: 700, level: 'h3' });
                 k.copy('role', [qx + 96, 360], k.bottom(name) + 2, { size: 15, opacity: 70 });
                 const height = y + 72 + 110;
-                k.behind(k.shape('ellipse', [800, height - 110 - 280, 280, 280], { bg: '@accent', opacity: 20 }));
+                k.behind(k.shape('ellipse', [930, y - 16, 150, 150], { bg: '@accent', opacity: 25 }));
                 return [k.done(height, { bg: '@ink', fg: '@paper' })];
             }
         },
@@ -401,7 +452,7 @@
             build(label, page) {
                 const k = kit('testimonial_trio', label, page), centre = { align: 'center' };
                 const eyebrow = k.eyebrow('eyebrow', col(2, 8), 96, centre);
-                const title = k.heading('title', col(2, 8), k.bottom(eyebrow) + 16, { ...centre, size: 52, weight: 800, enter: 'up' });
+                const title = k.heading('title', col(1, 10), k.bottom(eyebrow) + 16, { ...centre, size: 52, weight: 800, enter: 'up' });
                 const y0 = k.bottom(title) + 72;
                 const quoteH = i => heightOf(lineCount(k.text('q' + i), 288, 19, EM.body), 19, 1.6);
                 const body = Math.max(quoteH(1), quoteH(2), quoteH(3));
@@ -426,13 +477,13 @@
             build(label, page) {
                 const k = kit('prices_three', label, page), centre = { align: 'center' };
                 const eyebrow = k.eyebrow('eyebrow', col(2, 8), 96, centre);
-                const title = k.heading('title', col(2, 8), k.bottom(eyebrow) + 16, { ...centre, size: 56, weight: 800, enter: 'up' });
+                const title = k.heading('title', col(1, 10), k.bottom(eyebrow) + 16, { ...centre, size: 52, weight: 800, enter: 'up' });
                 const lead = k.copy('lead', col(3, 6), k.bottom(title) + 20, { ...centre, size: 18 });
-                const y0 = k.bottom(lead) + 88, start = y0 + 28 + 40;
+                const y0 = k.bottom(lead) + 72, start = y0 + 28 + 40;
                 const cards = ['basic', 'plus', 'pro'].map((id, i) => {
                     const [x, w] = col(i * 4, 4), main = i === 1, g = k.group(), ink = main ? '@paper' : '@ink';
                     const inner = [x + 32, w - 64];
-                    const plan = k.eyebrow('plan_' + id, inner, start, { group: g });
+                    const plan = k.eyebrow('plan_' + id, inner, start, main ? { fg: '@paper', opacity: 75, group: g } : { group: g });
                     const price = k.heading('price', inner, k.bottom(plan) + 12, { size: 64, weight: 800, fg: ink, group: g });
                     const period = k.copy('period', inner, k.bottom(price) + 4, { size: 15, fg: ink, opacity: 70, group: g });
                     const rule = k.rule(inner, k.bottom(period) + 20, { fg: ink, group: g });
@@ -466,7 +517,7 @@
                     const row = k.copy(id, [52, lw - 52], y + 2, { size: 18, weight: 600 });
                     y = k.bottom(row) + 18;
                 }
-                const plan = k.eyebrow('plan', inner, 144, { group: 1 });
+                const plan = k.eyebrow('plan', inner, 144, { fg: '@paper', opacity: 75, group: 1 });
                 const price = k.heading('price', inner, k.bottom(plan) + 12, { size: 96, weight: 800, fg: '@paper', group: 1 });
                 const period = k.copy('period', inner, k.bottom(price) + 4, { size: 16, fg: '@paper', opacity: 70, group: 1 });
                 const rule = k.rule(inner, k.bottom(period) + 24, { fg: '@paper', group: 1 });
@@ -503,7 +554,7 @@
             id: 'contact_split', cat: 'faq',
             build(label, page) {
                 const k = kit('contact_split', label, page), [lx, lw] = col(0, 6), [rx, rw] = col(7, 5);
-                const eyebrow = k.eyebrow('eyebrow', [lx, lw], 112);
+                const eyebrow = k.eyebrow('eyebrow', [lx, lw], 112, { fg: '@paper', opacity: 75 });
                 const title = k.heading('title', [lx, lw], k.bottom(eyebrow) + 16, { size: 80, weight: 800, lineHeight: 100, enter: 'up' });
                 const lead = k.copy('lead', col(0, 5), k.bottom(title) + 24, { size: 19 });
                 const action = k.button('write', 0, k.bottom(lead) + 32, { w: 220, hover: 'lift' });
@@ -517,7 +568,6 @@
                     y += 108;
                 });
                 const height = Math.max(y + 56, k.bottom(action) + 112);
-                k.behind(k.shape('ellipse', [820, height - 40 - 284, 284, 284], { bg: '@accent', opacity: 25 }));
                 return [k.done(height, { bg: '@ink', fg: '@paper' })];
             }
         },
@@ -525,12 +575,12 @@
             id: 'contact_location', cat: 'faq',
             build(label, page) {
                 const k = kit('contact_location', label, page);
-                k.photo([0, 64, 640, 520], { radius: 28, filter: 'soft', enter: 'fade' });
-                k.shape('rect', [520, 140, 584, 400], { bg: '@paper', radius: 28, elevation: 'strong', group: 1 });
-                const eyebrow = k.eyebrow('eyebrow', [564, 496], 180, { group: 1 });
-                const title = k.heading('title', [564, 496], k.bottom(eyebrow) + 12, { size: 44, weight: 800, group: 1 });
-                const address = k.copy('address', [564, 496], k.bottom(title) + 16, { size: 18, group: 1 });
-                const hours = k.copy('hours', [564, 496], k.bottom(address) + 14, { size: 16, opacity: 80, group: 1 });
+                k.photo([0, 64, 640, 520], { art: 5, radius: 28, filter: 'soft', enter: 'fade' });
+                k.shape('rect', [520, 140, 600, 400], { bg: '@paper', radius: 28, elevation: 'strong', group: 1 });
+                const eyebrow = k.eyebrow('eyebrow', [564, 512], 180, { group: 1 });
+                const title = k.heading('title', [564, 512], k.bottom(eyebrow) + 12, { size: 44, weight: 800, group: 1 });
+                const address = k.copy('address', [564, 512], k.bottom(title) + 16, { size: 18, group: 1 });
+                const hours = k.copy('hours', [564, 512], k.bottom(address) + 14, { size: 16, opacity: 80, group: 1 });
                 k.button('route', 564, 540 - 40 - 52, { w: 190, hover: 'lift', group: 1 });
                 badge(k, 'map-pin', [484, 96, 72], { group: 2 });
                 return [k.done(Math.max(648, k.bottom(hours) + 140))];
@@ -554,15 +604,14 @@
             id: 'cta_split', cat: 'cta',
             build(label, page) {
                 const k = kit('cta_split', label, page), [rx, rw] = col(8, 4);
-                const eyebrow = k.eyebrow('eyebrow', col(0, 6), 120);
+                const eyebrow = k.eyebrow('eyebrow', col(0, 6), 88, { fg: '@paper', opacity: 75 });
                 const title = k.heading('title', col(0, 7), k.bottom(eyebrow) + 14, { size: 60, weight: 800, enter: 'up' });
-                const lead = k.copy('lead', [rx, rw], 120, { size: 17 });
+                const lead = k.copy('lead', [rx, rw], 88, { size: 17 });
                 const main = k.button('primary', rx, k.bottom(lead) + 24, { w: rw, h: 60, hover: 'lift' });
                 const second = k.button('secondary', rx, k.bottom(main) + 12, { w: rw, h: 52, cta: 'outline' });
-                const band = Math.max(k.bottom(title), k.bottom(second)) + 64;
-                k.behind(k.shape('arrow', [654, 120 + round((k.bottom(title) - 120) / 2) - 30, 88, 60], { bg: '@accent' }));
-                k.behind(k.shape('rect', [0, 40, k.width, band - 40], { ...tint, bleed: 'x' }));
-                return [k.done(band + 40)];
+                k.behind(k.shape('arrow', [656, 88 + round((k.bottom(title) - 88) / 2) - 30, 88, 60], { bg: '@accent' }));
+                // The dark band is the section background itself, so it joins its neighbours without a stripe.
+                return [k.done(Math.max(k.bottom(title), k.bottom(second)) + 88, { bg: '@ink', fg: '@paper' })];
             }
         },
         {

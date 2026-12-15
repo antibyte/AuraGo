@@ -194,7 +194,7 @@
             const v = t.read(b => design ? designOf(b, key) : b[key]);
             return C.slider(id, v.mixed ? null : (v.value ?? null), {
                 title: L(title), range, initial, unit: o.unit ?? 'px', reset: o.required ? '' : L('reset'),
-                auto: v.mixed ? L('mixed') : L('auto'), attrs: `data-${design ? 'design' : 'key'}="${key}"`
+                auto: v.mixed ? L('mixed') : o.guess ? L('autoShort') : String(initial), attrs: `data-${design ? 'design' : 'key'}="${key}"`
             });
         }
         function choose(t, id, title, choices, fallback) {
@@ -206,7 +206,7 @@
             const key = id.slice(2), design = id[0] === 'd', p = state.page;
             const v = t.read(b => (design ? designOf(b, key) : b[key]) || '');
             return C.field(title, C.colour(id, v.mixed ? '' : v.value, {
-                page: p, title, tokens: true, optional: true, fallback, none: v.mixed ? L('mixed') : L('noColor'),
+                page: p, title, tokens: true, optional: true, fallback, none: v.mixed ? L('mixed') : L('auto'),
                 names: { paper: L('bg'), ink: L('fg'), accent: L('accent') }
             }));
         }
@@ -335,6 +335,7 @@
                 size = C.number('geo:size', sizes[0], { preIcon: 'type', title: L('size'), min: bp === 'm' ? 12 : 10, max: 144, mixed: sizes.some(x => x !== sizes[0]),
                     base: sizes[0], placeholder: L('mixed'), inherited: bp !== 'd' && !t.all(b => designOf(b, key)) });
             }
+            if (!size && !textBlocks && t.can('caps')) size = `<div class="hpi-seg hpi-seg-tog">${C.toggle('d:caps', !!designOf(t.b, 'caps'), { text: 'AA', title: L('caps') })}</div>`;
             if (weight || size) out += row(weight || '', size || '');
             if (textBlocks) {
                 const aligns = [['left', 'text-align-start'], ['center', 'text-align-center'], ['right', 'text-align-end']];
@@ -345,7 +346,7 @@
                 out += `<div class="hpi-r62">` + C.segmented('k:align', aligns.map(([k, icon]) => ({ v: k, icon, title: L(k), attrs: `data-align="${k}"` })), v.mixed ? null : v.value, { title: L('align') }) +
                     `<div class="hpi-seg hpi-seg-tog">${toggles.map(([id, icon, key, r]) => C.toggle(id, !r.mixed && r.value, { icon, title: L(key) })).join('')}` +
                     (caps ? C.toggle('d:caps', !caps.mixed && caps.value, { text: 'AA', title: L('caps') }) : '') + '</div></div>';
-                out += colour(t, 'k:fg', L('fg'), p.ink);
+                out += colour(t, 'k:fg', L('fg'), t.b.accent ? B.accentInk(p) : p.ink);
                 if (!t.many) {
                     const b = t.b, heading = B.heading(b), where = t.where[0];
                     if (heading) out += choose(t, 'd:heading', 'heading', B.choices.heading.map(h => [h, h.toUpperCase()]), heading);
@@ -359,8 +360,6 @@
                         out += choose(t, 'd:cta', 'button', B.choices.cta.map(v => [v, names[v] || L(v)]), 'solid');
                     }
                 }
-            } else if (t.can('caps')) {
-                out += `<div class="hpi-seg hpi-seg-tog">${C.toggle('d:caps', !!designOf(t.b, 'caps'), { text: 'AA', title: L('caps') })}</div>`;
             }
             return out;
         }
@@ -403,10 +402,15 @@
                         (src ? button('clear' + suffix, 'x', 'delete') : '') + '</div>' +
                         (src ? text('alt' + suffix, b['alt' + suffix], 'text', 'alt') : '') + '</div>';
                 }
-                const fx = designOf(b, 'focalX') ?? 50, fy = designOf(b, 'focal') ?? 50, first = b.src || b.src2 || b.src3 || '';
-                out += C.field(L('focalPoint'), C.pad('pad', fx, fy, { title: L('focalPoint'), image: first && canvas?.imageURL ? canvas.imageURL(first) : '' }) +
-                    (ed.media?.focal ? `<button type="button" class="hpi-link-btn" data-act="focal">${esc(L('focalOnCanvas'))}</button>` : '')) +
-                    slide(t, 'd:focalX', 'focalX', B.limits.focalX, 50, { unit: '%' }) + slide(t, 'd:focal', 'focal', B.limits.focal, 50, { unit: '%' });
+                if (b.type === 'image' && !b.src) out += artRow(b);
+                const first = b.src || b.src2 || b.src3 || '';
+                // The focal point moves a photo; the built-in artwork ignores it.
+                if (first) {
+                    const fx = designOf(b, 'focalX') ?? 50, fy = designOf(b, 'focal') ?? 50;
+                    out += C.field(L('focalPoint'), C.pad('pad', fx, fy, { title: L('focalPoint'), image: canvas?.imageURL ? canvas.imageURL(first) : '' }) +
+                        (ed.media?.focal && b.src ? `<button type="button" class="hpi-link-btn" data-act="focal">${esc(L('focalOnCanvas'))}</button>` : '')) +
+                        slide(t, 'd:focalX', 'focalX', B.limits.focalX, 50, { unit: '%' }) + slide(t, 'd:focal', 'focal', B.limits.focal, 50, { unit: '%' });
+                }
                 if (['hero', 'split'].includes(b.type) && t.can('layout')) {
                     out += choose(t, 'd:layout', 'layout', B.choices.layout.map(v => [v, L(v === 'normal' ? 'auto' : v)]), 'normal');
                     if (designOf(b, 'layout') === 'cover') out += slide(t, 'd:shade', 'shade', B.limits.shade, 45, { unit: '%' });
@@ -427,6 +431,20 @@
                     html: `<span class="hpi-shape${m === 'none' ? ' is-none' : ''}" style="${shapes[m]}"></span>` })), v.mixed ? null : v.value, { title: L('mask') }));
             }
             return out;
+        }
+
+        // Built-in pictures of an empty image place (key art 1 to 6), drawn with the renderer's own scene rules.
+        function artRow(b) {
+            const cur = b.art || 1;
+            return C.field(L('artwork'), `<div class="hpi-arts" role="group" aria-label="${esc(L('artwork'))}">` + [1, 2, 3, 4, 5, 6].map(k =>
+                `<button type="button" data-seg="k:art" data-value="${k}" data-fid="art:${k}" aria-pressed="${String(k === cur)}" aria-label="${esc(L('artwork'))} ${k}"><span data-art="${k}"></span></button>`).join('') + '</div>');
+        }
+        function paintArt() {
+            for (const host of pane.querySelectorAll('[data-art]')) {
+                const k = Number(host.dataset.art);
+                const css = B.designCSS({ blocks: [{ type: 'image', art: k }] }, true);
+                (host.shadowRoot || host.attachShadow({ mode: 'open' })).innerHTML = `<style>${B.styles}${css}:host{display:block;width:100%;height:100%}.art{aspect-ratio:auto;width:100%;height:100%}</style><div class="art v1${k > 1 ? ' s' + k : ''}"><span></span></div>`;
+            }
         }
 
         // ---- Border and effects
@@ -491,8 +509,8 @@
             for (const device of ['tablet', 'mobile']) {
                 if (!t.can(device + 'Pad') && !type) continue;
                 out += `<h4>${esc(L(device))}</h4>`;
-                if (t.can(device + 'Pad')) out += slide(t, 'd:' + device + 'Pad', 'pad', B.limits[device + 'Pad'], Math.min(38, b.pad));
-                if (type) out += slide(t, 'd:' + device + 'Size', B.heading(b) ? 'headingSize' : 'size', B.limits[device + 'Size'], Math.min(B.heading(b) ? size : b.size || 17, device === 'mobile' ? 38 : 54));
+                if (t.can(device + 'Pad')) out += slide(t, 'd:' + device + 'Pad', 'pad', B.limits[device + 'Pad'], Math.min(38, b.pad), { guess: true });
+                if (type) out += slide(t, 'd:' + device + 'Size', B.heading(b) ? 'headingSize' : 'size', B.limits[device + 'Size'], Math.min(B.heading(b) ? size : b.size || 17, device === 'mobile' ? 38 : 54), { guess: true });
             }
             return out;
         }
@@ -519,12 +537,14 @@
             const list = [];
             if (where === 'item') list.push(['arrange', arrangeBody(t)]);
             if (free) list.push(['arrange', heightBody(t)]);
+            const pictureFirst = t.all(x => x.type === 'image');
+            if (pictureFirst) list.push(['image', imageBody(t)]);
             list.push(['content', contentBody(t)]);
             if (!t.many && b.type === 'nav') list.push(['nav', navBody(t)]);
             if (!t.many && b.type === 'shape') list.push(['shape', shapeBody(t)]);
             if (!t.many && b.type === 'icon') list.push(['icon', iconBody(t)]);
             list.push(['typography', typographyBody(t)], ['fill', fillBody(t)]);
-            if (t.all(x => 'src' in x)) list.push(['image', imageBody(t)]);
+            if (!pictureFirst && t.all(x => 'src' in x)) list.push(['image', imageBody(t)]);
             list.push(['effects', effectsBody(t)], ['spacing', spacingBody(t)], ['responsive', responsiveBody(t)]);
             if (!t.many) list.push(['anchor', text('anchor', b.anchor || '')]);
             return list;
@@ -533,13 +553,13 @@
         function build() {
             const t = target();
             if (!t.b) return pageBody();
-            let html = sections(t).filter(([, body]) => body).map(([key, body]) => C.section(key, L(key), body, open(key))).join('');
+            let html = sections(t).filter(([, body]) => body).map(([key, body]) => C.section(key, L(key === 'spacing' ? (t.where[0] === 'item' ? 'padding' : 'spacingTitle') : key), body, open(key))).join('');
             if (!t.many && t.b.type !== 'free') html += `<div class="hpi-foot">${button('reset', 'rotate-ccw', 'resetStyle', true)}</div>`;
             return html;
         }
         function context() {
             const t = target(), bar = q('.hpb-context');
-            bar.innerHTML = t.b ? `<strong>${esc(L(t.b.type))}${t.many ? ' ×' + t.bs.length : ''}</strong>` +
+            bar.innerHTML = t.b ? `<strong>${esc(t.many ? label('selectionCount', { count: t.bs.length }) : L(t.b.type))}</strong>` +
                 button('up', 'arrow-up') + button('down', 'arrow-down') + button('duplicate', 'copy') + button('delete', 'trash') + button('page', 'settings') :
                 `<strong>${esc(L('page'))}</strong>`;
             if (!t.b) return;
@@ -566,6 +586,7 @@
             pane.dataset.sel = key;
             pane.dataset.path = state.path;
             pane.scrollTop = same ? scroll : 0;
+            paintArt();
             ctl.rebind();
             if (focus) {
                 const el = pane.querySelector(`[data-fid="${CSS.escape(focus.fid)}"]`);
@@ -623,7 +644,8 @@
                 if (key === 'align') {
                     b.align = value === 'spread' ? 'left' : value;
                     if (b.type === 'banner') { if (value === 'spread') delete b.stacked; else b.stacked = true; }
-                } else if (['bold', 'italic', 'reverse'].includes(key)) {
+                } else if (key === 'art') { if (Number(value) > 1) b.art = Number(value); else delete b.art; }
+                else if (['bold', 'italic', 'reverse'].includes(key)) {
                     if (value) b[key] = true; else delete b[key];
                 } else if (value === '' || value == null) delete b[key];
                 else b[key] = ['pad', 'radius', 'size'].includes(key) ? Number(value) : value;

@@ -239,16 +239,21 @@
             });
             panel = { el, list, opener, stop, index: at };
 
+            // The panel stays on the stage (below the top bar) and opens on the side of the "+" with more room.
             const bounds = ed.shell.getBoundingClientRect();
-            const near = anchor ? anchor.getBoundingClientRect() : ed.q('.hpb-stage').getBoundingClientRect();
-            const width = Math.min(440, bounds.width - 24);
+            const stage = ed.q('.hpb-stage').getBoundingClientRect();
+            const near = anchor ? anchor.getBoundingClientRect() : { left: stage.left + stage.width / 2, width: 0, top: stage.top + 56, bottom: stage.top + 56 };
+            const margin = 8, gap = 10;
+            const roomBelow = stage.bottom - near.bottom - gap - margin, roomAbove = near.top - stage.top - gap - margin;
+            const below = roomBelow >= 480 || roomBelow >= roomAbove;
+            const width = Math.min(440, stage.width - 2 * margin);
             el.style.width = width + 'px';
-            el.style.maxHeight = Math.max(240, Math.min(580, bounds.height - 24)) + 'px';
-            el.style.left = clamp(near.left + near.width / 2 - bounds.left - width / 2, 12, Math.max(12, bounds.width - width - 12)) + 'px';
+            el.style.maxHeight = Math.max(160, Math.min(580, stage.height - 2 * margin, below ? roomBelow : roomAbove)) + 'px';
             const height = el.offsetHeight;
-            const below = (anchor ? near.bottom : near.top + 56) - bounds.top + 10;
-            const top = below + height > bounds.height - 12 && anchor ? near.top - bounds.top - height - 10 : below;
-            el.style.top = clamp(top, 12, Math.max(12, bounds.height - height - 12)) + 'px';
+            const left = clamp(near.left + near.width / 2 - width / 2, stage.left + margin, stage.right - width - margin);
+            const top = clamp(below ? near.bottom + gap : near.top - gap - height, stage.top + margin, stage.bottom - height - margin);
+            el.style.left = left - bounds.left + 'px';
+            el.style.top = top - bounds.top + 'px';
 
             // The panel keeps its keys to itself: the editor's shortcuts must not see typing in the search field.
             el.addEventListener('keydown', e => {

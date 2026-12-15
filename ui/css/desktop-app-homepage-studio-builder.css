@@ -115,7 +115,8 @@
 /* A floating toast at the bottom centre of the stage; it never moves the layout. */
 .hpb-message {
     position:absolute; z-index:3; left:calc(50% - 23px); bottom:16px; transform:translateX(-50%);
-    display:flex; align-items:center; gap:8px; max-width:min(520px,calc(100% - 32px)); padding:9px 14px;
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 10px;
+    width:max-content; max-width:min(520px,calc(100% - 24px)); padding:9px 14px;
     border:1px solid var(--hpb-line); border-radius:12px; overflow-wrap:anywhere; pointer-events:auto;
     background:var(--vd-mat-panel,var(--hp-surface-strong,#22262e)); color:var(--hp-text);
     box-shadow:0 8px 28px #0006; animation:hpb-toast .16s ease-out;
@@ -196,6 +197,7 @@
 .hpb-palette button>svg { width:18px; height:18px; color:var(--hp-accent); }
 .hpb-palette .hpb-tl { text-align:center; }
 .hpb-sections:empty,.hpb-layers:empty { display:none; }
+.hpb-layer-empty { margin:0; padding:14px 8px; color:var(--hp-muted); font-size:12px; line-height:1.5; }
 .hpb-settings { border-left:1px solid var(--hpb-line); }
 .hpb-context { padding:10px 9px; border-bottom:1px solid var(--hpb-line); flex-wrap:wrap; gap:3px; }
 .hpb-context strong { margin-right:auto; font-size:13px; overflow-wrap:anywhere; }

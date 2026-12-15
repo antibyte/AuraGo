@@ -291,11 +291,14 @@
             }
             // Icon-only bar: outside the paper when there are 44 px, else inside the left edge (6 px).
             const side = vis.l <= -44 ? 'is-left' : 'is-in';
-            const barH = 5 * 30 + 10;
-            let y = Math.max(top + 8, vis.t + 8);
+            // Narrow stage: only for a selected section, as a horizontal bar inside its top edge.
+            const compact = side === 'is-in' && vis.r - vis.l < 560;
+            const own = entries.length === 1 && entries[0].section && entries[0].P === P;
+            const barH = compact ? 32 : 5 * 30 + 10;
+            let y = compact ? Math.max(top, vis.t) + 4 : Math.max(top + 8, vis.t + 8);
             y = Math.max(top + 4, Math.min(y, bottom - barH - 8));
-            show(bar, true);
-            cls(bar, 'hpb-secbar ' + side);
+            show(bar, !compact || own);
+            cls(bar, 'hpb-secbar ' + (compact ? 'is-top' : side));
             css(bar, `transform:translate(${r2(sn(side === 'is-in' ? Math.max(0, vis.l) : 0))}px,${r2(sn(y))}px)`);
             attr(bar, 'data-section', String(P));
             // "Arrange freely" pill: top right inside the section, kept within the visible stage.

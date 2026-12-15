@@ -32,7 +32,7 @@
         return `<div class="hpi-sl${set ? '' : ' is-auto'}"><span class="hpi-t">${esc(o.title)}</span>` +
             `<input type="range" class="hpi-range" data-ctl="${esc(id)}" data-fid="${esc(id)}:range" min="${min}" max="${max}" step="${o.step || 1}" ` +
             `value="${set ? value : o.initial}" aria-label="${esc(o.title)}"${o.attrs ? ' ' + o.attrs : ''}>` +
-            number(id, value, { min, max, unit: o.unit, placeholder: o.auto, title: o.title }) +
+            number(id, value, { min, max, unit: set || /^-?\d+$/.test(o.auto || '') ? o.unit : '', placeholder: o.auto, title: o.title }) +
             (o.reset ? `<button type="button" class="hpi-x" data-reset="${esc(id)}" data-fid="${esc(id)}:reset" title="${esc(o.reset)}" ` +
                 `aria-label="${esc(o.reset)} · ${esc(o.title)}"${set ? '' : ' disabled'}>${glyph('rotate-ccw', 13)}</button>` : '<span class="hpi-x"></span>') + '</div>';
     }
@@ -78,7 +78,7 @@
         return `<div class="hpi-col" data-colour="${esc(id)}" data-value="${esc(value || '')}" data-tokens="${o.tokens ? 1 : ''}" ` +
             `data-optional="${o.optional ? 1 : ''}" data-title="${esc(o.title || '')}">` +
             `<button type="button" class="hpi-swatch" data-open="colour" data-fid="${esc(id)}:open" aria-haspopup="dialog" aria-expanded="false" ` +
-            `aria-label="${esc(o.title || '')}: ${esc(name)}"><i class="hpi-chip${value ? '' : ' is-none'}" style="--c:${esc(hexColour.test(shown) ? shown : 'transparent')}"></i>` +
+            `aria-label="${esc(o.title || '')}: ${esc(name)}"><i class="hpi-chip${hexColour.test(shown) ? '' : ' is-none'}" style="--c:${esc(hexColour.test(shown) ? shown : 'transparent')}"></i>` +
             `<span>${esc(name)}</span></button>` +
             `<input type="color" class="hpi-native" tabindex="-1" aria-hidden="true" data-ctl="${esc(id)}" value="${native}"${o.attrs ? ' ' + o.attrs : ''}></div>`;
     }
@@ -294,7 +294,7 @@
                     used.map(hex => chip(hex, hex, hex.toUpperCase(), value)).join('') + '</div>' : '') +
                 `<div class="hpi-hexrow"><i class="hpi-chip is-live"></i><input type="text" class="hpi-hex" maxlength="7" spellcheck="false" autocomplete="off" aria-label="${esc(label('hex'))}">` +
                 `<button type="button" data-native title="${esc(label('pickColor'))}" aria-label="${esc(label('pickColor'))}">${glyph('pipette', 16)}</button></div>` +
-                (wrap.dataset.optional ? `<button type="button" class="hpi-none" data-pick="">${esc(label('noColor'))}</button>` : '');
+                (wrap.dataset.optional ? `<button type="button" class="hpi-none" data-pick="">${esc(label('reset'))}</button>` : '');
             const off = new AbortController();
             pop = { id, el, trigger, value, page, off };
             shell.append(el);

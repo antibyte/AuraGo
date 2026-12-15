@@ -61,14 +61,18 @@
     font-family: inherit; font-size: 12px; line-height: 1; font-variant-numeric: tabular-nums; outline: 0;
 }
 .hpb .hpb-props .hpi-num.is-bare input { padding-inline: 8px 4px; }
-.hpb .hpb-props .hpi-num input::placeholder { color: var(--hp-muted); opacity: .8; }
+.hpb .hpb-props .hpi-num input::placeholder { color: var(--hp-muted); font-style: italic; opacity: .8; }
 .hpi-unit { flex: none; padding-right: 7px; color: var(--hp-muted); font-size: 10.5px; }
 .hpi-num.is-inherited input { color: var(--hp-muted); font-style: italic; }
 .hpi-num.is-disabled { opacity: .45; }
 .hpi-num.is-disabled .hpi-pre { cursor: default; }
 
 /* slider row: caption, range, number, reset */
-.hpi-sl { display: grid; grid-template-columns: minmax(48px, 72px) minmax(0, 1fr) 56px 22px; align-items: center; gap: 6px; }
+.hpi-sl { display: grid; grid-template-columns: minmax(0, 1fr) 64px; grid-template-areas: "t x" "r n"; align-items: center; gap: 2px 8px; }
+.hpi-sl > .hpi-t { grid-area: t; }
+.hpi-sl > .hpi-range { grid-area: r; }
+.hpi-sl > .hpi-num { grid-area: n; }
+.hpi-sl > .hpi-x { grid-area: x; justify-self: end; }
 .hpb .hpb-props .hpi-range { width: 100%; height: 20px; margin: 0; padding: 0; border: 0; background: transparent; }
 .hpi-sl.is-auto .hpi-range { opacity: .5; }
 .hpb .hpb-props .hpi-x { display: grid; place-items: center; width: 22px; min-width: 22px; min-height: 22px; height: 22px; padding: 0; border: 0; background: transparent; color: var(--hp-muted); }
@@ -136,9 +140,10 @@
 .hpi-thumb { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--hpi-radius); background: var(--hpi-field) center / cover no-repeat; color: var(--hp-muted); box-shadow: inset 0 0 0 1px var(--hpb-line); }
 .hpi-photo-actions { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .hpb .hpb-props .hpi-photo-actions > :is(button, .hpi-btn) { min-width: 28px; padding: 0 6px; }
-.hpb .hpb-props .hpi-photo-actions .hpi-wide { flex: 1 1 88px; }
+.hpb .hpb-props .hpi-photo-actions .hpi-wide { flex: 1 1 100%; white-space: nowrap; background: var(--hp-accent-soft); border-color: var(--hp-accent-ring); }
+.hpb .hpb-props .hpi-photo-actions .hpi-wide > span { overflow: hidden; text-overflow: ellipsis; }
 .hpb .hpb-props .hpi-photo-actions [data-ai] { color: var(--hp-accent); }
-.hpi-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 28px; border: 1px solid var(--hpb-line); background: var(--hp-control, transparent); cursor: pointer; }
+.hpb .hpb-props .hpi-btn { display: inline-flex; box-sizing: border-box; height: 28px; margin: 0; padding: 0 6px; border-radius: var(--hpi-radius); line-height: 1; align-items: center; justify-content: center; gap: 6px; min-height: 28px; border: 1px solid var(--hpb-line); background: var(--hp-control, transparent); cursor: pointer; }
 .hpi-btn:hover { border-color: var(--hp-accent); background: var(--hp-control-hover); }
 .hpi-btn:has(input:focus-visible) { outline: 2px solid var(--hp-accent); outline-offset: 1px; }
 .hpi-shape { display: block; width: 16px; height: 16px; --corner: 3px; background: currentColor; }
@@ -166,3 +171,16 @@
 @media (prefers-reduced-motion: reduce) {
     .hpb .hpb-props summary svg, .hpi-check input::after { transition: none; }
 }
+
+/* built-in artwork choices */
+.hpi-arts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.hpb .hpb-props .hpi-arts button { display: block; min-width: 0; min-height: 0; aspect-ratio: 1; padding: 2px; overflow: hidden; }
+.hpi-arts [data-art] { display: block; width: 100%; height: 100%; border-radius: 4px; overflow: hidden; pointer-events: none; }
+
+/* one-row header */
+.hpb .hpb-context { flex-wrap: nowrap; gap: 2px; padding-inline: 8px; }
+.hpb .hpb-context strong { flex: 1; min-width: 0; width: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+.hpb .hpb-context button { flex: none; min-width: 26px; width: 26px; min-height: 26px; height: 26px; padding: 0; }
+.hpb .hpb-context button > svg { width: 15px; height: 15px; }
+.hpi-btn svg { display: block; width: 15px; height: 15px; }
+.hpi-photo-actions { align-items: stretch; }

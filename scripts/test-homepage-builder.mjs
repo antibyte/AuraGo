@@ -531,6 +531,21 @@ const appsDir = fileURLToPath(new URL('../ui/js/desktop/apps/', import.meta.url)
         assert.ok(d.includes('.b0-0-1>.inner .cta{padding:13px 23px}'));
     });
 
+    test('flow: a small icon beside one text line stays in a row with it', () => {
+        const s = section([item('heading', [100, 20, 600, 60]),
+            item('icon', [100, 200, 32, 32]), item('text', [150, 202, 400, 28]),
+            item('icon', [100, 260, 32, 32]), item('text', [150, 262, 400, 28]),
+            item('icon', [100, 400, 64, 64]), item('text', [190, 410, 300, 100], { text: 'long' }),
+            item('icon', [100, 600, 100, 100]), item('text', [230, 620, 300, 40])]);
+        const r = J(F.flow(s).rects);
+        assert.deepEqual([r[1][0], r[1][2], r[2][0], r[2][2]], [0, 32, 50, 300]);
+        assert.ok(r[2][1] >= r[1][1] - 2 && Math.abs((r[1][1] + 16) - (r[2][1] + r[2][3] / 2)) <= 2);
+        assert.equal(r[3][1] + 32 + 0 > r[1][1] + 32, true);
+        assert.equal(r[4][0], 50);
+        assert.ok(r[5][0] === 0 && r[6][0] === 84 && r[6][2] === 266 && r[6][1] >= r[5][1]);
+        assert.ok(r[8][1] >= r[7][1] + r[7][3], 'a large icon is not paired');
+    });
+
     console.log(count + ' T2 tests passed');
 
 }

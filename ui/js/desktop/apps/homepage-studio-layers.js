@@ -27,7 +27,10 @@
         const line = document.createElement('div');
         line.className = 'hpb-layer-line';
         line.hidden = true;
-        container.replaceChildren(list, line);
+        const hint = document.createElement('p');
+        hint.className = 'hpb-layer-empty';
+        hint.textContent = lab('layersEmpty');
+        container.replaceChildren(list, line, hint);
 
         const pathOf = (P, j) => P + '.0.' + j;
         const excerpt = b => {
@@ -141,6 +144,7 @@
             const had = container.contains(document.activeElement);
             rows = buildRows();
             byKey = new Map(rows.map(r => [r.key, r]));
+            hint.hidden = rows.length > 0;
             const tabKey = byKey.has(focusKey) ? focusKey : (rows.find(r => r.selected) || rows[0] || {}).key;
             rows.forEach((r, i) => {
                 r.tab = r.key === tabKey;

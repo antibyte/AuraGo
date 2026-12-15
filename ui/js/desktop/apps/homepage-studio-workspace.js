@@ -159,6 +159,12 @@
         tabs.innerHTML = titles.map((key,i) => `<button type="button" data-tab="${key}" title="${esc(label(names[key]))}" aria-label="${esc(label(names[key]))}">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${icons[i]}"/></svg></button>`).join('');
         let tab = 'blocks', last;
+        // Findings read as short instructions; the generic field labels stay for the other places.
+        const finding = (key, text) => {
+            if (key === 'href') return label(text === 'mailto:studio@example.org' ? 'check_hrefExample' : 'check_href');
+            if (key === 'alt') return label(text === 'icon' ? 'check_altIcon' : 'check_alt');
+            return label(['title', 'description', 'anchor'].includes(key) ? 'check_' + key : key);
+        };
         const detail = (key, text) => ['offscreen'].includes(key) ? label(devices[text]) : text;
         function refresh({ name, names: files, limit, other }) {
             last = { name, names: files, limit, other };
@@ -174,7 +180,7 @@
                 const warnings = report.issues.map(({ key,path,detail: text }) => {
                     const block = file === name && path ? label(B.locate(state.page,path).block.type) : '';
                     return `<button type="button" data-jump="${path}" data-file="${esc(file)}">
-                        <b>${esc(label(key))}</b><small>${esc([block,detail(key,text)].filter(Boolean).join(' · '))}</small></button>`;
+                        <b>${esc(finding(key,text))}</b><small>${esc([block,detail(key,text)].filter(Boolean).join(' · '))}</small></button>`;
                 }).join('');
                 return `<h4>${esc(file)} · ${Math.ceil(report.bytes / 1024)} KiB</h4>` + (warnings || `<p>✓ ${esc(label('passed'))}</p>`);
             }).join('');

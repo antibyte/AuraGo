@@ -596,6 +596,11 @@
                 const x0 = Math.min(...parts.map(r => r.x)), y0 = Math.min(...parts.map(r => r.y));
                 box = { x: x0, y: y0, w: Math.max(...parts.map(r => r.x + r.w)) - x0, h: Math.max(...parts.map(r => r.y + r.h)) - y0 };
             }
+            // Over the dark stage a dark ghost vanishes: it gets a paper coloured backing until its centre is over the paper.
+            const back = document.createElement('div');
+            back.style.cssText = 'position:absolute;pointer-events:none;border-radius:8px;opacity:0;box-shadow:0 0 0 6px ' + B.cssColor(p.paper || '#ffffff') + ';' +
+                'background:' + B.cssColor(p.paper || '#ffffff') + ';left:' + box.x + 'px;top:' + box.y + 'px;width:' + box.w + 'px;height:' + box.h + 'px';
+            root.insertBefore(back, main);
             return {
                 w: box.w, h: box.h,
                 // px, py: paper px of the top-left corner. Screen position and scale come from the live paper rectangle.
@@ -604,6 +609,8 @@
                     const pg = geo(), lr = fly.getBoundingClientRect(), kl = lr.width / (fly.offsetWidth || 1) || 1;
                     const x = (pg.left + (px - box.x) * pg.k - lr.left) / kl, y = (pg.top + (py - box.y) * pg.k - lr.top) / kl;
                     gh.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + (pg.k / kl) + ')';
+                    const mx = px + box.w / 2, my = py + box.h / 2;
+                    back.style.opacity = mx < 0 || mx > cw || my < 0 || my > host.offsetHeight ? '1' : '0';
                     gh.style.visibility = 'visible';
                 },
                 remove() {

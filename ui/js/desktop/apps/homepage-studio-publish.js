@@ -237,9 +237,15 @@
             q('.hpu-source small').textContent = files.length+' · HTML  /  '+Math.ceil(site.size/1024)+' KiB';
             q('details').hidden = false;
             q('summary').textContent = text('pages')+' ('+files.length+')'+(warnings.length ? ' · '+label('checks')+' ('+warnings.length+')' : '');
+            // Same short instructions as the checks panel of the sidebar.
+            const finding = ({key, detail}) => {
+                if (key === 'href') return label(detail === 'mailto:studio@example.org' ? 'check_hrefExample' : 'check_href');
+                if (key === 'alt') return label(detail === 'icon' ? 'check_altIcon' : 'check_alt');
+                return label(['title','description','anchor'].includes(key) ? 'check_'+key : key);
+            };
             for (const [file,check] of site.results) {
                 const row = document.createElement('li');
-                row.textContent = file + (check.issues.length ? ' · '+[...new Set(check.issues.map(i=>label(i.key)))].join(' · ') : '');
+                row.textContent = file + (check.issues.length ? ' · '+[...new Set(check.issues.map(finding))].join(' · ') : '');
                 q('ul').append(row);
             }
             destinations = info.destinations;

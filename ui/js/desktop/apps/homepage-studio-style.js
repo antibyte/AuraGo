@@ -94,12 +94,18 @@
     const shadow = (level, glass) => [elevations[level], glass ? rim : ''].filter(Boolean).join(',');
 
     // Bottom edge of a section: an irregular polygon that never changes the layout box.
+    // 49 points over the width (k/48), x in tenths of a percent. Heights are the raised share of --edge in
+    // permille; the crest never reaches 100 % so the next section always starts at or above the highest point.
+    const WAVE = [500, 624, 740, 839, 916, 964, 980, 964, 916, 839, 740, 624, 500, 376, 260, 161, 84, 36, 20, 36, 84, 161, 260, 376];
+    const tenths = t => t % 10 ? Math.floor(t / 10) + '.' + (t % 10) : String(t / 10);
+    const permille = p => p <= 0 ? '0' : p >= 1000 ? '1' : '.' + String(p).padStart(3, '0').replace(/0+$/, '');
     function edgePolygon(shape) {
         if (shape === 'slant') return 'polygon(0 0,100% 0,100% 100%,0 calc(100% - var(--edge)))';
         const rows = [];
-        for (let k = 20; k >= 0; k--) {
-            const f = shape === 'curve' ? (k - 10) * (k - 10) : [50, 79, 98, 98, 79, 50, 21, 2, 2, 21][k % 10];
-            rows.push(k * 5 + '% calc(100% - var(--edge)*' + factor(f) + ')');
+        for (let k = 48; k >= 0; k--) {
+            const p = shape === 'curve' ? Math.round((k - 24) * (k - 24) * 1000 / 576) : WAVE[k % 24];
+            const x = k === 48 ? '100%' : k === 0 ? '0' : tenths(Math.round(k * 1000 / 48)) + '%';
+            rows.push(x + ' calc(100% - var(--edge)*' + permille(Math.min(p, 1000)) + ')');
         }
         return 'polygon(0 0,100% 0,' + rows.join(',') + ')';
     }
