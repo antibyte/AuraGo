@@ -590,9 +590,66 @@ async function p2Content() {
     p2assert.match(notice, /left-context first-character check fixed\./);
 }
 
+const p2Lex = () => p2Once('lex', () => {
+    const Lex = p2Load('ui/js/desktop/apps/synth-studio-speech-lexicon.js');
+    globalThis.SynthStudioSpeechLexicon = Lex;
+    return Lex;
+});
+const p2Dict = () => p2Once('dict', () => p2Lex().openDictionary(
+    p2fs.readFileSync(p2path.join(P2_ROOT, 'ui', 'js', 'vendor', 'speech', 'cmudict.bin')),
+    { gunzip: (b) => Promise.resolve(p2gunzipSync(b)) }));
+
+async function p2Dictionary() {
+    const Lex = p2Lex();
+    const gz = p2fs.readFileSync(p2path.join(P2_ROOT, 'ui', 'js', 'vendor', 'speech', 'cmudict.bin'));
+    p2assert.deepEqual([gz[0], gz[1]], [0x1f, 0x8b]);
+    p2assert.ok(gz.length <= 1048576, 'cmudict.bin is ' + gz.length + ' bytes');
+    const raw = p2gunzipSync(gz);
+    p2assert.equal(raw.length, 1225124);
+    p2assert.equal(p2sha(raw), '48cb718ab0886dc2a5fd2470027ccb44e846f6dece3e35d959fe4a25385ac4eb');
+    p2assert.equal(Lex.DICT_ID, 'cmud1-' + p2sha(raw).slice(0, 8));
+    const { header, body } = Lex.CMUD.decode(raw);
+    p2assert.deepEqual({ ...header, phones: header.phones.length },
+        { magic: 'CMUD', version: 1, flags: 0, phoneCount: 235, words: 126052, bodyBytes: 1224873, phones: 69 });
+    p2assert.deepEqual([header.phones[0], header.phones[68]], ['AA0', 'ZH']);
+    p2assert.equal(body.length, 1224873);
+    p2assert.throws(() => Lex.CMUD.decode(raw.subarray(0, raw.length - 1)), /length mismatch/);
+    const dict = await p2Dict();
+    p2assert.deepEqual([dict.count, dict.version], [126052, 'cmud1']);
+    p2assert.deepEqual(dict.lookup('hello'), ['HH', 'AH0', 'L', 'OW1']);
+    p2assert.deepEqual(dict.lookup('HELLO'), ['HH', 'AH0', 'L', 'OW1']);
+    p2assert.deepEqual(dict.lookup("don't"), ['D', 'OW1', 'N', 'T']);
+    p2assert.equal(dict.lookup('zzzz'), null);
+    p2assert.equal(dict.lookup(''), null);
+    const dense = Lex.CMUD.index(raw, 1);
+    for (const w of ['a', "'bout", 'speech', 'zero', 'world']) p2assert.deepEqual(dense.lookup(w), dict.lookup(w), w);
+    const viaStream = await Lex.openDictionary(gz);
+    p2assert.deepEqual(viaStream.lookup('computer'), ['K', 'AH0', 'M', 'P', 'Y', 'UW1', 'T', 'ER0']);
+    await p2assert.rejects(Lex.openDictionary(raw), /not gzip/);
+}
+
+async function p2Nrl() {
+    const Lex = p2Lex();
+    const dict = await p2Dict();
+    const words = ['the', 'of', 'and', 'to', 'in', 'is', 'you', 'that', 'it', 'was', 'for', 'are', 'with', 'have', 'this',
+        'hello', 'computer', 'robot', 'speech', 'music', 'voice', 'sing', 'song', 'world', 'number', 'time', 'people', 'water', 'night', 'dance'];
+    const bare = (list) => list.map((p) => p.replace(/[0-2]$/, '')).join(' ');
+    const exact = (opts) => words.filter((w) => bare(Lex.nrlWord(w, opts)) === bare(dict.lookup(w))).length;
+    const fixed = exact({});
+    const bug = exact({ wasserBug: true });
+    p2assert.ok(fixed >= 22, 'NRL fixed form: ' + fixed + '/30 exact, floor 22');
+    p2assert.ok(bug < fixed, 'NRL Wasser form ' + bug + ' must stay below the fixed form ' + fixed);
+    p2assert.deepEqual(Lex.nrlWord('speech'), ['S', 'P', 'IY1', 'CH']);
+    p2assert.equal(Lex.nrlWord('speech', { wasserBug: true }).slice(-1)[0], 'K');
+    p2assert.deepEqual(Lex.nrlWord('phone', { wasserBug: true }), ['F', 'W', 'AH1', 'N']);
+    p2assert.equal(Lex.NRL_RULE_COUNT, 356);
+}
+
 async function p2Text() {
     await p2BuildUnits();
     await p2Content();
+    await p2Dictionary();
+    await p2Nrl();
     // ---- p2Text calls end ----
     console.log('p2Text: ok');
 }
