@@ -18,9 +18,20 @@ export const SC01 = Object.freeze({ EH1: 2, PA0: 3, SH: 17, AH1: 21, L: 24, H: 2
 export const TI99_VOWEL = Object.freeze([10, 0, 40, 16, 16, 8, 8, 8, 8, 8, 4, 4, 4]);
 export const LEAD_F0 = Object.freeze([55, 110, 440]);
 export const LEAD_TIMES = Object.freeze(Array.from({ length: 8 }, (_, k) => 4410 + k * 1379));
-export const LEAD_CLOCKS = Object.freeze([-12, 12]);
+export const LEAD_CLOCKS = Object.freeze(Array.from({ length: 25 }, (_, k) => k - 12));   // every clock step -12..12
+const FULL_CLOCKS = Object.freeze([-12, 12]);   // the end points use every event time; the steps in between use two (0 and 4410)
+// sc01 lead grid (controller decision 2026-12-15): every semitone 440 * 2^(n/12), n = -36..10 (47 points, 55..784 Hz).
+export const SC01_GRID = Object.freeze(Array.from({ length: 47 }, (_, k) => 440 * Math.pow(2, (k - 36) / 12)));
+export const SC01_GRID_CLOCK = Object.freeze(SC01_GRID.filter((_, k) => k % 3 === 0));   // clocks other than 0: every third semitone
+export const SC01_TIMES_CLOCK = Object.freeze([0, LEAD_TIMES[0], LEAD_TIMES[3]]);       // and three event times (0 = a start at sample 0)
+export const SC01_TIMES_STEP = Object.freeze([0, LEAD_TIMES[0]]);                       // the steps between the end points
+export const REST_MS = Object.freeze([60, 100, 200, 400]);                               // sc01 "after a rest" check
+export const REST_F0 = Object.freeze([55, 110, 440]);
+export const REST_FIRST = Object.freeze({ o: 38, eh1: 2 });                              // utterance 1 before the rest
 export const GAIN_F0 = Object.freeze([40, 56.5685, 80, 113.137, 160, 226.274, 320, 452.548, 640, 905.097, 1000]);
 export const SPREAD_LIMIT = 88;       // output samples (2 ms), plan 0 section 7.1
+export const SC01_REST_ERROR_LIMIT = 176;
+export const SC01_ERROR_LIMIT = 176;  // sc01: largest error from the midpoint at clock 0 (4 ms); scales with 2^(-clock/12)
 const SUSTAIN = [0.2, 0.7];           // seconds after the event
 const ONSET_WINDOW = 88;              // 2 ms
 const ONSET_DB = -20;
@@ -175,24 +186,76 @@ export function sc01Native(eng, roms) {
   }
 }
 
+// sc01 after a rest: utterance 1 (first phone code, f0 110) and its STOP, then AH1 as a new utterance rest ms after the
+// STOP has finished. Returns the lead of the second vowel at f0, in output samples.
+export function restLead(eng, roms, firstCode, f0, restMs) {
+  const first = [{ time: 0, kind: EV.F0, value: 110 }, { time: 0, kind: EV.PHONE, code: firstCode }, { time: 0, kind: EV.STOP }];
+  const h = eng.create('sc01');
+  let end = 0;
+  try {
+    eng.loadRom(h, roms.sc01);
+    eng.play(h, first);
+    while (end < 3 * RATE) {
+      eng.render(h, 441);
+      end += 441;
+      if (eng.get(h, Abi.GET.BUSY) === 0) break;
+    }
+  } finally {
+    eng.destroy(h);
+  }
+  if (end >= 3 * RATE) throw new Error('sc01 utterance 1 never went idle');
+  const t = end + Math.round(restMs / 1000 * RATE);
+  const ev = first.concat([{ time: t - 1, kind: EV.F0, value: f0 }], vowelEvents('sc01', f0, t).slice(1));
+  return leadAt(eng, roms, 'sc01', ev, t);
+}
+
 export function measureAll(eng, roms) {
   const m = {
-    schema: 1, engineVersion: Abi.ENGINE_VERSION, leadSamples: {}, leadSpreadSamples: {}, leadByClock: {}, lagSamples: {},
+    schema: 1, engineVersion: Abi.ENGINE_VERSION, leadSamples: {}, leadSpreadSamples: {}, leadByClock: {}, leadErrorSamples: {},
+    leadErrorByClockSamples: { sc01: {} }, leadRestSamples: {}, lagSamples: {}, lagSpreadSamples: {},
     gain: { f0: GAIN_F0.slice() }, durMs: {}, native: {}, vowel: { al2: AL2.AA, sc01: SC01.AH1, ti99: TI99_VOWEL.slice() }
   };
   for (const chip of CHIPS) {
     const leads = [];
-    for (const f0 of LEAD_F0) for (const t of LEAD_TIMES) leads.push(leadAt(eng, roms, chip, vowelEvents(chip, f0, t), t));
-    m.leadSamples[chip] = int(median(leads));
+    if (chip === 'sc01') {
+      for (const f0 of SC01_GRID) for (const t of [0, ...LEAD_TIMES]) leads.push(leadAt(eng, roms, chip, vowelEvents(chip, f0, t), t));
+      m.leadSamples[chip] = int((Math.min(...leads) + Math.max(...leads)) / 2);
+      for (const [name, code] of Object.entries(REST_FIRST)) {
+        m.leadRestSamples[name] = [];
+        for (const f0 of REST_F0) for (const ms of REST_MS) m.leadRestSamples[name].push(restLead(eng, roms, code, f0, ms));
+      }
+    } else {
+      for (const f0 of LEAD_F0) for (const t of (chip === 'ti99' ? [0, ...LEAD_TIMES] : LEAD_TIMES)) leads.push(leadAt(eng, roms, chip, vowelEvents(chip, f0, t), t));
+      m.leadSamples[chip] = int(median(leads));
+    }
     m.leadSpreadSamples[chip] = Math.max(...leads) - Math.min(...leads);
+    const restAll = chip === 'sc01' ? Object.values(m.leadRestSamples).flat() : [];
+    m.leadErrorSamples[chip] = Math.max(...leads.concat(restAll).map((v) => Math.abs(v - m.leadSamples[chip])));
     m.leadByClock[chip] = {};
     for (const clock of LEAD_CLOCKS) {
-      m.leadByClock[chip][String(clock)] = int(median(LEAD_TIMES.map((t) => leadAt(eng, roms, chip, vowelEvents(chip, 110, t), t, clock))));
+      const key = String(clock);
+      const full = FULL_CLOCKS.includes(clock);
+      if (clock === 0) {
+        m.leadByClock[chip][key] = m.leadSamples[chip];
+        if (chip === 'sc01') m.leadErrorByClockSamples.sc01[key] = m.leadErrorSamples.sc01;
+      } else if (chip === 'sc01') {
+        const vals = [];
+        for (const f0 of SC01_GRID_CLOCK) for (const t of (full ? SC01_TIMES_CLOCK : SC01_TIMES_STEP)) vals.push(leadAt(eng, roms, chip, vowelEvents(chip, f0, t), t, clock));
+        const mid = int((Math.min(...vals) + Math.max(...vals)) / 2);
+        m.leadByClock[chip][key] = mid;
+        m.leadErrorByClockSamples.sc01[key] = Math.max(...vals.map((v) => Math.abs(v - mid)));
+      } else {
+        const times = full ? (chip === 'ti99' ? [0, ...LEAD_TIMES] : LEAD_TIMES) : (chip === 'ti99' ? [0, LEAD_TIMES[0]] : [LEAD_TIMES[0], LEAD_TIMES[1]]);
+        m.leadByClock[chip][key] = int(median(times.map((t) => leadAt(eng, roms, chip, vowelEvents(chip, 110, t), t, clock))));
+      }
     }
   }
   const lags = [];
   for (const f0 of LEAD_F0) for (const t of LEAD_TIMES) lags.push(leadAt(eng, roms, 'sc01', lagEvents(f0, t), t));
   m.lagSamples.sc01 = int(median(lags));
+  const lagWide = lags.slice();
+  for (const f0 of SC01_GRID_CLOCK) if (!LEAD_F0.includes(f0)) for (const t of LEAD_TIMES) lagWide.push(leadAt(eng, roms, 'sc01', lagEvents(f0, t), t));
+  m.lagSpreadSamples.sc01 = Math.max(...lagWide) - Math.min(...lagWide);
   const T = LEAD_TIMES[0];
   for (const chip of CHIPS) {
     const level = (f0) => levelDb(renderVoice(eng, roms, chip, vowelEvents(chip, f0, T), at(T, SUSTAIN[1]) + 64).x, at(T, SUSTAIN[0]), at(T, SUSTAIN[1]));
@@ -215,21 +278,44 @@ export function measureAll(eng, roms) {
   return m;
 }
 
-// Plan 0 section 7.1 lead gate: spread <= 88 samples, and the lead at clock +-12 within 88 samples (2 ms) of
-// round(lead * 2^(-clock/12)).
+// Plan 0 section 7.1 lead gate. ti99 and al2: spread <= 88 samples, and the lead at clock +-12 within 88 samples (2 ms)
+// of round(lead * 2^(-clock/12)). sc01 (controller decision 2026-12-15): the lead is the midpoint of its range over f0,
+// the largest error from it at clock 0 is <= 176 samples (4 ms), and at another clock the error from that clock's
+// midpoint is <= 176 * 2^(-clock/12), with the midpoint itself within 88 samples of round(lead * 2^(-clock/12)).
+const ratio = (r) => Math.max(r.ratio, r.err !== undefined ? r.err / r.tol : 0);
 export function leadGate(m) {
   const lines = [];
   let ok = true;
   for (const chip of CHIPS) {
     const lead = m.leadSamples[chip], spread = m.leadSpreadSamples[chip];
-    const parts = [chip + ': lead ' + lead + ' (' + (lead / RATE * 1000).toFixed(2) + ' ms), spread ' + spread];
-    let good = spread <= SPREAD_LIMIT;
+    const parts = [];
+    let good = true;
+    if (chip === 'sc01') {
+      const err = m.leadErrorSamples.sc01;
+      parts.push(chip + ': lead ' + lead + ' (' + (lead / RATE * 1000).toFixed(2) + ' ms), min ' + Math.floor(lead - spread / 2) + ', max ' + Math.ceil(lead + spread / 2) + ', midpoint ' + lead + ', range ' + spread + ', error ' + err + ' (limit ' + SC01_ERROR_LIMIT + ')');
+      if (err > SC01_ERROR_LIMIT) good = false;
+    } else {
+      parts.push(chip + ': lead ' + lead + ' (' + (lead / RATE * 1000).toFixed(2) + ' ms), spread ' + spread);
+      good = spread <= SPREAD_LIMIT;
+    }
+    let worst = null;
     for (const clock of LEAD_CLOCKS) {
       const want = Math.round(lead * Math.pow(2, -clock / 12));
       const got = m.leadByClock[chip][String(clock)];
-      parts.push('clock ' + clock + ': ' + got + ' (want ' + want + ' +-' + SPREAD_LIMIT + ')');
-      if (Math.abs(got - want) > SPREAD_LIMIT) good = false;
+      const midTol = chip === 'sc01' ? Math.round(SPREAD_LIMIT * Math.pow(2, -clock / 12)) : SPREAD_LIMIT;
+      const dev = Math.abs(got - want);
+      const row = { clock, got, want, midTol, dev, ratio: dev / midTol };
+      if (chip === 'sc01') {
+        const err = m.leadErrorByClockSamples.sc01[String(clock)], tol = Math.round(SC01_ERROR_LIMIT * Math.pow(2, -clock / 12));
+        row.err = err; row.tol = tol;
+        if (err > tol) { good = false; row.bad = true; }
+      }
+      if (dev > midTol) { good = false; row.bad = true; }
+      if (row.bad) parts.push('FAILS at clock ' + clock + ': ' + got + ' (want ' + want + ' +-' + midTol + ')' + (chip === 'sc01' ? ', error ' + row.err + ' (limit ' + row.tol + ')' : ''));
+      if (!worst || ratio(row) > ratio(worst)) worst = row;
+      if (clock === -12 || clock === 12) parts.push('clock ' + clock + ': ' + got + ' (want ' + want + ' +-' + midTol + ')' + (chip === 'sc01' ? ', error ' + row.err + ' (limit ' + row.tol + ')' : ''));
     }
+    parts.push('worst of ' + LEAD_CLOCKS.length + ' steps: clock ' + worst.clock + ' off by ' + worst.dev + ' (+-' + worst.midTol + ')');
     lines.push((good ? 'GO    ' : 'NO-GO ') + parts.join(', '));
     ok = ok && good;
   }
@@ -248,6 +334,7 @@ async function main() {
   console.log('lead (samples): ' + CHIPS.map((c) => c + ' ' + m.leadSamples[c]).join(', '));
   console.log('spread (samples): ' + CHIPS.map((c) => c + ' ' + m.leadSpreadSamples[c]).join(', '));
   console.log('sc01 lag (samples): ' + m.lagSamples.sc01);
+  for (const [k, v] of Object.entries(m.leadRestSamples)) console.log('sc01 after a rest, first ' + k + ' (f0 ' + REST_F0.join('/') + ' x rest ' + REST_MS.join('/') + ' ms): ' + v.join(' '));
   for (const c of CHIPS) console.log('gain ' + c + ' (dB): ' + m.gain[c].join(' '));
   console.log('native: al2 ' + m.native.al2Hz + ' Hz, ti99 index 40 ' + m.native.ti99Idx40Hz + ' Hz, sc01 formula ' + (m.native.sc01Formula ? 'ok' : 'FAILS'));
   const gate = leadGate(m);

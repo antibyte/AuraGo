@@ -209,6 +209,73 @@ function p1Determinism(M) {
     }
 }
 
+function p1Measure(M) {
+    const eng = M.loadEngine(), roms = M.loadRoms();
+    const want = JSON.parse(readText('tools/speech-wasm/measurements.json'));
+    assert.equal(want.schema, 1);
+    assert.equal(want.engineVersion, M.Abi.ENGINE_VERSION, 'measurements.json is for another engine version');
+    assert.deepEqual(M.measureAll(eng, roms), want, 'measurements.json is stale: run node tools/speech-wasm/measure.mjs --write');
+    const gate = M.leadGate(want);
+    assert.ok(gate.ok, 'lead gate:\n' + gate.lines.join('\n'));
+
+    // D4 at a fresh event time and f0: the onset lands within 5 ms of event time + lead on every chip
+    for (const chip of M.CHIPS) {
+        const t = 10007;
+        const lead = M.leadAt(eng, roms, chip, M.vowelEvents(chip, 220, t), t);
+        assert.ok(Math.abs(lead - want.leadSamples[chip]) <= 220, chip + ' at 220 Hz: onset ' + lead + ' samples after the event, lead ' + want.leadSamples[chip]);
+    }
+
+    // AuraGo utterance start (P5): a first phone at sample 0 or 882 starts like one at 100 ms, on the chips that can show it
+    for (const chip of ['ti99', 'sc01']) {
+        for (const t of [0, 882]) {
+            const lead = M.leadAt(eng, roms, chip, M.vowelEvents(chip, 110, t), t);
+            assert.ok(Math.abs(lead - want.leadSamples[chip]) <= 176, chip + ' first event at ' + t + ': lead ' + lead + ', want ' + want.leadSamples[chip]);
+        }
+    }
+    assert.ok(want.leadErrorSamples.sc01 <= 176, 'sc01 largest lead error ' + want.leadErrorSamples.sc01);
+    // sc01 after a rest: the second utterance starts from the idle formants
+    for (const [first, f0, ms] of [['o', 110, 60], ['eh1', 440, 400]]) {
+        const lead = M.restLead(eng, roms, M.REST_FIRST[first], f0, ms);
+        assert.ok(Math.abs(lead - want.leadSamples.sc01) <= 176, 'sc01 after ' + first + ' and ' + ms + ' ms rest at ' + f0 + ' Hz: lead ' + lead);
+    }
+    for (const list of Object.values(want.leadRestSamples)) {
+        assert.equal(list.length, 12);
+        for (const v of list) assert.ok(Math.abs(v - want.leadSamples.sc01) <= 176, 'sc01 rest lead ' + v);
+    }
+
+    // probe numbers with stated tolerances
+    assert.ok(Math.abs(want.native.al2Hz / 108.70 - 1) <= 0.005, 'al2 native ' + want.native.al2Hz);
+    assert.ok(Math.abs(want.native.ti99Idx40Hz / 98.77 - 1) <= 0.005, 'ti99 native ' + want.native.ti99Idx40Hz);
+    assert.equal(want.native.sc01Formula, true, 'sc01 native pitch follows the chip formula');
+    // probe start latency at native pitch (first sample above 1e-3): al2 -0.5..4.9 ms, ti99 25.4..50.4 ms. The -20 dB
+    // onset comes later than the first sample, so the window is -2 ms .. +40 ms. sc01 is not in this loop: the probe
+    // measured event times 0..4000 without the P5 reset and with unsettled formants, so its 61.8..71.7 ms does not
+    // apply to this engine; the lead gate and the early-start checks cover sc01.
+    for (const [chip, lo, hi] of [['al2', -0.5, 4.9], ['ti99', 25.4, 50.4]]) {
+        const ms = want.leadSamples[chip] / M.RATE * 1000;
+        assert.ok(ms >= lo - 2 && ms <= hi + 40, chip + ' lead ' + ms.toFixed(2) + ' ms is outside ' + (lo - 2) + '..' + (hi + 40) + ' ms');
+    }
+    // gain tables: 113 Hz is next to the 110 Hz reference, low f0 is quieter (positive gain), high f0 louder
+    for (const chip of M.CHIPS) {
+        const g = want.gain[chip];
+        assert.equal(g.length, 11, chip + ' gain table size');
+        assert.ok(Math.abs(g[3]) <= 1.0, chip + ' gain at 113 Hz: ' + g[3]);
+        assert.ok(g[0] > 0 && g[10] < 0, chip + ' gain table slopes the wrong way: ' + g.join(' '));
+    }
+    // probe levels against native pitch: al2 +6.7 dB at 1 kHz (+-4 dB), ti99 +12.7 dB at 650 Hz (+-2 dB)
+    assert.ok(Math.abs(-want.gain.al2[10] - 6.7) <= 4, 'al2 level at 1 kHz ' + -want.gain.al2[10] + ' dB');
+    assert.ok(Math.abs(-want.gain.ti99[8] - 12.7) <= 2, 'ti99 level at 640 Hz ' + -want.gain.ti99[8] + ' dB');
+    // durations: probe "hello" = 4999 native samples on al2 (499.9 ms), 25310 on sc01 (632.75 ms)
+    const d = want.durMs;
+    assert.equal(d.al2.length, 64);
+    assert.equal(d.sc01.length, 64);
+    const al2Hello = [M.AL2.HH1, M.AL2.EH, M.AL2.LL, M.AL2.OW, M.AL2.PA4].reduce((s, c) => s + d.al2[c], 0);
+    assert.ok(Math.abs(al2Hello - 499.9) <= 2, 'al2 hello from durMs: ' + al2Hello.toFixed(2) + ' ms');
+    const scHello = [M.SC01.H, M.SC01.EH1, M.SC01.L, M.SC01.O, M.SC01.U1, M.SC01.PA0].reduce((s, c) => s + d.sc01[c], 0);
+    assert.ok(Math.abs(scHello - 632.75) <= 0.5, 'sc01 hello from durMs: ' + scHello.toFixed(2) + ' ms');
+    assert.ok(want.lagSamples.sc01 > 0, 'sc01 lag ' + want.lagSamples.sc01);
+}
+
 async function p1Engine() {
     const M = await p1Load();
     p1Vendor(M);
@@ -219,6 +286,7 @@ async function p1Engine() {
     p1Cut(M);
     p1Fricatives(M);
     p1Determinism(M);
+    p1Measure(M);
 }
 
 async function main() {
