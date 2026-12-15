@@ -247,15 +247,19 @@
             '<p class="nm-hint" role="status" aria-live="polite" data-nm-local-status></p>';
         }
 
-        function progressMarkup() {
+        function localTimeHint(duration, limit) {
             const timeLabel = seconds => {
                 const minutes = seconds % 60 === 0;
                 return new Intl.NumberFormat(lang, { style: 'unit', unit: minutes ? 'minute' : 'second' })
                     .format(minutes ? seconds / 60 : seconds);
             };
-            const hint = generation.localTimeout ? t('desktop.noisemaker_progress_local', {
-                duration: timeLabel(generation.lastParams.duration_seconds), limit: timeLabel(generation.localTimeout)
-            }) : t('desktop.noisemaker_progress_hint');
+            return t('desktop.noisemaker_progress_local', { duration: timeLabel(duration), limit: timeLabel(limit) });
+        }
+
+        function progressMarkup() {
+            const hint = generation.localTimeout
+                ? localTimeHint(generation.lastParams.duration_seconds, generation.localTimeout)
+                : t('desktop.noisemaker_progress_hint');
             const cancel = generation.cancel ? '<button type="button" class="nm-btn" data-nm-cancel>' + esc(t('desktop.cancel')) + '</button>' : '';
             return '<div class="nm-progress">' +
                 '<div class="nm-eq" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>' +
@@ -473,6 +477,8 @@
                 reason.textContent = t('desktop.noisemaker_create_disabled_quota', { used: state.used, max: state.max });
             } else if (!state.hasInput) {
                 reason.textContent = t('desktop.noisemaker_create_disabled_idea');
+            } else if (caps?.supports_controls) {
+                if (!generation.active) reason.textContent = localTimeHint(Number(form.duration_seconds), Number(caps.local_timeout_seconds) || 1800);
             } else {
                 reason.textContent = t('desktop.noisemaker_create_hint');
             }

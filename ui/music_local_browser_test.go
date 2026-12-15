@@ -181,6 +181,7 @@ func TestLocalMusicNoisemakerBrowser(t *testing.T) {
  if(path.endsWith('/generate') && window.holdSong)return new Promise((resolve,reject)=>{
     options.signal.addEventListener('abort',()=>{window.songAborted=true;reject(new DOMException('Aborted','AbortError'));},{once:true});
     window.failSong=code=>reject(Object.assign(new Error('HTTP error'),{body:{code}}));
+    window.finishSong=()=>resolve({status:'ok',title:'Piano',media_id:42,web_path:'/files/audio/piano.mp3',track:{id:42,web_path:'/files/audio/piano.mp3'}});
  });
  if(path.endsWith('/generate'))return {title:'Piano',web_path:'',daily_used:1};return {};
  }};NoisemakerApp.render(document.getElementById('host'),'music-test',ctx);
@@ -229,7 +230,9 @@ func TestLocalMusicNoisemakerBrowser(t *testing.T) {
     input('instrumental',false);
     const lyricsRequired = !document.querySelector('[data-nm-lyrics-required-hint]').hidden && document.querySelector('[data-nm-create-btn]').disabled;
     input('instrumental',true);
+    const hint=document.querySelector('[data-nm-reason]').textContent;
     return lyricsRequired && credit.href==='https://acemusic.ai/' && credit.textContent==='ACE Music' && box.width>0 && box.right<=360 &&
+        hint.includes('30 sec') && hint.includes('15 min') && !hint.includes('1–2') &&
         document.querySelector('[data-nm-field="duration_seconds"]').max==='120' &&
         document.querySelector('[data-nm-field="duration_seconds"]').value==='30' &&
         !document.querySelector('[data-nm-create-btn]').disabled;
@@ -248,6 +251,7 @@ func TestLocalMusicNoisemakerBrowser(t *testing.T) {
     const text=progress?.textContent||'';
     const last=requests.filter(r=>r.path.endsWith('/generate')).at(-1);
     return text.includes('20 sec') && text.includes('15 min') && !text.includes('1–2') &&
+        !document.querySelector('[data-nm-reason]').textContent &&
         progress.scrollWidth<=progress.clientWidth+1 && JSON.parse(last.body).duration_seconds===20;
   }`).Bool() {
 		t.Fatal("local duration, time limit or progress layout is wrong")
@@ -260,9 +264,13 @@ func TestLocalMusicNoisemakerBrowser(t *testing.T) {
 	waitForJSBool(t, page, `() => document.querySelector('.nm-error')?.textContent.includes(locale['desktop.noisemaker_local_timeout'])`)
 	page.MustEval(`() => {document.querySelector('[data-nm-retry]').click();failSong('noisemaker_duplicate');}`)
 	waitForJSBool(t, page, `() => document.querySelector('.nm-error')?.textContent.includes(locale['desktop.noisemaker_duplicate'])`)
+	page.MustEval(`() => {document.querySelector('[data-nm-retry]').click();finishSong();}`)
+	waitForJSBool(t, page, `() => !document.querySelector('.nm-error') && document.querySelector('.nm-result-title')?.textContent==='Piano' &&
+        document.querySelector('.nm-result a[download]')?.getAttribute('href')==='/files/audio/piano.mp3' &&
+        document.querySelector('[data-nm-reason]')?.textContent.includes('20 sec')`)
 	if !page.MustEval(`() => {
     const ids=requests.filter(r=>r.path.endsWith('/generate')).map(r=>r.id);
-    return ids.length===4 && new Set(ids).size===4 && ids.every(id=>/^[0-9a-f]{32}$/.test(id));
+    return ids.length===5 && new Set(ids).size===5 && ids.every(id=>/^[0-9a-f]{32}$/.test(id));
   }`).Bool() {
 		t.Fatal("unexpected submission count or reused generation ID")
 	}

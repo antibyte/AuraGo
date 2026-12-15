@@ -398,11 +398,15 @@ Server-owned HTTP and cross-component integration contracts.
 
 - `POST /api/desktop/noisemaker/generate` accepts a 128-bit hexadecimal
   `X-AuraGo-Generation-ID` per click. Claim it before lyrics, quotas, music or
-  cover work. Reject replays during execution and for an hour after completion.
-  Keep at most 1024 IDs per handler in memory, without prompts or results.
+  cover work. Never repeat work for that ID while running or for one hour
+  after completion. For a completed song, a matching session and request
+  can recover the existing track with HTTP 200. Reject other replays with
+  409, including deleted tracks. Retain at most 1024 entries per handler,
+  with a request digest and song reference, never prompts, lyrics or audio.
   Local compute deadlines and their replays return 422 `acestep_timeout`.
   The state route exposes the local inference budget in `local_timeout_seconds`.
-  Verify `TestNoisemakerAttemptReplay` and `TestNoisemakerGenerateRejectsReplayedPost`.
+  Verify `TestNoisemakerAttemptReplay`, `TestNoisemakerGenerateReplaysCompletedSong`
+  and `TestNoisemakerGenerateRejectsReplayedPost`.
 - `noisemakerRunEnhance` serves Desktop AI suggestions and automatic MiniMax lyrics. Keep a single budgeted `music_prompt` call. Allow for reasoning within every eligible route's output and context limits. Keep the smaller field allowance on ordinary routes. Never return reasoning as an idea.
 - `POST /api/desktop/noisemaker/enhance` reports `ai_unreadable` for missing or cut-off ideas, `ai_timeout` for deadlines, `ai_budget` for blocked spending and `ai_failed` for other model errors. Keep provider details out of the response. Verify `TestNoisemakerRandomIdea*`.
 

@@ -113,8 +113,10 @@ stopping the worker and optional cover generation can add time. Use **Cancel**
 to interrupt the current local request. Cancellation or an inference timeout
 stops the dedicated container during generation. After a timeout, shorten
 the song before trying again. Noisemaker sends one ID per click. The server
-blocks repeat submissions with that ID while the job runs and for one hour
-after it ends, until a server restart. Changing the profile waits for a running generation;
+prevents duplicate work while the job runs and for one hour after it ends,
+until a server restart. If a browser or proxy repeats the same request after
+success, the same session receives the existing song. If a connection drops,
+refresh the library before clicking Create again. Changing the profile waits for a running generation;
 disabling or explicitly stopping cancels it.
 
 ## Storage and access

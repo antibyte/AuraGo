@@ -7595,8 +7595,9 @@ registration lives in `internal/desktop/types.go`.
   in both modes and required lyrics when the local model has no language model.
   Flash requires lyrics or instrumental and 10–120 seconds even before the
   first profile exists. Show duration in both modes for Flash. Start with
-  30 seconds and preserve explicit edits on refresh and mode changes. Local
-  progress shows the requested duration and compute limit without a cloud ETA.
+  30 seconds and preserve explicit edits on refresh and mode changes. Show
+  local song duration and compute limit under Create or in active progress,
+  never the cloud estimate. A recovered completed song is a normal success.
   Allow demand start in standby. Keep the visible
   [ACE Music](https://acemusic.ai) link in the header for Flash generation and
   playback, including compact mode. Verify `TestLocalMusicNoisemakerBrowser`.

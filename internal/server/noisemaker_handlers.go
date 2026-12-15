@@ -782,7 +782,14 @@ func noisemakerGenerateHandler(s *Server, generate func(context.Context, *config
 			return
 		}
 
-		finish, code := attempts.begin(r.Header.Get("X-AuraGo-Generation-ID"))
+		finish, previous, code := attempts.begin(r.Header.Get("X-AuraGo-Generation-ID"))
+		if previous != nil {
+			if response := previous.response(s, cfg.Directories.DataDir, r, body); response != nil {
+				_ = json.NewEncoder(w).Encode(response)
+				return
+			}
+			code = "noisemaker_duplicate"
+		}
 		if code != "" {
 			if s.Logger != nil {
 				s.Logger.Warn("Noisemaker generation rejected", "code", code)
@@ -790,10 +797,15 @@ func noisemakerGenerateHandler(s *Server, generate func(context.Context, *config
 			writeNoisemakerAttemptError(w, code)
 			return
 		}
-		timedOut := false
-		if finish != nil {
-			defer func() { finish(timedOut) }()
+		// Record a terminal outcome before writing it to a transport that can
+		// immediately replay the POST. Other early exits remain non-retryable.
+		complete := func(outcome noisemakerAttempt) {
+			if finish != nil {
+				finish(outcome)
+				finish = nil
+			}
 		}
+		defer complete(noisemakerAttempt{})
 
 		composed := body.Prompt
 		if body.Style != "" {
@@ -852,7 +864,7 @@ func noisemakerGenerateHandler(s *Server, generate func(context.Context, *config
 		})
 		if result.Status != "ok" {
 			if cfg.UsesLocalMusic() && (result.Error == "acestep_timeout" || strings.HasSuffix(result.Error, context.DeadlineExceeded.Error())) {
-				timedOut = true
+				complete(noisemakerAttempt{timedOut: true})
 				if s.Logger != nil {
 					s.Logger.Warn("Noisemaker local generation timed out", "duration_seconds", body.DurationSeconds, "limit_seconds", cfg.MusicGeneration.Local.Defaults().TimeoutSeconds)
 				}
@@ -912,6 +924,12 @@ func noisemakerGenerateHandler(s *Server, generate func(context.Context, *config
 		if err := publishDesktopResult(r.Context(), func() error {
 			if track := noisemakerPersistTrackText(s, result.MediaID, body.Style, lyrics); track != nil {
 				response["track"] = track
+			}
+			if finish != nil {
+				complete(noisemakerAttempt{song: &noisemakerReceipt{
+					request: noisemakerRequestHash(r, body), mediaID: result.MediaID, filename: result.Filename,
+					autoLyrics: autoLyrics, coverFailed: coverError != "", cost: result.CostEstimate,
+				}})
 			}
 			return nil
 		}); err != nil {
