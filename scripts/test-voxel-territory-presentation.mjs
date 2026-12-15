@@ -768,13 +768,20 @@ async function sound() {
         stop() { this.stopped = true; },
     });
     const context = {
-        createBuffer: (_, length) => {
+        createBuffer: (_, length, sampleRate) => {
             const samples = new Float32Array(length);
-            return { getChannelData: () => samples };
+            return { getChannelData: () => samples, sampleRate };
         },
         createGain: node, createDelay: node, createWaveShaper: node, createBiquadFilter: node,
         createDynamicsCompressor: node, createBufferSource: node, createStereoPanner: node,
-        currentTime: 0, destination: {}, state: 'running', async close() {}, decodeAudioData: (data) => data,
+        currentTime: 0, destination: {}, state: 'running', async close() {},
+        decodeAudioData(data) {
+            if (!/^foley\/(stone|sand|wood|snow)/.test(data)) return data;
+            const buffer = context.createBuffer(1, 24000, 48000);
+            buffer.getChannelData(0).fill(data.endsWith('1.ogg') ? 0.18 : 0.045);
+            // Preserve the label for non-footstep uses of the same recordings.
+            return { ...buffer, path: data };
+        },
     };
     const previousWindow = globalThis.window, previousFetch = globalThis.fetch, previousAudio = globalThis.AudioContext;
     try {
@@ -785,16 +792,25 @@ async function sound() {
         audio.start(0);
         const world = { site: { blocks: [] } };
         const actors = [0, 1].map((id) => ({ id, x: 0, z: 0, yaw: 0, role: 0 }));
-        const contacts = [1, 2].map((side) => ({ type: 'foot', side, id: 1, x: 0, y: 0, z: 0 }));
-        audio.consume(contacts, { actors, player: 1, index: 1 }, world);
-        await new Promise((resolve) => setImmediate(resolve));
-        assert.deepEqual(
-            played
-                .filter((n) => n.buffer.startsWith('foley/sand'))
-                .map((n) => n.buffer)
-                .sort(),
-            ['foley/sand1.ogg', 'foley/sand2.ogg'],
-        );
+        const contacts = Array.from({ length: 14 }, (_, i) => ({ type: 'foot', side: 1 + i % 2, id: 1, x: 0, y: 0, z: 0 }));
+        for (const contact of contacts) {
+            audio.consume([contact], { actors, player: 1, index: 1 }, world);
+            await new Promise((resolve) => setImmediate(resolve));
+        }
+        const boots = played.filter(n => n.buffer.getChannelData);
+        assert.equal(boots.length, contacts.length);
+        for (const side of [0, 1]) {
+            const same = boots.filter((_, i) => i % 2 === side);
+            assert.equal(new Set(same.map(n => n.buffer)).size, 4);
+            assert.equal(new Set(same.map(n => n.playbackRate.value)).size, 5);
+        }
+        for (const n of boots) {
+            const samples = n.buffer.getChannelData(0);
+            assert.equal(samples[0], 0);
+            assert.equal(samples.at(-1), 0);
+            const rms = Math.sqrt(samples.reduce((sum, v) => sum + v * v, 0) / n.buffer.sampleRate);
+            assert.ok(Math.abs(rms - 0.033) < 0.0001);
+        }
         const debris = [
             { type: 'splinter', x: 2, z: 1, stage: 1, cover: 3 },
             { type: 'blast', x: 2, z: 1, code: 'fuel' },
@@ -802,8 +818,9 @@ async function sound() {
         ];
         audio.consume(debris, { actors, player: 1 }, world);
         await new Promise((resolve) => setImmediate(resolve));
-        const cues = played.filter((n) => /wood|metal/.test(n.buffer));
-        assert.deepEqual(cues.map((n) => n.buffer).sort(), ['foley/metal.ogg', 'foley/wood2.ogg']);
+        const label = n => n.buffer.path ?? n.buffer;
+        const cues = played.filter((n) => /wood|metal/.test(label(n)));
+        assert.deepEqual(cues.map(label).sort(), ['foley/metal.ogg', 'foley/wood2.ogg']);
         assert.ok(cues.every((n) => n.playbackRate.value > 0 && n.playbackRate.value < 1));
         const shot = (id) => ({ type: 'shot', id, x: 0, z: 0.42, tx: 20, tz: 2 });
         const events = [...Array.from({ length: 60 }, () => shot(0)), shot(1)];

@@ -575,10 +575,19 @@ function fallingDamage() {
     place(outside, s.x + 3, lower, s.z);
     place(shielded, s.x, lower, s.z).shield = 2;
     place(escaping, s.x, lower, s.z);
-    advance(g, 7);
+    for (let i = 0; i < 7; i++) {
+        advance(g, 1);
+        steer(g, escaping, 1 / 30);
+        steer(g, protectedBot, 1 / 30);
+    }
     assert.equal(player.hp, 120, 'crushed before physical contact');
-    escaping.x -= 4;
-    advance(g, 55);
+    assert.ok(escaping.escape, 'upper floor failed to react to falling masonry');
+    assert.equal(protectedBot.escape, null, 'safe under an intact intermediate floor');
+    for (let i = 0; i < 55; i++) {
+        advance(g, 1);
+        steer(g, escaping, 1 / 30);
+    }
+    assert.equal(escaping.y, lower, 'escape ran off a ledge');
     assert.ok(player.human && player.hp > 0 && player.hp < 120 && player.hitAt > 0);
     assert.equal(g.events.filter(e => e.type === 'crush' && e.id === player.id).length, 1);
     for (const a of [protectedBot, outside, shielded, escaping]) assert.equal(a.hp, 120);

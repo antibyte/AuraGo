@@ -5,6 +5,7 @@ import { dist } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { think, steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
 import { cover } from '../ui/js/desktop/apps/voxel-territory/teamplay.js';
 import { revive } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
+import { checkPerception } from './test-voxel-territory-perception.mjs';
 import { nearest, point, rebuild, trace, visible } from '../ui/js/desktop/apps/voxel-territory/world.js';
 
 // Measure from the actual pose at shot time, independently of any planned cover.
@@ -265,6 +266,7 @@ function flanks() {
 }
 
 export function checkTeamplay() {
+    checkPerception();
     craterCrossing();
     relay();
     guardPost();

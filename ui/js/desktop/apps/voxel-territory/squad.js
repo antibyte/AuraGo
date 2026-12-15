@@ -10,6 +10,8 @@ import { primary } from './loadout.js';
 import { sidestepFire } from './heat.js';
 import { wants } from './supplies.js';
 import { teamGoal, posture, approachStep } from './teamplay.js';
+import { inView, listenYaw, seesEnemy } from './perception.js';
+import { evacuate } from './evacuation.js';
 
 // Decisions run at 5 Hz, spread across different simulation ticks. Only the
 // last observed position is retained when a contact disappears.
@@ -21,13 +23,11 @@ function perceive(g, a) {
         const dx = b.x - a.x,
             dz = b.z - a.z,
             ds = dx * dx + dz * dz;
-        if (ds > (a.role === 4 && a.y >= 3.2 ? 52 : 38) ** 2) continue;
+        if (!inView(g.world, a, b)) continue;
         if (b.disguise > g.time && !expose(g, a, b)) continue;
         // Don't immediately waste a new uniform on a routine encounter.
         if (a.disguise > g.time && (g.time - a.concealedAt < 4 || dist(a, g.objective) > 7 || ds > 81)) continue;
-        const bearing = wrap(Math.atan2(dz, dx) - a.yaw);
         const heard = ds < 18 ** 2 && g.time - b.lastShot < 0.5;
-        if (Math.abs(bearing) > 1.35 && ds > 16 && !heard && a.alert < g.time) continue;
         // Prefer continuing an engagement, protecting a helper, or interrupting objective work.
         const threatening = heard && Math.cos(b.yaw - Math.atan2(-dz, -dx)) > 0.92;
         const score =
@@ -44,23 +44,9 @@ function perceive(g, a) {
     if (best !== a.target) a.ready = g.time + 0.22 + 0.33 * (1 - a.focus) + 0.13 * (1 - g.difficulty);
     a.target = best;
     if (best) {
+        a.listen = null;
         a.memory = sighting(g, best);
         a.lookUntil = g.time + 1.6;
-    } else if (g.time > a.lookUntil) {
-        // A scout's report changes facing only. Firing still requires a new sighting.
-        const marked = g.actors.find(
-            (b) =>
-                b.team !== a.team &&
-                b.hp &&
-                b.disguise <= g.time &&
-                b.mark > g.time &&
-                dist(a, b) < 24 &&
-                visible(g.world, a, b),
-        );
-        if (marked) {
-            a.memory = { x: marked.x, z: marked.z };
-            a.lookUntil = g.time + 0.8;
-        }
     }
 }
 // The regular map runner yields the passage to a contact-driven diversion.
@@ -138,6 +124,7 @@ function shelter(g, a) {
 }
 
 export function think(g, a) {
+    if ((g.world.falling.length || a.escape) && evacuate(g, a)) return;
     perceive(g, a);
     const o = g.objective,
         attack = a.team === g.attack;
@@ -266,39 +253,6 @@ export function think(g, a) {
         if (patch) propose(60, 'verge', patch);
     }
     if (a.retreat?.until > g.time) propose(140, 'withdraw', a.retreat);
-    if (onStreet(g.world, a) && !a.crossing && !a.perch)
-        for (const f of g.world.falling) {
-            // Escape the footprint of a failing structure or the swept line
-            // of a falling tree. Neither has a single exterior wall normal.
-            if (f.frame || f.timber || f.fragment) {
-                const dx = a.x - f.x, dz = a.z - f.z;
-                let x, z;
-                if (f.timber) {
-                    const along = dx * f.ux + dz * f.uz;
-                    const side = dz * f.ux - dx * f.uz;
-                    if (along < -0.7 || along > f.extent + 0.8 || Math.abs(side) > 1.4) continue;
-                    const step = (side < 0 ? -2.35 : 2.35) - side;
-                    x = a.x - step * f.uz;
-                    z = a.z + step * f.ux;
-                } else {
-                    const rx = (f.frame?.width || 1) / 2 + 1.8;
-                    const rz = (f.frame?.depth || 1) / 2 + 1.8;
-                    if (Math.abs(dx) > rx || Math.abs(dz) > rz) continue;
-                    const across = rx - Math.abs(dx) < rz - Math.abs(dz);
-                    x = across ? f.x + (dx < 0 ? -1 : 1) * (rx + 1) : a.x;
-                    z = across ? a.z : f.z + (dz < 0 ? -1 : 1) * (rz + 1);
-                }
-                const cell = nearest(g.world, x, z);
-                if (field(g.world, a)[cell]) propose(150, 'withdraw', point(cell));
-                continue;
-            }
-            const out = f.side * ((f.n ? a.z : a.x) - f.wall);
-            if (out < -0.4 || out > 2.8 || Math.abs(f.n ? a.x - f.x : a.z - f.z) > 2.45) continue;
-            const x = a.x + (f.n ? 0 : f.side * (3.4 - out));
-            const z = a.z + (f.n ? f.side * (3.4 - out) : 0);
-            const cell = nearest(g.world, x, z);
-            if (field(g.world, a)[cell]) propose(150, 'withdraw', point(cell));
-        }
     // Finish the lip first so a flanker takes the exit path on the very
     // same decision instead of turning back towards the shaft for one step.
     const passage = passageGoal(g, a, attack);
@@ -419,6 +373,17 @@ function walk(g, a, dx, dz, dt) {
 }
 
 export function steer(g, a, dt) {
+    // Check warnings at the movement rate. The first pieces may already
+    // have broken loose by the time the next ordinary decision is due.
+    if ((g.world.falling.length || a.escape) && evacuate(g, a)) {
+        const x = a.escape.x - a.x, z = a.escape.z - a.z, d = Math.hypot(x, z);
+        const speed = Math.min(8.6, d * 9) / (d || 1);
+        if (d > 0.2) a.yaw = wrap(a.yaw + clamp(wrap(Math.atan2(z, x) - a.yaw), -dt * 5, dt * 5));
+        walk(g, a, x * speed, z * speed, dt);
+        return;
+    }
+    // A new pose must pass the same test as first contact, including on a ladder.
+    if (a.target && !seesEnemy(g, a, a.target)) a.target = null;
     // New orders and path recovery can wait until both feet are on a floor.
     if (a.crossing) {
         move(g, a, 0, 0, dt, Math.sign(a.crossing.level - a.y));
@@ -450,15 +415,7 @@ export function steer(g, a, dt) {
         move(g, a, 0, 0, dt, climb);
         return;
     }
-    // A sighting belongs to this pose only. Never read a hidden actor's
-    // changing coordinates between decisions, even at point-blank range.
-    if (
-        a.target &&
-        (!a.target.hp || a.target.disguise > g.time || a.target.shield > g.time || !visible(g.world, a, a.target))
-    )
-        a.target = null;
     if (!a.target) {
-        a.target = null;
         // Only a deliberate stride changes idle facing. Do not turn to track
         // a few centimetres of crowd separation or alternate at a waypoint.
         a.headingX += (a.strideX - a.headingX) * 0.32;
@@ -472,8 +429,10 @@ export function steer(g, a, dt) {
             (a.memory && g.time < a.lookUntil ? a.memory : a.plan?.focus || (a.movingUntil > g.time ? null : g.objective));
         const x = focus ? focus.x - a.x : a.headingX;
         const z = focus ? focus.z - a.z : a.headingZ;
-        if (x * x + z * z > 0.25) {
-            const turn = wrap(Math.atan2(z, x) - a.yaw);
+        const bearing = !changing && !studying ? (a.alert > g.time && g.time - a.hitAt < 0.75
+            ? a.hitYaw : listenYaw(g, a)) : undefined;
+        if (bearing !== undefined || x * x + z * z > 0.25) {
+            const turn = wrap((bearing ?? Math.atan2(z, x)) - a.yaw);
             a.yaw = wrap(a.yaw + clamp(turn * 0.45, -dt * 5, dt * 5));
         }
         if (studying) a.pitch += (Math.atan2(studying.y - a.y - a.height * 0.9, Math.hypot(x, z)) - a.pitch) * 0.28;

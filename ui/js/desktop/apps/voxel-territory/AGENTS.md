@@ -72,7 +72,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `match.js` owns the match clock, formats, objectives and seeded state.
   `rules.js` owns health, hit zones, casualties, skill tracks and scoring.
   `supplies.js` owns racks, packs, revives and radio posts. `squad.js`
-  owns perception, utility decisions and movement. `teamplay.js` chooses short
+  owns utility decisions, sighting selection and movement. `perception.js`
+  checks the view cone and listens for ground contacts. `evacuation.js`
+  evaluates immediate exits from a structural failure on the current floor.
+  `teamplay.js` chooses short
   paths to cover, hands off movement between partners and assigns sentries.
   `flank.js` groups sightings of a held position and assigns a covered observer
   and a runner. It shares the ordered tunnel waypoints with the regular runner.
@@ -109,7 +112,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `equipment.js` renders held tools, racks and drops from the same supply layouts.
   `collapse-sound.js` synthesizes mono stress, timber, collapse and impact cues
   for the positional mix alongside the existing stone and wood recordings.
-  `audio.js` owns gesture-gated playback, mixing and cleanup. Crossfade the
+  `audio.js` owns gesture-gated playback, mixing and cleanup. `footsteps.js`
+  aligns recorded boot contacts, matches their energy and varies the sound
+  independently of left and right. Keep the original buffers for other effects.
+  Crossfade the
   street loop and generated tunnel ambience for the current listener. Keep
   radio calls clear across floors and stop both loops on a map change.
 
@@ -119,10 +125,19 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   coordinates, a seeded random stream, 120 Hz steps and one human plus fifteen bots.
   In self-play and Spectate all sixteen agents use the same rules. Publish snapshots and drain events
   once per message. Rebuild routes on gate changes and breaches.
-- Check bot sight on acquisition and each tracking step. Reject hidden contacts
-  even at close range or when marked. Keep only the last visible location.
+- Check bot sight on acquisition, tracking, scout marking and equipment use.
+  Require a personal view inside the cone and within 150 m in light or 75 m
+  in the dark (night, ember and underground). Reject hidden contacts even
+  at close range, after a hit or when marked. Keep only the last visible location.
   Smoke lasts ten seconds from impact and blocks sight on both teams. Preserve
   solid contact checks for pickups, radio work and device contact inside smoke.
+- Derive audible contacts from ground travel in the simulation. Only a bot
+  without a living teammate within 8 m turns toward footsteps up to 8 m away.
+  Remember a brief bearing with a cooldown. Never identify an actor by sound.
+  Scouts at crouch speed or slower remain quiet and visible in clear sight.
+- Check for collapsing structures at each movement update, even in a group.
+  Use the strain warning before release and the swept blocks after release.
+  Check clear runs on the bot's floor and wait outside the footprint until safe.
 - On the street, favour protected positions and alternate movement with a nearby
   partner. Share only a brief last sighting. Require personal sight to engage.
   Use the current navigation links and solid geometry for cover and recheck it
@@ -295,6 +310,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   bot arrivals, two-way ladder exits including roof access, player and bot
   tunnel traversal in both directions, slab occlusion, fall damage, revival radio,
   wagon sight lines, blast occlusion, drum chains and staged crate damage.
+  Perception checks cover range limits, hearing alone and in groups, quiet
+  scouts, stale bearings, sight loss and joint escape before the first impact.
+  Verify upper-floor escape and shelter below in the collapse suite.
   Teamplay checks exercise alternating moves, sight loss, a stationary prone
   guard and release on a new order. Check a street diversion and both directions
   in each tunnel through arrival and reacquisition from the far side.

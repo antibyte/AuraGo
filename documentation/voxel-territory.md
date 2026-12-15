@@ -106,6 +106,12 @@ Turquoise flags identify your team's mines on the ground and map. Enemy mines ha
 
 Watch a pair in free flight. When one bot spots an opponent, a nearby teammate can move a few metres while the first holds a corner or crouches behind cover. They switch roles after arrival. A bot can duck back when hit or reloading. Each bot needs its own clear view before it fires, even when a partner just reported a contact.
 
+Bots identify opponents inside their field of view up to 150 metres away in daylight. In **Hafenfeuer**, **Gießerei 7** and the tunnels the limit is 75 metres. A hit or a map marker can never reveal someone behind a bot. Smoke and solid cover still block sight.
+
+A bot travelling alone can turn toward footsteps up to eight metres away. Walls muffle the steps and a nearby living teammate within eight metres keeps the bot from repeatedly turning around. The bot remembers only the direction of the sound. A Covert Ops scout moving at crouch speed or slower can approach quietly but remains visible.
+
+Cracking masonry warns the whole group. Bots in the path of falling material try to get up and sprint to a clear spot on their own floor. An intact intermediate floor can protect someone below. The same rules work with the game muted and in Spectate.
+
 Each side can assign one bot to lie in wait near an objective. Look for an open view at ground level with cover close by. The guard gets up when smoke blocks the view, an opponent gets too close or a new order calls the guard away. Rescue calls, ladders and escape from immediate danger take priority over holding a position.
 
 When an opponent holds a position, one bot can keep watch from cover while another takes a side street and approaches from behind. In **Hafenfeuer** and **Gießerei 7**, the team can send the second bot underground if the far exit offers a useful approach. You can follow the runner in Spectate. The team remembers the reported position, so moving out of sight can throw off the detour.

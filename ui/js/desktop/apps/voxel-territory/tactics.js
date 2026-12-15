@@ -2,6 +2,7 @@ import { clamp, dist, rank } from './maps.js';
 import { primary, reload } from './loadout.js';
 import { activate, mineCount, mineLimit, costFor, previewLanding, arcPreview } from './devices.js';
 import { trace, visible, cell } from './world.js';
+import { seesEnemy } from './perception.js';
 import { softGround } from './verges.js';
 import { event } from './rules.js';
 
@@ -215,7 +216,7 @@ export function useEquipment(g, a) {
     }
     if (g.time < a.deviceAt || a.next > g.time) return false;
     if (target) {
-        if (target.disguise > g.time || !visible(g.world, a, target)) return false;
+        if (!seesEnemy(g, a, target)) return false;
         const d = dist(a, target);
         return ranged(g, a, target, d);
     }

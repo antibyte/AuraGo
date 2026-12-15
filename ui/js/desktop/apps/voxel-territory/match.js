@@ -5,6 +5,7 @@ import { changeUniform, expose } from './scouting.js';
 import { boostMedic } from './tactics.js';
 import { heatTick } from './heat.js';
 import { think, steer } from './squad.js';
+import { groundStep, inView } from './perception.js';
 import {
     event,
     points,
@@ -213,7 +214,10 @@ function spawn(g, a) {
         memory: null,
         lookUntil: 0,
         using: false,
-        pace: 0,
+        footPhase: 0.5,
+        listen: null,
+        listenAfter: 0,
+        escape: null,
         speed: 0,
         firing: false,
         mark: 0,
@@ -434,7 +438,8 @@ export function ability(g, a) {
     } else {
         let any = false;
         for (const b of g.actors)
-            if (b.team !== a.team && b.hp > 0 && dist(a, b) < 35 && visible(g.world, a, b)) {
+            if (b.team !== a.team && b.hp > 0 && dist(a, b) < 35 &&
+                (a.human || (b.shield <= g.time && inView(g.world, a, b))) && visible(g.world, a, b)) {
                 if (b.disguise > g.time && !expose(g, a, b)) continue;
                 b.mark = g.time + 4;
                 any = true;
@@ -489,6 +494,7 @@ export function move(g, a, dx, dz, dt, climb = 0) {
     const step = Math.hypot(a.x - x, a.z - z);
     a.speed = step / dt;
     a.walking += step;
+    if (step) groundStep(g, a, step);
 }
 function control(g, p, c) {
     p.yaw = wrap(p.yaw + (c.lookX || 0));

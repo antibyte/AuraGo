@@ -100,6 +100,11 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   Count matches with a living bot crossing each tunnel in the long run.
   Test paired movement across damaged paving, replanning at a broken stop,
   sentry posture and release after sight loss or orders.
+  Teamplay runs `test-voxel-territory-perception.mjs` for personal sight,
+  light and dark range limits, isolated listeners, quiet scouts, reactions
+  behind smoke and group escape from falling walls. The collapse suite
+  verifies escape on a higher floor with a protected bot beneath it.
+  Check footfall energy and variation across both feet in the presentation suite.
   Sample actual cover at shot time, stationary partners and prone shots.
   Reject two living prone bots on one side or a sliding sentry.
   Check flanks against a stationary actor on the street and through each tunnel

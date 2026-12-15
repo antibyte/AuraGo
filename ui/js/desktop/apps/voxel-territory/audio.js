@@ -1,4 +1,5 @@
 import { structureSound } from './collapse-sound.js';
+import { groundSurface, stepBuffer, stepCue } from './footsteps.js';
 
 // Audio is unlocked by a user gesture and scoped to one window.
 // The three mono recordings have similar peaks but very different decay times.
@@ -55,6 +56,7 @@ export function createAudio(asset, options) {
         generation = 0,
         dead = false,
         radioUntil = 0;
+    const steps = new Uint32Array(16);
     const cache = new Map(),
         active = new Set(),
         personal = new Set();
@@ -98,6 +100,12 @@ export function createAudio(asset, options) {
         if (options.volume && selected && !loop) select(selected);
     }
     function buffer(path) {
+        if (path.startsWith('steps/') && !cache.has(path)) {
+            const surface = path.slice(6, -1), take = Number(path.at(-1));
+            const clips = [surface + '1', surface + '2', 'wood1'].map(id => buffer('foley/' + id));
+            cache.set(path, Promise.all(clips).then(([a, b, heel]) =>
+                dead ? null : stepBuffer(context, surface, take, a, b, heel)));
+        }
         if (path.startsWith('structure/') && !cache.has(path))
             cache.set(path, structureSound(context, path.slice(10)));
         if (!cache.has(path)) {
@@ -183,6 +191,9 @@ export function createAudio(asset, options) {
     }
     function start(index) {
         unlock();
+        steps.fill(0);
+        if (context) for (const surface of [groundSurface(index), 'wood'])
+            for (let take = 0; take < 4; take++) buffer('steps/' + surface + take);
         // Adjacent missions can share the same outdoor loop.
         if (passage) select('');
         select('foley/' + ['sea', 'wind', 'wind', 'rain', 'wind', 'wind'][index]);
@@ -292,9 +303,10 @@ export function createAudio(asset, options) {
                 if (Math.hypot(e.tx - p.x, e.tz - p.z) < 4) play('foley/crack', 0.29, -pan);
                 if (world.site.water && e.tz >= world.site.water && e.ty < 0.5) play('foley/splash', 0.18, pan);
             } else if (e.type === 'foot' && dist < 10) {
-                const surface =
-                    e.y > 0.4 ? 'wood' : s.index === 5 ? 'snow' : [1, 2].includes(s.index) ? 'sand' : 'stone';
-                play('foley/' + surface + e.side, gain * 0.3, pan, false, 0, 0.95 + (e.id % 4) * 0.03, indoor);
+                const cue = stepCue(s.actors[e.id], s.index, steps[e.id]++, e.y);
+                // One impact per planted foot. The room slap used by loud
+                // events would add a second click 92 ms after every contact.
+                play(cue.path, gain * cue.level, pan, false, 0, cue.rate);
             } else if (e.type === 'pickup' && e.id === s.player) {
                 play(e.code === 'health' ? 'foley/click' : 'foley/metal', 0.38, 0);
             } else if (e.type === 'skill') play('foley/metal', gain * 0.18, pan);

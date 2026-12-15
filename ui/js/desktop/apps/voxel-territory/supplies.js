@@ -146,6 +146,9 @@ export function revive(g, a) {
     b.prone = false;
     b.height = clear(g.world, b.x, b.z, b.y) ? 1.75 : 1.18;
     b.goal = b.way = b.target = null;
+    b.listen = b.escape = null;
+    b.listenAfter = b.alert = 0;
+    b.footPhase = 0.5;
     b.plan = b.pair = b.shelter = b.memory = null;
     b.strideX = b.strideZ = b.headingX = b.headingZ = b.movingUntil = 0;
     b.lookUntil = 0;
