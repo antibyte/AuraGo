@@ -1,4 +1,5 @@
 import { clamp } from './maps.js';
+import { floorImpacts } from './storeys.js';
 import { trace } from './world.js';
 import { event, suffer } from './rules.js';
 
@@ -41,13 +42,19 @@ function landing(world, b) {
     const bottom = b.y - b.h / 2;
     const end = Math.sqrt(Math.max(0, bottom) / fallRate);
     if (!world) return end;
+    const contact = {};
     for (let t = 0; t < end;) {
         const next = Math.min(end, t + 0.18);
         const dx = (next - t) * b.vx, dz = (next - t) * b.vz, dy = fallRate * (t * t - next * next);
         const length = Math.hypot(dx, dy, dz);
         const hit = trace(world, b.x + b.vx * t, bottom - fallRate * t * t + 0.002, b.z + b.vz * t,
-            dx / length, dy / length, dz / length, length);
-        if (hit < length) return t + (next - t) * hit / length;
+            dx / length, dy / length, dz / length, length, contact);
+        if (hit < length) {
+            const a = contact.box;
+            if (contact.axis === 1 && (a?.kind === 'landing' || a?.kind === 'loft' || a?.kind === 'roof'))
+                b.deck = a;
+            return t + (next - t) * hit / length;
+        }
         t = next;
     }
     return end;
@@ -58,6 +65,7 @@ export function startFall(g, f, pieces) {
     // Only structural material can injure an actor. A decorative chip, dust
     // or a stationary piece is harmless. No particle data goes over the wire.
     f.blocks = blocks.filter(b => b.impact > 0.23 && b.w * b.h * b.d >= 0.004);
+    f.impacts = floorImpacts(f.blocks);
     f.contacts = new Set();
     f.started = f.checked = g.time;
     for (const b of f.blocks) f.land = Math.max(f.land, g.time + b.delay + b.impact);

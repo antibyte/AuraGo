@@ -34,6 +34,7 @@ function landingBody(b, node, whole) {
         (i & 4 ? 1 : -1) * (b.d / 2 - radius),
     ).applyQuaternion(node.quaternion).add(node.position));
     const body = bodyFrom(points, Array(8).fill(radius), Array(8).fill(1));
+    body.friction = 0.43;
     omega.set(b.vz, b.spin, -b.vx).multiplyScalar(Math.min(3, b.impact * (whole ? 2.82 : 2)));
     for (let i = 0; i < 8; i++) {
         for (let j = 0; j < i; j++) body.bind(i, j);

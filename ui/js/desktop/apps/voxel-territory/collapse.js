@@ -1,3 +1,4 @@
+import { failedCourse, punchedFloor } from './storeys.js';
 import { detached, stability } from './stability.js';
 import { startFall, fallingContacts } from './falling-blocks.js';
 import { fell, logPieces } from './timber.js';
@@ -277,17 +278,33 @@ function settleFrame(g, f) {
 // Detached sections share a single fall event. Use the actual remaining
 // boxes, so a second blast in an opening cannot create more debris.
 function shed(g, frame) {
+    const course = failedCourse(frame);
+    if (!course) return releaseSections(g, frame, detached(frame));
+    // A single scoped cut also releases projecting roof trim, hanging
+    // fixtures, posters and cables. Only real solids add mass to the fall.
+    const { x, z, width, depth, height, serial, index } = frame;
+    const rx = width / 2 + 1.22, rz = depth / 2 + 1.22;
+    const lost = [], first = g.world.cuts.length;
+    applyCut(g.world, [x - rx, course.y, z - rz, x + rx, height, z + rz, serial, FALL, 0, index], lost);
+    const changed = releaseSections(g, frame, lost.map(b => ({ b })), course, first);
+    // Trim newly disconnected fragments just below the fracture as well.
+    return releaseSections(g, frame, detached(frame)) || changed;
+}
+
+function releaseSections(g, frame, loose, course, first = g.world.cuts.length) {
     const w = g.world;
-    const loose = detached(frame);
     if (!loose.length) return false;
-    const first = w.cuts.length;
     let mass = 0, x = 0, z = 0, top = 0;
     for (const { a, b } of loose) {
-        const c = b.slice();
         const volume = (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]);
         mass += volume;
         x += (b[0] + b[3]) * 0.5 * volume;
         z += (b[2] + b[5]) * 0.5 * volume;
+        if (course) {
+            top = Math.max(top, b[4]);
+            continue;
+        }
+        const c = b.slice();
         if (a.kind === 'roof') c[4] = frame.height;
         if (a.kind === 'landing' || a.kind === 'loft') {
             c[1] -= 0.02;
@@ -300,7 +317,7 @@ function shed(g, frame) {
     if (mass > 0.03) {
         const duration = Math.sqrt(top / 5.6);
         const f = { id: -1, team: -1, released: true, x: x / mass, y: top, z: z / mass,
-            serial: frame.serial, n: 0, side: x > mass * frame.x ? 1 : -1,
+            serial: frame.serial, n: course?.n ?? 0, side: course?.side ?? (x > mass * frame.x ? 1 : -1),
             fragment: mass, land: g.time + duration };
         startFall(g, f, loose.map(p => p.b));
         event(g, 'collapse', f, '', { n: f.n, side: f.side, duration, panes: [],
@@ -311,10 +328,30 @@ function shed(g, frame) {
 }
 
 function deposit(g, f) {
-    const r = Math.min(0.94, Math.cbrt(f.fragment) * 0.45);
-    if (r > 0.28 && vacant(g, f.x, f.z, r, r, r))
-        applyCut(g.world, [f.x - r, 0, f.z - r, f.x + r, r, f.z + r, f.serial, RUBBLE]);
-    event(g, 'settle', f, '', { y: 0.1 });
+    // Debris caught by an intermediate floor cannot produce cover in the
+    // room underneath. Use actual ground impacts, including horizontal drift.
+    const patches = new Map();
+    let bottom = f.y;
+    for (const b of f.blocks) {
+        const y = b.floor - b.h / 2;
+        bottom = Math.min(bottom, y);
+        if (y > 0.01) continue;
+        const x = b.x + b.vx * b.impact, z = b.z + b.vz * b.impact;
+        const key = Math.floor(x / 2.4) + '/' + Math.floor(z / 2.4);
+        const p = patches.get(key) || { x: 0, z: 0, mass: 0 };
+        const mass = b.w * b.h * b.d;
+        p.x += x * mass;
+        p.z += z * mass;
+        p.mass += mass;
+        patches.set(key, p);
+    }
+    for (const p of [...patches.values()].sort((a, b) => b.mass - a.mass).slice(0, 4)) {
+        const r = Math.min(0.94, Math.cbrt(p.mass) * 0.45);
+        const x = p.x / p.mass, z = p.z / p.mass;
+        if (r > 0.28 && vacant(g, x, z, r, r, r))
+            applyCut(g.world, [x - r, 0, z - r, x + r, r, z + r, f.serial, RUBBLE]);
+    }
+    event(g, 'settle', f, '', { y: bottom + 0.1 });
 }
 
 function checkExits(g, frame) {
@@ -344,6 +381,15 @@ function checkExits(g, frame) {
 export function structureTick(g) {
     const w = g.world;
     let changed = false;
+    // Do this before consuming the edit log so the same tick updates
+    // support, access, routing and the visual replay for the lower storey.
+    for (const f of w.falling) {
+        while (f.impacts?.length && f.started + f.impacts.at(-1).time <= g.time) {
+            const hit = f.impacts.pop(), frame = w.frames[hit.a.member];
+            if (frame && !frame.gone && !frame.failing && releaseSections(g, frame, punchedFloor(hit)))
+                changed = true;
+        }
+    }
     if (w.checkedCuts < w.cuts.length) {
         const touched = new Map(), frames = new Set();
         for (; w.checkedCuts < w.cuts.length; w.checkedCuts++) {

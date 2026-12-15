@@ -78,7 +78,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `assets/voxel-territory/music/` and `ui/3d/voxel-territory/music/`. The offline
   `test-voxel-territory.mjs` accepts a positive integer of rounds per map.
   `test-voxel-territory-physics.mjs` verifies JavaScript parity, load transfer,
-  fragment contacts and articulated falls. Run it separately with
+  upper-storey failure and replay, impact timing, continuous contacts,
+  signed bends and articulated falls with secondary impulses. Run it with
   `--bench-physics` for paired CPU timings outside the pass/fail checks.
   The offline suite also runs `test-voxel-territory-presentation.mjs`, `test-voxel-territory-rules.mjs`,
   `test-voxel-territory-specialists.mjs`, `test-voxel-territory-teamplay.mjs` and

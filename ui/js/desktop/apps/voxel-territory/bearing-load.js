@@ -2,11 +2,13 @@
 // Keep the original weight as the reference for each authored footprint.
 const density = { furniture: 0.26, loft: 0.55, landing: 0.63, roof: 0.72, rail: 0.4, panel: 0.32 };
 
-export function deadLoad(frame) {
+export function deadLoad(frame, above = -Infinity) {
     let mass = 0, x = 0, z = 0, original = 0;
     for (const a of frame.parts) {
         const rho = density[a.kind] ?? 1;
-        const full = rho * a.w * a.h * a.d;
+        const height = a.y + a.h - Math.max(above, a.y);
+        if (height <= 0) continue;
+        const full = rho * a.w * height * a.d;
         original += full;
         if (a.gone) continue;
         if (!a.solids) {
@@ -16,7 +18,9 @@ export function deadLoad(frame) {
             continue;
         }
         for (const b of a.solids) {
-            const m = rho * (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]);
+            const h = b[4] - Math.max(above, b[1]);
+            if (h <= 0) continue;
+            const m = rho * (b[3] - b[0]) * h * (b[5] - b[2]);
             mass += m;
             x += (b[0] + b[3]) * 0.5 * m;
             z += (b[2] + b[5]) * 0.5 * m;

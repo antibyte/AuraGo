@@ -13,6 +13,7 @@ function instantiate() {
             api, graph: view(Uint16Array, 0, 19602 * 11), costs: view(Uint16Array, 1, 19602),
             boxes: view(Float64Array, 2, 2048 * 7), held: view(Uint8Array, 3, 2048),
             points: view(Float64Array, 4, 32 * 10), links: view(Float64Array, 5, 128 * 5),
+            hinges: view(Float64Array, 6, 16 * 6),
         };
     } catch (error) {
         // Embedded WebViews and restrictive CSPs can disallow compilation.
@@ -52,12 +53,45 @@ export function connections(cells, k = kernel) {
 }
 
 // Point layout: xyz, inverse mass, floor, X and Z limits, ceiling.
+// The oriented torso axis and the line between the two extremities
+// define the preferred bend direction even when the actor rolls over.
+// Project along that normal and distribute the correction by inverse
+// mass. The cone allows limbs to turn outward without folding backwards.
+function hinge(p, links, k) {
+    const a = 10 * links[k], b = 10 * links[k + 1], c = 10 * links[k + 2];
+    const l = 10 * links[k + 3], r = 10 * links[k + 4];
+    const ux = p[r] - p[l], uy = p[r + 1] - p[l + 1], uz = p[r + 2] - p[l + 2];
+    const x = p[c] - p[a], y = p[c + 1] - p[a + 1], z = p[c + 2] - p[a + 2];
+    const nx = uy * z - uz * y, ny = uz * x - ux * z, nz = ux * y - uy * x;
+    const length = Math.sqrt(nx * nx + ny * ny + nz * nz);
+    if (length < 1e-6) return;
+    const hx = p[b] - p[a], hy = p[b + 1] - p[a + 1], hz = p[b + 2] - p[a + 2];
+    const t = Math.min(1, Math.max(0, (hx * x + hy * y + hz * z) / (x * x + y * y + z * z)));
+    const dx = hx - t * x, dy = hy - t * y, dz = hz - t * z;
+    const bend = (dx * nx + dy * ny + dz * nz) / length;
+    const limit = 0.008 + links[k + 5] * Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (bend >= limit) return;
+    const u = (1 - t) * p[a + 3], v = p[b + 3], w = t * p[c + 3];
+    const divisor = ((1 - t) * u + v + t * w) * length;
+    if (divisor < 1e-9) return;
+    const scale = 0.52 * (limit - bend) / divisor;
+    for (let axis = 0; axis < 3; axis++) {
+        const correction = (axis === 0 ? nx : axis === 1 ? ny : nz) * scale;
+        p[a + axis] -= correction * u;
+        p[b + axis] += correction * v;
+        p[c + axis] -= correction * w;
+    }
+}
+
+const free = new Float64Array();
 // A bond carries two indices, minimum and maximum length and stiffness.
-export function relax(points, bonds, passes, k = kernel) {
-    if (k && points.length <= k.points.length && bonds.length <= k.links.length && passes <= 32) {
+export function relax(points, bonds, passes, k = kernel, hinges = free) {
+    if (k && points.length <= k.points.length && bonds.length <= k.links.length &&
+        hinges.length <= k.hinges.length && passes <= 32) {
         k.points.set(points);
         k.links.set(bonds);
-        k.api.relax(points.length / 10, bonds.length / 5, passes);
+        if (hinges.length) k.hinges.set(hinges);
+        k.api.relax(points.length / 10, bonds.length / 5, passes, hinges.length / 6);
         points.set(k.points.subarray(0, points.length));
         return;
     }
@@ -76,6 +110,7 @@ export function relax(points, bonds, passes, k = kernel) {
                 points[j + axis] -= delta * c;
             }
         }
+        for (let i = 0; i < hinges.length; i += 6) hinge(points, hinges, i);
         for (let i = 0; i < points.length; i += 10) {
             points[i] = Math.min(points[i + 6], Math.max(points[i + 5], points[i]));
             points[i + 1] = Math.min(points[i + 9], Math.max(points[i + 4], points[i + 1]));

@@ -78,6 +78,7 @@ export function excavation(world, Batch, scene, material) {
             inspect.delete(frame);
             return;
         }
+        const course = cut[7] === FALL && world.frames[cut[9]];
         const surface = visibleCut(world, cut);
         if (surface !== cut) {
             cut = surface;
@@ -101,8 +102,9 @@ export function excavation(world, Batch, scene, material) {
             for (const e of entries) {
                 // A floor cut can touch a buried wall footing. Only its own
                 // solid can lose backing, while surface trim follows any cut.
+                if (course && e.box.frame !== course && !e.box.cable?.includes(course)) continue;
                 if (cut[7] === DECOR && !e.box[9]) continue;
-                if ((loose || assembly || cut[7] === LADDER || e.box[8] !== undefined) &&
+                if (!course && (loose || assembly || cut[7] === LADDER || e.box[8] !== undefined) &&
                     e.box[8] !== owner) continue;
                 if (!overlaps(e.box, cut) || seen.has(e)) continue;
                 seen.add(e);

@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Object3D, Vector3 } from 'three';
+import { MeshBasicMaterial, MeshLambertMaterial, Object3D, Scene, Vector3 } from 'three';
+import { excavation } from '../ui/js/desktop/apps/voxel-territory/excavation.js';
+import { Batch, town } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
+import { highGround } from '../ui/js/desktop/apps/voxel-territory/landview.js';
 import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
-import { cell, makeWorld, rebuild, walkCosts, field, nearest } from '../ui/js/desktop/apps/voxel-territory/world.js';
+import { structureTick } from '../ui/js/desktop/apps/voxel-territory/collapse.js';
+import { applyCut, bounds } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
+import { failedCourse, punchedFloor } from '../ui/js/desktop/apps/voxel-territory/storeys.js';
+import { cell, floorAt, makeWorld, rebuild, walkCosts, field, nearest } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { detached, stability } from '../ui/js/desktop/apps/voxel-territory/stability.js';
 import { bearingPads, bearingPressure } from '../ui/js/desktop/apps/voxel-territory/bearing-load.js';
 import { kernel, routeField } from '../ui/js/desktop/apps/voxel-territory/physics.js';
@@ -64,6 +70,76 @@ function bearing() {
     assert.ok(!stability(f).failed, 'a centered load of equal mass was rejected');
 }
 
+function upperTrim(index, frameId, log, events) {
+    // Rebuild from the edit log as well as during the live collapse.
+    for (const live of [true, false]) {
+        const view = makeWorld(index), frame = view.frames[frameId];
+        const scene = new Scene(), mat = new MeshLambertMaterial(), light = new MeshBasicMaterial();
+        const carving = view.carving = excavation(view, Batch, scene, mat);
+        const register = carving.register, high = [], low = [];
+        carving.register = (mesh, boxes) => {
+            register(mesh, boxes);
+            boxes.forEach((b, i) => {
+                if (b.frame !== frame) return;
+                if (b[1] > 7.32) high.push({ mesh, i });
+                if (b[4] < 3.1) low.push({ mesh, i });
+            });
+        };
+        const lamps = town(view, scene, mat, light);
+        highGround(view, scene, mat, light, lamps);
+        carving.sync(log, live ? events : []);
+        const visible = ({ mesh, i }) => mesh.geometry.index.array[i * 36 + 2] !== 0;
+        assert.ok(high.length > 100 && !high.some(visible), 'roof or trim suspended above the fracture');
+        assert.ok(low.some(visible), 'lost the intact base');
+        scene.traverse(m => m.geometry?.dispose());
+        mat.dispose();
+        light.dispose();
+    }
+}
+
+function storeys() {
+    const pier = a => a.kind === 'upperWall' && Math.abs(a.y - 7.31) < 0.001;
+    for (const index of sites.keys()) {
+        const g = createMatch({ index }), w = g.world;
+        const frame = w.frames.find(f => f.parts.filter(pier).length === 12);
+        const piers = frame.parts.filter(pier);
+        const cut = a => applyCut(w, [...bounds(a), a.serial, 2]);
+        const floor = (y, world = w) => floorAt(world, frame.x, frame.z, y);
+        cut(piers[0]);
+        structureTick(g);
+        assert.equal(failedCourse(frame), null);
+        assert.equal(floor(12.8), 12.8);
+        for (const a of piers.slice(1, -1)) cut(a);
+        assert.ok(!stability(frame).failed && failedCourse(frame).y > 7);
+        structureTick(g);
+        assert.equal(floor(12.8), 6.4, 'one remaining pier held an entire storey');
+        assert.equal(floor(3.2), 3.2);
+        assert.equal(detached(frame).length, 0);
+        const f = w.falling[0], hit = f.impacts.at(-1);
+        assert.ok(hit && hit.time > 0 && hit.a.y > 0);
+        const before = w.cuts.length;
+        assert.deepEqual(punchedFloor({ ...hit, work: 0.0001 }), []);
+        g.time = f.started + hit.time - 0.001;
+        structureTick(g);
+        assert.equal(w.cuts.length, before, 'deck broke before impact');
+        g.time += 0.002;
+        structureTick(g);
+        assert.ok(w.cuts.length > before, 'no impact fracture');
+        assert.deepEqual(punchedFloor(hit), [], 'repeated fracture created new material');
+        for (let k = 0; k < 150; k++) {
+            g.time += 1 / 30;
+            structureTick(g);
+        }
+        assert.equal(w.falling.length, 0);
+        assert.ok(!frame.gone && !frame.failing);
+        const view = makeWorld(index);
+        for (const c of w.cuts) applyCut(view, c);
+        for (const a of frame.parts) assert.deepEqual(view.walls[a.serial].solids, a.solids);
+        assert.equal(floor(12.8, view), floor(12.8));
+        if (index === 6) upperTrim(index, frame.index, w.cuts, g.events);
+    }
+}
+
 function contacts() {
     const flat = () => 0;
     const body = () => {
@@ -110,6 +186,49 @@ function contacts() {
     assert.ok(Math.abs(node.quaternion.length() - 1) < 1e-6);
 }
 
+function sweptContacts() {
+    // At 24 m/s a small corner can cross this entire panel in one tick.
+    const wall = { x0: 0.16, x1: 0.19, y: 0, h: 2, z0: -0.5, z1: 0.5 };
+    const bins = [];
+    bins[cell(0, 0)] = [wall];
+    const shot = (x, y, z, vx, vy, vz) => {
+        const body = bodyFrom([new Vector3(x, y, z)], [0.038], [1]);
+        body.velocity.set([vx, vy, vz]);
+        simulate(body, () => 0, { bins }, 4, 0.18);
+        return body;
+    };
+    assert.ok(shot(0, 1, 0, 24, 0, 0).p[0] <= 0.1221);
+    assert.ok(shot(0.39, 1, 0, -24, 0, 0).p[0] >= 0.2279);
+    assert.ok(shot(0, 1, 0.44, 24, 0, 21).p[0] > 0.39, 'corner snag outside sweep');
+    wall.solids = [[0.16, 0, -0.5, 0.19, 0.8, 0.5], [0.16, 1.2, -0.5, 0.19, 2, 0.5]];
+    assert.ok(shot(0, 1, 0, 24, 0, 0).p[0] > 0.39, 'breach was still blocked');
+    wall.solids = [[-0.5, 0.82, -0.5, 0.5, 0.85, 0.5]];
+    assert.ok(shot(0, 1, 0, 0, -24, 0).p[1] >= 0.887);
+    assert.ok(shot(0, 0.6, 0, 0, 24, 0).p[1] <= 0.783);
+}
+
+function hinges() {
+    for (const sign of [-1, 1]) {
+        const make = () => {
+            const b = bodyFrom([new Vector3(0, 1.85, 0), new Vector3(0, 1.5, sign * 0.15),
+                new Vector3(0, 1.15, 0), new Vector3(-sign, 1, 0), new Vector3(sign, 1, 0)],
+            Array(5).fill(0.1), [Infinity, 2, Infinity, Infinity, Infinity]);
+            b.hinges = Float64Array.of(0, 1, 2, 3, 4, 0.46);
+            b.bind(0, 1, 0.4);
+            b.bind(1, 2, 0.4);
+            return b;
+        };
+        const a = make(), b = make();
+        for (let k = 0; k < 30; k++) {
+            simulate(a, () => 0, null, 9, 0.13);
+            simulate(b, () => 0, null, 9, 0.13, null);
+            assert.deepEqual(a.p, b.p);
+        }
+        assert.equal(a.p[1], 1.85);
+        assert.ok(a.p[12] * sign < -0.1, 'limb remained bent backwards');
+    }
+}
+
 function fallingBody() {
     const rig = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
     const a = { ...snapshot(createMatch({ index: 6 })).actors[1], hp: 0, hit: 0, x: 0, z: 0,
@@ -129,6 +248,27 @@ function fallingBody() {
     assert.ok(sample(high, 1).distanceTo(sample(unit(), 1, true)) > 0.02);
     const rest = sample(high, 3);
     assert.ok(rest.y > 3.2 && rest.y < 3.85);
+    // A pressure pulse wakes an already settled body. Feed the same event
+    // through different frame boundaries and through a shielding plane.
+    const pulse = { type: 'blast', time: 3.07, x: -1.6, y: 3.52, z: 0, radius: 6 };
+    const wall = { x0: -1.4, x1: -1.35, z0: -4, z1: 4, y: 0, h: 9 };
+    const kicked = (hz, shield, reduced = false) => {
+        const actor = unit();
+        const bins = shield ? Array(121 * 81).fill([wall]) : [];
+        const room = { cuts: [], bins };
+        const draw = (t, events) => {
+            actor.update(a, t, false, () => floor, undefined, reduced, room, events);
+            return actor.root.children[0].children[2].getWorldPosition(new Vector3());
+        };
+        const before = draw(3, []);
+        for (let k = 0; k < hz / 2; k++) draw(3 + k / hz, k === 0 ? [pulse] : []);
+        return draw(3.5, []).sub(before);
+    };
+    const displacement = kicked(144, false);
+    assert.ok(displacement.length() > 0.14);
+    assert.ok(displacement.distanceTo(kicked(30, false)) < 1e-7);
+    assert.ok(kicked(30, true).length() < 0.01, 'solid wall did not block the pulse');
+    assert.ok(kicked(30, false, true).length() < 0.01, 'reduced motion replayed a pulse');
     floor = 0;
     map.cuts.push([]);
     assert.ok(sample(high, 3.02).distanceTo(rest) < 0.01);
@@ -153,7 +293,10 @@ export function checkPhysics() {
     assert.ok(kernel, 'expected a working WebAssembly module under Node');
     navigation();
     bearing();
+    storeys();
     contacts();
+    sweptContacts();
+    hinges();
     fallingBody();
     console.log('Physics, navigation, support loads, debris and ragdoll checks passed');
 }

@@ -53,6 +53,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `bearing-load.js` integrates remaining material mass and compression at the
   weakest sections of buildings and landmarks. Furniture adds weight but
   cannot hold a floor up. Recheck the load after structural edits.
+  `storeys.js` checks compression above each damaged upper course and groups
+  falling material by contact patch. Resolve at most four secondary fractures
+  per fall, on surviving decks and only after the contributing blocks arrive.
   `stability.js` owns the support graph, load estimates and retirement of buildings,
   towers, raised walkways, gate assemblies and landmarks. `collapse.js` schedules
   partial and full failures, breaks adjoining windows and places solid cover
@@ -130,9 +133,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   smoke, sparks and nearby firelight.
   `fall.js` samples the hit time and last movement from the match snapshot for
   articulated falls and camera descent. `ragdoll.js` continues the initial pose
-  with 17 weighted points plus loose equipment. Restore the authored fall for
-  reduced motion and drop the body state on revival. `dynamics.js` resolves
-  world contacts at 60 Hz and wakes resting bodies on support loss.
+  with 17 weighted points plus loose equipment. The solver constrains knee
+  and elbow bends relative to the moving torso. Queue impulses by match time,
+  test occlusion per joint and discard the queue and body on revival or reduced
+  motion. `dynamics.js` sweeps contact radii at 60 Hz. Wake resting bodies on
+  support loss or exposed impacts. Preserve the authored fall in reduced motion.
   `tumbling.js` applies the same solver to at most 32 large fragments in the
   view after the initial impact. Keep crush damage, permanent rubble,
   hit detection and revival authoritative in the simulation.
@@ -294,7 +299,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   the weakest support cross-sections and their distribution before a full failure.
   Remove unusable dismounts and keep piles clear of actors, tunnel entrances and objectives.
   Replay a structural cut (kind 4) across the affected solids and a settled pile
-  (kind 5) as new solids in log order. Events drive only sound, dust and motion.
+  (kind 5) as new solids in log order. A kind 4 cut with a frame index at
+  offset 9 removes the upper storeys of that frame, including projecting
+  trim. Preserve the floors and access below the break. Group ground cover
+  by actual landing position. Events drive only sound, dust and motion.
   Whole-frame cuts (kind 9) retire all member solids, ladders, lights and map markers.
   Tag projected trim, room contents and ivy with their frame. Release a cable
   when cut or when either anchor falls. Both gate poses rely on the same pair
@@ -345,8 +353,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Run `npm run test:voxel-territory` and `node scripts/test-voxel-territory.mjs 100`.
   Physics checks compare WebAssembly and JavaScript for both navigation
   layers, severed supports and constrained motion. Exercise asymmetric loads,
-  openings, equipment, moving and resting bodies losing floors and pose
-  consistency at 30 and 144 Hz. Chrome checks `wasm.view` and `wasm.simulation`.
+  overloaded storeys, impact timing, trim replay, thin surfaces, hinge direction,
+  occluded impulses, equipment, moving and resting bodies losing floors and
+  pose consistency at 30 and 144 Hz. Chrome checks `wasm.view` and `wasm.simulation`.
   The rule checks cover hit zones, shared supplies, revival and respawn deadlines,
   class progression, mobility, vehicle repair, launcher-only inventory, scoring
   and format transitions. Check prop cut replay, fire, low cover, route changes,

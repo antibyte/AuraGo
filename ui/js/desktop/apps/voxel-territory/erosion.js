@@ -175,8 +175,9 @@ export function applyCut(w, c, released) {
         if (c[8]) b.timber = c[8];
         w.rubble.push(b);
     } else if (c[7] === FALL) {
-        for (const a of w.walls) {
-            if (a.gone || !structure.has(a.kind) || a.lining || !overlaps(bounds(a), c)) continue;
+        const owner = w.frames[c[9]];
+        for (const a of owner?.parts || w.walls) {
+            if (a.gone || (!owner && !structure.has(a.kind)) || a.lining || !overlaps(bounds(a), c)) continue;
             const solids = a.solids || [bounds(a)];
             if (released) for (const b of solids) {
                 if (!overlaps(b, c)) continue;

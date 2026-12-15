@@ -79,7 +79,7 @@ Watch a teammate in free flight to see each boot stay in place during the suppor
 
 These poses leave movement speeds, hit detection and mouse aiming unchanged. A brief muzzle flash lights the hands and nearby surfaces, followed by a wisp of smoke. The flash follows the animated model in first person and while watching bots. **Reduced motion** disables the flash, its light and smoke, idle glances, breathing sway, hand drift and camera bob.
 
-A falling character first reacts to the hit. A joint simulation then takes over. Shoulders, arms, boots and the backpack can catch on cover, and loose equipment can land separately. Removing the floor can set a resting body in motion again. **Reduced motion** keeps the original animated fall. Hit detection, the first-person camera and revival use the same rules in both modes.
+A falling character first reacts to the hit. A joint simulation then takes over. Knees and elbows bend in opposite directions as the body rolls. Shoulders, arms, boots and the backpack can catch on cover. Loose equipment can land separately. A falling floor or a nearby impact can move a resting body again. A wall can shield the torso while an exposed arm still moves. **Reduced motion** keeps the original animated fall. Hit detection, the first-person camera and revival use the same rules in both modes.
 
 ### Graphics and performance
 
@@ -155,7 +155,7 @@ Hits chip the tunnel walls, floors, steps and vaulted ceilings. Blasts tear away
 
 Above ground, blasts can punch holes in floors, roofs and raised walkways. A section cut off from its supports falls away. A wide gap in a load-bearing wall can bring down the rooms above it. Windows along the broken edge shatter. If too little support remains or the load shifts too far to one side, the whole structure can collapse. Watchtowers and landmarks can fall too. Losing a gatepost or severing the crossbeam brings the gate down, even when raised. The mission objectives stay active.
 
-Buildings and landmarks account for the weight and position of remaining material. One-sided damage can leave enough wall area but concentrate too much pressure on one side. This is a simplified model of the supports under each structure. It does not simulate stress in individual voxels. Up to 32 large fragments can roll and bounce against the surroundings after impact. Smaller debris follows simpler paths. Settled rubble provides the same cover at every graphics setting.
+Buildings and landmarks account for the weight and position of remaining material. One-sided damage can leave enough wall area but concentrate too much pressure on one side. The game also checks how much weight the remaining walls support between storeys. Upper floors can break away above an intact ground floor. Heavy debris can punch through the next floor on impact. Only fragments that reach the street contribute to new ground cover after a partial floor collapse. The simulation treats structural sections as units and approximates the forces within each section. Up to 32 large fragments can roll and bounce against the surroundings after impact. Smaller debris follows simpler paths. Settled rubble provides the same cover at every graphics setting.
 
 Falling sections can injure or incapacitate you and the bots. Damage depends on the size of the piece and how far it has fallen. You can move clear before impact, and intact floors overhead can stop falling debris. The same rules apply with reduced motion enabled.
 

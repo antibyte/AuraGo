@@ -1,6 +1,7 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { atRest, bodyFrom, contactsChanged, dt, simulate, sampleBody } from './dynamics.js';
 import { clamp } from './maps.js';
+import { trace } from './world.js';
 
 // World-space articulated body. The shoulders and pelvis form a rigid
 // cage with the neck and pack. The hands, head, knees and ankles can
@@ -8,6 +9,12 @@ import { clamp } from './maps.js';
 const radii = [0.174, 0.174, 0.176, 0.176, 0.177, 0.14, 0.226,
     0.117, 0.155, 0.104, 0.115, 0.117, 0.155, 0.104, 0.115, 0.098, 0.098, 0.072];
 const weights = [6, 6, 5, 5, 4, 7, 4.5, 4, 2.4, 2.3, 1.4, 4, 2.4, 2.3, 1.4, 1.65, 1.65, 1];
+// For each limb, specify the root, hinge, extremity, oriented torso axis
+// and minimum cosine of the bend. The elbows bend opposite the knees.
+const hinges = Float64Array.of(
+    0, 7, 8, 0, 1, 0.46, 1, 11, 12, 0, 1, 0.46,
+    2, 9, 10, 3, 2, 0.09, 3, 13, 14, 3, 2, 0.09,
+);
 const sample = radii.map(() => new Vector3());
 const vector = () => new Vector3();
 const at = (node, x = 0, y = 0, z = 0) => new Vector3(x, y, z).applyMatrix4(node.matrixWorld);
@@ -30,9 +37,10 @@ function release(rig, a, stamp, pose, floor, world) {
     // Sample exactly two authored poses. Initial velocity does not depend
     // on whether the first frame arrived at 30, 60 or 144 Hz.
     pose(rig, a, stamp - dt, floor, world.clear);
-    const previous = capture(rig);
+    const previous = capture(rig), previousY = rig.root.position.y;
     pose(rig, a, stamp, floor, world.clear);
     const points = capture(rig);
+    const vertical = clamp((rig.root.position.y - previousY) / dt, -24, 0);
     const body = bodyFrom(points, radii, weights);
     const { bind } = body;
     for (let i = 0; i < 6; i++) for (let j = 0; j < i; j++) bind(i, j);
@@ -53,13 +61,31 @@ function release(rig, a, stamp, pose, floor, world) {
         bind(6, side + 2, 0.25, 0.39);
         bind(5, k + 3, 0.255, 0.91);
     }
+    // Repel hands and forearms from the chest, hips, thighs and pack.
+    // These are one-sided contacts. Adjacent joints may share a socket.
+    for (const i of [9, 10, 13, 14]) {
+        for (const j of [0, 1, 4, 7, 11, 15, 16])
+            bind(i, j, (radii[i] + radii[j]) * 0.86, Infinity, 0.62);
+    }
+    for (const i of [9, 10]) for (const j of [13, 14])
+        bind(i, j, (radii[i] + radii[j]) * 0.88, Infinity, 0.65);
+    for (const i of [8, 12]) {
+        bind(i, 5, 0.3, Infinity);
+        bind(i, 6, 0.39, Infinity);
+        bind(i, i === 8 ? 11 : 7, 0.23, Infinity);
+    }
+    body.hinges = hinges;
     bind(7, 11, 0.226, 0.79);
     bind(8, 12, 0.24, 1.25);
     body.bonds = Float64Array.from(body.bonds);
     body.bind = null;
     const dir = a.fall?.from ?? a.yaw, run = a.fall?.speed || 0;
     for (let i = 0; i < points.length; i++) {
-        const v = points[i].sub(previous[i]).multiplyScalar(1 / dt).clampLength(0, 3.8);
+        const v = points[i].sub(previous[i]).multiplyScalar(1 / dt);
+        // Cap animated joint speeds separately from a fall through a floor.
+        v.y -= vertical;
+        v.clampLength(0, 3.8);
+        v.y += vertical;
         const push = (i >= 7 ? 0.23 : 0.64) * (a.height < 1 ? 0.3 : 1);
         v.x += 0.12 * run * Math.cos(a.yaw) - push * Math.cos(dir);
         v.z += 0.12 * run * Math.sin(a.yaw) - push * Math.sin(dir);
@@ -120,9 +146,71 @@ function fit({ root, body, head, limbs, prop }, weight) {
     }
 }
 
-export function ragdoll(rig, a, time, ground, clear, map, pose) {
+// Queue only the small impulse records, never the temporary debris meshes.
+// Events may arrive before the display clock reaches their simulation tick.
+function reactions(rig, a, time, events) {
+    let q = rig.reaction;
+    if (!q || q.hit !== a.hit || q.life !== a.life || time < q.time) {
+        q = rig.reaction = { hit: a.hit, life: a.life, pending: [],
+            start: a.hit + (a.height < 1 ? 0.12 : a.height < 1.6 ? 0.32 : 0.41) };
+    }
+    q.time = time;
+    if (events) for (const e of events) {
+        const shock = e.type === 'blast';
+        if ((!shock && e.type !== 'settle') || e.time < a.hit - 0.02) continue;
+        const radius = shock ? e.radius : e.whole ? 4.8 : 2.4;
+        if (!(radius > 0) || Math.hypot(a.x - e.x, a.z - e.z) > radius + 9) continue;
+        if (shock && e.time <= a.hit + 0.06 && Math.hypot(a.x - e.x, a.y + 0.6 - e.y, a.z - e.z) < radius)
+            q.start = Math.min(q.start, a.hit + 0.105);
+        q.pending.push({ x: e.x, y: e.y, z: e.z, at: e.time, radius, strength: shock ? 8.2 : 2.2 });
+    }
+    return q;
+}
+
+// Local pressure reaches the exposed points independently. A solid slab
+// can shield the torso while an arm hanging over its edge still moves.
+function impulse(b, e, map) {
+    const { p, velocity: v } = b;
+    let moved = false;
+    for (let i = 0; i < p.length; i += 10) {
+        const x = p[i] - e.x, y = p[i + 1] - e.y, z = p[i + 2] - e.z;
+        const d = Math.sqrt(x * x + y * y + z * z);
+        if (d >= e.radius) continue;
+        if (d > 0.06 && map?.bins.length && trace(map, p[i], p[i + 1], p[i + 2],
+            -x / d, -y / d, -z / d, d) < d - 0.05) continue;
+        const strength = e.strength * (1 - d / e.radius) ** 2 * (0.62 + 0.64 * Math.sqrt(p[i + 3]));
+        if (strength < 0.1) continue;
+        if (!moved && b.sleeping) v.fill(0);
+        const scale = strength / Math.max(0.35, d);
+        v[i] += x * scale;
+        v[i + 1] += y * scale + strength * 0.39;
+        v[i + 2] += z * scale;
+        moved = true;
+    }
+    return moved;
+}
+
+function wake(b, time) {
+    if (b.sleeping) b.start = time - b.tick * dt;
+    b.sleeping = false;
+    b.woke = b.tick;
+    b.still = 0;
+}
+
+function advanceBody(b, until, floor, map) {
+    const frame = Math.max(0, (until - b.start) / dt);
+    while (!b.sleeping && b.tick < frame) {
+        simulate(b, floor, map, 9, 0.13);
+        const steps = b.tick - b.woke;
+        b.still = steps >= 45 && atRest(b) ? b.still + 1 : 0;
+        b.sleeping = b.still >= 9 || steps >= 240;
+    }
+    return b.sleeping ? 1 : clamp(1 + frame - b.tick, 0, 1);
+}
+
+export function ragdoll(rig, a, time, ground, clear, map, pose, events) {
     const floor = ground || flat;
-    const start = a.hit + (a.height < 1 ? 0.12 : a.height < 1.6 ? 0.32 : 0.41);
+    const { start, pending } = reactions(rig, a, time, events);
     if (time <= start) {
         rig.fall = null;
         return pose(rig, a, time, ground, clear);
@@ -131,29 +219,22 @@ export function ragdoll(rig, a, time, ground, clear, map, pose) {
     if (!b || b.hit !== a.hit || b.life !== a.life || b.direction !== (a.fall?.from ?? a.yaw) ||
         b.release !== start || time < b.time)
         b = rig.fall = release(rig, a, start, pose, floor, { map, clear });
-    // Wake a sleeping body when its support disappears. Don't replay
-    // several seconds of rest or change gameplay / revival coordinates.
     if (b.cuts !== map?.cuts.length) {
         b.cuts = map?.cuts.length;
         if (b.sleeping && contactsChanged(b, floor, map)) {
-            b.start = time - b.tick * dt;
-            b.woke = b.tick;
-            b.sleeping = false;
             b.velocity.fill(0);
+            wake(b, time);
         }
     }
-    b.time = time;
-    const frame = Math.max(0, (time - b.start) / dt);
-    while (!b.sleeping && b.tick < frame) {
-        simulate(b, floor, map, 9, 0.13);
-        // A slab can give way while a limb is still moving. Let the body
-        // finish the second fall. Bound jitter in a narrow crevice.
-        const steps = b.tick - b.woke;
-        b.sleeping = steps >= 54 && (atRest(b) || steps >= 240);
+    while (pending.length && pending[0].at <= time) {
+        const e = pending.shift(), at = Math.max(start, e.at, b.time ?? start);
+        advanceBody(b, at, floor, map);
+        if (impulse(b, e, map)) wake(b, at);
     }
-    sampleBody(b, sample, Math.min(1, 1 + frame - b.tick));
+    b.time = time;
+    sampleBody(b, sample, advanceBody(b, time, floor, map));
     pose(rig, a, time, ground, clear);
-    const t = clamp((time - start) / 0.22, 0, 1);
+    const t = clamp((time - start) / (start < a.hit + 0.12 ? 0.12 : 0.22), 0, 1);
     fit(rig, t * t * (3 - 2 * t));
 }
 

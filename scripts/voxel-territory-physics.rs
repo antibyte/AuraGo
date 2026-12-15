@@ -7,6 +7,7 @@ const STRIDE: usize = 11;
 const CELLS: usize = 2048;
 const POINTS: usize = 32;
 const LINKS: usize = 128;
+const HINGES: usize = 16;
 
 static mut GRAPH: [[u16; STRIDE]; NODES] = [[0; STRIDE]; NODES];
 static mut COST: [u16; NODES] = [0; NODES];
@@ -14,6 +15,7 @@ static mut QUEUE: [u16; NODES] = [0; NODES];
 static mut BOXES: [[f64; 7]; CELLS] = [[0.; 7]; CELLS];
 static mut HELD: [u8; CELLS] = [0; CELLS];
 static mut JOINTS: [[f64; 10]; POINTS] = [[0.; 10]; POINTS];
+static mut BENDS: [[f64; 6]; HINGES] = [[0.; 6]; HINGES];
 static mut BONDS: [[f64; 5]; LINKS] = [[0.; 5]; LINKS];
 
 #[no_mangle]
@@ -25,6 +27,7 @@ pub extern "C" fn area(slot: u32) -> usize {
         3 => addr_of_mut!(HELD) as usize,
         4 => addr_of_mut!(JOINTS) as usize,
         5 => addr_of_mut!(BONDS) as usize,
+        6 => addr_of_mut!(BENDS) as usize,
         _ => 0,
     }
 }
@@ -127,11 +130,47 @@ pub unsafe extern "C" fn attached(n: usize) {
     }
 }
 
+// Project a signed bend cone about the moving transverse axis. Use the
+// same operation order as the JavaScript solver, including fixed points.
+unsafe fn hinge(link: [f64; 6]) {
+    let [start, middle, end, left, right, cone] = link;
+    let (a, b, c) = (start as usize, middle as usize, end as usize);
+    let (l, r) = (JOINTS[left as usize], JOINTS[right as usize]);
+    let (p, q, s) = (JOINTS[a], JOINTS[b], JOINTS[c]);
+    let (ux, uy, uz) = (r[0] - l[0], r[1] - l[1], r[2] - l[2]);
+    let (x, y, z) = (s[0] - p[0], s[1] - p[1], s[2] - p[2]);
+    let (nx, ny, nz) = (uy * z - uz * y, uz * x - ux * z, ux * y - uy * x);
+    let length = (nx * nx + ny * ny + nz * nz).sqrt();
+    if length < 1e-6 {
+        return;
+    }
+    let (hx, hy, hz) = (q[0] - p[0], q[1] - p[1], q[2] - p[2]);
+    let t = ((hx * x + hy * y + hz * z) / (x * x + y * y + z * z)).clamp(0., 1.);
+    let (dx, dy, dz) = (hx - t * x, hy - t * y, hz - t * z);
+    let bend = (dx * nx + dy * ny + dz * nz) / length;
+    let limit = 0.008 + cone * (dx * dx + dy * dy + dz * dz).sqrt();
+    if bend >= limit {
+        return;
+    }
+    let (u, v, w) = ((1. - t) * p[3], q[3], t * s[3]);
+    let divisor = ((1. - t) * u + v + t * w) * length;
+    if divisor < 1e-9 {
+        return;
+    }
+    let scale = 0.52 * (limit - bend) / divisor;
+    for (axis, component) in [nx, ny, nz].iter().enumerate() {
+        let correction = component * scale;
+        JOINTS[a][axis] -= correction * u;
+        JOINTS[b][axis] += correction * v;
+        JOINTS[c][axis] -= correction * w;
+    }
+}
+
 // Position based dynamics. Each joint has an inverse mass, a lower contact
 // plane and horizontal bounds. Distance intervals also serve as bend stops.
 #[no_mangle]
-pub unsafe extern "C" fn relax(n: usize, m: usize, iterations: usize) {
-    if n > POINTS || m > LINKS || iterations > 32 {
+pub unsafe extern "C" fn relax(n: usize, m: usize, iterations: usize, bends: usize) {
+    if n > POINTS || m > LINKS || bends > HINGES || iterations > 32 {
         return;
     }
     for _ in 0..iterations {
@@ -151,6 +190,9 @@ pub unsafe extern "C" fn relax(n: usize, m: usize, iterations: usize) {
                 JOINTS[i][axis] += delta * a[3];
                 JOINTS[j][axis] -= delta * b[3];
             }
+        }
+        for k in 0..bends {
+            hinge(BENDS[k]);
         }
         for i in 0..n {
             let p = &mut JOINTS[i];
