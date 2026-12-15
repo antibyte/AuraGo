@@ -100,6 +100,12 @@ Every district has worn tracks, broken stretches of paving with exposed soil and
 
 Turquoise flags identify your team's mines on the ground and map. Enemy mines have no public marker until a scout centres one in the binocular view (**B**) and finishes the scan. Losing sight, including in smoke, interrupts it. A completed scan adds a red flag for the scout's entire team. Level four battle sense only provides a private nearby outline. Bot engineers use the same ground and placement checks. Bots steer around friendly and identified enemy flags. Engineers can clear revealed devices with their class tool. A new match or the next stopwatch leg resets all devices.
 
+### Team movement and cover
+
+Watch a pair in free flight. When one bot spots an opponent, a nearby teammate can move a few metres while the first holds a corner or crouches behind cover. They switch roles after arrival. A bot can duck back when hit or reloading. Each bot needs its own clear view before it fires, even when a partner just reported a contact.
+
+Each side can assign one bot to lie in wait near an objective. Look for an open view at ground level with cover close by. The guard gets up when smoke blocks the view, an opponent gets too close or a new order calls the guard away. Rescue calls, ladders and escape from immediate danger take priority over holding a position.
+
 ### Heights and cover
 
 Gold ladder symbols on **G** lead to two lookout towers and two tall houses per map. Inside each house, a corner ladder serves three upper floors. Outside, a steel ladder with yellow grips leads straight to the flat roof, 12.8 metres above the street. To climb down, return to the striped plate between the grips and hold **S**.

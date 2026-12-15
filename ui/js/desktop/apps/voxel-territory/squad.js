@@ -8,6 +8,7 @@ import { station, platformStep, deckStep, avoid } from './vantage.js';
 import { primary } from './loadout.js';
 import { sidestepFire } from './heat.js';
 import { wants } from './supplies.js';
+import { teamGoal, posture, approachStep } from './teamplay.js';
 
 // Decisions run at 5 Hz, spread across different simulation ticks. Only the
 // last observed position is retained when a contact disappears.
@@ -42,7 +43,7 @@ function perceive(g, a) {
     if (best !== a.target) a.ready = g.time + 0.22 + 0.33 * (1 - a.focus) + 0.13 * (1 - g.difficulty);
     a.target = best;
     if (best) {
-        a.memory = { x: best.x, z: best.z };
+        a.memory = { x: best.x, z: best.z, y: best.y, height: best.height, seen: true };
         a.lookUntil = g.time + 1.6;
     } else if (g.time > a.lookUntil) {
         // A scout's report changes facing only. Firing still requires a new sighting.
@@ -294,10 +295,14 @@ export function think(g, a) {
         job = a.perch.rescue ? job : 'watch';
         a.recover = null;
     }
+    goal = teamGoal(g, a, job, goal);
     const destination = nearest(g.world, goal.x, goal.z, goal.y);
     const pos = point(destination);
     if (goal.y < -0.01) pos.y = g.world.level[destination];
-    if (a.job !== job || !a.goal || dist(pos, a.goal) > 0.9 || a.goal.y !== pos.y) a.way = null;
+    if (a.job !== job || !a.goal || dist(pos, a.goal) > 0.9 || a.goal.y !== pos.y) {
+        if (a.plan && a.goal && dist(a, a.goal) < 0.7) a.timeCheck = g.time + 1.4;
+        a.way = null;
+    }
     if (job === 'uniform') a.recover = null;
     a.job = job;
     a.goal = pos;
@@ -345,7 +350,7 @@ export function think(g, a) {
 function route(g, a, goal, dt) {
     const platform = a.perch && platformStep(a, dt);
     if (platform) return platform;
-    if (!a.way || dist(a, a.way) < 0.25) a.way = nextStep(g.world, a, goal);
+    if (!a.way || dist(a, a.way) < 0.25) a.way = approachStep(g.world, a, goal) || nextStep(g.world, a, goal);
     const k = a.way;
     if (g.world.tunnel && a.y < 0 !== k.y < 0) {
         const well = g.world.tunnel.ports.find((p) => p.well && k.z === p.z && Math.abs(k.x - p.x) <= 2);
@@ -356,10 +361,13 @@ function route(g, a, goal, dt) {
     }
     const crossing = deckStep(g.world, a, k);
     if (crossing) return crossing;
-    const speed = (a.target ? 3.65 : 5.7) + a.tempo * 0.9;
+    const speed = (a.plan ? 2.85 : a.target ? 3.65 : 5.7) + a.tempo * 0.9;
     const last = k.x === goal.x && k.z === goal.z;
     const distance = dist(a, k);
-    const desired = last ? Math.max(0, (distance - 0.25) * 6) : distance / dt;
+    // At a corner the normal arrival margin can leave the crouched body
+    // just outside the screened cell. Finish the last part of the step.
+    const margin = a.plan?.duckUntil > g.time ? 0.035 : 0.25;
+    const desired = last ? Math.max(0, (distance - margin) * 6) : distance / dt;
     const m = Math.min(speed, desired) / (distance || 1);
     return [(k.x - a.x) * m, (k.z - a.z) * m, 0];
 }
@@ -399,7 +407,9 @@ export function steer(g, a, dt) {
     const goal = a.recover || a.goal;
     const holding = a.job === 'cover' && dist(a, goal) < (a.height < 1.6 ? 1.52 : 1.16);
     const changing = a.job === 'uniform' && uniformSource(g.world, g.actors, a, g.time);
-    a.height = holding || changing ? 1.15 : 1.75;
+    a.height = holding || changing ? 1.15 : posture(g, a);
+    a.prone = a.height < 1;
+    if (a.prone) a.strideX = a.strideZ = 0;
     a.using =
         !!changing ||
         (['repair', 'disable'].includes(a.job) && dist(a, g.objective) < 2.9) ||
@@ -407,7 +417,7 @@ export function steer(g, a, dt) {
         (dist(a, g.objective) < 4.4 &&
             a.team === g.attack &&
             (g.objective.kind === 'build' ? a.role === 2 : ['evacuate', 'transmit'].includes(g.objective.kind)));
-    let [dx, dz, climb] = changing ? [0, 0, 0] : route(g, a, goal, dt);
+    let [dx, dz, climb] = changing || a.prone ? [0, 0, 0] : route(g, a, goal, dt);
     if (climb) {
         a.strideX = a.strideZ = 0;
         a.headingX = a.headingZ = a.movingUntil = 0;
@@ -434,7 +444,7 @@ export function steer(g, a, dt) {
             changing ||
             studying ||
             (a.job === 'verge' ? a.goal : null) ||
-            (a.memory && g.time < a.lookUntil ? a.memory : a.movingUntil > g.time ? null : g.objective);
+            (a.memory && g.time < a.lookUntil ? a.memory : a.plan?.focus || (a.movingUntil > g.time ? null : g.objective));
         const x = focus ? focus.x - a.x : a.headingX;
         const z = focus ? focus.z - a.z : a.headingZ;
         if (x * x + z * z > 0.25) {
@@ -452,7 +462,11 @@ export function steer(g, a, dt) {
         const dy = focusHeight(b) - eye;
         const pitch = Math.atan2(dy, dist(a, b));
         a.pitch += clamp(pitch - a.pitch, -dt * 4, dt * 4);
-        if (Math.abs(delta) < 0.11 && g.time >= a.ready && g.time >= a.next) {
+        // Finish the short dash or rescue first. Close encounters still
+        // interrupt movement immediately.
+        const moving = a.speed > 1.2 && dist(a, goal) > 0.8 && dist(a, b) > 6;
+        const exposed = a.plan && !a.plan.hide && dist(a, b) > 9;
+        if (!moving && Math.abs(delta) < 0.11 && g.time >= a.ready && g.time >= a.next) {
             // The view can lag behind a turn beside a corner. Check the
             // actual centre line as well as the ray to the intended target.
             const d = Math.hypot(a.x - b.x, a.z - b.z, dy);
@@ -475,19 +489,19 @@ export function steer(g, a, dt) {
                             break;
                         }
                     }
-                if (blocked) {
+                if (blocked && !a.prone) {
                     // Yield the obstructed line instead of spending the next burst on a teammate.
                     const sign = a.id % 2 ? 1 : -1;
                     dx -= Math.sin(a.yaw) * sign * 2.7;
                     dz += Math.cos(a.yaw) * sign * 2.7;
-                } else fire(g, a, (0.17 - a.focus * 0.055) * (1.2 - g.difficulty * 0.22));
-                a.next = Math.max(a.next, g.time + 0.21 + g.random() * 0.16);
+                } else if (!blocked) fire(g, a, (0.17 - a.focus * 0.055) * (1.2 - g.difficulty * 0.22));
+                a.next = Math.max(a.next, g.time + (exposed ? 0.42 : 0.21) + g.random() * 0.16);
             }
         }
     }
     // Neighbours yield within doorways; no actor can permanently block a path.
     for (const b of g.actors) {
-        if (b === a || !b.hp || Math.abs(b.y - a.y) > 1.65 || Math.abs(b.x - a.x) > 1 || Math.abs(b.z - a.z) > 1)
+        if (a.prone || b === a || !b.hp || Math.abs(b.y - a.y) > 1.65 || Math.abs(b.x - a.x) > 1 || Math.abs(b.z - a.z) > 1)
             continue;
         const d = dist(a, b);
         if (d < 0.82 && d > 0.001) {
@@ -497,5 +511,10 @@ export function steer(g, a, dt) {
     }
     if (g.devices.length) [dx, dz] = avoid(g, a, dx, dz);
     if (a.avoidFire) [dx, dz] = sidestepFire(a, dx, dz);
+    if (a.prone && (dx || dz)) {
+        a.prone = false;
+        a.height = 1.75;
+        a.plan = null;
+    }
     walk(g, a, dx, dz, dt);
 }

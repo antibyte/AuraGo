@@ -146,6 +146,9 @@ export function revive(g, a) {
     b.prone = false;
     b.height = clear(g.world, b.x, b.z, b.y) ? 1.75 : 1.18;
     b.goal = b.way = b.target = null;
+    b.plan = b.pair = b.shelter = b.memory = null;
+    b.strideX = b.strideZ = b.headingX = b.headingZ = b.movingUntil = 0;
+    b.lookUntil = 0;
     b.review = g.time + 30;
     b.dealt = b.taken = b.frag = false;
     // Never queue a team-wide voice line for bot-to-bot revivals.

@@ -60,7 +60,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `match.js` owns the match clock, formats, objectives and seeded state.
   `rules.js` owns health, hit zones, casualties, skill tracks and scoring.
   `supplies.js` owns racks, packs, revives and radio posts. `squad.js`
-  owns perception, utility decisions and movement. `worker.js` schedules the simulation.
+  owns perception, utility decisions and movement. `teamplay.js` chooses short
+  paths to cover, hands off movement between partners and assigns sentries.
+  `worker.js` schedules the simulation.
 - `scene.js`, `scenery.js` and `units.js` draw the world and animated figures.
   `muzzle.js` draws short flashes, light and fading wisps from new shot and launch
   events, anchored to the active mesh in either view. Clear them on reset and
@@ -105,6 +107,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   even at close range or when marked. Keep only the last visible location.
   Smoke lasts ten seconds from impact and blocks sight on both teams. Preserve
   solid contact checks for pickups, radio work and device contact inside smoke.
+- On the street, favour protected positions and alternate movement with a nearby
+  partner. Share only a brief last sighting. Require personal sight to engage.
+  Use the current navigation links and solid geometry for cover and recheck it
+  after damage. Keep orders, rescues, crossings and hazard avoidance responsive.
+  Allow one stationary prone bot per side when a protected post offers low
+  sight lines and enough floor space. Release it when the task or view changes.
 - Blend braking with separation, retain the chosen side of a detour and
   derive idle turns from sustained actual movement. Finish a bot's ladder
   traversal on its chosen floor before replanning or changing direction.
@@ -226,6 +234,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   bot arrivals, two-way ladder exits including roof access, player and bot
   tunnel traversal in both directions, slab occlusion, fall damage, revival radio,
   wagon sight lines, blast occlusion, drum chains and staged crate damage.
+  Teamplay checks exercise alternating moves, sight loss, a stationary prone
+  guard and release on a new order. Verify that most shots in the long run
+  have solid cover at the actor or one reachable step away.
   Presentation checks cover facade clearance, volumetric blasts, private outlines,
   flag geometry, room clearances, the cathedral crossing, belfry shaft and individual
   glass panel cuts, frame placement, flash alignment and lifetime,

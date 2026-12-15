@@ -67,8 +67,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   YuE2 master and title request hashes aligned with the full menu loop in
   `assets/voxel-territory/music/` and `ui/3d/voxel-territory/music/`. The offline
   `test-voxel-territory.mjs` accepts a positive integer of rounds per map.
-  It runs `test-voxel-territory-presentation.mjs`, `test-voxel-territory-rules.mjs` and
-  `test-voxel-territory-specialists.mjs` once before the match workers for presentation,
+  It runs `test-voxel-territory-presentation.mjs`, `test-voxel-territory-rules.mjs`,
+  `test-voxel-territory-specialists.mjs` and `test-voxel-territory-teamplay.mjs`
+  once before the match workers for presentation,
   class actions, formats, casualty clocks, free flight, spectator switching, bot
   interpolation, equipment decisions, heat, material loss, team visibility,
   steady arrivals, bot ladder exits, moving cover and smoke lifetime and rendering.
@@ -86,6 +87,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   damaged supports, window edges and rubble with scene rays, player footing,
   bot paths, crouched cover and replay after a graphics change.
   Count matches with a living bot crossing each tunnel in the long run.
+  Test paired movement, sentry posture and release after sight loss or orders.
+  Sample actual cover at shot time, stationary partners and prone shots.
+  Reject two living prone bots on one side or a sliding sentry.
   Run `npm run test:voxel-territory` for the short gate and
   `node scripts/test-voxel-territory.mjs 100` for balance and observed bot
   equipment use across the six sites. Count mortar impacts, knife hits, uniform

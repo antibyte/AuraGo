@@ -13,6 +13,7 @@ import {
 import { field, nearest, rebuild, clear } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { sites, rank, wrap } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { readFileSync } from 'node:fs';
+import { checkTeamplay, protectedSpot } from './test-voxel-territory-teamplay.mjs';
 function checkContent() {
     const locales = 'cs da de el en es fr hi it ja nl no pl pt sv zh'.split(' ');
     const data = locales.map((lang) => {
@@ -110,11 +111,26 @@ function replay(index, fps) {
 // only repeated reversals on consecutive 30 Hz updates of the same bot.
 function motionProbe(game) {
     const tracks = game.actors.map(() => ({}));
-    const stats = { samples: 0, repeated: 0, longestClimb: 0 };
+    const stats = { samples: 0, repeated: 0, longestClimb: 0, shots: 0, covered: 0, proneShots: 0, paired: 0 };
     function sample() {
         for (let id = game.tick % 4; id < game.actors.length; id += 4) {
             const a = game.actors[id],
                 t = tracks[id];
+            if (a.lastShot === game.time) {
+                stats.shots++;
+                if (protectedSpot(game.world, a)) stats.covered++;
+                if (a.prone) stats.proneShots++;
+            }
+            if (a.hp && a.prone) {
+                assert.equal(a.speed, 0, 'sliding sentry');
+                for (let peer = a.team * 8; peer < a.team * 8 + 8; peer++)
+                    if (peer !== id && game.actors[peer].hp) assert.ok(!game.actors[peer].prone, 'two prone sentries');
+            }
+            if (a.hp && a.pair?.lead === id && a.speed > 1 && a.plan?.kind === 'advance') {
+                const [first, second] = a.pair.ids;
+                const b = game.actors[id === first ? second : first];
+                if (b.hp && b.pair === a.pair && b.plan?.kind === 'hold' && b.speed < 0.1) stats.paired++;
+            }
             if (a.hp && t.life === a.life) {
                 const dx = a.x - t.x,
                     dz = a.z - t.z,
@@ -186,6 +202,7 @@ if (!isMainThread) {
     checkTeamRules();
     const { checkSpecialists } = await import('./test-voxel-territory-specialists.mjs');
     checkSpecialists();
+    checkTeamplay();
     checkContent();
     checkControls();
     for (let index = 0; index < 6; index++) {
@@ -224,6 +241,7 @@ if (!isMainThread) {
     const jobs = Array.from({ length: 6 * rounds }, (_, i) => [i % 6, 1000 + Math.floor(i / 6)]);
     const threads = Math.min(jobs.length, Math.max(1, Math.min(10, availableParallelism() - 2)));
     const results = sites.map(() => []);
+    let completed = 0;
     await Promise.all(
         Array.from(
             { length: threads },
@@ -234,6 +252,10 @@ if (!isMainThread) {
                     });
                     worker.on('message', ([i, s]) => {
                         results[i].push(s);
+                        if (rounds >= 100 && ++completed % 60 === 0) {
+                            const wins = results.map(r => r.filter(x => x.attack).length + '/' + r.length);
+                            console.log('Matches', completed, 'attack wins by site', wins.join(' '));
+                        }
                         if (rounds === 1) console.log(i, s);
                     });
                     worker.on('error', reject);
@@ -243,6 +265,14 @@ if (!isMainThread) {
     );
     if (rounds >= 100) {
         const games = results.flat();
+        const total = (key) => games.reduce((sum, r) => sum + r.motion[key], 0);
+        console.log('Bot teamwork', {
+            shots: total('shots'),
+            covered: total('covered'),
+            proneShots: total('proneShots'),
+            secondsMovingWithStationaryPartner: Math.round(total('paired') / 30),
+        });
+        assert.ok(total('covered') > total('shots') / 2, 'most attacks should be within a step of solid cover');
         console.log('Bot movement at 30 Hz', {
             samples: games.reduce((n, r) => n + r.motion.samples, 0),
             repeated: games.reduce((n, r) => n + r.motion.repeated, 0),
@@ -269,6 +299,10 @@ if (!isMainThread) {
             const crossings = r.filter((x) => x.motion.crossed).length;
             console.log(sites[i].name, 'matches with bot tunnel crossings', crossings);
             assert.ok(crossings, 'no bot traversed the tunnel in self-play');
+        }
+        if (rounds >= 100) {
+            assert.ok(r.every(game => game.motion.paired), 'missing coordinated movement at ' + sites[i].name);
+            assert.ok(r.some(game => game.motion.proneShots), 'no sentry engagement at ' + sites[i].name);
         }
         assert.equal(r.length, rounds);
         if (rounds >= 100 && (wins / rounds < 0.35 || wins / rounds > 0.65)) {

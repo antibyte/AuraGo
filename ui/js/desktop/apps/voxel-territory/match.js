@@ -204,6 +204,10 @@ function spawn(g, a) {
         target: null,
         goal: null,
         job: 'run',
+        plan: null,
+        pair: null,
+        postAfter: 0,
+        shelter: null,
         memory: null,
         lookUntil: 0,
         using: false,
@@ -642,7 +646,7 @@ function objectiveTick(g, dt) {
     o.working = work > 0;
     const power = clamp((work > 0 ? Math.sqrt(work) : 0) / (1 + enemies * 0.8), 0, 1.8);
     // Each site's objective clock accounts for travel time and contested work.
-    const pacing = [11.35, 9.18, 10.05, 10.45, 11.3, 15.15][g.index];
+    const pacing = [9.4, 8.15, 8.5, 9.1, 9.05, 11.25][g.index];
     if (o.path) {
         if (serviceVehicle(g, o, dt)) return;
         const [tx, tz] = o.path[o.part];
