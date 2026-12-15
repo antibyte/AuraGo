@@ -293,14 +293,18 @@ is in `ui/js/vendor/speech/NOTICE.txt`. AuraGo's own glue in `tools/speech-wasm/
 
 ## Synth Studio Retro Speech — ROMs
 
-`ui/js/vendor/speech/roms/` holds two ROM images. `sp0256a-al2.bin` (2048 bytes) is the SP0256-AL2
-ROM, (c) Microchip Technology Inc., distributed under Microchip's permission, which grants a
-"non-exclusive worldwide right to distribute this ROM as long as I acknowledge this copyright". Its
-bytes were taken from the data array in https://github.com/GmEsoft/SP0256_CTS256A-AL2 at commit
+`ui/js/vendor/speech/roms/` holds two ROM images. `sp0256a-al2.bin` (2048 bytes) holds the ROM
+contents of the General Instrument SP0256-AL2 speech chip (the SP0256 line is now Microchip
+Technology Inc.'s). The pinned source file states no Microchip copyright and no permission to
+distribute the ROM contents; its own header names only Michel Bernard (Copyright (c) 2023, GNU GPL
+v3 or later, for that repository's own code). The licence status of the ROM contents is unknown. It
+is included by decision of the AuraGo project owner. Its bytes were taken from the data array in https://github.com/GmEsoft/SP0256_CTS256A-AL2 at commit
 7d10f77af79be549429b3371b9945b91bc1d5b49; no code from that repository is shipped or compiled.
-`sc01a.bin` (512 bytes) is the Votrax SC-01A internal ROM, copyright Federal Screw Works (Votrax),
-from https://github.com/badvision/jace at commit 935697d0ee9d6972be5356be38fbc904bc4a0c6a. The source
-carries no licence statement for it; it is shipped at the project owner's request. URLs, sizes and
+`sc01a.bin` (512 bytes) holds the ROM contents of the Votrax SC-01-A speech chip (Votrax was a
+division of Federal Screw Works), from https://github.com/badvision/jace at commit
+935697d0ee9d6972be5356be38fbc904bc4a0c6a. Neither the source repository nor the file states a
+copyright holder or a licence for the ROM contents; the licence status is unknown. It is included by
+decision of the AuraGo project owner. URLs, sizes and
 hashes are pinned in `tools/speech-content/sources.json`, and `roms/NOTICE.txt` repeats this notice.
 
 ## Browser Linux (unkernel)

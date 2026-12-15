@@ -259,6 +259,7 @@ extern "C" {
 #define RS_ENGINE_VERSION  1        /* rs_version(): bump when a core, the host logic or the resampler changes output */
 #define RS_OUT_RATE        44100
 #define RS_MAX_HANDLES     64
+#define RS_MAX_EVENT_TIME  8820000u /* 200 s * 44100 (amended 2026-12-15): the longest event time; the Worker renders at most 180 s */
 
 /* chip ids for rs_create */
 #define RS_CHIP_TI99  1             /* CD2501E (TMS5200 tables), 640 kHz, 8 kHz native */
@@ -270,7 +271,8 @@ extern "C" {
 #define RS_E_ARG     -1
 #define RS_E_STATE   -2
 #define RS_E_RANGE   -3
-#define RS_E_NOMEM   -4
+#define RS_E_NOMEM   -4              /* handle, core and ROM allocation (rs_create, rs_load_rom, rs_set_clock). Running out of memory in
+                                 the event queues aborts the module instead (a trap); the Worker reports that as code 21. (amended 2026-12-15) */
 
 /* event kinds */
 #define RS_EV_PHONE       1   /* code = phone 0..63.
@@ -281,8 +283,12 @@ extern "C" {
 #define RS_EV_FRAME       3   /* ti99: p[0] energy idx 0..15, p[1] repeat 0/1, p[2] pitch idx 0..63, p[3..12] k1..k10 idx, p[13] 0 */
 #define RS_EV_F0          4   /* value = target f0 in Hz; 0 = native pitch (MAME behaviour) */
 #define RS_EV_GAIN        5   /* value = linear output gain from this output sample on */
-#define RS_EV_STOP        6   /* ti99: stop frame (energy 15) ends the utterance; sc01: STOP phone 0x3F once A/R is high; al2: no-op */
-#define RS_EV_INFLECTION  7   /* sc01: code = 2-bit inflection (used only while f0 is native) */
+#define RS_EV_STOP        6   /* ti99: stop frame (energy 15) ends the utterance; sc01: STOP phone 0x3F once A/R is high; al2: no-op.
+                                 sc01 (amended 2026-12-15): a later RS_EV_PHONE at its time drops every phone still waiting, a waiting
+                                 STOP included, so the utterance then goes on without the P5 reset. A caller that wants a new
+                                 utterance must leave time for the STOP to play before the next RS_EV_PHONE. */
+#define RS_EV_INFLECTION  7   /* sc01: code = 2-bit inflection. Used only while f0 is native: the chip pins stay at 0 while an f0 override
+                                 is set, and the requested value is applied again when f0 returns to 0 (amended 2026-12-15) */
 
 #define RS_PHONE_CUT      1   /* p[0] flag of RS_EV_PHONE on al2 */
 
@@ -1090,22 +1096,25 @@ The build fills in `bytes`, `sha256`, `sourceTreeSha256` and the two flag arrays
 - The SHA-256 is over the Float32 LE bytes of `rs_render`.
 - `node scripts/test-synth-studio-speech.mjs --pin-goldens` rewrites the file; it is used only by plan 1, or when `RS_ENGINE_VERSION` is bumped.
 
-**`ui/js/vendor/speech/roms/NOTICE.txt`** (plan 1, exact text):
+**`ui/js/vendor/speech/roms/NOTICE.txt`** (plan 1, exact text, amended 2026-12-15):
 
 ```
 ROM images for Synth Studio Retro Speech
 
 sp0256a-al2.bin (2048 bytes, SHA-1 e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc)
-  SP0256-AL2 ROM image (c) Microchip Technology Inc.
-  Distributed under Microchip's permission, which grants a "non-exclusive worldwide right to
-  distribute this ROM as long as I acknowledge this copyright."
+  ROM contents of the General Instrument SP0256-AL2 speech chip (the SP0256 line is now Microchip
+  Technology Inc.'s). The pinned source file states no Microchip copyright and no permission to
+  distribute the ROM contents; its own header names only Michel Bernard (Copyright (c) 2023, GNU GPL
+  v3 or later, for that repository's own code). The licence status of the ROM contents is unknown.
+  Included by decision of the AuraGo project owner.
   The bytes were taken from the data array in https://github.com/GmEsoft/SP0256_CTS256A-AL2 at
   7d10f77af79be549429b3371b9945b91bc1d5b49 (SP0256/sp0256_al2.cpp, offset 0, not bit-reversed).
   Only the ROM bytes are used. No code from that repository is shipped or compiled.
 
 sc01a.bin (512 bytes, SHA-1 1d6da90b1807a01b5e186ef08476119a862b5e6d)
-  Votrax SC-01A internal ROM, copyright Federal Screw Works (Votrax).
-  Shipped at the AuraGo user's request. The source carries no licence statement for the ROM.
+  ROM contents of the Votrax SC-01-A speech chip. Votrax was a division of Federal Screw Works.
+  Neither the source repository nor the file states a copyright holder or a licence for the ROM
+  contents; the licence status is unknown. Included by decision of the AuraGo project owner.
   Source: https://github.com/badvision/jace at 935697d0ee9d6972be5356be38fbc904bc4a0c6a
   (src/main/resources/jace/data/sc01a.bin).
 ```

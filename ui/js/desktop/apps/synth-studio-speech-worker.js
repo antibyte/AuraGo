@@ -30,8 +30,13 @@
     }
 
     const post = (msg, transfer) => self.postMessage(msg, transfer || []);
-    const u8 = (data) => (data instanceof Uint8Array ? data : data instanceof ArrayBuffer ? new Uint8Array(data)
+    const u8Loose = (data) => (data instanceof Uint8Array ? data : data instanceof ArrayBuffer ? new Uint8Array(data)
         : ArrayBuffer.isView(data) ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : new Uint8Array(0));
+    // R2: a voice is an ArrayBuffer or a typed array / DataView; anything else is an ARG error (code 31), like the rs_* argument errors
+    const u8 = (data) => {
+        if (!(data instanceof ArrayBuffer) && !ArrayBuffer.isView(data)) throw new Failure(31, Abi.ERR.ARG, 'voice is not a byte buffer');
+        return u8Loose(data);
+    };
     const isRs = (err) => !!(Abi && err instanceof Abi.RsError);
 
     // P24: y = x up to 0.75; above, sign(x) * (0.75 + w * tanh((|x| - 0.75) / w)) with w = ceiling - 0.75. In place.
@@ -112,14 +117,14 @@
         },
         engine(d) {
             try {
-                const mod = d.module || new WebAssembly.Module(u8(d.bytes));
+                const mod = d.module || new WebAssembly.Module(u8Loose(d.bytes));
                 const eng = Abi.instantiateSync(mod);
                 const nextRoms = { sc01: null, al2: null };
                 const ready = { ti99: true, sc01: false, al2: false };
                 for (const chip of ['sc01', 'al2']) {
                     const raw = d.roms && d.roms[chip];
                     if (!raw) continue;
-                    const bytes = u8(raw).slice();
+                    const bytes = u8Loose(raw).slice();
                     let h = 0;
                     try {
                         h = eng.create(chip);

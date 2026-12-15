@@ -172,6 +172,7 @@ function p1Cut(M) {
     assert.ok(before > 0.01, 'the held vowel sounds before the cut: rms ' + before);
     assert.ok(M.rms(cut.x, T + 132, T + 882) < 1e-4, 'silent from 3 ms after the cut');
     assert.equal(cut.pending, 0, 'the cut dropped the queued phones');
+    assert.ok(plain.pending > 0, 'the plain run still has pending phones at the same point: ' + plain.pending);
     assert.ok(M.rms(plain.x, T + 132, T + 882) > before / 4, 'without RS_PHONE_CUT the vowel goes on');
 }
 
@@ -185,6 +186,7 @@ function p1Fricatives(M) {
         const nat = hf(M.renderVoice(eng, roms, 'sc01', ev(0), b + 64).x, a, b);
         const high = hf(M.renderVoice(eng, roms, 'sc01', ev(400), b + 64).x, a, b);
         assert.ok(nat > 1e-4, name + ' is audible at native pitch');
+        // -6 dB: a fricative is noise, so the f0 override may only lose its pulse-gated part, never most of the level
         assert.ok(high >= nat * 0.5, name + ' at 400 Hz: ' + (20 * Math.log10(high / nat)).toFixed(1) + ' dB against native (want >= -6 dB)');
     }
 }
@@ -247,6 +249,7 @@ function p1Measure(M) {
     assert.ok(Math.abs(want.native.al2Hz / 108.70 - 1) <= 0.005, 'al2 native ' + want.native.al2Hz);
     assert.ok(Math.abs(want.native.ti99Idx40Hz / 98.77 - 1) <= 0.005, 'ti99 native ' + want.native.ti99Idx40Hz);
     assert.equal(want.native.sc01Formula, true, 'sc01 native pitch follows the chip formula');
+    // The +40 ms upper bound: the engine's lead is measured at the -20 dB onset, which comes later than the probe's first sample.
     // probe start latency at native pitch (first sample above 1e-3): al2 -0.5..4.9 ms, ti99 25.4..50.4 ms. The -20 dB
     // onset comes later than the first sample, so the window is -2 ms .. +40 ms. sc01 is not in this loop: the probe
     // measured event times 0..4000 without the P5 reset and with unsettled formants, so its 61.8..71.7 ms does not
@@ -259,6 +262,7 @@ function p1Measure(M) {
     for (const chip of M.CHIPS) {
         const g = want.gain[chip];
         assert.equal(g.length, 11, chip + ' gain table size');
+        // <= 1 dB: 113 Hz is the grid point next to the 110 Hz reference, so the gain must be about neutral there
         assert.ok(Math.abs(g[3]) <= 1.0, chip + ' gain at 113 Hz: ' + g[3]);
         assert.ok(g[0] > 0 && g[10] < 0, chip + ' gain table slopes the wrong way: ' + g.join(' '));
     }
@@ -274,6 +278,70 @@ function p1Measure(M) {
     const scHello = [M.SC01.H, M.SC01.EH1, M.SC01.L, M.SC01.O, M.SC01.U1, M.SC01.PA0].reduce((s, c) => s + d.sc01[c], 0);
     assert.ok(Math.abs(scHello - 632.75) <= 0.5, 'sc01 hello from durMs: ' + scHello.toFixed(2) + ' ms');
     assert.ok(want.lagSamples.sc01 > 0, 'sc01 lag ' + want.lagSamples.sc01);
+}
+
+// Plan 1 review fixes (2026-12-15): R1 event time range, R3 inflection with f0, R5 STOP drop, R12 FRAME on other chips.
+function p1Review(M) {
+    const A = M.Abi, E = A.EV, eng = M.loadEngine(), roms = M.loadRoms();
+    const same = (p, q) => p.length === q.length && p.every((v, i) => v === q[i]);
+
+    // R1: the longest event time (200 s) is accepted, one sample later is RANGE, nothing is queued, the handle still renders
+    const MAX = 200 * 44100;
+    const h = eng.create('sc01');
+    try {
+        eng.loadRom(h, roms.sc01);
+        assert.equal(eng.play(h, [{ time: MAX, kind: E.PHONE, code: 24 }]), 1, 'an event at 200 s');
+        throwsCode(() => eng.play(h, [{ time: MAX + 1, kind: E.PHONE, code: 24 }]), A.ERR.RANGE, 'an event one sample later');
+        assert.equal(eng.get(h, A.GET.PENDING), 1, 'nothing queued after RANGE');
+        assert.equal(eng.render(h, 64).length, 64, 'the handle still renders');
+    } finally {
+        eng.destroy(h);
+    }
+    const g = eng.create('sc01');
+    try {
+        eng.loadRom(g, roms.sc01);
+        eng.setClock(g, 12);
+        throwsCode(() => eng.play(g, [{ time: 2370000000, kind: E.PHONE, code: 24 }]), A.ERR.RANGE, 'T = 2370000000 at clock 12');
+        throwsCode(() => eng.play(g, [{ time: 0, kind: E.F0, value: 110 }, { time: 2370000000, kind: E.PHONE, code: 24 }]), A.ERR.RANGE, 'a late event after a good one');
+        assert.equal(eng.get(g, A.GET.PENDING), 0, 'the whole call was rejected');
+        assert.equal(eng.render(g, 64).length, 64, 'the handle renders after RANGE');
+    } finally {
+        eng.destroy(g);
+    }
+
+    // R3: while a target f0 is set the inflection pins stay at 0; they come back with f0 = 0
+    const base = M.vowelEvents('sc01', 220, 4410);
+    const frames = 30000;
+    const plainRender = M.renderVoice(eng, roms, 'sc01', base, frames).x;
+    const inflected = M.renderVoice(eng, roms, 'sc01', [{ time: 0, kind: E.INFLECTION, code: 2 }, ...base, { time: 10000, kind: E.INFLECTION, code: 3 }], frames).x;
+    assert.ok(same(plainRender, inflected), 'with f0 220 inflection events change nothing');
+    const nativePlain = M.renderVoice(eng, roms, 'sc01', M.vowelEvents('sc01', 0, 4410), frames).x;
+    const nativeInfl = M.renderVoice(eng, roms, 'sc01', [{ time: 0, kind: E.INFLECTION, code: 2 }, ...M.vowelEvents('sc01', 0, 4410)], frames).x;
+    assert.ok(!same(nativePlain, nativeInfl), 'at native pitch inflection changes the output');
+    const a = 20000, b = a + 8192;
+    const pitch = (ev) => M.f0acf(M.renderVoice(eng, roms, 'sc01', ev, b + 64).x, a, b).f0;
+    const phones = base.slice(1);
+    const late = pitch([{ time: 0, kind: E.F0, value: 220 }, ...phones, { time: 8000, kind: E.INFLECTION, code: 2 }, { time: 15000, kind: E.F0, value: 0 }]);
+    const ref = pitch([{ time: 0, kind: E.INFLECTION, code: 2 }, { time: 0, kind: E.F0, value: 0 }, ...phones]);
+    const nat = pitch(M.vowelEvents('sc01', 0, 4410));
+    assert.ok(Math.abs(late / ref - 1) <= 0.01, 'F0 220, INFLECTION 2, F0 0: ' + late.toFixed(2) + ' Hz against ' + ref.toFixed(2) + ' Hz at native pitch with inflection 2');
+    assert.ok(Math.abs(ref / nat - 1) > 0.05, 'inflection 2 moves the native pitch: ' + ref.toFixed(2) + ' Hz against ' + nat.toFixed(2) + ' Hz');
+
+    // R5: on sc01 a PHONE at its time drops a waiting STOP, so the utterance goes on without the P5 reset
+    const T = 20000;
+    const second = [{ time: T, kind: E.PHONE, code: M.SC01.AH1 }, ...Array.from({ length: 7 }, () => ({ time: T, kind: E.PHONE_WAIT, code: M.SC01.AH1 }))];
+    const first = [{ time: 0, kind: E.F0, value: 110 }, { time: 0, kind: E.PHONE, code: M.SC01.AH1 }];
+    const stop = { time: 100, kind: E.STOP }, cutIn = { time: 200, kind: E.PHONE, code: M.SC01.PA0 };
+    const out = (ev) => M.renderVoice(eng, roms, 'sc01', ev, T + 40000).x;
+    assert.ok(same(out([...first, stop, cutIn, ...second]), out([...first, cutIn, ...second])), 'a PHONE at 200 dropped the waiting STOP');
+    assert.ok(!same(out([...first, stop, ...second]), out([...first, ...second])), 'a STOP with time to play makes the second phone start a new utterance');
+
+    // R12: RS_EV_FRAME is ti99 only
+    for (const chip of ['sc01', 'al2']) {
+        const ev = M.vowelEvents(chip, 220, 4410);
+        const withFrames = [...ev, ...Array.from({ length: 20 }, () => ({ time: 4410, kind: E.FRAME, p: M.TI99_VOWEL })), { time: 8000, kind: E.FRAME, p: M.TI99_VOWEL }];
+        assert.ok(same(M.renderVoice(eng, roms, chip, ev, 30000).x, M.renderVoice(eng, roms, chip, withFrames, 30000).x), chip + ': RS_EV_FRAME changes nothing');
+    }
 }
 
 // The Worker file in a fake classic-Worker scope; importScripts installs the ABI.
@@ -324,6 +392,11 @@ function p1Worker(M) {
     assert.deepEqual(code({ ...req, id: 7, trim: 44101 }), [31, A.ERR.RANGE], 'trim over one second');
     assert.deepEqual(code({ ...req, id: 8, chip: 'sc01' }), [31, A.ERR.STATE], 'a chip without its ROM');
     assert.deepEqual(code({ ...req, id: 9, clock: 13 }), [31, A.ERR.RANGE], 'clock 13');
+
+    // R2: a voice that is not a byte buffer fails with code 31 and ARG; an empty ArrayBuffer still renders
+    assert.deepEqual(code({ ...req, id: 11, voices: [[1, 2, 3]] }), [31, A.ERR.ARG], 'a plain array as voice');
+    assert.deepEqual(code({ ...req, id: 12, voices: ['x'] }), [31, A.ERR.ARG], 'a string as voice');
+    assert.equal(send({ ...req, id: 13, voices: [new ArrayBuffer(0)] })[0].type, 'rendered', 'an empty ArrayBuffer');
 
     // renderRequest: trim and mix equal direct renders; no limiter when limit is false
     const eng = M.loadEngine();
@@ -420,6 +493,7 @@ async function p1Engine() {
     p1Fricatives(M);
     p1Determinism(M);
     p1Measure(M);
+    p1Review(M);
     p1Worker(M);
     p1Goldens(M);
 }

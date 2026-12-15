@@ -186,8 +186,9 @@ export function sc01Native(eng, roms) {
   }
 }
 
-// sc01 after a rest: utterance 1 (first phone code, f0 110) and its STOP, then AH1 as a new utterance rest ms after the
-// STOP has finished. Returns the lead of the second vowel at f0, in output samples.
+// sc01 after a rest: utterance 1 (first phone code, f0 110) and its STOP, then AH1 as a new utterance after the STOP has
+// finished. The end of the STOP is found in steps of 441 samples (10 ms), so the rest is restMs to restMs + 10 ms.
+// Returns the lead of the second vowel at f0, in output samples.
 export function restLead(eng, roms, firstCode, f0, restMs) {
   const first = [{ time: 0, kind: EV.F0, value: 110 }, { time: 0, kind: EV.PHONE, code: firstCode }, { time: 0, kind: EV.STOP }];
   const h = eng.create('sc01');

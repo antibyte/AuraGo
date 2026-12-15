@@ -35,7 +35,7 @@
       "chip": "sc01",
       "clock": 0,
       "frames": 52920,
-      "sha256": "10dbcdfce12f21e244de8e4352528dd0b3a7d9872ee747a66e221fe0f9392855"
+      "sha256": "edc4ed98826e0eeae9f04ac4d697e821ebc826ad7ffcdaa5e40ff6cb4b376427"
     },
     {
       "id": "sc01-two-utterances-clock7",

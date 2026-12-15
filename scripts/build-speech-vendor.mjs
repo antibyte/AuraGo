@@ -96,7 +96,7 @@ function toolchain() {
     const pyRoot = path.join(EMSDK, 'python');
     if (fs.existsSync(pyRoot)) {
       const exe = process.platform === 'win32' ? 'python.exe' : path.join('bin', 'python3');
-      const found = fs.readdirSync(pyRoot).sort().reverse().map((d) => path.join(pyRoot, d, exe)).find((p) => fs.existsSync(p));
+      const found = fs.readdirSync(pyRoot).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).reverse().map((d) => path.join(pyRoot, d, exe)).find((p) => fs.existsSync(p));
       if (found) python = found;
     }
   }
