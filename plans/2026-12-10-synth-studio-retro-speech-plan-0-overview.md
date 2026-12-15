@@ -51,7 +51,7 @@ Binding for plans 1–6. Wins over the spec where more specific.
 
 | Id | Decision |
 |---|---|
-| D1 | **AL2 ROM is bundled.**<ul><li>Bytes: the first 2048 bytes of the C array in GmEsoft/SP0256_CTS256A-AL2 at `7d10f77af79be549429b3371b9945b91bc1d5b49`, file `SP0256/sp0256_al2.cpp`, offset 0, not bit-reversed.</li><li>Checks: SHA-1 `e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc`, SHA-256 `98c280fd082169c54081e503dfe7d7d9a6fd46d4ffcc973e199ea0e1d9bc1ac9`.</li><li>The content script downloads that file pinned by SHA-256 `fe47ade0dda380b983e4c37334c0b6d00475f2adaaf0ef9ba87ad62663e23959` (12,419 bytes). It converts it with the probe's rule (`scripts\al2-from-carray.mjs`: parse the `mask[` array, take the hex bytes).</li><li>Only the ROM bytes ship. No GmEsoft code is shipped or compiled.</li><li>The notice says "© Microchip Technology Inc." and quotes Microchip's permission: "non-exclusive worldwide right to distribute this ROM as long as I acknowledge this copyright."</li></ul> |
+| D1 | **AL2 ROM is bundled.**<ul><li>Bytes: the first 2048 bytes of the C array in GmEsoft/SP0256_CTS256A-AL2 at `7d10f77af79be549429b3371b9945b91bc1d5b49`, file `SP0256/sp0256_al2.cpp`, offset 0, not bit-reversed.</li><li>Checks: SHA-1 `e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc`, SHA-256 `98c280fd082169c54081e503dfe7d7d9a6fd46d4ffcc973e199ea0e1d9bc1ac9`.</li><li>The content script downloads that file pinned by SHA-256 `fe47ade0dda380b983e4c37334c0b6d00475f2adaaf0ef9ba87ad62663e23959` (12,419 bytes). It converts it with the probe's rule (`scripts\al2-from-carray.mjs`: parse the `mask[` array, take the hex bytes).</li><li>Only the ROM bytes ship. No GmEsoft code is shipped or compiled.</li><li>The notice says that Microchip Technology Inc. holds the copyright and quotes the email of 9 August 2007 in which Microchip's legal department told Joe Zbiciak: "Yes, you may distribute the ROM data specified below so long as you acknowledge Microchip's ownership of the algorithms." The email is addressed to him alone (amended 2026-12-15).</li></ul> |
 | D2 | **sc01 pitch** uses probe options 1 and 2:<ul><li>a phase accumulator decides the pitch period reset;</li><li>the filter commit and the noise gate read a shadow counter that runs at the native period.</li></ul>This supersedes the sc01 bullet in spec 3.1. |
 | D3 | **al2 and ti99 pitch paths:**<ul><li>al2: fractional impulse (option 2), deferred coefficients (trap 1) and a shadow `rpt` counter;</li><li>ti99: fractional pitch accumulator plus fractional chirp read (option 2).</li></ul>These paths are always active while F0 ≠ 0. The probe's OPTION event kind is removed. |
 | D4 | **Onset latency.**<ul><li>ti99 resets the chip at each utterance start, so its latency is constant.</li><li>Every chip gets a measured, constant lead time (plan 1). (amended 2026-12-15) sc01's lead is the midpoint of its measured range over f0 (1673..1897 samples, lead 1785), because its onset moves with the glottal pulse grid. The ±5 ms rule is unchanged; the measured worst error at clock 0 is 112 samples on the semitone grid and 116 on a quarter-semitone grid.</li><li>The score places syllables so the sound lands on the note. Renders begin `lead` samples early and that head is trimmed, so a note at tick 0 works.</li><li>Test: vowel onset within ±5 ms of the note time on every chip.</li><li>Live notes accept the lead as latency. Section 1.2 P16 removes even that.</li></ul> |
@@ -1102,11 +1102,12 @@ The build fills in `bytes`, `sha256`, `sourceTreeSha256` and the two flag arrays
 ROM images for Synth Studio Retro Speech
 
 sp0256a-al2.bin (2048 bytes, SHA-1 e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc)
-  ROM contents of the General Instrument SP0256-AL2 speech chip (the SP0256 line is now Microchip
-  Technology Inc.'s). The pinned source file states no Microchip copyright and no permission to
-  distribute the ROM contents; its own header names only Michel Bernard (Copyright (c) 2023, GNU GPL
-  v3 or later, for that repository's own code). The licence status of the ROM contents is unknown.
-  Included by decision of the AuraGo project owner.
+  ROM contents of the General Instrument SP0256-AL2 speech chip. Microchip Technology Inc. holds the
+  copyright and owns the algorithms and data in it.
+  In an email of 9 August 2007 Microchip's legal department told Joe Zbiciak: "Yes, you may distribute
+  the ROM data specified below so long as you acknowledge Microchip's ownership of the algorithms."
+  The email is addressed to him. It does not say that the permission covers other distributors.
+  The email is quoted at https://k1.spdns.de/Vintage/Sinclair/82/Peripherals/Currah%20uSpeech/Technical%20Information/SP0256-AL2%20ROM%20Image%20COPY.html
   The bytes were taken from the data array in https://github.com/GmEsoft/SP0256_CTS256A-AL2 at
   7d10f77af79be549429b3371b9945b91bc1d5b49 (SP0256/sp0256_al2.cpp, offset 0, not bit-reversed).
   Only the ROM bytes are used. No code from that repository is shipped or compiled.

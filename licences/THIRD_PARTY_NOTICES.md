@@ -294,11 +294,13 @@ is in `ui/js/vendor/speech/NOTICE.txt`. AuraGo's own glue in `tools/speech-wasm/
 ## Synth Studio Retro Speech — ROMs
 
 `ui/js/vendor/speech/roms/` holds two ROM images. `sp0256a-al2.bin` (2048 bytes) holds the ROM
-contents of the General Instrument SP0256-AL2 speech chip (the SP0256 line is now Microchip
-Technology Inc.'s). The pinned source file states no Microchip copyright and no permission to
-distribute the ROM contents; its own header names only Michel Bernard (Copyright (c) 2023, GNU GPL
-v3 or later, for that repository's own code). The licence status of the ROM contents is unknown. It
-is included by decision of the AuraGo project owner. Its bytes were taken from the data array in https://github.com/GmEsoft/SP0256_CTS256A-AL2 at commit
+contents of the General Instrument SP0256-AL2 speech chip. Microchip Technology Inc. holds the
+copyright and owns the algorithms and data in it. In an email of 9 August 2007 Microchip's legal
+department told Joe Zbiciak: "Yes, you may distribute the ROM data specified below so long as you
+acknowledge Microchip's ownership of the algorithms." The email is addressed to him; it does not say
+that the permission covers other distributors. It is quoted at
+https://k1.spdns.de/Vintage/Sinclair/82/Peripherals/Currah%20uSpeech/Technical%20Information/SP0256-AL2%20ROM%20Image%20COPY.html
+Its bytes were taken from the data array in https://github.com/GmEsoft/SP0256_CTS256A-AL2 at commit
 7d10f77af79be549429b3371b9945b91bc1d5b49; no code from that repository is shipped or compiled.
 `sc01a.bin` (512 bytes) holds the ROM contents of the Votrax SC-01-A speech chip (Votrax was a
 division of Federal Screw Works), from https://github.com/badvision/jace at commit
