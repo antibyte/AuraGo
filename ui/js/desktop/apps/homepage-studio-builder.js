@@ -630,6 +630,7 @@
             if (busy) return;
             switch (key) {
                 case 'blocks': case 'props': panel(key); break;
+                case 'sizes': if (shell.dataset.panel !== 'blocks') panel('blocks'); q('[data-tab=checks]').click(); break;
                 case 'close': if (await canLeave()) close(); break;
                 case 'save': await save(); break;
                 case 'publish': publish(); break;
@@ -849,7 +850,7 @@
                 <div class="hpb-foot"><span class="hpb-dirty" title="${esc(label('unsaved'))}">● ${esc(label('unsaved'))}</span><span class="hpb-file"></span>
                     <nav class="hpb-crumbs" aria-label="${esc(label('breadcrumb'))}"></nav>
                     <span class="hpb-flex"></span>
-                    <span class="hpb-size" title="${esc(label('pageSize'))}" aria-label="${esc(label('pageSize'))}"><span class="hpb-bar"><i></i></span><span></span></span>
+                    <button type="button" class="hpb-size" data-do="sizes" title="${esc(label('pageSize'))}" aria-label="${esc(label('pageSize'))}"><span class="hpb-bar"><i></i></span><span></span></button>
                     ${button('help','circle-question-mark')}</div>`;
             root.classList.add('hpb-open');
             root.append(shell);
@@ -858,7 +859,7 @@
             ed.overlay = window.HomepageStudioOverlay?.create(ed);
             ed.drag = window.HomepageStudioDrag?.create(ed);
             ed.arrange = window.HomepageStudioArrange?.create(ed);
-            refreshPanel = W.sidebar({ shell, label, state, button, jump(path, file) {
+            refreshPanel = W.sidebar({ shell, label, state, button, pictures: () => ed.media?.sizes(), optimise: () => ed.media?.optimise(), jump(path, file) {
                 if (busy) return;
                 if (file && file !== name) openPage(file, id, false, path);
                 else select(path, { scroll: true });

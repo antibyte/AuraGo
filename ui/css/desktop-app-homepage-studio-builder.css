@@ -295,7 +295,7 @@
 .hpb-crumbs { display:flex; align-items:center; gap:1px; min-width:0; overflow:hidden; }
 .hpb-crumbs button { display:block; min-height:22px; min-width:0; max-width:150px; padding:1px 6px; font-size:11px; font-weight:500; color:inherit; background:transparent; border-color:transparent; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .hpb-crumbs button[aria-current=true] { color:var(--hp-text); font-weight:650; }
-.hpb-size { display:inline-flex; align-items:center; gap:7px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.hpb-size { min-height:0; padding:2px 4px; border-color:transparent; background:transparent; color:inherit; font:inherit; cursor:pointer; display:inline-flex; align-items:center; gap:7px; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .hpb-bar { width:56px; height:5px; border-radius:3px; overflow:hidden; background:color-mix(in srgb,var(--hp-muted,#96a1b3) 28%,transparent); }
 .hpb-bar i { display:block; width:0; height:100%; background:var(--hp-accent); transition:width .25s; }
 .hpb-size.is-warn .hpb-bar i { background:var(--hp-warn,#d9a31a); }

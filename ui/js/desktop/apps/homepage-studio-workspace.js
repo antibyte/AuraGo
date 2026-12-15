@@ -146,8 +146,9 @@
     }
 
     // The layers tab belongs to HomepageStudioLayers; this wires the tabs and renders the checks panel.
+    const size = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KiB' : (n / 1048576).toFixed(1) + ' MiB';
     const devices = { d: 'desktop', t: 'tablet', m: 'mobile' };
-    function sidebar({ shell, label, state, jump, button }) {
+    function sidebar({ shell, label, state, jump, button, pictures, optimise }) {
         const panel = shell.querySelector('.hpb-library');
         const content = panel.querySelector('.hpb-list');
         const layers = panel.querySelector('.hpb-layers');
@@ -175,9 +176,11 @@
             layers.hidden = tab !== 'outline';
             content.hidden = tab !== 'checks';
             if (tab !== 'checks') return;
-            const reports = [[name, check(state.page,files,limit)], ...other];
+            const report0 = check(state.page,files,limit), reports = [[name, report0], ...other];
+            const pics = pictures?.(), heavy = pics && (pics.total > 307200 || report0.bytes > limit / 2);
             content.innerHTML = button('scan','✓','scan',true) + reports.map(([file,report]) => {
-                const warnings = report.issues.map(({ key,path,detail: text }) => {
+                const shrink = file === name && heavy ? `<button type="button" data-optimise><b>${esc(label('optimise'))}</b><small>${esc(label('imageSize'))} · ${size(pics.total)}</small></button>` : '';
+                const warnings = shrink + report.issues.map(({ key,path,detail: text }) => {
                     const block = file === name && path ? label(B.locate(state.page,path).block.type) : '';
                     return `<button type="button" data-jump="${path}" data-file="${esc(file)}">
                         <b>${esc(finding(key,text))}</b><small>${esc([block,detail(key,text)].filter(Boolean).join(' · '))}</small></button>`;
@@ -192,7 +195,13 @@
             refresh(last);
             content.scrollTop = 0;
         });
-        content.addEventListener('click', e => {
+        content.addEventListener('click', async e => {
+            const run = e.target.closest('[data-optimise]');
+            if (run) {
+                run.disabled = true;
+                try { await optimise(); } finally { if (last) refresh(last); }
+                return;
+            }
             const el = e.target.closest('[data-jump]');
             if (el) jump(el.dataset.jump, el.dataset.file);
         });

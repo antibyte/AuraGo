@@ -67,3 +67,18 @@
     .hpb-focal-handle { transition: transform .12s; }
     .hpb-focal-handle:active { transform: scale(1.12); }
 }
+
+/* Focal mode hides the selection tools so the hint stays readable. */
+.hpb-overlay.is-focal :is(.hpb-quick, .hpb-h, .hpb-secbar, .hpb-plus, .hpb-convert) { display: none !important; }
+.hpb-overlay .hpb-focal .hpb-focal-handle {
+    width: 26px; height: 26px; min-width: 0; min-height: 0; padding: 0; border-radius: 50%; box-sizing: border-box;
+}
+.hpb-overlay .hpb-focal .hpb-focal-handle::after {
+    content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff;
+}
+
+/* Gallery tiles whose file is missing. */
+.hpb-pick-grid > button.is-broken { display: grid; place-items: center; padding: 6px; }
+.hpb-pick-grid > button.is-broken span {
+    max-height: 100%; overflow: hidden; color: var(--hp-muted); font-size: 11px; line-height: 1.25; text-align: center; overflow-wrap: anywhere;
+}

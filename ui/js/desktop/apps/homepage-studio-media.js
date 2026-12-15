@@ -236,6 +236,14 @@
                 img.decoding = 'async';
                 img.alt = '';
                 img.src = item.web_path;
+                // A file that cannot be loaded shows the neutral tile with its name instead of the broken icon.
+                img.addEventListener('error', () => {
+                    img.remove();
+                    button.classList.add('is-broken');
+                    const caption = document.createElement('span');
+                    caption.textContent = name || label('image');
+                    button.append(caption);
+                }, { once: true });
                 button.append(img);
                 return button;
             }
@@ -340,6 +348,7 @@
             if (!f) return;
             focus = null;
             for (const off of f.offs) off();
+            f.frame.parentNode?.classList.remove('is-focal');
             f.frame.remove();
             const changed = apply && ed.revision() === f.rev && (f.fx !== f.fx0 || f.fy !== f.fy0);
             if (changed) {
@@ -431,6 +440,7 @@
             for (const type of ['layout', 'zoom']) f.offs.push(ed.on(type, position));
             for (const type of ['commit', 'device']) f.offs.push(ed.on(type, () => endFocal(false)));
             f.offs.push(ed.on('gesture', detail => { if (detail?.cancelled) endFocal(false); }));
+            overlay.classList.add('is-focal');
             overlay.append(frame);
             position();
             set(f.fx, f.fy);
@@ -503,10 +513,7 @@
             ed.commit(target => B.walk(target, block => {
                 for (const key of KEYS) if (better.has(block[key])) block[key] = better.get(block[key]);
             }));
-            ed.notice('optimised');
-            // notice() shows a fixed text; the saved size is only known here.
-            const node = ed.q('.hpb-message');
-            if (node?.firstChild) node.firstChild.nodeValue = label('optimised').split('{{size}}').join(format(before - after));
+            ed.notice('optimised', { vars: { size: format(before - after) } });
             return { count, before, after };
         }
         function optimise() {
