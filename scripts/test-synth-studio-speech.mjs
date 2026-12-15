@@ -555,8 +555,44 @@ async function p2BuildUnits() {
     p2assert.throws(() => B.applyDePatches({ map: '', post: 'b -> p / _ #\nb -> p / _ #\n' }, tiny), /T1 matched 2 times/);
 }
 
+async function p2Content() {
+    await p2Build();   // importing the text module registers its groups in plan 1's GROUPS
+    const S = await import(p2pathToFileURL(p2path.join(P2_ROOT, 'scripts', 'build-speech-content.mjs')).href);
+    const src = JSON.parse(p2read('tools/speech-content/sources.json'));
+    for (const g of ['cmudict', 'epitran', 'nrl']) {
+        p2assert.ok(src[g], 'sources.json has the ' + g + ' group');
+        for (const fn of ['build', 'check', 'pin']) p2assert.equal(typeof S.GROUPS[g][fn], 'function', g + '.' + fn);
+    }
+    p2assert.deepEqual(Object.keys(S.GROUPS), ['roms', 'cmudict', 'epitran', 'nrl']);
+    p2assert.deepEqual(src.epitran.verify.map((f) => f.path), ['epitran/rules.py', 'epitran/simple.py', 'epitran/stripdiacritics.py']);
+    const runChecks = (s) => {
+        const found = [];
+        const log = console.log;
+        console.log = () => {};
+        try { for (const g of ['cmudict', 'epitran', 'nrl']) S.GROUPS[g].check(s[g], found); } finally { console.log = log; }
+        return found;
+    };
+    p2assert.deepEqual(runChecks(src), []);
+    const bad = JSON.parse(JSON.stringify(src));
+    bad.epitran.outSha256 = '0'.repeat(64);
+    bad.cmudict.payloadSha256 = '0'.repeat(64);
+    const problems = runChecks(bad);
+    p2assert.ok(problems.some((p) => /de-rules\.json sha256/.test(p)), problems.join('\n'));
+    p2assert.ok(problems.some((p) => /^cmudict: .*payload/.test(p)), problems.join('\n'));
+    const r = p2spawnSync(process.execPath, ['scripts/build-speech-content.mjs', '--check'], { cwd: P2_ROOT, encoding: 'utf8' });
+    p2assert.equal(r.status, 0, r.stdout + r.stderr);
+    p2assert.match(r.stdout, /text: de-rules\.json and NOTICE\.txt sections 3-5 ok/);
+    p2assert.match(r.stdout, /speech content check ok: roms, cmudict, epitran, nrl/);
+    const notice = p2read('ui/js/vendor/speech/NOTICE.txt');
+    p2assert.match(notice, /^3\. cmudict\.bin - CMU Pronouncing Dictionary$/m);
+    p2assert.match(notice, /^4\. de-rules\.json - German rules adapted from Epitran$/m);
+    p2assert.match(notice, /^5\. English letter-to-sound fallback$/m);
+    p2assert.match(notice, /left-context first-character check fixed\./);
+}
+
 async function p2Text() {
     await p2BuildUnits();
+    await p2Content();
     // ---- p2Text calls end ----
     console.log('p2Text: ok');
 }

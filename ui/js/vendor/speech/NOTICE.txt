@@ -57,3 +57,85 @@ POSSIBILITY OF SUCH DAMAGE.
 2. ROM images
 
 See roms/NOTICE.txt.
+
+3. cmudict.bin - CMU Pronouncing Dictionary
+
+Source: https://github.com/cmusphinx/cmudict at 74790861f652b15e4ac49015a90074ad62a27690 (cmudict.dict).
+Repacked into the CMUD v1 format; first pronunciation of each headword only.
+Licence (LICENSE, 1754 bytes, sha256 bd4ce8e44170a5f9f481310ca85c51de3c4f851a65e679b40e603b143bd3542a), verbatim:
+
+Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+   The contents of this file are deemed to be source code.
+
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in
+   the documentation and/or other materials provided with the
+   distribution.
+
+This work was supported in part by funding from the Defense Advanced
+Research Projects Agency, the Office of Naval Research and the National
+Science Foundation of the United States of America, and by member
+companies of the Carnegie Mellon Sphinx Speech Consortium. We acknowledge
+the contributions of many volunteers to the expansion and improvement of
+this dictionary.
+
+THIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY ``AS IS'' AND
+ANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY
+NOR ITS EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+4. de-rules.json - German rules adapted from Epitran
+
+Source: https://github.com/dmort27/epitran at d917be7eebbc40a113a55c927103650a8e3f2e2d
+(epitran/data/map/deu-Latn.csv, epitran/data/pre/deu-Latn.txt, epitran/data/post/deu-Latn.txt).
+AuraGo modifications: patches P1-P11 and the unstressed-prefix split, listed in tools/speech-content/de-patches.json.
+Licence (LICENSE.txt, 1082 bytes, sha256 bd46b34e5bc6a0b5042a7fb115058213b7ffa112a864124b0a67ecb92cf040d5), verbatim:
+
+The MIT License (MIT)
+
+Copyright (c) 2016 David Mortensen
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+5. English letter-to-sound fallback
+
+NRL Report 7948 (Elovitz, Johnson, McHugh, Shore, 1976), from John A. Wasser's 1985 C port
+(comp.sources.unix, March 1985: https://www.tuhs.org/Usenet/comp.sources.unix/1985-March/004962.html).
+Wasser's public-domain statement:
+
+    Here are the programs you need to translate English text to
+    phonemes.  The translation rules are from a government study
+    and are probably in the public domain.  The rest of the code
+    was written by me and is now in the public domain.  Have fun!
+
+Ported to JavaScript in synth-studio-speech-lexicon.js; left-context first-character check fixed.

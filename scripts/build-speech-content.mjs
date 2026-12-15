@@ -180,6 +180,7 @@ function checkNotices(problems) {
 async function main() {
   const args = process.argv.slice(2);
   for (const a of args) if (a !== '--check' && a !== '--pin') fail('unknown argument: ' + a);
+  await import('./build-speech-content-text.mjs'); // plan 2: registers cmudict, epitran and nrl in GROUPS
   const src = readSources();
   if (src.schema !== 1) fail('sources.json schema ' + src.schema + ' != 1');
   const groups = Object.entries(GROUPS).map(([name, g]) => {
