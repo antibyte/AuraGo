@@ -1,0 +1,2 @@
+/* Layers and section library of the Homepage Studio builder. */
+.hpb-layers, .hpb-sections { background: var(--vd-mat-panel, transparent); }

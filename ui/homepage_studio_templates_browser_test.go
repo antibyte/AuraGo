@@ -20,7 +20,7 @@ import (
 
 func loadHomepageStudioEditor(t *testing.T, page *rod.Page) {
 	t.Helper()
-	for _, name := range []string{"blocks", "canvas", "inspector", "workspace", "templates", "gallery", "publish", "builder"} {
+	for _, name := range []string{"icons", "free", "snap", "style", "blocks", "canvas", "overlay", "drag", "arrange", "inspector", "controls", "workspace", "layers", "sections", "media", "drafts", "templates", "gallery", "publish", "builder"} {
 		if err := page.AddScriptTag("", readDesktopAssetText(t, "js/desktop/apps/homepage-studio-"+name+".js")); err != nil {
 			t.Fatal(err)
 		}
