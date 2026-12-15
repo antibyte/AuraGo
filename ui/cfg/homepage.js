@@ -64,7 +64,7 @@ function hpCountAdaptivePromptIntegrations() {
         configData.image_generation && configData.image_generation.enabled,
         configData.embeddings && configData.embeddings.provider && configData.embeddings.provider !== 'disabled',
         configData.vision && configData.vision.provider,
-        configData.whisper && (configData.whisper.provider || configData.whisper.mode),
+        configData.whisper?.mode === 'cohere_nano' ? configData.local_asr?.enabled : configData.whisper?.provider,
         configData.tts && (configData.tts.provider || (configData.tts.piper && configData.tts.piper.enabled))
     ];
     flags.forEach(v => { if (v) count += 1; });

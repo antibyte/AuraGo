@@ -252,7 +252,7 @@ sip:
         agent_provider_id: ""                               # empty inherits llm.provider until first Telephone agent save
         classic:
             asr_provider_id: ""                             # empty inherits whisper.provider until first save
-            asr_mode: ""                                    # whisper, multimodal, local, speech_lab; empty inherits whisper.mode
+            asr_mode: ""                                    # whisper, multimodal, local, cohere_nano, speech_lab; empty inherits whisper.mode
             tts_provider: ""                                # phonon, sanotts, google, elevenlabs, minimax, mistral, piper, supertonic, speech_lab
         behavior:
             greeting_enabled: true
@@ -1489,7 +1489,22 @@ whatsapp:
     self_chat_prefix: "🤖 "            # marks AuraGo's messages in self_chat mode
     # Link the account in the Config UI (QR code or pairing code). The linked-device
     # keys live in <data_dir>/whatsapp/device.db and are never backed up.
+
+# Optional offline Cohere Transcribe 2 Nano Q5_K. Install and test from STT settings
+# before selecting whisper.mode: cohere_nano. No download on startup.
+local_asr:
+  enabled: false
+  backend: auto                # auto, vulkan, metal, cpu
+  device: auto                 # auto or visible Vulkan device index as a string
+  cpu_fallback: true           # also during SVG Magic GPU reservations
+  cpu_threads: 0               # 0 = automatic, up to 6
+  language: auto
+  transcript_mode: clean       # clean or verbatim
+  keep_loaded: true
+  idle_timeout_seconds: 0      # 0 = no idle eviction
+
 whisper:
+    mode: whisper                      # whisper, multimodal, local (URL) or cohere_nano
     provider: ""                       # select a provider entry; Mistral uses Voxtral Mini Transcribe
 mqtt:
     enabled: false

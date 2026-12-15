@@ -1,4 +1,5 @@
 {
+  "config.speech_lab.on_demand": "I modelli scaricati dalla GPU si avviano quando servono.",
   "config.speech_lab.auth_required": "Attiva l'accesso ad AuraGo per aprire Speech Lab nel browser.",
   "config.speech_lab.browser_backend_url_missing": "Configura speech_lab.browser_backend_url per un'installazione esterna di Speech Lab.",
   "config.speech_lab.action_running": "In corso: {action}…",

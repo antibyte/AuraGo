@@ -15,6 +15,7 @@ import (
 
 	"aurago/internal/config"
 	"aurago/internal/httporigin"
+	"aurago/internal/localasr"
 	"aurago/internal/security"
 
 	"github.com/sashabaranov/go-openai"
@@ -65,6 +66,13 @@ func TranscribeAudio(ctx context.Context, fileName string, audioData []byte, cfg
 	if fileName == "" {
 		fileName = "audio.wav"
 	}
+	if config.IsNano(cfg.Whisper.Mode) {
+		text, err := localasr.Default().Transcribe(ctx, cfg.LocalASR, cfg.Tools.MediaConversion.FFmpegPath, audioData)
+		if err != nil {
+			return "", 0, err
+		}
+		return security.IsolateExternalData(text), 0, nil
+	}
 	if transcriptionMode(cfg) == "multimodal" {
 		return transcribeMultimodalBytes(ctx, audioData, audioFormatFromName(fileName), cfg)
 	}
@@ -73,7 +81,7 @@ func TranscribeAudio(ctx context.Context, fileName string, audioData []byte, cfg
 
 func transcriptionMode(cfg *config.Config) string {
 	mode := strings.ToLower(strings.TrimSpace(cfg.Whisper.Mode))
-	if cfg.Whisper.StrictMode {
+	if cfg.Whisper.StrictMode || config.IsNano(mode) {
 		return mode
 	}
 	// Mistral Voxtral uses the dedicated OpenAI-compatible transcription

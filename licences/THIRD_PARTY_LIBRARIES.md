@@ -28,6 +28,8 @@ and tokenizer, administrator-initiated download, size/SHA-256 pins in
 (MIT). Full Apache text: `licences/texts/Apache-2.0.txt`; provenance and operation:
 [prompt-injection protection](../documentation/prompt-injection-protection.md).
 
+[Local speech recognition](../documentation/local-asr.md) optionally downloads Cohere Transcribe 2 Nano Q5_K (Apache-2.0, cstr GGUF conversion) and CrispASR 0.8.59 (MIT, with platform-specific third-party libraries). See `internal/localasr/manifest.json`.
+
 Gradium Phonon `ptts` 0.4.0 (MIT/Apache-2.0), its Apache-2.0 voice catalog and
 the CC BY-NC 4.0, noncommercial-only Phonon 40m multilingual weights are delivered
 as separate local speech resources. See [provenance and attribution](../documentation/phonon.md).

@@ -11,6 +11,11 @@ model/cache volumes, Vault authentication and serial generation.
   music path, quantity limit and media registry; local music has zero cloud cost.
 - Keep Docker resource and Python secret-export protections. Browser and agent
   responses never contain the runtime key. Cancel/timeout stops actual inference.
+- Boot and configuration publish a standby worker. Generation and explicit Start
+  load the qualified worker on demand. Stop an idle worker after 120 seconds or
+  when SVG Magic requests memory on the same local adapter. Serialize parking with qualification and
+  inference, keep the qualified container and model volumes, and block cold
+  starts during the bounded GPU reservation. Manual Stop is a separate intent.
 - `release.json` pins images, models and effective Python model code; upstream
   replaces Hugging Face Python copies during loading. Downloads verify size/hash.
 - Restore the previous qualified container after failed/interrupted replacement.

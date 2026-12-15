@@ -79,9 +79,19 @@
             this.statusEl = this.overlay.querySelector('.vr-status');
         },
 
+        async inputMode() {
+            const response = await fetch('/api/voice/input', { cache: 'no-store' });
+            if (!response.ok) throw new Error('voice_policy');
+            const { mode } = await response.json();
+            if (!['browser', 'speech_lab', 'cohere_nano'].includes(mode)) throw new Error('voice_policy');
+            return mode;
+        },
+
         async start() {
+            this.recordingMode = this.nextMode || 'browser';
+            this.nextMode = '';
             // Check for browser support
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            if (!window.MediaRecorder || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                 this.onError(this._t('voice_recording_error', 'Voice recording not supported in this browser'));
                 return;
             }
@@ -203,7 +213,7 @@
                     const blob = new Blob(this.audioChunks, { type: mimeType });
                     
                     // Upload for transcription
-                    this.upload(blob);
+                    this.upload(blob, this.recordingMode);
                     
                     this.reset();
                     resolve();
@@ -213,17 +223,51 @@
             });
         },
 
-        async upload(blob) {
+        // Browser-held audio can be decoded locally without requiring FFmpeg
+        // on the server. Keep the original media as a server-decoding fallback.
+        async localWAV(blob) {
+            const decoder = new OfflineAudioContext(1, 1, 16000);
+            const audio = await decoder.decodeAudioData(await blob.arrayBuffer());
+            if (!audio.length || audio.duration > 305) throw new Error('invalid_duration');
+            const buffer = new ArrayBuffer(44 + audio.length * 2);
+            const view = new DataView(buffer);
+            // RIFF/WAVE PCM, 16 kHz, mono, signed little-endian 16 bit.
+            new Uint8Array(buffer).set([
+                82, 73, 70, 70, 0, 0, 0, 0, 87, 65, 86, 69, 102, 109, 116, 32,
+                16, 0, 0, 0, 1, 0, 1, 0, 128, 62, 0, 0, 0, 125, 0, 0,
+                2, 0, 16, 0, 100, 97, 116, 97
+            ]);
+            view.setUint32(4, buffer.byteLength - 8, true);
+            view.setUint32(40, buffer.byteLength - 44, true);
+            const channels = Array.from({ length: audio.numberOfChannels }, (_, i) => audio.getChannelData(i));
+            for (let i = 0; i < audio.length; i++) {
+                let value = 0;
+                for (const channel of channels) value += channel[i];
+                value = Math.max(-1, Math.min(1, value / channels.length));
+                view.setInt16(44 + i * 2, value * (value < 0 ? 32768 : 32767), true);
+            }
+            return new Blob([buffer], { type: 'audio/wav' });
+        },
+
+        async upload(blob, mode) {
+            if (mode === 'cohere_nano' && window.OfflineAudioContext) {
+                try { blob = await this.localWAV(blob); } catch (_) { /* use server decoder */ }
+            }
             const formData = new FormData();
-            formData.append('audio', blob, 'recording.webm');
+            formData.append('audio', blob, blob.type === 'audio/wav' ? 'recording.wav' : 'recording.webm');
             
             try {
                 const res = await fetch('/api/upload-voice', {
                     method: 'POST',
+                    headers: mode === 'cohere_nano' ? { 'X-AuraGo-ASR': mode } : {},
                     body: formData
                 });
                 
-                if (!res.ok) throw new Error(this._t('voice_recording_error', 'Upload failed'));
+                if (!res.ok) {
+                    const failure = await res.json().catch(() => ({}));
+                    if (failure.error === 'gpu_reserved') throw new Error(this._t('nano_busy', 'SVG Magic · GPU'));
+                    throw new Error(this._t('voice_recording_error', 'Upload failed'));
+                }
                 
                 const data = await res.json();
                 this.onTranscription(data.transcription);

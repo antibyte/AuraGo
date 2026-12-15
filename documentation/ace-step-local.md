@@ -1,12 +1,13 @@
 # Local ACE-Step music generation
 
 Select **ACE-Step 1.5 — local** under Music Generation, keep Docker enabled with
-write access, and save. AuraGo pulls a pinned runtime image, probes the Docker
-host, downloads only the selected models, loads them, and generates a short
-qualification clip. The service stays available until disabled or stopped.
-Stopping preserves model and cache volumes. Start resumes it; Recheck performs
-hardware/profile qualification again. Connection Test only checks authentication
-and loaded-model readiness.
+write access, and save. The first music request or explicit **Start** loads
+the worker. First-time setup pulls the pinned runtime and model files, verifies
+the GPU and generates a short qualification clip. AuraGo parks the worker after
+120 seconds without a job. A later request reuses the qualified container and
+cached files. A manual **Stop** pauses demand starts until **Start** is selected.
+**Recheck** qualifies the hardware profile again. Connection Test checks
+authentication and loaded-model readiness.
 
 ## Hardware
 
@@ -28,8 +29,9 @@ The balanced profile uses 2B Turbo, considering XL Turbo at 20 GiB usable VRAM.
 The pinned ACE-Step adaptive profile controls language-model size, offloading,
 quantization and duration limits for the PyTorch runtimes. ROCm and Intel XPU
 use the PyTorch LM backend.
-A failed memory qualification permits one smaller profile attempt. Other
-containers are never stopped to reclaim memory.
+A failed memory qualification permits one smaller profile attempt. SVG Magic
+can park the idle local music worker when it needs GPU memory. In-flight music
+jobs retain the worker until completion.
 
 **Vulkan** is an additional choice in the Runtime dropdown, also considered by
 Automatic. It uses `acestep.cpp`/GGML with its own verified GGUF downloads and

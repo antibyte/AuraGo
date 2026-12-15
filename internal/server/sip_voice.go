@@ -567,7 +567,10 @@ func (r *VoiceActionRunner) buildTelephoneBackendSnapshot(ctx context.Context, s
 			}
 		}
 		voiceSnapshot := *serverCfg
-		if !useSpeechLabASR {
+		if config.IsNano(cfg.Classic.ASRMode) {
+			voiceSnapshot.Whisper.Mode = config.NanoMode
+			voiceSnapshot.Whisper.StrictMode = true
+		} else if !useSpeechLabASR {
 			asrProvider := references.asrProvider
 			if asrProvider == nil {
 				return nil, fmt.Errorf("telephone ASR provider is unavailable")

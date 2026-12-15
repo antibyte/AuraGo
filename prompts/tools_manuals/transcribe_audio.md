@@ -1,6 +1,6 @@
 ## Tool: Speech-to-Text / Audio Transcription (`transcribe_audio`)
 
-Transcribe an audio file to text using the configured Whisper/STT service. Supports standard audio formats.
+Transcribe an audio file using the configured speech recognition service. Supports standard audio formats.
 
 ### Schema
 
@@ -24,5 +24,4 @@ Transcribe an audio file to text using the configured Whisper/STT service. Suppo
 - Supported formats: MP3, WAV, OGG, FLAC, M4A, WebM
 - Uses the ASR provider configured in the `whisper` section. Direct Mistral providers use the Voxtral transcription endpoint.
 - If `whisper.mode` is set to `multimodal`, a multimodal LLM (e.g., Gemini) is used instead of a dedicated transcription endpoint.
-- OGG files from Telegram may need conversion to MP3/WAV first (use `execute_shell` with ffmpeg)
-- The transcription language is auto-detected
+- `cohere_nano` uses installed local inference with zero provider cost. It accepts PCM WAV and uses FFmpeg for compressed formats. Respect the configured language and transcript mode. If SVG Magic reserves the GPU and CPU fallback is disabled, retry later. Never forward a failed local transcription to another provider.

@@ -259,7 +259,7 @@
   "config.section.webhooks.label": "Webhook-kald",
   "config.section.whatsapp.desc": "Forbinder AuraGo med WhatsApp som tilknyttet enhed, så du kan chatte med agenten der.",
   "config.section.whatsapp.label": "WhatsApp",
-  "config.section.whisper.desc": "Opsætter Whisper til konvertering af tale til tekst.",
+  "config.section.whisper.desc": "Vælg lokal talegenkendelse med Cohere Nano eller en udbyder.",
   "config.section.whisper.label": "Tale",
   "config.tts.elevenlabs_model_id_label": "Model-ID",
   "config.tts.language_label": "Sprog",

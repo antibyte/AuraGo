@@ -59,11 +59,7 @@ func (m *Manager) resolveInstalledContainerIDs(ctx context.Context, op operation
 	if err := selectSpeechLabASRImage(&manifest, state.GPUBackend); err != nil {
 		return nil, &Error{Code: "speech_lab_bundle_incompatible", Err: err}
 	}
-	// Auto may have published a CPU deployment on a host without GPU devices.
-	fingerprints := map[string]bool{speechLabDeploymentFingerprint(state.Digest, state.GPUBackend): true}
-	if state.GPUBackend == config.SpeechLabGPUBackendCPU {
-		fingerprints[speechLabDeploymentFingerprint(state.Digest, config.SpeechLabGPUBackendAuto)] = true
-	}
+	fingerprints := installedDeploymentFingerprints(state)
 	ids := make([]string, 0, len(manifest.Services))
 	fingerprint := ""
 	for _, role := range manifest.StartOrder {
@@ -117,6 +113,7 @@ func (m *Manager) resumeActiveSpeechModules(ctx context.Context, op operationSna
 	if state.Digest == "" || state.NetworkID == "" {
 		return nil
 	}
+	fingerprints := installedDeploymentFingerprints(state)
 	type selectedModule struct {
 		Container string `json:"container"`
 		BackendID string `json:"backend_id"`
@@ -156,9 +153,7 @@ func (m *Manager) resumeActiveSpeechModules(ctx context.Context, op operationSna
 			validateManagedModule(container.Config.Image, labels, state.Bundle) != nil {
 			continue
 		}
-		fingerprint := labels["aurago.fingerprint"]
-		if fingerprint != speechLabDeploymentFingerprint(state.Digest, state.GPUBackend) &&
-			(state.GPUBackend != config.SpeechLabGPUBackendCPU || fingerprint != speechLabDeploymentFingerprint(state.Digest, config.SpeechLabGPUBackendAuto)) {
+		if !fingerprints[labels["aurago.fingerprint"]] {
 			continue
 		}
 		for _, network := range container.NetworkSettings.Networks {
@@ -172,4 +167,18 @@ func (m *Manager) resumeActiveSpeechModules(ctx context.Context, op operationSna
 		}
 	}
 	return nil
+}
+
+func installedDeploymentFingerprints(state State) map[string]bool {
+	backends := []string{state.GPUBackend}
+	// Auto may have published a CPU deployment on a host without GPU devices.
+	if state.GPUBackend == config.SpeechLabGPUBackendCPU {
+		backends = append(backends, config.SpeechLabGPUBackendAuto)
+	}
+	fingerprints := make(map[string]bool, 2*len(backends))
+	for _, backend := range backends {
+		fingerprints[speechLabDeploymentFingerprint(state.Digest, backend)] = true
+		fingerprints[speechLabDeploymentFingerprintForLayout(state.Digest, backend, speechLabLegacyDeploymentLayout)] = true
+	}
+	return fingerprints
 }

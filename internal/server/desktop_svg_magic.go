@@ -176,7 +176,7 @@ func (s *Server) handleSVGMagicConvert(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	status := s.svgGenerator.Status(dir)
-	if status.State != "ready" {
+	if !status.CanConvert {
 		code := status.State
 		if status.Setup.Error != "" {
 			code = status.Setup.Error
@@ -201,7 +201,7 @@ func (s *Server) handleSVGMagicConvert(w http.ResponseWriter, r *http.Request) {
 	}
 	go s.watchSVGMagic(ctx, dir, cancel)
 	s.streamSVGMagic(ctx, w, dir, func(ctx context.Context, progress, preview func(string)) (string, error) {
-		return s.svgGenerator.ConvertWithPreview(ctx, dir, data, progress, preview)
+		return s.svgGenerator.ConvertWithAdmission(ctx, dir, data, svggen.ConversionOptions{AdmitGPU: s.admitSVGVRAM, Progress: progress, Preview: preview})
 	})
 }
 

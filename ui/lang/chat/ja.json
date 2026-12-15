@@ -314,5 +314,6 @@
   "chat.galaxy_persona": "パーソナリティ",
   "chat.galaxy_mood": "現在の気分",
   "chat.youtube_play": "再生",
-  "chat.speech_lab_not_ready_settings": "Speech Labは準備未完了です。設定を開いて接続を確認してください。"
+  "chat.speech_lab_not_ready_settings": "Speech Labは準備未完了です。設定を開いて接続を確認してください。",
+  "chat.nano_busy": "SVG Magic が GPU を使用中です。終了後にもう一度お試しください。"
 }

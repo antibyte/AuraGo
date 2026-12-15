@@ -1,4 +1,5 @@
 {
+  "config.speech_lab.on_demand": "Les modèles déchargés démarrent à la demande.",
   "config.speech_lab.auth_required": "Active la connexion à AuraGo pour ouvrir Speech Lab dans le navigateur.",
   "config.speech_lab.browser_backend_url_missing": "Configure speech_lab.browser_backend_url pour une installation externe de Speech Lab.",
   "config.speech_lab.action_running": "En cours : {action}…",

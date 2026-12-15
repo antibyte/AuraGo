@@ -45,8 +45,12 @@ func (m *Manager) SetSetupRetry(dataDir string, next time.Time) {
 }
 
 func (m *Manager) finishSetup(err error) {
+	m.finishSetupWithAssets(err, err == nil)
+}
+
+func (m *Manager) finishSetupWithAssets(err error, verified bool) {
 	m.mu.Lock()
-	m.prepared = err == nil
+	m.prepared = verified && (err == nil || errors.Is(err, ErrVRAMBusy))
 	var runtimeFailure *runtimeSetupFailure
 	if errors.As(err, &runtimeFailure) {
 		m.setup.Phase = runtimeFailure.phase
@@ -61,6 +65,8 @@ func (m *Manager) finishSetup(err error) {
 	case err == nil:
 		m.setup.Phase = setupReady
 		m.setup.Asset = ""
+		m.setup.Error = ""
+		m.setup.RetryAt = time.Time{}
 	case errors.Is(err, context.Canceled):
 		m.setup = SetupStatus{Phase: setupWaiting}
 	default:

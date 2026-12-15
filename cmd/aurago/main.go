@@ -38,6 +38,7 @@ import (
 	"aurago/internal/kgquality"
 	"aurago/internal/launchpad"
 	"aurago/internal/llm"
+	"aurago/internal/localasr"
 	"aurago/internal/localllm"
 	"aurago/internal/logger"
 	"aurago/internal/memory"
@@ -144,6 +145,8 @@ func runIsolatedWorker(args []string, stdin io.Reader, stdout, stderr io.Writer)
 		return persondetect.RunWorker(args[2:], stdin, stdout, stderr), true
 	case injectionguard.WorkerFlag:
 		return injectionguard.RunWorker(args[2:], stdin, stdout, stderr), true
+	case localasr.WorkerFlag:
+		return localasr.RunWorker(args[2:], stdin, stdout, stderr), true
 	case pixelmatte.WorkerFlag:
 		return pixelmatte.RunWorker(args[2:], stdin, stdout, stderr), true
 	default:

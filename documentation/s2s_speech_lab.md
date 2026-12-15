@@ -1,5 +1,11 @@
 # Speech Lab integration
 
+For standalone transcription, see [local ASR](local-asr.md). Explicit Speech
+Lab chat input takes precedence. A compatible signed managed gateway can park
+idle GPU workers for SVG Magic and restart them on demand. Use the managed
+update action to provision the private reservation key and controller policy
+on an older installation. External gateways remain outside this coordination.
+
 AuraGo can use the local s2s Speech Lab as an optional ASR and TTS provider. AuraGo continues to own the conversation, LLM, tools, Guardian, and memory. OpenAI, xAI, and Gemini realtime adapters stay unchanged. Desktop Live Speech may additionally select a keyless `speech_lab` profile that uses the managed or external s2s container for ASR and TTS.
 
 ## Configuration

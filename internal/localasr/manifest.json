@@ -1,0 +1,289 @@
+{
+  "windows-amd64-vulkan": {
+    "name": "crispasr-windows-x86_64-vulkan.zip",
+    "size": 38182166,
+    "sha256": "08c555326f17cef477829241e02f81687072869ec77db4f99964fef4daf93392",
+    "files": {
+      "crispasr-windows-x86_64-vulkan/crispasr.dll": {
+        "name": "crispasr.dll",
+        "size": 19321344,
+        "sha256": "e0668f688a1b278feb84caa30f295a6ea526883d851c544ae491b2cd2d60d472"
+      },
+      "crispasr-windows-x86_64-vulkan/ggml-base.dll": {
+        "name": "ggml-base.dll",
+        "size": 738816,
+        "sha256": "649bf6ad80271a058e606a018ab92c261c24719363ccfa993c36774aae9d4441"
+      },
+      "crispasr-windows-x86_64-vulkan/ggml-cpu.dll": {
+        "name": "ggml-cpu.dll",
+        "size": 1182208,
+        "sha256": "0cb79accffac8fe84873f1282b46f74a3b34509c7b10e6f19179d4dce9201ad9"
+      },
+      "crispasr-windows-x86_64-vulkan/ggml-vulkan.dll": {
+        "name": "ggml-vulkan.dll",
+        "size": 45093888,
+        "sha256": "683bbbfb27b6e58c101aaf998d27c0a863f51d2a2c2161a374b7d0104a68781f"
+      },
+      "crispasr-windows-x86_64-vulkan/ggml.dll": {
+        "name": "ggml.dll",
+        "size": 62464,
+        "sha256": "675a1c56c743ac56db6abb4be9c9ab1c7cec06b59f6a2e7a7cb36b0d0a558653"
+      },
+      "crispasr-windows-x86_64-vulkan/LICENSE": {
+        "name": "LICENSE",
+        "size": 1206,
+        "sha256": "51b246c135c42131ec3bee3ed9a70284b2559f0516d76c9f617dcddb9e682869"
+      },
+      "crispasr-windows-x86_64-vulkan/THIRD_PARTY_NOTICES.txt": {
+        "name": "THIRD_PARTY_NOTICES.txt",
+        "size": 54234,
+        "sha256": "7ad088611f61730ea5bcd495db8ed74f3fb77d68653238f3197b480f04b20010"
+      }
+    }
+  },
+  "linux-arm64-cpu": {
+    "name": "libcrispasr-linux-arm64.tar.gz",
+    "size": 18495534,
+    "sha256": "7dbac8b28744e4b7aca1f577e8a53fb0ebeb01571b78dec2ba2392d65b9c241a",
+    "files": {
+      "libcrispasr-linux-arm64/THIRD_PARTY_NOTICES.txt": {
+        "name": "THIRD_PARTY_NOTICES.txt",
+        "size": 53350,
+        "sha256": "57ce6c4c433489e76ed9e85b425a1f085a2e3d126d628dc60f9e4d4303b18ae0"
+      },
+      "libcrispasr-linux-arm64/lib/libgfortran.so.5": {
+        "name": "libgfortran.so.5",
+        "size": 1673824,
+        "sha256": "df972dda77a2ebcf55300b66d5ef96bb2187894f3cc2b67ff98f9589d9cca079"
+      },
+      "libcrispasr-linux-arm64/lib/libgomp.so.1": {
+        "name": "libgomp.so.1",
+        "size": 404632,
+        "sha256": "e2d121931e750a87ff35189dda8260f22e17db4e515aeb961a84995c4dff78b4"
+      },
+      "libcrispasr-linux-arm64/lib/libopenblas.so.0": {
+        "name": "libopenblas.so.0",
+        "size": 21210536,
+        "sha256": "d9cc580d65b7de523740e6ed802a713461ba998c379537117ef79eb4b4a3c01d"
+      },
+      "libcrispasr-linux-arm64/lib/libggml.so.1.0.0": {
+        "name": "libggml.so.1",
+        "size": 68832,
+        "sha256": "face7dfbd9cda22d2582a0b837f1445a76a8d4835406e7b5bb94abbe5f54bfcb"
+      },
+      "libcrispasr-linux-arm64/lib/libggml-cpu.so.1.0.0": {
+        "name": "libggml-cpu.so.1",
+        "size": 1157576,
+        "sha256": "160399da70eb5c093a1d80c2ec3bb6f2c095c0af7d8e38ea85a4466215585172"
+      },
+      "libcrispasr-linux-arm64/lib/libggml-base.so.1.0.0": {
+        "name": "libggml-base.so.1",
+        "size": 937112,
+        "sha256": "b10aa3b11f615143ad7e68b95f4683dfa3434b53e5ae4b36b484f5aee05f0342"
+      },
+      "libcrispasr-linux-arm64/lib/libcrispasr.so.0.8.59": {
+        "name": "libcrispasr.so.1",
+        "size": 26213840,
+        "sha256": "0abf58424f6ae6cf93f87660b01adc0b4f17649ab51f7aae8fef843e6adc0a76"
+      },
+      "libcrispasr-linux-arm64/LICENSE": {
+        "name": "LICENSE",
+        "size": 1184,
+        "sha256": "aa918fb53ff1948e12cdae8136e045210fb6db222a1f6f0c14bad48e6de2100e"
+      }
+    }
+  },
+  "linux-amd64-vulkan": {
+    "name": "libcrispasr-linux-x86_64-vulkan.tar.gz",
+    "size": 26225064,
+    "sha256": "f9948975ccb0f2ddfa41382b72fe22b337822eaa50217390893de87009f14020",
+    "files": {
+      "libcrispasr-linux-x86_64-vulkan/THIRD_PARTY_NOTICES.txt": {
+        "name": "THIRD_PARTY_NOTICES.txt",
+        "size": 53350,
+        "sha256": "57ce6c4c433489e76ed9e85b425a1f085a2e3d126d628dc60f9e4d4303b18ae0"
+      },
+      "libcrispasr-linux-x86_64-vulkan/lib/libggml-vulkan.so.1.0.0": {
+        "name": "libggml-vulkan.so.1",
+        "size": 44040240,
+        "sha256": "0bd83ba2bbe2a71b0cfabbc5b40e56ea607f1228c7494500d49a6331ff7e232b"
+      },
+      "libcrispasr-linux-x86_64-vulkan/lib/libggml-base.so.1.0.0": {
+        "name": "libggml-base.so.1",
+        "size": 1002648,
+        "sha256": "e83985082887789142344103ad2e2b86a45e8718c80aa71c1ba9806c3712b15f"
+      },
+      "libcrispasr-linux-x86_64-vulkan/lib/libgomp.so.1": {
+        "name": "libgomp.so.1",
+        "size": 330912,
+        "sha256": "b520ebc4c035f83f5551cf7b4b86eddea32dc1fc5afe81079bee6d5af2864b11"
+      },
+      "libcrispasr-linux-x86_64-vulkan/lib/libcrispasr.so.0.8.59": {
+        "name": "libcrispasr.so.1",
+        "size": 29042248,
+        "sha256": "5a9871333a3b6554a7638df883deb29af220f6d5aa8663cb9677b905f65e0c97"
+      },
+      "libcrispasr-linux-x86_64-vulkan/lib/libggml-cpu.so.1.0.0": {
+        "name": "libggml-cpu.so.1",
+        "size": 1542136,
+        "sha256": "752f36ca8df03d96c4640dde02c3c00821af224cbdb07bfb3a8ce406fa1f9dcf"
+      },
+      "libcrispasr-linux-x86_64-vulkan/lib/libggml.so.1.0.0": {
+        "name": "libggml.so.1",
+        "size": 60752,
+        "sha256": "3efe3b73884313450727f600ff2b3047ceeed323ffa6758141738a3523fb6e3d"
+      },
+      "libcrispasr-linux-x86_64-vulkan/lib/libblas.so.3": {
+        "name": "libblas.so.3",
+        "size": 687392,
+        "sha256": "afa35edfc1c638019398b9e13f4668f54e6df9476c10e33cc14850a68d2d83b0"
+      },
+      "libcrispasr-linux-x86_64-vulkan/LICENSE": {
+        "name": "LICENSE",
+        "size": 1184,
+        "sha256": "aa918fb53ff1948e12cdae8136e045210fb6db222a1f6f0c14bad48e6de2100e"
+      }
+    }
+  },
+  "linux-amd64-cpu": {
+    "name": "libcrispasr-linux-x86_64.tar.gz",
+    "size": 24050646,
+    "sha256": "0c80faa075d70d303ab2c5f23283c5166766af7558889c95ee72595467b8ea51",
+    "files": {
+      "libcrispasr-linux-x86_64/THIRD_PARTY_NOTICES.txt": {
+        "name": "THIRD_PARTY_NOTICES.txt",
+        "size": 53350,
+        "sha256": "57ce6c4c433489e76ed9e85b425a1f085a2e3d126d628dc60f9e4d4303b18ae0"
+      },
+      "libcrispasr-linux-x86_64/lib/libggml-base.so.1.0.0": {
+        "name": "libggml-base.so.1",
+        "size": 1002648,
+        "sha256": "e83985082887789142344103ad2e2b86a45e8718c80aa71c1ba9806c3712b15f"
+      },
+      "libcrispasr-linux-x86_64/lib/libgomp.so.1": {
+        "name": "libgomp.so.1",
+        "size": 330912,
+        "sha256": "b520ebc4c035f83f5551cf7b4b86eddea32dc1fc5afe81079bee6d5af2864b11"
+      },
+      "libcrispasr-linux-x86_64/lib/libopenblas.so.0": {
+        "name": "libopenblas.so.0",
+        "size": 38740720,
+        "sha256": "2f57a1b3636aa14de5364629565b446b30a3a287142fd4583028dfa5745cfe22"
+      },
+      "libcrispasr-linux-x86_64/lib/libcrispasr.so.0.8.59": {
+        "name": "libcrispasr.so.1",
+        "size": 29046320,
+        "sha256": "e988424d3a054da4c41e649614f8b267482d5bf495014e4e1fc8116290cf77cb"
+      },
+      "libcrispasr-linux-x86_64/lib/libggml-cpu.so.1.0.0": {
+        "name": "libggml-cpu.so.1",
+        "size": 1542136,
+        "sha256": "752f36ca8df03d96c4640dde02c3c00821af224cbdb07bfb3a8ce406fa1f9dcf"
+      },
+      "libcrispasr-linux-x86_64/lib/libgfortran.so.5": {
+        "name": "libgfortran.so.5",
+        "size": 3082680,
+        "sha256": "9e7e5dfc76b2552a92f243364c2ac3261069aaab52b877770b01a9d5f25f1fc0"
+      },
+      "libcrispasr-linux-x86_64/lib/libquadmath.so.0": {
+        "name": "libquadmath.so.0",
+        "size": 296088,
+        "sha256": "bf5f3d35ed6dbd68cec85633bf19efdda2305e9dc889e9fa0302c2bcbc06402f"
+      },
+      "libcrispasr-linux-x86_64/lib/libggml.so.1.0.0": {
+        "name": "libggml.so.1",
+        "size": 60640,
+        "sha256": "68036a02e5fca1e3602826fa1cc478fe2114fe626e47a30b9c3215c3b2c59afd"
+      },
+      "libcrispasr-linux-x86_64/LICENSE": {
+        "name": "LICENSE",
+        "size": 1184,
+        "sha256": "aa918fb53ff1948e12cdae8136e045210fb6db222a1f6f0c14bad48e6de2100e"
+      }
+    }
+  },
+  "darwin-arm64-metal": {
+    "name": "libcrispasr-macos-arm64.tar.gz",
+    "size": 10479628,
+    "sha256": "a4013d796af0382d66ebe9b55a26d604d33b7c5233e13bc9da1197789a8c5300",
+    "files": {
+      "libcrispasr-macos-arm64/LICENSE": {
+        "name": "LICENSE",
+        "size": 1184,
+        "sha256": "aa918fb53ff1948e12cdae8136e045210fb6db222a1f6f0c14bad48e6de2100e"
+      },
+      "libcrispasr-macos-arm64/THIRD_PARTY_NOTICES.txt": {
+        "name": "THIRD_PARTY_NOTICES.txt",
+        "size": 53350,
+        "sha256": "57ce6c4c433489e76ed9e85b425a1f085a2e3d126d628dc60f9e4d4303b18ae0"
+      },
+      "libcrispasr-macos-arm64/lib/libcrispasr.0.8.59.dylib": {
+        "name": "libcrispasr.1.dylib",
+        "size": 19733360,
+        "sha256": "fbb4967aac93e8ff4453d39c6c6d9591a1d72311db119e5ec9921d2e409c82ba"
+      },
+      "libcrispasr-macos-arm64/lib/libggml-base.1.0.0.dylib": {
+        "name": "libggml-base.1.dylib",
+        "size": 802352,
+        "sha256": "bc1dbbc2838bed64c6e1485364a191ed836c4aa1a7759a7d4aa04998c9c5e975"
+      },
+      "libcrispasr-macos-arm64/lib/libggml-blas.1.0.0.dylib": {
+        "name": "libggml-blas.1.dylib",
+        "size": 76752,
+        "sha256": "15d2f1aa38db977cf07fc768a467cb1a053ea229e7a51332d97510cb2f8be7ce"
+      },
+      "libcrispasr-macos-arm64/lib/libggml-metal.1.0.0.dylib": {
+        "name": "libggml-metal.1.dylib",
+        "size": 5923984,
+        "sha256": "bd89b03c91070917bc3eb4ef1ce9cd71e477e87d2b2096193c340cf6fc3100b8"
+      },
+      "libcrispasr-macos-arm64/lib/libggml-cpu.1.0.0.dylib": {
+        "name": "libggml-cpu.1.dylib",
+        "size": 1008624,
+        "sha256": "7e95da71a7c10e5ed6bd229e4d1f8b2ec96cb1fa73d0e3a47214faff622bfa9c"
+      },
+      "libcrispasr-macos-arm64/lib/libggml.1.0.0.dylib": {
+        "name": "libggml.1.dylib",
+        "size": 94336,
+        "sha256": "20e52efa1d03b266fed5b747ca7a9c67ca9fc97f5c0fc30f03600feb2c8ee162"
+      }
+    }
+  },
+  "windows-amd64-cpu": {
+    "name": "libcrispasr-windows-x86_64.tar.gz",
+    "size": 65106878,
+    "sha256": "fbdc216da9407c98d1ec8eb2c76bc4c815d024e1411a502e2b71af4ff7ba19b2",
+    "files": {
+      "libcrispasr-windows-x86_64/LICENSE": {
+        "name": "LICENSE",
+        "size": 1206,
+        "sha256": "51b246c135c42131ec3bee3ed9a70284b2559f0516d76c9f617dcddb9e682869"
+      },
+      "libcrispasr-windows-x86_64/THIRD_PARTY_NOTICES.txt": {
+        "name": "THIRD_PARTY_NOTICES.txt",
+        "size": 54234,
+        "sha256": "7ad088611f61730ea5bcd495db8ed74f3fb77d68653238f3197b480f04b20010"
+      },
+      "libcrispasr-windows-x86_64/bin/crispasr.dll": {
+        "name": "crispasr.dll",
+        "size": 19321344,
+        "sha256": "ca7f91aafc4f9a487df8ebe9c193e87fde09a9236e725559eeba6fb8696e35a8"
+      },
+      "libcrispasr-windows-x86_64/bin/ggml-base.dll": {
+        "name": "ggml-base.dll",
+        "size": 738816,
+        "sha256": "e12f27e911814ff6bd7c0b79ce3a06002602b97a9c387e24b6d13ca7df60b36a"
+      },
+      "libcrispasr-windows-x86_64/bin/ggml-cpu.dll": {
+        "name": "ggml-cpu.dll",
+        "size": 1182208,
+        "sha256": "17ee96b8694950de77c6c6c69243d8bca4b4b5e9b0bc7dc3143a3522de8e6b51"
+      },
+      "libcrispasr-windows-x86_64/bin/ggml.dll": {
+        "name": "ggml.dll",
+        "size": 62464,
+        "sha256": "fb8a3ecfc2e4dc7dd4fd04378df057f6e6cc1a4c99bca569faefa463fd8937ff"
+      }
+    }
+  }
+}

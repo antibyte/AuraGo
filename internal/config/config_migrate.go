@@ -360,7 +360,9 @@ func (c *Config) ResolveProviders() {
 	}
 
 	// ── Whisper ── (falls back to main LLM if provider empty)
-	if c.Whisper.Provider != "" {
+	if IsNano(c.Whisper.Mode) {
+		c.Whisper.APIKey, c.Whisper.BaseURL, c.Whisper.ProviderType, c.Whisper.Model = "", "", "", ""
+	} else if c.Whisper.Provider != "" {
 		if p := c.FindProvider(c.Whisper.Provider); p != nil {
 			c.Whisper.ProviderType = p.Type
 			c.Whisper.BaseURL = p.BaseURL
@@ -372,10 +374,10 @@ func (c *Config) ResolveProviders() {
 			c.Whisper.Model = c.Whisper.LegacyModel
 		}
 	}
-	if c.Whisper.Provider == "" && c.Whisper.APIKey == "" {
+	if !IsNano(c.Whisper.Mode) && c.Whisper.Provider == "" && c.Whisper.APIKey == "" {
 		c.Whisper.APIKey = c.LLM.APIKey
 	}
-	if c.Whisper.Provider == "" && c.Whisper.BaseURL == "" {
+	if !IsNano(c.Whisper.Mode) && c.Whisper.Provider == "" && c.Whisper.BaseURL == "" {
 		c.Whisper.BaseURL = c.LLM.BaseURL
 	}
 

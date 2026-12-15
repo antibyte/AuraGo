@@ -385,6 +385,15 @@ verified MIT-licensed ONNX Runtime 1.26.0 CPU bundles described below. See
 
 RustFS 1.0.7 is an unmodified optional Docker dependency, pinned by manifest digest in `internal/rustfs/types.go`. Copyright 2024–2026 RustFS, Inc.; [Apache License 2.0](https://github.com/rustfs/rustfs/blob/1.0.7/LICENSE). The license text is retained in `licences/texts/Apache-2.0.txt`. See `documentation/rustfs.md` for operation and image qualification. This separate server does not change AuraGo's own license.
 
+## Optional Cohere Transcribe 2 Nano
+
+[Cohere Transcribe 2 Nano Q5_K](https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF)
+is a third-party GGUF quantization by cstr, downloaded unchanged under Apache-2.0.
+See `licences/texts/Apache-2.0.txt`. The optional [CrispASR runtime](https://github.com/CrispStrobe/CrispASR/releases/tag/v0.8.59)
+is subject to its MIT license (`licences/texts/CrispASR-MIT.txt`) and the applicable
+licenses for its platform dependencies. AuraGo retains the native archive and
+extracts its license and supplied third-party notices with the libraries.
+
 ## Gradium Phonon speech resources
 
 The separate local speech package contains Gradium's Phonon `ptts` 0.4.0 runtime

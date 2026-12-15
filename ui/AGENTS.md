@@ -347,6 +347,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 ## Local Contracts
 
+- Speech to text mounts `cfg/local_asr.js` under `whisper`. Keep verified install, repair, testing, disablement and removal on the dedicated admin API. Show disk, RAM, VRAM and CPU consent before activation. Preserve unrelated drafts and guard asynchronous status by the mounted panel. Verify `TestConfigNanoBrowser`.
+- Chat resolves microphone policy before browser recognition. A Nano capture uses the server recorder and binds the upload to the chosen mode. Preserve explicit Speech Lab capture and its turn token. Regenerate the chat runtime and main bundles after changes.
+
 - Installed WasBas apps use the desktop registry, the fixed `wasbas-player` assets in `module-loader.js` and a dedicated window through `menus-and-routing.js`. Route only the reserved runtime and ID namespace. Never load JavaScript, HTML or a path from their manifests. Keep the generated main bundle aligned and test a fresh desktop launch without the IDE. See `js/desktop/apps/AGENTS.md`.
 - WasBas `wb_host` jobs use the existing opaque iframe. The trusted parent owns credentials, CSRF, project selection and cancellation. Only return run-scoped results. Never add network access to the runner. Verify `TestWasBasHostBrowser` and all export modes.
 - Native WasBas exports reuse the standalone player. Keep playback controls in the bottom status disclosure, preserve the opaque iframe and measure the final text cell in `screen-view.js` for `data-wb-native` to avoid clipped columns in system WebViews. Check narrow portrait and desktop displays.

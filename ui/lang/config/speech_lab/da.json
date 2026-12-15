@@ -1,4 +1,5 @@
 {
+  "config.speech_lab.on_demand": "Modeller, der er sat på pause, startes efter behov.",
   "config.speech_lab.auth_required": "Aktivér AuraGo-login for at åbne Speech Lab i browseren.",
   "config.speech_lab.browser_backend_url_missing": "Konfigurer speech_lab.browser_backend_url til en ekstern Speech Lab-installation.",
   "config.speech_lab.action_running": "I gang: {action}…",

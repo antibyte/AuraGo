@@ -314,5 +314,6 @@
   "chat.galaxy_persona": "Tvá osobnost",
   "chat.galaxy_mood": "Aktuální nálada",
   "chat.youtube_play": "Přehrát",
-  "chat.speech_lab_not_ready_settings": "Speech Lab není připraven. Otevři nastavení a zkontroluj připojení."
+  "chat.speech_lab_not_ready_settings": "Speech Lab není připraven. Otevři nastavení a zkontroluj připojení.",
+  "chat.nano_busy": "SVG Magic používá GPU. Zkuste to znovu po dokončení."
 }

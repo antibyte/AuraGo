@@ -501,7 +501,19 @@ document.addEventListener('DOMContentLoaded', async () => {
 					}
 					if (outcome === 'failed' || outcome === 'busy') return;
 
-					// Browser SpeechRecognition is the only fallback when Speech Lab is
+					let policy;
+                    try { policy = await window.VoiceRecorder.inputMode(); }
+                    catch (_) { _showError(t('chat.voice_recording_error')); return; }
+                    if (policy === 'cohere_nano') {
+                        const local = _ensureLegacyRecorder();
+                        if (!local) { _showError(t('chat.voice_recording_error')); return; }
+                        pendingSpeechLabTurnToken = '';
+                        local.nextMode = policy;
+                        await local.start();
+                        return;
+                    }
+
+                    // Browser SpeechRecognition is the only fallback when Speech Lab is
 					// selected but AudioWorklet capture is unavailable. MediaRecorder
 					// output must never be sent as Speech Lab WAV input.
 					if (browserSTT) {

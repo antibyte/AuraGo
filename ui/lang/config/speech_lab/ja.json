@@ -1,4 +1,5 @@
 {
+  "config.speech_lab.on_demand": "アンロードされたモデルは必要に応じて起動します。",
   "config.speech_lab.auth_required": "ブラウザーで Speech Lab を開くには、AuraGo のログインを有効にしてください。",
   "config.speech_lab.browser_backend_url_missing": "外部の Speech Lab には speech_lab.browser_backend_url を設定してください。",
   "config.speech_lab.action_running": "実行中: {action}…",

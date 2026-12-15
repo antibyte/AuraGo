@@ -28,6 +28,7 @@ import (
 
 	"aurago/internal/config"
 	"aurago/internal/dockerutil"
+	"aurago/internal/security"
 )
 
 const (
@@ -292,6 +293,7 @@ func WithManifestPublicKey(publicKey ed25519.PublicKey) Option {
 }
 
 type Manager struct {
+	gpuVault                *security.Vault
 	mu                      sync.Mutex
 	operationMu             sync.Mutex
 	persistMu               sync.Mutex
@@ -1616,11 +1618,37 @@ func networkAliases(role string) []string {
 	}
 }
 
-func controllerPolicy(manifest BundleManifest) (string, error) {
+func controllerPolicy(manifest BundleManifest, gpuAvailable bool) (string, error) {
+	workers := make(map[string]string)
+	if gpuAvailable {
+		for _, service := range manifest.Services {
+			if service.Role != "asr" && service.Role != "tts" && service.Role != "llm" {
+				continue
+			}
+			image := service.Image
+			if resolved := imageByKey(manifest.Images, image); resolved != "" {
+				image = resolved
+			}
+			if service.Role == "asr" && (service.Image == "confucius_cuda" || service.Image == "confucius_vulkan") {
+				workers[service.Role] = image
+				continue
+			}
+			for _, runtime := range manifest.Runtimes {
+				if runtime.Stage != service.Role || runtime.Image != image {
+					continue
+				}
+				switch runtime.Accelerator {
+				case "cuda", "vulkan", "rocm", "sycl", "xpu", "metal":
+					workers[service.Role] = image
+				}
+			}
+		}
+	}
 	policy := struct {
-		BundleVersion string          `json:"bundle_version"`
-		Runtimes      []BundleRuntime `json:"runtimes"`
-	}{BundleVersion: manifest.BundleVersion, Runtimes: manifest.Runtimes}
+		BundleVersion string            `json:"bundle_version"`
+		Runtimes      []BundleRuntime   `json:"runtimes"`
+		GPUWorkers    map[string]string `json:"gpu_workers,omitempty"`
+	}{BundleVersion: manifest.BundleVersion, Runtimes: manifest.Runtimes, GPUWorkers: workers}
 	raw, err := json.Marshal(policy)
 	if err != nil {
 		return "", fmt.Errorf("encode controller policy: %w", err)
@@ -1630,9 +1658,16 @@ func controllerPolicy(manifest BundleManifest) (string, error) {
 
 const speechLabGPUGroupIDsEnv = "AURAGO_GPU_GROUP_IDS"
 
+const speechLabLegacyDeploymentLayout = "gateway-hardware-v2"
+
 func speechLabDeploymentFingerprint(manifestDigest, gpuBackend string) string {
-	// Recreate existing gateways once so their catalog sees the host GPU profile.
-	input := manifestDigest + "\x00" + config.NormalizeSpeechLabGPUBackend(gpuBackend) + "\x00gateway-hardware-v2"
+	// An update installs the GPU control key and controller policy even when
+	// an older AuraGo build already installed the same signed bundle.
+	return speechLabDeploymentFingerprintForLayout(manifestDigest, gpuBackend, "gateway-gpu-reservation-v1")
+}
+
+func speechLabDeploymentFingerprintForLayout(manifestDigest, gpuBackend, layout string) string {
+	input := manifestDigest + "\x00" + config.NormalizeSpeechLabGPUBackend(gpuBackend) + "\x00" + layout
 	sum := sha256.Sum256([]byte(input))
 	return hex.EncodeToString(sum[:])
 }
@@ -2010,6 +2045,13 @@ func (m *Manager) replaceServices(ctx context.Context, op operationSnapshot, man
 		if role == "gateway" {
 			environment = speechLabGatewayHardwareEnvironment(environment, op.cfg.Deployment.GPUBackend, gpuHostConfig, speechLabHostDRMVendor("/sys/class/drm/renderD*/device/vendor"))
 			environment = append(environment, "S2S_BUNDLE_VERSION="+manifest.BundleVersion)
+			key, err := m.gpuControlKey(true)
+			if err != nil {
+				return nil, false, &Error{Code: "speech_lab_start_failed", Err: err}
+			}
+			if key != "" {
+				environment = append(environment, "AURAGO_SPEECHLAB_GPU_TOKEN="+key)
+			}
 			if manifest.SchemaVersion == 2 {
 				environment = append(environment,
 					"S2S_DOCKER_PROXY_URL=http://speech-lab-controller:2375",
@@ -2018,7 +2060,7 @@ func (m *Manager) replaceServices(ctx context.Context, op operationSnapshot, man
 			}
 		}
 		if role == "controller" {
-			policy, policyErr := controllerPolicy(manifest)
+			policy, policyErr := controllerPolicy(manifest, gpuHostConfig != nil)
 			if policyErr != nil {
 				return nil, false, &Error{Code: "speech_lab_bundle_incompatible", Err: policyErr}
 			}

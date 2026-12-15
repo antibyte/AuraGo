@@ -46,14 +46,16 @@ var ErrNoSpeechDetected = errors.New("speech lab ASR did not detect speech")
 
 // Ready is the stable s2s readiness response.
 type Ready struct {
-	Ready    bool   `json:"ready"`
-	ASRID    string `json:"asr_id"`
-	TTSID    string `json:"tts_id"`
-	ASROK    bool   `json:"asr_ok"`
-	TTSOK    bool   `json:"tts_ok"`
-	Message  string `json:"message"`
-	Language string `json:"language,omitempty"`
-	Voice    string `json:"voice,omitempty"`
+	Ready       bool   `json:"ready"`
+	ASRID       string `json:"asr_id"`
+	TTSID       string `json:"tts_id"`
+	ASROK       bool   `json:"asr_ok"`
+	TTSOK       bool   `json:"tts_ok"`
+	ASROnDemand bool   `json:"asr_on_demand,omitempty"`
+	TTSOnDemand bool   `json:"tts_on_demand,omitempty"`
+	Message     string `json:"message"`
+	Language    string `json:"language,omitempty"`
+	Voice       string `json:"voice,omitempty"`
 }
 
 // StackRequest intentionally omits llm_id. AuraGo never owns the s2s LLM.
@@ -196,7 +198,7 @@ func (c *Client) Require(ctx context.Context, needASR, needTTS bool) (Ready, err
 	if err != nil {
 		return Ready{}, &NotReadyError{NeedASR: needASR, NeedTTS: needTTS, Cause: err}
 	}
-	if (needASR && !ready.ASROK) || (needTTS && !ready.TTSOK) ||
+	if (needASR && !ready.ASROK && !ready.ASROnDemand) || (needTTS && !ready.TTSOK && !ready.TTSOnDemand) ||
 		(needASR && strings.TrimSpace(ready.ASRID) == "") ||
 		(needTTS && strings.TrimSpace(ready.TTSID) == "") ||
 		(needTTS && strings.TrimSpace(ready.Voice) == "") {

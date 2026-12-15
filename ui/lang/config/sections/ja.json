@@ -259,7 +259,7 @@
   "config.section.webhooks.label": "Webhook",
   "config.section.whatsapp.desc": "AuraGo をリンク済みデバイスとして WhatsApp に接続し、そこでエージェントとチャットできるようにします。",
   "config.section.whatsapp.label": "WhatsApp",
-  "config.section.whisper.desc": "音声をテキストに変換する Whisper を設定します。",
+  "config.section.whisper.desc": "Cohere Nano によるローカル音声認識またはプロバイダーを選択します。",
   "config.section.whisper.label": "音声",
   "config.tts.elevenlabs_model_id_label": "モデルID",
   "config.tts.language_label": "言語",

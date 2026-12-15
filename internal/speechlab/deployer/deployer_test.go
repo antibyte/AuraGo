@@ -1053,6 +1053,24 @@ func TestUpdateRecreatesDeploymentWhenHardwareProfileChanges(t *testing.T) {
 	}
 }
 
+func TestUpdateInstallsGPUControlLayoutForSameBundle(t *testing.T) {
+	manifest := validManifest()
+	fake := newFakeDocker(t, manifest)
+	digest := manifestDigest(t, manifest)
+	fingerprint := speechLabDeploymentFingerprintForLayout(digest, config.SpeechLabGPUBackendAuto, speechLabLegacyDeploymentLayout)
+	fake.addContainer(&fakeContainer{ID: "old", Name: "aurago-speech-lab-gateway", Image: manifest.Images.Gateway, Labels: dockerutil.ManagedLabels(OwnerLabel, "speech-lab", "gateway", fingerprint), Running: true, Attached: true})
+	manager := fake.manager(t, managedSpeechLabConfig(fake.server.URL), "")
+	if !installedDeploymentFingerprints(State{Digest: digest, GPUBackend: config.SpeechLabGPUBackendAuto})[fingerprint] {
+		t.Fatal("existing deployment must remain eligible for startup recovery")
+	}
+	if err := manager.Update(context.Background()); err != nil {
+		t.Fatalf("Update() error = %v", err)
+	}
+	if fake.creates != 1 || manager.Status().Bundle != manifest.BundleVersion {
+		t.Fatalf("expected one replacement of the same bundle, got %d replacements for %q", fake.creates, manager.Status().Bundle)
+	}
+}
+
 func TestUpdateRollsBackAfterReadinessFailure(t *testing.T) {
 	manifest := validManifest()
 	fake := newFakeDocker(t, manifest)

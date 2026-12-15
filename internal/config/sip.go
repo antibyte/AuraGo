@@ -473,9 +473,9 @@ func ValidateSIPConfig(cfg SIPConfig) error {
 	switch cfg.Voice.Backend {
 	case "classic":
 		switch cfg.Voice.Classic.ASRMode {
-		case "", "whisper", "multimodal", "local", "speech_lab":
+		case "", "whisper", "multimodal", "local", NanoMode, "speech_lab":
 		default:
-			return fmt.Errorf("sip.voice.classic.asr_mode must be whisper, multimodal, local, or speech_lab")
+			return fmt.Errorf("sip.voice.classic.asr_mode must be whisper, multimodal, local, cohere_nano or speech_lab")
 		}
 		switch cfg.Voice.Classic.TTSProvider {
 		case "", "sanotts", "phonon", "google", "elevenlabs", "minimax", "mistral", "xai", "openai", "stepfun", "resemble", "piper", "supertonic", "speech_lab":

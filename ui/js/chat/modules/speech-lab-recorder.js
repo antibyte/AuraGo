@@ -111,7 +111,7 @@
                 await this._finishStartWithoutRecording();
                 return START_BROWSER;
             }
-            if (!status.asr_ok) {
+            if (!status.asr_ok && !status.asr_on_demand) {
                 await this._finishStartWithoutRecording();
                 this._fail(this._t('speech_lab_asr_not_ready', 'Speech Lab ASR is not ready. Check Speech & telephony → Speech Lab.'));
                 return START_FAILED;

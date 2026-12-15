@@ -259,7 +259,7 @@
   "config.section.webhooks.label": "Webhook",
   "config.section.whatsapp.desc": "Συνδέει το AuraGo με το WhatsApp ως συνδεδεμένη συσκευή, ώστε να συνομιλείς εκεί με τον πράκτορα.",
   "config.section.whatsapp.label": "WhatsApp",
-  "config.section.whisper.desc": "Ρυθμίζει το Whisper για μετατροπή ομιλίας σε κείμενο.",
+  "config.section.whisper.desc": "Επιλέξτε τοπική αναγνώριση με Cohere Nano ή έναν πάροχο.",
   "config.section.whisper.label": "Ομιλία",
   "config.tts.elevenlabs_model_id_label": "ID Μοντέλου",
   "config.tts.language_label": "Γλώσσα",

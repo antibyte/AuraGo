@@ -259,7 +259,7 @@
   "config.section.webhooks.label": "Webhooks",
   "config.section.whatsapp.desc": "Verbindet AuraGo als verknüpftes Gerät mit WhatsApp, damit du dort mit dem Agenten chatten kannst.",
   "config.section.whatsapp.label": "WhatsApp",
-  "config.section.whisper.desc": "Richtet Whisper zur Umwandlung von Sprache in Text ein.",
+  "config.section.whisper.desc": "Wähle die lokale Spracherkennung mit Cohere Nano oder einen Anbieter.",
   "config.section.whisper.label": "Sprach-zu-Text",
   "config.tts.elevenlabs_model_id_label": "Modell-ID",
   "config.tts.language_label": "Sprache",

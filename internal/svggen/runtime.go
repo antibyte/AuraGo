@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"image"
 	"net/http"
 	"os"
 	"os/exec"
@@ -36,11 +37,13 @@ const (
 )
 
 type Device struct {
-	Backend  string `json:"backend"`
-	Name     string `json:"name"`
-	TotalMiB int    `json:"total_mib"`
-	FreeMiB  int    `json:"free_mib"`
-	id       string
+	Backend   string `json:"backend"`
+	Name      string `json:"name"`
+	TotalMiB  int    `json:"total_mib"`
+	FreeMiB   int    `json:"free_mib"`
+	id        string
+	ambiguous bool
+	visible   int
 }
 
 var (
@@ -48,6 +51,21 @@ var (
 	vulkanMemoryPattern = regexp.MustCompile(`(?m)\bggml_vulkan: ([0-9]+) = ([^\r\n]+) \| uma: ([01]) \|`)
 	offloadPattern      = regexp.MustCompile(`offloaded ([0-9]+)/([0-9]+) layers to GPU`)
 )
+
+// SingleAdapter permits controllers without a stable device ID only when
+// the runtime listed exactly one GPU, including shared-memory adapters.
+func (d Device) SingleAdapter() bool { return d.visible == 1 }
+
+// MatchesAdapter deliberately ignores local ordinals. Vulkan can renumber a
+// device when visibility is restricted, and duplicate marketing names are unsafe.
+func (d Device) MatchesAdapter(name string) bool {
+	return !d.ambiguous && adapterName(name) != "" && adapterName(name) == adapterName(d.Name)
+}
+
+func adapterName(name string) string {
+	name = strings.ToLower(strings.TrimSpace(name))
+	return strings.Join(strings.Fields(strings.NewReplacer("(tm)", "", "(r)", "", "®", "", "™", "").Replace(name)), " ")
+}
 
 func availableDevice(output, backend, drmRoot string) (Device, error) {
 	vulkanDedicated := make(map[string]bool)
@@ -60,11 +78,15 @@ func availableDevice(output, backend, drmRoot string) (Device, error) {
 		}
 	}
 	var best Device
+	visible := 0
+	names := map[string]int{}
 	for _, match := range devicePattern.FindAllStringSubmatch(output, -1) {
 		id := match[1]
 		if !strings.HasPrefix(strings.ToLower(id), backend) {
 			continue
 		}
+		visible++
+		names[adapterName(match[2])]++
 		total, errTotal := strconv.Atoi(match[3])
 		free, errFree := strconv.Atoi(match[4])
 		if errTotal != nil || errFree != nil || free > total || total <= 0 {
@@ -89,6 +111,8 @@ func availableDevice(output, backend, drmRoot string) (Device, error) {
 			best = device
 		}
 	}
+	best.visible = visible
+	best.ambiguous = names[adapterName(best.Name)] > 1
 	if best.id == "" {
 		return best, ErrNoGPU
 	}
@@ -201,7 +225,7 @@ func probeRuntime(ctx context.Context, dataDir string, download func(onnxrt.Down
 		}
 	}
 	// Prefer any immediately usable backend before waiting for a busy one.
-	if errors.Is(reason.err, ErrVRAMBusy) {
+	if waiting != nil && errors.Is(reason.err, ErrVRAMBusy) {
 		seen, reason.err = waitForVRAM(ctx, seen, waiting, func() (Device, error) {
 			return probeGPU(ctx, candidate, reason.backend)
 		})
@@ -262,7 +286,7 @@ func waitForVRAM(ctx context.Context, device Device, waiting func(Device), probe
 	}
 }
 
-type runner func(ctx context.Context, dataDir string, png []byte, update func(string, Device), preview func(string)) (string, error)
+type runner func(ctx context.Context, dataDir string, png []byte, area image.Rectangle, update func(string, Device)) (string, error)
 
 type runtimeStopping struct {
 	cause error
@@ -297,14 +321,11 @@ func generationLimits(freeMiB int) (contextSize, outputTokens int) {
 	return 16384, 14000
 }
 
-func runLocal(ctx context.Context, dataDir string, png []byte, update func(string, Device), preview func(string)) (raw string, err error) {
-	exe, device, err := probeRuntime(ctx, dataDir, nil, nil, func(device Device) {
-		update(setupWaitingVRAM, device)
-	})
-	if err != nil {
-		return "", err
-	}
-	update("starting", device)
+// GPUAdmission may reprobe and free managed VRAM after the image and model files
+// have been checked. The conversion slot owns the returned release callback.
+type GPUAdmission func(context.Context, func(context.Context) (Device, error), func(string, Device)) (func(), error)
+
+func runLocal(ctx context.Context, dataDir string, png []byte, update func(string, Device), options ConversionOptions, saveRelease func(func())) (string, error) {
 	root := modelRoot(dataDir)
 	for _, asset := range modelAssets {
 		if ctx.Err() != nil {
@@ -319,8 +340,32 @@ func runLocal(ctx context.Context, dataDir string, png []byte, update func(strin
 	if ctx.Err() != nil {
 		return "", ctx.Err()
 	}
-
-	job := modelJob{exe: exe, device: device, root: root, png: png, update: update, preview: preview}
+	var exe llamacpp.SVGRuntime
+	var device Device
+	// Managed admission owns its wait and re-probes after each parked worker.
+	// Only an unmanaged conversion should wait inside the probe itself.
+	var waiting func(Device)
+	if options.AdmitGPU == nil {
+		waiting = func(device Device) { update(setupWaitingVRAM, device) }
+	}
+	probe := func(ctx context.Context) (Device, error) {
+		var probeErr error
+		exe, device, probeErr = probeRuntime(ctx, dataDir, nil, nil, waiting)
+		return device, probeErr
+	}
+	var release func()
+	var err error
+	if options.AdmitGPU == nil {
+		_, err = probe(ctx)
+	} else {
+		release, err = options.AdmitGPU(ctx, probe, update)
+		saveRelease(release)
+	}
+	if err != nil {
+		return "", err
+	}
+	update("starting", device)
+	job := modelJob{exe: exe, device: device, root: root, png: png, update: update, preview: options.Preview}
 	return runWithLimits(ctx, device.FreeMiB, job.generate)
 }
 

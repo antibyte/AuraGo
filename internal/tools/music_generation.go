@@ -183,11 +183,7 @@ func GenerateMusicResult(ctx context.Context, cfg *config.Config, mediaDB *sql.D
 		if manager == nil {
 			return MusicGenResult{Status: "error", Error: "acestep_not_ready"}
 		}
-		status := manager.Status()
-		if !status.Ready || status.Profile == nil {
-			return MusicGenResult{Status: "error", Error: "acestep_not_ready"}
-		}
-		if _, err := params.Validate(status.Profile.MaxDuration, status.Profile.LMModel != ""); err != nil {
+		if _, err := params.Validate(600, true); err != nil {
 			return MusicGenResult{Status: "error", Error: err.Error()}
 		}
 	}

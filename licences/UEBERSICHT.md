@@ -30,6 +30,12 @@ Größen und SHA-256 stehen in `internal/injectionguard/model.go`; Lizenztext:
 mit anderen ONNX-Funktionen geteilt. Herkunft und Betrieb: `THIRD_PARTY_NOTICES.md`
 und `documentation/prompt-injection-protection.md`.
 
+## Lokale Spracherkennung
+
+Cohere Transcribe 2 Nano Q5_K (GGUF von cstr, Apache-2.0) und CrispASR 0.8.59
+(MIT) sind optionale Downloads. Die jeweiligen Laufzeitpakete enthalten
+zusätzliche Bibliotheken. Siehe `THIRD_PARTY_NOTICES.md`.
+
 ## Phonon-Sprachausgabe
 
 Gradium Phonon wird als getrenntes lokales Sprachpaket mitgeliefert. Die Laufzeit

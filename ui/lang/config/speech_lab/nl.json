@@ -1,4 +1,5 @@
 {
+  "config.speech_lab.on_demand": "Modellen die uit het geheugen zijn gehaald, starten wanneer dat nodig is.",
   "config.speech_lab.auth_required": "Schakel inloggen bij AuraGo in om Speech Lab in de browser te openen.",
   "config.speech_lab.browser_backend_url_missing": "Stel speech_lab.browser_backend_url in voor een externe Speech Lab-installatie.",
   "config.speech_lab.action_running": "Bezig met: {action}…",

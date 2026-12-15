@@ -36,6 +36,11 @@ type Manager struct {
 	want               desired
 	applied            string
 	attempted          string
+	startRequested     bool
+	idleDeadline       time.Time
+	idleTimer          *time.Timer
+	gpuHolds           int
+	gpuAvailable       chan struct{}
 	manualStop         bool
 	probeOnly          bool
 	needsStop          bool
@@ -156,10 +161,8 @@ func (m *Manager) Action(action string) error {
 	case "start", "recheck":
 		m.manualStop = false
 		m.attempted = ""
-		if action != "start" {
-			m.applied = ""
-			m.forceQualification = true
-		}
+		m.startRequested = true
+		m.forceQualification = action == "recheck"
 	default:
 		return fmt.Errorf("invalid_acestep_action")
 	}
@@ -185,6 +188,7 @@ func (m *Manager) run() {
 			m.op.Lock()
 			m.mu.Lock()
 			writable := m.want.Writable
+			m.cancelIdleLocked()
 			m.mu.Unlock()
 			if m.docker != nil {
 				if writable {
@@ -214,13 +218,16 @@ func (m *Manager) reconcile() {
 	applied := m.applied
 	attempted := m.attempted
 	probeOnly := m.probeOnly
+	startRequested := m.startRequested
+	idleDeadline := m.idleDeadline
 	m.probeOnly = false
+	m.startRequested = false
 	m.mu.Unlock()
 	revision := fingerprint(w)
 	defer func() {
 		m.mu.Lock()
 		defer m.mu.Unlock()
-		m.status.Pending = fingerprint(m.want) != revision || m.manualStop != stopped || m.probeOnly
+		m.status.Pending = fingerprint(m.want) != revision || m.manualStop != stopped || m.probeOnly || m.startRequested
 	}()
 	if err := w.Local.Validate(); err != nil {
 		m.setState("error", "invalid_local_music_config")
@@ -230,18 +237,17 @@ func (m *Manager) reconcile() {
 		m.setState("disabled", "docker_write_disabled")
 		return
 	}
-	if m.docker == nil || m.docker.Host() != dockerutil.NormalizeHost(w.DockerHost) {
-		// A Docker host change cannot orphan the previous owned runtime.
-		if m.docker != nil {
-			if err := m.stopOwned(m.ctx, ContainerName); err != nil {
-				m.setState("error", "previous_runtime_stop_failed")
-				return
-			}
-			m.docker.CloseIdleConnections()
-		}
-		m.docker = dockerutil.NewClient(w.DockerHost, 30*time.Second)
+	if err := m.connectDocker(m.ctx, w); err != nil {
+		m.setState("error", safeError(err))
+		return
 	}
 	if probeOnly && w.Enabled {
+		if startRequested {
+			m.mu.Lock()
+			m.startRequested = true
+			m.mu.Unlock()
+			defer m.signal()
+		}
 		previous := m.Status()
 		ctx, cancel := context.WithTimeout(m.ctx, 30*time.Minute)
 		m.mu.Lock()
@@ -266,6 +272,7 @@ func (m *Manager) reconcile() {
 		}
 		m.mu.Lock()
 		m.applied = ""
+		m.cancelIdleLocked()
 		m.needsStop = false
 		m.status.Pending = false
 		m.mu.Unlock()
@@ -276,7 +283,13 @@ func (m *Manager) reconcile() {
 		}
 		return
 	}
-	if applied == revision {
+	if !startRequested && !idleDeadline.IsZero() && !time.Now().Before(idleDeadline) {
+		if err := m.park(m.ctx); err != nil {
+			m.setState("error", "runtime_stop_failed")
+		}
+		return
+	}
+	if !startRequested && applied == revision && m.Status().Ready {
 		if err := m.testConnection(m.ctx); err == nil {
 			m.setState("ready", "")
 			return
@@ -285,37 +298,24 @@ func (m *Manager) reconcile() {
 		// Recreate only the known owned runtime; Docker's restart policy handles crashes.
 		return
 	}
-	if attempted == revision {
-		return
-	}
-	m.mu.Lock()
-	m.attempted = revision
-	m.mu.Unlock()
-	ctx, cancel := context.WithTimeout(m.ctx, 6*time.Hour)
-	defer cancel()
-	m.mu.Lock()
-	m.setupCancel = cancel
-	m.mu.Unlock()
-	defer func() { m.mu.Lock(); m.setupCancel = nil; m.mu.Unlock() }()
-	if err := m.install(ctx, w); err != nil {
-		code := safeError(err)
-		m.mu.Lock()
-		m.status.Pending = false
-		ready := m.status.Ready
-		m.status.ErrorCode = code
-		m.mu.Unlock()
-		if !ready {
-			m.setState("error", code)
+	if !startRequested {
+		if applied != "" && applied != revision {
+			if err := m.park(m.ctx); err != nil {
+				m.setState("error", "runtime_stop_failed")
+				return
+			}
+			m.mu.Lock()
+			m.applied = ""
+			m.status.Profile = nil
+			m.mu.Unlock()
+		} else if applied == "" && attempted == "" {
+			m.adoptRunning(m.ctx, w)
 		}
-		m.logger.Warn("[ACE-Step] Runtime setup failed", "code", code)
 		return
 	}
-	m.mu.Lock()
-	m.applied = revision
-	m.forceQualification = false
-	m.status.Pending = fingerprint(m.want) != revision
-	m.mu.Unlock()
-	m.setState("ready", "")
+	if err := m.startForUse(m.ctx, w); err != nil {
+		m.logger.Warn("[ACE-Step] Runtime setup failed", "code", safeError(err))
+	}
 }
 
 func safeError(err error) string {
@@ -361,8 +361,11 @@ func (m *Manager) TestConnection(ctx context.Context) error {
 		}
 		return fmt.Errorf("acestep_starting")
 	}
-	defer m.op.Unlock()
+	defer func() { m.op.Unlock(); m.signal() }()
 	if !m.Status().Ready {
+		if m.Status().State == "standby" {
+			return fmt.Errorf("acestep_standby")
+		}
 		return fmt.Errorf("acestep_not_ready")
 	}
 	return m.testConnection(ctx)
@@ -390,13 +393,26 @@ func (m *Manager) Generate(ctx context.Context, params Params) (Audio, error) {
 	if !m.op.TryLock() {
 		return Audio{}, fmt.Errorf("acestep_busy")
 	}
-	defer m.op.Unlock()
+	defer func() { m.op.Unlock(); m.signal() }()
 	m.mu.Lock()
 	w := m.want
 	s := m.status
 	stopped := m.manualStop
+	applied := m.applied
 	m.mu.Unlock()
-	if !w.Enabled || !w.Writable || stopped || !s.Ready || s.Profile == nil {
+	if !w.Enabled || !w.Writable || stopped {
+		return Audio{}, fmt.Errorf("acestep_not_ready")
+	}
+	if _, err := params.Validate(600, true); err != nil {
+		return Audio{}, err
+	}
+	if !s.Ready || s.Profile == nil || (applied != "" && applied != fingerprint(w)) {
+		if err := m.startForUse(ctx, w); err != nil {
+			return Audio{}, err
+		}
+		s = m.Status()
+	}
+	if s.Profile == nil {
 		return Audio{}, fmt.Errorf("acestep_not_ready")
 	}
 	p, err := params.Validate(s.Profile.MaxDuration, s.Profile.LMModel != "")
@@ -408,10 +424,15 @@ func (m *Manager) Generate(ctx context.Context, params Params) (Audio, error) {
 	defer stopParent()
 	defer cancel()
 	m.mu.Lock()
+	if m.manualStop || fingerprint(m.want) != fingerprint(w) {
+		m.mu.Unlock()
+		return Audio{}, fmt.Errorf("acestep_not_ready")
+	}
+	m.cancelIdleLocked()
 	m.jobCancel = cancel
 	m.mu.Unlock()
 	m.setState("busy", "")
-	defer func() { m.mu.Lock(); m.jobCancel = nil; m.mu.Unlock(); m.signal() }()
+	defer func() { m.mu.Lock(); m.jobCancel = nil; m.mu.Unlock() }()
 	audio, err := m.generate(jobCtx, p, *s.Profile)
 	if err != nil {
 		// Upstream has no cancellation API. Stop the sole owned worker before
@@ -420,8 +441,6 @@ func (m *Manager) Generate(ctx context.Context, params Params) (Audio, error) {
 		stopErr := m.stopOwned(stopCtx, ContainerName)
 		stopCancel()
 		m.mu.Lock()
-		m.applied = ""
-		m.attempted = ""
 		if stopErr != nil {
 			m.manualStop = true
 		}
@@ -429,11 +448,12 @@ func (m *Manager) Generate(ctx context.Context, params Params) (Audio, error) {
 		if stopErr != nil {
 			m.setState("error", "acestep_stop_failed")
 		} else {
-			m.setState("starting", safeError(err))
+			m.setState("standby", safeError(err))
 		}
 		return Audio{}, err
 	}
 	m.setState("ready", "")
+	m.armIdle()
 	return audio, nil
 }
 

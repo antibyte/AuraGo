@@ -419,6 +419,7 @@ func load(path string, diagnosticBackup bool) (*Config, error) {
 	}
 
 	var cfg Config
+	cfg.LocalASR = DefaultLocalASR()
 	cfg.Tools.QRCode.ReadOnly = true
 	cfg.Sandbox.Enabled = true
 	cfg.Agent.MaxCronJobs = 1000

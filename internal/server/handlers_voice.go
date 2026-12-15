@@ -11,9 +11,12 @@ import (
 	"strings"
 	"time"
 
+	"aurago/internal/config"
+	"aurago/internal/localasr"
 	"aurago/internal/speechlab"
 	"aurago/internal/telegram"
 	"aurago/internal/tools"
+	"errors"
 )
 
 // VoiceUploadResponse represents the response from voice upload endpoint
@@ -32,12 +35,17 @@ func handleVoiceUpload(s *Server) http.HandlerFunc {
 			return
 		}
 		cfg := s.ConfigSnapshot()
+		if r.Header.Get("X-AuraGo-ASR") == config.NanoMode && (cfg == nil || !config.IsNano(cfg.Whisper.Mode) || cfg.SpeechLab.Active() && cfg.SpeechLab.ChatInputEnabled) {
+			jsonError(w, "settings_changed", http.StatusConflict)
+			return
+		}
 		if cfg != nil && cfg.SpeechLab.Active() && cfg.SpeechLab.ChatInputEnabled {
 			handleSpeechLabVoiceUpload(s, w, r)
 			return
 		}
 
 		// Limit upload size to 50MB
+		r.Body = http.MaxBytesReader(w, r.Body, (50<<20)+(64<<10))
 		if err := r.ParseMultipartForm(50 << 20); err != nil {
 			s.Logger.Error("Failed to parse multipart form", "error", err)
 			jsonError(w, "Failed to parse form", http.StatusBadRequest)
@@ -77,6 +85,27 @@ func handleVoiceUpload(s *Server) http.HandlerFunc {
 			return
 		}
 
+		if cfg != nil && config.IsNano(cfg.Whisper.Mode) {
+			data, err := io.ReadAll(io.LimitReader(file, (50<<20)+1))
+			if err != nil || len(data) > 50<<20 {
+				jsonError(w, "invalid_audio", http.StatusBadRequest)
+				return
+			}
+			// Editable microphone text goes directly into the composer. Tools
+			// and file ingress use TranscribeAudio's external-data boundary.
+			transcript, err := s.LocalASR.Transcribe(r.Context(), cfg.LocalASR, cfg.Tools.MediaConversion.FFmpegPath, data)
+			if err != nil {
+				code := "local_asr_unavailable"
+				if errors.Is(err, localasr.ErrReserved) {
+					code = "gpu_reserved"
+				}
+				jsonError(w, code, http.StatusServiceUnavailable)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(VoiceUploadResponse{Success: "true", Transcription: transcript})
+			return
+		}
 		// Create temp directory for processing
 		tempDir := filepath.Join(os.TempDir(), "aurago-voice")
 		if err := os.MkdirAll(tempDir, 0755); err != nil {
@@ -128,7 +157,7 @@ func handleVoiceUpload(s *Server) http.HandlerFunc {
 			jsonError(w, "Transcription failed", http.StatusInternalServerError)
 			return
 		}
-		transcription, _, err := tools.TranscribeAudio(r.Context(), filepath.Base(outputPath), audioData, s.Cfg)
+		transcription, _, err := tools.TranscribeAudio(r.Context(), filepath.Base(outputPath), audioData, cfg)
 		if err != nil {
 			s.Logger.Error("Transcription failed", "error", err)
 			jsonError(w, "Transcription failed", http.StatusInternalServerError)

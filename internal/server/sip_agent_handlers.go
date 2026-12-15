@@ -148,6 +148,9 @@ func handleSIPAgentCatalog(s *Server) http.HandlerFunc {
 		}
 		ttsProviders := []string{"phonon", "sanotts", "google", "elevenlabs", "minimax", "mistral", "xai", "openai", "stepfun", "resemble", "piper", "supertonic"}
 		asrModes := []string{"whisper", "multimodal", "local"}
+		if cfg.LocalASR.Enabled {
+			asrModes = append(asrModes, config.NanoMode)
+		}
 		if cfg.SpeechLab.Active() && cfg.SpeechLab.SIPEnabled {
 			ttsProviders = append(ttsProviders, "speech_lab")
 			asrModes = append(asrModes, "speech_lab")

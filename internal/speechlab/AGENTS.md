@@ -13,6 +13,17 @@ Active ASR/TTS snapshots and speech-driven chat routing.
 - Private backend HTTP requests retain the validated direct transport and exact-origin redirect policy. A redirect to another private host is still forbidden.
 
 ### Speech Lab Integration Contract
+- The signed managed gateway can park idle GPU model workers during SVG Magic's
+  private reservation. Skip remote engines, CPU profiles and unrelated
+  adapters. Without per-stage device names require a single compatible GPU.
+  The gateway reports demand-start capability apart from live ASR
+  and TTS health. Browser and HTTP speech work keep their worker leases until
+  completion. The bundled controller checks pinned image, identity and network
+  for its GPU worker actions. Never export the control key or forward the
+  reservation endpoint through Browser Lab.
+- An explicit managed update refreshes the gateway credential and controller
+  policy for bundles installed by AuraGo builds without GPU reservations. Start
+  and recovery also recognize the previous verified deployment fingerprint.
 - Bundle-v2 image metadata recognizes `phonon` and `granite_speech_cpu`, `granite_speech_cuda`, `granite_speech_vulkan`. Keep typed image decoding, `imageValues`, and `imageByKey` consistent so signed v0.2.19+ runtime descriptors validate without weakening the publisher/digest checks. These are optional catalog choices; retain Confucius/Supertonic defaults, saved stacks and chat-output settings.
 - The signed managed bundle starts Confucius4-R2T2 GGUF as its default ASR through llama.cpp `POST /v1/audio/transcriptions`, with a pinned model and audio projector. Select its published CPU, NVIDIA CUDA, or Vulkan image from the validated hardware profile before pulling and starting; leave older bundles unchanged. Keep the stable `confucius-asr` network alias and the gateway's selected ASR protocol/model consistent with the catalog and `/ready` snapshot.
 - Pass the selected accelerator and detected host DRM vendor into the managed gateway catalog profile. The gateway must resolve the same GPU variant that the managed ASR container runs, so the active backend remains available in the Browser Lab and AuraGo Config UI.

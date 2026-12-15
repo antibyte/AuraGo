@@ -1,4 +1,5 @@
 {
+  "config.speech_lab.on_demand": "मेमोरी से हटाए गए मॉडल ज़रूरत पड़ने पर शुरू होते हैं।",
   "config.speech_lab.auth_required": "ब्राउज़र में Speech Lab खोलने के लिए AuraGo साइन-इन चालू करें।",
   "config.speech_lab.browser_backend_url_missing": "बाहरी Speech Lab इंस्टॉलेशन के लिए speech_lab.browser_backend_url सेट करें।",
   "config.speech_lab.action_running": "जारी है: {action}…",

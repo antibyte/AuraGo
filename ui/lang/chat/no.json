@@ -314,5 +314,6 @@
   "chat.galaxy_persona": "Din personlighet",
   "chat.galaxy_mood": "Nåværende humør",
   "chat.youtube_play": "Spill av",
-  "chat.speech_lab_not_ready_settings": "Speech Lab er ikke klar. Åpne innstillingene og sjekk tilkoblingen."
+  "chat.speech_lab_not_ready_settings": "Speech Lab er ikke klar. Åpne innstillingene og sjekk tilkoblingen.",
+  "chat.nano_busy": "SVG Magic bruker GPU-en. Prøv igjen etterpå."
 }

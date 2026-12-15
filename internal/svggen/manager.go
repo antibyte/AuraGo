@@ -3,6 +3,7 @@ package svggen
 import (
 	"context"
 	"errors"
+	"image"
 	"sync"
 
 	"aurago/internal/llamacpp"
@@ -11,8 +12,17 @@ import (
 
 var ErrBusy = errors.New("busy")
 
+// ConversionOptions keeps backend admission and live events scoped to a single request.
+type ConversionOptions struct {
+	AdmitGPU GPUAdmission
+	Progress func(string)
+	Preview  func(string)
+}
+
 type Status struct {
 	State            string                `json:"state"`
+	CanConvert       bool                  `json:"can_convert"`
+	RequiredFreeMiB  int                   `json:"required_free_mib"`
 	RuntimeAvailable bool                  `json:"runtime_available"`
 	ModelPresent     bool                  `json:"model_present"`
 	Device           Device                `json:"device"`
@@ -23,12 +33,13 @@ type Status struct {
 }
 
 type Manager struct {
-	mu       sync.Mutex
-	dir      string
-	busy     bool
-	prepared bool
-	status   Status
-	setup    SetupStatus
+	mu         sync.Mutex
+	dir        string
+	busy       bool
+	prepared   bool
+	status     Status
+	setup      SetupStatus
+	releaseGPU func()
 }
 
 func runtimeAvailable(dataDir string) bool {
@@ -38,9 +49,10 @@ func runtimeAvailable(dataDir string) bool {
 func (m *Manager) NeedsSetup(dataDir string) bool {
 	m.mu.Lock()
 	prepared := m.dir == dataDir && m.prepared
+	memoryBusy := m.dir == dataDir && m.setup.Error == ErrVRAMBusy.Error()
 	busy := m.busy
 	m.mu.Unlock()
-	return !busy && (!prepared || !runtimeAvailable(dataDir) || !modelsPresent(dataDir))
+	return !busy && (memoryBusy || !prepared || !runtimeAvailable(dataDir) || !modelsPresent(dataDir))
 }
 
 func (m *Manager) Status(dataDir string) Status {
@@ -57,6 +69,9 @@ func (m *Manager) Status(dataDir string) Status {
 	status.Build = llamacpp.PreparedCommit
 	status.RuntimeAvailable = runtimeAvailable(dataDir)
 	status.ModelPresent = modelsPresent(dataDir)
+	status.RequiredFreeMiB = llamacpp.SVGMinimumFreeMiB
+	status.CanConvert = !busy && prepared && status.RuntimeAvailable && status.ModelPresent &&
+		(status.Setup.Error == "" || status.Setup.Error == ErrVRAMBusy.Error())
 	if status.Setup.Phase == "" {
 		status.Setup.Phase = setupWaiting
 	}
@@ -124,6 +139,13 @@ func (m *Manager) finish(err error) {
 
 func (m *Manager) release(err error) {
 	m.mu.Lock()
+	release := m.releaseGPU
+	m.releaseGPU = nil
+	m.mu.Unlock()
+	if release != nil {
+		release()
+	}
+	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.busy = false
 	m.status.State = ""
@@ -136,7 +158,10 @@ func (m *Manager) Prepare(ctx context.Context, dataDir string) (err error) {
 	if !m.begin(dataDir, "installing") {
 		return ErrBusy
 	}
-	defer func() { m.finishSetup(err) }()
+	m.mu.Lock()
+	verified := m.prepared && modelsPresent(dataDir)
+	m.mu.Unlock()
+	defer func() { m.finishSetupWithAssets(err, verified) }()
 	progress := func(download onnxrt.DownloadStatus) {
 		m.mu.Lock()
 		m.status.Download = download
@@ -157,13 +182,13 @@ func (m *Manager) Prepare(ctx context.Context, dataDir string) (err error) {
 		m.mu.Unlock()
 	}
 	_, device, err := probeRuntime(ctx, dataDir, progress, step, waiting)
-	m.mu.Lock()
-	m.status.Device = device
-	m.status.Download = onnxrt.DownloadStatus{}
-	m.mu.Unlock()
-	if err != nil {
+	if err != nil && !errors.Is(err, ErrVRAMBusy) {
 		return err
 	}
+	if verified {
+		return err
+	}
+	gpuErr := err
 	step(setupModel, device.Backend)
 	if err := installModels(ctx, dataDir, progress, func(asset string) {
 		m.mu.Lock()
@@ -176,7 +201,8 @@ func (m *Manager) Prepare(ctx context.Context, dataDir string) (err error) {
 		}
 		return errDownload
 	}
-	return nil
+	verified = true
+	return gpuErr
 }
 
 func (m *Manager) Convert(ctx context.Context, dataDir string, source []byte, progress func(string)) (string, error) {
@@ -186,16 +212,30 @@ func (m *Manager) Convert(ctx context.Context, dataDir string, source []byte, pr
 // ConvertWithPreview publishes passive drafts for this request only. Only a
 // successful return value is complete and suitable for export.
 func (m *Manager) ConvertWithPreview(ctx context.Context, dataDir string, source []byte, progress, preview func(string)) (string, error) {
-	if progress == nil {
-		progress = func(string) {}
+	return m.ConvertWithAdmission(ctx, dataDir, source, ConversionOptions{Progress: progress, Preview: preview})
+}
+
+func (m *Manager) ConvertWithAdmission(ctx context.Context, dataDir string, source []byte, options ConversionOptions) (string, error) {
+	if options.Progress == nil {
+		options.Progress = func(string) {}
 	}
-	return m.convert(ctx, dataDir, source, progress, preview, runLocal)
+	return m.convert(ctx, dataDir, source, options.Progress, func(ctx context.Context, dataDir string, png []byte, area image.Rectangle, update func(string, Device)) (string, error) {
+		options.Preview = previewUpdates(area, options.Preview)
+		return runLocal(ctx, dataDir, png, update, options, func(release func()) {
+			m.mu.Lock()
+			m.releaseGPU = release
+			m.mu.Unlock()
+		})
+	})
 }
 
 func (m *Manager) finishConversion(err error) {
 	var failure *runtimeSetupFailure
 	if !errors.Is(err, context.Canceled) && errors.As(err, &failure) {
-		m.finishSetup(err)
+		m.mu.Lock()
+		verified := m.prepared && errors.Is(err, ErrVRAMBusy) && modelsPresent(m.dir)
+		m.mu.Unlock()
+		m.finishSetupWithAssets(err, verified)
 		return
 	}
 	if errors.Is(err, ErrModel) || errors.Is(err, llamacpp.ErrPreparedRuntime) || errors.Is(err, llamacpp.ErrSVGPackageInvalid) {
@@ -207,7 +247,7 @@ func (m *Manager) finishConversion(err error) {
 	m.finish(err)
 }
 
-func (m *Manager) convert(ctx context.Context, dataDir string, source []byte, progress, preview func(string), run runner) (out string, err error) {
+func (m *Manager) convert(ctx context.Context, dataDir string, source []byte, progress func(string), run runner) (out string, err error) {
 	if !runtimeAvailable(dataDir) {
 		return "", llamacpp.ErrPreparedRuntime
 	}
@@ -226,13 +266,17 @@ func (m *Manager) convert(ctx context.Context, dataDir string, source []byte, pr
 	if ctx.Err() != nil {
 		return "", ctx.Err()
 	}
-	raw, err := run(ctx, dataDir, png, func(state string, device Device) {
+	raw, err := run(ctx, dataDir, png, area, func(state string, device Device) {
 		m.mu.Lock()
 		m.status.State = state
 		m.status.Device = device
+		if state == "generating" {
+			m.prepared = true
+			m.setup = SetupStatus{Phase: setupReady, Backend: device.Backend}
+		}
 		m.mu.Unlock()
 		progress(state)
-	}, previewUpdates(area, preview))
+	})
 	if err != nil {
 		return "", err
 	}

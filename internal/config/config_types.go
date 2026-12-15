@@ -1484,13 +1484,14 @@ type Config struct {
 		ReadOnly             bool   `yaml:"readonly"` // true = inbound only, block outbound sends
 	} `yaml:"telegram"`
 	WhatsApp WhatsAppConfig `yaml:"whatsapp" json:"whatsapp"`
+	LocalASR LocalASRConfig `yaml:"local_asr" json:"local_asr"`
 	Whisper  struct {
 		Provider     string `yaml:"provider"`          // provider entry ID
 		ProviderType string `yaml:"-"       json:"-"`  // resolved
 		BaseURL      string `yaml:"-"       json:"-"`  // resolved
 		APIKey       string `yaml:"-"       json:"-"`  // resolved
 		Model        string `yaml:"-"       json:"-"`  // resolved
-		Mode         string `yaml:"mode"`              // "whisper" (default), "multimodal", "local"
+		Mode         string `yaml:"mode"`              // "whisper" (default), "multimodal", "local", "cohere_nano"
 		StrictMode   bool   `yaml:"-"       json:"-"`  // runtime-only: do not infer a different mode
 		LegacyAPIKey string `yaml:"api_key"  json:"-"` // legacy/compat
 		LegacyURL    string `yaml:"base_url" json:"-"` // legacy/compat

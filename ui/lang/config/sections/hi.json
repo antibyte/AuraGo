@@ -259,7 +259,7 @@
   "config.section.webhooks.label": "वेबहुक",
   "config.section.whatsapp.desc": "AuraGo को लिंक किए गए डिवाइस के रूप में WhatsApp से जोड़ता है, ताकि आप वहाँ एजेंट से चैट कर सकें।",
   "config.section.whatsapp.label": "WhatsApp",
-  "config.section.whisper.desc": "वाक् को टेक्स्ट में बदलने के लिए Whisper सेट करता है।",
+  "config.section.whisper.desc": "स्थानीय पहचान के लिए Cohere Nano या कोई प्रदाता चुनें।",
   "config.section.whisper.label": "भाषण",
   "config.tts.elevenlabs_model_id_label": "मॉडल ID",
   "config.tts.language_label": "भाषा",

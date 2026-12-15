@@ -2106,6 +2106,7 @@ async function renderSection(key) {
         if (key === 'llm' || key === 'fallback_llm') {
             schemaChildren = schemaChildren.filter(f => !LLM_SKIP_KEYS.has(f.yaml_key));
         }
+        if (key === 'whisper') schemaChildren = schemaChildren.filter(f => f.yaml_key !== 'mode');
         if (PROVIDER_MANAGED_SECTIONS.has(key)) {
             schemaChildren = schemaChildren.filter(f => !LLM_SKIP_KEYS.has(f.yaml_key));
         }
@@ -2130,6 +2131,7 @@ async function renderSection(key) {
             if (key === 'agent' && AGENT_SKIP_KEYS.has(k)) continue;
             if (key === 'embeddings' && EMBEDDINGS_SKIP_KEYS.has(k)) continue;
             if ((key === 'llm' || key === 'fallback_llm') && LLM_SKIP_KEYS.has(k)) continue;
+            if (key === 'whisper' && k === 'mode') continue;
             if (PROVIDER_MANAGED_SECTIONS.has(key) && LLM_SKIP_KEYS.has(k)) continue;
             if (key === 'docker' && DOCKER_SKIP_KEYS.has(k)) continue;
             if (typeof v === 'object' && v !== null && !Array.isArray(v)) {
@@ -2181,6 +2183,7 @@ async function renderSection(key) {
     }
     if (sectionBlocked) html += '</div>'; // End feature-unavailable-fields
     if (key === 'personality') html += '<section id="config-personality-legacy" class="personality-dynamics"></section>';
+    if (key === 'whisper') html += '<section id="nano-asr-panel" class="cfg-card"></section>';
     if (key === 'notifications') html += '<section id="config-mail-receipts" class="cfg-card"></section>';
     html += '</div>';
 
@@ -2201,6 +2204,11 @@ async function renderSection(key) {
         }
     }
     if (key === 'vision') mirageCheckStatus();
+    if (key === 'whisper') {
+        const panel = document.getElementById('nano-asr-panel');
+        await loadModule('local_asr');
+        if (panel?.isConnected) await window.mountLocalASR(panel);
+    }
 
     // ── Embeddings: multimodal_format visibility depends on multimodal toggle ──
     if (key === 'embeddings') {

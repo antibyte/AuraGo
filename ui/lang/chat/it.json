@@ -314,5 +314,6 @@
   "chat.galaxy_persona": "La tua personalità",
   "chat.galaxy_mood": "Umore attuale",
   "chat.youtube_play": "Riproduci",
-  "chat.speech_lab_not_ready_settings": "Speech Lab non è pronto. Apri le impostazioni per controllare la connessione."
+  "chat.speech_lab_not_ready_settings": "Speech Lab non è pronto. Apri le impostazioni per controllare la connessione.",
+  "chat.nano_busy": "SVG Magic sta usando la GPU. Riprova al termine."
 }

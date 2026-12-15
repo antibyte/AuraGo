@@ -11,6 +11,14 @@ and checks again over 30 seconds if a compatible GPU is temporarily busy.
 SVG Magic also waits for memory at the start of a conversion. If memory stays
 occupied, Config and SVG Magic show the shortage and setup retries automatically.
 
+Only a conversion can reclaim GPU memory. Once the files are verified, a
+temporarily busy GPU still permits a conversion request. AuraGo holds new GPU
+starts and parks idle [Nano](local-asr.md), managed Speech Lab ASR, TTS and LLM
+workers, then local ACE-Step as needed. It checks memory after each stop.
+Active jobs and calls are protected. Other machines and unrelated adapters
+are skipped. The GPU stays reserved until the SVG process exits. SVG inference
+requires a GPU throughout.
+
 ## Use SVG Magic
 
 1. Enable the virtual desktop and **SVG Generator** in Config, then save.

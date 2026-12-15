@@ -886,25 +886,41 @@
             const sttOptions = { onInterimResult: () => {}, onFinalResult: () => {}, onEnd: (text) => { voiceBtn.classList.remove('is-active'); populateInput(text); }, onError: showVoiceError };
             if (!window.SpeechToText._overlay) window.SpeechToText.init(sttOptions);
             else Object.assign(window.SpeechToText, sttOptions);
-        } else if (useRecorderFallback) {
+        }
+        if (useRecorderFallback) {
             const recorderOptions = { onTranscription: (text) => { voiceBtn.classList.remove('is-active'); populateInput(text); }, onError: showVoiceError };
             if (!window.VoiceRecorder.overlay) window.VoiceRecorder.init(recorderOptions);
             else Object.assign(window.VoiceRecorder, recorderOptions);
         }
 
-        voiceBtn.addEventListener('click', () => {
-            if (useBrowserSTT) {
-                if (window.SpeechToText.isActive) {
-                    window.SpeechToText.stop(); voiceBtn.classList.remove('is-active');
-                } else {
-                    window.SpeechToText.start(); voiceBtn.classList.add('is-active');
+        voiceBtn.addEventListener('click', async () => {
+            if (voiceBtn.disabled) return;
+            if (useBrowserSTT && window.SpeechToText.isActive) {
+                window.SpeechToText.stop();
+                voiceBtn.classList.remove('is-active');
+                return;
+            }
+            voiceBtn.disabled = true;
+            try {
+                if (useRecorderFallback && window.VoiceRecorder.isRecording) {
+                    await window.VoiceRecorder.send();
+                    voiceBtn.classList.remove('is-active');
+                    return;
                 }
-            } else if (useRecorderFallback) {
-                if (window.VoiceRecorder.isRecording) {
-                    window.VoiceRecorder.send(); voiceBtn.classList.remove('is-active');
+                const mode = await window.VoiceRecorder.inputMode();
+                if (mode === 'cohere_nano' || !useBrowserSTT) {
+                    if (!useRecorderFallback) { showVoiceError(unavailableText); return; }
+                    window.VoiceRecorder.nextMode = mode;
+                    await window.VoiceRecorder.start();
+                    voiceBtn.classList.toggle('is-active', window.VoiceRecorder.isRecording);
                 } else {
-                    window.VoiceRecorder.start(); voiceBtn.classList.add('is-active');
+                    window.SpeechToText.start();
+                    voiceBtn.classList.add('is-active');
                 }
+            } catch (_) {
+                showVoiceError(unavailableText);
+            } finally {
+                voiceBtn.disabled = false;
             }
         });
     }

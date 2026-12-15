@@ -124,6 +124,10 @@ func (c *Config) applyProviderCredentialBindings(tokens map[string]string) {
 		inherit(spec.LLM.Provider, &spec.LLM.ProviderType, &spec.LLM.BaseURL, &spec.LLM.APIKey, &c.CoAgents.LLM.ProviderType, &c.CoAgents.LLM.BaseURL, &c.CoAgents.LLM.APIKey)
 	}
 	for _, binding := range c.providerCredentialBindings() {
+		if binding.kind == &c.Whisper.ProviderType && IsNano(c.Whisper.Mode) {
+			c.Whisper.ProviderType, c.Whisper.BaseURL, c.Whisper.APIKey = "", "", ""
+			continue
+		}
 		if binding.id == LocalMusicProviderID && binding.kind == &c.MusicGeneration.ProviderType {
 			continue
 		}
@@ -181,6 +185,9 @@ func (c *Config) applyEnvironmentAPIKeyOverride(target *string) {
 	case &c.Vision.APIKey:
 		names = []string{"VISION_API_KEY"}
 	case &c.Whisper.APIKey:
+		if IsNano(c.Whisper.Mode) {
+			return
+		}
 		names = []string{"WHISPER_API_KEY"}
 	case &c.FallbackLLM.APIKey:
 		names = []string{"FALLBACK_LLM_API_KEY"}

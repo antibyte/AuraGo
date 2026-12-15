@@ -288,7 +288,7 @@ func (twSTTSource) Name() string { return "stt" }
 func (t twSTTSource) Available(ctx context.Context) bool {
 	cfg := t.s.ConfigSnapshot()
 	return cfg != nil && cfg.Tools.VideoDownload.AllowTranscribe && !cfg.Tools.VideoDownload.ReadOnly &&
-		(strings.TrimSpace(cfg.Whisper.BaseURL) != "" || strings.TrimSpace(cfg.Whisper.Provider) != "") && tools.YtDlpAvailable(ctx, cfg)
+		(config.IsNano(cfg.Whisper.Mode) && cfg.LocalASR.Enabled || !config.IsNano(cfg.Whisper.Mode) && (strings.TrimSpace(cfg.Whisper.BaseURL) != "" || strings.TrimSpace(cfg.Whisper.Provider) != "")) && tools.YtDlpAvailable(ctx, cfg)
 }
 
 // Fetch respects Settings.STTFallback, tools.video_download.allow_transcribe and Settings.STTMaxMinutes;

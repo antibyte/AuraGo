@@ -51,6 +51,7 @@ import (
 	"aurago/internal/injectionguard"
 	"aurago/internal/invasion/bridge"
 	"aurago/internal/llm"
+	"aurago/internal/localasr"
 	"aurago/internal/localllm"
 	"aurago/internal/localwiki"
 	"aurago/internal/mailer"
@@ -250,6 +251,7 @@ type Server struct {
 	decisionsHTTPAdmission    sync.Mutex // one HTTP install or start; not the manager lifecycle mutex
 	decisionsSetupMu          sync.Mutex
 	decisionsSetup            *decisionsSetupOperation
+	LocalASR                  *localasr.Manager
 	LocalMusic                *acestep.Manager
 	LocalWiki                 *localwiki.Manager
 	localWikiSyncMu           sync.Mutex // one step from reading the config snapshot to configuring LocalWiki
@@ -826,6 +828,9 @@ func (s *Server) replaceConfigSnapshot(cfg *config.Config) {
 		// Vault credentials instead of the startup config.
 		s.ProxyManager.UpdateConfig(cfg)
 	}
+	if s.LocalASR != nil {
+		s.LocalASR.Configure(cfg.LocalASR)
+	}
 	if s.LocalMusic != nil {
 		s.LocalMusic.Configure(cfg)
 	}
@@ -1082,6 +1087,10 @@ func Start(opts StartOptions) error {
 	if s.RuView != nil {
 		s.RuView.StartBackground(serverCtx)
 	}
+	if s.LocalASR != nil {
+		localasr.SetDefault(s.LocalASR)
+		s.LocalASR.Configure(s.ConfigSnapshot().LocalASR)
+	}
 	if s.LocalMusic != nil {
 		s.LocalMusic.Start()
 	}
@@ -1098,6 +1107,9 @@ func Start(opts StartOptions) error {
 		}
 		if s.PersonalRadio != nil {
 			_ = s.PersonalRadio.Close()
+		}
+		if s.LocalASR != nil {
+			s.LocalASR.Close()
 		}
 		if s.LocalMusic != nil {
 			s.LocalMusic.Close()
@@ -2086,7 +2098,8 @@ func newServerFromOptions(opts StartOptions) *Server {
 	// Keep one stable deployer instance for the full process lifetime. This
 	// avoids pointer races during reload and preserves safe cleanup access after
 	// Speech Lab is disabled or switched to an external deployment.
-	s.SpeechLabDeployer = deployer.NewManager(speechCfg, cfg.Runtime.IsDocker, cfg.Docker.Enabled, cfg.Docker.ReadOnly, cfg.Directories.DataDir, logger, deployer.WithDockerClient(dockerutil.NewClient(cfg.Docker.Host, 30*time.Second)))
+	s.SpeechLabDeployer = deployer.NewManager(speechCfg, cfg.Runtime.IsDocker, cfg.Docker.Enabled, cfg.Docker.ReadOnly, cfg.Directories.DataDir, logger,
+		deployer.WithDockerClient(dockerutil.NewClient(cfg.Docker.Host, 30*time.Second)), deployer.WithGPUControlVault(opts.Vault))
 	s.initConfigSnapshot()
 	s.initDecisions(opts.InstallDir)
 	s.EggHub.Policy = s.invasionAllowed
@@ -2097,6 +2110,7 @@ func newServerFromOptions(opts StartOptions) *Server {
 	s.RuView = ruview.New(s.ConfigSnapshot, opts.Vault, logger)
 	ruview.SetDefault(s.RuView)
 	bindRuViewOperationalHints(s.RuView, opts.PlannerDB, logger)
+	s.LocalASR = localasr.New(cfg.Directories.DataDir)
 	s.LocalMusic = acestep.New(cfg, opts.Vault, logger)
 	acestep.SetDefault(s.LocalMusic)
 	s.Go2RTCDiscovery = onvif.NewService(cfg.Runtime.BroadcastOK)

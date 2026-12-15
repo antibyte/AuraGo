@@ -523,6 +523,16 @@ func handleUpdateConfig(s *Server) http.HandlerFunc {
 		delete(patch, "_config_migrations")
 		delete(patch, "_server_started_at")
 		delete(patch, "_flows_durable_status")
+		if _, ok := patch["local_asr"]; ok {
+			jsonError(w, "local_asr_use_dedicated_api", http.StatusBadRequest)
+			return
+		}
+		if section, ok := patch["whisper"].(map[string]any); ok {
+			if mode, _ := section["mode"].(string); config.IsNano(mode) && !s.ConfigSnapshot().LocalASR.Enabled {
+				jsonError(w, "local_asr_disabled", http.StatusBadRequest)
+				return
+			}
+		}
 		if _, present := patch["sip"]; present {
 			writeSIPJSONStatus(w, http.StatusBadRequest, map[string]string{
 				"status": "error", "code": "sip_use_dedicated_api",

@@ -21,6 +21,8 @@ type speechLabStatusResponse struct {
 	TTSID              string               `json:"tts_id,omitempty"`
 	ASROK              bool                 `json:"asr_ok"`
 	TTSOK              bool                 `json:"tts_ok"`
+	ASROnDemand        bool                 `json:"asr_on_demand,omitempty"`
+	TTSOnDemand        bool                 `json:"tts_on_demand,omitempty"`
 	Message            string               `json:"message,omitempty"`
 	Language           string               `json:"language,omitempty"`
 	Voice              string               `json:"voice,omitempty"`
@@ -108,6 +110,7 @@ func handleSpeechLabStatus(s *Server) http.HandlerFunc {
 		result.ASRID, result.TTSID = ready.ASRID, ready.TTSID
 		result.Voice = ready.Voice
 		result.ASROK, result.TTSOK = ready.ASROK, ready.TTSOK
+		result.ASROnDemand, result.TTSOnDemand = ready.ASROnDemand, ready.TTSOnDemand
 		if ready.Ready {
 			result.Message = "Speech Lab is ready"
 		} else {

@@ -104,6 +104,10 @@ func handleSpeechLabBrowser(s *Server) http.Handler {
 			http.Error(w, "WebSocket origin does not match AuraGo", http.StatusForbidden)
 			return
 		}
+		if strings.Contains(strings.ToLower(r.URL.Path), "aurago-gpu-reservation") {
+			http.NotFound(w, r)
+			return
+		}
 		target, err := speechLabBrowserBackend(cfg)
 		if err != nil {
 			http.Error(w, "Speech Lab browser backend is unavailable", http.StatusServiceUnavailable)

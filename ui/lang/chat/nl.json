@@ -314,5 +314,6 @@
   "chat.galaxy_persona": "Jouw persoonlijkheid",
   "chat.galaxy_mood": "Huidige stemming",
   "chat.youtube_play": "Afspelen",
-  "chat.speech_lab_not_ready_settings": "Speech Lab is niet gereed. Open de instellingen om de verbinding te controleren."
+  "chat.speech_lab_not_ready_settings": "Speech Lab is niet gereed. Open de instellingen om de verbinding te controleren.",
+  "chat.nano_busy": "SVG Magic gebruikt de GPU. Probeer het daarna opnieuw."
 }

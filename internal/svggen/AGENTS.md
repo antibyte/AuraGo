@@ -25,8 +25,10 @@ supervision and prepared-runtime receipts belong to the shared llama.cpp package
   have been verified. Keep raw process and download errors out of the status API.
   Distinguish insufficient total VRAM from insufficient free VRAM. When no
   backend is immediately usable, report `waiting_for_vram` and recheck a
-  compatible busy GPU over 30 seconds in setup and before conversion. A final
-  probe or allocation failure invalidates readiness and triggers setup again.
+  compatible busy GPU over 30 seconds. Keep verified assets eligible for
+  conversion on temporary memory pressure. Other final probe or allocation
+  failures invalidate readiness. Invoke managed admission only after image
+  and model verification. Release its reservation after child exit on all paths.
 - CUDA precedes Vulkan when both have usable memory. Vulkan admission excludes
   shared system memory. On Linux, a single identifiable RADV device with UMA
   can use the reserved VRAM reported by its AMD render node. Cap its total and

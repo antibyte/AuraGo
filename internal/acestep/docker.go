@@ -440,7 +440,7 @@ func (m *Manager) install(ctx context.Context, w desired) error {
 	// local workloads remain untouched throughout profiling and rollback.
 	device, err := m.detect(ctx, w)
 	if err != nil {
-		if exists && ctx.Err() == nil {
+		if exists && (info.State.Running || hasBackup) && ctx.Err() == nil {
 			restore, cancel := context.WithTimeout(m.ctx, 10*time.Minute)
 			defer cancel()
 			if _, startErr := m.docker.DoJSON(restore, "POST", "containers/"+info.ID+"/start", nil, nil); startErr == nil {
@@ -481,7 +481,7 @@ func (m *Manager) install(ctx context.Context, w desired) error {
 			restore, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 			defer cancel()
 			if _, renameErr := m.docker.DoJSON(restore, "POST", "containers/"+info.ID+"/rename?name="+ContainerName, nil, nil); renameErr == nil {
-				if ctx.Err() != nil {
+				if (!info.State.Running && !hasBackup) || ctx.Err() != nil {
 					return err
 				}
 				if _, startErr := m.docker.DoJSON(restore, "POST", "containers/"+info.ID+"/start", nil, nil); startErr == nil {

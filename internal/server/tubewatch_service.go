@@ -123,7 +123,7 @@ func tubeWatchCapabilities(cfg *config.Config) tubewatch.Capabilities {
 	}
 	caps.YtDlp = tubeWatchYtDlpAvailable(cfg)
 	caps.YepAPI = cfg.YepAPI.Enabled && cfg.YepAPI.YouTube.Enabled
-	caps.STT = cfg.Tools.VideoDownload.AllowTranscribe && strings.TrimSpace(cfg.Whisper.Provider) != ""
+	caps.STT = cfg.Tools.VideoDownload.AllowTranscribe && (config.IsNano(cfg.Whisper.Mode) && cfg.LocalASR.Enabled || !config.IsNano(cfg.Whisper.Mode) && (strings.TrimSpace(cfg.Whisper.Provider) != ""))
 	caps.HelperLLM = llm.IsHelperLLMAvailable(cfg)
 	add := func(ok bool, name string) {
 		if ok {

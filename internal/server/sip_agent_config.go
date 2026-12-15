@@ -62,7 +62,11 @@ func resolveSIPAgentReferencesWithServer(ctx context.Context, s *Server, cfg *co
 	result := sipAgentReferenceSnapshot{voiceCfg: voiceCfg, agentProvider: agentResolution.Provider}
 	switch voiceCfg.Backend {
 	case "classic":
-		if voiceCfg.Classic.ASRMode == "speech_lab" {
+		if config.IsNano(voiceCfg.Classic.ASRMode) {
+			if !cfg.LocalASR.Enabled || cfg.LocalASR.Validate() != nil {
+				return sipAgentReferenceSnapshot{}, fmt.Errorf("telephone local ASR is unavailable")
+			}
+		} else if voiceCfg.Classic.ASRMode == "speech_lab" {
 			if !cfg.SpeechLab.Active() || !cfg.SpeechLab.SIPEnabled {
 				return sipAgentReferenceSnapshot{}, fmt.Errorf("telephone Speech Lab ASR is unavailable")
 			}

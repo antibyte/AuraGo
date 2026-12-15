@@ -1,4 +1,5 @@
 {
+  "config.speech_lab.on_demand": "Pozastavené modely se spustí podle potřeby.",
   "config.speech_lab.auth_required": "Zapněte přihlášení do AuraGo, chcete-li otevřít Speech Lab v prohlížeči.",
   "config.speech_lab.browser_backend_url_missing": "Pro externí Speech Lab nastavte speech_lab.browser_backend_url.",
   "config.speech_lab.action_running": "Probíhá: {action}…",

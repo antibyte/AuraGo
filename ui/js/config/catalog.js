@@ -183,7 +183,7 @@
         embeddings: { on: ['set:embeddings.provider'] },
         personality: { on: ['personality.engine'] },
         vision: { on: ['set:vision.provider'] },
-        whisper: { on: ['set:whisper.provider'] },
+        whisper: { on: ['set:whisper.provider', 'local_asr.enabled'] },
         tts: { on: ['set:tts.provider', 'tts.piper.enabled'] },
         output_compression: { on: ['agent.output_compression.enabled'] },
         web_scraper: { on: ['tools.web_scraper.enabled'] },

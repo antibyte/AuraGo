@@ -10,6 +10,8 @@ This folder owns `UEBERSICHT.md`, `THIRD_PARTY_NOTICES.md`, `THIRD_PARTY_LIBRARI
 
 ## Local Contracts
 
+- Optional Nano downloads are pinned under `internal/localasr`. Keep the Apache-2.0 model attribution, CrispASR runtime license and packaged notices aligned with the release and extracted file manifest.
+
 - WasBas Windows export templates include the WebView2 static loader and zlib decompressor. Preserve the upstream license and notice texts both here and in the host's system menu. See `../internal/wbapp/native/AGENTS.md` for the pinned archives and rebuild.
 
 - NASSCAD ships its AGPL license, `THIRD-PARTY.md`, `SOURCE.md` and the

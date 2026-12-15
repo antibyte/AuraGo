@@ -25,6 +25,8 @@ func (e *ResponseError) Error() string {
 		return "Select an available ASR and TTS backend."
 	case "speech_lab_stack_busy":
 		return "Speech Lab stack is busy. Try again after the current operation or call."
+	case "speech_lab_gpu_busy":
+		return "Speech Lab is waiting for GPU memory. Try again after the SVG conversion."
 	case "stack_activation_failed", "speech_lab_conflict":
 		return "Speech Lab could not apply this change. Refresh the stack and check the Browser Lab."
 	default:
@@ -53,7 +55,7 @@ func upstreamResponseError(status int, body []byte) error {
 		code = wire.ErrorCode
 	}
 	switch code {
-	case "voice_not_active", "module_not_provisioned", "model_not_installed", "host_module_delivery_pending", "stack_activation_failed":
+	case "voice_not_active", "module_not_provisioned", "model_not_installed", "host_module_delivery_pending", "stack_activation_failed", "speech_lab_gpu_busy":
 		result.Code = code
 	}
 	return result

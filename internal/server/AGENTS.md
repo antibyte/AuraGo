@@ -185,6 +185,11 @@ Server-owned HTTP and cross-component integration contracts.
 - Launchpad icon URLs are strictly public at every hop, including when the development loopback override is set. Bind DNS and downloads to the request, pin validated addresses, allow at most ten checked redirects and retain the 2 MiB payload limit. CYD WebSockets require bearer authentication and accept only same-origin or absent Origin.
 - Admin, Store and Code Studio terminals require writable Docker before shell creation. Config publication revokes active terminals on disable, read-only or host change. Share Docker Manager limits (1 MiB frames, 30 s ping, 75 s pong); Code Studio line mode retains 64 KiB. Revocation/disconnect closes transport without issuing shell termination; explicit End remains distinct. Join CoAgentRegistry before closing runtime dependencies.
 
+### Local ASR
+
+- Admin-only `/api/local-asr/` operations serialize verified setup and save only the reviewed settings and mode. Protect browser writes with CSRF checks. Status and the minimal `/api/voice/input` chat policy never install or wake a model. Reject stale Nano uploads before any provider routing.
+- The server publishes the local worker manager for shared STT, reconfigures it on snapshot replacement and closes it on shutdown. Preserve Speech Lab chat and explicit SIP overrides. Never replace a disabled local selection with cloud transcription.
+
 ### Speech Lab conflicts
 
 - Speech Lab REST retains `speechlab.ResponseError` status and safe code in the
@@ -391,7 +396,9 @@ Server-owned HTTP and cross-component integration contracts.
 
 ### SVG Magic
 
-- Register literal `GET /api/desktop/svg-magic/status` and `POST /api/desktop/svg-magic/convert` patterns for the route audit. Use Desktop read/write scopes and same-origin mutations. Saving the integration switch starts server-owned setup, including after startup. Status reports the setup phase, backend, verified GPU, current asset, download bytes, error code and next retry time. GPU memory checks can report `waiting_for_vram` before a failure. A final GPU probe or allocation failure during conversion clears readiness and re-enters setup. Temporary failures retry after 30 seconds. An unsupported platform or a missing release package pauses setup until the configuration or running build changes. Shutdown, disable, read-only and data-root changes cancel active setup.
+- Only a permitted conversion after image and model verification may hold cold starts and reclaim idle GPU memory. Reprobe after each stop. Coordinate Nano, eligible managed Speech Lab stages and ACE-Step in that order. Protect calls, active inference, remote engines and unrelated devices. Keep the reservation until the child exits. See `../localasr/AGENTS.md`.
+
+- Register literal `GET /api/desktop/svg-magic/status` and `POST /api/desktop/svg-magic/convert` patterns for the route audit. Use Desktop read/write scopes and same-origin mutations. Saving the integration switch starts server-owned setup, including after startup. Status reports the setup phase, backend, verified GPU, current asset, download bytes, error code and next retry time. GPU memory checks can report `waiting_for_vram` before a failure. Allow `can_convert` for verified assets with temporary free-memory pressure. Other final GPU probe or allocation failures clear readiness and re-enter setup. Temporary failures retry after 30 seconds. An unsupported platform or a missing release package pauses setup until the configuration or running build changes. Shutdown, disable, read-only and data-root changes cancel active setup.
 - Stream ordered `phase` and passive SVG `preview` events followed by a validated `result` or value-free `failed` code. Check write access and data root before each event and cancel on disconnect. Verify `TestSVGMagicPreviewStream`. Workspace image reads use `OpenPreviewFile`. The Desktop file dialog owns conditional export.
 
 ### Chibi Sensei

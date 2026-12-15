@@ -314,5 +314,6 @@
   "chat.galaxy_persona": "你的个性",
   "chat.galaxy_mood": "当前心情",
   "chat.youtube_play": "播放",
-  "chat.speech_lab_not_ready_settings": "Speech Lab 尚未就绪。请打开设置检查连接。"
+  "chat.speech_lab_not_ready_settings": "Speech Lab 尚未就绪。请打开设置检查连接。",
+  "chat.nano_busy": "SVG Magic 正在使用 GPU，请在完成后重试。"
 }

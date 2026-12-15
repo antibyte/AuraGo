@@ -307,6 +307,7 @@ $AURAGO_MASTER_KEY = ($bytes | ForEach-Object { $_.ToString("x2") }) -join ""
 | Incoming webhooks | `internal/webhooks/AGENTS.md`, `internal/server/AGENTS.md` | Authenticated ingress, optional persistent replay protection, admin/Vault publication and editor. |
 | Workspace search | `internal/services/AGENTS.md` | Background services/search. |
 | Native SIP | `internal/sipphone/AGENTS.md` | Telephone registration/calls/media/agent policy. |
+| Local ASR | `internal/localasr/AGENTS.md` | Optional Nano assets, isolated inference and GPU parking. |
 | Speech Lab | `internal/speechlab/AGENTS.md` | Active ASR/TTS snapshots/speech-driven chat routing. |
 | External SQL | `internal/sqlconnections/AGENTS.md` | Permissions/managed SQLite imports. |
 | Telnyx | `internal/telnyx/AGENTS.md` | Call/SMS transport/bounded provider-confirmed reconciliation. |

@@ -258,8 +258,12 @@ async function speechLabRefresh(announce = true) {
         statusNode.className = 'cfg-note-banner';
         statusNode.textContent = t('config.speech_lab.disabled');
     } else {
-        statusNode.className = 'cfg-note-banner ' + (speechLabStatus.ready ? 'cfg-note-banner-success' : 'cfg-note-banner-warning');
-        statusNode.textContent = t(speechLabStatus.ready ? 'config.speech_lab.ready' : 'config.speech_lab.not_ready') +
+        const onDemand = (speechLabStatus.asr_on_demand || speechLabStatus.tts_on_demand) &&
+            (speechLabStatus.asr_ok || speechLabStatus.asr_on_demand) &&
+            (speechLabStatus.tts_ok || speechLabStatus.tts_on_demand);
+        statusNode.className = 'cfg-note-banner ' + (speechLabStatus.ready ? 'cfg-note-banner-success' : onDemand ? '' : 'cfg-note-banner-warning');
+        statusNode.textContent = t(speechLabStatus.ready ? 'config.speech_lab.ready' :
+            onDemand ? 'config.speech_lab.on_demand' : 'config.speech_lab.not_ready') +
             (speechLabStatus.environment_managed ? ' · ' + t('config.speech_lab.env_managed') : '');
         const activeParts = [speechLabStatus.asr_id, speechLabStatus.tts_id, speechLabStatus.voice].filter(Boolean);
         if (activeParts.length) statusNode.textContent += ' · ' + t('config.speech_lab.active_combination') + ': ' + activeParts.join(' + ');

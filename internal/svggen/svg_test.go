@@ -206,6 +206,8 @@ func TestSVGSlotWaitsForRuntimeExit(t *testing.T) {
 			t.Fatal("could not acquire the initial slot")
 		}
 		done := make(chan struct{})
+		gpuReleased := make(chan struct{})
+		m.releaseGPU = func() { close(gpuReleased) }
 		killRequested := make(chan struct{})
 		start := time.Now()
 		err := stopRuntime(done, func() error {
@@ -218,11 +220,21 @@ func TestSVGSlotWaitsForRuntimeExit(t *testing.T) {
 			t.Fatalf("shutdown took %v and returned %v", time.Since(start), err)
 		}
 		m.finish(err)
+		select {
+		case <-gpuReleased:
+			t.Fatal("released GPU reservation before the child exited")
+		default:
+		}
 		if state := m.Status(dir).State; state != "busy" || m.begin(dir, "generating") {
 			t.Errorf("unexpected state %q before the child exited", state)
 		}
 		close(done)
 		synctest.Wait()
+		select {
+		case <-gpuReleased:
+		default:
+			t.Fatal("GPU reservation remained held after reaping the child")
+		}
 		if code := m.Status(dir).Error; code != "cancelled" || !m.begin(dir, "generating") {
 			t.Fatalf("slot did not recover after exit, status error %q", code)
 		}
@@ -296,5 +308,13 @@ func TestRealSVGMagicGPU(t *testing.T) {
 			device := manager.Status(dir).Device
 			t.Logf("%s, %d MiB total, %d output bytes", device.Name, device.TotalMiB, len(svg))
 		})
+	}
+}
+
+func TestSVGRejectsAmbiguousGPUForParking(t *testing.T) {
+	log := "CUDA0: NVIDIA GPU (8192 MiB, 7200 MiB free)\nCUDA1: NVIDIA GPU (8192 MiB, 7100 MiB free)\n"
+	device, err := availableDevice(log, "cuda", "")
+	if err != nil || device.SingleAdapter() || device.MatchesAdapter("NVIDIA GPU") {
+		t.Fatal(device, err)
 	}
 }

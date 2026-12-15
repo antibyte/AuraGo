@@ -23,6 +23,9 @@ Generate music from text prompts using AI music generation models.
 Put each section tag on its own line in square brackets and separate sections with a blank line. Never write repeat notes such as `(x2)`; write repeated lines out.
 
 ### ACE-Step 1.5 (local)
+- A generation request loads an enabled ACE-Step worker on demand. The worker
+  releases its model memory after 120 seconds without a job and reuses the
+  verified model files on the next request.
 - Section tags: `[Intro]`, `[Verse]` (numbered: `[Verse 1]`), `[Pre-Chorus]`, `[Chorus]`, `[Bridge]`, `[Outro]`, `[Build]`, `[Drop]`, `[Breakdown]`, `[Instrumental]`, `[Guitar Solo]`, `[Piano Interlude]`, `[Fade Out]`, `[Silence]`. Short free-form names such as `[Final Chorus]` also work.
 - One short modifier after ` - ` is allowed: `[Chorus - anthemic]`, `[Verse - whispered]`. More than two modifiers get sung.
 - Vocal and energy tags on their own line: `[raspy vocal]`, `[whispered]`, `[falsetto]`, `[powerful belting]`, `[spoken word]`, `[harmonies]`, `[call and response]`, `[ad-lib]`, `[high energy]`, `[low energy]`, `[building energy]`, `[explosive]`, `[melancholic]`, `[euphoric]`, `[dreamy]`, `[aggressive]`.
