@@ -917,6 +917,7 @@
                 '/js/desktop/apps/homepage-studio-controls.js',
                 '/js/desktop/apps/homepage-studio-workspace.js',
                 '/js/desktop/apps/homepage-studio-layers.js',
+                '/js/desktop/apps/homepage-studio-presets.js',
                 '/js/desktop/apps/homepage-studio-sections.js',
                 '/js/desktop/apps/homepage-studio-media.js',
                 '/js/desktop/apps/homepage-studio-drafts.js',

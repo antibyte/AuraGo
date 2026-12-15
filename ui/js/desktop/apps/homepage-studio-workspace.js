@@ -41,6 +41,50 @@
         return Math.max(ratio, 1 / ratio);
     }
 
+    // Colour behind an item of a free section: the item's own fill, else the topmost fill that lies under its centre
+    // (a shape or box), else the section or the paper. null when it cannot be known (photo, gradient).
+    function backdrop(page, section, j) {
+        const own = section.cols[0][j];
+        if (own.bg || own.accent) return B.resolve(page, own.bg || page.accent);
+        const r = own.f?.d;
+        if (r) {
+            const x = r[0] + r[2] / 2, y = r[1] + r[3] / 2;
+            for (let k = j - 1; k >= 0; k--) {
+                const o = section.cols[0][k], q = o.f?.d;
+                if (!q || x < q[0] || x > q[0] + q[2] || y < q[1] || y > q[1] + q[3]) continue;
+                if (o.type === 'image' || o.design?.fill2) return null;
+                const fill = o.type === 'shape' ? (o.kind === 'line' ? '' : o.bg) : o.bg || (o.accent ? page.accent : '');
+                if (fill) return B.resolve(page, fill);
+            }
+        }
+        return B.resolve(page, section.bg || page.paper);
+    }
+
+    const bigImage = 400 * 1024;
+    const headingTypes = ['heading', 'hero', 'split', 'banner'];
+
+    // Findings that only exist in free sections: text too small on a phone, items outside the visible area.
+    function checkFree(section, path, warn) {
+        const F = window.HomepageStudioFree;
+        if (!F) return;
+        section.cols[0].forEach((item, j) => {
+            const at = path + '.0.' + j;
+            if (F.visibleAt(item, 'm')) {
+                const sizes = F.roles(item.type).map(r => F.fontSize(item, 'm', r.role));
+                if (sizes.length && Math.min(...sizes) < 12) warn('smallText', at, Math.min(...sizes) + ' px');
+            }
+        });
+        for (const bp of F.BPS) {
+            if (bp !== 'd' && F.mode(section, bp) !== 'manual') continue;
+            const frame = F.frames(section, bp), ref = F.refWidth(section, bp), height = (section.h || {})[bp] || section.h.d;
+            frame.rects.forEach((r, j) => {
+                if (!r) return;
+                const item = section.cols[0][j], wide = item.bleed === 'x' || item.bleed === 'all';
+                if ((!wide && (r[0] < -2 || r[0] + r[2] > ref + 2)) || r[1] + r[3] > height + 2) warn('offscreen', path + '.0.' + j, bp);
+            });
+        }
+    }
+
     function check(page, names, limit) {
         const issues = [], anchors = new Set(), heads = [];
         function warn(key, path = '', detail = '') { issues.push({ key, path, detail }); }
@@ -53,14 +97,27 @@
             anchors.add(b.anchor);
         });
         if (heads.length !== 1) warn('oneHeading', heads[1] || (page.blocks.length ? '0' : ''));
+        let level = 0;
+        B.walkRender(page, (b, path) => {
+            if (!headingTypes.includes(b.type) || !b.title?.trim()) return;
+            const next = Number(B.heading(b)[1]);
+            if (level && next > level + 1) warn('headingOrder', path, 'h' + level + ' → h' + next);
+            level = next;
+        });
         B.walk(page, (b,path) => {
+            if (b.type === 'free') checkFree(b, path, warn);
             for (const suffix of ['', '2', '3']) {
                 if (!('src' + suffix in b)) continue;
-                if (!b['src' + suffix]) warn('placeholder', path, suffix);
-                else if (!b['alt' + suffix].trim()) warn('alt', path, suffix);
+                const src = b['src' + suffix];
+                if (!src) warn('placeholder', path, suffix);
+                else {
+                    if (!b['alt' + suffix].trim()) warn('alt', path, suffix);
+                    if (src.length * .75 > bigImage) warn('bigImage', path, Math.round(src.length * .75 / 1024) + ' KiB');
+                }
             }
+            if (b.type === 'icon' && b.href && !b.label.trim()) warn('alt', path, 'icon');
             const links = [...(b.links || [])].map(l => l.href);
-            if ('href' in b) links.push(b.href);
+            if ('href' in b && (b.type !== 'icon' || b.href)) links.push(b.href);
             for (const run of Object.values(b.marks || {}).flat()) if (run[3]) links.push(run[3]);
             for (const href of new Set(links)) {
                 if (!href || !B.validLink(href) || href === 'mailto:studio@example.org' ||
@@ -68,13 +125,15 @@
                     (B.filename.test(href) && !names.includes(href))) warn('href', path, href);
             }
             if (['button','hero','feature','price','contact'].includes(b.type) && !['outline','plain'].includes(b.design?.cta)) {
-                const ratio = contrast(B.accentInk(page),page.accent);
+                const ratio = contrast(B.accentInk(page),B.resolve(page,page.accent));
                 if (ratio < 4.5) warn('contrast',path,ratio.toFixed(2) + ' ∶ 1');
             }
             if (b.design?.layout === 'cover' || b.cols || !('text' in b || 'title' in b)) return;
+            const free = B.inFree(page, path);
             const parent = path.includes('.') && page.blocks[Number(path.split('.')[0])];
-            const fg = b.fg || (b.accent ? B.accentInk(page) : parent?.fg || page.ink);
-            const bg = b.bg || (b.accent ? page.accent : parent?.bg || page.paper);
+            const fg = B.resolve(page, b.fg || (b.accent ? B.accentInk(page) : parent?.fg || page.ink));
+            const bg = free ? backdrop(page, parent, Number(path.split('.')[2])) : B.resolve(page, b.bg || (b.accent ? page.accent : parent?.bg || page.paper));
+            if (!bg) return;
             const ratio = contrast(fg,bg);
             if (ratio < ('text' in b ? 4.5 : 3)) warn('contrast',path,ratio.toFixed(2) + ' ∶ 1');
         });
@@ -86,44 +145,36 @@
         return { issues, bytes };
     }
 
-    function sidebar({ shell, label, state, jump, move, button }) {
+    // The layers tab belongs to HomepageStudioLayers; this wires the tabs and renders the checks panel.
+    const devices = { d: 'desktop', t: 'tablet', m: 'mobile' };
+    function sidebar({ shell, label, state, jump, button }) {
         const panel = shell.querySelector('.hpb-library');
         const content = panel.querySelector('.hpb-list');
+        const layers = panel.querySelector('.hpb-layers');
         const tabs = panel.querySelector('.hpb-tabs');
         const titles = ['blocks','outline','checks'];
+        const names = { blocks: 'blocks', outline: 'layers', checks: 'checks' };
         const icons = ['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
             'M3 4h18M3 8v11h5M3 12h5m4 0h9m-9 7h9', 'M21 12a9 9 0 1 1-9-9h2M8 11l4 4 9-10'];
-        tabs.innerHTML = titles.map((key,i) => `<button type="button" data-tab="${key}" title="${esc(label(key))}" aria-label="${esc(label(key))}">
+        tabs.innerHTML = titles.map((key,i) => `<button type="button" data-tab="${key}" title="${esc(label(names[key]))}" aria-label="${esc(label(names[key]))}">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${icons[i]}"/></svg></button>`).join('');
-        let tab = 'blocks', last, dragged = '';
-        function refresh({ name, names, limit, other }) {
-            last = { name, names, limit, other };
-            const title = panel.querySelector('h3');
-            title.textContent = label(tab);
+        let tab = 'blocks', last;
+        const detail = (key, text) => ['offscreen'].includes(key) ? label(devices[text]) : text;
+        function refresh({ name, names: files, limit, other }) {
+            last = { name, names: files, limit, other };
+            panel.querySelector('h3').textContent = label(names[tab]);
             for (const el of tabs.children) el.setAttribute('aria-pressed',String(el.dataset.tab === tab));
             const blocks = tab === 'blocks';
             panel.querySelector('[data-search]').hidden = panel.querySelector('.hpb-blocks').hidden = !blocks;
-            content.hidden = blocks;
-            if (blocks) return;
-            if (tab === 'outline') {
-                let html = `<button type="button" data-jump="" aria-pressed="${!state.path}">${esc(name)}</button>`;
-                B.walk(state.page, (b, path) => {
-                    const text = b.title || b.value || b.text || b.label || b.caption || b.anchor || '';
-                    const part = path.split('.');
-                    const number = part.length === 3 ? (Number(part[1]) + 1) + ' · ' : '';
-                    html += `<button type="button" data-jump="${path}" draggable="true" aria-pressed="${state.path === path}" class="${number ? 'is-child' : ''}">
-                        <b>${number}${esc(label(b.type))}${b.design?.visible && b.design.visible !== 'all' ? ' ◐' : ''}</b>` +
-                        (text ? `<small>${esc(text.slice(0,100))}</small>` : '') + '</button>';
-                });
-                content.innerHTML = html;
-                return;
-            }
-            const reports = [[name, check(state.page,names,limit)], ...other];
+            layers.hidden = tab !== 'outline';
+            content.hidden = tab !== 'checks';
+            if (tab !== 'checks') return;
+            const reports = [[name, check(state.page,files,limit)], ...other];
             content.innerHTML = button('scan','✓','scan',true) + reports.map(([file,report]) => {
-                const warnings = report.issues.map(({ key,path,detail }) => {
+                const warnings = report.issues.map(({ key,path,detail: text }) => {
                     const block = file === name && path ? label(B.locate(state.page,path).block.type) : '';
                     return `<button type="button" data-jump="${path}" data-file="${esc(file)}">
-                        <b>${esc(label(key))}</b><small>${esc([block,detail].filter(Boolean).join(' · '))}</small></button>`;
+                        <b>${esc(label(key))}</b><small>${esc([block,detail(key,text)].filter(Boolean).join(' · '))}</small></button>`;
                 }).join('');
                 return `<h4>${esc(file)} · ${Math.ceil(report.bytes / 1024)} KiB</h4>` + (warnings || `<p>✓ ${esc(label('passed'))}</p>`);
             }).join('');
@@ -138,31 +189,6 @@
         content.addEventListener('click', e => {
             const el = e.target.closest('[data-jump]');
             if (el) jump(el.dataset.jump, el.dataset.file);
-        });
-        content.addEventListener('dragstart', e => {
-            dragged = e.target.dataset.jump;
-            if (dragged) e.dataTransfer.setData('application/x-aurago-outline',dragged);
-        });
-        function target(e) {
-            const el = e.target.closest('[draggable]');
-            if (!dragged || !el || el.dataset.jump === dragged) return;
-            const path = el.dataset.jump.split('.');
-            const index = Number(path.pop()), rect = el.getBoundingClientRect();
-            if (path.length && B.columns(B.locate(state.page,dragged).block.type)) return;
-            const after = e.clientY > rect.top + rect.height / 2;
-            el.dataset.drop = after ? 'after' : 'before';
-            e.preventDefault();
-            return { path: path.join('.'), index: index + Number(after) };
-        }
-        function clear() { content.querySelectorAll('[data-drop]').forEach(el => delete el.dataset.drop); }
-        content.addEventListener('dragover', e => { clear(); target(e); });
-        content.addEventListener('dragleave', clear);
-        content.addEventListener('dragend', () => { clear(); dragged = ''; });
-        content.addEventListener('drop', e => {
-            const to = target(e);
-            if (to) move({ path: dragged, type: B.locate(state.page,dragged).block.type },to);
-            dragged = '';
-            clear();
         });
         return refresh;
     }

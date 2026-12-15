@@ -348,6 +348,7 @@
             }
             return a.filter((x, i, arr) => !(x === '|' && (i === 0 || arr[i - 1] === '|' || i === arr.length - 1)));
         }
+        const shortText = id => ed.arrange && ed.arrange.shortcut ? ed.arrange.shortcut(id) : id;
         function drawQuick(entries) {
             const cv = canvas();
             const ok = entries.length && !dragging && ed.canEdit() && !(cv.editing && cv.editing()) && entries.every(e => !e.section);
@@ -361,7 +362,7 @@
                 quick.innerHTML = spec.map((x, i) => {
                     if (x === '|') return '<i class="hpb-sep" role="separator"></i>';
                     const [cmd, icon, key, short, flag] = x, name = esc(label(key));
-                    return `<button type="button" data-quick="${cmd}" tabindex="${i === 0 ? 0 : -1}" title="${name}${short ? ' (' + short + ')' : ''}" aria-label="${name}"` +
+                    return `<button type="button" data-quick="${cmd}" tabindex="${i === 0 ? 0 : -1}" title="${name}${short ? ' (' + esc(shortText(short)) + ')' : ''}" aria-label="${name}"` +
                         (flag === 'pressed' ? ' aria-pressed="true"' : cmd === 'lock' ? ' aria-pressed="false"' : '') +
                         (flag === 'menu' ? ' aria-haspopup="menu"' : '') + (flag === 'disabled' ? ' disabled' : '') +
                         (flag === 'danger' ? ' class="is-danger"' : '') + `>${svg(icon, 16)}</button>`;

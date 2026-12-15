@@ -99,6 +99,8 @@
         }
         function message(key, problem = false, vars) {
             if (!shell) return;
+            // an open draft offer stays until the user decides; errors may cover it, closing them brings it back
+            if (!problem && key !== 'draftFound' && !['saving', 'loading'].includes(key) && ed.drafts?.holding()) { ed.drafts.show(); return; }
             msgStamp++;
             const node = q('.hpb-message');
             node.textContent = key ? label(key, vars) : '';
@@ -117,7 +119,7 @@
         }
         function notice(key, { undo: offer = true, vars } = {}) {
             message(key, false, vars);
-            if (!offer || !shell) return;
+            if (!offer || !shell || ed.drafts?.holding()) return;
             const undoButton = document.createElement('button');
             undoButton.type = 'button';
             undoButton.dataset.do = 'undo';
@@ -399,6 +401,7 @@
             keepFocus();
         }
         function replace(page, result = {}, isDraft = false) {
+            ed.drafts?.dismiss();
             cancelGesture();
             ed.inspector.hideFormat();
             if (!id || id !== result.site_id || isDraft) reports.clear();
@@ -420,7 +423,7 @@
             menus();
             update();
             scheduleMeter();
-            if (!isDraft && id) offerDraft();
+            if (!isDraft && (id || !page.blocks.length)) offerDraft();
         }
         // A newer local draft of the page is offered by the drafts module; its answer replaces the page.
         function offerDraft() {
@@ -451,6 +454,7 @@
                 if (!result?.site_id || !result.version || name !== result.page || (id && result.site_id !== id)) throw new Error();
                 saved = B.clone(state.page);
                 version = result.version;
+                if (!id) ed.drafts?.clear(0, name);
                 id = result.site_id;
                 if (!pages.includes(name)) pages.push(name);
                 ed.drafts?.clear(id, name);
@@ -859,9 +863,6 @@
                 if (file && file !== name) openPage(file, id, false, path);
                 else select(path, { scroll: true });
                 if (shell.dataset.panel === 'blocks') panel('props');
-            }, move(from, to) {
-                const target = to.path ? { kind: 'list', slot: to.path, index: to.index } : { kind: 'gap', index: to.index };
-                ed.arrange?.drop(from.path.includes('.') || to.path ? { from: 'block', path: from.path } : { from: 'section', index: Number(from.path) }, target);
             } });
             ed.layers = window.HomepageStudioLayers?.create(ed, q('.hpb-layers'));
             ed.sections = window.HomepageStudioSections?.create(ed, q('.hpb-sections'));

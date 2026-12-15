@@ -224,7 +224,7 @@
                     if (n) list[j].rot = n; else delete list[j].rot;
                 }
                 grow(sec, bp, done);
-            }, { merge: opts.merge || '' }, premeasure(P, bp), [P]);
+            }, { merge: opts.merge || '', mode: opts.mode || '', amend: !!opts.amend }, premeasure(P, bp), [P]);
         }
 
         // ---- convert -------------------------------------------------------------------------------
@@ -963,6 +963,9 @@
         // one combination as a list of key names; the same names feed the menu texts and the help dialog
         const combo = toks => toks.map(kname);
         const sc = (...toks) => combo(toks).join(isMac() ? '' : '+');
+        // 'Ctrl+Shift+L' / 'Del' style ids to the localized text
+        const TOKEN = { ctrl: 'mod', cmd: 'mod', shift: 'shift', alt: 'alt', del: 'del', delete: 'del', esc: 'esc', tab: 'tab', enter: 'enter', space: 'space' };
+        const shortcut = id => sc(...String(id || '').split('+').map(t => TOKEN[t.toLowerCase()] || t));
         function menu(e, hit) {
             if (!ed.canEdit() || !ed.overlay || !ed.overlay.menu) return;
             if (e && e.preventDefault) e.preventDefault();
@@ -1051,7 +1054,7 @@
             ed.overlay.dialog(node, { label: lab('shortcuts') });
         }
 
-        return { drop, applyFrames, convert, make, insert, run, keydown, menu, help, paste: systemPaste };
+        return { drop, applyFrames, convert, make, insert, run, keydown, menu, help, paste: systemPaste, shortcut };
     }
 
     window.HomepageStudioArrange = { create };
