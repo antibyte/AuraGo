@@ -379,6 +379,18 @@
       ]
     }
   },
+  "flash": {
+    "upstream_commit": "231079aeb4b763d88f2754e28ba58ec4d2532bde",
+    "repo": "audio-cpp/ACE-Music-V1-Flash-GGUF",
+    "revision": "42457c1b5915a7b74cd91cdcf0fbbed3bb77fcba",
+    "models": {
+      "ace-music-v1-flash-q4_0.gguf": {
+        "url": "https://huggingface.co/audio-cpp/ACE-Music-V1-Flash-GGUF/resolve/42457c1b5915a7b74cd91cdcf0fbbed3bb77fcba/ace-music-v1-flash-q4_0.gguf",
+        "size": 4889678528,
+        "sha256": "6c29a9a25f1f4f4d303f36437f0a7055d4ecffcedb7d6a8885d61370fb66b9b3"
+      }
+    }
+  },
   "vulkan": {
     "upstream_commit": "daf7644dc7efffe0da14fb92ea698e0a8840b474",
     "ggml_commit": "7d0241063b6dad00972a69565445dffb91dc3bc9",

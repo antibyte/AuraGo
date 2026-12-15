@@ -1,4 +1,20 @@
 # syntax=docker/dockerfile:1
+FROM ubuntu:24.04@sha256:4fbb8e6a8395de5a7550b33509421a2bafbc0aab6c06ba2cef9ebffbc7092d90 AS flash
+ARG AUDIOCPP=231079aeb4b763d88f2754e28ba58ec4d2532bde
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git cmake ninja-build g++ libvulkan-dev glslc spirv-headers python3 pkg-config libssl-dev && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+RUN git init . && git remote add origin https://github.com/0xShug0/audio.cpp.git \
+    && git fetch --depth=1 origin ${AUDIOCPP} && git checkout --detach FETCH_HEAD \
+    && test "$(git rev-parse HEAD)" = "${AUDIOCPP}" \
+    && mkdir /licenses && cp LICENSE /licenses/ && cp /usr/share/common-licenses/Apache-2.0 /licenses/ \
+    && find . -path './.git' -prune -o -type f \( -iname 'license*' -o -iname 'notice*' -o -iname 'copying*' \) -exec cp --parents '{}' /licenses/ \;
+RUN cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    -DENGINE_ENABLE_CUDA=OFF -DENGINE_ENABLE_HIP=OFF -DENGINE_ENABLE_VULKAN=ON \
+    -DENGINE_ENABLE_NATIVE_CPU=OFF -DGGML_AVX512=OFF -DENGINE_BUILD_EXAMPLES=OFF -DENGINE_BUILD_TESTS=OFF \
+    -DAUDIOCPP_DEPLOYMENT_BUILD=OFF -DAUDIOCPP_BUILD_NATIVE_MODEL_MANAGER=OFF -DAUDIOCPP_USE_SYSTEM_OPENSSL=OFF \
+    -DAUDIOCPP_MODEL_SET=custom -DAUDIOCPP_MODELS=ace_music \
+    && cmake --build build --parallel 4 --target audiocpp_cli
+
 FROM ubuntu:24.04@sha256:4fbb8e6a8395de5a7550b33509421a2bafbc0aab6c06ba2cef9ebffbc7092d90 AS build
 ARG UPSTREAM=daf7644dc7efffe0da14fb92ea698e0a8840b474
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git cmake ninja-build g++ libvulkan-dev glslc spirv-headers && rm -rf /var/lib/apt/lists/*
@@ -23,12 +39,14 @@ ENV AURAGO_BACKEND=vulkan PYTHONPATH=/opt/aurago PYTHONUNBUFFERED=1 PYTHONDONTWR
 COPY --from=build /src/build/ace-server /src/build/aurago-vulkan-probe /src/build/*.so* /opt/acestep/
 COPY --from=build /src/LICENSE /opt/acestep/licenses/acestep-LICENSE
 COPY --from=build /src/ggml/LICENSE /opt/acestep/licenses/ggml-LICENSE
+COPY --from=flash /src/build/bin/audiocpp_cli /opt/acestep/audiocpp_cli
+COPY --from=flash /licenses/ /opt/acestep/licenses/audio.cpp/
 COPY internal/acestep/runtime/ /opt/aurago/
 COPY internal/acestep/release.json /opt/aurago/release.json
 RUN mkdir -p /app/checkpoints /app/.cache/acestep/tmp/api_audio && chown -R 65532:65532 /app
 WORKDIR /app
 USER 65532:65532
-RUN python3 /opt/aurago/test_vulkan_runtime.py
+RUN /opt/acestep/audiocpp_cli --help > /dev/null && python3 /opt/aurago/test_vulkan_runtime.py
 EXPOSE 8001
 ENTRYPOINT ["python3", "/opt/aurago/vulkan_runtime.py"]
 CMD ["serve"]
