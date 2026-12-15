@@ -498,9 +498,73 @@ async function p1Engine() {
     p1Goldens(M);
 }
 
+// ---- p2Text (plan 2): text front end -------------------------------------------------------------
+import p2assert from 'node:assert/strict';
+import p2fs from 'node:fs';
+import p2path from 'node:path';
+import { createHash as p2createHash } from 'node:crypto';
+import { gunzipSync as p2gunzipSync } from 'node:zlib';
+import { spawnSync as p2spawnSync } from 'node:child_process';
+import { fileURLToPath as p2fileURLToPath, pathToFileURL as p2pathToFileURL } from 'node:url';
+
+const P2_ROOT = p2path.resolve(p2path.dirname(p2fileURLToPath(import.meta.url)), '..');
+const p2sha = (b) => p2createHash('sha256').update(b).digest('hex');
+const p2read = (rel) => p2fs.readFileSync(p2path.join(P2_ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
+function p2Load(rel) {
+    const mod = { exports: {} };
+    new Function('module', 'exports', p2fs.readFileSync(p2path.join(P2_ROOT, rel), 'utf8'))(mod, mod.exports);
+    return mod.exports;
+}
+const p2Memo = new Map();
+function p2Once(key, make) {
+    if (!p2Memo.has(key)) p2Memo.set(key, make());
+    return p2Memo.get(key);
+}
+const p2Build = () => p2Once('build', () => import(p2pathToFileURL(p2path.join(P2_ROOT, 'scripts', 'build-speech-content-text.mjs')).href));
+
+async function p2BuildUnits() {
+    const B = await p2Build();
+    // CMUD v1 packing: 69 symbols (235 table bytes), sorted records, front coding, 0x80 + symbol index
+    p2assert.equal(B.CMUD_SYMBOLS.length, 69);
+    p2assert.equal(B.CMUD_SYMBOLS.join(' ').length, 235);
+    const parsed = B.parseCmudict('hello HH AH0 L OW1\nhello(2) HH EH0 L OW1\nhellner HH EH1 L N ER0 # name\n');
+    p2assert.deepEqual(parsed.entries, [['hello', 'HH AH0 L OW1'], ['hellner', 'HH EH1 L N ER0']]);
+    const raw = B.packCmud(parsed.entries);
+    p2assert.equal(raw.toString('latin1', 0, 4), 'CMUD');
+    p2assert.deepEqual([raw[4], raw[5], raw.readUInt16LE(6), raw.readUInt32LE(8), raw.readUInt32LE(12)], [1, 0, 235, 2, 19]);
+    p2assert.equal(raw.length, 16 + 235 + 19);
+    p2assert.deepEqual([...raw.subarray(raw.length - 6)], [0x04, 0x6f, 0xa1, 0x86, 0xaa, 0xaf]);
+    // Epitran rule files (rules.py at d917be7e): '#' -> ^ / $, '0' is empty, symbols pasted as text
+    p2assert.deepEqual(B.compileEpitranRules('a -> b / # _ #'), [['(?<X>^)(?<a>a)(?<Y>$)', 'b']]);
+    p2assert.deepEqual(B.compileEpitranRules('::v:: = a|e\n% comment\nh -> 0 / (::v::) _ (::v::)'),
+        [['(?<X>(a|e))(?<a>h)(?<Y>(a|e))', '']]);
+    p2assert.throws(() => B.compileEpitranRules('x -> y / (::nope::) _'), /undefined symbol/);
+    p2assert.throws(() => B.compileEpitranRules('(?P<sw1>a)(?P<sw2>b) -> 0 / _'), /metathesis/);
+    p2assert.deepEqual(B.parseEpitranMap('Orth,Phon\r\nsch,Dʃ\r\na,A'), [['sch', 'Dʃ'], ['a', 'A']]);
+    p2assert.throws(() => B.parseEpitranMap('Orth,Phon\na,A\na,B\n'), /one-to-many/);
+    // patches: whole lines, exactly once, in file order
+    const doc = JSON.parse(p2read('tools/speech-content/de-patches.json'));
+    p2assert.deepEqual(doc.patches.map((p) => p.id), ['P1', 'P2', 'P3a', 'P3b', 'P3c', 'P3d', 'P3e', 'P3f', 'P3g', 'P3h',
+        'P4', 'P5a', 'P5b', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11']);
+    p2assert.deepEqual(doc.prefixSplit.prefixes, ['ver', 'zer', 'ent', 'emp', 'be', 'ge', 'er']);
+    p2assert.throws(() => B.applyDePatches({ map: 'Orth,Phon\na,A\n', post: '' }, doc), /P1 matched 0 times/);
+    const tiny = { schema: 1, patches: [{ id: 'T1', file: 'post', find: ['b -> p / _ #'], replace: ['b -> p / _ #', 'n{U+0261} -> ŋ / _ #'] }] };
+    const out = B.applyDePatches({ map: 'Orth,Phon\r\na,A\r\n', post: '% x\nb -> p / _ #\n' }, tiny);
+    p2assert.equal(out.post, '% x\nb -> p / _ #\nn' + String.fromCodePoint(0x261) + ' -> ŋ / _ #\n');
+    p2assert.equal(out.map, 'Orth,Phon\na,A\n');
+    p2assert.throws(() => B.applyDePatches({ map: '', post: 'b -> p / _ #\nb -> p / _ #\n' }, tiny), /T1 matched 2 times/);
+}
+
+async function p2Text() {
+    await p2BuildUnits();
+    // ---- p2Text calls end ----
+    console.log('p2Text: ok');
+}
+
 async function main() {
     if (process.argv.includes('--pin-goldens')) { await p1PinGoldens(); return; }
     await p1Engine();
+    await p2Text();
     console.log('synth-studio-speech: all checks passed');
 }
 

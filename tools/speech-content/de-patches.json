@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "about": "AuraGo patches to Epitran deu-Latn at d917be7eebbc40a113a55c927103650a8e3f2e2d, applied by scripts/build-speech-content-text.mjs in this order to the NFD text of the map (epitran/data/map/deu-Latn.csv, CRLF read as LF) or the post rules (epitran/data/post/deu-Latn.txt). Each find is a run of whole lines that must occur exactly once; replace is the new run of lines ([] deletes the run). {U+XXXX} stands for that code point.",
+  "patches": [
+    { "id": "P1", "file": "map", "find": ["ew,juː"], "replace": [], "why": "ew -> juː fires across be-/ge- + w (Bewegung, Gewicht) and in ewig" },
+    { "id": "P2", "file": "map", "find": ["ss,Ds"], "replace": ["ss,Dß"], "why": "ss stays voiceless: ß -> s runs after the s -> z rule (Strasse)" },
+    { "id": "P3a", "file": "post", "find": ["A -> a / _ (::consonant::)(::consonant::)"], "replace": ["A -> a / _ (::consonant::|r)(::consonant::)"], "why": "r counts as the first of two consonants for the short vowel (Morgen, hundert, Wort)" },
+    { "id": "P3b", "file": "post", "find": ["Æ -> ɛ / _ (::consonant::)(::consonant::)"], "replace": ["Æ -> ɛ / _ (::consonant::|r)(::consonant::)"], "why": "r counts as the first of two consonants for the short vowel (Morgen, hundert, Wort)" },
+    { "id": "P3c", "file": "post", "find": ["E -> ɛ / _ (::consonant::)(::consonant::)"], "replace": ["E -> ɛ / _ (::consonant::|r)(::consonant::)"], "why": "r counts as the first of two consonants for the short vowel (Morgen, hundert, Wort)" },
+    { "id": "P3d", "file": "post", "find": ["I -> ɪ / _ (::consonant::)(::consonant::)"], "replace": ["I -> ɪ / _ (::consonant::|r)(::consonant::)"], "why": "r counts as the first of two consonants for the short vowel (Morgen, hundert, Wort)" },
+    { "id": "P3e", "file": "post", "find": ["O -> ɔ / _ (::consonant::)(::consonant::)"], "replace": ["O -> ɔ / _ (::consonant::|r)(::consonant::)"], "why": "r counts as the first of two consonants for the short vowel (Morgen, hundert, Wort)" },
+    { "id": "P3f", "file": "post", "find": ["Ø -> œ / _ (::consonant::)(::consonant::)"], "replace": ["Ø -> œ / _ (::consonant::|r)(::consonant::)"], "why": "r counts as the first of two consonants for the short vowel (Morgen, hundert, Wort)" },
+    { "id": "P3g", "file": "post", "find": ["U -> ʊ / _ (::consonant::)(::consonant::)"], "replace": ["U -> ʊ / _ (::consonant::|r)(::consonant::)"], "why": "r counts as the first of two consonants for the short vowel (Morgen, hundert, Wort)" },
+    { "id": "P3h", "file": "post", "find": ["Y -> ʏ / _ (::consonant::)(::consonant::)"], "replace": ["Y -> ʏ / _ (::consonant::|r)(::consonant::)"], "why": "r counts as the first of two consonants for the short vowel (Morgen, hundert, Wort)" },
+    { "id": "P4", "file": "post", "find": ["d -> t / _ #"], "replace": ["n{U+0261} -> ŋ / _ #", "d -> t / _ #"], "why": "final -ng is ŋ, not ŋk: final devoicing ran first (Bewegung, Ring)" },
+    { "id": "P5a", "file": "post", "find": ["% Ichlaut and Auchlaut"], "replace": ["% Ichlaut and Auchlaut", "X -> k / _ (s)"], "why": "chs is ks even after front vowels (sechs)" },
+    { "id": "P5b", "file": "post", "find": ["X -> k / _ (s)", "X -> x / _"], "replace": ["X -> x / (a|aː|o|oː|ɔ|u|uː|ʊ|aʊ{U+032F}) _", "X -> ç / _"], "why": "ach-laut only after back vowels, ich-laut elsewhere (Mädchen, Milch)" },
+    { "id": "P6", "file": "post", "find": ["s -> z / [^{U+0361}] _ (::vowel::)"], "replace": ["s -> z / [^{U+0361}] _ (::vowel::|ɐ|n{U+0329}|l{U+0329}|m{U+0329})"], "why": "voice s before ɐ and syllabic n, l, m too (Häuser, tausend)" },
+    { "id": "P7", "file": "post", "find": ["ː -> 0 / _ (::consonant::)(::consonant::)"], "replace": ["ː -> 0 / _ (::consonant::)(::consonant::)(?!{U+0329})"], "why": "keep the length mark before a syllabic consonant (Abend)" },
+    { "id": "P8", "file": "map", "find": ["gu,{U+0261}"], "replace": [], "why": "gu -> ɡ deletes the u of gut, Bewegung, Gurke" },
+    { "id": "P9", "file": "post", "find": ["% The short vowels"], "replace": ["% The short vowels", "D -> 0 / (::consonant::|r) _"], "why": "the gemination mark D only shortens a vowel right before it (Milch, Mensch, Kirche)" },
+    { "id": "P10", "file": "post", "find": ["E -> ɛː / _"], "replace": ["E -> eː / _"], "why": "a long e is eː, not ɛː (Weg, Bewegung, ewig); ä keeps ɛː" },
+    { "id": "P11", "file": "map", "find": ["u,U"], "replace": ["u,U", "uh,uː", "äh,ɛː"], "why": "add the missing lengthening-h digraphs uh and äh (Uhr, Kuh, zählen)" }
+  ],
+  "prefixSplit": {
+    "prefixes": ["ver", "zer", "ent", "emp", "be", "ge", "er"],
+    "why": "An unstressed prefix and its stem are transcribed as two words, so '#' rules see the stem start (ver|stehen, ge|sagt, be|wegung), and the primary stress goes on the stem. Not for be/ge + i (bei-, gei-), and only when the stem still holds a full vowel once a final -e/-en/-er/-el ending is removed. The code is unstressedPrefix() in ui/js/desktop/apps/synth-studio-speech-lexicon.js."
+  }
+}
