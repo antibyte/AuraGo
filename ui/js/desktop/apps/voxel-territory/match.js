@@ -1,3 +1,4 @@
+import { kernel } from './physics.js';
 import { roles, STEP, rank, random, clamp, dist, wrap, spawns, arena, PANZER_SECONDS } from './maps.js';
 import { makeWorld, rebuild, nearest, point, floorAt, sweep, clear, trace, visible, withinReach } from './world.js';
 import { placeConvoy } from './convoy.js';
@@ -665,7 +666,7 @@ function objectiveTick(g, dt) {
     o.working = work > 0;
     const power = clamp((work > 0 ? Math.sqrt(work) : 0) / (1 + enemies * 0.8), 0, 1.8);
     // Each site's objective clock accounts for travel time and contested work.
-    const pacing = [9.4, 8.15, 8.5, 9.1, 9.05, 11.25][g.index];
+    const pacing = [9.4, 8.15, 8.5, 9.1, 8.55, 11.25][g.index];
     if (g.world.pass) {
         if (!(o.tank ? escortStep(g, dt, blast) : depotStep(g, dt, activate, blast))) return;
         g.progress = 1;
@@ -842,6 +843,7 @@ export function snapshot(g, cutOffset = 0) {
     return {
         tick: g.tick,
         ...equipmentView(g, player),
+        wasm: !!kernel,
         debris: g.world.debris.map((f) => ({ ...f })),
         botsOnly: g.botsOnly,
         mode: g.mode,

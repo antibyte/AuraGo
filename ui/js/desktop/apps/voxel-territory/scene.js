@@ -597,7 +597,7 @@ export function createView(canvas, kit, posters) {
                 }
                 model.root.visible = a.hp > 0 || !!a.fall || a.down > s.time;
                 if (model.root.visible) {
-                    footfall(a, model.update(a, s.time, false, floor, room, reduced));
+                    footfall(a, model.update(a, s.time, false, floor, room, reduced, world));
                     flashes.draw(a, model.prop, camera);
                 }
             }

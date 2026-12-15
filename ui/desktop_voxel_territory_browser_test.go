@@ -235,6 +235,10 @@ await start();window.loaded=true;
 	page.MustElement(".vt-launch").MustClick()
 	page.MustWait(`()=>vt()?.actors===16&&vt().tick>10&&document.querySelector('.vt-objective').textContent.length>0`)
 	check()
+	if !page.MustEval(`()=>vt().wasm.view && vt().wasm.simulation`).Bool() {
+		t.Fatal("WebAssembly inactive in the renderer or match worker")
+	}
+	t.Log("WebAssembly active in view and simulation")
 	shot("play")
 	for i, name := range []string{"smoke", "smoke-inside"} {
 		page.MustEval(`d=>{window.screenDistance=d; window.cloudTick=0}`, 8-8*i)
@@ -542,7 +546,7 @@ await start();window.loaded=true;
 		if !page.MustEval(`()=>new Promise(resolve=>{let start=performance.now();
             function poll(){
                 const s=VoxelTerritoryApp.inspect('preview');
-                if(s?.locked&&s.actors===16&&s.tick>40&&s.frames>2)return resolve(true);
+                if(s?.locked&&s.actors===16&&s.tick>40&&s.frames>2&&s.wasm.view&&s.wasm.simulation)return resolve(true);
                 if(performance.now()-start>6000)return resolve(false);
                 setTimeout(poll,40);
             }

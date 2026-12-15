@@ -1,3 +1,4 @@
+import { kernel } from './physics.js';
 import { sites, chapterStart } from './maps.js';
 import { slots as itemSlots } from './loadout.js';
 import { createView } from './scene.js';
@@ -466,6 +467,7 @@ export async function mountGame(host, ctx) {
                 team: m.team,
                 role: m.role,
                 worker: !!worker,
+                wasm: { view: !!kernel, simulation: state?.wasm ?? null },
                 locked: pointerBound,
                 frames,
                 ...(state

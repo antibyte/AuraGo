@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { clamp, random } from './maps.js';
+import { chooseChunks, tumble } from './tumbling.js';
 import { fallingBlocks, fallRate } from './falling-blocks.js';
 
 // Fill the physical footprint with broken courses. The small chips beyond
@@ -100,25 +101,28 @@ export function fallingMasonry(pool, history, world) {
         for (const e of events) {
             if (e.type === 'collapse') {
                 const chunks = fallingBlocks(world, e, e.masonry.pieces || [], e.whole ? 3800 : 560);
-                falls.push({ time: e.time, duration: e.duration, whole: e.whole, chunks });
+                const budget = 32 - falls.reduce((n, f) => n + f.rigid, 0);
+                const rigid = chooseChunks(chunks, Math.min(e.whole ? 20 : 8, Math.max(0, budget)));
+                falls.push({ time: e.time, duration: e.duration, whole: e.whole, chunks, rigid });
                 dust.push({ ...e, y: e.y + 0.6, scale: e.whole ? 1.14 : 0.41 });
             }
             if (e.type === 'settle') dust.push({ ...e, scale: e.whole ? 1.66 : e.code === 'timber' ? 0.43 : 0.84 });
         }
         while (dust.length && (dust.length > 8 || t - dust[0].time > 1.74)) dust.shift();
-        while (falls.length && (falls.length > 6 || t - falls[0].time > falls[0].duration + 0.64)) falls.shift();
+        while (falls.length && (falls.length > 6 || t - falls[0].time > falls[0].duration + 1.15)) falls.shift();
         for (const fall of falls) {
             for (const b of fall.chunks) {
                 if (mesh.count === mesh.instanceMatrix.count) break;
                 const age = Math.max(0, t - fall.time - b.delay);
                 const bounce = Math.max(0, age - b.impact);
-                const scale = 1 - clamp((bounce - 0.18) * 3.4, 0, 1);
+                const scale = 1 - clamp((bounce - (b.rigid ? 0.51 : 0.18)) * 3.4, 0, 1);
                 if (!scale) continue;
                 const y = bounce ? b.floor + Math.max(0, bounce * (1.55 - fallRate * bounce)) : b.y - fallRate * age ** 2;
                 const drift = Math.min(age, b.impact) + bounce * 0.32;
                 const tip = drift ** 2 * (fall.whole ? 0.15 + 0.42 * Math.min(1, age / Math.max(0.01, b.impact)) ** 4 : 1);
                 dummy.position.set(b.x + drift * b.vx, y, b.z + drift * b.vz);
                 dummy.rotation.set(tip * b.vz, tip * b.spin, -tip * b.vx);
+                if (b.rigid && bounce > 0) tumble(b, dummy, bounce, fall.whole, world);
                 dummy.scale.set(b.w * scale, b.h * scale, b.d * scale);
                 dummy.updateMatrix();
                 mesh.setMatrixAt(mesh.count, dummy.matrix);

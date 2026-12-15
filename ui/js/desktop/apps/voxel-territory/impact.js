@@ -147,9 +147,10 @@ function stain(world, a, motion, ground) {
             const surface = world.carving?.surface(px, pz, y) ?? y;
             const size = radial <= 1 ? pitch : pitch * (0.32 + rnd() * 0.43);
             const color = radial > 0.92 ? 0x9e1114 : rnd() < 0.42 ? 0x6a0710 : 0x83090f;
-            tiles.push({ x: px, y: surface + 0.007 + rnd() * 0.002, z: pz, size, color, step: Math.ceil(radial * 8) });
+            tiles.push({ x: px, y: surface + 0.007 + rnd() * 0.002, z: pz, floor: y,
+                size, color, step: Math.ceil(radial * 8) });
         }
-    return { life: a.life, hit: a.hit, tiles };
+    return { life: a.life, hit: a.hit, tiles, cuts: world.cuts.length };
 }
 
 export function impactEffects(world, pool, voxel, history) {
@@ -176,6 +177,13 @@ export function impactEffects(world, pool, voxel, history) {
                 if (m.land < 0.97 || m.y > m.floor + 0.015) continue;
                 patch = stain(world, a, m, ground);
                 patches.set(a.id, patch);
+            } else if (patch.cuts !== world.cuts.length) {
+                // A stain belongs to the surface it landed on. Keep the
+                // surviving rim but never project it through a new opening.
+                patch.cuts = world.cuts.length;
+                const count = patch.tiles.length;
+                patch.tiles = patch.tiles.filter(p => Math.abs(ground(p.x, p.z, p.floor) - p.floor) < 0.01);
+                if (patch.tiles.length !== count) dirty = true;
             }
             const step = reduced ? 11 : clamp(Math.floor((t - a.hit - 0.55) * 4), 2, 11);
             if (patch.step !== step) {

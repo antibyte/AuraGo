@@ -1,3 +1,4 @@
+import './build-voxel-territory-physics.mjs';
 import { build } from 'esbuild';
 import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { clamp } from './maps.js';
+import { ragdoll } from './ragdoll.js';
 import { fallMotion, poseFall } from './fall.js';
 import { movement, ease } from './motion.js';
 import { heldItem, swingPose } from './equipment.js';
@@ -453,7 +454,7 @@ export function armory(kit) {
         const rig = { root, body, limbs, head, prop, pack, sleeves };
         const sample = movement();
         const transition = first ? null : transitions(rig);
-        const update = (a, time, aim, ground, clear, reduced = false) => {
+        const update = (a, time, aim, ground, clear, reduced = false, world = null) => {
             if (first) {
                 const m = sample(a, time, ground, reduced, aim);
                 hands(rig, a, m, reduced);
@@ -479,8 +480,12 @@ export function armory(kit) {
             helmet.visible = a.helmet !== false;
             let m;
             if (a.hp === 0) {
-                casualty(rig, a, time, ground, clear);
+                if (reduced || !a.fall) {
+                    rig.fall = null;
+                    casualty(rig, a, time, ground, clear);
+                } else ragdoll(rig, a, time, ground, clear, world, casualty);
             } else {
+                rig.fall = null;
                 m = sample(a, time, ground, reduced, aim);
                 if (a.climbing) {
                     pack.position.set(0, 0, 0);

@@ -79,7 +79,11 @@ Watch a teammate in free flight to see each boot stay in place during the suppor
 
 These poses leave movement speeds, hit detection and mouse aiming unchanged. A brief muzzle flash lights the hands and nearby surfaces, followed by a wisp of smoke. The flash follows the animated model in first person and while watching bots. **Reduced motion** disables the flash, its light and smoke, idle glances, breathing sway, hand drift and camera bob.
 
+A falling character first reacts to the hit. A joint simulation then takes over. Shoulders, arms, boots and the backpack can catch on cover, and loose equipment can land separately. Removing the floor can set a resting body in motion again. **Reduced motion** keeps the original animated fall. Hit detection, the first-person camera and revival use the same rules in both modes.
+
 ### Graphics and performance
+
+The game uses an embedded WebAssembly module for bot routes, structural connections and the constraints that hold moving bodies together. It works offline. If your browser blocks WebAssembly, the game runs the equivalent JavaScript calculations. Lighting, reflections and shadows still run through WebGL. The frame rate also depends on the graphics card and display resolution.
 
 New profiles start with **Automatic · 60 FPS** and Ultra effects wherever supported. Select it in **Settings → Graphics** to enable it for an existing profile. The game keeps your previous manual setting until you change it.
 
@@ -146,6 +150,8 @@ Below the street, you hear water dripping in the crypt or a low mechanical hum i
 Hits chip the tunnel walls, floors, steps and vaulted ceilings. Blasts tear away the facing in layers, throw fragments into the passage and leave soot on the exposed stone. The rock behind the lining stays solid. The walkways remain usable and the street above stays sealed.
 
 Above ground, blasts can punch holes in floors, roofs and raised walkways. A section cut off from its supports falls away. A wide gap in a load-bearing wall can bring down the rooms above it. Windows along the broken edge shatter. If too little support remains or the load shifts too far to one side, the whole structure can collapse. Watchtowers and landmarks can fall too. Losing a gatepost or severing the crossbeam brings the gate down, even when raised. The mission objectives stay active.
+
+Buildings and landmarks account for the weight and position of remaining material. One-sided damage can leave enough wall area but concentrate too much pressure on one side. This is a simplified model of the supports under each structure. It does not simulate stress in individual voxels. Up to 32 large fragments can roll and bounce against the surroundings after impact. Smaller debris follows simpler paths. Settled rubble provides the same cover at every graphics setting.
 
 Falling sections can injure or incapacitate you and the bots. Damage depends on the size of the piece and how far it has fallen. You can move clear before impact, and intact floors overhead can stop falling debris. The same rules apply with reduced motion enabled.
 
@@ -225,6 +231,10 @@ node scripts/test-voxel-territory.mjs 100
 go test ./internal/desktop -run TestBuiltinVoxelTerritoryApp
 AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopVoxelTerritoryBrowser -count=1 -v
 ```
+
+Only changes to `scripts/voxel-territory-physics.rs` require Rust. With Rust 1.96.0 and the `wasm32-unknown-unknown` target installed, run `node scripts/build-voxel-territory-physics.mjs --compile-physics` before rebuilding the game. Commit the regenerated `physics-data.js` with the Rust source and both bundles. The regular build verifies the embedded module without downloading a compiler.
+
+Use `node scripts/test-voxel-territory-physics.mjs --bench-physics` to compare JavaScript and WebAssembly on Frostpass. It reports the median of nine paired runs after warm-up for navigation and structural connections. These CPU timings exclude rendering.
 
 The long run plays 100 seeded, all-bot matches per site. The balance check accepts 35–65% attacker wins on each map. This measures bot matches only. It also reports how many rounds saw each weapon category used by bots and checks coverage across the full sample. The movement check counts bot updates with at least three consecutive reversals of movement or heading at 30 Hz and reports the longest uninterrupted climb in seconds. The short check exercises hit zones, casualty clocks, respawn and observer cameras, bot frame interpolation, planted soles, step timing, pivots, ramps, jumps, recoveries, crowded destinations, moving cover, smoke expiry and visibility, fire damage and occlusion, equipment decisions, window and wall damage, pickup eligibility, class progression, mode transitions, convoy service, the Frostpass escort and depot, routing, ladder traversal, deterministic replay, figure data and locale parity.
 

@@ -1,3 +1,6 @@
+import { bearingPads, bearingPressure, deadLoad } from './bearing-load.js';
+import { connections } from './physics.js';
+
 // Frames refer only to map-authored solids. Replayed cuts use the same
 // support IDs even if other structures have already shed hundreds of pieces.
 export function frames(w) {
@@ -69,10 +72,11 @@ export function frames(w) {
 // Evaluate the weakest continuous cross-section of each support. Measure
 // both lost area and how far the remaining reaction force is off centre.
 export function stability(f) {
+    const pads = f.kind === 'building' || f.kind === 'landmark' ? [] : null;
     let area = 0, initial = 0, x = 0, z = 0, intact = 0;
     for (const b of f.supports) {
         const full = b.w * b.d;
-        let weight = full, cx = b.x, cz = b.z;
+        let weight = full, cx = b.x, cz = b.z, section = b.y;
         if (b.gone || b.solids?.length === 0) weight = 0;
         else if (b.solids) {
             // The section is constant between consecutive horizontal faces.
@@ -89,10 +93,16 @@ export function stability(f) {
                 }
                 if (left >= weight) continue;
                 weight = left;
+                section = y;
                 if (!left) break;
                 cx = mx / left;
                 cz = mz / left;
             }
+        }
+        if (weight && pads) {
+            if (!b.solids) bearingPads(pads, b.x0, b.z0, b.x1, b.z1);
+            else for (const s of b.solids)
+                if (s[1] <= section && s[4] > section) bearingPads(pads, s[0], s[2], s[3], s[5]);
         }
         if (weight > full * 0.22) intact++;
         initial += full;
@@ -101,11 +111,19 @@ export function stability(f) {
         z += weight * (cz - f.z);
     }
     const offset = Math.hypot(x / f.width, z / f.depth) / (area || 1);
-    const capacity = area / initial / (1 + 1.6 * offset);
+    const load = pads && deadLoad(f);
+    const pressure = load ? bearingPressure(load, pads, initial) : 0;
+    // Keep the existing minimum section check. Overturning or excess
+    // compression can also fail an otherwise wide but one-sided footing.
+    const capacity = Math.min(area / initial / (1 + 1.6 * offset), pressure ? 1.8 / pressure : 1);
+    if (load) {
+        x -= (load.x - f.x) * area;
+        z -= (load.z - f.z) * area;
+    }
     const failed = f.kind === 'gate' ? intact < 2 || severedBeam(f.beam) :
         f.kind === 'tower' ? intact < 3 : f.kind === 'bridge' ? !intact :
         capacity < (f.kind === 'landmark' ? 0.51 : 0.43);
-    return { failed, x: -x, z: -z, capacity };
+    return { failed, x: -x, z: -z, capacity, pressure };
 }
 
 // Check the actual span between the sockets. Small notches are harmless,
@@ -135,14 +153,17 @@ function contact(b, c, gap = 0.001) {
 // Reconstruct face contacts only for a building changed since the previous
 // tick. Corners touching at a single edge cannot transfer a load. An upward
 // search keeps a hanging wall fragment from supporting the floor below it.
-export function detached(f) {
+export function detached(f, backend) {
     const cells = [];
     for (const a of f.parts) {
         if (a.gone || a.kind === 'gate' || a.kind === 'raisedGate') continue;
         const boxes = a.solids || [[a.x0, a.y, a.z0, a.x1, a.y + a.h, a.z1]];
-        for (const b of boxes) cells.push({ a, b, fixed: b[1] < 0.001, links: [] });
+        for (const b of boxes) cells.push({ a, b, fixed: b[1] < 0.001 });
     }
     cells.sort((p, q) => p.b[1] - q.b[1]);
+    const result = connections(cells, backend);
+    if (result) return result;
+    for (const cell of cells) cell.links = [];
     const queue = [];
     for (let i = 0; i < cells.length; i++) {
         const u = cells[i], b = u.b;
@@ -167,7 +188,7 @@ export function detached(f) {
         v.fixed = true;
         queue.push(v);
     }
-    return cells.filter(c => !c.fixed);
+    return cells.filter(c => !c.fixed).map(({ a, b, fixed }) => ({ a, b, fixed }));
 }
 
 export function retireFrame(w, f) {

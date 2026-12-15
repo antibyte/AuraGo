@@ -1,3 +1,4 @@
+import { routeField } from './physics.js';
 import { frames } from './stability.js';
 import { solidEntry, streetHeight, windowRows } from './erosion.js';
 import { damagedFront } from './ruins.js';
@@ -83,7 +84,7 @@ export function makeWorld(index) {
     const street = streetPlan(index, box);
     // Thin or elevated parts should occlude rays without sealing an
     // adjacent route cell or changing authored landing clearances.
-    const posts = [-1, 1].map(s => box(gx, gz + s * 4.82, 0.7, 0.64, 4.7, 'trim'));
+    const posts = [-1, 1].map(s => box(gx, gz + s * 4.82, 0.7, 0.64, pass ? 6.6 : 4.7, 'trim'));
     const beam = box(gx, gz, 0.54, 10, 0.52, 'trim', 3.97);
     const rotated = site.landmark[2] === 'light';
     const raised = box(gx, gz, rotated ? 9 : 1.08, rotated ? 1.08 : 9, 3.76, 'raisedGate', 4);
@@ -414,6 +415,12 @@ export function field(w, target) {
     const goal = nearest(w, target.x, target.z, target.y);
     const cached = w.fields.get(goal);
     if (cached) return cached;
+    const costs = routeField(w.links, goal) || walkCosts(w, goal);
+    if (w.fields.size >= 64) w.fields.delete(w.fields.keys().next().value);
+    w.fields.set(goal, costs);
+    return costs;
+}
+export function walkCosts(w, goal) {
     const costs = new Uint16Array(w.walk.length),
         q = new Int32Array(costs.length);
     let at = 0,
@@ -429,8 +436,6 @@ export function field(w, target) {
                 q[end++] = to;
             }
     }
-    if (w.fields.size >= 64) w.fields.delete(w.fields.keys().next().value);
-    w.fields.set(goal, costs);
     return costs;
 }
 export function nextStep(w, p, target) {

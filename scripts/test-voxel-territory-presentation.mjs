@@ -1163,6 +1163,13 @@ function impacts() {
     cut.sync(repeat.cuts, repeat.events);
     render(repeat, 19.2, repeat.events, false);
     assert.equal(rubble.count, 0, 'empty opening shed new material');
+    const slab = deck.walkway;
+    Object.assign(a, { x: slab.x, z: slab.z, y: 3.2, hp: 0, hit: 20, life: a.life + 1 });
+    render(s, 24, [], false);
+    assert.ok(pools.count > 0, 'missing stain on walkway');
+    cut.sync([...view.cuts, [slab.x0, 2.9, slab.z0, slab.x1, 3.3, slab.z1, slab.serial, 2]], []);
+    render(s, 24.5, [], false);
+    assert.equal(pools.count, 0, 'stain floated after support loss');
     render(s, 0, [], true);
     assert.equal(pools.count + drops.count + rubble.count, 0);
     scene.traverse(m => {

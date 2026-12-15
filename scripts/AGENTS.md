@@ -66,12 +66,21 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
 - Everyday Desktop controls: `test-ui-regressions.mjs` runs the focused `test-desktop-{window-layouts,window-previews,search,start-search,settings-runtime,file-association-writes,notifications,accessibility,file-history,file-producers,quick-settings,clock-calendar,media-session,custom-wallpaper,workspace-settings,workspaces,session-actions,session-adapters,window-overview-runtime}.mjs` scripts. Each can also run directly with Node. Keep receipt/partial/session-clear, revision-conflict, logout save/cancel and guarded preview close tests alongside actual browser flows. `ui/desktop_window_overview_browser_test.go` covers grouped pins, workspace scope, minimized windows and shared snap selection. Browser acceptance needs the central opt-in; rebuild/check `scripts/build-ui-bundles.js` after shell/module changes.
 
 - Voxel Territory uses `build-voxel-territory.mjs` to bundle the game and worker
-  with esbuild and verify checked-in outputs with `--check`. Hash the poster atlas
+  with esbuild and verify checked-in outputs with `--check`.
+  `build-voxel-territory-physics.mjs` verifies the embedded WebAssembly module,
+  exports, empty import list and source digest on both paths. After editing
+  `voxel-territory-physics.rs`, run
+  `node scripts/build-voxel-territory-physics.mjs --compile-physics` from the root
+  with Rust 1.96.0 and the `wasm32-unknown-unknown` target, then re-bundle.
+  The normal build needs no Rust installation. Hash the poster atlas
   with the figure kit and embed both in the offline preview. Keep the lossless
   YuE2 master and title request hashes aligned with the full menu loop in
   `assets/voxel-territory/music/` and `ui/3d/voxel-territory/music/`. The offline
   `test-voxel-territory.mjs` accepts a positive integer of rounds per map.
-  It runs `test-voxel-territory-presentation.mjs`, `test-voxel-territory-rules.mjs`,
+  `test-voxel-territory-physics.mjs` verifies JavaScript parity, load transfer,
+  fragment contacts and articulated falls. Run it separately with
+  `--bench-physics` for paired CPU timings outside the pass/fail checks.
+  The offline suite also runs `test-voxel-territory-presentation.mjs`, `test-voxel-territory-rules.mjs`,
   `test-voxel-territory-specialists.mjs`, `test-voxel-territory-teamplay.mjs` and
   `test-voxel-territory-frostpass.mjs` once before the match workers for presentation,
   class actions, formats, casualty clocks, free flight, spectator switching, bot

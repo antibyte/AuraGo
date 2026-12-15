@@ -233,6 +233,8 @@ function run(index, seed) {
 if (!isMainThread) {
     for (const [index, seed] of workerData) parentPort.postMessage([index, run(index, seed)]);
 } else {
+    const { checkPhysics } = await import('./test-voxel-territory-physics.mjs');
+    checkPhysics();
     const { checkPresentation } = await import('./test-voxel-territory-presentation.mjs');
     await checkPresentation();
     const { checkTeamRules } = await import('./test-voxel-territory-rules.mjs');

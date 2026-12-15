@@ -46,6 +46,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Park the hull at the gate and use a disarmable charge for the final objective.
   Keep escort, repair and demolition available in bot-only matches and both stopwatch legs.
   `erosion.js` owns shared facade openings, per-pane damage and solid subtraction.
+  `physics.js` dispatches complete navigation fields, support searches and joint
+  constraint passes to the embedded Rust module in `physics-data.js`. Keep a
+  JavaScript equivalent for blocked WebAssembly or oversized inputs. Cache
+  the graph by `w.links` identity and copy results out of shared work areas.
+  `bearing-load.js` integrates remaining material mass and compression at the
+  weakest sections of buildings and landmarks. Furniture adds weight but
+  cannot hold a floor up. Recheck the load after structural edits.
   `stability.js` owns the support graph, load estimates and retirement of buildings,
   towers, raised walkways, gate assemblies and landmarks. `collapse.js` schedules
   partial and full failures, breaks adjoining windows and places solid cover
@@ -115,7 +122,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   exposed roof framing and breach edges. `fires.js` draws window and debris fires,
   smoke, sparks and nearby firelight.
   `fall.js` samples the hit time and last movement from the match snapshot for
-  articulated falls and camera descent. Keep collision and revive rules in the simulation.
+  articulated falls and camera descent. `ragdoll.js` continues the initial pose
+  with 17 weighted points plus loose equipment. Restore the authored fall for
+  reduced motion and drop the body state on revival. `dynamics.js` resolves
+  world contacts at 60 Hz and wakes resting bodies on support loss.
+  `tumbling.js` applies the same solver to at most 32 large fragments in the
+  view after the initial impact. Keep crush damage, permanent rubble,
+  hit detection and revival authoritative in the simulation.
   `panels.js` owns menus, radio captions and HUD. Styles live in
   `ui/css/desktop-app-voxel-territory.css`. `store.js` owns the local profile.
   `equipment.js` renders held tools, racks and drops from the same supply layouts.
@@ -305,12 +318,19 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   vehicles, fade the motor on parking and stop it on mission changes.
 - Start the title after user activation. The menu music button controls only the
   theme. Keep one loop across selection changes and fade it out on deployment.
+- After changing `scripts/voxel-territory-physics.rs`, regenerate the embedded
+  module with `node scripts/build-voxel-territory-physics.mjs --compile-physics`.
+  Normal builds check the source and module hashes without invoking Rust.
 - Use `npm run build:voxel-territory` after source edits. Rebuild the desktop main
   bundle for shell routing, global disposal mapping and module loader changes only.
 
 ## Verification
 
 - Run `npm run test:voxel-territory` and `node scripts/test-voxel-territory.mjs 100`.
+  Physics checks compare WebAssembly and JavaScript for both navigation
+  layers, severed supports and constrained motion. Exercise asymmetric loads,
+  openings, equipment, moving and resting bodies losing floors and pose
+  consistency at 30 and 144 Hz. Chrome checks `wasm.view` and `wasm.simulation`.
   The rule checks cover hit zones, shared supplies, revival and respawn deadlines,
   class progression, mobility, vehicle repair, launcher-only inventory, scoring
   and format transitions. Check prop cut replay, fire, low cover, route changes,
@@ -342,7 +362,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   cover, rubble damage and edit replay,
   mesh subtraction, camera cycling, pose interpolation, planted feet, ramps,
   rapid reversals, stepping off ledges, turning during recovery, synchronized step sounds, district
-  geometry, motion settings, fire lifetimes, climbing, falling, revival,
+  geometry, motion settings, fire lifetimes, climbing, falling, revival, removal of stains with their supporting floor,
   audio priority, automatic startup, pool placement, fragment lifetimes and effects across switches.
   Browser checks exercise launcher-only play, knife and mortar selection,
   the graphics selector, a fuel blast and both sides of
