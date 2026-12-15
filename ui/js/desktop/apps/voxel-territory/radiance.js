@@ -85,15 +85,16 @@ export function cutBounce(texture, cuts, first) {
     for (let i = first; i < cuts.length; i++) {
         const c = cuts[i];
         if (c[7] !== 1 && c[7] !== 2 && c[7] !== FALL && c[7] !== LADDER) continue;
-        // Breaches arrive in thin horizontal slices. Select the centres
-        // within the opening so surviving trim keeps its indirect light.
-        const pad = c[7] === 1 ? 0.12 : 0;
-        const x0 = Math.max(0, Math.round(c[0] * P + W / 2 - pad)),
-            x1 = Math.min(W, Math.round(c[3] * P + W / 2 + pad));
-        const y0 = Math.max(0, Math.round(c[1] * P - pad)),
-            y1 = Math.min(D, Math.round(c[4] * P + pad));
-        const z0 = Math.max(0, Math.round(c[2] * P + H / 2 - pad)),
-            z1 = Math.min(H, Math.round(c[5] * P + H / 2 + pad));
+        // Emissive panes stamp every cell they overlap in paint(), including
+        // the edges. Keep centre sampling for thin masonry cuts and their trim.
+        const low = c[7] === 1 ? Math.floor : Math.round;
+        const high = c[7] === 1 ? Math.ceil : Math.round;
+        const x0 = Math.max(0, low(c[0] * P + W / 2)),
+            x1 = Math.min(W, high(c[3] * P + W / 2));
+        const y0 = Math.max(0, low(c[1] * P)),
+            y1 = Math.min(D, high(c[4] * P));
+        const z0 = Math.max(0, low(c[2] * P + H / 2)),
+            z1 = Math.min(H, high(c[5] * P + H / 2));
         for (let y = y0; y < y1; y++)
             for (let z = z0; z < z1; z++)
                 for (let x = x0; x < x1; x++) {

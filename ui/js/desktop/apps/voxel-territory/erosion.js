@@ -150,7 +150,14 @@ export function applyCut(w, c) {
             }
     } else {
         const a = w.walls[c[6]];
-        if (a) {
+        if (c[7] === 1 && a?.block !== undefined) {
+            // A pane can straddle the arch and its adjoining wall. Open both
+            // to rays. Only the masonry cuts change the walking clearance.
+            for (const part of w.walls) {
+                if (part.block !== a.block || !overlaps(bounds(part), c)) continue;
+                indexHole(part, c);
+            }
+        } else if (a) {
             indexHole(a, c);
             if ((c[7] === 2 || c[7] === 3) && a.lining?.axis !== 1)
                 a.solids = subtract(a.solids || [bounds(a)], c);
@@ -179,6 +186,22 @@ export function windowBay(w, i, axis, side, row, j, damage) {
     if (row.y < 3 && Math.abs(u) < 2.35 && !hit) return null;
     const poster = j === 0 && row.y < 3 && posterBay(w, i, axis, side);
     return { u, hit, poster, id: [i, axis ? 0 : 2, side, j, row.y].join('/') };
+}
+
+function facadePane(w, a, axis, row, j, damage) {
+    const [x, z] = w.site.blocks[a.block];
+    const normal = axis ? Math.sign(a.z - z) : Math.sign(a.x - x);
+    const bay = windowBay(w, a.block, axis ? 0 : 1, normal, row, j, damage);
+    if (!bay || bay.poster || bay.hit) return null;
+    const mid = (axis ? x : z) + bay.u;
+    const c = bounds(a), across = 2 - axis;
+    c[axis] -= 0.27;
+    c[axis + 3] += 0.27;
+    c[1] = row.y - row.half + 0.11;
+    c[4] = row.y + row.half - 0.11;
+    c[across] = mid - 0.58;
+    c[across + 3] = mid + 0.58;
+    return { bounds: c, id: bay.id, mid, normal };
 }
 
 function glassAt(w, a, p) {
@@ -221,20 +244,42 @@ function glassAt(w, a, p) {
     const rows = windowRows(h);
     const row = rows.find((r) => Math.abs(p[1] - r.y) <= r.half - 0.12);
     if (!row || j < 0 || j >= n) return null;
-    const normal = axis ? Math.sign(a.z - z) : Math.sign(a.x - x);
-    const bay = windowBay(w, a.block, axis ? 0 : 1, normal, row, j, damagedFront(w, a.block, rows));
-    if (!bay || bay.poster || bay.hit || Math.abs(p[across] - center - bay.u) > 0.573) return null;
-    const { u, id } = bay;
-    const count = w.glass.get(id) || 0;
-    w.glass.set(id, count + 1);
-    const c = bounds(a);
-    c[axis] -= 0.27;
-    c[axis + 3] += 0.27;
-    c[1] = row.y - row.half + 0.11;
-    c[4] = row.y + row.half - 0.11;
-    c[across] = center + u - 0.58;
-    c[across + 3] = center + u + 0.58;
-    return { bounds: c, shatter: count > 0, axis, normal };
+    const pane = facadePane(w, a, axis, row, j, damagedFront(w, a.block, rows));
+    if (!pane || Math.abs(p[across] - pane.mid) > 0.573) return null;
+    const count = w.glass.get(pane.id) || 0;
+    if (count >= 2) return null;
+    w.glass.set(pane.id, count + 1);
+    return { bounds: pane.bounds, shatter: count > 0, axis, normal: pane.normal };
+}
+
+// Test the actual stepped opening, including glancing hits at a pane's edge.
+// Only the wall strips participate, never the pane cuts appended by this loop.
+function shatterPanes(w, a, axis, first, lateral, y) {
+    const end = w.cuts.length;
+    const [, , width, depth, h] = w.site.blocks[a.block];
+    const count = Math.floor((axis ? width : depth) / 3.15);
+    const rows = windowRows(h), damage = damagedFront(w, a.block, rows);
+    for (const row of rows) {
+        for (let j = 0; j < count; j++) {
+            const pane = facadePane(w, a, axis, row, j, damage);
+            if (!pane || w.glass.get(pane.id) >= 2) continue;
+            const c = pane.bounds;
+            for (let k = first; k < end; k++) {
+                if (!overlaps(c, w.cuts[k])) continue;
+                // A direct hit opens the pane like a second glass hit. If the
+                // blast only catches an edge, strip the glass and muntins
+                // outside the wall but keep the stepped breach behind them.
+                const u = 2 - axis;
+                if (lateral < c[u] || lateral > c[u + 3] || y < c[1] || y > c[4]) {
+                    const wall = axis ? a.z : a.x;
+                    c[axis + (pane.normal < 0 ? 3 : 0)] = wall + pane.normal * 0.26;
+                }
+                w.glass.set(pane.id, 2);
+                applyCut(w, [...c, a.serial, 1]);
+                break;
+            }
+        }
+    }
 }
 
 const voxel = 0.125;
@@ -362,6 +407,7 @@ export function breach(w, p) {
             p.y - radius >= b[4]
         )
             continue;
+        const first = w.cuts.length;
         const pitch = 0.2;
         for (let j = Math.floor((p.y - radius) / pitch); j <= (p.y + radius) / pitch; j++) {
             const low = j * pitch,
@@ -387,6 +433,7 @@ export function breach(w, p) {
             applyCut(w, [...c, a.serial, 2]);
             if (low < 1.8) walk = true;
         }
+        if (a.block !== undefined && w.cuts.length > first) shatterPanes(w, a, axis, first, lateral, p.y);
     }
     return walk;
 }

@@ -204,7 +204,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Transfer only new cuts per snapshot. Replay the local log after a quality change
   and reset it for a new leg or match. Keep physical cuts in sync with collisions,
   glass, printed surfaces and bot routes. A normal hit removes a 0.125 m cell.
-  A second glass hit opens the pane. Preserve open windows and printed wall bays.
+  A second glass hit or a direct blast opens an ordinary pane completely,
+  including across an arch seam. A blast clipping the edge removes all glass
+  but preserves the backing outside the breach. Clear every light cell stamped
+  by the pane. Keep walking clearance tied to the masonry cuts. Preserve the stepped masonry
+  edge, adjacent windows, open lookouts and printed wall bays.
   Match crate break heights to the three physical cuts (kind 3). Ignite the
   rubble only on the fourth stage, even when one event exceeds all thresholds.
   Resolve each fuel drum once and keep the original owner through the chain.
@@ -263,7 +267,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   glass panel cuts, frame placement, flash alignment and lifetime,
   shared soot on prints, tunnel impact depths against rendered geometry,
   intact wall footings and street isolation, indirect colour, window removal, texture lifetime,
-  partial collapse, whole panes at fracture edges, lost floors, crater depth,
+  partial collapse, whole panes at fracture edges, off-centre blasts across
+  a cracked window and its arch, indirect light removal, lost floors, crater depth,
   damaged exterior rungs and their surviving segments, reachable bot
   cover, rubble damage and edit replay,
   mesh subtraction, camera cycling, pose interpolation, planted feet, ramps,

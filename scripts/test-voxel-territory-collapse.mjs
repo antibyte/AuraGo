@@ -3,6 +3,7 @@ import { BoxGeometry, InstancedMesh, MeshBasicMaterial, MeshLambertMaterial, Ray
 import { blast, equipmentTick } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { applyCut, chipAt, FALL, RUBBLE, LADDER, PAVING } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
 import { excavation } from '../ui/js/desktop/apps/voxel-territory/excavation.js';
+import { bounceGrid, cutBounce } from '../ui/js/desktop/apps/voxel-territory/radiance.js';
 import { fallingMasonry } from '../ui/js/desktop/apps/voxel-territory/collapse-view.js';
 import { createMatch, move, snapshot } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { Batch, town } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
@@ -115,6 +116,76 @@ function floors() {
     for (const l of w.access)
         for (const level of l.levels)
             assert.equal(floorAt(w, l.exitX ?? l.x - 1.29, l.z, level), level, 'unsupported ladder dismount');
+}
+
+function blastedWindow() {
+    // The lit pane above the Hafenamt straddles the wall and the arch.
+    const g = match(), w = g.world, view = makeWorld(0);
+    const scene = new Scene(), mat = new MeshLambertMaterial(), light = new MeshBasicMaterial();
+    const grid = bounceGrid();
+    const x = -49.75, y = 5.035, z = -12;
+    view.carving = excavation(view, Batch, scene, mat);
+    town(view, scene, mat, light, {
+        matter() {},
+        emission(px, py, pz, width, height, depth, color) {
+            if (px === x && py === y && pz === z + 0.295)
+                grid.paint(px, py, pz, width, height, depth, color, 1, true);
+        },
+    });
+    const glow = grid.bake(new Uint8Array(0), true);
+    const meshAt = (u, v, from = -10, dz = -1) => {
+        const ray = new Raycaster(new Vector3(u, v, from), new Vector3(0, 0, dz), 0, 3.8);
+        return ray.intersectObjects(scene.children, true)[0]?.object.material;
+    };
+    const next = x + 3.5;
+    scene.updateMatrixWorld();
+    assert.equal(meshAt(x - 0.48, y - 0.64), light);
+    assert.equal(meshAt(next - 0.48, y - 0.64), light);
+    assert.ok(glow.image.data.some(Boolean));
+    const wall = w.walls.find(a => a.block === 0 && a.z === z && a.x < x);
+    assert.equal(chipAt(w, wall, { tx: x - 0.4, ty: y - 0.5, tz: wall.z1 }, 2, 1), 'cracked');
+    view.carving.sync(w.cuts);
+    assert.ok(scene.children.some(o => o.isLineSegments));
+    const hit = { owner: 0, team: 0, kind: 'grenade', x: x + 0.18, y: y + 0.38, z: z + 0.35 };
+    blast(g, hit);
+    view.carving.sync(w.cuts, g.events);
+    scene.updateMatrixWorld();
+    cutBounce(glow, w.cuts, 0);
+    for (const u of [x - 0.54, x, x + 0.54]) {
+        for (const v of [y - 0.7, y, y + 0.7]) {
+            assert.equal(meshAt(u, v), undefined, 'glass or frame left in the opening');
+            for (const world of [w, view])
+                assert.equal(trace(world, u, v, -10, 0, 0, -1, 3.8), 3.8, 'invisible pane at the arch');
+        }
+    }
+    assert.ok(!scene.children.some(o => o.isLineSegments), 'crack left in the air');
+    assert.ok(!glow.image.data.some(Boolean), 'broken pane still lights the facade');
+    assert.equal(meshAt(next - 0.48, y - 0.64), light, 'neighbouring window lost its glass');
+    assert.equal(meshAt(x - 0.63, y - 0.64), mat, 'intact jamb removed');
+    blast(g, hit);
+    assert.equal(w.cuts.filter(c => c[7] === 1).length, 1, 'same pane shattered twice');
+    // A breach clipping the bottom of an intact pane must not create
+    // additional walking clearance above the cut in the masonry.
+    const backZ = -24;
+    const low = { ...hit, x: -53.25, y: 0.6, z: backZ - 0.25 };
+    const upperGlass = () => meshAt(low.x + 0.4, 2.4, backZ - 2, 1);
+    assert.equal(upperGlass(), light);
+    blast(g, low);
+    assert.equal(w.cuts.filter(c => c[7] === 1).length, 2, 'intact glass survived a glancing hit');
+    view.carving.sync(w.cuts, g.events);
+    scene.updateMatrixWorld();
+    assert.equal(upperGlass(), mat, 'glancing hit left glowing glass or removed the backing');
+    for (const world of [w, view]) {
+        assert.ok(trace(world, low.x, 2.4, backZ - 2, 0, 0, 1, 3.8) < 3.8, 'saw through surviving masonry');
+        assert.equal(trace(world, low.x, 1.15, backZ - 2, 0, 0, 1, 3.8), 3.8, 'breach still blocks sight');
+    }
+    assert.ok(!clear(w, low.x, backZ, 0, 0.45), 'broken glass widened the bot route');
+    const backing = w.walls.find(a => a.block === 0 && a.z === backZ && low.x > a.x0 && low.x < a.x1);
+    assert.equal(chipAt(w, backing, { tx: low.x, ty: 2.4, tz: backing.z0 }, 2, -1), 'chip');
+    scene.traverse(o => o.geometry?.dispose());
+    glow.dispose();
+    mat.dispose();
+    light.dispose();
 }
 
 function replay() {
@@ -285,6 +356,7 @@ function groundAndRungs() {
 }
 
 export function checkCollapse() {
+    blastedWindow();
     brokenAccess();
     groundAndRungs();
     support();
