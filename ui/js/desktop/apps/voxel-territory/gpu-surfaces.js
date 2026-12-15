@@ -20,7 +20,9 @@ struct Vertex {
 struct Varying {
     @builtin(position) pos: vec4f, @location(0) p: vec3f, @location(1) n: vec3f,
     @location(2) tint: vec4f, @location(3) uv: vec2f,
-    @location(4) @interpolate(flat) index: u32
+    @location(4) @interpolate(flat) index: u32,
+    @location(5) local: vec3f,
+    @location(6) @interpolate(flat) plane: vec3f
 }
 @vertex fn shadow(@location(0) p: vec3f, @builtin(instance_index) i: u32) -> @builtin(position) vec4f {
     return clip(f.shadow*objects[i].model*vec4f(p,1));
@@ -36,8 +38,27 @@ struct Varying {
     out.n=normalize(r*(v.normal.xyz/scale));
     out.tint=vec4f(v.tint.rgb*2.*o.tint.rgb,o.tint.a);
     out.uv=v.uv;
-    out.pos=clip(select(f.vp*wp,f.hud*wp,o.params.w>0.));
+    // Keep wear on the moving part. Sample just inside the voxel so the
+    // normal coordinate never straddles a cell boundary during interpolation.
+    out.local=v.pos-v.normal.xyz*0.0002;
+    out.pos=select(f.vp*wp,f.hud*wp,o.params.w>0.);
+    // A flat voxel face can share its plane with another mesh. Interpolated
+    // triangle depths disagree by a few ULPs even with reverse Z. Project a
+    // common point on the axis-aligned face instead of a particular vertex.
+    let anchor=m*vec4f(v.normal.xyz*dot(v.normal.xyz,v.pos),1.);
+    let plane=vec4f(out.n,-dot(out.n,anchor.xyz));
+    var eq=plane*f.inverse;
+    if(o.params.w>0.){eq=plane*f.inverseHud;}
+    out.plane=vec3f(0.);
+    if(dot(v.normal.xyz,v.normal.xyz)==1. && abs(eq.z)>0.000001){
+        out.plane=-eq.xyw/eq.z;
+    }
     return out;
+}
+fn surfaceDepth(v:Varying)->f32{
+    let ndc=(v.pos.xy/f.size.xy-0.5)*vec2f(2,-2);
+    let z=dot(v.plane,vec3f(ndc,1.));
+    return select(v.pos.z,z,z>0. && z<=1. && abs(z-v.pos.z)<v.pos.z*0.003);
 }
 fn shadowAt(p: vec3f,n: vec3f) -> f32 {
     if(f.counts.y<0.5){return 1.;}
@@ -67,13 +88,15 @@ fn visibility(p: vec3f,n: vec3f,d: vec3f) -> f32 {
     }
     return 1.-0.84*smoothstep(0.18,0.92,occlusion)*smoothstep(0.92,2.65,span);
 }
-struct Output { @location(0) colour: vec4f, @location(1) normal: vec4f }
+struct Output { @location(0) colour: vec4f, @location(1) normal: vec4f, @builtin(frag_depth) z:f32 }
 @fragment fn shade(v: Varying) -> Output {
     let o=objects[v.index];
     let p=v.p; let n=normalize(v.n); let view=p-f.eye.xyz;
     let dist=length(view);
-    let fine=hash(floor(p*12.));
-    let grain=hash(floor(p*3.));
+    let footprint=fwidth(v.local)*12.;
+    let detail=1.-smoothstep(0.65,1.25,max(footprint.x,max(footprint.y,footprint.z)));
+    let fine=mix(0.5,hash(floor(v.local*12.)),detail);
+    let grain=hash(floor(v.local*3.));
     let fade=1.-smoothstep(7.,45.,dist);
     var albedo=v.tint.rgb;
     let kind=i32(o.params.x);
@@ -84,7 +107,7 @@ struct Output { @location(0) colour: vec4f, @location(1) normal: vec4f }
         if(print.a<0.48){discard;}
         albedo*=print.rgb;
     }else if(kind==1){
-        let large=hash(floor(p*0.85));
+        let large=hash(floor(v.local*0.85));
         var patina=0.71+0.32*grain+0.19*large+0.37*(fine-0.5)*fade;
         let grade=p.y>=-0.012 && p.y<0.021;
         var path=vec4f(0);
@@ -166,14 +189,16 @@ struct Output { @location(0) colour: vec4f, @location(1) normal: vec4f }
             rgb*=mix(vec3f(1),vec3f(0.085,0.062,0.047),smoothstep(0.02,0.93,burn*(0.86+0.25*grain+0.24*fine)));
         }
     }
-    return Output(vec4f(rgb,v.tint.a),vec4f(n*0.5+0.5,reflectivity));
+    return Output(vec4f(rgb,v.tint.a),vec4f(n*0.5+0.5,reflectivity),surfaceDepth(v));
 }
-@fragment fn hands(v: Varying) -> @location(0) vec4f {
+struct Hands { @location(0) colour: vec4f, @builtin(frag_depth) z:f32 }
+@fragment fn hands(v: Varying) -> Hands {
     let n=normalize(v.n);
     let lit=0.49+0.69*max(0.,dot(n,normalize(vec3f(3,5,4))))+0.61*max(0.,dot(n,normalize(vec3f(-2,3,-4))));
     let flicker=f.flash.rgb*attenuation(v.p-vec3f(0.23,0.05,-0.8),2.);
     let o=objects[v.index];
     let l=mix(vec3f(lit)*mix(vec3f(1.,0.97,0.9),vec3f(0.66,0.8,1.),f.sky.w)+flicker,vec3f(1),o.params.y);
-    return vec4f(grade((v.tint.rgb*l+o.emission.rgb)*(0.94+0.12*hash(floor(v.p*95.)))),v.tint.a);
+    let colour=grade((v.tint.rgb*l+o.emission.rgb)*(0.94+0.12*hash(floor(v.local*95.))));
+    return Hands(vec4f(colour,v.tint.a),surfaceDepth(v));
 }
 `;

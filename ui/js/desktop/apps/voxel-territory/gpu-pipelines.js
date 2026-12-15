@@ -50,7 +50,7 @@ export async function pipelines(device, format) {
         };
         if (fs) descriptor.fragment = { module, entryPoint: fs, targets };
         if (module === main || module === spray) descriptor.depthStencil = {
-            format: 'depth32float', depthWriteEnabled: write, depthCompare: 'less-equal',
+            format: 'depth32float', depthWriteEnabled: write, depthCompare: shadow ? 'less-equal' : 'greater-equal',
             depthBias: shadow ? 1 : 0, depthBiasSlopeScale: shadow ? 1.3 : 0,
         };
         return device.createRenderPipelineAsync(descriptor);

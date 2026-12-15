@@ -145,6 +145,63 @@ await start();window.loaded=true;
 		t.Logf("Empty browser baseline %.1f FPS", page.MustEval(`()=>new Promise(resolve=>{let start=0,n=0;function frame(t){if(!start)start=t;if(++n===61)resolve(60000/(t-start));else requestAnimationFrame(frame)}requestAnimationFrame(frame)})`).Num())
 		page.MustSetViewport(1440, 900, 1, false)
 	}
+	if native {
+		// Use the shipped Three.js build and real WebGPU pipelines on an isolated
+		// page. Two different triangulations of a face must agree at every pixel.
+		mux.HandleFunc("/depth-test", func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/html")
+			fmt.Fprint(w, `<!doctype html><script src="/js/vendor/three.min.js"></script>
+<script type="importmap">{"imports":{"three":"/depth-three.js"}}</script>`)
+		})
+		mux.HandleFunc("/depth-three.js", func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/javascript")
+			fmt.Fprint(w, `export const {Color,Matrix4,Vector3,Frustum,Sphere,Data3DTexture,RedFormat,LinearFilter,RepeatWrapping}=window.THREE;`)
+		})
+		page.MustNavigate(server.URL + "/depth-test")
+		page.MustWaitLoad()
+		page.MustEval(`async()=>{
+            const {nativeRenderer,prepareWebGPU}=await import(location.origin+'/js/desktop/apps/voxel-territory/webgpu.js');
+            const T=window.THREE, gpu=await prepareWebGPU();
+            if(!gpu)throw Error('missing native depth test device');
+            const canvas=()=>Object.assign(document.createElement('canvas'),{width:192,height:192});
+            const view=canvas(), read=canvas().getContext('2d',{willReadFrequently:true});
+            const engine=nativeRenderer(view,gpu);
+            try {
+                const camera=new T.PerspectiveCamera(70,1,.04,250),hud=new T.PerspectiveCamera(48,1,.03,10);
+                const scene=new T.Scene(), overlay=new T.Scene(), sun=new T.DirectionalLight();
+                scene.fog=new T.FogExp2(0,0);
+                const world={index:1,site:{sky:0},cuts:[],openings:[],
+                    exposure:{texture:new T.DataTexture(new Uint8Array(4),1,1)}};
+                const plate=new T.Group();
+                const front=new T.Mesh(new T.PlaneGeometry(1,1,8,7),new T.MeshBasicMaterial({color:0x00ff00}));
+                const back=new T.Mesh(new T.PlaneGeometry(1.2,1.2),new T.MeshBasicMaterial({color:0xff0000}));
+                plate.add(front,back);
+                scene.add(plate);
+                plate.position.set(29,2.3,-13);
+                plate.rotation.y=.39;
+                for(const [distance,gap] of [[40,.001],[160,.003],[40,0]]){
+                    front.position.z=gap;
+                    front.scale.setScalar(distance);
+                    back.scale.setScalar(distance);
+                    for(let i=0;i<8;i++){
+                        camera.position.set(29+i*.02,2.3,-13+distance+i*.009);
+                        camera.lookAt(plate.position);
+                        engine.draw(scene,camera,overlay,hud,sun,{intensity:0},null,world,null,null,0,0,1,performance.now());
+                        read.drawImage(view,0,0);
+                        const pixels=read.getImageData(56,56,80,80).data;
+                        // Equal depth gives the later draw priority. With positive
+                        // relief the first draw must occlude the second one.
+                        for(let p=0;p<pixels.length;p+=4)if(pixels[p+(gap?1:0)]<120||pixels[p+(gap?0:1)]>40)
+                            throw Error('unstable face at '+distance+' m, gap '+gap+', frame '+i);
+                        await gpu.device.queue.onSubmittedWorkDone();
+                    }
+                }
+                if(gpu.error())throw Error(gpu.error());
+            } finally {engine.dispose()}
+            return true;
+        }`)
+		t.Log("Verified moving WebGPU views of coplanar faces and distant millimetre relief")
+	}
 	page.MustNavigate(server.URL + "/fixture")
 	page.MustWait(`()=>window.loaded`)
 	check := func() {

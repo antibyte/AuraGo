@@ -36,7 +36,7 @@ fn curl(q:vec3f) -> f32 { return textureSampleLevel(turbulence,repeatNoise,q,0.)
     let c=clouds[v.index];
     let kind=i32(c.center.w);
     let extent=c.extent.xyz;
-    let ray=normalize(world(v.uv,0.5)-f.eye.xyz);
+    let ray=normalize(world(v.uv,0.)-f.eye.xyz);
     let o=(f.eye.xyz-c.center.xyz)/extent;
     let d=ray/extent;
     let a=dot(d,d); let b=dot(o,d);
@@ -133,7 +133,7 @@ struct Sprite { @builtin(position) pos: vec4f, @location(0) xy: vec2f, @location
 @vertex fn sprite(@builtin(vertex_index) i:u32,@builtin(instance_index) index:u32) -> Sprite {
     let o=objects[index];
     let xy=vec2f(f32(i&1u),f32(i>>1u))*2.-1.;
-    var pos=clip(select(f.vp*o.model[3],f.hud*o.model[3],o.params.w>0.));
+    var pos=select(f.vp*o.model[3],f.hud*o.model[3],o.params.w>0.);
     let size=max(vec2f(1.25),o.params.x*f.size.zw*f.size.xy/max(pos.w,0.01));
     pos=vec4f(pos.xy+xy*min(vec2f(280.),size)*pos.w/f.size.xy,pos.zw);
     return Sprite(pos,xy,o.tint);

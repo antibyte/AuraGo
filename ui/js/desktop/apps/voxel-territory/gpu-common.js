@@ -1,12 +1,12 @@
-// The scene graph and projection matrices stay in Three.js coordinates.
-// Clip Z is converted exactly once at rasterization. Texture Y points down.
+// Camera matrices already include reversed WebGPU depth (near 1, far 0).
+// Only the orthographic shadow map uses conventional depth. Texture Y points down.
 export const common = /* wgsl */ `
 struct Light { p: vec4f, rgb: vec4f }
 struct Frame {
     vp: mat4x4f, inverse: mat4x4f, shadow: mat4x4f, previous: mat4x4f, hud: mat4x4f,
     eye: vec4f, oldEye: vec4f, sun: vec4f, sunTint: vec4f,
     fog: vec4f, sky: vec4f, ambient: vec4f, size: vec4f,
-    weather: vec4f, counts: vec4f, flash: vec4f, lights: array<Light, 16>
+    weather: vec4f, counts: vec4f, flash: vec4f, lights: array<Light, 16>, inverseHud: mat4x4f
 }
 struct ObjectData { model: mat4x4f, tint: vec4f, params: vec4f, emission: vec4f }
 struct Cloud { center: vec4f, extent: vec4f, params: vec4f }
@@ -18,7 +18,7 @@ fn clip(p: vec4f) -> vec4f { return vec4f(p.xy, (p.z+p.w)*0.5, p.w); }
 fn screen(p: vec4f) -> vec2f { return p.xy / p.w * vec2f(0.5,-0.5) + 0.5; }
 fn inside(uv: vec2f) -> bool { return all(uv>vec2f(0)) && all(uv<vec2f(1)); }
 fn world(uv: vec2f, z: f32) -> vec3f {
-    let v=f.inverse*vec4f((uv-0.5)*vec2f(2,-2),z*2-1,1);
+    let v=f.inverse*vec4f((uv-0.5)*vec2f(2,-2),z,1);
     return v.xyz/v.w;
 }
 fn hash(p: vec3f) -> f32 {

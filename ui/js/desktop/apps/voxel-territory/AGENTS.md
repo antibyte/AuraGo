@@ -129,6 +129,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Keep WGSL in `gpu-common.js`, `gpu-surfaces.js`, `gpu-mist.js`, `gpu-rays.js` and
   `gpu-compose.js`. Share scene data, event clocks, cuts and the light bake across
   backends. Keep the WebGPU path independent of a WebGL context.
+  Cull with Three.js matrices. Convert camera and hand depth to reverse Z
+  before the float32 upload. Both clear to zero and use greater-or-equal.
+  The orthographic sun map retains forward depth. Match depth reconstruction,
+  ray comparisons, sprites and sky tests to their respective projection.
+  Use a shared plane equation on flat voxel faces and keep grain in part space.
   `vegetation.js` supplies Ultra foliage. `plumes.js` integrates fire, smoke
   and dust through 3D volumes on every tier, including the overhead spectator view.
   `smoke.js` draws depth-tested grenade volumes and shares its turbulence texture.
@@ -416,8 +421,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   a smoke screen. Check map and radio orders on a fresh deployment before
   casualties can remove eligible bots. With `AURAGO_VT_BENCHMARK=1`, inspect both the
   standard sample and the separate frame rate inside smoke. Add `AURAGO_VT_WEBGPU=1`
-  on hardware to require WebGPU, verify tracing, volumes and live device-loss
-  recovery. Check the backend again on standalone launch with `AURAGO_VT_PREVIEW=1`.
+  on hardware to check moving views of coincident and millimetre-spaced faces,
+  tracing, volumes and live device-loss recovery. Check the backend again on
+  standalone launch with `AURAGO_VT_PREVIEW=1`.
   Default software checks disable WebGPU to exercise WebGL 2.
   Check observer input isolation, free flight, both teams and save continuity.
   At 100+ rounds per map the attack win fraction must be 35–65% on every map.

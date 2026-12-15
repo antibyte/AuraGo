@@ -7,7 +7,7 @@ import { bed, vaultBottom } from '../ui/js/desktop/apps/voxel-territory/passages
 import { highGround } from '../ui/js/desktop/apps/voxel-territory/landview.js';
 import { lightField } from '../ui/js/desktop/apps/voxel-territory/lighting.js';
 import { meshCache } from '../ui/js/desktop/apps/voxel-territory/gpu-batches.js';
-import { gpuLight, prepareWebGPU } from '../ui/js/desktop/apps/voxel-territory/webgpu.js';
+import { gpuLight, prepareWebGPU, reverseCameraDepth } from '../ui/js/desktop/apps/voxel-territory/webgpu.js';
 import { lens } from '../ui/js/desktop/apps/voxel-territory/postprocess.js';
 import { cutBounce } from '../ui/js/desktop/apps/voxel-territory/radiance.js';
 import { damagedFront, fracture } from '../ui/js/desktop/apps/voxel-territory/ruins.js';
@@ -35,7 +35,34 @@ import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 import { createAudio } from '../ui/js/desktop/apps/voxel-territory/audio.js';
 import { createMatch, fire, snapshot, ability } from '../ui/js/desktop/apps/voxel-territory/match.js';
 
+function cameraDepth() {
+    // Match the world and first-person cameras, including a rotated, off-centre view.
+    for (const [fov, near, far] of [[70, 0.04, 250], [48, 0.03, 10]]) {
+        const camera = new PerspectiveCamera(fov, 16 / 9, near, far);
+        camera.position.set(44, 8, -27);
+        camera.lookAt(-5, 2, 19);
+        camera.updateMatrixWorld();
+        const vp = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+        const reversed = reverseCameraDepth(vp.clone());
+        const inverse = reversed.clone().invert();
+        const gpu = new Matrix4().fromArray(reversed.elements.map(Math.fround));
+        for (const distance of [near, far * 0.2, far * 0.64, far]) {
+            const point = new Vector3(0.13 * distance, -0.07 * distance, -distance).applyMatrix4(camera.matrixWorld);
+            const gl = point.clone().applyMatrix4(vp);
+            const clip = point.clone().applyMatrix4(reversed);
+            assert.ok(Math.abs(clip.x - gl.x) + Math.abs(clip.y - gl.y) < 1e-10);
+            assert.ok(Math.abs(clip.z - (1 - gl.z) / 2) < 1e-10);
+            assert.ok(clip.applyMatrix4(inverse).distanceTo(point) < 1e-8, 'depth unprojection changed the surface');
+            // A millimetre of relief must survive the 32-bit upload and depth buffer.
+            const front = new Vector3(0, 0, -distance).applyMatrix4(camera.matrixWorld);
+            const back = new Vector3(0, 0, -distance - 0.001).applyMatrix4(camera.matrixWorld);
+            assert.ok(Math.fround(front.applyMatrix4(gpu).z) > Math.fround(back.applyMatrix4(gpu).z));
+        }
+    }
+}
+
 async function adapters() {
+    cameraDepth();
     const controller = new AbortController();
     const { signal } = controller;
     assert.equal(await prepareWebGPU(signal, null), null);
