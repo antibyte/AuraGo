@@ -348,7 +348,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
 ## Local Contracts
 
 - Music Generation exposes ACE-Step by default and optional ACE Music V1
-  Flash Q4 under the same local provider. Keep model switching draft-safe,
+  Flash Q4 under the same local provider. Include `aurago-acestep-local`
+  in both the selector and its missing-provider check without adding it to
+  the shared provider registry. Keep model switching draft-safe,
   constrain Flash to Auto/Vulkan and retain the model terms link. Verify
   `TestLocalMusicConfigBrowser` and `TestLocalMusicLocaleCoverage`.
 

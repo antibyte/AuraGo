@@ -41,6 +41,13 @@ func TestLocalMusicConfigBrowser(t *testing.T) {
  }`)
 	page.MustEval(`async () => {await selectSection('music_generation');resetDirtySnapshot();}`)
 	waitForJSBool(t, page, `() => document.querySelector('#music-local-status')?.textContent.includes('turbo')`)
+	if !page.MustEval(`() => {
+    const provider = document.querySelector('select[data-path="music_generation.provider"]');
+    return provider.value === 'aurago-acestep-local' && provider.selectedOptions[0].text === 'Lokale Musik' &&
+        provider.querySelectorAll('option[value="aurago-acestep-local"]').length === 1;
+  }`).Bool() {
+		t.Fatal("local music must appear once under its translated name")
+	}
 	if !page.MustEval(`() => document.querySelector('[data-path="music_generation.local.backend"]').value==='vulkan' && document.querySelector('#music-local-status').textContent.includes('VULKAN') && [...document.querySelectorAll('[data-path="music_generation.local.backend"] option')].map(o=>o.value).join(',')==='auto,cuda,rocm,xpu,vulkan,cpu'`).Bool() {
 		t.Fatal("Vulkan selection, effective status or existing backends missing")
 	}
@@ -131,7 +138,9 @@ func TestLocalMusicConfigBrowser(t *testing.T) {
     select('timeout_seconds','1690');
     select('model','ace-music-v1-flash-q4');
     const local = configData.music_generation.local;
+    const provider = document.querySelector('select[data-path="music_generation.provider"]');
     const ok = local.model==='ace-music-v1-flash-q4' && local.backend==='auto' && local.device==='auto' &&
+        provider.selectedOptions[0].text==='Lokale Musik' && !provider.querySelector('[data-config-choice-preserved]') &&
         field('vram_reserve_gb').value==='0' && field('timeout_seconds').value==='1690' && field('device').value==='auto' && field('backend').options.length===2 &&
         field('backend').options[1].value==='vulkan' && !!document.querySelector('[data-music-flash-help] a[href="https://acemusic.ai"]') &&
         musicLocalError('acestep_no_compatible_gpu').includes('5 GiB') && isDirty;
@@ -139,6 +148,15 @@ func TestLocalMusicConfigBrowser(t *testing.T) {
     return ok && !document.querySelector('[data-music-flash-help]') && field('backend').options.length===6;
   }`).Bool() {
 		t.Fatal("Flash selection, device reset, license link or switching back to ACE-Step failed")
+	}
+	if !page.MustEval(`() => {
+    configData.music_generation.provider = 'removed-provider';
+    renderMusicGenerationSection(null);
+    const selected = document.querySelector('select[data-path="music_generation.provider"]').selectedOptions[0];
+    return selected.value === 'removed-provider' && selected.hasAttribute('data-config-choice-preserved') &&
+        selected.text === 'removed-provider (fehlt)';
+  }`).Bool() {
+		t.Fatal("a missing provider must remain selected and visibly marked")
 	}
 }
 

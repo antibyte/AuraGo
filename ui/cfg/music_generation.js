@@ -7,6 +7,7 @@ let _musicLocalStatus = null;
 let _musicLocalAction = null;
 let _musicLocalSending = false;
 let _musicLocalFeedback = {message: '', state: ''};
+const MUSIC_LOCAL_PROVIDER = 'aurago-acestep-local';
 const MUSIC_LOCAL_FLASH = 'ace-music-v1-flash-q4';
 
 function musicLocalModelChanged(model) {
@@ -40,15 +41,17 @@ function renderMusicGenerationSection(section) {
     const groups = [{ titleKey: 'config.refresh.operation', fields: [enableToggle] }];
     let after = '';
     const curProvider = cfg.provider || '';
-    const local = curProvider === 'aurago-acestep-local';
+    const local = curProvider === MUSIC_LOCAL_PROVIDER;
 
     if (!enabled) {
         after = form.emptyState({ title: key('disabled_notice'), desc: key('disabled_desc') });
     } else {
-        const providers = configGeneralProviders();
+        const providers = [
+            { id: MUSIC_LOCAL_PROVIDER, name: key('local_provider') },
+            ...configGeneralProviders()
+        ];
         const providerOptions = [
-            { value: '', label: key('select_provider') },
-            { value: 'aurago-acestep-local', label: key('local_provider') }
+            { value: '', label: key('select_provider') }
         ].concat(providers.map(p => ({
             value: p.id,
             label: (p.name || p.id) + (p.type ? ' [' + p.type + ']' : '') + (p.model ? ' — ' + p.model : '')
