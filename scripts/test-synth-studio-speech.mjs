@@ -645,11 +645,74 @@ async function p2Nrl() {
     p2assert.equal(Lex.NRL_RULE_COUNT, 356);
 }
 
+const p2De = () => p2Once('de', () => p2Lex().createGerman(p2read('ui/js/vendor/speech/de-rules.json')));
+
+async function p2GermanWords() {
+    const Lex = p2Lex();
+    const de = p2De();
+    const WORDS = [
+        ['Computer', 'K AO1 M P UW2 T RX0'], ['Roboter', 'R OW1 B OW2 T RX0'], ['Maschine', 'M AA1 SH IY2 N AH0'],
+        ['ich', 'IH1 XX'], ['acht', 'AA1 XX T'], ['schön', 'SH OE1 N'], ['über', 'UE1 B RX0'],
+        ['Strasse', 'SH T R AA1 S AH0'], ['Sprache', 'SH P R AA1 XX AH0'], ['zwei', 'T S V AY1'], ['Zahl', 'T S AA1 L'],
+        ['Pfeffer', 'P F EH1 F RX0'], ['singen', 'Z IH1 NG AH0 N'], ['Stimme', 'SH T IH1 M AH0'], ['Musik', 'M UW1 Z IY2 K'],
+        ['Welt', 'V EH1 L T'], ['heute', 'HH OY1 T AH0'], ['Abend', 'AA1 B AH0 N T'], ['Hallo', 'HH AA1 L OW2'],
+        ['Morgen', 'M AO1 R G AH0 N'], ['Nacht', 'N AA1 XX T'], ['Bahnhof', 'B AA1 N HH OW2 F'],
+        ['verstehen', 'F RX0 SH T EY1 AH0 N'], ['gesagt', 'G AH0 Z AA1 K T'], ['Erde', 'EH1 R D AH0'],
+        ['Bewegung', 'B AH0 V EY1 G UH0 NG'], ['Vater', 'F AA1 T RX0'], ['Häuser', 'HH OY1 Z RX0'],
+        ['Wasser', 'V AA1 S RX0'], ['Mädchen', 'M EH1 D XX AH0 N'],
+    ];
+    p2assert.equal(WORDS.length, 30);
+    for (const [w, want] of WORDS) {
+        const got = de.word(w).phones;
+        p2assert.equal(got.join(' '), want, w);
+        p2assert.equal(got.filter((p) => p.endsWith('1')).length, 1, w + ': exactly one primary stress');
+    }
+    const EXTRA = [['gut', 'G UH1 T'], ['Ring', 'R IH1 NG'], ['sechs', 'Z EH1 K S'], ['Milch', 'M IH1 L XX'],
+        ['zählen', 'T S EH1 L AH0 N'], ['Uhr', 'UW1 RX'], ['Bauer', 'B AW1 RX0'], ['vier', 'F IY1 RX'],
+        ['hundert', 'HH UH1 N D EH0 RX T'], ['gestern', 'G AH0 S T EH1 RX N']];
+    for (const [w, want] of EXTRA) p2assert.equal(de.word(w).phones.join(' '), want, w);
+    p2assert.equal(de.word('Strasse').ipa, 'ʃtrasə');
+    p2assert.equal(de.word('Bewegung').ipa, 'bəveː' + String.fromCodePoint(0x261) + 'ʊŋ');
+    const doc = JSON.parse(p2read('tools/speech-content/de-patches.json'));
+    for (const p of doc.prefixSplit.prefixes) p2assert.equal(Lex.unstressedPrefix(p + 'stehen'), p, p);
+    p2assert.equal(Lex.unstressedPrefix('gehen'), '');
+    p2assert.equal(Lex.unstressedPrefix('Beispiel'), '');
+    p2assert.deepEqual(Lex.ipaToPhones('t' + String.fromCodePoint(0x361) + 'saːl'), ['T', 'S', 'AA*', 'L']);
+    p2assert.deepEqual(Lex.addStress(['G', 'AH', 'V', 'IH', 'XX', 'T'], 1), ['G', 'AH0', 'V', 'IH1', 'XX', 'T']);
+    p2assert.throws(() => Lex.createGerman({ schema: 2, map: [], pre: [], post: [] }), /de-rules/);
+}
+
+async function p2EpitranSemantics() {
+    const Lex = p2Lex();
+    const B = await p2Build();
+    const eng = (map, post) => Lex.createGerman({ schema: 1, source: 'test', normalize: 'test', map, pre: [], post: B.compileEpitranRules(post) });
+    const ipa = (e, w) => e.word(w).ipa;
+    // point 3: '#' is ^ in X and $ in Y
+    const edge = eng([], 'a -> b / # _ #');
+    p2assert.equal(ipa(edge, 'a'), 'b');
+    p2assert.equal(ipa(edge, 'aa'), 'aa');
+    // point 4: one left-to-right pass over non-overlapping matches; X and Y are consumed
+    p2assert.equal(ipa(eng([], 'a -> b / a _'), 'aaaa'), 'abab');
+    // point 5: every rule once, in file order, no fixpoint
+    p2assert.equal(ipa(eng([], 'a -> b / _\nb -> c / _'), 'a'), 'c');
+    p2assert.equal(ipa(eng([], 'b -> c / _\na -> b / _'), 'a'), 'b');
+    // point 6: greedy map, longest key first; an unknown character passes through
+    const greedy = eng([['s', 'S'], ['sc', 'X'], ['sch', 'ʃ']], '');
+    p2assert.equal(ipa(greedy, 'schs'), 'ʃS');
+    p2assert.equal(ipa(greedy, 'scq'), 'Xq');
+    // points 1-2: lowercase + NFD in, NFC out, no diacritic stripping for deu-Latn
+    p2assert.equal(ipa(eng([['ä', 'E']], ''), 'Ä'), 'E');
+    p2assert.equal(ipa(eng([['x', 'a' + String.fromCodePoint(0x308)]], ''), 'x'), String.fromCodePoint(0xe4));
+    p2assert.equal(ipa(eng([['e', 'E'], ['é', 'eː']], ''), 'é'), 'eː');
+}
+
 async function p2Text() {
     await p2BuildUnits();
     await p2Content();
     await p2Dictionary();
     await p2Nrl();
+    await p2GermanWords();
+    await p2EpitranSemantics();
     // ---- p2Text calls end ----
     console.log('p2Text: ok');
 }

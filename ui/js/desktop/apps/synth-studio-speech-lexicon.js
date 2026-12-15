@@ -377,7 +377,136 @@
         });
     }
 
-    // ---- German (Task 4) ----
+    // ---- German: Epitran deu-Latn over de-rules.json --------------------------------------------------
+    // de-rules.json (built by scripts/build-speech-content.mjs) holds the patched map and the compiled
+    // pre/post rules [regexSource, replacement], stored NFC. As in Epitran's transliterate: lowercase,
+    // NFD; pre rules; greedy map (longest key first; unknown characters pass through); post rules, each
+    // once, in order, as one left-to-right replace of X + a + Y by X + b + Y; NFC.
+    const NONSYL = String.fromCodePoint(0x32f); // combining inverted breve below (non-syllabic)
+    const SYL = String.fromCodePoint(0x329); // combining vertical line below (syllabic)
+    const TIE = String.fromCodePoint(0x361); // combining double inverted breve (tie bar)
+    const SCRIPT_G = String.fromCodePoint(0x261);
+    const LONG = String.fromCodePoint(0x2d0);
+    const C_CEDILLA = String.fromCodePoint(0xe7);
+    const UMLAUTS = String.fromCodePoint(0xe4, 0xf6, 0xfc);
+    const PREFIXES = Object.freeze(['ver', 'zer', 'ent', 'emp', 'be', 'ge', 'er']);
+    const SCHWA_ENDING = new RegExp('e[^aeiouy' + UMLAUTS + ']*$');
+    const FULL_VOWEL = new RegExp('[aeiouy' + UMLAUTS + ']');
+    const VOWEL_BASE = new Set(['AA', 'AE', 'AH', 'AO', 'AW', 'AY', 'EH', 'ER', 'EY', 'IH', 'IY', 'OW', 'OY', 'UH', 'UW', 'UE', 'OE', 'RX']);
+
+    // IPA -> internal phones, longest match first. '*' marks a long vowel and 'RX-' the glide ɐ̯;
+    // addStress() turns both into final phones.
+    const V = { a: 'AA', 'ɛ': 'EH', e: 'EY', 'ə': 'AH', 'ɪ': 'IH', i: 'IY', 'ɔ': 'AO', o: 'OW', 'ʊ': 'UH', u: 'UW', 'ʏ': 'UE', y: 'UE', 'œ': 'OE', 'ø': 'OE' };
+    const IPA_TABLE = new Map([
+        ['aɪ' + NONSYL, ['AY*']], ['aʊ' + NONSYL, ['AW*']], ['ɔɪ' + NONSYL, ['OY*']], ['oɪ' + NONSYL, ['OY*']],
+        ['ɐ' + NONSYL, ['RX-']], ['ɐ', ['RX']], ['e' + NONSYL, []],
+        ['l' + SYL, ['AH', 'L']], ['m' + SYL, ['AH', 'M']], ['n' + SYL, ['AH', 'N']],
+        ['t' + TIE + 's', ['T', 'S']], ['p' + TIE + 'f', ['P', 'F']], ['t' + TIE + 'ʃ', ['CH']], ['d' + TIE + 'ʒ', ['JH']],
+        ['b', ['B']], ['d', ['D']], [SCRIPT_G, ['G']], ['g', ['G']], ['k', ['K']], ['p', ['P']], ['t', ['T']], ['q', ['K']],
+        ['f', ['F']], ['v', ['V']], ['w', ['V']], ['s', ['S']], ['z', ['Z']], ['ʃ', ['SH']], ['ʒ', ['ZH']],
+        [C_CEDILLA, ['XX']], ['x', ['XX']], ['h', ['HH']], ['j', ['Y']], ['l', ['L']], ['m', ['M']], ['n', ['N']],
+        ['ŋ', ['NG']], ['r', ['R']], ['ʁ', ['R']], ['ʀ', ['R']], ['c', ['K']],
+    ]);
+    for (const [ch, ph] of Object.entries(V)) {
+        IPA_TABLE.set(ch, [ph]);
+        IPA_TABLE.set(ch + LONG, [ph + '*']);
+        IPA_TABLE.set(ch + ':', [ph + '*']); // the Epitran data uses an ASCII ':' twice
+    }
+    const IPA_MAX = Math.max(...[...IPA_TABLE.keys()].map((k) => k.length));
+
+    // Unknown characters are dropped and listed in result.unknown.
+    function ipaToPhones(ipa) {
+        const s = String(ipa);
+        const out = [];
+        const unknown = [];
+        for (let i = 0; i < s.length;) {
+            let hit = 0;
+            for (let n = Math.min(IPA_MAX, s.length - i); n > 0; n--) if (IPA_TABLE.has(s.substr(i, n))) { hit = n; break; }
+            if (!hit) { unknown.push(s[i]); i++; continue; }
+            out.push(...IPA_TABLE.get(s.substr(i, hit)));
+            i += hit;
+        }
+        if (unknown.length) out.unknown = unknown;
+        return out;
+    }
+
+    // The unstressed prefix of a German word, or ''. Not be/ge + i (bei-, gei-); the rest must hold a
+    // full vowel once a final -e/-en/-er/-el-type ending is removed (gehen, Erde, besser: no prefix).
+    function unstressedPrefix(word) {
+        const w = String(word).normalize('NFC').toLowerCase();
+        for (const p of PREFIXES) {
+            if (!w.startsWith(p)) continue;
+            const rest = w.slice(p.length);
+            if (p.endsWith('e') && rest.startsWith('i')) return '';
+            return FULL_VOWEL.test(rest.replace(SCHWA_ENDING, '')) ? p : '';
+        }
+        return '';
+    }
+
+    // phones from ipaToPhones(); prefixLen = number of unstressed prefix syllables (0 or 1).
+    // Primary 1 on the first nucleus after the prefix, moving past a schwa; other long vowels and
+    // diphthongs 2; the rest 0. The glide RX- becomes RX with no digit (plan 0 D10).
+    function addStress(phones, prefixLen) {
+        const nuclei = [];
+        phones.forEach((p, i) => {
+            if (p === 'RX-' || !VOWEL_BASE.has(p.replace(/[*-]$/, ''))) return;
+            nuclei.push(i);
+        });
+        let t = Math.max(0, Math.min(prefixLen || 0, nuclei.length - 1));
+        while (t + 1 < nuclei.length && phones[nuclei[t]] === 'AH') t++;
+        const target = nuclei.length ? nuclei[t] : -1;
+        const res = phones.map((p, i) => {
+            const base = p.replace(/[*-]$/, '');
+            if (!VOWEL_BASE.has(base)) return base;
+            if (p === 'RX-') return 'RX';
+            if (base === 'AH' && !p.endsWith('*')) return 'AH0';
+            if (i === target) return base + '1';
+            return base + (p.endsWith('*') ? '2' : '0');
+        });
+        if (phones.unknown) res.unknown = phones.unknown.slice();
+        return res;
+    }
+
+    // rulesJson: the de-rules.json text or its parsed object.
+    function createGerman(rulesJson) {
+        const data = typeof rulesJson === 'string' ? JSON.parse(rulesJson) : rulesJson;
+        if (!data || data.schema !== 1 || !Array.isArray(data.map) || !Array.isArray(data.pre) || !Array.isArray(data.post)) {
+            throw new Error('de-rules: unsupported data');
+        }
+        const map = new Map();
+        for (const [k, v] of data.map) map.set(String(k).normalize('NFD'), String(v).normalize('NFD'));
+        const maxKey = Math.max(1, ...[...map.keys()].map((k) => k.length));
+        const compile = (list) => list.map(([re, b]) => ({ rx: new RegExp(String(re).normalize('NFD'), 'g'), b: String(b).normalize('NFD') }));
+        const pre = compile(data.pre);
+        const post = compile(data.post);
+        const apply = (rules, s) => {
+            for (const r of rules) {
+                s = s.replace(r.rx, (...args) => {
+                    const g = args[args.length - 1];
+                    return (g.X || '') + r.b + (g.Y || '');
+                });
+            }
+            return s;
+        };
+        function ipa(text) {
+            const s = apply(pre, String(text).toLowerCase().normalize('NFD'));
+            let out = '';
+            for (let i = 0; i < s.length;) {
+                let hit = 0;
+                for (let n = Math.min(maxKey, s.length - i); n > 0; n--) if (map.has(s.substr(i, n))) { hit = n; break; }
+                if (hit) { out += map.get(s.substr(i, hit)); i += hit; } else { out += s[i]; i++; }
+            }
+            return apply(post, out).normalize('NFC');
+        }
+        // An unstressed prefix and its stem are transcribed as two words, so '#' rules see the stem start.
+        function word(w) {
+            const lw = String(w).normalize('NFC').toLowerCase();
+            const p = unstressedPrefix(lw);
+            const text = p ? ipa(p) + ipa(lw.slice(p.length)) : ipa(lw);
+            return { ipa: text, phones: addStress(ipaToPhones(text), p ? 1 : 0) };
+        }
+        return Object.freeze({ word });
+    }
 
     return Object.freeze({
         VERSION,
@@ -386,5 +515,10 @@
         DICT_ID,
         nrlWord,
         NRL_RULE_COUNT,
+        createGerman,
+        IPA_TABLE,
+        ipaToPhones,
+        unstressedPrefix,
+        addStress,
     });
 });
