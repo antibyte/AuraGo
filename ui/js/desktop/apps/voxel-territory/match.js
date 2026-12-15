@@ -1,3 +1,4 @@
+import { pressureStep } from './pressure.js';
 import { kernel } from './physics.js';
 import { roles, STEP, rank, random, clamp, dist, wrap, spawns, arena, PANZER_SECONDS } from './maps.js';
 import { makeWorld, rebuild, nearest, point, floorAt, sweep, clear, trace, visible, withinReach } from './world.js';
@@ -177,6 +178,7 @@ function spawn(g, a) {
         helmet: true,
         headshot: false,
         fall: null,
+        shock: null,
         releaseFire: false,
         ...loadout(a, extra),
         limit,
@@ -689,7 +691,9 @@ function objectiveTick(g, dt) {
               (o.path.length - 1)
             : 1;
     } else {
-        const seconds = { claim: 22, build: 26, transmit: 34, evacuate: 38 }[o.kind];
+        // Transmission and evacuation require active work inside the
+        // ring. Allow time to recover and return after a pressure wave.
+        const seconds = { claim: 22, build: 26, transmit: 29, evacuate: 24 }[o.kind];
         g.progress = clamp(
             g.progress + (dt * (power || (!allies && enemies ? -0.28 : 0))) / (pacing * seconds),
             g.checkpoint,
@@ -728,7 +732,8 @@ export function step(g, c = {}) {
         g.order = null;
     }
     for (const a of g.actors) {
-        if (!a.hp) {
+        const knocked = a.shock && pressureStep(g, a);
+        if (!a.hp || knocked) {
             if (a.human) {
                 if (c.jump && a.down && g.mode !== 'survival') joinWave(g, a);
                 c.jump = c.reload = c.skill = c.prone = false;
@@ -826,7 +831,7 @@ export function snapshot(g, cutOffset = 0) {
         speed: a.speed,
         shot: a.lastShot,
         hit: a.hitAt,
-        fall: a.hp ? null : a.fall,
+        fall: a.hp && !a.shock?.topple ? null : a.fall,
         down: a.down,
         respawn: a.respawn,
         kills: a.kills,

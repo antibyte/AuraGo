@@ -50,6 +50,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   constraint passes to the embedded Rust module in `physics-data.js`. Keep a
   JavaScript equivalent for blocked WebAssembly or oversized inputs. Cache
   the graph by `w.links` identity and copy results out of shared work areas.
+  `voxel-failure.js` wakes cut solids and adjoining supports in edit order.
+  Keep intact geometry asleep. Rasterize one member or street assembly at a
+  time at 1/8 m pitch. `lattice.js` and the WASM kernel share six face bonds,
+  integer load splitting, compression and bending limits, and a second
+  connectivity pass. Preserve exact outside faces of detached thin solids.
+  Coalesce failed cells into replayable solid or assembly cuts. Small chips
+  use a quiet spall event. Group large moving sections to bound contact work.
   `bearing-load.js` integrates remaining material mass and compression at the
   weakest sections of buildings and landmarks. Furniture adds weight but
   cannot hold a floor up. Recheck the load after structural edits.
@@ -132,7 +139,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   exposed roof framing and breach edges. `fires.js` draws window and debris fires,
   smoke, sparks and nearby firelight.
   `fall.js` samples the hit time and last movement from the match snapshot for
-  articulated falls and camera descent. `ragdoll.js` continues the initial pose
+  articulated falls and camera descent. `pressure.js` moves the actor at
+  120 Hz for throws, recovery and slides. Resolve cover before the blast
+  changes geometry. A heavy effect carries a standing actor about 2 m at
+  1 m separation, a grenade gives a short knockdown. End pressure at 10 m.
+  Slide grounded casualties less and preserve kill, revival and respawn state.
+  `ragdoll.js` consumes launch or slide once and continues the initial pose
   with 17 weighted points plus loose equipment. The solver constrains knee
   and elbow bends relative to the moving torso. Queue impulses by match time,
   test occlusion per joint and discard the queue and body on revival or reduced
@@ -329,6 +341,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   with distance, height and solid occlusion checks. Use only the strongest
   source per pulse. Steam and smoke never cause heat damage. Freeze flame
   and smoke motion and suppress embers and weather under reduced motion.
+  `precipitation.js` keeps material in the two low bits of the local paving
+  alpha channel and the highest remaining cover in the upper six. Update
+  affected areas after cuts. Use this same mask for rain and both renderers.
+  Keep sheltered floors dry and wet soil rough with a faint grazing sheen.
   Keep depth-based reflections on wet paving, flat roofs and water in Ultra. Blend into
   world-space radiance and sky where the depth buffer has no reliable hit.
   On WebGPU High and Ultra, integrate depth-clipped smoke before tracing.
@@ -352,7 +368,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 
 - Run `npm run test:voxel-territory` and `node scripts/test-voxel-territory.mjs 100`.
   Physics checks compare WebAssembly and JavaScript for both navigation
-  layers, severed supports and constrained motion. Exercise asymmetric loads,
+  layers, severed supports and constrained motion. Check intact maps, narrow
+  voxel necks, canopy separation, rain through multiple decks, throw distances,
+  cover, grounded impulses and unchanged casualty timers in the voxel tests.
+  Exercise asymmetric loads,
   overloaded storeys, impact timing, trim replay, thin surfaces, hinge direction,
   occluded impulses, equipment, moving and resting bodies losing floors and
   pose consistency at 30 and 144 Hz. Chrome checks `wasm.view` and `wasm.simulation`.

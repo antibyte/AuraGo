@@ -36,6 +36,9 @@ function capture({ root, body, limbs, head, pack, prop }) {
 function release(rig, a, stamp, pose, floor, world) {
     // Sample exactly two authored poses. Initial velocity does not depend
     // on whether the first frame arrived at 30, 60 or 144 Hz.
+    const launch = a.fall?.launch;
+    const origin = launch || a.fall?.slide;
+    if (origin) a = { ...a, x: origin.x, y: origin.y, z: origin.z, height: launch?.height ?? a.height };
     pose(rig, a, stamp - dt, floor, world.clear);
     const previous = capture(rig), previousY = rig.root.position.y;
     pose(rig, a, stamp, floor, world.clear);
@@ -89,6 +92,29 @@ function release(rig, a, stamp, pose, floor, world) {
         const push = (i >= 7 ? 0.23 : 0.64) * (a.height < 1 ? 0.3 : 1);
         v.x += 0.12 * run * Math.cos(a.yaw) - push * Math.cos(dir);
         v.z += 0.12 * run * Math.sin(a.yaw) - push * Math.sin(dir);
+        if (launch) {
+            // Differential shoulder and boot velocities rotate the torso
+            // while its centre travels with the simulated actor.
+            const arm = body.p[i * 10 + 1] - launch.y - 0.87;
+            const spin = arm * (launch.height < 1 ? 0.45 : 3.25);
+            // The hips fall farther than the feet. Account for the extra
+            // airtime and the horizontal momentum already carried by spin.
+            const drift = clamp(0.11 + 0.165 * launch.vy, 0.25, 0.82);
+            v.set(launch.vx * drift - spin * Math.cos(dir), launch.vy + (i >= 7 ? 0.22 : 0),
+                launch.vz * drift - spin * Math.sin(dir));
+            // An off-centre hit releases the two sides at different speeds.
+            // Swing hands out, flex one knee and let the other leg trail.
+            if (i >= 7 && i < 15) {
+                const side = i < 11 ? -1 : 1, joint = (i - 7) % 4;
+                const wave = clamp(launch.vy / 4.5, 0, 1);
+                const lead = (Math.sin(dir - a.yaw) < 0 ? -1 : 1) === side;
+                const spread = side * wave * (joint === 3 ? 2.45 : joint === 2 ? 1.15 : 0.63);
+                const bend = wave * (joint === 0 ? (lead ? 1.62 : 0.52) : joint === 1 ? -0.85 : -0.32);
+                v.x += bend * Math.cos(a.yaw) - spread * Math.sin(a.yaw);
+                v.z += bend * Math.sin(a.yaw) + spread * Math.cos(a.yaw);
+                v.y += wave * (joint === 3 ? (lead ? 1.8 : -0.68) : joint === 1 && lead ? 1.06 : 0);
+            }
+        }
         v.toArray(body.velocity, i * 10);
     }
     body.hit = a.hit;
@@ -152,12 +178,19 @@ function reactions(rig, a, time, events) {
     let q = rig.reaction;
     if (!q || q.hit !== a.hit || q.life !== a.life || time < q.time) {
         q = rig.reaction = { hit: a.hit, life: a.life, pending: [],
-            start: a.hit + (a.height < 1 ? 0.12 : a.height < 1.6 ? 0.32 : 0.41) };
+            start: a.fall?.launch?.at ?? a.hit + (a.height < 1 ? 0.12 : a.height < 1.6 ? 0.32 : 0.41) };
     }
     q.time = time;
+    const slide = a.fall?.slide;
+    if (slide && q.slide !== slide.at) {
+        q.slide = slide.at;
+        q.pending.push({ at: slide.at, slide });
+    }
     if (events) for (const e of events) {
         const shock = e.type === 'blast';
         if ((!shock && e.type !== 'settle') || e.time < a.hit - 0.02) continue;
+        // The worker has already accounted for this pressure front.
+        if (shock && (e.strikes || (a.fall?.launch && e.time <= a.fall.launch.at + 1e-6))) continue;
         const radius = shock ? e.radius : e.whole ? 4.8 : 2.4;
         if (!(radius > 0) || Math.hypot(a.x - e.x, a.z - e.z) > radius + 9) continue;
         if (shock && e.time <= a.hit + 0.06 && Math.hypot(a.x - e.x, a.y + 0.6 - e.y, a.z - e.z) < radius)
@@ -171,6 +204,18 @@ function reactions(rig, a, time, events) {
 // can shield the torso while an arm hanging over its edge still moves.
 function impulse(b, e, map) {
     const { p, velocity: v } = b;
+    if (e.slide) {
+        const { vx, vy, vz } = e.slide;
+        if (b.sleeping) v.fill(0);
+        for (let i = 0; i < p.length; i += 10) {
+            // Differential drag rolls the shoulders and lets the hands trail.
+            const scale = clamp(0.75 + (p[i + 1] - e.slide.y) * 0.48 - (i >= 70 ? 0.15 : 0), 0.45, 1.2);
+            v[i] += vx * scale;
+            v[i + 1] += vy * scale;
+            v[i + 2] += vz * scale;
+        }
+        return true;
+    }
     let moved = false;
     for (let i = 0; i < p.length; i += 10) {
         const x = p[i] - e.x, y = p[i + 1] - e.y, z = p[i + 2] - e.z;
@@ -233,7 +278,7 @@ export function ragdoll(rig, a, time, ground, clear, map, pose, events) {
     }
     b.time = time;
     sampleBody(b, sample, advanceBody(b, time, floor, map));
-    pose(rig, a, time, ground, clear);
+    pose(rig, a.fall?.launch ? { ...a, height: a.fall.launch.height } : a, time, ground, clear);
     const t = clamp((time - start) / (start < a.hit + 0.12 ? 0.12 : 0.22), 0, 1);
     fit(rig, t * t * (3 - 2 * t));
 }

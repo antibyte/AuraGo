@@ -11,7 +11,8 @@ function ease(t, start, end) {
 // snapshot all produce the same pose. The feet leave the ground after the knees
 // buckle, the shoulders arrive after the pelvis, then the head and hands settle.
 export function fallMotion(a, time, ground) {
-    const age = Math.max(0, time - a.hit);
+    const launch = a.fall?.launch;
+    const age = Math.max(0, time - (launch?.at ?? a.hit));
     const prone = a.height < 1;
     const run = clamp((a.fall?.speed || 0) / 5.8, 0, 1);
     const angle = (a.fall?.from ?? a.yaw) - a.yaw;
@@ -19,7 +20,7 @@ export function fallMotion(a, time, ground) {
     const side = Math.abs(Math.sin(angle)) > 0.18 ? -Math.sign(Math.sin(angle)) : variation % 2 ? 1 : -1;
     const back = !prone && Math.cos(angle) > run * 0.72 - 0.08;
     const floor = ground ? ground(a.x, a.z, a.y) : a.y;
-    const y = Math.max(floor, a.y + Math.min(0, a.fall?.vy || 0) * age - 9.5 * age * age);
+    const y = launch ? a.y : Math.max(floor, a.y + Math.min(0, a.fall?.vy || 0) * age - 9.5 * age * age);
     const t = age * (a.height < 1.6 ? 1.22 : 1 + run * 0.16) * (0.94 + variation * 0.012);
     const buckle = ease(t, 0.045, 0.45);
     const drop = ease(t, 0.32, 0.68);

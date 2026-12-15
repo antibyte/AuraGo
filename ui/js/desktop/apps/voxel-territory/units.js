@@ -330,7 +330,7 @@ function transitions(rig) {
         rising,
         duration = 0;
     return (a, time) => {
-        const mode = a.hp === 0 ? 'down' : a.climbing ? 'ladder' : 'ground';
+        const mode = a.hp === 0 || a.fall?.launch ? 'down' : a.climbing ? 'ladder' : 'ground';
         if (life !== a.life || time < previous - 1e-6 || time - previous > 0.18) duration = 0;
         else if (mode !== state && state) {
             dismount = state === 'ladder' && mode === 'ground';
@@ -479,11 +479,12 @@ export function armory(kit) {
             const finish = transition(a, time);
             helmet.visible = a.helmet !== false;
             let m;
-            if (a.hp || reduced || !a.fall) rig.reaction = null;
-            if (a.hp === 0) {
+            const fallen = !a.hp || a.fall?.launch;
+            if (!fallen || reduced || !a.fall) rig.reaction = null;
+            if (fallen) {
                 if (reduced || !a.fall) {
                     rig.fall = null;
-                    casualty(rig, a, time, ground, clear);
+                    casualty(rig, a.fall?.launch ? { ...a, height: a.fall.launch.height } : a, time, ground, clear);
                 } else ragdoll(rig, a, time, ground, clear, world, casualty, events);
             } else {
                 rig.fall = null;

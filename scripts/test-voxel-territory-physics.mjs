@@ -1,3 +1,4 @@
+import { checkVoxels } from './test-voxel-territory-voxels.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MeshBasicMaterial, MeshLambertMaterial, Object3D, Scene, Vector3 } from 'three';
@@ -298,6 +299,7 @@ export function checkPhysics() {
     sweptContacts();
     hinges();
     fallingBody();
+    checkVoxels();
     console.log('Physics, navigation, support loads, debris and ragdoll checks passed');
 }
 

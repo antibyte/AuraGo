@@ -10,6 +10,7 @@ function instantiate() {
         const api = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
         const view = (Type, key, size) => new Type(api.memory.buffer, api.area(key), size);
         return {
+            cells: view(Uint8Array, 7, 327680),
             api, graph: view(Uint16Array, 0, 19602 * 11), costs: view(Uint16Array, 1, 19602),
             boxes: view(Float64Array, 2, 2048 * 7), held: view(Uint8Array, 3, 2048),
             points: view(Float64Array, 4, 32 * 10), links: view(Float64Array, 5, 128 * 5),

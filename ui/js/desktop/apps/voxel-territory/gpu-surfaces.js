@@ -77,6 +77,8 @@ struct Output { @location(0) colour: vec4f, @location(1) normal: vec4f }
     let fade=1.-smoothstep(7.,45.,dist);
     var albedo=v.tint.rgb;
     let kind=i32(o.params.x);
+    var cover=0.;
+    var soil=0u;
     if(kind==2){
         let print=textureSampleLevel(paint,linearClamp,v.uv,0.);
         if(print.a<0.48){discard;}
@@ -84,9 +86,18 @@ struct Output { @location(0) colour: vec4f, @location(1) normal: vec4f }
     }else if(kind==1){
         let large=hash(floor(p*0.85));
         var patina=0.71+0.32*grain+0.19*large+0.37*(fine-0.5)*fade;
-        if(p.y>=-0.012 && p.y<0.021){
-            let path=textureSampleLevel(paving,linearClamp,p.xz/vec2f(120,80)+0.5,0.);
-            if(path.a>0.){
+        let grade=p.y>=-0.012 && p.y<0.021;
+        var path=vec4f(0);
+        if(grade || (n.y>0.85 && f.weather.x>0.)){
+            let size=vec2i(textureDimensions(paving));
+            let uv=clamp(vec2i((p.xz/vec2f(120,80)+0.5)*vec2f(size)),vec2i(0),size-1);
+            path=textureLoad(paving,uv,0);
+            let mask=u32(round(path.a*255.));
+            cover=f32(mask>>2u)*0.4;
+            if(grade){soil=mask&3u;}
+        }
+        if(grade){
+            if(soil!=0u){
                 albedo=path.rgb;
             }else if(f.weather.w==6. && (p.x < -16. || (p.x > 4. && p.x < 28.))){
                 albedo=mix(albedo,vec3f(0.69,0.78,0.85),0.66);
@@ -106,9 +117,20 @@ struct Output { @location(0) colour: vec4f, @location(1) normal: vec4f }
     var reflectivity=0.;
     let water=kind==3;
     if(water){reflectivity=0.96;}
-    else if(n.y>0.85 && kind==1 && f.weather.x>0.){
+    else if(n.y>0.85 && kind==1 && f.weather.x>0. && p.y>=-0.28 && p.y+0.24>=cover){
         let low=noise(p.xz*0.67+grain*0.035);
-        reflectivity=f.weather.x*(0.18+0.63*smoothstep(0.29,0.73,low))*select(0.36,1.,p.y<0.16);
+        if(soil!=0u || p.y< -0.012){
+            // Fine, dark clay with a broad grazing sheen. Keep it below
+            // the threshold for tracing a mirror image in the transport pass.
+            let clay=soil==1u || p.y< -0.012;
+            let film=f.weather.x*(0.45+0.35*low+0.2*fine);
+            let grazing=pow(1.-clamp(dot(n,-normalize(view)),0.,1.),2.);
+            albedo*=mix(vec3f(1.),select(vec3f(0.72,0.76,0.71),vec3f(0.59,0.57,0.62),clay),film);
+            albedo+=vec3f(0.046,0.041,0.035)*film*grazing*select(0.38,1.,clay);
+            reflectivity=film*select(0.012,0.031,clay);
+        }else{
+            reflectivity=f.weather.x*(0.18+0.63*smoothstep(0.29,0.73,low))*select(0.36,1.,p.y<0.16);
+        }
     }else if(kind==2){reflectivity=o.params.z;}
     var light=f.ambient.rgb*(0.84+0.21*n.y);
     let coord=grid(p+n*0.41);
@@ -130,7 +152,7 @@ struct Output { @location(0) colour: vec4f, @location(1) normal: vec4f }
         let lit=l.rgb.rgb*attenuation(delta,l.p.w)*visibility(p,n,delta);
         light+=lit*max(0.,dot(dir,n));
         if(reflectivity>0.01){
-            specular+=lit*pow(max(0.,dot(reflect(normalize(view),n),dir)),48.)*reflectivity;
+            specular+=lit*pow(max(0.,dot(reflect(normalize(view),n),dir)),select(48.,10.,reflectivity<0.035))*reflectivity;
         }
     }
     var rgb=albedo*mix(light,vec3f(1),o.params.y)+specular+o.emission.rgb*select(vec3f(1),albedo,kind==2);

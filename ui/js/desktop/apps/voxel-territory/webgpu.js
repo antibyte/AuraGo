@@ -116,7 +116,7 @@ export function nativeRenderer(canvas, { device, format, pipes, adapter, error }
         if (map !== world) {
             textures?.dispose();
             map = world;
-            textures = mapTextures(device, world.index, post, soot, pipes);
+            textures = mapTextures(device, world.exposure.texture, post, soot, pipes);
             groups = null;
         }
         if (!buffer || buffer.w !== w || buffer.h !== h || buffer.quality !== quality) {

@@ -99,12 +99,12 @@ export function fallingMasonry(pool, history, world) {
         }
         const falls = history.falls ??= [], dust = history.dust ??= [];
         for (const e of events) {
-            if (e.type === 'collapse') {
+            if (e.type === 'collapse' || e.type === 'spall') {
                 const chunks = fallingBlocks(world, e, e.masonry.pieces || [], e.whole ? 3800 : 560);
                 const budget = 32 - falls.reduce((n, f) => n + f.rigid, 0);
                 const rigid = chooseChunks(chunks, Math.min(e.whole ? 20 : 8, Math.max(0, budget)));
                 falls.push({ time: e.time, duration: e.duration, whole: e.whole, chunks, rigid });
-                dust.push({ ...e, y: e.y + 0.6, scale: e.whole ? 1.14 : 0.41 });
+                if (e.type === 'collapse') dust.push({ ...e, y: e.y + 0.6, scale: e.whole ? 1.14 : 0.41 });
             }
             if (e.type === 'settle') dust.push({ ...e, scale: e.whole ? 1.66 : e.code === 'timber' ? 0.43 : 0.84 });
         }
