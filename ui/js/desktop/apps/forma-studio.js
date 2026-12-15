@@ -358,6 +358,8 @@
             draftSequence = 0;
             previewReady = false;
             viewport.style.visibility = 'hidden';
+            fallback.hidden = true;
+            fallback.removeAttribute('src');
             model = next;
             latest = currentRevision;
             find('name').textContent = model?.name || t('forma.title');
@@ -373,8 +375,6 @@
             if (!model) {
                 ++previewRequest;
                 find('hint').textContent = t('forma.pick_model');
-                fallback.hidden = true;
-                fallback.removeAttribute('src');
                 if (status?.enabled && status.studio_available !== false && grid) {
                     viewport.style.visibility = '';
                     viewer = window.FormaStudioViewer.mount(viewport, {
@@ -385,11 +385,7 @@
                 }
                 return;
             }
-            fallback.hidden = false;
-            fallback.alt = model.name;
-            const png = artifact(model, 'png');
-            fallback.src = png;
-            renderPreview(artifact(model, 'glb'), png, model.name, true);
+            renderPreview(artifact(model, 'glb'), artifact(model, 'png'), model.name, true);
         }
 
         function showDraft(id, preview) {
@@ -429,14 +425,16 @@
                 },
                 onFallback: async () => {
                     if (!current()) return;
-                    find('loading').hidden = true;
                     if (fallback.getAttribute('src') !== png) {
                         const image = new Image();
                         image.src = png;
                         try {
                             await image.decode();
                         } catch {
-                            if (current()) unavailable?.();
+                            if (!current()) return;
+                            find('loading').hidden = true;
+                            if (unavailable) unavailable();
+                            else say(t('desktop.load_failed'), 'error');
                             return;
                         }
                         if (!current()) return;
@@ -446,6 +444,7 @@
                         fallback.replaceWith(image);
                         fallback = image;
                     }
+                    find('loading').hidden = true;
                     previewReady = false;
                     viewport.style.visibility = 'hidden';
                     fallback.hidden = false;

@@ -65,6 +65,7 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`
 	var sequence atomic.Int32
 	var jobCancelled, failWebGL, saved atomic.Bool
 	var repairing, finished atomic.Bool
+	allowGLB := make(chan struct{})
 	sequence.Store(1)
 	var formaReadonly, layerlingEnabled, layerlingReadonly atomic.Bool
 	layerlingEnabled.Store(true)
@@ -114,6 +115,11 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`
 			case "GET /api/forma/models/test-table/revisions":
 				fmt.Fprint(w, `{"revisions":[{"revision":2,"created_at":"2026-01-02T10:00:00Z"},{"revision":1,"created_at":"2026-01-01T10:00:00Z"}]}`)
 			case "GET /api/forma/models/test-table/artifacts/glb":
+				select {
+				case <-allowGLB:
+				case <-r.Context().Done():
+					return
+				}
 				if failWebGL.Load() {
 					http.Error(w, "unavailable", http.StatusServiceUnavailable)
 					return
@@ -249,7 +255,17 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`
 		document.body.dataset.animations = 'true';
 	}`)
 	page.MustEval(`() => auditTest.openApp('forma-studio')`)
-	page.MustWait(`() => document.querySelector('.forma-viewport canvas') && document.querySelector('[data-forma-fallback]').hidden`)
+	// Let the library thumbnail load while the stage is still waiting for its first 3D frame.
+	page.MustWait(`() => !!document.querySelector('.forma-viewport canvas') && document.querySelector('.forma-thumb img')?.naturalWidth > 0`)
+	loadingWithoutPNG := page.MustEval(`() => !document.querySelector('[data-forma-loading]').hidden &&
+		!document.querySelector('[data-forma-fallback]').checkVisibility() &&
+		document.querySelector('[data-forma-fallback-note]').hidden`).Bool()
+	close(allowGLB)
+	if !loadingWithoutPNG {
+		t.Fatal("Forma should show only the loading indicator while the 3D model is pending")
+	}
+	page.MustWait(`() => document.querySelector('.forma-viewport canvas').checkVisibility({ visibilityProperty: true }) &&
+		document.querySelector('[data-forma-loading]').hidden && document.querySelector('[data-forma-fallback]').hidden`)
 	page.MustWait(`() => document.querySelector('[data-forma-inspection]').textContent.includes('640 × 465 × 460')`)
 	page.MustWait(`() => document.querySelector('[data-forma-materials] span').textContent.startsWith('#')`)
 	page.MustWait(`() => [...document.querySelectorAll('img[data-vd-logo-img]')].some(img =>
@@ -313,7 +329,11 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`
 	page.MustElement(`[data-forma-action="history"]`).MustClick()
 	failWebGL.Store(true)
 	page.MustElement(`[data-forma-history-version="1"]`).MustClick()
-	page.MustWait(`() => !document.querySelector('[data-forma-fallback-note]').hidden && document.querySelector('[data-forma-revision]').textContent === 'Revision 1'`)
+	page.MustWait(`() => {
+		const image = document.querySelector('[data-forma-fallback]');
+		return image.checkVisibility() && image.naturalWidth > 0 && image.src.endsWith('/artifacts/png?revision=1') &&
+			!document.querySelector('[data-forma-fallback-note]').hidden && document.querySelector('[data-forma-revision]').textContent === 'Revision 1';
+	}`)
 	openLayerling := page.MustElement(`[data-forma-action="open-layerling"]`)
 	openParts := page.MustElement(`[data-forma-action="open-layerling-parts"]`)
 	layerlingEnabled.Store(false)
@@ -459,7 +479,7 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`
 	current.Store(4)
 	finished.Store(true)
 	page.MustWait(`() => document.querySelector('[data-forma-revision]').textContent === 'Revision 4' &&
-		document.querySelector('[data-forma-fallback]').hidden`)
+		document.querySelector('[data-forma-loading]').hidden && document.querySelector('[data-forma-fallback]').hidden`)
 	if !page.MustEval(`() => document.querySelector('.forma-viewport canvas') === liveFormaCanvas &&
 		!document.querySelector('[data-forma-action="export"]').disabled`).Bool() {
 		t.Fatal("completion did not replace the draft with the saved revision in the existing viewer")

@@ -61,8 +61,10 @@
   stale loads on selection changes, cancellation and window close. A failed
   stage keeps the last checked preview visible. Restore the saved selection on
   a stopped or failed job. A successful job selects its saved revision.
-  The viewer renders on changes and uses the matching PNG when GLB or WebGL
-  fails. Dispose observers, controls, scene assets and the renderer on library
+  The viewer renders on changes. For saved revisions, keep the loading indicator
+  visible until the first 3D frame. Show the matching PNG on the stage only
+  if GLB or WebGL fails. Library thumbnails remain independent.
+  Dispose observers, controls, scene assets and the renderer on library
   selection change or window close. Reopening resumes observation by the stored
   job ID without resubmitting its prompt.
 - The view tools own a **Rotate** popover with ±90° turns about X, Y and Z.
