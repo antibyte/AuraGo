@@ -61,6 +61,11 @@ CPU only when allowed. Otherwise it reports that the GPU is reserved. The last
 release warms a previously resident Nano model again, including after an error
 or cancellation. Active calls and inference are protected.
 
+[ACE Music](https://acemusic.ai) V1 Flash can request the same reservation
+when a single local AMD adapter lacks free physical VRAM. A parked Nano
+session waits for both Flash and SVG Magic to release their holds before
+warming again. See [local music](ace-step-local.md).
+
 ## Sources
 
 The [Q5_K conversion](https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF/tree/e6ea048e799a67d0d41085ccb48d72f34a6aaecb)

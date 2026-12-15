@@ -78,6 +78,16 @@ def check(value):
     for backend, image in value["images"].items():
         assert backend in ("cuda", "rocm", "xpu", "vulkan", "cpu")
         assert image.startswith("ghcr.io/antibyte/aurago-acestep-") and "@sha256:" in image
+    flash = value['flash']
+    assert flash['repo'] == 'audio-cpp/ACE-Music-V1-Flash-GGUF'
+    assert len(flash['revision']) == len(flash['upstream_commit']) == 40
+    dockerfile = (DEST.parent / 'runtime/Dockerfile.vulkan').read_text()
+    assert 'ARG AUDIOCPP=' + flash['upstream_commit'] in dockerfile.splitlines()
+    name = 'ace-music-v1-flash-q4_0.gguf'
+    assert set(flash['models']) == {name}
+    entry = flash['models'][name]
+    assert entry['size'] > 0 and len(bytes.fromhex(entry['sha256'])) == 32
+    assert entry['url'] == f"https://huggingface.co/{flash['repo']}/resolve/{flash['revision']}/{name}"
     if 'vulkan' in value:
         native = value['vulkan']
         assert len(native['upstream_commit']) == 40 and len(native['ggml_commit']) == 40

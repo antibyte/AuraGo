@@ -7580,7 +7580,7 @@ registration lives in `internal/desktop/types.go`.
   Emits `state, change, favorite, delete, template, download, expand,
   needmore, error, visualizer-unavailable`.
 - `noisemaker-create.js` — `window.NoisemakerCreate = { create(deps), PRESETS }`;
-  Simple/Custom modes, genre presets, AI enhance, local ACE-Step controls,
+  Simple/Custom modes, genre presets, AI enhance, local music controls,
   progress + result card; the root carries the current mode as
   `data-nm-create-mode`; the segment buttons carry
   `data-nm-mode="simple|custom"`. Emits `generate, change, mode, play-result,
@@ -7588,6 +7588,10 @@ registration lives in `internal/desktop/types.go`.
   Read-only mode blocks generation and enhancement at both UI and action entry
   points. Validate retained local controls in both modes; show the cover toggle
   in both modes and required lyrics when the local model has no language model.
+  Flash requires lyrics or instrumental and 10–120 seconds even before the
+  first profile exists. Allow demand start in standby. Keep the visible
+  [ACE Music](https://acemusic.ai) link in the header for Flash generation and
+  playback, including compact mode. Verify `TestLocalMusicNoisemakerBrowser`.
   Enhancement results may only replace the unchanged field of the latest
   request. `TestDesktopNoisemakerAuditBrowser` covers these flows and compact
   list geometry in Standard and Fruity themes.

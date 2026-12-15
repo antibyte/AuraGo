@@ -15,6 +15,63 @@ import vulkan_runtime as runtime
 import patch_vulkan
 
 
+class FlashContract(unittest.TestCase):
+    def test_selected_model_download_and_restart(self):
+        device = {'id': 'vulkan:2', 'name': 'fixture', 'uuid': '0000:03:00.0', 'driver': 'fixture',
+                  'index': 0, 'total_gb': 8, 'free_gb': 6, 'verified': True, 'backend': 'vulkan'}
+        release = json.loads((Path(__file__).parent.parent / 'release.json').read_text()) if not runtime.common.RELEASE else runtime.common.RELEASE
+        with tempfile.TemporaryDirectory() as directory, \
+             patch.dict(os.environ, AURAGO_MUSIC_MODEL='ace-music-v1-flash-q4', AURAGO_DEVICE_PCI=device['uuid'],
+                        AURAGO_REQUALIFY='false', AURAGO_VRAM_RESERVE_GB='1'), \
+             patch.object(runtime.common, 'MODELS', Path(directory)), patch.object(runtime.common, 'CACHE', Path(directory)), \
+             patch.object(runtime.common, 'RELEASE', release), patch.object(runtime.common, 'memory_gb', return_value=8), \
+             patch.object(runtime.shutil, 'disk_usage', return_value=Mock(free=12 << 30)), \
+             patch.object(runtime, 'AUDIO', Path(directory)), patch.object(runtime, 'PROFILE', None), \
+             patch.object(runtime, 'STATE', {}), patch.object(runtime, 'probe', return_value={'devices': [device]}), \
+             patch.object(runtime.common, 'download_file') as download, patch.object(runtime, 'start_step_worker') as start, \
+             patch.object(runtime, 'render', return_value=(Mock(), 10)) as render:
+            with self.assertRaisesRegex(RuntimeError, 'insufficient_vram'):
+                runtime.choose_profile(device, 1.1, use_flash=True)
+            runtime.initialize()
+            self.assertTrue(runtime.STATE.get('ready'), runtime.STATE)
+            self.assertEqual(runtime.PROFILE['model'], runtime.flash.MODEL)
+            self.assertNotEqual(runtime.PROFILE['fingerprint'], runtime.choose_profile(device, 1)['fingerprint'])
+            download.assert_called_once_with(release['flash']['models'][runtime.flash.MODEL],
+                                             Path(directory) / 'flash' / runtime.flash.MODEL)
+            runtime.initialize()
+            render.assert_called_once()
+            self.assertEqual(render.call_args.args[0]['duration'], 10)
+            start.assert_not_called()
+            os.environ['AURAGO_REQUALIFY'] = 'true'
+            runtime.initialize()
+            self.assertEqual(render.call_count, 2)
+
+    def test_command_is_private_and_gpu_bound(self):
+        profile = {'model': runtime.flash.MODEL, 'lm_model': '', 'max_duration': 120}
+        body = {'prompt': 'Piano', 'lyrics': '[Instrumental]', 'audio_duration': 30, 'vocal_language': 'de',
+                'use_random_seed': False, 'seed': 0, 'bpm': 104}
+        request = runtime.generation_request(body, profile)
+        with patch.dict(os.environ, ACESTEP_API_KEY='test-only', GGML_VK_DISABLE_F16='0'), \
+             patch.object(subprocess, 'run', return_value=Mock(returncode=0)) as run:
+            runtime.flash.synthesize(request, 2, Path('out.part'))
+            call = run.call_args_list[0]
+            args = call.args[0]
+            self.assertNotIn('ACESTEP_API_KEY', call.kwargs['env'])
+            self.assertEqual(call.kwargs['env']['GGML_BACKEND'], 'Vulkan2')
+            self.assertEqual(call.kwargs['env']['GGML_VK_DISABLE_F16'], '1')
+            for flag, value in [('--seed', '0'), ('--backend', 'vulkan'), ('--device', '2'), ('--text', 'Piano, 104 BPM')]:
+                self.assertEqual(args[args.index(flag) + 1], value)
+            for option in ('decoder_implicit_gemm=false', 'mem_saver=true', 'duration_sec=30'):
+                self.assertIn(option, args)
+            self.assertFalse(any(arg.startswith(('lyrics=', 'language=')) for arg in args))
+            self.assertEqual(run.call_args.args[0][0], 'ffmpeg')
+        body['lyrics'] = '[Verse]\nHallo --out test.wav'
+        args = runtime.flash.command(runtime.generation_request(body, profile), 0, 'song.wav')
+        self.assertIn('lyrics=' + body['lyrics'], args)
+        self.assertIn('language=de', args)
+        self.assertEqual(args.count('--out'), 1)
+
+
 class VulkanContract(unittest.TestCase):
     def profile(self, free=10, conservative=False):
         device = {'id': 'vulkan:0', 'name': 'fixture', 'uuid': '0000:05:00.0', 'driver': 'fixture',

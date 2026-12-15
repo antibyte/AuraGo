@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"aurago/internal/config"
 	"aurago/internal/dockerutil"
 )
 
@@ -254,7 +255,11 @@ func (m *Manager) detect(ctx context.Context, w desired) (Device, error) {
 		return Device{}, fmt.Errorf("acestep_requires_linux_amd64_engine")
 	}
 	backends := []string{w.Local.Backend}
-	if w.Local.Backend == "auto" {
+	minFree := 4.0
+	if w.Local.Model == config.LocalMusicFlash {
+		backends = []string{"vulkan"}
+		minFree = 5
+	} else if w.Local.Backend == "auto" {
 		// Vulkan probes the Docker host across GPU vendors without downloading
 		// the large ROCm/XPU runtimes just to discover unsupported hardware.
 		backends = []string{"cuda", "vulkan"}
@@ -276,13 +281,13 @@ func (m *Manager) detect(ctx context.Context, w desired) (Device, error) {
 		}
 		probed, err := m.probeContainer(ctx, backend, nil)
 		if err != nil {
-			if w.Local.Backend != "auto" {
+			if w.Local.Backend != "auto" || w.Local.Model == config.LocalMusicFlash {
 				return Device{}, err
 			}
 			continue
 		}
 		for _, d := range probed {
-			if d.Backend == backend && d.Verified && (backend == "cpu" || d.FreeGB-*w.Local.VRAMReserveGB >= 4) {
+			if d.Backend == backend && d.Verified && (backend == "cpu" || d.FreeGB-*w.Local.VRAMReserveGB >= minFree) {
 				devices = append(devices, d)
 			}
 		}
@@ -305,6 +310,9 @@ func selectDevice(devices []Device, selected string) (Device, error) {
 }
 
 func (m *Manager) createRuntime(ctx context.Context, w desired, device Device, conservative bool) error {
+	if w.Local.Model == config.LocalMusicFlash && device.Backend != "vulkan" {
+		return fmt.Errorf("acestep_no_compatible_gpu")
+	}
 	for _, name := range []string{ModelVolume, CacheVolume} {
 		var info struct{ Labels map[string]string }
 		code, err := m.docker.DoJSON(ctx, "GET", "volumes/"+name, nil, &info)
@@ -338,6 +346,9 @@ func (m *Manager) createRuntime(ctx context.Context, w desired, device Device, c
 	if device.Backend == "vulkan" {
 		// Render-node confinement can renumber Vulkan devices inside the worker.
 		env = append(env, "AURAGO_DEVICE_PCI="+device.UUID)
+		if w.Local.Model == config.LocalMusicFlash {
+			env = append(env, "AURAGO_MUSIC_MODEL="+config.LocalMusicFlash)
+		}
 	}
 	reference := manifest().Images[device.Backend]
 	env = append(env, "AURAGO_IMAGE_PIN="+reference)
@@ -355,6 +366,11 @@ func (m *Manager) createRuntime(ctx context.Context, w desired, device Device, c
 }
 
 func (m *Manager) waitReady(ctx context.Context, expectedImage string) error {
+	// A rollback can restore a different model than the newly requested one.
+	return m.waitReadyFor(ctx, expectedImage, nil)
+}
+
+func (m *Manager) waitReadyFor(ctx context.Context, expectedImage string, local *config.LocalMusicConfig) error {
 	for {
 		var status runtimeStatus
 		if err := m.request(ctx, "GET", "/aurago/status", nil, &status); err == nil {
@@ -371,6 +387,9 @@ func (m *Manager) waitReady(ctx context.Context, expectedImage string) error {
 				}
 				if !status.Profile.Device.Verified || status.Profile.Model == "" || status.Profile.Fingerprint == "" {
 					return fmt.Errorf("acestep_invalid_attestation")
+				}
+				if local != nil && !status.Profile.matchesModel(*local) {
+					return fmt.Errorf("acestep_profile_changed")
 				}
 				m.mu.Lock()
 				m.status.Profile = &status.Profile
@@ -436,9 +455,11 @@ func (m *Manager) install(ctx context.Context, w desired) error {
 			return err
 		}
 	}
-	// Release our own allocation before comparing available GPU memory. Other
-	// local workloads remain untouched throughout profiling and rollback.
+	// Release our own allocation before comparing available GPU memory.
 	device, err := m.detect(ctx, w)
+	if err == nil {
+		err = m.prepareFlash(ctx, w, device)
+	}
 	if err != nil {
 		if exists && (info.State.Running || hasBackup) && ctx.Err() == nil {
 			restore, cancel := context.WithTimeout(m.ctx, 10*time.Minute)
@@ -461,7 +482,7 @@ func (m *Manager) install(ctx context.Context, w desired) error {
 	for attempt := 0; attempt < 2; attempt++ {
 		err = m.createRuntime(ctx, w, device, attempt == 1)
 		if err == nil {
-			err = m.waitReady(ctx, manifest().Images[device.Backend])
+			err = m.waitReadyFor(ctx, manifest().Images[device.Backend], &w.Local)
 		}
 		if err == nil {
 			break
@@ -472,7 +493,7 @@ func (m *Manager) install(ctx context.Context, w desired) error {
 		if removeErr != nil {
 			return fmt.Errorf("acestep_cleanup_failed")
 		}
-		if safeError(err) != "acestep_out_of_memory" {
+		if w.Local.Model == config.LocalMusicFlash || safeError(err) != "acestep_out_of_memory" {
 			break
 		}
 	}

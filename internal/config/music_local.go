@@ -6,10 +6,14 @@ import (
 	"strings"
 )
 
-const LocalMusicProviderID = "aurago-acestep-local"
+const (
+	LocalMusicProviderID = "aurago-acestep-local"
+	LocalMusicFlash      = "ace-music-v1-flash-q4"
+)
 
 // LocalMusicConfig contains user choices, never runtime credentials or image URLs.
 type LocalMusicConfig struct {
+	Model          string   `yaml:"model,omitempty" json:"model,omitempty"`
 	Backend        string   `yaml:"backend" json:"backend"`
 	Device         string   `yaml:"device" json:"device"`
 	VRAMReserveGB  *float64 `yaml:"vram_reserve_gb,omitempty" json:"vram_reserve_gb,omitempty"`
@@ -17,6 +21,10 @@ type LocalMusicConfig struct {
 }
 
 func (c LocalMusicConfig) Defaults() LocalMusicConfig {
+	// Preserve the fingerprint of pre-selector ACE-Step installations.
+	if c.Model == "acestep" {
+		c.Model = ""
+	}
 	if c.Backend == "" {
 		c.Backend = "auto"
 	}
@@ -35,6 +43,13 @@ func (c LocalMusicConfig) Defaults() LocalMusicConfig {
 
 func (c LocalMusicConfig) Validate() error {
 	c = c.Defaults()
+	if c.Model != "" && c.Model != LocalMusicFlash {
+		return fmt.Errorf("music_generation.local.model must be acestep or %s", LocalMusicFlash)
+	}
+	if c.Model == LocalMusicFlash && (!oneOf(c.Backend, "auto", "vulkan") ||
+		(c.Device != "auto" && !strings.HasPrefix(c.Device, "vulkan:"))) {
+		return fmt.Errorf("ACE Music V1 Flash requires auto or Vulkan and a Vulkan device")
+	}
 	if !oneOf(c.Backend, "auto", "cuda", "rocm", "xpu", "vulkan", "cpu") {
 		return fmt.Errorf("music_generation.local.backend must be auto, cuda, rocm, xpu, vulkan or cpu")
 	}

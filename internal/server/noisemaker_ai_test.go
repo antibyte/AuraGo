@@ -75,6 +75,25 @@ func noisemakerPromptText(req openai.ChatCompletionRequest) string {
 
 const noisemakerEnhancePath = "/api/desktop/noisemaker/enhance"
 
+func TestNoisemakerFlashCapabilitiesBeforeFirstStart(t *testing.T) {
+	cfg := noisemakerLocalConfig(t)
+	cfg.MusicGeneration.Local.Model = config.LocalMusicFlash
+	if limit := (&Server{}).storymakerMusicProfileMax(cfg); limit != 120 {
+		t.Fatalf("unexpected first-use Storymaker limit %d", limit)
+	}
+	rec := httptest.NewRecorder()
+	handleNoisemakerState(&Server{Cfg: cfg, Logger: slog.Default()}).ServeHTTP(rec,
+		httptest.NewRequest(http.MethodGet, "/api/desktop/noisemaker/state", nil))
+	var state map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &state); err != nil {
+		t.Fatal(err)
+	}
+	if state["model"] != config.LocalMusicFlash || state["supports_controls"] != true ||
+		state["supports_lyrics"] != true || state["provider_type"] != "acestep" {
+		t.Fatalf("unexpected Flash state: %v", state)
+	}
+}
+
 func TestNoisemakerLocalHelpersRunOnlyOnClick(t *testing.T) {
 	calls := 0
 	s := &Server{Cfg: noisemakerLocalConfig(t), Logger: slog.Default(), LLMClient: noisemakerRecordingChatClient{content: "[Verse 1]\nla", calls: &calls}}

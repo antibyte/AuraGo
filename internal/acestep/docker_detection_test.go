@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"aurago/internal/config"
 	"aurago/internal/dockerutil"
 )
 
@@ -26,13 +27,16 @@ func TestDetectPullsOnlySelectedBackends(t *testing.T) {
 	lowMemory := vulkan
 	lowMemory.FreeGB = 4
 	for _, tc := range []struct {
-		name, backend, selected, kernel string
-		nvidia                          bool
-		devices                         []Device
-		wantBackends                    []string
-		wantDevice                      string
+		name, backend, selected, kernel, model string
+		nvidia                                 bool
+		devices                                []Device
+		wantBackends                           []string
+		wantDevice                             string
 	}{
 		{name: "amd_auto", devices: []Device{vulkan}, wantBackends: []string{"vulkan"}, wantDevice: "vulkan:0"},
+		{name: "flash_vulkan_only", model: config.LocalMusicFlash, nvidia: true, devices: []Device{cuda, vulkan}, wantBackends: []string{"vulkan"}, wantDevice: "vulkan:0"},
+		{name: "flash_reserve", model: config.LocalMusicFlash, devices: []Device{{ID: "vulkan:0", Backend: "vulkan", FreeGB: 5.9, Verified: true}}, wantBackends: []string{"vulkan"}},
+		{name: "flash_wsl", model: config.LocalMusicFlash, kernel: "microsoft-WSL2", nvidia: true, devices: []Device{cuda, vulkan}},
 		{name: "nvidia_auto", nvidia: true, devices: []Device{cuda, vulkan}, wantBackends: []string{"cuda", "vulkan"}, wantDevice: "cuda:0"},
 		{name: "largest_free_memory", nvidia: true, devices: []Device{{ID: "cuda:0", Backend: "cuda", FreeGB: 8, Verified: true}, vulkan}, wantBackends: []string{"cuda", "vulkan"}, wantDevice: "vulkan:0"},
 		{name: "wsl_cuda", kernel: "microsoft-standard-WSL2", devices: []Device{cuda}, wantBackends: []string{"cuda"}, wantDevice: "cuda:0"},
@@ -128,6 +132,7 @@ func TestDetectPullsOnlySelectedBackends(t *testing.T) {
 			m.docker = dockerutil.NewClient(strings.Replace(docker.URL, "http://", "tcp://", 1), time.Second)
 			defer m.docker.CloseIdleConnections()
 			want := m.want
+			want.Local.Model = tc.model
 			if tc.backend != "" {
 				want.Local.Backend = tc.backend
 			}

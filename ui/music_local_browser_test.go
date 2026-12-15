@@ -122,6 +122,24 @@ func TestLocalMusicConfigBrowser(t *testing.T) {
 	if !page.MustEval(`() => !document.querySelector('#music-local-status').textContent.includes('%') && !document.querySelector('#music-local-progress').hidden && !document.querySelector('#music-local-progress').hasAttribute('value')`).Bool() {
 		t.Fatal("model loading displays stale download progress")
 	}
+	if !page.MustEval(`() => {
+    const field = name => document.querySelector('[data-path="music_generation.local.'+name+'"]');
+    const select = (name, value) => {const e=field(name); e.value=value; e.dispatchEvent(new Event('change',{bubbles:true}));};
+    if (field('model')?.value !== '' || field('model').selectedOptions[0].text !== 'ACE-Step 1.5') return false;
+    select('backend','cuda');
+    select('device','cuda:1');
+    select('timeout_seconds','1690');
+    select('model','ace-music-v1-flash-q4');
+    const local = configData.music_generation.local;
+    const ok = local.model==='ace-music-v1-flash-q4' && local.backend==='auto' && local.device==='auto' &&
+        field('vram_reserve_gb').value==='0' && field('timeout_seconds').value==='1690' && field('device').value==='auto' && field('backend').options.length===2 &&
+        field('backend').options[1].value==='vulkan' && !!document.querySelector('[data-music-flash-help] a[href="https://acemusic.ai"]') &&
+        musicLocalError('acestep_no_compatible_gpu').includes('5 GiB') && isDirty;
+    select('model','');
+    return ok && !document.querySelector('[data-music-flash-help]') && field('backend').options.length===6;
+  }`).Bool() {
+		t.Fatal("Flash selection, device reset, license link or switching back to ACE-Step failed")
+	}
 }
 
 func TestLocalMusicNoisemakerBrowser(t *testing.T) {
@@ -168,6 +186,27 @@ func TestLocalMusicNoisemakerBrowser(t *testing.T) {
 	if page.MustEval(`() => requests.some(r=>r.path.startsWith('/api/music-generation'))`).Bool() {
 		t.Fatal("desktop used admin surface")
 	}
+	page.MustEval(`() => {
+    NoisemakerApp.dispose('music-test');
+    caps.model='ace-music-v1-flash-q4';caps.provider_type='acestep';caps.local={state:'standby',ready:false};
+    NoisemakerApp.render(document.getElementById('host'),'music-test',ctx);
+  }`)
+	waitForJSBool(t, page, `() => !!document.querySelector('.nm-music-credit:not([hidden])')`)
+	page.MustEval(`() => document.querySelector('[data-nm-mode="custom"]').click()`)
+	if !page.MustEval(`() => {
+    const credit=document.querySelector('.nm-music-credit');
+    const box=credit.getBoundingClientRect();
+    const input = (field,value) => {const e=document.querySelector('[data-nm-field="'+field+'"]'); if(e.type==='checkbox') e.checked=value; else e.value=value; e.dispatchEvent(new Event('input',{bubbles:true}));};
+    input('idea','Piano');
+    input('instrumental',false);
+    const lyricsRequired = !document.querySelector('[data-nm-lyrics-required-hint]').hidden && document.querySelector('[data-nm-create-btn]').disabled;
+    input('instrumental',true);
+    return lyricsRequired && credit.href==='https://acemusic.ai/' && credit.textContent==='ACE Music' && box.width>0 && box.right<=360 &&
+        document.querySelector('[data-nm-field="duration_seconds"]').max==='120' &&
+        !document.querySelector('[data-nm-create-btn]').disabled;
+  }`).Bool() {
+		t.Fatal("Flash credit, standby generation or first-use limits missing on a narrow screen")
+	}
 	page.MustEval(`() => NoisemakerApp.dispose('music-test')`)
 }
 
@@ -182,17 +221,19 @@ func TestLocalMusicLocaleCoverage(t *testing.T) {
 			if strings.Contains(file, "/desktop/") {
 				prefix = "desktop.noisemaker_local_"
 			}
-			for _, state := range strings.Fields("disabled probing downloading starting loading testing ready busy stopped error") {
+			for _, state := range strings.Fields("disabled standby probing downloading starting loading testing ready busy stopped error") {
 				if values[prefix+state] == "" {
 					t.Errorf("missing %s in %s", state, file)
 				}
 			}
 			if !strings.Contains(file, "/desktop/") {
-				for _, key := range strings.Fields("action_start action_stop action_recheck action_start_done action_stop_done action_recheck_done action_pending action_failed status_unavailable") {
+				for _, key := range strings.Fields("flash_help flash_license flash_gpu vram_busy action_start action_stop action_recheck action_start_done action_stop_done action_recheck_done action_pending action_failed status_unavailable") {
 					if values["config.music_gen."+key] == "" {
 						t.Errorf("missing %s in %s", key, file)
 					}
 				}
+			} else if values["desktop.noisemaker_vram_busy"] == "" {
+				t.Errorf("missing Noisemaker reservation hint in %s", file)
 			}
 		}
 	}

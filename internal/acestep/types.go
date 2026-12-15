@@ -10,16 +10,20 @@ import (
 	"math"
 	"regexp"
 	"strings"
+
+	"aurago/internal/config"
 )
 
 const (
-	Owner         = "acestep"
-	ContainerName = "aurago-acestep"
-	ModelVolume   = "aurago_acestep_models"
-	CacheVolume   = "aurago_acestep_cache"
-	VaultKey      = "acestep_runtime_key"
-	listenPort    = "18083"
-	maxAudioBytes = 64 << 20
+	Owner            = "acestep"
+	ContainerName    = "aurago-acestep"
+	ModelVolume      = "aurago_acestep_models"
+	CacheVolume      = "aurago_acestep_cache"
+	VaultKey         = "acestep_runtime_key"
+	listenPort       = "18083"
+	maxAudioBytes    = 64 << 20
+	flashModel       = "ace-music-v1-flash-q4_0.gguf"
+	FlashMaxDuration = 120
 )
 
 //go:embed release.json
@@ -114,6 +118,17 @@ type Profile struct {
 	Fingerprint    string  `json:"fingerprint"`
 
 	ComputePrecision string `json:"compute_precision,omitempty"`
+}
+
+// The same signed Vulkan image supports both families. Check the effective
+// model as well as the image before accepting a new or resumed worker.
+func (p Profile) matchesModel(local config.LocalMusicConfig) bool {
+	if local.Model != config.LocalMusicFlash {
+		return p.Model != flashModel
+	}
+	return p.Model == flashModel && p.Device.Backend == "vulkan" && p.Device.Verified &&
+		p.Quantization == "Q4_0" && p.ComputePrecision == "fp32" && p.LMModel == "" &&
+		p.MaxDuration == FlashMaxDuration
 }
 
 type Status struct {

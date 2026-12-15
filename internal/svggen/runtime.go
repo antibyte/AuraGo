@@ -125,6 +125,29 @@ func availableDevice(output, backend, drmRoot string) (Device, error) {
 	return best, nil
 }
 
+// LocalAMDDevice checks a Docker-probed PCI identity against a single local
+// render node. Never infer adapter identity from a Vulkan ordinal or use GTT
+// as physical headroom. Unknown topologies cannot authorize speech parking.
+func LocalAMDDevice(pci, name string) (Device, bool) {
+	return localAMDDevice("/sys/class/drm", pci, name)
+}
+
+func localAMDDevice(root, pci, name string) (Device, bool) {
+	if pci == "" || strings.TrimSpace(name) == "" {
+		return Device{}, false
+	}
+	nodes, err := filepath.Glob(filepath.Join(root, "renderD*"))
+	if err != nil || len(nodes) != 1 {
+		return Device{}, false
+	}
+	event, err := os.ReadFile(filepath.Join(nodes[0], "device", "uevent"))
+	if err != nil || !slices.Contains(strings.Fields(string(event)), "PCI_SLOT_NAME="+pci) {
+		return Device{}, false
+	}
+	total, free := reservedAMDVRAM(root)
+	return Device{Backend: "vulkan", Name: name, TotalMiB: total, FreeMiB: free, visible: 1}, total > 0
+}
+
 // reservedAMDVRAM reads the VRAM of an unambiguous AMD render device from
 // Linux DRM sysfs. GTT and other shared memory are outside this reservation.
 func reservedAMDVRAM(drmRoot string) (totalMiB, freeMiB int) {

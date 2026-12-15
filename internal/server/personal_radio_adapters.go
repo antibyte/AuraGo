@@ -196,10 +196,10 @@ func (s *Server) personalRadioGenerate(ctx context.Context, p personalradio.Stat
 	duration := 120.0
 	if cfg.UsesLocalMusic() && s.LocalMusic != nil {
 		st := s.LocalMusic.Status()
-		if !st.Ready || st.Profile == nil {
+		if (!st.Ready || st.Profile == nil) && (st.State != "standby" || st.Pending) {
 			return out, errors.New("radio_music_unavailable")
 		}
-		if duration > float64(st.Profile.MaxDuration) {
+		if st.Profile != nil && duration > float64(st.Profile.MaxDuration) {
 			duration = float64(st.Profile.MaxDuration)
 		}
 	}

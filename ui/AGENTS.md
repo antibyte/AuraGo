@@ -347,6 +347,11 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 ## Local Contracts
 
+- Music Generation exposes ACE-Step by default and optional ACE Music V1
+  Flash Q4 under the same local provider. Keep model switching draft-safe,
+  constrain Flash to Auto/Vulkan and retain the model terms link. Verify
+  `TestLocalMusicConfigBrowser` and `TestLocalMusicLocaleCoverage`.
+
 - Speech to text mounts `cfg/local_asr.js` under `whisper`. Keep verified install, repair, testing, disablement and removal on the dedicated admin API. Show disk, RAM, VRAM and CPU consent before activation. Preserve unrelated drafts and guard asynchronous status by the mounted panel. Verify `TestConfigNanoBrowser`.
 - Chat resolves microphone policy before browser recognition. A Nano capture uses the server recorder and binds the upload to the chosen mode. Preserve explicit Speech Lab capture and its turn token. Regenerate the chat runtime and main bundles after changes.
 

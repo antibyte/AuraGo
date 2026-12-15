@@ -10,6 +10,10 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
 
 ## Local Contracts
 
+- `generate-acestep-manifest.py` preserves separately reviewed Flash Q4 pins.
+  Its offline check matches the audio.cpp revision to the Vulkan Dockerfile.
+  The image workflow supplies the signed digest. See `../internal/acestep/AGENTS.md`.
+
 - `wasbas/build-examples.py` packs the offline WasBas gallery into a sorted ZIP with fixed metadata. Regenerate and verify it as described in `../internal/wasbas/AGENTS.md`.
 - `build-ecalc-catalog.py` stores the sorted catalog YAML with fixed ZIP metadata and compresses the archive with XZ. Regenerate and verify it as described in `../internal/ecalc/AGENTS.md`.
 - `build_beyond_art.py` imports the base atlas and delegates `--scenes <rawdir>` to

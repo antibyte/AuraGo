@@ -125,7 +125,7 @@ Tools for making things, from code to CAD.
 | **Video Studio** | Multitrack editor with keyframes, LUTs, masks, chroma key, a WebGL2 preview and FFmpeg export. Off by default | [Guide](documentation/video-studio.md) |
 | **Synth Studio** | Five workspace modes with a library drawer, 3D knobs and faders, a master knob with a dB readout, live EQ curves, a piano roll, Web MIDI input and a Strudel live-coding mode | [Guide](documentation/synth-studio.md) |
 | **Storymaker** | Illustrated explainer videos: stage scenes, write the narration, pick a voice and music, export an MP4, then continue in Video Studio. The AI author writes the film from a topic | [Guide](documentation/storymaker.md) · [Chapter 34](documentation/manuals/en/34-storymaker.md) |
-| **Noisemaker** | AI music studio with a library and player. Local ACE-Step is optional | [ACE-Step](documentation/ace-step-local.md) |
+| **Noisemaker** | AI music studio with a library and player. Choose ACE-Step or [ACE Music](https://acemusic.ai) V1 Flash for local songs | [Local music](documentation/ace-step-local.md) |
 | **Pixel** | Image editor with filters, crop, resize and optional AI generation | [Virtual Desktop](documentation/manuals/en/04-webui.md#virtual-desktop) |
 | **Game Maker** | Single-player 2D, 3D and voxel browser games with a sprite library | [2D/3D](documentation/game-maker-studio.md) · [Voxel](documentation/game-maker-voxel.md) |
 | **Homepage Studio** | Build, validate and deploy managed website projects, with 25 DESIGN.md templates | [Virtual Desktop](documentation/manuals/en/04-webui.md#virtual-desktop) |

@@ -84,7 +84,8 @@
         return '<div class="noisemaker-app">' +
             '<header class="nm-header">' +
                 '<div class="nm-brand"><span class="nm-brand-icon" aria-hidden="true">♪</span>' +
-                    '<div><strong>' + esc(t('desktop.noisemaker_title')) + '</strong><span>' + esc(t('desktop.noisemaker_subtitle')) + '</span></div></div>' +
+                    '<div><strong>' + esc(t('desktop.noisemaker_title')) + '</strong><span data-nm-subtitle>' + esc(t('desktop.noisemaker_subtitle')) + '</span>' +
+                    '<a class="nm-music-credit" href="https://acemusic.ai" target="_blank" rel="noopener noreferrer" hidden>ACE Music</a></div></div>' +
                 '<div class="nm-segment nm-pane-switch" role="tablist" data-nm-pane-switch hidden>' +
                     '<button type="button" class="nm-segment-btn is-active" role="tab" data-nm-pane-btn="create" aria-selected="true">' + esc(t('desktop.noisemaker_tab_create')) + '</button>' +
                     '<button type="button" class="nm-segment-btn" role="tab" data-nm-pane-btn="library" aria-selected="false">' + esc(t('desktop.noisemaker_tab_library')) + ' <span class="nm-tab-count" data-nm-track-count hidden>0</span></button>' +
@@ -134,10 +135,16 @@
 
     function syncHeader(S) {
         const caps = S.caps || {};
+        const flash = caps.supports_controls && caps.model === 'ace-music-v1-flash-q4';
+        const credit = qs(S, '.nm-music-credit');
+        if (credit) {
+            credit.hidden = !flash && !S.playingFlash;
+            qs(S, '[data-nm-subtitle]').hidden = !credit.hidden;
+        }
         const provider = qs(S, '[data-nm-provider]');
         if (provider) {
             provider.hidden = !caps.provider_type;
-            provider.textContent = caps.model ? caps.provider_type + ' · ' + caps.model : (caps.provider_type || '');
+            provider.textContent = flash ? 'Flash · Q4_0' : caps.model ? caps.provider_type + ' · ' + caps.model : (caps.provider_type || '');
         }
         const quota = qs(S, '[data-nm-quota]');
         if (quota) {
@@ -339,6 +346,8 @@
     function wirePlayer(S) {
         const P = S.player;
         P.on('state', payload => {
+            S.playingFlash = payload?.track?.model === 'ace-music-v1-flash-q4_0.gguf';
+            syncHeader(S);
             S.library.setPlaying(payload && payload.track ? payload.track.id : null, !!(payload && payload.playing));
             refreshMenus(S);
         });
@@ -527,6 +536,7 @@
             if (S.disposed) return;
             let message = (err && err.message) || S.t('desktop.noisemaker_error_unknown');
             if (err && err.body && err.body.code === 'lyrics_required') message = S.t('desktop.noisemaker_lyrics_required');
+            if (err && err.body && err.body.code === 'acestep_vram_busy') message = S.t('desktop.noisemaker_vram_busy');
             S.generation = Object.assign({}, S.generation, { active: false, error: message });
         } finally {
             if (!S.disposed) {

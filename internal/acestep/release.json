@@ -5,7 +5,7 @@
     "cuda": "ghcr.io/antibyte/aurago-acestep-cuda@sha256:554cc4cfa29adb8b16dad8672401b180b17a02c51e7e019cbc986e36ab858843",
     "rocm": "ghcr.io/antibyte/aurago-acestep-rocm@sha256:63471b6bd62c499cfe29309054286866888e0195fce891e861285941741ae08e",
     "xpu": "ghcr.io/antibyte/aurago-acestep-xpu@sha256:74df0e470a213031b7b2f043d6bd422611c7f8c46cfb4844acea64e5470690a9",
-    "vulkan": "ghcr.io/antibyte/aurago-acestep-vulkan@sha256:4ec0069f5aaccdba209037863a9e14d91cbb8f1bb2e89d758ace76140bdbc9d9"
+    "vulkan": "ghcr.io/antibyte/aurago-acestep-vulkan@sha256:da3ac9687f38d3c28010aa2cf785648aaf44c5ead57e8a4f92b2323a24190c18"
   },
   "models": {
     "vae": {
@@ -377,6 +377,18 @@
           "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
         }
       ]
+    }
+  },
+  "flash": {
+    "upstream_commit": "231079aeb4b763d88f2754e28ba58ec4d2532bde",
+    "repo": "audio-cpp/ACE-Music-V1-Flash-GGUF",
+    "revision": "42457c1b5915a7b74cd91cdcf0fbbed3bb77fcba",
+    "models": {
+      "ace-music-v1-flash-q4_0.gguf": {
+        "url": "https://huggingface.co/audio-cpp/ACE-Music-V1-Flash-GGUF/resolve/42457c1b5915a7b74cd91cdcf0fbbed3bb77fcba/ace-music-v1-flash-q4_0.gguf",
+        "size": 4889678528,
+        "sha256": "6c29a9a25f1f4f4d303f36437f0a7055d4ecffcedb7d6a8885d61370fb66b9b3"
+      }
     }
   },
   "vulkan": {

@@ -923,13 +923,16 @@ func storymakerMusicSeconds(durationMS, profileMax int) float64 {
 	return float64(seconds)
 }
 
-// storymakerMusicProfileMax is the ACE-Step profile limit, 0 when there is none.
+// storymakerMusicProfileMax returns the local model limit, 0 when unknown.
 func (s *Server) storymakerMusicProfileMax(cfg *config.Config) int {
 	if !cfg.UsesLocalMusic() {
 		return 0
 	}
 	if s.storymakerMusicOverride != nil {
 		return s.storymakerMusicOverride.profileMax
+	}
+	if cfg.MusicGeneration.Local.Model == config.LocalMusicFlash {
+		return acestep.FlashMaxDuration
 	}
 	manager := acestep.Default()
 	if manager == nil {

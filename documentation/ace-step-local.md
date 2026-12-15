@@ -1,15 +1,44 @@
-# Local ACE-Step music generation
+# Local music generation with ACE-Step and ACE Music
 
-Select **ACE-Step 1.5 — local** under Music Generation, keep Docker enabled with
+Select **Local music** under Music Generation, keep Docker enabled with
 write access, and save. The first music request or explicit **Start** loads
 the worker. First-time setup pulls the pinned runtime and model files, verifies
 the GPU and generates a short qualification clip. AuraGo parks the worker after
 120 seconds without a job. A later request reuses the qualified container and
 cached files. A manual **Stop** pauses demand starts until **Start** is selected.
 **Recheck** qualifies the hardware profile again. Connection Test checks
-authentication and loaded-model readiness.
+authentication and worker readiness without waking a parked worker.
 
-## Hardware
+## Choosing a local model
+
+ACE-Step 1.5 is the default for new and existing installations. Select
+[ACE Music](https://acemusic.ai) **V1 Flash · Q4_0** for a smaller peak GPU
+allocation than ACE-Step Turbo Q8 with a language model on the tested Radeon.
+Flash can take considerably longer. Try a 10 to 30 second instrumental first.
+The [model terms and acceptable use policy](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE)
+apply to Flash. Review them before enabling access for other users.
+
+- Set `music_generation.local.model` to `ace-music-v1-flash-q4` or leave it
+  empty for ACE-Step. The cloud model override is independent.
+- Flash uses **Auto** or **Vulkan** on a Linux/amd64 Docker engine. Auto
+  probes only Vulkan for Flash. The private worker downloads the single
+  [4.89 GB Q4_0 file](https://huggingface.co/audio-cpp/ACE-Music-V1-Flash-GGUF)
+  into the model volume's `flash` directory. Switching retains both caches.
+- Flash accepts 10–120 seconds. Provide lyrics for vocals or choose instrumental.
+  BPM is a prompt hint. The native process exits after every track, releasing
+  the model immediately. The HTTP adapter remains available for 120 seconds.
+- Flash needs at least 5 GiB of free Vulkan memory beyond the configured
+  reserve. On a single local AMD render device with matching PCI identity,
+  AuraGo also checks for 4.5 GiB of free physical VRAM plus the reserve.
+  Shared system memory can inflate the driver's reported budget.
+- Under physical memory pressure, AuraGo asks idle [Nano](local-asr.md) and
+  managed Speech Lab stages on the same GPU to park, checking after each
+  release. Active calls, inference, external services and remote Docker
+  engines are protected. If memory stays busy for 30 seconds, retry later.
+  [SVG Magic](svg-generator.md) holds new Flash jobs even while the HTTP
+  adapter is warm. It never interrupts a running song.
+
+## ACE-Step hardware
 
 Linux/amd64 Docker engines support CUDA, ROCm, Intel XPU and Vulkan when the actual
 container probe can execute on the device. Windows Docker Desktop/WSL2 supports
@@ -120,7 +149,10 @@ there is no unpinned-image or local-build fallback. The Docker proxy retains
 The same workflow also builds `runtime/Dockerfile.vulkan`; dispatch with
 `backend=vulkan` to publish only the additional image and preserve the other
 four digests. `python scripts/generate-acestep-manifest.py --write --vulkan`
-refreshes only GGUF metadata. The native source and GGML revision are pinned
+refreshes only ACE-Step GGUF metadata. Update the independent `flash` pins
+and the `AUDIOCPP` commit in the Vulkan Dockerfile together. The manifest
+check verifies the fixed model filename, repository, revision and source pin.
+The native source and GGML revision are pinned
 separately from the original Python upstream. Vulkan uses the same managed
 job/poll/audio contract through its adapter; native API access is never exposed
 to AuraGo browsers or agents. Model files remain in the shared model volume's

@@ -41,6 +41,8 @@ type Manager struct {
 	idleTimer          *time.Timer
 	gpuHolds           int
 	gpuAvailable       chan struct{}
+	admitFlash         FlashAdmission
+	releaseFlash       func() // protected by op, shared by qualification and the first song
 	manualStop         bool
 	probeOnly          bool
 	needsStop          bool
@@ -212,6 +214,7 @@ func (m *Manager) run() {
 }
 
 func (m *Manager) reconcile() {
+	defer m.finishFlash()
 	m.mu.Lock()
 	w := m.want
 	stopped := m.manualStop
@@ -383,7 +386,7 @@ func (m *Manager) testConnection(ctx context.Context) error {
 		return fmt.Errorf("acestep_models_not_ready")
 	}
 	current := m.Status().Profile
-	if current != nil && current.Fingerprint != info.Profile.Fingerprint {
+	if current != nil && (current.Fingerprint != info.Profile.Fingerprint || current.Model != info.Profile.Model) {
 		return fmt.Errorf("acestep_profile_changed")
 	}
 	return nil
@@ -394,6 +397,7 @@ func (m *Manager) Generate(ctx context.Context, params Params) (Audio, error) {
 		return Audio{}, fmt.Errorf("acestep_busy")
 	}
 	defer func() { m.op.Unlock(); m.signal() }()
+	defer m.finishFlash()
 	m.mu.Lock()
 	w := m.want
 	s := m.status
@@ -403,7 +407,12 @@ func (m *Manager) Generate(ctx context.Context, params Params) (Audio, error) {
 	if !w.Enabled || !w.Writable || stopped {
 		return Audio{}, fmt.Errorf("acestep_not_ready")
 	}
-	if _, err := params.Validate(600, true); err != nil {
+	flash := w.Local.Model == config.LocalMusicFlash
+	maxDuration := 600
+	if flash {
+		maxDuration = FlashMaxDuration
+	}
+	if _, err := params.Validate(maxDuration, !flash); err != nil {
 		return Audio{}, err
 	}
 	if !s.Ready || s.Profile == nil || (applied != "" && applied != fingerprint(w)) {
@@ -412,18 +421,33 @@ func (m *Manager) Generate(ctx context.Context, params Params) (Audio, error) {
 		}
 		s = m.Status()
 	}
-	if s.Profile == nil {
+	if s.Profile == nil || !s.Profile.matchesModel(w.Local) {
 		return Audio{}, fmt.Errorf("acestep_not_ready")
 	}
 	p, err := params.Validate(s.Profile.MaxDuration, s.Profile.LMModel != "")
 	if err != nil {
 		return Audio{}, err
 	}
+	// Flash has no resident native process. A ready HTTP adapter is still a
+	// cold GPU start. Check the hold again after qualification and serialize
+	// admission with HoldGPUStarts so SVG Magic cannot race a fresh load.
+	if flash {
+		if err := m.waitGPUStart(ctx); err != nil {
+			return Audio{}, err
+		}
+		if err := m.prepareFlash(ctx, w, s.Profile.Device); err != nil {
+			return Audio{}, err
+		}
+	}
 	jobCtx, cancel := context.WithTimeout(ctx, time.Duration(w.Local.TimeoutSeconds)*time.Second)
 	stopParent := context.AfterFunc(m.ctx, cancel)
 	defer stopParent()
 	defer cancel()
 	m.mu.Lock()
+	if flash && m.gpuHolds > 0 {
+		m.mu.Unlock()
+		return Audio{}, fmt.Errorf("acestep_vram_busy")
+	}
 	if m.manualStop || fingerprint(m.want) != fingerprint(w) {
 		m.mu.Unlock()
 		return Audio{}, fmt.Errorf("acestep_not_ready")

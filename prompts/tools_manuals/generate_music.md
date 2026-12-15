@@ -3,7 +3,7 @@
 Generate music from text prompts using AI music generation models.
 
 ## Supported Providers
-- **ACE-Step 1.5 local** — managed Docker runtime; no cloud key, GPU preferred, CPU opt-in
+- **Local music** runs ACE-Step 1.5 by default or [ACE Music](https://acemusic.ai) V1 Flash Q4 on Vulkan. The administrator selects the model.
 - **MiniMax** (`music-2.5+`, `music-2.5`) — High-quality AI music generation with lyrics support
 - **Google Lyria** (`lyria-3-clip-preview`, `lyria-3-pro-preview`) — Google's music generation via Gemini API
 
@@ -21,6 +21,14 @@ Generate music from text prompts using AI music generation models.
 
 ## Lyrics tags by provider
 Put each section tag on its own line in square brackets and separate sections with a blank line. Never write repeat notes such as `(x2)`; write repeated lines out.
+
+### ACE Music V1 Flash (local)
+- Use the same local duration, BPM, language and seed fields. Request 10 to
+  120 seconds. BPM is a prompt hint. Short jobs are faster on integrated GPUs.
+- Supply lyrics for vocals or set `instrumental` to true. Use simple section
+  tags such as `[Verse]` and `[Chorus]`.
+- Flash releases GPU memory after each job. When `acestep_vram_busy` is
+  returned, tell the user to retry after the current GPU job finishes.
 
 ### ACE-Step 1.5 (local)
 - A generation request loads an enabled ACE-Step worker on demand. The worker
@@ -68,7 +76,7 @@ The tool saves the generated audio as MP3 in `data/audio/` and registers it in t
 - `media_id` — ID in the media registry
 
 ## Notes
-- Local ACE-Step must be ready in Music Generation settings. One job runs at a time; `acestep_busy` means another job owns the worker. Do not change containers or retry in a tight loop.
+- Local music starts from standby on demand. One job runs at a time. `acestep_busy` means another job owns the worker. Do not change containers or retry in a tight loop.
 - The administrator can select CUDA, ROCm, Intel XPU, Vulkan or explicit CPU. Vulkan uses the managed acestep.cpp/GGUF runtime on Linux; use the same tool parameters and the active runtime's duration/lyrics limits.
 - Automatic hardware discovery uses CUDA/Vulkan on the Docker host. ROCm/XPU require an explicitly selected backend or concrete device, avoiding speculative multi-gigabyte image downloads. CPU still requires explicit selection.
 - Local lyrics generation requires a loaded local language model. Otherwise provide lyrics or choose instrumental. Never silently use a cloud LLM to work around `lyrics_required`.

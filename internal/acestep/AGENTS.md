@@ -1,4 +1,4 @@
-# Managed ACE-Step runtime
+# Managed local music
 
 ## Purpose and ownership
 
@@ -9,13 +9,26 @@ model/cache volumes, Vault authentication and serial generation.
 
 - `aurago-acestep-local` is a music-only provider. All callers use the shared
   music path, quantity limit and media registry; local music has zero cloud cost.
+- `music_generation.local.model` defaults to ACE-Step. Empty and `acestep`
+  preserve the original configuration fingerprint. `ace-music-v1-flash-q4`
+  selects only Vulkan on Linux/amd64. Both families share one protected worker.
+  Bind qualification to the family, image and hardware and check the effective
+  model on installation and resume. Never substitute one family for another.
+- Flash uses the `release.json.flash` Q4_0 pin and the matching audio.cpp
+  source in `Dockerfile.vulkan`. Preserve FP32 Vulkan arithmetic, memory saver
+  and tiled decoding. Only fetch Flash on selection. Require vocals to supply
+  lyrics, keep 10–120 s bounds and release weights on native process exit.
+- A ready Flash adapter still needs GPU admission for every song. Respect SVG
+  reservations and use server-owned speech parking under local AMD VRAM
+  pressure. Pair the release with the entire operation, including setup,
+  failure and cancellation. Hardware discovery alone must never park speech.
 - Keep Docker resource and Python secret-export protections. Browser and agent
   responses never contain the runtime key. Cancel/timeout stops actual inference.
 - Boot and configuration publish a standby worker. Generation and explicit Start
   load the qualified worker on demand. Stop an idle worker after 120 seconds or
   when SVG Magic requests memory on the same local adapter. Serialize parking with qualification and
   inference, keep the qualified container and model volumes, and block cold
-  starts during the bounded GPU reservation. Manual Stop is a separate intent.
+  starts during the bounded GPU wait. Manual Stop is a separate intent.
 - `release.json` pins images, models and effective Python model code; upstream
   replaces Hugging Face Python copies during loading. Downloads verify size/hash.
 - Restore the previous qualified container after failed/interrupted replacement.

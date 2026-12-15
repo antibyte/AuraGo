@@ -2112,6 +2112,7 @@ func newServerFromOptions(opts StartOptions) *Server {
 	bindRuViewOperationalHints(s.RuView, opts.PlannerDB, logger)
 	s.LocalASR = localasr.New(cfg.Directories.DataDir)
 	s.LocalMusic = acestep.New(cfg, opts.Vault, logger)
+	s.LocalMusic.SetFlashAdmission(s.admitFlashVRAM)
 	acestep.SetDefault(s.LocalMusic)
 	s.Go2RTCDiscovery = onvif.NewService(cfg.Runtime.BroadcastOK)
 	tools.SetDefaultGo2RTCManager(s.Go2RTC)

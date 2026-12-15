@@ -2,6 +2,25 @@ package config
 
 import "testing"
 
+func TestLocalMusicFlashRequiresVulkan(t *testing.T) {
+	for _, cfg := range []LocalMusicConfig{
+		{Model: "acestep", Backend: "cpu"}, {Model: LocalMusicFlash},
+		{Model: LocalMusicFlash, Backend: "vulkan", Device: "vulkan:2"},
+	} {
+		if err := cfg.Validate(); err != nil {
+			t.Errorf("%+v: %v", cfg, err)
+		}
+	}
+	for _, cfg := range []LocalMusicConfig{
+		{Model: "untrusted.gguf"}, {Model: LocalMusicFlash, Backend: "cpu"},
+		{Model: LocalMusicFlash, Backend: "cuda"}, {Model: LocalMusicFlash, Device: "rocm:0"},
+	} {
+		if cfg.Validate() == nil {
+			t.Errorf("accepted incompatible settings %+v", cfg)
+		}
+	}
+}
+
 func TestLocalMusicProviderSwitchClearsCloudCredentials(t *testing.T) {
 	c := &Config{}
 	c.MusicGeneration.Enabled = true

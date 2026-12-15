@@ -7,9 +7,66 @@ import (
 	"testing"
 	"time"
 
+	"aurago/internal/acestep"
+	"aurago/internal/config"
 	"aurago/internal/llamacpp"
+	"aurago/internal/localasr"
 	"aurago/internal/svggen"
 )
+
+func TestFlashAdmissionSharesNanoReservationWithoutHoldingMusic(t *testing.T) {
+	nano := localasr.New(t.TempDir())
+	defer nano.Close()
+	music := acestep.New(&config.Config{}, nil, nil)
+	defer music.Close()
+	s := &Server{LocalASR: nano, LocalMusic: music}
+	held := func() bool { return nano.Status(config.DefaultLocalASR()).Reserved }
+	device := svggen.Device{Name: "Radeon", Backend: "vulkan", TotalMiB: 8192, FreeMiB: 5632}
+	// No pressure or no confirmed adapter must leave speech entirely alone.
+	for _, known := range []bool{false, true} {
+		release, err := s.admitFlashOnAMD(t.Context(), 1, func() (svggen.Device, bool) { return device, known })
+		if release != nil || err != nil || held() {
+			t.Fatal("unnecessary reservation")
+		}
+	}
+	calls := 0
+	release, err := s.admitFlashOnAMD(t.Context(), 1, func() (svggen.Device, bool) {
+		calls++
+		if calls == 1 {
+			d := device
+			d.FreeMiB--
+			return d, true
+		}
+		if !held() {
+			t.Fatal("Nano was not reserved during pressure check")
+		}
+		return device, true
+	})
+	if err != nil || release == nil || !held() || calls != 2 {
+		t.Fatalf("incorrect reservation, probes %d, err %v", calls, err)
+	}
+	// Simulate SVG Magic arriving during a native Flash generation.
+	endSVG, err := s.admitSVGVRAM(t.Context(), func(context.Context) (svggen.Device, error) {
+		return device, nil
+	}, func(string, svggen.Device) { t.Fatal("unexpected parking") })
+	if err != nil {
+		t.Fatal(err)
+	}
+	release()
+	if !held() {
+		t.Fatal("ending Flash released SVG Magic's reservation")
+	}
+	endSVG()
+	if held() {
+		t.Fatal("leaked Nano reservation")
+	}
+	device.FreeMiB = 200
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := s.admitFlashOnAMD(ctx, 1, func() (svggen.Device, bool) { return device, true }); !errors.Is(err, context.Canceled) || held() {
+		t.Fatalf("failed cancellation or leaked reservation: %v", err)
+	}
+}
 
 func TestReclaimSVGVRAMProbesBetweenWorkers(t *testing.T) {
 	var calls []string

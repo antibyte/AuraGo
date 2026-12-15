@@ -407,6 +407,8 @@ Documented in `THIRD_PARTY_NOTICES.md`. **Not** embedded in the default source t
 
 | Component | Use | License | Project |
 |---|---|---|---|
+| [ACE Music](https://acemusic.ai) V1 Flash Q4_0 | Optional local music model with a bundled py3langid classifier | [Community License and acceptable use policy](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE), classifier BSD-3-Clause | [GGUF conversion](https://huggingface.co/audio-cpp/ACE-Music-V1-Flash-GGUF) |
+| audio.cpp | Native Flash inference in the optional Vulkan image | Apache-2.0 | [Source](https://github.com/0xShug0/audio.cpp/tree/231079aeb4b763d88f2754e28ba58ec4d2532bde) |
 | IBM Granite Embedding 97M Multilingual R2 | Local embeddings model | Apache-2.0 | https://huggingface.co/ibm-granite/granite-embedding-97m-multilingual-r2 |
 | ONNX Runtime 1.26.0 (native) | ONNX inference | MIT | https://github.com/microsoft/onnxruntime |
 | ONNX Runtime WebGPU 1.27.0 (`onnxruntime-webgpu` wheel, native; linux/amd64, windows/amd64, darwin/arm64) | GPU/iGPU inference for person detection | MIT (the wheel also lists Dawn: BSD-3-Clause, and LLVM-derived code: University of Illinois/NCSA) | https://pypi.org/project/onnxruntime-webgpu/ |

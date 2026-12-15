@@ -218,7 +218,12 @@
             '</div>';
         }
 
+        function flashSelected() {
+            return caps && caps.supports_controls && caps.model === 'ace-music-v1-flash-q4';
+        }
+
         function maxDuration() {
+            if (flashSelected()) return 120;
             return (caps && caps.local && caps.local.profile && Number(caps.local.profile.max_duration)) || 600;
         }
 
@@ -250,7 +255,7 @@
             const title = result.title || (generation.lastParams && generation.lastParams.title) || t('desktop.noisemaker_result_untitled');
             const meta = [];
             if (result.duration_ms) meta.push(formatDuration(result.duration_ms));
-            if (result.provider) meta.push(result.provider);
+            if (result.provider) meta.push(result.model === 'ace-music-v1-flash-q4_0.gguf' ? 'ACE Music V1 Flash' : result.provider);
             if (generation.coverFailed) meta.push(t('desktop.noisemaker_cover_failed'));
             const cover = result.cover_url
                 ? '<div class="nm-cover nm-result-cover"><img src="' + esc(result.cover_url) + '" alt="" draggable="false"></div>'
@@ -356,7 +361,8 @@
         function lyricsRequired() {
             const c = caps || {};
             const local = localState();
-            return !!(c.supports_controls && c.supports_lyrics !== false && local && local.profile && !local.profile.lm_model && !form.instrumental);
+            return !!(c.supports_controls && c.supports_lyrics !== false && !form.instrumental &&
+                (flashSelected() || (local && local.profile && !local.profile.lm_model)));
         }
 
         function needsLyrics() {
@@ -410,7 +416,8 @@
             const max = Number(c.daily_max) || 0;
             const used = Number(c.daily_used) || 0;
             const quotaHit = max > 0 && used >= max;
-            const unavailable = !!(c.supports_controls && (!local || !local.ready || local.state === 'busy'));
+            const unavailable = !!(c.supports_controls && (!local || local.state === 'busy' ||
+                (!local.ready && (local.state !== 'standby' || local.pending))));
             const lyricsMissing = needsLyrics();
             const invalid = invalidLocalInput();
             return { hasInput, max, used, quotaHit, unavailable, lyricsMissing, invalid,
@@ -773,7 +780,7 @@
             if (checkState.error) { el.innerHTML = head + '<p class="nm-hint nm-check-error">' + esc(checkState.error) + '</p>'; return; }
             const issues = checkState.issues;
             if (!issues.length) {
-                const provider = PROVIDER_NAMES[checkState.provider] || checkState.provider || '';
+                const provider = flashSelected() ? 'ACE Music V1 Flash' : PROVIDER_NAMES[checkState.provider] || checkState.provider || '';
                 el.innerHTML = head + '<p class="nm-check-ok">✓ ' + esc(t('desktop.noisemaker_check_ok', { provider })) + '</p>';
                 return;
             }

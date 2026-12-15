@@ -1985,6 +1985,7 @@ music_generation:
     model: ""                      # model override (empty = use provider default, e.g. music-2.5+, lyria-3-clip-preview)
     max_daily: 0                   # 0 = unlimited
     local:
+        model: ""                 # empty or acestep = ACE-Step 1.5, ace-music-v1-flash-q4 = optional Vulkan Q4_0
         backend: auto             # auto, cuda, rocm, xpu, vulkan; CPU requires explicit cpu selection
         device: auto              # auto or device ID returned by hardware probe
         vram_reserve_gb: 1         # headroom for other applications; zero is valid

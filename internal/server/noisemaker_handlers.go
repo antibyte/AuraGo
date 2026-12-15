@@ -198,6 +198,11 @@ func handleNoisemakerState(s *Server) http.HandlerFunc {
 		}
 
 		providerType := strings.ToLower(strings.TrimSpace(mg.ProviderType))
+		model := mg.ResolvedModel
+		if local && mg.Local.Model == config.LocalMusicFlash {
+			// Publish constraints before the first on-demand qualification.
+			model = config.LocalMusicFlash
+		}
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{
 			"status":            "ok",
 			"enabled":           configured,
@@ -205,7 +210,7 @@ func handleNoisemakerState(s *Server) http.HandlerFunc {
 			"supports_controls": local,
 			"configured":        mg.Enabled,
 			"provider_type":     providerType,
-			"model":             mg.ResolvedModel,
+			"model":             model,
 			"supports_lyrics":   providerType == "minimax" || local,
 			"daily_used":        tools.MusicCounterGet(),
 			"daily_max":         mg.MaxDaily,
@@ -779,7 +784,7 @@ func handleNoisemakerGenerate(s *Server) http.HandlerFunc {
 		})
 		if result.Status != "ok" {
 			status := http.StatusBadGateway
-			if result.Error == "acestep_busy" {
+			if result.Error == "acestep_busy" || result.Error == "acestep_vram_busy" {
 				status = http.StatusConflict
 			}
 			if result.Error == "lyrics_required" || strings.HasPrefix(result.Error, "invalid_") {

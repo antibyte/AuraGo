@@ -13,8 +13,8 @@ Active ASR/TTS snapshots and speech-driven chat routing.
 - Private backend HTTP requests retain the validated direct transport and exact-origin redirect policy. A redirect to another private host is still forbidden.
 
 ### Speech Lab Integration Contract
-- The signed managed gateway can park idle GPU model workers during SVG Magic's
-  private reservation. Skip remote engines, CPU profiles and unrelated
+- The signed managed gateway can park idle GPU model workers during private
+  SVG Magic or local Flash reservations. Skip remote engines, CPU profiles and unrelated
   adapters. Without per-stage device names require a single compatible GPU.
   The gateway reports demand-start capability apart from live ASR
   and TTS health. Browser and HTTP speech work keep their worker leases until

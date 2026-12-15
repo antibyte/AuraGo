@@ -1,16 +1,55 @@
 package acestep
 
 import (
-	"aurago/internal/config"
 	"context"
 	"fmt"
 	"sync"
 	"time"
 
+	"aurago/internal/config"
 	"aurago/internal/dockerutil"
 )
 
 const idleWindow = 120 * time.Second
+
+// FlashAdmission can park managed speech workers for a verified local GPU.
+// The server supplies the policy before publishing or starting the manager.
+type FlashAdmission func(context.Context, Device, float64) (release func(), err error)
+
+func (m *Manager) SetFlashAdmission(admit FlashAdmission) {
+	m.op.Lock()
+	defer m.op.Unlock()
+	m.admitFlash = admit
+}
+
+// Called under op. Keep the same reservation through first-time qualification
+// and generation so Nano does not warm up between the two native processes.
+func (m *Manager) prepareFlash(ctx context.Context, w desired, device Device) error {
+	if w.Local.Model != config.LocalMusicFlash || m.admitFlash == nil || m.releaseFlash != nil ||
+		!config.LocalGPUHost(w.DockerHost, w.InDocker) || !device.Verified || device.Backend != "vulkan" {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	stop := context.AfterFunc(m.ctx, cancel)
+	defer stop()
+	release, err := m.admitFlash(ctx, device, *w.Local.VRAMReserveGB)
+	if err != nil {
+		if release != nil {
+			release()
+		}
+		return err
+	}
+	m.releaseFlash = release
+	return nil
+}
+
+func (m *Manager) finishFlash() {
+	if m.releaseFlash != nil {
+		m.releaseFlash()
+		m.releaseFlash = nil
+	}
+}
 
 func (m *Manager) cancelIdleLocked() {
 	if m.idleTimer != nil {
@@ -29,7 +68,8 @@ func (m *Manager) armIdle() {
 }
 
 // HoldGPUStarts defers cold starts while SVG owns its GPU admission window.
-// A model that is already warm remains available for inference.
+// Resident ACE-Step models stay usable. Flash loads per job, even when the
+// authenticated adapter is already running, so Generate also checks the hold.
 func (m *Manager) HoldGPUStarts() func() {
 	m.mu.Lock()
 	if m.gpuHolds == 0 {
@@ -127,7 +167,10 @@ func matchesRelease(info containerInfo, w desired) bool {
 	if info.Config.Labels["aurago.fingerprint"] != fingerprint(w) {
 		return false
 	}
-	for _, image := range manifest().Images {
+	for backend, image := range manifest().Images {
+		if w.Local.Model == config.LocalMusicFlash && backend != "vulkan" {
+			continue
+		}
 		if info.Config.Image == image {
 			return true
 		}
@@ -150,7 +193,7 @@ func (m *Manager) connectQualified(ctx context.Context, w desired, info containe
 			return err
 		}
 	}
-	if err := m.waitReady(ctx, info.Config.Image); err != nil {
+	if err := m.waitReadyFor(ctx, info.Config.Image, &w.Local); err != nil {
 		if !info.State.Running {
 			cleanup, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
@@ -249,6 +292,8 @@ func (m *Manager) startForUse(parent context.Context, w desired) error {
 	if err != nil {
 		if m.Status().Ready {
 			m.armIdle()
+		} else if safeError(err) == "acestep_vram_busy" {
+			m.setState("standby", "acestep_vram_busy")
 		} else {
 			m.setState("error", safeError(err))
 		}

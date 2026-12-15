@@ -22,7 +22,8 @@ authorization and GPU admission. Tools own external-data isolation.
   Validate encoder choice and speech output. Respect the CPU permission for
   both fallback and temporary use. Never route a failed local request remotely.
 - The manager gate owns one session. Status and holds use a separate mutex.
-  SVG Magic may park a matching idle session. Only the last release can rewarm
+  SVG Magic and local Flash generation under VRAM pressure may park a matching
+  idle session. Only the last release can rewarm
   a previously loaded, still-enabled session. Invalidate stale generations.
 
 ## Work Guidance

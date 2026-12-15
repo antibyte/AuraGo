@@ -7,6 +7,24 @@ let _musicLocalStatus = null;
 let _musicLocalAction = null;
 let _musicLocalSending = false;
 let _musicLocalFeedback = {message: '', state: ''};
+const MUSIC_LOCAL_FLASH = 'ace-music-v1-flash-q4';
+
+function musicLocalModelChanged(model) {
+    // Keep unsaved device, reserve, timeout and quota edits across the redraw.
+    const state = window.AuraConfigState;
+    state.syncFromDOM();
+    const draft = state.get('music_generation');
+    configData.music_generation = {...configData.music_generation, ...draft, local: {...draft.local}};
+    setNestedValue(configData, 'music_generation.local.model', model);
+    const local = configData.music_generation.local;
+    if (model === MUSIC_LOCAL_FLASH) {
+        if (!['auto', 'vulkan'].includes(local.backend)) local.backend = 'auto';
+        if (!String(local.device || '').startsWith('vulkan:')) local.device = 'auto';
+    }
+    renderMusicGenerationSection(null);
+    state.syncFromDOM();
+    setDirty(true);
+}
 
 function renderMusicGenerationSection(section) {
     clearTimeout(_musicLocalTimer);
@@ -46,10 +64,17 @@ function renderMusicGenerationSection(section) {
 
         if (local) {
             const options = cfg.local || {};
-            const backends = ['auto', 'cuda', 'rocm', 'xpu', 'vulkan', 'cpu'].map(value =>
+            const flash = options.model === MUSIC_LOCAL_FLASH;
+            const backends = (flash ? ['auto', 'vulkan'] : ['auto', 'cuda', 'rocm', 'xpu', 'vulkan', 'cpu']).map(value =>
                 `<option value="${value}"${(options.backend || 'auto') === value ? ' selected' : ''}>${value === 'auto' ? key('automatic') : value.toUpperCase()}</option>`).join('');
             const actionButtons = ['start', 'stop', 'recheck'].map(action => `<button type="button" class="btn-secondary" data-music-local-action="${action}">${key(action)}</button>`).join('');
-            groups.push({ title: key('local_provider'), desc: key('local_help'), content: `<div class="field-grid two-cols">`
+            const modelSelect = form.select({
+                label: key('model_label'), path: 'music_generation.local.model', value: flash ? MUSIC_LOCAL_FLASH : '',
+                options: [{value: '', label: 'ACE-Step 1.5'}, {value: MUSIC_LOCAL_FLASH, label: 'ACE Music V1 Flash · Q4_0'}],
+                onchange: 'musicLocalModelChanged(this.value)'
+            });
+            const flashHelp = flash ? `<p class="field-help" data-music-flash-help>${key('flash_help')} <a href="https://acemusic.ai" target="_blank" rel="noopener noreferrer">ACE Music</a> · <a href="https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">${key('flash_license')}</a></p>` : '';
+            groups.push({ title: key('local_provider'), desc: key('local_help'), content: modelSelect + flashHelp + `<div class="field-grid two-cols">`
                 + `<label>${key('backend')}<select class="field-select" data-path="music_generation.local.backend">${backends}</select><span class="field-help">${key('vulkan_help')}</span></label>`
                 + `<label>${key('device')}<input class="field-input" list="music-local-devices" data-path="music_generation.local.device" value="${escapeAttr(options.device || 'auto')}"><datalist id="music-local-devices"><option value="auto"></option></datalist><span class="field-help">${key('device_help')}</span></label>`
                 + `<label>${key('reserve')}<input type="number" class="field-input" data-path="music_generation.local.vram_reserve_gb" min="0" max="256" step="0.25" value="${escapeAttr(options.vram_reserve_gb ?? 1)}"><span class="field-help">${key('reserve_help')}</span></label>`
@@ -95,6 +120,8 @@ function musicLocalRenderFeedback() {
 }
 
 function musicLocalError(code) {
+    if (code === 'acestep_vram_busy') return t('config.music_gen.vram_busy');
+    if (['acestep_no_compatible_gpu', 'acestep_insufficient_vram'].includes(code) && configData.music_generation?.local?.model === MUSIC_LOCAL_FLASH) return t('config.music_gen.flash_gpu');
     if (code === 'acestep_no_compatible_gpu') return t('config.music_gen.no_gpu');
     if (code === 'acestep_release_not_published') return t('config.music_gen.release_missing');
     return code || t('config.music_gen.test_failed');
@@ -108,7 +135,7 @@ function musicLocalRenderStatus(status) {
     const parts = [t('config.music_gen.state_' + status.state)];
     if (status.pending) parts.push(t('config.music_gen.action_pending'));
     if (status.state === 'downloading' && status.total_bytes) parts.push(`${Math.min(100, Math.round((status.downloaded_bytes || 0) / status.total_bytes * 100))}%`);
-    if (profile) parts.push(profile.device.backend?.toUpperCase(), profile.device.name, profile.model, profile.lm_model || t('config.music_gen.no_lm'), `${profile.device.free_gb.toFixed(1)} GiB`, `${profile.max_duration} s`, profile.quantization || 'FP', profile.offload ? 'CPU offload' : '');
+    if (profile) parts.push(profile.device.backend?.toUpperCase(), profile.device.name, profile.model, profile.model === 'ace-music-v1-flash-q4_0.gguf' ? '' : profile.lm_model || t('config.music_gen.no_lm'), `${profile.device.free_gb.toFixed(1)} GiB`, `${profile.max_duration} s`, profile.quantization || 'FP', profile.offload ? 'CPU offload' : '');
     if (status.error_code) parts.push(musicLocalError(status.error_code));
     if (!status.release_ready && status.error_code !== 'acestep_release_not_published') parts.push(t('config.music_gen.release_missing'));
     target.textContent = parts.filter(Boolean).join(' · ');
@@ -126,7 +153,9 @@ function musicLocalRenderStatus(status) {
     if (status.state === 'downloading' && status.total_bytes) {
         progress.max = status.total_bytes; progress.value = status.downloaded_bytes || 0;
     } else { progress.removeAttribute('value'); }
-    document.getElementById('music-local-devices').innerHTML = '<option value="auto"></option>' + (status.devices || []).map(device => `<option value="${escapeAttr(device.id)}">${escapeAttr(device.name)}</option>`).join('');
+    const flash = configData.music_generation?.local?.model === MUSIC_LOCAL_FLASH;
+    const devices = (status.devices || []).filter(device => !flash || device.backend === 'vulkan');
+    document.getElementById('music-local-devices').innerHTML = '<option value="auto"></option>' + devices.map(device => `<option value="${escapeAttr(device.id)}">${escapeAttr(device.name)}</option>`).join('');
     musicLocalRenderFeedback();
 }
 

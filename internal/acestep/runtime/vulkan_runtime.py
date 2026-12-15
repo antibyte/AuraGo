@@ -1,4 +1,4 @@
-"""Authenticated adapter for the pinned acestep.cpp worker. No public native API."""
+"""Authenticated adapter for the pinned Vulkan workers. No public native API."""
 from collections import deque
 from email.parser import BytesParser
 from email.policy import default as email_policy
@@ -21,6 +21,7 @@ import time
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 import aurago_runtime as common
+import flash_runtime as flash
 
 STATE = common.STATE
 LOCK = common.LOCK
@@ -71,9 +72,9 @@ def probe():
     return result
 
 
-def choose_profile(device, reserve, conservative=False):
+def choose_profile(device, reserve, conservative=False, use_flash=False):
     budget = device['free_gb'] - reserve
-    if budget < 4: raise RuntimeError('acestep_insufficient_vram')
+    if budget < (5 if use_flash else 4): raise RuntimeError('acestep_insufficient_vram')
     quant = 'Q4_K_M' if conservative or budget < 6 else 'Q8_0'
     model = 'acestep-v15-xl-turbo-Q8_0.gguf' if budget >= 20 and not conservative else f'acestep-v15-turbo-{quant}.gguf'
     lm = '' if conservative or budget < 8 else 'acestep-5Hz-lm-' + ('1.7B' if budget >= 12 else '0.6B') + '-Q8_0.gguf'
@@ -84,9 +85,12 @@ def choose_profile(device, reserve, conservative=False):
                'quantization': quant, 'compute_precision': 'fp32', 'offload': False, 'offload_dit': False,
                'compile': False, 'flash_attention': True, 'ram_gb': ram,
                'disk_gb': shutil.disk_usage(common.MODELS).free / 2**30}
+    if use_flash:
+        profile.update(model=flash.MODEL, quantization='Q4_0', max_duration=120, lm_model='',
+                       lm_backend='', flash_attention=False)
     identity = {k: v for k, v in profile.items() if k not in ('device', 'ram_gb', 'disk_gb')}
     identity['device'] = {k: device[k] for k in ('id', 'name', 'uuid', 'driver', 'total_gb')}
-    identity.update(release=common.RELEASE['vulkan'], image=os.getenv('AURAGO_IMAGE_PIN', ''))
+    identity.update(release=common.RELEASE['flash' if use_flash else 'vulkan'], image=os.getenv('AURAGO_IMAGE_PIN', ''))
     profile['fingerprint'] = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
     return profile
 
@@ -131,6 +135,7 @@ def generation_request(body, profile):
     if not isinstance(prompt, str) or not prompt.strip() or len(prompt.encode()) > 16000:
         raise ValueError('invalid_music_text')
     if not isinstance(lyrics, str) or len(lyrics.encode()) > 32000: raise ValueError('invalid_music_text')
+    if '\0' in prompt or '\0' in lyrics: raise ValueError('invalid_music_text')
     if type(duration) not in (int, float) or not math.isfinite(duration) or not 10 <= duration <= profile['max_duration']:
         raise ValueError('music_duration_out_of_range')
     if type(bpm) is not int or bpm != 0 and not 30 <= bpm <= 300: raise ValueError('music_bpm_out_of_range')
@@ -195,7 +200,7 @@ def trim_trailing_silence(part, requested):
         tmp.unlink(missing_ok=True)
 
 
-def render(request):
+def step_audio(request):
     if PROFILE['lm_model']:
         raw, _ = native_job('/lm', request)
         enriched = json.loads(raw)
@@ -211,13 +216,19 @@ def render(request):
     if message.get_content_type() != 'multipart/mixed': raise RuntimeError('acestep_invalid_audio_result')
     audio = [part.get_payload(decode=True) for part in message.iter_parts() if part.get_content_type() == 'audio/mpeg']
     if len(audio) != 1 or not audio[0] or len(audio[0]) > MAX_AUDIO: raise RuntimeError('acestep_invalid_audio_result')
+    return audio[0]
+
+
+def render(request):
     path = AUDIO / (secrets.token_hex(16) + '.mp3')
     part = path.with_suffix('.part')
     try:
-        part.write_bytes(audio[0])
-        check = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(part)],
-                               capture_output=True, timeout=20)
-        duration = float(check.stdout) if check.returncode == 0 else 0
+        if PROFILE['model'] == flash.MODEL:
+            flash.synthesize(request, PROFILE['device']['index'], part)
+        else:
+            part.write_bytes(step_audio(request))
+        if not 0 < part.stat().st_size <= MAX_AUDIO: raise RuntimeError('acestep_invalid_audio_result')
+        duration = probe_duration(part)
         if not math.isfinite(duration) or abs(duration - request['duration']) > 2 or not 1 <= duration <= 601:
             raise RuntimeError('acestep_invalid_audio_duration')
         trim_trailing_silence(part, request['duration'])
@@ -254,8 +265,30 @@ def run_job(job, request):
         with LOCK: job.update(status=2); STATE.update(ready=False, state='error', error_code=worker_error())
 
 
+def start_step_worker(device, view):
+    global WORKER
+    env = dict(os.environ, GGML_BACKEND='Vulkan' + str(device['index']), GGML_VK_DISABLE_F16='1')
+    env.pop('ACESTEP_API_KEY', None)
+    WORKER = subprocess.Popen([str(BIN / 'ace-server'), '--models', str(view), '--host', '127.0.0.1',
+                               '--port', '8002', '--keep-loaded', '--max-batch', '1', '--max-seq', '8192',
+                               '--vae-chunk', '256', '--vae-overlap', '64'], env=env,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    def logs():
+        for line in WORKER.stderr: LOGS.append(line[:2048])
+    threading.Thread(target=logs, daemon=True).start()
+    deadline = time.monotonic() + 900
+    while True:
+        if WORKER.poll() is not None: raise RuntimeError(worker_error())
+        try:
+            native('GET', '/health')
+            break
+        except (OSError, http.client.HTTPException):
+            if time.monotonic() > deadline: raise RuntimeError('acestep_models_not_ready')
+            time.sleep(2)
+
+
 def initialize():
-    global PROFILE, WORKER
+    global PROFILE
     try:
         with LOCK: STATE['state'] = 'probing'
         found = probe()['devices']
@@ -263,52 +296,41 @@ def initialize():
         device = next((d for d in found if d['uuid'] == pci), None) if pci else next((d for d in found if d['index'] == int(os.getenv('AURAGO_DEVICE_INDEX', '0'))), None)
         if not device: raise RuntimeError('acestep_gpu_not_available')
         device['id'] = os.getenv('AURAGO_DEVICE_ID', device['id'])
-        PROFILE = choose_profile(device, float(os.getenv('AURAGO_VRAM_RESERVE_GB', '1')), os.getenv('AURAGO_CONSERVATIVE') == 'true')
+        family = os.getenv('AURAGO_MUSIC_MODEL', 'acestep')
+        if family not in ('acestep', 'ace-music-v1-flash-q4'): raise RuntimeError('acestep_invalid_model')
+        use_flash = family == 'ace-music-v1-flash-q4'
+        section = 'flash' if use_flash else 'vulkan'
+        PROFILE = choose_profile(device, float(os.getenv('AURAGO_VRAM_RESERVE_GB', '1')),
+                                 os.getenv('AURAGO_CONSERVATIVE') == 'true', use_flash)
         identity = {k: device[k] for k in ('id', 'uuid', 'driver', 'total_gb')}
-        identity.update(release=common.RELEASE['vulkan'], image=os.getenv('AURAGO_IMAGE_PIN', ''),
+        identity.update(release=common.RELEASE[section], image=os.getenv('AURAGO_IMAGE_PIN', ''),
                         reserve=os.getenv('AURAGO_VRAM_RESERVE_GB', '1'), conservative=os.getenv('AURAGO_CONSERVATIVE', 'false'))
         profile_cache = common.CACHE / ('vulkan-profile-' + hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest() + '.json')
-        if profile_cache.is_file() and os.getenv('AURAGO_REQUALIFY') != 'true':
+        if not use_flash and profile_cache.is_file() and os.getenv('AURAGO_REQUALIFY') != 'true':
             saved = json.loads(profile_cache.read_text())
             saved.update(device=device, ram_gb=PROFILE['ram_gb'], disk_gb=PROFILE['disk_gb'])
             PROFILE = saved
         with LOCK: STATE.update(profile=PROFILE, image_pin=os.getenv('AURAGO_IMAGE_PIN', ''), state='downloading')
-        names = [FILES['encoder'], FILES['vae'], PROFILE['model']]
+        names = [flash.MODEL] if use_flash else [FILES['encoder'], FILES['vae'], PROFILE['model']]
         if PROFILE['lm_model']: names.append(PROFILE['lm_model'])
-        entries = common.RELEASE['vulkan']['models']
-        model_dir = common.MODELS / 'vulkan'
+        entries = common.RELEASE[section]['models']
+        model_dir = common.MODELS / section
         model_dir.mkdir(exist_ok=True)
         if model_dir.is_symlink(): raise RuntimeError('acestep_invalid_model_path')
         missing = sum(entries[name]['size'] for name in names if not common.file_valid(model_dir / name, entries[name]))
         if shutil.disk_usage(model_dir).free < missing + (1 << 30): raise RuntimeError('acestep_insufficient_disk')
         with LOCK: STATE['total_bytes'] = missing
         view = common.CACHE / ('vulkan-models-' + PROFILE['fingerprint'])
-        view.mkdir(exist_ok=True)
+        if not use_flash: view.mkdir(exist_ok=True)
         for name in names:
             common.download_file(entries[name], model_dir / name)
+            if use_flash: continue
             link = view / name
             if link.is_symlink(): link.unlink()
             link.symlink_to(model_dir / name)
         AUDIO.mkdir(parents=True, exist_ok=True)
         with LOCK: STATE['state'] = 'loading'
-        env = dict(os.environ, GGML_BACKEND='Vulkan' + str(device['index']), GGML_VK_DISABLE_F16='1')
-        env.pop('ACESTEP_API_KEY', None)
-        WORKER = subprocess.Popen([str(BIN / 'ace-server'), '--models', str(view), '--host', '127.0.0.1',
-                                   '--port', '8002', '--keep-loaded', '--max-batch', '1', '--max-seq', '8192',
-                                   '--vae-chunk', '256', '--vae-overlap', '64'], env=env,
-                                  stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
-        def logs():
-            for line in WORKER.stderr: LOGS.append(line[:2048])
-        threading.Thread(target=logs, daemon=True).start()
-        deadline = time.monotonic() + 900
-        while True:
-            if WORKER.poll() is not None: raise RuntimeError(worker_error())
-            try:
-                native('GET', '/health')
-                break
-            except (OSError, http.client.HTTPException):
-                if time.monotonic() > deadline: raise RuntimeError('acestep_models_not_ready')
-                time.sleep(2)
+        if not use_flash: start_step_worker(device, view)
         marker = common.CACHE / ('qualified-' + PROFILE['fingerprint'] + '.json')
         if not marker.is_file() or os.getenv('AURAGO_REQUALIFY') == 'true':
             with LOCK: STATE['state'] = 'testing'

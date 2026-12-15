@@ -14,7 +14,10 @@ occupied, Config and SVG Magic show the shortage and setup retries automatically
 Only a conversion can reclaim GPU memory. Once the files are verified, a
 temporarily busy GPU still permits a conversion request. AuraGo holds new GPU
 starts and parks idle [Nano](local-asr.md), managed Speech Lab ASR, TTS and LLM
-workers, then local ACE-Step as needed. It checks memory after each stop.
+workers, then the [local music worker](ace-step-local.md) as needed. It checks
+memory after each stop. ACE Music V1 Flash releases its GPU allocation after
+each song. A new song waits for the SVG reservation even if the music service
+is already running.
 Active jobs and calls are protected. Other machines and unrelated adapters
 are skipped. The GPU stays reserved until the SVG process exits. SVG inference
 requires a GPU throughout.

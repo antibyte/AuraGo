@@ -3,14 +3,60 @@ package server
 import (
 	"context"
 	"errors"
+	"math"
 	"time"
 
+	"aurago/internal/acestep"
 	"aurago/internal/svggen"
 )
 
 type idleGPUWorker func(context.Context) (parked, busy bool, err error)
 
 func (s *Server) admitSVGVRAM(ctx context.Context, probe func(context.Context) (svggen.Device, error), progress func(string, svggen.Device)) (func(), error) {
+	return s.admitManagedGPU(ctx, probe, progress, true)
+}
+
+func (s *Server) admitFlashVRAM(ctx context.Context, gpu acestep.Device, reserveGB float64) (func(), error) {
+	return s.admitFlashOnAMD(ctx, reserveGB, func() (svggen.Device, bool) {
+		return svggen.LocalAMDDevice(gpu.UUID, gpu.Name)
+	})
+}
+
+func (s *Server) admitFlashOnAMD(ctx context.Context, reserveGB float64, read func() (svggen.Device, bool)) (func(), error) {
+	// The Q4 decoder peaks near 4.5 GiB on Renoir. GGML reports shared
+	// heaps too, so require physical headroom as well as the runtime check.
+	needed := 4608 + int(math.Ceil(reserveGB*1024))
+	first, known := read()
+	if !known || first.FreeMiB >= needed {
+		return nil, nil
+	}
+	if first.TotalMiB < needed {
+		return nil, errors.New("acestep_insufficient_vram")
+	}
+	probe := func(context.Context) (svggen.Device, error) {
+		current, ok := read()
+		if !ok || !current.MatchesAdapter(first.Name) || current.TotalMiB != first.TotalMiB {
+			return current, svggen.ErrNoGPU
+		}
+		if current.FreeMiB < needed {
+			return current, svggen.ErrVRAMBusy
+		}
+		return current, nil
+	}
+	release, err := s.admitManagedGPU(ctx, probe, func(string, svggen.Device) {}, false)
+	if err != nil {
+		release()
+		if ctx.Err() == context.Canceled {
+			return nil, ctx.Err()
+		}
+		return nil, errors.New("acestep_vram_busy")
+	}
+	return release, nil
+}
+
+// SVG may additionally park the music worker. Flash already holds the
+// music operation lock and must never wait for or park its own adapter.
+func (s *Server) admitManagedGPU(ctx context.Context, probe func(context.Context) (svggen.Device, error), progress func(string, svggen.Device), includeMusic bool) (func(), error) {
 	var current svggen.Device
 	reprobe := func(ctx context.Context) (svggen.Device, error) {
 		d, err := probe(ctx)
@@ -34,7 +80,7 @@ func (s *Server) admitSVGVRAM(ctx context.Context, probe func(context.Context) (
 			return s.LocalASR.ParkIdleGPU(ctx, match)
 		})
 	}
-	if s.LocalMusic != nil {
+	if includeMusic && s.LocalMusic != nil {
 		releaseACE = s.LocalMusic.HoldGPUStarts()
 	}
 	var releaseSpeech func()
@@ -62,7 +108,7 @@ func (s *Server) admitSVGVRAM(ctx context.Context, probe func(context.Context) (
 			}
 		}
 	}
-	if s.LocalMusic != nil {
+	if includeMusic && s.LocalMusic != nil {
 		workers = append(workers, func(ctx context.Context) (bool, bool, error) { return s.LocalMusic.ParkIdleGPUOn(ctx, match) })
 	}
 	return func() {

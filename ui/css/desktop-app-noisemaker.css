@@ -247,6 +247,7 @@
 .nm-brand div { display: grid; line-height: 1.15; }
 .nm-brand strong { font-family: var(--nm-head-font); font-size: 14px; font-weight: var(--vd-mat-heading-weight, bold); letter-spacing: var(--vd-mat-heading-tracking, normal); text-transform: var(--vd-mat-heading-transform, none); color: var(--nm-head-color); }
 .nm-brand span { color: var(--nm-muted); font-size: 11px; }
+.nm-brand .nm-music-credit { color: var(--nm-head-color); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 .nm-header-chips { align-items: center; display: flex; flex: 1; gap: 6px; justify-content: flex-end; min-width: 0; overflow: hidden; }
 .nm-header-actions { align-items: center; display: flex; flex: 0 0 auto; gap: 2px; }
 .nm-tab-count { background: var(--vd-mat-well-color, var(--nm-accent-soft)); border-radius: 999px; color: var(--vd-mat-label-color, var(--nm-accent)); font-size: 10.5px; font-weight: 650; padding: 1px 6px; }

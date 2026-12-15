@@ -227,7 +227,7 @@ $AURAGO_MASTER_KEY = ($bytes | ForEach-Object { $_.ToString("x2") }) -join ""
 | Tiefsee screensaver | `assets/screensaver-abyss/AGENTS.md` | Creature generator, deterministic exports, asset checks. |
 | System World assets | `assets/system-world/AGENTS.md`, `ui/3d/system-world/AGENTS.md` | Blender city authoring and reproducible exports, hash-pinned BSD-3-Clause companion, harbour architecture and four Tripo Studio derivatives for the airship and window studios. |
 | Memory repair CLI | `cmd/memory-repair/AGENTS.md` | Offline analysis duplicate merging, previews/evidence/backups, resumable reference/vector cleanup. |
-| ACE-Step | `internal/acestep/AGENTS.md` | Private local music lifecycle, pinned runtime/models, hardware qualification. |
+| Local music | `internal/acestep/AGENTS.md` | ACE-Step and ACE Music V1 Flash, pinned runtimes, GPU admission and qualification. |
 | Agent/tool system | `internal/agent/AGENTS.md` | Runtime prompts/discovery/dispatch/context; Prompt and Runtime Drift Contract. |
 | Email integrations and Mailer | `internal/agentmail/AGENTS.md`, `internal/mailer/AGENTS.md`, `internal/server/AGENTS.md`, `internal/agent/AGENTS.md`, `internal/tools/AGENTS.md` | AgentMail HTTPS/redirects/provider errors/delete grant; classic mail target policy, legacy migration, shared probes and Desktop source permissions. |
 | A2A protocol | `internal/a2a/AGENTS.md`, `internal/agent/AGENTS.md` | Peer cards/HTTP authentication, clients, session-scoped worker admission and shutdown. |

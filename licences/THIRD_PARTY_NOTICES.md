@@ -385,6 +385,18 @@ verified MIT-licensed ONNX Runtime 1.26.0 CPU bundles described below. See
 
 RustFS 1.0.7 is an unmodified optional Docker dependency, pinned by manifest digest in `internal/rustfs/types.go`. Copyright 2024–2026 RustFS, Inc.; [Apache License 2.0](https://github.com/rustfs/rustfs/blob/1.0.7/LICENSE). The license text is retained in `licences/texts/Apache-2.0.txt`. See `documentation/rustfs.md` for operation and image qualification. This separate server does not change AuraGo's own license.
 
+## Optional ACE Music V1 Flash
+
+[ACE Music](https://acemusic.ai) V1 Flash by TimeDomain is available as an
+optional [Q4_0 GGUF conversion](https://huggingface.co/audio-cpp/ACE-Music-V1-Flash-GGUF).
+The worker downloads the weights on demand under the
+[ACE Music v1 Flash Community License Agreement and Acceptable Use Policy](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE).
+The packaged py3langid language classifier retains its BSD-3-Clause license.
+
+The Vulkan image contains [audio.cpp](https://github.com/0xShug0/audio.cpp/blob/231079aeb4b763d88f2754e28ba58ec4d2532bde/LICENSE),
+copyright 2026 ShugoAI LLC, under Apache-2.0. The image includes license
+texts and dependency notices in `/opt/acestep/licenses/audio.cpp/`.
+
 ## Optional Cohere Transcribe 2 Nano
 
 [Cohere Transcribe 2 Nano Q5_K](https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF)

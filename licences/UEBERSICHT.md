@@ -245,6 +245,7 @@ Quelle: `internal/desktopstore/catalog.go`.
 | Manifest 5 | `manifestdotbuild/manifest:5` | Lizenz hier nicht belegt |
 | Ansible 15.1.0 | Sidecar `Dockerfile.ansible` | GPL-3.0-or-later |
 | ACE-Step | Laufzeit-Image | Quellcode Apache-2.0. Modellgewichte folgen ihrer Model Card und liegen nicht im Quellbaum. |
+| [ACE Music](https://acemusic.ai) V1 Flash Q4_0 | Optionales Modell für das Vulkan-Image | [Community-Lizenz und Nutzungsbedingungen](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE) für die separat geladenen Gewichte. py3langid unter BSD-3-Clause, audio.cpp unter Apache-2.0. |
 | sanoTTS 0.6.0 | Wheel in `internal/sanotts/runtime/` | MIT, Copyright Ampixa. espeak-ng ist GPL-3.0 und wird getrennt installiert. |
 | RTL-SDR-Image | SDRangel, welle.io, rtl-sdr-blog, FFTW, libusb, Qt und Boost | Siehe Sonderfälle. ODR-DabMod, ODR-DabMux und ODR-AudioEnc gehören ausschließlich zum unveröffentlichten Test-Image für die IQ-Prüfung. |
 | Caddy | Security-Proxy | Apache-2.0 |

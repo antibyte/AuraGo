@@ -30,7 +30,9 @@ supervision and prepared-runtime receipts belong to the shared llama.cpp package
   failures invalidate readiness. Invoke managed admission only after image
   and model verification. Release its reservation after child exit on all paths.
 - CUDA precedes Vulkan when both have usable memory. Vulkan admission excludes
-  shared system memory. On Linux, a single identifiable RADV device with UMA
+  shared system memory. `LocalAMDDevice` also provides physical memory for the
+  server's Flash admission only when a single local render node matches the
+  worker's PCI slot. On Linux, a single identifiable RADV device with UMA
   can use the reserved VRAM reported by its AMD render node. Cap its total and
   free memory by the kernel's VRAM total and current usage. Admit one job per server.
   A verified GPU backend must host all decoder layers and the vision projector.
