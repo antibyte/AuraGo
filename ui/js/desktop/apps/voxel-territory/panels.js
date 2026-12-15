@@ -124,7 +124,7 @@ export function mapView(canvas, index, s, heading = false, survival = s?.mode ==
         if (terrain.homes.includes(i) || i === site.cathedral) ladder(x + width / 2 - 1.09, z + depth / 2 - 1.09);
         if (terrain.homes.includes(i)) {
             const l = facadeLadder(index, site, i);
-            ladder(l.x, l.z);
+            if (!s?.lostLadders?.includes(l.tag)) ladder(l.x, l.z);
         }
     }
     function ladder(x, z) {

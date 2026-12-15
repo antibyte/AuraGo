@@ -1,5 +1,6 @@
 import { dist } from './maps.js';
-import { clear, floorAt, nearest, point, trace, visible } from './world.js';
+import { streetHeight } from './erosion.js';
+import { clear, floorAt, nearest, onStreet, point, trace, visible } from './world.js';
 
 // Partners share a turn and a last sighting, never a live enemy reference.
 // Arrival hands the next move to the other bot. A blocked route has a deadline.
@@ -61,8 +62,9 @@ export function cover(w, p, focus) {
     if (blocks(w, p, focus, 1)) return p;
     const low = blocks(w, p, focus, 0.48);
     for (const cell of w.links[p.cell]) {
-        if (w.level[cell] !== p.y) continue;
-        const side = { ...point(cell), y: p.y, cell };
+        if (w.level[cell] !== w.level[p.cell]) continue;
+        const side = { ...point(cell), y: w.level[cell], cell };
+        if (w.paving && !side.y) side.y = streetHeight(w, side.x, side.z);
         if (blocks(w, side, focus, 1)) return side;
     }
     return low ? p : null;
@@ -92,17 +94,21 @@ function position(g, a, goal, focus, kind, work) {
     const range = dist(a, goal), gap = dist(a, focus);
     const capture = work && dist(a, g.objective) < 9;
     const leave = advance && range > 4 && a.plan?.settled && a.plan.hide;
-    const depth = advance ? 7 : 6;
+    let depth = advance ? 7 : 6;
     let best = -Infinity, choice;
     let layer = 0, end = 1, index = 0;
     for (const cell of cells.keys()) {
         if (index++ === end) {
             layer++;
             end = cells.size;
+            // A missing corner can leave the whole neighbourhood exposed.
+            if (layer === 6 && kind === 'hold' && !choice?.hide && (w.paving || w.rubble.length)) depth = 9;
         }
         if (layer < depth)
-            for (const to of w.links[cell]) if (w.level[to] === a.y && !cells.has(to)) cells.set(to, cell);
-        const p = { ...point(cell), cell, y: a.y, height: 1.15 };
+            for (const to of w.links[cell]) if (w.level[to] === 0 && !cells.has(to)) cells.set(to, cell);
+        const p = { ...point(cell), cell, y: 0, height: 1.15 };
+        // Cross a crater but choose a stable position outside its lip.
+        if (w.paving && streetHeight(w, p.x, p.z) < 0) continue;
         const distance = dist(p, focus);
         const gain = range - dist(p, goal);
         if (sentry && (distance < 5 || distance > 14)) continue;
@@ -178,7 +184,7 @@ export function teamGoal(g, a, job, goal) {
     // Urgent tasks, rescues, ladders and hazard avoidance always take priority.
     const urgent = job === 'assist' && (goal.down || dist(a, goal) < 5);
     if (urgent || !['work', 'guard', 'patrol', 'flag', 'assist', 'pickup'].includes(job) ||
-        a.y !== 0 || a.vy || a.crossing || a.perch || a.avoidFire || a.recover ||
+        !onStreet(g.world, a) || (a.vy && a.y >= 0) || a.crossing || a.perch || a.avoidFire || a.recover ||
         a.disguise > g.time || (job === 'pickup' && (dist(a, goal) < 4 || a.hp < 32)) ||
         (job === 'work' && a.role === 2 && g.objective.kind === 'build')) {
         a.plan = a.pair = null;
@@ -206,7 +212,7 @@ export function teamGoal(g, a, job, goal) {
     }
     const turn = a.pair?.since;
     if (!plan || plan.kind === 'flank' || plan.kind === 'sentry' || plan.turn !== turn || plan.stage !== g.stage ||
-        plan.until <= g.time || !g.world.walk[plan.spot.cell] ||
+        plan.until <= g.time || !g.world.walk[plan.spot.cell] || streetHeight(g.world, plan.spot.x, plan.spot.z) < 0 ||
         (plan.settled && plan.hide && !blocks(g.world, plan.hide, focus, plan.spot === plan.hide ? 0.48 : 1))) {
         const move = a.pair ? a.pair.lead === a.id : plan?.kind === 'hold';
         const kind = !covering && move && !a.reload && a.hp > a.max * 0.4 ? 'advance' : 'hold';
@@ -235,7 +241,7 @@ export function teamGoal(g, a, job, goal) {
 
 export function posture(g, a) {
     const p = a.plan;
-    if (!p || a.recover || a.crossing || a.avoidFire || a.y !== 0 || a.vy || dist(a, a.goal) > 0.65) return 1.75;
+    if (!p || a.recover || a.crossing || a.avoidFire || !onStreet(g.world, a) || a.vy || dist(a, a.goal) > 0.65) return 1.75;
     if (p.kind === 'sentry') {
         if (a.prone || (a.speed === 0 && canLie(g.world, a, p.focus))) return 0.68;
         return 1.15;

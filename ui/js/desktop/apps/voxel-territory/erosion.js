@@ -43,7 +43,7 @@ export function subtract(pieces, hole) {
     return next;
 }
 export const bounds = (a) => [a.x0, a.y, a.z0, a.x1, a.y + a.h, a.z1];
-export const FALL = 4, RUBBLE = 5;
+export const FALL = 4, RUBBLE = 5, PAVING = 6, LADDER = 7;
 const brick = new Set(['wall', 'arch', 'sill', 'upperWall', 'lowerWall', 'panel', 'furniture', 'rubble']);
 const structure = new Set(['wall', 'arch', 'sill', 'upperWall', 'lowerWall', 'furniture', 'landing', 'loft', 'rail', 'pillar']);
 const chip = new Set([
@@ -104,10 +104,35 @@ export function solidEntry(a, lo, hi, x, y, z, dx, dy, dz, impact) {
     return lo;
 }
 
+// The street skin has the same extent as the paving mesh. The two
+// sacrificial courses stop above the shared tunnel ceiling.
+function pavement() {
+    return {
+        x0: -61, x1: 61, z0: -40, z1: 40, y: -0.8, h: 0.8, serial: -1,
+        lining: { axis: 1, sign: 1, depth: 0.25, trim: 0.2 },
+    };
+}
+
+export function streetHeight(w, x, z) {
+    const courses = w.paving?.holes.get(key(x, -0.01, z));
+    let y = 0;
+    if (courses) for (const c of courses)
+        if (x >= c[0] && x < c[3] && z >= c[2] && z < c[5]) y = Math.min(y, c[1]);
+    return y;
+}
+
 // The compact edit log belongs to this match and leg. The worker transfers
 // only its new tail. A rebuilt view can replay the full sequence locally.
 export function applyCut(w, c) {
-    if (c[7] === RUBBLE) {
+    if (c[7] === PAVING) {
+        indexHole(w.paving ??= pavement(), c);
+        for (const slab of w.tunnel?.slabs || [])
+            if (slab.lining.sign < 0 && overlaps(bounds(slab), c)) indexHole(slab, c);
+    } else if (c[7] === LADDER) {
+        const ladder = w.structures.find(s => s.roof?.tag === c[6]).roof;
+        (ladder.gaps ??= []).push([c[1], c[4]]);
+        w.access = w.access.filter(l => l !== ladder);
+    } else if (c[7] === RUBBLE) {
         // Append in log order so subsequent hits address the same solid after a view rebuild.
         const [x, y, z, right, top, far] = c;
         w.rubble.push(w.box((x + right) / 2, (z + far) / 2, right - x, far - z, top - y, 'rubble', y));
@@ -259,7 +284,7 @@ export function chipAt(w, a, contact, axis, facing) {
 
 // Step inwards in shallow courses. Every course has a smaller footprint,
 // leaving exposed returns in the stone and a continuous load-bearing back.
-function crater(w, a, centre, radius) {
+function crater(w, a, centre, radius, kind = 2) {
     const { axis, sign, depth, trim } = a.lining;
     const b = bounds(a);
     const face = b[axis + (sign > 0 ? 3 : 0)];
@@ -293,8 +318,8 @@ function crater(w, a, centre, radius) {
             }
             if (strip) applyCut(w, strip);
             c[axis + (sign > 0 ? 3 : 0)] = face + sign * (inset ? -inset : trim);
-            c[axis + (sign < 0 ? 3 : 0)] = face - sign * (inset + voxel);
-            strip = [...c, a.serial, 2];
+            c[axis + (sign < 0 ? 3 : 0)] = face - sign * Math.min(depth, inset + voxel);
+            strip = [...c, a.serial, kind];
         }
         if (strip) applyCut(w, strip);
     }
@@ -305,12 +330,22 @@ function crater(w, a, centre, radius) {
 export function breach(w, p) {
     const radius = { launcher: 1.88, bomb: 2.17, satchel: 1.67, support: 1.34, grenade: 0.69, mortar: 1.09, fuel: 1.56 }[p.kind];
     if (!radius) return false;
-    if (w.tunnel && p.y < 0) {
+    if (w.tunnel && p.y < 0 && p.y < streetHeight(w, p.x, p.z) - 0.001) {
         const centre = [p.x, p.y, p.z];
         for (const a of w.walls) if (a.lining) crater(w, a, centre, radius);
         return false;
     }
     let walk = false;
+    if (p.kind === 'mortar') {
+        const centre = [p.x, p.y, p.z];
+        const hill = w.slopes.findLast(a => p.x >= a.x0 && p.x <= a.x1 && p.z >= a.z0 && p.z <= a.z1);
+        if (hill && Math.abs(hill.h - p.y) < 0.35) {
+            // Damage the struck tread, keeping the underlying terrace intact.
+            const lining = { axis: 1, sign: 1, depth: 0.235, trim: 0.15 };
+            crater(w, { ...hill, lining }, centre, radius);
+            walk = true;
+        } else if (p.y < 0.55) crater(w, pavement(), centre, radius, PAVING);
+    }
     for (const a of w.walls) {
         if (a.gone || !brick.has(a.kind) || a.kind === 'panel' || a.solids?.length === 0) continue;
         const axis = a.w < a.d ? 0 : 2,

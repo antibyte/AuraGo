@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { FALL } from './erosion.js';
+import { FALL, LADDER } from './erosion.js';
 
 // One radiance sample per 2x2x2 light cells, in world X/Z/Y order.
 // Mipmaps filter premultiplied surface colour and coverage for wide cones.
@@ -84,7 +84,7 @@ export function cutBounce(texture, cuts, first) {
     let dirty = false;
     for (let i = first; i < cuts.length; i++) {
         const c = cuts[i];
-        if (c[7] !== 1 && c[7] !== 2 && c[7] !== FALL) continue;
+        if (c[7] !== 1 && c[7] !== 2 && c[7] !== FALL && c[7] !== LADDER) continue;
         // Breaches arrive in thin horizontal slices. Select the centres
         // within the opening so surviving trim keeps its indirect light.
         const pad = c[7] === 1 ? 0.12 : 0;

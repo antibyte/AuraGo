@@ -1,5 +1,6 @@
 import { applyCut, bounds, FALL, RUBBLE, solidEntry, windowBay, windowRows } from './erosion.js';
 import { damagedFront } from './ruins.js';
+import { damageLadders } from './ladder-damage.js';
 import { event } from './rules.js';
 import { clear, floorAt, rebuild } from './world.js';
 
@@ -34,12 +35,13 @@ function schedule(g, a, gap) {
     const church = a.bearing === w.site.cathedral;
     const roof = house ? 14.8 : church ? w.cathedral.eaves + 2.8 : h + 4.2;
     let lo = gap.start, hi = gap.end;
-    // Leave the stairwell and the exterior ladder's top-out pad on their piers.
+    // The internal shaft has independent piers. Exterior ladders rely on the facade.
     for (const l of w.access) {
-        const x = l.exitX ?? l.x;
+        if (l.side) continue;
+        const x = l.x;
         if (Math.abs((n ? l.z : x) - wall) > 2.8) continue;
         const v = n ? x : l.z;
-        const exit = n && !l.side ? x - 1.29 : v;
+        const exit = n ? x - 1.29 : v;
         if (v < (lo + hi) / 2) lo = Math.max(lo, v + 1.14);
         else hi = Math.min(hi, v - 1.14, exit - 0.58);
     }
@@ -127,6 +129,7 @@ function release(g, f) {
         applyCut(w, c);
         y = c[4];
     }
+    damageLadders(g, first);
     f.released = true;
     event(g, 'collapse', f, '', { n, side, panes, duration: f.duration, masonry: { first, end: w.cuts.length } });
 }

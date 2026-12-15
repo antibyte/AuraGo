@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { breach, streetHeight } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
 import { createMatch } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { dist } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { think, steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
@@ -127,6 +128,28 @@ function lostCover() {
     assert.notEqual(a.plan, plan, 'kept a destroyed screen');
 }
 
+function craterCrossing() {
+    const g = street();
+    const a = place(g, 0, -45, -11), b = place(g, 3, -45, -9);
+    place(g, 8, -24, -11);
+    think(g, a);
+    think(g, b);
+    const { plan, pair } = b;
+    assert.ok(pair && plan.kind === 'advance');
+    const impact = p => breach(g.world, { x: p.x, z: p.z, y: 0.01, kind: 'mortar' });
+    impact(b);
+    run(g, [a, b], 7);
+    assert.equal(b.y, -0.25);
+    assert.ok(b.pair === pair && b.plan === plan && !b.crossing, 'lost the street route in a crater');
+    run(g, [a, b], 10);
+    assert.equal(b.y, 0);
+    assert.ok(b.pair === pair && b.plan === plan);
+    impact(plan.spot);
+    think(g, b);
+    assert.ok(b.pair === pair && b.plan && b.plan !== plan);
+    assert.equal(streetHeight(g.world, b.plan.spot.x, b.plan.spot.z), 0);
+}
+
 function freshStart() {
     const g = street();
     const a = place(g, 0, -45, -11), medic = place(g, 1, -45, -10);
@@ -242,6 +265,7 @@ function flanks() {
 }
 
 export function checkTeamplay() {
+    craterCrossing();
     relay();
     guardPost();
     lostCover();

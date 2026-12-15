@@ -112,7 +112,9 @@ When an opponent holds a position, one bot can keep watch from cover while anoth
 
 Gold ladder symbols on **G** lead to two lookout towers and two tall houses per map. Inside each house, a corner ladder serves three upper floors. Outside, a steel ladder with yellow grips leads straight to the flat roof, 12.8 metres above the street. To climb down, return to the striped plate between the grips and hold **S**.
 
-Face a ladder and walk forward (**W**) to climb automatically. Hold **S** to descend. Releasing both keys pauses on the rungs. Each landing gives you a moment to step off before you climb further. Strafe or jump to let go mid-climb. The steps in the landscape are walkable. Contour squares identify three hills per mission.
+Face a ladder and walk forward (**W**) to climb automatically. Hold **S** to descend. Releasing both keys pauses on the rungs. Each landing gives you a moment to step off before you climb further. Strafe or jump to let go mid-climb. A broken exterior ladder disappears from the map. Anyone climbing it falls. The separate indoor ladder remains available.
+
+You can jump onto a roof parapet or an open windowsill. Your character ducks under the lintel automatically and stands again when there is room. The steps in the landscape are walkable. Contour squares identify three hills per mission. Mortar impacts leave stepped depressions in the street or hillside that you can walk through.
 
 On **Sandsturm → Hafenfeuer**, look for the twin copper roofs between the port office and the bridge. All four doors lead to the crossing in the nave. Enter through the south portal between the two towers and turn right immediately. The ladder on the east wall goes straight up to the open bell chamber, 15.6 metres above the floor. Walk forward facing the brass rungs to climb. Release forward on the platform. Return to the hatch and hold **S** to climb down.
 

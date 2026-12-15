@@ -15,6 +15,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   corner, top landing and opening between bot navigation, collision, the map
   and `landview.js`. Keep the interior ladder separate and align the exterior
   rungs with the actor's grip in both orientations.
+  `ladder-damage.js` severs exterior rails where brackets or the landing fail.
+  Remove the route and map marker, release climbers to gravity and keep
+  surviving hardware attached. A new match or leg restores the whole ladder.
   `passages.js` defines the Hafenfeuer crypt and Gießerei 7 service maze.
   Keep the openings in the pavement and sight slab identical. Connect separate
   route layers only at the two landings. `underground.js` draws wells, stairs,
@@ -136,6 +139,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Forward movement facing a ladder attaches automatically. Use the same rung pitch for
   figures and first-person hands, driven by height. Stop on release and dismount on
   solid floor. Track the apex through a drop and reset it on the ladder or at contact.
+  Use the horizontal body radius for landing on parapets and sills, including
+  surviving sections after a cut. Allow a short crouch under a window lintel
+  only once the player clears the sill. Keep the standing clearance check.
   Keep transport clearances, flag and objective positions consistent across the simulation,
   tactical map and world. Use `spawns()` for both deployment and map markers.
   Preserve both sides, five classes, campaign and single-map objectives, two-leg
@@ -202,8 +208,14 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Match crate break heights to the three physical cuts (kind 3). Ignite the
   rubble only on the fourth stage, even when one event exceeds all thresholds.
   Resolve each fuel drum once and keep the original owner through the chain.
+  Paving cuts (kind 6) lower the street by up to two voxel courses. Keep
+  movement, rays and visible earth in sync without connecting to the tunnel
+  route layer. Bots keep their partner while crossing a crater and choose
+  another stopping point if the planned surface breaks. Use `onStreet` for
+  their street decisions. Hill cuts follow the struck tread. Ladder cuts (kind 7) use
+  negative IDs below -1 to remove only the tagged steel and lit grips.
 - Measure connected full-depth gaps only on damaged bearing spans. Preserve
-  ladder dismounts and keep piles clear of actors, tunnel entrances and objectives.
+  internal ladder dismounts and keep piles clear of actors, tunnel entrances and objectives.
   Replay a structural cut (kind 4) across the affected solids and a settled pile
   (kind 5) as new solids in log order. Events drive only sound, dust and motion.
   Retire unsupported observation points and stale paths. Check the surviving
@@ -251,7 +263,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   glass panel cuts, frame placement, flash alignment and lifetime,
   shared soot on prints, tunnel impact depths against rendered geometry,
   intact wall footings and street isolation, indirect colour, window removal, texture lifetime,
-  partial collapse, whole panes at fracture edges, lost floors, reachable bot
+  partial collapse, whole panes at fracture edges, lost floors, crater depth,
+  damaged exterior rungs and their surviving segments, reachable bot
   cover, rubble damage and edit replay,
   mesh subtraction, camera cycling, pose interpolation, planted feet, ramps,
   rapid reversals, stepping off ledges, turning during recovery, synchronized step sounds, district

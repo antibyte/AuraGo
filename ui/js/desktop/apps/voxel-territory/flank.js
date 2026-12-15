@@ -1,6 +1,6 @@
 import { dist } from './maps.js';
 import { bed } from './passages.js';
-import { field, nearest, point, visible } from './world.js';
+import { field, nearest, onStreet, point, visible } from './world.js';
 import { cover } from './teamplay.js';
 
 // Only an actual sighting can extend the team's observation of one spot.
@@ -77,7 +77,8 @@ function detour(w, start, op) {
 
 function available(g, a, job) {
     return !a.human && a.hp > a.max * 0.55 && a.ammo && !a.reload && !a.crossing && !a.perch &&
-        !a.avoidFire && a.disguise <= g.time && a.y === 0 && !a.vy && !g.order?.ids.includes(a.id) &&
+        !a.avoidFire && a.disguise <= g.time && onStreet(g.world, a) && (!a.vy || a.y < 0) &&
+        !g.order?.ids.includes(a.id) &&
         ['guard', 'work', 'patrol', 'flank'].includes(job) &&
         !(job === 'work' && (a.using || (g.objective.kind === 'build' && a.role === 2)));
 }
@@ -159,7 +160,7 @@ export function flankOrder(g, a, job) {
         return;
     }
     const b = g.actors[op.runner], support = g.actors[op.support];
-    const inside = b.passageTrip && (b.y < 0 || b.crossing || b.passageTrip.length < 4);
+    const inside = b.passageTrip && ((b.y < 0 && !onStreet(g.world, b)) || b.crossing || b.passageTrip.length < 4);
     if (a.target?.id === op.focus.id) {
         if (a.target.life !== op.focus.life || dist(a.memory, op.focus) > 3.5) op.until = g.time;
         else op.seen = g.time;

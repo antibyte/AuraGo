@@ -115,6 +115,8 @@ export function facadeLadder(index, site, i) {
     const [x, z, width, depth] = site.blocks[i];
     const wall = x + (side * width) / 2;
     return {
+        // Negative IDs keep ladder hardware separate from masonry and paving.
+        tag: -2 - i,
         side,
         end,
         wall,
@@ -221,16 +223,21 @@ export function landscape(index, site, box) {
     return { homes, access, structures, slopes };
 }
 
-export function terrace(w, x, z, y, groundOnly = false) {
+export function terrace(w, x, z, y, groundOnly = false, radius = 0) {
     const tiles = w.bins[(Math.round(z) + 40) * 121 + Math.round(x) + 60];
     let best = 0;
     if (!tiles) return 0;
     for (const b of tiles) {
-        if (b.kind !== 'hill' && (groundOnly || (b.kind !== 'landing' && b.kind !== 'rubble'))) continue;
-        if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue;
+        if (b.kind !== 'hill' && (groundOnly || (b.kind !== 'landing' && b.kind !== 'rubble' &&
+            b.kind !== 'sill' && b.kind !== 'rail' && b.kind !== 'upperWall'))) continue;
+        // A boot can still overlap a narrow parapet after the body centre
+        // has passed its edge. Match the horizontal collider, also after cuts.
+        const r = b.kind === 'hill' ? 0 : radius;
+        if (x < b.x0 - r || x > b.x1 + r || z < b.z0 - r || z > b.z1 + r) continue;
         if (b.solids) {
             for (const s of b.solids)
-                if (y >= s[4] - 0.15 && x >= s[0] && x <= s[3] && z >= s[2] && z <= s[5])
+                if ((b.kind === 'hill' || y >= s[4] - 0.15) &&
+                    x >= s[0] - r && x <= s[3] + r && z >= s[2] - r && z <= s[5] + r)
                     best = Math.max(best, s[4]);
         } else if (b.kind === 'hill' || y >= b.y + b.h - 0.15) best = Math.max(best, b.y + b.h);
     }

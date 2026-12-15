@@ -2,7 +2,7 @@ import { expose, uniformSource } from './scouting.js';
 import { bed } from './passages.js';
 import { crossingRoute, flankOrder, sighting } from './flank.js';
 import { dist, wrap, clamp } from './maps.js';
-import { visible, nearest, point, nextStep, cell, field, floorAt, focusHeight, trace } from './world.js';
+import { visible, nearest, onStreet, point, nextStep, cell, field, floorAt, focusHeight, trace } from './world.js';
 import { ability, move, fire } from './match.js';
 import { chooseWeapon, useEquipment, vergeGoal } from './tactics.js';
 import { station, platformStep, deckStep, avoid } from './vantage.js';
@@ -70,14 +70,14 @@ function passageGoal(g, a, attack) {
     if (!a.passageTrip) {
         if (g.mode === 'survival' || a.id % 8 !== 5 || g.flanks?.[a.team]?.runner === a.id ||
             g.actors.some(b => b.team === a.team && b.hp && b.passageTrip)) return;
-        if (a.passageAfter > g.time || a.y !== 0 || a.perch || a.crossing) return;
+        if (a.passageAfter > g.time || !onStreet(g.world, a) || a.perch || a.crossing) return;
         const start = t.ports[attack ? 0 : 1];
         if (attack ? g.stage < 1 : g.stage >= 2) return;
         if ((a.x - start.x) * start.side < -18 && (attack || g.time > 4)) return;
         a.passageTrip = crossingRoute(t, attack ? 0 : 1);
     }
     const goal = a.passageTrip[0];
-    if (dist(a, goal) < 1.1 && (goal.y < 0 ? a.y < -0.25 : a.y >= 0)) {
+    if (dist(a, goal) < 1.1 && (goal.y < 0 ? a.y < -0.25 : onStreet(g.world, a))) {
         a.passageTrip.shift();
         if (!a.passageTrip.length) {
             a.passageTrip = null;
@@ -101,7 +101,7 @@ function screened(w, from, to) {
 
 function shelter(g, a) {
     const w = g.world;
-    if (!w.rubble.length || a.y < -0.05 || a.y > 0.2 || a.perch || a.crossing) return null;
+    if (!w.rubble.length || (a.y < -0.05 && !onStreet(w, a)) || a.y > 0.2 || a.perch || a.crossing) return null;
     const old = a.shelter;
     const enemy = a.target;
     const from = enemy ? { x: enemy.x, y: enemy.y + enemy.height * 0.9, z: enemy.z } : old?.from;
@@ -265,7 +265,7 @@ export function think(g, a) {
         if (patch) propose(60, 'verge', patch);
     }
     if (a.retreat?.until > g.time) propose(140, 'withdraw', a.retreat);
-    if (a.y === 0 && !a.crossing && !a.perch)
+    if (onStreet(g.world, a) && !a.crossing && !a.perch)
         for (const f of g.world.falling) {
             const out = f.side * ((f.n ? a.z : a.x) - f.wall);
             if (out < -0.4 || out > 2.8 || Math.abs(f.n ? a.x - f.x : a.z - f.z) > 2.45) continue;
@@ -284,7 +284,7 @@ export function think(g, a) {
         goal.owner = a.id;
         goal.reserved = g.time + 0.6;
     }
-    const watch = a.y >= 0 && station(g, a, job, goal);
+    const watch = (a.y >= 0 || onStreet(g.world, a)) && station(g, a, job, goal);
     if (watch) {
         goal = watch;
         job = a.perch.rescue ? job : 'watch';
@@ -350,7 +350,7 @@ function route(g, a, goal, dt) {
     if (platform) return platform;
     if (!a.way || dist(a, a.way) < 0.25) a.way = approachStep(g.world, a, goal) || nextStep(g.world, a, goal);
     const k = a.way;
-    if (g.world.tunnel && a.y < 0 !== k.y < 0) {
+    if (g.world.tunnel && (a.y < 0 && !onStreet(g.world, a)) !== (k.y < 0)) {
         const well = g.world.tunnel.ports.find((p) => p.well && k.z === p.z && Math.abs(k.x - p.x) <= 2);
         if (well) {
             a.crossing = { ladder: well, level: k.y < 0 ? bed : 0 };
@@ -383,7 +383,7 @@ function walk(g, a, dx, dz, dt) {
         z = a.z;
     // At a walkway edge or open shaft, keep the supported component of
     // motion. A neighbour yielding to another bot must not push it off.
-    if ((a.y >= 3 || (g.world.tunnel && a.y === 0)) && a.vy === 0) {
+    if ((a.y >= 3 || (g.world.tunnel && onStreet(g.world, a))) && a.vy === 0) {
         if (floorAt(g.world, x + vx * dt, z, a.y) < a.y - 0.3) vx = 0;
         if (floorAt(g.world, x + vx * dt, z + vz * dt, a.y) < a.y - 0.3) vz = 0;
     }

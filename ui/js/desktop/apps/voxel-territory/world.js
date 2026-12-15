@@ -1,4 +1,4 @@
-import { solidEntry, windowRows } from './erosion.js';
+import { solidEntry, streetHeight, windowRows } from './erosion.js';
 import { damagedFront } from './ruins.js';
 import { sites, clamp } from './maps.js';
 
@@ -147,7 +147,7 @@ export function makeWorld(index) {
     rebuild(world);
     return world;
 }
-export function floorAt(w, x, z, oldY = 0, groundOnly = false) {
+export function floorAt(w, x, z, oldY = 0, groundOnly = false, radius = 0) {
     if (w.tunnel && !groundOnly) {
         const p = opening(w.tunnel, x, z);
         if (p || oldY < -0.3) return below(p, x);
@@ -157,13 +157,14 @@ export function floorAt(w, x, z, oldY = 0, groundOnly = false) {
         const h = ceiling * Math.min(1, (x - a.start) / 6);
         if (x - a.start < 6 || oldY > h - 0.46) return h;
     }
-    return terrace(w, x, z, oldY, groundOnly);
+    const y = terrace(w, x, z, oldY, groundOnly, radius);
+    return y || (groundOnly || !w.paving ? 0 : streetHeight(w, x, z));
 }
 export function clear(w, x, z, y = 0, r = 0.38, h = 1.77) {
     if (Math.abs(x) > 58.5 || z < -37.5 || z > w.maxZ) return false;
     if (w.tunnel && y < -0.18) {
         const p = opening(w.tunnel, x, z);
-        if (p ? y + 0.31 < below(p, x) : y + h > -0.8) return false;
+        if (p ? y + 0.31 < below(p, x) : y + h > -0.8 && (!w.paving || y < -0.3)) return false;
     }
     for (const a of w.bins[cell(x, z)]) {
         if (
@@ -183,7 +184,8 @@ export function clear(w, x, z, y = 0, r = 0.38, h = 1.77) {
                 !a.solids ||
                 a.solids.some(
                     (b) =>
-                        x > b[0] - r && x < b[3] + r && y + h > b[1] && y + 0.06 < b[4] && z > b[2] - r && z < b[5] + r,
+                        x > b[0] - r && x < b[3] + r && y + h > b[1] &&
+                        y + (a.kind === 'hill' ? 0.295 : 0.06) < b[4] && z > b[2] - r && z < b[5] + r,
                 )
             )
                 return false;
@@ -191,15 +193,31 @@ export function clear(w, x, z, y = 0, r = 0.38, h = 1.77) {
     }
     return true;
 }
+// A window is lower than a standing player. Tuck under the lintel only
+// after the jump clears an actual sill. Solid posts still block the move.
+function passable(w, p, x, z) {
+    if (clear(w, x, z, p.y, 0.34, p.height)) return true;
+    if (!p.human || p.height <= 1.18 || p.y < 3 || !clear(w, x, z, p.y, 0.34, 1.18)) return false;
+    for (const b of w.bins[cell(x, z)]) {
+        if (b.kind !== 'sill' || Math.abs(p.y - (b.y + b.h)) > 0.15) continue;
+        if (x <= b.x0 - 0.34 || x >= b.x1 + 0.34 || z <= b.z0 - 0.34 || z >= b.z1 + 0.34) continue;
+        if (b.solids && !b.solids.some(s => s[4] === b.y + b.h && x > s[0] - 0.34 &&
+            x < s[3] + 0.34 && z > s[2] - 0.34 && z < s[5] + 0.34)) continue;
+        p.height = 1.18;
+        return true;
+    }
+    return false;
+}
+
 export function sweep(w, p, dx, dz) {
     // Dividing long steps keeps the 120 Hz player and staggered AI on the same collision path.
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.24));
     for (let i = 0; i < n; i++) {
         const x = p.x + dx / n,
             z = p.z + dz / n;
-        if (clear(w, x, p.z, p.y, 0.34, p.height)) p.x = x;
-        if (clear(w, p.x, z, p.y, 0.34, p.height)) p.z = z;
-        const f = floorAt(w, p.x, p.z, p.y);
+        if (passable(w, p, x, p.z)) p.x = x;
+        if (passable(w, p, p.x, z)) p.z = z;
+        const f = floorAt(w, p.x, p.z, p.y, false, 0.34);
         if (f >= p.y - 0.18 && f <= p.y + 0.3 && p.vy <= 0) {
             p.y = f;
             p.vy = 0;
@@ -261,6 +279,12 @@ export function trace(w, x, y, z, dx, dy, dz, limit, impact = null) {
     if (w.convoy) traceConvoy(w.convoy, x, y, z, dx, dy, dz, reach, test);
     if (w.tunnel && (y < 0 || y + dy * reach < 0)) {
         for (const slab of w.tunnel.slabs) test(slab, x, y, z, ax, ay, az);
+    } else if (w.paving && (y < 0 || y + dy * reach < 0)) {
+        // Keep ground contacts independent of wall IDs, including side
+        // hits inside a depression and further impacts on its lower floor.
+        const enter = y < 0 ? 0 : -y / dy;
+        const exit = dy > 0 ? Math.min(reach, -y / dy) : reach;
+        reach = Math.min(reach, solidEntry(w.paving, enter, exit, x, y, z, dx, dy, dz));
     } else if (dy < 0) reach = Math.min(reach, -y / dy);
     return reach;
 }
@@ -347,8 +371,15 @@ export function rebuild(w) {
             }
     }
 }
+// A step down into damaged paving stays on the street navigation layer,
+// including the short descent before the actor touches the new surface.
+export function onStreet(w, p) {
+    return p.y === 0 || (p.y < 0 && p.y >= streetHeight(w, p.x, p.z) &&
+        !(w.tunnel && opening(w.tunnel, p.x, p.z)));
+}
+
 export function nearest(w, x, z, y = 0) {
-    const offset = w.tunnel && y < -0.01 ? layer : 0;
+    const offset = w.tunnel && y < -0.01 && (y < -0.3 || opening(w.tunnel, x, z)) ? layer : 0;
     const i = offset + cell(clamp(x, -58, 58), clamp(z, -37, w.maxZ));
     if (w.walk[i]) return i;
     for (let r = 1; r < 24; r++)

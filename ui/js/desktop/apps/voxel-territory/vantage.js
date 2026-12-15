@@ -10,7 +10,7 @@ function outlook(g, a) {
         price = 60;
     for (const s of g.world.structures) {
         if (dist(o, s) > 32) continue;
-        for (const lift of s.roof ? [s.lift, s.roof] : [s.lift]) {
+        for (const lift of s.roof && !s.roof.gaps ? [s.lift, s.roof] : [s.lift]) {
             const travel = dist(a, lift);
             if (travel > 29) continue;
             const axis = Math.abs(o.x - s.x) > Math.abs(o.z - s.z);
@@ -52,6 +52,7 @@ export function station(g, a, job, goal) {
             );
             if (s) {
                 const lift = s.roof && goal.y > s.levels.at(-1) + 0.15 ? s.roof : s.lift;
+                if (lift.gaps) return null;
                 next = {
                     x: goal.x,
                     z: goal.z,

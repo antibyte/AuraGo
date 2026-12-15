@@ -65,6 +65,8 @@ function mortarArc() {
     const impact = g.events.find((e) => e.type === 'blast' && e.code === 'mortar');
     assert.ok(impact);
     assert.deepEqual({ x: impact.x, y: impact.y, z: impact.z }, projected);
+    assert.equal(floorAt(w, impact.x, impact.z), -0.25);
+    assert.equal(trace(w, impact.x, 1, impact.z, 0, -1, 0, 3), 1.25);
     assert.equal(g.shells.length, 0);
     assert.equal(activate(g, p), false, 'charge gate');
     resupply(p, { amount: 1 });
@@ -1115,7 +1117,32 @@ function tunnelRoutes() {
     }
 }
 
+function edgeLandings() {
+    for (let index = 0; index < 6; index++) {
+        const { g, p, w } = setup(0, index);
+        for (const a of g.actors) if (a !== p) a.hp = 0;
+        for (const s of w.structures.filter(s => s.roof)) {
+            for (const window of [true, false]) {
+                const y = window ? s.levels[0] : s.roof.levels[0];
+                const z = s.z - s.d / 2;
+                const x = s.x + (window ? s.w * 0.22 : 0);
+                Object.assign(p, { x, z: z + 1.25, y, apex: y, vy: 0, yaw: -Math.PI / 2, energy: 1, shield: 60 });
+                // Release forward while the footprint still straddles the lip.
+                for (let i = 0; i < 110; i++) step(g, { jump: i === 0, up: i < (window ? 38 : 20) });
+                assert.ok(Math.abs(p.y - y - (window ? 0.91 : 0.54)) < 0.001);
+                assert.ok(clear(w, p.x, p.z, p.y, 0.34, p.height));
+                assert.equal(p.height, window ? 1.18 : 1.75);
+                assert.equal(p.vy, 0);
+                for (let i = 0; i < 65; i++) step(g, { down: i < 26 });
+                assert.ok(p.z > z + 0.95 && Math.abs(p.y - y) < 0.001, 'trapped at a lip on ' + index);
+                assert.equal(p.height, 1.75);
+            }
+        }
+    }
+}
+
 export function checkSpecialists() {
+    edgeLandings();
     tunnelRoutes();
     sharedKnife();
     mortarArc();

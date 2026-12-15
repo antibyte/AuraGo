@@ -90,8 +90,12 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   The presentation suite runs `test-voxel-territory-collapse.mjs` to compare
   damaged supports, window edges and rubble with scene rays, player footing,
   bot paths, crouched cover and replay after a graphics change.
+  Check crater depth against scene and simulation rays, severed exterior
+  ladders and cancelled climbs there. Exercise jumps onto parapets and
+  through window openings with player input in the specialist suite.
   Count matches with a living bot crossing each tunnel in the long run.
-  Test paired movement, sentry posture and release after sight loss or orders.
+  Test paired movement across damaged paving, replanning at a broken stop,
+  sentry posture and release after sight loss or orders.
   Sample actual cover at shot time, stationary partners and prone shots.
   Reject two living prone bots on one side or a sliding sentry.
   Check flanks against a stationary actor on the street and through each tunnel

@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
 import { BoxGeometry, InstancedMesh, MeshBasicMaterial, MeshLambertMaterial, Raycaster, Scene, Vector3 } from 'three';
 import { blast, equipmentTick } from '../ui/js/desktop/apps/voxel-territory/devices.js';
-import { applyCut, chipAt, FALL, RUBBLE } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
+import { applyCut, chipAt, FALL, RUBBLE, LADDER, PAVING } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
 import { excavation } from '../ui/js/desktop/apps/voxel-territory/excavation.js';
 import { fallingMasonry } from '../ui/js/desktop/apps/voxel-territory/collapse-view.js';
 import { createMatch, move, snapshot } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { Batch, town } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
+import { highGround } from '../ui/js/desktop/apps/voxel-territory/landview.js';
+import { approach } from '../ui/js/desktop/apps/voxel-territory/landscape.js';
+import { station } from '../ui/js/desktop/apps/voxel-territory/vantage.js';
 import { steer, think } from '../ui/js/desktop/apps/voxel-territory/squad.js';
-import { cell, clear, field, floorAt, makeWorld, trace, visible } from '../ui/js/desktop/apps/voxel-territory/world.js';
+import { cell, clear, field, floorAt, makeWorld, nearest, trace, visible } from '../ui/js/desktop/apps/voxel-territory/world.js';
 
 const match = () => createMatch({ index: 0, botsOnly: true });
 function advance(g, count) {
@@ -203,7 +206,87 @@ function accessAndHeat() {
     }
 }
 
+function brokenAccess() {
+    for (let index = 0; index < 6; index++) {
+        const g = createMatch({ index, botsOnly: true }), w = g.world;
+        const houses = w.structures.filter(s => s.roof);
+        for (const { roof: l, lift } of houses) {
+            const [a, b] = g.actors;
+            Object.assign(a, { x: l.x, y: 6, z: l.z, rungs: l, climbing: true, shield: 60,
+                crossing: { ladder: l, level: l.levels[0] }, perch: { lift: l } });
+            breach(g, l.wall, 6, l.z);
+            assert.ok(!w.access.includes(l) && w.access.includes(lift));
+            assert.ok(!a.climbing && !a.crossing && !a.rungs && !a.perch);
+            assert.ok(snapshot(g, w.cuts.length).lostLadders.includes(l.tag));
+            move(g, a, 0, 0, 1 / 30);
+            assert.ok(a.y < 6, 'climber suspended on missing rungs');
+            Object.assign(b, { x: l.x, z: l.z, y: 0, yaw: l.side > 0 ? Math.PI : 0 });
+            assert.equal(approach(w, b, 1, false), 0);
+            assert.equal(station(g, b, 'order', { x: l.exitX, z: l.z, y: l.levels[0] }), null);
+            assert.equal(w.cuts.filter(c => c[7] === LADDER && c[6] === l.tag).length, 1);
+        }
+        const fresh = createMatch({ index, botsOnly: true });
+        assert.equal(fresh.world.access.filter(l => l.side).length, 2);
+        const r = fresh.world.structures[1].roof;
+        breach(fresh, r.wall, 4.1, r.z - r.end * 1.35);
+        assert.ok(r.gaps[0][1] < r.levels[0]);
+        advance(fresh, 12);
+        assert.ok(r.gaps.at(-1)[1] > r.levels[0], 'grips survived loss of the roof edge');
+        const { x, z, h } = w.slopes[9];
+        blast(g, { x, y: h + 0.05, z, owner: 0, team: 0, kind: 'mortar' });
+        const ground = floorAt(w, x, z, h);
+        assert.ok(ground < h - 0.2 && clear(w, x, z, ground));
+        assert.ok(Math.abs(trace(w, x, h + 1, z, 0, -1, 0, 2) - (h + 1 - ground)) < 1e-6);
+    }
+}
+
+function groundAndRungs() {
+    const g = match(), w = g.world, l = w.structures[0].roof;
+    const x = -42.02, z = 0.03;
+    blast(g, { x, y: 0.13, z, kind: 'mortar', owner: 0, team: 0 });
+    const first = w.cuts.length;
+    assert.ok(first > 1 && w.cuts.some(c => c[7] === PAVING));
+    assert.equal(floorAt(w, x, z), -0.25);
+    assert.equal(floorAt(w, x + 1.04, z), -0.125);
+    assert.equal(floorAt(w, x + 1.6, z), 0);
+    assert.equal(nearest(w, x, z, -0.25), nearest(w, x, z, 0));
+    assert.equal(trace(w, x, -0.1, z, 0, 1, 0, 2), 2);
+    const a = g.actors[0];
+    Object.assign(a, { x, y: 0, z, vy: 0 });
+    for (let i = 0; i < 12; i++) move(g, a, 0, 0, 1 / 30);
+    assert.equal(a.y, -0.25);
+    for (let i = 0; i < 24; i++) move(g, a, 3, 0, 1 / 30);
+    assert.equal(a.y, 0);
+    breach(g, l.wall, 6, l.z);
+    for (const replay of [false, true]) {
+        const scene = new Scene(), view = makeWorld(0);
+        const mat = new MeshLambertMaterial(), light = new MeshBasicMaterial();
+        view.carving = excavation(view, Batch, scene, mat);
+        town(view, scene, mat, light);
+        highGround(view, scene, mat, light, []);
+        scene.updateMatrixWorld();
+        const rail = l.x + (l.side > 0 ? -0.3 : 0.48);
+        const metal = y => new Raycaster(new Vector3(rail + l.side * 0.4, y, l.z + 0.46),
+            new Vector3(-l.side, 0, 0), 0, 0.55).intersectObjects(scene.children, true).length;
+        assert.ok(metal(6));
+        if (!replay) view.carving.sync(w.cuts.slice(0, first), g.events);
+        view.carving.sync(w.cuts, replay ? [] : g.events);
+        scene.updateMatrixWorld();
+        assert.ok(!metal(6) && metal(2) && metal(10));
+        assert.ok(!view.access.some(a => a.tag === l.tag));
+        const hit = new Raycaster(new Vector3(x, 1, z), new Vector3(0, -1, 0), 0, 2)
+            .intersectObjects(scene.children, true)[0];
+        assert.ok(Math.abs(hit.point.y - floorAt(view, x, z)) < 0.001);
+        assert.ok(Math.abs(trace(view, x, 1, z, 0, -1, 0, 2) - hit.distance) < 1e-6);
+        scene.traverse(m => m.geometry?.dispose());
+        mat.dispose();
+        light.dispose();
+    }
+}
+
 export function checkCollapse() {
+    brokenAccess();
+    groundAndRungs();
     support();
     cover();
     floors();

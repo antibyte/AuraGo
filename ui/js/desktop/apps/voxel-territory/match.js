@@ -459,7 +459,7 @@ export function move(g, a, dx, dz, dt, climb = 0) {
     }
     a.apex = Math.max(a.apex ?? a.y, a.y);
     sweep(g.world, a, dx * dt, dz * dt);
-    const floor = floorAt(g.world, a.x, a.z, a.y);
+    const floor = floorAt(g.world, a.x, a.z, a.y, false, 0.34);
     a.vy -= 19 * dt;
     a.y += a.vy * dt;
     if (a.y <= floor) {
@@ -507,8 +507,9 @@ function control(g, p, c) {
         p.vy = c.jump ? 2.35 : 0;
         c.jump = false;
     }
-    if (c.jump && p.energy >= 0.15 && p.vy === 0 && p.y <= floorAt(g.world, p.x, p.z, p.y) + 0.05) {
-        p.vy = 5.8;
+    if (c.jump && p.energy >= 0.15 && p.vy === 0 && p.y <= floorAt(g.world, p.x, p.z, p.y, false, 0.34) + 0.05) {
+        // Clear the 0.91 m window ledge even with discrete gravity at 120 Hz.
+        p.vy = 6.1;
         p.energy -= 0.15;
         p.prone = false;
     }
@@ -822,6 +823,7 @@ export function snapshot(g, cutOffset = 0) {
         leg: g.leg,
         first: g.first,
         cuts: g.world.cuts.slice(cutOffset),
+        lostLadders: g.world.structures.filter(s => s.roof?.gaps).map(s => s.roof.tag),
         baseSpawn: g.baseSpawn,
         post: { ...g.post },
         packs: g.packs.map((p) => ({ ...p })),

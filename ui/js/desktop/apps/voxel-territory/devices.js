@@ -1,6 +1,7 @@
 import { ignite, blastCloud } from './heat.js';
 import { structureTick } from './collapse.js';
-import { applyCut, chipAt, breach } from './erosion.js';
+import { damageLadders } from './ladder-damage.js';
+import { applyCut, chipAt, breach, streetHeight } from './erosion.js';
 import { rank, clamp, dist } from './maps.js';
 import { event, points, suffer, SENSE } from './rules.js';
 import { gear } from './loadout.js';
@@ -40,7 +41,7 @@ export function blast(g, p) {
         owner = g.actors[p.owner];
     const [range, power] = effects[p.kind];
     // Resolve the event before casualties, then attach the actual cuts and hit positions.
-    const underground = w.tunnel && p.y < 0;
+    const underground = w.tunnel && p.y < 0 && p.y < streetHeight(w, p.x, p.z) - 0.001;
     const masonry = underground || p.kind === 'launcher' || p.kind === 'mortar' || p.kind === 'fuel'
         ? { first: w.cuts.length } : null;
     const strikes = [];
@@ -72,7 +73,9 @@ export function blast(g, p) {
         } else if (b.kind === 'crate') crates.push({ b, distance });
         else destroyed.push(b);
     }
+    const first = w.cuts.length;
     const opened = breach(w, p);
+    damageLadders(g, first, destroyed, p);
     if (masonry) {
         masonry.end = w.cuts.length;
         masonry.panels = destroyed.filter((b) => b.kind === 'panel').map((b) => b.id);
@@ -166,7 +169,10 @@ export function impactCover(g, hit, contact, dx, dy, dz, power, owner) {
             const strength = b.kind === 'panel' ? 530 : 125;
             b.wear += power;
             mark.wear = Math.min(1, b.wear / strength);
-            if (b.wear >= strength) breakCover(g, [b]);
+            if (b.wear >= strength) {
+                if (b.kind === 'panel') damageLadders(g, g.world.cuts.length, [b]);
+                breakCover(g, [b]);
+            }
         }
     }
     return Object.assign(contact, mark);

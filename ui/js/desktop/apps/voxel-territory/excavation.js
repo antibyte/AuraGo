@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { random } from './maps.js';
-import { applyCut, overlaps, subtract, RUBBLE, FALL } from './erosion.js';
+import { applyCut, overlaps, subtract, RUBBLE, FALL, PAVING, LADDER } from './erosion.js';
 import { rubbleMesh } from './collapse-view.js';
 
 // Original static geometry stays resident. Remove the affected box's triangles
@@ -47,7 +47,7 @@ export function excavation(world, Batch, scene, material) {
             for (const e of entries) {
                 // A floor cut can touch a buried wall footing. Only its own
                 // solid can lose backing, while surface trim follows any cut.
-                if ((loose || e.box[8] !== undefined) && e.box[8] !== cut[6]) continue;
+                if ((loose || cut[7] === LADDER || e.box[8] !== undefined) && e.box[8] !== cut[6]) continue;
                 if (!overlaps(e.box, cut) || seen.has(e)) continue;
                 seen.add(e);
                 const { mesh, changed } = e.group;
@@ -95,7 +95,9 @@ export function excavation(world, Batch, scene, material) {
                 const w = b[3] - b[0],
                     h = b[4] - b[1],
                     d = b[5] - b[2];
-                batch.box(b[0] + w * 0.5, b[1] + h * 0.5, b[2] + d * 0.5, w, h, d, e.box[6], e.box[7]);
+                const soil = e.box[1] === -0.8 && e.box[4] === 0 && b[4] < 0;
+                const color = soil ? (b[4] < -0.15 ? 0x47372e : 0x705543) : e.box[6];
+                batch.box(b[0] + w * 0.5, b[1] + h * 0.5, b[2] + d * 0.5, w, h, d, color, e.box[7]);
             }
         }
         const start = parent.children.length;
@@ -172,9 +174,10 @@ export function excavation(world, Batch, scene, material) {
                 }
                 continue;
             }
-            const hit = (kind === 2 || kind === FALL) && impacts.find((e) => e.masonry.first <= i && i < e.masonry.end);
+            const hit = (kind === 2 || kind === FALL || kind === PAVING || kind === LADDER) &&
+                impacts.find((e) => e.masonry.first <= i && i < e.masonry.end);
             remove(log[i], hit?.masonry);
-            if (scene && (log[i][8] || log[i][7])) glass(log[i]);
+            if (scene && kind !== LADDER && kind !== PAVING && (log[i][8] || kind)) glass(log[i]);
         }
         for (const group of dirty) refresh(group);
         dirty.clear();
