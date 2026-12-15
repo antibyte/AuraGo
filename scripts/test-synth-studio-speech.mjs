@@ -276,6 +276,89 @@ function p1Measure(M) {
     assert.ok(want.lagSamples.sc01 > 0, 'sc01 lag ' + want.lagSamples.sc01);
 }
 
+// The Worker file in a fake classic-Worker scope; importScripts installs the ABI.
+function p1WorkerScope(A) {
+    const posted = [];
+    const self = {
+        postMessage: (m, transfer) => posted.push({ m, transfer }),
+        importScripts: () => { self.SynthStudioSpeechAbi = A; },
+        close: () => { self.closed = true; }
+    };
+    new Function('self', readText('ui/js/desktop/apps/synth-studio-speech-worker.js'))(self);
+    const send = (m) => { posted.length = 0; self.onmessage({ data: m }); return posted.map((p) => p.m); };
+    return { self, send, posted };
+}
+
+function p1Worker(M) {
+    const A = M.Abi, E = A.EV, roms = M.loadRoms();
+    const wasm = fs.readFileSync(path.join(VENDOR, 'speech.wasm'));
+    const { self, send, posted } = p1WorkerScope(A);
+    const W = self.SynthStudioSpeechWorker;
+    assert.equal(W.RATE, 44100);
+
+    // protocol
+    assert.equal(send({ type: 'render', id: 1, chip: 'al2' })[0].code, 20, 'render before init');
+    assert.deepEqual(send({ type: 'init', abiUrl: '/js/desktop/apps/synth-studio-speech-abi.js' })[0], { type: 'ready' });
+    assert.equal(send({ type: 'tables', id: 2 })[0].code, 20, 'tables before engine');
+    const broken = send({ type: 'engine', bytes: new Uint8Array([0, 97, 115, 109]), roms: {} })[0];
+    assert.equal(broken.type, 'failed');
+    assert.equal(broken.code, 10, 'a broken wasm');
+    const ready = send({ type: 'engine', bytes: wasm, roms: { sc01: null, al2: new Uint8Array(roms.al2) } })[0];
+    assert.deepEqual(ready, { type: 'engineReady', chips: { ti99: true, sc01: false, al2: true } });
+
+    const hello = (f0) => A.packEvents([{ time: 0, kind: E.F0, value: f0 }, ...[27, 7, 45, 53, 3].map((code) => ({ time: 0, kind: E.PHONE, code }))]).buffer;
+    const req = { type: 'render', id: 3, chip: 'al2', clock: 0, voices: [hello(220)], frames: 22050, trim: 441, limit: true };
+    const r = send(req)[0];
+    assert.equal(r.type, 'rendered');
+    assert.equal(r.id, 3);
+    assert.equal(r.frames, 22050);
+    assert.ok(r.pcm instanceof ArrayBuffer && r.pcm.byteLength === 22050 * 4, 'pcm is a Float32 ArrayBuffer');
+    assert.equal(posted[0].transfer[0], r.pcm, 'pcm is transferred');
+    assert.ok(r.peak > 0.01 && r.peak <= 0.8912509, 'peak ' + r.peak);
+    assert.equal(pcmHash(new Float32Array(send({ ...req, id: 4 })[0].pcm)), pcmHash(new Float32Array(r.pcm)), 'two renders are identical');
+
+    // limits and failures
+    const code = (m) => { const f = send(m)[0]; return [f.code, f.engineCode]; };
+    assert.deepEqual(code({ ...req, id: 5, voices: [1, 2, 3, 4, 5].map(() => hello(110)) }), [31, A.ERR.RANGE], 'five voices');
+    assert.deepEqual(code({ ...req, id: 6, frames: 0 }), [31, A.ERR.RANGE], 'zero frames');
+    assert.deepEqual(code({ ...req, id: 7, trim: 44101 }), [31, A.ERR.RANGE], 'trim over one second');
+    assert.deepEqual(code({ ...req, id: 8, chip: 'sc01' }), [31, A.ERR.STATE], 'a chip without its ROM');
+    assert.deepEqual(code({ ...req, id: 9, clock: 13 }), [31, A.ERR.RANGE], 'clock 13');
+
+    // renderRequest: trim and mix equal direct renders; no limiter when limit is false
+    const eng = M.loadEngine();
+    const mixed = W.renderRequest(eng, { sc01: null, al2: new Uint8Array(roms.al2) },
+        { chip: 'al2', clock: 0, voices: [hello(220), hello(330)], frames: 22050, trim: 441, limit: false });
+    const a = M.renderVoice(eng, roms, 'al2', new Uint8Array(hello(220)), 22491).x.subarray(441);
+    const b = M.renderVoice(eng, roms, 'al2', new Uint8Array(hello(330)), 22491).x.subarray(441);
+    assert.equal(mixed.pcm.length, 22050);
+    let peak = 0;
+    for (let i = 0; i < 22050; i++) {
+        assert.equal(mixed.pcm[i], Math.fround(a[i] + b[i]), 'mix at ' + i);
+        peak = Math.max(peak, Math.abs(mixed.pcm[i]));
+    }
+    assert.equal(mixed.peak, peak, 'peak of the mix');
+
+    // P24 limiter: identity up to 0.75, tanh knee to the -1 dBFS ceiling
+    const x = new Float32Array([0, 0.5, 0.75, 0.8, -1, 2, -3]);
+    W.limit(x);
+    const w = 0.8912509 - 0.75;
+    const knee = (v) => Math.sign(v) * (0.75 + w * Math.tanh((Math.abs(v) - 0.75) / w));
+    [0, 0.5, 0.75, knee(0.8), knee(-1), knee(2), knee(-3)].forEach((v, i) => assert.ok(Math.abs(x[i] - v) < 1e-6, 'limit[' + i + '] ' + x[i] + ' vs ' + v));
+    for (const v of x) assert.ok(Math.abs(v) < 0.8912509 + 1e-7, 'limit stays under -1 dBFS');
+
+    // tables as plain arrays
+    const t = send({ type: 'tables', id: 10 })[0];
+    assert.equal(t.type, 'tables');
+    assert.equal(t.id, 10);
+    assert.ok(Array.isArray(t.tables.k), 'plain arrays');
+    assert.deepEqual([t.tables.energy.length, t.tables.pitch.length, t.tables.kbits.length, t.tables.k.length], [16, 64, 10, 320]);
+    assert.equal(t.tables.pitch[40], 81);
+
+    send({ type: 'close' });
+    assert.equal(self.closed, true, 'close');
+}
+
 async function p1Engine() {
     const M = await p1Load();
     p1Vendor(M);
@@ -287,6 +370,7 @@ async function p1Engine() {
     p1Fricatives(M);
     p1Determinism(M);
     p1Measure(M);
+    p1Worker(M);
 }
 
 async function main() {
