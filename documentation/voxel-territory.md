@@ -80,7 +80,7 @@ Automatic measures active play in one-second windows. On high-density screens it
 
 Each mission has its own shop signs and skyline. Look for the harbour tug, wind pump, observatory telescope, waterwheel, foundry galleries and cable car. **Reduced motion** holds the flames and smoke still, removes flying embers and precipitation and stops decorative machinery. Mission objects still follow the match.
 
-A hit briefly tints your view red for 0.3 seconds. Hits on other players scatter small red voxels. Blood pools spread under fallen players after ground contact and clear on revival or respawn. Breaching a building with the launcher throws fragments in the colours of the destroyed wall. Reduced motion softens the red tint, keeps the pools still and suppresses airborne fragments and droplets.
+A hit briefly tints your view red for 0.3 seconds. Hits on other players scatter small red voxels. Blood pools spread under fallen players after ground contact and clear on revival or respawn. The launcher projectile leaves a brief luminous trail visible from first person and spectator views. Breaching a building throws fragments in the colours of the destroyed wall. Reduced motion softens the red tint, keeps the pools still and suppresses airborne fragments and droplets.
 
 ### Class equipment
 
@@ -130,7 +130,9 @@ Below the street, you hear water dripping in the crypt or a low mechanical hum i
 
 Hits chip the tunnel walls, floors, steps and vaulted ceilings. Blasts tear away the facing in layers, throw fragments into the passage and leave soot on the exposed stone. The rock behind the lining stays solid. The walkways remain usable and the street above stays sealed.
 
-Above ground, a wide gap through a supporting wall can bring down part of the upper floors and roof. Windows along the broken edge shatter, including panes that extend beyond the opening. Watch your footing on damaged storeys. When the rubble lands, you can crouch behind it for cover. Further hits can break it apart. Bots move away from falling masonry, find new routes and use the surviving rubble for cover.
+Above ground, blasts can punch holes in floors, roofs and raised walkways. A section cut off from its supports falls away. A wide gap in a load-bearing wall can bring down the rooms above it. Windows along the broken edge shatter. If too little support remains or the load shifts too far to one side, the whole structure can collapse. Watchtowers and landmarks can fall too.
+
+Listen for cracking supports, falling masonry and the impact. Some rubble catches fire for up to 18 seconds. The fire dies if the pile beneath it breaks apart. A hit on a tree trunk can topple the tree and leave pieces of wood on the ground. Bots move away from falling structures and trees, find new routes and use surviving rubble for cover.
 
 ### Team movement and cover
 

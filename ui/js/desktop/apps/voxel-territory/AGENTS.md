@@ -37,8 +37,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `convoy.js` shares wagon geometry, orientation and damaged tilt between
   rendering and world queries. Keep the moving load out of static route fields.
   `erosion.js` owns shared facade openings, per-pane damage and solid subtraction.
-  `collapse.js` checks damaged supports, releases local floors and roof edges,
-  breaks the adjoining window bays and places solid cover at ground contact.
+  `stability.js` owns the support graph, load estimates and retirement of buildings,
+  towers, raised walkways and landmarks. `collapse.js` schedules partial and full
+  failures, breaks adjoining windows and places solid cover at ground contact.
+  `timber.js` shares the fall curve with tree meshes and emits cuttable logs.
+  `projectile-view.js` draws world-space launcher bodies and short exhaust trails.
+  Keep first-person parallax local to the view and preserve the worker trajectory.
   `collapse-view.js` animates the removed pieces and builds cuttable rubble.
   `excavation.js` rebuilds affected mesh pieces. `inscriptions.js` places paper
   posters, paintings and enamel signs. `paintings.js` generates the six landscape studies.
@@ -100,6 +104,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `panels.js` owns menus, radio captions and HUD. Styles live in
   `ui/css/desktop-app-voxel-territory.css`. `store.js` owns the local profile.
   `equipment.js` renders held tools, racks and drops from the same supply layouts.
+  `collapse-sound.js` synthesizes mono stress, timber, collapse and impact cues
+  for the positional mix alongside the existing stone and wood recordings.
   `audio.js` owns gesture-gated playback, mixing and cleanup. Crossfade the
   street loop and generated tunnel ambience for the current listener. Keep
   radio calls clear across floors and stop both loops on a map change.
@@ -230,10 +236,16 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Resolve exposure before removing cover. Cut the struck side first, keep low
   wreckage solid until removed, ignite once and rebuild routes on a through-gap.
   Use bounded cosmetic trajectories for wood, metal, soil and stone fragments.
-- Measure connected full-depth gaps only on damaged bearing spans. Preserve
-  internal ladder dismounts and keep piles clear of actors, tunnel entrances and objectives.
+- Apply stepped horizontal holes to the same floor, roof and walkway solids
+  used for footing and rays. Recheck face connectivity on damaged frames.
+  Lose isolated fragments even when the remaining structure is stable. Measure
+  the weakest support cross-sections and their distribution before a full failure.
+  Remove unusable dismounts and keep piles clear of actors, tunnel entrances and objectives.
   Replay a structural cut (kind 4) across the affected solids and a settled pile
   (kind 5) as new solids in log order. Events drive only sound, dust and motion.
+  Whole-frame cuts (kind 9) retire all member solids, ladders, lights and map markers.
+  Tree cuts (kind 10) carry break time, direction and reach. Street dressing
+  (kind 11) affects tagged trim only. Keep the edits replayable on tier changes.
   Retire unsupported observation points and stale paths. Check the surviving
   cover against a remembered sight line before a bot stays there.
 - Tint only the local view for 0.3 seconds on damage. Match pool height to the
@@ -242,8 +254,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   cuts without launching more fragments. Keep particle limits and randomness
   independent of match decisions.
 - Keep facade fires on sealed decorative windows. Leave arches, upper window
-  openings and breach centres clear. Only simulation break events and wrecks create temporary
-  debris fires. Bound them to five, preserve their ages across tier changes and
+  openings and breach centres clear. Trigger temporary fires from simulated breaks,
+  wrecks and settled piles. Track the top of burning rubble and extinguish a fire
+  when its support is lost. Bound fires to five, preserve their ages across tier changes and
   clear them on round reset. Window and debris flames damage both teams
   with distance, height and solid occlusion checks. Use only the strongest
   source per pulse. Steam and smoke never cause heat damage. Freeze flame
@@ -281,7 +294,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   glass panel cuts, frame placement, flash alignment and lifetime,
   shared soot on prints, tunnel impact depths against rendered geometry,
   intact wall footings and street isolation, indirect colour, window removal, texture lifetime,
-  partial collapse, whole panes at fracture edges, off-centre blasts across
+  partial and total collapse, isolated floor islands, tree and log replay, structural
+  audio samples, launcher parallax, whole panes at fracture edges, off-centre blasts across
   a cracked window and its arch, indirect light removal, lost floors, crater depth,
   damaged exterior rungs and their surviving segments, reachable bot
   cover, rubble damage and edit replay,

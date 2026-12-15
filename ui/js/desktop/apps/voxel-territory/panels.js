@@ -111,6 +111,7 @@ export function mapView(canvas, index, s, heading = false, skirmish = arena(s?.m
             ctx.strokeRect(x - 5 + k * 1.6, z - 5 + k * 1.6, 10 - k * 3.2, 10 - k * 3.2);
         }
     for (const [i, [x, z, width, depth]] of site.blocks.entries()) {
+        if (s?.lostFrames?.includes(i)) continue;
         ctx.fillStyle = heading ? '#667770' : '#796e53';
         ctx.fillRect(x - width / 2, z - depth / 2, width, depth);
         ctx.strokeStyle = heading ? '#c5c6b8' : '#e0d1a7';
@@ -134,7 +135,8 @@ export function mapView(canvas, index, s, heading = false, skirmish = arena(s?.m
         for (const k of [-1, 1]) ctx.fillRect(x + k - 0.19, z - 1.7, 0.38, 3.4);
         for (let i = -1; i < 2; i++) ctx.fillRect(x - 1, z + i - 0.14, 2, 0.28);
     }
-    for (const [x, z] of terrain.towers) ladder(x, z);
+    for (const [i, [x, z]] of terrain.towers.entries())
+        if (!s?.lostFrames?.includes(site.blocks.length + i)) ladder(x, z);
     ctx.fillStyle = heading ? '#999e8c' : '#756444';
     for (const [i, [x, z]] of site.cover.entries()) if (!s?.broken?.includes(i)) ctx.fillRect(x - 1, z - 0.8, 2, 1.6);
     for (const m of s?.devices || []) {

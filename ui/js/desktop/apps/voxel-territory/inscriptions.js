@@ -2,7 +2,7 @@ import * as T from 'three';
 import { stainedGlass } from './stained-glass.js';
 import { paintings } from './paintings.js';
 import { random } from './maps.js';
-import { posterBay, overlaps, subtract, RUBBLE } from './erosion.js';
+import { posterBay, overlaps, subtract, RUBBLE, TREE, DECOR } from './erosion.js';
 
 // Painted place names belong to the setting and stay in the local language.
 const districts = [
@@ -139,7 +139,8 @@ function sheets(scene, texture, cols, rows, metal, coat, luminous = false) {
         let changed = false;
         for (let j = offset; j < log.length; j++)
             for (const f of faces) {
-                if (log[j][7] === RUBBLE || !overlaps(f.box, log[j])) continue;
+                const kind = log[j][7];
+                if (kind === RUBBLE || kind === TREE || kind === DECOR || !overlaps(f.box, log[j])) continue;
                 f.pieces = subtract(f.pieces, log[j]);
                 changed = true;
             }

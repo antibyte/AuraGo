@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { random } from './maps.js';
-import { applyCut, overlaps, subtract, RUBBLE, FALL, PAVING, LADDER, FRACTURE } from './erosion.js';
+import { applyCut, visibleCut, overlaps, subtract, RUBBLE, FALL, FRAME, TREE, DECOR, PAVING, LADDER, FRACTURE } from './erosion.js';
 import { rubbleMesh } from './collapse-view.js';
 
 // Original static geometry stays resident. Remove the affected box's triangles
@@ -18,7 +18,7 @@ export function excavation(world, Batch, scene, material) {
         const groups = new Map();
         for (let i = 0; i < boxes.length; i++) {
             const box = boxes[i];
-            if (box[0] > 61 || box[3] < -61 || box[2] > 39 || box[5] < -39 || box[1] > 18) continue;
+            if (box[0] > 61 || box[3] < -61 || box[2] > 39 || box[5] < -39 || box[1] > 32) continue;
             const key = Math.floor((box[0] + box[3]) / 12) * 512 + Math.floor((box[2] + box[5]) / 12);
             let group = groups.get(key);
             if (!group) {
@@ -35,6 +35,16 @@ export function excavation(world, Batch, scene, material) {
     function remove(cut, masonry) {
         const assembly = world.walls[cut[6]]?.assembly;
         const owner = assembly?.owner ?? cut[6];
+        const frame = cut[7] === FRAME ? world.frames[world.walls[owner].frame] : null;
+        const surface = visibleCut(world, cut);
+        if (surface !== cut) {
+            cut = surface;
+            if (world.lights) for (let i = world.lights.length - 1; i >= 0; i--) {
+                const [x, y, z] = world.lights[i];
+                if (y >= cut[1] && y <= cut[4] && x >= cut[0] && x <= cut[3] && z >= cut[2] && z <= cut[5])
+                    world.lights.splice(i, 1);
+            }
+        }
         const loose = cut[7] !== FALL && world.walls[cut[6]]?.kind === 'rubble';
         if (loose) {
             const a = world.walls[cut[6]];
@@ -49,7 +59,9 @@ export function excavation(world, Batch, scene, material) {
             for (const e of entries) {
                 // A floor cut can touch a buried wall footing. Only its own
                 // solid can lose backing, while surface trim follows any cut.
-                if ((loose || assembly || cut[7] === LADDER || e.box[8] !== undefined) && e.box[8] !== owner) continue;
+                if (cut[7] === DECOR && !e.box[9]) continue;
+                if ((loose || assembly || cut[7] === LADDER || e.box[8] !== undefined) &&
+                    e.box[8] !== owner && !frame?.access.some(l => l.tag === e.box[8])) continue;
                 if (!overlaps(e.box, cut) || seen.has(e)) continue;
                 seen.add(e);
                 const { mesh, changed } = e.group;
@@ -66,7 +78,7 @@ export function excavation(world, Batch, scene, material) {
                 if (masonry && (mesh.castShadow || mesh.material.userData.shedsDebris)) {
                     const piecesRemoved = (masonry.pieces ??= []);
                     for (const box of pieces) {
-                        if (piecesRemoved.length >= 384) break;
+                        if (piecesRemoved.length >= (frame ? 4096 : 384)) break;
                         if (!overlaps(box, cut)) continue;
                         piecesRemoved.push([
                             Math.max(box[0], cut[0]),
@@ -169,18 +181,22 @@ export function excavation(world, Batch, scene, material) {
         for (let i = world.cuts.length; i < log.length; i++) {
             applyCut(world, log[i]);
             const kind = log[i][7];
+            if (kind === TREE) continue;
             if (kind === RUBBLE) {
                 if (scene && material) {
                     pile ??= new Batch(null, world.carving);
                     rubbleMesh(pile, world.rubble.at(-1), world.site);
-                    if (log[i + 1]?.[7] !== RUBBLE) pile.finish(scene, material);
+                    if (log[i + 1]?.[7] !== RUBBLE) {
+                        pile.finish(scene, material);
+                        pile = null;
+                    }
                 }
                 continue;
             }
-            const hit = (kind === 2 || kind === FALL || kind === PAVING || kind === LADDER || kind === FRACTURE) &&
+            const hit = (kind === 2 || kind === FRAME || kind === DECOR || kind === FALL || kind === PAVING || kind === LADDER || kind === FRACTURE) &&
                 impacts.find((e) => e.masonry.first <= i && i < e.masonry.end);
             remove(log[i], hit?.masonry);
-            if (scene && kind !== LADDER && kind !== PAVING && (log[i][8] || kind)) glass(log[i]);
+            if (scene && kind !== DECOR && kind !== LADDER && kind !== PAVING && (log[i][8] || kind)) glass(log[i]);
         }
         for (const group of dirty) refresh(group);
         dirty.clear();

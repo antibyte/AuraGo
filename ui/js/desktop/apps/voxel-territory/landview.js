@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { streetscape } from './streetview.js';
+import { projectileView } from './projectile-view.js';
 import { aftermath } from './aftermath.js';
 import { smokeScreens, turbulenceTexture } from './smoke.js';
 import { Batch } from './scenery.js';
@@ -369,6 +370,7 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
     });
     const fx = effects(scene, w, !!field, history);
     return (s, t, events, menu, reduced = false) => {
+        w.animateTrees?.(t);
         syncBreaks(w, menu ? [] : s.broken);
         for (const { intact, rubble, a } of barriers) {
             intact.visible = !a.gone;
@@ -424,9 +426,11 @@ function effects(scene, w, ultra, history) {
             voxel(solid, px, py - height * 0.5, pz, 0.05, 0.019, 0.049, own ? 0x205d54 : 0x85251c);
         }
     }
+    const flight = projectileView(pool);
     const battle = aftermath(scene, w, pool, voxel, solid, lights, ultra, history, field);
     return (s, t, events, menu, reduced = false) => {
         for (const g of groups) g.count = 0;
+        flight(s, t, events, menu, reduced);
         if (!menu) {
             if (s.placement) {
                 const { x, y, z, ready } = s.placement;
@@ -478,8 +482,9 @@ function effects(scene, w, ultra, history) {
                 }
             }
             for (const m of s.shells) {
+                if (m.kind === 'launcher') continue;
                 const high = m.kind === 'mortar';
-                voxel(lights, m.x, m.y, m.z, 0.175, 0.175, 0.175, high || m.kind === 'launcher' ? 0xffd69c : 0x87845f);
+                voxel(lights, m.x, m.y, m.z, 0.175, 0.175, 0.175, high ? 0xffd69c : 0x87845f);
                 if (high) voxel(solid, m.x, m.y + 0.04, m.z, 0.135, 0.274, 0.14, 0x535540, t * 6);
             }
         }

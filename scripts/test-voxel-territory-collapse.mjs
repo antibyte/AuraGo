@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { BoxGeometry, InstancedMesh, MeshBasicMaterial, MeshLambertMaterial, Raycaster, Scene, Vector3 } from 'three';
-import { blast, equipmentTick } from '../ui/js/desktop/apps/voxel-territory/devices.js';
-import { applyCut, chipAt, FALL, RUBBLE, LADDER, PAVING } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
+import { detached } from '../ui/js/desktop/apps/voxel-territory/stability.js';
+import { structureSound } from '../ui/js/desktop/apps/voxel-territory/collapse-sound.js';
+import { projectileView } from '../ui/js/desktop/apps/voxel-territory/projectile-view.js';
+import { heatTick } from '../ui/js/desktop/apps/voxel-territory/heat.js';
+import { activate, blast, equipmentTick, impactCover } from '../ui/js/desktop/apps/voxel-territory/devices.js';
+import { applyCut, chipAt, FALL, FRAME, TREE, RUBBLE, LADDER, PAVING } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
 import { excavation } from '../ui/js/desktop/apps/voxel-territory/excavation.js';
 import { bounceGrid, cutBounce } from '../ui/js/desktop/apps/voxel-territory/radiance.js';
 import { fallingMasonry } from '../ui/js/desktop/apps/voxel-territory/collapse-view.js';
@@ -355,7 +359,171 @@ function groundAndRungs() {
     }
 }
 
+function throughCeiling() {
+    const g = match(), view = makeWorld(0);
+    const scene = new Scene(), mat = new MeshLambertMaterial(), light = new MeshBasicMaterial();
+    view.carving = excavation(view, Batch, scene, mat);
+    const lamps = view.lights = town(view, scene, mat, light);
+    highGround(view, scene, mat, light, lamps);
+    // Look straight through three stacked landings from the first floor.
+    const { x, z } = view.structures[1];
+    const sky = () => {
+        scene.updateMatrixWorld();
+        const ray = new Raycaster(new Vector3(x, 4.4, z), new Vector3(0, 1, 0), 0, 12);
+        return ray.intersectObjects(scene.children.filter(m => !m.isInstancedMesh && m.visible), true);
+    };
+    assert.ok(sky().length);
+    assert.ok(lamps.some(l => l[0] === x && l[2] === z && l[1] > 4));
+    for (const y of [6.4, 9.6, 12.8]) breach(g, x, y, z);
+    advance(g, 9);
+    view.carving.sync(g.world.cuts);
+    assert.equal(sky().length, 0, 'floor finish or pendant light suspended across the breach');
+    assert.ok(!lamps.some(l => l[0] === x && l[2] === z && l[1] > 4));
+    assert.ok(lamps.some(l => l[0] === x && l[2] === z && l[1] < 4));
+    assert.equal(trace(view, x, 4.4, z, 0, 1, 0, 12), 12);
+    scene.traverse(m => {
+        m.geometry?.dispose();
+        m.material?.dispose();
+        if (m.isInstancedMesh) m.dispose();
+    });
+}
+
+function structuralReplay() {
+    for (let index = 0; index < 6; index++) {
+        const g = createMatch({ index, botsOnly: true }), w = g.world;
+        const s = w.structures[0];
+        const frame = w.frames[s.frame], tower = w.frames.find(f => f.kind === 'tower');
+        const bridge = w.frames[w.decks[0].frame];
+        const standard = w.frames.find(f => f.parts.some(a => a.kind === 'roof'));
+        for (const f of w.frames) assert.equal(detached(f).length, 0, 'unconnected new structure');
+        const level = s.levels[1];
+        breach(g, s.x, level, s.z);
+        advance(g, 1);
+        assert.equal(floorAt(w, s.x, s.z, level), s.levels[0]);
+        assert.equal(trace(w, s.x, level + 0.6, s.z, 0, -1, 0, 1.4), 1.4);
+        assert.equal(floorAt(w, s.x - 3, s.z, level), level, 'lost neighbouring boards');
+        const roof = standard.parts.find(a => a.kind === 'roof');
+        assert.ok(trace(w, roof.x, roof.y + 1, roof.z, 0, -1, 0, 2) < 1);
+        breach(g, roof.x, roof.y, roof.z);
+        advance(g, 1);
+        assert.equal(trace(w, roof.x, roof.y + 1, roof.z, 0, -1, 0, 2), 2);
+        // Keep all ground supports. Cut a ring around an island of floor.
+        const level3 = s.levels[2];
+        const slab = frame.parts.find(a => a.kind === 'landing' && Math.abs(a.y + a.h - level3) < 0.01 && a.x0 < s.x);
+        for (const k of [-1, 1]) {
+            const x = s.x + 0.8 * k, z = s.z + 0.8 * k;
+            applyCut(w, [x - 0.16, slab.y - 0.04, s.z - 1, x + 0.16, level3 + 0.05, s.z + 1, slab.serial, 2]);
+            applyCut(w, [s.x - 1, slab.y - 0.04, z - 0.16, s.x + 1, level3 + 0.05, z + 0.16, slab.serial, 2]);
+        }
+        assert.equal(floorAt(w, s.x, s.z, level3), level3);
+        advance(g, 1);
+        assert.ok(floorAt(w, s.x, s.z, level3) < level3 && !frame.failing);
+        assert.equal(detached(frame).length, 0);
+        const actor = g.actors[0];
+        actor.rungs = s.lift;
+        actor.climbing = true;
+        const failures = [frame, tower, bridge, w.landmark];
+        for (const f of failures) for (const b of f.supports)
+            applyCut(w, [b.x0, 0.45, b.z0, b.x1, 0.94, b.z1, b.serial, 2]);
+        advance(g, 1);
+        for (const f of failures) assert.ok(f.failing && !f.gone, 'missing failure delay');
+        advance(g, 18);
+        assert.ok(!actor.rungs && !actor.climbing);
+        for (const f of failures) {
+            assert.ok(f.gone && f.parts.every(b => b.gone && !b.solids.length));
+            assert.ok(f.access.every(l => l.gaps && !w.access.includes(l) && !w.ladders.includes(l)));
+        }
+        assert.ok(!w.frames[w.structures[1].frame].gone, 'lost independent building');
+        advance(g, 74);
+        assert.equal(w.cuts.filter(c => c[7] === FRAME).length, failures.length);
+        const state = snapshot(g), copy = makeWorld(index);
+        for (const c of state.cuts) applyCut(copy, c);
+        assert.deepEqual(copy.frames.filter(f => f.gone).map(f => f.index), state.lostFrames);
+        for (const f of failures) {
+            assert.ok(floorAt(copy, f.x, f.z, 25) < 3, 'floating floor on replay');
+            assert.equal(trace(copy, f.x, 25, f.z, 0, -1, 0, 22), 22, 'floating collision after replay');
+        }
+        assert.ok(w.rubble.length && w.rubble.length === copy.rubble.length);
+        const fire = w.debris.find(f => f.support !== undefined);
+        assert.ok(fire && fire.life === 18, 'missing structural fire');
+        const b = w.walls[fire.support];
+        applyCut(w, [b.x0, 0, b.z0, b.x1, b.h, b.z1, b.serial, 2]);
+        heatTick(g);
+        assert.ok(!w.debris.includes(fire), 'burning air over removed rubble');
+        assert.equal(state.events.filter(e => e.whole && e.type === 'collapse').length, failures.length);
+        assert.equal(state.events.filter(e => e.whole && e.type === 'settle').length, failures.length);
+    }
+}
+
+function fallingTree() {
+    const g = match(), w = g.world, a = w.trees[0];
+    const hit = { box: a, distance: 1, range: 1, axis: 0 };
+    const contact = { tx: a.x0, ty: 1, tz: a.z };
+    impactCover(g, hit, contact, 1, 0, 0, 16, g.actors[0]);
+    assert.ok(a.gone && a.fall && g.events.some(e => e.type === 'timber'));
+    assert.equal(w.cuts.filter(c => c[7] === TREE).length, 1);
+    const view = makeWorld(0), scene = new Scene(), mat = new MeshBasicMaterial();
+    view.carving = excavation(view, Batch, scene, mat);
+    town(view, scene, mat, mat);
+    view.carving.sync(w.cuts);
+    view.animateTrees(0.7);
+    const node = scene.getObjectByName('Falling tree 0');
+    assert.ok(node.visible && node.quaternion.w > 0.1 && node.quaternion.w < 1);
+    advance(g, 90);
+    view.carving.sync(w.cuts);
+    view.animateTrees(g.time);
+    assert.ok(!node.visible && w.rubble.some(r => r.timber));
+    assert.deepEqual(view.rubble.map(r => r.timber), w.rubble.map(r => r.timber));
+    assert.equal(trace(w, a.x - 0.5, 1.7, a.z, 1, 0, 0, 1), 1);
+    scene.traverse(m => m.geometry?.dispose());
+    mat.dispose();
+}
+
+function flightAndSound() {
+    const g = createMatch({ index: 0, mode: 'panzerfaust' }), p = g.actors[g.player];
+    Object.assign(p, { x: -43, y: 0, z: -7, yaw: 0.13, pitch: 0.21, next: 0 });
+    assert.ok(activate(g, p, 'launcher'));
+    advance(g, 3);
+    const state = snapshot(g), meshes = [];
+    const render = projectileView(n => {
+        const mesh = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), n);
+        meshes.push(mesh);
+        return mesh;
+    });
+    render(state, g.time, [], false, false);
+    const [body, trail] = meshes;
+    assert.ok(body.count >= 5 && trail.count > 4);
+    const near = body.instanceMatrix.array.slice(12, 15);
+    assert.ok(near.every(Number.isFinite));
+    const m = state.shells[0];
+    assert.ok(near[1] > m.y && m.owner === g.player);
+    state.camera = { x: 0, y: 10, z: 0 };
+    render(state, g.time, [], false, false);
+    assert.ok(Math.abs(body.instanceMatrix.array[13] - m.y) < 0.001);
+    render(state, g.time, [], true, false);
+    assert.equal(body.count + trail.count, 0);
+    for (const mesh of meshes) {
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+        mesh.dispose();
+    }
+    const audio = { createBuffer: (_, n) => {
+        const data = new Float32Array(n);
+        return { getChannelData: () => data };
+    } };
+    for (const cue of ['strain', 'timber', 'branches', 'fall', 'impact']) {
+        const pcm = structureSound(audio, cue).getChannelData(0);
+        assert.ok(pcm[0] === 0 && pcm.at(-1) === 0);
+        assert.ok(pcm.every(x => Number.isFinite(x) && Math.abs(x) < 0.9));
+        assert.ok(Math.sqrt(pcm.reduce((e, x) => e + x * x, 0) / pcm.length) > 0.03);
+    }
+}
+
 export function checkCollapse() {
+    throughCeiling();
+    structuralReplay();
+    fallingTree();
+    flightAndSound();
     blastedWindow();
     brokenAccess();
     groundAndRungs();

@@ -228,7 +228,7 @@ export function terrace(w, x, z, y, groundOnly = false, radius = 0) {
     let best = 0;
     if (!tiles) return 0;
     for (const b of tiles) {
-        if (b.kind !== 'hill' && (groundOnly || (b.kind !== 'landing' && b.kind !== 'rubble' &&
+        if (b.kind !== 'hill' && (groundOnly || (b.kind !== 'landing' && b.kind !== 'loft' && b.kind !== 'roof' && b.kind !== 'rubble' &&
             b.kind !== 'sill' && b.kind !== 'rail' && b.kind !== 'upperWall'))) continue;
         // A boot can still overlap a narrow parapet after the body centre
         // has passed its edge. Match the horizontal collider, also after cuts.

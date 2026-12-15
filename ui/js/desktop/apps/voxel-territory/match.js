@@ -835,6 +835,7 @@ export function snapshot(g, cutOffset = 0) {
         leg: g.leg,
         first: g.first,
         cuts: g.world.cuts.slice(cutOffset),
+        lostFrames: g.world.frames.filter(f => f.gone).map(f => f.index),
         lostLadders: g.world.structures.filter(s => s.roof?.gaps).map(s => s.roof.tag),
         baseSpawn: g.baseSpawn,
         post: { ...g.post },

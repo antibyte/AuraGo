@@ -1,0 +1,149 @@
+// Frames refer only to map-authored solids. Replayed cuts use the same
+// support IDs even if other structures have already shed hundreds of pieces.
+export function frames(w) {
+    w.frames = [];
+    function add(kind, x, z, width, depth, height, supports, parts, access = []) {
+        const f = { kind, x, z, width, depth, height, supports, parts, access,
+            serial: supports[0].serial, index: w.frames.length };
+        for (const b of parts) b.member = f.index;
+        for (const b of supports) b.frame = f.index;
+        w.frames.push(f);
+        return f;
+    }
+    const inside = (b, x, z, width, depth) =>
+        Math.abs(b.x - x) <= width / 2 + 0.1 && Math.abs(b.z - z) <= depth / 2 + 0.1;
+    const masonry = new Set(['wall', 'arch', 'sill', 'upperWall', 'lowerWall', 'panel', 'rail',
+        'landing', 'pillar', 'loft', 'roof', 'furniture']);
+    for (const [i, [x, z, width, depth, h]] of w.site.blocks.entries()) {
+        const house = w.structures[w.homes.indexOf(i)];
+        const church = w.site.cathedral === i ? w.cathedral : null;
+        const s = house || church?.tower;
+        const parts = w.walls.filter(b => masonry.has(b.kind) && !b.lining && inside(b, x, z, width, depth));
+        const supports = parts.filter(b => b.bearing === i && b.y === 0);
+        const roof = house ? 15 : church ? church.top + 6 : h + 4.2;
+        const frame = add('building', x, z, width, depth, roof, supports, parts,
+            s ? [s.lift, s.roof].filter(Boolean) : []);
+        frame.block = i;
+        if (s) s.frame = frame.index;
+    }
+    for (const s of w.structures) {
+        if (!s.tower || s === w.cathedral?.tower) continue;
+        const parts = [...s.parts, ...w.walls.filter(b => b.kind === 'landing' && inside(b, s.x, s.z, s.w, s.d))];
+        s.frame = add('tower', s.x, s.z, s.w, s.d, s.levels[0] + 3,
+            parts.filter(b => b.kind === 'pillar'), parts, [s.lift]).index;
+    }
+    for (const d of w.decks) {
+        const parts = w.walls.filter(b => ['support', 'stairs', 'trim'].includes(b.kind) &&
+            inside(b, d.x, d.z, d.length, 2.8));
+        const l = w.ladders.find(a => a.z === d.z && Math.abs(a.x - d.start - d.length) < 1);
+        d.walkway = parts.find(b => b.kind === 'trim' && b.d === 2.8);
+        d.stairs = parts.find(b => b.kind === 'stairs');
+        d.frame = add('bridge', d.x, d.z, d.length, 2.8, 4.4,
+            parts.filter(b => b.kind === 'support'), parts, [l]).index;
+    }
+    const [x, z, type] = w.site.landmark;
+    const base = w.walls.find(b => b.kind === 'base');
+    const parts = [base];
+    const upper = (u, start, end, size) => parts.push(w.box(x + u, z, size, size, end - start, 'spire', start));
+    if (type === 'forge') for (const n of [-1, 0, 1]) upper(n * 2.3, 7, 22.75, 1.37);
+    else if (type === 'light') {
+        upper(0, 7, 13, 3.64);
+        upper(0, 13, 18.75, 2.87);
+        upper(0, 18.75, 22.1, 3.64);
+    } else if (type === 'dome') {
+        upper(0, 7, 12, 6);
+        upper(0, 12, 15, 7.8);
+        upper(0, 15, 16.7, 4.7);
+    } else if (type === 'mill') upper(0, 7, 10.1, 5);
+    else if (type === 'pump') upper(0, 7, 14, 6.65);
+    else for (const n of [-2, 2]) upper(n, 7, 16, 0.6);
+    w.landmark = add('landmark', x, z, 10, 10, 25, [base], parts);
+}
+
+// Evaluate the weakest continuous cross-section of each support. Measure
+// both lost area and how far the remaining reaction force is off centre.
+export function stability(f) {
+    let area = 0, initial = 0, x = 0, z = 0, intact = 0;
+    for (const b of f.supports) {
+        const full = b.w * b.d;
+        let weight = full, cx = b.x, cz = b.z;
+        if (b.gone || b.solids?.length === 0) weight = 0;
+        else if (b.solids) {
+            // The section is constant between consecutive horizontal faces.
+            const rows = new Set([b.y]);
+            for (const s of b.solids) if (s[4] < b.y + b.h - 1e-6) rows.add(s[4]);
+            for (const y of rows) {
+                let left = 0, mx = 0, mz = 0;
+                for (const s of b.solids) {
+                    if (s[1] > y || s[4] <= y) continue;
+                    const a = (s[3] - s[0]) * (s[5] - s[2]);
+                    left += a;
+                    mx += (s[0] + s[3]) * a / 2;
+                    mz += (s[2] + s[5]) * a / 2;
+                }
+                if (left >= weight) continue;
+                weight = left;
+                if (!left) break;
+                cx = mx / left;
+                cz = mz / left;
+            }
+        }
+        if (weight > full * 0.22) intact++;
+        initial += full;
+        area += weight;
+        x += weight * (cx - f.x);
+        z += weight * (cz - f.z);
+    }
+    const offset = Math.hypot(x / f.width, z / f.depth) / (area || 1);
+    const capacity = area / initial / (1 + 1.6 * offset);
+    const failed = f.kind === 'tower' ? intact < 3 : f.kind === 'bridge' ? !intact :
+        capacity < (f.kind === 'landmark' ? 0.51 : 0.43);
+    return { failed, x: -x, z: -z, capacity };
+}
+
+// Reconstruct face contacts only for a building changed since the previous
+// tick. Corners touching at a single edge cannot transfer a load. An upward
+// search keeps a hanging wall fragment from supporting the floor below it.
+export function detached(f) {
+    const cells = [];
+    for (const a of f.parts) {
+        if (a.gone || a.kind === 'furniture') continue;
+        const boxes = a.solids || [[a.x0, a.y, a.z0, a.x1, a.y + a.h, a.z1]];
+        for (const b of boxes) cells.push({ a, b, fixed: b[1] < 0.001, links: [] });
+    }
+    cells.sort((p, q) => p.b[1] - q.b[1]);
+    const queue = [];
+    for (let i = 0; i < cells.length; i++) {
+        const u = cells[i], b = u.b;
+        if (u.fixed) queue.push(u);
+        for (let j = i + 1; j < cells.length; j++) {
+            const v = cells[j], c = v.b;
+            if (c[1] > b[4] + 0.001) break;
+            if (u.fixed && v.fixed) continue;
+            const x = Math.min(b[3], c[3]) - Math.max(b[0], c[0]);
+            const z = Math.min(b[5], c[5]) - Math.max(b[2], c[2]);
+            const y = Math.min(b[4], c[4]) - c[1];
+            if (x < -0.001 || z < -0.001 || (x > 0.008) + (y > 0.008) + (z > 0.008) < 2) continue;
+            u.links.push(v);
+            if (y > 0.008) v.links.push(u);
+        }
+    }
+    for (const u of queue) for (const v of u.links) {
+        if (v.fixed) continue;
+        v.fixed = true;
+        queue.push(v);
+    }
+    return cells.filter(c => !c.fixed);
+}
+
+export function retireFrame(w, f) {
+    f.gone = true;
+    for (const b of f.parts) {
+        b.gone = true;
+        b.solids = [];
+        if (b.id !== undefined && !w.broken.includes(b.id)) w.broken.push(b.id);
+    }
+    for (const l of f.access) l.gaps = [[0, f.height]];
+    w.access = w.access.filter(l => !f.access.includes(l));
+    w.ladders = w.ladders.filter(l => !f.access.includes(l));
+}

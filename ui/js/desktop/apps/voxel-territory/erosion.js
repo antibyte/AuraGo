@@ -1,3 +1,4 @@
+import { retireFrame } from './stability.js';
 import { clamp } from './maps.js';
 import { damagedFront } from './ruins.js';
 
@@ -43,9 +44,21 @@ export function subtract(pieces, hole) {
     return next;
 }
 export const bounds = (a) => [a.x0, a.y, a.z0, a.x1, a.y + a.h, a.z1];
+// Include the suspended beams and ceiling fixtures in both mesh and light
+// removal. Keep the physical slab thickness unchanged in the simulation.
+export function visibleCut(w, cut) {
+    if (!w || cut[7] !== 2) return cut;
+    const a = w.walls[cut[6]];
+    if (a?.kind !== 'landing' && !(a?.kind === 'loft' && a.y < 4)) return cut;
+    const surface = cut.slice();
+    surface[1] = Math.min(cut[1], a.y - (a.kind === 'loft' ? 0.78 : 0.51));
+    return surface;
+}
+
+export const FRAME = 9, TREE = 10, DECOR = 11;
 export const FALL = 4, RUBBLE = 5, PAVING = 6, LADDER = 7, FRACTURE = 8;
-const brick = new Set(['wall', 'arch', 'sill', 'upperWall', 'lowerWall', 'panel', 'furniture', 'rubble']);
-const structure = new Set(['wall', 'arch', 'sill', 'upperWall', 'lowerWall', 'furniture', 'landing', 'loft', 'rail', 'pillar']);
+const brick = new Set(['pillar', 'support', 'rail', 'trim', 'wall', 'arch', 'sill', 'upperWall', 'lowerWall', 'panel', 'furniture', 'rubble']);
+const structure = new Set(['wall', 'arch', 'sill', 'upperWall', 'lowerWall', 'furniture', 'landing', 'loft', 'roof', 'rail', 'pillar']);
 const chip = new Set([
     ...brick,
     'tree',
@@ -56,7 +69,10 @@ const chip = new Set([
     'rail',
     'base',
     'landing',
+    'roof',
     'loft',
+    'spire',
+    'stairs',
     'hill',
     'support',
 ]);
@@ -124,7 +140,14 @@ export function streetHeight(w, x, z) {
 // The compact edit log belongs to this match and leg. The worker transfers
 // only its new tail. A rebuilt view can replay the full sequence locally.
 export function applyCut(w, c) {
-    if (c[7] === FRACTURE) {
+    if (c[7] === TREE) {
+        const a = w.walls[c[6]];
+        a.fall = c[8];
+        a.gone = true;
+        a.solids = [];
+    } else if (c[7] === FRAME) {
+        retireFrame(w, w.frames[w.walls[c[6]].frame]);
+    } else if (c[7] === FRACTURE) {
         // A rendered prop can span several boxes with air between them.
         for (const id of w.walls[c[6]].assembly.sections) {
             const part = w.walls[id];
@@ -148,32 +171,38 @@ export function applyCut(w, c) {
     } else if (c[7] === RUBBLE) {
         // Append in log order so subsequent hits address the same solid after a view rebuild.
         const [x, y, z, right, top, far] = c;
-        w.rubble.push(w.box((x + right) / 2, (z + far) / 2, right - x, far - z, top - y, 'rubble', y));
+        const b = w.box((x + right) / 2, (z + far) / 2, right - x, far - z, top - y, 'rubble', y);
+        if (c[8]) b.timber = c[8];
+        w.rubble.push(b);
     } else if (c[7] === FALL) {
         for (const a of w.walls) {
             if (!structure.has(a.kind) || a.lining || !overlaps(bounds(a), c)) continue;
             indexHole(a, c);
             a.solids = subtract(a.solids || [bounds(a)], c);
         }
+    } else if (c[7] !== DECOR) {
+        const a = w.walls[c[6]];
+        if (c[7] === 1 && a?.block !== undefined) {
+            for (const part of w.walls) {
+                if (part.block === a.block && overlaps(bounds(part), c)) indexHole(part, c);
+            }
+        } else if (a) {
+            indexHole(a, c);
+            if ((c[7] === 2 || c[7] === 3 || (c[7] === 0 && a.frame !== undefined)) && a.lining?.axis !== 1)
+                a.solids = subtract(a.solids || [bounds(a)], c);
+        }
+    }
+    if (c[7] === FALL || c[7] === FRAME || c[7] === 2 || c[7] === DECOR) {
         for (const sources of [w.burning, w.openings || []])
             for (let i = sources.length - 1; i >= 0; i--) {
                 const { x, y, z } = sources[i];
                 if (x >= c[0] && y >= c[1] && z >= c[2] && x <= c[3] && y <= c[4] && z <= c[5])
                     sources.splice(i, 1);
             }
-    } else {
-        const a = w.walls[c[6]];
-        if (c[7] === 1 && a?.block !== undefined) {
-            // A pane can straddle the arch and its adjoining wall. Open both
-            // to rays. Only the masonry cuts change the walking clearance.
-            for (const part of w.walls) {
-                if (part.block !== a.block || !overlaps(bounds(part), c)) continue;
-                indexHole(part, c);
-            }
-        } else if (a) {
-            indexHole(a, c);
-            if ((c[7] === 2 || c[7] === 3) && a.lining?.axis !== 1)
-                a.solids = subtract(a.solids || [bounds(a)], c);
+        if (w.lights) for (let i = w.lights.length - 1; i >= 0; i--) {
+            const [x, y, z] = w.lights[i];
+            if (x >= c[0] && y >= c[1] && z >= c[2] && x <= c[3] && y <= c[4] && z <= c[5])
+                w.lights.splice(i, 1);
         }
     }
     w.cuts.push(c);
@@ -383,6 +412,42 @@ function crater(w, a, centre, radius, kind = 2) {
     }
 }
 
+// Cut horizontal courses in plan, independently of their longer axis. A
+// circular hole in a deck must not erase the entire length of a floorboard.
+function punch(w, a, p, radius) {
+    const roof = a.kind === 'roof';
+    const cap = a.y + a.h;
+    const top = roof ? cap + 4.06 : cap;
+    const dy = p.y - clamp(p.y, a.y, top);
+    const r2 = radius ** 2 - dy ** 2;
+    if (r2 <= 0 || p.x + radius <= a.x0 || p.x - radius >= a.x1 ||
+        p.z + radius <= a.z0 || p.z - radius >= a.z1) return false;
+    const first = w.cuts.length;
+    const thick = a.kind === 'base' || a.kind === 'spire';
+    const pitch = thick ? 0.48 : 0.24;
+    const rows = Math.ceil(radius / pitch);
+    const centre = Math.round(p.z / pitch) * pitch;
+    const bottom = thick ? Math.max(a.y, Math.floor((p.y - radius) / pitch) * pitch) : a.y - 0.035;
+    // The thin boards, flashing and pitched courses all go with the slab.
+    for (let y = bottom; y < (thick ? Math.min(cap, p.y + radius) : top); y += thick ? pitch : top - bottom) {
+        const rise = thick ? y + pitch / 2 - p.y : dy;
+        const high = thick ? Math.min(cap, y + pitch) : top + 0.14;
+        for (let j = -rows; j < rows; j++) {
+            const z = centre + j * pitch;
+            const side = radius ** 2 - rise ** 2 - (z + pitch / 2 - p.z) ** 2;
+            if (side <= 0 || z + pitch <= a.z0 || z >= a.z1) continue;
+            const extent = Math.ceil(Math.sqrt(side) / pitch) * pitch;
+            const c = [Math.max(a.x0, p.x - extent), Math.max(0, y), Math.max(z, a.z0),
+                Math.min(a.x1, p.x + extent), high, Math.min(centre + (j + 1) * pitch, a.z1)];
+            if (c[3] <= c[0] || c[5] <= c[2] || (a.solids && !a.solids.some(s => overlaps(s, c)))) continue;
+            applyCut(w, [...c, a.serial, 2]);
+        }
+    }
+    return w.cuts.length !== first;
+}
+
+const slabs = new Set(['landing', 'loft', 'roof', 'stairs', 'base', 'spire']);
+
 // Through-cuts have stepped edges. They extend through the trim on both
 // faces, and through each adjoining masonry section touched by the opening.
 export function breach(w, p) {
@@ -392,6 +457,17 @@ export function breach(w, p) {
         const centre = [p.x, p.y, p.z];
         for (const a of w.walls) if (a.lining) crater(w, a, centre, radius);
         return false;
+    }
+    // Uncollidable street dressing has no entry in walls. Log a compact
+    // blast footprint once and let the view select only tagged decorations.
+    if (p.y + radius > 0 && p.y < 13) {
+        const seen = w.decorCuts ??= new Set();
+        const id = [p.x, p.y, p.z, radius].map(v => Math.round(v * 16)).join('/');
+        if (!seen.has(id)) {
+            seen.add(id);
+            const r = radius * 0.85;
+            applyCut(w, [p.x - r, Math.max(0, p.y - r), p.z - r, p.x + r, p.y + r, p.z + r, -1, DECOR]);
+        }
     }
     let walk = false;
     if (p.kind === 'mortar' || p.kind === 'launcher') {
@@ -406,7 +482,12 @@ export function breach(w, p) {
         } else if (p.y < 0.55) crater(w, pavement(), centre, footprint, PAVING);
     }
     for (const a of w.walls) {
-        if (a.gone || !brick.has(a.kind) || a.kind === 'panel' || a.solids?.length === 0) continue;
+        if (a.gone || a.solids?.length === 0) continue;
+        if (slabs.has(a.kind) || (a.kind === 'trim' && a.d === 2.8)) {
+            if (punch(w, a, p, radius)) walk = true;
+            continue;
+        }
+        if (!brick.has(a.kind) || a.kind === 'panel') continue;
         const axis = a.w < a.d ? 0 : 2,
             across = 2 - axis;
         const lateral = axis ? p.x : p.z;

@@ -30,20 +30,22 @@ export function blastCloud(source, age, out) {
 // and expiry times come from the simulation, including after a graphics change.
 export const fireLimit = 5;
 export function ignite(world, part, time) {
+    const rubble = part.kind === 'rubble';
     const panel = part.kind === 'panel',
         side = part.id % 2 ? 1 : -1;
-    const x = part.x + (panel ? 0 : part.w * 0.31 * side);
+    const x = part.x + (panel || rubble ? 0 : part.w * 0.31 * side);
     const z = part.z + (panel ? (part.d * 0.5 - 0.19) * side : 0);
     world.debris.push({
         x,
         z,
-        y: floorAt(world, x, z, part.y) + 0.075,
+        y: (rubble ? part.h : floorAt(world, x, z, part.y)) + 0.075,
+        support: rubble ? part.serial : undefined,
         nx: panel ? side : 0,
         nz: 0,
         fuel: !!part.fuel,
-        size: part.fuel ? 0.73 : panel ? 0.55 : 0.41,
+        size: rubble ? 0.81 : part.fuel ? 0.73 : panel ? 0.55 : 0.41,
         born: time,
-        life: part.fuel ? 14 : panel ? 13 : 8,
+        life: rubble ? 18 : part.fuel ? 14 : panel ? 13 : 8,
     });
     if (world.debris.length > fireLimit) world.debris.shift();
 }
@@ -71,7 +73,17 @@ function exposure(world, a, f, time, margin) {
 
 export function heatTick(g) {
     const w = g.world;
-    for (let i = w.debris.length - 1; i >= 0; i--) if (!intensity(w.debris[i], g.time)) w.debris.splice(i, 1);
+    for (let i = w.debris.length - 1; i >= 0; i--) {
+        const f = w.debris[i];
+        const support = w.walls[f.support];
+        if (support?.solids) {
+            const top = support.solids.reduce((h, b) => f.x >= b[0] && f.x <= b[3] && f.z >= b[2] && f.z <= b[5]
+                ? Math.max(h, b[4]) : h, 0);
+            if (!top) f.life = -1;
+            f.y = top + 0.075;
+        }
+        if (!intensity(f, g.time)) w.debris.splice(i, 1);
+    }
     // Overlapping flames count once. Bots also steer around the visible
     // perimeter before it can hurt them, including during spawn protection.
     for (const a of g.actors) {

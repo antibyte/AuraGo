@@ -2,6 +2,7 @@ import { ignite, blastCloud } from './heat.js';
 import { exposedProps, fractureProp } from './object-damage.js';
 import { structureTick } from './collapse.js';
 import { damageLadders } from './ladder-damage.js';
+import { fell } from './timber.js';
 import { applyCut, chipAt, breach, streetHeight } from './erosion.js';
 import { rank, clamp, dist } from './maps.js';
 import { event, points, suffer, SENSE } from './rules.js';
@@ -43,11 +44,18 @@ export function blast(g, p) {
     const [range, power] = effects[p.kind];
     // Resolve the event before casualties, then attach the actual cuts and hit positions.
     const underground = w.tunnel && p.y < 0 && p.y < streetHeight(w, p.x, p.z) - 0.001;
+    const trees = underground ? [] : w.trees.filter(a => {
+        if (a.gone) return false;
+        const x = clamp(p.x, a.x0, a.x1), z = clamp(p.z, a.z0, a.z1), y = clamp(p.y, 0, a.h);
+        return Math.hypot(x - p.x, z - p.z, y - p.y) <= range * 0.41 && endpoint(w, p, x, y, z);
+    });
     const objects = underground || p.kind === 'mine' ? [] : exposedProps(w, p, range * 0.55, endpoint);
     const masonry = objects.length || underground || p.kind === 'launcher' || p.kind === 'mortar' || p.kind === 'fuel'
         ? { first: w.cuts.length } : null;
     const strikes = [];
     const source = { x: p.x, y: p.y, z: p.z, radius: range, code: p.kind };
+    if (p.kind === 'launcher' && p.born !== undefined)
+        source.flight = { vx: p.vx, vy: p.vy, vz: p.vz, born: p.born, owner: p.owner };
     if (underground && !opening(w.tunnel, p.x, p.z)) source.ceiling = vaultBottom;
     event(g, 'blast', owner, p.kind, { ...source, masonry, strikes });
     w.blasts.push(blastCloud(source, 0, { source, born: g.time, until: g.time + 2.35 }));
@@ -76,6 +84,7 @@ export function blast(g, p) {
         else destroyed.push(b);
     }
     const first = w.cuts.length;
+    for (const a of trees) fell(g, a, a.x - p.x, a.z - p.z);
     let opened = breach(w, p);
     for (const hit of objects) {
         const { obj, root } = hit;
@@ -174,6 +183,7 @@ export function impactCover(g, hit, contact, dx, dy, dz, power, owner) {
     const facing = -Math.sign([dx, dy, dz][axis]) || 1;
     const surface = wall ? b.kind : 'floor';
     const mark = { surface, axis, facing, cut: chipAt(g.world, wall ? b : null, contact, axis, facing) };
+    if (wall && b.kind === 'tree') fell(g, b, dx, dz);
     if (wall && b.id !== undefined) {
         mark.cover = b.id;
         if (b.kind === 'crate') wearCrate(g, b, owner, contact.tx, power);
@@ -337,6 +347,7 @@ function velocity(p, a, item, pitch, time) {
     p.vx = Math.cos(a.yaw) * speed * Math.cos(pitch);
     p.vz = Math.sin(a.yaw) * speed * Math.cos(pitch);
     p.vy = Math.sin(pitch) * speed + (item === 'launcher' ? 0 : 3.1);
+    p.born = time;
     p.until = time + 3;
 }
 
@@ -525,7 +536,8 @@ export function equipmentView(g, a) {
         placement,
         spotted: !g.botsOnly && a.spottedUntil > g.time,
         broken: g.world.broken.slice(),
-        shells: g.shells.map(({ x, y, z, kind }) => ({ x, y, z, kind })),
+        shells: g.shells.map(({ x, y, z, kind, owner, born, vx, vy, vz }) =>
+            ({ x, y, z, kind, owner, born, vx, vy, vz })),
         smoke: g.world.smoke.map((m) => ({ ...m })),
         remote: !!pocket(g, a, 'satchel'),
     };

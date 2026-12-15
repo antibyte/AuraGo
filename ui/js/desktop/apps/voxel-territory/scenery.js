@@ -3,6 +3,7 @@ import { landmarkDetail, telescope, blades } from './landmarks.js';
 import { frontage, verge, ridge } from './district.js';
 import { windowRows, windowBay } from './erosion.js';
 import { cargo as wagonParts, placeConvoy } from './convoy.js';
+import { hinge } from './timber.js';
 import { canopy } from './vegetation.js';
 import { damagedFront, burnedWindow, brokenRoof, exposedBrick } from './ruins.js';
 import { random, clamp, arena } from './maps.js';
@@ -94,6 +95,7 @@ export class Batch {
         if (this.carving) {
             const box = [x - s[0], y - s[1], z - s[2], x + s[0], y + s[1], z + s[2], color, shade];
             if (solidId !== undefined) box.push(solidId);
+            if (this.decor) box[9] = true;
             (b.boxes ??= []).push(box);
         }
         for (let axis = 0; axis < 3; axis++)
@@ -377,6 +379,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
         L(x, 2.68, z, 0.48, 0.17, 0.48, 0xffd697);
         lamps.push([x, 2.63, z]);
     }
+    land.decor = true;
     // Sagging cables between the facades. Emit in short voxel runs.
     for (let i = 1; i < site.blocks.length; i++) {
         if (w.homes.includes(i - 1) || w.homes.includes(i) || i === site.cathedral || i - 1 === site.cathedral) continue;
@@ -398,6 +401,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
             );
         }
     }
+    land.decor = false;
     for (const a of w.walls) {
         if (a.kind === 'support') B(a.x, 1.6, a.z, 0.34, 3.2, 0.34, iron);
     }
@@ -414,16 +418,16 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
         for (const s of [-1, 1]) B(l.x - 0.27, 1.8, l.z + s * 0.44, 0.11, 3.65, 0.09, iron);
         for (let i = 1; i <= 11; i++) B(l.x - 0.27, i * 0.29, l.z, 0.15, 0.085, 0.95, brass);
     }
-    const tree = (x, z, scale) => {
-        const h = (5 + rnd() * 3) * scale;
+    const tree = (x, z, scale, foliage = B, height) => {
+        const h = height ?? (5 + rnd() * 3) * scale;
         for (let i = 0; i < 10; i++)
-            B(x, (h * (i + 0.5)) / 10, z, 0.52 - i * 0.018, h * 0.105, 0.52 - i * 0.018, wood, 0.8 + rnd() * 0.35);
+            foliage(x, (h * (i + 0.5)) / 10, z, 0.52 - i * 0.018, h * 0.105, 0.52 - i * 0.018, wood, 0.8 + rnd() * 0.35);
         if (south) {
             for (let k = 0; k < 11; k++)
                 for (let j = 0; j < 9; j++) {
                     const v = k * 2.39,
                         r = j * 0.49;
-                    B(
+                    foliage(
                         x + Math.sin(v) * r,
                         h + Math.sin(j * 0.5) * 0.8 - j * 0.09,
                         z + Math.cos(v) * r,
@@ -441,13 +445,50 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
                     const dx = Math.cos(k * 1.57) * r * 0.35,
                         dz = Math.sin(k * 1.57) * r * 0.35,
                         y = h * (0.37 + j / 17);
-                    B(x + dx, y, z + dz, r * 1.1, 0.56, r * 1.1, 0x344c39, 0.72 + rnd() * 0.55);
-                    if (snow && j % 3 === 0) B(x + dx, y + 0.32, z + dz, r * 1.13, 0.14, r * 1.13, 0xeaf0f6);
+                    foliage(x + dx, y, z + dz, r * 1.1, 0.56, r * 1.1, 0x344c39, 0.72 + rnd() * 0.55);
+                    if (snow && j % 3 === 0) foliage(x + dx, y + 0.32, z + dz, r * 1.13, 0.14, r * 1.13, 0xeaf0f6);
                 }
             }
     };
-    if (field) canopy(w, B);
-    else for (const [x, z] of site.trees) tree(x, z, 1);
+    const grove = [];
+    let active;
+    const select = i => {
+        const a = w.trees[i];
+        const node = new T.Group();
+        node.name = 'Falling tree ' + i;
+        node.position.set(a.x, 0.25, a.z);
+        root.add(node);
+        active = { node, a, batch: new Batch(), arc: hinge(a.h - 0.25) };
+        grove.push(active);
+    };
+    const plant = (x, y, z, ...shape) => {
+        if (!active || y < 0.25) B(x, y, z, ...shape);
+        else active.batch.box(x - active.a.x, y - 0.25, z - active.a.z, ...shape);
+    };
+    if (field) canopy(w, plant, select);
+    else for (const [i, [x, z]] of site.trees.entries()) {
+        select(i);
+        tree(x, z, 1, plant, active.a.h);
+    }
+    active = null;
+    for (const item of grove) {
+        item.batch.finish(item.node, mat);
+        delete item.batch;
+    }
+    const axis = new T.Vector3();
+    w.animateTrees = t => {
+        for (const { a, node, arc } of grove) {
+            if (!a.fall) continue;
+            const [start, ux, uz, extent] = a.fall;
+            const tick = Math.max(0, (t - start) * 60), i = Math.floor(tick);
+            node.visible = i < arc.length - 1;
+            if (!node.visible) continue;
+            const tilt = arc[i] + (arc[i + 1] - arc[i]) * (tick - i);
+            node.quaternion.setFromAxisAngle(axis.set(uz, 0, -ux), tilt);
+            const crush = Math.sin(tilt) ** 6;
+            node.scale.set(1 - crush * 0.4, 1 + (extent / (a.h - 0.25) - 1) * crush, 1 - crush * 0.4);
+        }
+    };
     // Closed skyline beyond the collision perimeter, with a different silhouette for each valley.
     const peaks = random(719 + w.index);
     for (let i = 0; i < 64; i++) {
@@ -478,7 +519,9 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
         if (w.tunnel.ports.some((p) => Math.abs(x - p.x) < p.half + width / 2 && Math.abs(z - p.z) < 1.5 + depth / 2)) return;
         B(x, y, z, width, height, depth, ...args);
     } : B;
+    land.decor = true;
     roadside(w.index,street);
+    land.decor = false;
     // Bounded paving slabs keep a single cut local.
     for (let x = -61; x < 61; x += 10)
         for (let z = -40; z < maxZ; z += 10) {
@@ -489,6 +532,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
                     B((a+u)/2, -0.4, (b+v)/2, a-u, 0.8, b-v, site.ground);
             } else B(x + width / 2, -0.4, z + depth / 2, width, 0.8, depth, site.ground);
         }
+    land.decor = true;
     for (let j = 0; j < 1750; j++) {
         const x = rnd() * 118 - 59,
             z = rnd() * (maxZ + 38) - 38;
@@ -528,6 +572,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
                 );
         }
     }
+    land.decor = false;
     const [gx, gz] = site.gate;
     // The moving gate and its foundation share the exact transition tick with navigation.
     for (const s of [-1, 1]) {
@@ -755,6 +800,8 @@ export function machinery(w, root, mat, lightMat) {
     return (state, time, reduced = false) => {
         const motion = reduced ? 0 : time;
         updateSignals(state, motion);
+        if (type !== 'forge' && type !== 'pump') engine.visible = !w.landmark.gone;
+        if (rotor) rotor.visible = !w.landmark.gone;
         if (rotor) rotor.rotation.z = motion * 0.39;
         if (type === 'dome') engine.rotation.z = -0.42 - 0.21 * Math.sin(motion * 0.11);
         const opened = state.stage >= 2 || arena(state.mode);

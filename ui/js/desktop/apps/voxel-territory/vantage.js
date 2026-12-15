@@ -9,7 +9,7 @@ function outlook(g, a) {
     let best = null,
         price = 60;
     for (const s of g.world.structures) {
-        if (dist(o, s) > 32) continue;
+        if (s.lift.gaps || dist(o, s) > 32) continue;
         for (const lift of s.roof && !s.roof.gaps ? [s.lift, s.roof] : [s.lift]) {
             const travel = dist(a, lift);
             if (travel > 29) continue;

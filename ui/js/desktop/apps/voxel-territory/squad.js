@@ -268,6 +268,30 @@ export function think(g, a) {
     if (a.retreat?.until > g.time) propose(140, 'withdraw', a.retreat);
     if (onStreet(g.world, a) && !a.crossing && !a.perch)
         for (const f of g.world.falling) {
+            // Escape the footprint of a failing structure or the swept line
+            // of a falling tree. Neither has a single exterior wall normal.
+            if (f.frame || f.timber || f.fragment) {
+                const dx = a.x - f.x, dz = a.z - f.z;
+                let x, z;
+                if (f.timber) {
+                    const along = dx * f.ux + dz * f.uz;
+                    const side = dz * f.ux - dx * f.uz;
+                    if (along < -0.7 || along > f.extent + 0.8 || Math.abs(side) > 1.4) continue;
+                    const step = (side < 0 ? -2.35 : 2.35) - side;
+                    x = a.x - step * f.uz;
+                    z = a.z + step * f.ux;
+                } else {
+                    const rx = (f.frame?.width || 1) / 2 + 1.8;
+                    const rz = (f.frame?.depth || 1) / 2 + 1.8;
+                    if (Math.abs(dx) > rx || Math.abs(dz) > rz) continue;
+                    const across = rx - Math.abs(dx) < rz - Math.abs(dz);
+                    x = across ? f.x + (dx < 0 ? -1 : 1) * (rx + 1) : a.x;
+                    z = across ? a.z : f.z + (dz < 0 ? -1 : 1) * (rz + 1);
+                }
+                const cell = nearest(g.world, x, z);
+                if (field(g.world, a)[cell]) propose(150, 'withdraw', point(cell));
+                continue;
+            }
             const out = f.side * ((f.n ? a.z : a.x) - f.wall);
             if (out < -0.4 || out > 2.8 || Math.abs(f.n ? a.x - f.x : a.z - f.z) > 2.45) continue;
             const x = a.x + (f.n ? 0 : f.side * (3.4 - out));

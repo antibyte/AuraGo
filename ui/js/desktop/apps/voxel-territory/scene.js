@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { sites, random, clamp, arena } from './maps.js';
 import { makeWorld, floorAt, clear } from './world.js';
+import { FRAME, FALL } from './erosion.js';
 import { storey } from './landscape.js';
 import { fallMotion } from './fall.js';
 import { excavation } from './excavation.js';
@@ -93,6 +94,15 @@ function glows(positions, scene) {
         }),
     );
     scene.add(lights);
+    let count = positions.length;
+    return () => {
+        if (count === positions.length) return;
+        count = positions.length;
+        const attr = geometry.getAttribute('position');
+        attr.array.set(positions.flat());
+        attr.needsUpdate = true;
+        geometry.setDrawRange(0, count);
+    };
 }
 function atmosphere(w, scene, post) {
     const s = w.site,
@@ -116,6 +126,20 @@ function atmosphere(w, scene, post) {
                 roofs.fill(roof, j * 256 + 128 + 2 * x - wid, j * 256 + 128 + 2 * x + wid);
             }
         }
+    let checked = 0;
+    function openSky() {
+        for (; checked < w.cuts.length; checked++) {
+            const c = w.cuts[checked];
+            if (c[7] !== FRAME && c[7] !== FALL && c[7] !== 2) continue;
+            const x1 = Math.min(256, Math.round(c[3] * 2 + 128));
+            const z1 = Math.min(192, Math.round(c[5] * 2 + 96));
+            for (let z = Math.max(0, Math.round(c[2] * 2 + 96)); z < z1; z++)
+                for (let x = Math.max(0, Math.round(c[0] * 2 + 128)); x < x1; x++) {
+                    const i = z * 256 + x;
+                    if (roofs[i] >= c[1] && roofs[i] <= c[4]) roofs[i] = 0;
+                }
+        }
+    }
     const points = new Float32Array(seeds.length * (rain ? 2 : 1));
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.BufferAttribute(points, 3).setUsage(T.DynamicDrawUsage));
@@ -173,6 +197,7 @@ function atmosphere(w, scene, post) {
         item = new T.Object3D(),
         color = new T.Color();
     return (time, dt, camera, events, reduced, stage) => {
+        if (rain || snow) openSky();
         weather.visible = !reduced && camera.position.y >= 0;
         // Wrap around the observer, but keep the wind and drops fixed in world space.
         if (!reduced) {
@@ -353,7 +378,7 @@ export function createView(canvas, kit, posters) {
             post.uniforms.wet.value = [0.68, 0, 0, 1, 0.41, 0][index];
             post.uniforms.quay.value = site.water || 1000;
         }
-        glows(lights, scene);
+        world.refreshLights = glows(lights, scene);
         stage = machinery(world, scene, mat, light);
         stores = fieldStores(scene, index);
         weather = atmosphere(world, scene, post);
@@ -431,7 +456,7 @@ export function createView(canvas, kit, posters) {
         world.leg = s.leg;
         if (!menu && s.cuts?.length > world.cuts.length) {
             world.prints(s.cuts, world.cuts.length);
-            if (post) cutBounce(post.uniforms.bounce.value, s.cuts, world.cuts.length);
+            if (post) cutBounce(post.uniforms.bounce.value, s.cuts, world.cuts.length, world);
             world.carving.sync(s.cuts, options.reduced ? [] : events);
         }
         const free = !menu && !!s.camera;
@@ -528,6 +553,11 @@ export function createView(canvas, kit, posters) {
                                 );
                             impactShake = Math.max(impactShake, 0.035 * Math.max(0, 1 - d / (e.radius * 3.1)));
                         }
+                        if (e.type === 'settle') {
+                            const d = Math.hypot(p.x - e.x, p.z - e.z, p.y - e.y);
+                            const force = e.whole ? 0.035 : e.code === 'timber' ? 0.007 : 0.016;
+                            impactShake = Math.max(impactShake, force * Math.max(0, 1 - d / 19));
+                        }
                         if (e.type === 'land' && e.id === p.id)
                             impactShake = Math.max(impactShake, Math.min(0.032, e.loss * 0.001));
                     }
@@ -581,10 +611,11 @@ export function createView(canvas, kit, posters) {
         const byDist = (v) => (v[0] - eye.x) ** 2 + (v[2] - eye.z) ** 2;
         if (!underground?.(eye, t, reduced)) {
             world.lights.sort((a, b) => byDist(a) - byDist(b));
-            spots.forEach((v, i) => v.position.set(...world.lights[i]));
+            spots.forEach((v, i) => v.position.set(...(world.lights[i] || [0, -10000, 0])));
         }
         world.open = s.stage >= 2 || arena(s.mode);
         world.smoke = menu ? [] : s.smoke;
+        world.refreshLights();
         land(s, t, events, menu, reduced);
         soot(events, menu || t < (history.sootTime ?? 0));
         history.sootTime = t;

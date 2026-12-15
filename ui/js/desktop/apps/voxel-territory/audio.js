@@ -1,3 +1,5 @@
+import { structureSound } from './collapse-sound.js';
+
 // Audio is unlocked by a user gesture and scoped to one window.
 // The three mono recordings have similar peaks but very different decay times.
 // Bring the short attacks forward without raising the spatial mix or radio.
@@ -96,6 +98,8 @@ export function createAudio(asset, options) {
         if (options.volume && selected && !loop) select(selected);
     }
     function buffer(path) {
+        if (path.startsWith('structure/') && !cache.has(path))
+            cache.set(path, structureSound(context, path.slice(10)));
         if (!cache.has(path)) {
             cache.set(
                 path,
@@ -115,7 +119,7 @@ export function createAudio(asset, options) {
         // A 1.56 s tail can span thirteen local events. Other actors cannot
         // exhaust this pool, even when a whole wave enters the same room.
         const voices = own ? personal : active;
-        const limit = own ? 16 : 42;
+        const limit = own ? 16 : path.startsWith('structure/') ? 48 : 42;
         if (!context || dead || !options.volume || voices.size >= limit) return;
         const id = generation,
             data = await buffer(path);
@@ -241,12 +245,22 @@ export function createAudio(asset, options) {
                     play('foley/stone1', gain * 0.83, pan, false, 0.079, 0.69, true);
                     if (dist < 24) play('foley/shot1', Math.min(0.72, gain * 1.25), pan, false, 0.046, 0.33, true);
                 }
-            } else if (e.type === 'collapse' && dist < 42) {
+            } else if ((e.type === 'strain' || e.type === 'timber') && dist < 45) {
+                play('structure/' + e.type, gain * 1.21, pan, false, 0, 0.94 + Math.abs(e.z % 5) * 0.029, indoor);
+                if (e.type === 'timber') play('foley/crack', gain * 1.45, pan, false, 0, 0.95, indoor);
+                else play('foley/wood2', gain * 0.46, pan, false, 0.083, 0.78);
+            } else if (e.type === 'collapse' && dist < (e.whole ? 78 : 42)) {
+                play('structure/fall', gain * (e.whole ? 1.75 : 0.83), pan, false, 0,
+                    Math.min(1.48, 1.87 / e.duration), indoor);
                 if (e.panes.length) play('foley/metal', gain * 0.35, pan, false, 0.05, 2.3, indoor);
                 play('foley/wood2', gain * 0.62, pan, false, 0, 0.52, true);
                 play('foley/stone1', gain * 0.91, pan, false, 0.15, 0.44, true);
                 play('foley/stone2', gain * 0.63, pan * 0.92, false, e.duration * 0.64, 0.58, indoor);
-            } else if (e.type === 'settle' && dist < 42) {
+            } else if (e.type === 'settle' && e.code === 'timber' && dist < 38) {
+                play('structure/branches', gain * 0.87, pan, false, 0, 0.99);
+                play('foley/crack', gain * 0.89, pan, false, 0.033, 0.77, indoor);
+            } else if (e.type === 'settle' && dist < (e.whole ? 78 : 42)) {
+                play('structure/impact', gain * (e.whole ? 1.72 : 0.86), pan, false, 0, e.whole ? 0.92 : 1.19);
                 play('foley/stone2', gain, pan, false, 0, 0.35, true);
                 play('foley/stone1', gain * 0.51, pan, false, 0.18, 0.85, indoor);
             } else if (e.type === 'splinter' && dist < 24) {

@@ -1,3 +1,4 @@
+import { frames } from './stability.js';
 import { solidEntry, streetHeight, windowRows } from './erosion.js';
 import { damagedFront } from './ruins.js';
 import { sites, clamp } from './maps.js';
@@ -54,10 +55,12 @@ export function makeWorld(index) {
             box(x, z + (k * d) / 2, 3, 0.42, h - 2.65, 'arch', 2.65);
         }
         for (let n = start; n < walls.length; n++) walls[n].block = i;
-        box(x, z, w, d, 0.18, 'loft', 3.3);
+        box(x, z, w, d, 0.18, 'loft', 3.29);
+        box(x, z, w + 1.12, d + 1.12, 0.22, 'roof', h - 0.07);
     }
     for (const [x, z] of site.cover) box(x, z, 2.4, 1.55, 1.48, 'crate');
-    for (const [x, z] of site.trees) box(x, z, 0.56, 0.56, 4, 'tree');
+    const trees = site.trees.map(([x, z], i) =>
+        box(x, z, 0.56, 0.56, 4.65 + ((i * 13 + index * 17) % 17) * 0.089, 'tree'));
     box(site.landmark[0], site.landmark[1], 5, 5, 7, 'base');
     for (const [x, z, length] of site.decks) {
         const start = x - length / 2;
@@ -104,6 +107,7 @@ export function makeWorld(index) {
         rooms,
         tunnel: passagePlan(index, box),
         street,
+        trees,
         fragile,
         broken: [],
         reactions: [],
@@ -144,6 +148,7 @@ export function makeWorld(index) {
         for (const a of world.structures[n].parts)
             if (a.kind === 'lowerWall' || a.kind === 'sill') a.bearing = i;
     for (const a of cathedral?.stone || []) if (a.kind === 'wall' && !a.y) a.bearing = site.cathedral;
+    frames(world);
     rebuild(world);
     return world;
 }
@@ -154,7 +159,11 @@ export function floorAt(w, x, z, oldY = 0, groundOnly = false, radius = 0) {
     }
     for (const a of w.decks) {
         if (Math.abs(z - a.z) > 1.4 || x < a.start || x > a.start + a.length) continue;
+        if (w.frames[a.frame].gone) continue;
         const h = ceiling * Math.min(1, (x - a.start) / 6);
+        const deck = x - a.start < 6 ? a.stairs : a.walkway;
+        if (deck.solids && !deck.solids.some(b => x >= b[0] && x <= b[3] && z >= b[2] && z <= b[5] &&
+            h >= b[1] && h <= b[4] + 0.001)) continue;
         if (x - a.start < 6 || oldY > h - 0.46) return h;
     }
     const y = terrace(w, x, z, oldY, groundOnly, radius);

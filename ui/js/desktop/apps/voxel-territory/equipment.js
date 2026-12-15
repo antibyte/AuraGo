@@ -292,8 +292,14 @@ export function handTools(overlay) {
             hand.scale.setScalar(0.82);
         } else if (name === 'launcher' || name === 'pistol') {
             const kick = clamp(1 - (time - p.shot) * 7, 0, 1);
-            hand.rotation.set(0.072 + kick * 0.17, 0.19, 0.015);
-            hand.position.set(0.184, -0.146 + bob - 0.13 * Math.sin(p.reload * 2.15), -0.55 + kick * 0.052);
+            // The broad shoulder prop recoils away from the sight line.
+            // Keep the emerging projectile clear of the foreground overlay.
+            const heavy = name === 'launcher';
+            const motion = heavy && reduced ? 0 : kick;
+            hand.rotation.set(0.072 + motion * (heavy ? 0.044 : 0.17), heavy ? 0.153 : 0.19, 0.015);
+            hand.position.set(heavy ? 0.236 + motion * 0.057 : 0.184,
+                (heavy ? -0.187 - motion * 0.062 : -0.146) + bob - 0.13 * Math.sin(p.reload * 2.15),
+                -0.55 + motion * 0.052);
             glove.position.set(0.015, -0.09, 0.042);
         }
         return items[name];

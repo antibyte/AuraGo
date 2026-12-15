@@ -19,7 +19,10 @@ export function damageLadders(g, first, panels = [], blast) {
         for (let i = first; i < end; i++) {
             const c = w.cuts[i];
             if (c[7] === FALL && overlaps(frame, c)) lose(c[1], c[4]);
-            if (c[7] !== 2 || !overlaps(brackets, c)) continue;
+            if (c[7] !== 2) continue;
+            if (w.walls[c[6]]?.kind === 'landing' && overlaps(frame, c) && c[4] >= top)
+                lose(top - 0.35, top + 1.1);
+            if (!overlaps(brackets, c)) continue;
             const kind = w.walls[c[6]]?.kind;
             if (kind === 'lowerWall' || kind === 'sill' || kind === 'upperWall') lose(c[1], c[4]);
         }

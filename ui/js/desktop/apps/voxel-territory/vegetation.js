@@ -1,5 +1,5 @@
 import { random } from './maps.js';
-export function canopy(w, B) {
+export function canopy(w, B, select) {
     const rng = random(w.index + 64021),
         dry = w.index < 3,
         winter = w.index === 5;
@@ -30,8 +30,9 @@ export function canopy(w, B) {
             );
         }
     }
-    for (const [x, z] of w.site.trees) {
-        const height = 4.55 + rng() * 1.7;
+    for (const [i, [x, z]] of w.site.trees.entries()) {
+        select?.(i);
+        const height = w.trees?.[i]?.h ?? 4.55 + rng() * 1.7;
         for (let k = 0; k < 14; k++) {
             const r = 0.57 - k * 0.023;
             B(x, ((k + 0.5) * height) / 14, z, r, height / 13.7, r, bark[Math.floor(rng() * 4)]);

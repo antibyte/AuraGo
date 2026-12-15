@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { FALL, LADDER } from './erosion.js';
+import { FRAME, FALL, LADDER, visibleCut } from './erosion.js';
 
 // One radiance sample per 2x2x2 light cells, in world X/Z/Y order.
 // Mipmaps filter premultiplied surface colour and coverage for wide cones.
@@ -79,12 +79,12 @@ export function bounceGrid() {
 
 // Clear windows and breaches once per log update. A small chip or a
 // surface crack leaves the enclosing voxel intact. Replays use this path too.
-export function cutBounce(texture, cuts, first) {
+export function cutBounce(texture, cuts, first, world) {
     const data = texture.image.data;
     let dirty = false;
     for (let i = first; i < cuts.length; i++) {
-        const c = cuts[i];
-        if (c[7] !== 1 && c[7] !== 2 && c[7] !== FALL && c[7] !== LADDER) continue;
+        const c = visibleCut(world, cuts[i]);
+        if (c[7] !== 1 && c[7] !== 2 && c[7] !== FALL && c[7] !== FRAME && c[7] !== LADDER) continue;
         // Emissive panes stamp every cell they overlap in paint(), including
         // the edges. Keep centre sampling for thin masonry cuts and their trim.
         const low = c[7] === 1 ? Math.floor : Math.round;

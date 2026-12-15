@@ -1,4 +1,7 @@
-import { applyCut, bounds, FALL, RUBBLE, solidEntry, windowBay, windowRows } from './erosion.js';
+import { detached, stability } from './stability.js';
+import { fell, logPieces } from './timber.js';
+import { ignite } from './heat.js';
+import { applyCut, bounds, FALL, FRAME, TREE, RUBBLE, solidEntry, windowBay, windowRows } from './erosion.js';
 import { damagedFront } from './ruins.js';
 import { damageLadders } from './ladder-damage.js';
 import { event } from './rules.js';
@@ -153,6 +156,7 @@ function vacant(g, x, z, rx, rz, h) {
 
 function settle(g, f) {
     const { n, side, x, z } = f;
+    let pile;
     // Seat the dense core first. Use the clear part of the footprint at
     // impact time, even when someone entered the breach during the fall.
     function piece(across, out, width, depth, h) {
@@ -167,38 +171,205 @@ function settle(g, f) {
     for (const [shift, out] of [[0, 1.31], [1, 1.34], [-1, 1.34], [0, 2.27], [0, -1.14]]) {
         const across = (shift + 0.6) * bias;
         if (!piece(across, out, 1.68, 1.24, height)) continue;
+        pile = g.world.rubble.at(-1);
         piece(across + bias * 1.37, out - 0.21, 1.01, 1.13, 0.94);
         piece(across - bias * 1.21, out + 0.63, 0.68, 0.82, 0.57);
         piece(across + bias * 0.27, out + 1.02, 1.52, 0.73, 0.46);
         break;
     }
+    if (pile && (f.serial % 3 === 0 || f.hi - f.lo > 4.1)) ignite(g.world, pile, g.time);
     event(g, 'settle', f, '', { x: x + (n ? 0 : side), z: z + (n ? side : 0), y: 0.1 });
+}
+
+// A supported arch can bridge a small breach. Only collapse the whole
+// frame after the surviving ground supports can no longer carry its load.
+function failFrame(g, frame) {
+    if (frame.gone || frame.failing) return;
+    const state = stability(frame);
+    if (!state.failed) return;
+    frame.failing = true;
+    const w = g.world;
+    // Unreleased facade pieces now belong to this larger failure.
+    w.falling = w.falling.filter(f => f.released || f.frame || w.walls[f.serial]?.bearing !== frame.block ||
+        frame.block === undefined);
+    const n = Math.abs(state.x) > Math.abs(state.z) ? 0 : 2;
+    const side = Math.sign(n ? state.z : state.x) || (frame.serial % 2 ? 1 : -1);
+    const release = g.time + 0.18 + Math.min(0.26, state.capacity * 0.5);
+    const duration = Math.sqrt((frame.height - 0.3) / 5.6) + 0.12;
+    const f = { id: -1, team: -1, serial: frame.serial, x: frame.x, y: 0.15, z: frame.z,
+        n, side, frame, release, duration, land: release + duration };
+    w.falling.push(f);
+    event(g, 'strain', f, frame.kind);
+}
+
+function dropFrame(g, f) {
+    const w = g.world;
+    const { frame, n, side, duration } = f;
+    const { x, z, width, depth, height, kind, access } = frame;
+    const first = w.cuts.length;
+    const pad = kind === 'building' ? 1.22 : kind === 'bridge' ? 0.77 : 0.34;
+    // Release the shaft, parapet and upper storeys as one assembly. Keep
+    // adjacent vehicles, already settled rubble and the street underneath.
+    applyCut(w, [x - width / 2 - pad, 0.001, z - depth / 2 - pad,
+        x + width / 2 + pad, height, z + depth / 2 + pad, f.serial, FRAME]);
+    for (const a of g.actors) {
+        if (access.includes(a.perch?.lift)) a.perch = null;
+        if (access.includes(a.landingAt) || access.includes(a.topOut)) {
+            a.landingAt = a.topOut = null;
+            a.landingDelay = 0;
+        }
+        if (access.includes(a.rungs) || access.includes(a.crossing?.ladder)) {
+            a.rungs = a.crossing = null;
+            a.climbing = false;
+            a.apex = a.y;
+            a.vy = 0;
+        }
+    }
+    f.released = true;
+    event(g, 'collapse', f, kind, { n, side, duration, panes: [], whole: true,
+        height, width, depth, masonry: { first, end: w.cuts.length } });
+}
+
+function settleFrame(g, f) {
+    const { width, depth, height, kind } = f.frame;
+    const w = g.world, first = w.rubble.length;
+    // Large heavy sections pile up near their former footprint. Lighter
+    // fragments scatter on the side that lost support first.
+    const nx = Math.min(8, Math.max(3, Math.round(width / 1.76)));
+    const nz = Math.min(8, Math.max(2, Math.round(depth / 1.76)));
+    const cores = [];
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+        const r = (i * 13 + j * 7 + f.serial * 17) % 11;
+        if (r === 0 || r === 6 || (i === nx >> 1 && kind === 'building')) continue;
+        const u = (i + 0.5) / nx - 0.5, v = (j + 0.5) / nz - 0.5;
+        const bias = f.side * (0.25 + r * 0.073);
+        const x = f.x + u * width + (f.n ? 0 : bias);
+        const z = f.z + v * depth + (f.n ? bias : 0);
+        const h = Math.min(1.84, (0.3 + height * 0.083) * (0.47 + r * 0.077));
+        const rx = Math.min(0.86, width / nx * 0.45), rz = Math.min(0.81, depth / nz * 0.44);
+        if (!vacant(g, x, z, rx, rz, h)) continue;
+        cores.push([x - rx, 0, z - rz, x + rx, h, z + rz, f.serial, RUBBLE]);
+    }
+    for (const c of cores) applyCut(w, c);
+    if (kind === 'building' || kind === 'landmark') {
+        // The hottest pocket is at the top of a real, surviving pile.
+        const piles = w.rubble.slice(first).sort((a, b) => b.h - a.h);
+        if (piles.length) ignite(w, piles[0], g.time);
+        if (piles.length > 12) {
+            const far = piles.find(b => Math.hypot(b.x - piles[0].x, b.z - piles[0].z) > 4);
+            if (far) ignite(w, far, g.time);
+        }
+    }
+    event(g, 'settle', f, kind, { whole: true, y: 0.12 });
+}
+
+// Detached sections share a single fall event. Use the actual remaining
+// boxes, so a second blast in an opening cannot create more debris.
+function shed(g, frame) {
+    const w = g.world;
+    const loose = detached(frame);
+    if (!loose.length) return false;
+    const first = w.cuts.length;
+    let mass = 0, x = 0, z = 0, top = 0;
+    for (const { a, b } of loose) {
+        const c = b.slice();
+        const volume = (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]);
+        mass += volume;
+        x += (b[0] + b[3]) * 0.5 * volume;
+        z += (b[2] + b[5]) * 0.5 * volume;
+        if (a.kind === 'roof') c[4] = frame.height;
+        if (a.kind === 'landing' || a.kind === 'loft') {
+            c[1] -= 0.02;
+            c[4] += 0.16;
+        }
+        top = Math.max(top, c[4]);
+        applyCut(w, [...c, a.serial, 2]);
+    }
+    damageLadders(g, first);
+    if (mass > 0.03) {
+        const duration = Math.sqrt(top / 5.6);
+        const f = { id: -1, team: -1, released: true, x: x / mass, y: top, z: z / mass,
+            serial: frame.serial, n: 0, side: x > mass * frame.x ? 1 : -1,
+            fragment: mass, land: g.time + duration };
+        event(g, 'collapse', f, '', { n: f.n, side: f.side, duration, panes: [],
+            masonry: { first, end: w.cuts.length } });
+        w.falling.push(f);
+    }
+    return true;
+}
+
+function deposit(g, f) {
+    const r = Math.min(0.94, Math.cbrt(f.fragment) * 0.45);
+    if (r > 0.28 && vacant(g, f.x, f.z, r, r, r))
+        applyCut(g.world, [f.x - r, 0, f.z - r, f.x + r, r, f.z + r, f.serial, RUBBLE]);
+    event(g, 'settle', f, '', { y: 0.1 });
+}
+
+function checkExits(g, frame) {
+    const w = g.world;
+    for (const l of frame.access) {
+        if (l.gaps) continue;
+        const x = l.exitX ?? l.x - (l.deck ? 0.91 : 1.29);
+        const levels = l.levels.filter(y => floorAt(w, x, l.z, y) >= y - 0.1);
+        if (levels.length === l.levels.length) continue;
+        if (levels.length) l.levels = levels;
+        else {
+            l.gaps = [[0, frame.height]];
+            w.access = w.access.filter(a => a !== l);
+            w.ladders = w.ladders.filter(a => a !== l);
+        }
+        for (const a of g.actors) {
+            if (a.perch?.lift === l && !levels.includes(a.perch.y)) a.perch = null;
+            if (a.rungs !== l && a.crossing?.ladder !== l) continue;
+            a.rungs = a.way = a.crossing = null;
+            a.climbing = false;
+            a.apex = a.y;
+            a.vy = 0;
+        }
+    }
 }
 
 export function structureTick(g) {
     const w = g.world;
+    let changed = false;
     if (w.checkedCuts < w.cuts.length) {
-        const touched = new Map();
+        const touched = new Map(), frames = new Set();
         for (; w.checkedCuts < w.cuts.length; w.checkedCuts++) {
             const c = w.cuts[w.checkedCuts], a = w.walls[c[6]];
-            if (c[7] > 2 || a?.bearing === undefined || a.failed) continue;
+            if (c[7] === TREE) changed = true;
+            if (c[7] > 2 && c[7] !== FALL) continue;
+            if (a?.kind === 'tree' && !a.gone) fell(g, a, a.x - (c[0] + c[3]) / 2, a.z - (c[2] + c[5]) / 2);
+            if (a?.member !== undefined && (c[7] === 2 || c[7] === FALL || a.frame !== undefined))
+                frames.add(w.frames[a.member]);
+            if (c[7] === FALL || a?.bearing === undefined || a.failed || a.gone) continue;
             if (!touched.has(a)) touched.set(a, new Set());
             touched.get(a).add((c[1] + c[4]) / 2);
         }
+        for (const frame of frames) {
+            failFrame(g, frame);
+            if (frame.gone || frame.failing) continue;
+            if (shed(g, frame)) changed = true;
+            checkExits(g, frame);
+        }
+        w.checkedCuts = w.cuts.length;
         for (const [a, rows] of touched) {
+            if (w.frames[a.bearing].failing) continue;
             const gap = unsupported(a, rows);
             if (gap) schedule(g, a, gap);
         }
     }
-    let changed = false;
     for (let i = w.falling.length - 1; i >= 0; i--) {
         const f = w.falling[i];
         if (!f.released && g.time >= f.release) {
-            release(g, f);
+            if (f.frame) dropFrame(g, f);
+            else release(g, f);
             changed = true;
         }
         if (g.time >= f.land) {
-            settle(g, f);
+            if (f.timber) logPieces(g, f, vacant);
+            else if (f.fragment) deposit(g, f);
+            else if (f.frame) settleFrame(g, f);
+            else settle(g, f);
             w.falling.splice(i, 1);
             changed = true;
         }
