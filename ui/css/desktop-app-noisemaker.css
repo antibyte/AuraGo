@@ -473,7 +473,8 @@
 .nm-progress > div { display: grid; gap: 4px; min-width: 0; }
 .nm-progress strong { font-size: 13.5px; }
 .nm-progress p { color: var(--nm-muted); font-size: 12px; margin: 0; }
-.nm-progress-time { color: var(--nm-muted); font-size: 12px; font-variant-numeric: tabular-nums; margin-left: auto; }
+.nm-progress-time { color: var(--nm-muted); font-size: 12px; font-variant-numeric: tabular-nums; margin-left: auto; white-space: nowrap; }
+.nm-progress [data-nm-cancel] { justify-self: start; margin-top: 4px; }
 .nm-progress .nm-eq { height: 34px; position: static; opacity: 1; }
 .nm-progress .nm-eq span, .nm-eq i { animation: nm-eq 1s ease-in-out infinite; background: var(--nm-accent); border-radius: 3px; display: block; transform-origin: bottom; width: 4px; }
 .nm-progress .nm-eq span:nth-child(even), .nm-eq i:nth-child(even) { background: color-mix(in srgb, var(--nm-accent) 58%, var(--nm-accent-2)); }

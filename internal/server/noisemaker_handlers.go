@@ -194,6 +194,10 @@ func handleNoisemakerState(s *Server) http.HandlerFunc {
 		guide, _ := noisemakerLyricsGuide(s.Cfg)
 		s.CfgMu.RUnlock()
 		var localStatus any
+		var localTimeout int
+		if local {
+			localTimeout = mg.Local.Defaults().TimeoutSeconds
+		}
 		if local && s.LocalMusic != nil {
 			localStatus = s.LocalMusic.Status()
 		}
@@ -205,21 +209,22 @@ func handleNoisemakerState(s *Server) http.HandlerFunc {
 			model = config.LocalMusicFlash
 		}
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{
-			"status":            "ok",
-			"enabled":           configured,
-			"local":             localStatus,
-			"supports_controls": local,
-			"configured":        mg.Enabled,
-			"provider_type":     providerType,
-			"model":             model,
-			"supports_lyrics":   providerType == "minimax" || local,
-			"daily_used":        tools.MusicCounterGet(),
-			"daily_max":         mg.MaxDaily,
-			"llm_available":     s.LLMClient != nil,
-			"lyrics_guide":      guide,
-			"covers_enabled":    ig.Enabled && strings.TrimSpace(ig.APIKey) != "",
-			"cover_provider":    strings.ToLower(strings.TrimSpace(ig.ProviderType)),
-			"registry_enabled":  s.MediaRegistryDB != nil,
+			"status":                "ok",
+			"enabled":               configured,
+			"local":                 localStatus,
+			"local_timeout_seconds": localTimeout,
+			"supports_controls":     local,
+			"configured":            mg.Enabled,
+			"provider_type":         providerType,
+			"model":                 model,
+			"supports_lyrics":       providerType == "minimax" || local,
+			"daily_used":            tools.MusicCounterGet(),
+			"daily_max":             mg.MaxDaily,
+			"llm_available":         s.LLMClient != nil,
+			"lyrics_guide":          guide,
+			"covers_enabled":        ig.Enabled && strings.TrimSpace(ig.APIKey) != "",
+			"cover_provider":        strings.ToLower(strings.TrimSpace(ig.ProviderType)),
+			"registry_enabled":      s.MediaRegistryDB != nil,
 		})
 	}
 }
@@ -730,6 +735,13 @@ func handleNoisemakerLyricsCheck(s *Server) http.HandlerFunc {
 // handleNoisemakerGenerate returns POST /api/desktop/noisemaker/generate — runs
 // music generation synchronously and optionally renders an AI cover afterwards.
 func handleNoisemakerGenerate(s *Server) http.HandlerFunc {
+	return noisemakerGenerateHandler(s, func(ctx context.Context, cfg *config.Config, params tools.MusicGenParams) tools.MusicGenResult {
+		return tools.GenerateMusicResult(ctx, cfg, s.MediaRegistryDB, s.Logger, params)
+	})
+}
+
+func noisemakerGenerateHandler(s *Server, generate func(context.Context, *config.Config, tools.MusicGenParams) tools.MusicGenResult) http.HandlerFunc {
+	var attempts noisemakerAttempts
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !requireDesktopPermission(s, w, r, desktopScopeWrite) {
 			return
@@ -768,6 +780,19 @@ func handleNoisemakerGenerate(s *Server) http.HandlerFunc {
 			w.WriteHeader(http.StatusTooManyRequests)
 			_ = json.NewEncoder(w).Encode(map[string]string{"status": "error", "message": "Music generation blocked: daily budget exceeded."})
 			return
+		}
+
+		finish, code := attempts.begin(r.Header.Get("X-AuraGo-Generation-ID"))
+		if code != "" {
+			if s.Logger != nil {
+				s.Logger.Warn("Noisemaker generation rejected", "code", code)
+			}
+			writeNoisemakerAttemptError(w, code)
+			return
+		}
+		timedOut := false
+		if finish != nil {
+			defer func() { finish(timedOut) }()
 		}
 
 		composed := body.Prompt
@@ -813,9 +838,9 @@ func handleNoisemakerGenerate(s *Server) http.HandlerFunc {
 		}
 
 		if s.Logger != nil {
-			s.Logger.Info("Noisemaker generation requested", "prompt_len", len(composed), "instrumental", body.Instrumental, "cover", body.Cover, "auto_lyrics", autoLyrics)
+			s.Logger.Info("Noisemaker generation requested", "prompt_len", len(composed), "instrumental", body.Instrumental, "cover", body.Cover, "auto_lyrics", autoLyrics, "duration_seconds", body.DurationSeconds)
 		}
-		result := tools.GenerateMusicResult(r.Context(), cfg, s.MediaRegistryDB, s.Logger, tools.MusicGenParams{
+		result := generate(r.Context(), cfg, tools.MusicGenParams{
 			Prompt:          composed,
 			Lyrics:          lyrics,
 			Instrumental:    body.Instrumental,
@@ -826,6 +851,14 @@ func handleNoisemakerGenerate(s *Server) http.HandlerFunc {
 			Seed:            body.Seed,
 		})
 		if result.Status != "ok" {
+			if cfg.UsesLocalMusic() && (result.Error == "acestep_timeout" || strings.HasSuffix(result.Error, context.DeadlineExceeded.Error())) {
+				timedOut = true
+				if s.Logger != nil {
+					s.Logger.Warn("Noisemaker local generation timed out", "duration_seconds", body.DurationSeconds, "limit_seconds", cfg.MusicGeneration.Local.Defaults().TimeoutSeconds)
+				}
+				writeNoisemakerAttemptError(w, "acestep_timeout")
+				return
+			}
 			status := http.StatusBadGateway
 			if result.Error == "acestep_busy" || result.Error == "acestep_vram_busy" {
 				status = http.StatusConflict

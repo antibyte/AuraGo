@@ -95,8 +95,10 @@ registry and daily quantity limit. Local music has zero provider cost and is
 exempt from the cloud music budget. Noisemaker's optional cover generation
 continues to use the separately configured image provider.
 
-Duration defaults to 120 seconds and is limited by the active profile, never
-above 600 seconds. BPM is 30–300. Vocal language accepts codes such as `de`, `en`
+Noisemaker starts new Flash songs at 30 seconds. Set the duration in Simple
+or Custom mode. On slower integrated GPUs, try 10 seconds first. ACE-Step
+and API requests without a duration default to 120 seconds. The active profile
+limits duration to at most 600 seconds. BPM is 30–300. Vocal language accepts codes such as `de`, `en`
 and `ja`. An omitted seed is random; zero is a valid deterministic seed. Without
 a local language model, provide lyrics or select instrumental. Local mode never
 silently invokes the chat/cloud LLM to write lyrics; Noisemaker's AI helper
@@ -105,9 +107,14 @@ trailing silence of at least 1.5 seconds is trimmed without re-encoding (keeping
 0.5 seconds), so a track can be shorter than the requested duration, never longer.
 
 One request owns the worker at a time; others receive `acestep_busy`. The native
-API is polled every two seconds. The default deadline is 1800 seconds. Canceling
-or timing out stops the dedicated container to terminate actual inference,
-then prepares it again. Changing the profile waits for a running generation;
+API is polled every two seconds. Noisemaker shows the requested song length
+and the inference time limit (30 minutes by default). Setup, GPU admission,
+stopping the worker and optional cover generation can add time. Use **Cancel**
+to interrupt the current local request. Cancellation or an inference timeout
+stops the dedicated container during generation. After a timeout, shorten
+the song before trying again. Noisemaker sends one ID per click. The server
+blocks repeat submissions with that ID while the job runs and for one hour
+after it ends, until a server restart. Changing the profile waits for a running generation;
 disabling or explicitly stopping cancels it.
 
 ## Storage and access

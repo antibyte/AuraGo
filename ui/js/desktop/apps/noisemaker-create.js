@@ -227,13 +227,17 @@
             return (caps && caps.local && caps.local.profile && Number(caps.local.profile.max_duration)) || 600;
         }
 
+        function durationMarkup() {
+            return '<label class="nm-field">' + esc(t('desktop.noisemaker_duration_seconds')) +
+                '<input class="nm-input" type="number" data-nm-field="duration_seconds" min="10" max="' + maxDuration() + '" step="1" required></label>';
+        }
+
         function localControlsMarkup() {
             const inputs = [
-                ['duration_seconds', 'number', 'min="10" max="' + maxDuration() + '" step="1" required'],
                 ['bpm', 'number', 'min="30" max="300" step="1"'],
                 ['vocal_language', 'text', 'maxlength="8" pattern="[a-z]{2,3}(-[A-Za-z]{2,4})?" placeholder="de, en, ja…"']
             ];
-            return '<div class="nm-local-controls">' +
+            return '<div class="nm-local-controls">' + durationMarkup() +
                 inputs.map(([field, type, attrs]) => '<label class="nm-field">' + esc(t('desktop.noisemaker_' + field)) +
                     '<input class="nm-input" type="' + type + '" data-nm-field="' + field + '" ' + attrs + '></label>').join('') +
                 '<label class="nm-field">' + esc(t('desktop.noisemaker_seed')) +
@@ -244,9 +248,18 @@
         }
 
         function progressMarkup() {
+            const timeLabel = seconds => {
+                const minutes = seconds % 60 === 0;
+                return new Intl.NumberFormat(lang, { style: 'unit', unit: minutes ? 'minute' : 'second' })
+                    .format(minutes ? seconds / 60 : seconds);
+            };
+            const hint = generation.localTimeout ? t('desktop.noisemaker_progress_local', {
+                duration: timeLabel(generation.lastParams.duration_seconds), limit: timeLabel(generation.localTimeout)
+            }) : t('desktop.noisemaker_progress_hint');
+            const cancel = generation.cancel ? '<button type="button" class="nm-btn" data-nm-cancel>' + esc(t('desktop.cancel')) + '</button>' : '';
             return '<div class="nm-progress">' +
                 '<div class="nm-eq" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>' +
-                '<div><strong>' + esc(t('desktop.noisemaker_progress_title')) + '</strong><p>' + esc(t('desktop.noisemaker_progress_hint')) + '</p></div>' +
+                '<div><strong>' + esc(t('desktop.noisemaker_progress_title')) + '</strong><p>' + esc(hint) + '</p>' + cancel + '</div>' +
                 '<span class="nm-progress-time" data-nm-elapsed>' + esc(t('desktop.noisemaker_progress_elapsed', { seconds: 0 })) + '</span>' +
             '</div>';
         }
@@ -294,7 +307,7 @@
             const c = caps || {};
             formEl.innerHTML = (readonly ? '<p class="nm-hint" role="status">' + esc(t('desktop.noisemaker_readonly_hint')) + '</p>' : '') +
                 songRowMarkup() + undoMarkup() + (mode === 'simple'
-                ? ideaFieldMarkup() + presetsMarkup() + switchesMarkup()
+                ? ideaFieldMarkup() + presetsMarkup() + switchesMarkup() + (flashSelected() ? durationMarkup() : '')
                 : ideaFieldMarkup() + styleFieldMarkup() + switchesMarkup() + lyricsMarkup() + titleMarkup() + (c.supports_controls ? localControlsMarkup() : ''));
             root.dataset.nmCreateMode = mode;
             root.querySelectorAll('.nm-segment-btn[data-nm-mode]').forEach(btn => {
@@ -481,7 +494,7 @@
                 const el = qs('[data-nm-elapsed]');
                 if (!el) return;
                 const secs = Math.max(0, Math.round((Date.now() - generation.startedAt) / 1000));
-                el.textContent = t('desktop.noisemaker_progress_elapsed', { seconds: secs });
+                el.textContent = secs >= 60 ? formatDuration(secs * 1000) : t('desktop.noisemaker_progress_elapsed', { seconds: secs });
             }, 1000);
         }
 
@@ -844,7 +857,7 @@
                 const duration = String(form.duration_seconds == null ? '' : form.duration_seconds).trim();
                 const bpm = String(form.bpm == null ? '' : form.bpm).trim();
                 const seed = String(form.seed == null ? '' : form.seed).trim();
-                params.duration_seconds = duration === '' ? 120 : Number(duration);
+                params.duration_seconds = duration === '' ? defaultDuration() : Number(duration);
                 if (bpm !== '') params.bpm = Number(bpm);
                 params.vocal_language = String(form.vocal_language || '').trim();
                 if (seed !== '') params.seed = Number(seed);
@@ -865,9 +878,17 @@
 
         // ---------- public setters ----------
 
+        function defaultDuration() {
+            return flashSelected() ? 30 : 120;
+        }
+
         function setCaps(next, options) {
+            const wasFlash = !!flashSelected();
             caps = next || {};
-            if (options && options.light && formEl.childElementCount) {
+            if (!fieldRevisions.duration_seconds && deps.form?.duration_seconds == null) {
+                form.duration_seconds = String(defaultDuration());
+            }
+            if (options && options.light && formEl.childElementCount && wasFlash === !!flashSelected()) {
                 const duration = qs('[data-nm-field="duration_seconds"]');
                 if (duration) duration.max = String(maxDuration());
                 syncCreateButton();
@@ -937,6 +958,7 @@
             if (lineBtn) { selectLyricsLine(Number(lineBtn.dataset.nmCheckLine)); return; }
             const ai = event.target.closest('[data-nm-enhance]');
             if (ai) { enhance(ai.dataset.nmEnhance, ai); return; }
+            if (event.target.closest('[data-nm-cancel]')) { generation.cancel?.(); return; }
             if (event.target.closest('[data-nm-create-btn]') || event.target.closest('[data-nm-retry]')) { submit(); return; }
             if (event.target.closest('[data-nm-result-new]')) { emit('new-song'); return; }
             if (event.target.closest('[data-nm-result-library]')) { if (generation.result) emit('show-in-library', generation.result); return; }

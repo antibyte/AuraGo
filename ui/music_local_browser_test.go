@@ -174,8 +174,15 @@ func TestLocalMusicNoisemakerBrowser(t *testing.T) {
 	}
 	markup := `<!doctype html><meta charset="utf-8"><style>` + string(mustReadUIFile(t, "css/desktop-app-noisemaker.css")) + `body{margin:0;width:360px}#host{height:900px}input{max-width:100%}</style><div id="host"></div><script>window.SYSTEM_LANG='en';window.locale=` + string(translations) + `;</script>` + scripts + `<script>
  window.requests=[];window.caps={enabled:true,supports_controls:true,supports_lyrics:true,local:{ready:true,state:'ready',profile:{max_duration:120,lm_model:'',model:'turbo'}}};
- const ctx={t:k=>locale[k]||k,esc:v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),notify:()=>{},api:async(path,options={})=>{
- requests.push({path,body:options.body});if(path.endsWith('/state'))return caps;if(path.includes('/tracks'))return {items:[],total:0};if(path.endsWith('/generate'))return {title:'Piano',web_path:'',daily_used:1};return {};
+ const ctx={t:(k,p={})=>(locale[k]||k).replace(/{{(\w+)}}/g,(_,name)=>p[name]??''),esc:v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),notify:()=>{},api:async(path,options={})=>{
+ requests.push({path,body:options.body,id:options.headers?.['X-AuraGo-Generation-ID']});
+ if(path.endsWith('/state'))return caps;
+ if(path.includes('/tracks'))return {items:[],total:0};
+ if(path.endsWith('/generate') && window.holdSong)return new Promise((resolve,reject)=>{
+    options.signal.addEventListener('abort',()=>{window.songAborted=true;reject(new DOMException('Aborted','AbortError'));},{once:true});
+    window.failSong=code=>reject(Object.assign(new Error('HTTP error'),{body:{code}}));
+ });
+ if(path.endsWith('/generate'))return {title:'Piano',web_path:'',daily_used:1};return {};
  }};NoisemakerApp.render(document.getElementById('host'),'music-test',ctx);
  </script>`
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -209,7 +216,7 @@ func TestLocalMusicNoisemakerBrowser(t *testing.T) {
 	}
 	page.MustEval(`() => {
     NoisemakerApp.dispose('music-test');
-    caps.model='ace-music-v1-flash-q4';caps.provider_type='acestep';caps.local={state:'standby',ready:false};
+    caps.model='ace-music-v1-flash-q4';caps.provider_type='acestep';caps.local={state:'standby',ready:false};caps.local_timeout_seconds=900;
     NoisemakerApp.render(document.getElementById('host'),'music-test',ctx);
   }`)
 	waitForJSBool(t, page, `() => !!document.querySelector('.nm-music-credit:not([hidden])')`)
@@ -224,9 +231,40 @@ func TestLocalMusicNoisemakerBrowser(t *testing.T) {
     input('instrumental',true);
     return lyricsRequired && credit.href==='https://acemusic.ai/' && credit.textContent==='ACE Music' && box.width>0 && box.right<=360 &&
         document.querySelector('[data-nm-field="duration_seconds"]').max==='120' &&
+        document.querySelector('[data-nm-field="duration_seconds"]').value==='30' &&
         !document.querySelector('[data-nm-create-btn]').disabled;
   }`).Bool() {
 		t.Fatal("Flash credit, standby generation or first-use limits missing on a narrow screen")
+	}
+	if !page.MustEval(`() => {
+    document.querySelector('[data-nm-mode="simple"]').click();
+    const duration=document.querySelector('[data-nm-field="duration_seconds"]');
+    if(duration?.value!=='30'||!duration.offsetHeight)return false;
+    duration.value='20';duration.dispatchEvent(new Event('input',{bubbles:true}));
+    document.querySelector('[data-nm-mode="custom"]').click();
+    window.holdSong=true;
+    document.querySelector('[data-nm-create-btn]').click();
+    const progress=document.querySelector('.nm-progress');
+    const text=progress?.textContent||'';
+    const last=requests.filter(r=>r.path.endsWith('/generate')).at(-1);
+    return text.includes('20 sec') && text.includes('15 min') && !text.includes('1–2') &&
+        progress.scrollWidth<=progress.clientWidth+1 && JSON.parse(last.body).duration_seconds===20;
+  }`).Bool() {
+		t.Fatal("local duration, time limit or progress layout is wrong")
+	}
+	page.MustEval(`() => {window.originalNow=Date.now;const then=Date.now();Date.now=()=>then+3445000;}`)
+	waitForJSBool(t, page, `() => /^57:2[56]$/.test(document.querySelector('[data-nm-elapsed]')?.textContent)`)
+	page.MustEval(`() => {Date.now=originalNow;document.querySelector('[data-nm-cancel]').click();}`)
+	waitForJSBool(t, page, `() => window.songAborted && !document.querySelector('.nm-progress') && !document.querySelector('[data-nm-create-btn]').disabled`)
+	page.MustEval(`() => {document.querySelector('[data-nm-create-btn]').click();failSong('acestep_timeout');}`)
+	waitForJSBool(t, page, `() => document.querySelector('.nm-error')?.textContent.includes(locale['desktop.noisemaker_local_timeout'])`)
+	page.MustEval(`() => {document.querySelector('[data-nm-retry]').click();failSong('noisemaker_duplicate');}`)
+	waitForJSBool(t, page, `() => document.querySelector('.nm-error')?.textContent.includes(locale['desktop.noisemaker_duplicate'])`)
+	if !page.MustEval(`() => {
+    const ids=requests.filter(r=>r.path.endsWith('/generate')).map(r=>r.id);
+    return ids.length===4 && new Set(ids).size===4 && ids.every(id=>/^[0-9a-f]{32}$/.test(id));
+  }`).Bool() {
+		t.Fatal("unexpected submission count or reused generation ID")
 	}
 	page.MustEval(`() => NoisemakerApp.dispose('music-test')`)
 }
@@ -253,8 +291,16 @@ func TestLocalMusicLocaleCoverage(t *testing.T) {
 						t.Errorf("missing %s in %s", key, file)
 					}
 				}
-			} else if values["desktop.noisemaker_vram_busy"] == "" {
-				t.Errorf("missing Noisemaker reservation hint in %s", file)
+			} else {
+				progress := values["desktop.noisemaker_progress_local"]
+				if !strings.Contains(progress, "{{duration}}") || !strings.Contains(progress, "{{limit}}") {
+					t.Errorf("missing local progress values in %s", file)
+				}
+				for _, key := range strings.Fields("vram_busy local_timeout duplicate") {
+					if values["desktop.noisemaker_"+key] == "" {
+						t.Errorf("missing Noisemaker %s in %s", key, file)
+					}
+				}
 			}
 		}
 	}

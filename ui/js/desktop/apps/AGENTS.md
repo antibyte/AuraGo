@@ -3405,8 +3405,9 @@ buttons and menu popovers remain excluded from those gestures.
 - Looper log durations use `desktop.looper_duration_ms` and
   `desktop.looper_duration_s`. Do not hardcode `ms`/`s` there. Leave SIP
   and Noisemaker `formatDuration` unchanged.
-- OpenSCAD, Homepage Studio, and Noisemaker elapsed busy times use
-  `desktop.noisemaker_progress_elapsed` with `{{seconds}}`. Do not
+- OpenSCAD, Homepage Studio, and the first minute of Noisemaker elapsed time use
+  `desktop.noisemaker_progress_elapsed` with `{{seconds}}`. Noisemaker switches
+  to the library's minutes and seconds formatter after that. Do not
   hardcode `s` there. OpenSCAD `t` stays key-only; interpolate via
   `ctx.t`.
 - Looper status cost and token labels use `desktop.looper_cost`,
@@ -7542,7 +7543,10 @@ registration lives in `internal/desktop/types.go`.
   context menus, compact mode (< 860 px). Loads after the four sub-modules
   below (see `module-loader.js`). The shell is the only module that talks to
   the network; it must call only `/api/desktop/noisemaker/*` and never
-  receives provider credentials. Capability gating (music disabled, no LLM,
+  receives provider credentials. Give each deliberate submission a fresh
+  128-bit hexadecimal `X-AuraGo-Generation-ID`. Never auto-retry a generation.
+  Cancel only the active generation request when the user stops a song.
+  Capability gating (music disabled, no LLM,
   no cover AI, lyrics unsupported) is driven by `/api/desktop/noisemaker/state`;
   a disabled integration renders the onboarding card instead of the workbench.
   A failed state request renders a retryable connection error, never setup;
@@ -7590,7 +7594,10 @@ registration lives in `internal/desktop/types.go`.
   points. Validate retained local controls in both modes; show the cover toggle
   in both modes and required lyrics when the local model has no language model.
   Flash requires lyrics or instrumental and 10–120 seconds even before the
-  first profile exists. Allow demand start in standby. Keep the visible
+  first profile exists. Show duration in both modes for Flash. Start with
+  30 seconds and preserve explicit edits on refresh and mode changes. Local
+  progress shows the requested duration and compute limit without a cloud ETA.
+  Allow demand start in standby. Keep the visible
   [ACE Music](https://acemusic.ai) link in the header for Flash generation and
   playback, including compact mode. Verify `TestLocalMusicNoisemakerBrowser`.
   Enhancement results may only replace the unchanged field of the latest

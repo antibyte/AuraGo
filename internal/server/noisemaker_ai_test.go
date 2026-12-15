@@ -181,6 +181,7 @@ func TestNoisemakerRandomIdeaFailures(t *testing.T) {
 func TestNoisemakerFlashCapabilitiesBeforeFirstStart(t *testing.T) {
 	cfg := noisemakerLocalConfig(t)
 	cfg.MusicGeneration.Local.Model = config.LocalMusicFlash
+	cfg.MusicGeneration.Local.TimeoutSeconds = 900
 	if limit := (&Server{}).storymakerMusicProfileMax(cfg); limit != 120 {
 		t.Fatalf("unexpected first-use Storymaker limit %d", limit)
 	}
@@ -191,7 +192,7 @@ func TestNoisemakerFlashCapabilitiesBeforeFirstStart(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &state); err != nil {
 		t.Fatal(err)
 	}
-	if state["model"] != config.LocalMusicFlash || state["supports_controls"] != true ||
+	if state["model"] != config.LocalMusicFlash || state["supports_controls"] != true || state["local_timeout_seconds"] != float64(900) ||
 		state["supports_lyrics"] != true || state["provider_type"] != "acestep" {
 		t.Fatalf("unexpected Flash state: %v", state)
 	}

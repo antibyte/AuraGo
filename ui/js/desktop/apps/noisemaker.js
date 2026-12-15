@@ -61,8 +61,7 @@
         return { active: false, startedAt: 0, result: null, error: '', coverFailed: false, lastParams: null };
     }
 
-    async function request(S, path, options) {
-        const controller = new AbortController();
+    async function request(S, path, options, controller = new AbortController()) {
         S.controllers.add(controller);
         const requestOptions = Object.assign({}, options || {}, { signal: controller.signal });
         if (requestOptions.body && typeof requestOptions.body !== 'string') {
@@ -516,11 +515,21 @@
 
     async function generate(S, params) {
         if (S.generation.active || !S.create) return;
-        S.generation = { active: true, startedAt: Date.now(), result: null, error: '', coverFailed: false, lastParams: params };
+        const controller = new AbortController();
+        const local = S.caps && S.caps.supports_controls;
+        S.generation = {
+            active: true, startedAt: Date.now(), result: null, error: '', coverFailed: false, lastParams: params,
+            localTimeout: local ? Number(S.caps.local_timeout_seconds) || 1800 : 0,
+            cancel: local ? () => controller.abort() : null
+        };
         S.create.setGeneration(S.generation);
         syncHeader(S);
         try {
-            const data = await request(S, '/api/desktop/noisemaker/generate', { method: 'POST', body: params });
+            // A transport replay must retain this ID. A deliberate new click gets a fresh one.
+            const requestID = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+            const data = await request(S, '/api/desktop/noisemaker/generate', {
+                method: 'POST', body: params, headers: { 'X-AuraGo-Generation-ID': requestID }
+            }, controller);
             if (S.disposed) return;
             S.generation = Object.assign({}, S.generation, { active: false, result: data, coverFailed: !!data.cover_error });
             if (S.caps && typeof data.daily_used === 'number') S.caps.daily_used = data.daily_used;
@@ -534,13 +543,20 @@
             if (id && S.library) S.library.highlight(id);
         } catch (err) {
             if (S.disposed) return;
+            if (controller.signal.aborted) {
+                S.generation = emptyGeneration();
+                return;
+            }
             let message = (err && err.message) || S.t('desktop.noisemaker_error_unknown');
             if (err && err.body && err.body.code === 'lyrics_required') message = S.t('desktop.noisemaker_lyrics_required');
             if (err && err.body && err.body.code === 'acestep_vram_busy') message = S.t('desktop.noisemaker_vram_busy');
+            if (err?.body?.code === 'acestep_timeout') message = S.t('desktop.noisemaker_local_timeout');
+            if (err?.body?.code === 'noisemaker_duplicate') message = S.t('desktop.noisemaker_duplicate');
             S.generation = Object.assign({}, S.generation, { active: false, error: message });
         } finally {
             if (!S.disposed) {
                 S.generation.active = false;
+                S.generation.cancel = null;
                 if (S.create) S.create.setGeneration(S.generation);
                 syncHeader(S);
                 refreshMenus(S);
