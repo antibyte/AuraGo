@@ -8,10 +8,11 @@
     const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
     const ANGLE = { e: 0, se: 45, s: 90, sw: 135, w: 180, nw: 225, n: 270, ne: 315 };
     const CURSOR = ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize'];
-    const NOT_CONVERTIBLE = ['nav', 'footer', 'space', 'columns', 'thirds', 'free'];
+    const NOT_CONVERTIBLE = ['nav', 'footer', 'space', 'free'];
     const EDITABLE = ['heading', 'text', 'quote', 'list', 'steps', 'button', 'stat', 'faq', 'feature', 'price', 'contact', 'banner', 'hero', 'split'];
     const FOCUSABLE = 'button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])';
-    const HOLD = '.hpb-secbar,.hpb-plus,.hpb-sel.is-edge';
+    const HOLD = '.hpb-secbar,.hpb-plus,.hpb-convert,.hpb-sel.is-edge';
+    const ZONE = 28;
     const r2 = v => Math.round(v * 100) / 100;
     const make = (tag, className, html) => {
         const n = document.createElement(tag);
@@ -58,7 +59,10 @@
         const sc = () => { s = (canvas() && canvas().scale()) || 1; return s; };
         const sn = v => Math.round(v * dp) / dp;
 
-        function pool(tag, className, init) {
+        // Selection frames live in one container so a move can translate them with a single transform.
+        const followEl = make('div', 'hpb-follow');
+        root.append(followEl);
+        function pool(tag, className, init, parent) {
             const list = [];
             let used = 0;
             return {
@@ -69,7 +73,7 @@
                         n = make(tag, className);
                         n._c = '';
                         if (init) init(n);
-                        root.append(n);
+                        (parent || root).append(n);
                         list.push(n);
                     }
                     if (n.hidden) n.hidden = false;
@@ -88,7 +92,8 @@
         const targetEl = single('hpb-target'), ghostEl = single('hpb-ghost'), marqueeEl = single('hpb-marquee');
         const hoverEl = single('hpb-hover'), groupEl = single('hpb-group-box'), edgeEl = single('hpb-sel is-edge');
         const insertEl = single('hpb-insert'), badgeEl = single('hpb-badge');
-        const pSel = pool('div', 'hpb-sel');
+        followEl.append(groupEl);
+        const pSel = pool('div', 'hpb-sel', null, followEl);
         const pGuide = pool('div', 'hpb-guide');
         const pGap = pool('div', 'hpb-gap', n => n.append(make('i')));
         const pLabel = pool('div', 'hpb-label');
@@ -107,7 +112,14 @@
         quick.hidden = true;
         quick.setAttribute('role', 'toolbar');
         quick.setAttribute('aria-label', label('quickBar'));
-        root.append(bar, quick);
+        const convertEl = make('button', 'hpb-convert', svg('move', 16) + '<span></span>');
+        convertEl.type = 'button';
+        convertEl.hidden = true;
+        convertEl.dataset.sec = 'convert';
+        convertEl.lastChild.textContent = label('q_convert');
+        convertEl.title = label('q_convert');
+        root.append(bar, convertEl, quick);
+        let ptrZone = -1, zones = [], plusCands = [], quickRect = null, followed = false, ovTop = 0, zfc = 1;
 
         // ---- geometry helpers -------------------------------------------------------------------------
         function boxCss(b, rot) {
@@ -235,15 +247,22 @@
                         let bx = a.l, by = a.t - 22;
                         if (by < vis.t + 2) { by = a.t + 4; bx += 4; }
                         text(badgeEl, (free && block.name) || label(block.type));
-                        css(badgeEl, `transform:translate(${r2(sn(bx))}px,${r2(sn(by))}px)`);
+                        badgeEl._bx = bx;
+                        badgeEl._by = by;
                     }
                 }
             }
             show(hoverEl, on);
             show(badgeEl, on);
+            if (on && badgeEl._bx != null) {
+                if (badgeEl._wt !== badgeEl._t) { badgeEl._wt = badgeEl._t; badgeEl._w = badgeEl.offsetWidth; }
+                const bx = clamp(badgeEl._bx, vis.l + 2, Math.max(vis.l + 2, vis.r - (badgeEl._w || 60) - 2));
+                const by = clamp(badgeEl._by, vis.t + 2, Math.max(vis.t + 2, vis.b - 24));
+                css(badgeEl, `transform:translate(${r2(sn(bx))}px,${r2(sn(by))}px)`);
+            }
         }
 
-        // ---- section bar, "+" buttons, section edge handle -----------------------------------------
+        // ---- section bar, convert pill, "+" buttons, section edge handle ------------------------------
         function drawSection(entries) {
             const cv = canvas(), blocks = state.page.blocks, n = blocks.length;
             let P = held >= 0 ? held : hoverPath != null && hoverPath !== '' ? parseInt(hoverPath, 10) : NaN;
@@ -251,47 +270,62 @@
             const sb = P >= 0 && P < n && !dragging && ed.canEdit() ? cv.sectionBox(P) : null;
             if (!sb) {
                 barP = -1;
+                plusCands = [];
+                zones = [];
                 show(bar, false);
+                show(convertEl, false);
                 show(edgeEl, false);
-                pPlus.start();
-                pPlus.stop();
                 return;
             }
             barP = P;
             const block = blocks[P];
             const conv = !NOT_CONVERTIBLE.includes(block.type);
             const top = sb.y * s, bottom = (sb.y + sb.h) * s;
-            const sig = (conv ? 'c' : '-') + (P === 0 ? 'T' : '') + (P === n - 1 ? 'B' : '');
+            const sig = (P === 0 ? 'T' : '') + (P === n - 1 ? 'B' : '');
             if (bar._sig !== sig) {
                 bar._sig = sig;
                 const btn = (cmd, icon, key, extra = '') => `<button type="button" data-sec="${cmd}" title="${esc(label(key))}" aria-label="${esc(label(key))}"${extra}>${svg(icon, 16)}</button>`;
                 bar.innerHTML = btn('move', 'grip-vertical', 'moveSection') + btn('up', 'chevron-up', 'up', P === 0 ? ' disabled' : '') +
                     btn('down', 'chevron-down', 'down', P === n - 1 ? ' disabled' : '') + btn('duplicate', 'copy', 'duplicate') +
-                    (conv ? `<button type="button" data-sec="convert" title="${esc(label('q_convert'))}" aria-label="${esc(label('q_convert'))}">${svg('move', 16)}<span>${esc(label('q_convert'))}</span></button>` : '') +
                     btn('delete', 'trash', 'delete');
             }
-            // Outside the paper when there is room, else inside the left edge.
-            const need = conv ? 176 : 40;
-            const side = vis.l <= -need ? 'is-left' : vis.r - rw >= need ? 'is-right' : 'is-in';
-            const barH = (conv ? 6 : 5) * 32 + 8;
+            // Icon-only bar: outside the paper when there are 44 px, else inside the left edge (6 px).
+            const side = vis.l <= -44 ? 'is-left' : 'is-in';
+            const barH = 5 * 30 + 10;
             let y = Math.max(top + 8, vis.t + 8);
             y = Math.max(top + 4, Math.min(y, bottom - barH - 8));
             show(bar, true);
             cls(bar, 'hpb-secbar ' + side);
             css(bar, `transform:translate(${r2(sn(side === 'is-in' ? Math.max(0, vis.l) : 0))}px,${r2(sn(y))}px)`);
             attr(bar, 'data-section', String(P));
+            // "Arrange freely" pill: top right inside the section, kept within the visible stage.
+            const typing = !!(cv.editing && cv.editing());
+            show(convertEl, conv && !typing);
+            if (conv && !typing) {
+                const cx = Math.min((sb.x + sb.w) * s, vis.r) - 8;
+                const cy = Math.min(Math.max(top + 8, vis.t + 8), Math.max(top + 8, bottom - 44));
+                css(convertEl, `transform:translate(${r2(sn(cx))}px,${r2(sn(cy))}px)`);
+            }
             // Free sections: invisible frame that carries the bottom-edge resize handle.
             const selSec = entries.length === 1 && entries[0].section && entries[0].P === P;
             const edge = block.type === 'free' && !selSec && !block.lock;
             show(edgeEl, edge);
             if (edge) frame(edgeEl, { x: sb.x, y: sb.y, w: sb.w, h: sb.h }, { base: 'hpb-sel is-edge', kind: 'sec', section: P });
-            // "+" buttons on the two boundaries around the section.
+            plusCands = [[P, sb.y * s], [P + 1, (sb.y + sb.h) * s]];
+            zones = plusCands.map(([i, py]) => ({ i, y: ovTop + py * zfc }));
+        }
+        // "+" buttons: only in the pointer's boundary zone or for a selected section; never under the quick toolbar.
+        function drawPlus(entries) {
+            const selSec = entries.length === 1 && entries[0].section;
             pPlus.start();
-            [[P, sb.y * s], [P + 1, (sb.y + sb.h) * s]].forEach(([i, py]) => {
+            for (const [i, py] of plusCands) {
+                if (!(selSec || i === ptrZone)) continue;
+                const x = rw / 2;
+                if (quickRect && x + 15 > quickRect.l - 6 && x - 15 < quickRect.r + 6 && py + 15 > quickRect.t - 6 && py - 15 < quickRect.b + 6) continue;
                 const b = pPlus.next();
-                css(b, `transform:translate(${r2(sn(rw / 2))}px,${r2(sn(py))}px)`);
+                css(b, `transform:translate(${r2(sn(x))}px,${r2(sn(py))}px)`);
                 attr(b, 'data-gap', String(i));
-            });
+            }
             pPlus.stop();
         }
 
@@ -317,6 +351,7 @@
         function drawQuick(entries) {
             const cv = canvas();
             const ok = entries.length && !dragging && ed.canEdit() && !(cv.editing && cv.editing()) && entries.every(e => !e.section);
+            quickRect = null;
             if (!ok) { show(quick, false); return; }
             const spec = quickSpec(entries);
             const sig = spec.map(x => Array.isArray(x) ? x[0] + x[1] + (x[4] || '') : x).join();
@@ -348,6 +383,7 @@
                 y = below + h <= vis.b - 6 ? below : clamp(bb.t + 8, vis.t + 6, Math.max(vis.t + 6, vis.b - h - 6));
             }
             css(quick, `transform:translate(${r2(sn(x))}px,${r2(sn(y))}px)`);
+            quickRect = { l: x, t: y, r: x + w, b: y + h };
         }
 
         // ---- update ---------------------------------------------------------------------------------
@@ -362,6 +398,8 @@
             rw = root.offsetWidth;
             const zf = rw && rr.width ? rr.width / rw : 1;
             dp = (window.devicePixelRatio || 1) * zf;
+            ovTop = rr.top;
+            zfc = zf;
             const l = (sr.left + stage.clientLeft - rr.left) / zf, t = (sr.top + stage.clientTop - rr.top) / zf;
             vis = { l, t, r: l + stage.clientWidth / zf, b: t + stage.clientHeight / zf };
             const entries = selection();
@@ -369,8 +407,11 @@
             drawHover();
             drawSection(entries);
             drawQuick(entries);
+            drawPlus(entries);
         }
         function update() {
+            // During a gesture the selected boxes are re-read immediately (drag.js calls this once per frame).
+            if (dragging) { if (raf) { cancelAnimationFrame(raf); raf = 0; } run(); return; }
             if (raf) return;
             if (performance.now() - last > 30) run();
             else raf = requestAnimationFrame(run);
@@ -387,8 +428,19 @@
             dragging = on;
             root.classList.toggle('is-dragging', on);
             if (on) closeMenu();
+            else follow(null);
             if (raf) { cancelAnimationFrame(raf); raf = 0; }
             run();
+        }
+
+        // Move preview: translate the whole selection-frame layer in paper px (one transform, no DOM reads).
+        function follow(dx, dy) {
+            const on = dx != null && dy != null;
+            if (!on && !followed) return;
+            followed = on;
+            sc();
+            const v = on ? `translate(${r2(sn(dx * s))}px,${r2(sn(dy * s))}px)` : '';
+            if (followEl._f !== v) { followEl._f = v; followEl.style.transform = v; }
         }
 
         // ---- transient gesture feedback (called by drag.js, drawn immediately) ----------------------
@@ -401,12 +453,12 @@
                 for (const g of list) {
                     const n = pGuide.next();
                     if (g.axis === 'x') {
-                        const x = sn((f.x0 + g.pos * f.u) * s), y1 = (f.y0 + g.from * f.u) * s, y2 = (f.y0 + g.to * f.u) * s;
-                        css(n, `height:${r2(y2 - y1)}px;transform:translate(${r2(x)}px,${r2(y1)}px)`);
+                        const x = sn((f.x0 + g.pos * f.u) * s), y1 = Math.max((f.y0 + g.from * f.u) * s, vis.t), y2 = Math.min((f.y0 + g.to * f.u) * s, vis.b);
+                        css(n, `height:${r2(Math.max(0, y2 - y1))}px;transform:translate(${r2(x)}px,${r2(y1)}px)`);
                         cls(n, 'hpb-guide is-x');
                     } else {
-                        const y = sn((f.y0 + g.pos * f.u) * s), x1 = (f.x0 + g.from * f.u) * s, x2 = (f.x0 + g.to * f.u) * s;
-                        css(n, `width:${r2(x2 - x1)}px;transform:translate(${r2(x1)}px,${r2(y)}px)`);
+                        const y = sn((f.y0 + g.pos * f.u) * s), x1 = Math.max((f.x0 + g.from * f.u) * s, vis.l), x2 = Math.min((f.x0 + g.to * f.u) * s, vis.r);
+                        css(n, `width:${r2(Math.max(0, x2 - x1))}px;transform:translate(${r2(x1)}px,${r2(y)}px)`);
                         cls(n, 'hpb-guide is-y');
                     }
                 }
@@ -439,7 +491,7 @@
                 sc();
                 for (const it of list) {
                     const n = pLabel.next();
-                    css(n, `transform:translate(${r2(sn(it.x * s))}px,${r2(sn(it.y * s))}px)`);
+                    css(n, `transform:translate(${r2(sn(clamp(it.x * s, vis.l + 36, vis.r - 36)))}px,${r2(sn(clamp(it.y * s, vis.t + 14, vis.b - 24)))}px)`);
                     cls(n, 'hpb-label' + (it.below ? ' is-below' : ''));
                     text(n, it.text);
                 }
@@ -542,9 +594,15 @@
         });
         // Buttons are plain controls: their pointerdown must not reach the stage gesture handler.
         listen(root, 'pointerdown', e => {
-            const t = e.target.closest && e.target.closest('.hpb-quick,.hpb-plus,.hpb-secbar');
+            const t = e.target.closest && e.target.closest('.hpb-quick,.hpb-plus,.hpb-secbar,.hpb-convert');
             if (t && !e.target.closest('[data-sec=move]')) e.stopPropagation();
         });
+        listen(stage, 'pointermove', e => {
+            let z = -1;
+            for (const c of zones) if (Math.abs(e.clientY - c.y) <= ZONE) { z = c.i; break; }
+            if (z !== ptrZone) { ptrZone = z; update(); }
+        }, { passive: true });
+        listen(stage, 'pointerleave', () => { if (ptrZone >= 0) { ptrZone = -1; update(); } });
         listen(root, 'pointerover', e => {
             if (barP >= 0 && held !== barP && e.target.closest && e.target.closest(HOLD)) held = barP;
         });
@@ -761,7 +819,7 @@
         }
 
         return {
-            update, hover, setDragging, guides, gaps, labels, marquee, insertion, target, ghostBox,
+            update, hover, setDragging, follow, guides, gaps, labels, marquee, insertion, target, ghostBox,
             menu: (items, cx, cy) => openMenu(items, cx, cy), closeMenu: () => closeMenu(), dialog, dispose
         };
     }

@@ -44,7 +44,7 @@
     box-shadow: inset 0 0 0 1px var(--hpe-accent), 0 0 0 1px var(--hpe-halo);
 }
 .hpb-overlay .hpb-hover.is-section { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hpe-accent) 55%, transparent); }
-.hpb-overlay.is-dragging :is(.hpb-sel, .hpb-group-box) { opacity: .5; }
+.hpb-overlay .hpb-follow { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 2; pointer-events: none; }
 .hpb-overlay .hpb-lock {
     position: absolute; left: 4px; top: 4px; width: 18px; height: 18px; display: grid; place-items: center;
     border-radius: 5px; background: var(--hpe-pill); color: #fff;
@@ -81,8 +81,13 @@
 .hpb-overlay .hpb-h[data-h=rot]::after {
     content: ""; position: absolute; left: 50%; top: 50%; width: 1.5px; height: 24px; margin-left: -.75px; background: var(--hpe-accent);
 }
-.hpb-overlay .hpb-h[data-h=sec-s] { left: 50%; top: 100%; width: 56px; margin-left: -28px; }
-.hpb-overlay .hpb-h[data-h=sec-s]::before { width: 44px; height: 6px; margin: -3px 0 0 -22px; border-radius: 3px; }
+.hpb-overlay .hpb-h[data-h=sec-s] { left: 0; top: 100%; width: 100%; height: 14px; margin: -7px 0 0; cursor: ns-resize; }
+.hpb-overlay .hpb-h[data-h=sec-s]::before {
+    left: 0; top: 50%; width: 100%; height: 2px; margin: -1px 0 0; border-radius: 0;
+    background: var(--hpe-accent); box-shadow: none; opacity: 0; transition: opacity .12s;
+}
+.hpb-overlay .hpb-h[data-h=sec-s]:hover::before, .hpb-overlay .has-sec.is-primary > .hpb-h[data-h=sec-s]::before { opacity: 1; }
+.hpb-overlay .has-sec.is-primary > .hpb-h[data-h=sec-s]:not(:hover)::before { opacity: .55; }
 .hpb-overlay.is-dragging .hpb-h { visibility: hidden; pointer-events: none; }
 
 /* ---- guides, gaps, labels, markers ---- */
@@ -132,11 +137,9 @@
 }
 .hpb-overlay .hpb-insert::before { left: -4px; }
 .hpb-overlay .hpb-insert::after { right: -4px; }
-.hpb-overlay .hpb-target {
-    z-index: 2; box-shadow: inset 0 0 0 2px var(--hpe-accent);
-    background: color-mix(in srgb, var(--hpe-accent) 9%, transparent);
-}
-.hpb-overlay .hpb-target.is-convert { box-shadow: none; outline: 2px dashed var(--hpe-accent); outline-offset: -2px; }
+.hpb-overlay .hpb-target { z-index: 2; outline: 2px solid var(--hpe-accent); outline-offset: -2px; }
+.hpb-overlay .hpb-target.is-convert { outline-style: dashed; }
+.hpb-overlay .hpb-target::after { top: 12px; transform: translate(-50%, 0); }
 .hpb-overlay .hpb-target::after, .hpb-overlay .hpb-ghost::after {
     content: attr(data-label); position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
     font: 600 12px/1 var(--vd-font, system-ui, sans-serif); color: #fff; background: var(--hpe-pill); padding: 6px 10px; border-radius: 8px;
@@ -157,7 +160,6 @@
 }
 .hpb-overlay .hpb-secbar { flex-direction: column; align-items: flex-start; }
 .hpb-overlay .hpb-secbar.is-left { left: auto; right: 100%; margin-right: 8px; }
-.hpb-overlay .hpb-secbar.is-right { left: 100%; margin-left: 8px; }
 .hpb-overlay .hpb-secbar.is-in { left: 6px; }
 .hpb .hpb-overlay :is(.hpb-quick, .hpb-secbar) button {
     width: 30px; height: 30px; min-width: 30px; min-height: 30px; padding: 0;
@@ -170,13 +172,18 @@
 .hpb-overlay :is(.hpb-quick, .hpb-secbar) svg { display: block; width: 16px; height: 16px; flex: none; }
 .hpb-overlay .hpb-sep { width: 1px; align-self: stretch; margin: 3px 3px; background: var(--vd-mat-divider, var(--hpe-edge)); }
 .hpb-overlay .hpb-secbar [data-sec=move] { cursor: grab; touch-action: none; }
-.hpb .hpb-overlay .hpb-secbar [data-sec=convert] {
-    width: auto; padding: 0 11px 0 8px; gap: 7px; font-size: 12px; font-weight: 700; white-space: nowrap;
-    border: 1.5px solid var(--hp-accent-ring, var(--hpe-accent)); background: var(--hp-accent-soft, transparent); color: var(--hp-text);
+.hpb .hpb-overlay .hpb-secbar { width: 36px; padding: 3px; align-items: center; }
+.hpb .hpb-overlay .hpb-secbar button { width: 28px; height: 28px; min-width: 28px; min-height: 28px; }
+.hpb .hpb-overlay .hpb-convert {
+    position: absolute; left: 0; top: 0; z-index: 3; translate: -100% 0; pointer-events: auto;
+    height: 30px; min-height: 30px; padding: 0 12px 0 9px; gap: 7px; font-size: 12px; font-weight: 700; white-space: nowrap;
+    color: var(--hp-text); background: var(--hpe-bg); border: 1.5px solid var(--hpe-accent); border-radius: 15px;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--hpe-accent) 22%, transparent); filter: drop-shadow(0 4px 10px #0004);
+    animation: hpe-fade .14s ease-out;
 }
-.hpb .hpb-overlay .hpb-secbar [data-sec=convert] svg { color: var(--hpe-accent); }
-.hpb .hpb-overlay .hpb-secbar [data-sec=convert]:not(:disabled):hover { border-color: var(--hpe-accent); background: var(--hp-accent-soft, var(--hpe-hover)); }
-.hpb .hpb-overlay .hpb-secbar [data-sec=convert] span { font-size: 12px; }
+.hpb .hpb-overlay .hpb-convert:not(:disabled):hover { background: var(--hp-accent-soft, var(--hpe-hover)); border-color: var(--hpe-accent); }
+.hpb-overlay .hpb-convert svg { width: 16px; height: 16px; flex: none; color: var(--hpe-accent); }
+.hpb .hpb-overlay .hpb-convert > span { font-size: 12px; }
 .hpb .hpb-overlay .hpb-plus {
     position: absolute; left: 0; top: 0; z-index: 3; translate: -50% -50%; pointer-events: auto;
     height: 22px; min-height: 22px; min-width: 22px; padding: 0 4px; gap: 5px; border-radius: 11px;
@@ -188,7 +195,7 @@
 .hpb .hpb-overlay .hpb-plus > span { max-width: 0; overflow: hidden; font-size: 11.5px; transition: max-width .16s ease; }
 .hpb .hpb-overlay .hpb-plus:is(:hover, :focus-visible) { color: var(--hp-text); padding-inline: 4px 9px; }
 .hpb .hpb-overlay .hpb-plus:is(:hover, :focus-visible) > span { max-width: 200px; }
-.hpb-overlay.is-dragging :is(.hpb-quick, .hpb-secbar, .hpb-plus, .hpb-badge) { visibility: hidden; pointer-events: none; }
+.hpb-overlay.is-dragging :is(.hpb-quick, .hpb-secbar, .hpb-plus, .hpb-badge, .hpb-convert) { visibility: hidden; pointer-events: none; }
 
 /* ---- context menu and dialog (children of .hpb) ---- */
 .hpb .hpb-menu {
@@ -219,12 +226,29 @@
     padding: clamp(8px, 3cqi, 26px); background: rgba(8, 15, 28, .5); animation: hpe-fade .14s ease-out;
 }
 .hpb .hpb-modal .hpb-help {
-    position: relative; width: min(100%, 560px); max-height: 100%; overflow: auto; overscroll-behavior: contain;
+    position: relative; width: min(100%, 760px); max-height: 100%; overflow: auto; overscroll-behavior: contain;
     padding: 20px 22px; background: var(--hpe-bg); color: var(--hp-text); border: 1px solid var(--hpe-edge);
     border-radius: var(--hpe-radius); box-shadow: var(--vd-mat-card-shadow, none), 0 20px 70px #0005;
     animation: hpe-pop .15s ease-out; transform-origin: 50% 30%;
 }
 .hpb .hpb-modal .hpb-help:focus { outline: none; }
+.hpb-help :is(h2, h3) { margin: 0; color: inherit; }
+.hpb-help > h2 { font-size: 17px; line-height: 1.3; padding: 0 38px 12px 0; margin-bottom: 14px; border-bottom: 1px solid var(--vd-mat-divider, var(--hpe-edge)); }
+.hpb-help .hpb-help-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px 32px; align-items: start; }
+.hpb-help-groups > section { min-width: 0; }
+.hpb-help-groups h3 { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--hp-muted); padding-bottom: 6px; }
+.hpb-help-groups dl { margin: 0; }
+.hpb-help-groups dl > div {
+    display: grid; grid-template-columns: minmax(104px, max-content) minmax(0, 1fr); gap: 4px 14px; align-items: baseline;
+    padding: 6px 0; line-height: 1.5; border-bottom: 1px solid color-mix(in srgb, var(--vd-mat-divider, var(--hpe-edge)) 60%, transparent);
+}
+.hpb-help-groups dt { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
+.hpb-help-groups dd { margin: 0; overflow-wrap: anywhere; font-size: 13px; }
+.hpb-help kbd {
+    display: inline-block; min-width: 22px; padding: 2px 6px; text-align: center; font: 600 11.5px/1.35 var(--vd-font, system-ui, sans-serif);
+    color: var(--hp-text); background: var(--vd-mat-btn, var(--hp-control, transparent)); border: 1px solid var(--hpe-edge); border-radius: 5px;
+    box-shadow: 0 1px 0 var(--hpe-edge), inset 0 -1px 0 rgb(0 0 0 / .12);
+}
 .hpb .hpb-modal .hpb-dlg-x { position: absolute; top: 8px; right: 8px; width: 30px; min-height: 30px; height: 30px; padding: 0; border-color: transparent; background: transparent; }
 .hpb-modal .hpb-dlg-x svg { width: 16px; height: 16px; }
 

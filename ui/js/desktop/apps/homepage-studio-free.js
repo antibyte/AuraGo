@@ -29,7 +29,8 @@
     const LEVEL = { hero: 'h1', heading: 'h2', split: 'h2', banner: 'h2', contact: 'h3', feature: 'h3', price: 'h3' };
     const HEAD_SIZE = { h1: 64, h2: 44, h3: 30 };
     const CONVERTIBLE = ['hero', 'split', 'banner', 'contact', 'gallery', 'heading', 'text', 'quote', 'list', 'steps',
-        'button', 'divider', 'image', 'feature', 'price', 'stat', 'faq'];
+        'button', 'divider', 'image', 'feature', 'price', 'stat', 'faq', 'columns', 'thirds'];
+    const MOVED = ['border', 'edge', 'elevation', 'glass', 'fill2', 'angle', 'opacity'];
     const REJECT = ['inset', 'gap', 'ratio', 'valign', 'stack', 'layout', 'crop', 'shadow', 'tabletPad', 'mobilePad'];
     const SECTION_KEYS = ['visible', 'edgeShape', 'fill2', 'angle', 'glass', 'elevation', 'opacity'];
     const ROLES = {
@@ -417,7 +418,7 @@
     // ---- CSS (A1, C5) ------------------------------------------------------------------------------
     function baseCSS() {
         return [
-            '.sheet .part.free{padding-inline:0;overflow:clip}',
+            '.sheet .part.free{padding-inline:0;overflow-x:clip}',
             '.sheet .free>.inner{max-width:none;margin:0;padding-block:0}',
             '.sheet .free>.inner>.field{display:grid;justify-content:start;align-content:start;text-rendering:geometricPrecision}',
             '.sheet .field>.part{min-width:0;padding:0}',
@@ -452,9 +453,17 @@
                 if (bp === 'd') decl += ';z-index:' + (j + 1) + (it.pad > 0 ? ';padding:calc(' + it.pad + '*var(--u))' : '') +
                     (it.rot ? ';rotate:' + it.rot + 'deg' : '');
                 out += I(j) + '{' + decl + '}';
+                // Legacy cards live in a .col (a query container) or at page width. A card of at most 640 px
+                // therefore gets the small button and the number size of its own width, as inside a column.
+                const own = fr.rects[j][2], tight = own <= 640;
                 for (const r of roles(it.type)) {
-                    const n = fontSize(it, bp, r.role);
+                    let n = fontSize(it, bp, r.role);
+                    if (r.role === 'cta') n = tight ? 14 : n;
+                    else if (r.role === 'number') n = clamp(round(.06 * (tight ? own : width)), 36, 72);
                     out += I(j) + '>.inner ' + r.sel + '{font-size:max(calc(' + n + '*var(--u)),' + floorOf(n) + 'px)}';
+                    if (r.role === 'cta' && !(it.design && it.design.cta === 'plain')) {
+                        out += I(j) + '>.inner ' + r.sel + '{padding:' + (tight ? '11px 16px' : '13px 23px') + '}';
+                    }
                 }
             });
             return out;
@@ -484,7 +493,7 @@
         its.forEach((it, j) => {
             const r = (measured && measured[j]) || cur.rects[j];
             if (r) {
-                const f = [r[0], r[1], r[2], r[3]].map(v => round(v * s));
+                const f = [round(r[0] * s), round(r[1] * s), round(r[2] * s), isAuto(it.type) ? Math.ceil(r[3] * s - .05) : round(r[3] * s)];
                 (it.f || (it.f = {}))[bp] = f;
                 low = Math.max(low, bottomOf(f));
             } else if (bp === 'm' && cur.hidden.has(j)) {
@@ -612,18 +621,18 @@
             for (const k of list) { const e = g && g.m.roles && g.m.roles[k]; if (e) return e; }
             return null;
         };
-        const padAt = bp => {
-            const pad = block.pad || 0, d = block.design || {};
+        const padAt = (bp, b) => {
+            const pad = b.pad || 0, d = b.design || {};
             return bp === 'd' ? pad : bp === 't' ? (d.tabletPad != null ? d.tabletPad : pad) : (d.mobilePad != null ? d.mobilePad : Math.min(pad, 38));
         };
-        const framesOf = (key, padded) => {
+        const framesOf = (key, padded, auto, b) => {
             const f = {};
             for (const bp of BPS) {
                 const e = entry(key, bp);
                 if (!e || !e.rect) continue;
-                const g = geo[bp], r = e.rect, p = padded ? padAt(bp) : 0;
+                const g = geo[bp], r = e.rect, p = padded ? padAt(bp, b || block) : 0;
                 f[bp] = [round((r[0] - g.x0) / g.u), Math.max(0, round((r[1] + p) / g.u)), Math.max(1, round(r[2] / g.u)),
-                    Math.max(1, Math.ceil((r[3] - 2 * p) / g.u - .01))];
+                    Math.max(1, Math.ceil((r[3] - 2 * p) / g.u - (auto ? .05 : .01)))];
             }
             return f.d ? f : null;
         };
@@ -634,7 +643,9 @@
             for (const bp of BPS) if (geo[bp]) f[bp] = [0, 0, bp === 'd' ? W : REF[bp], hOf(bp)];
             return f;
         };
-        const list = [];
+        const list = [], shrink = [];
+        const fit = it => { if (it) shrink.push(it); return it; };
+        let groupId = 0;
         const push = (item, f) => {
             if (!f) return null;
             if (item.design && !Object.keys(item.design).length) delete item.design;
@@ -654,9 +665,10 @@
         const cover = type === 'hero' && !!(block.design && block.design.layout === 'cover');
         const white = cover && !block.fg;
 
-        const picture = (suffix, key, radius) => {
+        const picture = (suffix, key, radius, art) => {
             const item = base('image', 'left', radius);
             item.src = block['src' + suffix] || ''; item.alt = block['alt' + suffix] || ''; item.caption = '';
+            if (art && !item.src) item.art = art;
             const d = block.design || {};
             if (d.focal != null || d.focalX != null) {
                 item.design = {};
@@ -676,7 +688,7 @@
             if (d.tracking != null) item.design.tracking = d.tracking;
             sizing(item, key, true);
             if (white) item.fg = '#ffffff';
-            return push(item, framesOf(key, false));
+            return fit(push(item, framesOf(key, false, true)));
         };
         const body = (key) => {
             const item = base('text', block.align, 0);
@@ -684,7 +696,7 @@
             if (block.marks && block.marks.text) item.marks = { text: copy(block.marks.text) };
             sizing(item, key, false);
             if (white) item.fg = '#ffffff';
-            return push(item, framesOf(key, false));
+            return fit(push(item, framesOf(key, false, true)));
         };
         const action = (key, label, extra) => {
             const item = Object.assign(base('button', 'left', block.radius), { label: label || '', href: block.href || '' }, extra);
@@ -693,6 +705,25 @@
             sizing(item, key, false);
             if (item.size === 15) delete item.size;
             return push(item, framesOf(key, false));
+        };
+
+        const leafItem = (b, pre, boxed) => {
+            const K = k => Array.isArray(k) ? k.map(x => pre + x) : pre + k;
+            const item = base(b.type, b.align, b.radius);
+            const skip = ['type', 'pad', 'align', 'radius', 'bg', 'fg', 'tint', 'accent', 'anchor', 'design'];
+            for (const k of Object.keys(b)) if (!skip.includes(k)) item[k] = copy(b[k]);
+            const dsg = {};
+            for (const [k, v] of Object.entries(b.design || {})) {
+                if (REJECT.includes(k) || (pre ? (MOVED.includes(k) && k !== 'opacity') || k === 'edgeShape' : SECTION_KEYS.includes(k))) continue;
+                dsg[k] = v;
+            }
+            if (Object.keys(dsg).length) item.design = dsg;
+            if (pre) { const fgc = b.fg || (b.accent ? inkOf(page) : ''); if (fgc) item.fg = fgc; }
+            if (HEAD_LED.includes(b.type)) {
+                sizing(item, K('main'), true);
+                if (entry(K('body'), 'd') && entry(K('body'), 'd').fontSize && ROLES[b.type].some(r => r[0] === 'body')) item.size = clamp(sizeOf(K('body'), 'd'), 10, 112);
+            } else if (TEXT_LED.includes(b.type)) sizing(item, b.type === 'button' ? K(['main', 'cta']) : K('main'), false);
+            return push(item, framesOf(b.type === 'button' ? K(['cta', 'inner']) : K('inner'), b.type !== 'button', isAuto(b.type), b));
         };
 
         if (type === 'hero' || type === 'split') {
@@ -705,10 +736,11 @@
             }
             if (type === 'hero' && block.eyebrow) {
                 const item = base('text', block.align, 0);
-                item.text = block.eyebrow; item.size = 12; item.design = { caps: true, weight: 600 };
+                item.text = block.eyebrow; item.size = 12;
+                item.design = { font: hp.systemFont || 0, caps: true, weight: 600, tracking: 2 };
                 if (block.marks && block.marks.eyebrow) item.marks = { text: copy(block.marks.eyebrow) };
                 if (white) item.fg = '#ffffff';
-                push(item, framesOf('eyebrow', false));
+                fit(push(item, framesOf('eyebrow', false, true)));
             }
             heading('title');
             body('text');
@@ -721,24 +753,44 @@
             body('text');
             action('cta', block.label);
         } else if (type === 'gallery') {
-            picture('', 'image', block.radius);
-            picture('2', 'image2', block.radius);
-            picture('3', 'image3', block.radius);
+            picture('', 'image', block.radius, 4);
+            picture('2', 'image2', block.radius, 5);
+            picture('3', 'image3', block.radius, 6);
+        } else if (type === 'columns' || type === 'thirds') {
+            block.cols.forEach((col, c) => col.forEach((child, i) => {
+                if (child.type === 'space' || !CONVERTIBLE.includes(child.type) || child.type === 'columns' || child.type === 'thirds') return;
+                const pre = c + '.' + i + ':';
+                const holds = child.bg || child.tint || child.accent;
+                const g = holds ? ++groupId : 0;
+                if (holds) {
+                    const cd = child.design || {}, shape = { type: 'shape', pad: 0, align: 'left', radius: child.radius || 0, kind: 'rect',
+                        bg: child.bg || (child.accent ? '@accent' : mixOf(page.ink, page.paper, 6)) };
+                    const sd = {};
+                    for (const k of MOVED) if (cd[k] != null) sd[k] = cd[k];
+                    if (cd.shadow && sd.elevation == null) sd.elevation = 'medium';
+                    if (cd.visible) sd.visible = cd.visible;
+                    if (Object.keys(sd).length) shape.design = sd;
+                    shape.group = g;
+                    const f = framesOf(pre + 'part', false);
+                    if (f) { const at = list.length; push(shape, f); if (list.length === at) shape.group = 0; }
+                }
+                const item = leafItem(child, pre, !!holds);
+                if (item && holds) item.group = g;
+            }));
+            if (list.length > 200) return null;
         } else {
-            const item = base(type, block.align, block.radius);
-            const skip = ['type', 'pad', 'align', 'radius', 'bg', 'fg', 'tint', 'accent', 'anchor', 'design'];
-            for (const k of Object.keys(block)) if (!skip.includes(k)) item[k] = copy(block[k]);
-            const dsg = {};
-            for (const [k, v] of Object.entries(block.design || {})) if (!REJECT.includes(k) && !SECTION_KEYS.includes(k)) dsg[k] = v;
-            if (Object.keys(dsg).length) item.design = dsg;
-            if (HEAD_LED.includes(type)) {
-                sizing(item, 'main', true);
-                const b = entry('body', 'd');
-                if (b && b.fontSize && ROLES[type].some(r => r[0] === 'body')) item.size = clamp(sizeOf('body', 'd'), 10, 112);
-            } else if (TEXT_LED.includes(type)) sizing(item, type === 'button' ? ['main', 'cta'] : 'main', false);
-            push(item, framesOf(type === 'button' ? ['cta', 'inner'] : 'inner', type !== 'button'));
+            leafItem(block, '', false);
         }
         if (!list.length) return null;
+        for (const bp of BPS) {
+            const its = shrink.filter(it => it.f && it.f[bp]);
+            const pos = r => block.align === 'center' ? r[0] + r[2] / 2 : block.align === 'right' ? r[0] + r[2] : r[0];
+            const next = its.map(it => {
+                const r = it.f[bp], w = Math.max(...its.filter(o => Math.abs(pos(o.f[bp]) - pos(r)) <= 2).map(o => o.f[bp][2])) + 1;
+                return [block.align === 'center' ? round(pos(r) - w / 2) : block.align === 'right' ? r[0] + r[2] - w : r[0], r[1], w, r[3]];
+            });
+            its.forEach((it, k) => { it.f[bp] = next[k]; });
+        }
 
         const bd = block.design || {};
         const section = { type: 'free', pad: 0, align: 'left', radius: block.radius || 0, w: W, h: { d: hOf('d') } };
@@ -759,7 +811,7 @@
 
     window.HomepageStudioFree = {
         REF, GUTTER, BPS, isAuto, isBox, isContainer, visibleAt, mode, refWidth, unit, origin, order, frames, flow, compile,
-        fontSize, roles, baseCSS, sectionCSS, setFrame, materialize, adopt, findSpot, align, distribute, groupScale, toFree,
+        convertible: CONVERTIBLE.slice(), fontSize, roles, baseCSS, sectionCSS, setFrame, materialize, adopt, findSpot, align, distribute, groupScale, toFree,
         defaults: DEFAULTS
     };
 })();

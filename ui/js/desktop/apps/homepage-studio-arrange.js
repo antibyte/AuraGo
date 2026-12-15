@@ -40,6 +40,13 @@
         let rev = 0;
         if (ed.on) ed.on('commit', () => { rev++; });
 
+        // F.convertible is the list of convertible types (a predicate is accepted too)
+        const convertible = b => {
+            if (!b) return false;
+            const c = F.convertible;
+            if (typeof c === 'function') { try { return !!(c(b) || c(b.type)); } catch (err) { return false; } }
+            return (Array.isArray(c) ? c : CONVERTIBLE).includes(b.type);
+        };
         const isFree = b => !!b && b.type === 'free';
         const isItem = b => !!b && B.itemTypes.includes(b.type);
         const bpNow = () => ed.bp();
@@ -158,19 +165,24 @@
 
         // ---- transaction ---------------------------------------------------------------------------
         // One ed.commit. An exception inside restores the blocks and the selection and reports 'invalid'.
-        function tx(fn, opts, measured) {
+        const selectionSections = () => [...new Set((st.paths || []).map(x => Number(String(x).split('.')[0])))].filter(P => isFree(st.page.blocks[P]));
+        function tx(fn, opts, measured, touched) {
             const flags = { manual: false, measured: measured || new Map() };
             let error = null;
             const ok = ed.commit(p => {
                 const backup = B.clone(p.blocks), sel = [st.paths.slice(), st.slot, st.group];
-                try { fn(p, flags); } catch (err) { error = err; p.blocks = backup; [st.paths, st.slot, st.group] = sel; }
+                try {
+                    // the visible frames become the stored ones first, so a grown text never makes neighbours jump
+                    if (ed.presettle) for (const P of touched || selectionSections()) if (isFree(p.blocks[P])) ed.presettle(p, P);
+                    fn(p, flags);
+                } catch (err) { error = err; p.blocks = backup; [st.paths, st.slot, st.group] = sel; }
             }, opts || {});
             if (error) { if (ed.reportError) ed.reportError(error); ed.message('invalid', true); return false; }
             if (ok && flags.manual) ed.notice('madeManual');
             return ok;
         }
         const measureItems = P => {
-            try { return ed.canvas && ed.canvas.measureItems ? ed.canvas.measureItems(P) : null; } catch (err) { return null; }
+            try { return ed.live ? ed.live(P) : ed.canvas && ed.canvas.measureItems ? ed.canvas.measureItems(P) : null; } catch (err) { return null; }
         };
         // Real rects of an automatic section at this breakpoint, read before the commit (the DOM is still current).
         function premeasure(P, bp) {
@@ -212,7 +224,7 @@
                     if (n) list[j].rot = n; else delete list[j].rot;
                 }
                 grow(sec, bp, done);
-            }, { merge: opts.merge || '' }, premeasure(P, bp));
+            }, { merge: opts.merge || '' }, premeasure(P, bp), [P]);
         }
 
         // ---- convert -------------------------------------------------------------------------------
@@ -220,13 +232,13 @@
             const pg = st.page, b = pg.blocks[P];
             if (!b) return null;
             if (b.type === 'free') return b;
-            if (!CONVERTIBLE.includes(b.type) || !ed.canvas || !ed.canvas.measureOffscreen) {
-                ed.message(B.columns(b.type) ? 'convertColumns' : 'convertNo', true);
+            if (!convertible(b) || !ed.canvas || !ed.canvas.measureOffscreen) {
+                ed.message('convertNo', true);
                 return null;
             }
             const maxW = Math.max(pg.width, ...pg.blocks.filter(isFree).map(s => s.w));
             const m = ed.canvas.measureOffscreen(pg, P, [Math.max(1280, maxW + 160), 768, 390]);
-            const sec = m && m[0] ? F.toFree(b, pg, { d: m[0], t: m[1], m: m[2] }, { accentInk: B.accentInk }) : null;
+            const sec = m && m[0] ? F.toFree(b, pg, { d: m[0], t: m[1], m: m[2] }, { accentInk: B.accentInk, systemFont: Math.max(0, B.fonts.indexOf('system-ui, sans-serif')) }) : null;
             if (!sec) { ed.message('convertNo', true); return null; }
             fit(sec, 'section');
             sec.cols[0].forEach(it => fit(it, 'item'));
@@ -236,7 +248,7 @@
             if (!ed.canEdit() || !st.page.blocks[P] || isFree(st.page.blocks[P])) return false;
             const sec = buildSection(P);
             if (!sec) return false;
-            const ok = tx(p => { p.blocks[P] = sec; setSel(sec.cols[0].map((_, j) => pathOf(P, j))); }, { scroll: false });
+            const ok = tx(p => { p.blocks[P] = sec; setSel([String(P)]); }, { scroll: false });
             if (ok) ed.notice('converted');
             return ok;
         }
@@ -557,12 +569,13 @@
                     }
                 }
                 setSel(sel);
-            }, { scroll: false }, measured);
+            }, { scroll: false }, measured, [...new Set([payload.section, target.section].filter(x => Number.isInteger(x)))]);
         }
 
         // ---- commands ------------------------------------------------------------------------------
         function frameRects(c, bp) {
-            const fr = F.frames(c.section, bp), map = new Map();
+            const fr = F.frames(c.section, bp), map = new Map(), live = measureItems(c.P);
+            if (live) fr.rects = fr.rects.map((r, j) => r && live[j] ? live[j].map(round) : r);
             c.idx.forEach(j => { const it = c.section.cols[0][j]; if (fr.rects[j] && !it.lock && it.bleed !== 'all') map.set(j, fr.rects[j]); });
             return { fr, map };
         }
@@ -944,53 +957,58 @@
         }
 
         // ---- context menu --------------------------------------------------------------------------
-        const mod = () => isMac() ? 'Cmd' : 'Ctrl';
+        const NAMES = { mod: isMac() ? '\u2318' : null, shift: isMac() ? '\u21e7' : null, alt: isMac() ? '\u2325' : null, up: '\u2191', down: '\u2193' };
+        const LABELED = { mod: 'key_ctrl', shift: 'key_shift', del: 'key_delete', space: 'key_space', arrows: 'key_arrows', click: 'key_click', drag: 'key_drag' };
+        const kname = t => NAMES[t] || (LABELED[t] ? lab(LABELED[t]) : t === 'alt' ? 'Alt' : t === 'esc' ? 'Esc' : t === 'tab' ? 'Tab' : t === 'enter' ? 'Enter' : t);
+        // one combination as a list of key names; the same names feed the menu texts and the help dialog
+        const combo = toks => toks.map(kname);
+        const sc = (...toks) => combo(toks).join(isMac() ? '' : '+');
         function menu(e, hit) {
             if (!ed.canEdit() || !ed.overlay || !ed.overlay.menu) return;
             if (e && e.preventDefault) e.preventDefault();
             if (hit && hit.path != null && hit.kind !== 'paper' && !st.paths.includes(hit.path)) ed.select(hit.path, { focus: true });
             else if (!hit || hit.kind === 'paper' || hit.path == null) { if (st.paths.length) ed.select([]); }
-            const c = context(), bp = bpNow(), m = mod();
+            const c = context(), bp = bpNow();
             const E = (key, label, cmd, extra) => Object.assign({ key, label: lab(label), run: () => run(cmd, extra && extra.arg) }, extra && extra.opts);
             const items = [], clip = !!ed.clipboard.get();
             const add = (...list) => items.push(...list);
             const sub = (key, label, list, extra) => Object.assign({ key, label: lab(label), items: list }, extra);
             if (c.kind === 'page') {
-                add(E('paste', 'pasteHere', 'paste', { opts: { shortcut: m + '+V', disabled: !clip } }),
+                add(E('paste', 'pasteHere', 'paste', { opts: { shortcut: sc('mod', 'V'), disabled: !clip } }),
                     { key: 'addFree', label: lab('free'), run: () => insertBlocks([make('free')], { section: true }) });
             } else {
                 const block = c.kind === 'items' ? c.items[0] : c.block, many = c.kind === 'items' && c.items.length > 1;
                 const textual = !many && editKey(block) != null, picture = !many && 'src' in block && !B.columns(block.type);
-                if (textual) add(E('edit', 'editText', 'edit', { opts: { shortcut: 'Enter' } }));
+                if (textual) add(E('edit', 'editText', 'edit', { opts: { shortcut: sc('enter') } }));
                 if (picture) add(E('replaceImage', 'replaceImage', 'replaceImage'));
-                add(E('copy', 'copy', 'copy', { opts: { shortcut: m + '+C' } }), E('cut', 'cut', 'cut', { opts: { shortcut: m + '+X' } }),
-                    E('paste', 'pasteHere', 'paste', { opts: { shortcut: m + '+V', disabled: !clip } }),
-                    E('duplicate', 'duplicate', 'duplicate', { opts: { shortcut: m + '+D' } }), E('delete', 'delete', 'delete', { opts: { shortcut: 'Del' } }));
+                add(E('copy', 'copy', 'copy', { opts: { shortcut: sc('mod', 'C') } }), E('cut', 'cut', 'cut', { opts: { shortcut: sc('mod', 'X') } }),
+                    E('paste', 'pasteHere', 'paste', { opts: { shortcut: sc('mod', 'V'), disabled: !clip } }),
+                    E('duplicate', 'duplicate', 'duplicate', { opts: { shortcut: sc('mod', 'D') } }), E('delete', 'delete', 'delete', { opts: { shortcut: sc('del') } }));
                 if (c.kind === 'items') {
-                    add(sub('order', 'order', [E('front', 'bringToFront', 'order', { arg: 'front', opts: { shortcut: m + '+Shift+]' } }),
-                        E('forward', 'bringForward', 'order', { arg: 'forward', opts: { shortcut: m + '+]' } }),
-                        E('backward', 'sendBackward', 'order', { arg: 'backward', opts: { shortcut: m + '+[' } }),
-                        E('back', 'sendToBack', 'order', { arg: 'back', opts: { shortcut: m + '+Shift+[' } })]));
+                    add(sub('order', 'order', [E('front', 'bringToFront', 'order', { arg: 'front', opts: { shortcut: sc('mod', 'shift', ']') } }),
+                        E('forward', 'bringForward', 'order', { arg: 'forward', opts: { shortcut: sc('mod', ']') } }),
+                        E('backward', 'sendBackward', 'order', { arg: 'backward', opts: { shortcut: sc('mod', '[') } }),
+                        E('back', 'sendToBack', 'order', { arg: 'back', opts: { shortcut: sc('mod', 'shift', '[') } })]));
                     const al = ALIGNS.map(a => E('align-' + a, ALIGN_LABEL[a], 'align', { arg: a }));
                     if (many) al.push(E('dist-h', 'distributeH', 'distribute', { arg: 'x', opts: { disabled: c.items.length < 3 } }),
                         E('dist-v', 'distributeV', 'distribute', { arg: 'y', opts: { disabled: c.items.length < 3 } }));
                     add(sub('align', 'align', al));
-                    if (many) add(E('group', 'group', 'group', { opts: { shortcut: m + '+G' } }));
-                    if (c.items.some(it => it.group != null)) add(E('ungroup', 'ungroup', 'ungroup', { opts: { shortcut: m + '+Shift+G' } }));
-                    add(E('lock', c.items.every(it => it.lock) ? 'unlock' : 'lock', 'lock', { opts: { shortcut: m + '+Shift+L' } }));
+                    if (many) add(E('group', 'group', 'group', { opts: { shortcut: sc('mod', 'G') } }));
+                    if (c.items.some(it => it.group != null)) add(E('ungroup', 'ungroup', 'ungroup', { opts: { shortcut: sc('mod', 'shift', 'G') } }));
+                    add(E('lock', c.items.every(it => it.lock) ? 'unlock' : 'lock', 'lock', { opts: { shortcut: sc('mod', 'shift', 'L') } }));
                     if (!many && ['image', 'shape'].includes(block.type)) add(E('background', 'useAsBackground', 'background'));
                 }
                 add(E('hide', 'hideDevice', 'hide'));
-                if (c.kind === 'section' && CONVERTIBLE.includes(block.type)) add(E('convert', 'convert', 'convert'));
-                if (c.kind === 'section' && isFree(block) && block.cols[0].length) add(E('selectAll', 'selectAll', 'selectAll', { opts: { shortcut: m + '+A' } }));
+                if (c.kind === 'section' && convertible(block)) add(E('convert', 'convert', 'convert'));
+                if (c.kind === 'section' && isFree(block) && block.cols[0].length) add(E('selectAll', 'selectAll', 'selectAll', { opts: { shortcut: sc('mod', 'A') } }));
                 if ((c.kind === 'section' || c.kind === 'block') && !(c.kind === 'section' && st.page.blocks.length < 2)) {
-                    add(E('up', 'up', 'move', { arg: 'up', opts: { shortcut: 'Alt+Up' } }), E('down', 'down', 'move', { arg: 'down', opts: { shortcut: 'Alt+Down' } }));
+                    add(E('up', 'up', 'move', { arg: 'up', opts: { shortcut: sc('alt', 'up') } }), E('down', 'down', 'move', { arg: 'down', opts: { shortcut: sc('alt', 'down') } }));
                 }
                 if (bp !== 'd') {
                     const s = c.kind === 'items' ? c.section : isFree(block) ? block : null;
                     if (s && F.mode(s, bp) === 'manual') add(E('auto', 'backToAuto', 'auto'));
                 }
-                add(E('copyStyle', 'copyStyle', 'copyStyle'), E('pasteStyle', 'pasteStyle', 'pasteStyle', { opts: { shortcut: m + '+Shift+V', disabled: !clip } }));
+                add(E('copyStyle', 'copyStyle', 'copyStyle'), E('pasteStyle', 'pasteStyle', 'pasteStyle', { opts: { shortcut: sc('mod', 'shift', 'V'), disabled: !clip } }));
                 if (c.kind !== 'section') add(E('parent', 'selectParent', 'selectParent'));
             }
             ed.overlay.menu(items, e ? e.clientX : 0, e ? e.clientY : 0);
@@ -999,31 +1017,35 @@
         // ---- shortcut help -------------------------------------------------------------------------
         function help() {
             if (!ed.overlay || !ed.overlay.dialog || typeof document === 'undefined') return;
-            const m = mod();
+            const C = (...t) => t, M = 'mod';
             const groups = [
-                ['help_g_select', [['Click', 'help_select'], ['Shift/' + m + '+Click', 'help_multi'], ['Drag', 'help_marquee'], [m + '+A', 'selectAll'],
-                    ['Tab / Shift+Tab', 'help_tab'], ['Esc', 'help_escape']]],
-                ['help_g_move', [['Drag', 'help_drag'], ['Alt+Drag', 'help_altdrag'], ['Shift+Drag', 'help_axis'], [m + '+Drag', 'help_nosnap'],
-                    ['Arrows', 'help_nudge'], ['Shift+Arrows', 'help_nudge10']]],
-                ['help_g_edit', [['Enter', 'editText'], [m + '+C / X / V', 'help_clip'], [m + '+Shift+V', 'pasteStyle'], [m + '+D', 'duplicate'], ['Del', 'delete']]],
-                ['help_g_arrange', [[m + '+G', 'group'], [m + '+Shift+G', 'ungroup'], [m + '+] / [', 'help_order'], [m + '+Shift+] / [', 'help_orderEnd'],
-                    [m + '+Shift+L', 'lock'], ['Alt+Up / Down', 'help_moveBlock']]],
-                ['help_g_view', [[m + '+Z / ' + m + '+Shift+Z', 'help_history'], [m + '+S', 'save'], [m + '+ + / - / 0', 'help_zoom'], ['Space+Drag', 'help_pan'], ['?', 'shortcuts']]]
+                ['help_g_select', [[[C('click')], 'help_select'], [[C('shift', 'click'), C(M, 'click')], 'help_multi'], [[C('drag')], 'help_marquee'],
+                    [[C(M, 'A')], 'selectAll'], [[C('tab'), C('shift', 'tab')], 'help_tab'], [[C('esc')], 'help_escape']]],
+                ['help_g_move', [[[C('drag')], 'help_drag'], [[C('alt', 'drag')], 'help_altdrag'], [[C('shift', 'drag')], 'help_axis'],
+                    [[C(M, 'drag')], 'help_nosnap'], [[C('arrows')], 'help_nudge'], [[C('shift', 'arrows')], 'help_nudge10']]],
+                ['help_g_edit', [[[C('enter')], 'editText'], [[C(M, 'C'), C(M, 'X'), C(M, 'V')], 'help_clip'], [[C(M, 'shift', 'V')], 'pasteStyle'],
+                    [[C(M, 'D')], 'duplicate'], [[C('del')], 'delete']]],
+                ['help_g_arrange', [[[C(M, 'G')], 'group'], [[C(M, 'shift', 'G')], 'ungroup'], [[C(M, ']'), C(M, '[')], 'help_order'],
+                    [[C(M, 'shift', ']'), C(M, 'shift', '[')], 'help_orderEnd'], [[C(M, 'shift', 'L')], 'lock'], [[C('alt', 'up'), C('alt', 'down')], 'help_moveBlock']]],
+                ['help_g_view', [[[C(M, 'Z'), C(M, 'shift', 'Z')], 'help_history'], [[C(M, 'S')], 'save'], [[C(M, '+'), C(M, '-'), C(M, '0')], 'help_zoom'],
+                    [[C('space', 'drag')], 'help_pan'], [[C('?')], 'shortcuts']]]
             ];
             const node = document.createElement('div');
-            node.className = 'hpb-help-body';
+            node.className = 'hpb-help-groups';
             for (const [title, rows] of groups) {
-                const sec = document.createElement('section'), h = document.createElement('h4');
+                const sec = document.createElement('section'), h = document.createElement('h3'), dl = document.createElement('dl');
                 h.textContent = lab(title);
-                sec.appendChild(h);
-                for (const [keys, text] of rows) {
-                    const row = document.createElement('div'), kbd = document.createElement('kbd'), span = document.createElement('span');
-                    row.className = 'hpb-help-row';
-                    kbd.textContent = keys;
-                    span.textContent = lab(text);
-                    row.append(kbd, span);
-                    sec.appendChild(row);
+                for (const [combos, text] of rows) {
+                    const row = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+                    combos.forEach((toks, n) => {
+                        if (n) dt.append(' / ');
+                        for (const name of combo(toks)) { const kbd = document.createElement('kbd'); kbd.textContent = name; dt.appendChild(kbd); }
+                    });
+                    dd.textContent = lab(text);
+                    row.append(dt, dd);
+                    dl.appendChild(row);
                 }
+                sec.append(h, dl);
                 node.appendChild(sec);
             }
             ed.overlay.dialog(node, { label: lab('shortcuts') });

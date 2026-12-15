@@ -415,10 +415,10 @@ const appsDir = fileURLToPath(new URL('../ui/js/desktop/apps/', import.meta.url)
         assert.deepEqual(J(image.f.m), [0, 340, 350, 420]);
         assert.equal(image.radius, 8);
         assert.equal(image.design.focal, 30);
-        assert.deepEqual(J(eyebrow.design), { caps: true, weight: 600 });
+        assert.deepEqual(J(eyebrow.design), { font: 0, caps: true, weight: 600, tracking: 2 });
         assert.equal(eyebrow.size, 12);
         assert.deepEqual(J(head.design), { heading: 'h1', lineHeight: 110, headingSize: 64, tabletSize: 36, mobileSize: 30 });
-        assert.deepEqual(J(head.f.d), [0, 130, 500, 161]);
+        assert.deepEqual(J(head.f.d), [0, 130, 501, 161]);
         assert.deepEqual(J(head.marks), { title: [[0, 2, 1, '', '']] });
         assert.equal(text.size, 17);
         assert.equal(button.label, 'Go');
@@ -467,6 +467,68 @@ const appsDir = fileURLToPath(new URL('../ui/js/desktop/apps/', import.meta.url)
         assert.deepEqual(J(p.design), { opacity: 80, elevation: 'medium' });
         assert.deepEqual(J(h.design), { headingSize: 50 });
         assert.equal(F.toFree({ type: 'nav' }, page, pm), null);
+    });
+
+    test('toFree: eyebrow font, shared text width, auto heights, horizontal clip', () => {
+        assert.ok(F.baseCSS().includes('.sheet .part.free{padding-inline:0;overflow-x:clip}'));
+        const hero = { type: 'hero', pad: 48, align: 'left', radius: 0, eyebrow: 'Atelier', title: 'Hello', text: 'Body', label: 'Go', href: '', src: '', alt: '' };
+        const roles = { eyebrow: { rect: [80, 100, 200, 19.5], fontSize: 12 }, title: { rect: [80, 130, 480, 60.04], fontSize: 64 },
+            text: { rect: [82, 200, 420, 38.4], fontSize: 17 }, cta: { rect: [80, 260, 150, 48.4], fontSize: 15 }, image: { rect: [700, 60, 400, 400] } };
+        const s = F.toFree(hero, page, { d: measure(1280, 500, roles) }, { systemFont: 3 });
+        const [, eyebrow, head, text, button] = s.cols[0];
+        assert.deepEqual(J(eyebrow.design), { font: 3, caps: true, weight: 600, tracking: 2 });
+        assert.deepEqual([eyebrow.f.d[0], eyebrow.f.d[2], head.f.d[2], text.f.d[2]], [0, 481, 481, 481]);
+        assert.equal(text.f.d[0], 2);
+        assert.equal(head.f.d[3], 60);
+        assert.equal(text.f.d[3], 39);
+        assert.equal(button.f.d[3], 49);
+        const centred = F.toFree({ ...hero, align: 'center' }, page, { d: measure(1280, 500, { eyebrow: { rect: [540, 100, 200, 20], fontSize: 12 },
+            title: { rect: [400, 130, 480, 60], fontSize: 64 }, text: { rect: [440, 200, 400, 40], fontSize: 17 } }) });
+        assert.deepEqual(J(centred.cols[0].map(i => i.f.d[0] + i.f.d[2] / 2)), [480, 480, 480].map((v, k) => centred.cols[0][k].f.d[0] + centred.cols[0][k].f.d[2] / 2));
+        const [e2, h2] = centred.cols[0];
+        assert.equal(e2.f.d[2], 481);
+        assert.ok(Math.abs((e2.f.d[0] + e2.f.d[2] / 2) - 560.5) <= 1 && Math.abs((h2.f.d[0] + h2.f.d[2] / 2) - 560.5) <= 1);
+        const auto = section([item('text', [0, 0, 300, 100]), item('button', [0, 200, 100, 50])]);
+        F.materialize(auto, 'm', [[0, 0, 300, 38.4], [0, 50, 100, 52.4]]);
+        assert.deepEqual([auto.cols[0][0].f.m[3], auto.cols[0][1].f.m[3]], [39, 52]);
+    });
+
+    test('toFree: columns and thirds become backgrounds plus content with shared groups', () => {
+        assert.ok(F.convertible.includes('columns') && F.convertible.includes('thirds') && F.convertible.includes('hero'));
+        const feature = { type: 'feature', pad: 30, align: 'left', radius: 14, tint: true, title: 'Paper', text: 'T', label: 'Go', href: '#a', design: { shadow: true, valign: 'top' } };
+        const plain = { type: 'text', pad: 18, align: 'left', radius: 0, text: 'Hello' };
+        const space = { type: 'space', pad: 40, align: 'left', radius: 0 };
+        const block = { type: 'columns', pad: 18, align: 'left', radius: 0, cols: [[feature], [plain, space]] };
+        const roles = { '0.0:part': { rect: [80, 40, 540, 300.2] }, '0.0:inner': { rect: [170, 40, 400, 300] }, '0.0:main': { rect: [170, 70, 400, 40], fontSize: 30 },
+            '0.0:body': { rect: [170, 120, 400, 60], fontSize: 17 }, '1.0:inner': { rect: [660, 40, 500, 100] }, '1.0:main': { rect: [660, 58, 500, 28], fontSize: 17 } };
+        const s = F.toFree(block, page, { d: measure(1280, 400, roles) });
+        const [shape, feat, txt] = s.cols[0];
+        assert.deepEqual(J(s.cols[0].map(i => i.type)), ['shape', 'feature', 'text']);
+        assert.match(shape.bg, /^#[0-9a-f]{6}$/);
+        assert.equal(shape.radius, 14);
+        assert.deepEqual(J(shape.design), { elevation: 'medium' });
+        assert.deepEqual(J(shape.f.d), [0, 40, 540, 301]);
+        assert.deepEqual(J(feat.f.d), [90, 70, 400, 240]);
+        assert.ok(shape.group > 0 && shape.group === feat.group);
+        assert.ok(!('tint' in feat) && !('shadow' in (feat.design || {})) && !('valign' in (feat.design || {})));
+        assert.equal(feat.design.headingSize, 30);
+        assert.equal(feat.size, 17);
+        assert.ok(!('group' in txt));
+        assert.deepEqual(J(txt.f.d), [580, 58, 500, 64]);
+        assert.ok(ints(J(s.cols[0].map(i => i.f))));
+        const many = { type: 'thirds', pad: 0, align: 'left', radius: 0, cols: [Array.from({ length: 201 }, () => ({ ...plain })), [], []] };
+        const mr = {}; for (let i = 0; i < 201; i++) mr['0.' + i + ':inner'] = { rect: [80, 10 + i, 100, 20] };
+        assert.equal(F.toFree(many, page, { d: measure(1280, 400, mr) }), null);
+    });
+
+    test('free cards use the column button and number rules at card widths up to 640 px', () => {
+        const s = section([item('price', [0, 0, 500, 300], { value: '38' }), item('feature', [0, 320, 700, 200])]);
+        const css = F.sectionCSS(s, 0), d = css.split('@container')[0];
+        assert.ok(d.includes('.b0-0-0>.inner .cta{font-size:max(calc(14*var(--u)),14px)}'));
+        assert.ok(d.includes('.b0-0-0>.inner .cta{padding:11px 16px}'));
+        assert.ok(d.includes('.b0-0-0>.inner .number{font-size:max(calc(36*var(--u)),22px)}'));
+        assert.ok(d.includes('.b0-0-1>.inner .cta{font-size:max(calc(15*var(--u)),15px)}'));
+        assert.ok(d.includes('.b0-0-1>.inner .cta{padding:13px 23px}'));
     });
 
     console.log(count + ' T2 tests passed');
@@ -934,6 +996,46 @@ const appsDir = fileURLToPath(new URL('../ui/js/desktop/apps/', import.meta.url)
         const tags = new Set([...html.matchAll(/<([a-z0-9]+)[\s>]/g)].map(m => m[1]));
         for (const t of tags) assert.ok(['html', 'head', 'meta', 'title', 'style', 'body', 'main', 'section', 'div', 'header', 'nav', 'footer', 'h1', 'h2', 'h3', 'p', 'span', 'a', 'img', 'figure', 'figcaption', 'blockquote', 'cite', 'ul', 'ol', 'li', 'strong', 'small', 'details', 'summary', 'hr', 'br', 'template', 'article'].includes(t), 'tag ' + t);
     });
+    t3('art scenes of empty image places: render, scoped CSS, validation, gallery conversion, column opacity', () => {
+        const page = freePage();
+        const base = B.designCSS(page);
+        assert.ok(!base.includes('.art.s'), 'no scene rules unless used');
+        const img = page.blocks[1].cols[0][0];
+        delete img.src; delete img.alt;
+        img.src = ''; img.alt = '';
+        for (const art of [1, 2, 3, 4, 5, 6]) {
+            img.art = art;
+            const html = B.serialize(page);
+            assert.equal(B.serialize(B.parse(html)), html);
+            assert.equal(html.includes(' s' + art + '" aria-hidden'), art > 1);
+            assert.equal(B.designCSS(page).includes('.art.s' + art), art > 1);
+        }
+        img.art = 5;
+        const css = B.designCSS(page);
+        assert.ok(css.includes('.art.s5{background:radial-gradient(circle at 29% 25%') && css.includes('.art.s5::before{background:#668f87'), 'gallery v2 scene under its own class');
+        assert.ok(css.includes('.art.s5 span{') && !css.includes('.gallery .v2'), 'no duplicated gallery selectors');
+        for (const bad of [0, 7, 1.5, '4', null]) { img.art = bad; rejects(page, 'art ' + bad); }
+        img.art = 4;
+        page.blocks[1].cols[0][4].art = 4;
+        rejects(page, 'art on a heading');
+        const old = B.newPage('portfolio', key, 'en'); old.blocks[1].art = 2;
+        rejects(old, 'art on a hero');
+        // a gallery converted by toFree keeps its three scenes
+        const g = { type: 'gallery', pad: 18, align: 'left', radius: 0, src: '', alt: '', src2: '', alt2: '', src3: px(1), alt3: 'c' };
+        const r = [80, 20, 360, 360], m = { width: 1280, h: 400, roles: { image: { rect: r }, image2: { rect: [460, 20, 360, 360] }, image3: { rect: [840, 20, 360, 360] } } };
+        const free = F.toFree(g, B.newPage('service', key, 'en'), { d: m });
+        assert.equal(J(free.cols[0].map(i => i.art ?? 0)), '[4,5,0]');
+        const host = B.newPage('service', key, 'en'); host.blocks.push(free);
+        B.serialize(host);
+        // opacity of a column child reaches both its background and its content
+        const col = { type: 'columns', pad: 18, align: 'left', radius: 0, cols: [[{ type: 'feature', pad: 30, align: 'left', radius: 14, title: 'T', text: 'x', label: 'L', href: '#a', tint: true, design: { opacity: 70 } }], []] };
+        const sh = { width: 1280, h: 300, roles: {} };
+        for (const k of ['0.0:part', '0.0:inner', '0.0:main', '0.0:body', '0.0:cta']) sh.roles[k] = { rect: [80, 20, 300, 200], fontSize: 20 };
+        const cf = F.toFree(col, B.newPage('service', key, 'en'), { d: sh });
+        assert.ok(cf, 'column converts'); { const ops = cf.cols[0].map(i => i.design && i.design.opacity); assert.ok(ops.filter(o => o === 70).length >= 2, J(ops)); }
+    });
+
+
 
     console.log('\n' + n3 + ' T3 tests passed');
 

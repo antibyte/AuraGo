@@ -84,9 +84,10 @@
             x.els.forEach(el => safe(() => { el.style.translate = ''; }));
             if (x.ghost) safe(() => x.ghost.remove());
             if (x.chip) safe(() => x.chip.remove());
+            if (x.dup) safe(() => x.dup.remove());
             if (o && x.phase === 'active') {
                 [() => o.guides(null), () => o.gaps(null), () => o.labels(null), () => o.marquee(null), () => o.insertion(null),
-                    () => o.target(null), () => o.ghostBox(null), () => x.hover && o.hover(null), () => o.setDragging(false)].forEach(safe);
+                    () => o.target(null), () => o.ghostBox(null), () => o.follow && o.follow(null), () => x.hover && o.hover(null), () => o.setDragging(false)].forEach(safe);
             }
             if (s) {
                 safe(() => { ['is-gesture', 'is-' + x.kind].forEach(n => s.classList.remove(n)); });
@@ -235,6 +236,7 @@
         // ---- pointer flow ---------------------------------------------------------------------
         function move(e) {
             if (!g || (g.id != null && e.pointerId !== g.id)) return;
+            if (g.id != null && e.pointerType === 'mouse' && e.buttons === 0) { cancel(); return; }   // the release was missed
             const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
             last = pt(list.length ? list[list.length - 1] : e);
             if (g.phase === 'armed') {
@@ -339,6 +341,7 @@
             if (x.id != null) { try { s.setPointerCapture(x.id); x.captured = true; } catch (err) { /* capture is optional */ } }
             ['is-gesture', 'is-' + x.kind].forEach(n => s.classList.add(n));
             setCursor(x.kind === 'pan' ? 'grabbing' : x.kind === 'marquee' ? 'crosshair' : x.kind === 'move' ? 'grabbing' : '');
+            x.s0 = cv().scale(); x.cw0 = cv().paperWidth();
             x.emitted = true;
             ed.emit('gesture', { active: true });
             if (ov()) { ov().setDragging(true); }
@@ -386,7 +389,10 @@
             let f = geo.free.get(P);
             if (f) return f;
             const sec = page().blocks[P], fld = cv().field(P), fr = ed.F.frames(sec, geo.bp);
-            f = { kind: 'free', P, sec, key: 'f' + P, x0: fld.x0, y0: fld.y0, u: fld.u, ref: fr.width, height: fr.height, rects: fr.rects, hidden: fr.hidden };
+            const live = ed.live ? ed.live(P) : null;          // what the user sees, including rows pushed by grown text
+            const mh = geo.secs[P].box.h / fld.u;
+            f = { kind: 'free', P, sec, key: 'f' + P, x0: fld.x0, y0: fld.y0, u: fld.u, ref: fr.width, height: mh > 0 ? Math.max(1, Math.round(mh)) : fr.height,
+                rects: Array.isArray(live) ? live : fr.rects, hidden: fr.hidden };
             geo.free.set(P, f);
             return f;
         }
@@ -479,7 +485,7 @@
             }
             if (pay.from === 'items' || pay.from === 'block' || pay.from === 'virtual' || pay.from === 'section') {
                 const L = pay.from === 'items' ? pay.section : pay.from === 'section' ? pay.index : x.srcSec;
-                if (pg.blocks[L]) { c.lift(L, true); x.lifted.add(L); }
+                if (pg.blocks[L]) { if (pay.from === 'section') c.lift(L, true, { section: true }); else c.lift(L, true); x.lifted.add(L); }
             }
             x.stick = { key: '', x: null, y: null };
             x.tkey = '';
@@ -553,7 +559,7 @@
             const S = ed.S, st = g.stick;
             if (last.ctrl) { st.x = st.y = null; return { dx: 0, dy: 0, guides: [], gaps: [] }; }
             if (st.key !== T.key) { st.key = T.key; st.x = st.y = null; }
-            const args = { box, targets: T.targets, frame: { w: T.ref, h: T.height }, t: thr, disabled: false, lock };
+            const args = { box, targets: T.targets, frame: { w: T.ref, h: T.height }, t: thr, tMixed: thr * .6, disabled: false, lock };
             let res = S.move(args);
             const d = { x: res.dx, y: res.dy };
             let held = false;
@@ -603,7 +609,7 @@
                 if (x.kguides) { o.guides(null); o.gaps(null); x.kguides = ''; }
                 if (!t) { o.target(null); return; }
                 if (t.kind === 'replace') { o.target(null); o.hover(t.path); x.hover = true; return; }
-                o.target(t.kind === 'gap' || t.kind === 'list' ? null : t.section, t.kind);
+                o.target(t.kind === 'gap' || t.kind === 'list' || t.section === x.srcSec ? null : t.section, t.kind);
                 if (t.kind === 'gap') o.insertion({ x: 0, y: x.geo.bounds[t.index], w: x.geo.cw, kind: 'gap' });
                 if (t.kind === 'list') {
                     const kids = t.col.kids, r = t.col.rect;
@@ -631,14 +637,43 @@
 
         function motion(dxp, dyp) {
             const x = g, c = cv();
+            if (x.payload.from === 'items' && ov() && ov().follow) ov().follow(dxp, dyp);
             if (x.paths.length && x.payload.from !== 'virtual') { c.translate(x.paths, dxp, dyp); x.paths.forEach(p => x.tr.add(p)); }
             x.els.forEach(el => { el.style.translate = (dxp || dyp) ? dxp + 'px ' + dyp + 'px' : ''; });
+        }
+
+        // Alt: a real copy of the moved items follows the pointer while the originals stay.
+        function dupGhost(on, p) {
+            const x = g, o = ov();
+            if (!on) {
+                if (x.dup) { safe(() => x.dup.remove()); x.dup = null; }
+                if (x.pill) { safe(() => o.labels(null)); x.pill = false; }
+                return null;
+            }
+            if (!x.dup && !x.dupFailed) {
+                try {
+                    const blocks = x.items.map((item, n) => {
+                        const it = ed.B.clone(item), r = x.rects0.get(x.payload.indices[n]);
+                        it.f = { d: r.slice() }; if (x.bp !== 'd') it.f[x.bp] = r.slice();
+                        return it;
+                    });
+                    x.dup = cv().ghost(blocks, page());
+                } catch (err) { x.dup = null; }
+                if (!x.dup) x.dupFailed = true;
+            }
+            safe(() => o.labels([{ x: p.x + 16 / x.geo.k, y: p.y - 16 / x.geo.k, text: '+' }]));
+            x.pill = true;
+            return x.dup;
         }
 
         function frameMove() {
             const x = g, c = cv(), o = ov(), geo = x.geo, pay = x.payload, p = c.toPaper(last.cx, last.cy);
             const sr = stage().getBoundingClientRect();
-            const inside = last.cx >= sr.left && last.cx <= sr.right && last.cy >= sr.top && last.cy <= sr.bottom;
+            let inside = last.cx >= sr.left && last.cx <= sr.right && last.cy >= sr.top && last.cy <= sr.bottom;
+            if (pay.from === 'new' || x.source === 'file') {   // new things need the pointer on (or just beside) the paper
+                const m = 16 / geo.k, n = geo.secs.length;
+                inside = inside && p.x >= -m && p.x <= geo.cw + m && p.y >= geo.bounds[0] - m && p.y <= geo.bounds[n] + m;
+            }
             let dpx = p.x - x.p0.x, dpy = p.y - x.p0.y, lock = '';
             if (last.shift) { lock = axisLock(dpx, dpy); if (lock === 'x') dpx = 0; else dpy = 0; } else x.lockAxis = '';
             const boxX = x.startBox.x + dpx, boxY = x.startBox.y + dpy;
@@ -657,9 +692,11 @@
                 target = { kind: t.kind, section: t.section, bp: geo.bp, rects };
                 const px = T.x0 + fx * T.u, py = T.y0 + fy * T.u;
                 dup = last.alt && pay.from === 'items';
+                const copy = dupGhost(dup, p);
                 if (dup) {
                     motion(0, 0);
-                    safe(() => o.ghostBox({ x: px, y: py, w: U0.w * T.u, h: U0.h * T.u }, '+'));
+                    if (copy) copy.move(px, py);
+                    else safe(() => o.ghostBox({ x: px, y: py, w: U0.w * T.u, h: U0.h * T.u }, '+'));
                 } else if (pay.from === 'items') motion(px - x.startBox.x, py - x.startBox.y);
                 else if (x.ghost) x.ghost.move(px, py);
                 else motion(px - x.startBox.x, py - x.startBox.y);
@@ -673,15 +710,23 @@
                 else if (t && t.kind === 'gap') target = { kind: 'gap', index: t.index, x: t.x };
                 dup = last.alt && pay.from === 'items';
                 if (pay.from === 'section') motion(0, dpy);
-                else if (x.ghost) { if (t && t.kind !== 'replace') x.ghost.move(boxX, boxY); else x.ghost.move(-99999, -99999); }
-                else if (dup) motion(0, 0);
+                else if (x.ghost) { if (t && t.kind === 'replace') x.ghost.move(-99999, -99999); else x.ghost.move(boxX, boxY); }
+                else if (dup) { motion(0, 0); const copy = dupGhost(true, p); if (copy) copy.move(boxX, boxY); }
                 else motion(dpx, dpy);
+                if (!dup) dupGhost(false, p);
             }
-            if (x.payload.from === 'new' || x.source === 'file') showChip(!t);
+            if (x.payload.from === 'new' || x.source === 'file') showChip(!t && !x.ghost);
             x.result = { target, dup };
         }
 
         // ---- resize ----------------------------------------------------------------------------
+        // A clone of the section whose frames are the live rects, so neighbours do not jump when a preview starts.
+        function pinned(f) {
+            const clone = ed.B.clone(f.sec);
+            f.rects.forEach((r, j) => { if (r && !(f.hidden && f.hidden.has(j))) ed.F.setFrame(clone, j, g.bp, r); });
+            return clone;
+        }
+
         function beginResize() {
             const x = g, pg = page(), F = ed.F;
             const f = x.info = freeInfo(x.P);
@@ -695,7 +740,7 @@
             x.autoItem = x.single && F.isAuto(x.items[0].type);
             x.targets = targetsOf(f, new Set(x.indices));
             x.css = F.mode(f.sec, x.bp) !== 'auto';
-            if (x.css) x.clone = ed.B.clone(f.sec);
+            if (x.css) x.clone = pinned(f);
             x.paths = x.indices.map(j => x.P + '.0.' + j);
             cv().lift(x.P, true); x.lifted.add(x.P);
             return true;
@@ -714,7 +759,7 @@
             const keep = x.baseKeep ? !last.shift : last.shift && !x.autoItem;
             const it = x.items[0], thin = x.single && (it.type === 'divider' || (it.type === 'shape' && it.kind === 'line'));
             const res = ed.S.resize({ rect: x.U0, handle, dx, dy, keepRatio: keep, fromCenter: last.alt, targets: x.rot ? [] : x.targets, frame: { w: f.ref, h: f.height },
-                t: SNAP_PX / (geo.k * f.u), disabled: last.ctrl || !!x.rot, min: thin ? 1 : 8 });
+                t: SNAP_PX / (geo.k * f.u), tMixed: .6 * SNAP_PX / (geo.k * f.u), disabled: last.ctrl || !!x.rot, min: thin ? 1 : 8 });
             let rect = Object.assign({}, res.rect);
             if (x.rot && !last.alt) {                         // keep the opposite corner fixed in world space
                 const a = x.rot * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), U = x.U0;
@@ -749,6 +794,7 @@
             const ur = x.single ? rect : rects.reduce(unionOf, null);
             const px = f.x0 + (ur.x + ur.w / 2) * f.u, py = f.y0 + (ur.y + ur.h) * f.u + 16 / geo.k;
             safe(() => {
+                if (o.update) o.update();
                 o.guides(res.guides, x.P);
                 o.labels([{ x: px, y: py, text: Math.round(ur.w) + ' × ' + Math.round(ur.h) }]);
             });
@@ -783,10 +829,10 @@
         function beginSecResize() {
             const x = g, F = ed.F, pg = page(), sec = pg.blocks[x.P];
             if (F.mode(sec, x.bp) === 'auto') return false;
-            const fr = F.frames(sec, x.bp);
-            x.h0 = fr.height;
-            x.bottom = Math.max(1, ...fr.rects.map(r => r ? r[1] + r[3] : 0));
             x.info = freeInfo(x.P);
+            x.h0 = x.info.height;
+            x.bottom = Math.max(1, ...x.info.rects.map(r => r ? r[1] + r[3] : 0));
+            x.clone = pinned(x.info);
             x.lastH = null;
             return true;
         }
@@ -796,7 +842,7 @@
             const h = clamp(Math.max(x.bottom, Math.round(x.h0 + (p.y - x.p0.y) / f.u)), 1, 12000);
             if (h !== x.lastH) {
                 x.lastH = h;
-                const clone = ed.B.clone(f.sec);
+                const clone = x.clone;
                 clone.h = Object.assign({}, clone.h, { [x.bp]: h });
                 c.preview(ed.F.sectionCSS(clone, x.P)); x.preview = true;
                 const b = x.geo.secs[x.P].box;
@@ -926,11 +972,11 @@
         }
 
         function lost(e) { if (g && g.phase === 'active' && g.id != null && e.pointerId === g.id) cancel(); }
-        function blur() {
+        function blur() {                                  // focus changes must not abort a drag
             if (space) { space = false; restoreCursor(); }
-            cancel();
+            if (g && last) { last.shift = last.ctrl = last.alt = false; if (g.phase === 'active') { g.dirty = true; request(); } }
         }
-        function hidden() { if (document.hidden) blur(); }
+        function hidden() { if (document.hidden) { blur(); cancel(); } }
         function context(e) {
             if (!g) return;
             if (g.touch) { e.preventDefault(); return; }
@@ -987,8 +1033,15 @@
         listen(window, 'blur', blur);
         listen(window, 'contextmenu', context, true);
         listen(document, 'visibilitychange', hidden);
-        ['draw', 'commit', 'device', 'zoom'].forEach(t => {
-            if (ed.on) { const off = ed.on(t, () => { if (g && g.phase === 'active') cancel(); }); if (typeof off === 'function') offs.push(off); }
+        ['draw', 'commit', 'device', 'zoom', 'layout'].forEach(t => {
+            if (!ed.on) return;
+            const soft = t === 'zoom' || t === 'layout';
+            const off = ed.on(t, () => {
+                if (!g || g.phase !== 'active') return;
+                if (soft && g.s0 != null && Math.abs(cv().scale() - g.s0) < 1e-6 && Math.abs(cv().paperWidth() - g.cw0) < .5) return;
+                cancel();
+            });
+            if (typeof off === 'function') offs.push(off);
         });
 
         return {

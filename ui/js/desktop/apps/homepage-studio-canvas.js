@@ -24,9 +24,9 @@
 .col.active{outline:2px solid var(--mark,#1862d4)}
 .sheet .photo-target{outline:4px solid var(--mark,#1862d4);outline-offset:-4px}
 .lift{overflow:visible!important;z-index:20}
-.ghost-host{position:absolute;left:0;top:0;pointer-events:none;z-index:60}
+.is-section{z-index:20;opacity:.78;box-shadow:0 10px 28px rgba(0,0,0,.3)}
 `;
-    const KEEP = ['selected', 'active', 'lift', 'photo-target'];
+    const KEEP = ['selected', 'active', 'lift', 'is-section', 'photo-target'];
     const STEPS = [.25, .33, .5, .67, .75, .9, 1, 1.1, 1.25, 1.5, 1.75, 2];
     const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -95,7 +95,7 @@
                 y: (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) };
         }
         function layout() {
-            if (!state.page) return;
+            if (!state.page || !stage.clientWidth) return;
             const pad = padding();
             const avail = Math.max(160, stage.clientWidth - pad.x);
             const device = state.device || 'fluid';
@@ -347,6 +347,7 @@
             const design = B.designCSS(p, isEdit);
             if (design !== lastDesign) { styleDesign.textContent = design; lastDesign = design; }
             host.lang = p.lang || '';
+            host.style.background = p.blocks.length ? p.paper : '';
             layout();
             const opts = { image: imageURL };
             const html = p.blocks.map((_, i) => B.renderSection(p, i, isEdit, opts));
@@ -395,8 +396,14 @@
             for (const path of list) {
                 const el = elAt(path);
                 if (!el) continue;
-                if (!dx && !dy) el.style.removeProperty('translate');
-                else el.style.translate = dx + 'px ' + dy + 'px';
+                const whole = !String(path).includes('.');
+                if (!dx && !dy) {
+                    el.style.removeProperty('translate');
+                    if (whole) el.classList.remove('is-section');
+                } else {
+                    el.style.translate = dx + 'px ' + dy + 'px';
+                    if (whole) el.classList.add('is-section');
+                }
             }
         }
         function rotate(path, deg) {
@@ -434,6 +441,7 @@
             if (previewStyle.textContent !== css) previewStyle.textContent = css;
             shadow.append(previewStyle);
         }
+        // A path without a dot (a whole section moved by translate) gets the class is-section automatically.
         function lift(i, on) {
             const el = sectionEl(i);
             if (el) el.classList.toggle('lift', !!on);
@@ -452,9 +460,26 @@
                 fontSize: parseFloat(cs.fontSize) || 0, lineHeight: parseFloat(cs.lineHeight) || 0,
                 letterSpacing: parseFloat(cs.letterSpacing) || 0, fontWeight: parseInt(cs.fontWeight, 10) || 400, textAlign: cs.textAlign };
         }
-        function rolesOf(block, section, g) {
-            const out = {}, top = section.getBoundingClientRect().top;
-            const put = (key, el) => { if (el && !out[key]) out[key] = entry(el, g, top); };
+        // Keys per block type: hero image/eyebrow/title/text/cta, split image/title/text/cta, banner title/cta,
+        // contact title/text/cta, gallery image/image2/image3, leaf inner/main/body/cta/... (see F.roles).
+        // columns and thirds: for every child j of column c the same keys of that child prefixed "c.j:" (for
+        // example "0.1:inner", "0.1:main", "0.1:body", "0.1:cta") plus "c.j:part" = rect of the child's .part box.
+        function rolesOf(block, section, g, top0, prefix = '') {
+            const out = {}, top = top0 == null ? section.getBoundingClientRect().top : top0;
+            const put = (key, el) => { if (el && !out[prefix + key]) out[prefix + key] = entry(el, g, top); };
+            if (block.cols && block.type !== 'free') {
+                section.querySelectorAll(':scope .col').forEach((col, c) => {
+                    const kids = block.cols[c] || [];
+                    [...col.children].filter(el => el.matches('.part')).forEach((el, j) => {
+                        const child = kids[j];
+                        if (!child) return;
+                        const key = c + '.' + j + ':';
+                        Object.assign(out, rolesOf(child, el, g, top, key));
+                        out[key + 'part'] = entry(el, g, top);
+                    });
+                });
+                return out;
+            }
             const named = NAMED[block.type];
             if (named) for (const key of Object.keys(named)) put(key, section.querySelector(named[key]));
             else if (block.type === 'gallery') {
@@ -506,6 +531,19 @@
             return results;
         }
 
+        // Ghosts live in a layer of the shell, not in the paper, so they show from the first pixel of a palette drag.
+        let fly = null;
+        function layer() {
+            if (!fly) {
+                fly = document.createElement('div');
+                fly.className = 'hpb-fly';
+                fly.inert = true;
+                fly.setAttribute('aria-hidden', 'true');
+                fly.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:7';
+            }
+            if (!fly.isConnected) ed.shell.append(fly);
+            return fly;
+        }
         // ---- ghost: exact preview of blocks that are not on the page yet (C14) --------------------------
         function ghost(blocks, source) {
             const p = source || state.page;
@@ -535,17 +573,22 @@
             const gh = document.createElement('div');
             gh.className = 'ghost-host';
             gh.inert = true;
+            gh.setAttribute('aria-hidden', 'true');
+            gh.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;visibility:hidden';
             gh.style.width = cw + 'px';
-            gh.style.opacity = '.9';
+            gh.style.opacity = '.92';
+            gh.style.filter = 'drop-shadow(0 6px 14px rgba(0,0,0,.28))';
             const root = gh.attachShadow({ mode: 'open' });
             const css = document.createElement('style');
-            css.textContent = B.styles + '.sheet{position:relative}' + B.designCSS(page2, true);
+            css.textContent = B.styles + '.sheet{position:relative;background:transparent!important;min-height:0!important}' + B.designCSS(page2, true);
             root.append(css);
             const main = parse(shellHTML(page2, true));
             main.insertAdjacentHTML('beforeend', fake.map((_, i) => B.renderSection(page2, i, true, { image: imageURL })).join(''));
             root.append(main);
-            shadow.append(gh);
-            const g = geo();
+            layer().append(gh);
+            // Measured untransformed, relative to the ghost host: layout px of the ghost equal paper px.
+            const gr = gh.getBoundingClientRect();
+            const g = { left: gr.left, top: gr.top, k: gr.width / (gh.offsetWidth || 1) || 1 };
             let box;
             if (sectionish) box = rectOf(main.getBoundingClientRect(), g);
             else {
@@ -555,8 +598,18 @@
             }
             return {
                 w: box.w, h: box.h,
-                move(px, py) { gh.style.translate = (px - box.x) + 'px ' + (py - box.y) + 'px'; },
-                remove() { gh.remove(); }
+                // px, py: paper px of the top-left corner. Screen position and scale come from the live paper rectangle.
+                move(px, py) {
+                    if (!host.getClientRects().length) { gh.style.visibility = 'hidden'; return; }
+                    const pg = geo(), lr = fly.getBoundingClientRect(), kl = lr.width / (fly.offsetWidth || 1) || 1;
+                    const x = (pg.left + (px - box.x) * pg.k - lr.left) / kl, y = (pg.top + (py - box.y) * pg.k - lr.top) / kl;
+                    gh.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + (pg.k / kl) + ')';
+                    gh.style.visibility = 'visible';
+                },
+                remove() {
+                    gh.remove();
+                    if (fly && !fly.firstElementChild) fly.remove();
+                }
             };
         }
 
@@ -720,7 +773,7 @@
             cancelAnimationFrame(frame);
             resizer.disconnect();
             if (edit) { edit.field.removeAttribute('contenteditable'); edit = null; state.editing = null; }
-            for (const el of shadow.querySelectorAll('.ghost-host')) el.remove();
+            if (fly) fly.remove();
             sweepBlobs(true);
             saved.clear();
             marked.clear();

@@ -69,14 +69,14 @@
         return out;
     }
 
-    function snapAxis(box, targets, frame, t, axis) {
+    function snapAxis(box, targets, frame, t, axis, tm = t) {
         let best = null;
         const edges = [lo(box, axis), mid(box, axis), hi(box, axis)];
         lines(targets, frame, axis).forEach(line => {
             const n = line.frame ? 0 : near(box, line.rect, axis);
             edges.forEach((e, type) => {
                 const d = line.c - e;
-                if (Math.abs(d) > t + EPS) return;
+                if (Math.abs(d) > (line.type === type ? t : tm) + EPS) return;
                 const cand = { d, kind: line.type === type ? 0 : 1, near: n, frame: line.frame, src: line.src };
                 if (better(cand, best)) best = cand;
             });
@@ -120,11 +120,12 @@
         const none = { dx: 0, dy: 0, guides: [], gaps: [] };
         if (!o || o.disabled) return none;
         const box = norm(o.box), frame = frameRect(o.frame), t = Math.max(0, num(o.t, 0));
+        const tm = o.tMixed == null ? t : Math.min(t, Math.max(0, num(o.tMixed, t)));
         const targets = (o.targets || []).map(norm);
         const d = { x: 0, y: 0 }, picks = {};
         ['x', 'y'].forEach(axis => {
             if (o.lock === axis) return;
-            const pick = snapAxis(box, targets, frame, t, axis);
+            const pick = snapAxis(box, targets, frame, t, axis, tm);
             if (pick) { picks[axis] = pick; d[axis] = pick.d; }
         });
         const final = { x: box.x + d.x, y: box.y + d.y, w: box.w, h: box.h };
@@ -138,7 +139,7 @@
     }
 
     // Best new size of one axis. `raw` is the unsnapped size, h the handle direction (-1 start, 1 end).
-    function snapSize(rect, rawRect, targets, frame, t, axis, raw, h, fc) {
+    function snapSize(rect, rawRect, targets, frame, t, axis, raw, h, fc, tm = t) {
         const pos = lo(rect, axis), size = len(rect, axis), centre = pos + size / 2, k = fc ? 2 : 1;
         const edges = fc ? [{ e: centre - raw / 2, end: 0 }, { e: centre + raw / 2, end: 1 }]
             : h > 0 ? [{ e: pos + raw, end: 1 }] : [{ e: pos + size - raw, end: 0 }];
@@ -147,8 +148,9 @@
             const n = line.frame ? 0 : near(rawRect, line.rect, axis);
             edges.forEach(edge => {
                 const delta = line.c - edge.e;
-                if (Math.abs(delta) > t + EPS) return;
-                const cand = { d: delta, grow: k * (edge.end ? 1 : -1) * delta, kind: line.type === (edge.end ? 2 : 0) ? 0 : 1, near: n, frame: line.frame, src: line.src };
+                const same = line.type === (edge.end ? 2 : 0);
+                if (Math.abs(delta) > (same ? t : tm) + EPS) return;
+                const cand = { d: delta, grow: k * (edge.end ? 1 : -1) * delta, kind: same ? 0 : 1, near: n, frame: line.frame, src: line.src };
                 if (better(cand, best)) best = cand;
             });
         });
@@ -164,6 +166,7 @@
     function resize(o) {
         const rect = norm(o.rect), handle = String(o.handle || ''), frame = frameRect(o.frame);
         const min = Math.max(1, num(o.min, 8)), t = Math.max(0, num(o.t, 0)), fc = !!o.fromCenter;
+        const tm = o.tMixed == null ? t : Math.min(t, Math.max(0, num(o.tMixed, t)));
         const targets = (o.targets || []).map(norm);
         const hs = { x: handle.includes('e') ? 1 : handle.includes('w') ? -1 : 0, y: handle.includes('s') ? 1 : handle.includes('n') ? -1 : 0 };
         const delta = { x: num(o.dx, 0), y: num(o.dy, 0) };
@@ -180,7 +183,7 @@
             if (!hs[a] || (keep && a !== dom)) return;
             let next = Math.max(lowest(a), raw[a]);
             if (!o.disabled) {
-                const pick = snapSize(rect, rawRect, targets, frame, t, a, next, hs[a], fc);
+                const pick = snapSize(rect, rawRect, targets, frame, t, a, next, hs[a], fc, tm);
                 if (pick) { picks[a] = pick; next = Math.max(lowest(a), next + pick.grow); }
             }
             size[a] = next;

@@ -310,13 +310,15 @@
     // Fields that exist only on free sections and their items, strictly typed. parent: '' | type of the containing block.
     // Besides the fields of its schema (makeBlock), a block may carry these. Free sections and the items inside them are strict.
     const itemKeys = ['f', 'rot', 'name', 'lock', 'group', 'bleed'];
-    const optionalKeys = ['bg', 'fg', 'anchor', 'design', 'marks', 'size', 'bold', 'italic', 'tint', 'accent', 'stacked', 'reverse'];
+    const optionalKeys = ['bg', 'fg', 'anchor', 'design', 'marks', 'size', 'bold', 'italic', 'tint', 'accent', 'stacked', 'reverse', 'art'];
     function validPlacement(b, parent) {
         const free = parent === 'free', own = Object.hasOwn.bind(null, b);
         if (b.type === 'free' && parent) return false;
         if (itemOnly.includes(b.type) && !free) return false;
         if (free && !itemTypes.includes(b.type)) return false;
         if (!free && itemKeys.some(own)) return false;
+        // art: the built-in picture of an empty image place (1 = default scene, 4 to 6 = the gallery scenes).
+        if (own('art') && (b.type !== 'image' || !whole(b.art, 1, 6))) return false;
         if (own('menuLabel') && (b.type !== 'nav' || typeof b.menuLabel !== 'string' || b.menuLabel.length > 40)) return false;
         if (free || b.type === 'free') {
             const schema = makeBlock(b.type, k => k), optional = b.type === 'free' ? optionalKeys.slice(0, 4) : optionalKeys;
@@ -466,6 +468,22 @@
 
     // Keep the original v1 stylesheet stable. Optional overrides use the page
     // container (not the desktop window or the width of a nested column).
+    // Scenes of empty image places. 4 to 6 reuse the gallery rules of the stylesheet under another selector; 2 and 3 tint the default scene.
+    function artCSS(page) {
+        const used = new Set();
+        walk(page, b => { if (b.type === 'image' && b.art > 1) used.add(b.art); });
+        if (!used.size) return '';
+        const rules = styles.split('\n').filter(l => /^\.gallery \.(?:art|v[23])[{ :]/.test(l));
+        const scene = (k, from) => rules.filter(l => l.startsWith(from)).map(l => '.art.s' + k + l.slice(from.length)).join('');
+        let css = '';
+        for (const k of [2, 3, 4, 5, 6]) {
+            if (!used.has(k)) continue;
+            css += k === 2 ? '.art.s2{filter:hue-rotate(40deg)}' : k === 3 ? '.art.s3{filter:hue-rotate(-55deg)}' :
+                scene(k, '.gallery .art') + (k > 4 ? scene(k, '.gallery .v' + (k - 3)) : '');
+        }
+        return css;
+    }
+
     // edit: no hover, entrance or sticky rules (they would move boxes while measuring and dragging).
     function designCSS(page, edit = false) {
         let css = '';
@@ -546,6 +564,7 @@
         for (const [device, rule] of Object.entries(rules)) {
             if (rule) css += '@container website ' + queries[device] + '{' + rule + '}';
         }
+        css += artCSS(page);
         if (flags.burger || flags.enter) css += need('Style').globalCSS(flags, { edit, fonts, cssColor });
         const frees = page.blocks.map((b, i) => b.type === 'free' ? i : -1).filter(i => i >= 0);
         if (frees.length) {
@@ -592,7 +611,7 @@
             function image(suffix = '') {
                 const src = b['src' + suffix];
                 if (src && imagePattern.test(src)) return `<img src="${opts.image ? esc(opts.image(src)) : src}" alt="${esc(b['alt' + suffix])}">`;
-                return `<div class="art v${suffix || 1}" aria-hidden="true"><span></span></div>`;
+                return `<div class="art v${suffix || 1}${b.type === 'image' && b.art > 1 ? ' s' + b.art : ''}" aria-hidden="true"><span></span></div>`;
             }
             const tone = b.tint ? ' tone' : '';
             const accent = b.accent ? 'background:var(--accent);color:var(--button);' : '';

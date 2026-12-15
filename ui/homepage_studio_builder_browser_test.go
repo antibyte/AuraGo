@@ -40,7 +40,7 @@ func TestHomepageStudioBuilderLocales(t *testing.T) {
 	}
 	source := readDesktopAssetText(t, "js/desktop/core/module-loader.js")
 	last := -1
-	for _, file := range []string{"homepage-studio-icons.js", "homepage-studio-free.js", "homepage-studio-snap.js", "homepage-studio-style.js", "homepage-studio-blocks.js", "homepage-studio-canvas.js", "homepage-studio-overlay.js", "homepage-studio-drag.js", "homepage-studio-arrange.js", "homepage-studio-inspector.js", "homepage-studio-controls.js", "homepage-studio-workspace.js", "homepage-studio-layers.js", "homepage-studio-sections.js", "homepage-studio-media.js", "homepage-studio-drafts.js", "homepage-studio-templates.js", "homepage-studio-gallery.js", "homepage-studio-publish.js", "homepage-studio-builder.js", "homepage-studio.js"} {
+	for _, file := range []string{"homepage-studio-icons.js", "homepage-studio-free.js", "homepage-studio-snap.js", "homepage-studio-style.js", "homepage-studio-blocks.js", "homepage-studio-canvas.js", "homepage-studio-overlay.js", "homepage-studio-drag.js", "homepage-studio-arrange.js", "homepage-studio-inspector.js", "homepage-studio-controls.js", "homepage-studio-workspace.js", "homepage-studio-layers.js", "homepage-studio-sections.js", "homepage-studio-media.js", "homepage-studio-drafts.js", "homepage-studio-templates.js", "homepage-studio-gallery.js", "homepage-studio-publish.js", "homepage-studio-palette.js", "homepage-studio-builder.js", "homepage-studio.js"} {
 		i := strings.Index(source, "/js/desktop/apps/"+file)
 		if i <= last {
 			t.Fatalf("missing or misplaced %s", file)
@@ -58,7 +58,7 @@ func TestHomepageStudioBuilderBrowser(t *testing.T) {
 	defer page.MustClose()
 	page.MustSetViewport(1240, 760, 1, false)
 	page.MustSetDocumentContent(`<!doctype html><html lang="de"><head><meta charset="utf-8"></head><body style="margin:0"><div id="hp-host"></div></body></html>`)
-	for _, suffix := range []string{"-preview", "-sites", "-history", "-newpage", "-icons", "-free", "-snap", "-style", "-blocks", "-canvas", "-overlay", "-drag", "-arrange", "-inspector", "-controls", "-workspace", "-layers", "-sections", "-media", "-drafts", "-templates", "-gallery", "-publish", "-builder", ""} {
+	for _, suffix := range []string{"-preview", "-sites", "-history", "-newpage", "-icons", "-free", "-snap", "-style", "-blocks", "-canvas", "-overlay", "-drag", "-arrange", "-inspector", "-controls", "-workspace", "-layers", "-sections", "-media", "-drafts", "-templates", "-gallery", "-publish", "-palette", "-builder", ""} {
 		if err := page.AddScriptTag("", readDesktopAssetText(t, "js/desktop/apps/homepage-studio"+suffix+".js")); err != nil {
 			t.Fatal(err)
 		}
