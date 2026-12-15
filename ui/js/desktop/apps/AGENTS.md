@@ -5105,10 +5105,11 @@ buttons and menu popovers remain excluded from those gestures.
   step even when rendering is skipped; RAF and debug batches share the result transition.
   GTAO tiers use 1024 m terrain tiles with unchanged near/far sample spacing;
   near-track classification uses the actual tile's half-diagonal.
-- Clamp the drift aura shell's UV height to [0,1] before fractional powers. Ultra's
-  MSAA can interpolate beyond silhouette edges; negative heights produce NaNs that
-  spread through HDR bloom and black out the scene. `TestDesktopAuraDriftAuraShaderBoundsBrowser`
-  uses hardware GL when available because SwiftShader can hide this undefined math.
+- In `BEAM_FS`, keep the length coordinate and absolute distance from the beam axis
+  in [0,1] before computing falloff. Ultra's MSAA can interpolate past the flame tip
+  and sides. Negative bases in `pow` can spread NaNs through HDR bloom and black out
+  the scene. `TestDesktopAuraDriftBeamShaderBoundsBrowser` probes the center and edges
+  of all four beam styles. Hold Space past the pilot flame when checking the Toast Torch.
   `TestDesktopAuraDriftSteeringFrameBrowser` checks visible left/right drifts on High and Ultra.
 - The frame buffer is the contract that keeps the screen alive: a tier change and a
   resize both reallocate the WebGL drawing buffer, and the browser composites

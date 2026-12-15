@@ -237,7 +237,9 @@
     const BEAM_FS = [
         'uniform vec3 uColor; uniform float uAlpha; uniform float uKind; uniform float uTime; uniform float uLen; varying vec2 vUv;',
         'void main() {',
-        '  float ay = abs(vUv.y); float t = vUv.x; float a; vec3 col = uColor;',
+        // MSAA can extrapolate past the sides and tip. Keep pow bases non-negative for HDR bloom.
+        '  float ay = min(abs(vUv.y), 1.0); float t = clamp(vUv.x, 0.0, 1.0);',
+        '  float a; vec3 col = uColor;',
         '  if (uKind < 0.5) {',
         '    float core = pow(1.0 - ay, 3.0);',
         '    a = core + pow(1.0 - ay, 1.6) * 0.4; col = mix(uColor, vec3(2.0), core * 0.7);',

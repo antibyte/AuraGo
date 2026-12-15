@@ -5,7 +5,54 @@ import (
 	"time"
 
 	"github.com/go-rod/rod/lib/input"
+	"github.com/go-rod/rod/lib/launcher"
 )
+
+// Probe just outside the beam as well as inside it. MSAA can interpolate past
+// the last covered sample, and one non-finite pixel can spread through bloom.
+func TestDesktopAuraDriftBeamShaderBoundsBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	page := newSmokeBrowserWith(t, func(l *launcher.Launcher) {
+		l.Delete("disable-gpu").Set("enable-unsafe-swiftshader")
+	}).MustPage("about:blank")
+	requireWebGL2(t, page)
+	page.MustEval(`()=>{window.AuraDriftCore={};}`)
+	for _, path := range []string{"js/vendor/aura-drift/three-runtime.js", "js/desktop/apps/aura-drift-fx-resources.js"} {
+		page.MustEval(`source => (0, eval)(source)`, readDesktopAssetText(t, path))
+	}
+	page.MustEval(`() => {
+		const T = AuraDriftThree, resources = AuraDriftCore.createFxResources(T);
+		const renderer = new T.WebGLRenderer(), target = new T.WebGLRenderTarget(1, 1, {type:T.FloatType});
+		const scene = new T.Scene(), camera = new T.Camera(), pixel = new Float32Array(4);
+		const material = new T.ShaderMaterial({
+			vertexShader:'uniform vec2 probe; varying vec2 vUv; void main(){vUv=probe; gl_Position=vec4(position.xy,0.0,1.0);}',
+			fragmentShader:resources.BEAM_FS,
+			uniforms:{probe:{value:new T.Vector2()}, uKind:{value:0}, uAlpha:{value:0.6},
+				uColor:{value:new T.Color(1,1,1)}, uTime:{value:0.7}, uLen:{value:14}}
+		});
+		const mesh = new T.Mesh(new T.PlaneGeometry(2, 2), material);
+		scene.add(mesh);
+		renderer.setRenderTarget(target);
+		try {
+			for (const kind of [3, 0, 1, 2]) {
+				material.uniforms.uKind.value = kind;
+				const probes = [[0.5, 0], [0.5, -1.001], [0.5, 1.001]];
+				if (kind === 3) probes.unshift([1.001, 0]);
+				for (const [x, y] of probes) {
+					material.uniforms.probe.value.set(x, y);
+					renderer.render(scene, camera);
+					renderer.readRenderTargetPixels(target, 0, 0, 1, 1, pixel);
+					const inside = x < 1 && Math.abs(y) < 1;
+					if (!pixel.every(Number.isFinite) || (inside ? pixel[3] <= 0 : pixel[3] !== 0))
+						throw Error('Invalid beam HDR pixel '+JSON.stringify({kind,x,y})+' rgba='+pixel);
+				}
+			}
+			if (renderer.getContext().getError()) throw Error('Beam shader WebGL error');
+		} finally {
+			mesh.geometry.dispose(); material.dispose(); resources.atlas.dispose(); target.dispose(); renderer.dispose();
+		}
+	}`)
+}
 
 // Read the scene in the drawing task so normal canvas compositing cannot clear the test pixels.
 func TestDesktopAuraDriftSteeringFrameBrowser(t *testing.T) {
