@@ -381,7 +381,49 @@ export const sites = [
             [49, 7],
         ],
     },
+    {
+        name: 'Frostpass',
+        time: 6,
+        sky: 0x394d70,
+        fog: 0xa5bacd,
+        sun: 0xffe6c6,
+        ground: 0xd1dde5,
+        mood: 'snow',
+        depot: true,
+        route: [
+            [-45, 6, 'escort', [[-45, 6], [-38, 5], [-27, -2], [-21, -4], [6, -4]]],
+            [6, -4, 'escort', [[6, -4], [10, -3], [16, 3], [19, 4], [22, 4]]],
+            [42, 4, 'demolish'],
+        ],
+        flag: [-23, 9],
+        gate: [29, 4],
+        landmark: [14, -27, 'mill'],
+        blocks: [
+            [-51, -15, 10, 10, 6],
+            [-48, 23, 11, 10, 5],
+            [-33, -19, 11, 12, 10],
+            [-28, 27, 10, 9, 6],
+            [13, 23, 10, 10, 6],
+            [21, -15, 11, 11, 10],
+            [37, -13, 9, 9, 6],
+            [39, 17, 11, 9, 6],
+            [51, 18, 8, 8, 5],
+        ],
+        cover: [
+            [-43, -3], [-36, 11], [-31, -8], [-21, 1], [-20, -11],
+            [-10, -8], [-3, 0], [8, -9], [9, 3], [15, 9],
+            [20, -3], [26, 10], [34, 0], [38, 8], [51, -4],
+        ],
+        decks: [[-43, -31, 16], [19, 33, 16]],
+        trees: [
+            [-54, 13], [-51, 31], [-47, -6], [-42, -10], [-44, -23], [-40, 16],
+            [-37, 26], [-36, -6], [-31, 16], [-26, -27], [-21, 18], [-22, -15],
+            [-20, -24], [8, -18], [8, -30], [9, 9], [14, 15], [20, 20],
+            [24, -27], [28, 24], [36, -27], [45, 31], [54, -24], [57, 34],
+        ],
+    },
 ];
+export const chapterStart = index => index < 3 ? 0 : 3;
 export const PANZER_SECONDS = 300;
 export const arena = (mode) => mode === 'survival' || mode === 'panzerfaust';
 
@@ -389,6 +431,17 @@ export function spawns(s, team = s.team) {
     const site = sites[s.index],
         attack = team === s.attack;
     const choices = [{ x: attack ? -54 : 51, z: 0, base: true }];
+    if (site.depot) {
+        // The depot has no infantry entrance before the shot. Both defender
+        // deployments stay in the valley until the gate is open.
+        if (!attack) return [{ x: s.stage === 2 || arena(s.mode) ? 54 : 25, z: -3, base: true }];
+        choices[0].z = 5;
+        if (arena(s.mode)) return choices;
+        if (s.stage === 2) choices.push({ x: 9, z: -3, base: false });
+        else if (s.stage === 1) choices.push({ x: -10, z: -4, base: false });
+        else if (s.flag === team) choices.push({ x: site.flag[0], z: site.flag[1], base: false });
+        return choices;
+    }
     if (arena(s.mode)) return choices;
     if (attack && s.stage < 2 && s.flag === team) choices.push({ x: site.flag[0], z: site.flag[1], base: false });
     else if (attack ? s.stage > 0 : s.stage < 2) {

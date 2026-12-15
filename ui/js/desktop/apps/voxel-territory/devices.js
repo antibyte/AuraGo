@@ -1,4 +1,5 @@
 import { ignite, blastCloud } from './heat.js';
+import { atDepot, fuseSeconds, objectiveImpact } from './escort.js';
 import { exposedProps, fractureProp } from './object-damage.js';
 import { structureTick } from './collapse.js';
 import { damageLadders } from './ladder-damage.js';
@@ -42,6 +43,7 @@ export function blast(g, p) {
     const w = g.world,
         owner = g.actors[p.owner];
     const [range, power] = effects[p.kind];
+    if (w.pass) objectiveImpact(g, p, owner);
     // Resolve the event before casualties, then attach the actual cuts and hit positions.
     const underground = w.tunnel && p.y < 0 && p.y < streetHeight(w, p.x, p.z) - 0.001;
     const trees = underground ? [] : w.trees.filter(a => {
@@ -257,13 +259,21 @@ export function activate(g, a, item = gear(a), target = null) {
     if (['mine', 'bomb', 'satchel'].includes(item)) {
         if (a.vy) return false;
         const mine = item === 'mine';
-        const at = mine ? mineSite(g, a) : groundContact(g, a);
+        const terminal = item === 'bomb' && target === g.objective && atDepot(g, a) && a.team === g.attack;
+        const at = terminal ? { x: target.x, y: 0.11, z: target.z, clearSpot: true } :
+            mine ? mineSite(g, a) : groundContact(g, a);
         if (mine ? !at.valid || mineCount(g, a.team) >= mineLimit : !at.clearSpot) return false;
         p.x = at.x;
         p.y = at.y;
         p.z = at.z;
         p.live = g.time + 1.4;
         p.until = item === 'bomb' ? g.time + 5 : Infinity;
+        if (item === 'bomb' && a.team === g.attack && a.role === 2 && atDepot(g, p)) {
+            if (g.devices.some(m => m.depot)) return false;
+            p.depot = true;
+            p.until = g.time + fuseSeconds;
+            g.objective.fuse = p.until;
+        }
         p.marked = false;
         g.devices.push(p);
     } else {

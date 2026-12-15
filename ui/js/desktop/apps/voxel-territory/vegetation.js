@@ -2,7 +2,7 @@ import { random } from './maps.js';
 export function canopy(w, B, select, selectBlock) {
     const rng = random(w.index + 64021),
         dry = w.index < 3,
-        winter = w.index === 5;
+        winter = w.site.mood === 'snow';
     const iris = [0x30432c, 0x354b29, 0x49612f, 0x657934, 0x7d913c, 0x98a84c, 0xb6b95d];
     const bark = [0x463930, 0x523c28, 0x624936, 0x826149];
     const leaf = (light) =>
@@ -80,6 +80,29 @@ export function canopy(w, B, select, selectBlock) {
                 B(sx, yy * 0.5, sz, 0.037, yy, 0.041, leaf(0.36 + rng() * 0.47));
                 if (j === 0 && !winter) B(sx, yy, sz, 0.057, 0.092, 0.068, i % 2 ? 0xf0cd67 : 0xfa9161);
             }
+        }
+        if (w.pass) {
+            // Stacked sprays bend down beneath their snow caps. The branch
+            // boxes share the trunk transform when the tree comes down.
+            const needles = [0x1d3436, 0x29413f, 0x36554c, 0x4b6252];
+            for (let tier = 0; tier < 11; tier++) {
+                const h = height * (0.38 + tier * 0.076);
+                const span = (1 - tier / 12) * 1.98;
+                for (let k = 0; k < 10; k++) {
+                    const angle = k * 0.628 + tier * 2.4;
+                    const length = span * (0.68 + rng() * 0.34);
+                    for (let j = 0; j < 5; j++) {
+                        const t = (j + 0.4) / 5;
+                        const u = x + Math.cos(angle) * length * t, v = z + Math.sin(angle) * length * t;
+                        const y = h - t * length * 0.32;
+                        const size = 0.27 + length * (0.24 - t * 0.147);
+                        B(u, y, v, size, 0.29, size, needles[(k + tier) % 4]);
+                        if (j < 4 || rng() < 0.59)
+                            B(u, y + 0.183, v, size + 0.022, 0.13, size + 0.022, 0xe9f3f6, 0.85 + rng() * 0.15);
+                    }
+                }
+            }
+            continue;
         }
         if (dry) {
             for (let i = 0; i < 22; i++) {

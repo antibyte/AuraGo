@@ -14,9 +14,9 @@ const rubber = 0x232827,
 const pair = [-1, 1];
 export function streetscape(obj, site, land, lit) {
     const { x, z, turn, sign, model, i } = obj;
-    const paint = [0x74714a, 0xb49665, 0x928456, 0x4a6556, 0x56605a, 0x91968f][site];
-    const trim = [0x494934, 0x776b4d, 0x6a5842, 0x334537, 0x393e3d, 0x526266][site];
-    const snow = site === 5;
+    const paint = [0x74714a, 0xb49665, 0x928456, 0x4a6556, 0x56605a, 0x91968f, 0x889a99][site];
+    const trim = [0x494934, 0x776b4d, 0x6a5842, 0x334537, 0x393e3d, 0x526266, 0x354748][site];
+    const snow = site === 5 || site === 6;
     function B(u, y, v, w, h, d, c, light = 1, glow = false) {
         const along = sign * u,
             across = sign * v;
@@ -203,7 +203,7 @@ export function streetscape(obj, site, land, lit) {
     }
     const market = model === 'stall';
     if (market) {
-        const fabric = [0x944130, 0x436a76, 0xa3533c, 0x476253, 0x745a45, 0x615452][site];
+        const fabric = [0x944130, 0x436a76, 0xa3533c, 0x476253, 0x745a45, 0x615452, 0x793f30][site];
         B(0, 0.485, 0, 2.822, 0.933, 1.492, wood);
         for (let j = 0; j < 12; j++) B(-1.32 + j * 0.24, 0.531, 0, 0.224, 0.87, 1.525, plank, 1 - 0.08 * (j % 3));
         B(0, 0.99, 0, 3.051, 0.15, 1.711, plank);

@@ -9,7 +9,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 
 - The sibling window adapter owns asynchronous loading, retry and cancellation per window.
   `game.js` owns the lifecycle from menu to results and cleanup.
-- `maps.js` defines six sites in campaign order. `world.js` owns collision, sight lines,
+- `maps.js` defines seven sites in campaign order (three in Sandsturm, four in Winterlinie). `world.js` owns collision, sight lines,
   floors and shared route costs. `landscape.js` supplies shared structure boxes, slopes and ladders.
   Keep one exterior ladder on each of the two tall houses per map. Share the
   corner, top landing and opening between bot navigation, collision, the map
@@ -34,8 +34,17 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `landview.js` draws structures, reversible break states and team flags.
   `verges.js` defines worn ground along travelled paths. Its shared grid supplies
   paving colour, vegetation, the map layer and soft-ground checks in the simulation.
-  `convoy.js` shares wagon geometry, orientation and damaged tilt between
-  rendering and world queries. Keep the moving load out of static route fields.
+  `convoy.js` shares wagon and tank geometry between rendering and world queries.
+  Keep moving loads out of static route fields and resolve tank overlap against solid cover.
+  `frostpass.js` defines the mountain, both street-level bores, depot walls, gate and
+  reservoirs. `frostview.js` draws them and the moving tank. Share geometry with
+  navigation, shots and the command map. Keep both bores connected and the depot
+  sealed until the gate blast. Open the gate at setup for elimination modes.
+  `escort.js` carries hull integrity between route legs. Require a living attacker
+  within 4.5 m and unobstructed contact for movement. Only opposing launcher and
+  mortar blasts may disable it. Require an attacking engineer to repair it.
+  Park the hull at the gate and use a disarmable charge for the final objective.
+  Keep escort, repair and demolition available in bot-only matches and both stopwatch legs.
   `erosion.js` owns shared facade openings, per-pane damage and solid subtraction.
   `stability.js` owns the support graph, load estimates and retirement of buildings,
   towers, raised walkways, gate assemblies and landmarks. `collapse.js` schedules
@@ -292,6 +301,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Fit window frames and lintels below the cornice on every block. Check multiple
   phases of forward, backward and prone falls including ground contact. Reserve
   separate centred playback for local shots and keep the shared volume control.
+- Keep one positional engine loop through stops and repairs. Silence disabled
+  vehicles, fade the motor on parking and stop it on mission changes.
 - Start the title after user activation. The menu music button controls only the
   theme. Keep one loop across selection changes and fade it out on deployment.
 - Use `npm run build:voxel-territory` after source edits. Rebuild the desktop main
@@ -340,6 +351,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   standard sample and the separate frame rate inside smoke.
   Check observer input isolation, free flight, both teams and save continuity.
   At 100+ rounds per map the attack win fraction must be 35–65% on every map.
+  Check Frostpass interception, bot stops and repairs, gate opening, defusal,
+  both tank explosions and leg reset. Verify the fourth Winterlinie tab in Chrome.
   Verify actual use of every weapon category across the self-play sample.
   Verify bot crossings in both underground districts during self-play.
   Inspect the 30 Hz reversal count and longest climb alongside the win rates.

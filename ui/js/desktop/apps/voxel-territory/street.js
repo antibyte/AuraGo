@@ -79,6 +79,10 @@ const plans = [
         [-23, 1, 0],
         [13, 6, 1],
     ],
+    [
+        [-48, 13, 0], [51, -12, 1], [-29, -33, 1], [34, 11, 0], [-38, -2, 1],
+        [-25, -9, 0], [38, -5, 0], [-40, 30, 0], [23, 24, 0], [-48, -7, 0], [12, -14, 1],
+    ],
 ];
 const models = ['lorry', 'tank', 'tank', 'car', 'car', 'drums', 'drums', 'stall', 'stall', 'cart', 'cart'];
 // Two singles beside cargo and masonry complement the two storage yards.
@@ -90,6 +94,7 @@ const singles = [
     [[21.2, 11], [-33.2, -6]],
     [[-20.4, -8.69], [19.3, 16.7]],
     [[-12.2, 6], [14.35, -6.31]],
+    [[-21, 3], [34, -2]],
 ];
 export function streetPlan(index, box) {
     function drum(x, z, i) {

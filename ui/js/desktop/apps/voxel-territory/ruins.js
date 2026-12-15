@@ -34,6 +34,7 @@ const fireFronts = [
         [6, 0, 1, -1],
         [9, 0, -1, 1],
     ],
+    [[0, 0, 1, -1], [4, 1, 1, 1], [7, 0, -1, 1]],
 ];
 
 export function damagedFront(w, i, rows) {

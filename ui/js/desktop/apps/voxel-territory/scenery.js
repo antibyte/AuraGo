@@ -6,12 +6,13 @@ import { cargo as wagonParts, placeConvoy } from './convoy.js';
 import { hinge } from './timber.js';
 import { canopy } from './vegetation.js';
 import { damagedFront, burnedWindow, brokenRoof, exposedBrick } from './ruins.js';
-import { random, clamp, arena } from './maps.js';
+import { random, clamp, arena, sites } from './maps.js';
 import { cathedralView } from './cathedral-view.js';
 import { paving } from './passages.js';
 import { furnishings } from './furnishings.js';
 import { groundMap, roadside } from './verges.js';
 import { surfaceCoordinates } from './soot.js';
+import { passScenery, passMachinery, depotDoor } from './frostview.js';
 
 // Bake static, colour-graded architecture into spatially culled, indexed batches.
 // The shader adds stone, grain and plaster detail on a fixed world-space grid.
@@ -22,6 +23,7 @@ export function masonry(ultra = false, index = 0) {
     surface.needsUpdate = true;
     const m = new T.MeshLambertMaterial({ vertexColors: true });
     if (ultra) m.defines = { VT_ULTRA: 1 };
+    if (sites[index].depot) (m.defines ??= {}).VT_PASS = 1;
     m.addEventListener('dispose', () => surface.dispose());
     m.onBeforeCompile = (shader) => {
         surfaceCoordinates(shader);
@@ -52,6 +54,14 @@ export function masonry(ultra = false, index = 0) {
                 if (surface.a>0.) {
                     diffuseColor.rgb=surface.rgb*(.85+.22*b+.18*(a-.5));
                 } else {
+                #ifdef VT_PASS
+                // Wind-packed snow in the valley. Keep the stone courses
+                // in the tunnel and inside the depot.
+                if(vtPoint.x < -16. || (vtPoint.x > 4. && vtPoint.x < 28.)) {
+                    patina = .98 + .08 * (a-.5) + .13 * b + .12 * c;
+                    diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.69,.78,.85),.67);
+                } else {
+                #endif
                 vec2 stones=vtPoint.xz*vec2(2.42,3.8);
                 stones.x+=.5*mod(floor(stones.y),2.);
                 vec2 uv=abs(fract(stones)-.5);
@@ -61,6 +71,9 @@ export function masonry(ultra = false, index = 0) {
                 patina*=mix(1.,(.77+.43*vtNoise(vec3(floor(stones),1.))-.32*bevel),fade*wear);
                 #else
                 patina*=mix(1.,(.94+.26*vtNoise(vec3(floor(stones),1.))-.37*bevel),fade*wear);
+                #endif
+                #ifdef VT_PASS
+                }
                 #endif
                 }
             }
@@ -156,7 +169,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
         rnd = random(391 + w.index),
         site = w.site;
     const south = w.index < 3,
-        snow = w.index === 5,
+        snow = site.mood === 'snow',
         industrial = w.index === 4;
     const wallColors = south
         ? field
@@ -592,13 +605,18 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
     land.decor = false;
     const [gx, gz] = site.gate;
     // The moving gate and its foundation share the exact transition tick with navigation.
-    land.frame = lit.frame = w.gate.frame;
-    for (const s of [-1, 1]) {
-        B(gx, 2.35, gz + s * 4.82, 0.7, 4.7, 0.64, iron);
-        B(gx, 4.65, gz + s * 4.82, 0.85, 0.23, 0.92, brass);
-        L(gx, 4.95, gz + s * 4.82, 0.38, 0.48, 0.42, 0xff983d);
+    if (w.pass) {
+        land.frame = lit.frame = null;
+        passScenery(w, B, L, lamps);
+    } else {
+        land.frame = lit.frame = w.gate.frame;
+        for (const s of [-1, 1]) {
+            B(gx, 2.35, gz + s * 4.82, 0.7, 4.7, 0.64, iron);
+            B(gx, 4.65, gz + s * 4.82, 0.85, 0.23, 0.92, brass);
+            L(gx, 4.95, gz + s * 4.82, 0.38, 0.48, 0.42, 0xff983d);
+        }
+        B(gx, 4.23, gz, 0.54, 0.52, 10, iron);
     }
-    B(gx, 4.23, gz, 0.54, 0.52, 10, iron);
     land.frame = lit.frame = w.landmark;
     const [x, z, kind] = site.landmark;
     if (kind === 'light') {
@@ -760,12 +778,14 @@ export function machinery(w, root, mat, lightMat) {
         cargo = new Batch(),
         device = new Batch();
     const [x, z, type] = w.site.landmark;
-    for (let i = -7; i <= 7; i++) {
-        g.box(0, 1.88, i * 0.59, 1.08, 3.76, 0.55, i % 3 ? iron : 0xaa713f);
-        g.box(-0.57, 1.43, i * 0.59, 0.15, 0.54, 0.56, i % 2 ? 0x242729 : 0xf2bc59);
-    }
-    for (const k of [-1, 1]) {
-        g.box(0, 1.86, k * 4.3, 1.3, 3.72, 0.24, charcoal);
+    const pass = w.pass && passMachinery(w, root, moving, Batch, mat, lightMat);
+    if (pass) depotDoor(g);
+    else {
+        for (let i = -7; i <= 7; i++) {
+            g.box(0, 1.88, i * 0.59, 1.08, 3.76, 0.55, i % 3 ? iron : 0xaa713f);
+            g.box(-0.57, 1.43, i * 0.59, 0.15, 0.54, 0.56, i % 2 ? 0x242729 : 0xf2bc59);
+        }
+        for (const k of [-1, 1]) g.box(0, 1.86, k * 4.3, 1.3, 3.72, 0.24, charcoal);
     }
     // Sample the leaf in its pose at failure, even if the stage changes
     // between snapshots. Its ordinary draw call is a moving group.
@@ -780,7 +800,7 @@ export function machinery(w, root, mat, lightMat) {
         }
     };
     const finish = { frame: charcoal, axle: iron, bed: wood, crate: w.index === 4 ? iron : 0xb4804b };
-    for (const part of wagonParts)
+    for (const part of pass ? [] : wagonParts)
         cargo.box(part.x, part.y + part.h / 2, part.z, part.w, part.h, part.d, finish[part.material]);
     let rotor;
     if (type === 'pump') {
@@ -840,7 +860,7 @@ export function machinery(w, root, mat, lightMat) {
         if (rotor) rotor.rotation.z = motion * 0.39;
         if (type === 'dome') engine.rotation.z = -0.42 - 0.21 * Math.sin(motion * 0.11);
         const opened = state.stage >= 2 || arena(state.mode);
-        gate.visible = !w.gate.frame.gone;
+        gate.visible = !w.gate.frame.gone && !(pass && opened);
         gate.position.y = opened ? 4 : 0;
         if (type === 'light') {
             engine.rotation.y = motion * 0.64;
@@ -852,7 +872,10 @@ export function machinery(w, root, mat, lightMat) {
             engine.position.set(x + l, 12.4 + l * 0.18, z + 2);
         }
         if (type === 'forge' || type === 'pump') engine.position.z = gz + (opened ? 8 : 0);
-        const pose = placeConvoy(w, state.objective);
+        const preview = pass && !state.objective.kind && !arena(state.mode);
+        const pose = placeConvoy(w, preview ? { x: w.site.route[0][0], z: w.site.route[0][1],
+            path: w.site.route[0][3], tank: true } : state.objective);
+        if (pass) pass(state, time, reduced);
         moving.visible = !!pose;
         if (pose) {
             moving.position.set(pose.x, 0, pose.z);

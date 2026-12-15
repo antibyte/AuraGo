@@ -40,7 +40,7 @@ export function stepBuffer(context, surface, take, first, second, sole) {
 }
 
 export function groundSurface(index) {
-    return index === 5 ? 'snow' : index === 1 || index === 2 ? 'sand' : 'stone';
+    return index === 5 || index === 6 ? 'snow' : index === 1 || index === 2 ? 'sand' : 'stone';
 }
 
 // Odd-length sequences give each foot every variation over successive cycles.

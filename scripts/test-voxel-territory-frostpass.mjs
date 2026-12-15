@@ -1,0 +1,178 @@
+import assert from 'node:assert/strict';
+import { createMatch, snapshot, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { sites, spawns, chapterStart } from '../ui/js/desktop/apps/voxel-territory/maps.js';
+import { clear, trace, field, nearest } from '../ui/js/desktop/apps/voxel-territory/world.js';
+import { activate, blast, equipmentTick } from '../ui/js/desktop/apps/voxel-territory/devices.js';
+import { escortRadius, repairRadius } from '../ui/js/desktop/apps/voxel-territory/escort.js';
+import { useEquipment } from '../ui/js/desktop/apps/voxel-territory/tactics.js';
+import { placeConvoy } from '../ui/js/desktop/apps/voxel-territory/convoy.js';
+
+const index = sites.findIndex(s => s.depot);
+const advance = (g, n, input = {}) => {
+    for (let i = 0; i < n; i++) step(g, input);
+};
+function setup(extra = {}) {
+    const g = createMatch({ index, role: 2, ...extra });
+    for (const a of g.actors) if (!a.human) a.hp = a.down = a.respawn = 0;
+    return [g, g.actors[g.player]];
+}
+function escort(g, p, stop) {
+    for (let n = 0; n < 6500 && !stop(); n++) {
+        const o = g.objective;
+        Object.assign(p, { x: o.x, z: o.z + 2.45, y: 0 });
+        advance(g, 6);
+    }
+    assert.ok(stop(), 'escort stalled at ' + g.objective.x);
+}
+
+function passGeometry() {
+    const [g] = setup(), w = g.world;
+    assert.equal(chapterStart(index), 3);
+    assert.equal(index, 6);
+    for (const z of [-4, 13]) {
+        assert.equal(trace(w, -18, 1, z, 1, 0, 0, 24), 24);
+        assert.ok(trace(w, -6, 1, z, 0, 1, 0, 12) < 5);
+    }
+    assert.equal(trace(w, -6, 1, -4, 0, 0, 1, 17), 17);
+    assert.ok(!clear(w, -12, 6));
+    assert.ok(!clear(w, ...w.site.gate));
+    for (const z of [-30, -10, 4, 17, 33]) assert.ok(!clear(w, -9, z));
+    const costs = field(w, g.objective);
+    assert.ok(!costs[nearest(w, 42, 4)], 'bypass into closed depot');
+    for (const a of g.actors) for (const p of spawns(g, a.team))
+        assert.ok(costs[nearest(w, p.x, p.z)], 'spawn isolated before breach');
+    for (const mode of ['survival', 'panzerfaust']) {
+        const [arena] = setup({ mode });
+        assert.ok(clear(arena.world, ...w.site.gate));
+        assert.ok(!arena.world.convoy && !arena.objective.tank);
+    }
+}
+
+function damageAndRepair() {
+    const [g, p] = setup(), o = g.objective;
+    const initial = o.x;
+    advance(g, 60);
+    assert.equal(o.x, initial);
+    Object.assign(p, { x: o.x, z: o.z + escortRadius + 0.1 });
+    advance(g, 60);
+    assert.equal(o.x, initial);
+    p.z = o.z + escortRadius - 0.1;
+    advance(g, 6);
+    assert.ok(o.x > initial);
+    const stop = o.x;
+    p.x = -54;
+    advance(g, 60);
+    assert.equal(o.x, stop);
+    assert.ok(trace(g.world, stop - 5, 1.15, o.z, 1, 0, 0, 10) < 3);
+    const hit = (kind, owner = 8, y = 1.15) =>
+        blast(g, { kind, owner, team: owner >> 3, x: o.x, y, z: o.z - 1.48 });
+    hit('launcher', 0);
+    hit('grenade');
+    hit('mortar', 8, 9);
+    assert.equal(o.integrity, 100);
+    hit('mortar');
+    const damaged = o.integrity;
+    assert.ok(damaged > 0 && damaged < 100);
+    hit('launcher');
+    assert.ok(o.integrity < damaged);
+    hit('launcher');
+    assert.equal(o.integrity, 0);
+    assert.ok(o.broken);
+    Object.assign(p, { x: o.x, z: o.z + repairRadius + 0.12, y: 0, shield: 999 });
+    advance(g, 60, { use: true });
+    assert.equal(o.service, 0);
+    p.z = o.z + 2.6;
+    p.role = 1;
+    advance(g, 60, { use: true });
+    assert.equal(o.service, 0);
+    p.role = 2;
+    advance(g, 190, { use: true });
+    const done = o.service;
+    assert.ok(done > 0 && done < 1 && o.broken);
+    advance(g, 60);
+    assert.equal(o.service, done);
+    assert.equal(o.x, stop);
+    advance(g, 400, { slot: 5, shoot: true });
+    assert.equal(o.integrity, 100);
+    assert.ok(!o.broken && o.x > stop);
+}
+
+function interception() {
+    for (const id of [8, 13]) {
+        const [g, p] = setup(), a = g.actors[id], o = g.objective;
+        p.hp = 0;
+        Object.assign(o, { x: -40, z: 0, yaw: 0 });
+        placeConvoy(g.world, o);
+        Object.assign(a, { x: -21, z: 0, y: 0, yaw: Math.PI, pitch: 0, hp: 100, charge: 1,
+            ready: 0, shield: 0, deviceAt: 0, tryAt: 0, next: 0, using: false, target: null });
+        g.time = 3;
+        g.world.smoke.push({ x: -31, z: 0, y: 1, radius: 3 });
+        assert.equal(useEquipment(g, a), false);
+        g.world.smoke.length = 0;
+        assert.ok(useEquipment(g, a));
+        assert.equal(g.shells[0].kind, id === 8 ? 'launcher' : 'mortar');
+        for (let i = 0; i < 60 && g.shells.length; i++) {
+            g.time += 1 / 30;
+            equipmentTick(g, 1 / 30);
+        }
+        assert.ok(o.integrity < 100, 'direct hit passed through the escort');
+    }
+}
+
+function fullMission() {
+    const [g, p] = setup();
+    p.shield = 999;
+    escort(g, p, () => g.stage === 1);
+    assert.equal(g.objective.x, g.world.site.route[1][0]);
+    assert.ok(!g.world.open);
+    escort(g, p, () => g.objective.x >= -9);
+    const o = g.objective;
+    blast(g, { kind: 'mortar', owner: 8, team: 1, x: o.x, y: 8, z: o.z });
+    assert.equal(o.integrity, 100, 'mountain shield failed');
+    escort(g, p, () => g.objective.fired !== undefined);
+    assert.ok(!g.world.open);
+    advance(g, 36);
+    assert.equal(g.stage, 2);
+    assert.ok(clear(g.world, ...g.world.site.gate));
+    assert.ok(g.world.convoy.tank);
+    assert.equal(snapshot(g).events.filter(e => e.code === 'tank').length, 1);
+    Object.assign(p, { x: 41, z: 4, charge: 1 });
+    p.role = 0;
+    advance(g, 480, { use: true });
+    assert.equal(g.devices.length, 0);
+    p.role = 2;
+    advance(g, 420, { use: true });
+    assert.ok(g.devices[0].depot && g.objective.fuse > g.time);
+    assert.equal(g.winner, -1);
+    const defender = g.actors[10];
+    Object.assign(defender, { x: 42, z: 4, hp: 100, y: 0, target: null });
+    for (let i = 0; i < 35; i++) equipmentTick(g, 1 / 30);
+    assert.equal(g.devices.length, 0);
+    defender.hp = 0;
+    advance(g, 60);
+    assert.ok(!g.objective.fuse && !g.objective.detonated);
+    p.charge = 1;
+    p.yaw = 0;
+    assert.ok(activate(g, p, 'bomb'));
+    advance(g, 720);
+    assert.ok(g.objective.blown);
+    assert.equal(g.winner, -1);
+    advance(g, 360);
+    assert.equal(g.winner, g.attack);
+    assert.equal(g.objective.explosions, 2);
+    assert.ok(clear(g.world, 46, 0));
+    assert.ok(clear(g.world, 46, 8));
+}
+
+export function checkFrostpass() {
+    passGeometry();
+    damageAndRepair();
+    interception();
+    fullMission();
+    const [g] = setup({ mode: 'stopwatch' });
+    g.tick = g.duration * 120 - 1;
+    step(g);
+    assert.equal(g.attack, 1);
+    assert.ok(g.objective.tank && !g.world.open && g.world.convoy.tank);
+    console.log('Frostpass escort, interception, repairs, gate, disarm and demolition passed');
+}

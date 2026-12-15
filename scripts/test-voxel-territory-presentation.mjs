@@ -761,8 +761,9 @@ function climbing() {
 // personal playback slots even if bot events arrive first in a worker snapshot.
 async function sound() {
     const played = [];
+    const param = () => ({ setTargetAtTime(value) { this.target = value; } });
     const node = () => ({
-        gain: { setTargetAtTime(value) { this.target = value; } }, delayTime: {}, frequency: {}, pan: {}, playbackRate: {}, threshold: {}, ratio: {},
+        gain: param(), delayTime: {}, frequency: {}, pan: param(), playbackRate: param(), threshold: {}, ratio: {},
         connect(n) { this.next = n; return n; },
         start() { played.push(this); },
         stop() { this.stopped = true; },
@@ -849,6 +850,31 @@ async function sound() {
         assert.equal(ambience.next.gain.target, 0);
         audio.start(1);
         assert.ok(ambience.stopped);
+        audio.start(6);
+        world.tunnel = false;
+        world.pass = true;
+        frame.index = 6;
+        frame.objective = { tank: true, x: -1, z: -4 };
+        audio.consume([], frame, world);
+        const motor = played.at(-1), idle = motor.playbackRate.target;
+        const cycle = motor.buffer.getChannelData(0);
+        assert.ok(motor.loop && cycle.every(v => Number.isFinite(v) && Math.abs(v) < 1));
+        assert.ok(cycle.some(v => Math.abs(v) > 0.1) && Math.abs(cycle[0] - cycle.at(-1)) < 0.03);
+        assert.ok(motor.next.next.pan.target < 0);
+        frame.objective.moving = true;
+        frame.objective.z = 2;
+        audio.consume([], frame, world);
+        assert.equal(played.at(-1), motor, 'motion restarted the engine loop');
+        assert.ok(motor.playbackRate.target > idle && motor.next.next.pan.target > 0);
+        const near = motor.next.gain.target;
+        actors[1].x = -46;
+        audio.consume([], frame, world);
+        assert.ok(near > 0 && motor.next.gain.target < near / 10);
+        frame.objective.broken = true;
+        audio.consume([], frame, world);
+        assert.equal(motor.next.gain.target, 0);
+        audio.start(5);
+        assert.ok(motor.stopped);
         audio.dispose();
         assert.ok(played.every((n) => n.stopped));
     } finally {

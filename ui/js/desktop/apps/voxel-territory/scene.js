@@ -119,6 +119,10 @@ function atmosphere(w, scene, post) {
     }
     // A half-metre roof mask keeps weather out of the walkable interiors.
     const roofs = new Float32Array(256 * 192);
+    if (w.pass) for (const b of w.pass.stone) {
+        for (let z = b.z0 * 2 + 96; z < b.z1 * 2 + 96; z++)
+            roofs.fill(8, z * 256 + 128 + b.x0 * 2, z * 256 + 128 + b.x1 * 2);
+    }
     if (rain || snow)
         for (const [i, [x, z, wid, dep, h]] of s.blocks.entries()) {
             const roof = w.homes.includes(i) ? storey * 4 : h;
@@ -293,6 +297,7 @@ const tours = [
     [-27, 5, 11, -7, 4, 22],
     [19, 9, 7, 31, 11, 22],
     [-44, 2.1, 0, -35, 3.8, -5],
+    [-51, 3.1, 2, -40, 2.1, 6],
 ];
 export function createView(canvas, kit, posters) {
     const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -359,8 +364,8 @@ export function createView(canvas, kit, posters) {
         const site = sites[index];
         scene = new T.Scene();
         const density = ultra
-            ? [0.016, 0.0105, 0.014, 0.021, 0.016, 0.018]
-            : [0.019, 0.014, 0.017, 0.024, 0.021, 0.022];
+            ? [0.016, 0.0105, 0.014, 0.021, 0.016, 0.018, 0.012]
+            : [0.019, 0.014, 0.017, 0.024, 0.021, 0.022, 0.016];
         scene.fog = new T.FogExp2(site.fog, density[index]);
         sky = skyDome(site, scene, ultra);
         const mat = masonry(ultra, index),
@@ -375,7 +380,7 @@ export function createView(canvas, kit, posters) {
         land = highGround(world, scene, mat, light, lights, field, history);
         if (field) {
             sky.material.uniforms.lightDir.value.copy(field.bake(index, mat, post.uniforms));
-            post.uniforms.wet.value = [0.68, 0, 0, 1, 0.41, 0][index];
+            post.uniforms.wet.value = [0.68, 0, 0, 1, 0.41, 0, 0.16][index];
             post.uniforms.quay.value = site.water || 1000;
         }
         world.refreshLights = glows(lights, scene);
@@ -393,7 +398,7 @@ export function createView(canvas, kit, posters) {
             ? new T.HemisphereLight(night ? 0xb3d2ff : 0xbddeff, night ? 0x796268 : 0xe9bc9c, night ? 1.09 : 1.32)
             : new T.HemisphereLight(night ? 0xaacbfc : 0xfff6e8, night ? 0x71606a : 0xb1a397, night ? 1.06 : 1.75);
         scene.add(ambient);
-        const strength = ultra ? [1.18, 3.85, 4.75, 2.54, 1.18, 3.85][index] : night ? 1.25 : 2.16;
+        const strength = ultra ? [1.18, 3.85, 4.75, 2.54, 1.18, 3.85, 3.35][index] : night ? 1.25 : 2.16;
         sun = new T.DirectionalLight(night ? 0xbedaff : ultra && index === 1 ? 0xffdda2 : site.sun, strength);
         sun.castShadow = true;
         sun.shadow.mapSize.setScalar(ultra ? 3072 : 2048);

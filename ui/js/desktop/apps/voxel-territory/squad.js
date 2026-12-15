@@ -195,7 +195,33 @@ export function think(g, a) {
         const [x, z] = g.world.site.flag;
         propose(63, 'flag', { x, z });
     }
-    if (o.path && !(o.protectedUntil > g.time)) {
+    if (o.tank) {
+        // Walk alongside the tracks. Going to the centre would leave the
+        // engineer trying to path through the hull and block other escorts.
+        if (!attack && a.role === 0 && !o.broken) {
+            // Reserve two different overlooks ahead of the escorted vehicle.
+            // A firing solution still requires individual sight and a clear trajectory.
+            const x = Math.min(26, o.x + (slot === 5 ? 23 : 15));
+            const z = x < -16 ? -1 : x < 6 ? -4 : x < 14 ? -2 : 4;
+            propose(59, 'guard', { x, z: z + (slot === 5 ? -2.7 : 2.7) });
+        }
+        if (attack && (a.role === 2 || slot === 0 || slot === 5)) {
+            const side = slot < 4 ? -1 : 1;
+            const offset = a.role === 2 ? -0.75 : 0.85;
+            const c = Math.cos(o.yaw), s = Math.sin(o.yaw);
+            const repair = o.broken && a.role === 2;
+            propose(repair ? 112 : 64, repair ? 'repair' : 'escort', {
+                x: o.x + c * offset - s * side * 2.45,
+                z: o.z + s * offset + c * side * 2.45,
+            });
+        }
+    } else if (o.kind === 'demolish') {
+        const charge = g.devices.find(m => m.depot);
+        if (!charge && attack && a.role === 2) propose(99, 'plant', o);
+        if (!attack && a.role === 2) propose(104, 'disarm', charge || o);
+        if (charge && attack && dist(a, charge) < 8)
+            propose(110, 'withdraw', { x: charge.x - 8, z: charge.z + (slot < 4 ? 4 : -4) });
+    } else if (o.path && !(o.protectedUntil > g.time)) {
         if (attack && o.broken && a.role === 2) propose(109, 'repair', o);
         if (!attack && !o.broken && a.role === 4 && dist(a, o) < 16) propose(72, 'disable', o);
     }
@@ -402,7 +428,8 @@ export function steer(g, a, dt) {
     if (a.prone) a.strideX = a.strideZ = 0;
     a.using =
         !!changing ||
-        (['repair', 'disable'].includes(a.job) && dist(a, g.objective) < 2.9) ||
+        (a.job === 'plant' && dist(a, g.objective) < 3) ||
+        (['repair', 'disable'].includes(a.job) && dist(a, g.objective) < (g.objective.tank ? 3.65 : 2.9)) ||
         (a.job === 'post' && dist(a, g.post) < 2.5) ||
         (dist(a, g.objective) < 4.4 &&
             a.team === g.attack &&

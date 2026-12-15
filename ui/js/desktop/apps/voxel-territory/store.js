@@ -1,3 +1,4 @@
+import { sites } from './maps.js';
 import { AUTO } from './graphics.js';
 
 export const bindings = {
@@ -101,7 +102,7 @@ export async function profile() {
                 c &&
                 Number.isInteger(c.index) &&
                 c.index >= 0 &&
-                c.index < 6 &&
+                c.index < sites.length &&
                 [0, 1].includes(c.team) &&
                 Number.isInteger(c.role) &&
                 c.role >= 0 &&

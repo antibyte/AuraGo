@@ -12,6 +12,7 @@ const districts = [
     ['WASSERMÜHLE', 'GASTHOF', 'POSTAMT'],
     ['WERK 7', 'GIESSEREI', 'LAGER II'],
     ['BERGBAHN', 'ZOLLAMT', 'BAHNHOF'],
+    ['BERGWACHT', 'WERKSTATT', 'TANKLAGER'],
 ];
 function enamel(index) {
     const c = document.createElement('canvas');
@@ -172,7 +173,7 @@ export function inscriptions(w, scene, image, coat) {
     for (const room of w.rooms)
         for (const p of room.prints)
             (p.painting ? gallery : posters).add(p.id, p.axis, p.face, p.x, p.y, p.z, p.w, p.h);
-    let design = [0, 2, 4, 5, 1, 3][w.index];
+    let design = [0, 2, 4, 5, 1, 3, 1][w.index];
     for (const [i, [x, z, width, depth]] of w.site.blocks.entries()) {
         if (i === w.site.cathedral) continue;
         if (w.homes.includes(i)) {

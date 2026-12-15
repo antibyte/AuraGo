@@ -2,7 +2,8 @@ import { clamp, dist, rank } from './maps.js';
 import { primary, reload } from './loadout.js';
 import { activate, mineCount, mineLimit, costFor, previewLanding, arcPreview } from './devices.js';
 import { trace, visible, cell } from './world.js';
-import { seesEnemy } from './perception.js';
+import { inView, seesEnemy } from './perception.js';
+import { hullContact } from './escort.js';
 import { softGround } from './verges.js';
 import { event } from './rules.js';
 
@@ -186,6 +187,30 @@ export function vergeGoal(g, a) {
     return goal;
 }
 
+function intercept(g, a, o) {
+    const d = dist(a, o);
+    if (d < 9 || d > 36 || a.ready > g.time || a.tryAt > g.time) return false;
+    const b = { x: o.x, z: o.z, y: 0, height: 2.2 };
+    if (!inView(g.world, a, b) || Math.cos(a.yaw - Math.atan2(o.z - a.z, o.x - a.x)) < 0.995) return false;
+    const eye = a.y + a.height * 0.9;
+    const contact = hullContact(g.world, a, eye);
+    if (contact === false) return false;
+    const fraction = Math.max(0, contact - 0.2) / Math.hypot(d, 1.14 - eye);
+    if (!visible(g.world, a, { x: a.x + (o.x - a.x) * fraction, z: a.z + (o.z - a.z) * fraction,
+        y: eye + (1.14 - eye) * fraction, height: 0 })) return false;
+    if (a.shells && d > 16 && (a.id % 8 === 5 || !a.rockets)) {
+        const spot = arcPreview(g.world, a, b);
+        if (spot && dist(spot, b) < 2.8 && spot.y < 3 && !friendNear(g, a, spot, 5) &&
+            attempt(g, a, 'mortar', 6, 9, b)) return true;
+    }
+    if (!a.rockets || a.charge < costFor('launcher', rank(a.xp[0]))) return false;
+    const pitch = Math.atan2(1.14 - eye, d);
+    const spot = previewLanding(g, a, 'launcher', pitch);
+    if (!spot || dist(spot, o) > 3.2 || friendNear(g, a, spot, 5)) return false;
+    a.pitch = pitch;
+    return attempt(g, a, 'launcher', 5, 9);
+}
+
 export function useEquipment(g, a) {
     // The launcher is the primary here. The normal steering pass owns firing.
     if (a.launcherOnly) return false;
@@ -215,6 +240,9 @@ export function useEquipment(g, a) {
         return true;
     }
     if (g.time < a.deviceAt || a.next > g.time) return false;
+    const o = g.objective;
+    if (o.tank && !o.broken && a.team !== g.attack && a.role === 0 && intercept(g, a, o)) return true;
+    if (o.kind === 'demolish' && a.role === 2 && a.team === g.attack) return false;
     if (target) {
         if (!seesEnemy(g, a, target)) return false;
         const d = dist(a, target);

@@ -378,7 +378,14 @@ await start();window.loaded=true;
 	page.MustEval(`()=>{const c=document.querySelector('.vt-canvas');
         for(const type of ['mousedown','mouseup']) c.dispatchEvent(new MouseEvent(type,{bubbles:true,button:0}))}`)
 	page.Timeout(inputTimeout).MustWait(`()=>vt().player.swing>0 && vt().player.shells===3`)
-	t.Log("Six missions loaded")
+	page.MustEval(`()=>{key('Escape');click('.vt-modal button',4);click('.vt-tab',3)}`)
+	page.MustWait(`()=>vt().index===6 && document.querySelector('.vt-mission').textContent==='Frostpass'`)
+	shot("frostpass")
+	page.MustEval(`()=>click('.vt-launch')`)
+	page.MustWait(`()=>vt().index===6 && vt().tick>10 && /Panzer/.test(document.querySelector('.vt-objective').textContent)`)
+	shot("frostpass-escort")
+	check()
+	t.Log("Seven missions loaded")
 	for i, mode := range []string{"stopwatch", "survival"} {
 		page.MustEval(`i=>{key('Escape');click('.vt-modal button',4);click('.vt-option',i+2);click('.vt-launch')}`, i)
 		page.Timeout(10*time.Second).MustWait(`mode=>vt().rules===mode && vt().tick>10`, mode)

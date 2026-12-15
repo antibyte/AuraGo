@@ -1,3 +1,4 @@
+import { west, east } from './frostpass.js';
 import { structureSound } from './collapse-sound.js';
 import { groundSurface, stepBuffer, stepCue } from './footsteps.js';
 
@@ -41,6 +42,26 @@ function tunnelAmbience(context, crypt) {
     return data;
 }
 
+// A periodic low pulse with a lighter, irregular tread rattle. The carrier
+// and its modulation complete whole cycles, so the motor can idle indefinitely.
+function motorLoop(context) {
+    const rate = 16000, data = context.createBuffer(1, rate * 4, rate);
+    const out = data.getChannelData(0), tau = 2 * Math.PI;
+    let seed = 719, low = 0, body = 0;
+    for (let i = 0; i < out.length; i++) {
+        const t = i / rate, phase = tau * 19 * t + 0.21 * Math.sin(tau * t * 1.25);
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        const noise = seed / 2147483648 - 1;
+        low += (noise - low) * 0.28;
+        body += (low - body) * 0.043;
+        const beat = (0.6 + 0.4 * Math.cos(phase)) ** 4;
+        const seam = Math.min(1, i / 160, (out.length - 1 - i) / 160);
+        out[i] = 0.24 * Math.sin(phase * 2) + 0.16 * Math.sin(phase * 3) +
+            0.075 * Math.sin(phase * 6) + seam * (body * 0.56 + beat * (low - body) * 0.28);
+    }
+    return data;
+}
+
 export function createAudio(asset, options) {
     let context,
         bus,
@@ -51,6 +72,7 @@ export function createAudio(asset, options) {
         titleLevel,
         outsideLevel,
         passage,
+        engine,
         below = false,
         selected = '',
         generation = 0,
@@ -176,6 +198,8 @@ export function createAudio(asset, options) {
             }
             voices.clear();
         }
+        engine?.source.stop();
+        engine = null;
         passage?.source.stop();
         passage = outsideLevel = titleLevel = null;
         below = false;
@@ -195,8 +219,8 @@ export function createAudio(asset, options) {
         if (context) for (const surface of [groundSurface(index), 'wood'])
             for (let take = 0; take < 4; take++) buffer('steps/' + surface + take);
         // Adjacent missions can share the same outdoor loop.
-        if (passage) select('');
-        select('foley/' + ['sea', 'wind', 'wind', 'rain', 'wind', 'wind'][index]);
+        if (passage || engine) select('');
+        select('foley/' + ['sea', 'wind', 'wind', 'rain', 'wind', 'wind', 'wind'][index]);
         for (const id of ['shot1', 'shot2', 'shot3', 'click', 'hit', 'metal', 'stone1', 'stone2', 'crack'])
             if (context) buffer('foley/' + id);
     }
@@ -216,10 +240,37 @@ export function createAudio(asset, options) {
         passage.level.setTargetAtTime(inside ? 1 : 0, context.currentTime, 0.23);
         outsideLevel?.setTargetAtTime(inside ? 0.044 : 0.28, context.currentTime, 0.23);
     }
+    function motor(tank, p, inside) {
+        if (!context || dead || !options.volume) return;
+        if (!engine && tank) {
+            const source = context.createBufferSource(), gain = context.createGain();
+            const pan = context.createStereoPanner();
+            source.buffer = motorLoop(context);
+            source.loop = true;
+            gain.gain.value = 0;
+            source.connect(gain).connect(pan).connect(bus);
+            source.start();
+            engine = { source, level: gain.gain, pan: pan.pan };
+        }
+        if (!engine) return;
+        const now = context.currentTime;
+        if (!tank || tank.broken) {
+            engine.level.setTargetAtTime(0, now, 0.12);
+            return;
+        }
+        const dx = tank.x - p.x, dz = tank.z - p.z, d = Math.hypot(dx, dz, p.y - 1);
+        const angle = (dz * Math.cos(p.yaw) - dx * Math.sin(p.yaw)) / (d + 0.8);
+        const gain = (tank.moving ? 0.55 : 0.31) * (inside ? 1.22 : 1);
+        engine.pan.setTargetAtTime(angle, now, 0.09);
+        engine.level.setTargetAtTime(gain / (1 + d * d * 0.017), now, 0.13);
+        engine.source.playbackRate.setTargetAtTime(tank.moving ? 1.46 : 0.92, now, 0.24);
+    }
     function consume(events, s, world, subtitle) {
         const p = s.camera ?? s.actors[s.player];
-        const inside = !!world.tunnel && p.y < -1;
-        if (world.tunnel) shelter(inside, s.index === 0);
+        const inside = (!!world.tunnel && p.y < -1) ||
+            (!!world.pass && p.x > west && p.x < east && p.y < 5.3);
+        if (world.tunnel || world.pass) shelter(inside, s.index === 0);
+        if (world.pass) motor(s.objective?.tank && s.objective, p, inside);
         const indoor =
             inside || world.site.blocks.some(([x, z, w, d]) => Math.abs(p.x - x) < w / 2 && Math.abs(p.z - z) < d / 2);
         for (const e of events) {

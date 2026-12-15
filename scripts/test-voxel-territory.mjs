@@ -13,6 +13,7 @@ import {
 import { field, nearest, rebuild, clear } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { sites, rank, wrap } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { readFileSync } from 'node:fs';
+import { checkFrostpass } from './test-voxel-territory-frostpass.mjs';
 import { checkTeamplay, protectedSpot } from './test-voxel-territory-teamplay.mjs';
 function checkContent() {
     const locales = 'cs da de el en es fr hi it ja nl no pl pt sv zh'.split(' ');
@@ -87,14 +88,13 @@ function checkRoads(g) {
         assert.equal(p.y, 3.2);
         assert.ok(clear(w, p.x, p.z, p.y));
     }
-    const path = w.site.route[2][3];
-    for (let i = 1; i < path?.length; i++) {
+    for (const [,,,path] of w.site.route) for (let i = 1; i < path?.length; i++) {
         const [x, z] = path[i - 1],
             [u, v] = path[i];
         for (let j = 0; j <= 120; j++)
             assert.ok(
-                clear(w, x + ((u - x) * j) / 120, z + ((v - z) * j) / 120, 0, 0.98),
-                'blocked rail at ' + w.site.name,
+                clear(w, x + ((u - x) * j) / 120, z + ((v - z) * j) / 120, 0, w.pass ? 1.76 : 0.98),
+                'blocked transport route at ' + w.site.name,
             );
     }
 }
@@ -196,8 +196,14 @@ function run(index, seed) {
     const game = createMatch({ index, seed, botsOnly: true, team: seed % 2 });
     const used = new Set();
     const motion = motionProbe(game);
+    let disabled = false, stops = 0, repairs = 0;
     while (game.winner === -1) {
         step(game);
+        if (game.objective.tank && !!game.objective.broken !== disabled) {
+            disabled = !disabled;
+            if (disabled) stops++;
+            else repairs++;
+        }
         motion.sample();
         if (game.tick % 120 === 0 || game.winner !== -1) {
             for (const e of game.events) {
@@ -213,6 +219,7 @@ function run(index, seed) {
     }
     return {
         motion: motion.stats,
+        stops, repairs,
         used: [...used],
         winner: game.winner,
         time: Math.round(game.time),
@@ -233,9 +240,10 @@ if (!isMainThread) {
     const { checkSpecialists } = await import('./test-voxel-territory-specialists.mjs');
     checkSpecialists();
     checkTeamplay();
+    checkFrostpass();
     checkContent();
     checkControls();
-    for (let index = 0; index < 6; index++) {
+    for (let index = 0; index < sites.length; index++) {
         const g = createMatch({ index });
         const w = g.world;
         assert.equal(g.actors.length, 16);
@@ -268,7 +276,8 @@ if (!isMainThread) {
     }
     const rounds = Number(process.argv[2] || 1);
     assert.ok(Number.isInteger(rounds) && rounds > 0);
-    const jobs = Array.from({ length: 6 * rounds }, (_, i) => [i % 6, 1000 + Math.floor(i / 6)]);
+    const jobs = Array.from({ length: sites.length * rounds }, (_, i) =>
+        [i % sites.length, 1000 + Math.floor(i / sites.length)]);
     const threads = Math.min(jobs.length, Math.max(1, Math.min(10, availableParallelism() - 2)));
     const results = sites.map(() => []);
     let completed = 0;
@@ -317,7 +326,7 @@ if (!isMainThread) {
         console.log('Bot matches with each item', counts);
         for (const key of equipment) assert.ok(counts[key], 'unused in self-play: ' + key);
     }
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < sites.length; i++) {
         const r = results[i],
             wins = r.filter((x) => x.attack).length;
         console.log(
@@ -329,6 +338,12 @@ if (!isMainThread) {
             'stages',
             [0, 1, 2].map((n) => r.filter((x) => x.stage === n).length),
         );
+        if (rounds >= 100 && sites[i].depot) {
+            const stops = r.reduce((n, game) => n + game.stops, 0);
+            const repairs = r.reduce((n, game) => n + game.repairs, 0);
+            console.log(sites[i].name, { stops, repairs, breaches: r.filter(game => game.stage === 2).length });
+            assert.ok(stops && repairs && stops >= repairs, 'bots did not disable and repair the tank');
+        }
         if (rounds >= 100 && (i === 0 || i === 4)) {
             const crossings = r.filter((x) => x.motion.crossed).length;
             console.log(sites[i].name, 'matches with bot tunnel crossings', crossings);

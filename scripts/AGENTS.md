@@ -72,8 +72,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `assets/voxel-territory/music/` and `ui/3d/voxel-territory/music/`. The offline
   `test-voxel-territory.mjs` accepts a positive integer of rounds per map.
   It runs `test-voxel-territory-presentation.mjs`, `test-voxel-territory-rules.mjs`,
-  `test-voxel-territory-specialists.mjs` and `test-voxel-territory-teamplay.mjs`
-  once before the match workers for presentation,
+  `test-voxel-territory-specialists.mjs`, `test-voxel-territory-teamplay.mjs` and
+  `test-voxel-territory-frostpass.mjs` once before the match workers for presentation,
   class actions, formats, casualty clocks, free flight, spectator switching, bot
   interpolation, equipment decisions, heat, material loss, team visibility,
   steady arrivals, bot ladder exits, moving cover and smoke lifetime and rendering.
@@ -112,7 +112,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   and tunnel crossings initiated by a diversion separately from ordinary patrols.
   Run `npm run test:voxel-territory` for the short gate and
   `node scripts/test-voxel-territory.mjs 100` for balance and observed bot
-  equipment use across the six sites. Count mortar impacts, knife hits, uniform
+  equipment use across the seven sites. Check stops, repairs and breaches on Frostpass.
+  Count mortar impacts, knife hits, uniform
   changes, scout reveals, mine placements and completed mine scans separately.
   The long run also reports consecutive
   movement reversals and the longest uninterrupted climb. See

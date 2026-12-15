@@ -1,3 +1,4 @@
+import { sites, chapterStart } from './maps.js';
 import { slots as itemSlots } from './loadout.js';
 import { createView } from './scene.js';
 import { profile } from './store.js';
@@ -144,7 +145,7 @@ export async function mountGame(host, ctx) {
         stats.revives += p.revives;
         stats.wins += +won;
         stats.awards += +(won && p.points >= 100);
-        const next = m.campaign && m.index % 3 !== 2;
+        const next = m.campaign && m.index + 1 < sites.length && chapterStart(m.index) === chapterStart(m.index + 1);
         if (m.campaign)
             store.data.campaign = next ? { index: m.index + 1, team: m.team, role: p.role, xp: state.xp } : null;
         store.save();
@@ -162,7 +163,7 @@ export async function mountGame(host, ctx) {
                 campaign: true,
                 mode: 'objective',
             });
-        else if (m.campaign && !observer) m.index -= m.index % 3;
+        else if (m.campaign && !observer) m.index = chapterStart(m.index);
         state = null;
         watching = -1;
         motion = playback();

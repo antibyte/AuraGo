@@ -5,13 +5,14 @@ const iron = 0x323837,
 // Enamel trade signs, stamped on both faces. Columns are seven centimetres.
 // The silhouettes double as district cues without adding text to the HUD.
 const signs = [
-    // Anchor, sun, observatory, sheaf, gear, mountain.
+    // Anchor, sun, observatory, sheaf, gear, mountain, droplet.
     [0x225766, [28, 34, 34, 28, 8, 62, 8, 73, 107, 62, 8]],
     [0xa34526, [8, 73, 34, 28, 62, 107, 62, 28, 34, 73, 8]],
     [0x284458, [8, 8, 28, 42, 73, 127, 73, 42, 28, 8, 8]],
     [0x3e593c, [8, 42, 42, 28, 73, 42, 28, 73, 42, 28, 8]],
     [0x793f2c, [28, 28, 107, 127, 54, 99, 54, 127, 107, 28, 28]],
     [0x33515c, [0, 8, 8, 28, 20, 34, 42, 73, 93, 127, 0]],
+    [0x963c28, [8, 8, 28, 28, 62, 62, 127, 123, 123, 62, 28]],
 ];
 function tradeSign(face, site, u) {
     const [paint, rows] = signs[site];
@@ -66,7 +67,7 @@ function windowBox(face, u, bottom, snow, rnd) {
 export function ridge(box, index, x, z, height, seed, rich) {
     const rnd = random(seed);
     const north = index >= 3,
-        snow = index === 5;
+        snow = index === 5 || index === 6;
     const shelf = north ? 0x4c575b : index === 1 ? 0xc08a56 : 0x9f7756;
     const lean = (rnd() - 0.5) * 8;
     let top = 0;
@@ -112,7 +113,7 @@ export function frontage(face, index, block, axis, side, len, h, scarred, rich) 
     const seed = 381 + index * 2211 + block * 139 + axis * 61 + side * 7;
     const rnd = random(seed);
     const outer = side * (len * 0.5 - 0.63),
-        snow = index === 5;
+        snow = index === 5 || index === 6;
     const industrial = index === 4;
     if (!industrial && (block + axis) % 2 === 0) drain(face, outer, h);
     if (!scarred && (block + axis + side) % 3 === 0 && len > 9) tradeSign(face, index, -outer * 0.8);
@@ -169,7 +170,7 @@ export function frontage(face, index, block, axis, side, len, h, scarred, rich) 
 }
 
 export function verge(box, x, z, rnd, index) {
-    const cold = index === 5,
+    const cold = index === 5 || index === 6,
         dry = index < 3;
     const stone = dry ? 0xba9570 : cold ? 0xcbd8e2 : 0x82766a;
     const size = 0.06 + rnd() * 0.11;

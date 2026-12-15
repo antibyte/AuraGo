@@ -13,7 +13,7 @@ add `AURAGO_VT_PREVIEW=1` to the browser test environment.
 
 Use the arrows to switch campaigns. **Campaign** starts at mission one. Selecting a later tab switches to **Single map**. Pick a side, class and bot difficulty before deploying. **Stopwatch** runs two legs on one map. Teams switch duties automatically. The second attack must beat the first time. If both attacks run out of time, the result is a draw. **Last team standing** allows three minutes, one life per player, revives and supplies. There are no objectives, reinforcements or experience awards. The last active team wins. At timeout the team with more survivors wins.
 
-**Panzerfaust ∞** is an eight-a-side match on any of the six maps. Everyone has the same launcher and unlimited ammunition. Hold the fire button to keep firing as soon as the reload indicator fills. Health packs remain available. Eliminated players return after ten seconds. The team with the most enemy eliminations after five minutes wins. Equal scores give a draw. This mode has no classes to choose, revives, mission objectives or XP.
+**Panzerfaust ∞** is an eight-a-side match on any of the seven maps. Everyone has the same launcher and unlimited ammunition. Hold the fire button to keep firing as soon as the reload indicator fills. Health packs remain available. Eliminated players return after ten seconds. The team with the most enemy eliminations after five minutes wins. Equal scores give a draw. This mode has no classes to choose, revives, mission objectives or XP.
 
 Friendly fire starts enabled. The stamp on the map gives your team's assignment. Both sides include teammates controlled by the local simulation.
 
@@ -25,8 +25,17 @@ Friendly fire starts enabled. The stamp on the map gives your team's assignment.
 | Winterlinie | Regental | 18 | Power, locks, convoy crossing |
 | Winterlinie | Gießerei 7 | 21 | Workshop, crane, cargo escort |
 | Winterlinie | Letzte Bergfahrt | 23 | Valley station, cable, evacuation |
+| Winterlinie | Frostpass | 6 | Mountain tunnel, depot gate, fuel tanks |
 
 Attackers must complete all three objectives before time expires. Defenders win on time. Move into the yellow ring to claim ground or accompany a moving objective. Hold **F** for work, transmission and evacuation. Construction needs an engineer. Opponents slow progress inside the ring. Static tasks retain completed quarters. The second objective opens a passage, updating the bot routes. A separate flag can move the attacking team's initial deployment forward.
+
+### Frostpass
+
+Stay within 4.5 metres of the tank on the attacking side. One living escort with a clear path to the hull is enough. If you leave, the tank waits. The wide tunnel carries the vehicle through the ridge. A narrower passage connects to it and exits above ground on the same side of the depot wall.
+
+Defenders can stop the tank with Panzerfaust or mortar damage. An attacking engineer can hold **F** alongside the disabled tank to repair it. The repair takes 4.5 seconds and retains partial progress. The tank opens the gate automatically at the end of the road and stays there as cover.
+
+Take an engineer to the yellow marker between the fuel tanks. With a full charge, hold **F** to plant the explosive. Defending engineers can disarm it during the six-second countdown. A successful detonation destroys both reservoirs. In the two elimination modes the gate starts open and there is no escort.
 
 ## Watch a match
 
@@ -150,7 +159,7 @@ The rail wagon blocks sight and shots as it travels, turns or tilts after damage
 
 The cathedral has two rows of pews, a side altar and a pipe organ. The rose windows and tall stained-glass windows lose individual panels when damaged.
 
-All six districts have furnished ground floors and upstairs rooms. Look for desks with green lamps and letters, bookshelves, radios, cots and patterned rugs. The furniture leaves the doorways and ladder landings open. Larger pieces can block movement and sight, and take damage.
+All seven districts have furnished ground floors and upstairs rooms. Look for desks with green lamps and letters, bookshelves, radios, cots and patterned rugs. The furniture leaves the doorways and ladder landings open. Larger pieces can block movement and sight, and take damage.
 
 Six original framed landscapes hang alongside weathered posters. Painted enamel signs identify local buildings. All three follow holes in their supporting walls and pick up the same uneven soot deposits as the surrounding masonry.
 
@@ -217,7 +226,7 @@ go test ./internal/desktop -run TestBuiltinVoxelTerritoryApp
 AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopVoxelTerritoryBrowser -count=1 -v
 ```
 
-The long run plays 100 seeded, all-bot matches per site. The balance check accepts 35–65% attacker wins on each map. This measures bot matches only. It also reports how many rounds saw each weapon category used by bots and checks coverage across the full sample. The movement check counts bot updates with at least three consecutive reversals of movement or heading at 30 Hz and reports the longest uninterrupted climb in seconds. The short check exercises hit zones, casualty clocks, respawn and observer cameras, bot frame interpolation, planted soles, step timing, pivots, ramps, jumps, recoveries, crowded destinations, moving cover, smoke expiry and visibility, fire damage and occlusion, equipment decisions, window and wall damage, pickup eligibility, class progression, mode transitions, convoy service, routing, ladder traversal, deterministic replay, figure data and locale parity.
+The long run plays 100 seeded, all-bot matches per site. The balance check accepts 35–65% attacker wins on each map. This measures bot matches only. It also reports how many rounds saw each weapon category used by bots and checks coverage across the full sample. The movement check counts bot updates with at least three consecutive reversals of movement or heading at 30 Hz and reports the longest uninterrupted climb in seconds. The short check exercises hit zones, casualty clocks, respawn and observer cameras, bot frame interpolation, planted soles, step timing, pivots, ramps, jumps, recoveries, crowded destinations, moving cover, smoke expiry and visibility, fire damage and occlusion, equipment decisions, window and wall damage, pickup eligibility, class progression, mode transitions, convoy service, the Frostpass escort and depot, routing, ladder traversal, deterministic replay, figure data and locale parity.
 
 Set `AURAGO_VT_SURVEY=1` for screenshots, `AURAGO_VT_POINTER=1` for a native pointer-lock cycle and `AURAGO_VT_BENCHMARK=1` for a ten-second sample at 1920×1080 with GPU acceleration permitted, followed by four seconds inside a smoke screen. If the empty-browser baseline is refresh-limited, add `AURAGO_VT_UNCAPPED=1` to benchmark without the browser's frame limiter and GPU VSync. Inspect the logged renderer, drawing-buffer size, active level, render scale and frame intervals. After this sample the test deliberately slows frame callbacks to verify downshifting and the pause-screen readout. A short browser sample does not establish sustained performance on another GPU. Verify the 60 FPS target in a full match on the intended hardware.
 

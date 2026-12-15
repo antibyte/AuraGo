@@ -3,7 +3,8 @@ import { solidEntry, streetHeight, windowRows } from './erosion.js';
 import { damagedFront } from './ruins.js';
 import { sites, clamp } from './maps.js';
 
-import { traceConvoy } from './convoy.js';
+import { traceConvoy, separateTank } from './convoy.js';
+import { passPlan } from './frostpass.js';
 import { cathedralPlan } from './cathedral.js';
 import { below, opening, passagePlan } from './passages.js';
 import { roomPlan } from './rooms.js';
@@ -76,7 +77,8 @@ export function makeWorld(index) {
         box(start + 3, z, 6, 2.8, ceiling, 'stairs');
     }
     const [gx, gz] = site.gate;
-    const leaf = box(gx, gz, 2, 9, 3.8, 'gate');
+    const pass = site.depot && passPlan(site, box);
+    const leaf = box(gx, gz, site.depot ? 1.6 : 2, 9, site.depot ? 6.6 : 3.8, 'gate');
     const terrain = landscape(index, site, box);
     const street = streetPlan(index, box);
     // Thin or elevated parts should occlude rays without sealing an
@@ -85,6 +87,12 @@ export function makeWorld(index) {
     const beam = box(gx, gz, 0.54, 10, 0.52, 'trim', 3.97);
     const rotated = site.landmark[2] === 'light';
     const raised = box(gx, gz, rotated ? 9 : 1.08, rotated ? 1.08 : 9, 3.76, 'raisedGate', 4);
+    if (pass) {
+        // The depot door is destroyed at the breach. There is no raised leaf.
+        raised.gone = true;
+        for (const b of [...posts, beam]) b.kind = 'perimeter';
+        beam.y = 6.6;
+    }
     for (const a of decks) {
         const x = a.start + 3 + a.length / 2;
         box(x, a.z, a.length - 6, 2.8, 0.22, 'trim', 2.98);
@@ -103,6 +111,7 @@ export function makeWorld(index) {
     });
     const world = {
         ...terrain,
+        pass,
         cathedral,
         rooms,
         tunnel: passagePlan(index, box),
@@ -227,6 +236,7 @@ export function sweep(w, p, dx, dz) {
             z = p.z + dz / n;
         if (passable(w, p, x, p.z)) p.x = x;
         if (passable(w, p, p.x, z)) p.z = z;
+        if (w.convoy?.tank) separateTank(w, p, clear);
         const f = floorAt(w, p.x, p.z, p.y, false, 0.34);
         if (f >= p.y - 0.18 && f <= p.y + 0.3 && p.vy <= 0) {
             p.y = f;

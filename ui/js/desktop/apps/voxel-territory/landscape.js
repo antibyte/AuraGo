@@ -74,6 +74,11 @@ const designs = [
             [-28, -31],
         ],
     },
+    {
+        homes: [2, 5],
+        towers: [[-28, 6], [21, 14]],
+        hills: [[-51, -29], [-24, -31], [38, -30]],
+    },
 ];
 
 export const terrainFor = (index) => designs[index];
@@ -108,6 +113,7 @@ const corners = [
         [1, -1],
         [-1, 1],
     ],
+    [[1, -1], [-1, -1]],
 ];
 
 export function facadeLadder(index, site, i) {

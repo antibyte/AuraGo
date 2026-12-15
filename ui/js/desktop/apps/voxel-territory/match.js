@@ -1,6 +1,7 @@
 import { roles, STEP, rank, random, clamp, dist, wrap, spawns, arena, PANZER_SECONDS } from './maps.js';
 import { makeWorld, rebuild, nearest, point, floorAt, sweep, clear, trace, visible, withinReach } from './world.js';
 import { placeConvoy } from './convoy.js';
+import { startLeg, escortStep, depotStep } from './escort.js';
 import { changeUniform, expose } from './scouting.js';
 import { boostMedic } from './tactics.js';
 import { heatTick } from './heat.js';
@@ -25,7 +26,7 @@ import { provisions, collect, dropPack, revive, supplyAlly, postTick } from './s
 
 import { climbAccess, approach } from './landscape.js';
 import { loadout, profile, slots, finishReload, reload, LAUNCH_INTERVAL } from './loadout.js';
-import { activate, equipmentView, equipmentTick, impactCover } from './devices.js';
+import { activate, blast, equipmentView, equipmentTick, impactCover } from './devices.js';
 const names = [
     'Rook',
     'Moss',
@@ -265,7 +266,9 @@ function changeStage(g, n) {
     g.progress = 0;
     g.checkpoint = 0;
     const [x, z, kind, path] = g.world.site.route[n];
+    const previous = g.objective;
     g.objective = { x, z, kind, path, part: 1, origin: { x, z } };
+    if (g.world.pass) startLeg(g.objective, previous);
     placeConvoy(g.world, g.objective);
     if (n === 2) {
         g.world.open = true;
@@ -432,7 +435,7 @@ export function ability(g, a) {
     if (a.charge < cost) return false;
     if (r === 0) a.braced = g.time + 5;
     else if (r === 2) {
-        if (g.mode === 'survival' || dist(a, g.objective) > 5) return false;
+        if (g.world.pass || g.mode === 'survival' || dist(a, g.objective) > 5) return false;
         a.boost = g.time + 5;
         points(g, a, 2);
     } else {
@@ -663,7 +666,10 @@ function objectiveTick(g, dt) {
     const power = clamp((work > 0 ? Math.sqrt(work) : 0) / (1 + enemies * 0.8), 0, 1.8);
     // Each site's objective clock accounts for travel time and contested work.
     const pacing = [9.4, 8.15, 8.5, 9.1, 9.05, 11.25][g.index];
-    if (o.path) {
+    if (g.world.pass) {
+        if (!(o.tank ? escortStep(g, dt, blast) : depotStep(g, dt, activate, blast))) return;
+        g.progress = 1;
+    } else if (o.path) {
         if (serviceVehicle(g, o, dt)) return;
         const [tx, tz] = o.path[o.part];
         const dx = tx - o.x,
@@ -712,7 +718,8 @@ export function step(g, c = {}) {
             const alive = [0, 0];
             for (const a of g.actors) if (a.hp) alive[a.team]++;
             finish(g, alive[0] === alive[1] ? 2 : +(alive[1] > alive[0]));
-        } else finish(g, 1 - g.attack);
+        } else if (g.objective.detonated) finish(g, g.attack);
+        else finish(g, 1 - g.attack);
         return;
     }
     if (g.order && g.order.until < g.time) {

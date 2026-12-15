@@ -1,0 +1,288 @@
+import * as T from 'three';
+import { random, arena } from './maps.js';
+import { bores, east, west, vessels } from './frostpass.js';
+import { streetscape } from './streetview.js';
+
+const snow = 0xe9f3f6, ice = 0xa2becb, shale = 0x4a5562, basalt = 0x313d4b;
+const steel = 0x40525c, dark = 0x202c35, red = 0xa83422, yellow = 0xeaa339, lamp = 0xffce73;
+const both = [-1, 1];
+
+// High alpine rock with wind-scoured faces and overhanging layers of snow.
+// Keep the lower eight metres aligned with the two bored passages.
+export function passScenery(w, B, L, lamps) {
+    const rnd = random(3207);
+    for (const a of w.pass.stone) B(a.x, a.y + a.h / 2, a.z, a.w, a.h, a.d, basalt);
+    for (let i = 0; i < 53; i++) {
+        const z = i * 1.6 - 41.6;
+        const top = 14 + Math.cos(z * 0.21) * 3.2 + 5.2 * Math.abs(Math.sin(z * 0.32)) + rnd() * 2.4;
+        for (let layer = 0; layer < 9; layer++) {
+            const h = (top - 8) / 9;
+            const y = 8 + h * (layer + 0.5);
+            const lean = Math.sin(i * 0.74) * layer * 0.19;
+            const width = 21 - layer * 2 + rnd() * 1.6;
+            B(-6 + lean, y, z, width, h + 0.06, 1.72, layer > 4 + rnd() * 3 ? snow : shale, 0.83 + rnd() * 0.35);
+            B(-6 + lean, y + h / 2, z, width + 0.1, 0.24, 1.76, snow, 0.88 + rnd() * 0.14);
+        }
+        for (const side of both) {
+            const x = side < 0 ? west : east;
+            const opening = bores.find(b => Math.abs(z - b.z) < b.width / 2 + 1.5);
+            if (opening) continue;
+            for (let j = 0; j < 9; j++) {
+                const d = 0.16 + rnd() * 0.46;
+                B(x, 0.45 + j * 0.89, z, d + 0.22, 0.94, 1.68, j > 6 ? ice : shale, 0.7 + rnd() * 0.57);
+                if (rnd() < 0.64) B(x, 0.83 + j * 0.89, z, d + 0.36, 0.12, 1.67, snow);
+            }
+            // Snow banks against the foot of the rock.
+            for (let k = 0; k < 4; k++)
+                B(x, 0.13 + k * 0.26, z, (4 - k) * 0.46 + rnd() * 0.25, 0.28, 1.65, snow);
+        }
+    }
+    for (const bore of bores) {
+        const { z, width, height } = bore;
+        const half = width / 2;
+        for (const side of both) {
+            const x = side < 0 ? west : east;
+            for (const s of both) {
+                B(x, height / 2, z + s * (half + 0.57), 1.34, height, 1.16, 0x83898a);
+                B(x, 0.61, z + s * (half + 0.57), 1.59, 1.22, 1.24, 0x565e61);
+                for (let j = 0; j < 6; j++)
+                    B(x + side * 0.69, 1.39 + j * 0.22, z + s * (half + 0.33), 0.13, 0.22, 0.45, j % 2 ? dark : yellow);
+            }
+            B(x, height + 0.7, z, 1.57, 1.4, width + 2.57, 0x808689);
+            B(x, height + 1.5, z, 1.88, 0.29, width + 2.83, snow);
+            B(x + side * 0.82, height + 0.75, z, 0.15, 0.86, 2.25, steel);
+            for (const s of both) {
+                B(x + side * 0.93, height + 0.75, z + s * 0.49, 0.09, 0.47, 0.36, dark);
+                L(x + side * 1.01, height + 0.75, z + s * 0.49, 0.12, 0.26, 0.22, 0xff9928);
+            }
+            for (let j = 0; j < width * 3; j++) {
+                const l = 0.08 + rnd() ** 3 * 0.54;
+                B(x + side * 0.88, height + 1.38 - l / 2, z - half + j / 3, 0.095, l, 0.101, ice);
+            }
+        }
+        for (let x = west + 0.5; x < east; x++) {
+            for (const s of both) {
+                const cut = Math.abs(x + 6) < 2 && (z === -4 ? s > 0 : s < 0);
+                const wall = z + s * half;
+                const band = (x - west - 0.5) % 4 === 0;
+                for (let j = 0; j < 7; j++) {
+                    if (cut && j * height / 7 < 3.2) continue;
+                    B(x, (j + 0.5) * height / 7, wall, 0.989, height / 7 - 0.018, 0.072,
+                        j === 1 ? 0x925c37 : j === 0 ? steel : 0x717875, 0.86 + rnd() * 0.22);
+                }
+                if (!cut && band) {
+                    B(x, height / 2, wall, 0.38, height, 0.48, steel);
+                    B(x, height - 0.31, wall - s * 0.26, 0.38, 0.62, 0.63, steel);
+                    B(x, height - 0.1, z, 0.38, 0.2, width, dark);
+                }
+                B(x, height - 0.25, wall - s * 0.76, 1, 0.115, 0.14, 0x984e35);
+                if (!cut) B(x, 0.1, wall - s * 0.16, 1, 0.2, 0.31, shale);
+            }
+            if ((x - west - 1.5) % 5 === 0) {
+                B(x, height - 0.14, z, 0.59, 0.24, 1.32, dark);
+                L(x, height - 0.305, z, 0.43, 0.13, 1.18, lamp);
+                lamps.push([x, height - 0.65, z]);
+            }
+        }
+    }
+    for (const z of [3, 9]) {
+        L(-6, 3.04, z, 0.89, 0.18, 0.24, lamp);
+        lamps.push([-6, 2.8, z]);
+    }
+    // Paired recessed tread marks and staggered lumps of compacted snow.
+    for (const [,,,path] of w.site.route) {
+        if (!path) continue;
+        for (let i = 1; i < path.length; i++) {
+            const [x, z] = path[i - 1], [u, v] = path[i];
+            const len = Math.hypot(u - x, v - z);
+            for (let d = 0; d < len; d += 0.28) {
+                const px = x + d * (u - x) / len, pz = z + d * (v - z) / len;
+                for (const sign of both) {
+                    const a = px - sign * 1.12 * (v - z) / len, b = pz + sign * 1.12 * (u - x) / len;
+                    B(a, 0.009, b, 0.4, 0.016, 0.61, 0x828684, 0.72 + rnd() * 0.39);
+                    B(a, 0.022, b, 0.114, 0.015, 0.54, 0x535356, 0.9 + rnd() * 0.25);
+                    if (rnd() < 0.45) B(a, 0.035, b + sign * 0.39, 0.28, 0.082, 0.15, snow);
+                }
+            }
+        }
+    }
+    for (const a of w.pass.walls) {
+        const along = a.w > a.d, size = along ? a.w : a.d;
+        const segment = (u, y, width, h, depth, c, tint = 1) =>
+            B(a.x + (along ? u : 0), y, a.z + (along ? 0 : u), along ? width : depth, h, along ? depth : width, c, tint);
+        segment(0, 3.3, size, 6.6, 1.58, 0x596369);
+        const count = Math.ceil(size / 3.6), span = size / count;
+        for (let i = 0; i < count; i++) {
+            const pos = (i + 0.5) * span - size / 2;
+            for (let j = 0; j < 5; j++) segment(pos, j * 1.28 + 0.64, span - 0.025, 1.26, 1.61,
+                j ? 0x8c9491 : 0x545e5d, 0.84 + rnd() * 0.16);
+            segment(pos, 3.2, 0.38, 6.4, 2.01, 0x667376);
+            segment(pos, 7.12, 0.084, 1.19, 0.079, steel);
+        }
+        segment(0, 6.52, size, 0.25, 1.98, steel);
+        segment(0, 6.7, size, 0.15, 2.08, snow);
+        for (const h of [6.97, 7.28, 7.58]) segment(0, h, size, 0.037, 0.039, dark);
+    }
+    const [gx, gz] = w.site.gate;
+    for (const s of both) {
+        B(gx, 3.5, gz + s * 5.12, 2.45, 7, 1.24, 0x637277);
+        B(gx, 7.09, gz + s * 5.12, 2.64, 0.18, 1.42, snow);
+        B(gx - 1.33, 5.14, gz + s * 5.12, 0.39, 0.85, 0.76, dark);
+        L(gx - 1.55, 5.16, gz + s * 5.12, 0.2, 0.49, 0.48, lamp);
+        lamps.push([gx - 1.97, 5, gz + s * 5.12]);
+    }
+    B(gx, 6.93, gz, 2.24, 0.66, 10.1, steel);
+    B(gx, 7.31, gz, 2.42, 0.16, 10, snow);
+}
+
+export function depotDoor(g) {
+    for (const side of both) {
+        g.box(0, 3.3, side * 2.25, 1.42, 6.6, 4.49, steel);
+        for (let j = 0; j < 14; j++) {
+            const z = side * (0.17 + j * 0.321);
+            g.box(0, 3.3, z, 1.5, 6.33, 0.29, j % 2 ? 0x526266 : 0x47535a);
+            g.box(0, 1.67, z, 1.61, 0.52, 0.323, j % 4 < 2 ? dark : yellow);
+            for (const k of both) g.box(0, 3.62 + k * j * 0.144, z, 1.57, 0.36, 0.33, dark);
+        }
+        for (const y of [0.26, 2.07, 5.68, 6.36]) g.box(0, y, side * 2.25, 1.6, 0.22, 4.5, 0x293d44);
+        g.box(0, 3.36, 0.11 * side, 1.65, 6.52, 0.21, dark);
+        g.box(0, 3.45, 0.42 * side, 1.69, 1.15, 0.53, red);
+    }
+}
+
+function storage(Batch, root, mat, light) {
+    const group = new T.Group(), steelwork = new Batch(), glow = new Batch(), remains = new Batch();
+    group.name = 'Frostpass reservoirs';
+    root.add(group);
+    const B = (...v) => steelwork.box(...v);
+    for (const [i, [x, z]] of vessels.entries()) {
+        // Horizontal courses are strips across the cylinder, including the
+        // physical silhouette at each end. The rings sit proud of the shell.
+        for (let j = -4; j <= 4; j++) {
+            const width = Math.sqrt(1 - (j / 4.65) ** 2) * 5.2;
+            const v = z + j * 0.565;
+            B(x, 3.36, v, width, 6.66, 0.566, 0x555f60, 1 - j * 0.026);
+            for (const y of [0.26, 1.72, 3.2, 4.67, 6.36])
+                B(x, y, v, width + 0.14, 0.12, 0.588, y === 4.67 ? yellow : dark);
+            B(x, 5.55, v, width + 0.024, 0.73, 0.578, red);
+            B(x, 6.72, v, width + 0.08, 0.17, 0.599, snow);
+            remains.box(x, 0.128, v, width, 0.24, 0.59, dark);
+            for (const side of both) {
+                const h = 0.17 + Math.abs(Math.sin(j * 7.12 + side * 0.85)) * 0.95;
+                remains.box(x + side * width * 0.48, h / 2, v, 0.16, h, 0.54, basalt);
+            }
+        }
+        // Tall painted tank numbers, inspection ladder and breather cap.
+        const glyph = i ? [7, 1, 7, 4, 7] : [2, 6, 2, 2, 7];
+        for (const [row, bits] of glyph.entries()) for (let col = 0; col < 3; col++)
+            if (bits & (4 >> col)) B(x - 2.64, 4.24 - row * 0.164, z + (col - 1) * 0.155, 0.048, 0.168, 0.158, snow);
+        for (const k of both) B(x + 2.68, 3.78, z + k * 0.4, 0.083, 7.56, 0.08, dark);
+        for (let k = 0; k < 21; k++) B(x + 2.69, 0.24 + k * 0.32, z, 0.079, 0.058, 0.89, steel);
+        B(x, 7.04, z, 0.76, 0.6, 0.76, steel);
+        B(x, 7.42, z, 0.97, 0.15, 0.97, dark);
+        glow.box(x, 7.57, z, 0.22, 0.19, 0.22, 0xff4430);
+        B(x - 1.64, 7.23, z, 0.47, 1.35, 0.47, steel);
+        B(x - 1.64, 7.98, z, 0.64, 0.22, 0.63, red);
+    }
+    const mid = (vessels[0][1] + vessels[1][1]) / 2;
+    B(44.36, 8.19, mid, 0.49, 0.49, 8.5, steel);
+    B(44.36, 8.48, mid, 0.51, 0.092, 8.55, snow);
+    for (let k = 0; k < 9; k++) B(44.36, 8.18, k, 0.61, 0.62, 0.109, dark);
+    B(44.36, 4.1, mid, 0.32, 8.2, 0.32, red);
+    for (let k = 0; k < 4; k++) B(44.36, 1 + k * 1.8, mid, 0.47, 0.12, 0.47, steel);
+    for (let k = 0; k < 14; k++)
+        B(42.89, 0.047, mid + (k - 6.5) * 0.218, 2.55, 0.084, 0.105, dark);
+    steelwork.finish(group, mat);
+    glow.finish(group, light, false);
+    remains.finish(root, mat);
+    return group;
+}
+
+export function passMachinery(w, root, moving, Batch, mat, light) {
+    const tanks = storage(Batch, root, mat, light);
+    const machine = new Batch(), lampBatch = new Batch(), feet = new Batch();
+    streetscape({ x: 0, z: 0, turn: 0, sign: 1, model: 'tank', i: 1 }, w.index, machine, lampBatch);
+    const lights = new T.Group(), treads = new T.Group(), shot = new T.Group();
+    moving.name = 'Frostpass escort';
+    moving.add(lights, treads, shot);
+    for (const side of both) {
+        for (let j = 0; j < 19; j++) {
+            const x = (j - 9) * 0.246;
+            feet.box(x, 0.13, side * 1.417, 0.138, 0.17, 0.056, 0x8c9393);
+        }
+        machine.box(-1.85, 1.06, side * 1.482, 0.94, 0.13, 0.054, 0xe7dca8);
+        machine.box(-1.94, 1.06, side * 1.485, 0.18, 0.24, 0.062, red);
+        machine.box(-2.51, 0.89, side * 0.67, 0.28, 0.2, 0.25, dark);
+        lampBatch.box(-2.66, 0.885, side * 0.67, 0.08, 0.14, 0.16, 0xff3d0c);
+    }
+    machine.finish(moving, mat);
+    lampBatch.finish(lights, light, false);
+    feet.finish(treads, mat);
+    const tracer = new Batch();
+    tracer.box(0, 0, 0, 0.94, 0.162, 0.16, 0xffac2a);
+    tracer.box(0.38, 0, 0, 0.31, 0.22, 0.22, 0xfff3cc);
+    tracer.finish(shot, light, false);
+    const flash = new T.PointLight(0xff9d27, 0, 12, 1.4);
+    shot.add(flash);
+    const exhaust = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshBasicMaterial({
+        color: 0x353c44, transparent: true, opacity: 0.32, depthWrite: false,
+    }), 22);
+    exhaust.frustumCulled = false;
+    moving.add(exhaust);
+    const temp = new T.Object3D();
+    const fragments = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshLambertMaterial(), 81);
+    const randomPiece = random(9716);
+    const pieces = Array.from({ length: fragments.count }, (_, i) => {
+        const row = Math.floor(i / 9), col = i % 9 - 4;
+        fragments.setColorAt(i, new T.Color(row === 2 ? (col % 2 ? yellow : dark) : i % 3 ? steel : dark));
+        const y = 0.46 + row * 0.69, vy = 0.4 + randomPiece() * 4.7;
+        const impact = (vy + Math.sqrt(vy * vy + 32 * (y - 0.11))) / 16;
+        return { y, vy, col, impact, vx: 1 + randomPiece() * 4.7,
+            vz: (col < 0 ? -1 : 1) * (1.7 + randomPiece() * 2.4) };
+    });
+    fragments.frustumCulled = false;
+    root.add(fragments);
+    return (s, t, reduced) => {
+        const o = s.objective;
+        tanks.visible = !o.blown;
+        for (const part of w.pass.tanks) part.gone = !!o.blown;
+        const vehicle = o.parked || o;
+        const age = t - vehicle.fired;
+        fragments.visible = !!o.parked;
+        if (fragments.visible) {
+            const [gx, gz] = w.site.gate;
+            for (const [i, p] of pieces.entries()) {
+                const elapsed = reduced ? p.impact : Math.min(p.impact, Math.max(0, age - 0.24));
+                const f = elapsed / p.impact;
+                temp.position.set(gx + elapsed * p.vx, p.y + elapsed * (p.vy - 8 * elapsed),
+                    gz + p.col + p.vz * elapsed);
+                temp.rotation.set(Math.PI * 1.5 * f, f * i, Math.sin(Math.PI * f) * 2);
+                temp.scale.set(0.19, 0.6 - 0.31 * f, 0.77 - 0.59 * f);
+                temp.updateMatrix();
+                fragments.setMatrixAt(i, temp.matrix);
+            }
+            fragments.instanceMatrix.needsUpdate = true;
+        }
+        lights.visible = !vehicle.broken;
+        treads.position.x = reduced ? 0 : (vehicle.travel || 0) % 0.246;
+        shot.visible = !reduced && age >= 0 && age < 0.24;
+        if (shot.visible) {
+            shot.position.set(3.21 + age * 12.6, 1.91, 0);
+            flash.intensity = 27 + 118 * Math.exp(-age * 24);
+        }
+        exhaust.visible = !arena(s.mode) && (vehicle.broken || vehicle.moving);
+        if (!exhaust.visible) return;
+        const broken = vehicle.broken;
+        for (let j = 0; j < exhaust.count; j++) {
+            const f = (j / exhaust.count + (reduced ? 0 : t * (broken ? 0.46 : 0.87))) % 1;
+            const size = (broken ? 0.84 : 0.27) * Math.sin(2.84 * f);
+            temp.position.set((broken ? -1.65 : -2.72) - f * (broken ? 0.65 : 1.54),
+                (broken ? 1.57 : 0.93) + f * (broken ? 3.1 : 0.83), Math.sin(j * 17.76) * f * 0.56 + 0.6);
+            temp.scale.setScalar(size);
+            temp.rotation.set(f, j, f * j);
+            temp.updateMatrix();
+            exhaust.setMatrixAt(j, temp.matrix);
+        }
+        exhaust.instanceMatrix.needsUpdate = true;
+    };
+}

@@ -37,6 +37,7 @@ export function lightField() {
                 [36, 32, -30],
                 [35, 29, 25],
                 [31, 26, -32],
+                [31, 26, -32],
             ][index],
         ).normalize();
         const v = new Uint8Array(N * Z * 2);
@@ -74,8 +75,8 @@ export function lightField() {
         post.bounce.value = bounce.bake(v, night);
         post.dir.value.copy(dir);
         post.night.value = +night;
-        post.haze.value.setHex([0x7196c2, 0xffd697, 0xffb378, 0xb6c1ba, 0xf19574, 0xfff0d7][index]);
-        post.humidity.value = [0.36, 0.62, 0.94, 0.71, 0.58, 0.67][index];
+        post.haze.value.setHex([0x7196c2, 0xffd697, 0xffb378, 0xb6c1ba, 0xf19574, 0xfff0d7, 0xffe6c6][index]);
+        post.humidity.value = [0.36, 0.62, 0.94, 0.71, 0.58, 0.67, 0.56][index];
         applyMasonryLight(material, post);
         return dir;
     }

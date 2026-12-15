@@ -56,10 +56,10 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
         land.field?.emission?.(...v);
         lit.box(...v);
     };
-    const snow = w.index === 5,
+    const snow = w.site.mood === 'snow',
         sand = w.index < 3;
     const coping = snow ? 0xe3ecf1 : sand ? 0xd4b288 : 0x9c9081;
-    const greens = [0x72804c, 0xd5a66d, 0xbd954e, 0x69763f, 0x78764c, 0xe3ecf1];
+    const greens = [0x72804c, 0xd5a66d, 0xbd954e, 0x69763f, 0x78764c, 0xe3ecf1, 0xd8e6ec];
     const grass = greens[w.index];
     const plaster = sand ? 0xd5a37b : w.index === 4 ? 0x9d6451 : 0xb8aa98;
     const shutters = sand ? 0x355d6a : 0x445848;

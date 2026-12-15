@@ -91,6 +91,17 @@ const paths = [
         [35, -11, 42, -10, 1.44, grass],
         [39, -5, 44, -1, 1.54, rubble],
     ],
+    [
+        [-50, 6, -40, 5, 1.6, earth],
+        [-37, 5, -28, -1, 1.8, rubble],
+        [-28, -1, -18, -4, 1.6, earth],
+        [-28, 10, -20, 12, 1.4, grass],
+        [6, -4, 10, -3, 1.8, earth],
+        [10, -3, 17, 4, 1.8, rubble],
+        [18, 4, 28, 4, 1.6, earth],
+        [31, 4, 40, 4, 1.5, rubble],
+        [37, 7, 45, 10, 1.7, earth],
+    ],
 ];
 
 const density = 6,
@@ -111,6 +122,7 @@ export function groundMap(index) {
         [119, 75, 44],
         [125, 79, 49],
         [117, 79, 54],
+        [116, 105, 97],
     ][index];
     for (const [x0, z0, x1, z1, radius, type] of paths[index]) {
         const dx = x1 - x0,
@@ -145,7 +157,7 @@ export function groundMap(index) {
                     continue;
                 const rut = Math.abs(Math.abs(across + 0.085 * Math.sin(along * 1.24)) - 0.67) < 0.17;
                 const tuft = type === grass && (Math.abs(across) > 0.35 || rnd() < 0.24);
-                const tint = tuft ? (index === 5 ? [109, 115, 69] : [96, 125, 49]) : palette;
+                const tint = tuft ? (site.mood === 'snow' ? [109, 115, 69] : [96, 125, 49]) : palette;
                 const shade =
                     (0.85 + 0.36 * rnd() + 0.09 * Math.sin(x * 3 + z * 0.8)) *
                     (type === earth && rut ? 0.64 : edge < 0.23 ? 0.69 : 1);
