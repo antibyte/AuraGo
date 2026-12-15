@@ -19,6 +19,7 @@ function coordinate(g, a, contact) {
         for (const peer of g.actors) {
             if (peer === a || peer.team !== a.team || !peer.hp || peer.human || peer.pair ||
                 peer.plan?.kind === 'sentry' || peer.crossing || peer.perch || peer.avoidFire ||
+                g.flanks?.[a.team]?.support === peer.id || g.flanks?.[a.team]?.runner === peer.id ||
                 Math.abs(peer.y - a.y) > 0.5 || !['work', 'guard', 'patrol', 'flag'].includes(peer.job)) continue;
             const d = dist(a, peer);
             if (d < range) {
@@ -56,7 +57,7 @@ function blocks(w, p, focus, h) {
     return trace(w, p.x, p.y + h, p.z, x / d, y / d, z / d, reach) < reach;
 }
 
-function cover(w, p, focus) {
+export function cover(w, p, focus) {
     if (blocks(w, p, focus, 1)) return p;
     const low = blocks(w, p, focus, 0.48);
     for (const cell of w.links[p.cell]) {
@@ -145,6 +146,10 @@ export function approachStep(w, a, goal) {
     if (p.path.at(-1) === here) p.path.pop();
     const next = p.path.at(-1);
     if (w.links[here].includes(next)) return { ...point(next), y: w.level[next] };
+    if (p.kind === 'flank') {
+        p.blocked = true;
+        return { ...point(here), y: w.level[here] };
+    }
 }
 
 function sentryPost(g, a, job, contact) {
@@ -186,18 +191,25 @@ export function teamGoal(g, a, job, goal) {
         a.plan = sentry;
         return sentry.spot;
     }
-    const focus = coordinate(g, a, sighting);
+    const op = g.flanks?.[a.team];
+    const covering = op?.support === a.id;
+    const focus = covering ? sighting || (g.time - op.seen < 3.5 && op.focus) : coordinate(g, a, sighting);
     if (!focus) {
         a.plan = null;
         return goal;
     }
     let plan = a.plan;
+    if (covering && plan?.hide && plan.settled) {
+        plan.kind = 'hold';
+        plan.turn = undefined;
+        plan.until = g.time + 0.6;
+    }
     const turn = a.pair?.since;
-    if (!plan || plan.kind === 'sentry' || plan.turn !== turn || plan.stage !== g.stage ||
+    if (!plan || plan.kind === 'flank' || plan.kind === 'sentry' || plan.turn !== turn || plan.stage !== g.stage ||
         plan.until <= g.time || !g.world.walk[plan.spot.cell] ||
         (plan.settled && plan.hide && !blocks(g.world, plan.hide, focus, plan.spot === plan.hide ? 0.48 : 1))) {
         const move = a.pair ? a.pair.lead === a.id : plan?.kind === 'hold';
-        const kind = move && !a.reload && a.hp > a.max * 0.4 ? 'advance' : 'hold';
+        const kind = !covering && move && !a.reload && a.hp > a.max * 0.4 ? 'advance' : 'hold';
         const next = position(g, a, goal, focus, kind, job === 'work');
         if (!next) {
             a.plan = null;

@@ -111,11 +111,34 @@ function replay(index, fps) {
 // only repeated reversals on consecutive 30 Hz updates of the same bot.
 function motionProbe(game) {
     const tracks = game.actors.map(() => ({}));
-    const stats = { samples: 0, repeated: 0, longestClimb: 0, shots: 0, covered: 0, proneShots: 0, paired: 0 };
+    const stats = {
+        samples: 0, repeated: 0, longestClimb: 0, shots: 0, covered: 0, proneShots: 0, paired: 0,
+        diversions: 0, flanked: 0, supported: 0, viaTunnel: 0, tunnelTrips: 0,
+    };
     function sample() {
         for (let id = game.tick % 4; id < game.actors.length; id += 4) {
             const a = game.actors[id],
                 t = tracks[id];
+            const op = game.flanks?.[a.team];
+            if (a.hp && op?.runner === id) {
+                if (op !== t.flank) {
+                    t.flank = op;
+                    t.arrived = t.screen = t.below = false;
+                    stats.diversions++;
+                }
+                const support = game.actors[op.support];
+                if (support?.hp && support.lastShot > game.time - 1 / 30 && support.plan?.hide && a.speed > 1)
+                    t.screen = true;
+                if (op.tunnel && a.y < -4) t.below = true;
+                if (!t.arrived && a.plan?.kind === 'flank' && a.plan.settled) {
+                    assert.ok((a.x - op.focus.x) * op.dx + (a.z - op.focus.z) * op.dz > 1.8);
+                    t.arrived = true;
+                    stats.flanked++;
+                    if (t.screen) stats.supported++;
+                    if (t.below) stats.viaTunnel++;
+                }
+                if (op.tunnel && a.passageTrip?.length === 4) t.sent = a.life;
+            }
             if (a.lastShot === game.time) {
                 stats.shots++;
                 if (protectedSpot(game.world, a)) stats.covered++;
@@ -149,9 +172,16 @@ function motionProbe(game) {
                 t.speed = t.turn = t.moves = t.turns = t.climbing = 0;
             }
             if (a.hp && a.y < -4 && Math.abs(a.x) > 23) {
-                if (t.entered && t.entered !== Math.sign(a.x)) stats.crossed = true;
+                if (t.entered && t.entered !== Math.sign(a.x)) {
+                    stats.crossed = true;
+                    if (t.sent === a.life) stats.tunnelTrips++;
+                    t.sent = null;
+                }
                 t.entered = Math.sign(a.x);
-            } else if (!a.hp || a.y >= 0) t.entered = 0;
+            } else if (!a.hp || a.y >= 0) {
+                t.entered = 0;
+                if (!a.hp || !a.passageTrip) t.sent = null;
+            }
             t.climbing = a.climbing && a.hp ? t.climbing + 1 : 0;
             stats.longestClimb = Math.max(stats.longestClimb, t.climbing);
             t.life = a.hp ? a.life : null;
@@ -271,6 +301,10 @@ if (!isMainThread) {
             covered: total('covered'),
             proneShots: total('proneShots'),
             secondsMovingWithStationaryPartner: Math.round(total('paired') / 30),
+            assignedFlanks: total('diversions'),
+            reachedFarSide: total('flanked'),
+            withCoveringFire: total('supported'),
+            viaTunnel: total('viaTunnel'),
         });
         assert.ok(total('covered') > total('shots') / 2, 'most attacks should be within a step of solid cover');
         console.log('Bot movement at 30 Hz', {
@@ -298,9 +332,13 @@ if (!isMainThread) {
         if (rounds >= 100 && (i === 0 || i === 4)) {
             const crossings = r.filter((x) => x.motion.crossed).length;
             console.log(sites[i].name, 'matches with bot tunnel crossings', crossings);
+            const trips = r.reduce((n, x) => n + x.motion.tunnelTrips, 0);
+            console.log(sites[i].name, 'tunnel crossings assigned on contact', trips);
+            assert.ok(trips, 'no dynamic tunnel route at ' + sites[i].name);
             assert.ok(crossings, 'no bot traversed the tunnel in self-play');
         }
         if (rounds >= 100) {
+            assert.ok(r.some(game => game.motion.supported), 'no supported flank at ' + sites[i].name);
             assert.ok(r.every(game => game.motion.paired), 'missing coordinated movement at ' + sites[i].name);
             assert.ok(r.some(game => game.motion.proneShots), 'no sentry engagement at ' + sites[i].name);
         }

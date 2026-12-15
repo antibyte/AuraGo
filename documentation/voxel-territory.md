@@ -106,6 +106,8 @@ Watch a pair in free flight. When one bot spots an opponent, a nearby teammate c
 
 Each side can assign one bot to lie in wait near an objective. Look for an open view at ground level with cover close by. The guard gets up when smoke blocks the view, an opponent gets too close or a new order calls the guard away. Rescue calls, ladders and escape from immediate danger take priority over holding a position.
 
+When an opponent holds a position, one bot can keep watch from cover while another takes a side street and approaches from behind. In **Hafenfeuer** and **Gießerei 7**, the team can send the second bot underground if the far exit offers a useful approach. You can follow the runner in Spectate. The team remembers the reported position, so moving out of sight can throw off the detour.
+
 ### Heights and cover
 
 Gold ladder symbols on **G** lead to two lookout towers and two tall houses per map. Inside each house, a corner ladder serves three upper floors. Outside, a steel ladder with yellow grips leads straight to the flat roof, 12.8 metres above the street. To climb down, return to the striped plate between the grips and hold **S**.

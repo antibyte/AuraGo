@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createMatch } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { dist } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { think, steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
+import { cover } from '../ui/js/desktop/apps/voxel-territory/teamplay.js';
 import { revive } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
 import { nearest, point, rebuild, trace, visible } from '../ui/js/desktop/apps/voxel-territory/world.js';
 
@@ -19,8 +20,8 @@ export function protectedSpot(w, a) {
     return false;
 }
 
-function street() {
-    const g = createMatch({ index: 0, botsOnly: true, seed: 1000 });
+function street(index = 0, attack = 0) {
+    const g = createMatch({ index, attack, botsOnly: true, seed: 1000 });
     g.tick = 360;
     g.time = 3;
     for (const a of g.actors) a.hp = 0;
@@ -141,9 +142,109 @@ function freshStart() {
     assert.ok(!medic.pair || medic.pair === a.pair);
 }
 
+// A stationary test actor with enough health to outlast a complete detour.
+// The observer starts in real cover. The second bot joins two seconds later.
+function strongpoint([index, attack, x, z, bx, bz, tx, tz]) {
+    const g = street(index, attack);
+    const a = place(g, 0, x, z), target = place(g, 8, tx, tz);
+    Object.assign(target, { height: 1.15, hp: 10000 });
+    const spot = { x, z, y: 0, height: 1.15, cell: nearest(g.world, x, z) };
+    const hide = cover(g.world, spot, target);
+    assert.ok(hide && visible(g.world, spot, target));
+    a.yaw = Math.atan2(tz - z, tx - x);
+    a.plan = { kind: 'hold', stage: 0, path: [], settled: true, spot, hide, until: 20 };
+    run(g, [a], 60);
+    const b = place(g, 3, bx, bz);
+    Object.assign(b, { job: attack ? 'guard' : 'work', yaw: a.yaw, passageAfter: 0, timeCheck: 10 });
+    return { g, a, b, target };
+}
+
+function flanks() {
+    const lane = [0, 0, -47, -11, -43, -9, -24, -11];
+    const tunnels = [
+        [0, 0, 4, -13, -30, -5, 22, -16],
+        [0, 1, 6, -13, 29, -11, -9, -15],
+        [4, 0, 10, 16, -40, -11, 28, 14],
+        [4, 1, -3, -10, 40, 17, -16, -11],
+    ];
+    for (const route of [lane, ...tunnels]) {
+        const { g, a, b, target } = strongpoint(route);
+        const viaTunnel = route !== lane;
+        const start = g.time;
+        run(g, [a, b], 6);
+        const op = g.flanks[a.team];
+        assert.equal(op?.runner, b.id);
+        assert.equal(op.support, a.id);
+        assert.equal(!!op.tunnel, viaTunnel);
+        let crossed = false, supporting = false;
+        for (let frame = 0; frame < 1100 && !op.route?.settled; frame += 6) {
+            run(g, [a, b], 6);
+            if (b.y < -4 && dist(b, g.world.tunnel.via) < 1.3) crossed = true;
+            if (a.lastShot > start && g.time - a.lastShot < 0.21 && a.plan?.hide && b.speed > 1) supporting = true;
+            if (!viaTunnel) assert.ok(dist(b, target) > 4, 'shortcut across the held position');
+        }
+        assert.ok(supporting, 'the observer must engage while the runner moves');
+        assert.equal(crossed, viaTunnel);
+        assert.ok(op.route?.settled && !b.crossing && !b.passageTrip && b.y === 0);
+        assert.ok((b.x - target.x) * op.dx + (b.z - target.z) * op.dz > 1.8);
+        const arrived = g.time;
+        run(g, [a, b], 54);
+        assert.ok(b.lastShot > arrived && visible(g.world, b, target), 'no clear view from the far side');
+    }
+
+    // The closer candidate has a shorter route, but should stay in place
+    // if already engaged, hurt or following a player command.
+    for (const state of ['clear', 'hit', 'engaged', 'hurt', 'order']) {
+        const { g, a, b, target } = strongpoint(lane);
+        const near = place(g, 7, -38, -9);
+        if (state === 'hit') near.hitAt = g.time;
+        if (state === 'engaged') near.target = target;
+        if (state === 'hurt') near.hp = near.max * 0.7;
+        if (state === 'order') g.order = { ids: [near.id], code: 'here', x: -47, z: -11 };
+        think(g, a);
+        assert.equal(g.flanks[a.team].runner, state === 'clear' ? near.id : b.id, state);
+    }
+
+    const { g, a, b, target } = strongpoint(lane);
+    target.speed = 4;
+    think(g, a);
+    assert.equal(g.flanks[a.team]?.runner, undefined, 'moving contact triggered a diversion');
+    target.speed = 0;
+    run(g, [a, b], 6);
+    const op = g.flanks[a.team];
+    const location = { ...op.focus };
+    g.world.smoke.push({ x: target.x, y: 1, z: target.z, radius: 5 });
+    target.z += 2;
+    run(g, [a, b], 12);
+    assert.deepEqual(op.focus, location);
+    assert.ok(!a.target && !b.target);
+    g.order = { ids: [b.id], code: 'here', x: -47, z: -11 };
+    run(g, [a, b], 6);
+    assert.ok(!b.passageTrip && b.job === 'order' && g.flanks[a.team].runner == null);
+
+    // A replacement in the same cover can take over, but an old report
+    // alone cannot keep the assignment alive through prolonged smoke.
+    const next = strongpoint(lane);
+    run(next.g, [next.a, next.b], 6);
+    const active = next.g.flanks[next.a.team];
+    next.a.hp = 0;
+    const relief = place(next.g, 2, next.a.x, next.a.z);
+    relief.plan = next.a.plan;
+    run(next.g, [relief, next.b], 30);
+    assert.equal(active.support, relief.id);
+    assert.equal(active.runner, next.b.id);
+    assert.ok(relief.plan.hide && relief.target === next.target && next.b.job === 'flank');
+    const shot = relief.lastShot;
+    next.g.world.smoke.push({ x: next.target.x, y: 1, z: next.target.z, radius: 5 });
+    run(next.g, [relief, next.b], 198);
+    assert.equal(relief.lastShot, shot);
+    assert.ok(next.g.flanks[relief.team]?.runner == null && next.b.job !== 'flank');
+}
+
 export function checkTeamplay() {
     relay();
     guardPost();
     lostCover();
     freshStart();
+    flanks();
 }

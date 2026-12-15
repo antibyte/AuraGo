@@ -1,5 +1,6 @@
 import { expose, uniformSource } from './scouting.js';
 import { bed } from './passages.js';
+import { crossingRoute, flankOrder, sighting } from './flank.js';
 import { dist, wrap, clamp } from './maps.js';
 import { visible, nearest, point, nextStep, cell, field, floorAt, focusHeight, trace } from './world.js';
 import { ability, move, fire } from './match.js';
@@ -43,7 +44,7 @@ function perceive(g, a) {
     if (best !== a.target) a.ready = g.time + 0.22 + 0.33 * (1 - a.focus) + 0.13 * (1 - g.difficulty);
     a.target = best;
     if (best) {
-        a.memory = { x: best.x, z: best.z, y: best.y, height: best.height, seen: true };
+        a.memory = sighting(g, best);
         a.lookUntil = g.time + 1.6;
     } else if (g.time > a.lookUntil) {
         // A scout's report changes facing only. Firing still requires a new sighting.
@@ -62,28 +63,18 @@ function perceive(g, a) {
         }
     }
 }
-// Reserve a single runner per side for the long flank. Route via the
-// lower floor so that a shorter street route cannot abandon it midway.
+// The regular map runner yields the passage to a contact-driven diversion.
 function passageGoal(g, a, attack) {
     const t = g.world.tunnel;
-    if (!t || g.mode === 'survival' || a.id % 8 !== 5) return;
+    if (!t) return;
     if (!a.passageTrip) {
+        if (g.mode === 'survival' || a.id % 8 !== 5 || g.flanks?.[a.team]?.runner === a.id ||
+            g.actors.some(b => b.team === a.team && b.hp && b.passageTrip)) return;
         if (a.passageAfter > g.time || a.y !== 0 || a.perch || a.crossing) return;
-        const start = t.ports[attack ? 0 : 1],
-            end = t.ports[attack ? 1 : 0];
+        const start = t.ports[attack ? 0 : 1];
         if (attack ? g.stage < 1 : g.stage >= 2) return;
         if ((a.x - start.x) * start.side < -18 && (attack || g.time > 4)) return;
-        const landing = (p) => ({ x: p.x + p.side * (Math.ceil(p.half) - 1), z: p.z, y: bed });
-        a.passageTrip = [
-            landing(start),
-            t.via,
-            landing(end),
-            {
-                x: end.x + end.side * (Math.ceil(end.half) + 1),
-                z: end.z,
-                y: 0,
-            },
-        ];
+        a.passageTrip = crossingRoute(t, attack ? 0 : 1);
     }
     const goal = a.passageTrip[0];
     if (dist(a, goal) < 1.1 && (goal.y < 0 ? a.y < -0.25 : a.y >= 0)) {
@@ -273,8 +264,6 @@ export function think(g, a) {
         const patch = vergeGoal(g, a);
         if (patch) propose(60, 'verge', patch);
     }
-    const flank = passageGoal(g, a, attack);
-    if (flank) propose(85, 'passage', flank);
     if (a.retreat?.until > g.time) propose(140, 'withdraw', a.retreat);
     if (a.y === 0 && !a.crossing && !a.perch)
         for (const f of g.world.falling) {
@@ -285,6 +274,12 @@ export function think(g, a) {
             const cell = nearest(g.world, x, z);
             if (field(g.world, a)[cell]) propose(150, 'withdraw', point(cell));
         }
+    // Finish the lip first so a flanker takes the exit path on the very
+    // same decision instead of turning back towards the shaft for one step.
+    const passage = passageGoal(g, a, attack);
+    const flank = flankOrder(g, a, job);
+    if (flank) propose(85, 'flank', flank.spot);
+    if (passage && a.passageTrip) propose(85, 'passage', passage);
     if (job === 'assist') {
         goal.owner = a.id;
         goal.reserved = g.time + 0.6;
@@ -295,7 +290,10 @@ export function think(g, a) {
         job = a.perch.rescue ? job : 'watch';
         a.recover = null;
     }
-    goal = teamGoal(g, a, job, goal);
+    if (job === 'flank') {
+        a.pair = null;
+        a.plan = flank;
+    } else goal = teamGoal(g, a, job, goal);
     const destination = nearest(g.world, goal.x, goal.z, goal.y);
     const pos = point(destination);
     if (goal.y < -0.01) pos.y = g.world.level[destination];
@@ -361,12 +359,14 @@ function route(g, a, goal, dt) {
     }
     const crossing = deckStep(g.world, a, k);
     if (crossing) return crossing;
-    const speed = (a.plan ? 2.85 : a.target ? 3.65 : 5.7) + a.tempo * 0.9;
+    // Use normal travel speed on the quiet part of a long side route.
+    const transit = a.plan?.kind === 'flank' && !a.target && dist(a, goal) > 2;
+    const speed = (a.plan && !transit ? 2.85 : a.target ? 3.65 : 5.7) + a.tempo * 0.9;
     const last = k.x === goal.x && k.z === goal.z;
     const distance = dist(a, k);
     // At a corner the normal arrival margin can leave the crouched body
     // just outside the screened cell. Finish the last part of the step.
-    const margin = a.plan?.duckUntil > g.time ? 0.035 : 0.25;
+    const margin = a.plan?.duckUntil > g.time || a.plan?.kind === 'flank' ? 0.035 : 0.25;
     const desired = last ? Math.max(0, (distance - margin) * 6) : distance / dt;
     const m = Math.min(speed, desired) / (distance || 1);
     return [(k.x - a.x) * m, (k.z - a.z) * m, 0];
@@ -464,7 +464,7 @@ export function steer(g, a, dt) {
         a.pitch += clamp(pitch - a.pitch, -dt * 4, dt * 4);
         // Finish the short dash or rescue first. Close encounters still
         // interrupt movement immediately.
-        const moving = a.speed > 1.2 && dist(a, goal) > 0.8 && dist(a, b) > 6;
+        const moving = a.speed > 1.2 && dist(a, goal) > 0.55 && dist(a, b) > 6;
         const exposed = a.plan && !a.plan.hide && dist(a, b) > 9;
         if (!moving && Math.abs(delta) < 0.11 && g.time >= a.ready && g.time >= a.next) {
             // The view can lag behind a turn beside a corner. Check the

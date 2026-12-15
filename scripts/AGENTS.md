@@ -94,6 +94,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   Test paired movement, sentry posture and release after sight loss or orders.
   Sample actual cover at shot time, stationary partners and prone shots.
   Reject two living prone bots on one side or a sliding sentry.
+  Check flanks against a stationary actor on the street and through each tunnel
+  in both directions. Count covered advances, arrivals behind the observed spot
+  and tunnel crossings initiated by a diversion separately from ordinary patrols.
   Run `npm run test:voxel-territory` for the short gate and
   `node scripts/test-voxel-territory.mjs 100` for balance and observed bot
   equipment use across the six sites. Count mortar impacts, knife hits, uniform

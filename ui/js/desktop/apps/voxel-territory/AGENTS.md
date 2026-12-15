@@ -62,6 +62,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `supplies.js` owns racks, packs, revives and radio posts. `squad.js`
   owns perception, utility decisions and movement. `teamplay.js` chooses short
   paths to cover, hands off movement between partners and assigns sentries.
+  `flank.js` groups sightings of a held position and assigns a covered observer
+  and a runner. It shares the ordered tunnel waypoints with the regular runner.
   `worker.js` schedules the simulation.
 - `scene.js`, `scenery.js` and `units.js` draw the world and animated figures.
   `muzzle.js` draws short flashes, light and fading wisps from new shot and launch
@@ -113,6 +115,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   after damage. Keep orders, rescues, crossings and hazard avoidance responsive.
   Allow one stationary prone bot per side when a protected post offers low
   sight lines and enough floor space. Release it when the task or view changes.
+- Keep one active diversion per team. Prefer a healthy partner already off to
+  the side and free of recent contact. Use a fixed observed location and actual
+  walk links for the side route. Require a useful exit and a reachable approach
+  for a tunnel diversion. Hand off observation on a fresh sighting. Release
+  obsolete assignments without reversing an active climb underground.
 - Blend braking with separation, retain the chosen side of a detour and
   derive idle turns from sustained actual movement. Finish a bot's ladder
   traversal on its chosen floor before replanning or changing direction.
@@ -235,7 +242,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   tunnel traversal in both directions, slab occlusion, fall damage, revival radio,
   wagon sight lines, blast occlusion, drum chains and staged crate damage.
   Teamplay checks exercise alternating moves, sight loss, a stationary prone
-  guard and release on a new order. Verify that most shots in the long run
+  guard and release on a new order. Check a street diversion and both directions
+  in each tunnel through arrival and reacquisition from the far side.
+  Verify that most shots in the long run
   have solid cover at the actor or one reachable step away.
   Presentation checks cover facade clearance, volumetric blasts, private outlines,
   flag geometry, room clearances, the cathedral crossing, belfry shaft and individual
