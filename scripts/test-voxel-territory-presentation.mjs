@@ -17,7 +17,9 @@ import { frontage } from '../ui/js/desktop/apps/voxel-territory/district.js';
 import { landmarkDetail } from '../ui/js/desktop/apps/voxel-territory/landmarks.js';
 import { observerControls } from '../ui/js/desktop/apps/voxel-territory/observer.js';
 import { playback, follow } from '../ui/js/desktop/apps/voxel-territory/playback.js';
-import { blast } from '../ui/js/desktop/apps/voxel-territory/devices.js';
+import { blast, equipmentTick } from '../ui/js/desktop/apps/voxel-territory/devices.js';
+import { streetscape } from '../ui/js/desktop/apps/voxel-territory/streetview.js';
+import { breach, streetHeight } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
 import { excavation } from '../ui/js/desktop/apps/voxel-territory/excavation.js';
 import { sootField } from '../ui/js/desktop/apps/voxel-territory/soot.js';
 import { Batch, machinery, masonry, windowRows } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
@@ -973,6 +975,72 @@ function meshCuts() {
     scene.traverse(m => m.geometry?.dispose());
     material.dispose();
 }
+function streetDamage() {
+    const g = createMatch({index: 0, mode: 'panzerfaust'}), w = g.world;
+    const view = createMatch({index: 0, mode: g.mode}).world;
+    const scene = new Scene(), material = new MeshBasicMaterial(), history = {};
+    const cut = view.carving = excavation(view, Batch);
+    const render = highGround(view, scene, material, material, [], null, history);
+    const batch = new Batch(null, cut);
+    const car = w.street.find(o => o.model === 'car');
+    const stall = w.street.find(o => o.model === 'stall');
+    for (const o of [car, stall]) streetscape(o, 0, batch, batch);
+    batch.finish(scene, material);
+    const {x, z} = car;
+    const ray = (world, u, y) => trace(world, x + u, y, z + 2, 0, 0, -1, 4);
+    const hit = (x, y, z) => {
+        g.time++;
+        blast(g, {owner: 0, team: 0, kind: 'launcher', x, y, z});
+        const s = snapshot(g);
+        cut.sync(s.cuts, s.events);
+        render(s, g.time + .2, s.events, false);
+        assert.equal(view.cuts.length, w.cuts.length);
+        for (const id of [...car.sections, ...stall.sections])
+            assert.deepEqual(view.walls[id].solids, w.walls[id].solids, 'collision replay diverged');
+        return history.showers.at(-1).stones;
+    };
+    const strike = () => hit(x + .7, 1.04, z + 1.05);
+    const farSide = ray(w, -1.2, .9);
+    assert.ok(ray(w, .4, 1.34) < 2);
+    const metal = strike();
+    assert.ok(metal.some(b => b.material === 'metal'));
+    assert.ok(metal.some(b => b.path.length > 1 && b.path.at(-1).resting));
+    assert.equal(ray(w, .4, 1.34), 4, 'the struck end should be open');
+    assert.equal(ray(w, -1.2, .9), farSide, 'undamaged side vanished');
+    assert.ok(!w.debris.length && !clear(w, x + .65, z));
+    strike();
+    assert.equal(ray(w, -1.2, .9), 4);
+    assert.ok(ray(w, -1.2, .3) < 2 && w.debris.length === 1, 'wreck lost low cover or fire');
+    g.actors[0].way = [1];
+    strike();
+    assert.ok(clear(w, x + .65, z) && clear(view, x + .65, z));
+    assert.equal(g.actors[0].way, null, 'opening did not invalidate routes');
+    assert.equal(w.debris.length, 1, 'wreck ignited more than once');
+    assert.ok(!stall.stress);
+    const wood = hit(stall.x, .6, stall.z + .9);
+    assert.ok(wood.some(b => b.material === 'wood'));
+    const root = w.walls[stall.owner];
+    assert.ok(root.pending && !root.gone && root.solids.length);
+    assert.ok(stall.sections.slice(1).every(id => !w.walls[id].solids.length));
+    g.time += .28;
+    equipmentTick(g, .01);
+    assert.ok(root.gone, 'destroyed stall still blocks movement');
+    const ground = {x: -55, y: 0, z: 0, kind: 'launcher'};
+    breach(w, ground);
+    const last = w.cuts.length;
+    assert.ok(streetHeight(w, -55, 0) < 0);
+    breach(w, ground);
+    assert.equal(w.cuts.length, last, 'identical floor contacts grew the cut log');
+    scene.traverse(m => {
+        m.geometry?.dispose();
+        if (m.isInstancedMesh) {
+            m.material.dispose();
+            m.dispose();
+        }
+    });
+    material.dispose();
+}
+
 function impacts() {
     const g = createMatch({index: 0}), view = createMatch({index: 0}).world;
     const scene = new Scene(), material = new MeshBasicMaterial(), history = {};
@@ -1264,6 +1332,7 @@ export async function checkPresentation() {
     furnishedRooms();
     firingEffects();
     impacts();
+    streetDamage();
     cameras();
     observerFlight();
     meshCuts();

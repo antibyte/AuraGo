@@ -24,6 +24,8 @@ self.onmessage = ({ data }) => {
     } else if (!game || game.botsOnly) {
         // Observers may start or pause but never act for any roster slot.
         return;
+    } else if (game.mode === 'panzerfaust' && (data.kind === 'role' || data.kind === 'slot')) {
+        return;
     } else if (data.kind === 'role') {
         game.role = data.role;
         game.baseSpawn = !!data.baseSpawn;

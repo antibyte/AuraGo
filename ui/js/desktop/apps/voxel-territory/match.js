@@ -1,4 +1,4 @@
-import { roles, STEP, rank, random, clamp, dist, wrap, spawns } from './maps.js';
+import { roles, STEP, rank, random, clamp, dist, wrap, spawns, arena, PANZER_SECONDS } from './maps.js';
 import { makeWorld, rebuild, nearest, point, floorAt, sweep, clear, trace, visible, withinReach } from './world.js';
 import { placeConvoy } from './convoy.js';
 import { changeUniform, expose } from './scouting.js';
@@ -23,7 +23,7 @@ import {
 import { provisions, collect, dropPack, revive, supplyAlly, postTick } from './supplies.js';
 
 import { climbAccess, approach } from './landscape.js';
-import { loadout, profile, slots, finishReload, reload } from './loadout.js';
+import { loadout, profile, slots, finishReload, reload, LAUNCH_INTERVAL } from './loadout.js';
 import { activate, equipmentView, equipmentTick, impactCover } from './devices.js';
 const names = [
     'Rook',
@@ -56,6 +56,7 @@ export function createMatch({
     mode = 'objective',
     attack = index % 2,
 } = {}) {
+    const launcherOnly = mode === 'panzerfaust';
     const world = makeWorld(index),
         site = world.site;
     const g = {
@@ -89,8 +90,8 @@ export function createMatch({
         order: null,
         spot: null,
         player: team * 8,
-        xp: mode === 'survival' ? emptySkills() : Object.assign(emptySkills(), xp),
-        role,
+        xp: arena(mode) ? emptySkills() : Object.assign(emptySkills(), xp),
+        role: launcherOnly ? 0 : role,
         revived: 0,
         actions: 0,
         score: [0, 0],
@@ -103,7 +104,8 @@ export function createMatch({
             id,
             name: names[id],
             team: id >> 3,
-            role: player ? role : roster[id % 8],
+            launcherOnly,
+            role: launcherOnly ? 0 : player ? role : roster[id % 8],
             human: player,
             xp: player ? g.xp : emptySkills(),
             kills: 0,
@@ -124,14 +126,15 @@ export function createMatch({
         };
         g.actors.push(a);
     }
-    if (mode === 'survival') {
-        g.duration = 180;
+    if (arena(mode)) {
+        g.duration = launcherOnly ? PANZER_SECONDS : 180;
+        if (launcherOnly) g.packs = g.packs.filter(p => p.kind === 'health');
         world.open = true;
         rebuild(world);
     }
     for (const a of g.actors) spawn(g, a);
-    changeStage(g, 0);
-    if (mode === 'survival') g.objective = { x: 0, z: 0, kind: 'survival' };
+    if (arena(mode)) g.objective = { x: 0, z: 0, kind: mode };
+    else changeStage(g, 0);
     event(g, 'radio', g.actors[g.player], 'start');
     return g;
 }
@@ -171,7 +174,6 @@ function spawn(g, a) {
         helmet: true,
         headshot: false,
         fall: null,
-        slot: 3,
         releaseFire: false,
         ...loadout(a, extra),
         limit,
@@ -236,7 +238,7 @@ function spawn(g, a) {
     });
     // Pick a clear first view from the deployment cell even in a doorway.
     if (a.human) {
-        const [tx, tz] = g.mode === 'survival' ? [0, 0] : g.world.site.route[g.stage];
+        const [tx, tz] = arena(g.mode) ? [0, 0] : g.world.site.route[g.stage];
         const target = Math.atan2(tz - a.z, tx - a.x);
         let best = -Infinity;
         for (let i = -12; i <= 12; i++) {
@@ -272,7 +274,7 @@ function changeStage(g, n) {
     g.order = null;
 }
 export function giveOrder(g, code, x, z) {
-    if (g.botsOnly) return;
+    if (g.botsOnly || (g.mode === 'panzerfaust' && (code === 'medic' || code === 'supply'))) return;
     const p = g.actors[g.player];
     if (!p.hp && (!p.down || code !== 'medic')) return;
     if (g.winner !== -1 || !['medic', 'supply', 'here', 'help'].includes(code)) return;
@@ -359,6 +361,7 @@ function swing(g, a) {
 
 export function fire(g, a, spread = 0) {
     if (a.climbing || a.next > g.time || a.reload > 0 || a.hp <= 0 || a.lean || (a.prone && a.speed > 0)) return;
+    if (a.launcherOnly) return activate(g, a, 'launcher');
     if (a.slot === 1) return swing(g, a);
     if (a.slot !== 2 && a.slot !== 3) return;
     if (!(a.slot === 2 ? a.pistol : a.ammo)) {
@@ -415,7 +418,7 @@ function fallenContact(a, b, dx, dy, dz, range) {
 
 export function ability(g, a) {
     const r = a.role;
-    if (a.skillAt > g.time || a.hp <= 0) return false;
+    if (a.launcherOnly || a.skillAt > g.time || a.hp <= 0) return false;
     if (r === 1 || r === 3) {
         if (!a.human) return supplyAlly(g, a);
         if (r === 1 && revive(g, a)) return true;
@@ -554,6 +557,12 @@ function control(g, p, c) {
         c.reload = c.skill = false;
         return;
     }
+    if (p.launcherOnly) {
+        c.slot = 0;
+        c.reload = c.skill = p.using = false;
+        if (c.shoot) fire(g, p);
+        return;
+    }
     if (c.slot) {
         const request = c.slot === 7 && p.role === 2 ? 10 : c.slot === 9 ? 7 : c.slot;
         if (request === 5 && p.role === 1 && p.slot === 5 && rank(p.xp[1]) >= 4) p.slot = 8;
@@ -690,7 +699,10 @@ export function step(g, c = {}) {
     g.time = g.tick * STEP;
     if (g.tick === (g.duration - 60) * 120) event(g, 'radio', g.actors[g.player], 'last');
     if (g.time >= g.duration) {
-        if (g.mode === 'survival') {
+        if (g.mode === 'panzerfaust') {
+            const [blue, red] = g.score;
+            finish(g, blue === red ? 2 : +(red > blue));
+        } else if (g.mode === 'survival') {
             const alive = [0, 0];
             for (const a of g.actors) if (a.hp) alive[a.team]++;
             finish(g, alive[0] === alive[1] ? 2 : +(alive[1] > alive[0]));
@@ -711,7 +723,7 @@ export function step(g, c = {}) {
             }
             if (a.down && g.time + 1e-8 >= a.down) joinWave(g, a);
             if (a.respawn && g.time + 1e-8 >= a.respawn) {
-                if (a.human && a.role !== g.role) {
+                if (a.human && !a.launcherOnly && a.role !== g.role) {
                     a.role = g.role;
                     for (const b of g.actors) if (b.team === a.team) health(g, b);
                 }
@@ -742,7 +754,7 @@ export function step(g, c = {}) {
             const alive = [0, 0];
             for (const a of g.actors) if (a.hp) alive[a.team]++;
             if (!alive[0] || !alive[1]) finish(g, alive[0] ? 0 : alive[1] ? 1 : 2);
-        } else {
+        } else if (g.mode !== 'panzerfaust') {
             postTick(g, 0.05);
             objectiveTick(g, 0.05);
             placeConvoy(g.world, g.objective);
@@ -793,7 +805,7 @@ export function snapshot(g, cutOffset = 0) {
         height: a.height,
         ammo: a.ammo,
         reserve: a.reserve,
-        charge: a.charge,
+        charge: a.launcherOnly ? clamp(1 - (a.next - g.time) / LAUNCH_INTERVAL, 0, 1) : a.charge,
         energy: a.energy,
         shield: a.shield,
         pace: a.walking,

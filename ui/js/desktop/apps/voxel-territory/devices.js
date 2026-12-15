@@ -1,10 +1,11 @@
 import { ignite, blastCloud } from './heat.js';
+import { exposedProps, fractureProp } from './object-damage.js';
 import { structureTick } from './collapse.js';
 import { damageLadders } from './ladder-damage.js';
 import { applyCut, chipAt, breach, streetHeight } from './erosion.js';
 import { rank, clamp, dist } from './maps.js';
 import { event, points, suffer, SENSE } from './rules.js';
-import { gear } from './loadout.js';
+import { gear, LAUNCH_INTERVAL } from './loadout.js';
 import { softGround } from './verges.js';
 import { floorAt, rebuild, visible, trace, clear, withinReach } from './world.js';
 import { opening, vaultBottom } from './passages.js';
@@ -42,7 +43,8 @@ export function blast(g, p) {
     const [range, power] = effects[p.kind];
     // Resolve the event before casualties, then attach the actual cuts and hit positions.
     const underground = w.tunnel && p.y < 0 && p.y < streetHeight(w, p.x, p.z) - 0.001;
-    const masonry = underground || p.kind === 'launcher' || p.kind === 'mortar' || p.kind === 'fuel'
+    const objects = underground || p.kind === 'mine' ? [] : exposedProps(w, p, range * 0.55, endpoint);
+    const masonry = objects.length || underground || p.kind === 'launcher' || p.kind === 'mortar' || p.kind === 'fuel'
         ? { first: w.cuts.length } : null;
     const strikes = [];
     const source = { x: p.x, y: p.y, z: p.z, radius: range, code: p.kind };
@@ -62,7 +64,7 @@ export function blast(g, p) {
     const destroyed = [],
         crates = [];
     for (const b of w.fragile) {
-        if (b.gone || (p.kind === 'mine' && !b.fuel) || (p.kind === 'grenade' && b.kind === 'panel')) continue;
+        if (b.gone || b.assembly || (p.kind === 'mine' && !b.fuel) || (p.kind === 'grenade' && b.kind === 'panel')) continue;
         const x = clamp(p.x, b.x0, b.x1),
             z = clamp(p.z, b.z0, b.z1),
             y = clamp(p.y, b.y, b.y + b.h);
@@ -74,7 +76,16 @@ export function blast(g, p) {
         else destroyed.push(b);
     }
     const first = w.cuts.length;
-    const opened = breach(w, p);
+    let opened = breach(w, p);
+    for (const hit of objects) {
+        const { obj, root } = hit;
+        const previous = obj.stress || 0;
+        const force = power * (1 - hit.distance / (range * 0.65)) ** 2;
+        if (fractureProp(w, hit, force)) opened = true;
+        if (obj.wood && obj.stress >= 1) schedule(g, root, owner, 0.24);
+        if (!obj.wood && previous < 1.45 && obj.stress >= 1.45)
+            ignite(w, { ...root, id: obj.owner, fuel: true }, g.time);
+    }
     damageLadders(g, first, destroyed, p);
     if (masonry) {
         masonry.end = w.cuts.length;
@@ -143,6 +154,7 @@ function reactions(g) {
         b.pending = false;
         if (b.gone) continue;
         if (b.fuel) detonate(g, b, owner);
+        else if (b.assembly) breakCover(g, [b]);
         else wearCrate(g, b, owner, b.x, 0);
     }
 }
@@ -226,8 +238,9 @@ export function mineSite(g, a) {
 
 export function activate(g, a, item = gear(a), target = null) {
     if (a.next > g.time || a.reload || a.hp <= 0 || a.lean || !Object.hasOwn(costs, item)) return false;
+    if (a.launcherOnly && (item !== 'launcher' || a.climbing || (a.prone && a.speed > 0))) return false;
     if (item === 'satchel' && takedown(g, a)) return true;
-    const cost = costFor(item, rank(a.xp[a.role]));
+    const cost = a.launcherOnly ? 0 : costFor(item, rank(a.xp[a.role]));
     if (a.charge < cost || (item === 'grenade' && !a.grenades) || (item === 'launcher' && !a.rockets)) return false;
     const w = g.world;
     const p = { owner: a.id, team: a.team, kind: item, x: a.x, z: a.z, y: a.y + 0.11, height: 0.21 };
@@ -251,15 +264,16 @@ export function activate(g, a, item = gear(a), target = null) {
         } else velocity(p, a, item, a.pitch, g.time);
         g.shells.push(p);
         if (item === 'grenade') a.grenades--;
-        if (item === 'launcher') a.rockets--;
+        if (item === 'launcher' && !a.launcherOnly) a.rockets--;
     }
-    a.next = g.time + 0.72;
-    a.releaseFire = true;
+    a.next = g.time + (a.launcherOnly ? LAUNCH_INTERVAL : 0.72);
+    a.releaseFire = !a.launcherOnly;
+    if (a.launcherOnly) a.lastShot = g.time;
     a.shield = 0;
     if (item !== 'smoke') a.disguise = 0;
     a.charge = Math.max(0, a.charge - cost);
     event(g, item === 'launcher' || item === 'mortar' ? 'launch' : 'skill', a, item);
-    if (a.human && item !== 'mortar' && item !== 'satchel' && item !== 'mine') a.slot = 3;
+    if (a.human && !a.launcherOnly && item !== 'mortar' && item !== 'satchel' && item !== 'mine') a.slot = 3;
     return true;
 }
 // A fixed animation curve in normalized game time. The preview and the

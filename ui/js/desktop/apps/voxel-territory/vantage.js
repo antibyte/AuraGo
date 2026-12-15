@@ -37,14 +37,14 @@ export function station(g, a, job, goal) {
             a.perch.stage !== g.stage ||
             (job === 'order' && !a.perch.rescue) ||
             a.hp < 32 ||
-            (!a.ammo && !a.reserve))
+            (!a.launcherOnly && !a.ammo && !a.reserve))
     )
         a.perch.returning = true;
     if (a.perch?.returning && !a.crossing && a.y < 0.03) {
         a.perch = null;
         a.seekAt = g.time + 20;
     }
-    if (!a.perch && !a.crossing && a.y < 0.05 && a.hp >= 32 && (a.ammo || a.reserve)) {
+    if (!a.perch && !a.crossing && a.y < 0.05 && a.hp >= 32 && (a.launcherOnly || a.ammo || a.reserve)) {
         let next;
         if ((job === 'assist' || job === 'order') && goal.y >= 3.2) {
             const s = g.world.structures.find((s) =>

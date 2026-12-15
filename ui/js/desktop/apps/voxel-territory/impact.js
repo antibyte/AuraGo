@@ -1,5 +1,5 @@
 import { random, clamp } from './maps.js';
-import { floorAt, clear } from './world.js';
+import { floorAt, clear, trace } from './world.js';
 import { fallMotion, heading } from './fall.js';
 
 // All randomness is cosmetic. Derive trajectories once from world coordinates,
@@ -21,6 +21,54 @@ function spray(world, target, time, x, y, z, fromX, fromZ) {
         });
     }
     return { time, target, x, y, z, floor, drops };
+}
+
+// Sample parabolic motion in short chords once per shower. Keep only the
+// contacts so replaying the animation is independent of frame rate.
+// Width, height, depth, normal restitution and retained tangential speed.
+const fragments = {
+    stone: [1, 0.78, 0.93, 0.22, 0.54],
+    wood: [1.84, 0.38, 0.48, 0.31, 0.61],
+    metal: [1.29, 0.31, 0.9, 0.38, 0.69],
+    soil: [0.83, 0.57, 0.76, 0.09, 0.31],
+};
+
+function trajectory(world, rock) {
+    const [, height, , rebound, friction] = fragments[rock.material];
+    const radius = rock.size * height * 0.5;
+    let { x, y, z, vx, vy, vz, spin } = rock;
+    let at = 0, angle = 0;
+    const path = [{ x, y, z, vx, vy, vz, at, angle, spin }];
+    for (let t = 0; t < 2.1 && path.length < 4;) {
+        const dt = 0.12;
+        const dy = vy - 6 * dt;
+        const speed = Math.hypot(vx, dy, vz) || 0.001;
+        const hit = {};
+        const distance = trace(world, x, y, z, vx / speed, dy / speed, vz / speed, speed * dt, hit);
+        const contact = distance < speed * dt;
+        const step = contact ? distance / speed : dt;
+        x += vx * step;
+        y += dy * step;
+        z += vz * step;
+        vy -= 12 * step;
+        t += step;
+        if (!contact) continue;
+        // The street and crater floor clip the ray without a wall ID.
+        const axis = hit.distance === distance ? hit.axis : 1;
+        const resting = axis === 1 && vy < 0 && (-vy * rebound < 0.85 || path.length === 3);
+        if (axis === 0) x -= Math.sign(vx) * radius;
+        if (axis === 1) y -= Math.sign(dy) * radius;
+        if (axis === 2) z -= Math.sign(vz) * radius;
+        angle += spin * (t - at);
+        at = t;
+        vx *= axis === 0 ? -rebound : friction;
+        vy *= axis === 1 ? -rebound : friction;
+        vz *= axis === 2 ? -rebound : friction;
+        spin *= -friction;
+        path.push({ x, y, z, vx, vy, vz, at, angle, spin, resting });
+        if (resting) break;
+    }
+    return path;
 }
 
 function scatter(world, e) {
@@ -56,22 +104,20 @@ function scatter(world, e) {
             const space = e.ceiling - y - size;
             vy = space < 0 ? -Math.abs(vy) : Math.min(vy, Math.sqrt(24 * space));
         }
-        const floor = Math.min(y, floorAt(world, x, z, y)) + size * 0.38;
-        const impact = (vy + Math.sqrt(vy * vy + 24 * Math.max(0, y - floor))) / 12;
-        stones.push({
+        const rock = {
             x,
             y,
             z,
             vx: acrossX ? tangent : normal,
             vz: acrossX ? normal : tangent,
             vy,
-            floor,
-            impact,
-            bounce: clamp((12 * impact - vy) * 0.21, 0.45, 2.1),
+            material: b[7] || 'stone',
             size,
             spin: (rnd() - 0.5) * 18,
             color: b[6],
-        });
+        };
+        rock.path = trajectory(world, rock);
+        stones.push(rock);
     }
     return stones;
 }
@@ -193,21 +239,23 @@ export function impactEffects(world, pool, voxel, history) {
         for (const p of showers) {
             const age = Math.max(0, t - p.time);
             for (const b of p.stones) {
-                const after = Math.max(0, age - b.impact);
-                const travel = Math.min(b.impact, age) + 0.34 * Math.min(after, b.bounce / 6);
-                const y =
-                    after > 0 ? b.floor + Math.max(0, after * (b.bounce - 6 * after)) : b.y + age * (b.vy - 6 * age);
-                const size = b.size * Math.min(1, (2.1 - age) / 0.43);
+                let i = b.path.length - 1;
+                while (i && b.path[i].at > age) i--;
+                const leg = b.path[i];
+                const dt = leg.resting ? 0 : age - leg.at;
+                const [w, h, d] = fragments[b.material];
+                const size = b.size * Math.min(1, (2.1 - age) / 0.43, i === 3 ? 1 - dt / 0.14 : 1);
+                if (size <= 0) continue;
                 voxel(
                     rubble,
-                    b.x + b.vx * travel,
-                    y,
-                    b.z + b.vz * travel,
-                    size,
-                    size * 0.78,
-                    size * 0.93,
+                    leg.x + leg.vx * dt,
+                    leg.y + dt * (leg.vy - 6 * dt),
+                    leg.z + leg.vz * dt,
+                    size * w,
+                    size * h,
+                    size * d,
                     b.color,
-                    b.spin * travel,
+                    leg.angle + leg.spin * dt,
                 );
             }
         }

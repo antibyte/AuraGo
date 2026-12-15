@@ -2,7 +2,7 @@ import * as T from 'three';
 import { gear } from './loadout.js';
 import { Batch } from './scenery.js';
 import { provisions } from './supplies.js';
-import { clamp } from './maps.js';
+import { clamp, arena } from './maps.js';
 
 const olive = 0x5d6243,
     edge = 0x252f2c,
@@ -67,11 +67,13 @@ function model(build) {
 
 export function fieldStores(scene, index) {
     const { packs, post } = provisions(index);
-    const racks = new Batch(),
-        marks = new Batch();
+    const healthRack = new T.Group(), ammoRack = new T.Group();
+    scene.add(healthRack, ammoRack);
+    const stands = { health: [new Batch(), new Batch()], ammo: [new Batch(), new Batch()] };
     for (const pack of packs) {
         if (!pack.rack) continue;
         const { x, z, kind } = pack;
+        const [racks, marks] = stands[kind];
         const ink = kind === 'health' ? teal : gold;
         racks.box(x, 0.33, z, 0.48, 0.65, 0.71, edge);
         racks.box(x, 0.35, z, 0.51, 0.51, 0.65, olive);
@@ -83,8 +85,13 @@ export function fieldStores(scene, index) {
             else for (const s of [-1, 1]) marks.box(x + k * 0.27, 0.32 + s * 0.092, z, 0.015, 0.038, 0.24, ink);
         }
     }
-    racks.finish(scene, new T.MeshLambertMaterial({ vertexColors: true }));
-    marks.finish(scene, new T.MeshBasicMaterial({ vertexColors: true }), false);
+    const casing = new T.MeshLambertMaterial({ vertexColors: true });
+    const symbol = new T.MeshBasicMaterial({ vertexColors: true });
+    for (const [kind, stand] of [['health', healthRack], ['ammo', ammoRack]]) {
+        const [racks, marks] = stands[kind];
+        racks.finish(stand, casing);
+        marks.finish(stand, symbol, false);
+    }
     const radio = model((box) => {
         box(0, 0.37, 0, 0.92, 0.73, 0.6, 0x68513c);
         box(0, 0.76, 0, 1, 0.08, 0.68, webbing);
@@ -115,10 +122,11 @@ export function fieldStores(scene, index) {
     return (s, t) => {
         const owner = s.post?.owner;
         signal.material.color.set(owner === 0 ? 0xffbd63 : owner === 1 ? 0x68b4ff : 0x988d79);
-        radio.visible = signal.visible = s.mode !== 'survival';
+        radio.visible = signal.visible = !arena(s.mode);
+        ammoRack.visible = s.mode !== 'panzerfaust';
         groups.ammo.count = groups.health.count = 0;
         for (const p of s.packs || packs) {
-            if (p.owner === -1 && t < p.ready) continue;
+            if ((!ammoRack.visible && p.kind === 'ammo') || (p.owner === -1 && t < p.ready)) continue;
             const group = groups[p.kind];
             const f = p.origin ? clamp((t - p.born) / (p.ready - p.born), 0, 1) : 1;
             const y = p.y + (p.rack ? 0.677 : 0.018);

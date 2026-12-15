@@ -1,7 +1,7 @@
 import { expose, uniformSource } from './scouting.js';
 import { bed } from './passages.js';
 import { crossingRoute, flankOrder, sighting } from './flank.js';
-import { dist, wrap, clamp } from './maps.js';
+import { dist, wrap, clamp, arena } from './maps.js';
 import { visible, nearest, onStreet, point, nextStep, cell, field, floorAt, focusHeight, trace } from './world.js';
 import { ability, move, fire } from './match.js';
 import { chooseWeapon, useEquipment, vergeGoal } from './tactics.js';
@@ -68,7 +68,7 @@ function passageGoal(g, a, attack) {
     const t = g.world.tunnel;
     if (!t) return;
     if (!a.passageTrip) {
-        if (g.mode === 'survival' || a.id % 8 !== 5 || g.flanks?.[a.team]?.runner === a.id ||
+        if (arena(g.mode) || a.id % 8 !== 5 || g.flanks?.[a.team]?.runner === a.id ||
             g.actors.some(b => b.team === a.team && b.hp && b.passageTrip)) return;
         if (a.passageAfter > g.time || !onStreet(g.world, a) || a.perch || a.crossing) return;
         const start = t.ports[attack ? 0 : 1];
@@ -182,7 +182,7 @@ export function think(g, a) {
         }
     }
     // Prefer a nearby bag over a long retreat. Empty reserves make supply urgent.
-    const empty = !a.ammo && !a.reserve;
+    const empty = !a.launcherOnly && !a.ammo && !a.reserve;
     const holding = !attack && dist(a, o) < 6 && a.target && a.hp > 35 && !empty;
     const hurt = a.hp < a.max * 0.72;
     if (!holding && (hurt || a.reserve < primary[a.role].clip || (a.role === 1 && !a.syringes))) {
@@ -198,13 +198,13 @@ export function think(g, a) {
                 propose(empty ? 107 - d * 0.25 : 74 - d * 1.3, 'pickup', p);
         }
     }
-    const survival = g.mode === 'survival';
-    if (!survival && g.post.owner !== a.team && !a.target) {
+    const skirmish = arena(g.mode);
+    if (!skirmish && g.post.owner !== a.team && !a.target) {
         const d = dist(a, g.post);
         const sabotage = a.role === 4 && g.post.owner >= 0;
         if ((a.role === 2 || sabotage) && d < 15) propose(76 - d, 'post', g.post);
     }
-    if (!survival && g.flag !== a.team && slot === 4 && g.stage < 2) {
+    if (!skirmish && g.flag !== a.team && slot === 4 && g.stage < 2) {
         const [x, z] = g.world.site.flag;
         propose(63, 'flag', { x, z });
     }
@@ -212,13 +212,14 @@ export function think(g, a) {
         if (attack && o.broken && a.role === 2) propose(109, 'repair', o);
         if (!attack && !o.broken && a.role === 4 && dist(a, o) < 16) propose(72, 'disable', o);
     }
-    if (survival) {
+    if (skirmish) {
+        const radius = a.launcherOnly ? 9 + (slot % 4) * 3 : 8;
         const regroup =
             a.memory && a.lookUntil > g.time
                 ? a.memory
                 : {
-                      x: Math.cos(slot * 2.4 + Math.floor(g.time / 10)) * 8,
-                      z: Math.sin(slot * 2.4 + Math.floor(g.time / 10)) * 8,
+                      x: Math.cos(slot * 2.4 + Math.floor(g.time / 10)) * radius,
+                      z: Math.sin(slot * 2.4 + Math.floor(g.time / 10)) * radius,
                   };
         propose(55, 'patrol', regroup);
     } else if (attack) {

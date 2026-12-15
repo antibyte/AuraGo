@@ -101,8 +101,14 @@ export function streetPlan(index, box) {
     return plans[index].map(([x, z, turn], i) => {
         const model = models[i],
             sign = (i + index) % 2 ? -1 : 1;
+        const parts = [];
+        const section = (...args) => {
+            const b = box(...args);
+            parts.push(b);
+            return b;
+        };
         const body = (u, length, width, h, kind = 'vehicle', y = 0) =>
-            box(
+            section(
                 x + (turn ? 0 : u * sign),
                 z + (turn ? u * sign : 0),
                 turn ? width : length,
@@ -144,7 +150,7 @@ export function streetPlan(index, box) {
                 body(0, 3.33, 2.24, 0.42, 'awning', 2.55).parent = part;
                 for (const k of [-1, 1])
                     for (const s of [-1, 1]) {
-                        box(
+                        section(
                             x + k * (turn ? 0.74 : 1.4),
                             z + s * (turn ? 1.4 : 0.74),
                             0.09,
@@ -157,6 +163,12 @@ export function streetPlan(index, box) {
                 break;
         }
         const obj = { model, turn, x, z, sign, i };
+        if (parts.length) {
+            obj.owner = parts[0].serial;
+            obj.sections = parts.map(b => b.serial);
+            obj.wood = !!part;
+            for (const b of parts) b.assembly = obj;
+        }
         if (part) part.decor = obj;
         return obj;
     });

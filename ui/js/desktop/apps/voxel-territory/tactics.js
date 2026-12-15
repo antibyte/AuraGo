@@ -8,7 +8,7 @@ import { event } from './rules.js';
 // A bot can switch to its sidearm under pressure. Reload the primary once
 // the contact is gone, without repeatedly cancelling a reload in progress.
 export function chooseWeapon(g, a) {
-    if (a.reload > 0) return;
+    if (a.launcherOnly || a.reload > 0) return;
     const close = a.target && dist(a, a.target) < 8;
     const pistol = (a.pistol || a.spare) && ((!a.ammo && (!a.reserve || close)) || (a.role === 4 && close && a.pistol));
     const slot = close && dist(a, a.target) < (a.slot === 1 ? 1.6 : 1.36) ? 1 : pistol ? 2 : 3;
@@ -186,6 +186,8 @@ export function vergeGoal(g, a) {
 }
 
 export function useEquipment(g, a) {
+    // The launcher is the primary here. The normal steering pass owns firing.
+    if (a.launcherOnly) return false;
     if (
         a.climbing ||
         a.using ||

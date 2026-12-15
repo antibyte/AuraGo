@@ -43,7 +43,7 @@ export function subtract(pieces, hole) {
     return next;
 }
 export const bounds = (a) => [a.x0, a.y, a.z0, a.x1, a.y + a.h, a.z1];
-export const FALL = 4, RUBBLE = 5, PAVING = 6, LADDER = 7;
+export const FALL = 4, RUBBLE = 5, PAVING = 6, LADDER = 7, FRACTURE = 8;
 const brick = new Set(['wall', 'arch', 'sill', 'upperWall', 'lowerWall', 'panel', 'furniture', 'rubble']);
 const structure = new Set(['wall', 'arch', 'sill', 'upperWall', 'lowerWall', 'furniture', 'landing', 'loft', 'rail', 'pillar']);
 const chip = new Set([
@@ -124,7 +124,20 @@ export function streetHeight(w, x, z) {
 // The compact edit log belongs to this match and leg. The worker transfers
 // only its new tail. A rebuilt view can replay the full sequence locally.
 export function applyCut(w, c) {
-    if (c[7] === PAVING) {
+    if (c[7] === FRACTURE) {
+        // A rendered prop can span several boxes with air between them.
+        for (const id of w.walls[c[6]].assembly.sections) {
+            const part = w.walls[id];
+            if (!overlaps(bounds(part), c)) continue;
+            indexHole(part, c);
+            part.solids = subtract(part.solids || [bounds(part)], c);
+        }
+    } else if (c[7] === PAVING) {
+        // A held trigger can hit the same crater hundreds of times. Skip
+        // strips entirely inside a previous cut before growing the replay log.
+        const existing = w.paving?.holes.get(key(c[0], -0.01, c[2]));
+        if (existing?.some(b => b[0] <= c[0] && b[1] <= c[1] && b[2] <= c[2] &&
+            b[3] >= c[3] && b[4] >= c[4] && b[5] >= c[5])) return;
         indexHole(w.paving ??= pavement(), c);
         for (const slab of w.tunnel?.slabs || [])
             if (slab.lining.sign < 0 && overlaps(bounds(slab), c)) indexHole(slab, c);
@@ -381,15 +394,16 @@ export function breach(w, p) {
         return false;
     }
     let walk = false;
-    if (p.kind === 'mortar') {
+    if (p.kind === 'mortar' || p.kind === 'launcher') {
+        const footprint = p.kind === 'launcher' ? 1.26 : radius;
         const centre = [p.x, p.y, p.z];
         const hill = w.slopes.findLast(a => p.x >= a.x0 && p.x <= a.x1 && p.z >= a.z0 && p.z <= a.z1);
         if (hill && Math.abs(hill.h - p.y) < 0.35) {
             // Damage the struck tread, keeping the underlying terrace intact.
             const lining = { axis: 1, sign: 1, depth: 0.235, trim: 0.15 };
-            crater(w, { ...hill, lining }, centre, radius);
+            crater(w, { ...hill, lining }, centre, footprint);
             walk = true;
-        } else if (p.y < 0.55) crater(w, pavement(), centre, radius, PAVING);
+        } else if (p.y < 0.55) crater(w, pavement(), centre, footprint, PAVING);
     }
     for (const a of w.walls) {
         if (a.gone || !brick.has(a.kind) || a.kind === 'panel' || a.solids?.length === 0) continue;

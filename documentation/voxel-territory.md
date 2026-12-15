@@ -13,6 +13,8 @@ add `AURAGO_VT_PREVIEW=1` to the browser test environment.
 
 Use the arrows to switch campaigns. **Campaign** starts at mission one. Selecting a later tab switches to **Single map**. Pick a side, class and bot difficulty before deploying. **Stopwatch** runs two legs on one map. Teams switch duties automatically. The second attack must beat the first time. If both attacks run out of time, the result is a draw. **Last team standing** allows three minutes, one life per player, revives and supplies. There are no objectives, reinforcements or experience awards. The last active team wins. At timeout the team with more survivors wins.
 
+**Panzerfaust ∞** is an eight-a-side match on any of the six maps. Everyone has the same launcher and unlimited ammunition. Hold the fire button to keep firing as soon as the reload indicator fills. Health packs remain available. Eliminated players return after ten seconds. The team with the most enemy eliminations after five minutes wins. Equal scores give a draw. This mode has no classes to choose, revives, mission objectives or XP.
+
 Friendly fire starts enabled. The stamp on the map gives your team's assignment. Both sides include teammates controlled by the local simulation.
 
 | Campaign | Site | Minutes | Objectives in order |
@@ -94,7 +96,7 @@ The numbers in the class panel select items. Left click activates the selected i
 
 All five classes carry a knife on **1**. The first-person swing and the animation on another player share a clock. A swing consumes no ammunition. Only a nearby character in front of you can be hit, and solid cover stops the swing.
 
-Soldiers start with three mortar rounds. Select **6** to see a gold landing marker and its distance. The marker follows the same arc as the in-game projectile, including intervening scenery. The HUD reports a blocked path if the arc cannot start. A launch costs 60% of the class bar before upgrades.
+In class-based modes, soldiers start with three mortar rounds. Select **6** to see a gold landing marker and its distance. The marker follows the same arc as the in-game projectile, including intervening scenery. The HUD reports a blocked path if the arc cannot start. A launch costs 60% of the class bar before upgrades.
 
 Every district has worn tracks, broken stretches of paving with exposed soil and grassy verges. Their colours also appear on the map. With the engineer's **7** selected, look down to see the placement brackets. Green means the position is available. Red means the surface, space or charge prevents placement. Stone, intact paving, stairs and upper storeys stay hard. A rejected click preserves your charge. Each team can have ten active mines.
 
@@ -142,7 +144,9 @@ All six districts have furnished ground floors and upstairs rooms. Look for desk
 
 Six original framed landscapes hang alongside weathered posters. Painted enamel signs identify local buildings. All three follow holes in their supporting walls and pick up the same uneven soot deposits as the surrounding masonry.
 
-A pistol hit takes a 12.5 cm cell out of an ordinary wall. Repeated hits deepen the opening. The first hit on a sealed pane chips and cracks the glass. The second shatters it, opening a sight line. Existing open windows stay open. Parked vehicles remain fixed cover. Repeated hits can break carts, stalls and the striped brick panels beside archways. A pair of crates loses its lid on the struck side first. Two more stages strip away planks and lower the cover. You can see and move through the resulting gaps as soon as they are large enough. Only the final collapse leaves burning rubble.
+A pistol hit takes a 12.5 cm cell out of an ordinary wall. Repeated hits deepen the opening. The first hit on a sealed pane chips and cracks the glass. The second shatters it, opening a sight line. Existing open windows stay open. Repeated hits can break the striped brick panels beside archways. A pair of crates loses its lid on the struck side first. Two more stages strip away planks and lower the cover. You can see and move through the resulting gaps as soon as they are large enough. Only the final collapse leaves burning rubble.
+
+Blasts tear away the exposed side of parked cars, lorries and tanks. With further damage they crumple into burning wrecks that still block low shots. You can clear a path through the remaining chassis. Bots update their routes as gaps open. Market stalls and carts lose their upper sections before the base gives way. Wood splinters, pieces of metal, earth and stone bounce differently. Launcher and mortar impacts also leave stepped craters in the street.
 
 Each district has eight red fuel drums marked with a flame. A hit makes the drum explode, damaging nearby players and scenery. Adjacent drums can go off in sequence. Fireballs, smoke and dust have depth from every viewing angle. The dense core of a fresh explosion briefly blocks bot vision. Soot streaks remain on exposed walls, props and pavement for the rest of the round. Blasts cut stepped openings through masonry and can clear several obstacles at once. A breach updates collision geometry, sight lines and bot routes together. Broken brickwork remains visible around the opening. Debris fires fade after eight seconds on ordinary props, thirteen seconds at breaches and fourteen seconds at fuel drums. Nearby window flames and burning debris cost health. Step away or get behind solid cover. Heat diminishes with distance and as debris burns out. Overlapping flames count only once per damage pulse. Bots take the same damage and try to avoid the fire. Smoke and steam cause no heat damage. Mission gates still follow the objective sequence. Small chips in walking surfaces leave the movement plane intact. Air support requires open sky. Scouts can use right-click zoom for a magnified view from upper floors.
 
@@ -173,7 +177,7 @@ Each site has five supply racks and two additional first-aid bags. Follow the gr
 - Soldiers can brace for five seconds with **X**.
 - Press **Tab** to see class skills, light weapons and battle sense. Upgrades unlock at 20, 50, 90 and 140 XP. Giving a teammate a pack awards one point on pickup. Reviving a teammate awards four. Medic upgrades improve starting supplies, reduce pack cost, restore full regular health on revive, then unlock adrenaline with **5** twice and a click. It spends a syringe and a full charge for ten seconds of protection and unlimited stamina.
 
-Bots switch between the knife, primary and sidearm, reload during lulls and use grenades and class equipment when conditions allow. Soldiers can select the mortar. Scouts seek uniforms, crouch to take them and hold their fire while disguised. Other bots drop existing targets as soon as the uniform changes. They check visible obstructions and nearby teammates before committing to an action. Engineers and scouts can open blocked routes. Bots avoid fire, give way to teammates and react to visible threats near the objective.
+In class-based modes, bots switch between the knife, primary and sidearm, reload during lulls and use grenades and class equipment when conditions allow. Soldiers can select the mortar. Scouts seek uniforms, crouch to take them and hold their fire while disguised. Other bots drop existing targets as soon as the uniform changes. They check visible obstructions and nearby teammates before committing to an action. Engineers and scouts can open blocked routes. Bots avoid fire, give way to teammates and react to visible threats near the objective.
 
 ### Gameplay references
 

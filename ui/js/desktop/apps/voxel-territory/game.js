@@ -316,6 +316,7 @@ export async function mountGame(host, ctx) {
             else if (state) observer.key(state, action, down);
             return;
         }
+        if (state?.mode === 'panzerfaust' && action === 'classes') return;
         if (['map', 'scores', 'radio', 'classes'].includes(action)) {
             if (down) show(action);
         } else if (!down || action === 'jump' || state?.actors[state.player].hp) send('input', { action, down });
@@ -333,7 +334,7 @@ export async function mountGame(host, ctx) {
                 return;
             }
             const p = state.actors[state.player];
-            if (!p.hp) return;
+            if (!p.hp || state.mode === 'panzerfaust') return;
             const slots = itemSlots(p.role, state.xp);
             const i = slots.indexOf(p.slot === 8 ? 5 : p.slot);
             const slot = slots[(i + slots.length + Math.sign(e.deltaY)) % slots.length];

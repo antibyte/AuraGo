@@ -5,7 +5,7 @@ import { windowRows, windowBay } from './erosion.js';
 import { cargo as wagonParts, placeConvoy } from './convoy.js';
 import { canopy } from './vegetation.js';
 import { damagedFront, burnedWindow, brokenRoof, exposedBrick } from './ruins.js';
-import { random, clamp } from './maps.js';
+import { random, clamp, arena } from './maps.js';
 import { cathedralView } from './cathedral-view.js';
 import { paving } from './passages.js';
 import { furnishings } from './furnishings.js';
@@ -666,7 +666,7 @@ function signals(w, root, mat, lightMat) {
     lights.finish(root, lightMat, false);
     return (s, t) => {
         const o = s.objective;
-        current.visible = !!o.kind && o.kind !== 'survival';
+        current.visible = !!o.kind && !arena(s.mode);
         if (o.kind) current.position.set(o.x, 0, o.z);
         flag(s.flag, 3.18, t);
         for (const [i, show] of captures) {
@@ -757,7 +757,7 @@ export function machinery(w, root, mat, lightMat) {
         updateSignals(state, motion);
         if (rotor) rotor.rotation.z = motion * 0.39;
         if (type === 'dome') engine.rotation.z = -0.42 - 0.21 * Math.sin(motion * 0.11);
-        const opened = state.stage >= 2 || state.mode === 'survival';
+        const opened = state.stage >= 2 || arena(state.mode);
         gate.position.y = opened ? 4 : 0;
         if (type === 'light') {
             engine.rotation.y = motion * 0.64;

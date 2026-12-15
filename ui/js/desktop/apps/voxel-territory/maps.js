@@ -382,11 +382,14 @@ export const sites = [
         ],
     },
 ];
+export const PANZER_SECONDS = 300;
+export const arena = (mode) => mode === 'survival' || mode === 'panzerfaust';
+
 export function spawns(s, team = s.team) {
     const site = sites[s.index],
         attack = team === s.attack;
     const choices = [{ x: attack ? -54 : 51, z: 0, base: true }];
-    if (s.mode === 'survival') return choices;
+    if (arena(s.mode)) return choices;
     if (attack && s.stage < 2 && s.flag === team) choices.push({ x: site.flag[0], z: site.flag[1], base: false });
     else if (attack ? s.stage > 0 : s.stage < 2) {
         const [x, z] = site.route[s.stage + (attack ? -1 : 1)];

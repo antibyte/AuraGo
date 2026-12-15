@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { random } from './maps.js';
-import { applyCut, overlaps, subtract, RUBBLE, FALL, PAVING, LADDER } from './erosion.js';
+import { applyCut, overlaps, subtract, RUBBLE, FALL, PAVING, LADDER, FRACTURE } from './erosion.js';
 import { rubbleMesh } from './collapse-view.js';
 
 // Original static geometry stays resident. Remove the affected box's triangles
@@ -33,6 +33,8 @@ export function excavation(world, Batch, scene, material) {
         }
     }
     function remove(cut, masonry) {
+        const assembly = world.walls[cut[6]]?.assembly;
+        const owner = assembly?.owner ?? cut[6];
         const loose = cut[7] !== FALL && world.walls[cut[6]]?.kind === 'rubble';
         if (loose) {
             const a = world.walls[cut[6]];
@@ -47,7 +49,7 @@ export function excavation(world, Batch, scene, material) {
             for (const e of entries) {
                 // A floor cut can touch a buried wall footing. Only its own
                 // solid can lose backing, while surface trim follows any cut.
-                if ((loose || cut[7] === LADDER || e.box[8] !== undefined) && e.box[8] !== cut[6]) continue;
+                if ((loose || assembly || cut[7] === LADDER || e.box[8] !== undefined) && e.box[8] !== owner) continue;
                 if (!overlaps(e.box, cut) || seen.has(e)) continue;
                 seen.add(e);
                 const { mesh, changed } = e.group;
@@ -74,6 +76,7 @@ export function excavation(world, Batch, scene, material) {
                             Math.min(box[4], cut[4]),
                             Math.min(box[5], cut[5]),
                             e.box[6],
+                            assembly ? (assembly.wood ? 'wood' : 'metal') : cut[7] === PAVING ? 'soil' : 'stone',
                         ]);
                     }
                 }
@@ -174,7 +177,7 @@ export function excavation(world, Batch, scene, material) {
                 }
                 continue;
             }
-            const hit = (kind === 2 || kind === FALL || kind === PAVING || kind === LADDER) &&
+            const hit = (kind === 2 || kind === FALL || kind === PAVING || kind === LADDER || kind === FRACTURE) &&
                 impacts.find((e) => e.masonry.first <= i && i < e.masonry.end);
             remove(log[i], hit?.masonry);
             if (scene && kind !== LADDER && kind !== PAVING && (log[i][8] || kind)) glass(log[i]);

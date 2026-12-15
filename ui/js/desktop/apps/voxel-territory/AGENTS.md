@@ -29,7 +29,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Share the masonry soot texture with the vault shader. Remove broken light
   sources on cut replay, including cuts made while the tunnel was hidden.
   `street.js` places parked vehicles and props with their collision boxes. `streetview.js`
-  builds the static detail. `landview.js` draws structures, reversible break states and team flags.
+  tags the meshes with their assembly owner. `object-damage.js` resolves exposed
+  parts, cumulative damage and material strength for parked vehicles and wood props.
+  `landview.js` draws structures, reversible break states and team flags.
   `verges.js` defines worn ground along travelled paths. Its shared grid supplies
   paving colour, vegetation, the map layer and soft-ground checks in the simulation.
   `convoy.js` shares wagon geometry, orientation and damaged tilt between
@@ -52,8 +54,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `soot.js` shares a single occlusion-tested stain field with paper and enamel.
   Masonry owns its texture. Keep stains across cuts and graphics changes,
   then clear them for a new leg or match.
-  `impact.js` places droplets, blood pools and masonry fragments from the live hit
-  events, fall poses and the removed pieces recorded by `excavation.js`.
+  `impact.js` places droplets and blood pools. It precomputes debris contacts
+  from the materials and removed pieces recorded by `excavation.js`.
   `loadout.js` defines inventory and reload rules. `devices.js` owns the match-local effects,
   queued crate breaks and drum chains, team marks and the player-filtered view of equipment. `vantage.js` selects bot observation points.
   `tactics.js` chooses bot equipment and shares medic boosts with player controls.
@@ -147,6 +149,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Preserve both sides, five classes, campaign and single-map objectives, two-leg
   stopwatch and single-life rounds. Keep the two shared XP tracks after the five
   class tracks. Older checkpoints start the shared tracks at zero.
+- `panzerfaust` uses five-minute rounds on any site. Compare team kills at
+  timeout and preserve ties. Keep objectives, class changes, XP and ammunition
+  pickups out of this mode. Give all sixteen actors only slot 5 with unlimited
+  ammunition on every spawn. Enforce the same cooldown in simulation and HUD.
+  Held fire repeats. Start the ten-second respawn immediately on elimination.
 - The adapter only imports the built runtime on open. The game loads its own module
   worker. Suspend on loss of focus. Abort, release pointer capture, terminate the worker,
   close audio and storage and release GPU resources when the window closes.
@@ -169,7 +176,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   and payload split. There is no app-specific size cap. Check packaging with assetpack
   after adding media. Keep pack integrity and recovery checks intact.
 - Follow the multiplayer handbook for team interactions. Use cumulative damage
-  and first-hit helmet protection. Give players and bots 30 seconds for a revival.
+  and first-hit helmet protection. In class modes allow 30 seconds for a revival.
   Outside single-life rounds, death or giving up with the jump key starts a personal
   ten-second respawn timer. Cycle living teammates with left and right clicks.
   Keep the local identity, input and simulation clock independent of the camera.
@@ -181,7 +188,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   and obstruction checks in the simulation for both teams. Bots use the same
   actions and consumables as players. Preview trajectories with the simulation's
   collision routine without applying effects or advancing the random stream.
-- Keep the knife on 1 for every role and the soldier mortar on 6. Share swing
+- In class modes keep the knife on 1 and the soldier mortar on 6. Share swing
   timing across first-person and world rigs. Use one fixed-step arc for the marker
   and live projectile. Preserve inventory and charge on a rejected action.
 - A scout can take one uniform per fallen opponent in 1.8 seconds until revival
@@ -212,12 +219,17 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Match crate break heights to the three physical cuts (kind 3). Ignite the
   rubble only on the fourth stage, even when one event exceeds all thresholds.
   Resolve each fuel drum once and keep the original owner through the chain.
-  Paving cuts (kind 6) lower the street by up to two voxel courses. Keep
+  Paving cuts (kind 6) from mortar and launcher impacts lower the street by up to
+  two voxel courses. Skip redundant strips inside an existing crater. Keep
   movement, rays and visible earth in sync without connecting to the tunnel
   route layer. Bots keep their partner while crossing a crater and choose
   another stopping point if the planned surface breaks. Use `onStreet` for
   their street decisions. Hill cuts follow the struck tread. Ladder cuts (kind 7) use
   negative IDs below -1 to remove only the tagged steel and lit grips.
+- Prop fractures (kind 8) share one owner across collision sections and meshes.
+  Resolve exposure before removing cover. Cut the struck side first, keep low
+  wreckage solid until removed, ignite once and rebuild routes on a through-gap.
+  Use bounded cosmetic trajectories for wood, metal, soil and stone fragments.
 - Measure connected full-depth gaps only on damaged bearing spans. Preserve
   internal ladder dismounts and keep piles clear of actors, tunnel entrances and objectives.
   Replay a structural cut (kind 4) across the affected solids and a settled pile
@@ -230,7 +242,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   cuts without launching more fragments. Keep particle limits and randomness
   independent of match decisions.
 - Keep facade fires on sealed decorative windows. Leave arches, upper window
-  openings and breach centres clear. Only simulation break IDs create temporary
+  openings and breach centres clear. Only simulation break events and wrecks create temporary
   debris fires. Bound them to five, preserve their ages across tier changes and
   clear them on round reset. Window and debris flames damage both teams
   with distance, height and solid occlusion checks. Use only the strongest
@@ -250,7 +262,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 
 - Run `npm run test:voxel-territory` and `node scripts/test-voxel-territory.mjs 100`.
   The rule checks cover hit zones, shared supplies, revival and respawn deadlines,
-  class progression, mobility, vehicle repair and format transitions. Specialist tests
+  class progression, mobility, vehicle repair, launcher-only inventory, scoring
+  and format transitions. Check prop cut replay, fire, low cover, route changes,
+  resting fragments and repeated ground hits in the presentation tests. Specialist tests
   cover slots, reloads, knife reach, mortar arcs, bot and player disguises,
   soft-ground placement across sites, flag avoidance, interrupted scans,
   team visibility, progressive destruction, automatic climbing,
@@ -275,7 +289,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   rapid reversals, stepping off ledges, turning during recovery, synchronized step sounds, district
   geometry, motion settings, fire lifetimes, climbing, falling, revival,
   audio priority, automatic startup, pool placement, fragment lifetimes and effects across switches.
-  Browser checks exercise knife and mortar selection, the graphics selector, a fuel blast and both sides of
+  Browser checks exercise launcher-only play, knife and mortar selection,
+  the graphics selector, a fuel blast and both sides of
   a smoke screen. Check map and radio orders on a fresh deployment before
   casualties can remove eligible bots. With `AURAGO_VT_BENCHMARK=1`, inspect both the
   standard sample and the separate frame rate inside smoke.

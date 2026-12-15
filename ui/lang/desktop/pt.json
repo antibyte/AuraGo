@@ -7,6 +7,8 @@
   "voxel_territory.stopwatch": "Contrarrelógio",
   "voxel_territory.survival": "Última equipa",
   "voxel_territory.stopwatchInfo": "As equipas trocam de lado após a primeira ronda. Ganha o melhor tempo.",
+  "voxel_territory.panzerfaustInfo": "Os 16 jogadores usam apenas lança-foguetes. Vence a equipa com mais eliminações.",
+  "voxel_territory.panzerfaustKit": "Munições ilimitadas. Mantém o botão de disparo premido. Voltas ao jogo após 10 segundos.",
   "voxel_territory.survivalInfo": "Uma vida por pessoa. Um médico pode reanimar-te. Sem reforços ou experiência.",
   "voxel_territory.health": "Kit médico",
   "voxel_territory.ammo": "Munições",

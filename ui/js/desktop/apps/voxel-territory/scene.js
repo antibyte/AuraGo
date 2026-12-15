@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { sites, random, clamp } from './maps.js';
+import { sites, random, clamp, arena } from './maps.js';
 import { makeWorld, floorAt, clear } from './world.js';
 import { storey } from './landscape.js';
 import { fallMotion } from './fall.js';
@@ -457,9 +457,14 @@ export function createView(canvas, kit, posters) {
             let [x, y, z, tx, ty, tz] = tours[s.index];
             camera.position.set(x, y + (reduced ? 0 : Math.sin(clock * 0.39) * 0.07), z);
             camera.lookAt(tx, ty, tz + (reduced ? 0 : Math.sin(clock * 0.19) * 0.96));
-            preview = display(preview, s.team, s.role, s.role % 3);
+            const panzer = s.mode === 'panzerfaust';
+            const role = panzer ? 0 : s.role;
+            preview = display(preview, s.team, role, role % 3);
             preview.update(
-                { x: 0, y: 0, z: 0, pitch: 0.02, yaw: 0, height: 1.75, pace: 0, speed: 0, hp: 1, reload: 0, shot: -8 },
+                {
+                    x: 0, y: 0, z: 0, pitch: 0.02, yaw: 0, height: 1.75, pace: 0, speed: 0,
+                    hp: 1, reload: 0, shot: -8, role, slot: panzer ? 5 : 3,
+                },
                 clock,
                 false,
                 undefined,
@@ -578,7 +583,7 @@ export function createView(canvas, kit, posters) {
             world.lights.sort((a, b) => byDist(a) - byDist(b));
             spots.forEach((v, i) => v.position.set(...world.lights[i]));
         }
-        world.open = s.stage >= 2 || s.mode === 'survival';
+        world.open = s.stage >= 2 || arena(s.mode);
         world.smoke = menu ? [] : s.smoke;
         land(s, t, events, menu, reduced);
         soot(events, menu || t < (history.sootTime ?? 0));

@@ -2,7 +2,7 @@ import { primary, items, gear } from './loadout.js';
 import { passages } from './passages.js';
 import { mineLimit, costFor } from './devices.js';
 import { facadeLadder, terrainFor } from './landscape.js';
-import { roles, sites, teams, clamp, rank, wrap, dist, spawns } from './maps.js';
+import { roles, sites, teams, clamp, rank, wrap, dist, spawns, arena, PANZER_SECONDS } from './maps.js';
 import { observerStrip } from './observer.js';
 import { RESPAWN_DELAY } from './rules.js';
 import { bindings } from './store.js';
@@ -75,7 +75,7 @@ function groundLayer(index) {
     ctx.putImageData(ink, 0, 0);
     return (groundLayers[index] = layer);
 }
-export function mapView(canvas, index, s, heading = false, survival = s?.mode === 'survival') {
+export function mapView(canvas, index, s, heading = false, skirmish = arena(s?.mode)) {
     const ctx = canvas.getContext('2d'),
         site = sites[index];
     // Keep faction colours stable when the observer follows the other team.
@@ -147,7 +147,7 @@ export function mapView(canvas, index, s, heading = false, survival = s?.mode ==
         dot(m.x, m.z, 0.52, ctx.fillStyle);
     }
     const [gx, gz] = site.gate;
-    if (!survival && (!s || s.stage < 2)) {
+    if (!skirmish && (!s || s.stage < 2)) {
         ctx.fillStyle = '#952e22';
         ctx.fillRect(gx - 1, gz - 5, 2, 10);
     }
@@ -157,7 +157,7 @@ export function mapView(canvas, index, s, heading = false, survival = s?.mode ==
         ctx.fillStyle = color;
         ctx.fill();
     }
-    if (!survival) {
+    if (!skirmish) {
         const [fx, fz] = site.flag;
         ctx.fillStyle = !s || s.flag < 0 ? '#e4d7b2' : s.flag === jade ? '#80e1bf' : '#f2704c';
         ctx.fillRect(fx - 1.6, fz - 1.6, 3.2, 3.2);
@@ -220,7 +220,7 @@ export function mapView(canvas, index, s, heading = false, survival = s?.mode ==
         }
     }
     if (s) {
-        if (!survival && !underground) {
+        if (!skirmish && !underground) {
             const locations = s.botsOnly ? [] : spawns(s);
             for (const spawn of locations) {
                 const { x, z, base } = spawn;
@@ -419,8 +419,10 @@ export function createPanels(root, tr, actions, profile) {
             music,
             button('⚙  ' + tr('settings'), () => actions.settings(), 'gear'),
         );
-        const modes = ['campaign', 'single', 'stopwatch', 'survival'];
-        const mode = choices(modes.map(tr), m.campaign ? 0 : m.mode === 'objective' ? 1 : modes.indexOf(m.mode), (i) =>
+        const panzer = m.mode === 'panzerfaust';
+        const modes = ['campaign', 'single', 'stopwatch', 'survival', 'panzerfaust'];
+        const names = modes.map(k => k === 'panzerfaust' ? tr('launcher') + ' ∞' : tr(k));
+        const mode = choices(names, m.campaign ? 0 : m.mode === 'objective' ? 1 : modes.indexOf(m.mode), (i) =>
             actions.change({
                 campaign: i === 0,
                 mode: i < 2 ? 'objective' : modes[i],
@@ -451,28 +453,36 @@ export function createPanels(root, tr, actions, profile) {
             map = el('canvas', 'paperMap');
         map.width = 480;
         map.height = 320;
-        mapView(map, m.index, null, false, m.mode === 'survival');
+        mapView(map, m.index, null, false, arena(m.mode));
         paper.append(
             map,
-            el('span', 'seal', m.mode === 'survival' ? '8 × 8' : tr(m.team === m.index % 2 ? 'attack' : 'defend')),
+            el('span', 'seal', arena(m.mode) ? '8 × 8' : tr(m.team === m.index % 2 ? 'attack' : 'defend')),
         );
         const orders = el('div', 'orders');
         orders.append(
             el(
                 'small',
                 'kicker',
-                tr(side ? 'europe' : 'africa') + '   /   ' + (m.mode === 'survival' ? 3 : site.time) + ' MIN',
+                tr(side ? 'europe' : 'africa') + '   /   ' + (panzer ? PANZER_SECONDS / 60 : m.mode === 'survival' ? 3 : site.time) + ' MIN',
             ),
             el('h2', 'mission', site.name),
         );
-        if (m.mode === 'survival') orders.append(el('div', 'task', tr('survivalInfo')));
+        if (panzer) orders.append(el('div', 'task', tr('panzerfaustInfo')));
+        else if (m.mode === 'survival') orders.append(el('div', 'task', tr('survivalInfo')));
         else
             for (const [idx, k] of missionKeys[m.index].entries())
                 orders.append(el('div', 'task', idx + 1 + '   ' + tr(k)));
         if (m.mode === 'stopwatch') orders.append(el('div', 'task', tr('stopwatchInfo')));
         briefing.append(paper, orders);
         const factions = choices(teams.map(tr), m.team, (team) => actions.change({ team }));
-        const classes = choices(roles.map(tr), m.role, (role) => actions.change({ role }));
+        const kit = panzer
+            ? [el('div', 'roleDesc', tr('launcher') + '  ∞   ·   ' + tr('panzerfaustKit'))]
+            : [
+                  choices(roles.map(tr), m.role, (role) => actions.change({ role })),
+                  el('div', 'roleDesc', kitText(m.role, tr, true) + '\n' +
+                      ([1, 2, 3].includes(m.role) ? '' : keyName(opts.keys.skill, tr) + '  /  ') +
+                      tr(roles[m.role] + 'Info')),
+              ];
         const ff = el('input');
         ff.type = 'checkbox';
         ff.checked = opts.friendly;
@@ -494,15 +504,7 @@ export function createPanels(root, tr, actions, profile) {
             tabs,
             briefing,
             factions,
-            classes,
-            el(
-                'div',
-                'roleDesc',
-                kitText(m.role, tr, true) +
-                    '\n' +
-                    ([1, 2, 3].includes(m.role) ? '' : keyName(opts.keys.skill, tr) + '  /  ') +
-                    tr(roles[m.role] + 'Info'),
-            ),
+            ...kit,
             toggles,
         );
         const launch = el('div', 'launchRow'),
@@ -538,11 +540,12 @@ export function createPanels(root, tr, actions, profile) {
         root.replaceChildren(head, sheet);
     }
     function modal(which, s) {
+        const panzer = s?.mode === 'panzerfaust';
         const panel = card(tr(which));
         const add = (name, fn) => panel.append(button(tr(name), fn, 'option'));
         if (which === 'pause') {
             add('resume', actions.play);
-            if (!s?.botsOnly) add('classes', actions.classes);
+            if (!s?.botsOnly && !panzer) add('classes', actions.classes);
             add('settings', actions.settings);
             add('fullscreen', actions.fullscreen);
             add('leave', actions.leave);
@@ -555,7 +558,7 @@ export function createPanels(root, tr, actions, profile) {
                 const r = map.getBoundingClientRect();
                 const x = ((e.clientX - r.left) * 120) / r.width - 60;
                 const z = ((e.clientY - r.top) * 80) / r.height - 40;
-                const spawn = s.mode !== 'survival' && spawns(s).find((p) => Math.hypot(x - p.x, z - p.z) < 2.8);
+                const spawn = !arena(s.mode) && spawns(s).find((p) => Math.hypot(x - p.x, z - p.z) < 2.8);
                 if (spawn) actions.role(s.role, spawn.base);
                 else actions.order('here', x, z);
             }
@@ -567,21 +570,21 @@ export function createPanels(root, tr, actions, profile) {
                     'hint',
                     '✚  ' +
                         tr('health') +
-                        '    ▰  ' +
-                        tr('ammo') +
-                        (s.mode === 'survival' ? '' : '    ⚑  ' + tr('post')),
+                        (panzer ? '' : '    ▰  ' + tr('ammo')) +
+                        (arena(s.mode) ? '' : '    ⚑  ' + tr('post')),
                 ),
                 el(
                     'div',
                     'hint',
                     s.botsOnly
                         ? tr('watchSwitch')
-                        : tr('mapHint') + (s.mode === 'survival' ? '' : '   ⌂  ' + tr('baseSpawn')),
+                        : tr('mapHint') + (arena(s.mode) ? '' : '   ⌂  ' + tr('baseSpawn')),
                 ),
             );
         } else if (which === 'radio') {
-            for (const code of ['medic', 'supply', 'here', 'help']) add('call_' + code, () => actions.order(code));
-        } else if (which === 'classes') {
+            for (const code of panzer ? ['here'] : ['medic', 'supply', 'here', 'help'])
+                add('call_' + code, () => actions.order(code));
+        } else if (which === 'classes' && !panzer) {
             const base = el('input');
             base.type = 'checkbox';
             base.checked = s.baseSpawn;
@@ -602,7 +605,7 @@ export function createPanels(root, tr, actions, profile) {
                 if (until) panel.append(el('div', 'hint', tr('wave') + '  ' + Math.ceil(until - s.time) + ' s'));
             }
         } else if (which === 'scores') {
-            if (!s.botsOnly && s.mode !== 'survival') {
+            if (!s.botsOnly && !arena(s.mode)) {
                 const skills = el('div', 'skills');
                 [...roles, 'accuracy', 'sense'].forEach((key, i) =>
                     skills.append(el('span', '', tr(key) + '  ' + s.xp[i] + '  ' + '★'.repeat(rank(s.xp[i])))),
@@ -617,7 +620,7 @@ export function createPanels(root, tr, actions, profile) {
                         el('span', '', !s.botsOnly && a.id === s.player ? tr('you') : a.name),
                         el('span', '', tr(roles[a.role])),
                         el('span', '', a.kills + ' / ' + a.deaths),
-                        el('span', '', s.mode === 'survival' ? '✚ ' + a.revives : a.points + ' XP'),
+                        el('span', '', panzer ? '∞' : s.mode === 'survival' ? '✚ ' + a.revives : a.points + ' XP'),
                     );
                     panel.append(row);
                 }
@@ -628,6 +631,7 @@ export function createPanels(root, tr, actions, profile) {
         root.className = 'vt-layer vt-modal';
     }
     function result(s, next) {
+        const panzer = s.mode === 'panzerfaust';
         const p = s.actors[s.player],
             won = s.winner === s.team;
         const panel = card(
@@ -654,12 +658,13 @@ export function createPanels(root, tr, actions, profile) {
                                 best.kills +
                                 ' / ' +
                                 best.deaths +
-                                '    ✚ ' +
-                                squad.reduce((total, a) => total + a.revives, 0),
+                                (panzer ? '' : '    ✚ ' + squad.reduce((total, a) => total + a.revives, 0)),
                         ),
                     ),
                 );
             }
+        } else if (panzer) {
+            panel.append(label(tr('you'), el('strong', '', p.kills + ' / ' + p.deaths)));
         } else
             panel.append(
                 label(tr('revives'), el('strong', '', String(p.revives))),
@@ -736,18 +741,21 @@ export function createHud(root, tr, opts) {
             if (labels[id].textContent !== t) labels[id].textContent = t;
         };
         const survival = s.mode === 'survival';
+        const panzer = s.mode === 'panzerfaust';
         const task = tr(missionKeys[s.index][s.stage]);
         const alive = (team) => s.actors.filter((b) => b.hp && b.team === team).length;
         const leg = s.mode === 'stopwatch' ? s.leg + 1 + '/2   ·   ' : '';
         write(
             'objective',
-            s.botsOnly
+            panzer
+                ? tr(teams[0]) + '   ' + s.score[0] + '  –  ' + s.score[1] + '   ' + tr(teams[1])
+                : s.botsOnly
                 ? leg + (survival ? tr('survival') : task)
                 : survival
                   ? tr('survival') + '    ' + alive(s.team) + '  /  ' + alive(1 - s.team)
                   : leg + tr(s.team === s.attack ? 'attack' : 'defend') + '   /   ' + task,
         );
-        labels.marker.hidden = labels.meter.hidden = survival;
+        labels.marker.hidden = labels.meter.hidden = survival || panzer;
         labels.meter.style.setProperty('--progress', s.progress * 100 + '%');
         write('timer', clockText(Math.ceil(s.remaining)));
         const key = (name) => keyName(opts.keys[name], tr);
@@ -795,7 +803,7 @@ export function createHud(root, tr, opts) {
                 '   ·   ' +
                 Math.round(a.energy * 100) +
                 '%' +
-                (survival ? '' : '   ·   ' + a.points + ' XP'),
+                (survival || panzer ? '' : '   ·   ' + a.points + ' XP'),
         );
         labels.vitals.classList.toggle('vt-wounded', a.hp < a.max * 0.5);
         labels.vitals.style.setProperty('--life', (100 * a.hp) / a.max + '%');
@@ -824,7 +832,9 @@ export function createHud(root, tr, opts) {
             'count',
             !a.hp
                 ? ''
-                : tool
+                : panzer
+                  ? tool + '  ∞'
+                  : tool
                   ? num + '  ' + tool + (item === 'mine' ? '   ◈ ' + count : count !== null ? '  ×' + count : '')
                   : a.reload
                     ? tr('reload') + '…'
@@ -834,7 +844,9 @@ export function createHud(root, tr, opts) {
         const slots = specialties(a.role, tr);
         write(
             'ability',
-            a.hp
+            panzer
+                ? tr('reload') + '  ' + Math.floor(a.charge * 100) + '%'
+                : a.hp
                 ? (a.slot !== 3 ? '3  ↩    ' : '') +
                       slots +
                       '    ' +
@@ -843,7 +855,7 @@ export function createHud(root, tr, opts) {
                       '★'.repeat(rank(s.xp[a.role]))
                 : '',
         );
-        labels.ability.hidden = !self.hp;
+        labels.ability.hidden = !self.hp || (panzer && a.charge >= 1);
         labels.ability.style.setProperty('--charge', 100 * a.charge + '%');
         const got = a.received;
         const delta = got?.hp
@@ -855,7 +867,7 @@ export function createHud(root, tr, opts) {
               : '';
         write('gain', a.hp && got && s.time - got.time < 1.6 ? delta : '');
         const hurt = a.hp < a.base;
-        const needAmmo = a.reserve < primary[a.role].clip;
+        const needAmmo = !panzer && a.reserve < primary[a.role].clip;
         if (s.time >= next) {
             const items = s.packs.filter(
                 (p) => p.ready <= s.time && (p.owner === -1 || s.actors[p.owner].team === a.team),
@@ -882,10 +894,7 @@ export function createHud(root, tr, opts) {
                 keyName(opts.keys.map, tr) +
                 ' ' +
                 tr('map') +
-                '    ' +
-                keyName(opts.keys.classes, tr) +
-                ' ' +
-                tr('classes'),
+                (panzer ? '' : '    ' + keyName(opts.keys.classes, tr) + ' ' + tr('classes')),
         );
         const pos = view.project(o.x, 2.4, o.z);
         labels.marker.style.left = (pos ? clamp(pos[0] * 100, 8, 92) : angle < 0 ? 8 : 92) + '%';
@@ -894,7 +903,7 @@ export function createHud(root, tr, opts) {
         const post = s.post;
         let action = '';
         const command = a.role === 2 ? '5  +  ◉' : key('use');
-        if (a.hp && !survival) {
+        if (a.hp && !survival && !panzer) {
             if (d < 4.5) {
                 if (o.path && (o.broken || (s.team !== s.attack && !(o.protectedUntil > s.time)))) {
                     const canAct = o.broken
@@ -966,7 +975,7 @@ export function createHud(root, tr, opts) {
             action = '◉  ' + tr('defuse');
         if (
             a.hp &&
-            ['mine', 'satchel', 'bomb', 'launcher', 'mortar', 'smoke', 'support'].includes(item) &&
+            !panzer && ['mine', 'satchel', 'bomb', 'launcher', 'mortar', 'smoke', 'support'].includes(item) &&
             !(item === 'satchel' && s.remote)
         ) {
             if (item === 'mine' && s.placement) {
@@ -981,7 +990,7 @@ export function createHud(root, tr, opts) {
         if (a.hp && s.spotted && !a.scan) action = '⚑  ' + tr('mineMarked');
         if (a.hp && a.exposedUntil > s.time) action = tr('exposed');
         write('notice', self.hp ? action : '');
-        if (watching) write('guide', survival ? '' : key('classes') + '  ' + tr('classes'));
+        if (watching) write('guide', survival || panzer ? '' : key('classes') + '  ' + tr('classes'));
         for (const actor of s.actors) {
             const tag = tags[actor.id],
                 masked = actor.hp && actor.team !== a.team && actor.disguise > s.time,

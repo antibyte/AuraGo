@@ -35,17 +35,20 @@ export const slots = (role, xp) => [
     ...(role === 2 ? [10] : []),
     ...(role === 4 || role === 3 || rank(xp[6]) >= 1 ? [7] : []),
 ];
+export const LAUNCH_INTERVAL = 0.95;
 export function loadout(a, extra) {
     const { clip, grenades } = primary[a.role];
+    const only = a.launcherOnly;
     return {
-        ammo: clip,
-        capacity: clip * (3 + extra),
-        reserve: clip * (a.role === 1 ? extra : 2 + extra),
-        pistol: 8,
-        spare: 24,
-        grenades,
-        rockets: a.role === 0 ? 3 : 0,
-        shells: a.role === 0 ? 3 : 0,
+        slot: only ? 5 : 3,
+        ammo: only ? 0 : clip,
+        capacity: only ? 0 : clip * (3 + extra),
+        reserve: only ? 0 : clip * (a.role === 1 ? extra : 2 + extra),
+        pistol: only ? 0 : 8,
+        spare: only ? 0 : 24,
+        grenades: only ? 0 : grenades,
+        rockets: only ? Infinity : a.role === 0 ? 3 : 0,
+        shells: !only && a.role === 0 ? 3 : 0,
         swing: -5,
         loft: -5,
         scan: 0,
@@ -81,6 +84,7 @@ export function finishReload(a) {
     }
 }
 export function resupply(a, p) {
+    if (a.launcherOnly) return;
     const type = primary[a.role];
     const factor = p.amount === 72 ? 2 : 1;
     a.reserve = Math.min(a.capacity, a.reserve + type.clip * factor);

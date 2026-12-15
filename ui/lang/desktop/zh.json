@@ -7,6 +7,8 @@
   "voxel_territory.stopwatch": "计时赛",
   "voxel_territory.survival": "生存战",
   "voxel_territory.stopwatchInfo": "首轮后攻守互换，用时较短的一方获胜。",
+  "voxel_territory.panzerfaustInfo": "16 名玩家都只能使用火箭筒。击败对手次数最多的队伍获胜。",
+  "voxel_territory.panzerfaustKit": "弹药无限。按住开火键可连续射击。10 秒后重生。",
   "voxel_territory.survivalInfo": "每人只有一条命。医疗兵可救起队友。没有增援和经验值。",
   "voxel_territory.health": "医疗包",
   "voxel_territory.ammo": "弹药",

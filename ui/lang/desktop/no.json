@@ -7,6 +7,8 @@
   "voxel_territory.stopwatch": "Stoppeklokke",
   "voxel_territory.survival": "Siste lag",
   "voxel_territory.stopwatchInfo": "Bytt side etter første runde. Raskeste tid vinner.",
+  "voxel_territory.panzerfaustInfo": "Alle 16 spillerne har kun rakettkaster. Laget med flest elimineringer vinner.",
+  "voxel_territory.panzerfaustKit": "Ubegrenset ammunisjon. Hold skyteknappen inne. Du er tilbake etter 10 sekunder.",
   "voxel_territory.survivalInfo": "Ett liv hver. En sanitetssoldat kan gjenopplive deg. Ingen forsterkninger eller erfaringspoeng.",
   "voxel_territory.health": "Førstehjelp",
   "voxel_territory.ammo": "Ammunisjon",

@@ -7,6 +7,8 @@
   "voxel_territory.stopwatch": "Stopwatch",
   "voxel_territory.survival": "Last team standing",
   "voxel_territory.stopwatchInfo": "Swap sides after round one. The faster time wins.",
+  "voxel_territory.panzerfaustInfo": "All 16 players have rocket launchers only. The team with the most eliminations wins.",
+  "voxel_territory.panzerfaustKit": "Unlimited ammo. Hold fire to keep shooting. Respawn after 10 seconds.",
   "voxel_territory.survivalInfo": "One life each. Medics can revive you. No reinforcements or XP.",
   "voxel_territory.health": "Health pack",
   "voxel_territory.ammo": "Ammo",

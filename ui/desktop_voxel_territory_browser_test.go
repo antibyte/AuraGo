@@ -384,11 +384,20 @@ await start();window.loaded=true;
 		page.Timeout(10*time.Second).MustWait(`mode=>vt().rules===mode && vt().tick>10`, mode)
 		check()
 	}
-	t.Log("Medic and supply packs, equipment switching and both extra modes verified")
+	page.MustEval(`()=>{key('Escape');click('.vt-modal button',4);click('.vt-option',4);click('.vt-launch')}`)
+	page.Timeout(12 * time.Second).MustWait(`()=>vt().rules==='panzerfaust'&&vt().tick>10&&
+        vt().player?.slot===5&&vt().player.role===0&&/Panzerfaust\s*∞/.test(document.querySelector('.vt-count').textContent)`)
+	page.MustEval(`()=>{for(const k of ['Digit1','Digit4','KeyL','KeyR']){key(k);key(k,false)}
+        document.querySelector('.vt-canvas').dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:0}))}`)
+	page.Timeout(inputTimeout).MustWait(`()=>vt().player.shot>=0&&vt().player.slot===5&&vt().player.charge<1`)
+	page.MustEval(`()=>{document.dispatchEvent(new MouseEvent('mouseup',{bubbles:true,button:0}))}`)
+	shot("panzerfaust")
+	check()
+	t.Log("Medic and supply packs, equipment switching and three extra modes verified")
 	if !compact {
 		page.MustSetViewport(1440, 900, 1, false)
 	}
-	page.MustEval(`()=>{key('Escape');click('.vt-modal button',4);click('.vt-arrow');click('.vt-option',0);
+	page.MustEval(`()=>{key('Escape');click('.vt-modal button',3);click('.vt-arrow');click('.vt-option',0);
             window.preWatchStats=document.querySelector('.vt-service').textContent;click('.vt-observe')}`)
 	page.Timeout(15 * time.Second).MustWait(`()=>vt().observing&&vt().actors===16&&vt().tick>10&&vt().camera&&
             !vt().player&&document.querySelector('.vt-identity').textContent==='Freiflug'&&

@@ -1,5 +1,5 @@
 // Parked props use the same local coordinates and quarter turns as streetPlan.
-// All detail is baked with the surrounding scenery. No cloned materials or per-frame wheels.
+// Tag each assembly so a cut affects its own trim, wheels and lights together.
 const rubber = 0x232827,
     shade = 0x342f28,
     black = 0x192022,
@@ -29,6 +29,7 @@ export function streetscape(obj, site, land, lit) {
             turn ? w : d,
             c,
             light,
+            obj.owner,
         );
     }
     function wheel(u, y, v, r, heavy = false) {

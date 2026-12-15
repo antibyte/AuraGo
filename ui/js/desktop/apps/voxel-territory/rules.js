@@ -1,4 +1,4 @@
-import { rank, clamp } from './maps.js';
+import { rank, clamp, arena } from './maps.js';
 import { profile } from './loadout.js';
 
 export const ACCURACY = 5,
@@ -14,7 +14,7 @@ export function event(g, type, a, code = '', extra = {}) {
 }
 
 export function points(g, a, amount, skill = a.role) {
-    if (g.mode === 'survival') return;
+    if (arena(g.mode)) return;
     a.points += amount;
     a.xp[skill] = Math.max(0, a.xp[skill] + amount);
 }
@@ -58,7 +58,8 @@ export function incapacitate(g, b, attacker, head) {
     b.uniformTaken = false;
     b.lean = 0;
     b.integrity = 40;
-    b.slot = 3;
+    b.slot = b.launcherOnly ? 5 : 3;
+    if (b.launcherOnly) joinWave(g, b);
     b.headshot = head;
     b.reserved = 0;
     if (attacker) {

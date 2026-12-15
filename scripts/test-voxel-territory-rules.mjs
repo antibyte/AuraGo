@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { spawns } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { createMatch, step, fire, giveOrder, snapshot } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { collect, dropPack, revive, postTick } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
-import { damage, refresh, health, points, contactZone, SENSE } from '../ui/js/desktop/apps/voxel-territory/rules.js';
+import { activate } from '../ui/js/desktop/apps/voxel-territory/devices.js';
+import { incapacitate, damage, refresh, health, points, contactZone, SENSE } from '../ui/js/desktop/apps/voxel-territory/rules.js';
 import { clear, field, nearest } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { think } from '../ui/js/desktop/apps/voxel-territory/squad.js';
 
@@ -354,7 +355,58 @@ function observerIsolation() {
     assert.deepEqual(watched.world.debris,[]);
 }
 
+function panzerfaust() {
+    const mode = 'panzerfaust';
+    const g = createMatch({mode, role: 4, xp: Array(7).fill(200)});
+    const p = g.actors[g.player];
+    const kit = a => a.role === 0 && a.slot === 5 && a.rockets === Infinity &&
+        !a.ammo && !a.reserve && !a.pistol && !a.spare && !a.shells && !a.grenades;
+    assert.equal(g.duration, 300);
+    assert.ok(g.world.open && g.packs.every(b => b.kind === 'health'));
+    assert.equal(g.actors.length, 16);
+    assert.ok(g.actors.every(kit));
+    for (const item of ['grenade', 'mortar', 'mine', 'support', 'smoke']) assert.equal(activate(g, p, item), false);
+    giveOrder(g, 'medic');
+    giveOrder(g, 'supply');
+    assert.ok(!g.order);
+    p.pitch = 1.02;
+    p.charge = 0;
+    for (let i = 0; i < 380; i++) step(g, {shoot: true, slot: 1 + i % 10, reload: true, use: true, skill: true});
+    const launches = g.events.filter(e => e.id === p.id && e.type === 'launch');
+    assert.equal(launches.length, 4);
+    assert.ok(launches.every(e => e.code === 'launcher'));
+    assert.ok(snapshot(g).actors[g.player].charge < 1);
+    const enemy = g.actors.find(a => a.team !== p.team);
+    const score = g.score[enemy.team];
+    incapacitate(g, p, enemy, false);
+    assert.equal(g.score[enemy.team], score + 1);
+    assert.ok(!p.down && Math.abs(p.respawn - g.time - 10) < 1e-6);
+    for (let i = 0; i < 1199; i++) step(g, {jump: true});
+    assert.equal(p.hp, 0);
+    step(g);
+    assert.ok(p.hp > 0 && g.actors.every(kit));
+    assert.ok(g.xp.every(n => !n));
+    for (const [blue, red, winner] of [[4, 3, 0], [1, 7, 1], [3, 3, 2]]) {
+        const bots = createMatch({mode, botsOnly: true, index: winner});
+        if (!winner) {
+            for (let i = 0; i < 2400; i++) step(bots);
+            const shots = bots.events.filter(e => e.type === 'launch');
+            assert.ok(shots.some(e => e.team === 0) && shots.some(e => e.team === 1));
+            assert.ok(shots.every(e => e.code === 'launcher') && bots.actors.every(kit));
+            assert.ok(!bots.events.some(e => ['shot', 'swing', 'skill'].includes(e.type)));
+        }
+        bots.score = [blue, red];
+        bots.tick = 300 * 120 - 1;
+        step(bots);
+        assert.equal(bots.winner, winner);
+    }
+    const normal = createMatch({role: 4});
+    assert.equal(normal.actors[normal.player].role, 4);
+    assert.ok(normal.actors[normal.player].ammo > 0);
+}
+
 export function checkTeamRules() {
+    panzerfaust();
     observerIsolation();
     hits();
     locations();

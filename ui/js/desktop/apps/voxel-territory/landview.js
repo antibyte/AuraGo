@@ -231,11 +231,13 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
             }
         }
     }
-    for (const obj of w.street) if (['tank', 'lorry', 'car'].includes(obj.model)) streetscape(obj, w.index, land, lit);
     land.finish(scene, mat);
     lit.finish(scene, light, false);
-    // Breakable objects must not cast baked shadows after removal.
+    // Mutable street geometry must not leave a baked shadow after it breaks.
     land.field = null;
+    for (const obj of w.street) if (obj.sections && !obj.wood) streetscape(obj, w.index, land, lit);
+    land.finish(scene, mat);
+    lit.finish(scene, light, false);
     const barriers = w.fragile.map((a) => {
         const intact = new T.Group(),
             rubble = new T.Group();

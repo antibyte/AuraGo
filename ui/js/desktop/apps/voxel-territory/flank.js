@@ -76,7 +76,7 @@ function detour(w, start, op) {
 }
 
 function available(g, a, job) {
-    return !a.human && a.hp > a.max * 0.55 && a.ammo && !a.reload && !a.crossing && !a.perch &&
+    return !a.human && a.hp > a.max * 0.55 && (a.launcherOnly || a.ammo) && !a.reload && !a.crossing && !a.perch &&
         !a.avoidFire && a.disguise <= g.time && onStreet(g.world, a) && (!a.vy || a.y < 0) &&
         !g.order?.ids.includes(a.id) &&
         ['guard', 'work', 'patrol', 'flank'].includes(job) &&
