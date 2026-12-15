@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"aurago/internal/config"
 	"aurago/internal/tools"
 	"aurago/internal/videostudio"
 	"aurago/internal/videostudio/storyplan"
@@ -93,8 +94,10 @@ func TestVideoStudioVoiceAllowed(t *testing.T) {
 
 func TestVideoStudioVoiceoverAdmission(t *testing.T) {
 	s, readToken, writeToken, projectID := videoStudioPlanFixture(t)
-	s.Cfg.TTS.Provider = "openai"
-	s.Cfg.TTS.OpenAI.APIKey = "fixture-key"
+	c15PublishConfig(t, s, func(cfg *config.Config) {
+		cfg.TTS.Provider = "openai"
+		cfg.TTS.OpenAI.APIKey = "fixture-key"
+	})
 	s.videoStudioSynthOverride = func(context.Context, tools.TTSConfig, string) ([]byte, string, error) {
 		return nil, "", errors.New("fixture synth refuses")
 	}
@@ -139,24 +142,24 @@ func TestVideoStudioVoiceoverAdmission(t *testing.T) {
 		t.Errorf("explicit unknown voice: %d %s", got.Code, got.Body)
 	}
 
-	next := *s.ConfigSnapshot()
-	next.TTS.Provider = "elevenlabs"
-	next.TTS.ElevenLabs.APIKey = "fixture-key"
-	s.replaceConfigSnapshot(&next)
+	c15PublishConfig(t, s, func(cfg *config.Config) {
+		cfg.TTS.Provider = "elevenlabs"
+		cfg.TTS.ElevenLabs.APIKey = "fixture-key"
+	})
 	if got := post(adminToken, `{"kind":"voiceover","text":"Hallo Welt.","voice":"x"}`); got.Code != http.StatusBadRequest || !strings.Contains(got.Body, "voice_unknown") {
 		t.Errorf("elevenlabs voice: %d %s", got.Code, got.Body)
 	}
-	noProvider := next
-	noProvider.TTS.Provider = ""
-	noProvider.TTS.Piper.Enabled = false
-	s.replaceConfigSnapshot(&noProvider)
+	c15PublishConfig(t, s, func(cfg *config.Config) {
+		cfg.TTS.Provider = ""
+		cfg.TTS.Piper.Enabled = false
+	})
 	if got := post(adminToken, `{"kind":"voiceover","text":"Hallo Welt."}`); got.Code != http.StatusConflict || !strings.Contains(got.Body, "voiceover_unavailable") {
 		t.Errorf("no provider: %d %s", got.Code, got.Body)
 	}
-	readOnly := noProvider
-	readOnly.TTS.Provider = "openai"
-	readOnly.VideoStudio.ReadOnly = true
-	s.replaceConfigSnapshot(&readOnly)
+	c15PublishConfig(t, s, func(cfg *config.Config) {
+		cfg.TTS.Provider = "openai"
+		cfg.VideoStudio.ReadOnly = true
+	})
 	if got := post(adminToken, `{"kind":"voiceover","text":"Hallo Welt."}`); got.Code != http.StatusForbidden {
 		t.Errorf("read-only: %d %s", got.Code, got.Body)
 	}
