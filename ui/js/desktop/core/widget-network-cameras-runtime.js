@@ -8,7 +8,7 @@
    stage at the camera image's size until a frame loads again; the frame
    refresh keeps retrying every CAMERA_WIDGET_FRAME_MS during the outage. */
 const CAMERA_WIDGET_ROTATE_MS = 10000;
-const CAMERA_WIDGET_FRAME_MS = 2500;
+const CAMERA_WIDGET_FRAME_MS = 1000;
 const CAMERA_WIDGET_LIST_POLL_MS = 30000;
 const CAMERA_WIDGET_THUMBNAIL_WIDTH = 640;
 const CAMERA_WIDGET_THUMBNAIL_HEIGHT = 360;
@@ -64,6 +64,7 @@ function renderNetworkCamerasWidget(container, widget) {
 
     let rotateTimer = 0;
     let frameTimer = 0;
+    let frameCameraId = '';
     let listTimer = 0;
     let refreshTimer = 0;
     let staticTimer = 0;
@@ -84,13 +85,13 @@ function renderNetworkCamerasWidget(container, widget) {
         return String(camera.name || camera.id || '');
     }
 
-    // The thumbnail endpoint serves the camera's current frame; the cache buster
-    // forces a new request so the widget shows a moving picture.
+    // The server cache starts when capture finishes, so a one-second TTL can
+    // still serve the previous frame on the next tick.
     function thumbnailURL(camera) {
         return '/api/desktop/integrations/go2rtc/thumbnail/' + encodeURIComponent(camera.id) + '.jpg' +
             '?width=' + CAMERA_WIDGET_THUMBNAIL_WIDTH +
             '&height=' + CAMERA_WIDGET_THUMBNAIL_HEIGHT +
-            '&cache=1&t=' + Date.now();
+            '&cache=0&t=' + Date.now();
     }
 
     // Analog-TV static: a low-resolution noise canvas scaled up by CSS to
@@ -216,18 +217,17 @@ function renderNetworkCamerasWidget(container, widget) {
         refs.prev.disabled = total < 2;
         refs.next.disabled = total < 2;
 
-        if (!camera) {
+        if (!camera || camera.enabled === false) {
+            frameCameraId = '';
             refs.image.removeAttribute('src');
-            showPlaceholder(state.loading ? t('desktop.widget_cameras_loading') : t('desktop.widget_cameras_empty'));
+            if (camera) showPlaceholder(t('desktop.widget_cameras_disabled'));
+            else showPlaceholder(state.loading ? t('desktop.widget_cameras_loading') : t('desktop.widget_cameras_empty'));
             return;
         }
-        if (camera.enabled === false) {
-            refs.image.removeAttribute('src');
-            showPlaceholder(t('desktop.widget_cameras_disabled'));
-            return;
-        }
+        // Holding the camera or updating its metadata should not restart a frame.
+        if (frameCameraId === camera.id) return;
         showFrame();
-        refs.image.src = thumbnailURL(camera);
+        refreshFrame();
     }
 
     function scheduleRotation() {
@@ -244,22 +244,16 @@ function renderNetworkCamerasWidget(container, widget) {
         }, CAMERA_WIDGET_ROTATE_MS);
     }
 
-    function scheduleFrameRefresh() {
+    function refreshFrame() {
         clearTimeout(frameTimer);
         frameTimer = 0;
-        if (state.disposed) return;
-        frameTimer = setTimeout(() => {
-            if (state.disposed) return;
-            if (!document.hidden) refreshFrame();
-            scheduleFrameRefresh();
-        }, CAMERA_WIDGET_FRAME_MS);
-    }
-
-    function refreshFrame() {
         const camera = currentCamera();
-        if (!camera || camera.enabled === false) return;
-        // Deliberately also runs while the static outage picture shows, so
-        // the widget recovers within one frame cycle once the stream returns.
+        if (state.disposed || document.hidden || !camera || camera.enabled === false) return;
+        frameTimer = setTimeout(refreshFrame, CAMERA_WIDGET_FRAME_MS);
+        // Replacing a pending src every second can starve a slow camera.
+        // Failed images are complete too, so the next tick retries them.
+        if (frameCameraId === camera.id && !refs.image.complete) return;
+        frameCameraId = camera.id;
         refs.image.src = thumbnailURL(camera);
     }
 
@@ -413,7 +407,6 @@ function renderNetworkCamerasWidget(container, widget) {
     renderCurrent();
     showPlaceholder(t('desktop.widget_cameras_loading'));
     refreshList();
-    scheduleFrameRefresh();
     listTimer = setInterval(() => {
         if (!document.hidden) scheduleListRefresh(0);
     }, CAMERA_WIDGET_LIST_POLL_MS);

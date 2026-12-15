@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { mock } from 'node:test';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
@@ -97,12 +98,11 @@ function loadWidget({ streams, disabledStreams = [], reducedMotion = false } = {
     clearTimeout,
     setInterval,
     clearInterval,
-    document: {
+    document: Object.assign(new FakeEl('document'), {
       hidden: false,
       body: { dataset: {} },
-      addEventListener() {},
       removeEventListener() {}
-    },
+    }),
     iconMarkup: () => '<svg></svg>',
     t: (key) => key,
     api: async () => ({ streams, disabled_streams: disabledStreams }),
@@ -117,7 +117,49 @@ function loadWidget({ streams, disabledStreams = [], reducedMotion = false } = {
   vm.createContext(context);
   vm.runInContext(source, context);
   context.renderNetworkCamerasWidget(container, { id: 'builtin-network-cameras', config: {} });
-  return { els, container, ctxCalls, cleanups };
+  return { els, container, ctxCalls, cleanups, document: context.document };
+}
+
+// Each visible tick requests a fresh snapshot, even after an outage. A slow
+// response must be allowed to finish before the next request replaces it.
+{
+  mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'] });
+  try {
+    const { els, cleanups, document } = loadWidget({ streams: [{ id: 'one' }, { id: 'two' }], reducedMotion: true });
+    await new Promise(resolve => setImmediate(resolve));
+    const first = els.image.src;
+    els.image.complete = true;
+    mock.timers.tick(999);
+    assert.equal(els.image.src, first);
+    mock.timers.tick(1);
+    const second = els.image.src;
+    assert.notEqual(second, first, 'request a new frame after one second');
+    assert.match(second, /\/thumbnail\/one\.jpg\?.*cache=0&/, 'bypass the server snapshot cache');
+
+    els.image.complete = false;
+    mock.timers.tick(250);
+    els.hold.fire('click');
+    assert.equal(els.image.src, second, 'holding the camera must not restart a pending frame');
+    mock.timers.tick(750);
+    assert.equal(els.image.src, second, 'do not cancel a slow frame');
+    els.image.complete = true;
+    els.image.fire('error');
+    mock.timers.tick(1000);
+    assert.notEqual(els.image.src, second, 'retry on the next tick');
+    const retry = els.image.src;
+    document.hidden = true;
+    mock.timers.tick(1000);
+    assert.equal(els.image.src, retry, 'pause in a hidden tab');
+    document.hidden = false;
+    document.fire('visibilitychange');
+    assert.notEqual(els.image.src, retry, 'refresh immediately on return');
+    els.image.complete = false;
+    els.next.fire('click');
+    assert.match(els.image.src, /\/thumbnail\/two\.jpg\?/, 'a camera switch replaces a pending frame');
+    cleanups.forEach(fn => fn());
+  } finally {
+    mock.timers.reset();
+  }
 }
 
 // A broken stream swaps the picture for animated analog static in the same
@@ -217,4 +259,4 @@ function loadWidget({ streams, disabledStreams = [], reducedMotion = false } = {
   cleanups.forEach((fn) => fn());
 }
 
-console.log('network cameras widget static tests passed');
+console.log('network cameras widget refresh and static tests passed');
