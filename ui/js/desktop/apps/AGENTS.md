@@ -7593,7 +7593,10 @@ registration lives in `internal/desktop/types.go`.
   [ACE Music](https://acemusic.ai) link in the header for Flash generation and
   playback, including compact mode. Verify `TestLocalMusicNoisemakerBrowser`.
   Enhancement results may only replace the unchanged field of the latest
-  request. `TestDesktopNoisemakerAuditBrowser` covers these flows and compact
+  request. Only the dice action may use a labelled, undoable local idea
+  after `ai_failed`, `ai_timeout` or `ai_unreadable`. Preserve the chosen style.
+  Never substitute on cancellation, permission or budget errors, or submit
+  the idea for music generation. `TestDesktopNoisemakerAuditBrowser` covers these flows and compact
   list geometry in Standard and Fruity themes.
 - `editor-filemenu.js` implements `renderFiles`, file management helpers and the inline text
   editor with window menus (file, edit, agent, help). Fallback file-list

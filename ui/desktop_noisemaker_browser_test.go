@@ -121,6 +121,57 @@ return grid.scrollWidth<=grid.clientWidth+1 && rows.length===6 && rows.every(row
 			t.Fatal("older request replaced newer suggestion")
 		}
 	})
+	t.Run("random_idea_recovers_only_from_model_failures", func(t *testing.T) {
+		page := pageFor(t)
+		// The jazz preset persists instrumental mode across pages on this test origin.
+		t.Cleanup(func() { page.MustEval(`() => localStorage.removeItem('aurago.desktop.noisemaker.prefs')`) })
+		page.MustSetViewport(390, 844, 1, false)
+		page.MustEval(`() => {
+			document.getElementById('host').style.width='390px';
+			document.querySelector('[data-nm-pane-btn="create"]').click();
+			window.roll = () => document.querySelector('[data-nm-enhance="random"]').click();
+			window.idea = () => document.querySelector('[data-nm-field="idea"]').value;
+			window.fail = (index, code) => {
+				const err = Object.assign(new Error('Server error'), {body:{code}});
+				enhancements[index](Promise.reject(err));
+			};
+			document.querySelector('[data-nm-preset="jazz"]').click();
+			input('idea','Original'); roll(); fail(0,'ai_failed');
+		}`)
+		waitForJSBool(t, page, `() => !document.querySelector('[data-nm-enhance="random"]').disabled`)
+		if !page.MustEval(`() => {
+			const body = JSON.parse(requests.find(r=>r.path.endsWith('/enhance')).body);
+			const undo = document.querySelector('[data-nm-undo]');
+			const box = undo.getBoundingClientRect();
+			return body.kind==='idea' && body.text==='' && body.lang==='de' && idea() && idea()!=='Original'
+				&& idea().includes(locale['desktop.noisemaker_preset_jazz_hint']) && body.context.includes('jazz')
+				&& box.width>0 && box.left>=0 && box.right<=innerWidth && undo.scrollWidth<=undo.clientWidth+1
+				&& !undo.hidden && undo.innerText.includes(locale['desktop.noisemaker_idea_local']) && !notices.length && !generated().length;
+		}`).Bool() {
+			t.Fatal("random idea did not provide a labelled local suggestion")
+		}
+		page.MustEval(`() => {document.querySelector('[data-nm-undo-btn]').click()}`)
+		if got := page.MustEval(`() => idea()`).Str(); got != "Original" {
+			t.Fatalf("undo restored %q", got)
+		}
+		page.MustEval(`() => {roll();input('idea','New draft');fail(1,'ai_timeout')}`)
+		waitForJSBool(t, page, `() => !document.querySelector('[data-nm-enhance="random"]').disabled`)
+		page.MustEval(`() => {roll();fail(2,'ai_budget')}`)
+		waitForJSBool(t, page, `() => notices.length===1`)
+		if !page.MustEval(`() => idea()==='New draft' && notices[0].message===locale['desktop.noisemaker_ai_budget']`).Bool() {
+			t.Fatal("late failure or budget rejection replaced a draft or hid the budget warning")
+		}
+		page.MustEval(`() => {document.querySelector('[data-nm-enhance="idea"]').click();fail(3,'ai_unreadable')}`)
+		waitForJSBool(t, page, `() => notices.length===2`)
+		if !page.MustEval(`() => idea()==='New draft' && notices[1].message===locale['desktop.noisemaker_ai_unreadable']`).Bool() {
+			t.Fatal("ordinary enhancement must not substitute a random idea")
+		}
+		page.MustEval(`() => {roll();fail(4,'forbidden')}`)
+		waitForJSBool(t, page, `() => notices.length===3`)
+		if !page.MustEval(`() => idea()==='New draft' && generated().length===0`).Bool() {
+			t.Fatal("permission denial must not trigger local substitution or generation")
+		}
+	})
 	t.Run("ai_helpers", func(t *testing.T) {
 		page := pageFor(t)
 		page.MustEval(`() => {caps.lyrics_guide={provider:'minimax',max_chars:3500};requests=[];enhancements=[];mount()}`)

@@ -80,7 +80,7 @@
         let generation = emptyGeneration();
         let timerId = null;
         let disposed = false;
-        let undoState = null;      // { before: { field: previousValue } }
+        let undoState = null;      // { before: { field: previousValue }, notice }
         let checkState = null;     // { loading, issues, provider, error, token }
         let songRequestId = 0;
 
@@ -513,11 +513,11 @@
             writeForm(patch);
         }
 
-        function applyAiChange(patch) {
+        function applyAiChange(patch, notice = '') {
             const before = {};
             Object.keys(patch).forEach(field => { before[field] = form[field]; });
             writeForm(patch);
-            undoState = { before };
+            undoState = { before, notice };
             renderUndo();
             emit('change', getForm());
         }
@@ -543,7 +543,7 @@
             if (!undoState) { bar.hidden = true; bar.innerHTML = ''; return; }
             const names = Object.keys(undoState.before).filter(field => FIELD_LABELS[field]).map(field => t(FIELD_LABELS[field].labelKey));
             bar.hidden = false;
-            bar.innerHTML = '<span class="nm-undo-text">' + esc(t('desktop.noisemaker_ai_applied', { fields: names.join(', ') })) + '</span>' +
+            bar.innerHTML = '<span class="nm-undo-text">' + esc(undoState.notice || t('desktop.noisemaker_ai_applied', { fields: names.join(', ') })) + '</span>' +
                 '<button type="button" class="nm-link-btn" data-nm-undo-btn>' + esc(t('desktop.noisemaker_ai_undo')) + '</button>';
         }
 
@@ -605,11 +605,28 @@
         }
 
         function aiErrorMessage(err) {
-            if (err && err.body && err.body.code === 'ai_unreadable') return t('desktop.noisemaker_ai_unreadable');
+            switch (err?.body?.code) {
+                case 'ai_unreadable': return t('desktop.noisemaker_ai_unreadable');
+                case 'ai_timeout': return t('desktop.noisemaker_ai_timeout');
+                case 'ai_budget': return t('desktop.noisemaker_ai_budget');
+                case 'ai_failed': return t('desktop.noisemaker_enhance_failed');
+            }
             return (err && err.message) || t('desktop.noisemaker_enhance_failed');
         }
 
-        async function runFieldRequest(field, busyEl, body) {
+        function localRandomIdea() {
+            const pick = items => items[Math.floor(Math.random() * items.length)];
+            const scenes = [
+                t('desktop.noisemaker_idea_radio'), t('desktop.noisemaker_idea_train'),
+                t('desktop.noisemaker_idea_lighthouse'), t('desktop.noisemaker_idea_dance'),
+                t('desktop.noisemaker_idea_rain')
+            ].filter(scene => !form.idea.startsWith(scene));
+            const preset = selectedPreset() || (!form.style.trim() && pick(PRESETS));
+            const scene = pick(scenes);
+            return preset ? scene + ' ' + t('desktop.noisemaker_preset_' + preset.id + '_hint') : scene;
+        }
+
+        async function runFieldRequest(field, busyEl, body, randomIdea = false) {
             if (readonly || disposed) return;
             const revision = fieldRevisions[field] || 0;
             const requestId = (enhancementRequests[field] || 0) + 1;
@@ -625,7 +642,11 @@
                     if (field === 'lyrics') openLyrics();
                 }
             } catch (err) {
-                if (!isCurrent()) return;
+                if (!isCurrent() || err?.name === 'AbortError') return;
+                if (randomIdea && ['ai_failed', 'ai_timeout', 'ai_unreadable'].includes(err?.body?.code)) {
+                    applyAiChange({ idea: localRandomIdea() }, t('desktop.noisemaker_idea_local'));
+                    return;
+                }
                 notify(aiErrorMessage(err));
             } finally {
                 // a superseded request keeps a shared button busy only while the newer one uses the same button
@@ -640,7 +661,7 @@
             if (!field) return;
             const currentValue = kind === 'random' ? '' : String(form[field] || '');
             if (kind === 'style' && !currentValue.trim()) return;
-            runFieldRequest(field, button, { kind: apiKind, text: currentValue, context: enhanceContextFor(apiKind), lang });
+            runFieldRequest(field, button, { kind: apiKind, text: currentValue, context: enhanceContextFor(apiKind), lang }, kind === 'random');
         }
 
         function revise(action, instruction) {

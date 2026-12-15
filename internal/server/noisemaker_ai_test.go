@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"aurago/internal/budget"
 	"aurago/internal/config"
 	"aurago/internal/llm"
 
@@ -74,6 +75,108 @@ func noisemakerPromptText(req openai.ChatCompletionRequest) string {
 }
 
 const noisemakerEnhancePath = "/api/desktop/noisemaker/enhance"
+
+// Simulate a model that spends the first 500 tokens on reasoning before
+// returning any visible text. The reasoning must never become the song idea.
+type noisemakerThinkingClient struct {
+	noisemakerRecordingChatClient
+	routes []llm.ModelRoute
+}
+
+func (c noisemakerThinkingClient) CandidateRoutes(openai.ChatCompletionRequest) []llm.ModelRoute {
+	return c.routes
+}
+
+func (c noisemakerThinkingClient) CreateChatCompletion(ctx context.Context, req openai.ChatCompletionRequest) (openai.ChatCompletionResponse, error) {
+	if max(req.MaxTokens, req.MaxCompletionTokens) <= 500 {
+		c.content, c.finish = "", openai.FinishReasonLength
+	}
+	resp, err := c.noisemakerRecordingChatClient.CreateChatCompletion(ctx, req)
+	resp.Choices[0].Message.ReasoningContent = "private reasoning"
+	return resp, err
+}
+
+func TestNoisemakerRandomIdeaReasoningBudget(t *testing.T) {
+	const idea = "Ein Leuchtturm singt im Takt der Wellen."
+	for _, tc := range []struct {
+		name     string
+		provider string
+		routes   []llm.ModelRoute
+		want     int
+	}{
+		{"configured reasoning model", "agnes", nil, 1024},
+		{"reasoning fallback", "custom", []llm.ModelRoute{
+			{ProviderType: "custom", Model: "primary", Primary: true, MaxOutputTokensOverride: 1024},
+			{ProviderType: "agnes", Model: "thinking", MaxOutputTokensOverride: 768},
+		}, 768},
+		{"ordinary model", "custom", nil, 320},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := noisemakerTestConfig(t)
+			cfg.LLM.Provider, cfg.LLM.ProviderType, cfg.LLM.Model = "main", tc.provider, "primary"
+			cfg.Providers = []config.ProviderEntry{{ID: "main", Type: tc.provider, Model: "primary", MaxOutputTokens: 1024}}
+			var last openai.ChatCompletionRequest
+			calls := 0
+			client := noisemakerRecordingChatClient{content: idea, calls: &calls, last: &last}
+			s := &Server{Cfg: cfg, LLMClient: client}
+			if tc.want > 320 {
+				s.LLMClient = noisemakerThinkingClient{client, tc.routes}
+			}
+			rec, payload := noisemakerPost(t, handleNoisemakerEnhance(s), noisemakerEnhancePath, `{"kind":"idea","text":"","context":"jazz","lang":"de"}`)
+			if got := max(last.MaxTokens, last.MaxCompletionTokens); got != tc.want || calls != 1 || rec.Code != http.StatusOK || payload["text"] != idea {
+				t.Fatalf("limit=%d want=%d calls=%d status=%d body=%s", got, tc.want, calls, rec.Code, rec.Body.String())
+			}
+			if !strings.Contains(last.Messages[1].Content, "Invent") || !strings.Contains(last.Messages[1].Content, "jazz") || !strings.Contains(last.Messages[0].Content, `"de"`) {
+				t.Fatal("random idea lost the instruction, style or language")
+			}
+		})
+	}
+}
+
+func TestNoisemakerRandomIdeaFitsContext(t *testing.T) {
+	cfg := noisemakerTestConfig(t)
+	cfg.LLM.ProviderType, cfg.LLM.Model = "agnes", "thinking"
+	cfg.Agent.ContextWindow = 1024
+	var last openai.ChatCompletionRequest
+	calls := 0
+	client := noisemakerRecordingChatClient{content: "<think>private</think> Night train", calls: &calls, last: &last}
+	s := &Server{Cfg: cfg, LLMClient: client}
+	h := handleNoisemakerEnhance(s)
+	rec, payload := noisemakerPost(t, h, noisemakerEnhancePath, `{"kind":"idea"}`)
+	if rec.Code != http.StatusOK || payload["text"] != "Night train" || last.MaxTokens <= 320 || last.MaxTokens >= 1024-256 {
+		t.Fatalf("limit=%d status=%d body=%s", last.MaxTokens, rec.Code, rec.Body.String())
+	}
+	cfg.Agent.ContextWindow = 256
+	rec, _ = noisemakerPost(t, h, noisemakerEnhancePath, `{"kind":"idea"}`)
+	if rec.Code == http.StatusOK || calls != 1 {
+		t.Fatalf("request without output room reached provider: status=%d calls=%d", rec.Code, calls)
+	}
+}
+
+func TestNoisemakerRandomIdeaFailures(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		client llm.ChatClient
+		status int
+		code   string
+	}{
+		{"empty", noisemakerFakeChatClient{}, http.StatusBadGateway, "ai_unreadable"},
+		{"reasoning only", noisemakerFakeChatClient{content: "<think>private</think>"}, http.StatusBadGateway, "ai_unreadable"},
+		{"too long", noisemakerFakeChatClient{content: strings.Repeat("x", noisemakerMaxIdeaLength+1)}, http.StatusBadGateway, "ai_unreadable"},
+		{"cut", noisemakerRecordingChatClient{content: "partial idea", finish: openai.FinishReasonLength}, http.StatusBadGateway, "ai_unreadable"},
+		{"timeout", noisemakerFakeChatClient{err: context.DeadlineExceeded}, http.StatusGatewayTimeout, "ai_timeout"},
+		{"budget", noisemakerFakeChatClient{err: budget.ErrCompletionBudgetBlocked}, http.StatusTooManyRequests, "ai_budget"},
+		{"provider", noisemakerFakeChatClient{err: fmt.Errorf("private provider details")}, http.StatusBadGateway, "ai_failed"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := &Server{Cfg: noisemakerTestConfig(t), LLMClient: tc.client}
+			rec, payload := noisemakerPost(t, handleNoisemakerEnhance(s), noisemakerEnhancePath, `{"kind":"idea","text":"","lang":"de"}`)
+			if rec.Code != tc.status || payload["code"] != tc.code || payload["text"] != nil || strings.Contains(rec.Body.String(), "private") {
+				t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+			}
+		})
+	}
+}
 
 func TestNoisemakerFlashCapabilitiesBeforeFirstStart(t *testing.T) {
 	cfg := noisemakerLocalConfig(t)

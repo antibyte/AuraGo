@@ -394,6 +394,11 @@ Server-owned HTTP and cross-component integration contracts.
 - The Video Studio handoff adds no Storymaker route. The app calls the existing `/api/desktop/video-studio` routes, so their scopes, read-only checks and `max_asset_size_mb` hold. `source_path` passes `OpenPreviewFile` before anything is copied into the Video Studio project.
 - Verify `go test ./internal/server -run Storymaker -count=1 -timeout 20m` and `AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/server -run '^TestStorymakerAppRealServerBrowser$' -count=1 -timeout 15m`.
 
+### Noisemaker
+
+- `noisemakerRunEnhance` serves Desktop AI suggestions and automatic MiniMax lyrics. Keep a single budgeted `music_prompt` call. Allow for reasoning within every eligible route's output and context limits. Keep the smaller field allowance on ordinary routes. Never return reasoning as an idea.
+- `POST /api/desktop/noisemaker/enhance` reports `ai_unreadable` for missing or cut-off ideas, `ai_timeout` for deadlines, `ai_budget` for blocked spending and `ai_failed` for other model errors. Keep provider details out of the response. Verify `TestNoisemakerRandomIdea*`.
+
 ### SVG Magic
 
 - SVG Magic may hold cold starts and reclaim idle GPU memory only for a permitted conversion after image and model verification. Reprobe after each stop. Coordinate Nano, eligible managed Speech Lab stages and local music in that order. Protect calls, active inference, remote engines and unrelated devices. Keep the reservation until the child exits. See `../localasr/AGENTS.md`.

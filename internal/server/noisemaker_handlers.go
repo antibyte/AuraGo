@@ -19,6 +19,7 @@ import (
 	"aurago/internal/config"
 	"aurago/internal/llm"
 	"aurago/internal/prompts"
+	"aurago/internal/security"
 	"aurago/internal/tools"
 
 	"github.com/sashabaranov/go-openai"
@@ -237,7 +238,15 @@ func handleNoisemakerEnhance(s *Server) http.HandlerFunc {
 			jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
-		if s == nil || s.LLMClient == nil {
+		if s == nil {
+			jsonError(w, "LLM is not available", http.StatusServiceUnavailable)
+			return
+		}
+		s.CfgMu.RLock()
+		cfg, client := s.Cfg, s.LLMClient
+		guide, local := noisemakerLyricsGuide(cfg)
+		s.CfgMu.RUnlock()
+		if client == nil || cfg == nil {
 			jsonError(w, "LLM is not available", http.StatusServiceUnavailable)
 			return
 		}
@@ -265,14 +274,6 @@ func handleNoisemakerEnhance(s *Server) http.HandlerFunc {
 			body.Base.Lyrics = limitNoisemakerText(body.Base.Lyrics, noisemakerMaxLyricsLength)
 		}
 
-		s.CfgMu.RLock()
-		guide, local := noisemakerLyricsGuide(s.Cfg)
-		model := ""
-		if s.Cfg != nil {
-			model = s.Cfg.LLM.Model
-		}
-		s.CfgMu.RUnlock()
-
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		systemPrompt, userPrompt, maxTokens, err := noisemakerEnhancePrompts(body, guide, local)
 		if errors.Is(err, errNoisemakerNothingToFix) {
@@ -286,23 +287,38 @@ func handleNoisemakerEnhance(s *Server) http.HandlerFunc {
 
 		ctx, cancel := context.WithTimeout(r.Context(), noisemakerEnhanceTimeout)
 		defer cancel()
-		text, err := noisemakerRunEnhance(budget.WithTracking(ctx, s.BudgetTracker, "music_prompt"), s.LLMClient, model, systemPrompt, userPrompt, maxTokens)
-		if errors.Is(err, errNoisemakerTruncated) {
-			if body.Kind == "revise" {
-				w.WriteHeader(http.StatusBadGateway)
-				_ = json.NewEncoder(w).Encode(map[string]string{"status": "error", "code": "ai_unreadable", "message": "The AI answer was cut off. The lyrics were not changed."})
-				return
-			}
+		text, err := noisemakerRunEnhance(budget.WithTracking(ctx, s.budgetTrackerSnapshot(), "music_prompt"), client, cfg, systemPrompt, userPrompt, maxTokens)
+		if errors.Is(err, errNoisemakerTruncated) && body.Kind != "revise" && body.Kind != "idea" {
 			err = nil
+		}
+		songRequest := body.Kind == "song" || body.Kind == "variation"
+		if err == nil && !songRequest {
+			if body.Kind == "idea" {
+				text = security.StripThinkingTags(text)
+			}
+			text = stripNoisemakerFence(text)
+			if text == "" || (body.Kind == "idea" && utf8.RuneCountInString(text) > noisemakerMaxIdeaLength) {
+				err = errNoisemakerUnreadable
+			}
 		}
 		if err != nil {
 			if s.Logger != nil && !llm.IsContextError(err) {
 				s.Logger.Warn("Noisemaker enhance failed", "kind", body.Kind, "error", err)
 			}
-			jsonError(w, "AI enhancement failed", http.StatusBadGateway)
+			status, code, message := http.StatusBadGateway, "ai_failed", "The language model could not complete the request."
+			switch {
+			case errors.Is(err, budget.ErrCompletionBudgetBlocked):
+				status, code, message = http.StatusTooManyRequests, "ai_budget", "The AI budget is exhausted."
+			case errors.Is(err, context.DeadlineExceeded), errors.Is(ctx.Err(), context.DeadlineExceeded):
+				status, code, message = http.StatusGatewayTimeout, "ai_timeout", "The language model timed out."
+			case errors.Is(err, errNoisemakerUnreadable), errors.Is(err, errNoisemakerTruncated):
+				code, message = "ai_unreadable", "The language model returned no usable text."
+			}
+			w.WriteHeader(status)
+			_ = json.NewEncoder(w).Encode(map[string]string{"status": "error", "code": code, "message": message})
 			return
 		}
-		if body.Kind == "song" || body.Kind == "variation" {
+		if songRequest {
 			song, perr := parseNoisemakerSong(text, guide, body.Instrumental, local)
 			if perr != nil {
 				w.WriteHeader(http.StatusBadGateway)
@@ -312,22 +328,53 @@ func handleNoisemakerEnhance(s *Server) http.HandlerFunc {
 			_ = json.NewEncoder(w).Encode(map[string]interface{}{"status": "ok", "song": song})
 			return
 		}
-		_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok", "text": stripNoisemakerFence(text)})
+		_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok", "text": text})
 	}
 }
 
 // noisemakerRunEnhance executes the one-shot LLM call shared by the enhance
 // endpoint and the automatic lyrics writer in the generate flow.
-func noisemakerRunEnhance(ctx context.Context, client llm.ChatClient, model, systemPrompt, userPrompt string, maxTokens int) (string, error) {
-	resp, err := budget.CompleteChat(ctx, client, openai.ChatCompletionRequest{
-		Model: model,
+func noisemakerRunEnhance(ctx context.Context, client llm.ChatClient, cfg *config.Config, systemPrompt, userPrompt string, maxTokens int) (string, error) {
+	route := llm.ModelRoute{ProviderID: cfg.LLM.Provider, ProviderType: cfg.LLM.ProviderType, BaseURL: cfg.LLM.BaseURL, Model: cfg.LLM.Model, Primary: true}
+	for i := range cfg.Providers {
+		p := &cfg.Providers[i]
+		if p.ID != "" && p.ID == route.ProviderID && p.Model == route.Model && strings.EqualFold(p.Type, route.ProviderType) &&
+			strings.TrimRight(p.BaseURL, "/") == strings.TrimRight(route.BaseURL, "/") {
+			route.ContextWindowOverride, route.MaxOutputTokensOverride = p.ContextWindow, p.MaxOutputTokens
+			break
+		}
+	}
+	request := openai.ChatCompletionRequest{
+		Model: route.Model,
 		Messages: []openai.ChatCompletionMessage{
 			{Role: openai.ChatMessageRoleSystem, Content: systemPrompt},
 			{Role: openai.ChatMessageRoleUser, Content: userPrompt},
 		},
 		Temperature: 0.8,
-		MaxTokens:   maxTokens,
-	}, llm.ModelRoute{Model: model}, "music_prompt", maxTokens, prompts.CountTokensForModelContext)
+	}
+	// CompleteChat treats the requested output as inclusive of reasoning.
+	// Fit the full prompt on every eligible route, including failover.
+	routes := []llm.ModelRoute{route}
+	if routed, ok := client.(llm.RequestRouteProvider); ok {
+		if candidates := routed.CandidateRoutes(request); len(candidates) > 0 {
+			routes = candidates
+		}
+	}
+	room := llm.ReasoningOutputTokens
+	for _, candidate := range routes {
+		limits := llm.ResolveModelLimitsCached(candidate, cfg.Agent.ContextWindow)
+		physical := request
+		physical.Model = candidate.Model
+		room = min(room, budget.CompletionOutputRoom(ctx, physical, limits, prompts.CountTokensForModelContext))
+		if limits.Reasoning {
+			maxTokens = max(maxTokens, llm.ReasoningOutputTokens)
+		}
+	}
+	if room <= 0 {
+		return "", budget.ErrCompletionBudgetUnavailable
+	}
+	request.MaxTokens = min(maxTokens, room)
+	resp, err := budget.CompleteChat(ctx, client, request, route, "music_prompt", request.MaxTokens, prompts.CountTokensForModelContext)
 	if err != nil {
 		return "", err
 	}
@@ -336,7 +383,7 @@ func noisemakerRunEnhance(ctx context.Context, client llm.ChatClient, model, sys
 		text = strings.TrimSpace(resp.Choices[0].Message.Content)
 	}
 	if text == "" {
-		return "", fmt.Errorf("llm returned an empty result")
+		return "", errNoisemakerUnreadable
 	}
 	if len(resp.Choices) > 0 && resp.Choices[0].FinishReason == openai.FinishReasonLength {
 		return text, errNoisemakerTruncated
@@ -709,7 +756,7 @@ func handleNoisemakerGenerate(s *Server) http.HandlerFunc {
 		}
 
 		s.CfgMu.RLock()
-		cfg := s.Cfg
+		cfg, client := s.Cfg, s.LLMClient
 		s.CfgMu.RUnlock()
 
 		if !cfg.MusicConfigured() {
@@ -738,15 +785,11 @@ func handleNoisemakerGenerate(s *Server) http.HandlerFunc {
 		autoLyrics := false
 		providerType := strings.ToLower(strings.TrimSpace(cfg.MusicGeneration.ProviderType))
 		if !body.Instrumental && lyrics == "" && providerType == "minimax" {
-			if s.LLMClient == nil {
+			if client == nil {
 				w.WriteHeader(http.StatusBadRequest)
 				_ = json.NewEncoder(w).Encode(map[string]string{"status": "error", "code": "lyrics_required", "message": "The music provider requires lyrics for songs with vocals. Add lyrics or enable instrumental."})
 				return
 			}
-			model := ""
-			s.CfgMu.RLock()
-			model = s.Cfg.LLM.Model
-			s.CfgMu.RUnlock()
 			sys, usr, maxTokens, perr := noisemakerEnhancePrompts(noisemakerEnhanceRequest{
 				Kind:    "lyrics",
 				Context: strings.TrimSpace(body.Prompt + "\n" + body.Style),
@@ -754,7 +797,7 @@ func handleNoisemakerGenerate(s *Server) http.HandlerFunc {
 			}, tools.LyricsGuideFor(providerType), false)
 			if perr == nil {
 				llmCtx, cancel := context.WithTimeout(r.Context(), noisemakerEnhanceTimeout)
-				generated, lerr := noisemakerRunEnhance(budget.WithTracking(llmCtx, s.BudgetTracker, "music_prompt"), s.LLMClient, model, sys, usr, maxTokens)
+				generated, lerr := noisemakerRunEnhance(budget.WithTracking(llmCtx, s.budgetTrackerSnapshot(), "music_prompt"), client, cfg, sys, usr, maxTokens)
 				cancel()
 				if lerr != nil && !errors.Is(lerr, errNoisemakerTruncated) {
 					if s.Logger != nil && !llm.IsContextError(lerr) {
