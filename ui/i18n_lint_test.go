@@ -1062,6 +1062,8 @@ type localI18nHelper struct {
 var desktopLocalI18nHelpers = map[string]localI18nHelper{
 	"js/desktop/apps/svg-magic.js":                          {name: "t", prefix: "svg_magic."},
 	"js/desktop/apps/turboflash/app.js":                     {name: "t", prefix: "turboflash."},
+	"js/desktop/apps/espsdr/app.js":                         {name: "t", prefix: "espsdr."},
+	"js/desktop/apps/espsdr/panel.js":                       {name: "t", prefix: "espsdr."},
 	"js/desktop/apps/kaggle.js":                             {name: "t", prefix: "kaggle."},
 	"js/desktop/apps/kaggle-notebook.js":                    {name: "t", prefix: "kaggle."},
 	"cfg/kaggle.js":                                         {name: "label", prefix: "config.kaggle."},

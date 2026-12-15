@@ -735,6 +735,7 @@
   "desktop.app_svg_magic": "SVG Magic",
   "desktop.app_systemguard": "SystemGuard",
   "desktop.app_turboflash": "TurboFlash",
+  "desktop.app_espsdr": "ESPSDR",
   "desktop.file_conflict_title": "ファイルの競合",
   "desktop.file_conflict_message": "ファイル「{{path}}」は既に存在するか、変更されています。",
   "desktop.file_conflict_replace": "置き換える",

@@ -2,6 +2,8 @@
 
 Built-in ImageGen produced the transparent PNG source artwork. The app uses copies encoded as alpha WebP at 800 pixels wide under `ui/img/turboflash/`. The Nano profiles and STM32F103 profiles reuse the image of the same target hardware.
 
+The additional ESP32 profiles use representative artwork. C2 uses the C3 illustration, C5, C61 and H2 share the C6 illustration, and S31 uses the S3 illustration. Use the profile title and detected ROM for identification. The images do not document pinouts.
+
 ## Hardware image prompt
 
 > Create a single high-end electronics catalog product photograph for a microcontroller firmware app. True transparent background with actual PNG alpha. Entire object in frame, mostly horizontal, centered, oversized subject filling roughly 80 percent of the canvas width. Almost top-down with very slight depth, neutral soft studio light revealing realistic solder, crisp silhouette and subtle light rim for dark and light UI legibility. Retain the object's natural colors. No perspective distortion, no attached wires, no hands, no shadows outside the silhouette, no table, no backdrop, no baked checkerboard. No text outside the hardware.

@@ -375,6 +375,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 - SystemGuard loads its assets and the `lang/systemguard` locale on demand. The desktop app owns passive scan and Guardian event views. Follow `js/desktop/apps/AGENTS.md` for lifecycle and verification.
 - TurboFlash lazy-loads its own scripts, stylesheet and `lang/turboflash` dictionaries. Its Web Serial and WebUSB operations use the projected Desktop policy. See `js/desktop/apps/turboflash/AGENTS.md`.
+- ESPSDR loads `lang/espsdr` and `lang/turboflash`, the shared ESP modules and the local ESPARGOS receiver. The instrument has a theme-independent palette. See `js/desktop/apps/espsdr/AGENTS.md`.
 
 - The Video Generation config exposes Agnes Video 2.5 models and their valid size and duration ranges. The automatic choice displays the effective model even when the selected provider supplies a chat model.
 

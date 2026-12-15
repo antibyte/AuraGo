@@ -3,9 +3,6 @@
 
     const TF = globalThis.AuraTurboFlash;
     const { FlashError, avr109BootPort, check, bounded, openSerial, preparePages, sameBytes } = TF;
-    const drivers = {
-        ...TF.avrDrivers, updi: TF.openUPDI, 'stm-uart': TF.openUART, dfu: TF.openDFU, swd: TF.openSWD, esp: TF.openESP
-    };
     let active = false;
 
     function availability(profile, policy, environment = window) {
@@ -53,9 +50,15 @@
     }
 
     async function runFlash(options) {
-        const { profile, plan, device, signal, progress, authorize, pickBootloader, navigator, stop } = options;
+        const { profile, device, signal, progress, authorize, pickBootloader, navigator, stop } = options;
+        let { plan } = options;
+        // The receiver loads just the ESP modules. Other drivers can arrive later.
+        const drivers = {
+            ...TF.avrDrivers, updi: TF.openUPDI, 'stm-uart': TF.openUART, dfu: TF.openDFU, swd: TF.openSWD, esp: TF.openESP
+        };
+        const detectESP = profile.driver === 'esp' && profile.detectESP === true;
         const cleanup = [];
-        let selected = profile.driver === 'avr109' ? null : device;
+        let selected = profile.driver === 'avr109' ? null : detectESP && profile.transport === 'usb' ? device.device : device;
         let changed = false;
         let verified = false;
         let adapter;
@@ -92,12 +95,22 @@
         try {
             job.check();
             if (profile.eraseChip && options.confirmedErase !== true) throw new FlashError('erase_consent');
-            if (profile.driver === 'esp') TF.checkESPImages(profile, plan.segments);
-            if (profile.transport === 'usb' && !profile.filters.some(filter =>
+            if (detectESP && profile.transport === 'usb' && selected?.vendorId !== 0x303a) throw new FlashError('wrong_chip');
+            if (profile.driver === 'esp' && !detectESP) TF.checkESPImages(profile, plan.segments);
+            if (profile.transport === 'usb' && !detectESP && !profile.filters.some(filter =>
                 filter.vendorId === device.vendorId && filter.productId === device.productId)) throw new FlashError('wrong_chip');
             progress('detect');
             adapter = await drivers[profile.driver](profile, device, job);
             job.check();
+            if (detectESP) {
+                // Keep the lock and the exact device open across preview and consent.
+                const { profile: target, crystal, capacity } = adapter;
+                const images = await bounded(() => options.confirmImages({ target, crystal, capacity }), signal, 180000);
+                job.check();
+                if (!images) throw new FlashError('cancelled');
+                TF.checkESPImages(target, images);
+                plan = TF.planFirmware(target, images);
+            }
             if (adapter.capacity && plan.pages.some(page => page.address + page.size > adapter.capacity)) {
                 throw new FlashError('range');
             }

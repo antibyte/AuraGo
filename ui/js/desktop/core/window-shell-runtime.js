@@ -1393,6 +1393,7 @@
             radio: { width: 960, height: 660 },
             'personal-radio': { width: 1060, height: 780 },
             'rtl-sdr': { width: 1000, height: 760 },
+            espsdr: { width: 1200, height: 800 },
             bluetooth: { width: 720, height: 620 },
             openscad: { width: 1240, height: 760 },
             teevee: { width: 1500, height: 845 },

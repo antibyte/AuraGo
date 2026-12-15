@@ -735,6 +735,7 @@
   "desktop.app_svg_magic": "SVG Magic",
   "desktop.app_systemguard": "SystemGuard",
   "desktop.app_turboflash": "TurboFlash",
+  "desktop.app_espsdr": "ESPSDR",
   "desktop.file_conflict_title": "Bestandsconflict",
   "desktop.file_conflict_message": "Het bestand ‘{{path}}’ bestaat al of is gewijzigd.",
   "desktop.file_conflict_replace": "Vervangen",

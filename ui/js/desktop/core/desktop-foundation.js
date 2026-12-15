@@ -697,6 +697,7 @@
             'system-world': 'SysWorldApp',
             systemguard: 'SystemGuardApp',
             turboflash: 'TurboFlashApp',
+            espsdr: 'ESPSDRApp',
             'disk-management': 'DiskManagementApp',
             'svg-magic': 'SVGMagicApp',
             noisemaker: 'NoisemakerApp',

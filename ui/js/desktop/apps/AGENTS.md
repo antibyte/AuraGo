@@ -84,6 +84,10 @@
 - Verify `TestDesktopFormaStudioBrowser`, `TestDesktopFormaGameMakerPickerBrowser`
   and `TestDesktopFormaLocales`. Rebuild and check the Desktop shell bundle.
 
+## ESPSDR
+
+- The native `espsdr` instrument, browser-owned radio connection, DSP worker, GPIO controls and firmware installation flow are covered by `espsdr/AGENTS.md`.
+
 ## TurboFlash
 
 - The native `turboflash` window owns browser-local firmware flashing and its lifecycle. The profile, transport, write-plan and verification contracts live in `turboflash/AGENTS.md`.
@@ -4536,7 +4540,7 @@ buttons and menu popovers remain excluded from those gestures.
   rules). The adoption rules, the vocabulary and the test list are in
   `documentation/desktop-themes.md` (App materials). Skins with their own palette
   stay out of the material layer and read no `--vd-mat-*` token: the Radio receiver
-  (`radio.css`), RTL-SDR, TeeVee (`teevee.css`), Galaxa (`galaxa-deluxe.css`),
+  (`radio.css`), RTL-SDR, ESPSDR, TeeVee (`teevee.css`), Galaxa (`galaxa-deluxe.css`),
   Retro Games, Minigolf (its `--mg-*` aliases read the `--vd-theme-*` bridge
   tokens), the SIP-phone hardware chrome and the Home Assistant switchboard
   cabinet (`ha-switchboard.css`). `desktop-app-common.css` forces no role on the

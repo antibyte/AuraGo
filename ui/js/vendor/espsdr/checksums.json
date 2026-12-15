@@ -1,0 +1,7 @@
+{
+  "firmware/manifest.json": "93c4289a78dadc6180122ac1fae7878acb6d4bc7f0f2e0f968376f3cf5aaaaf9",
+  "source.zip": "113c7ad5e214788eb1a1be1125c09ca9d643e4d94ba5bcc10d7edad159f32b23",
+  "radio.js": "e854665d7a4e541cb37571049bd6e91b5d674097f3e6e7bd6a7f2caa285963d4",
+  "transport.js": "b4c8cce78a8edb2093f6f9066af5594c807a30bdd399e083478b409b4c71faea",
+  "GPL-3.0.txt": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+}

@@ -735,6 +735,7 @@
   "desktop.app_svg_magic": "SVG Magic",
   "desktop.app_systemguard": "SystemGuard",
   "desktop.app_turboflash": "TurboFlash",
+  "desktop.app_espsdr": "ESPSDR",
   "desktop.file_conflict_title": "Διένεξη αρχείου",
   "desktop.file_conflict_message": "Το αρχείο «{{path}}» υπάρχει ήδη ή έχει αλλάξει.",
   "desktop.file_conflict_replace": "Αντικατάσταση",

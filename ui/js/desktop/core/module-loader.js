@@ -768,6 +768,24 @@
             styles: appStyles('/css/desktop-app-systemguard.css'),
             scripts: ['/js/desktop/apps/systemguard.js']
         },
+        espsdr: {
+            styles: appStyles('/css/desktop-app-espsdr.css'),
+            scripts: [
+                '/js/desktop/apps/turboflash/firmware.js',
+                '/js/desktop/apps/turboflash/profiles.js',
+                '/js/desktop/apps/turboflash/transports.js',
+                '/js/desktop/apps/firmware-md5.js',
+                '/js/desktop/apps/turboflash/esp.js',
+                '/js/desktop/apps/turboflash/session.js',
+                '/js/vendor/espsdr/transport.js',
+                '/js/vendor/espsdr/radio.js',
+                '/js/desktop/apps/espsdr/firmware.js',
+                '/js/desktop/apps/espsdr/scope.js',
+                '/js/desktop/apps/espsdr/receiver.js',
+                '/js/desktop/apps/espsdr/panel.js',
+                '/js/desktop/apps/espsdr/app.js'
+            ]
+        },
         turboflash: {
             styles: appStyles('/css/desktop-app-turboflash.css'),
             scripts: [
@@ -1051,6 +1069,7 @@
         'svg-magic': ['svg_magic'],
         systemguard: ['systemguard'],
         turboflash: ['turboflash'],
+        espsdr: ['espsdr', 'turboflash'],
         'disk-management': ['disk_management'],
         files: ['disk_management'],
         'viewer': ['viewer'],

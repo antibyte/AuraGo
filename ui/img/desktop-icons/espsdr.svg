@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+ <defs>
+  <linearGradient id="frame" x2="0" y2="1"><stop stop-color="#324549"/><stop offset="1" stop-color="#0a131a"/></linearGradient>
+  <linearGradient id="light" x2=".95" y2=".1"><stop stop-color="#1ac897"/><stop offset=".58" stop-color="#7cf578"/><stop offset="1" stop-color="#2fcfa6"/></linearGradient>
+  <pattern id="grid" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M12 0H0V12" stroke="#26454c" fill="none"/></pattern>
+ </defs>
+ <rect x="3" y="5" width="90" height="86" rx="20" fill="url(#frame)" stroke="#527478" stroke-width="2"/>
+ <rect x="11" y="14" width="74" height="59" rx="9" fill="#0d1d23" stroke="#091517" stroke-width="2"/>
+ <path fill="url(#grid)" d="M14 18H82V70H14z"/>
+ <path d="M16 56h9l5-13 6 16 6-7 6-26 7 38 6-22 5 14h14" fill="none" stroke="url(#light)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M21 81h19" fill="none" stroke="#52d794" stroke-linecap="round" stroke-width="4"/>
+ <circle cx="65" cy="81" r="3" fill="#86b2bd"/><circle cx="76" cy="81" r="3" fill="#86b2bd"/>
+</svg>

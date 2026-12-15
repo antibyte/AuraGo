@@ -636,6 +636,7 @@ var desktopAppMaterialsExempt = map[string]string{
 	"/css/radio.css":                           "theme-independent skin: the physical Radio receiver",
 	"/css/teevee.css":                          "theme-independent skin: the physical TeeVee receiver",
 	"/css/desktop-app-rtl-sdr.css":             "theme-independent skin: the RTL-SDR receiver front panel",
+	"/css/desktop-app-espsdr.css":              "theme-independent skin: ESP-WebSDR instrument and dBFS colour scale",
 	"/css/galaxa-deluxe.css":                   "theme-independent skin: the Galaxa arcade game",
 	"/css/desktop-app-sip-phone.css":           "theme-independent skin: the SIP phone hardware chrome",
 	"/css/desktop-app-minigolf.css":            "theme-independent skin: the Minigolf game scene",

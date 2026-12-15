@@ -1,0 +1,241 @@
+/* Self-contained ESP-WebSDR instrument skin, independent of the window chrome. */
+.espsdr {
+    --es-base: #11191e;
+    --es-line: #334147;
+    --es-accent: #50dc79;
+    --es-muted: #9cabb2;
+    --es-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    container: espsdr / inline-size;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    background: var(--es-base);
+    color: #e6eef0;
+    color-scheme: dark;
+    font: 13px/1.4 system-ui, sans-serif;
+    text-align: left;
+    isolation: isolate;
+}
+.espsdr *, .espsdr *::after { box-sizing: border-box; }
+.espsdr [hidden] { display: none !important; }
+.espsdr :is(input, select, button) {
+    font: inherit;
+    min-width: 0;
+    margin: 0;
+    box-shadow: none;
+    color: inherit;
+    letter-spacing: normal;
+    accent-color: var(--es-accent);
+}
+.espsdr :is(select, input[type=number], button) {
+    background: #192328;
+    border: 1px solid #3b4a50;
+    border-radius: 6px;
+    padding: 6px 10px;
+    min-height: 34px;
+    height: auto;
+    cursor: pointer;
+}
+.espsdr :is(button, select, input):disabled { opacity: .53; cursor: default; }
+.espsdr :is(button, select, input):focus-visible, .espsdr [tabindex]:focus-visible {
+    outline: 2px solid #94f4a8;
+    outline-offset: 2px;
+}
+.espsdr button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    font-weight: 550;
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.espsdr button:hover:enabled { background: #2b3a40; border-color: #667780; }
+.espsdr button[aria-pressed=true], .espsdr button[aria-expanded=true] {
+    color: #85f1a4;
+    border-color: #409b62;
+    background: #163327;
+}
+.espsdr button.es-primary {
+    color: #071d12;
+    background: var(--es-accent);
+    border-color: transparent;
+    font-weight: 700;
+}
+.espsdr button.es-primary:enabled:hover { background: #79ef97; }
+.espsdr .es-bar, .espsdr .es-brand, .espsdr .es-link, .espsdr .es-tools,
+.espsdr .es-title, .espsdr .es-buttons, .espsdr .es-metrics {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+}
+.espsdr .es-bar {
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--es-line);
+    flex-wrap: wrap;
+    background: #10191c;
+}
+.espsdr .es-brand { margin-right: auto; gap: 12px; }
+.espsdr .es-brand strong { font: 760 22px/1 system-ui,sans-serif; letter-spacing: -.8px; }
+.espsdr .es-brand :is(svg,span), .espsdr .es-link b { color: var(--es-accent); }
+.espsdr .es-link { font-size: 12px; color: #bac8cb; gap: 6px; flex-wrap: wrap; margin-right: 5px; }
+.espsdr .es-link i { border-radius: 100%; width: 7px; height: 7px; background: #82949b; }
+.espsdr.is-online .es-link i { background: var(--es-accent); box-shadow: 0 0 10px #50dc7980; }
+.espsdr .es-link :is(span,b):empty { display: none; }
+.espsdr .es-bar select { width: auto; }
+.espsdr select { appearance: auto; }
+.espsdr [data-el=settings] { display: none; }
+.espsdr .es-note {
+    background: #372d20;
+    border-bottom: 1px solid #74522a;
+    padding: 8px 18px;
+    color: #ffda92;
+    font-size: 12px;
+}
+.espsdr .es-body { flex: 1; min-height: 0; display: grid; grid-template-columns: clamp(254px, 24%, 320px) minmax(0, 1fr); }
+.espsdr aside {
+    padding: 4px 18px 20px;
+    border-right: 1px solid var(--es-line);
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #46575d transparent;
+    overscroll-behavior: contain;
+}
+.espsdr fieldset { display: block; min-width: 0; padding: 0; margin: 0; border: 0; }
+.espsdr label, .espsdr .es-group { display: grid; gap: 6px; min-width: 0; margin: 14px 0 0; color: #c3ced1; font-size: 12.5px; }
+.espsdr label > span:first-child { display: flex; justify-content: space-between; gap: 5px; flex-wrap: wrap; }
+.espsdr small { color: var(--es-muted); font: inherit; }
+.espsdr output { color: #a7babe; font: 12px var(--es-mono); }
+.espsdr aside :is(select, input[type=number]) { color: #eff5f5; font-size: 13px; width: 100%; }
+.espsdr aside input[type=number] { font: 600 21px var(--es-mono); cursor: text; }
+.espsdr input[type=range] { width: 100%; height: 18px; }
+.espsdr .es-buttons { gap: 6px; }
+.espsdr .es-buttons button { flex: 1; font-size: 12px; padding-inline: 5px; }
+.espsdr fieldset > label:first-child + .es-buttons { margin-top: 7px; }
+.espsdr .es-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.espsdr h3, .espsdr summary {
+    border-top: 1px solid var(--es-line);
+    margin: 18px 0 10px;
+    padding: 14px 0 0;
+    text-transform: uppercase;
+    color: var(--es-muted);
+    font: 650 11px/1.4 system-ui,sans-serif;
+    letter-spacing: 1.3px;
+}
+.espsdr summary { cursor: pointer; }
+.espsdr .es-pin { margin-top: 6px; font: 12px var(--es-mono); }
+.espsdr .es-check { display: flex; align-items: center; gap: 9px; cursor: pointer; }
+.espsdr .es-check input { flex: none; width: 16px; height: 16px; }
+.espsdr .es-warn { color: #ffd28b; font-size: 12px; }
+.espsdr .es-credit { display: block; margin-top: 20px; font-size: 11px; line-height: 1.8; }
+.espsdr a { color: #91dca8; text-underline-offset: 3px; }
+.espsdr .es-display { display: flex; flex-direction: column; min-height: 0; padding: 12px 18px; overflow: auto; }
+.espsdr .es-tools { flex: none; margin-bottom: 10px; flex-wrap: wrap; }
+.espsdr .es-tools span { font: 600 16px var(--es-mono); margin-right: auto; color: #d3e2e4; }
+.espsdr .es-tools button { font-size: 12px; min-height: 30px; }
+.espsdr .es-charts {
+    flex: 1; min-height: 450px;
+    display: grid;
+    grid-template-rows: minmax(168px, var(--es-ratio, 46%)) 17px minmax(150px, 1fr);
+}
+.espsdr .es-screen {
+    border: 1px solid #324146;
+    border-radius: 8px;
+    background: #182327;
+    min-height: 0;
+    min-width: 0;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+.espsdr .es-title { flex: none; padding: 9px 13px; justify-content: space-between; color: #d1dce0; font-size: 12px; }
+.espsdr .es-title strong { font-weight: 550; }
+.espsdr .es-title i {
+    width: 110px; height: 6px; margin-left: auto;
+    background: linear-gradient(90deg, #030817,#121f51,#263f99,#1e8bb5,#42d5ae,#d9ed67,#ffa23d,#fff4e4);
+    border-radius: 2px;
+}
+.espsdr canvas {
+    display: block;
+    touch-action: none;
+    cursor: crosshair;
+    min-height: 0;
+    flex: 1 1 0;
+    width: 100%;
+    height: 0;
+}
+.espsdr .es-measure { padding: 5px 12px 9px; color: #abbfc5; font: 11px/1.6 var(--es-mono); white-space: pre-wrap; }
+.espsdr .es-grip { display: grid; place-items: center; touch-action: none; cursor: ns-resize; }
+.espsdr .es-grip::after { content: ""; height: 4px; background: #45535b; border-radius: 5px; width: 58px; }
+.espsdr .es-grip:hover::after { background: var(--es-accent); }
+.espsdr .es-empty {
+    pointer-events: none; position: absolute; inset: 36px 0 0;
+    display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px;
+    padding: 10px; text-align: center;
+    background: radial-gradient(ellipse at center,#1c3b393b,transparent 70%),
+        linear-gradient(#7996ab09 1px, transparent 1px) 0 0 / 100% 24px,
+        linear-gradient(90deg,#7996ab09 1px, transparent 1px) 0 0 / 36px 100%;
+}
+.espsdr .es-empty svg { color: #60d793; }
+.espsdr .es-empty strong { color: #b7c8ce; font-size: 15px; font-weight: 500; }
+.espsdr .es-metrics { flex: none; flex-wrap: wrap; justify-content: space-between; font: 12px var(--es-mono); color: #c0cfd3; padding: 13px 0 6px; }
+.espsdr.is-online [data-el=crc]:not(.es-warn) { color: var(--es-accent); }
+.espsdr .es-tips { font-size: 11px; }
+.espsdr .es-overlay {
+    grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr);
+    position: absolute; inset: 0; background: #03090cc9; display: grid;
+    place-items: center; padding: 12px; z-index: 1;
+}
+.espsdr .es-wizard {
+    width: min(460px, 100%); max-height: 100%; min-width: 0; overflow: auto; overflow-wrap: anywhere;
+    padding: 21px; border-radius: 12px; border: 1px solid #47575d; background: #182327;
+    box-shadow: 0 15px 48px #0006;
+}
+.espsdr .es-wizard .es-title { padding: 0; font-size: 16px; }
+.espsdr .es-wizard .es-title small { font-size: 12px; color: var(--es-accent); }
+.espsdr .es-wizard li, .espsdr .es-version { font: 12px/1.9 var(--es-mono); }
+.espsdr .es-wizard ul { padding-left: 18px; }
+.espsdr .es-version { color: #88edab; }
+.espsdr .es-wizard progress { width: 100%; margin-top: 16px; accent-color: var(--es-accent); }
+.espsdr .es-wizard button { min-height: 40px; }
+@container espsdr (max-width: 890px) {
+    .espsdr .es-bar { padding: 10px 12px; gap: 8px; }
+    .espsdr .es-brand svg { width: 45px; }
+    .espsdr .es-brand strong { font-size: 18px; }
+    .espsdr .es-body { display: flex; flex-direction: column; overflow: auto; }
+    .espsdr [data-el=settings] { display: inline-flex; }
+    .espsdr aside { display: none; padding: 0 14px 12px; flex: none; border: 0; border-bottom: 1px solid var(--es-line); }
+    .espsdr.is-expanded aside { display: block; }
+    .espsdr .es-display { flex: 1 0 auto; min-height: 565px; padding: 10px 12px; overflow: visible; }
+    .espsdr .es-charts { min-height: 465px; }
+    .espsdr .es-title { padding: 8px 10px; flex-wrap: wrap; gap: 4px; }
+    .espsdr .es-title i { width: 60px; }
+    .espsdr .es-title output, .espsdr .es-metrics { font-size: 11px; }
+    .espsdr aside :is(button, input:not([type=checkbox]), select), .espsdr .es-bar :is(select,button) { min-height: 40px; }
+}
+@container espsdr (max-width: 600px) {
+    .espsdr .es-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .espsdr .es-link { justify-content: end; gap: 4px; font-size: 11px; }
+    .espsdr .es-bar :is(button,select) { font-size: 12px; min-height: 38px; width: 100%; }
+    .espsdr .es-measure { font-size: 10px; }
+    .espsdr .es-display { min-height: 480px; }
+    .espsdr .es-charts { min-height: 360px; }
+    .espsdr .es-metrics { gap: 6px; padding-top: 9px; }
+    .espsdr .es-tools { gap: 5px; }
+    .espsdr .es-tools span { font-size: 13px; }
+    .espsdr .es-tools button { font-size: 11px; padding: 5px 8px; }
+    .espsdr .es-title i { display: none; }
+}
+@container espsdr (max-width: 360px) {
+    .espsdr .es-brand svg { display: none; }
+    .espsdr [data-el=firmware] svg { display: none; }
+}

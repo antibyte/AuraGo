@@ -162,6 +162,7 @@ AuraGo-eigene Oberflächen ohne Fremdcode stehen hier nicht.
 | Live Speech | ONNX Runtime Web 1.31.1, Silero VAD 6.2.1 | MIT |
 | TeeVee | hls.js 1.7.5, Bootstrap Icons | Apache-2.0, MIT (`ui/img/teevee/ICONS-LICENSE.txt`) |
 | CYD-Flasher | esp-web-tools 10.5.2, esptool-js 0.7.1 | Apache-2.0 |
+| ESPSDR | ESP-WebSDR, ESP-SDR, ESP-DSP, ESP-IDF, esptool-js 0.7.1 via TurboFlash | GPL-3.0-or-later, Apache-2.0 · [Quellen und Bauanleitung](../documentation/espsdr.md) |
 | Synth Studio | `@tonejs/midi` 2.0.28, Tabellen aus webaudio-tinysynth 1.1.4; Strudel `@strudel/web` 1.4.0 | MIT, Apache-2.0; Strudel-Browserkombination AGPL-3.0-or-later, vollständige Paket-/Integrationsquellen und Lizenztexte unter `ui/js/vendor/strudel/` und Download im Arbeitsbereich |
 | Synth Studio RB-338 | OpenRB-338 (Rust→WebAssembly: orb-engine, rbs, rbm), `Standard.rbm` (ReBirth-2.01-Samples, Propellerhead) | GPL-3.0-only; Samples: Propellerhead-Material, auf Nutzerentscheid mitgeliefert; Quellen, Lizenztext und Hashes unter `ui/js/vendor/rb338/` |
 | RuView | ruview, Copyright 2024 rUv | MIT |

@@ -735,6 +735,7 @@
   "desktop.app_svg_magic": "SVG Magic",
   "desktop.app_systemguard": "SystemGuard",
   "desktop.app_turboflash": "TurboFlash",
+  "desktop.app_espsdr": "ESPSDR",
   "desktop.file_conflict_title": "Konflikt pliku",
   "desktop.file_conflict_message": "Plik „{{path}}” już istnieje lub został zmieniony.",
   "desktop.file_conflict_replace": "Zastąp",

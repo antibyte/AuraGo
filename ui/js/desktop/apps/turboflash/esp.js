@@ -59,18 +59,29 @@
         const loader = new esptool.ESPLoader({ transport, baudrate: stubBaudrate, romBaudrate });
         await bounded(() => loader.detectChip(), job.signal, 35000);
         const chip = String(loader.chip?.CHIP_NAME || '').replace(/[^a-z0-9]/gi, '').toUpperCase();
-        if (chip !== profile.espChip) throw new FlashError('wrong_chip');
+        if (profile.detectESP) profile = TF.profiles.find(p => p.driver === 'esp' && p.espChip === chip);
+        if (!profile || chip !== profile.espChip) throw new FlashError('wrong_chip');
         if (loader.secureDownloadMode) throw new FlashError('protected');
         await bounded(() => unlockedESP(loader, profile), job.signal, 5000);
+        // The C2 ROM clock must be measured before the RAM stub changes the UART.
+        const crystal = chip === 'ESP32C2'
+            ? await bounded(() => loader.chip.getCrystalFreq(loader), job.signal, 5000) : null;
         await bounded(async () => {
             await loader.chip.postConnect?.(loader);
             await loader.runStub();
         }, job.signal, 15000);
         if (!loader.IS_STUB) throw new FlashError('protected');
+        // detectChip + runStub (instead of main) lets us enforce the protection
+        // checks before loading code. Run main's UART speed negotiation explicitly.
+        if (device.getInfo && device.getInfo().usbVendorId !== 0x303a) {
+            await bounded(() => loader.changeBaud(), job.signal, 35000);
+            if (!loader.IS_STUB || loader.secureDownloadMode) throw new FlashError('protected');
+        }
         const sizeName = await bounded(() => loader.detectFlashSize(), job.signal, 5000);
         const capacity = loader.flashSizeBytes(sizeName || '');
         if (!Number.isSafeInteger(capacity) || capacity < profile.page) throw new FlashError('capacity');
         return {
+            profile, crystal,
             capacity,
             read: async (address, size) => {
                 const bytes = await bounded(() => loader.readFlash(address, size), job.signal, 12000);

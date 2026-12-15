@@ -1,5 +1,9 @@
 # Third-party notices
 
+## ESPSDR
+
+The receiver and USB transport adapt [ESP-WebSDR](https://github.com/ESPARGOS/esp-web-sdr/tree/6995ed78915a034be54be68abf986d608d7624c4) by ESPARGOS contributors Florian Euchner and Zoltan Doczi. The [ESP-SDR firmware](https://github.com/ESPARGOS/esp-sdr/tree/b1e65189a900542ff18358095e01506b3e513afc) includes contributions from 14sea. Both projects are GPL-3.0-or-later. AuraGo ships the license and corresponding firmware sources under `ui/js/vendor/espsdr/`, including directions for fetching the pinned Apache-2.0 ESP-DSP and ESP-IDF dependencies. See [ESPSDR](../documentation/espsdr.md) for modifications, attribution and rebuild instructions.
+
 ## NASSCAD and OpenSCAD
 
 NASSCAD 4.7.0, copyright (C) 2026 NassLab — Nasser, France.

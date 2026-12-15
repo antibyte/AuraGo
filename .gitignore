@@ -114,6 +114,7 @@ log/
 # Vaults
 *.vault
 *.bin
+!ui/js/vendor/espsdr/firmware/**/*.bin
 !internal/cyd/firmware/
 !internal/cyd/firmware/**/
 !internal/cyd/firmware/**/*.bin

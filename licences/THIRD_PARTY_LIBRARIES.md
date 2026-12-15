@@ -242,7 +242,8 @@ Browser packages and SHA-256 checksums are recorded in `ui/js/vendor/manifest.js
 | qrcode | `ui/js/vendor/qrcode.min.js` | MIT | https://github.com/davidshimjs/qrcodejs (common embed lineage) |
 | noVNC | `ui/js/vendor/novnc.min.js` | MPL-2.0 | https://github.com/novnc/noVNC |
 | IronRDP browser client 0.12.1 / 0.9.0 | `ui/js/vendor/ironrdp/` (iron-remote-desktop, iron-remote-desktop-rdp, wasm; Quick Connect RDP) | MIT OR Apache-2.0 | https://github.com/Devolutions/IronRDP |
-| esptool-js 0.7.1 | `ui/js/vendor/esptool-js/esptool-js.min.mjs` (bundles pako and atob-lite; CYD Creator flasher) | Apache-2.0 (pako: MIT AND Zlib, atob-lite: MIT) | https://github.com/espressif/esptool-js |
+| esptool-js 0.7.1 | `ui/js/vendor/esptool-js/esptool-js.min.mjs` (bundles pako and atob-lite for CYD Creator, TurboFlash and ESPSDR) | Apache-2.0 (pako: MIT AND Zlib, atob-lite: MIT) | https://github.com/espressif/esptool-js |
+| ESP-WebSDR 6995ed789, ESP-SDR b1e65189a | `ui/js/vendor/espsdr/` (receiver, native USB, firmware, sources) | GPL-3.0-or-later, ESP-DSP and ESP-IDF components Apache-2.0 | [ESPARGOS](https://github.com/ESPARGOS/esp-web-sdr), [build and source pins](../documentation/espsdr.md) |
 
 ### 3D / graphics
 
