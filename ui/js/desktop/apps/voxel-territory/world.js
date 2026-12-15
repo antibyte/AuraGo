@@ -76,15 +76,15 @@ export function makeWorld(index) {
         box(start + 3, z, 6, 2.8, ceiling, 'stairs');
     }
     const [gx, gz] = site.gate;
-    box(gx, gz, 2, 9, 3.8, 'gate');
+    const leaf = box(gx, gz, 2, 9, 3.8, 'gate');
     const terrain = landscape(index, site, box);
     const street = streetPlan(index, box);
     // Thin or elevated parts should occlude rays without sealing an
     // adjacent route cell or changing authored landing clearances.
-    for (const s of [-1, 1]) box(gx, gz + s * 4.82, 0.7, 0.64, 4.7, 'trim');
-    box(gx, gz, 0.54, 10, 0.52, 'trim', 3.97);
+    const posts = [-1, 1].map(s => box(gx, gz + s * 4.82, 0.7, 0.64, 4.7, 'trim'));
+    const beam = box(gx, gz, 0.54, 10, 0.52, 'trim', 3.97);
     const rotated = site.landmark[2] === 'light';
-    box(gx, gz, rotated ? 9 : 1.08, rotated ? 1.08 : 9, 3.76, 'raisedGate', 4);
+    const raised = box(gx, gz, rotated ? 9 : 1.08, rotated ? 1.08 : 9, 3.76, 'raisedGate', 4);
     for (const a of decks) {
         const x = a.start + 3 + a.length / 2;
         box(x, a.z, a.length - 6, 2.8, 0.22, 'trim', 2.98);
@@ -125,6 +125,7 @@ export function makeWorld(index) {
         site,
         index,
         walls,
+        gate: { leaf, raised, posts, beam },
         bins,
         decks,
         ladders,

@@ -149,7 +149,7 @@ export function mapView(canvas, index, s, heading = false, skirmish = arena(s?.m
         dot(m.x, m.z, 0.52, ctx.fillStyle);
     }
     const [gx, gz] = site.gate;
-    if (!skirmish && (!s || s.stage < 2)) {
+    if (!skirmish && !s?.gateGone && (!s || s.stage < 2)) {
         ctx.fillStyle = '#952e22';
         ctx.fillRect(gx - 1, gz - 5, 2, 10);
     }

@@ -1,5 +1,5 @@
 import { random } from './maps.js';
-export function canopy(w, B, select) {
+export function canopy(w, B, select, selectBlock) {
     const rng = random(w.index + 64021),
         dry = w.index < 3,
         winter = w.index === 5;
@@ -158,7 +158,8 @@ export function canopy(w, B, select) {
                 17,
             );
     }
-    for (const [x, z, wid, dep, h] of w.site.blocks) {
+    for (const [i, [x, z, wid, dep, h]] of w.site.blocks.entries()) {
+        selectBlock?.(i);
         for (let sign of [-1, 1]) {
             for (let face of [-1, 1]) {
                 const u = x + sign * (wid * 0.5 + 0.35),

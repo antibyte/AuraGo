@@ -139,7 +139,7 @@ export function streetHeight(w, x, z) {
 
 // The compact edit log belongs to this match and leg. The worker transfers
 // only its new tail. A rebuilt view can replay the full sequence locally.
-export function applyCut(w, c) {
+export function applyCut(w, c, released) {
     if (c[7] === TREE) {
         const a = w.walls[c[6]];
         a.fall = c[8];
@@ -176,9 +176,15 @@ export function applyCut(w, c) {
         w.rubble.push(b);
     } else if (c[7] === FALL) {
         for (const a of w.walls) {
-            if (!structure.has(a.kind) || a.lining || !overlaps(bounds(a), c)) continue;
+            if (a.gone || !structure.has(a.kind) || a.lining || !overlaps(bounds(a), c)) continue;
+            const solids = a.solids || [bounds(a)];
+            if (released) for (const b of solids) {
+                if (!overlaps(b, c)) continue;
+                released.push([Math.max(b[0], c[0]), Math.max(b[1], c[1]), Math.max(b[2], c[2]),
+                    Math.min(b[3], c[3]), Math.min(b[4], c[4]), Math.min(b[5], c[5])]);
+            }
             indexHole(a, c);
-            a.solids = subtract(a.solids || [bounds(a)], c);
+            a.solids = subtract(solids, c);
         }
     } else if (c[7] !== DECOR) {
         const a = w.walls[c[6]];

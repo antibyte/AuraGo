@@ -58,6 +58,12 @@ export function frames(w) {
     else if (type === 'pump') upper(0, 7, 14, 6.65);
     else for (const n of [-2, 2]) upper(n, 7, 16, 0.6);
     w.landmark = add('landmark', x, z, 10, 10, 25, [base], parts);
+    const { leaf, raised, posts, beam } = w.gate;
+    // Both positions of the moving leaf belong to the same gantry. Neither
+    // is a support, including when the closed leaf touches the street.
+    w.gate.frame = add('gate', leaf.x, leaf.z, 1.5, 10.6, 7.8, posts, [...posts, beam, leaf, raised]);
+    w.gate.frame.beam = beam;
+    beam.frame = w.gate.frame.index;
 }
 
 // Evaluate the weakest continuous cross-section of each support. Measure
@@ -96,9 +102,34 @@ export function stability(f) {
     }
     const offset = Math.hypot(x / f.width, z / f.depth) / (area || 1);
     const capacity = area / initial / (1 + 1.6 * offset);
-    const failed = f.kind === 'tower' ? intact < 3 : f.kind === 'bridge' ? !intact :
+    const failed = f.kind === 'gate' ? intact < 2 || severedBeam(f.beam) :
+        f.kind === 'tower' ? intact < 3 : f.kind === 'bridge' ? !intact :
         capacity < (f.kind === 'landmark' ? 0.51 : 0.43);
     return { failed, x: -x, z: -z, capacity };
+}
+
+// Check the actual span between the sockets. Small notches are harmless,
+// but two disconnected halves cannot hold up the moving leaf.
+function severedBeam(beam) {
+    if (!beam.solids) return false;
+    const boxes = beam.solids;
+    const connected = new Set(boxes.filter(b => b[2] <= beam.z0 + 0.5));
+    for (const b of connected) {
+        if (b[5] >= beam.z1 - 0.5) return false;
+        for (const c of boxes) {
+            if (connected.has(c)) continue;
+            if (contact(b, c)) connected.add(c);
+        }
+    }
+    return true;
+}
+
+function contact(b, c, gap = 0.001) {
+    const x = Math.min(b[3], c[3]) - Math.max(b[0], c[0]);
+    const y = Math.min(b[4], c[4]) - Math.max(b[1], c[1]);
+    const z = Math.min(b[5], c[5]) - Math.max(b[2], c[2]);
+    return x >= -0.001 && y >= -gap && z >= -0.001 &&
+        (x > 0.008) + (y > 0.008) + (z > 0.008) >= 2;
 }
 
 // Reconstruct face contacts only for a building changed since the previous
@@ -107,7 +138,7 @@ export function stability(f) {
 export function detached(f) {
     const cells = [];
     for (const a of f.parts) {
-        if (a.gone || a.kind === 'furniture') continue;
+        if (a.gone || a.kind === 'gate' || a.kind === 'raisedGate') continue;
         const boxes = a.solids || [[a.x0, a.y, a.z0, a.x1, a.y + a.h, a.z1]];
         for (const b of boxes) cells.push({ a, b, fixed: b[1] < 0.001, links: [] });
     }
@@ -118,14 +149,17 @@ export function detached(f) {
         if (u.fixed) queue.push(u);
         for (let j = i + 1; j < cells.length; j++) {
             const v = cells[j], c = v.b;
-            if (c[1] > b[4] + 0.001) break;
+            if (c[1] > b[4] + 0.02) break;
             if (u.fixed && v.fixed) continue;
-            const x = Math.min(b[3], c[3]) - Math.max(b[0], c[0]);
-            const z = Math.min(b[5], c[5]) - Math.max(b[2], c[2]);
-            const y = Math.min(b[4], c[4]) - c[1];
-            if (x < -0.001 || z < -0.001 || (x > 0.008) + (y > 0.008) + (z > 0.008) < 2) continue;
+            // Room furnishings stand on 18 mm floorboards. They cannot
+            // hold up the building or hang from the wall behind them.
+            if (v.a.kind === 'furniture') {
+                if (Math.abs(b[4] - c[1]) <= 0.02 && contact(b, c, 0.02)) u.links.push(v);
+                continue;
+            }
+            if (u.a.kind === 'furniture' || !contact(b, c)) continue;
             u.links.push(v);
-            if (y > 0.008) v.links.push(u);
+            if (Math.min(b[4], c[4]) - c[1] > 0.008) v.links.push(u);
         }
     }
     for (const u of queue) for (const v of u.links) {

@@ -130,7 +130,9 @@ Below the street, you hear water dripping in the crypt or a low mechanical hum i
 
 Hits chip the tunnel walls, floors, steps and vaulted ceilings. Blasts tear away the facing in layers, throw fragments into the passage and leave soot on the exposed stone. The rock behind the lining stays solid. The walkways remain usable and the street above stays sealed.
 
-Above ground, blasts can punch holes in floors, roofs and raised walkways. A section cut off from its supports falls away. A wide gap in a load-bearing wall can bring down the rooms above it. Windows along the broken edge shatter. If too little support remains or the load shifts too far to one side, the whole structure can collapse. Watchtowers and landmarks can fall too.
+Above ground, blasts can punch holes in floors, roofs and raised walkways. A section cut off from its supports falls away. A wide gap in a load-bearing wall can bring down the rooms above it. Windows along the broken edge shatter. If too little support remains or the load shifts too far to one side, the whole structure can collapse. Watchtowers and landmarks can fall too. Losing a gatepost or severing the crossbeam brings the gate down, even when raised. The mission objectives stay active.
+
+Falling sections can injure or incapacitate you and the bots. Damage depends on the size of the piece and how far it has fallen. You can move clear before impact, and intact floors overhead can stop falling debris. The same rules apply with reduced motion enabled.
 
 Listen for cracking supports, falling masonry and the impact. Some rubble catches fire for up to 18 seconds. The fire dies if the pile beneath it breaks apart. A hit on a tree trunk can topple the tree and leave pieces of wood on the ground. Bots move away from falling structures and trees, find new routes and use surviving rubble for cover.
 

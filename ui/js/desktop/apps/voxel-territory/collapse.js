@@ -1,4 +1,5 @@
 import { detached, stability } from './stability.js';
+import { startFall, fallingContacts } from './falling-blocks.js';
 import { fell, logPieces } from './timber.js';
 import { ignite } from './heat.js';
 import { applyCut, bounds, FALL, FRAME, TREE, RUBBLE, solidEntry, windowBay, windowRows } from './erosion.js';
@@ -63,7 +64,7 @@ function schedule(g, a, gap) {
 
 // A torn jamb releases the whole pane, including the part just outside
 // the fracture. Cut shutters on the outer skin without widening the hole.
-function breakWindows(g, f) {
+function breakWindows(g, f, lost) {
     const w = g.world, { n, u, side, wall, serial } = f;
     const i = w.walls[serial].bearing;
     const [x, z, width, depth, h] = w.site.blocks[i];
@@ -78,14 +79,14 @@ function breakWindows(g, f) {
         // between two box cuts would otherwise hang in mid-air.
         c[u] = Math.min(v - half, f.hi - 0.4);
         c[u + 3] = Math.max(v + half, f.lo + 0.52);
-        applyCut(w, c);
+        applyCut(w, c, lost);
         if (trim) {
             const skin = c.slice();
             skin[n] = wall + (side < 0 ? -0.79 : 0.19);
             skin[n + 3] = wall + (side < 0 ? -0.19 : 0.79);
             skin[u] -= trim;
             skin[u + 3] += trim;
-            applyCut(w, skin);
+            applyCut(w, skin, lost);
         }
         if (!glass || w.glass.get(key) >= 2) return;
         w.glass.set(key, 2);
@@ -117,7 +118,8 @@ function breakWindows(g, f) {
 function release(g, f) {
     const w = g.world, { n, u, wall, side } = f;
     const first = w.cuts.length;
-    const panes = breakWindows(g, f);
+    const lost = [];
+    const panes = breakWindows(g, f, lost);
     // Stagger the fracture line up the wall and take the adjoining edge
     // of each suspended floor with it. The ground and foundations stay put.
     let y = f.y;
@@ -129,11 +131,12 @@ function release(g, f) {
         c[n + 3] = wall + (side > 0 ? 2.06 : inset);
         c[u] = f.lo + ((j * 3 + f.serial) % 5) * 0.122;
         c[u + 3] = f.hi - ((j + f.serial) % 3) * 0.183;
-        applyCut(w, c);
+        applyCut(w, c, lost);
         y = c[4];
     }
     damageLadders(g, first);
     f.released = true;
+    startFall(g, f, lost);
     event(g, 'collapse', f, '', { n, side, panes, duration: f.duration, masonry: { first, end: w.cuts.length } });
 }
 
@@ -207,6 +210,12 @@ function dropFrame(g, f) {
     const { frame, n, side, duration } = f;
     const { x, z, width, depth, height, kind, access } = frame;
     const first = w.cuts.length;
+    const lost = [];
+    for (const a of frame.parts) {
+        if (a.gone || (a.kind === 'gate' && w.open) || (a.kind === 'raisedGate' && !w.open)) continue;
+        if (a.solids) lost.push(...a.solids);
+        else lost.push(bounds(a));
+    }
     const pad = kind === 'building' ? 1.22 : kind === 'bridge' ? 0.77 : 0.34;
     // Release the shaft, parapet and upper storeys as one assembly. Keep
     // adjacent vehicles, already settled rubble and the street underneath.
@@ -226,8 +235,10 @@ function dropFrame(g, f) {
         }
     }
     f.released = true;
+    Object.assign(f, { whole: true, height, width, depth });
+    startFall(g, f, lost);
     event(g, 'collapse', f, kind, { n, side, duration, panes: [], whole: true,
-        height, width, depth, masonry: { first, end: w.cuts.length } });
+        height, width, depth, masonry: { first, end: w.cuts.length, raised: kind === 'gate' && w.open } });
 }
 
 function settleFrame(g, f) {
@@ -291,6 +302,7 @@ function shed(g, frame) {
         const f = { id: -1, team: -1, released: true, x: x / mass, y: top, z: z / mass,
             serial: frame.serial, n: 0, side: x > mass * frame.x ? 1 : -1,
             fragment: mass, land: g.time + duration };
+        startFall(g, f, loose.map(p => p.b));
         event(g, 'collapse', f, '', { n: f.n, side: f.side, duration, panes: [],
             masonry: { first, end: w.cuts.length } });
         w.falling.push(f);
@@ -365,6 +377,7 @@ export function structureTick(g) {
             else release(g, f);
             changed = true;
         }
+        if (f.blocks?.length) fallingContacts(g, f);
         if (g.time >= f.land) {
             if (f.timber) logPieces(g, f, vacant);
             else if (f.fragment) deposit(g, f);

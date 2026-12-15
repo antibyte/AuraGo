@@ -10,7 +10,7 @@ import { excavation } from '../ui/js/desktop/apps/voxel-territory/excavation.js'
 import { bounceGrid, cutBounce } from '../ui/js/desktop/apps/voxel-territory/radiance.js';
 import { fallingMasonry } from '../ui/js/desktop/apps/voxel-territory/collapse-view.js';
 import { createMatch, move, snapshot } from '../ui/js/desktop/apps/voxel-territory/match.js';
-import { Batch, town } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
+import { Batch, machinery, town } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { highGround } from '../ui/js/desktop/apps/voxel-territory/landview.js';
 import { approach } from '../ui/js/desktop/apps/voxel-territory/landscape.js';
 import { station } from '../ui/js/desktop/apps/voxel-territory/vantage.js';
@@ -479,6 +479,130 @@ function fallingTree() {
     mat.dispose();
 }
 
+function severSupports(w, frame) {
+    for (const b of frame.supports)
+        applyCut(w, [b.x0, 0.45, b.z0, b.x1, 0.94, b.z1, b.serial, 2]);
+}
+
+function gantries() {
+    for (let index = 0; index < 6; index++) {
+        for (const raised of [false, true]) {
+            const g = createMatch({ index, mode: raised ? 'panzerfaust' : 'objective' });
+            const w = g.world, { beam, posts, frame } = w.gate, [x, z] = w.site.gate;
+            const post = posts[index % 2];
+            assert.equal(w.open, raised);
+            assert.ok(trace(w, x - 2, raised ? 6 : 1, z, 1, 0, 0, 4) < 4);
+            applyCut(w, [post.x0, 0.6, post.z0, post.x0 + 0.1, 0.8, post.z1, post.serial, 2]);
+            advance(g, 1);
+            assert.ok(!frame.failing, 'a notch cannot break the entire gate');
+            if (raised) breach(g, post.x, 0.8, post.z);
+            else applyCut(w, [beam.x0, beam.y, z - 0.5, beam.x1, beam.y + beam.h, z + 0.5, beam.serial, 2]);
+            advance(g, 1);
+            assert.ok(frame.failing && !frame.gone);
+            advance(g, 20);
+            assert.ok(frame.gone && frame.parts.every(a => a.gone));
+            const state = snapshot(g);
+            assert.ok(state.gateGone && state.lostFrames.includes(frame.index));
+            assert.equal(state.events.filter(e => e.type === 'collapse' && e.code === 'gate').length, 1);
+            assert.equal(g.stage, 0, 'physical damage completed an objective');
+            assert.equal(clear(w, x, z), true);
+            for (const h of [1, 4.2, 6])
+                assert.equal(trace(w, x - 2, h, z, 1, 0, 0, 4), 4, 'retired gate still occludes rays');
+            if (index || !raised) continue;
+            // Replay on both sides of a quality change. Include the rotating
+            // leaf, the lights and a neighbouring building with a long cable.
+            const house = w.frames[0];
+            severSupports(w, house);
+            advance(g, 21);
+            assert.ok(house.gone);
+            const events = state.events.concat(snapshot(g).events);
+            for (const live of [true, false]) {
+                const scene = new Scene(), mat = new MeshLambertMaterial(), light = new MeshBasicMaterial();
+                const view = makeWorld(index);
+                view.carving = excavation(view, Batch, scene, mat);
+                const members = [], register = view.carving.register;
+                view.carving.register = (mesh, boxes) => {
+                    register(mesh, boxes);
+                    boxes.forEach((b, i) => {
+                        if (b.frame === view.gate.frame || b.frame === view.frames[0] || b.cable?.includes(view.frames[0]))
+                            members.push({ mesh, i });
+                    });
+                };
+                const lamps = town(view, scene, mat, light, live ? { matter() {} } : null);
+                highGround(view, scene, mat, light, lamps);
+                const update = machinery(view, scene, mat, light);
+                update(state, 0);
+                const leaf = scene.getObjectByName('Checkpoint gate');
+                assert.ok(leaf.visible && leaf.position.y === 4 && members.length > 200);
+                if (live) {
+                    const tree = scene.getObjectByName('Falling tree ' + (view.trees.length - 1));
+                    for (const mesh of tree.children) {
+                        mesh.geometry.computeBoundingBox();
+                        assert.ok(mesh.geometry.boundingBox.max.x < 7 && mesh.geometry.boundingBox.min.x > -7,
+                            'facade ivy was attached to the last tree');
+                    }
+                    view.carving.sync(state.cuts, events);
+                }
+                view.carving.sync(w.cuts, live ? events : []);
+                update(state, 2);
+                assert.ok(!leaf.visible && view.gate.frame.gone);
+                assert.ok(members.every(({ mesh, i }) => mesh.geometry.index.array[i * 36 + 2] === 0),
+                    'surviving triangles on a released assembly');
+                assert.ok(!view.frames[1].gone);
+                if (live) assert.ok(events.find(e => e.code === 'gate' && e.type === 'collapse')
+                    .masonry.pieces.some(b => b[4] > 7), 'raised leaf did not fall');
+                scene.traverse(m => m.geometry?.dispose());
+                mat.dispose();
+                light.dispose();
+            }
+        }
+    }
+}
+
+function fallingDamage() {
+    const place = (a, x, y, z) => Object.assign(a, { x, y, z, height: 1.75, hp: 120, shield: 0, braced: 0 });
+    const g = createMatch(), w = g.world, s = w.structures[0], [lower, upper] = s.levels;
+    const slab = w.frames[s.frame].parts.find(b => b.kind === 'landing' && Math.abs(b.y + b.h - upper) < 0.01 && b.x0 < s.x);
+    // The impact is from the isolated slab itself, with no blast or fire.
+    for (const k of [-1, 1]) {
+        const x = s.x + 1.1 * k, z = s.z + 1.1 * k;
+        applyCut(w, [x - 0.16, upper - 0.2, s.z - 1.3, x + 0.16, upper + 0.05, s.z + 1.3, slab.serial, 2]);
+        applyCut(w, [s.x - 1.3, upper - 0.2, z - 0.16, s.x + 1.3, upper + 0.05, z + 0.16, slab.serial, 2]);
+    }
+    const [player, protectedBot, outside, shielded, escaping] = g.actors;
+    place(player, s.x, lower, s.z);
+    place(protectedBot, s.x, 0, s.z);
+    place(outside, s.x + 3, lower, s.z);
+    place(shielded, s.x, lower, s.z).shield = 2;
+    place(escaping, s.x, lower, s.z);
+    advance(g, 7);
+    assert.equal(player.hp, 120, 'crushed before physical contact');
+    escaping.x -= 4;
+    advance(g, 55);
+    assert.ok(player.human && player.hp > 0 && player.hp < 120 && player.hitAt > 0);
+    assert.equal(g.events.filter(e => e.type === 'crush' && e.id === player.id).length, 1);
+    for (const a of [protectedBot, outside, shielded, escaping]) assert.equal(a.hp, 120);
+
+    const tower = w.structures[2], frame = w.frames[tower.frame];
+    place(player, tower.x, 0, tower.z);
+    place(outside, tower.x - 0.8, 0, tower.z);
+    severSupports(w, frame);
+    advance(g, 16);
+    assert.equal(player.hp, 120);
+    advance(g, 68);
+    for (const a of [player, outside]) {
+        assert.ok(!a.hp && a.down > g.time && a.deaths === 1);
+        assert.equal(g.events.filter(e => e.type === 'down' && e.id === a.id).length, 1);
+    }
+    assert.deepEqual(g.score, [0, 0]);
+    const partial = createMatch();
+    const bot = partial.actors[1];
+    breach(partial);
+    place(bot, -52.2, 0, -11.3);
+    advance(partial, 49);
+    assert.ok(bot.hp < 120 && partial.events.some(e => e.type === 'crush' && e.id === bot.id));
+}
+
 function flightAndSound() {
     const g = createMatch({ index: 0, mode: 'panzerfaust' }), p = g.actors[g.player];
     Object.assign(p, { x: -43, y: 0, z: -7, yaw: 0.13, pitch: 0.21, next: 0 });
@@ -520,6 +644,8 @@ function flightAndSound() {
 }
 
 export function checkCollapse() {
+    gantries();
+    fallingDamage();
     throughCeiling();
     structuralReplay();
     fallingTree();

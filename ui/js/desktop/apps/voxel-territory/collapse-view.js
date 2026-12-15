@@ -1,9 +1,10 @@
 import * as T from 'three';
 import { clamp, random } from './maps.js';
+import { fallingBlocks, fallRate } from './falling-blocks.js';
 
 // Fill the physical footprint with broken courses. The small chips beyond
 // its edge stay ankle-low. A later cut can remove the rubble by solid ID.
-export function rubbleMesh(batch, a, site) {
+export function rubbleMesh(batch, a, site, gate = false) {
     const rnd = random(a.serial * 3571 + 43);
     const colors = [site.ground, 0xd5c7aa, 0x72685d, 0x8c7669, 0xc4815e, 0xe7d7b8, 0x974f38, 0xb7a387];
     const stone = () => colors[Math.floor(rnd() * colors.length)];
@@ -24,6 +25,19 @@ export function rubbleMesh(batch, a, site) {
         for (let j = 0; j < 5; j++) {
             const x = a.x + (rnd() - 0.5) * 1.08, z = a.z + (rnd() - 0.5) * 1.08;
             block(x, 0.035, z, 0.12, 0.063, 0.08, along > 2 ? 0x4c6037 : 0xbb8656);
+        }
+        return;
+    }
+    if (gate) {
+        // Fold the steel slats onto their actual cuttable cover volumes.
+        const layers = Math.ceil(a.h / 0.14), h = a.h / layers;
+        for (let i = 0; i < layers; i++) {
+            const x = a.x + (rnd() - 0.5) * 0.11, z = a.z + (rnd() - 0.5) * 0.21;
+            const y = h * (i + 0.5), d = a.d * (0.82 + rnd() * 0.29);
+            block(x, y, z, a.w, h, d, i % 3 ? 0x47565a : 0x885631);
+            for (const sign of [-1, 1])
+                block(x + sign * (a.w / 2 - 0.02), y, z, 0.062, h, d, 0x313533);
+            if (i % 3 === 1) block(x - a.w / 2 - 0.04, y, z, 0.04, h, d * 0.42, 0xe7ab46);
         }
         return;
     }
@@ -70,41 +84,7 @@ export function rubbleMesh(batch, a, site) {
     }
 }
 
-// Split just the lost geometry. Adjacent chunks start in their exact places,
-// then break apart in flight. All animation uses the match clock.
-function fracture(e) {
-    const rnd = random(87 + e.masonry.first * 73);
-    const chunks = [];
-    const size = e.whole ? 1.81 : 0.85;
-    const limit = e.whole ? 3800 : 560;
-    for (const [x, y, z, x1, y1, z1, color] of e.masonry.pieces || []) {
-        const nx = Math.ceil((x1 - x) / size), ny = Math.ceil((y1 - y) / size), nz = Math.ceil((z1 - z) / size);
-        const w = (x1 - x) / nx, h = (y1 - y) / ny, d = (z1 - z) / nz;
-        if (w * h * d < 0.00006) continue;
-        for (let i = 0; i < nx; i++)
-            for (let j = 0; j < ny; j++)
-                for (let k = 0; k < nz; k++) {
-                    if (chunks.length === limit) return chunks;
-                    const cy = y + (j + 0.5) * h;
-                    const floor = Math.min(cy, h * 0.36 + rnd() * 0.14);
-                    const impact = Math.sqrt((cy - floor) / 5.6);
-                    // Lower courses buckle first. Adjacent upper floors start
-                    // together and acquire a common lean towards the failed side.
-                    const offset = e.n ? (z - e.z) / e.depth : (x - e.x) / e.width;
-                    const lag = e.whole ? cy / e.height * 0.095 + 0.08 * (0.5 - e.side * offset) : 0;
-                    const speed = e.side * (e.whole ? 0.32 + cy * 0.037 + rnd() * 0.38 : 0.45 + rnd() * 1.37);
-                    const lateral = (rnd() - 0.5) * (e.whole ? 0.56 : 1.63);
-                    chunks.push({
-                        x: x + (i + 0.5) * w, y: cy, z: z + (k + 0.5) * d, w, h, d, color,
-                        floor, impact, delay: lag + rnd() * 0.06, spin: (rnd() - 0.5) * (e.whole ? 0.79 : 3.6),
-                        vx: e.n ? lateral : speed, vz: e.n ? speed : lateral,
-                    });
-                }
-    }
-    return chunks;
-}
-
-export function fallingMasonry(pool, history) {
+export function fallingMasonry(pool, history, world) {
     const mesh = pool(4608);
     mesh.name = 'Falling masonry';
     mesh.castShadow = mesh.receiveShadow = true;
@@ -119,7 +99,8 @@ export function fallingMasonry(pool, history) {
         const falls = history.falls ??= [], dust = history.dust ??= [];
         for (const e of events) {
             if (e.type === 'collapse') {
-                falls.push({ time: e.time, duration: e.duration, whole: e.whole, chunks: fracture(e) });
+                const chunks = fallingBlocks(world, e, e.masonry.pieces || [], e.whole ? 3800 : 560);
+                falls.push({ time: e.time, duration: e.duration, whole: e.whole, chunks });
                 dust.push({ ...e, y: e.y + 0.6, scale: e.whole ? 1.14 : 0.41 });
             }
             if (e.type === 'settle') dust.push({ ...e, scale: e.whole ? 1.66 : e.code === 'timber' ? 0.43 : 0.84 });
@@ -133,7 +114,7 @@ export function fallingMasonry(pool, history) {
                 const bounce = Math.max(0, age - b.impact);
                 const scale = 1 - clamp((bounce - 0.18) * 3.4, 0, 1);
                 if (!scale) continue;
-                const y = bounce ? b.floor + Math.max(0, bounce * (1.55 - 5.6 * bounce)) : b.y - 5.6 * age ** 2;
+                const y = bounce ? b.floor + Math.max(0, bounce * (1.55 - fallRate * bounce)) : b.y - fallRate * age ** 2;
                 const drift = Math.min(age, b.impact) + bounce * 0.32;
                 const tip = drift ** 2 * (fall.whole ? 0.15 + 0.42 * Math.min(1, age / Math.max(0.01, b.impact)) ** 4 : 1);
                 dummy.position.set(b.x + drift * b.vx, y, b.z + drift * b.vz);

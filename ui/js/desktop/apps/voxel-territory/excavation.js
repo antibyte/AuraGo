@@ -2,12 +2,18 @@ import * as T from 'three';
 import { random } from './maps.js';
 import { applyCut, visibleCut, overlaps, subtract, RUBBLE, FALL, FRAME, TREE, DECOR, PAVING, LADDER, FRACTURE } from './erosion.js';
 import { rubbleMesh } from './collapse-view.js';
+import { looseTrim } from './trim-support.js';
 
 // Original static geometry stays resident. Remove the affected box's triangles
 // from its index and remesh just its surviving pieces in a small local batch.
 // This also updates shadow casters. No render-target mask is needed.
 export function excavation(world, Batch, scene, material) {
     const cracks = new Map();
+    const members = new Map(), wires = new Map(), inspect = new Map();
+    function attach(map, key, entry) {
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(entry);
+    }
     const tiles = new Map(),
         dirty = new Set();
     function visit(box, fn) {
@@ -18,7 +24,7 @@ export function excavation(world, Batch, scene, material) {
         const groups = new Map();
         for (let i = 0; i < boxes.length; i++) {
             const box = boxes[i];
-            if (box[0] > 61 || box[3] < -61 || box[2] > 39 || box[5] < -39 || box[1] > 32) continue;
+            if (!box.frame && (box[0] > 61 || box[3] < -61 || box[2] > 39 || box[5] < -39 || box[1] > 32)) continue;
             const key = Math.floor((box[0] + box[3]) / 12) * 512 + Math.floor((box[2] + box[5]) / 12);
             let group = groups.get(key);
             if (!group) {
@@ -26,16 +32,52 @@ export function excavation(world, Batch, scene, material) {
                 groups.set(key, group);
             }
             const entry = { box, group, i };
+            if (box.frame) attach(members, box.frame, entry);
+            if (box.cable) attach(wires, box.cable, entry);
             visit(box, (id) => {
                 if (!tiles.has(id)) tiles.set(id, []);
                 tiles.get(id).push(entry);
             });
         }
     }
+    function replace(e, pieces) {
+        const { mesh, changed } = e.group;
+        if (!changed.has(e)) {
+            const index = mesh.geometry.index;
+            index.array.fill(0, e.i * 36, (e.i + 1) * 36);
+            index.addUpdateRange(e.i * 36, 36);
+            index.needsUpdate = true;
+        }
+        changed.set(e, pieces);
+        dirty.add(e.group);
+    }
+    function discard(e, masonry, loose) {
+        const kept = [];
+        for (const p of e.group.changed.get(e) || [e.box]) {
+            if (loose && !loose.has(p)) kept.push(p);
+            else if (masonry && e.group.mesh.castShadow && (masonry.pieces ??= []).length < 4096)
+                masonry.pieces.push([...p.slice(0, 6), e.box[6], 'stone']);
+        }
+        replace(e, kept);
+    }
+    function sever(cable) {
+        for (const e of wires.get(cable) || []) replace(e, []);
+        wires.delete(cable);
+    }
     function remove(cut, masonry) {
         const assembly = world.walls[cut[6]]?.assembly;
         const owner = assembly?.owner ?? cut[6];
         const frame = cut[7] === FRAME ? world.frames[world.walls[owner].frame] : null;
+        if (frame) {
+            // Cornices, rigging and suspended fittings can project well past
+            // the collision hull. Retire the entire owner across all batches.
+            if (masonry && frame === world.gate.frame) world.gate.release?.(masonry);
+            for (const e of members.get(frame) || []) discard(e, masonry);
+            for (const cable of wires.keys()) if (cable.includes(frame)) sever(cable);
+            members.delete(frame);
+            inspect.delete(frame);
+            return;
+        }
         const surface = visibleCut(world, cut);
         if (surface !== cut) {
             cut = surface;
@@ -61,24 +103,24 @@ export function excavation(world, Batch, scene, material) {
                 // solid can lose backing, while surface trim follows any cut.
                 if (cut[7] === DECOR && !e.box[9]) continue;
                 if ((loose || assembly || cut[7] === LADDER || e.box[8] !== undefined) &&
-                    e.box[8] !== owner && !frame?.access.some(l => l.tag === e.box[8])) continue;
+                    e.box[8] !== owner) continue;
                 if (!overlaps(e.box, cut) || seen.has(e)) continue;
                 seen.add(e);
+                if (e.box.cable) {
+                    sever(e.box.cable);
+                    continue;
+                }
                 const { mesh, changed } = e.group;
                 const current = changed.get(e);
-                if (!current) {
-                    const index = mesh.geometry.index;
-                    index.array.fill(0, e.i * 36, (e.i + 1) * 36);
-                    index.addUpdateRange(e.i * 36, 36);
-                    index.needsUpdate = true;
-                }
+                if (current?.length === 0) continue;
+                if (e.box.frame && (cut[7] === FALL || cut[7] === 2)) inspect.set(e.box.frame, masonry);
                 const pieces = current || [e.box.slice(0, 6)];
                 // Only material actually present before this cut can shed fragments.
                 // Keep position and colour local to the renderer, off the worker channel.
                 if (masonry && (mesh.castShadow || mesh.material.userData.shedsDebris)) {
                     const piecesRemoved = (masonry.pieces ??= []);
                     for (const box of pieces) {
-                        if (piecesRemoved.length >= (frame ? 4096 : 384)) break;
+                        if (piecesRemoved.length >= 384) break;
                         if (!overlaps(box, cut)) continue;
                         piecesRemoved.push([
                             Math.max(box[0], cut[0]),
@@ -92,8 +134,7 @@ export function excavation(world, Batch, scene, material) {
                         ]);
                     }
                 }
-                changed.set(e, subtract(pieces, cut));
-                dirty.add(e.group);
+                replace(e, subtract(pieces, cut));
             }
         });
     }
@@ -185,7 +226,7 @@ export function excavation(world, Batch, scene, material) {
             if (kind === RUBBLE) {
                 if (scene && material) {
                     pile ??= new Batch(null, world.carving);
-                    rubbleMesh(pile, world.rubble.at(-1), world.site);
+                    rubbleMesh(pile, world.rubble.at(-1), world.site, log[i][6] === world.gate.frame.serial);
                     if (log[i + 1]?.[7] !== RUBBLE) {
                         pile.finish(scene, material);
                         pile = null;
@@ -198,6 +239,10 @@ export function excavation(world, Batch, scene, material) {
             remove(log[i], hit?.masonry);
             if (scene && kind !== DECOR && kind !== LADDER && kind !== PAVING && (log[i][8] || kind)) glass(log[i]);
         }
+        for (const [frame, hit] of inspect) {
+            for (const [e, loose] of looseTrim(frame, members.get(frame))) discard(e, hit, loose);
+        }
+        inspect.clear();
         for (const group of dirty) refresh(group);
         dirty.clear();
     }

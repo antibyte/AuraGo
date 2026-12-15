@@ -96,6 +96,8 @@ export class Batch {
             const box = [x - s[0], y - s[1], z - s[2], x + s[0], y + s[1], z + s[2], color, shade];
             if (solidId !== undefined) box.push(solidId);
             if (this.decor) box[9] = true;
+            if (this.frame) box.frame = this.frame;
+            if (this.cable) box.cable = this.cable;
             (b.boxes ??= []).push(box);
         }
         for (let axis = 0; axis < 3; axis++)
@@ -174,6 +176,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
     // Thick footings, passing doorways, shutters, cornices and rooflines.
     for (const [i, [x, z, wid, dep, h]] of site.blocks.entries()) {
         if (i === site.cathedral || w.homes.includes(i)) continue;
+        land.frame = lit.frame = w.frames[i];
         const stucco = wallColors[(i + w.index) % wallColors.length],
             trim = south ? 0x9c6c47 : 0x594538;
         const shutter = south ? [0x426b73, 0x807146, 0x685544][i % 3] : 0x39464a;
@@ -307,7 +310,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
                     }
                 }
                 if ((axis === 0 && side === 1) || (axis === 1 && side === -1)) {
-                    face(1.95, 2.55, 0.47, 0.3, 0.58, 0.34, iron);
+                    face(1.95, 2.55, 0.41, 0.3, 0.58, 0.46, iron);
                     face(1.95, 2.56, 0.63, 0.24, 0.42, 0.18, 0xffdb94, true);
                     lamps.push([
                         x + (axis ? side * (depth / 2 + 0.68) : 1.95),
@@ -379,6 +382,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
         L(x, 2.68, z, 0.48, 0.17, 0.48, 0xffd697);
         lamps.push([x, 2.63, z]);
     }
+    land.frame = lit.frame = null;
     land.decor = true;
     // Sagging cables between the facades. Emit in short voxel runs.
     for (let i = 1; i < site.blocks.length; i++) {
@@ -387,6 +391,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
             [u, v, , , k] = site.blocks[i];
         const steps = Math.ceil(Math.hypot(u - x, v - z) * 4);
         if (steps > 136) continue;
+        land.cable = [w.frames[i - 1], w.frames[i]];
         for (let j = 0; j < steps; j++) {
             const t = (j + 0.5) / steps,
                 y = h + (k - h) * t - 0.9 - 1.6 * t * (1 - t);
@@ -401,11 +406,15 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
             );
         }
     }
+    land.cable = null;
     land.decor = false;
     for (const a of w.walls) {
-        if (a.kind === 'support') B(a.x, 1.6, a.z, 0.34, 3.2, 0.34, iron);
+        if (a.kind !== 'support') continue;
+        land.frame = w.frames[a.member];
+        B(a.x, 1.6, a.z, 0.34, 3.2, 0.34, iron);
     }
     for (const a of w.decks) {
+        land.frame = w.frames[a.frame];
         for (let i = 0; i < 20; i++)
             B(a.start + 0.15 + i * 0.3, 0.08 * (i + 1), a.z, 0.3, 0.16 * (i + 1), 2.8, wood, 0.85 + (i % 2) * 0.14);
         B(a.start + 3 + a.length / 2, 3.09, a.z, a.length - 6, 0.22, 2.8, wood);
@@ -415,9 +424,11 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
         }
     }
     for (const l of w.ladders) {
+        land.frame = w.frames.find(f => f.access.includes(l));
         for (const s of [-1, 1]) B(l.x - 0.27, 1.8, l.z + s * 0.44, 0.11, 3.65, 0.09, iron);
         for (let i = 1; i <= 11; i++) B(l.x - 0.27, i * 0.29, l.z, 0.15, 0.085, 0.95, brass);
     }
+    land.frame = null;
     const tree = (x, z, scale, foliage = B, height) => {
         const h = height ?? (5 + rnd() * 3) * scale;
         for (let i = 0; i < 10; i++)
@@ -465,12 +476,18 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
         if (!active || y < 0.25) B(x, y, z, ...shape);
         else active.batch.box(x - active.a.x, y - 0.25, z - active.a.z, ...shape);
     };
-    if (field) canopy(w, plant, select);
+    // The vines belong to the wall they grow on. Leaving the last tree
+    // selected would move the entire district's ivy when its trunk falls.
+    if (field) canopy(w, plant, select, i => {
+        active = null;
+        land.frame = w.frames[i];
+    });
     else for (const [i, [x, z]] of site.trees.entries()) {
         select(i);
         tree(x, z, 1, plant, active.a.h);
     }
     active = null;
+    land.frame = null;
     for (const item of grove) {
         item.batch.finish(item.node, mat);
         delete item.batch;
@@ -575,12 +592,14 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
     land.decor = false;
     const [gx, gz] = site.gate;
     // The moving gate and its foundation share the exact transition tick with navigation.
+    land.frame = lit.frame = w.gate.frame;
     for (const s of [-1, 1]) {
         B(gx, 2.35, gz + s * 4.82, 0.7, 4.7, 0.64, iron);
         B(gx, 4.65, gz + s * 4.82, 0.85, 0.23, 0.92, brass);
         L(gx, 4.95, gz + s * 4.82, 0.38, 0.48, 0.42, 0xff983d);
     }
     B(gx, 4.23, gz, 0.54, 0.52, 10, iron);
+    land.frame = lit.frame = w.landmark;
     const [x, z, kind] = site.landmark;
     if (kind === 'light') {
         for (let k = 0; k < 14; k++) {
@@ -631,8 +650,10 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
             B(x, 11, z, 6.65, 6, 6.65, 0x917962);
             for (let i = 0; i < 4; i++) B(x, 8.45 + i * 1.65, z, 6.78, 0.24, 6.78, iron);
         } else {
+            land.cable = [w.landmark];
             for (let i = 0; i < 42; i++)
                 for (const sign of [-1, 1]) B(x + i, 16 + i * 0.18, z + sign * 2, 1.06, 0.085, 0.085, charcoal);
+            land.cable = null;
         }
     }
     landmarkDetail(w, B, L, fires);
@@ -642,8 +663,9 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
             field?.matter(b.x, b.y + b.h / 2, b.z, b.w, b.h, b.d, 0xe9cd9f);
     }
     land.field = null;
+    land.frame = lit.frame = w.frames[site.cathedral];
     if (w.cathedral) cathedralView(w.cathedral, B, L, lamps);
-    furnishings(w, B, L);
+    furnishings(w, B, L, block => { land.frame = lit.frame = w.frames[block]; });
     land.finish(root, mat);
     lit.finish(root, lightMat, false);
     return lamps;
@@ -732,6 +754,7 @@ export function machinery(w, root, mat, lightMat) {
         engine = new T.Group();
     root.add(gate, moving, engine);
     const [gx, gz] = w.site.gate;
+    gate.name = 'Checkpoint gate';
     gate.position.set(gx, 0, gz);
     const g = new Batch(),
         cargo = new Batch(),
@@ -744,6 +767,18 @@ export function machinery(w, root, mat, lightMat) {
     for (const k of [-1, 1]) {
         g.box(0, 1.86, k * 4.3, 1.3, 3.72, 0.24, charcoal);
     }
+    // Sample the leaf in its pose at failure, even if the stage changes
+    // between snapshots. Its ordinary draw call is a moving group.
+    w.gate.release = masonry => {
+        const turned = masonry.raised && type === 'light';
+        const bottom = masonry.raised ? 4 : 0;
+        const pieces = masonry.pieces ??= [];
+        for (let i = -7; i <= 7; i++) {
+            const x = gx + (turned ? i * 0.59 : 0), z = gz + (turned ? 0 : i * 0.59);
+            const dx = turned ? 0.275 : 0.54, dz = turned ? 0.54 : 0.275;
+            pieces.push([x - dx, bottom, z - dz, x + dx, bottom + 3.76, z + dz, i % 3 ? iron : 0xaa713f]);
+        }
+    };
     const finish = { frame: charcoal, axle: iron, bed: wood, crate: w.index === 4 ? iron : 0xb4804b };
     for (const part of wagonParts)
         cargo.box(part.x, part.y + part.h / 2, part.z, part.w, part.h, part.d, finish[part.material]);
@@ -800,11 +835,12 @@ export function machinery(w, root, mat, lightMat) {
     return (state, time, reduced = false) => {
         const motion = reduced ? 0 : time;
         updateSignals(state, motion);
-        if (type !== 'forge' && type !== 'pump') engine.visible = !w.landmark.gone;
+        engine.visible = type === 'forge' || type === 'pump' ? !w.gate.frame.gone : !w.landmark.gone;
         if (rotor) rotor.visible = !w.landmark.gone;
         if (rotor) rotor.rotation.z = motion * 0.39;
         if (type === 'dome') engine.rotation.z = -0.42 - 0.21 * Math.sin(motion * 0.11);
         const opened = state.stage >= 2 || arena(state.mode);
+        gate.visible = !w.gate.frame.gone;
         gate.position.y = opened ? 4 : 0;
         if (type === 'light') {
             engine.rotation.y = motion * 0.64;

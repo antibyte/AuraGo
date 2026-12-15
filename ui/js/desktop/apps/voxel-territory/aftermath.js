@@ -9,7 +9,7 @@ import { floorAt } from './world.js';
 // transient effects so quiet scenes do not upload every old scar every frame.
 export function aftermath(scene, world, pool, voxel, solid, lights, ultra, history, field) {
     const volume = blastVolumes(scene, world, field, ultra);
-    const collapse = fallingMasonry(pool, history);
+    const collapse = fallingMasonry(pool, history, world);
     const cuts = pool(1536);
     const impacts = impactEffects(world, pool, voxel, history);
     const glow = ultra ? new T.PointLight(0xffad52, 0, 17, 1.53) : new T.PointLight(0xff9f4b, 0, 13, 1.64);

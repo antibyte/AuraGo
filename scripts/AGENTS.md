@@ -90,7 +90,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   The presentation suite runs `test-voxel-territory-collapse.mjs` to compare
   damaged supports, window edges and rubble with scene rays, player footing,
   bot paths, crouched cover and replay after a graphics change.
-  Check isolated floor sections and full structural failures across all maps.
+  Check isolated floor sections, gate post and beam failures, both leaf poses
+  and full structural failures across all maps. Cover lost attachment meshes,
+  crush damage to humans and bots, escapes and intervening floors.
   Verify falling trees, supported fire, structural audio and first-person projectile
   visibility in the same suite. Check crater depth against scene and simulation rays, severed exterior
   ladders and cancelled climbs there. Exercise jumps onto parapets and

@@ -172,8 +172,9 @@ function carpet(B, cloth) {
             B(0.432 * j + k * 0.103, 0.032, 1.032, 0.105, 0.007, k ? 0.194 : 0.44, j % 2 ? dark : 0xd49d64);
 }
 
-export function furnishings(world, solid, lit) {
+export function furnishings(world, solid, lit, selectBlock) {
     for (const { y, seed, pieces, prints, block } of world.rooms) {
+        selectBlock?.(block);
         const rnd = random(seed * 2147 + 441);
         const wood = [0x996038, 0x905837, 0x714734, 0xa9774c][seed % 4];
         const cloth = fabrics[(seed + Math.floor(seed / 5)) % fabrics.length];

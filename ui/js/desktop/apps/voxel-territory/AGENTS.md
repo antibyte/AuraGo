@@ -38,13 +38,16 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   rendering and world queries. Keep the moving load out of static route fields.
   `erosion.js` owns shared facade openings, per-pane damage and solid subtraction.
   `stability.js` owns the support graph, load estimates and retirement of buildings,
-  towers, raised walkways and landmarks. `collapse.js` schedules partial and full
-  failures, breaks adjoining windows and places solid cover at ground contact.
+  towers, raised walkways, gate assemblies and landmarks. `collapse.js` schedules
+  partial and full failures, breaks adjoining windows and places solid cover
+  at ground contact. `falling-blocks.js` shares debris motion with the view
+  and resolves swept contacts with actors in the simulation.
   `timber.js` shares the fall curve with tree meshes and emits cuttable logs.
   `projectile-view.js` draws world-space launcher bodies and short exhaust trails.
   Keep first-person parallax local to the view and preserve the worker trajectory.
   `collapse-view.js` animates the removed pieces and builds cuttable rubble.
-  `excavation.js` rebuilds affected mesh pieces. `inscriptions.js` places paper
+  `excavation.js` rebuilds affected mesh pieces. `trim-support.js` checks
+  attachments to surviving solids after partial cuts. `inscriptions.js` places paper
   posters, paintings and enamel signs. `paintings.js` generates the six landscape studies.
   `rooms.js` places the furniture, solid volumes and wall art on ordinary room floors.
   On Hafenfeuer, `cathedral.js` supplies the nave, window panels and belfry to both
@@ -244,6 +247,14 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Replay a structural cut (kind 4) across the affected solids and a settled pile
   (kind 5) as new solids in log order. Events drive only sound, dust and motion.
   Whole-frame cuts (kind 9) retire all member solids, ladders, lights and map markers.
+  Tag projected trim, room contents and ivy with their frame. Release a cable
+  when cut or when either anchor falls. Both gate poses rely on the same pair
+  of posts and beam. Losing the gate clears the crossing without advancing
+  the mission. Keep the leaf hidden after the stage changes and replay.
+  Only removed solid material contributes to crush damage. Sweep its descent
+  against the current pose, respecting intervening floors and spawn protection.
+  Apply environmental damage once per actor per fall, regardless of graphics
+  tier, particle budget, reduced motion or spectator state.
   Tree cuts (kind 10) carry break time, direction and reach. Street dressing
   (kind 11) affects tagged trim only. Keep the edits replayable on tier changes.
   Retire unsupported observation points and stale paths. Check the surviving
@@ -294,7 +305,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   glass panel cuts, frame placement, flash alignment and lifetime,
   shared soot on prints, tunnel impact depths against rendered geometry,
   intact wall footings and street isolation, indirect colour, window removal, texture lifetime,
-  partial and total collapse, isolated floor islands, tree and log replay, structural
+  partial and total collapse, both gate poses, attachments across tier changes,
+  isolated floor islands, moving and sheltered actors, tree and log replay, structural
   audio samples, launcher parallax, whole panes at fracture edges, off-centre blasts across
   a cracked window and its arch, indirect light removal, lost floors, crater depth,
   damaged exterior rungs and their surviving segments, reachable bot

@@ -66,6 +66,7 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
     const solid = (a, color) => B(a.x, a.y + a.h / 2, a.z, a.w, a.h, a.d, color);
     for (const a of w.walls) {
         if (a.kind === 'landing') {
+            land.frame = w.frames[a.member];
             solid(a, beam);
             const n = Math.ceil(a.w / 0.36);
             for (let j = 0; j < n; j++)
@@ -81,6 +82,7 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
                 );
         }
         if (a.kind !== 'hill') continue;
+        land.frame = null;
         B(a.x, a.h - 0.154, a.z, a.w, 0.238, a.d, sand ? 0x9f754d : 0x786653);
         B(a.x, a.h - 0.044, a.z, a.w + 0.017, 0.087, a.d + 0.017, grass, 0.88 + rand() * 0.16);
         // Keep the tread clear. Fine tufts and stone chips break up long terrace edges.
@@ -105,6 +107,7 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
             }
     }
     for (const s of w.structures) {
+        land.frame = lit.frame = w.frames[s.frame];
         const { x, z, w: width, d: depth, tower, lift, levels } = s;
         const top = levels.at(-1),
             roof = top + storey;
@@ -119,7 +122,7 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
         }
         for (let h = 0.26; h <= top + 0.63; h += 0.28) B(lift.x + 0.48, h, lift.z, 0.105, 0.072, 1, brass);
         for (const h of [0, ...levels]) {
-            L(lift.x + 0.464, h + 0.83, lift.z, 0.12, 0.064, 0.75, 0xffcb71);
+            L(lift.x + 0.464, h + 0.83, lift.z, 0.12, 0.064, 0.88, 0xffcb71);
             if (!tower) {
                 B(x, h + 2.94, z, 0.75, 0.115, 0.48, dark);
                 L(x, h + 2.855, z, 0.54, 0.106, 0.29, 0xffcf81);
@@ -235,11 +238,13 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
     land.finish(scene, mat);
     lit.finish(scene, light, false);
     // Mutable street geometry must not leave a baked shadow after it breaks.
+    land.frame = lit.frame = null;
     land.field = null;
     for (const obj of w.street) if (obj.sections && !obj.wood) streetscape(obj, w.index, land, lit);
     land.finish(scene, mat);
     lit.finish(scene, light, false);
     const barriers = w.fragile.map((a) => {
+        land.frame = w.frames[a.member];
         const intact = new T.Group(),
             rubble = new T.Group();
         scene.add(intact, rubble);
@@ -374,7 +379,7 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
         syncBreaks(w, menu ? [] : s.broken);
         for (const { intact, rubble, a } of barriers) {
             intact.visible = !a.gone;
-            rubble.visible = a.gone;
+            rubble.visible = a.gone && !w.frames[a.member]?.gone;
         }
         fx(s, t, events, menu, reduced);
     };
