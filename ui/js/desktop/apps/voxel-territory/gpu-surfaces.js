@@ -1,0 +1,157 @@
+import { common } from './gpu-common.js';
+
+// Two opaque targets hold linear light and the world-space surface normal
+// with its reflectance. The hands have a separate projection and depth pass.
+export const surfaces = common + /* wgsl */ `
+@group(1) @binding(0) var linearClamp: sampler;
+@group(1) @binding(1) var sunMask: texture_depth_2d;
+@group(1) @binding(2) var sunComparison: sampler_comparison;
+@group(1) @binding(3) var probes: texture_3d<f32>;
+@group(1) @binding(4) var soot: texture_3d<f32>;
+@group(1) @binding(5) var paving: texture_2d<f32>;
+@group(1) @binding(6) var paint: texture_2d<f32>;
+@group(1) @binding(7) var radiance: texture_3d<f32>;
+
+struct Vertex {
+    @location(0) pos: vec3f, @location(1) normal: vec4f,
+    @location(2) tint: vec4f, @location(3) uv: vec2f,
+    @builtin(instance_index) index: u32
+}
+struct Varying {
+    @builtin(position) pos: vec4f, @location(0) p: vec3f, @location(1) n: vec3f,
+    @location(2) tint: vec4f, @location(3) uv: vec2f,
+    @location(4) @interpolate(flat) index: u32
+}
+@vertex fn shadow(@location(0) p: vec3f, @builtin(instance_index) i: u32) -> @builtin(position) vec4f {
+    return clip(f.shadow*objects[i].model*vec4f(p,1));
+}
+@vertex fn mesh(v: Vertex) -> Varying {
+    let o=objects[v.index];
+    let wp=o.model*vec4f(v.pos,1);
+    var out: Varying;
+    out.index=v.index; out.p=wp.xyz;
+    let m=o.model;
+    let r=mat3x3f(m[0].xyz,m[1].xyz,m[2].xyz);
+    let scale=max(vec3f(dot(r[0],r[0]),dot(r[1],r[1]),dot(r[2],r[2])),vec3f(0.0000001));
+    out.n=normalize(r*(v.normal.xyz/scale));
+    out.tint=vec4f(v.tint.rgb*2.*o.tint.rgb,o.tint.a);
+    out.uv=v.uv;
+    out.pos=clip(select(f.vp*wp,f.hud*wp,o.params.w>0.));
+    return out;
+}
+fn shadowAt(p: vec3f,n: vec3f) -> f32 {
+    if(f.counts.y<0.5){return 1.;}
+    let s=clip(f.shadow*vec4f(p+n*0.032,1));
+    let uv=screen(s);
+    if(!inside(uv)){return 1.;}
+    let texel=0.68/vec2f(textureDimensions(sunMask));
+    let z=s.z-0.00018;
+    let center=textureSampleCompareLevel(sunMask,sunComparison,uv,z);
+    if(f.counts.y<2.){return center;}
+    return (center+
+        textureSampleCompareLevel(sunMask,sunComparison,uv+texel,z)+
+        textureSampleCompareLevel(sunMask,sunComparison,uv-texel,z)+
+        textureSampleCompareLevel(sunMask,sunComparison,uv+texel*vec2f(1,-1),z)+
+        textureSampleCompareLevel(sunMask,sunComparison,uv+texel*vec2f(-1,1),z))*0.2;
+}
+fn visibility(p: vec3f,n: vec3f,d: vec3f) -> f32 {
+    let span=length(d);
+    if(f.counts.y<2. || span<0.92 || p.y<0.){return 1.;}
+    // Clear the source housing and the receiver before sampling the wall.
+    // Fractional coverage avoids a hard disc where the two biases meet.
+    let start=p+n*0.36;
+    var occlusion=0.;
+    for(var i=0;i<5;i++){
+        let at=grid(start+(d-n*0.36)*mix(0.39/span,1.-0.78/span,f32(i)*0.25));
+        if(inGrid(at)){occlusion=max(occlusion,textureSampleLevel(radiance,linearClamp,at,0.).a);}
+    }
+    return 1.-0.84*smoothstep(0.18,0.92,occlusion)*smoothstep(0.92,2.65,span);
+}
+struct Output { @location(0) colour: vec4f, @location(1) normal: vec4f }
+@fragment fn shade(v: Varying) -> Output {
+    let o=objects[v.index];
+    let p=v.p; let n=normalize(v.n); let view=p-f.eye.xyz;
+    let dist=length(view);
+    let fine=hash(floor(p*12.));
+    let grain=hash(floor(p*3.));
+    let fade=1.-smoothstep(7.,45.,dist);
+    var albedo=v.tint.rgb;
+    let kind=i32(o.params.x);
+    if(kind==2){
+        let print=textureSampleLevel(paint,linearClamp,v.uv,0.);
+        if(print.a<0.48){discard;}
+        albedo*=print.rgb;
+    }else if(kind==1){
+        let large=hash(floor(p*0.85));
+        var patina=0.71+0.32*grain+0.19*large+0.37*(fine-0.5)*fade;
+        if(p.y>=-0.012 && p.y<0.021){
+            let path=textureSampleLevel(paving,linearClamp,p.xz/vec2f(120,80)+0.5,0.);
+            if(path.a>0.){
+                albedo=path.rgb;
+            }else if(f.weather.w==6. && (p.x < -16. || (p.x > 4. && p.x < 28.))){
+                albedo=mix(albedo,vec3f(0.69,0.78,0.85),0.66);
+                patina=0.99+0.085*(fine-0.5)+0.11*grain+0.1*large;
+            }else{
+                var stones=p.xz*vec2f(2.42,3.8);
+                stones.x+=fract(floor(stones.y)*0.5);
+                let d=abs(fract(stones)-0.5);
+                let worn=smoothstep(-0.4,0.32,sin(p.x*0.28)+cos(p.z*0.62)+large*0.49);
+                patina*=mix(1.,0.78+0.44*hash(vec3f(floor(stones),1))-
+                    0.34*smoothstep(0.416,0.498,max(d.x,d.y)),worn*fade);
+            }
+        }
+        albedo*=mix(1.,patina,0.5+0.5*fade);
+    }else{albedo*=0.97+fine*0.06;}
+    let night=f.sky.w;
+    var reflectivity=0.;
+    let water=kind==3;
+    if(water){reflectivity=0.96;}
+    else if(n.y>0.85 && kind==1 && f.weather.x>0.){
+        let low=noise(p.xz*0.67+grain*0.035);
+        reflectivity=f.weather.x*(0.18+0.63*smoothstep(0.29,0.73,low))*select(0.36,1.,p.y<0.16);
+    }else if(kind==2){reflectivity=o.params.z;}
+    var light=f.ambient.rgb*(0.84+0.21*n.y);
+    let coord=grid(p+n*0.41);
+    if(f.counts.y>=2. && inGrid(coord)){
+        let field=textureSampleLevel(probes,linearClamp,coord,0.).rg;
+        light*=0.37+0.66*field.g;
+    }
+    let underground=p.y< -0.5 && !water;
+    if(underground){light=vec3f(0.084,0.113,0.142);}
+    let ndl=max(0.,dot(n,f.sun.xyz));
+    if(!underground && ndl>0.){
+        light+=ndl*f.sunTint.rgb*f.sun.w*shadowAt(p,n);
+    }
+    var specular=vec3f(0);
+    for(var i=0u;i<u32(f.counts.x);i++){
+        let l=f.lights[i];let delta=l.p.xyz-p;
+        if(dot(delta,delta)>=l.p.w*l.p.w){continue;}
+        let dir=normalize(delta);
+        let lit=l.rgb.rgb*attenuation(delta,l.p.w)*visibility(p,n,delta);
+        light+=lit*max(0.,dot(dir,n));
+        if(reflectivity>0.01){
+            specular+=lit*pow(max(0.,dot(reflect(normalize(view),n),dir)),48.)*reflectivity;
+        }
+    }
+    var rgb=albedo*mix(light,vec3f(1),o.params.y)+specular+o.emission.rgb*select(vec3f(1),albedo,kind==2);
+    if(kind==1 || kind==2){
+        let dims=vec3f(textureDimensions(soot));
+        var q=(p+n*0.16).xzy;
+        q.z-=19.;
+        q=q*2./dims+vec3f(0.5,0.5,1);
+        if(inGrid(q)){
+            let burn=textureSampleLevel(soot,linearClamp,q,0.).r;
+            rgb*=mix(vec3f(1),vec3f(0.085,0.062,0.047),smoothstep(0.02,0.93,burn*(0.86+0.25*grain+0.24*fine)));
+        }
+    }
+    return Output(vec4f(rgb,v.tint.a),vec4f(n*0.5+0.5,reflectivity));
+}
+@fragment fn hands(v: Varying) -> @location(0) vec4f {
+    let n=normalize(v.n);
+    let lit=0.49+0.69*max(0.,dot(n,normalize(vec3f(3,5,4))))+0.61*max(0.,dot(n,normalize(vec3f(-2,3,-4))));
+    let flicker=f.flash.rgb*attenuation(v.p-vec3f(0.23,0.05,-0.8),2.);
+    let o=objects[v.index];
+    let l=mix(vec3f(lit)*mix(vec3f(1.,0.97,0.9),vec3f(0.66,0.8,1.),f.sky.w)+flicker,vec3f(1),o.params.y);
+    return vec4f(grade((v.tint.rgb*l+o.emission.rgb)*(0.94+0.12*hash(floor(v.p*95.)))),v.tint.a);
+}
+`;

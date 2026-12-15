@@ -6,6 +6,8 @@ import { undergroundView } from '../ui/js/desktop/apps/voxel-territory/undergrou
 import { bed, vaultBottom } from '../ui/js/desktop/apps/voxel-territory/passages.js';
 import { highGround } from '../ui/js/desktop/apps/voxel-territory/landview.js';
 import { lightField } from '../ui/js/desktop/apps/voxel-territory/lighting.js';
+import { meshCache } from '../ui/js/desktop/apps/voxel-territory/gpu-batches.js';
+import { gpuLight, prepareWebGPU } from '../ui/js/desktop/apps/voxel-territory/webgpu.js';
 import { lens } from '../ui/js/desktop/apps/voxel-territory/postprocess.js';
 import { cutBounce } from '../ui/js/desktop/apps/voxel-territory/radiance.js';
 import { damagedFront, fracture } from '../ui/js/desktop/apps/voxel-territory/ruins.js';
@@ -33,8 +35,31 @@ import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 import { createAudio } from '../ui/js/desktop/apps/voxel-territory/audio.js';
 import { createMatch, fire, snapshot, ability } from '../ui/js/desktop/apps/voxel-territory/match.js';
 
-function indirectLight() {
-    const view = lens({ getContext: () => ({ getInternalformatParameter: () => [] }) });
+async function adapters() {
+    const controller = new AbortController();
+    const { signal } = controller;
+    assert.equal(await prepareWebGPU(signal, null), null);
+    assert.equal(await prepareWebGPU(signal, { requestAdapter: async () => null }), null);
+    let requests = 0, destroyed = 0;
+    const adapter = {
+        info: { isFallbackAdapter: true },
+        async requestDevice() {
+            requests++;
+            controller.abort();
+            return { destroy: () => destroyed++ };
+        },
+    };
+    const api = { requestAdapter: async () => adapter };
+    assert.equal(await prepareWebGPU(signal, api), null);
+    assert.equal(requests, 0, 'selected software WebGPU over WebGL');
+    adapter.info.isFallbackAdapter = false;
+    assert.equal(await prepareWebGPU(signal, api), null);
+    assert.equal(destroyed, 1, 'closed game retained a late GPU device');
+    assert.equal(await prepareWebGPU(signal, api), null);
+    assert.equal(requests, 1, 'requested new device after shutdown');
+}
+
+function indirectLight(view) {
     const field = lightField();
     field.matter(0, 3, 0, 2, 4, 1, 0x375cb2);
     field.emission(0, 3, 0, 1, 1, 0.06, 0xffac44);
@@ -85,8 +110,8 @@ function indirectLight() {
 function graphics() {
     const controller = graphicsControl(true);
     let time = 0;
-    function run(seconds, fps, selected = AUTO, menu = false, device = controller, dpr = 1) {
-        for (let i = 0; i < seconds * fps; i++) device.frame(selected, (time += 1 / fps), 1600, 900, dpr, menu);
+    function run(seconds, fps, selected = AUTO, menu = false, device = controller, dpr = 1, renderMs) {
+        for (let i = 0; i < seconds * fps; i++) device.frame(selected, (time += 1 / fps), 1600, 900, dpr, menu, renderMs);
         return device.status();
     }
     const best = { choice: AUTO, level: ULTRA, scale: 1, fps: 0, ultraAvailable: true };
@@ -121,6 +146,10 @@ function graphics() {
     assert.equal(run(12, 90, AUTO, false, cpu).scale, 0.73, 'software hint blocks recovery');
     assert.equal(run(1, 60, AUTO, true, graphicsControl(true), 1.5).scale, 1.5, 'initial Ultra density');
     assert.equal(run(2, 20, ULTRA, false, cpu).level, ULTRA, 'software hint overrides a manual choice');
+    const capped = graphicsControl(true);
+    assert.deepEqual(run(12, 30, AUTO, false, capped, 1, 8), { ...best, fps: 30 }, 'refresh cap reduced WebGPU quality');
+    assert.ok(run(4, 30, AUTO, false, capped, 1, 25).level < ULTRA, 'slow GPU treated as display cap');
+    assert.deepEqual(run(110, 30, AUTO, false, capped, 1, 9), { ...best, fps: 30 }, 'no recovery on a slow display');
     const fallback = graphicsControl(false);
     assert.equal(run(12, 90, AUTO, false, fallback).level, 2);
     assert.equal(run(2, 60, ULTRA, false, fallback).level, 2);
@@ -1004,9 +1033,28 @@ function meshCuts() {
     b.box(1, 1, 1, 2, 2, 2, 0xaaaaaa);
     b.box(4, 1, 1, 1, 1, 1, 0x444444);
     b.finish(scene, material);
-    const original = scene.children[0].geometry.index.array;
+    const geometry = scene.children[0].geometry;
+    const original = geometry.index.array;
+    const writes = [];
+    let destroyed = 0;
+    const cache = meshCache({
+        createBuffer({ size, usage }) {
+            const bytes = new ArrayBuffer(size);
+            return { usage, getMappedRange: () => bytes, unmap() {}, destroy() { destroyed++; } };
+        },
+        queue: { writeBuffer(buffer, offset, data) {
+            assert.ok(buffer.usage & 4);
+            assert.equal((offset | data.byteLength) % 4, 0);
+            writes.push([offset, data.length, data.every(x => x === 0)]);
+        } },
+    }, { VERTEX: 1, INDEX: 2, COPY_DST: 4 });
+    const first = cache.get(geometry);
     const log = [[.8, .8, -.1, 1.2, 1.2, .125, -1, 0]];
     carving.sync(log);
+    assert.equal(cache.get(geometry), first);
+    cache.get(geometry);
+    assert.deepEqual(writes, [[0, 36, true]], 'old wall still drawn or written twice');
+    assert.equal(geometry.index.updateRanges.length, 0);
     assert.ok(original.slice(0, 36).every(n => n === 0));
     assert.ok(original.slice(36).every(n => n >= 24));
     assert.equal(scene.children[1].geometry.index.count, 5 * 36);
@@ -1016,6 +1064,8 @@ function meshCuts() {
     carving.sync(log);
     assert.equal(scene.children.length, 1);
     scene.traverse(m => m.geometry?.dispose());
+    cache.dispose();
+    assert.equal(destroyed, 2, 'retired WebGPU vertices or indices leaked');
     material.dispose();
 }
 function streetDamage() {
@@ -1377,7 +1427,9 @@ function firingEffects() {
 
 export async function checkPresentation() {
     checkCollapse();
-    indirectLight();
+    await adapters();
+    indirectLight(gpuLight());
+    indirectLight(lens({ getContext: () => ({ getInternalformatParameter: () => [] }) }));
     cathedralVisit();
     furnishedRooms();
     firingEffects();

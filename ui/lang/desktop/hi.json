@@ -1,6 +1,6 @@
 {
   "voxel_territory.loading": "मिशन की तैयारी…",
-  "voxel_territory.error": "खेल शुरू नहीं हो सका। जाँचें कि WebGL 2 उपलब्ध है।",
+  "voxel_territory.error": "खेल शुरू नहीं हो सका। जाँचें कि WebGPU या WebGL 2 उपलब्ध है।",
   "voxel_territory.retry": "फिर कोशिश करें",
   "voxel_territory.campaign": "अभियान",
   "voxel_territory.single": "एक नक्शा",

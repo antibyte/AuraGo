@@ -1,6 +1,6 @@
 {
   "voxel_territory.loading": "正在准备行动…",
-  "voxel_territory.error": "游戏未能启动。请检查 WebGL 2 是否可用。",
+  "voxel_territory.error": "游戏未能启动。请检查 WebGPU 或 WebGL 2 是否可用。",
   "voxel_territory.retry": "重试",
   "voxel_territory.campaign": "战役",
   "voxel_territory.single": "单张地图",

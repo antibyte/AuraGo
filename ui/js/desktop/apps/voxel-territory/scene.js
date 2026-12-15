@@ -17,6 +17,7 @@ import { lightField } from './lighting.js';
 import { cutBounce } from './radiance.js';
 import { conflagration } from './fires.js';
 import { lens, softwareRenderer, supportsUltra } from './postprocess.js';
+import { gpuLight, nativeRenderer } from './webgpu.js';
 import { fieldStores, handTools } from './equipment.js';
 
 function disposeTree(root) {
@@ -299,14 +300,44 @@ const tours = [
     [-44, 2.1, 0, -35, 3.8, -5],
     [-51, 3.1, 2, -40, 2.1, 6],
 ];
-export function createView(canvas, kit, posters) {
-    const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    const graphics = graphicsControl(supportsUltra(renderer), softwareRenderer(renderer));
-    let post = null,
-        history;
-    renderer.autoClear = false;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = T.PCFShadowMap;
+export function createView(canvas, kit, posters, native = null) {
+    let output = canvas, renderer, gpu, graphics, mat, rebuildView = false;
+    let post = null, history;
+    function webgl(error) {
+        if (error) {
+            console.warn('Voxel Territory switching to WebGL 2', error.message);
+            // A canvas cannot switch context types. Retain the original
+            // pointer-lock target and put its replacement below the HUD.
+            output = canvas.cloneNode(false);
+            output.removeAttribute('tabindex');
+            output.removeAttribute('aria-label');
+            output.dataset.fallback = 'webgl2';
+            output.style.pointerEvents = 'none';
+            output.setAttribute('aria-hidden', 'true');
+            canvas.after(output);
+            output.addEventListener('webglcontextlost', event => {
+                event.preventDefault();
+                canvas.dispatchEvent(new Event('webglcontextlost'));
+            });
+            gpu?.dispose();
+            gpu = null;
+            native?.device.destroy();
+            post?.dispose();
+            post = null;
+            rebuildView = true;
+        }
+        renderer = new T.WebGLRenderer({ canvas: output, antialias: true, powerPreference: 'high-performance' });
+        graphics = graphicsControl(supportsUltra(renderer), softwareRenderer(renderer));
+        renderer.autoClear = false;
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = T.PCFShadowMap;
+    }
+    if (native) {
+        try {
+            gpu = nativeRenderer(canvas, native);
+            graphics = graphicsControl(true);
+        } catch (error) { webgl(error); }
+    } else webgl();
     const camera = new T.PerspectiveCamera(70, 1, 0.04, 250),
         hud = new T.PerspectiveCamera(48, 1, 0.03, 10);
     const overlay = new T.Scene(),
@@ -346,13 +377,14 @@ export function createView(canvas, kit, posters) {
     const floor = (x, z, y) => floorAt(world, x, z, y);
     const room = (x, z, y) => clear(world, x, z, y, 0.28, 0.55);
     function load(index, ultra, reset) {
-        if (!reset && world?.index === index && !!post === ultra) return;
+        if (!rebuildView && !reset && world?.index === index && !!post === ultra) return;
+        rebuildView = false;
         if (reset || world?.index !== index) history = {};
         if (scene) {
             scene.remove(unitRoot, flashes.world);
             disposeTree(scene);
         }
-        if (ultra) post ??= lens(renderer);
+        if (ultra) post ??= gpu ? gpuLight() : lens(renderer);
         else {
             post?.dispose();
             post = null;
@@ -368,8 +400,8 @@ export function createView(canvas, kit, posters) {
             : [0.019, 0.014, 0.017, 0.024, 0.021, 0.022, 0.016];
         scene.fog = new T.FogExp2(site.fog, density[index]);
         sky = skyDome(site, scene, ultra);
-        const mat = masonry(ultra, index),
-            light = new T.MeshBasicMaterial({ vertexColors: true });
+        mat = masonry(ultra, index);
+        const light = new T.MeshBasicMaterial({ vertexColors: true });
         if (ultra) light.color.setRGB(2.55, 2.38, 1.9);
         world.carving = excavation(world, Batch, scene, mat);
         const sources = (world.openings = []);
@@ -421,14 +453,20 @@ export function createView(canvas, kit, posters) {
     function resize(quality, ratio) {
         const w = Math.max(2, canvas.clientWidth),
             h = Math.max(2, canvas.clientHeight);
-        if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio)) {
-            renderer.setPixelRatio(ratio);
-            renderer.setSize(w, h, false);
+        if (output.width !== Math.floor(w * ratio) || output.height !== Math.floor(h * ratio) ||
+            camera.aspect !== w / h) {
+            if (gpu) {
+                output.width = Math.floor(w * ratio);
+                output.height = Math.floor(h * ratio);
+            } else {
+                renderer.setPixelRatio(ratio);
+                renderer.setSize(w, h, false);
+            }
             camera.aspect = hud.aspect = w / h;
             camera.updateProjectionMatrix();
             hud.updateProjectionMatrix();
         }
-        renderer.shadowMap.enabled = quality !== 0;
+        if (!gpu) renderer.shadowMap.enabled = quality !== 0;
     }
     function display(old, team, role, variation, first = false) {
         if (old && old.team === team && old.role === role) return old;
@@ -442,6 +480,7 @@ export function createView(canvas, kit, posters) {
         if (m?.contactSide) contacts.push({ type: 'foot', side: m.contactSide, id: a.id, x: a.x, y: a.y, z: a.z });
     }
     function draw(s, options, clock, events, menu, zoom = false) {
+        const started = gpu && performance.now();
         contacts.length = 0;
         const dt = clamp(clock - last, 0, 0.1);
         last = clock;
@@ -452,12 +491,13 @@ export function createView(canvas, kit, posters) {
             canvas.clientHeight,
             window.devicePixelRatio,
             menu,
+            gpu?.frameMillis(),
         );
         resize(level, scale);
         const reset =
             (world?.cuts.length > 0 && (menu || s.cuts?.length < world.cuts.length)) ||
             (!menu && world?.leg !== undefined && s.leg !== world.leg);
-        load(s.index, level === ULTRA, reset);
+        load(s.index, level === ULTRA || (!!gpu && level === 2), reset);
         world.leg = s.leg;
         if (!menu && s.cuts?.length > world.cuts.length) {
             world.prints(s.cuts, world.cuts.length);
@@ -629,6 +669,15 @@ export function createView(canvas, kit, posters) {
         stores(s, t);
         stage(s, t, reduced);
         weather(t, dt, camera, events, reduced, s.stage);
+        if (gpu) {
+            try {
+                gpu.draw(scene, camera, overlay, hud, sun, lamp, mat, world, soot.texture, post?.uniforms,
+                    reduced ? 0 : t, level, scale, started);
+            } catch (error) {
+                webgl(error);
+            }
+            return contacts;
+        }
         if (post) post.draw(scene, camera);
         else {
             renderer.clear();
@@ -649,8 +698,15 @@ export function createView(canvas, kit, posters) {
         rig.dispose();
         disposeTree(overlay);
         post?.dispose();
-        renderer.dispose();
-        renderer.forceContextLoss();
+        gpu?.dispose();
+        renderer?.dispose();
+        renderer?.forceContextLoss();
+        if (output !== canvas) output.remove();
     }
-    return { draw, project, dispose, world: () => world, suspend: graphics.suspend, graphics: graphics.status };
+    return {
+        draw, project, dispose, world: () => world,
+        ready: () => !gpu || gpu.ready(),
+        suspend() { graphics.suspend(); gpu?.reset(); },
+        graphics: () => ({ ...graphics.status(), ...(gpu?.status() ?? { backend: 'WebGL 2' }) }),
+    };
 }

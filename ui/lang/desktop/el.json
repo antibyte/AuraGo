@@ -1,6 +1,6 @@
 {
   "voxel_territory.loading": "Προετοιμασία αποστολής…",
-  "voxel_territory.error": "Το παιχνίδι δεν ξεκίνησε. Έλεγξε αν είναι διαθέσιμο το WebGL 2.",
+  "voxel_territory.error": "Το παιχνίδι δεν ξεκίνησε. Έλεγξε αν είναι διαθέσιμο το WebGPU ή το WebGL 2.",
   "voxel_territory.retry": "Ξανά",
   "voxel_territory.campaign": "Εκστρατεία",
   "voxel_territory.single": "Ένας χάρτης",

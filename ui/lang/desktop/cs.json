@@ -1,6 +1,6 @@
 {
   "voxel_territory.loading": "Příprava mise…",
-  "voxel_territory.error": "Hru se nepodařilo spustit. Zkontroluj dostupnost WebGL 2.",
+  "voxel_territory.error": "Hru se nepodařilo spustit. Zkontroluj dostupnost WebGPU nebo WebGL 2.",
   "voxel_territory.retry": "Zkusit znovu",
   "voxel_territory.campaign": "Kampaň",
   "voxel_territory.single": "Jedna mapa",

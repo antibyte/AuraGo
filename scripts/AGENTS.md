@@ -91,7 +91,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   Check planted feet, step sounds, changes of direction, slope travel and
   landings on the rendered joints in the presentation suite. Check the room layouts,
   frames and event-driven flashes in both camera views there as well. Verify
-  light volume updates and disposal there and both exterior ladder orientations
+  both renderers' light volume updates and disposal, GPU cancellation, changed index
+  uploads and display-limited quality there. Check both exterior ladder orientations
   for players and bots in the specialist suite. Check both directions through
   wells and stairs, including physical sight separation between floors.
   Compare the rendered tunnel cuts with simulation rays on both sites.

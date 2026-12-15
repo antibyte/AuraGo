@@ -2,6 +2,7 @@ import { kernel } from './physics.js';
 import { sites, chapterStart } from './maps.js';
 import { slots as itemSlots } from './loadout.js';
 import { createView } from './scene.js';
+import { prepareWebGPU } from './webgpu.js';
 import { profile } from './store.js';
 import { createAudio } from './audio.js';
 import { createPanels, createHud, el } from './panels.js';
@@ -23,7 +24,9 @@ export async function mountGame(host, ctx) {
         profile(),
         posters.decode(),
     ]);
+    const native = await prepareWebGPU(signal);
     if (signal.aborted) {
+        native?.device.destroy();
         store.close();
         return;
     }
@@ -39,8 +42,9 @@ export async function mountGame(host, ctx) {
         sound = createAudio(asset, opts);
     let view;
     try {
-        view = createView(canvas, kit, posters);
+        view = createView(canvas, kit, posters, native);
     } catch (error) {
+        native?.device.destroy();
         store.close();
         sound.dispose();
         throw error;
@@ -414,11 +418,11 @@ export async function mountGame(host, ctx) {
         if (!visible && active) suspend();
         if (visible && !active && mode === 'menu') sound.pause(false);
         active = visible;
-        if (visible && mode === 'menu' && now - menuFrame > 1000 / (opts.reduced ? 3 : 25)) {
+        if (visible && mode === 'menu' && view.ready() && now - menuFrame > 1000 / (opts.reduced ? 3 : 25)) {
             menuFrame = now;
             view.draw(m, opts, now / 1000, [], true);
         }
-        if (visible && mode === 'play' && state) {
+        if (visible && mode === 'play' && state && view.ready()) {
             const events = pending;
             pending = [];
             const sample = motion.sample(now);

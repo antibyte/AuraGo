@@ -42,6 +42,13 @@ func TestDesktopVoxelTerritoryBrowser(t *testing.T) {
 window.errors=[];
 window.menuTracks=[];
 window.observerCommands=[];
+// Hold the actual device in the fixture only, to exercise recovery mid-match.
+if(window.GPUAdapter){
+    const request=GPUAdapter.prototype.requestDevice;
+    GPUAdapter.prototype.requestDevice=async function(...args){
+        return window.vtDevice=await request.apply(this,args);
+    };
+}
 // Inject display fixtures without altering live simulation. The rule tests
 // cover actual cloud lifetime, surrender, revival and respawn ticks.
 window.Worker=class extends Worker {
@@ -102,13 +109,16 @@ await start();window.loaded=true;
 	server := httptest.NewServer(mux)
 	t.Cleanup(server.Close)
 	benchmark := os.Getenv("AURAGO_VT_BENCHMARK") == "1"
+	native := os.Getenv("AURAGO_VT_WEBGPU") == "1"
 	browser := newSmokeBrowserWith(t, func(l *launcher.Launcher) {
-		if benchmark {
+		if native || benchmark {
 			l.Delete("disable-gpu")
 			if os.Getenv("AURAGO_VT_UNCAPPED") == "1" {
 				l.Set("disable-frame-rate-limit")
 				l.Set("disable-gpu-vsync")
 			}
+		} else {
+			l.Set("disable-webgpu")
 		}
 		l.Set("mute-audio")
 		l.Set("enable-unsafe-swiftshader")
@@ -185,10 +195,17 @@ await start();window.loaded=true;
 	page.MustEval(`()=>click('.vt-gear')`)
 	page.MustWait(`()=>document.querySelectorAll('.vt-bind').length===17`)
 	if !page.MustEval(`()=>{const q=document.querySelector('.vt-quality');
-        return q?.value==='4'&&q.options.length===5&&q.options[4].text.includes('60 FPS')&&
+        return document.querySelector('.vt-dialog .vt-hint').textContent.includes(vt().graphics.backend)&&
+            q?.value==='4'&&q.options.length===5&&q.options[4].text.includes('60 FPS')&&
             q.options[3].disabled===!vt().graphics.ultraAvailable&&vt().graphics.fps===0&&
             (!vt().graphics.ultraAvailable||vt().graphics.level===3)}`).Bool() {
 		t.Fatal("automatic graphics, renderer capabilities or menu timing mismatch")
+	}
+	if native && !page.MustEval(`()=>vt().graphics.backend==='WebGPU'&&vt().graphics.traced&&vt().graphics.submissions>0`).Bool() {
+		t.Fatalf("expected native WebGPU tracing, got %s", page.MustEval(`()=>JSON.stringify(vt().graphics)`).Str())
+	}
+	if !native && !benchmark && page.MustEval(`()=>vt().graphics.backend`).Str() != "WebGL 2" {
+		t.Fatal("WebGL fallback not selected")
 	}
 	shot("graphics")
 	quality := func(value, level int) {
@@ -210,7 +227,7 @@ await start();window.loaded=true;
 	t.Logf("Initial rendering settings %s", page.MustEval(`()=>JSON.stringify(vt().graphics)`).Str())
 	// Keep the full-size quality probes, surveys and hardware measurements.
 	// Reuse the compact desktop viewport for input checks on software WebGL.
-	compact := !benchmark && os.Getenv("AURAGO_VT_SURVEY") != "1" && os.Getenv("AURAGO_VT_POINTER") != "1"
+	compact := !native && !benchmark && os.Getenv("AURAGO_VT_SURVEY") != "1" && os.Getenv("AURAGO_VT_POINTER") != "1"
 	inputTimeout := 5 * time.Second
 	if compact {
 		// On SwiftShader, an Ultra frame can stall the main thread longer
@@ -244,6 +261,9 @@ await start();window.loaded=true;
 		page.MustEval(`d=>{window.screenDistance=d; window.cloudTick=0}`, 8-8*i)
 		page.Timeout(12 * time.Second).MustWait(`()=>window.cloudTick>0&&vt().tick>=window.cloudTick`)
 		page.MustEval(`()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))`)
+		if native && !page.MustEval(`()=>vt().graphics.backend==='WebGPU'&&vt().graphics.volumes>0`).Bool() {
+			t.Fatal("WebGPU smoke volume missing")
+		}
 		shot(name)
 		check()
 	}
@@ -435,6 +455,19 @@ await start();window.loaded=true;
 	if !page.MustEval(`()=>document.querySelectorAll('.vt-modal button').length===4`).Bool() {
 		t.Fatal("observer was offered class changes")
 	}
+	if native {
+		if !page.MustEval(`()=>vt().graphics.backend==='WebGPU'&&vt().graphics.completed>0&&!document.querySelector('[data-fallback]')`).Bool() {
+			t.Fatal("WebGPU stopped before the device loss test")
+		}
+		page.MustEval(`()=>{window.beforeLoss=vt();window.vtDevice.destroy();click('.vt-modal button')}`)
+		page.Timeout(20 * time.Second).MustWait(`()=>vt().graphics.backend==='WebGL 2'&&vt().mode==='play'&&
+            vt().observing&&vt().index===beforeLoss.index&&vt().tick>beforeLoss.tick&&vt().frames>beforeLoss.frames+2&&
+            document.querySelector('[data-fallback]')?.getContext('webgl2')!=null`)
+		page.MustEval(`()=>key('Escape')`)
+		page.MustWait(`()=>vt().mode==='pause'`)
+		check()
+		t.Log("WebGPU device loss recovered with WebGL 2 inside the same match")
+	}
 	page.MustEval(`()=>{window.endObservation=true;click('.vt-modal button')}`)
 	page.Timeout(10 * time.Second).MustWait(`()=>vt().mode==='result'&&document.querySelector('.vt-heading').textContent.includes('Achse')`)
 	page.MustEval(`()=>click('.vt-modal button')`)
@@ -468,9 +501,10 @@ await start();window.loaded=true;
 	if benchmark {
 		page.MustSetViewport(1920, 1080, 1, false)
 		result := page.MustEval(`()=>new Promise((resolve,reject)=>{
-            const gl=document.querySelector('.vt-canvas').getContext('webgl2');
-            const debug=gl.getExtension('WEBGL_debug_renderer_info');
-            const device=debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
+            const canvas=document.querySelector('[data-fallback]')||document.querySelector('.vt-canvas');
+            const gl=vt().graphics.backend==='WebGPU'?null:canvas.getContext('webgl2');
+            const debug=gl?.getExtension('WEBGL_debug_renderer_info');
+            const device=gl?gl.getParameter(debug?.UNMASKED_RENDERER_WEBGL??gl.RENDERER):vt().graphics.adapter;
             let start=0,previous=0,delays=[],first;
             function sample(t){
                 if(!start){start=t;first=vt();key('KeyW');}
@@ -478,14 +512,17 @@ await start();window.loaded=true;
                 previous=t;
                 if(t-start>2500)key('KeyW',false);
                 if(t-start<10000)return requestAnimationFrame(sample);
-                const last=vt();
+                const last=vt(), frames=gl ? last.frames-first.frames : last.graphics.completed-first.graphics.completed;
                 if(last.tick<=first.tick||last.frames<=first.frames||last.mode!=='play')return reject(Error('no active render loop'));
-                resolve(JSON.stringify({device,graphics:last.graphics,width:gl.drawingBufferWidth,height:gl.drawingBufferHeight,frames:last.frames-first.frames,
-                    ticks:last.tick-first.tick,ms:t-start,fps:(last.frames-first.frames)*1000/(t-start),
+                resolve(JSON.stringify({device,graphics:last.graphics,width:canvas.width,height:canvas.height,frames,
+                    ticks:last.tick-first.tick,ms:t-start,fps:frames*1000/(t-start),
                     p95:delays.sort((a,b)=>a-b)[Math.floor(.95*delays.length)]}));
             }
             requestAnimationFrame(sample);
         })`).Str()
+		if native && page.MustEval(`()=>vt().graphics.backend`).Str() != "WebGPU" {
+			t.Fatal("WebGPU benchmark silently switched backends")
+		}
 		t.Logf("1080p sample %s", result)
 		page.MustEval(`()=>{window.screenDistance=0;window.cloudTick=0}`)
 		page.Timeout(10 * time.Second).MustWait(`()=>window.cloudTick>0&&vt().tick>=window.cloudTick`)
@@ -494,8 +531,9 @@ await start();window.loaded=true;
             function sample(t){
                 if(t-start<4000)return requestAnimationFrame(sample);
                 window.screenDistance=null;
-                const last=vt();
-                resolve(JSON.stringify({fps:(last.frames-first.frames)*1000/(t-start),graphics:last.graphics}));
+                const last=vt(), frames=first.graphics.backend==='WebGPU'
+                    ? last.graphics.completed-first.graphics.completed : last.frames-first.frames;
+                resolve(JSON.stringify({fps:frames*1000/(t-start),graphics:last.graphics}));
             }
             requestAnimationFrame(sample);
         })`).Str())
@@ -535,6 +573,10 @@ await start();window.loaded=true;
 		local := url.URL{Scheme: "file", Path: "/" + strings.TrimPrefix(filepath.ToSlash(asset), "/")}
 		page.MustNavigate(local.String())
 		page.Timeout(20 * time.Second).MustWait(`()=>window.VoxelTerritoryApp?.inspect('preview')?.mode==='menu'`)
+		previewBackend := page.MustEval(`()=>VoxelTerritoryApp.inspect('preview').graphics.backend`).Str()
+		if (native && previewBackend != "WebGPU") || (!native && !benchmark && previewBackend != "WebGL 2") {
+			t.Fatalf("unexpected renderer in the standalone file %q", previewBackend)
+		}
 		page.MustElement("#credits").MustClick()
 		page.MustWait(`()=>document.querySelector('dialog').open`)
 		page.MustElement("dialog button").MustClick()

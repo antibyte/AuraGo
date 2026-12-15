@@ -1,0 +1,236 @@
+import { Frustum, Matrix4, Sphere, Vector3 } from 'three';
+
+// Static and cut meshes live until their original geometry is retired.
+// Position, signed normal, linear tint and UV fit into 24 bytes per vertex.
+export const vertexLayout = { arrayStride: 24, attributes: [
+    { shaderLocation: 0, offset: 0, format: 'float32x3' },
+    { shaderLocation: 1, offset: 12, format: 'snorm8x4' },
+    { shaderLocation: 2, offset: 16, format: 'unorm8x4' },
+    { shaderLocation: 3, offset: 20, format: 'unorm16x2' },
+] };
+
+function pack(geometry, array) {
+    const { position, normal, color, uv } = geometry.attributes;
+    const p = position.array, n = normal?.array, rgb = color?.array, tex = uv?.array;
+    const floats = new Float32Array(array), words = new Uint32Array(array);
+    for (let i = 0, j = 0, k = 0; i < position.count; i++, j += 3, k += 6) {
+        floats[k] = p[j];
+        floats[k + 1] = p[j + 1];
+        floats[k + 2] = p[j + 2];
+        words[k + 3] = n ? (Math.round(n[j] * 127) & 255) |
+            ((Math.round(n[j + 1] * 127) & 255) << 8) | ((Math.round(n[j + 2] * 127) & 255) << 16) : 32512;
+        words[k + 4] = rgb ? Math.min(255, Math.round(rgb[j] * 127.5)) |
+            (Math.min(255, Math.round(rgb[j + 1] * 127.5)) << 8) |
+            (Math.min(255, Math.round(rgb[j + 2] * 127.5)) << 16) : 0x808080;
+        words[k + 5] = tex ? Math.round(tex[2 * i] * 65535) | (Math.round(tex[2 * i + 1] * 65535) << 16) : 0;
+    }
+}
+
+export function meshCache(device, usage = GPUBufferUsage) {
+    const records = new Map();
+    function get(geometry) {
+        const pos = geometry.attributes.position;
+        let record = records.get(geometry);
+        if (!record) {
+            const size = pos.count * 24;
+            const vertices = device.createBuffer({ size, usage: usage.VERTEX | usage.COPY_DST,
+                mappedAtCreation: true });
+            pack(geometry, vertices.getMappedRange());
+            vertices.unmap();
+            let indices, format;
+            const data = geometry.index?.array;
+            if (data) {
+                format = data instanceof Uint32Array ? 'uint32' : 'uint16';
+                indices = device.createBuffer({ size: (data.byteLength + 3) & ~3,
+                    usage: usage.INDEX | usage.COPY_DST, mappedAtCreation: true });
+                new data.constructor(indices.getMappedRange()).set(data);
+                indices.unmap();
+                geometry.index.clearUpdateRanges();
+            }
+            function drop() {
+                vertices.destroy();
+                indices?.destroy();
+                records.delete(geometry);
+                geometry.removeEventListener('dispose', drop);
+            }
+            geometry.addEventListener('dispose', drop);
+            record = { vertices, indices, format, drop, version: pos.version, indexVersion: geometry.index?.version };
+            records.set(geometry, record);
+        } else if (record.version !== pos.version) {
+            record.version = pos.version;
+            const bytes = record.bytes ??= new ArrayBuffer(pos.count * 24);
+            pack(geometry, bytes);
+            device.queue.writeBuffer(record.vertices, 0, bytes);
+        }
+        // Excavation removes each original box by clearing its 36 indices.
+        // Upload the changed span once for both the shadow and colour pass.
+        const index = geometry.index;
+        if (index && record.indexVersion !== index.version) {
+            let start = index.count, end = 0;
+            for (const range of index.updateRanges) {
+                start = Math.min(start, range.start);
+                end = Math.max(end, range.start + range.count);
+            }
+            const values = end ? index.array.subarray(start, end) : index.array;
+            device.queue.writeBuffer(record.indices, values.byteOffset - index.array.byteOffset, values);
+            record.indexVersion = index.version;
+            index.clearUpdateRanges();
+        }
+        return record;
+    }
+    return { get, dispose() { for (const r of records.values()) r.drop(); } };
+}
+
+// Draw lists share one array of transforms. Weather, lights and smoke use
+// their own compact instanced primitives instead of thousands of draw calls.
+export function drawLists(cache) {
+    const camera = new Frustum(), shadow = new Frustum(), bounds = new Sphere();
+    const transform = new Matrix4(), point = new Vector3();
+    const lists = { solid: [], shade: [], transparent: [], hands: [], lamps: [], volumes: [] };
+    const sprites = [[], []];
+    let data = new Float32Array(4096 * 28), count;
+    function next() {
+        const k = count++ * 28;
+        if (k === data.length) {
+            const larger = new Float32Array(data.length * 2);
+            larger.set(data);
+            data = larger;
+        }
+        return k;
+    }
+    function cloud(kind, x, y, z, w, h, d, opacity, age = 0, steam = 0, flash = 1) {
+        if (w <= 0 || h <= 0 || d <= 0 || opacity < 0.006) return;
+        bounds.center.set(x, y, z);
+        bounds.radius = Math.max(w, h, d) * 1.2;
+        if (!camera.intersectsSphere(bounds)) return;
+        lists.volumes.push([x, y, z, kind, w, h, d, opacity, age, steam, flash]);
+    }
+    function collect(node, hud, mat) {
+        if (node.isPointLight) {
+            if (node.intensity > 0.001 && !hud) lists.lamps.push(node);
+            return;
+        }
+        const g = node.geometry, m = node.material;
+        if (!g || !m?.visible || (!node.count && node.isInstancedMesh)) return;
+        const u = m.uniforms;
+        if (node.name === 'smoke-screen') {
+            const r = node.scale.x, { x, y, z } = node.position;
+            cloud(0, x, y, z, r, r, r, 1);
+            return;
+        }
+        if (u?.sustained) {
+            const { x, y, z } = node.position;
+            if (m.defines.DUST) {
+                const a = node.instanceMatrix.array;
+                for (let j = 0; j < node.count; j += m.defines.INTERVALS) {
+                    const k = j * 16;
+                    cloud(3, x + a[k + 12], y + a[k + 13], z + a[k + 14],
+                        a[k], a[k + 5], a[k + 10], u.opacity.value, u.age.value);
+                }
+            } else {
+                const s = node.scale;
+                cloud(u.sustained.value ? 2 : 1, x, y, z, s.x, s.y, s.z, u.opacity.value, u.age.value, 0, u.flash.value);
+            }
+            return;
+        }
+        if (node.isPoints) {
+            const attr = g.attributes.position;
+            const total = Math.min(attr.count, g.drawRange.count);
+            for (let j = 0; j < total; j++) {
+                point.fromBufferAttribute(attr, j).applyMatrix4(node.matrixWorld);
+                if (!camera.containsPoint(point)) continue;
+                const c = m.color;
+                sprites[0].push([point.x, point.y, point.z, c ? m.size * 0.39 : 0.92,
+                    c?.r ?? 2.4, c?.g ?? 1.12, c?.b ?? 0.33, c ? m.opacity : 0.32]);
+            }
+            return;
+        }
+        if (node.name === 'vt-flash-haze') {
+            const matrix = node.instanceMatrix.array;
+            for (let j = 0; j < node.count * 16; j += 16) {
+                const power = matrix[j + 5];
+                point.fromArray(matrix, j + 12).applyMatrix4(node.matrixWorld);
+                sprites[+hud].push([point.x, point.y, point.z, matrix[j] * 0.5,
+                    power > 0 ? 2.8 : 0.38, power > 0 ? 1.34 : 0.36, 0.27, Math.abs(power)]);
+            }
+            return;
+        }
+        // Sky is procedural. Window plumes are integrated from the original
+        // fire sources once, rather than replaying their WebGL slice meshes.
+        if (m.isShaderMaterial && !u?.bulbs) return;
+        if (!g.attributes.position?.count || !g.drawRange.count || g.index?.count === 0) return;
+        let visible = true, cast = !hud && node.castShadow;
+        if (!hud && node.frustumCulled) {
+            if (node.isInstancedMesh) {
+                if (!node.boundingSphere) node.computeBoundingSphere();
+                bounds.copy(node.boundingSphere);
+            } else {
+                if (!g.boundingSphere) g.computeBoundingSphere();
+                bounds.copy(g.boundingSphere);
+            }
+            bounds.applyMatrix4(node.matrixWorld);
+            visible = camera.intersectsSphere(bounds);
+            cast = cast && shadow.intersectsSphere(bounds);
+            if (!visible && !cast) return;
+        }
+        const instances = node.isInstancedMesh ? node.count : 1;
+        const item = { record: cache.get(g), instances, start: count, map: m.map, lines: node.isLineSegments,
+            offset: g.drawRange.start, length: Math.min((g.index?.count ?? g.attributes.position.count) - g.drawRange.start, g.drawRange.count) };
+        if (cast) lists.shade.push(item);
+        if (visible) (hud ? lists.hands : m.transparent ? lists.transparent : lists.solid).push(item);
+        const kind = m.map ? 2 : m.isMeshPhongMaterial ? 3 : m === mat || u?.bulbs ? 1 : 0;
+        const c = m.color, e = m.emissive, rgb = node.instanceColor?.array;
+        for (let j = 0; j < instances; j++) {
+            const k = next();
+            if (node.isInstancedMesh) {
+                node.getMatrixAt(j, transform);
+                transform.premultiply(node.matrixWorld).toArray(data, k);
+            } else node.matrixWorld.toArray(data, k);
+            data[k + 16] = (c?.r ?? 1) * (rgb?.[3 * j] ?? 1);
+            data[k + 17] = (c?.g ?? 1) * (rgb?.[3 * j + 1] ?? 1);
+            data[k + 18] = (c?.b ?? 1) * (rgb?.[3 * j + 2] ?? 1);
+            data[k + 19] = m.opacity;
+            data[k + 20] = kind;
+            data[k + 21] = +(!!m.isMeshBasicMaterial || !!node.isLineSegments);
+            data[k + 22] = m.metalness ?? 0;
+            data[k + 23] = +hud;
+            data[k + 24] = e?.r ?? 0;
+            data[k + 25] = e?.g ?? 0;
+            data[k + 26] = e?.b ?? 0;
+        }
+    }
+    return (scene, overlay, world, mat, vp, lightVP, eye, t) => {
+        for (const list of Object.values(lists)) if (Array.isArray(list)) list.length = 0;
+        sprites[0].length = sprites[1].length = count = 0;
+        camera.setFromProjectionMatrix(vp);
+        shadow.setFromProjectionMatrix(lightVP);
+        scene.updateMatrixWorld();
+        overlay.updateMatrixWorld();
+        scene.traverseVisible(node => collect(node, false, mat));
+        overlay.traverseVisible(node => collect(node, true, mat));
+        for (const fire of world.openings) {
+            const { x, y, z, size: r, nx, nz, steam } = fire;
+            if (!steam) cloud(2, x + nx * r * 0.56, y + r * 0.88, z + nz * r * 0.56, r, r * 1.47, r, 1.8);
+            for (let j = 0; j < 3; j++) {
+                const q = (j + 0.5) / 3;
+                const radius = r * (0.88 + q * 1.48);
+                cloud(4, x + nx * r + r * q * q * 2.7, y + (q * 8.6 + 0.71) * r,
+                    z + nz * r + r * q * q * 1.1, radius, 2.46 * r, radius, (1.14 - q) * 0.86, t, +!!steam);
+            }
+        }
+        const distance = c => (c[0] - eye.x) ** 2 + (c[1] - eye.y) ** 2 + (c[2] - eye.z) ** 2;
+        lists.volumes.sort((a,b) => distance(b) - distance(a));
+        lists.lamps.sort((a,b) => a.position.distanceToSquared(eye) - b.position.distanceToSquared(eye));
+        lists.first = count;
+        for (const group of sprites) for (const s of group) {
+            const k = next();
+            data[k + 12] = s[0]; data[k + 13] = s[1]; data[k + 14] = s[2]; data[k + 15] = 1;
+            data[k + 16] = s[4]; data[k + 17] = s[5]; data[k + 18] = s[6]; data[k + 19] = s[7];
+            data[k + 20] = s[3]; data[k + 23] = +(group === sprites[1]);
+        }
+        lists.sprites = sprites[0].length;
+        lists.overlay = sprites[1].length;
+        lists.data = data.subarray(0, count * 28);
+        return lists;
+    };
+}

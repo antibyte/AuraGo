@@ -69,8 +69,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Load an applied permission snapshot only when both nest and Egg IDs match;
   reassignment starts with unchecked grants for explicit review.
 
-- Voxel Territory (`voxel-territory`, Games) loads its own WebGL 2 scene, module worker,
-  audio and `voxel_territory.*` strings when opened. Keep shell boot free of these
+- Voxel Territory (`voxel-territory`, Games) loads its own WebGPU scene with WebGL 2
+  fallback, module worker, audio and `voxel_territory.*` strings when opened. Keep shell boot free of these
   resources. Verify `TestDesktopVoxelTerritoryBrowser`.
 
 <!-- pinball:start -->

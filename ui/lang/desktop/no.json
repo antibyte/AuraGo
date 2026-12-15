@@ -1,6 +1,6 @@
 {
   "voxel_territory.loading": "Klargjør oppdrag…",
-  "voxel_territory.error": "Spillet kunne ikke starte. Sjekk at WebGL 2 er tilgjengelig.",
+  "voxel_territory.error": "Spillet kunne ikke starte. Sjekk at WebGPU eller WebGL 2 er tilgjengelig.",
   "voxel_territory.retry": "Prøv igjen",
   "voxel_territory.campaign": "Kampanje",
   "voxel_territory.single": "Enkeltkart",

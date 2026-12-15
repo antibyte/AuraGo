@@ -1,6 +1,6 @@
 {
   "voxel_territory.loading": "Préparation de la mission…",
-  "voxel_territory.error": "Le jeu ne démarre pas. Vérifie que WebGL 2 est disponible.",
+  "voxel_territory.error": "Le jeu ne démarre pas. Vérifie que WebGPU ou WebGL 2 est disponible.",
   "voxel_territory.retry": "Réessayer",
   "voxel_territory.campaign": "Campagne",
   "voxel_territory.single": "Carte seule",

@@ -110,8 +110,15 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   through static voxels and tests local lights against walls. `radiance.js`
   bakes colour, coverage and emissive windows
   at half the grid resolution per axis. Apply new openings to that volume on
-  the same snapshot as the mesh cuts. `postprocess.js` owns HDR targets,
+  the same snapshot as the mesh cuts. `postprocess.js` owns WebGL 2 HDR targets,
   cone tracing, depth effects and compositing.
+- `webgpu.js` requests a hardware adapter, validates pipelines and submits frames.
+  `gpu-batches.js` packs Three.js geometry, uploads changed indices for both shadow
+  and colour passes, and collects lights and volumes. `gpu-targets.js` owns texture
+  lifetimes and history. `gpu-pipelines.js` owns bindings and render/compute layouts.
+  Keep WGSL in `gpu-common.js`, `gpu-surfaces.js`, `gpu-mist.js`, `gpu-rays.js` and
+  `gpu-compose.js`. Share scene data, event clocks, cuts and the light bake across
+  backends. Keep the WebGPU path independent of a WebGL context.
   `vegetation.js` supplies Ultra foliage. `plumes.js` integrates fire, smoke
   and dust through 3D volumes on every tier, including the overhead spectator view.
   `smoke.js` draws depth-tested grenade volumes and shares its turbulence texture.
@@ -212,6 +219,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   dropping effects and wait for sustained recovery before increasing quality.
   Keep HUD text at display resolution and gameplay independent of rendering.
   Start Automatic on Ultra when supported. Use up to 160% scale on high-DPI screens.
+  Prefer WebGPU. On missing capability, initialization failure or device loss,
+  use WebGL 2 without restarting the match or replacing the input canvas.
+  Show the active API in graphics settings. Bound WebGPU submissions to two
+  outstanding frames. Use completion times to avoid downgrading on a slow
+  display when rendering fits the 60 Hz budget. Report actual frame cadence.
   Start software rendering at 50% scale and keep the adaptive recovery path.
   Fall back to High when Ultra is unavailable. Release render targets and both
   light volumes on shutdown or downgrade. Keep movable and breakable props out of the bake.
@@ -311,6 +323,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   and smoke motion and suppress embers and weather under reduced motion.
   Keep depth-based reflections on wet paving, flat roofs and water in Ultra. Blend into
   world-space radiance and sky where the depth buffer has no reliable hit.
+  On WebGPU High and Ultra, integrate depth-clipped smoke before tracing.
+  Combine screen hits with voxel traversal, nearby lights and reprojection.
+  Invalidate history on cuts, quality and map changes, large jumps and resize.
+  Keep smoke visible inside a cloud and in all viewing directions on every tier.
 - Fit window frames and lintels below the cornice on every block. Check multiple
   phases of forward, backward and prone falls including ground contact. Reserve
   separate centred playback for local shots and keep the shared volume control.
@@ -368,7 +384,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   the graphics selector, a fuel blast and both sides of
   a smoke screen. Check map and radio orders on a fresh deployment before
   casualties can remove eligible bots. With `AURAGO_VT_BENCHMARK=1`, inspect both the
-  standard sample and the separate frame rate inside smoke.
+  standard sample and the separate frame rate inside smoke. Add `AURAGO_VT_WEBGPU=1`
+  on hardware to require WebGPU, verify tracing, volumes and live device-loss
+  recovery. Check the backend again on standalone launch with `AURAGO_VT_PREVIEW=1`.
+  Default software checks disable WebGPU to exercise WebGL 2.
   Check observer input isolation, free flight, both teams and save continuity.
   At 100+ rounds per map the attack win fraction must be 35–65% on every map.
   Check Frostpass interception, bot stops and repairs, gate opening, defusal,

@@ -1,6 +1,6 @@
 {
   "voxel_territory.loading": "出撃準備中…",
-  "voxel_territory.error": "起動できません。WebGL 2 が利用可能か確認してください。",
+  "voxel_territory.error": "起動できません。WebGPU または WebGL 2 が利用可能か確認してください。",
   "voxel_territory.retry": "再試行",
   "voxel_territory.campaign": "キャンペーン",
   "voxel_territory.single": "単独マップ",

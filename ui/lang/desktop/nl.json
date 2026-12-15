@@ -1,6 +1,6 @@
 {
   "voxel_territory.loading": "Missie voorbereiden…",
-  "voxel_territory.error": "Het spel start niet. Controleer of WebGL 2 beschikbaar is.",
+  "voxel_territory.error": "Het spel start niet. Controleer of WebGPU of WebGL 2 beschikbaar is.",
   "voxel_territory.retry": "Opnieuw",
   "voxel_territory.campaign": "Campagne",
   "voxel_territory.single": "Losse kaart",

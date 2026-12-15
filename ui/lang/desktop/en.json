@@ -1,6 +1,6 @@
 {
   "voxel_territory.loading": "Preparing deployment…",
-  "voxel_territory.error": "Could not start the game. Check that WebGL 2 is available.",
+  "voxel_territory.error": "Could not start the game. Check that WebGPU or WebGL 2 is available.",
   "voxel_territory.retry": "Retry",
   "voxel_territory.campaign": "Campaign",
   "voxel_territory.single": "Single map",

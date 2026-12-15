@@ -29,7 +29,7 @@ export function graphicsControl(ultraAvailable, software = false) {
         fps = 0,
         scale = 1,
         level = steps[initial].level;
-    let start, previous, warmup, frames, longest, slow, fast;
+    let start, previous, warmup, frames, longest, slow, fast, spare;
     let width,
         height,
         density,
@@ -37,9 +37,9 @@ export function graphicsControl(ultraAvailable, software = false) {
 
     function suspend() {
         start = previous = warmup = undefined;
-        frames = longest = slow = fast = 0;
+        frames = longest = slow = fast = spare = 0;
     }
-    function measure(now) {
+    function measure(now, renderMs) {
         if (warmup === undefined) warmup = now + 0.65;
         if (now < warmup) return;
         if (previous === undefined || now < previous) {
@@ -50,18 +50,23 @@ export function graphicsControl(ultraAvailable, software = false) {
         previous = now;
         longest = Math.max(longest, dt);
         frames++;
+        if (renderMs > 0 && renderMs < 900 / TARGET_FPS) spare++;
         const elapsed = now - start;
         if (elapsed < 1 || frames < 2) return;
         fps = frames / elapsed;
         // A single shader compile or other isolated stall must not lower detail.
         const sustained = (frames - 1) / Math.max(0.001, elapsed - longest);
+        // When display callbacks arrive at e.g. 30 Hz, dropping resolution
+        // cannot help if the CPU and GPU both finish inside the 60 Hz budget.
+        // Keep reporting the actual cadence, including on capped displays.
+        const hasHeadroom = sustained >= 24 && spare >= 0.84 * frames;
         start = now;
-        frames = longest = 0;
+        frames = longest = spare = 0;
         if (choice !== AUTO) return;
-        slow = sustained < TARGET_FPS * 0.945 ? slow + 1 : 0;
-        fast = fps >= TARGET_FPS * 0.978 ? fast + 1 : 0;
+        slow = !hasHeadroom && sustained < TARGET_FPS * 0.945 ? slow + 1 : 0;
+        fast = hasHeadroom || fps >= TARGET_FPS * 0.978 ? fast + 1 : 0;
         if (now - promoted > 25) failures[step] = 0;
-        if (slow >= 2 || sustained < TARGET_FPS * 0.68) {
+        if (slow >= 2 || (!hasHeadroom && sustained < TARGET_FPS * 0.68)) {
             if (step >= steps.length - 1) return;
             if (now - promoted < 6) failures[step] = Math.min(5, failures[step] + 1);
             // Under acute pressure skip an intermediate resolution.
@@ -78,7 +83,7 @@ export function graphicsControl(ultraAvailable, software = false) {
             suspend();
         }
     }
-    function frame(selected, now, w, h, dpr, menu) {
+    function frame(selected, now, w, h, dpr, menu, renderMs) {
         if (choice !== selected) {
             choice = selected;
             step = !software && ultraAvailable && dpr > 1 ? 0 : initial;
@@ -97,7 +102,7 @@ export function graphicsControl(ultraAvailable, software = false) {
             suspend();
         }
         if (menu) suspend();
-        else measure(now);
+        else measure(now, renderMs);
         if (choice === AUTO) {
             ({ level, scale } = steps[step]);
             if (step === 0) scale = Math.min(scale, density);

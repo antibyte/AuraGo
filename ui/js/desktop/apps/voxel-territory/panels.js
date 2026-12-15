@@ -371,8 +371,8 @@ export function createPanels(root, tr, actions, profile) {
                     );
             }
             if (!current.ultraAvailable && opts.quality >= ULTRA) lines.push(tr('qualityFallback'));
-            description.textContent = lines.join(' ');
-            description.hidden = !lines.length;
+            description.textContent = [lines.join(' '), current.backend].filter(Boolean).join(' · ');
+            description.hidden = !description.textContent;
         }
         describeQuality();
         panel.append(label(tr('quality'), quality), description);
