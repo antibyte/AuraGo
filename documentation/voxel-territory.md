@@ -226,7 +226,9 @@ In a new browser tab, click the button to start playback. The full 3-minute,
 maps or classes keeps the same playback position. The title was composed for the
 game and rendered locally in YuE2 Studio. The result cues use recorded instruments.
 
-The Allies speak English and the Axis speak German, with localized captions. Calls are original synthetic performances prepared offline. Effects, voices and music have separate source records in `assets/voxel-territory/`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
+While waiting for a medic, you and nearby bots may occasionally gasp or cry out. Ten original recordings play in shuffled order. Only one voice plays at a time within 18 metres of the listener. It follows the character as you move or switch cameras and fades on revival or death. The sounds have no effect on bot perception.
+
+The Allies speak English and the Axis speak German, with localized captions. Radio calls are original synthetic performances prepared offline. Effects, voices and music have separate source records in `assets/voxel-territory/`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
 
 ## Build and verification
 

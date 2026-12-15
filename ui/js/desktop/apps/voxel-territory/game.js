@@ -138,12 +138,13 @@ export async function mountGame(host, ctx) {
         ended = true;
         mode = 'result';
         hudRoot.hidden = true;
+        const won = state.winner === state.team;
+        sound.end(observer || state.winner === 2 ? null : won, state.team);
         if (observer) {
             panels.result(state, false);
             return;
         }
-        const p = state.actors[state.player],
-            won = state.winner === state.team;
+        const p = state.actors[state.player];
         const stats = store.data.stats;
         stats.rounds++;
         stats.kills += p.kills;
@@ -155,7 +156,6 @@ export async function mountGame(host, ctx) {
             store.data.campaign = next ? { index: m.index + 1, team: m.team, role: p.role, xp: state.xp } : null;
         store.save();
         panels.result(state, next);
-        if (state.winner !== 2) sound.end(won, state.team);
     }
     function launch(saved, spectate = false) {
         observer = spectate ? observerControls() : null;

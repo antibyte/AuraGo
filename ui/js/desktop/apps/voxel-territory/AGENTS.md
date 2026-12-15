@@ -161,8 +161,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `audio.js` owns gesture-gated playback, mixing and cleanup. `footsteps.js`
   aligns recorded boot contacts, matches their energy and varies the sound
   independently of left and right. Keep the original buffers for other effects.
-  Crossfade the
-  street loop and generated tunnel ambience for the current listener. Keep
+  `wounded-voices.js` schedules a single positional voice from the ten shuffled
+  takes for nearby, settled actors at zero health with an active revive deadline.
+  Use presentation time and local randomness. Recheck eligibility after decoding,
+  attenuate across floors, duck under radio, and fade on revival or death.
+  Crossfade street and tunnel ambience for the current listener. Keep
   radio calls clear across floors and stop both loops on a map change.
 
 ## Local Contracts
@@ -430,7 +433,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   it back to the full viewport, leaving the HUD at native size. Start a fresh
   match after the smoke views so gameplay cannot advance past the input checks.
   Surveys, benchmarks and native pointer checks keep their full graphics settings.
-  Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`.
+  Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
+  decoding all 62 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

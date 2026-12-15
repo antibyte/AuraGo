@@ -82,13 +82,27 @@ window.Worker=class extends Worker {
                 p.hit=s.time-(window.casualty==='hit'?0:.32);
                 return;
             }
-            Object.assign(p,{hp:0,down:down?s.time+30:0,respawn:down?0:s.time+10,hit:s.time-2});
+            if(down)window.reviveBy??=s.time+30;
+            Object.assign(p,{hp:0,down:down?window.reviveBy:0,respawn:down?0:s.time+10,hit:s.time-2});
             window.teammates=s.actors.filter(a=>a.hp&&a.team===p.team).map(a=>a.id);
         });
     }
 };
+// Only the ten wounded voices use Ogg Opus. Track decoded game buffers,
+// independently of the offline format check and unrelated long effects.
+const wounded=new WeakSet(), decode=AudioContext.prototype.decodeAudioData;
+AudioContext.prototype.decodeAudioData=async function(data,...args){
+    const opus=String.fromCharCode(...new Uint8Array(data,28,8))==='OpusHead';
+    const buffer=await decode.call(this,data,...args);
+    if(opus)wounded.add(buffer);
+    return buffer;
+};
 const startSource=AudioBufferSourceNode.prototype.start;
 AudioBufferSourceNode.prototype.start=function(...args){
+    if(window.casualty==='down'&&wounded.has(this.buffer)){
+        window.woundedSource=this;
+        this.addEventListener('ended',()=>window.woundedEnded=true,{once:true});
+    }
     if(this.loop&&this.buffer.duration>30)menuTracks.push({source:this,at:this.context.currentTime});
     return startSource.apply(this,args);
 };
@@ -178,16 +192,19 @@ await start();window.loaded=true;
             const ctx=new OfflineAudioContext(2,1,48000);
             const {audio}=await(await fetch('/js/vendor/voxel-territory/manifest.json')).json();
             const files=Object.keys(audio);
+            for(let i=1;i<=10;i++)if(!audio['pain/'+i+'.ogg'])throw Error('missing wounded voice '+i);
             for(const path of files){
                 const response=await fetch('/3d/voxel-territory/'+path);
                 if(!response.ok)throw Error(path);
                 const clip=await ctx.decodeAudioData(await response.arrayBuffer());
+                if(path.startsWith('pain/')&&(clip.duration<2.8||clip.duration>9||
+                    !clip.getChannelData(0).some(v=>Math.abs(v)>.04)))throw Error('empty or invalid voice '+path);
                 if(clip.duration<.01||clip.numberOfChannels!==(path.startsWith('music/')?2:1))throw Error('audio format '+path);
             }
             return files.length;
         }`).Int()
-		if decoded != 52 {
-			t.Fatalf("expected 52 audio clips, got %d", decoded)
+		if decoded != 62 {
+			t.Fatalf("expected 62 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}
@@ -320,7 +337,14 @@ await start();window.loaded=true;
 	page.MustEval(`()=>{window.casualty='down'}`)
 	page.Timeout(8 * time.Second).MustWait(`()=>vt().watching===-1&&/30 s[\s\S]*Leertaste/.test(document.querySelector('.vt-status').textContent)`)
 	shot("wounded")
+	if os.Getenv("AURAGO_VT_SURVEY") == "1" {
+		page.Timeout(20 * time.Second).MustWait(`()=>!!window.woundedSource`)
+	}
 	page.MustEval(`()=>{window.casualty='out'}`)
+	if os.Getenv("AURAGO_VT_SURVEY") == "1" {
+		page.Timeout(2 * time.Second).MustWait(`()=>window.woundedEnded===true`)
+		t.Log("Played a wounded voice and stopped it on entering the respawn queue")
+	}
 	page.Timeout(8 * time.Second).MustWait(`()=>window.teammates.includes(vt().watching)&&/10 s/.test(document.querySelector('.vt-status').textContent)`)
 	shot("watch")
 	// Both mouse handlers are synchronous. Check the round trip against

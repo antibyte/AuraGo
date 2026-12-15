@@ -1,0 +1,82 @@
+[
+  {
+    "file": "1.ogg",
+    "source": "pain_1.wav",
+    "source_sha256": "e2d1d5fd50ec69ef099ea6f48da1c4f94bf555b3f4b0f2f4a165f6b1b65c32ce",
+    "gain_db": -6,
+    "duration": 4.65,
+    "sha256": "2056912327eb7baba704a8bce542f64bf088b45d0fd6fc9119fc19bbdc5855cb"
+  },
+  {
+    "file": "2.ogg",
+    "source": "pain_2.wav",
+    "source_sha256": "d69d9f93b275c615994a39eadc8600188149b451983cd24a985a371b80f6c07d",
+    "gain_db": -6,
+    "duration": 4.35,
+    "sha256": "30f9c4e663f4a864bbfe55be8ddc186f10c813b02ec1bd7453115efec7935464"
+  },
+  {
+    "file": "3.ogg",
+    "source": "pain_3.wav",
+    "source_sha256": "0d1d784b8903de425589722963907aaa76f78296a52d7580f05b3e7caabb333e",
+    "gain_db": 5.5,
+    "duration": 5.387029,
+    "sha256": "3eee070e574afb702aab0f9f489b5f9ebcee9e1b3f22f3431cd12872ad04a1cb"
+  },
+  {
+    "file": "4.ogg",
+    "source": "pain_4.wav",
+    "source_sha256": "0edf503d2b0a00a498e8c325f7d8a10809d8fe037e521cefe6ae42e740a6d537",
+    "gain_db": 4,
+    "duration": 4.643991,
+    "sha256": "ccc902e28cea39b6989c1872c4253cf513d8024a35e6d64426ada7726d1a981c"
+  },
+  {
+    "file": "5.ogg",
+    "source": "pain_5.wav",
+    "source_sha256": "4289e0f11107a529473eb024d3a4cd06d7f40e33119003c0a40359e8bbb39d25",
+    "gain_db": -9.5,
+    "duration": 3.711633,
+    "sha256": "a0729a3bc174bccae7bf52c7ff6bd4c62333cd667ef2e18284f33debdb48b297"
+  },
+  {
+    "file": "6.ogg",
+    "source": "pain_6.wav",
+    "source_sha256": "00c01832a58004efb57d2d24276d5396ed94c50b93781f73f40f7aa8c451230e",
+    "gain_db": -5.5,
+    "duration": 6.037188,
+    "sha256": "d02b4d995b5547983ba8ff0042dbd1e3703be01beed641e33736d75044bf9ea6"
+  },
+  {
+    "file": "7.ogg",
+    "source": "pain_7.wav",
+    "source_sha256": "ed284457418dce19d61ef64b770e3e1f36f793c351b3745cd632ee2ce7e7163e",
+    "gain_db": 9.5,
+    "duration": 4.086712,
+    "sha256": "f546570257fe13ff8ad3a15a9b217329a0f3465f79fc826c8bfe6a7430861730"
+  },
+  {
+    "file": "8.ogg",
+    "source": "pain_8.wav",
+    "source_sha256": "0f8ac9cf292eeaf84fa392d8ef2d057a8fef619aba217c41dec911b95bae408b",
+    "gain_db": -11,
+    "duration": 2.9,
+    "sha256": "108afc762a4ec0c97ad05a7c4f511c3d684f0dbe937ac8f676d832c955d073f2"
+  },
+  {
+    "file": "9.ogg",
+    "source": "pain_9.wav",
+    "source_sha256": "0d70055f0a2895a32a5d92384886ba3966624d39c20212524758c2a53901d53f",
+    "gain_db": -6,
+    "duration": 3.808073,
+    "sha256": "64a732c1d710adb7085f79f6185b5877d26f3fa66eff26a91f9f4600789181fb"
+  },
+  {
+    "file": "10.ogg",
+    "source": "pain_10.wav",
+    "source_sha256": "bb480996424b51a598ab1b661979ba3dd2cfd0ca069c82289b08306cddf09e92",
+    "gain_db": -3.5,
+    "duration": 8.777143,
+    "sha256": "8fd1378c3a22ee204031196e0d1b615f1e16829fc9f7bcd114b31f9f364bc294"
+  }
+]

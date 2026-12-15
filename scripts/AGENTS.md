@@ -76,7 +76,11 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   The normal build needs no Rust installation. Hash the poster atlas
   with the figure kit and embed both in the offline preview. Keep the lossless
   YuE2 master and title request hashes aligned with the full menu loop in
-  `assets/voxel-territory/music/` and `ui/3d/voxel-territory/music/`. The offline
+  `assets/voxel-territory/music/` and `ui/3d/voxel-territory/music/`. Check the
+  ten Opus voices against `assets/voxel-territory/pain/manifest.json` separately
+  from Vorbis assets. Embed their credit in the offline preview. Exercise voice
+  selection, panning, interruption and delayed decoding in the presentation suite.
+  The offline
   `test-voxel-territory.mjs` accepts a positive integer of rounds per map.
   `test-voxel-territory-physics.mjs` verifies JavaScript parity, load transfer,
   upper-storey failure and replay, impact timing, continuous contacts,

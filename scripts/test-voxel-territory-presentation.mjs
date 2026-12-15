@@ -786,6 +786,117 @@ function climbing() {
     kit.dispose();
 }
 
+async function checkWoundedAudio(played) {
+    const settings = { volume: 0.7 };
+    let audio = createAudio(path => path, settings);
+    const world = { site: { blocks: [] } };
+    const actors = [0, 1, 2].map(id => ({ id, x: 0, y: 0, z: id * 3, yaw: 0, hp: 100, down: 0 }));
+    const [self, bot, other] = actors;
+    const frame = { actors, player: 0, index: 0, leg: 0 };
+    const voices = () => played.filter(n => n.buffer.path?.startsWith('pain/'));
+    const tick = time => audio.consume([], { ...frame, time }, world);
+    const listen = async time => {
+        tick(time);
+        await new Promise(resolve => setImmediate(resolve));
+        tick(time);
+    };
+    const down = (a, time) => Object.assign(a, { hp: 0, hit: time, down: time + 30 });
+    audio.start(0);
+    self.height = 0.56;
+    self.fall = { launch: { at: 0 } }; // Temporary knockdown while alive.
+    bot.hp = 0; // Waiting to respawn.
+    down(other, 0);
+    other.z = 25;
+    tick(0);
+    await listen(7);
+    assert.equal(voices().length, 0, 'healthy, dead or distant actors made a sound');
+
+    down(bot, 8);
+    tick(8);
+    await listen(10);
+    assert.equal(voices().length, 0, 'voice during the initial fall');
+    bot.fall = { slide: { at: 14 } };
+    await listen(14);
+    assert.equal(voices().length, 0, 'voice during a new impact');
+    await listen(16);
+    const first = voices()[0];
+    assert.ok(first && first.next.pan.value > 0 && first.next.next.gain.value > 0);
+    frame.camera = { x: 0, z: 12, y: 0, yaw: 0 };
+    tick(16.1);
+    assert.ok(first.next.pan.target < 0 && first.next.next.gain.target < first.next.next.gain.value);
+    other.z = 10;
+    await listen(16.2);
+    assert.equal(voices().length, 1, 'overlapping voices');
+    Object.assign(bot, { hp: 50, down: 0 });
+    tick(16.3);
+    assert.ok(first.stopped && first.next.next.gain.target === 0, 'revive did not fade out the voice');
+    await listen(17);
+    assert.equal(voices().length, 1, 'no quiet interval between casualties');
+
+    delete frame.camera;
+    other.down = 0;
+    down(self, 18);
+    tick(18);
+    await listen(25);
+    const second = voices()[1];
+    assert.ok(second && second.buffer.path !== first.buffer.path);
+    assert.equal(second.next.pan.value, 0);
+    self.down = 0;
+    tick(26);
+    assert.ok(second.stopped, 'voice continued after death');
+    down(self, 28);
+    tick(28);
+    tick(35);
+    self.down = 0;
+    await listen(35.1);
+    assert.equal(voices().length, 2, 'late decode started after the casualty left');
+
+    // A real source can finish between two snapshots. Exercise a full shuffle,
+    // a second call for the same casualty, and a reset with the same outdoor loop.
+    down(self, 40);
+    tick(40);
+    await listen(47);
+    const third = voices().at(-1);
+    third.onended();
+    await listen(53);
+    assert.equal(voices().length, 3);
+    await listen(67);
+    assert.equal(voices().length, 4);
+    assert.ok(!voices().at(-1).stopped);
+    tick(70);
+    assert.ok(voices().at(-1).stopped, 'revive deadline ignored');
+    audio.dispose();
+    audio = createAudio(path => path, settings);
+    audio.start(0);
+    for (let i = 0; i < 11; i++) {
+        const time = 80 + i * 31;
+        down(self, time);
+        tick(time);
+        await listen(time + 7);
+        const current = voices().at(-1);
+        assert.equal(voices().length, 5 + i);
+        if (i === 0) {
+            audio.start(0);
+            assert.ok(current.stopped);
+        } else if (i === 1) {
+            settings.volume = 0;
+            audio.volume();
+            assert.ok(current.stopped);
+            settings.volume = 0.7;
+            audio.volume();
+        } else if (i === 2) {
+            frame.leg++;
+            tick(time + 8);
+            assert.ok(current.stopped);
+        } else if (i < 10) current.onended();
+    }
+    const names = voices().map(n => n.buffer.path);
+    assert.equal(new Set(names.slice(4, 14)).size, 10);
+    assert.ok(names.slice(4).every((file, i, run) => file !== run[i - 1]));
+    audio.dispose();
+    assert.ok(voices().at(-1).stopped);
+}
+
 // Exercise the real async buffer queue with silent nodes. The game must retain
 // personal playback slots even if bot events arrive first in a worker snapshot.
 async function sound() {
@@ -794,6 +905,7 @@ async function sound() {
     const node = () => ({
         gain: param(), delayTime: {}, frequency: {}, pan: param(), playbackRate: param(), threshold: {}, ratio: {},
         connect(n) { this.next = n; return n; },
+        disconnect() {},
         start() { played.push(this); },
         stop() { this.stopped = true; },
     });
@@ -806,6 +918,7 @@ async function sound() {
         createDynamicsCompressor: node, createBufferSource: node, createStereoPanner: node,
         currentTime: 0, destination: {}, state: 'running', async close() {},
         decodeAudioData(data) {
+            if (data.startsWith('pain/')) return { path: data, duration: 3 };
             if (!/^foley\/(stone|sand|wood|snow)/.test(data)) return data;
             const buffer = context.createBuffer(1, 24000, 48000);
             buffer.getChannelData(0).fill(data.endsWith('1.ogg') ? 0.18 : 0.045);
@@ -906,6 +1019,7 @@ async function sound() {
         assert.ok(motor.stopped);
         audio.dispose();
         assert.ok(played.every((n) => n.stopped));
+        await checkWoundedAudio(played);
     } finally {
         if (previousWindow === undefined) delete globalThis.window;
         else globalThis.window = previousWindow;

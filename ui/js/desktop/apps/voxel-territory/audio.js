@@ -1,6 +1,7 @@
 import { west, east } from './frostpass.js';
 import { structureSound } from './collapse-sound.js';
 import { groundSurface, stepBuffer, stepCue } from './footsteps.js';
+import { woundedVoices } from './wounded-voices.js';
 
 // Audio is unlocked by a user gesture and scoped to one window.
 // The three mono recordings have similar peaks but very different decay times.
@@ -73,6 +74,7 @@ export function createAudio(asset, options) {
         outsideLevel,
         passage,
         engine,
+        wounded,
         below = false,
         selected = '',
         generation = 0,
@@ -112,12 +114,14 @@ export function createAudio(asset, options) {
             });
             close.oversample = '2x';
             close.connect(bus);
+            wounded = woundedVoices(context, bus, buffer);
             volume();
         }
         if (context.state === 'suspended') context.resume().catch(() => {});
     }
     function volume() {
         if (!bus) return;
+        if (!options.volume) wounded.reset();
         bus.gain.setTargetAtTime(options.volume, context.currentTime, 0.025);
         if (options.volume && selected && !loop) select(selected);
     }
@@ -187,6 +191,7 @@ export function createAudio(asset, options) {
         }
     }
     function stopAll(fade = false) {
+        wounded?.reset();
         for (const voices of [active, personal]) {
             for (const source of voices) {
                 if (fade && source === loop && titleLevel) {
@@ -216,6 +221,7 @@ export function createAudio(asset, options) {
     function start(index) {
         unlock();
         steps.fill(0);
+        wounded?.reset();
         if (context) for (const surface of [groundSurface(index), 'wood'])
             for (let take = 0; take < 4; take++) buffer('steps/' + surface + take);
         // Adjacent missions can share the same outdoor loop.
@@ -362,6 +368,7 @@ export function createAudio(asset, options) {
                 play(e.code === 'health' ? 'foley/click' : 'foley/metal', 0.38, 0);
             } else if (e.type === 'skill') play('foley/metal', gain * 0.18, pan);
         }
+        if (options.volume && context?.state === 'running') wounded.update(s, p, world.tunnel, radioUntil);
     }
     return {
         start,
@@ -374,6 +381,7 @@ export function createAudio(asset, options) {
         },
         end(won, team) {
             select('');
+            if (won == null) return;
             play('radio/' + (team ? 'de-' : 'en-') + (won ? 'win' : 'defeat'), 0.87);
             play(won ? 'music/win' : 'music/defeat', 0.54, 0, false, 0.55);
         },
