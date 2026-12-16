@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { createMatch, ability, move } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { createMatch, ability, move, step, snapshot } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { incapacitate } from '../ui/js/desktop/apps/voxel-territory/rules.js';
+import { revive } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
+import { painTick } from '../ui/js/desktop/apps/voxel-territory/pain.js';
 import { think, steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
 import { groundStep, inView, seesEnemy } from '../ui/js/desktop/apps/voxel-territory/perception.js';
 import { blast, equipmentTick } from '../ui/js/desktop/apps/voxel-territory/devices.js';
@@ -126,6 +129,102 @@ function ears() {
     }
 }
 
+function casualty(draw = 0.25, distance = 4) {
+    const p = pair();
+    const { g, a, b } = p;
+    g.painRandom = () => draw;
+    b.x = a.x - distance;
+    b.hitAt = g.time;
+    incapacitate(g, b, a, false);
+    g.tick = 360;
+    step(g);
+    assert.ok(!a.response && !b.pain.at, 'a fall alone alerted a bot');
+    // Jump to the first cue without changing the listener's starting point.
+    g.tick = Math.ceil(b.pain.due * 120) - 1;
+    step(g);
+    assert.equal(snapshot(g).actors[b.id].painAt, g.time);
+    return p;
+}
+
+function callsForHelp() {
+    // Each stopwatch leg starts with the same independent cue stream.
+    const round = createMatch({ botsOnly: true, mode: 'stopwatch' });
+    const first = round.painRandom();
+    round.tick = round.duration * 120 - 1;
+    step(round);
+    assert.equal(round.leg, 1);
+    assert.equal(round.painRandom(), first);
+
+    for (const [draw, slot] of [[0.25, 2], [0.75, 1]]) {
+        const { g, a, b } = casualty(draw, 5);
+        const start = a.x;
+        assert.equal(a.response?.slot, slot, 'exactly five metres');
+        assert.equal(a.target, null);
+        assert.equal(a.memory, null);
+        const before = g.score.slice();
+        for (let i = 0; i < 540 && b.down; i++) {
+            step(g);
+            if (Math.abs(a.x - b.x) > 1.15) assert.equal(b.integrity, 40);
+        }
+        const actions = g.events.filter(e => e.id === a.id && ['shot', 'swing'].includes(e.type));
+        assert.ok(actions.length && actions.every(e => e.victim === b.id && e.hit &&
+            (slot === 2 ? e.type === 'shot' && e.slot === 2 : e.type === 'swing')));
+        assert.ok(start - actions[0].x > 3.8, 'must approach before acting');
+        assert.equal(a.pistol, slot === 2 ? 5 : 8);
+        assert.ok(!b.down && !b.pain && Math.abs(b.respawn - g.time - 10) < 1e-6);
+        assert.deepEqual(g.score, before, 'duplicate score');
+        assert.equal(b.deaths, 1);
+    }
+    assert.equal(casualty(0.25, 5.001).a.response, null);
+    for (const change of [
+        ({ b }) => b.team = 0,
+        ({ b }) => b.y = 1,
+        ({ a }) => a.human = true,
+        ({ a }) => a.launcherOnly = true,
+        ({ a }) => a.job = 'assist',
+        ({ g }) => g.world.smoke.push({ x: -49, y: 1, z: 0, radius: 2 }),
+    ]) {
+        const p = pair();
+        p.b.x = p.a.x - 5;
+        incapacitate(p.g, p.b, p.a, false);
+        change(p);
+        p.b.pain = { due: 3, at: 0 };
+        painTick(p.g, p.b);
+        assert.equal(p.a.response, null, String(change));
+    }
+    const { g, a, b, mate } = pair();
+    b.x = -51;
+    incapacitate(g, b, a, false);
+    Object.assign(mate, { hp: 100, x: -50, z: 0, y: 0, pistol: 0 });
+    g.painRandom = () => 0.1;
+    b.pain = { due: g.time, at: 0 };
+    painTick(g, b);
+    assert.equal(mate.response?.slot, 1, 'closest responder with empty sidearm');
+    assert.equal(a.response, null);
+    think(g, mate);
+    // A stage change invalidates all goals between two AI decisions.
+    mate.goal = null;
+    g.devices.push({ kind: 'mine', team: 0, x: -49.5, y: 0, z: 0 });
+    steer(g, mate, 1 / 30);
+    assert.equal(mate.x, -50);
+
+    for (const reason of ['smoke', 'revive', 'move']) {
+        const { g, a, b } = casualty();
+        think(g, a);
+        assert.equal(a.job, 'check');
+        if (reason === 'smoke') g.world.smoke.push({ x: -49, y: 1, z: 0, radius: 2 });
+        if (reason === 'move') b.x += 1;
+        if (reason === 'revive') {
+            const medic = Object.assign(g.actors[9], { hp: 100, x: b.x, y: 0, z: 1 });
+            assert.ok(revive(g, medic));
+            assert.equal(b.pain, null);
+        }
+        steer(g, a, 1 / 30);
+        assert.equal(a.response, null, reason);
+        assert.equal(b.integrity, 40);
+    }
+}
+
 function escapeTogether() {
     const { g, a, mate, b } = pair();
     blast(g, { owner: 0, team: 0, kind: 'launcher', x: -52.2, y: 1.25, z: -11.65 });
@@ -155,5 +254,6 @@ function escapeTogether() {
 export function checkPerception() {
     eyes();
     ears();
+    callsForHelp();
     escapeTogether();
 }

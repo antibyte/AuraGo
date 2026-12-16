@@ -42,6 +42,7 @@ export function joinWave(g, a) {
     if (!a.down) return;
     const at = Math.min(a.down, g.time);
     a.down = 0;
+    a.pain = null;
     a.respawn = g.mode === 'survival' ? 0 : at + RESPAWN_DELAY;
     if (a.human && g.order?.code === 'medic') g.order = null;
 }
@@ -49,6 +50,7 @@ export function joinWave(g, a) {
 export function incapacitate(g, b, attacker, head) {
     b.hp = 0;
     if (!b.shock?.topple) b.fall = { from: b.hitYaw, speed: b.speed, vy: b.vy, using: b.using };
+    b.response = b.pain = null;
     b.down = g.time + REVIVE_TIME;
     b.respawn = 0;
     b.deaths++;

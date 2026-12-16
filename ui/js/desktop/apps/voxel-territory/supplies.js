@@ -153,7 +153,9 @@ export function revive(g, a) {
     b.listen = b.escape = null;
     b.listenAfter = b.alert = 0;
     b.footPhase = 0.5;
-    b.plan = b.pair = b.shelter = b.memory = null;
+    b.plan = b.pair = b.shelter = b.memory = b.crateStop = null;
+    b.peekUntil = b.stanceUntil = 0;
+    b.response = b.pain = null;
     b.strideX = b.strideZ = b.headingX = b.headingZ = b.movingUntil = 0;
     b.lookUntil = 0;
     b.review = g.time + 30;

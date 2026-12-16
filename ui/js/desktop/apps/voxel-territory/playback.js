@@ -10,6 +10,28 @@ export function follow(s, previous = -1, direction = 0) {
     return living[index < 0 ? 0 : (index + direction + living.length) % living.length].id;
 }
 
+// A shared slope keeps the motion continuous across poses. Flatten it at
+// stops and reversals so an eased corner cannot carry a bot past its cover.
+function slope(incoming, outgoing) {
+    return incoming * outgoing <= 0 ? 0 : 2 * incoming * outgoing / (incoming + outgoing);
+}
+
+function tween(track, j, t, key) {
+    const prev = track[j - 1], left = track[j], right = track[j + 1], next = track[j + 2];
+    const start = left.pose[key];
+    if (!right || t === 0) return start;
+    const delta = (a, b) => {
+        const d = b.pose[key] - a.pose[key];
+        return key === 'yaw' ? wrap(d) : d;
+    };
+    const d = delta(left, right);
+    if (!d || left.pose.climbing || right.pose.climbing) return start + d * t;
+    const span = right.tick - left.tick;
+    const enter = prev ? slope(delta(prev, left) * span / (left.tick - prev.tick), d) : d;
+    const leave = next ? slope(d, delta(right, next) * span / (next.tick - right.tick)) : d;
+    return start + t * d + t * (1 - t) * ((1 - t) * (enter - d) + t * (d - leave));
+}
+
 // The simulation advances a different quarter of the squad on each tick.
 // Keep the two surrounding actual poses instead of interpolating duplicate
 // snapshots. The local view and all life transitions remain immediate.
@@ -38,7 +60,18 @@ export function playback() {
                 track.length = 0;
             } else if (last && tick === last.tick) continue;
             if (!a.hp) continue;
-            track.push({ tick, pose: a });
+            // Ease a stand/crouch over 200 ms on the worker timeline. A
+            // reversal starts at the displayed height, even at a low frame rate.
+            let height = a.height, stance;
+            if (track.length && !a.climbing && !last.pose.climbing && height >= 1 && last.pose.height >= 1) {
+                stance = last.pose.height === height ? last.stance : { start: last.tick, from: last.height };
+                if (stance) {
+                    const t = (tick - stance.start) / 24;
+                    if (t >= 1) stance = undefined;
+                    else height = stance.from + (height - stance.from) * t * t * (3 - 2 * t);
+                }
+            }
+            track.push({ tick, pose: a, height, stance });
             if (track.length > 6) track.shift();
         }
     }
@@ -69,12 +102,12 @@ export function playback() {
                 // alignment. That displacement is not part of a stride.
                 climbing: b.climbing ? t < 0.5 || c.climbing : t > 0 && c.climbing,
                 ladderYaw: b.climbing ? b.ladderYaw : c.ladderYaw,
-                x: blend('x'),
+                x: tween(track, j, t, 'x'),
                 y: blend('y'),
-                z: blend('z'),
-                pitch: blend('pitch'),
-                height: blend('height'),
-                yaw: b.yaw + wrap(c.yaw - b.yaw) * t,
+                z: tween(track, j, t, 'z'),
+                pitch: tween(track, j, t, 'pitch'),
+                height: left.height + (right.height - left.height) * t,
+                yaw: tween(track, j, t, 'yaw'),
                 pace: blend('pace'),
                 speed: blend('speed'),
                 lean: blend('lean'),

@@ -12,6 +12,7 @@ import { wants } from './supplies.js';
 import { teamGoal, posture, approachStep } from './teamplay.js';
 import { inView, listenYaw, seesEnemy } from './perception.js';
 import { evacuate } from './evacuation.js';
+import { investigating, investigate } from './pain.js';
 
 // Decisions run at 5 Hz, spread across different simulation ticks. Only the
 // last observed position is retained when a contact disappears.
@@ -126,6 +127,15 @@ function shelter(g, a) {
 export function think(g, a) {
     if ((g.world.falling.length || a.escape) && evacuate(g, a)) return;
     perceive(g, a);
+    if (investigating(g, a)) {
+        a.job = 'check';
+        a.crateStop = a.listen = null;
+        a.stanceUntil = 0;
+        a.plan = a.pair = a.way = a.recover = null;
+        a.goal = a.response;
+        a.prone = false;
+        return;
+    }
     const o = g.objective,
         attack = a.team === g.attack;
     let job = 'run',
@@ -248,29 +258,50 @@ export function think(g, a) {
         const r = slot % 3 === 0 || (o.working && slot % 2 === 0) ? 2.85 : 5 + slot * 0.56;
         propose(52, 'guard', { x: o.x + Math.cos(angle) * r, z: o.z + Math.sin(angle) * r });
     }
+    // Ducking behind a crate breaks sight. Keep the chosen side through
+    // that loss of contact instead of undoing the move at the next decision.
+    const stop = a.crateStop;
+    if (stop) {
+        if (stop.box.gone || stop.stage !== g.stage || stop.until <= g.time || a.perch || a.crossing ||
+            !g.world.walk[stop.cell] || visible(g.world, a.target || stop.from, stop.spot)) {
+            a.crateStop = null;
+            a.peekUntil = g.time + 0.68;
+        } else if (value < 81) propose(81, 'cover', stop.spot);
+    }
     if (value < 70 && (a.hp < a.max * 0.5 || a.reload || a.shelter?.until > g.time)) {
         const spot = shelter(g, a);
         if (spot) propose(70, 'cover', spot);
     }
-    if (a.target && (a.hp < a.max * 0.5 || a.reload) && value < 70) {
+    if (a.target && (a.hp < a.max * 0.5 || a.reload) && value < 70 && !(a.peekUntil > g.time)) {
         // When under pressure choose a nearby screened position on the objective side.
         let best = Infinity,
             cover = null;
-        for (const { x, z, kind, gone } of g.world.fragile) {
+        for (const box of g.world.fragile) {
+            const { x, z, kind, gone } = box;
             if (gone || kind !== 'crate') continue;
             const d = Math.hypot(a.x - x, a.z - z);
             if (d > 7) continue;
             const angle = Math.atan2(z - a.target.z, x - a.target.x);
-            const c = point(nearest(g.world, x + 2 * Math.cos(angle), z + 2 * Math.sin(angle)));
-            const price = d + dist(c, o) * 0.35;
-            if (price < best && !visible(g.world, a.target, { ...c, y: 0, height: 1.15 })) {
-                cover = c;
+            const cell = nearest(g.world, x + 2 * Math.cos(angle), z + 2 * Math.sin(angle));
+            const spot = { ...point(cell), y: g.world.level[cell], height: 1.15 };
+            const price = d + dist(spot, o) * 0.35;
+            if (price < best && !visible(g.world, a.target, spot)) {
+                cover = { box, spot, cell };
                 best = price;
             }
         }
-        if (cover) propose(70, 'cover', cover);
+        if (cover) {
+            const { x, y, z, height } = a.target;
+            a.crateStop = {
+                ...cover, from: { x, y, z, height }, stage: g.stage,
+                until: g.time + 1.05 + Math.min(1.45, dist(a, cover.spot) / 4),
+            };
+            propose(70, 'cover', cover.spot);
+        }
     }
-    if (a.role === 4 && !a.perch && !a.target && !a.crossing && !a.avoidFire && a.disguise <= g.time) {
+    // A brief loss of sight while ducking is too short to start changing.
+    if (a.role === 4 && !a.perch && !a.target && !a.crossing && !a.avoidFire && a.disguise <= g.time &&
+        (!a.memory || g.time - a.memory.at >= 0.65)) {
         const body = uniformSource(g.world, g.actors, a, g.time, 10);
         if (body) propose(84 - dist(a, body), 'uniform', body);
     }
@@ -381,7 +412,10 @@ function walk(g, a, dx, dz, dt) {
     // Limit acceleration using the distance actually travelled. A wall
     // cancels the blocked component so the bot can slide around a corner.
     const delta = Math.hypot(dx - a.strideX, dz - a.strideZ);
-    const blend = Math.min(1, (dt * 44) / Math.max(delta, 0.01), dt * 18);
+    const braking = dx * a.strideX + dz * a.strideZ < a.strideX ** 2 + a.strideZ ** 2;
+    const blend = a.escape
+        ? Math.min(1, 44 * dt / Math.max(delta, 0.01), dt * 18)
+        : Math.min(1 - Math.exp(-(braking ? 16 : 12) * dt), (braking ? 38 : 32) * dt / Math.max(delta, 0.01));
     let vx = a.strideX + (dx - a.strideX) * blend;
     let vz = a.strideZ + (dz - a.strideZ) * blend;
     const x = a.x,
@@ -415,7 +449,18 @@ export function steer(g, a, dt) {
         move(g, a, 0, 0, dt, Math.sign(a.crossing.level - a.y));
         return;
     }
+    // A stage change or revive can clear the goal between decisions.
     if (!a.goal) return;
+    if (a.job === 'check') {
+        if (a.goal !== a.response || !investigating(g, a)) {
+            walk(g, a, 0, 0, dt);
+            return;
+        }
+        let [dx, dz] = investigate(g, a, dt, fire);
+        if (g.devices.length) [dx, dz] = avoid(g, a, dx, dz);
+        walk(g, a, dx, dz, dt);
+        return;
+    }
     if (a.recover && dist(a, a.recover) < 0.55) {
         a.recover = null;
         a.way = null;
@@ -423,7 +468,15 @@ export function steer(g, a, dt) {
     const goal = a.recover || a.goal;
     const holding = a.job === 'cover' && dist(a, goal) < (a.height < 1.6 ? 1.52 : 1.16);
     const changing = a.job === 'uniform' && uniformSource(g.world, g.actors, a, g.time);
-    a.height = holding || changing ? 1.15 : posture(g, a);
+    const desired = holding || changing ? 1.15 : posture(g, a);
+    // A sighting or a small correction at a waypoint must not cause a
+    // second stance change before the first one has time to finish.
+    const deliberate = !changing && !a.avoidFire && !a.perch &&
+        ['guard', 'work', 'cover', 'patrol', 'pickup', 'flag', 'assist', 'uniform', 'post', 'flank'].includes(a.job);
+    if (!deliberate || desired < 1 || a.prone || !(a.stanceUntil > g.time)) {
+        if (desired !== a.height) a.stanceUntil = deliberate || changing ? g.time + (desired < 1.6 ? 0.76 : 0.62) : 0;
+        a.height = desired;
+    }
     a.prone = a.height < 1;
     if (a.prone) a.strideX = a.strideZ = 0;
     a.using =
@@ -460,7 +513,8 @@ export function steer(g, a, dt) {
             ? a.hitYaw : listenYaw(g, a)) : undefined;
         if (bearing !== undefined || x * x + z * z > 0.25) {
             const turn = wrap((bearing ?? Math.atan2(z, x)) - a.yaw);
-            a.yaw = wrap(a.yaw + clamp(turn * 0.45, -dt * 5, dt * 5));
+            const rate = bearing !== undefined ? 5 : 4.5;
+            a.yaw = wrap(a.yaw + clamp(turn * (1 - Math.exp(-13 * dt)), -dt * rate, dt * rate));
         }
         if (studying) a.pitch += (Math.atan2(studying.y - a.y - a.height * 0.9, Math.hypot(x, z)) - a.pitch) * 0.28;
         else if (changing) a.pitch += (-0.64 - a.pitch) * 0.2;

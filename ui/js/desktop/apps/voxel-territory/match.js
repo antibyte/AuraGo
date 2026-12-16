@@ -8,6 +8,7 @@ import { changeUniform, expose } from './scouting.js';
 import { boostMedic } from './tactics.js';
 import { heatTick } from './heat.js';
 import { think, steer } from './squad.js';
+import { fallenPoint, painTick } from './pain.js';
 import { groundStep, inView } from './perception.js';
 import {
     event,
@@ -70,6 +71,7 @@ export function createMatch({
         time: 0,
         duration: site.time * 60,
         random: random(seed),
+        painRandom: random(seed ^ 0x3c87f061),
         team,
         difficulty,
         friendly,
@@ -215,6 +217,11 @@ function spawn(g, a) {
         pair: null,
         postAfter: 0,
         shelter: null,
+        crateStop: null,
+        peekUntil: 0,
+        stanceUntil: 0,
+        response: null,
+        pain: null,
         memory: null,
         lookUntil: 0,
         using: false,
@@ -339,52 +346,50 @@ function finish(g, team) {
     g.winner = team;
     if (team !== 2) event(g, 'radio', g.actors[g.player], team === g.team ? 'win' : 'defeat');
 }
-function swing(g, a) {
-    a.swing = g.time;
-    a.next = g.time + 0.53;
-    a.shield = 0;
+function swing(g, a, intended) {
     let victim,
         nearest = 1.65;
     const dx = Math.cos(a.yaw),
         dz = Math.sin(a.yaw);
     for (const b of g.actors) {
-        if (b === a || !b.hp || b.shield > g.time) continue;
+        if (b === a || (!b.hp && (b !== intended || !(b.down > g.time))) || b.shield > g.time) continue;
         const x = b.x - a.x,
             z = b.z - a.z;
-        const y = b.y + b.height * 0.57 - a.y - a.height * 0.69;
+        const y = b.y + (b.hp ? b.height * 0.57 : 0.19) - a.y - a.height * 0.69;
         const gap = Math.hypot(x, y, z);
         const facing = (x * dx + z * dz) * Math.cos(a.pitch) + y * Math.sin(a.pitch);
-        if (gap >= nearest || facing < gap * 0.65 || !withinReach(g.world, a, b)) continue;
+        if (gap >= nearest || facing < gap * 0.65 || !withinReach(g.world, a, b.hp ? b : fallenPoint(b))) continue;
         nearest = gap;
         victim = b;
     }
+    if (intended && victim !== intended) return;
+    a.swing = g.time;
+    a.next = g.time + 0.53;
+    a.shield = 0;
     const hit = !!victim && (g.friendly || victim.team !== a.team);
     event(g, 'swing', a, 'knife', {
         hit,
         victim: victim?.id,
         tx: victim?.x,
-        ty: victim && victim.y + victim.height * 0.62,
+        ty: victim && victim.y + (victim.hp ? victim.height * 0.62 : 0.19),
         tz: victim?.z,
     });
-    if (hit) suffer(g, victim, a, 43, false, a);
+    if (!hit) return;
+    if (victim.hp) suffer(g, victim, a, 43, false, a);
+    else if ((victim.integrity -= 43) <= 0) joinWave(g, victim);
 }
 
-export function fire(g, a, spread = 0) {
+export function fire(g, a, spread = 0, intended) {
     if (a.climbing || a.next > g.time || a.reload > 0 || a.hp <= 0 || a.lean || (a.prone && a.speed > 0)) return;
     if (a.launcherOnly) return activate(g, a, 'launcher');
-    if (a.slot === 1) return swing(g, a);
+    if (a.slot === 1) return swing(g, a, intended);
     if (a.slot !== 2 && a.slot !== 3) return;
     if (!(a.slot === 2 ? a.pistol : a.ammo)) {
         reload(a);
         return;
     }
     const gun = profile(a);
-    if (a.slot === 2) a.pistol--;
-    else a.ammo--;
     spread *= gun.spread;
-    a.lastShot = g.time;
-    a.next = g.time + gun.delay;
-    a.shield = 0;
     if (rank(a.xp[ACCURACY]) >= 3) spread *= 0.65;
     const yaw = a.yaw + (g.random() - 0.5) * spread,
         pitch = a.pitch + (g.random() - 0.5) * spread;
@@ -392,7 +397,6 @@ export function fire(g, a, spread = 0) {
         dz = Math.sin(yaw) * Math.cos(pitch),
         dy = Math.sin(pitch),
         ey = a.y + a.height * 0.9;
-    a.disguise = 0;
     const impact = {};
     let range = trace(g.world, a.x, ey, a.z, dx, dy, dz, 85, impact),
         victim,
@@ -405,6 +409,14 @@ export function fire(g, a, spread = 0) {
         zone = contact.zone;
         victim = b;
     }
+    // A bot answering a sound must wait if another actor crosses its path.
+    if (intended && victim !== intended) return;
+    if (a.slot === 2) a.pistol--;
+    else a.ammo--;
+    a.lastShot = g.time;
+    a.next = g.time + gun.delay;
+    a.shield = 0;
+    a.disguise = 0;
     const contact = { tx: a.x + range * dx, ty: ey + range * dy, tz: a.z + range * dz };
     if (!victim && range < 85) {
         impact.range = range;
@@ -741,6 +753,7 @@ export function step(g, c = {}) {
                 c.shoot = c.zoom = c.use = false;
             }
             if (a.down && g.time + 1e-8 >= a.down) joinWave(g, a);
+            else if (a.down) painTick(g, a);
             if (a.respawn && g.time + 1e-8 >= a.respawn) {
                 if (a.human && !a.launcherOnly && a.role !== g.role) {
                     a.role = g.role;
@@ -833,6 +846,7 @@ export function snapshot(g, cutOffset = 0) {
         hit: a.hitAt,
         fall: a.hp && !a.shock?.topple ? null : a.fall,
         down: a.down,
+        painAt: a.pain?.at || 0,
         respawn: a.respawn,
         kills: a.kills,
         deaths: a.deaths,

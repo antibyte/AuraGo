@@ -83,7 +83,8 @@ window.Worker=class extends Worker {
                 return;
             }
             if(down)window.reviveBy??=s.time+30;
-            Object.assign(p,{hp:0,down:down?window.reviveBy:0,respawn:down?0:s.time+10,hit:s.time-2});
+            const painAt=down&&s.time>=window.reviveBy-27?window.reviveBy-27:0;
+            Object.assign(p,{hp:0,down:down?window.reviveBy:0,respawn:down?0:s.time+10,hit:s.time-2,painAt});
             window.teammates=s.actors.filter(a=>a.hp&&a.team===p.team).map(a=>a.id);
         });
     }

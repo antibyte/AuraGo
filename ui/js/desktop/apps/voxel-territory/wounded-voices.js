@@ -3,7 +3,7 @@
 export const painTakes = 10;
 
 export function woundedVoices(context, bus, buffer, random = Math.random) {
-    const timers = new Map(), bag = [];
+    const heard = new Map(), bag = [];
     let voice, leg, previous, quietUntil = 0;
 
     function take() {
@@ -25,7 +25,7 @@ export function woundedVoices(context, bus, buffer, random = Math.random) {
 
     function reset() {
         stop();
-        timers.clear();
+        heard.clear();
         quietUntil = 0;
     }
 
@@ -38,18 +38,17 @@ export function woundedVoices(context, bus, buffer, random = Math.random) {
         let candidate, nearest = 18;
         // Hold one slot even while its clip is decoding. Recheck the latest
         // snapshot before starting it, including a revive during the fetch.
-        const busy = voice || time < quietUntil || time < radioUntil;
+        // A queued radio call can outlast the entire cue. Start it ducked
+        // in that case, using the same gain as a call during playback.
         for (const a of actors) {
-            if (a.hp !== 0 || !(a.down > time)) {
-                timers.delete(a.id);
+            if (a.hp !== 0 || !(a.down > time) || !(a.painAt > 0)) {
+                heard.delete(a.id);
                 continue;
             }
-            let timer = timers.get(a.id);
-            if (timer?.down !== a.down) {
-                timer = { down: a.down, next: time + 2.5 + random() * 3.5 };
-                timers.set(a.id, timer);
-            }
-            if (busy ? timer !== voice?.timer : time < timer.next || a.down - time < 3) continue;
+            if (voice) {
+                if (voice.id !== a.id || voice.at !== a.painAt) continue;
+            } else if (time < quietUntil || heard.get(a.id) === a.painAt || a.down - time < 3 ||
+                time < a.painAt || time - a.painAt > 1.25) continue;
             if (time - Math.max(a.hit ?? 0, a.fall?.launch?.at ?? 0, a.fall?.slide?.at ?? 0) < 1.25) continue;
             const distance = Math.hypot(a.x - listener.x, a.y - listener.y, a.z - listener.z);
             if (distance < nearest) {
@@ -66,9 +65,8 @@ export function woundedVoices(context, bus, buffer, random = Math.random) {
         }
 
         if (!voice) {
-            const timer = timers.get(candidate.id);
-            timer.next = time + 14 + random() * 6;
-            const pending = { timer };
+            heard.set(candidate.id, candidate.painAt);
+            const pending = { id: candidate.id, at: candidate.painAt };
             voice = pending;
             buffer(take()).then(data => { pending.data = data; });
             return;
@@ -78,7 +76,8 @@ export function woundedVoices(context, bus, buffer, random = Math.random) {
         const dx = candidate.x - listener.x, dz = candidate.z - listener.z;
         const pan = (dz * Math.cos(listener.yaw) - dx * Math.sin(listener.yaw)) / (nearest + 0.5);
         const separated = tunnel && (candidate.y < -1) !== (listener.y < -1);
-        const level = 0.72 * (1 - nearest / 18) / (1 + nearest * 0.13) *
+        const nearGain = 1 - 0.24 * Math.max(0, 1 - nearest / 3);
+        const level = 0.72 * nearGain * (1 - nearest / 18) / (1 + nearest * 0.13) *
             (separated ? 0.16 : 1) * (time < radioUntil ? 0.28 : 1);
         if (!voice.source) {
             if (!voice.data || time + voice.data.duration > candidate.down) {

@@ -3,7 +3,7 @@ export const sites = [
     {
         name: 'Hafenfeuer',
         cathedral: 4,
-        time: 18,
+        time: 19,
         sky: 0x101f3e,
         fog: 0x58718b,
         sun: 0xffe1ad,

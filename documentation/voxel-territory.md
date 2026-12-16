@@ -19,7 +19,7 @@ Friendly fire starts enabled. The stamp on the map gives your team's assignment.
 
 | Campaign | Site | Minutes | Objectives in order |
 | --- | --- | ---: | --- |
-| Sandsturm | Hafenfeuer | 18 | Port office, bridge, cargo escort |
+| Sandsturm | Hafenfeuer | 19 | Port office, bridge, cargo escort |
 | Sandsturm | Salzpfanne | 16 | Pumps, waterworks, transport escort |
 | Sandsturm | Sternwarte | 20 | Entrance, cable, signal transmission |
 | Winterlinie | Regental | 18 | Power, locks, convoy crossing |
@@ -125,7 +125,7 @@ Turquoise flags identify your team's mines on the ground and map. Enemy mines ha
 
 ### Team movement and cover
 
-Watch a pair in free flight. When one bot spots an opponent, a nearby teammate can move a few metres while the first holds a corner or crouches behind cover. They switch roles after arrival. A bot can duck back when hit or reloading. Each bot needs its own clear view before it fires, even when a partner just reported a contact.
+Watch a pair in free flight. When one bot spots an opponent, a nearby teammate can move a few metres while the first holds a corner or crouches behind cover. They switch roles after arrival. A bot can duck back when hit or reloading. Bots pause behind a crate before peeking again, even if crouching briefly hides an opponent. They reconsider when the crate breaks. Movement eases into a stop, a turn or a crouch. Each bot needs its own clear view before it fires, even when a partner just reported a contact.
 
 Bots identify opponents inside their field of view up to 150 metres away in daylight. In **Hafenfeuer**, **Gießerei 7** and the tunnels the limit is 75 metres. A hit or a map marker can never reveal someone behind a bot. Smoke and solid cover still block sight.
 
@@ -228,7 +228,9 @@ In a new browser tab, click the button to start playback. The full 3-minute,
 maps or classes keeps the same playback position. The title was composed for the
 game and rendered locally in YuE2 Studio. The result cues use recorded instruments.
 
-While waiting for a medic, you and nearby bots may occasionally gasp or cry out. Ten original recordings play in shuffled order. Only one voice plays at a time within 18 metres of the listener. It follows the character as you move or switch cameras and fades on revival or death. The sounds have no effect on bot perception.
+While waiting for a medic, you and nearby bots may occasionally gasp or cry out. Ten original recordings play in shuffled order. Only one voice plays at a time within 18 metres of the listener. It follows the character as you move or switch cameras and fades on revival or death. The volume drops slightly at distances under three metres.
+
+An available opposing bot within five metres can hear a cry and turn towards it. Only one bot responds. It needs a clear view and walks up before using a randomly chosen knife or pistol. A successful action ends the revive window without adding another kill. Smoke, displacement or a timely revival can interrupt the approach. Local audio settings and the spectator camera have no effect on these decisions.
 
 The Allies speak English and the Axis speak German, with localized captions. Radio calls are original synthetic performances prepared offline. Effects, voices and music have separate source records in `assets/voxel-territory/`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
 

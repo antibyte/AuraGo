@@ -129,6 +129,34 @@ function lostCover() {
     assert.notEqual(a.plan, plan, 'kept a destroyed screen');
 }
 
+function cratePause() {
+    for (const destroyed of [false, true]) {
+        const g = street();
+        const bot = place(g, 0, -41, -1), enemy = place(g, 8, -32, -3);
+        Object.assign(bot, { hp: 38, reload: 2, yaw: Math.atan2(-2, 9) });
+        run(g, [bot], 12);
+        const stop = bot.crateStop;
+        assert.ok(stop && !visible(g.world, bot, enemy));
+        assert.equal(bot.height, 1.15);
+        if (destroyed) {
+            stop.box.gone = true;
+            rebuild(g.world);
+            think(g, bot);
+            assert.equal(bot.crateStop, null, 'held on to a destroyed crate');
+            continue;
+        }
+        for (let i = 0; i < 5; i++) {
+            run(g, [bot], 6);
+            assert.equal(bot.crateStop, stop, 'lost the chosen side when ducking');
+            assert.equal(bot.height, 1.15);
+            assert.equal(bot.job, 'cover');
+        }
+        run(g, [bot], 12);
+        assert.ok(!bot.crateStop && bot.peekUntil > g.time, 'failed to leave cover');
+        assert.equal(bot.height, 1.75);
+    }
+}
+
 function craterCrossing() {
     const g = street();
     const a = place(g, 0, -45, -11), b = place(g, 3, -45, -9);
@@ -271,6 +299,7 @@ export function checkTeamplay() {
     relay();
     guardPost();
     lostCover();
+    cratePause();
     freshStart();
     flanks();
 }

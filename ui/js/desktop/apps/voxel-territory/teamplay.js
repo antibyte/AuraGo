@@ -241,7 +241,10 @@ export function teamGoal(g, a, job, goal) {
 
 export function posture(g, a) {
     const p = a.plan;
-    if (!p || a.recover || a.crossing || a.avoidFire || !onStreet(g.world, a) || a.vy || dist(a, a.goal) > 0.65) return 1.75;
+    // Use a wider exit radius so a neighbour's separation step cannot
+    // repeatedly take a settled crouching bot out of cover and back.
+    const margin = a.height === 1.15 && p?.settled ? 0.96 : 0.65;
+    if (!p || a.recover || a.crossing || a.avoidFire || !onStreet(g.world, a) || a.vy || dist(a, a.goal) > margin) return 1.75;
     if (p.kind === 'sentry') {
         if (a.prone || (a.speed === 0 && canLie(g.world, a, p.focus))) return 0.68;
         return 1.15;

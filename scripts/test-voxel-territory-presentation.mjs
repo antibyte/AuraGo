@@ -926,7 +926,7 @@ async function checkWoundedAudio(played) {
         await new Promise(resolve => setImmediate(resolve));
         tick(time);
     };
-    const down = (a, time) => Object.assign(a, { hp: 0, hit: time, down: time + 30 });
+    const down = (a, time) => Object.assign(a, { hp: 0, hit: time, down: time + 30, painAt: time + 6 });
     audio.start(0);
     self.height = 0.56;
     self.fall = { launch: { at: 0 } }; // Temporary knockdown while alive.
@@ -942,15 +942,19 @@ async function checkWoundedAudio(played) {
     await listen(10);
     assert.equal(voices().length, 0, 'voice during the initial fall');
     bot.fall = { slide: { at: 14 } };
+    bot.painAt = 14;
     await listen(14);
     assert.equal(voices().length, 0, 'voice during a new impact');
+    bot.painAt = 16;
     await listen(16);
     const first = voices()[0];
     assert.ok(first && first.next.pan.value > 0 && first.next.next.gain.value > 0);
+    assert.ok(Math.abs(first.next.next.gain.value - 0.72 * (1 - 3 / 18) / (1 + 3 * 0.13)) < 1e-5);
     frame.camera = { x: 0, z: 12, y: 0, yaw: 0 };
     tick(16.1);
     assert.ok(first.next.pan.target < 0 && first.next.next.gain.target < first.next.next.gain.value);
     other.z = 10;
+    other.painAt = 16.2;
     await listen(16.2);
     assert.equal(voices().length, 1, 'overlapping voices');
     Object.assign(bot, { hp: 50, down: 0 });
@@ -967,6 +971,11 @@ async function checkWoundedAudio(played) {
     const second = voices()[1];
     assert.ok(second && second.buffer.path !== first.buffer.path);
     assert.equal(second.next.pan.value, 0);
+    assert.ok(Math.abs(second.next.next.gain.value - 0.72 * 0.76) < 1e-5);
+    frame.camera = { x: 1.5, y: 0, z: 0, yaw: 0 };
+    tick(25.1);
+    assert.ok(Math.abs(second.next.next.gain.target - 0.72 * 0.88 * (1 - 1.5 / 18) / (1 + 1.5 * 0.13)) < 1e-5);
+    delete frame.camera;
     self.down = 0;
     tick(26);
     assert.ok(second.stopped, 'voice continued after death');
@@ -986,8 +995,19 @@ async function checkWoundedAudio(played) {
     third.onended();
     await listen(53);
     assert.equal(voices().length, 3);
+    self.painAt = 67;
+    const radio = { type: 'radio', code: 'start', id: 0, time: 67, x: 0, y: 0, z: 0 };
+    const times = globalThis.VT_RADIO_SECONDS;
+    try {
+        globalThis.VT_RADIO_SECONDS = { 'en-start': 2 }; // Injected by the production build.
+        audio.consume([radio], { ...frame, time: 67 }, world, () => {});
+    } finally {
+        if (times === undefined) delete globalThis.VT_RADIO_SECONDS;
+        else globalThis.VT_RADIO_SECONDS = times;
+    }
     await listen(67);
     assert.equal(voices().length, 4);
+    assert.ok(Math.abs(voices().at(-1).next.next.gain.value - 0.72 * 0.76 * 0.28) < 1e-5);
     assert.ok(!voices().at(-1).stopped);
     tick(70);
     assert.ok(voices().at(-1).stopped, 'revive deadline ignored');
@@ -1264,6 +1284,33 @@ function cameras() {
     bot.x = 37;
     m.push(snapshot(g), 350);
     assert.equal(m.sample(350).actors[1].x, 37, 'blended past revive');
+
+    // Ease into a reversal without crossing the edge. Height changes should
+    // span several worker samples and stop when the pose clock is held.
+    const smooth = playback();
+    for (let tick = 1; tick <= 37; tick += 4) {
+        g.tick = tick;
+        g.time = tick / 120;
+        bot.x = tick === 9 ? 1 : 0;
+        bot.height = tick >= 9 ? 1.15 : 1.75;
+        smooth.push(snapshot(g), tick / 0.12);
+        if (tick < 13) continue;
+        const now = (tick + 1) / 0.12;
+        const pose = smooth.sample(now).actors[1];
+        assert.ok(pose.x >= 0 && pose.x <= 1);
+        assert.equal(smooth.sample(now).actors[1].height, pose.height, 'held frame advanced crouch');
+        if (tick === 13) {
+            assert.ok(pose.x > 0.8 && pose.x < 0.9, 'did not slow before reversal');
+            assert.ok(pose.height < 1.75 && pose.height > 1.65);
+        }
+        if (tick === 21) assert.ok(pose.height > 1.4 && pose.height < 1.55, 'instant stance change');
+        if (tick === 37) assert.equal(pose.height, 1.15);
+    }
+    bot.x += 8;
+    bot.height = 1.75;
+    g.tick += 4;
+    smooth.push(snapshot(g), g.tick / 0.12);
+    assert.equal(smooth.sample(g.tick / 0.12).actors[1].height, 1.75, 'stale stance after a discontinuity');
 }
 function meshCuts() {
     const scene = new Scene(), material = new MeshBasicMaterial();

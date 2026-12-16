@@ -99,10 +99,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `rules.js` owns health, hit zones, casualties, skill tracks and scoring.
   `supplies.js` owns racks, packs, revives and radio posts. `squad.js`
   owns utility decisions, sighting selection and movement. `perception.js`
-  checks the view cone and listens for ground contacts. `evacuation.js`
-  evaluates immediate exits from a structural failure on the current floor.
-  `teamplay.js` chooses short
-  paths to cover, hands off movement between partners and assigns sentries.
+  checks the view cone and listens for ground contacts. `pain.js` schedules
+  seeded cries, chooses one available listener and manages its approach.
+  `evacuation.js` evaluates immediate exits from a structural failure on
+  the current floor. `teamplay.js` chooses short paths to cover, hands off
+  movement between partners and assigns sentries.
   `flank.js` groups sightings of a held position and assigns a covered observer
   and a runner. It shares the ordered tunnel waypoints with the regular runner.
   `worker.js` schedules the simulation.
@@ -169,10 +170,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `audio.js` owns gesture-gated playback, mixing and cleanup. `footsteps.js`
   aligns recorded boot contacts, matches their energy and varies the sound
   independently of left and right. Keep the original buffers for other effects.
-  `wounded-voices.js` schedules a single positional voice from the ten shuffled
-  takes for nearby, settled actors at zero health with an active revive deadline.
-  Use presentation time and local randomness. Recheck eligibility after decoding,
-  attenuate across floors, duck under radio, and fade on revival or death.
+  `wounded-voices.js` consumes each `painAt` cue at most once and plays a
+  single positional voice from ten locally shuffled takes. Only play recent
+  cues from settled, revivable actors. Recheck eligibility after decoding,
+  soften the first three metres, attenuate across floors, duck under radio
+  and fade on revival or death.
   Crossfade street and tunnel ambience for the current listener. Keep
   radio calls clear across floors and stop both loops on a map change.
 
@@ -188,17 +190,25 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   at close range, after a hit or when marked. Keep only the last visible location.
   Smoke lasts ten seconds from impact and blocks sight on both teams. Preserve
   solid contact checks for pickups, radio work and device contact inside smoke.
-- Derive audible contacts from ground travel in the simulation. Only a bot
+- Derive footstep contacts from ground travel in the simulation. Only a bot
   without a living teammate within 8 m turns toward footsteps up to 8 m away.
   Remember a brief bearing with a cooldown. Never identify an actor by sound.
   Scouts at crouch speed or slower remain quiet and visible in clear sight.
+- Schedule wounded voices in match time on a separate random stream. Muting,
+  decoding, radio priority and observer position cannot affect bot decisions.
+  An available enemy bot within 5 m may turn to the cue. Require personal
+  sight and a close approach before using the chosen class slot (1 or 2).
+  Cancel on lost sight, revival, movement of the casualty or urgent duties.
+  Preserve the original score and death count when the revive window ends.
 - Check for collapsing structures at each movement update, even in a group.
   Use the strain warning before release and the swept blocks after release.
   Check clear runs on the bot's floor and wait outside the footprint until safe.
 - On the street, favour protected positions and alternate movement with a nearby
   partner. Share only a brief last sighting. Require personal sight to engage.
   Use the current navigation links and solid geometry for cover and recheck it
-  after damage. Keep orders, rescues, crossings and hazard avoidance responsive.
+  after damage. Hold the selected crate briefly across lost contact, give
+  crouching and standing separate exit margins and pause before peeking again.
+  Keep orders, rescues, crossings and hazard avoidance responsive.
   Allow one stationary prone bot per side when a protected post offers low
   sight lines and enough floor space. Release it when the task or view changes.
 - Keep one active diversion per team. Prefer a healthy partner already off to
@@ -212,7 +222,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Keep the stylized voxel figures. Use natural weight transfer, asymmetric
   foot contacts, gaze leading turns and momentum on landing. Animation must
   not move collision shapes or delay camera aim. Reset on a new life or a
-  discontinuity. A held pose cannot advance a step or replay its sound.
+  discontinuity. Ease bot stance on the pose clock and limit slopes at
+  turns and stops. A held pose cannot advance a step or replay its sound.
   Deliver alternating foot cues from the rendered gait to the mixer once
   per frame. Keep the worker independent of presentation and frame rate.
   Reduced motion suppresses idle drift, hand sway and camera bob.
@@ -398,6 +409,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   wagon sight lines, blast occlusion, drum chains and staged crate damage.
   Perception checks cover range limits, hearing alone and in groups, quiet
   scouts, stale bearings, sight loss and joint escape before the first impact.
+  Check cue range, single response, both actions, interrupted approaches
+  and the crate hold with both intact and destroyed cover.
   Verify upper-floor escape and shelter below in the collapse suite.
   Teamplay checks exercise alternating moves, sight loss, a stationary prone
   guard and release on a new order. Check a street diversion and both directions
