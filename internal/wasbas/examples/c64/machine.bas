@@ -3,6 +3,7 @@ Import Board
 Import Cpu
 Import Alu
 Import Payload
+Import OpenRom
 Import Terminal
 Import Keyboard
 
@@ -12,6 +13,18 @@ Dim remaining As Integer
 Public Sub BootMachine()
     PowerOn
     LoadFirmware
+    LoadProgram
+    ResetCpu
+    activeCpu = 2
+    remaining = 0
+End Sub
+
+' The open ROM executes on the emulated 6510, including I/O and BASIC.
+' Mode 1 remains reserved for private firmware in payload.bas.
+Public Sub BootOpenRom()
+    PowerOn
+    LoadOpenRom
+    externalRom = 2
     LoadProgram
     ResetCpu
     activeCpu = 2

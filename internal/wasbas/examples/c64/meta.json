@@ -12,7 +12,7 @@
     "de": "Commodore 64 – Emulator"
   },
   "description": {
-    "en": "A 6510 with banked RAM, VIC-II graphics, keyboard, joystick and three synth voices. Type a program in Mini BASIC or press F1 for Night Flight. Use arrows to move, Space for sound, F2 to reset, F3 for help and F4 to break.",
-    "de": "Ein 6510 mit umschaltbarem Speicher, VIC-II-Grafik, Tastatur, Joystick und drei Synthesizerstimmen. Schreibe ein Programm in Mini BASIC oder starte Night Flight mit F1. Pfeile steuern, Leertaste spielt Töne, F2 setzt zurück, F3 zeigt Hilfe, F4 unterbricht."
+    "en": "Press F8 to boot the open BASIC and KERNAL ROMs on the 6510. The monitor also offers Mini BASIC and Night Flight (F1). Steer with arrows, hold Space for sound, reset with F2, open help with F3 and return with F4.",
+    "de": "Mit F8 startest Du die offenen BASIC- und KERNAL-ROMs auf dem 6510. Der Monitor bietet auch Mini BASIC und Night Flight (F1). Steuere mit den Pfeiltasten und halte die Leertaste für Musik. F2 setzt zurück, F3 zeigt Hilfe, F4 führt zum Monitor."
   }
 }

@@ -91,7 +91,7 @@ Public Sub ScanMatrix()
     If KeyDown(KEY_SPACE) Then stick -= 16
 End Sub
 
-' The monitor and GETIN read typed characters using the active PC layout.
+' The editor and ROM type-ahead bridge use the active PC layout.
 Public Function NextKey() As Integer
     Dim s As String = InKey()
     If s = "" Then Return 0
@@ -101,3 +101,20 @@ Public Function NextKey() As Integer
     End If
     Return Asc(UCase(s))
 End Function
+
+' Feed the normal ten-byte KERNAL queue. Never intercept the guest's GETIN,
+' CHRIN, CHROUT or IRQ vectors. The ROM also scans CIA1 on real hardware.
+Public Sub TypeAhead()
+    Dim keycode As Integer
+    If ram(&H0289) <> 10 Then Return
+    Do While ram(&HC6) < 10
+        keycode = NextKey()
+        If keycode = 0 Then Return
+        If keycode = 8 Then keycode = 20
+        If keycode = 10 Then keycode = 13
+        If keycode = 13 Or keycode = 20 Or (keycode >= 32 And keycode <= 95) Then
+            ram(&H0277 + ram(&HC6)) = keycode
+            ram(&HC6) += 1
+        End If
+    Loop
+End Sub

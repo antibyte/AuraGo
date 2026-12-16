@@ -1,6 +1,6 @@
 ' Commodore 64 - a 6510, banked RAM, VIC-II, CIA keyboard and SID-style audio.
 ' F1 runs NIGHT FLIGHT at $C000. Steer with arrows and hold Space for sound.
-' F2 resets the computer, F3 opens help, F4 breaks, Esc exits.
+' F2 resets, F3 opens help, F4 breaks, F8 boots the open ROM, Esc exits.
 ' Try PRINT 2+3*4, POKE 53280,0 or type a numbered program and RUN.
 ' This example ships its own mini BASIC and font. See payload.bas for ROMs.
 Import Board
@@ -60,14 +60,24 @@ Do
     If KeyHit(KEY_F2) Then action = 2
     If KeyHit(KEY_F3) Then action = 3
     If KeyHit(KEY_F4) Then action = 4
-    If MouseHit(1) AndAlso MouseY() >= 488 AndAlso MouseX() >= 240 Then
-        action = 1 + (MouseX() - 240) \ 132
+    If KeyHit(KEY_F8) Then action = 5
+    If MouseHit(1) AndAlso MouseY() >= 488 Then
+        If MouseX() >= 106 And MouseX() < 240 Then action = 5
+        If MouseX() >= 240 Then action = 1 + (MouseX() - 240) \ 132
     End If
-    If action = 2 Then
+    If action = 5 Or (action = 2 And externalRom = 2) Then
+        runningBasic = False
+        BootOpenRom
+        bankedTime = 20
+    ElseIf action = 2 Then
         NewProgram
         BootMachine
         bankedTime = 20
-    ElseIf action > 0 And externalRom = 0 Then
+    ElseIf action > 0 And externalRom <> 1 Then
+        If externalRom = 2 Then
+            MakeFont
+            BootMachine
+        End If
         BreakProgram
         If action = 1 Then
             LaunchFlight
@@ -81,7 +91,11 @@ Do
     End If
 
     ' Poll the matrix independently of the character queue for guest programs.
-    If activeCpu <> 0 Then ScanMatrix
+    If externalRom = 2 Then
+        TypeAhead
+    ElseIf activeCpu <> 0 Then
+        ScanMatrix
+    End If
     If activeCpu = 0 And Not runningBasic Then
         For j = 1 To 32
             v = NextKey()
@@ -126,9 +140,10 @@ Do
     For j = 0 To 4
         Rect 75 + j*4,499,4,16,pal(2+j)
     Next
-    status = "MINI BASIC"
+    status = "F8  ROM"
     If runningBasic Then status = "RUN"
     If activeCpu <> 0 Then status = "PC $" & HexText(pc,4)
+    If externalRom = 2 Then status = "AURA ROM"
     TextSize 14
     DrawText 111,500,status,&HABB0C3
     For j = 0 To 3

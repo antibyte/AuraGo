@@ -45,8 +45,8 @@ Compile BASIC projects to validated WebAssembly with a scalar interpreter as the
 - `TestPulseRelease` checks both builds of the real gallery project. Run `node scripts/wasbas/bench-pulse.mjs` to compare its field calculation with scalar Wasm and a Float32 JavaScript loop. Run `npm run test:wasbas-manual` after rebuilding the handbook.
 - For browser or service changes run `go test ./internal/server ./ui -run WasBas` with `AURAGO_RUN_BROWSER_SMOKE=1` and Chrome.
 - Gallery entry 46, Phase Rift, loads self-contained skies, the Starling mesh and the 96-second Periapsis MOD. See `../../scripts/AGENTS.md` for regeneration. Check both phases, all three camera projections and the moving title model in Chrome. The interpreter checks commands only and cannot catch obscured controls, invalid normals or audio clipping.
-- Gallery entry 47, `c64`, runs its own 6510, character set, Mini BASIC and Night Flight demo entirely in WasBas. Keep private ROMs and PRGs out of the gallery and ZIP. Verify `TestC64Machine`, the `c64` subtest of `TestDemos`, and `TestWasBasC64Browser` for rendered output, audio and break.
+- Gallery entry 47, `c64`, runs its own 6510, Mini BASIC and Night Flight. F8 boots the original Aura BASIC/KERNAL pair, F4 returns to the monitor. F5 belongs to the IDE. Regenerate `examples/c64/openrom.bas` from `c64rom/` before packing the gallery. Keep private ROMs and PRGs out of the gallery and ZIP. Verify `TestC64Machine`, `TestC64OpenROM`, the `c64` subtest of `TestDemos`, and `TestWasBasC64Browser` for rendered output, audio and break.
 
 ## Child DOX Index
 
-No child guides.
+- [c64rom/AGENTS.md](c64rom/AGENTS.md) owns the replacement firmware, reference tests and ROM build.

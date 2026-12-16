@@ -127,6 +127,7 @@ Public Sub HomePage()
     NewRow
     Say " WASBAS MINI BASIC   V1.0"
     Say " F1  MACHINE CODE DEMO     F3  HELP"
+    Say " F8  BOOT AURA BASIC + KERNAL ROM"
     NewRow
     ReadyPrompt
 End Sub
@@ -153,6 +154,7 @@ Public Sub HelpPage()
     NewRow
     Say " F1 DEMO   ARROWS MOVE   SPACE SOUND"
     Say " F2 RESET  F4 RETURN     ESC EXIT"
+    Say " F8 BOOT ROM  F4 LEAVE ROM"
     NewRow
     ReadyPrompt
 End Sub

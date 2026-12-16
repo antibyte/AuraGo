@@ -97,9 +97,23 @@ Open **Graphics & simulation → Commodore 64 Emulator** in the gallery, press *
 | F2 | Reset RAM and clear the BASIC listing. |
 | F3 | Show the command reference. |
 | F4 | Return to the monitor and keep the BASIC listing. |
+| F8 | Boot Aura BASIC 64 and its KERNAL on the emulated 6510. |
 | Esc | Exit the example. |
 
-The four buttons below the display also accept clicks. Enter one line at a time at the `READY.` prompt. Try this short loop, then use `LIST` to see the stored lines or `NEW` to clear them.
+Click **F8 ROM** or press **F8** for the separate open firmware. F5 restarts the WasBas player. The 6510 executes the reset vector, screen editor, BASIC interpreter and KERNAL calls from the ROM images. In this mode F2 resets the ROM, F4 leaves it and returns to the monitor. Switching modes discards the ROM session. Mini BASIC's numbered listing stays separate.
+
+Try the following lines in ROM mode. `LIST` lets you inspect the program before `RUN`.
+
+```basic
+10 FOR I=1 TO 5
+20 PRINT "AURA 64  ";I*I
+30 NEXT I
+RUN
+```
+
+See the [firmware guide](../internal/wasbas/c64rom/README.md) for assembly, standalone images, tests and compatibility limits. The ROMs are a matched pair. This teaching emulator has no IEC drive attached.
+
+In the monitor, enter one line at a time at the `READY.` prompt. Try this short loop, then use `LIST` to see the stored lines or `NEW` to clear them.
 
 ```basic
 10 A=A+1
