@@ -62,6 +62,14 @@
         const nodes = new Set();
         let ctx = null, info = {}, pieces = new Map(), events = [], started = new Set();
         let playing = false, disposed = false, origin = 0, generation = 0;
+        const reported = new Set();
+
+        // Report a failure once per piece, so a reschedule or a later event does not repeat the notice.
+        function reportError(key) {
+            if (disposed || reported.has(key)) return;
+            reported.add(key);
+            if (typeof o.onAudioError === 'function') o.onAudioError();
+        }
 
         function msOf(frame) {
             return Math.max(0, frame) * 1000 / (info.fps > 0 ? info.fps : 30);
@@ -103,9 +111,14 @@
             return ctx.decodeAudioData(await response.arrayBuffer());
         }
 
-        // A piece that fails stays silent and leaves the cache, so a later schedule may try it again.
+        // A piece that fails stays silent and leaves the cache, so a later schedule may try it again, and its failure is reported once.
         function decode(hash) {
-            if (!buffers.has(hash)) buffers.set(hash, fetchAndDecode(hash).catch(() => { buffers.delete(hash); return null; }));
+            if (!buffers.has(hash)) {
+                buffers.set(hash, fetchAndDecode(hash).then(
+                    buffer => { reported.delete('narration|' + hash); return buffer; },
+                    () => { buffers.delete(hash); reportError('narration|' + hash); return null; }
+                ));
+            }
             return buffers.get(hash);
         }
 
@@ -201,9 +214,17 @@
     // is ignored. A failed request keeps the last answer and sets inst.audioError, and a fresh answer clears it. Only without a last
     // answer does the failure emit audio, because that event also clears the export's refusal and the music start issue.
     function bindAudio(inst) {
-        const audio = S.createAudio({ api: inst.api, projectId: inst.projectId });
         const finished = new Set();
         let seq = 0, disposed = false, sent = '{}';
+
+        // The engine cannot reach the editor, so bindAudio hands it this notice; the editor may not be built yet.
+        function audioFailed() {
+            if (disposed || inst.disposed) return;
+            if (typeof inst.notify !== 'function' || typeof inst.t !== 'function') return;
+            inst.notify(inst.t('storymaker.stage.audio_error'), 'error');
+        }
+
+        const audio = S.createAudio({ api: inst.api, projectId: inst.projectId, onAudioError: audioFailed });
 
         async function refresh() {
             const projectId = inst.projectId;
@@ -393,6 +414,14 @@
             let disposed = false;
             const buffers = new Map();   // take file -> Promise of its AudioBuffer
             const live = new Map();      // event key -> the source node
+            const reported = new Set();
+
+            // Report a failed sound or bed once per resource, so a reschedule or a later event does not repeat it.
+            function reportError(key) {
+                if (disposed || reported.has(key)) return;
+                reported.add(key);
+                if (typeof options.onAudioError === 'function') options.onAudioError();
+            }
 
             function fps() { return Number(info.fps) > 0 ? Number(info.fps) : 30; }
 
@@ -509,7 +538,10 @@
                         node.onended = () => gain.disconnect();
                         node.start(Math.max(at, now));
                         live.set(eventKey, { node, gain });
-                    }, () => { /* a sound effect that cannot load stays silent in the preview */ });
+                    }, () => {
+                        // A sound effect that cannot load stays silent in the preview, and its failure is reported once.
+                        reportError('sfx|' + found.take.file);
+                    });
                 });
             }
 
@@ -530,8 +562,13 @@
                 if (bed && bed.url) {
                     placeBed(frame);
                     applyDuck(frame);
+                    const bedKey = 'bed|' + bed.url;
                     const started = bed.element.play();
-                    if (started && typeof started.catch === 'function') started.catch(() => { /* the owner shows the transport state */ });
+                    if (started && typeof started.then === 'function') {
+                        started.then(() => { reported.delete(bedKey); }, () => reportError(bedKey));
+                    } else if (started && typeof started.catch === 'function') {
+                        started.catch(() => reportError(bedKey));
+                    }
                 }
             }
 

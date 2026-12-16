@@ -440,5 +440,17 @@
   "storymaker.agent.unchanged_scenes": "Unverändert: {scenes}",
   "storymaker.agent.removed_scenes": "Entfernt: {scenes}",
   "storymaker.agent.restore_confirm": "Sprache wiederherstellen? Änderungen an der Geschichte seit dem Stummschalten gehen verloren.",
-  "storymaker.agent.narration_faults": "In Teilen der erzeugten Sprache gibt es Aussetzer oder Verzerrungen. Erzeuge die Sprache erneut, um sie neu zu versuchen."
+  "storymaker.agent.narration_faults": "In Teilen der erzeugten Sprache gibt es Aussetzer oder Verzerrungen. Erzeuge die Sprache erneut, um sie neu zu versuchen.",
+  "storymaker.undo": "Rückgängig",
+  "storymaker.redo": "Wiederholen",
+  "storymaker.side_panels": "Bereiche",
+  "storymaker.projects.creating": "Wird erstellt…",
+  "storymaker.projects.deleting": "Wird gelöscht…",
+  "storymaker.agent.starting": "Wird gestartet…",
+  "storymaker.code.reload_title": "Ungespeicherte Änderungen verwerfen?",
+  "storymaker.code.reload_text": "Diese Codedatei hat ungespeicherte Änderungen. Beim Neuladen werden sie durch die gespeicherte Version ersetzt.",
+  "storymaker.stage.audio_error": "Der Ton der Vorschau konnte nicht geladen werden.",
+  "storymaker.voice.sample_stop": "Probe anhalten",
+  "storymaker.music.tracks_failed": "Die Titel konnten nicht geladen werden.",
+  "storymaker.music.volume_zero": "Stelle die Lautstärke über 0, um Musik zu erzeugen."
 }

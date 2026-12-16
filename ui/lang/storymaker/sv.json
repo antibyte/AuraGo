@@ -440,5 +440,17 @@
   "storymaker.agent.unchanged_scenes": "Oförändrade: {scenes}",
   "storymaker.agent.removed_scenes": "Borttagna: {scenes}",
   "storymaker.agent.restore_confirm": "Återställ tal? Ändringar i berättelsen sedan den gjordes tyst går förlorade.",
-  "storymaker.agent.narration_faults": "Delar av det syntetiserade talet har avbrott eller distorsion. Generera berättelsen igen för att försöka på nytt."
+  "storymaker.agent.narration_faults": "Delar av det syntetiserade talet har avbrott eller distorsion. Generera berättelsen igen för att försöka på nytt.",
+  "storymaker.undo": "Ångra",
+  "storymaker.redo": "Gör om",
+  "storymaker.side_panels": "Paneler",
+  "storymaker.projects.creating": "Skapar…",
+  "storymaker.projects.deleting": "Tar bort…",
+  "storymaker.agent.starting": "Startar…",
+  "storymaker.code.reload_title": "Kassera ändringar som inte har sparats?",
+  "storymaker.code.reload_text": "Den här kodfilen har ändringar som inte har sparats. Om du läser in den igen ersätts de med den sparade versionen.",
+  "storymaker.stage.audio_error": "Det gick inte att läsa in förhandsvisningens ljud.",
+  "storymaker.voice.sample_stop": "Stoppa exemplet",
+  "storymaker.music.tracks_failed": "Det gick inte att läsa in spåren.",
+  "storymaker.music.volume_zero": "Sätt volymen över 0 för att generera musik."
 }

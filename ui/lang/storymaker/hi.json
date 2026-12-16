@@ -440,5 +440,17 @@
   "storymaker.agent.unchanged_scenes": "बिना बदलाव: {scenes}",
   "storymaker.agent.removed_scenes": "हटाई गईं: {scenes}",
   "storymaker.agent.restore_confirm": "भाषण वापस लाएँ? भाषण हटाए जाने के बाद कहानी में किए गए बदलाव खो जाएँगे।",
-  "storymaker.agent.narration_faults": "संश्लेषित वाणी के कुछ हिस्सों में रुकावटें या विकृति है। उन्हें फिर से आज़माने के लिए नैरेशन दोबारा बनाएँ।"
+  "storymaker.agent.narration_faults": "संश्लेषित वाणी के कुछ हिस्सों में रुकावटें या विकृति है। उन्हें फिर से आज़माने के लिए नैरेशन दोबारा बनाएँ।",
+  "storymaker.undo": "पूर्ववत करें",
+  "storymaker.redo": "फिर से करें",
+  "storymaker.side_panels": "पैनल",
+  "storymaker.projects.creating": "बनाया जा रहा है…",
+  "storymaker.projects.deleting": "हटाया जा रहा है…",
+  "storymaker.agent.starting": "शुरू किया जा रहा है…",
+  "storymaker.code.reload_title": "क्या बिना सहेजे बदलाव छोड़ें?",
+  "storymaker.code.reload_text": "इस कोड फ़ाइल में बिना सहेजे बदलाव हैं। फिर से लोड करने पर वे सहेजे गए संस्करण से बदल जाएँगे।",
+  "storymaker.stage.audio_error": "पूर्वावलोकन का ऑडियो लोड नहीं हो सका।",
+  "storymaker.voice.sample_stop": "नमूना रोकें",
+  "storymaker.music.tracks_failed": "ट्रैक लोड नहीं हो सके।",
+  "storymaker.music.volume_zero": "संगीत बनाने के लिए वॉल्यूम 0 से ऊपर सेट करें।"
 }

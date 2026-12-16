@@ -944,7 +944,7 @@ const inst = { t: key => key, bus: S.createBus(), report, frame: 0, playing: fal
 const transport = S.createTransport(inst);
 const scrub = transport.el.find('scrubber');
 const wave = scrub.find('scrub-wave');
-eq(scrub.kids.map(kid => kid.className), ['stm-scrub-blocks', 'stm-scrub-wave', 'stm-scrub-head'], 'the wave lies between the blocks and the playhead');
+eq(scrub.kids.map(kid => kid.className), ['stm-scrub-blocks', 'stm-scrub-wave', 'stm-scrub-head', 'stm-scrub-tip'], 'the wave lies between the blocks and the playhead, the time tip comes last');
 const ctx = wave.getContext('2d');
 // The stand-in has no layout, so the canvas takes its fallback of 300 x 24. 300 columns over 12 frames is 25 columns per frame.
 // Frames 3, 5, 9, 10 and 11 have a level, so 5 * 25 = 125 bars.

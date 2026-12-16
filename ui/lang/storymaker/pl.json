@@ -440,5 +440,17 @@
   "storymaker.agent.unchanged_scenes": "Bez zmian: {scenes}",
   "storymaker.agent.removed_scenes": "Usunięte: {scenes}",
   "storymaker.agent.restore_confirm": "Przywrócić mowę? Zmiany w historii wprowadzone od wyciszenia zostaną utracone.",
-  "storymaker.agent.narration_faults": "Fragmenty syntetyzowanej mowy mają przerwy lub zniekształcenia. Wygeneruj narrację ponownie, aby spróbować jeszcze raz."
+  "storymaker.agent.narration_faults": "Fragmenty syntetyzowanej mowy mają przerwy lub zniekształcenia. Wygeneruj narrację ponownie, aby spróbować jeszcze raz.",
+  "storymaker.undo": "Cofnij",
+  "storymaker.redo": "Ponów",
+  "storymaker.side_panels": "Panele",
+  "storymaker.projects.creating": "Tworzenie…",
+  "storymaker.projects.deleting": "Usuwanie…",
+  "storymaker.agent.starting": "Uruchamianie…",
+  "storymaker.code.reload_title": "Odrzucić niezapisane zmiany?",
+  "storymaker.code.reload_text": "Ten plik kodu ma niezapisane zmiany. Ponowne wczytanie zastąpi je zapisaną wersją.",
+  "storymaker.stage.audio_error": "Nie udało się wczytać dźwięku podglądu.",
+  "storymaker.voice.sample_stop": "Zatrzymaj próbkę",
+  "storymaker.music.tracks_failed": "Nie udało się wczytać utworów.",
+  "storymaker.music.volume_zero": "Ustaw głośność powyżej 0, aby wygenerować muzykę."
 }

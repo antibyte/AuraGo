@@ -440,5 +440,17 @@
   "storymaker.agent.unchanged_scenes": "Sin cambios: {scenes}",
   "storymaker.agent.removed_scenes": "Eliminadas: {scenes}",
   "storymaker.agent.restore_confirm": "¿Restaurar el discurso? Se perderán los cambios hechos en la historia desde que se silenció.",
-  "storymaker.agent.narration_faults": "Partes del habla sintetizada tienen cortes o distorsión. Genera la narración de nuevo para reintentarlas."
+  "storymaker.agent.narration_faults": "Partes del habla sintetizada tienen cortes o distorsión. Genera la narración de nuevo para reintentarlas.",
+  "storymaker.undo": "Deshacer",
+  "storymaker.redo": "Rehacer",
+  "storymaker.side_panels": "Paneles",
+  "storymaker.projects.creating": "Creando…",
+  "storymaker.projects.deleting": "Eliminando…",
+  "storymaker.agent.starting": "Iniciando…",
+  "storymaker.code.reload_title": "¿Descartar los cambios sin guardar?",
+  "storymaker.code.reload_text": "Este archivo de código tiene cambios sin guardar. Al recargarlo se sustituyen por la versión guardada.",
+  "storymaker.stage.audio_error": "No se pudo cargar el audio de la vista previa.",
+  "storymaker.voice.sample_stop": "Detener la muestra",
+  "storymaker.music.tracks_failed": "No se pudieron cargar las pistas.",
+  "storymaker.music.volume_zero": "Sube el volumen por encima de 0 para generar música."
 }

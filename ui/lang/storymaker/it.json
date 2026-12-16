@@ -440,5 +440,17 @@
   "storymaker.agent.unchanged_scenes": "Invariate: {scenes}",
   "storymaker.agent.removed_scenes": "Rimosse: {scenes}",
   "storymaker.agent.restore_confirm": "Ripristinare il parlato? Le modifiche alla storia fatte da quando è stata resa muta andranno perse.",
-  "storymaker.agent.narration_faults": "Alcune parti del parlato sintetizzato hanno interruzioni o distorsione. Genera di nuovo la narrazione per riprovarle."
+  "storymaker.agent.narration_faults": "Alcune parti del parlato sintetizzato hanno interruzioni o distorsione. Genera di nuovo la narrazione per riprovarle.",
+  "storymaker.undo": "Annulla",
+  "storymaker.redo": "Ripristina",
+  "storymaker.side_panels": "Pannelli",
+  "storymaker.projects.creating": "Creazione…",
+  "storymaker.projects.deleting": "Eliminazione…",
+  "storymaker.agent.starting": "Avvio…",
+  "storymaker.code.reload_title": "Eliminare le modifiche non salvate?",
+  "storymaker.code.reload_text": "Questo file di codice ha modifiche non salvate. Il ricaricamento le sostituisce con la versione salvata.",
+  "storymaker.stage.audio_error": "Non è stato possibile caricare l'audio dell'anteprima.",
+  "storymaker.voice.sample_stop": "Interrompi il campione vocale",
+  "storymaker.music.tracks_failed": "Non è stato possibile caricare i brani.",
+  "storymaker.music.volume_zero": "Imposta il volume sopra 0 per generare la musica."
 }

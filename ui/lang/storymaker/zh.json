@@ -440,5 +440,17 @@
   "storymaker.agent.unchanged_scenes": "未修改：{scenes}",
   "storymaker.agent.removed_scenes": "已删除：{scenes}",
   "storymaker.agent.restore_confirm": "恢复语音？自静音以来对故事所做的更改将会丢失。",
-  "storymaker.agent.narration_faults": "合成语音的部分内容有中断或失真。请重新生成旁白以重试。"
+  "storymaker.agent.narration_faults": "合成语音的部分内容有中断或失真。请重新生成旁白以重试。",
+  "storymaker.undo": "撤销",
+  "storymaker.redo": "重做",
+  "storymaker.side_panels": "面板",
+  "storymaker.projects.creating": "正在创建…",
+  "storymaker.projects.deleting": "正在删除…",
+  "storymaker.agent.starting": "正在启动…",
+  "storymaker.code.reload_title": "放弃未保存的更改？",
+  "storymaker.code.reload_text": "此代码文件有未保存的更改。重新加载将用已保存的版本替换它们。",
+  "storymaker.stage.audio_error": "无法加载预览的音频。",
+  "storymaker.voice.sample_stop": "停止试听",
+  "storymaker.music.tracks_failed": "无法加载曲目。",
+  "storymaker.music.volume_zero": "将音量调到 0 以上才能生成音乐。"
 }

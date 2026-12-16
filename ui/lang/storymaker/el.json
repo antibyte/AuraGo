@@ -440,5 +440,17 @@
   "storymaker.agent.unchanged_scenes": "Δεν άλλαξαν: {scenes}",
   "storymaker.agent.removed_scenes": "Αφαιρέθηκαν: {scenes}",
   "storymaker.agent.restore_confirm": "Επαναφορά της ομιλίας; Οι αλλαγές στην ιστορία από τότε που αφαιρέθηκε η ομιλία θα χαθούν.",
-  "storymaker.agent.narration_faults": "Μέρη της συνθετικής ομιλίας έχουν διακοπές ή παραμόρφωση. Δημιουργήστε ξανά την αφήγηση για να τα δοκιμάσετε εκ νέου."
+  "storymaker.agent.narration_faults": "Μέρη της συνθετικής ομιλίας έχουν διακοπές ή παραμόρφωση. Δημιουργήστε ξανά την αφήγηση για να τα δοκιμάσετε εκ νέου.",
+  "storymaker.undo": "Αναίρεση",
+  "storymaker.redo": "Επανάληψη",
+  "storymaker.side_panels": "Πάνελ",
+  "storymaker.projects.creating": "Δημιουργία…",
+  "storymaker.projects.deleting": "Διαγραφή…",
+  "storymaker.agent.starting": "Έναρξη…",
+  "storymaker.code.reload_title": "Απόρριψη μη αποθηκευμένων αλλαγών;",
+  "storymaker.code.reload_text": "Αυτό το αρχείο κώδικα έχει μη αποθηκευμένες αλλαγές. Η επαναφόρτωση τις αντικαθιστά με την αποθηκευμένη έκδοση.",
+  "storymaker.stage.audio_error": "Ο ήχος της προεπισκόπησης δεν φορτώθηκε.",
+  "storymaker.voice.sample_stop": "Διακοπή δείγματος",
+  "storymaker.music.tracks_failed": "Τα κομμάτια δεν φορτώθηκαν.",
+  "storymaker.music.volume_zero": "Ρυθμίστε την ένταση πάνω από 0 για να δημιουργήσετε μουσική."
 }

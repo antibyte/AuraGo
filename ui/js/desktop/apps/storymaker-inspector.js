@@ -87,8 +87,9 @@
             return area;
         }
 
-        function field(labelKey, controlId, control, hint) {
-            return el('div', { class: 'stm-field' },
+        // group starts a new block in the panel: a rule above it separates the scene, what is said in it and who stands in it.
+        function field(labelKey, controlId, control, hint, group) {
+            return el('div', { class: 'stm-field' + (group ? ' stm-group' : '') },
                 el('label', { class: 'stm-label', for: controlId, text: t(labelKey) }),
                 control,
                 hint ? el('p', { class: 'stm-hint', text: hint }) : null);
@@ -143,8 +144,11 @@
                 body.appendChild(field('storymaker.inspector.environment', inst.domId('env'), controls.environment));
                 body.appendChild(field('storymaker.inspector.variant', inst.domId('variant'), controls.variant));
             }
+            // The scene itself first (place, time of day, transition into it), then what is said in it, then who and what stands in it.
+            controls.transition = transitionSelect(scene, index === 0);
+            body.appendChild(field('storymaker.inspector.transition', inst.domId('transition'), controls.transition, index === 0 ? t('storymaker.inspector.transition_first') : ''));
             controls.narration = narrationField(scene);
-            body.appendChild(field('storymaker.inspector.narration', inst.domId('narration'), controls.narration, t('storymaker.inspector.narration_hint')));
+            body.appendChild(field('storymaker.inspector.narration', inst.domId('narration'), controls.narration, t('storymaker.inspector.narration_hint'), true));
             const silent = el('input', { type: 'checkbox', id: inst.domId('silent'), dataset: { stm: 'scene-silent' } });
             silent.checked = scene.silent === true;
             silent.addEventListener('change', () => {
@@ -153,8 +157,6 @@
             });
             controls.silent = silent;
             body.appendChild(el('div', { class: 'stm-field' }, el('label', { class: 'stm-voice-check', for: inst.domId('silent') }, silent, el('span', { text: t('storymaker.inspector.silent') }))));
-            controls.transition = transitionSelect(scene, index === 0);
-            body.appendChild(field('storymaker.inspector.transition', inst.domId('transition'), controls.transition, index === 0 ? t('storymaker.inspector.transition_first') : ''));
             const duration = durationControls(scene);
             controls.durationMode = duration.mode;
             controls.durationSeconds = duration.seconds;
@@ -163,7 +165,7 @@
                 el('div', { class: 'stm-row' }, duration.mode, duration.seconds, el('span', { class: 'stm-muted', text: t('storymaker.inspector.seconds_unit') }))));
             if (!isCode) {
                 controls.items = itemsList(scene);
-                body.appendChild(el('div', { class: 'stm-field' }, el('span', { class: 'stm-label', text: t('storymaker.inspector.cast_props') }), controls.items));
+                body.appendChild(el('div', { class: 'stm-field stm-group' }, el('span', { class: 'stm-label', text: t('storymaker.inspector.cast_props') }), controls.items));
             }
             applyReadonly();
         }
@@ -175,9 +177,9 @@
             if (controls.durationSeconds) controls.durationSeconds.disabled = inst.readonly || controls.durationMode.value === 'auto';
         }
 
-        // Same scene, same kind: only the values move, and never under the user's hands.
-        function refresh(scene, index) {
-            const set = (control, value) => { if (control && document.activeElement !== control && control.value !== value) control.value = value; };
+        // Same scene, same kind: only the values move, and never under the user's hands (force moves them anyway: undo and redo).
+        function refresh(scene, index, force) {
+            const set = (control, value) => { if (control && (force || document.activeElement !== control) && control.value !== value) control.value = value; };
             set(controls.environment, scene.environment || '');
             set(controls.variant, scene.variant || 'day');
             set(controls.narration, scene.narration || '');
@@ -185,7 +187,7 @@
             if (controls.silent) controls.silent.checked = scene.silent === true;
             const duration = S.model.durationOf(scene);
             set(controls.durationMode, duration.auto ? 'auto' : 'fixed');
-            if (controls.durationSeconds && document.activeElement !== controls.durationSeconds) {
+            if (controls.durationSeconds && (force || document.activeElement !== controls.durationSeconds)) {
                 controls.durationSeconds.value = duration.auto ? controls.durationSeconds.value : String(duration.seconds);
                 controls.durationSeconds.disabled = inst.readonly || duration.auto;
             }
@@ -214,7 +216,20 @@
             }
         }
 
-        const off = [inst.bus.on('story', paint), inst.bus.on('selection', paint), inst.bus.on('readonly', paint), inst.bus.on('catalog', paint)];
+        // Undo and redo change the text under the user's hands: the fields follow, the one with the focus too, and the caret stays
+        // where it can.
+        function repaint() {
+            const before = controls.narration;
+            const focused = !!before && document.activeElement === before;
+            const caret = focused ? before.selectionStart : 0;
+            paint();
+            const area = controls.narration;
+            const scene = currentScene();
+            if (scene) refresh(scene, inst.selected, true);
+            if (focused && area) { const at = Math.min(caret, area.value.length); area.setSelectionRange(at, at); }
+        }
+
+        const off = [inst.bus.on('story', paint), inst.bus.on('selection', paint), inst.bus.on('readonly', paint), inst.bus.on('catalog', paint), inst.bus.on('history', repaint)];
         paint();
         return { el: root, paint, dispose() { off.forEach(fn => fn()); } };
     }
@@ -308,6 +323,13 @@
 
         function paint() {
             tabs.querySelectorAll('[data-kind]').forEach(button => button.setAttribute('aria-selected', String(button.dataset.kind === tab)));
+            // A card that is rebuilt under the keyboard (putting something into the scene repaints the grid) keeps the focus.
+            const active = grid.contains(document.activeElement) ? document.activeElement : null;
+            const focused = active ? { id: active.dataset.id, kind: active.dataset.kind } : null;
+            const refocus = () => {
+                const again = focused && Array.from(grid.children).map(item => item.firstChild).find(button => button && button.dataset.id === focused.id && button.dataset.kind === focused.kind);
+                if (again) again.focus();
+            };
             S.clear(grid);
             next.hidden = tab !== 'forma' || loading || (!more && !failed);
             if (tab === 'forma') {
@@ -315,12 +337,14 @@
                 models.forEach(model => grid.appendChild(card({ ...model, kind: 'forma', name: model.name + ' · v' + model.revision })));
                 empty.hidden = models.length > 0 && !loading && !importing && !failed;
                 empty.textContent = t(failed ? 'storymaker.library.forma_failed' : loading || importing ? 'storymaker.loading' : 'storymaker.library.forma_empty');
+                refocus();
                 return;
             }
             empty.textContent = t('storymaker.library.empty');
             const entries = S.model.entriesOf(inst.catalog, tab).filter(matches);
             entries.forEach(entry => grid.appendChild(card(entry)));
             empty.hidden = entries.length > 0;
+            refocus();
         }
 
         search.addEventListener('input', () => {

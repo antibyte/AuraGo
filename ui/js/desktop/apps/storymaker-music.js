@@ -9,6 +9,8 @@
     const ACTIVE = ['queued', 'running'];
     const DEFAULT_VOLUME = 0.25;
     const MIN_MUSIC_MS = 1000;
+    // The reason for a hidden Generate at volume 0.
+    const VOLUME_ZERO_KEY = 'storymaker.music.volume_zero';
     const MODE_KEYS = { none: 'storymaker.music.mode_none', generated: 'storymaker.music.mode_generated', file: 'storymaker.music.mode_file' };
     // MusicMoods of internal/storymaker/music.go, each with a literal key so that the guard test sees it.
     const MOODS = [
@@ -39,6 +41,7 @@
         let startDetail = '';      // the server's own reason for a refused start, shown under startError
         let answerDue = false;     // a finished job asked for a fresh answer, so the old one says nothing yet
         let tracksAsked = false;
+        let tracksFailed = false;
         let tracks = [];
         let modesKey = '';
         let tracksKey = '';
@@ -64,12 +67,16 @@
         const fileField = el('div', { class: 'stm-field' }, fileName, chooseButton);
         const trackSelect = el('select', { class: 'stm-select', id: inst.domId('music-track'), dataset: { stm: 'music-track' } });
         const trackField = field('storymaker.music.track', inst.domId('music-track'), trackSelect);
+        const tracksErrorText = el('p', { class: 'stm-hint stm-music-bad', role: 'alert', hidden: true, dataset: { stm: 'music-tracks-error' }, text: t('storymaker.music.tracks_failed') });
+        const tracksRetry = el('button', { type: 'button', class: 'stm-btn', hidden: true, dataset: { stm: 'music-tracks-retry' }, onClick: () => retryTracks() }, icon('refresh'), el('span', { text: t('storymaker.retry') }));
         const volumeInput = el('input', { class: 'stm-input', type: 'range', min: '0', max: '1', step: '0.05', id: inst.domId('music-volume'), dataset: { stm: 'music-volume' } });
-        const volumeField = field('storymaker.music.volume', inst.domId('music-volume'), volumeInput);
+        const volumeValue = el('span', { class: 'stm-hint', dataset: { stm: 'music-volume-value' } });
+        const volumeField = field('storymaker.music.volume', inst.domId('music-volume'), el('div', { class: 'stm-actions' }, volumeInput, volumeValue));
+        const volumeZero = el('p', { class: 'stm-hint', hidden: true, dataset: { stm: 'music-volume-zero' } });
         const status = el('div', { class: 'stm-music-status', role: 'status', dataset: { stm: 'music-status' } });
         const cancelButton = el('button', { type: 'button', class: 'stm-btn', hidden: true, dataset: { stm: 'music-cancel' }, onClick: () => cancel() }, icon('stop'), el('span', { text: t('storymaker.music.cancel') }));
         const root = el('section', { class: 'stm-music', ariaLabel: t('storymaker.side_music'), dataset: { stm: 'music' } },
-            field('storymaker.music.mode', inst.domId('music-mode'), modeSelect), notConfigured, moodField, promptField, summary, tooLong, generateButton, fileField, trackField, volumeField, status, cancelButton);
+            field('storymaker.music.mode', inst.domId('music-mode'), modeSelect), notConfigured, moodField, promptField, summary, tooLong, generateButton, fileField, trackField, tracksErrorText, tracksRetry, volumeField, volumeZero, status, cancelButton);
 
         function music() {
             const value = inst.story && inst.story.music;
@@ -94,6 +101,10 @@
         function refreshAnswer() {
             answerDue = true;
             if (typeof inst.refreshAudio === 'function') inst.refreshAudio();
+        }
+        function setText(node, text) {
+            const next = String(text == null ? '' : text);
+            if (node.textContent !== next) node.textContent = next;
         }
 
         // story.music belongs to the story, not to a scene, so it goes through editStory, which refuses read-only itself.
@@ -120,15 +131,27 @@
         }
 
         async function loadTracks() {
-            if (tracksAsked) return;
+            if (tracksAsked || disposed) return;
             tracksAsked = true;
+            tracksFailed = false;
             try {
                 const body = await inst.api.noisemakerTracks();
+                if (disposed) return;
                 tracks = body && Array.isArray(body.items) ? body.items : [];
             } catch (err) {
-                if (err && err.aborted) return;
+                if (disposed) return;
+                if (err && err.aborted) { tracksAsked = false; return; }
                 tracks = [];
+                tracksFailed = true;
             }
+            paint();
+        }
+
+        // A failed track list offers a retry that clears the once-only flag of loadTracks.
+        function retryTracks() {
+            if (disposed) return;
+            tracksAsked = false;
+            tracksFailed = false;
             paint();
         }
 
@@ -230,49 +253,66 @@
             return S.errors.describeJob(t, job.error);
         }
 
-        function retryButton() {
-            return el('button', { type: 'button', class: 'stm-btn', dataset: { stm: 'music-retry' }, disabled: inst.readonly || null, onClick: () => { job = null; requestedFor = ''; startError = ''; paint(); } }, icon('refresh'), el('span', { text: t('storymaker.retry') }));
-        }
+        // Stable status children: a repaint changes only text and which nodes are attached, so buttons keep their focus.
+        const runText = el('p', { class: 'stm-hint' });
+        const runProgress = el('progress', { class: 'stm-progress', max: '1', value: '0', ariaLabel: t('storymaker.music.running') });
+        const readError = el('p', { class: 'stm-hint stm-music-bad', dataset: { stm: 'music-read-error' } });
+        const readRetry = el('button', { type: 'button', class: 'stm-btn', dataset: { stm: 'music-read-retry' }, onClick: () => inst.refreshAudio() }, el('span', { text: t('storymaker.retry') }));
+        const missingText = el('p', { class: 'stm-hint stm-music-bad', dataset: { stm: 'music-missing' } });
+        const jobText = el('p', { class: 'stm-hint stm-music-bad' });
+        const jobDetail = el('code', { class: 'stm-cap-issue' });
+        const startErrorText = el('p', { class: 'stm-hint stm-music-bad' });
+        const refusalDetail = el('code', { class: 'stm-cap-issue', dataset: { stm: 'music-refusal-detail' } });
+        const retry = el('button', { type: 'button', class: 'stm-btn', dataset: { stm: 'music-retry' }, onClick: () => { job = null; requestedFor = ''; startError = ''; paint(); } }, icon('refresh'), el('span', { text: t('storymaker.retry') }));
+        const unpreparedText = el('p', { class: 'stm-hint', dataset: { stm: 'music-unprepared' } });
+        const readyText = el('p', { class: 'stm-hint' });
+        const levelNote = el('p', { class: 'stm-hint', dataset: { stm: 'music-level-note' }, text: t('storymaker.music.preview_level_note') });
+        let shown = [];
+        let progressText = '';
 
         function paintStatus(m, answer, issue) {
-            S.clear(status);
+            const want = [];
+            const add = (node, text) => { setText(node, text); want.push(node); };
             if (isActive()) {
                 const fraction = Number.isFinite(job.progress) ? S.clamp(job.progress, 0, 1) : 0;
-                status.appendChild(el('p', { class: 'stm-hint', text: t('storymaker.music.running') }));
-                status.appendChild(el('progress', { class: 'stm-progress', max: '1', value: String(fraction), ariaLabel: t('storymaker.music.running') }));
-                return;
+                add(runText, t('storymaker.music.running'));
+                const value = String(fraction);
+                if (value !== progressText) { progressText = value; runProgress.setAttribute('value', value); }
+                want.push(runProgress);
+            } else if (m.mode === 'none') {
+                // No music source chosen: nothing to say.
+            } else if (!answer && inst.audioError) {
+                // A failed first read must not look like an empty answer: the reason and a way to read again.
+                add(readError, S.errors.describe(t, inst.audioError));
+                want.push(readRetry);
+            } else if (issue === 'source_missing' && m.mode === 'file') {
+                add(missingText, t('storymaker.music.source_missing', { source: String(m.file || m.track || '') }));
+            } else if (job && job.status !== 'succeeded') {
+                add(jobText, jobFailureText());
+                if (job.status === 'failed' && job.error && job.error.message) add(jobDetail, String(job.error.message).slice(0, 600));
+                if (m.mode === 'file') { retry.disabled = !!inst.readonly; want.push(retry); }
+            } else if (startError) {
+                add(startErrorText, startError);
+                if (startDetail) add(refusalDetail, startDetail.slice(0, 600));
+                if (m.mode === 'file') { retry.disabled = !!inst.readonly; want.push(retry); }
+            } else if (m.mode === 'file' && requestedFor && requestedFor === sourceOf(m) && !starting && !answerDue && answer && !answer.music && !issue && volumeOf(m) > 0) {
+                // A file replaced on disk has a new key: the answer names no music and no issue, and this source already had its one job, so only a click starts another.
+                add(unpreparedText, t('storymaker.export.missing_music'));
+                retry.disabled = !!inst.readonly;
+                want.push(retry);
+            } else {
+                if (answer && answer.music) add(readyText, t('storymaker.music.ready', { seconds: S.format.seconds(answer.music.duration_ms / 1000) }));
+                if (answer && answer.music && !Number.isFinite(answer.music.loudness_i)) want.push(levelNote);
             }
-            if (m.mode === 'none') return;
-            // A failed first read must not look like an empty answer: the reason and a way to read again.
-            if (!answer && inst.audioError) {
-                status.appendChild(el('p', { class: 'stm-hint stm-music-bad', dataset: { stm: 'music-read-error' }, text: S.errors.describe(t, inst.audioError) }));
-                status.appendChild(el('button', { type: 'button', class: 'stm-btn', dataset: { stm: 'music-read-retry' }, onClick: () => inst.refreshAudio() }, el('span', { text: t('storymaker.retry') })));
-                return;
-            }
-            if (issue === 'source_missing' && m.mode === 'file') {
-                status.appendChild(el('p', { class: 'stm-hint stm-music-bad', dataset: { stm: 'music-missing' }, text: t('storymaker.music.source_missing', { source: String(m.file || m.track || '') }) }));
-                return;
-            }
-            if (job && job.status !== 'succeeded') {
-                status.appendChild(el('p', { class: 'stm-hint stm-music-bad', text: jobFailureText() }));
-                if (job.status === 'failed' && job.error && job.error.message) status.appendChild(el('code', { class: 'stm-cap-issue', text: String(job.error.message).slice(0, 600) }));
-                if (m.mode === 'file') status.appendChild(retryButton());
-                return;
-            }
-            if (startError) {
-                status.appendChild(el('p', { class: 'stm-hint stm-music-bad', text: startError }));
-                if (startDetail) status.appendChild(el('code', { class: 'stm-cap-issue', dataset: { stm: 'music-refusal-detail' }, text: startDetail.slice(0, 600) }));
-                if (m.mode === 'file') status.appendChild(retryButton());
-                return;
-            }
-            // A file replaced on disk has a new key: the answer names no music and no issue, and this source already had its one job, so only a click starts another.
-            if (m.mode === 'file' && requestedFor && requestedFor === sourceOf(m) && !starting && !answerDue && answer && !answer.music && !issue && volumeOf(m) > 0) {
-                status.appendChild(el('p', { class: 'stm-hint', dataset: { stm: 'music-unprepared' }, text: t('storymaker.export.missing_music') }));
-                status.appendChild(retryButton());
-                return;
-            }
-            if (answer && answer.music) status.appendChild(el('p', { class: 'stm-hint', text: t('storymaker.music.ready', { seconds: S.format.seconds(answer.music.duration_ms / 1000) }) }));
-            if (answer && answer.music && !Number.isFinite(answer.music.loudness_i)) status.appendChild(el('p', { class: 'stm-hint', dataset: { stm: 'music-level-note' }, text: t('storymaker.music.preview_level_note') }));
+            shown.forEach(node => { if (want.indexOf(node) < 0) status.removeChild(node); });
+            // A node that comes back goes in front of the next one that is already attached, so the order of want holds without
+            // moving a node that may hold the focus.
+            want.forEach((node, index) => {
+                if (shown.indexOf(node) >= 0) return;
+                const next = want.slice(index + 1).find(later => shown.indexOf(later) >= 0);
+                if (next) status.insertBefore(node, next); else status.appendChild(node);
+            });
+            shown = want;
         }
 
         function paint() {
@@ -292,10 +332,12 @@
             promptBox.disabled = inst.readonly;
             if (document.activeElement !== volumeInput) volumeInput.value = String(volumeOf(m));
             volumeInput.disabled = inst.readonly;
+            setText(volumeValue, S.format.percent(volumeInput.value));
             notConfigured.hidden = !generated || configured;
             moodField.hidden = !generated || !configured;
             promptField.hidden = !generated || !configured;
             const offer = generated && configured && !!answer && !answer.music && volumeOf(m) > 0 && !isActive();
+            const volumeZeroBlocked = generated && configured && !!answer && !answer.music && volumeOf(m) <= 0 && !isActive();
             summary.hidden = !offer;
             summary.textContent = t('storymaker.music.generate_summary', { mood: moodLabel(m.mood), prompt: m.prompt || '-' });
             const over = overLimit();
@@ -303,6 +345,8 @@
             tooLong.textContent = over ? t('storymaker.export.blocked_too_long', { max: S.format.seconds(over) }) : '';
             generateButton.hidden = !offer;
             generateButton.disabled = inst.readonly || starting || !durationMs() || over > 0;
+            volumeZero.hidden = !volumeZeroBlocked;
+            if (volumeZeroBlocked) setText(volumeZero, t(VOLUME_ZERO_KEY));
             fileField.hidden = !fromFile;
             fileName.hidden = !m.file;
             fileName.textContent = String(m.file || '');
@@ -310,6 +354,9 @@
             chooseLabel.textContent = issue === 'source_missing' ? t('storymaker.music.choose_other') : t('storymaker.music.choose_file');
             trackField.hidden = !fromFile;
             trackSelect.disabled = inst.readonly;
+            const tracksProblem = fromFile && tracksFailed;
+            tracksErrorText.hidden = !tracksProblem;
+            tracksRetry.hidden = !tracksProblem;
             volumeField.hidden = m.mode === 'none' || !m.mode;
             if (fromFile) {
                 loadTracks();
@@ -334,6 +381,7 @@
         trackSelect.addEventListener('change', () => editMusic(next => {
             if (trackSelect.value) { next.track = trackSelect.value; delete next.file; } else delete next.track;
         }, true));
+        volumeInput.addEventListener('input', () => { setText(volumeValue, S.format.percent(volumeInput.value)); });
         volumeInput.addEventListener('change', () => editMusic(next => { next.volume = S.clamp(volumeInput.value, 0, 1); }, true));
 
         const off = [

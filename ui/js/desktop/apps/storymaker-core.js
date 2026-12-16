@@ -1,7 +1,7 @@
-// Storymaker app core: the shared namespace window.StorymakerParts (S), the DOM builder S.el, the icon set, the cleanup bag,
-// the event bus, formatters and the mapping from API errors to sentences. Everything that reaches the page goes through
-// el() as text: there is deliberately no html option, no innerHTML and no template string with data in any storymaker file
-// (a guard test greps for it). Loaded first; the other modules hang their parts on S. Classic script.
+// Storymaker app core: the shared namespace window.StorymakerParts (S), the DOM builder S.el, the icon set, the tablist helper,
+// the cleanup bag, the event bus, the undo history, formatters and the mapping from API errors to sentences. Everything that
+// reaches the page goes through el() as text: there is deliberately no html option, no innerHTML and no template string with
+// data in any storymaker file (a guard test greps for it). Loaded first; the other modules hang their parts on S. Classic script.
 (function () {
     'use strict';
 
@@ -83,7 +83,10 @@
         copy: { d: ['M9 9h11v11H9z', 'M5 15V4h11'] },
         lock: { d: ['M6 11h12v9H6z', 'M9 11V8a3 3 0 0 1 6 0v3'] },
         sliders: { d: ['M4 7h10', 'M18 7h2', 'M4 17h2', 'M10 17h10', 'M14 5v4', 'M6 15v4'] },
-        sparkle: { d: ['M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z'] }
+        sparkle: { d: ['M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z'] },
+        undo: { d: ['M9 14L4 9l5-5', 'M4 9h10a6 6 0 0 1 0 12h-3'] },
+        redo: { d: ['M15 14l5-5-5-5', 'M20 9H10a6 6 0 0 0 0 12h3'] },
+        grip: { d: ['M9 6h.01', 'M15 6h.01', 'M9 12h.01', 'M15 12h.01', 'M9 18h.01', 'M15 18h.01'] }
     };
 
     function icon(name, className) {
@@ -104,6 +107,52 @@
             svg.appendChild(path);
         });
         return svg;
+    }
+
+    // A tablist with its panels: ids, aria-controls, a roving tabindex and arrow keys (Home and End too). select(name) moves the
+    // selection and tells onSelect unless quiet; what a tab shows or hides stays the caller's business, so a panel that is hidden
+    // by a stylesheet is still wired. spec: {hook, label, className, current, tabs: [{name, label, glyph, panel}]}.
+    function createTabs(domId, spec, onSelect) {
+        const prefix = suffix => domId(spec.hook + '-' + suffix);
+        const buttons = spec.tabs.map(tab => {
+            const button = el('button', {
+                type: 'button', class: 'stm-tab', role: 'tab', id: prefix('tab-' + tab.name), title: tab.label,
+                dataset: { stm: spec.hook, tab: tab.name }, ariaControls: tab.panel ? prefix('panel-' + tab.name) : null,
+                onClick: () => select(tab.name)
+            }, tab.glyph ? icon(tab.glyph) : null, el('span', { text: tab.label }));
+            if (tab.panel) {
+                tab.panel.id = prefix('panel-' + tab.name);
+                tab.panel.setAttribute('role', 'tabpanel');
+                tab.panel.setAttribute('aria-labelledby', button.id);
+            }
+            return button;
+        });
+        const list = el('div', { class: 'stm-tabs' + (spec.className ? ' ' + spec.className : ''), role: 'tablist', ariaLabel: spec.label }, buttons);
+        function mark(name) {
+            buttons.forEach(button => {
+                const on = button.dataset.tab === name;
+                button.setAttribute('aria-selected', String(on));
+                button.tabIndex = on ? 0 : -1;
+            });
+        }
+        function select(name, quiet) {
+            mark(name);
+            if (!quiet && onSelect) onSelect(name);
+        }
+        list.addEventListener('keydown', event => {
+            const index = buttons.indexOf(document.activeElement);
+            if (index < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+            const last = buttons.length - 1;
+            const next = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? (index + 1) % buttons.length
+                : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? (index + last) % buttons.length
+                    : event.key === 'Home' ? 0 : event.key === 'End' ? last : -1;
+            if (next < 0) return;
+            event.preventDefault();
+            buttons[next].focus();
+            select(buttons[next].dataset.tab);
+        });
+        mark(spec.current);
+        return { el: list, buttons, mark, select };
     }
 
     // ---- lifecycle ----------------------------------------------------------------------------------------------------------
@@ -181,6 +230,33 @@
         return wrapped;
     }
 
+    // The undo history of the editor: story texts, newest last. record(before, key) keeps one step for a burst of edits that share
+    // a key (typing in one field) and drops the redo steps; undo(current) and redo(current) answer the text to move to, '' when
+    // there is nothing to do. A key-less edit is always a step of its own.
+    function createHistory(limit, mergeMs) {
+        const undoStack = [], redoStack = [];
+        const max = limit > 0 ? limit : 100;
+        const mergeWindow = mergeMs > 0 ? mergeMs : 900;
+        let key = '', at = 0;
+        return {
+            record(before, mergeKey) {
+                const now = Date.now();
+                if (!(undoStack.length && mergeKey && mergeKey === key && now - at < mergeWindow)) {
+                    undoStack.push(before);
+                    if (undoStack.length > max) undoStack.shift();
+                }
+                redoStack.length = 0;
+                key = mergeKey || '';
+                at = now;
+            },
+            undo(current) { if (!undoStack.length) return ''; if (redoStack.length >= max) redoStack.shift(); redoStack.push(current); key = ''; return undoStack.pop(); },
+            redo(current) { if (!redoStack.length) return ''; if (undoStack.length >= max) undoStack.shift(); undoStack.push(current); key = ''; return redoStack.pop(); },
+            clear() { undoStack.length = 0; redoStack.length = 0; key = ''; at = 0; },
+            canUndo() { return undoStack.length > 0; },
+            canRedo() { return redoStack.length > 0; }
+        };
+    }
+
     function clamp(value, min, max) {
         const n = Number(value);
         if (!Number.isFinite(n)) return min;
@@ -203,6 +279,16 @@
     function locale() {
         const lang = (typeof window !== 'undefined' && window.SYSTEM_LANG) || (document.documentElement && document.documentElement.lang) || 'en';
         return String(lang || 'en');
+    }
+
+    // The name of a language in the current locale ("de" -> "Deutsch" in German); the bare code when the browser has no names.
+    function languageName(code) {
+        const tag = String(code || '').trim();
+        if (!tag) return '';
+        try {
+            const name = new Intl.DisplayNames([locale()], { type: 'language' }).of(tag);
+            return name && name !== tag ? name : tag;
+        } catch (_) { return tag; }
     }
 
     const format = {
@@ -346,9 +432,12 @@
     S.el = el;
     S.clear = clear;
     S.icon = icon;
+    S.createTabs = createTabs;
     S.bag = bag;
     S.createBus = createBus;
     S.debounce = debounce;
+    S.createHistory = createHistory;
+    S.languageName = languageName;
     S.clamp = clamp;
     S.uuid = uuid;
     S.format = format;

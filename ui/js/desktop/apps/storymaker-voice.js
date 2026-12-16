@@ -92,7 +92,8 @@
         const generate = el('button', { type: 'button', class: 'stm-btn stm-btn-primary', dataset: { stm: 'narration-generate' }, onClick: () => start() }, icon('sparkle'), generateLabel);
         const cancelButton = el('button', { type: 'button', class: 'stm-btn', hidden: true, dataset: { stm: 'narration-cancel' }, onClick: () => cancel() }, icon('stop'), el('span', { text: t('storymaker.voice.cancel') }));
         const captions = el('input', { type: 'checkbox', id: inst.domId('captions'), dataset: { stm: 'captions-toggle' }, onChange: () => toggleCaptions() });
-        const marker = el('div', { class: 'stm-no-audio', role: 'status', hidden: true, dataset: { stm: 'no-audio' } }, icon('alert'), el('span', { text: t('storymaker.voice.no_audio') }));
+        // A real control, so the warning leads to the voice panel instead of only naming the gap.
+        const marker = el('button', { type: 'button', class: 'stm-no-audio', hidden: true, ariaLabel: t('storymaker.voice.no_audio'), dataset: { stm: 'no-audio' }, onClick: () => { if (typeof inst.showPanel === 'function') inst.showPanel('voice'); } }, icon('alert'), el('span', { text: t('storymaker.voice.no_audio') }));
         const readRetry = el('button', { type: 'button', class: 'stm-btn', hidden: true, dataset: { stm: 'narration-read-retry' }, onClick: () => inst.refreshAudio() }, el('span', { text: t('storymaker.retry') }));
         const root = el('div', { class: 'stm-voice-status', dataset: { stm: 'narration-status' } },
             el('span', { class: 'stm-label', text: t('storymaker.voice.status_title') }),
@@ -239,6 +240,7 @@
         let savedText = '';
         let replacedLanguage = '';
         let disposed = false;
+        let samplePlaying = false;
 
         function field(labelKey, control, stm) {
             return el('div', { class: 'stm-field', dataset: { stm } },
@@ -257,8 +259,12 @@
         const notTested = el('span', { class: 'stm-badge', hidden: true, dataset: { stm: 'voice-not-tested' }, text: t('storymaker.voice.not_tested') });
         const note = el('p', { class: 'stm-hint', hidden: true, dataset: { stm: 'voice-note' } });
         const apply = el('button', { type: 'button', class: 'stm-btn stm-btn-primary', dataset: { stm: 'voice-apply' }, onClick: () => writeVoice() }, icon('check'), el('span', { text: t('storymaker.voice.apply') }));
-        const audition = el('button', { type: 'button', class: 'stm-btn', dataset: { stm: 'voice-audition' }, onClick: () => playSample() }, icon('play'), el('span', { text: t('storymaker.voice.audition') }));
+        const auditionLabel = el('span', { text: t('storymaker.voice.audition') });
+        const audition = el('button', { type: 'button', class: 'stm-btn', dataset: { stm: 'voice-audition' }, onClick: () => playSample() }, icon('play'), auditionLabel);
         const player = el('audio', { preload: 'none', dataset: { stm: 'voice-audio' } });
+        player.addEventListener('ended', () => setSamplePlaying(false));
+        player.addEventListener('error', () => setSamplePlaying(false));
+        player.addEventListener('pause', () => setSamplePlaying(false));
         const form = el('div', { class: 'stm-voice-form', hidden: true, dataset: { stm: 'voice-form' } },
             field('storymaker.voice.provider', providerSelect, 'voice-provider-field'),
             languageSelectField, languageInputField, voiceSelectField, voiceInputField,
@@ -342,7 +348,8 @@
             const base = languageBase(draft.language);
             languagesOf(provider).forEach(code => {
                 const value = languageBase(code) === base ? draft.language : code;
-                languageSelect.appendChild(el('option', { value, text: value }));
+                const label = typeof S.languageName === 'function' ? S.languageName(code) : code;
+                languageSelect.appendChild(el('option', { value, text: label }));
             });
             languageSelect.value = draft.language;
         }
@@ -425,15 +432,28 @@
             }, { immediate: true });
         }
 
+        // The button shows a stop state while the sample sounds, and the preview pauses first so both never overlap.
+        function setSamplePlaying(on) {
+            samplePlaying = !!on;
+            auditionLabel.textContent = t(samplePlaying ? 'storymaker.voice.sample_stop' : 'storymaker.voice.audition');
+        }
+
         function playSample() {
             if (audition.disabled) return;
+            if (samplePlaying) {
+                player.pause();
+                setSamplePlaying(false);
+                return;
+            }
             const piece = firstPiece(inst.story, inst.audioInfo);
             if (!piece) return;
             const url = inst.api.narrationUrl(inst.projectId, piece.hash, piece.ext);
             if (!url) { inst.notify(t('storymaker.voice.audition_failed'), 'error'); return; }
+            if (typeof inst.pause === 'function') inst.pause();
             player.src = url;
+            setSamplePlaying(true);
             const playing = player.play();
-            if (playing && typeof playing.catch === 'function') playing.catch(() => inst.notify(t('storymaker.voice.audition_failed'), 'error'));
+            if (playing && typeof playing.catch === 'function') playing.catch(() => { setSamplePlaying(false); inst.notify(t('storymaker.voice.audition_failed'), 'error'); });
         }
 
         // A story changed elsewhere (the Code tab, a reload) restarts the draft. Anything else keeps the controls, so typing and an open select survive an autosave.
@@ -479,6 +499,7 @@
                 player.pause();
                 player.removeAttribute('src');
                 player.load();
+                setSamplePlaying(false);
             }
         };
     }
