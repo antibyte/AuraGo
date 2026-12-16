@@ -28,7 +28,16 @@ export const SC01_TIMES_STEP = Object.freeze([0, LEAD_TIMES[0]]);               
 export const REST_MS = Object.freeze([60, 100, 200, 400]);                               // sc01 "after a rest" check
 export const REST_F0 = Object.freeze([55, 110, 440]);
 export const REST_FIRST = Object.freeze({ o: 38, eh1: 2 });                              // utterance 1 before the rest
-export const GAIN_F0 = Object.freeze([40, 56.5685, 80, 113.137, 160, 226.274, 320, 452.548, 640, 905.097, 1000]);
+// Gain grid (plan 3, Task 2, gain decision 2026-12-15): every semitone 440 * 2^(n/12), n = -42..15 (38.9..1046.5 Hz, 58 points),
+// so the grid covers every chip range (40..1000 Hz) and holds 110 Hz exactly. All chips share it; a chip is measured at every
+// point, also outside its own range (as plan 1 did), so the table has a value for every point.
+export const GAIN_F0 = Object.freeze(Array.from({ length: 58 }, (_, k) => Math.round(440 * Math.pow(2, (k - 42) / 12) * 1e4) / 1e4));
+// The vowels whose mean level makes the gain table: front, open, back, rounded, central, r-coloured (8 per chip).
+export const GAIN_VOWELS = Object.freeze({
+  al2: Object.freeze({ IY: 19, EH: 7, AE: 26, AA: 24, AO: 23, UW2: 31, AX: 15, ER1: 51 }),
+  sc01: Object.freeze({ E: 44, EH1: 2, AE: 46, AH1: 21, AW: 61, OO: 23, UH: 51, ER: 58 }),
+  ti99: Object.freeze(['IY', 'EH', 'AE', 'AA', 'AO', 'UW', 'AH', 'ER'])
+});
 export const SPREAD_LIMIT = 88;       // output samples (2 ms), plan 0 section 7.1
 export const SC01_REST_ERROR_LIMIT = 176;
 export const SC01_ERROR_LIMIT = 176;  // sc01: largest error from the midpoint at clock 0 (4 ms); scales with 2^(-clock/12)
@@ -45,6 +54,7 @@ function loadUmd(rel) {
 }
 
 export const Abi = loadUmd('ui/js/desktop/apps/synth-studio-speech-abi.js');
+const Ti99 = loadUmd('ui/js/desktop/apps/synth-studio-speech-ti99.js');
 const EV = Abi.EV;
 
 export const loadEngine = () => Abi.instantiateSync(fs.readFileSync(path.join(VENDOR, 'speech.wasm')));
@@ -84,6 +94,46 @@ export function vowelEvents(chip, f0, t) {
     ev.push({ time: t, kind: EV.STOP });
   }
   return ev;
+}
+
+// A sustained single vowel for the gain grid: AL2 and SC-01 by allophone code, ti99 by the allophone's own table frame
+// (pitch index from 110 Hz; the F0 event overrides it).
+export function gainEvents(chip, vowel, f0, t, model) {
+  const ev = [{ time: 0, kind: EV.F0, value: f0 }];
+  if (chip === 'al2') {
+    for (let i = 0; i < 32; i++) ev.push({ time: t, kind: EV.PHONE, code: GAIN_VOWELS.al2[vowel] });
+  } else if (chip === 'sc01') {
+    ev.push({ time: t, kind: EV.PHONE, code: GAIN_VOWELS.sc01[vowel] });
+    for (let i = 0; i < 7; i++) ev.push({ time: t, kind: EV.PHONE_WAIT, code: GAIN_VOWELS.sc01[vowel] });
+  } else {
+    const frame = Ti99.frames(model, [{ phone: vowel, ms: 25, voiced: true, hz: 110 }], { clock: 0 })[0];
+    for (let i = 0; i < 96; i++) ev.push({ time: t, kind: EV.FRAME, p: frame });
+    ev.push({ time: t, kind: EV.STOP });
+  }
+  return ev;
+}
+
+// Levels in dB per chip, vowel and gain grid point: { chip: { vowels: [names], db: [[per f0]] } }.
+export function gainLevels(eng, roms) {
+  const T = LEAD_TIMES[0];
+  const model = Ti99.prepare(JSON.parse(fs.readFileSync(path.join(VENDOR, 'ti99-phones.json'), 'utf8')), eng.tables());
+  const out = {};
+  for (const chip of CHIPS) {
+    const vowels = Array.isArray(GAIN_VOWELS[chip]) ? GAIN_VOWELS[chip] : Object.keys(GAIN_VOWELS[chip]);
+    out[chip] = { vowels, db: vowels.map((v) => GAIN_F0.map((f0) => levelDb(renderVoice(eng, roms, chip, gainEvents(chip, v, f0, T, model), at(T, SUSTAIN[1]) + 64).x, at(T, SUSTAIN[0]), at(T, SUSTAIN[1])))) };
+  }
+  return out;
+}
+
+// The gain table is the mean level in dB over the vowels, as the difference from the mean at 110 Hz.
+export function gainTable(levels) {
+  const refAt = GAIN_F0.indexOf(110);
+  const table = {};
+  for (const chip of CHIPS) {
+    const mean = GAIN_F0.map((_, i) => levels[chip].db.reduce((a, row) => a + row[i], 0) / levels[chip].db.length);
+    table[chip] = mean.map((v) => round2(mean[refAt] - v));
+  }
+  return table;
 }
 
 // The sc01 lag fixture: a running utterance holds PA0, then the vowel is written at t.
@@ -210,7 +260,7 @@ export function restLead(eng, roms, firstCode, f0, restMs) {
   return leadAt(eng, roms, 'sc01', ev, t);
 }
 
-export function measureAll(eng, roms) {
+export function measureAll(eng, roms, extra) {
   const m = {
     schema: 1, engineVersion: Abi.ENGINE_VERSION, leadSamples: {}, leadSpreadSamples: {}, leadByClock: {}, leadErrorSamples: {},
     leadErrorByClockSamples: { sc01: {} }, leadRestSamples: {}, lagSamples: {}, lagSpreadSamples: {},
@@ -257,12 +307,9 @@ export function measureAll(eng, roms) {
   const lagWide = lags.slice();
   for (const f0 of SC01_GRID_CLOCK) if (!LEAD_F0.includes(f0)) for (const t of LEAD_TIMES) lagWide.push(leadAt(eng, roms, 'sc01', lagEvents(f0, t), t));
   m.lagSpreadSamples.sc01 = Math.max(...lagWide) - Math.min(...lagWide);
-  const T = LEAD_TIMES[0];
-  for (const chip of CHIPS) {
-    const level = (f0) => levelDb(renderVoice(eng, roms, chip, vowelEvents(chip, f0, T), at(T, SUSTAIN[1]) + 64).x, at(T, SUSTAIN[0]), at(T, SUSTAIN[1]));
-    const ref = level(110);
-    m.gain[chip] = GAIN_F0.map((f0) => round2(ref - level(f0)));
-  }
+  const levels = gainLevels(eng, roms);
+  if (extra) extra.gainLevels = levels;
+  Object.assign(m.gain, gainTable(levels));
   for (const chip of ['al2', 'sc01']) {
     const rate = Abi.nativeRate(chip, 0);
     m.durMs[chip] = [];
@@ -277,6 +324,32 @@ export function measureAll(eng, roms) {
   m.native.ti99Idx40Hz = round2(pitchOf(eng, roms, 'ti99', 0));
   m.native.sc01Formula = sc.formulaHz > 0 && Math.abs(sc.f0 / sc.formulaHz - 1) <= 0.01;
   return m;
+}
+
+// D6 report: with the table applied, the mean over the vowels is flat by construction at every grid point; what is left is
+// each single vowel against its own 110 Hz level, and the mean at semitones between grid points (linear in log f0).
+const CHIP_RANGE = { ti99: [40, 800], sc01: [50, 800], al2: [40, 1000] };
+// Regression guard (controller decision 2026-12-16): a single vowel stays within this many dB of its own 110 Hz level over the chip's range.
+export const GAIN_VOWEL_LIMIT = Object.freeze({ al2: 3, ti99: 17, sc01: 17 });
+export function gainReport(levels, gain) {
+  const refAt = GAIN_F0.indexOf(110);
+  const lines = [];
+  let ok = true;
+  for (const chip of CHIPS) {
+    const [lo, hi] = CHIP_RANGE[chip];
+    let worstV = { dev: 0 }, worstMean = { dev: 0 };
+    levels[chip].db.forEach((row, vi) => GAIN_F0.forEach((f0, i) => {
+      if (f0 < lo * 0.99 || f0 > hi * 1.01) return;
+      const dev = row[i] + gain[chip][i] - row[refAt];
+      if (Math.abs(dev) > Math.abs(worstV.dev)) worstV = { dev, vowel: levels[chip].vowels[vi], f0 };
+      const mean = levels[chip].db.reduce((a, r) => a + r[i], 0) / levels[chip].db.length;
+      const md = mean + gain[chip][i] - levels[chip].db.reduce((a, r) => a + r[refAt], 0) / levels[chip].db.length;
+      if (Math.abs(md) > Math.abs(worstMean.dev)) worstMean = { dev: md, f0 };
+    }));
+    if (Math.abs(worstV.dev) > GAIN_VOWEL_LIMIT[chip]) { ok = false; lines.push('GAIN GUARD FAILS ' + chip + ': a single vowel is ' + worstV.dev.toFixed(2) + ' dB off (limit ' + GAIN_VOWEL_LIMIT[chip] + ' dB)'); }
+    lines.push('D6 ' + chip + ' (' + lo + '..' + hi + ' Hz, vowels ' + levels[chip].vowels.join(' ') + '): worst mean ' + worstMean.dev.toFixed(2) + ' dB at ' + (worstMean.f0 || 0) + ' Hz; worst single vowel ' + worstV.dev.toFixed(2) + ' dB (' + worstV.vowel + ' at ' + worstV.f0 + ' Hz)');
+  }
+  return Object.assign(lines, { ok });
 }
 
 // Plan 0 section 7.1 lead gate. ti99 and al2: spread <= 88 samples, and the lead at clock +-12 within 88 samples (2 ms)
@@ -331,12 +404,15 @@ export function formatJson(obj) {
 async function main() {
   const args = process.argv.slice(2);
   for (const a of args) if (a !== '--write' && a !== '--check') throw new Error('unknown argument: ' + a);
-  const m = measureAll(loadEngine(), loadRoms());
+  const extra = {};
+  const m = measureAll(loadEngine(), loadRoms(), extra);
   console.log('lead (samples): ' + CHIPS.map((c) => c + ' ' + m.leadSamples[c]).join(', '));
   console.log('spread (samples): ' + CHIPS.map((c) => c + ' ' + m.leadSpreadSamples[c]).join(', '));
   console.log('sc01 lag (samples): ' + m.lagSamples.sc01);
   for (const [k, v] of Object.entries(m.leadRestSamples)) console.log('sc01 after a rest, first ' + k + ' (f0 ' + REST_F0.join('/') + ' x rest ' + REST_MS.join('/') + ' ms): ' + v.join(' '));
-  for (const c of CHIPS) console.log('gain ' + c + ' (dB): ' + m.gain[c].join(' '));
+  for (const c of CHIPS) console.log('gain ' + c + ' (dB, ' + GAIN_F0.length + ' semitones from ' + GAIN_F0[0] + ' Hz): ' + m.gain[c].join(' '));
+  const guard = gainReport(extra.gainLevels, m.gain);
+  for (const line of guard) console.log(line);
   console.log('native: al2 ' + m.native.al2Hz + ' Hz, ti99 index 40 ' + m.native.ti99Idx40Hz + ' Hz, sc01 formula ' + (m.native.sc01Formula ? 'ok' : 'FAILS'));
   const gate = leadGate(m);
   for (const line of gate.lines) console.log(line);
@@ -346,6 +422,7 @@ async function main() {
     console.log('wrote tools/speech-wasm/measurements.json');
   }
   if (args.includes('--check')) {
+    if (!guard.ok) { console.error('single-vowel gain guard failed'); process.exit(1); }
     const have = fs.existsSync(MEASUREMENTS) ? JSON.parse(fs.readFileSync(MEASUREMENTS, 'utf8')) : null;
     if (JSON.stringify(have) !== JSON.stringify(m)) {
       console.error('measurements.json is stale: run node tools/speech-wasm/measure.mjs --write');

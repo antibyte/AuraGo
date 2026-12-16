@@ -259,16 +259,25 @@ function p1Measure(M) {
         assert.ok(ms >= lo - 2 && ms <= hi + 40, chip + ' lead ' + ms.toFixed(2) + ' ms is outside ' + (lo - 2) + '..' + (hi + 40) + ' ms');
     }
     // gain tables: 113 Hz is next to the 110 Hz reference, low f0 is quieter (positive gain), high f0 louder
+    // (plan 3, gain decision) the table is a semitone grid, 440 * 2^(n/12), and the mean over eight vowels per chip; every check is a lookup by f0
+    const gf = want.gain.f0;
+    assert.equal(gf.length, 58, 'gain grid size');
+    const gi = (hz) => {
+        const i = gf.findIndex((f) => Math.abs(f / hz - 1) < 1e-4);
+        assert.ok(i >= 0, 'no gain grid point at ' + hz + ' Hz');
+        return i;
+    };
     for (const chip of M.CHIPS) {
         const g = want.gain[chip];
-        assert.equal(g.length, 11, chip + ' gain table size');
-        // <= 1 dB: 113 Hz is the grid point next to the 110 Hz reference, so the gain must be about neutral there
-        assert.ok(Math.abs(g[3]) <= 1.0, chip + ' gain at 113 Hz: ' + g[3]);
-        assert.ok(g[0] > 0 && g[10] < 0, chip + ' gain table slopes the wrong way: ' + g.join(' '));
+        assert.equal(g.length, gf.length, chip + ' gain table size');
+        // the 110 Hz reference is a grid point and neutral
+        assert.equal(g[gi(110)], 0, chip + ' gain at 110 Hz');
+        // low f0 is quieter (positive gain), 440 Hz louder
+        assert.ok(g[gi(55)] > 0 && g[gi(440)] < 0, chip + ' gain table slopes the wrong way: 55 Hz ' + g[gi(55)] + ', 440 Hz ' + g[gi(440)]);
     }
-    // probe levels against native pitch: al2 +6.7 dB at 1 kHz (+-4 dB), ti99 +12.7 dB at 650 Hz (+-2 dB)
-    assert.ok(Math.abs(-want.gain.al2[10] - 6.7) <= 4, 'al2 level at 1 kHz ' + -want.gain.al2[10] + ' dB');
-    assert.ok(Math.abs(-want.gain.ti99[8] - 12.7) <= 2, 'ti99 level at 640 Hz ' + -want.gain.ti99[8] + ' dB');
+    // probe level against native pitch: al2 +6.7 dB at 1 kHz (+-4 dB), at the grid point 987.8 Hz. The ti99 probe level
+    // (+12.7 dB at 650 Hz) belonged to the one probe vowel; the table is now the mean of eight vowels, so it no longer applies.
+    assert.ok(Math.abs(-want.gain.al2[gi(987.7666)] - 6.7) <= 4, 'al2 level at 987.8 Hz ' + -want.gain.al2[gi(987.7666)] + ' dB');
     // durations: probe "hello" = 4999 native samples on al2 (499.9 ms), 25310 on sc01 (632.75 ms)
     const d = want.durMs;
     assert.equal(d.al2.length, 64);
@@ -1088,8 +1097,132 @@ async function p3Ti99Data() {
     A.equal(seg.offglide[0].phone, 'IH');
     A.ok(Math.abs(seg.nucleus[0].ms + seg.offglide[0].ms - json.phones.AY.ms) < 1e-9);
 }
+const P3_VOWELS = new Set(['AA', 'AE', 'AH', 'AO', 'AW', 'AY', 'EH', 'ER', 'EY', 'IH', 'IY', 'OW', 'OY', 'UH', 'UW', 'UE', 'OE', 'RX']);
+const P3_PHONES = 'AA AE AH AO AW AY B CH D DH EH ER EY F G HH IH IY JH K L M N NG OW OY P R S SH T TH UH UW V W Y Z ZH UE OE XX RX'.split(' ');
+function p3Word(spec) {
+    const parts = spec.split('|').map((p) => p.trim().split(/\s+/));
+    return parts.map((ph, i) => {
+        const v = ph.findIndex((x) => /[0-2]$/.test(x));
+        return { unit: 0, onset: ph.slice(0, v), nucleus: ph[v].slice(0, -1), coda: ph.slice(v + 1), stress: Number(ph[v].slice(-1)),
+            melisma: false, wordStart: i === 0, wordEnd: i === parts.length - 1, mark: null };
+    });
+}
+async function p3ChipsCheck() {
+    const { assert: A, fs, path, root } = await p3Mods();
+    const { model } = await p3Stack();
+    const Chips = p3Global('SynthStudioSpeechChips', 'ui/js/desktop/apps/synth-studio-speech-chips.js');
+    const meas = JSON.parse(fs.readFileSync(path.join(root, 'tools/speech-wasm/measurements.json'), 'utf8'));
+    // P27: measured data equals measurements.json
+    A.deepEqual(Chips.LEAD, meas.leadSamples);
+    A.deepEqual(Chips.LAG, meas.lagSamples);
+    A.deepEqual(Chips.GAIN_TABLE, meas.gain);
+    A.deepEqual(Chips.DUR, meas.durMs);
+    A.deepEqual(Chips.IDS, ['ti99', 'sc01', 'al2']);
+    A.equal(Chips.AL2_CODES.length, 64); A.equal(Chips.AL2_CODES[0], 'PA1'); A.equal(Chips.AL2_CODES[63], 'BB2');
+    A.equal(Chips.SC01_CODES.length, 64); A.equal(Chips.SC01_CODES[3], 'PA0'); A.equal(Chips.SC01_CODES[63], 'STOP');
+    // D5 octave folding at the range edges
+    A.equal(Chips.foldF0('ti99', 800), 800); A.equal(Chips.foldF0('ti99', 801), 400.5);
+    A.equal(Chips.foldF0('ti99', 39.9), 79.8); A.equal(Chips.foldF0('al2', 1000.1), 500.05);
+    A.equal(Chips.foldF0('sc01', 50), 50); A.equal(Chips.foldF0('sc01', 49), 98);
+    // P29 lead scaling, D6 gain interpolation and clamping
+    // P29: lead(chip, clock) stays within 88 samples (2 ms) of the lead measured at that clock (leadByClock keys are String(clock), every step).
+    // (amended 2026-12-15) The measured worst deviations are ti99 48, sc01 79 and al2 43 samples, so the limit of 88 holds.
+    for (const chip of Chips.IDS) {
+        for (let c = -12; c <= 12; c++) {
+            const got = Chips.lead(chip, c), want = meas.leadByClock[chip][String(c)];
+            A.ok(Math.abs(got - want) <= 88, 'lead ' + chip + ' clock ' + c + ': ' + got + ' vs measured ' + want);
+        }
+    }
+    A.equal(Chips.lag('al2', 0), 0); A.equal(Chips.lag('sc01', 0), meas.lagSamples.sc01);
+    // (gain decision) the table is a semitone grid: first and last grid point clamp, halfway in log f0 between two neighbours is their mean
+    const gf = meas.gain.f0, last = gf.length - 1;
+    A.equal(Chips.gainDb('al2', 20), meas.gain.al2[0]); A.equal(Chips.gainDb('al2', 5000), meas.gain.al2[last]);
+    A.equal(Chips.gainDb('al2', gf[0]), meas.gain.al2[0]); A.equal(Chips.gainDb('al2', gf[last]), meas.gain.al2[last]);
+    A.ok(Math.abs(Chips.gainDb('sc01', Math.sqrt(gf[20] * gf[21])) - (meas.gain.sc01[20] + meas.gain.sc01[21]) / 2) < 1e-6);
+    A.ok(Math.abs(Chips.gainDb('ti99', Math.sqrt(gf[30] * gf[31])) - (meas.gain.ti99[30] + meas.gain.ti99[31]) / 2) < 1e-6);
+    A.equal(Chips.gainDb('sc01', 110), 0);
+    const ctxOf = (sylls, i) => ({ prev: sylls[i - 1] || null, next: sylls[i + 1] || null, stress: sylls[i].stress, wordStart: sylls[i].wordStart, wordEnd: sylls[i].wordEnd, ti99: model });
+    const spell = (chip, spec) => {
+        const sylls = p3Word(spec);
+        return sylls.map((s, i) => {
+            const m = Chips.map(chip, s, ctxOf(sylls, i));
+            return [...m.onset, ...m.nucleus.filter((g) => !g.opt), ...m.offglide, ...m.coda].map((g) => g.name || g.phone).join(' ');
+        }).join(' ');
+    };
+    // Every phone maps on every chip (onset and coda for consonants; RX only as a coda glide).
+    for (const chip of Chips.IDS) {
+        for (const p of P3_PHONES) {
+            const specs = P3_VOWELS.has(p) ? [p + '1', 'AA1 RX'].slice(0, p === 'RX' ? 2 : 1) : (p === 'NG' ? ['AA1 NG'] : [p + ' AA1', 'AA1 ' + p]);
+            for (const spec of specs) {
+                const syl = p3Word(spec)[0];
+                const m = Chips.map(chip, syl, ctxOf([syl], 0));
+                const segs = [...m.onset, ...m.nucleus, ...m.offglide, ...m.coda];
+                A.ok(segs.length > 0, chip + ' ' + spec);
+                for (const g of segs) {
+                    if (chip === 'ti99') A.ok(model.phones[g.phone] && g.ms > 0, chip + ' ' + spec);
+                    else A.ok(Number.isInteger(g.code) && g.code >= 0 && g.code < 64 && g.ms > 0, chip + ' ' + spec + ' ' + g.name);
+                }
+            }
+        }
+    }
+    // AL2 datasheet rules (Table 5) on the datasheet's example words. "computer" gains PA3 before TT2 (closure after a vowel).
+    const AL2 = [
+        ['S IH1 K S', 'SS SS IH IH PA3 KK2 SS'], ['F AO1 R', 'FF FF OR'], ['T EH1 N', 'TT2 EH EH NN1'], ['T UW1', 'TT2 UW2'],
+        ['EY1 T', 'EY PA3 TT2'], ['T AY1 M', 'TT2 AA AY MM'], ['N AY1 N', 'NN1 AA AY NN1'],
+        ['K AH0 M | P Y UW1 | T ER0', 'KK1 AX MM PP YY1 UW1 PA3 TT2 ER1'], ['L EH1 | T ER0', 'LL EH EH PA3 TT2 ER1'],
+        ['L IH1 | T AH0 L', 'LL IH IH PA3 TT2 EL'], ['R EH1 D', 'RR1 EH EH PA1 DD1'], ['B R EH1 D', 'BB1 RR2 EH EH PA1 DD1'],
+        ['K L AA1 K', 'KK1 LL AA AA PA3 KK2'], ['K UW1 P', 'KK3 UW2 PA3 PP'], ['D EY1', 'DD2 EY'], ['AH0 | L AA1 R M', 'AX LL AR MM'],
+        ['B IH1 R', 'BB2 YR'], ['B EY1 DH', 'BB2 EY DH2'], ['UE1', 'IY UW1'], ['XX AA1', 'HH2 AA AA'], ['AA1 RX', 'AA AA AX'],
+    ];
+    for (const [spec, want] of AL2) A.equal(spell('al2', spec), want, 'al2 ' + spec);
+    A.equal(spell('al2', 'K UH1 | K IY0').split(' ').filter((n) => /^KK/.test(n)).join(' '), 'KK3 KK1', 'cookie: KK3 before UH, KK1 before IY');
+    // SC-01: stressed = longest length variant, examples of spec 6.2
+    for (const v of ['AA', 'AE', 'AH', 'AO', 'EH', 'IH', 'IY', 'UH', 'UW', 'EY', 'OW']) {
+        const code = (stress) => Chips.map('sc01', p3Word(v + stress)[0], { stress: Number(stress), wordStart: true, wordEnd: true }).nucleus[0].code;
+        A.ok(meas.durMs.sc01[code('1')] >= meas.durMs.sc01[code('0')], 'sc01 stressed ' + v + ' is the long form');
+    }
+    A.equal(spell('sc01', 'HH AY1').split(' ')[0], 'H');
+    A.equal(spell('sc01', 'AY1').split(' ').pop(), 'I3');
+    A.ok(spell('sc01', 'AA1 P').endsWith('PA0 P'));
+    A.equal(spell('sc01', 'UE1'), 'IU'); A.equal(spell('sc01', 'XX AA1').split(' ')[0], 'SH');
+    A.equal(spell('sc01', 'AA1 RX').split(' ').pop(), 'UH3'); A.equal(spell('sc01', 'DH AA1').split(' ')[0], 'THV');
+    // ti99: stops become closure + burst, diphthongs split
+    A.equal(spell('ti99', 'T AY1'), 'SIL T AY IH');
+    // Plan 2 collapses several vowels into one syllable (beau-tiful, hello_world): vowel symbols sit in the onset. No chip throws;
+    // each onset vowel becomes one vowel segment at native length (no glide, no offglide), in the right place.
+    const COLLAPSED = [
+        { onset: ['T', 'AH', 'F'], nucleus: 'AH', coda: ['L'], stress: 0, unit: 0, melisma: false, wordStart: false, wordEnd: true, mark: null },
+        { onset: ['HH', 'AH', 'L', 'OW', 'W'], nucleus: 'ER', coda: ['L', 'D'], stress: 1, unit: 0, melisma: false, wordStart: true, wordEnd: true, mark: null },
+        { onset: ['AH', 'L', 'OW'], nucleus: 'ER', coda: ['L', 'D'], stress: 1, unit: 0, melisma: false, wordStart: true, wordEnd: true, mark: null },
+    ];
+    for (const chip of Chips.IDS) {
+        const lone = (nucleus) => Chips.map(chip, { onset: [], nucleus, coda: [], stress: 0, unit: 0, melisma: false, wordStart: false, wordEnd: false, mark: null },
+            { stress: 0, wordStart: false, wordEnd: false, ti99: model }).nucleus[0];
+        for (const syl of COLLAPSED) {
+            const m = Chips.map(chip, syl, ctxOf([syl], 0));
+            A.ok(m.onset.length >= syl.onset.length, chip + ' onset keeps every symbol');
+            syl.onset.forEach((p) => {
+                if (!P3_VOWELS.has(p)) return;
+                const at = m.onset.findIndex((g) => (chip === 'ti99' ? g.phone === p : g.code === lone(p).code) && g.kind === 'phone');
+                A.ok(at >= 0, chip + ' onset vowel ' + p + ' present');
+                const g = m.onset[at];
+                A.ok(g.ms > 0 && g.voiced !== false, chip + ' onset vowel ' + p + ' is a voiced segment of native length');
+                if (chip === 'ti99') A.equal(g.ms, model.phones[p].ms, 'ti99 onset vowel ' + p + ' keeps its table ms (no glide split)');
+            });
+        }
+        // {onset:[AH, L, OW]}: vowel, then the L segment, then a vowel
+        const hl = Chips.map(chip, COLLAPSED[2], ctxOf([COLLAPSED[2]], 0)).onset;
+        const lName = chip === 'ti99' ? 'L' : chip === 'sc01' ? 'L' : 'LL';
+        const key = (g) => (chip === 'ti99' ? g.phone : g.name);
+        A.equal(key(hl[1]), lName, chip + ' L segment sits after the first onset vowel');
+        A.equal(hl.length, 3, chip + ' AH L OW: three onset segments');
+        A.equal(hl[0].code === undefined ? hl[0].phone : hl[0].code, chip === 'ti99' ? 'AH' : lone('AH').code, chip + ' first onset segment is the AH vowel');
+        A.equal(hl[2].code === undefined ? hl[2].phone : hl[2].code, chip === 'ti99' ? 'OW' : lone('OW').code, chip + ' third onset segment is the OW vowel');
+    }
+}
 async function p3Score() {
     await p3Ti99Data();
+    await p3ChipsCheck();
     console.log('p3Score: ok');
 }
 
