@@ -283,15 +283,15 @@ Der Modus **Speech** (`Alt+9`) spricht und singt Text mit Emulationen dreier Spr
 dem Sprachsynthesizer des **TI-99/4A** (CD2501E), dem **Votrax SC-01A** und dem **SPO256-AL2**. Die Chip-Kerne stammen
 aus MAME und laufen als WebAssembly in deinem Browser; die ROMs von Votrax und AL2 liefert AuraGo mit. Wie der Tracker
 und SID Studio blendet der Tab die globale Transportleiste aus. Startest du die Wiedergabe in Arrange, Strudel,
-RB-338, Tracker, SID Studio oder Speech, stoppt sie die Wiedergabe in den anderen. Lässt sich die Engine nicht laden,
+RB-338, Tracker, SID Studio oder Speech, stoppt die Wiedergabe in allen anderen. Lässt sich die Engine nicht laden,
 zeigt der Tab einen Hinweis, und der Rest von Synth Studio arbeitet weiter.
 
 **Was die Chips können.** Spricht ein Chip englischen Text, ist der Votrax meist gut zu verstehen und der SPO256-AL2
 oft. Am schwersten zu verstehen ist der TI-99/4A: In unseren Tests erkannte eine Spracherkennung bei ihm kaum einen
-ganzen Satz, auch nicht bei langsamerem Tempo. Beim Singen ist der Votrax in jeder Lage am deutlichsten, der TI-99/4A
-nur bei tiefen Tönen (etwa A2 bis G3) und der AL2 nur bei sehr tiefen (etwa E2 bis C3). Ganze deutsche Sätze sind auf
-allen drei Chips schwer zu verstehen, einzelne Wörter gelingen besser. **Tipp:** Muss eine Zeile verständlich sein,
-nimm zuerst den Votrax, und schreibe schwierige Wörter mit Silbengrenzen oder in Phonemen.
+ganzen Satz, und ein langsameres Tempo half nur wenig. Beim Singen ist der Votrax in jeder Lage am deutlichsten. Der
+TI-99/4A ist nur bei tiefen Tönen deutlich (etwa A2 bis G3), der AL2 nur bei sehr tiefen (etwa E2 bis C3). Ganze
+deutsche Sätze sind auf allen drei Chips schwer zu verstehen, einzelne Wörter gelingen besser. **Tipp:** Muss eine
+Zeile verständlich sein, nimm zuerst den Votrax, und schreibe schwierige Wörter mit Silbengrenzen oder in Phonemen.
 
 **Der Tab, von oben nach unten:**
 - Die Zielzeile zeigt **Freier Text** oder „Bearbeitung: <Spur> · <Clip>“, wenn in Arrange ein Sprach-Clip gewählt ist.
@@ -302,13 +302,13 @@ nimm zuerst den Votrax, und schreibe schwierige Wörter mit Silbengrenzen oder i
   einen Wetterbericht, „Ich bin ein Computer“, einen deutschen Roboter, Zahlen und einen Abschied.
 - Die Leiste **Silben** zeigt, wie der Text zerlegt wird. Klicke ein Wort an, um seine Phoneme zu bearbeiten; sie stehen
   danach in eckigen Klammern im Text.
-- Regler: Tempo, Gleiten, Vibratotiefe, Vibratotempo und Chiptakt. Der Chiptakt verschiebt den Takt des Chips um bis zu
-  zwölf Halbtöne; Tonhöhe und Sprechtempo ändern sich dabei gemeinsam, wie beim echten Chip.
+- Regler: Tempo, Gleiten, Vibratotiefe, Vibratotempo und Chiptakt. Der Chiptakt verschiebt die Taktfrequenz des Chips um
+  bis zu zwölf Halbtöne; Tonhöhe und Sprechtempo ändern sich dabei gemeinsam, wie beim echten Chip.
 - **Sprechen**, **Stopp**, **WAV exportieren** (der gesprochene Text als Mono-WAV mit 44,1 kHz und 16 Bit) und das Menü
   **Demo-Songs**.
 - Die **Testtastatur** zeigt die Töne C3 bis C5 und singt den Text Silbe für Silbe. Die Computertastatur arbeitet wie im
   Tracker und in SID Studio: Die unterste Buchstabenreihe beginnt links bei C3, die oberste bei C4 und reicht bis E5.
-  Eine MIDI-Tastatur singt auf einer Sprachspur ebenso.
+  Auch eine MIDI-Tastatur singt auf einer Sprachspur.
 
 Die Leertaste spricht oder stoppt, `Esc` schließt zuerst den Phonem-Editor, wenn er offen ist, und stoppt sonst. Die
 Fußzeile zeigt „Buchstabentasten: singen“. Ist ein Sprach-Clip gewählt, bearbeiten Text, Chip und Regler diesen Clip und
@@ -325,18 +325,18 @@ seine Spur, und jede Änderung lässt sich rückgängig machen.
 - Phoneme in eckigen Klammern ersetzen ein Wort, zum Beispiel `[HH AH0 L OW1]`. Ein unbekanntes Phonem färbt das Wort
   rot, und es wird übersprungen.
 - `.` `!` `?` und `,` formen die Sprechmelodie und setzen Pausen; sie brauchen keine Noten.
-- Ein einzelner Großbuchstabe wird buchstabiert. Das gilt auf Deutsch auch für Wörter aus zwei bis vier Großbuchstaben
-  ohne Vokal sowie für bekannte Abkürzungen wie CDU.
+- Ein einzelner Großbuchstabe wird buchstabiert. Nur das englische „A“ vor einem Wort gilt als Artikel. Auf Deutsch
+  werden auch Wörter aus zwei bis vier Großbuchstaben ohne Vokal sowie bekannte Abkürzungen wie CDU buchstabiert.
 - Häufige Fremdwörter wie „Computer“ oder „Maschine“ werden richtig betont. Seltenere Wörter können falsch betont sein,
   und englische Wörter in einem deutschen Text werden nach deutschen Regeln gelesen. Schreibe solche Wörter bei Bedarf
   in Phonemen.
 
 **Singen in Arrange.** Füge aus der Bibliothek die Spur **Retro-Sprache** hinzu (ein Eintrag je Chip) und schreibe Noten
-in ihren Clip. Tippe den Liedtext in das Feld über dem Piano-Roll und wähle die Sprache. Jeder Notenanfang singt die
-nächste Silbe; Noten, die gemeinsam beginnen, singen eine Silbe als Akkord mit bis zu vier Stimmen. Gehen die Silben
-aus, beginnt es wieder bei der ersten. Der Clip wird im Hintergrund berechnet und spielt dann wie jeder andere Clip;
-WAV- und Spur-Export enthalten ihn. **Im Speech-Tab öffnen** öffnet den Clip im Tab. Ein Clip ohne Noten bleibt stumm,
-und ein Clip über 180 Sekunden wird nicht berechnet.
+in ihren Clip. Tippe den Text in das Feld **Sprechtext** über dem Piano-Roll und wähle die Sprache. Jeder Notenanfang
+singt die nächste Silbe; Noten, die gemeinsam beginnen, singen eine Silbe als Akkord mit bis zu vier Stimmen. Sind alle
+Silben gesungen, beginnt der Text wieder von vorn. Der Clip wird im Hintergrund gerendert und spielt dann wie jeder
+andere Clip; WAV- und Spuren-Export enthalten ihn. **Im Speech-Tab öffnen** öffnet den Clip im Tab. Ein Clip ohne Noten
+bleibt stumm, und ein Clip über 180 Sekunden wird nicht gerendert.
 
 **Die Demo-Songs.** Das Menü **Demo-Songs** im Speech-Tab enthält vier Songs: Silicon Heart (Synth-Pop, Englisch),
 Nachtstrom (Electro, Deutsch), Lullaby for a Lost Satellite (Ballade, Englisch) und Three Chip Choir (a cappella,
@@ -441,10 +441,10 @@ Das Export-Menü bietet WAV, MIDI und Spuren.
 | Ein RSID- oder BASIC-Stück bleibt stumm | Diese Stücke brauchen die C64-ROMs, die AuraGo mitliefert. Meldet der Player sie als fehlend, lade die Seite neu. |
 | „An Arrange senden“ lehnt eine SID-Datei ab | Ein SID-Clip speichert die Datei; sie muss eine PSID- oder RSID-Datei von höchstens 128 KiB sein. |
 | Der Tab Speech zeigt einen Engine-Hinweis | Die Sprach-Engine (`speech.wasm`) konnte nicht geladen werden. Lade die Seite neu; der Rest von Synth Studio arbeitet weiter. |
-| Ein Sprach-Clip bleibt stumm | Der Clip braucht Noten: Jeder Notenanfang singt eine Silbe. Ein Clip über 180 Sekunden wird nicht berechnet; sein Status zeigt das an. |
+| Ein Sprach-Clip bleibt stumm | Der Clip braucht Noten: Jeder Notenanfang singt eine Silbe. Ein Clip über 180 Sekunden wird nicht gerendert; sein Status zeigt das an. |
 | Eine Chip-Karte lässt sich nicht wählen | Das ROM dieses Chips konnte nicht geladen werden. Lade die Seite neu; die anderen Chips arbeiten weiter. |
 | Ein Wort klingt falsch | Schreibe es mit Silbengrenzen (`Ro-bo-ter`) oder in Phonemen in eckigen Klammern, zum Beispiel `[K AH0 M P Y UW1 T ER0]`. Klicke das Wort in der Silbenleiste an, um seine Phoneme zu bearbeiten. |
-| Englische Wörter klingen seltsam | Das englische Wörterbuch konnte nicht geladen werden; dann lesen Ausspracheregeln jedes Wort. Lade die Seite neu. |
+| Englische Wörter klingen seltsam | Das englische Wörterbuch konnte nicht geladen werden; dann bestimmen Ausspracheregeln die Aussprache jedes Wortes. Lade die Seite neu. |
 
 ---
 

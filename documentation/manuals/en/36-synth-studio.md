@@ -282,8 +282,8 @@ Studio, the tab hides the global arrangement transport, and starting playback in
 If the engine cannot load, the tab shows a notice and the rest of Synth Studio keeps working.
 
 **What the chips can do.** When speaking English, the Votrax is usually easy to understand and the SPO256-AL2 often is.
-The TI-99/4A is the hardest: in our tests a speech recogniser hardly understood a whole sentence, even at a lower
-speed. When singing, the Votrax is the clearest in every register, the TI-99/4A is clear only at low
+The TI-99/4A is the hardest: in our tests a speech recogniser hardly understood a whole sentence, and a lower speed
+helped only a little. When singing, the Votrax is the clearest in every register, the TI-99/4A is clear only at low
 notes (about A2 to G3), and the AL2 only at very low notes (about E2 to C3). In German, whole sentences are hard to
 understand on all three chips; single words work better. **Tip:** if a line must be understood, start with the
 Votrax, and write difficult words with syllable breaks or as phonemes.
@@ -301,8 +301,8 @@ Votrax, and write difficult words with syllable breaks or as phonemes.
   semitones, which changes pitch and pace together, as on the real chip.
 - **Speak**, **Stop**, **Export WAV** (the spoken text as a 44.1 kHz 16-bit mono file) and the **Demo songs** menu.
 - The **Test keyboard** shows C3 to C5 and sings the text one syllable per note. On the computer
-  keyboard the bottom letter row starts at C3 and the top row runs from C4 to E5, as in the Tracker and SID Studio; a MIDI keyboard sings the same way on a speech
-  track.
+  keyboard the bottom letter row starts at C3 and the top row runs from C4 to E5, as in the Tracker and SID Studio; a
+  MIDI keyboard sings the same way on a speech track.
 
 Space speaks or stops. `Esc` closes the phonemes editor if it is open, and otherwise stops. While a speech clip is
 selected, the text, the chip and the knobs edit that clip and its track, and you can undo every change.
@@ -317,15 +317,16 @@ selected, the text, the chip and the knobs edit that clip and its track, and you
 - Phonemes in square brackets replace a word, for example `[HH AH0 L OW1]`. An unknown phoneme turns the word red, and
   the word is skipped.
 - `.` `!` `?` and `,` shape the speaking melody and add pauses; they do not use notes.
-- A single capital letter is spelled out. Two to four capitals that the dictionary does not know are spelled out too;
-  in German, that applies to capitals without a vowel and to known abbreviations such as CDU.
+- A single capital letter is spelled out; only the English "A" in front of a word is read as the article. Two to four
+  capitals that the dictionary does not know are spelled out too; in German, that applies to capitals without a vowel
+  and to known abbreviations such as CDU.
 
 **Singing in Arrange.** Add a speech track from the library (**Retro Speech**, one entry per chip) and write notes into
-its clip. Type the lyrics into the text field above the piano roll and choose the language. Each note start sings the
-next syllable; notes that start together sing one syllable as a chord of up to four voices, and when the syllables run
-out they start again from the first. The clip renders in the background and then plays like any other clip; WAV and
-stem export include it. **Open in Speech tab** opens the clip in the tab. A clip without notes stays silent, and a
-clip longer than 180 seconds is not rendered.
+its clip. Type the words into the **Speech text** field above the piano roll and choose the language. Each note start
+sings the next syllable; notes that start together sing one syllable as a chord of up to four voices, and when the
+syllables run out they start again from the first. The clip renders in the background and then plays like any other
+clip; WAV and stem export include it. **Open in Speech tab** opens the clip in the tab. A clip without notes stays
+silent, and a clip longer than 180 seconds is not rendered.
 
 **The demo songs.** The **Demo songs** menu lists four songs: Silicon Heart (synth-pop, English), Nachtstrom
 (electro, German), Lullaby for a Lost Satellite (ballad, English) and Three Chip Choir (a cappella, English). A click

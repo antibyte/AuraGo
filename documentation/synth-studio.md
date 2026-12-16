@@ -298,12 +298,12 @@ Studio keeps working.
 
 **What the chips can do.** When speaking English, the Votrax SC-01A is usually easy to understand and
 the SPO256-AL2 often is. The TI-99/4A is the hardest: in our tests a speech recogniser hardly
-understood a whole sentence, and a lower speed helped only a little. When singing, the Votrax is the clearest in every register, the TI-99/4A is clear only at low
-notes (about A2 to G3), and the AL2 only at very low notes (about E2 to C3). In German, whole sentences
-are hard to understand on all three chips; single words work better. Write difficult words with
-syllable breaks or as phonemes.
+understood a whole sentence, and a lower speed helped only a little. When singing, the Votrax is the
+clearest in every register, the TI-99/4A is clear only at low notes (about A2 to G3), and the AL2
+only at very low notes (about E2 to C3). In German, whole sentences are hard to understand on all
+three chips; single words work better. Write difficult words with syllable breaks or as phonemes.
 
-**Text.** Text becomes phonemes and syllables on the main thread; the Worker only renders.
+**Text.** Text becomes phonemes and syllables on the main thread; the Workers only render.
 - English uses the CMU Pronouncing Dictionary (`cmudict.bin`, the first pronunciation of each word)
   and the NRL letter-to-sound rules for unknown words.
 - German uses letter-to-sound rules adapted from Epitran (`de-rules.json`), with one primary stress
@@ -313,9 +313,9 @@ syllable breaks or as phonemes.
 - Digits are read as number words: 1984 becomes "nineteen eighty-four" or
   "neunzehnhundertvierundachtzig".
 - A single capital letter is spelled out. In English, so is a word of two to four capitals that the
-  dictionary does not know (the capital A before a word is read as the article). In German, a word of
-  two to four capitals is spelled out only without a vowel letter or when it is a known abbreviation
-  such as CDU.
+  dictionary does not know. The English capital A before a word is read as the article, unless another
+  single capital stands next to it ("A B C"). In German, a word of two to four capitals is spelled out
+  only without a vowel letter or when it is a known abbreviation such as CDU.
 - `-` inside a word forces a syllable break and is not spoken; `_` joins words into one sung unit;
   `~` is a melisma (the note continues the previous vowel); `[ ... ]` holds phonemes, for example
   `[HH AH0 L OW1]`. An unknown phoneme marks its group red, and the group is skipped.
@@ -358,7 +358,8 @@ format v5.
   note: the clip of the open tab if it is on that track, else the selected clip of that track, else the
   clip under the playhead, else its first clip with text; the tab's free text only when the track has
   none. The syllable cursor starts again after a pause of more than two seconds between notes.
-- MIDI export writes speech tracks with General MIDI program 54 ("Synth Voice").
+- MIDI export writes speech tracks with the General MIDI sound "Synth Voice" (program change value 54,
+  number 55 in lists that count from 1).
 
 **Demo songs.** The **Demo songs** menu of the Speech tab lists four songs. A click loads the song,
 switches to Arrange and starts it. With unsaved work, Synth Studio asks first.
