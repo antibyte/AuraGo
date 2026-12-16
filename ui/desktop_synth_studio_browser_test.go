@@ -21,7 +21,7 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	html = regexp.MustCompile(`(?s)<script\b[^>]*>.*?</script>`).ReplaceAllString(html, "")
 	html = regexp.MustCompile(`\{\{[^}]*\}\}`).ReplaceAllString(html, "")
 	html = strings.Replace(html, "</head>", `<link rel="stylesheet" href="/css/desktop-app-synth-studio.css"><link rel="stylesheet" href="/css/desktop-app-synth-studio-modern.css"><link rel="stylesheet" href="/css/desktop-app-synth-studio-rb338.css"><link rel="stylesheet" href="/css/desktop-app-synth-studio-tracker.css"><link rel="stylesheet" href="/css/desktop-app-synth-studio-sid.css"><link rel="stylesheet" href="/css/desktop-app-synth-studio-speech.css"><style>body{margin:0}.vd-shell{height:100vh}</style></head>`, 1)
-	scripts := []string{"/synth-shell.js", "/js/desktop/apps/writer-session.js", "/js/vendor/synth-studio/gm-data.js", "/js/desktop/apps/synth-studio-presets.js", "/js/desktop/apps/synth-studio-designer.js", "/js/vendor/synth-studio/tone-midi-2.0.28.bundle.js", "/js/desktop/apps/synth-studio-model.js", "/js/desktop/apps/synth-studio-demo-songs.js", "/js/desktop/apps/synth-studio-fx.js", "/js/desktop/apps/synth-studio-music.js", "/js/desktop/apps/synth-studio-voices.js", "/js/desktop/apps/synth-studio-audio.js", "/js/desktop/apps/synth-studio-export.js", "/js/desktop/apps/synth-studio-midi.js", "/js/desktop/apps/synth-studio-storage.js", "/js/desktop/apps/synth-studio-editor.js", "/js/desktop/apps/synth-studio-controls.js", "/js/desktop/apps/synth-studio-curves.js", "/js/desktop/apps/synth-studio-workspace.js", "/js/desktop/apps/synth-studio-compose.js", "/js/desktop/apps/synth-studio-performance.js", "/js/desktop/apps/synth-studio-stage.js", "/js/desktop/apps/synth-studio-rb338-model.js", "/js/desktop/apps/synth-studio-rb338-host.js", "/js/desktop/bundles/synth-studio-rb338.bundle.js", "/js/desktop/apps/synth-studio-tracker-abi.js", "/js/desktop/apps/synth-studio-tracker-model.js", "/js/desktop/apps/synth-studio-tracker-host.js", "/js/desktop/bundles/synth-studio-tracker.bundle.js", "/js/desktop/apps/synth-studio-sid-abi.js", "/js/desktop/apps/synth-studio-sid-model.js", "/js/desktop/apps/synth-studio-sid-host.js", "/js/desktop/bundles/synth-studio-sid.bundle.js", "/js/desktop/apps/synth-studio-speech-abi.js", "/js/desktop/apps/synth-studio-speech-lexicon.js", "/js/desktop/apps/synth-studio-speech-text.js", "/js/desktop/apps/synth-studio-speech-chips.js", "/js/desktop/apps/synth-studio-speech-ti99.js", "/js/desktop/apps/synth-studio-speech-pitch.js", "/js/desktop/apps/synth-studio-speech-score.js", "/js/desktop/apps/synth-studio-speech-host.js", "/js/desktop/apps/synth-studio.js", "/testdata/synth-studio-fixture.js"}
+	scripts := []string{"/synth-shell.js", "/js/desktop/apps/writer-session.js", "/js/vendor/synth-studio/gm-data.js", "/js/desktop/apps/synth-studio-presets.js", "/js/desktop/apps/synth-studio-designer.js", "/js/vendor/synth-studio/tone-midi-2.0.28.bundle.js", "/js/desktop/apps/synth-studio-model.js", "/js/desktop/apps/synth-studio-demo-songs.js", "/js/desktop/apps/synth-studio-fx.js", "/js/desktop/apps/synth-studio-music.js", "/js/desktop/apps/synth-studio-voices.js", "/js/desktop/apps/synth-studio-audio.js", "/js/desktop/apps/synth-studio-export.js", "/js/desktop/apps/synth-studio-midi.js", "/js/desktop/apps/synth-studio-storage.js", "/js/desktop/apps/synth-studio-editor.js", "/js/desktop/apps/synth-studio-controls.js", "/js/desktop/apps/synth-studio-curves.js", "/js/desktop/apps/synth-studio-workspace.js", "/js/desktop/apps/synth-studio-compose.js", "/js/desktop/apps/synth-studio-performance.js", "/js/desktop/apps/synth-studio-stage.js", "/js/desktop/apps/synth-studio-rb338-model.js", "/js/desktop/apps/synth-studio-rb338-host.js", "/js/desktop/bundles/synth-studio-rb338.bundle.js", "/js/desktop/apps/synth-studio-tracker-abi.js", "/js/desktop/apps/synth-studio-tracker-model.js", "/js/desktop/apps/synth-studio-tracker-host.js", "/js/desktop/bundles/synth-studio-tracker.bundle.js", "/js/desktop/apps/synth-studio-sid-abi.js", "/js/desktop/apps/synth-studio-sid-model.js", "/js/desktop/apps/synth-studio-sid-host.js", "/js/desktop/bundles/synth-studio-sid.bundle.js", "/js/desktop/apps/synth-studio-speech-abi.js", "/js/desktop/apps/synth-studio-speech-lexicon.js", "/js/desktop/apps/synth-studio-speech-text.js", "/js/desktop/apps/synth-studio-speech-chips.js", "/js/desktop/apps/synth-studio-speech-ti99.js", "/js/desktop/apps/synth-studio-speech-pitch.js", "/js/desktop/apps/synth-studio-speech-score.js", "/js/desktop/apps/synth-studio-speech-host.js", "/js/desktop/bundles/synth-studio-speech.bundle.js", "/js/desktop/apps/synth-studio.js", "/testdata/synth-studio-fixture.js"}
 	var tags strings.Builder
 	scripts = append([]string{"/js/desktop/apps/synth-studio-strudel.js"}, scripts...)
 	for _, path := range scripts {
@@ -980,6 +980,55 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	rsWait("speech: Ctrl+S saves the typed text and keeps the field", "[...synthFiles.values()].some(f=>f.content.includes('good-bye3'))&&document.activeElement===document.querySelector('[data-rs-clipbar] [data-rs-cliptext]')&&document.querySelector('[data-rs-clipbar] [data-rs-cliptext]').value==='good-bye3'&&window.__rs.prevented===true", 10)
 	page.MustElement(".ss-app [data-action=undo]").MustClick()
 	rsWait("speech: the typed text is one history step", rsText+"==='good-bye|en'&&fixtureErrors.length===0", 10)
+	{
+		// Plan 5: Alt+9 opens the Speech tab. Speak renders audibly; a chip card and the test keyboard work;
+		// "New speech track" adds a clip; Arrange's "Open in Speech tab" comes back to that clip.
+		rsWait := func(name, js string) {
+			t.Helper()
+			deadline := time.Now().Add(30 * time.Second)
+			for !page.MustEval(js).Bool() {
+				if time.Now().After(deadline) {
+					t.Fatalf("Speech: %s timed out (state %s, errors %s)", name, page.MustEval(`()=>document.querySelector('.ss-rs')?.dataset.rsState||'missing'`).Str(), page.MustEval(`()=>JSON.stringify(fixtureErrors)`).Str())
+				}
+				time.Sleep(100 * time.Millisecond)
+			}
+		}
+		rsKey := func(key, code string, vk, mods int) {
+			t.Helper()
+			for _, typ := range []proto.InputDispatchKeyEventType{proto.InputDispatchKeyEventTypeKeyDown, proto.InputDispatchKeyEventTypeKeyUp} {
+				if err := (proto.InputDispatchKeyEvent{Type: typ, Key: key, Code: code, Modifiers: mods, WindowsVirtualKeyCode: vk}).Call(page); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		page.MustEval(`()=>{document.querySelector('.ss-app [data-template=electronic]').click();return true}`)
+		rsWait("a fresh template project", `()=>{const p=synthInstance().project();return p.tracks.length===5&&!p.tracks.some(x=>x.instrument==='speech')}`)
+		check("Speech tab is offered", `()=>!!document.querySelector('[data-work-tab=speech]')`)
+		page.MustEval(`()=>document.querySelector('[data-work-tab=notes]').focus()`)
+		rsKey("9", "Digit9", 57, 1)
+		rsWait("Alt+9 selects the Speech tab", `()=>document.querySelector('[data-work-tab=speech]').getAttribute('aria-selected')==='true'`)
+		rsWait("speech engine boot", `()=>!!document.querySelector('.ss-rs[data-rs-ready]')||document.querySelector('.ss-rs')?.dataset.rsState==='error'`)
+		check("Speech engine is ready, the target is free text and the arrangement transport is hidden", `()=>fixtureErrors.length===0&&!!document.querySelector('.ss-rs[data-rs-ready]')&&document.querySelector('.ss-rs').dataset.rsTarget==='free'&&[...document.querySelectorAll('.ss-transport')].every(e=>getComputedStyle(e).display==='none')`)
+		page.MustEval(`()=>{const s=document.querySelector('.ss-rs [data-rs-presets]');s.value='greeting';s.dispatchEvent(new Event('change',{bubbles:true}));return true}`)
+		page.MustElement(`.ss-rs [data-rs-speak]`).MustClick()
+		rsWait("Speak renders the greeting", `()=>Number(document.querySelector('.ss-rs').dataset.rsPeak)>0.01||fixtureErrors.length>0`)
+		check("Speak renders audible speech without errors", `()=>fixtureErrors.length===0&&Number(document.querySelector('.ss-rs').dataset.rsPeak)>0.01`)
+		page.MustElement(`.ss-rs [data-rs-stop]`).MustClick()
+		page.MustElement(`.ss-rs [data-rs-chip-card=sc01]`).MustClick()
+		check("the SC-01A chip card selects the free voice chip", `()=>{const r=document.querySelector('.ss-rs');const saved=JSON.parse(localStorage.getItem('aurago:synth-studio:speech:free')||'null');return r.dataset.rsChip==='sc01'&&r.querySelector('[data-rs-chip-card=sc01]').getAttribute('aria-pressed')==='true'&&!!saved&&saved.voice.chip==='sc01'}`)
+		page.MustEval(`()=>document.querySelector('.ss-rs [data-rs-key="60"]').focus()`)
+		rsKey("z", "KeyZ", 90, 0)
+		rsWait("a test-keyboard key sings through the live cursor", `()=>{const c=SynthStudioSpeechHost.live().cursor();return (c.index===1&&c.count>1)||fixtureErrors.length>0}`)
+		check("the live note leaves no browser errors", `()=>fixtureErrors.length===0`)
+		page.MustElement(`.ss-rs [data-rs-new-track]`).MustClick()
+		rsWait("New speech track adds a speech clip with the text", `()=>{const p=synthInstance().project(),tk=p.tracks.find(x=>x.instrument==='speech'),c=tk&&tk.clips[0];return (!!c&&!!c.speech&&c.speech.text===document.querySelector('.ss-rs [data-rs-text]').value&&c.notes.length>1&&tk.speech.chip==='sc01'&&document.querySelector('.ss-rs').dataset.rsTarget==='clip')||fixtureErrors.length>0}`)
+		check("the new speech track is in a version 5 project without errors", `()=>fixtureErrors.length===0&&synthInstance().project().version===5`)
+		page.MustElement(`[data-work-tab=notes]`).MustClick()
+		rsWait("the speech clip bar offers Open in Speech tab", `()=>!!document.querySelector('.ss-rs-clipbar [data-rs-clip-open]')`)
+		page.MustElement(`.ss-rs-clipbar [data-rs-clip-open]`).MustClick()
+		rsWait("Open in Speech tab returns to the clip", `()=>document.querySelector('[data-work-tab=speech]').getAttribute('aria-selected')==='true'&&document.querySelector('.ss-rs').dataset.rsTarget==='clip'`)
+		check("the Speech tab round trip leaves no browser errors", `()=>fixtureErrors.length===0`)
+	}
 	// ---- SPEECH end ----
 	page.MustElement("[data-work-tab=notes]").MustClick()
 	page.MustEval(`()=>{const w=document.querySelector('[data-app-id="synth-studio"]');w.classList.remove('maximized');w.style.width='420px';w.style.height='800px';w.style.left='8px';w.style.top='8px';}`)
