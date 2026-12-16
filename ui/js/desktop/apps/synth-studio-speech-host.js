@@ -208,6 +208,10 @@
           return p;
       };
 
+      // A chip whose ROM did not load: fetch the assets again and post the engine a second time (L3). Not while the engine
+      // starts or other requests wait. render() asks for the chip it renders, warm() (ready()) for any ROM chip.
+      const reloadIfMissing = (missing) => { if (missing && engine && engineState === 'ready' && !engineWait && busy === 0) engine = null; };
+
       const armIdle = () => {
           if (busy !== 0 || !worker) return;
           idle = root.setTimeout(() => { idle = null; if (busy === 0) teardown(rsError(20, 0, 'idle', 'speech renderer idle')); }, LIMITS.idleMs);
@@ -247,13 +251,13 @@
               let packed;
               try { packed = voices.map((v) => Abi.packEvents(v).slice().buffer); } catch (err) { return Promise.reject(err); }
               const trim = Math.max(0, Math.round(Number(r.trim) || 0));
-              // A chip whose ROM did not load: fetch the assets again and post the engine a second time (L3). Not while other requests wait.
-              if (engine && engineState === 'ready' && !engineWait && busy === 0 && chips[String(r.chip)] === false) engine = null;
+              reloadIfMissing(chips[String(r.chip)] === false);
               return call('render', { type: 'render', chip: String(r.chip), clock: r.clock | 0, voices: packed, frames, trim, limit: true }, packed);
           },
           tables() { return call('tables', { type: 'tables' }); },
           // Loads the engine without rendering (ready()).
           warm() {
+              reloadIfMissing(chips.sc01 === false || chips.al2 === false);
               enter();
               return ensureEngine().finally(leave);
           },
@@ -505,6 +509,223 @@
       return buf;
   }
 
-  return { RATE, LIMITS, ASSETS, VOICE_DEFAULTS, versioned, VERSION, status, ready, dictionary, german, ti99, parse, renderer, liveRenderer, createRenderer,
+  // ---- plan 5: live notes, Speak and mono WAV ----
+  // liveRenderer() (plan 4) is the live Worker, separate from the clip and Speak Worker (P2), so clip renders never delay a live note.
+
+  // A head sounds at least this long before the release crossfade starts, so a quick tap keeps its consonant.
+  const LIVE_MIN_HEAD_MS = 120;
+  const LIVE_VOICE = VOICE_DEFAULTS; // one set of defaults (brief D1)
+  const LIVE_FALLBACK_SYLLABLE = { onset: [], nucleus: 'AA', coda: [], stress: 1, melisma: false, wordStart: true, wordEnd: true, mark: null };
+  const liveVoiceOf = voice => Object.assign({}, LIVE_VOICE, voice && typeof voice === 'object' ? voice : {});
+  const liveLangOf = lang => (lang === 'de' ? 'de' : 'en');
+
+  // createLive(deps) is the live-note engine behind live(). deps = { parse, ti99, score: { liveHead, liveTail },
+  // render, makeBuffer, now, setTimer, warn }, so Node tests can drive it without a Worker or Web Audio.
+  function createLive(deps) {
+    const d = deps || {};
+    const now = typeof d.now === 'function' ? d.now : () => Date.now();
+    const setTimer = typeof d.setTimer === 'function' ? d.setTimer : (fn, ms) => setTimeout(fn, ms);
+    const warn = typeof d.warn === 'function' ? d.warn : () => {};
+    const fade = LIMITS.crossfadeMs / 1000;
+    const voices = [];
+    const lists = new Map();
+    const fresh = (src, count) => ({ src, index: 0, count, lastAt: -Infinity, chordAt: -Infinity, chordSlot: 0 });
+    let cur = fresh('', 0);
+
+    // Live syllables of a text: parsed once (the 4 latest texts are kept), melisma entries left out.
+    function syllables(text, lang) {
+      const key = JSON.stringify([text, lang]);
+      let job = lists.get(key);
+      if (!job) {
+        job = Promise.resolve().then(() => d.parse(text, lang)).then(parsed => {
+          const list = (parsed && Array.isArray(parsed.syllables) ? parsed.syllables : []).filter(s => s && !s.melisma);
+          return list.length ? list : [LIVE_FALLBACK_SYLLABLE];
+        });
+        job.catch(() => lists.delete(key));
+        lists.set(key, job);
+        while (lists.size > 4) lists.delete(lists.keys().next().value);
+      }
+      return job;
+    }
+
+    // One syllable per note-on; notes within chordMs share it. A new text or a pause over cursorResetMs restarts.
+    function advance(src, t) {
+      if (src !== cur.src || t - cur.lastAt > LIMITS.cursorResetMs) cur = fresh(src, src === cur.src ? cur.count : 0);
+      let slot;
+      if (t - cur.chordAt <= LIMITS.chordMs) slot = cur.chordSlot;
+      else { slot = cur.index; cur.index += 1; cur.chordAt = t; cur.chordSlot = slot; }
+      cur.lastAt = t;
+      return slot;
+    }
+
+    function drop(v) {
+      v.dead = true;
+      const i = voices.indexOf(v);
+      if (i >= 0) voices.splice(i, 1);
+    }
+
+    function stopVoice(v, seconds) {
+      drop(v);
+      for (const handle of [v.head, v.tail]) {
+        if (handle && typeof handle.stop === 'function') { try { handle.stop(seconds); } catch (_) { /* ended */ } }
+      }
+      v.head = null;
+      v.tail = null;
+    }
+
+    function startTail(v) {
+      if (v.dead || v.tailStarted) return;
+      v.tailStarted = true;
+      const go = () => {
+        if (v.dead) return;
+        v.tailJob.then(tail => {
+          if (v.dead) return;
+          v.tail = v.play(d.makeBuffer(tail.pcm), { fadeIn: fade });
+          if (v.head && typeof v.head.stop === 'function') { try { v.head.stop(fade); } catch (_) { /* ended */ } }
+          v.head = null;
+          setTimer(() => drop(v), (tail.pcm.length / RATE) * 1000 + 20);
+        }, err => {
+          warn(err);
+          stopVoice(v, fade);
+        });
+      };
+      const wait = v.headAt + LIVE_MIN_HEAD_MS - now();
+      if (wait > 0) setTimer(go, wait);
+      else go();
+    }
+
+    function noteOn(options) {
+      const n = options || {};
+      const key = String(n.key || '');
+      const voice = liveVoiceOf(n.voice);
+      const text = String(n.text ?? ''), lang = liveLangOf(n.lang);
+      const src = JSON.stringify([text, lang]);
+      const t = now();
+      for (const old of voices.filter(x => x.key === key)) stopVoice(old, fade);
+      while (voices.length >= LIMITS.voices) stopVoice(voices[0], fade);
+      const slot = advance(src, t);
+      const v = { key, play: typeof n.play === 'function' ? n.play : () => null, head: null, tail: null, tailJob: null, headAt: 0, started: false, released: false, tailStarted: false, dead: false };
+      voices.push(v);
+      const job = syllables(text, lang);
+      job.then(list => { if (cur.src === src) cur.count = list.length; }, () => {});
+      job.then(async list => {
+        const syllable = list[slot % list.length];
+        const model = voice.chip === 'ti99' ? await d.ti99() : null;
+        if (v.dead) return;
+        const input = { chip: voice.chip, syllable, pitch: Number(n.pitch), velocity: Number.isFinite(n.velocity) ? n.velocity : 0.8, voice, ti99: model };
+        const headJob = Promise.resolve().then(() => d.render(d.score.liveHead(input)));
+        v.tailJob = Promise.resolve().then(() => d.render(d.score.liveTail(input)));
+        v.tailJob.catch(() => {});
+        const head = await headJob;
+        if (v.dead) return;
+        v.head = v.play(d.makeBuffer(head.pcm), { fadeIn: 0 });
+        v.headAt = now();
+        v.started = true;
+        if (v.released) startTail(v);
+      }).catch(err => {
+        warn(err);
+        stopVoice(v, fade);
+      });
+      return function release() {
+        if (v.released) return;
+        v.released = true;
+        if (v.started) startTail(v);
+      };
+    }
+
+    // allOff(): hard stop of every sounding note, no tails. allOff(prefix) only stops keys that start with prefix.
+    function allOff(prefix) {
+      const p = typeof prefix === 'string' ? prefix : '';
+      for (const v of voices.slice()) if (!p || v.key.startsWith(p)) stopVoice(v, 0);
+    }
+    function reset() { cur = fresh('', 0); }
+    function cursor() { return { index: cur.count ? cur.index % cur.count : cur.index, count: cur.count }; }
+    function sounding() { return voices.length; }
+    return { noteOn, allOff, reset, cursor, sounding };
+  }
+
+  let liveEngine = null;
+  // live(): one page-wide live-note engine on the live Worker.
+  function live() {
+    if (!liveEngine) {
+      const score = () => {
+        const S = globalThis.SynthStudioSpeechScore;
+        if (!S) throw Object.assign(new Error('SynthStudioSpeechScore is not loaded.'), { code: 'engine' });
+        return S;
+      };
+      liveEngine = createLive({
+        parse: (text, lang) => parse(text, lang),
+        ti99: () => ti99(),
+        score: { liveHead: input => score().liveHead(input), liveTail: input => score().liveTail(input) },
+        render: req => liveRenderer().render(req),
+        makeBuffer: samples => audioBufferOf(samples),
+        now: () => (globalThis.performance && typeof globalThis.performance.now === 'function' ? globalThis.performance.now() : Date.now()),
+        setTimer: (fn, ms) => setTimeout(fn, ms),
+        warn: err => { if (globalThis.console) globalThis.console.warn('Retro Speech live note failed', err); }
+      });
+    }
+    return liveEngine;
+  }
+
+  // warmLive(): starts the live Worker and its engine in the background, so the first live note does not wait. Never rejects.
+  function warmLive() { return liveRenderer().warm().then(status, status); }
+
+  function speechAbortError() {
+    const error = new Error('The speech request was aborted.');
+    error.name = 'AbortError';
+    return error;
+  }
+
+  // speak(text, lang, voice, { signal }) -> { samples, rate, peak, syllables }. Speak mode on the clip Worker.
+  async function speak(text, lang, voice, options) {
+    const signal = options && options.signal;
+    const check = () => { if (signal && signal.aborted) throw speechAbortError(); };
+    check();
+    const v = liveVoiceOf(voice), l = liveLangOf(lang);
+    const Score = globalThis.SynthStudioSpeechScore;
+    if (!Score || typeof Score.speak !== 'function') throw Object.assign(new Error('SynthStudioSpeechScore is not loaded.'), { code: 'engine' });
+    const parsed = await parse(String(text ?? ''), l);
+    check();
+    const model = v.chip === 'ti99' ? await ti99() : null;
+    check();
+    const req = Score.speak({ chip: v.chip, syllables: parsed.syllables, voice: v, ti99: model });
+    if (req && req.frames > LIMITS.clipSeconds * RATE) throw Object.assign(new Error('The spoken text is longer than 180 seconds.'), { code: 'too_long' });
+    await ready();
+    check();
+    const out = await renderer().render(req);
+    check();
+    return { samples: out.pcm, rate: RATE, peak: out.peak, syllables: parsed.syllables };
+  }
+
+  // encodeWavMono(samples, rate) -> Uint8Array: RIFF/WAVE, 16-bit PCM, one channel.
+  function encodeWavMono(samples, rate = RATE) {
+    const src = samples || new Float32Array(0);
+    const count = src.length;
+    const sampleRate = Math.round(Number(rate) > 0 ? Number(rate) : RATE);
+    const bytes = new Uint8Array(44 + count * 2);
+    const view = new DataView(bytes.buffer);
+    const tag = (at, s) => { for (let i = 0; i < 4; i++) bytes[at + i] = s.charCodeAt(i); };
+    tag(0, 'RIFF');
+    view.setUint32(4, 36 + count * 2, true);
+    tag(8, 'WAVE');
+    tag(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    tag(36, 'data');
+    view.setUint32(40, count * 2, true);
+    for (let i = 0; i < count; i++) {
+      const value = Number(src[i]);
+      const s = Number.isFinite(value) ? Math.max(-1, Math.min(1, value)) : 0;
+      view.setInt16(44 + i * 2, s < 0 ? Math.round(s * 32768) : Math.round(s * 32767), true);
+    }
+    return bytes;
+  }
+
+  return { createLive, live, speak, encodeWavMono, warmLive, LIVE_MIN_HEAD_MS, RATE, LIMITS, ASSETS, VOICE_DEFAULTS, versioned, VERSION, status, ready, dictionary, german, ti99, parse, renderer, liveRenderer, createRenderer,
       clipKey, renderInputs, createClips, clips: createClips(), audioBufferOf };
 });

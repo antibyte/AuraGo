@@ -2588,9 +2588,231 @@ async function p5PlayBuffer(d) {
   console.log('    p5PlayBuffer ok');
 }
 
+async function p5Live(d) {
+  const { assert, umd, settle } = d;
+  const Host = umd('ui/js/desktop/apps/synth-studio-speech-host.js');
+  for (const name of ['createLive', 'live', 'speak', 'encodeWavMono', 'liveRenderer']) assert.equal(typeof Host[name], 'function', 'SynthStudioSpeechHost.' + name);
+  assert.equal(Host.LIVE_MIN_HEAD_MS, 120);
+  const L = Host.LIMITS;
+  const fade = L.crossfadeMs / 1000;
+  let clock = 0;
+  const timers = [], renders = [], plays = [], warnings = [];
+  const runTimers = async () => {
+    while (timers.length) {
+      timers.sort((a, b) => a.at - b.at);
+      const next = timers.shift();
+      clock = Math.max(clock, next.at);
+      next.fn();
+      await settle();
+    }
+  };
+  const syl = (onset, nucleus, stress = 1) => ({ onset, nucleus, coda: [], stress, melisma: false, wordStart: true, wordEnd: true, mark: null });
+  const LISTS = {
+    'hello world': [syl(['HH'], 'AH', 0), { unit: 0, melisma: true }, syl(['L'], 'OW'), syl(['W'], 'ER')],
+    other: [syl([], 'IY')]
+  };
+  const model = { tag: 'ti99-model' };
+  const live = Host.createLive({
+    parse: async (text, lang) => ({ lang, units: [], syllables: LISTS[text] || [] }),
+    ti99: async () => model,
+    score: { liveHead: input => ({ part: 'head', input }), liveTail: input => ({ part: 'tail', input }) },
+    render: async req => { renders.push(req); return { pcm: new Float32Array(111), peak: 0.5 }; },
+    makeBuffer: pcm => ({ pcm, duration: pcm.length / 44100 }),
+    now: () => clock,
+    setTimer: (fn, ms) => { timers.push({ at: clock + ms, fn }); },
+    warn: err => warnings.push(err)
+  });
+  const play = (buffer, opts) => { const rec = { buffer, opts, stops: [] }; plays.push(rec); return { stop: s => rec.stops.push(s) }; };
+  const note = (key, extra = {}) => live.noteOn({ key, voice: { chip: 'al2' }, pitch: 60, velocity: 0.8, text: 'hello world', lang: 'en', play, ...extra });
+  const heads = () => renders.filter(r => r.part === 'head');
+
+  // A: cursor, head, tail after the minimum head time, crossfade.
+  const release = note('a');
+  assert.deepEqual(live.cursor(), { index: 1, count: 0 }, 'the cursor moves on note-on, before the text is parsed');
+  await settle();
+  assert.deepEqual(live.cursor(), { index: 1, count: 3 }, 'melisma entries are not live syllables');
+  assert.deepEqual(renders.map(r => r.part), ['head', 'tail'], 'note-on renders the head, then pre-renders the tail');
+  const h0 = renders[0].input;
+  assert.equal(h0.syllable.nucleus, 'AH');
+  assert.equal(h0.pitch, 60);
+  assert.equal(h0.velocity, 0.8);
+  assert.equal(h0.chip, 'al2');
+  assert.equal(h0.ti99, null);
+  assert.equal(plays.length, 1, 'the head plays as soon as it is rendered');
+  assert.equal(plays[0].opts.fadeIn, 0);
+  assert.equal(plays[0].buffer.pcm.length, 111, 'the rendered PCM is played unchanged');
+  clock = 50;
+  release();
+  assert.equal(plays.length, 1, 'the tail waits for the minimum head time');
+  assert.equal(timers.length, 1);
+  assert.equal(timers[0].at, Host.LIVE_MIN_HEAD_MS);
+  await runTimers();
+  assert.equal(plays.length, 2, 'the tail plays after release');
+  assert.equal(plays[1].opts.fadeIn, fade, 'the tail fades in');
+  assert.deepEqual(plays[0].stops, [fade], 'the head fades out');
+  assert.equal(live.sounding(), 0, 'the voice is dropped after its tail');
+
+  // B: chords share a syllable, the cursor walks on and wraps, a fifth voice stops the oldest.
+  live.allOff(); live.reset(); renders.length = 0; plays.length = 0;
+  clock = 1000; note('b'); await settle();
+  clock = 1010; note('c'); await settle();
+  clock = 1100; note('d'); await settle();
+  clock = 1200; note('e'); await settle();
+  assert.equal(live.sounding(), 4);
+  clock = 1300; note('f'); await settle();
+  assert.deepEqual(heads().map(r => r.input.syllable.nucleus), ['AH', 'AH', 'OW', 'ER', 'AH'], 'notes within chordMs share a syllable; the cursor wraps');
+  assert.deepEqual(plays[0].stops, [fade], 'a fifth voice stops the oldest with a crossfade');
+  assert.equal(live.sounding(), L.voices);
+  assert.deepEqual(live.cursor(), { index: 1, count: 3 });
+
+  // C: the cursor resets after cursorResetMs without notes, and when the text changes.
+  live.allOff(); renders.length = 0;
+  clock = 1300 + L.cursorResetMs + 1; note('g'); await settle();
+  assert.equal(heads()[0].input.syllable.nucleus, 'AH', 'a pause longer than cursorResetMs restarts the text');
+  clock += 100; note('h', { text: 'other' }); await settle();
+  assert.equal(heads()[1].input.syllable.nucleus, 'IY', 'a new text restarts the cursor');
+  assert.deepEqual(live.cursor(), { index: 0, count: 1 });
+
+  // D: TI-99 notes get the phone model.
+  live.allOff(); renders.length = 0;
+  clock += 100; note('i', { voice: { chip: 'ti99' } }); await settle();
+  assert.equal(heads()[0].input.ti99, model, 'ti99 notes carry the phone model');
+  assert.equal(heads()[0].input.chip, 'ti99');
+
+  // E: a retriggered key stops its old note; allOff(prefix) only stops matching keys.
+  live.allOff(); plays.length = 0;
+  clock += 100; note('w1|k'); await settle();
+  clock += 100; note('w1|k'); await settle();
+  assert.deepEqual(plays[0].stops, [fade], 'the same key stops its previous note');
+  clock += 100; note('w2|k'); await settle();
+  live.allOff('w1|');
+  assert.deepEqual(plays[1].stops, [0], 'allOff(prefix) hard-stops matching notes');
+  assert.deepEqual(plays[2].stops, [], 'allOff(prefix) leaves other keys alone');
+  assert.equal(live.sounding(), 1);
+  live.allOff();
+  assert.deepEqual(plays[2].stops, [0]);
+  assert.equal(live.sounding(), 0);
+
+  // F: a release before the head arrives still plays head and tail.
+  plays.length = 0; live.reset();
+  clock += 100;
+  const quick = note('q');
+  quick();
+  await settle();
+  assert.equal(plays.length, 1, 'the head still plays');
+  await runTimers();
+  assert.equal(plays.length, 2, 'the tail follows after the minimum head time');
+  assert.deepEqual(warnings, [], 'no live note failed');
+  console.log('    p5Live ok');
+}
+
+async function p5Wav(d) {
+  const { assert, umd } = d;
+  const Host = umd('ui/js/desktop/apps/synth-studio-speech-host.js');
+  const bytes = Host.encodeWavMono(new Float32Array([0, 1, -1, 0.5, 2]), 22050);
+  assert.ok(bytes instanceof Uint8Array);
+  assert.equal(bytes.length, 54);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const tag = at => String.fromCharCode(bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]);
+  assert.deepEqual([tag(0), tag(8), tag(12), tag(36)], ['RIFF', 'WAVE', 'fmt ', 'data']);
+  assert.deepEqual(
+    [view.getUint32(4, true), view.getUint32(16, true), view.getUint16(20, true), view.getUint16(22, true), view.getUint32(24, true), view.getUint32(28, true), view.getUint16(32, true), view.getUint16(34, true), view.getUint32(40, true)],
+    [46, 16, 1, 1, 22050, 44100, 2, 16, 10],
+    'RIFF size, fmt chunk (PCM, mono, rate, byte rate, block align, 16 bit) and data size'
+  );
+  assert.deepEqual([0, 1, 2, 3, 4].map(i => view.getInt16(44 + i * 2, true)), [0, 32767, -32768, 16384, 32767], 'samples are clipped and scaled');
+  const empty = Host.encodeWavMono(new Float32Array(0));
+  assert.equal(empty.length, 44);
+  assert.equal(new DataView(empty.buffer).getUint32(24, true), 44100, 'the default rate is 44100');
+  console.log('    p5Wav ok');
+}
+
+// D1, D2 and D7 of the plan 5 brief: no second voice default, one reload rule for render() and warm(), warmLive().
+async function p5HostWarm(d) {
+  const { assert, umd, settle } = d;
+  const files = { '/js/vendor/speech/speech.wasm': () => new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]), '/js/vendor/speech/roms/sp0256a-al2.bin': () => new Uint8Array(2048),
+    '/js/vendor/speech/roms/sc01a.bin': () => new Uint8Array(512) };
+  let down = new Set();
+  const fakeFetch = async url => {
+    const name = String(url).split('?')[0];
+    if (down.has(name) || !files[name]) return { ok: false, status: down.has(name) ? 503 : 404, arrayBuffer: async () => new ArrayBuffer(0), json: async () => null };
+    const b = files[name]();
+    return { ok: true, status: 200, arrayBuffer: async () => b.slice().buffer, json: async () => ({}) };
+  };
+  const workers = [], engineMessages = [];
+  class RomWorker {
+    constructor() { workers.push(this); }
+    postMessage(m) {
+      const reply = x => setImmediate(() => this.onmessage && this.onmessage({ data: x }));
+      if (m.type === 'init') reply({ type: 'ready' });
+      else if (m.type === 'engine') { engineMessages.push(m); reply({ type: 'engineReady', chips: { ti99: true, sc01: !!m.roms.sc01, al2: !!m.roms.al2 } }); }
+    }
+    terminate() {}
+  }
+  const AL2 = '/js/vendor/speech/roms/sp0256a-al2.bin';
+  const keep = setInterval(() => {}, 1000); // the Worker timers are unref'ed
+  const restore = p4Swap({ fetch: fakeFetch, Worker: RomWorker });
+  try {
+    // D1: a live note without a voice uses VOICE_DEFAULTS, and the host holds no second copy.
+    {
+      const Host = umd('ui/js/desktop/apps/synth-studio-speech-host.js');
+      const renders = [];
+      const live = Host.createLive({
+        parse: async () => ({ syllables: [] }), ti99: async () => null,
+        score: { liveHead: input => ({ part: 'head', input }), liveTail: input => ({ part: 'tail', input }) },
+        render: async req => { renders.push(req); return { pcm: new Float32Array(4), peak: 0.5 }; },
+        makeBuffer: pcm => ({ pcm }), now: () => 0, setTimer: () => {}, warn: () => {}
+      });
+      live.noteOn({ key: 'x', pitch: 60, play: () => ({ stop() {} }) });
+      await settle(); await settle();
+      assert.deepEqual({ ...renders[0].input.voice }, { ...Host.VOICE_DEFAULTS }, 'a live note without a voice uses VOICE_DEFAULTS');
+      assert.ok(!/const LIVE_VOICE = \{/.test(d.read('ui/js/desktop/apps/synth-studio-speech-host.js')), 'LIVE_VOICE is not a second literal');
+    }
+    // D2: warm() (ready()) brings a chip back whose ROM failed; it does not post again while all is fine or while a start runs.
+    {
+      const Host = umd('ui/js/desktop/apps/synth-studio-speech-host.js');
+      try {
+        down = new Set([AL2]);
+        const s1 = await Host.ready();
+        assert.equal(s1.chips.al2, false, 'the chip is missing after the first start');
+        assert.equal(engineMessages.length, 1);
+        down = new Set();
+        // Two warm() calls at once: the second does not post the engine again (the first start is running).
+        const [s2] = await Promise.all([Host.ready(), Host.ready()]);
+        assert.equal(s2.chips.al2, true, 'a later ready() brings the chip back');
+        assert.equal(engineMessages.length, 2, 'the engine was posted a second time, once for two calls');
+        await Host.ready();
+        assert.equal(engineMessages.length, 2, 'nothing is loaded again while all is fine');
+        assert.equal(Host.status().chips.al2, true);
+      } finally { Host.renderer().close(); Host.liveRenderer().close(); }
+    }
+    // D7: warmLive() starts the live Worker, not the clip Worker, and never rejects.
+    {
+      const Host = umd('ui/js/desktop/apps/synth-studio-speech-host.js');
+      assert.equal(typeof Host.warmLive, 'function', 'SynthStudioSpeechHost.warmLive');
+      const first = workers.length, msgs = engineMessages.length;
+      try {
+        const s = await Host.warmLive();
+        assert.equal(workers.length, first + 1, 'one Worker is started');
+        assert.equal(engineMessages.length, msgs + 1, 'with its engine');
+        assert.equal(s.chips.al2, true, 'it answers with the status');
+        assert.equal(Host.status().state, 'ready');
+        down = new Set(['/js/vendor/speech/speech.wasm']);
+        Host.liveRenderer().close();
+        const failed = await Host.warmLive();
+        assert.equal(typeof failed.state, 'string', 'a failed start is ignored and answers with the status');
+      } finally { Host.liveRenderer().close(); Host.renderer().close(); down = new Set(); }
+    }
+  } finally { restore(); clearInterval(keep); }
+  console.log('    p5HostWarm ok');
+}
+
 async function p5Panel() {
   const d = await p5Deps();
   await p5PlayBuffer(d);
+  await p5Live(d);
+  await p5Wav(d);
+  await p5HostWarm(d);
   console.log('  p5Panel ok');
 }
 
