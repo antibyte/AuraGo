@@ -8,14 +8,14 @@ Compile BASIC projects to validated WebAssembly with a scalar interpreter as the
 
 - `compiler` orchestrates checking, lowering, optimization, resume lowering, code generation and validation. `service` adapts results for the server. `cmd/wasbas-dev` owns the local CLI.
 - `analysis`, `ir` and `opt` own facts, verifiers and transformation passes. `codegen` selects WebAssembly instructions. `wasm` owns binary encoding, decoding and validation. `interp` executes scalar IR and `rtlib` builds runtime helpers.
-- `examples` and `testdata` own the gallery, reference programs and goldens. Keep the 46 gallery IDs and order aligned with metadata and the IDE categories. GUI examples use the designer's checksummed source format and the `gui` tag. Test headless termination and the live forms in Chrome. See `documentation/wasbas.md` for CLI flags, profiles, runtime behavior and benchmarks.
+- `examples` and `testdata` own the gallery, reference programs and goldens. Keep the 47 gallery IDs and order aligned with metadata and the IDE categories. GUI examples use the designer's checksummed source format and the `gui` tag. Test headless termination and the live forms in Chrome. See `documentation/wasbas.md` for CLI flags, profiles, runtime behavior and benchmarks.
 
 ## Local Contracts
 
 - The offline gallery embeds `examples/gallery.zip`. Edit the example sources and media, then run `go generate ./internal/wasbas/examples` and commit the regenerated archive alongside those changes. Keep the BASIC files, metadata and assets byte-identical to their source files. Exclude test expectations.
 
 - Keep the 265 earlier imports fixed. `host.Services` defines `wb_host` from index 265. Align builtins, the interpreter, `runtime/host.js`, F1 and Node checks. Never record prompts, service arguments or results in command logs.
-- The worker serializes verified L1 only. Bump the image version on incompatible IR changes and check both decode and execution through `../wbapp`. The ten application demos in `../server/wasbas_apps/` have separate IDs from the 46 compiler examples. `backend` belongs to `../wbapp` and is valid manifest metadata. Test both profiles with `TestWasBasApplicationProjects`.
+- The worker serializes verified L1 only. Bump the image version on incompatible IR changes and check both decode and execution through `../wbapp`. The ten application demos in `../server/wasbas_apps/` have separate IDs from the 47 compiler examples. `backend` belongs to `../wbapp` and is valid manifest metadata. Test both profiles with `TestWasBasApplicationProjects`.
 
 - Keep L0 executable before optimization and L1/L2 independently verifiable. Preserve checked errors, evaluation order, UTF-16 semantics, statement locations and Debug/IDE fuel and resume behavior.
 - Lower verifies L0 and Resume verifies L2 before returning. Report IR failures as WB9002 with the producing stage. Keep the optimizer's pass checks and validate the encoded Wasm. Reuse reverse postorder only while the graph is unchanged.
@@ -45,6 +45,7 @@ Compile BASIC projects to validated WebAssembly with a scalar interpreter as the
 - `TestPulseRelease` checks both builds of the real gallery project. Run `node scripts/wasbas/bench-pulse.mjs` to compare its field calculation with scalar Wasm and a Float32 JavaScript loop. Run `npm run test:wasbas-manual` after rebuilding the handbook.
 - For browser or service changes run `go test ./internal/server ./ui -run WasBas` with `AURAGO_RUN_BROWSER_SMOKE=1` and Chrome.
 - Gallery entry 46, Phase Rift, loads self-contained skies, the Starling mesh and the 96-second Periapsis MOD. See `../../scripts/AGENTS.md` for regeneration. Check both phases, all three camera projections and the moving title model in Chrome. The interpreter checks commands only and cannot catch obscured controls, invalid normals or audio clipping.
+- Gallery entry 47, `c64`, runs its own 6510, character set, Mini BASIC and Night Flight demo entirely in WasBas. Keep private ROMs and PRGs out of the gallery and ZIP. Verify `TestC64Machine`, the `c64` subtest of `TestDemos`, and `TestWasBasC64Browser` for rendered output, audio and break.
 
 ## Child DOX Index
 

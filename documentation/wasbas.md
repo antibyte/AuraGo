@@ -87,6 +87,35 @@ The compiler emits host rows 245–264. The runner loads only the required modul
 
 `Speak` accepts up to 2048 UTF-16 code units per line. Only browser voices marked local are eligible. Up to 16 lines can wait behind the active line. The player waits up to 2.5 seconds for the initial voice list. Stop and restart cancel pending speech. The interpreter and Node test host check arguments and asset availability without decoding or speaking. They never record speech commands.
 
+## Commodore 64 emulator
+
+Open **Graphics & simulation → Commodore 64 Emulator** in the gallery, press **Run** and click the screen. The example runs offline. Its own character generator, reset routine, Mini BASIC and machine-code demo are included in the editable WasBas project. No Commodore ROMs are bundled.
+
+| Key | Action |
+| --- | --- |
+| F1 | Start Night Flight at $C000. Steer with the arrow keys and hold Space to play the arpeggio. |
+| F2 | Reset RAM and clear the BASIC listing. |
+| F3 | Show the command reference. |
+| F4 | Return to the monitor and keep the BASIC listing. |
+| Esc | Exit the example. |
+
+The four buttons below the display also accept clicks. Enter one line at a time at the `READY.` prompt. Try this short loop, then use `LIST` to see the stored lines or `NEW` to clear them.
+
+```basic
+10 A=A+1
+20 PRINT "HELLO C64 ";A
+30 IF A<8 THEN 10
+RUN
+```
+
+Mini BASIC supports 128 numbered lines, integer variables A–Z, arithmetic, `PRINT` or `?`, `CHR$`, `PEEK`, `POKE`, `IF … THEN` with a line number, `GOTO`, `SYS`, `CLS` and `END`. Use one statement per line. Type `POKE 53280,0` for a black border. For a machine-code example enter `M C000 EE20D060`, inspect the bytes with `D C000`, then use `SYS 49152`. The 6510 increments the border register and returns. Night Flight also uses $C000 and will overwrite that sample.
+
+The CPU implements the 151 documented instructions, page-crossing penalties, decimal mode, bank switching, interrupts and the indirect jump wrap. The frame-based VIC-II draws text, bitmaps, multicolor cells and sprites. CIA timers, the keyboard matrix and joystick port 2 feed the machine. Three synth channels approximate the SID. The example omits undocumented opcodes, cycle-exact raster effects, disk and tape drives, and full BASIC V2 compatibility.
+
+To try private software, save a copy of the project and edit `src/payload.bas`. For a machine-code PRG, the first two bytes give the little-endian load address. Place the remaining bytes at that address with `HexBytes` and enter `SYS` with the program's entry point. The optional firmware hooks accept user-supplied KERNAL, BASIC and character data. Enabling external firmware bypasses Mini BASIC and the replacement KERNAL. Keep private images out of shared projects and exports.
+
+The [6502 reference](https://www.pagetable.com/c64ref/6502/) and the C64-Wiki pages on the [memory map](https://www.c64-wiki.com/wiki/Memory_Map), [CIA](https://www.c64-wiki.com/wiki/CIA) and [SID](https://www.c64-wiki.com/wiki/SID) explain the hardware behind the example.
+
 ## Internals
 
 ### Pipeline

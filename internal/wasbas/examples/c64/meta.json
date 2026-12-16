@@ -1,0 +1,18 @@
+{
+  "id": "c64",
+  "order": 47,
+  "tags": [
+    "emulator",
+    "retro",
+    "graphics",
+    "sound"
+  ],
+  "title": {
+    "en": "Commodore 64 Emulator",
+    "de": "Commodore 64 – Emulator"
+  },
+  "description": {
+    "en": "A 6510 with banked RAM, VIC-II graphics, keyboard, joystick and three synth voices. Type a program in Mini BASIC or press F1 for Night Flight. Use arrows to move, Space for sound, F2 to reset, F3 for help and F4 to break.",
+    "de": "Ein 6510 mit umschaltbarem Speicher, VIC-II-Grafik, Tastatur, Joystick und drei Synthesizerstimmen. Schreibe ein Programm in Mini BASIC oder starte Night Flight mit F1. Pfeile steuern, Leertaste spielt Töne, F2 setzt zurück, F3 zeigt Hilfe, F4 unterbricht."
+  }
+}
