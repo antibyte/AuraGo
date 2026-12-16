@@ -1601,12 +1601,65 @@ async function p3Score() {
     console.log('p3Score: ok');
 }
 
+// ---- p4Arrange: plan 4 (model v5, host, Arrange) ----
+import p4assert from 'node:assert/strict';
+import p4fs from 'node:fs';
+import p4path from 'node:path';
+import p4vm from 'node:vm';
+import { fileURLToPath as p4FileURLToPath } from 'node:url';
+
+const P4_ROOT = p4path.resolve(p4path.dirname(p4FileURLToPath(import.meta.url)), '..');
+const P4_LANGS = ['cs', 'da', 'de', 'el', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'nl', 'no', 'pl', 'pt', 'sv', 'zh'];
+const P4_KEYS = ['rs_instrument', 'rs_track_label', 'rs_chip_ti99', 'rs_chip_sc01', 'rs_chip_al2', 'rs_clip_text', 'rs_clip_placeholder',
+  'rs_lang', 'rs_lang_en', 'rs_lang_de', 'rs_clip_rendering', 'rs_clip_failed', 'rs_clip_too_long', 'rs_clip_empty',
+  'rs_engine_failed', 'rs_dict_failed', 'rs_de_failed', 'rs_chip_unavailable'];
+
+function p4Text(rel) { return p4fs.readFileSync(p4path.join(P4_ROOT, rel), 'utf8').replace(/\r\n/g, '\n'); }
+// UMD loader: the file sees `module`, so it exports instead of touching globals.
+function p4Load(rel) {
+  const module = { exports: {} };
+  new Function('module', 'exports', p4Text(rel))(module, module.exports);
+  return module.exports;
+}
+// Temporarily replaces globals (Worker, fetch, AudioBuffer, SynthStudioModel, ...); returns the restore function.
+function p4Swap(values) {
+  const saved = Object.keys(values).map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
+  for (const [k, v] of Object.entries(values)) Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
+  return () => { for (const [k, d] of saved) { if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; } };
+}
+
+// The 18 plan 4 strings exist in all 16 languages, keep {chip}, and are translated (only the chip names stay English).
+function p4I18n() {
+  const SAME_OK = new Set(['rs_chip_ti99', 'rs_chip_sc01', 'rs_chip_al2']);
+  const en = JSON.parse(p4Text('ui/lang/desktop/en.json'));
+  for (const lang of P4_LANGS) {
+    const t = JSON.parse(p4Text('ui/lang/desktop/' + lang + '.json'));
+    for (const k of P4_KEYS) {
+      const v = t['synthStudio.' + k];
+      p4assert.ok(typeof v === 'string' && v.trim() !== '', lang + ' has synthStudio.' + k);
+      const e = en['synthStudio.' + k];
+      for (const ph of e.match(/\{[a-z]+\}/g) || []) p4assert.ok(v.includes(ph), lang + ' synthStudio.' + k + ' keeps ' + ph);
+      if (SAME_OK.has(k)) p4assert.equal(v, e, lang + ' keeps the chip name ' + k);
+      else if (lang !== 'en') p4assert.notEqual(v, e, lang + ' translates synthStudio.' + k);
+    }
+  }
+  p4assert.equal(en['synthStudio.rs_track_label'], 'Retro Speech ' + String.fromCodePoint(0xb7) + ' {chip}');
+  p4assert.equal(en['synthStudio.rs_chip_al2'], 'SPO256-AL2');
+  p4assert.equal(en['synthStudio.rs_chip_unavailable'], '{chip} is unavailable because its ROM could not be loaded.');
+}
+
+async function p4Arrange() {
+  p4I18n();
+  // p4Arrange: later plan 4 tasks add their checks above this line.
+}
+
 async function main() {
     if (process.argv.includes('--pin-goldens')) { await p1PinGoldens(); return; }
     if (process.argv.includes('--fixes-only')) { await p3FixesCheck(); return; }
     await p1Engine();
     await p2Text();
     await p3Score();
+    await p4Arrange();
     console.log('synth-studio-speech: all checks passed');
 }
 
