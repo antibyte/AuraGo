@@ -74,13 +74,13 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `node scripts/build-voxel-territory-physics.mjs --compile-physics` from the root
   with Rust 1.96.0 and the `wasm32-unknown-unknown` target, then re-bundle.
   The normal build needs no Rust installation. Hash both print atlases
-  and the figure kit and embed all three in the offline preview. Verify the 180
-  outputs against `assets/voxel-territory/soundtrack.json`. Check the 172
+  and the figure kit and embed all three in the offline preview. Verify the 186
+  outputs against `assets/voxel-territory/soundtrack.json`. Check the 178
   ElevenLabs masters and eight CC0 inputs from the original Foley recipe.
   Check four distinct mono takes per radio message and language. Preserve
   mono Opus for fourteen wounded voices and Vorbis elsewhere. Embed the
   four active audio credits. Exercise radio priority, winner selection, panning,
-  interruption and delayed decoding in the presentation suite.
+  interruption, distant layer rotation, track effects and delayed decoding in the presentation suite.
   The offline
   `test-voxel-territory.mjs` accepts a positive integer of rounds per map
   and an optional team size, 8 by default or 16 for 32-actor self-play.
@@ -88,7 +88,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   limits, the moving aircraft and drops, pressure travel, glass and crater depth.
   `test-voxel-territory-physics.mjs` verifies JavaScript parity, load transfer,
   upper-storey failure and replay, impact timing, continuous contacts,
-  signed bends and articulated falls with secondary impulses. It runs
+  signed bends and articulated falls with secondary impulses and edge release. It runs
   `test-voxel-territory-voxels.mjs` for material failure, thin props, shelter,
   pressure, recovery and casualty slides. Use `--bench-physics` for paired
   CPU timings outside the pass/fail checks.

@@ -38,6 +38,7 @@ const tracks = {
         'snow1 snow2 wood1 wood2 glass smash whip rubble',
         'airfall switch strain timber fall branches impact static sea',
         'wind ridge rain works rail frost crypt passage motor prop fire',
+        'far-booms far-rumble far-bursts far-echo far-flight far-formation',
     ].join(' ').split(' '),
     music: ['theme', 'dawn', 'iron'],
     pain: Array.from({ length: painTakes }, (_, i) => String(i + 1)),

@@ -1,6 +1,7 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { atRest, bodyFrom, contactsChanged, dt, simulate, sampleBody } from './dynamics.js';
 import { clamp } from './maps.js';
+import { pivot } from './edge-pose.js';
 import { trace } from './world.js';
 
 // World-space articulated body. The shoulders and pelvis form a rigid
@@ -117,6 +118,7 @@ function release(rig, a, stamp, pose, floor, world) {
         }
         v.toArray(body.velocity, i * 10);
     }
+    if (a.fall?.ledge) body.pivot = { edge: a.fall.ledge, initial: body.p.slice(0, 40) };
     body.hit = a.hit;
     body.life = a.life;
     body.direction = dir;
@@ -246,6 +248,7 @@ function wake(b, time) {
 function advanceBody(b, until, floor, map) {
     const frame = Math.max(0, (until - b.start) / dt);
     while (!b.sleeping && b.tick < frame) {
+        if (b.pivot) pivot(b, b.start + (b.tick + 1) * dt);
         simulate(b, floor, map, 9, 0.13);
         const steps = b.tick - b.woke;
         b.still = steps >= 45 && atRest(b) ? b.still + 1 : 0;
@@ -265,6 +268,10 @@ export function ragdoll(rig, a, time, ground, clear, map, pose, events) {
     if (!b || b.hit !== a.hit || b.life !== a.life || b.direction !== (a.fall?.from ?? a.yaw) ||
         b.release !== start || time < b.time)
         b = rig.fall = release(rig, a, start, pose, floor, { map, clear });
+    if (b.pivot) {
+        const edge = b.pivot.edge = a.fall.ledge;
+        if (b.sleeping && edge.drop && time >= edge.drop) wake(b, edge.drop);
+    }
     if (b.cuts !== map?.cuts.length) {
         b.cuts = map?.cuts.length;
         if (b.sleeping && contactsChanged(b, floor, map)) {
@@ -279,7 +286,8 @@ export function ragdoll(rig, a, time, ground, clear, map, pose, events) {
     }
     b.time = time;
     sampleBody(b, sample, advanceBody(b, time, floor, map));
-    pose(rig, a.fall?.launch ? { ...a, height: a.fall.launch.height } : a, time, ground, clear);
+    pose(rig, a.fall?.launch ? { ...a, height: a.fall.launch.height } : a,
+        a.fall?.ledge ? start : time, ground, clear);
     const t = clamp((time - start) / (start < a.hit + 0.12 ? 0.12 : 0.22), 0, 1);
     fit(rig, t * t * (3 - 2 * t));
 }

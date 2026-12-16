@@ -24,11 +24,12 @@ live in `assets/voxel-territory/`.
   Each faction has 15 calls with four performances each. Keep the base name and
   suffixes `-2`, `-3` and `-4`. Keep `pain/1.ogg` through `pain/14.ogg`
   available on demand to both teams. Ship the necessary credits with the files.
-- Ship 180 clips, including eight original CC0 effects and 172 ElevenLabs
+- Ship 186 clips, including eight original CC0 effects and 178 ElevenLabs
   recordings. Keep the 201-second `music/theme.ogg`, 15-second
   `music/dawn.ogg` and `music/iron.ogg`, seven outdoor and two indoor beds in
   stereo. Verify the coda and quiet loop boundary. Keep positional effects
-  and voices mono. Keep the three original shots, crack, splash, `shot-hit`,
+  and voices mono, including the six distant `foley/far-*.ogg` one-shots.
+  Keep the three original shots, crack, splash, `shot-hit`,
   `blast-metal` and `blast-stone` separate from footsteps and other effects.
   `foley/static.ogg` and `foley/switch.ogg` accompany radio only.
 - Keep outputs local and lazily loaded. Do not add a per-app size limit.

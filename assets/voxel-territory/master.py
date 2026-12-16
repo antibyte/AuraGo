@@ -112,6 +112,11 @@ def master(path, clips):
     elif x.shape[1] == 1:
         x = np.repeat(x, 2, axis=1)
     x = filter_band(x, 72 if speech else 25, "highpass")
+    distant = name.startswith("far-")
+    aircraft = name in ("far-flight", "far-formation")
+    if distant:
+        cutoff = 900 if name in ("far-booms", "far-rumble") else 1850 if aircraft else 2350
+        x = filter_band(x, cutoff, "lowpass")
     if not take.get("loop") and not music:
         if speech or name.startswith(PERCUSSIVE):
             x = trim(x, speech)
@@ -134,13 +139,16 @@ def master(path, clips):
         # The menu keeps the complete performance followed by a short rest.
         head = min(len(x) // 4, round(RATE * (0.035 if music else 0.001)))
         end = min(len(x) // 3, round(RATE * tail))
+        if distant:
+            head = round(RATE * (1.65 if aircraft else 0.065))
+            end = round(RATE * (2.1 if aircraft else 0.8))
         x[:head] *= np.linspace(0, 1, head).reshape(x[:head].shape[:1] + (1,) * (x.ndim - 1))
         x[-end:] *= np.linspace(1, 0, end).reshape(x[-end:].shape[:1] + (1,) * (x.ndim - 1)) ** 2
     # Gate by BS.1770 loudness. Short clicks use a padded measurement window.
     pad = max(0, RATE // 2 - len(x))
     measured = np.pad(x, [(0, pad)] + [(0, 0)] * (x.ndim - 1))
     level = pyln.Meter(RATE).integrated_loudness(measured)
-    target = {"music": -17, "pain": -21, "radio": -17}.get(area, -21 if take.get("loop") else -18)
+    target = {"music": -17, "pain": -21, "radio": -17}.get(area, -21 if distant or take.get("loop") else -18)
     if name == "impact":
         target = -15.5
     x *= min(10 ** ((target - level) / 20), 1.65 / np.max(np.abs(x)))

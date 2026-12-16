@@ -1,5 +1,6 @@
 import { mechanicalBuffer, mechanicalCues } from './mechanical.js';
 import { maxActors } from './maps.js';
+import { distantLayers } from './horizon.js';
 import { ambience } from './ambience.js';
 import { radioClips, radioPadding, radioRotation, receiver } from './receiver.js';
 import { west, east } from './frostpass.js';
@@ -29,6 +30,7 @@ export function createAudio(asset, options) {
         titleLevel,
         outsideLevel,
         beds,
+        horizon,
         effects,
         radio,
         wounded,
@@ -54,6 +56,7 @@ export function createAudio(asset, options) {
             effects = context.createGain();
             effects.connect(bus);
             beds = ambience(context, effects, buffer);
+            horizon = distantLayers(context, effects, buffer);
             radio = receiver(context, bus, effects, buffer);
             filter = context.createBiquadFilter();
             filter.type = 'lowpass';
@@ -89,6 +92,7 @@ export function createAudio(asset, options) {
         if (!options.volume) {
             mechanics.reset();
             wounded.reset();
+            horizon.clear();
             radio.clear();
             radioUntil = 0;
         }
@@ -179,6 +183,7 @@ export function createAudio(asset, options) {
         wounded?.reset();
         radio?.clear();
         beds?.clear();
+        horizon?.clear();
         for (const voices of [active, personal, impacts, score]) {
             for (const source of voices) {
                 if (fade && source === loop && titleLevel) {
@@ -211,6 +216,7 @@ export function createAudio(asset, options) {
             for (let take = 0; take < 4; take++) buffer('steps/' + surface + take);
         select('foley/' + outdoors[index], true);
         if (!context || !options.volume) return;
+        if (index === 6) for (const clip of ['pain/11', 'pain/12', 'foley/impact']) buffer(clip);
         for (const path of originalFoley) buffer(path);
         for (const id of ['hit', 'static', 'switch']) buffer('foley/' + id);
         for (const id of ['tick', 'tock', 'release', 'seat', 'slide']) buffer('mechanical/' + id);
@@ -288,6 +294,12 @@ export function createAudio(asset, options) {
                 const rate = 0.74 + ((e.cover + e.stage) % 5) * 0.064;
                 const level = e.stage === 4 ? 0.64 : 0.42;
                 play('foley/smash', gain * level, pan, false, 0, rate, indoor);
+            } else if (e.type === 'overrun' && dist < 24 && s.time - e.time < 0.5) {
+                play('foley/impact', gain * 0.32, pan, false, 0, 0.74, indoor, false, true);
+                if (e.alive) {
+                    const clip = (e.id + Math.round(e.time * 20)) % 2 ? 'pain/11' : 'pain/12';
+                    play(clip, gain * 0.64, pan, false, 0, 1, indoor, false, true);
+                }
             } else if (e.type === 'land' && dist < 12) {
                 play('foley/stone2', gain * 0.61, pan, false, 0, 0.68, indoor);
                 if (e.id === s.player) play('foley/hit', 0.49, 0, false, 0.038, 0.74);
@@ -319,7 +331,10 @@ export function createAudio(asset, options) {
                 play(e.code === 'health' ? 'foley/click' : 'foley/metal', 0.38, 0);
             } else if (e.type === 'skill') play('foley/metal', gain * 0.18, pan);
         }
-        if (options.volume && context?.state === 'running') wounded.update(s, p, world.tunnel, radioUntil);
+        if (options.volume && !dead && context?.state === 'running') {
+            wounded.update(s, p, world.tunnel, radioUntil);
+            horizon.update(s, p, inside, indoor, radioUntil);
+        }
     }
     return {
         start,

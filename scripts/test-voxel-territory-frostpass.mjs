@@ -5,7 +5,8 @@ import { clear, trace, field, nearest } from '../ui/js/desktop/apps/voxel-territ
 import { activate, blast, equipmentTick } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { escortRadius, repairRadius } from '../ui/js/desktop/apps/voxel-territory/escort.js';
 import { useEquipment } from '../ui/js/desktop/apps/voxel-territory/tactics.js';
-import { placeConvoy } from '../ui/js/desktop/apps/voxel-territory/convoy.js';
+import { incapacitate, joinWave } from '../ui/js/desktop/apps/voxel-territory/rules.js';
+import { track, placeConvoy } from '../ui/js/desktop/apps/voxel-territory/convoy.js';
 
 const index = sites.findIndex(s => s.depot);
 const advance = (g, n, input = {}) => {
@@ -99,6 +100,33 @@ function damageAndRepair() {
     assert.ok(!o.broken && o.x > stop);
 }
 
+function tracks() {
+    const [g, p] = setup(), tank = g.world.convoy;
+    const casualties = g.actors.slice(1, 6);
+    for (const [i, a] of casualties.entries()) {
+        const cross = [track.gauge, -track.gauge, 0, 2.2, track.gauge][i];
+        Object.assign(a, {
+            x: tank.x + tank.c * 2.32 - tank.s * cross, z: tank.z + tank.s * 2.32 + tank.c * cross,
+            y: i === 4 ? 3.2 : 0, hitAt: 0,
+        });
+        incapacitate(g, a, null, false);
+        if (i === 1) joinWave(g, a);
+    }
+    const [revivable, dead, centre, side, above] = casualties;
+    const deadline = dead.respawn;
+    advance(g, 60);
+    assert.ok(!casualties.some(a => a.fall.overrun), 'stationary tank');
+    Object.assign(p, { x: tank.x, z: tank.z + 2.45, y: 0 });
+    advance(g, 150);
+    const events = g.events.filter(e => e.type === 'overrun');
+    assert.deepEqual(events.map(e => [e.id, e.alive]), [[revivable.id, true], [dead.id, false]]);
+    assert.equal(revivable.down, 0);
+    assert.equal(revivable.respawn, revivable.fall.overrun.at + 10);
+    assert.equal(dead.respawn, deadline);
+    assert.ok([centre, side, above].every(a => a.down && !a.fall.overrun));
+    assert.ok(casualties.every(a => a.deaths === 1));
+}
+
 function interception() {
     for (const id of [8, 13]) {
         const [g, p] = setup(), a = g.actors[id], o = g.objective;
@@ -173,6 +201,7 @@ function fullMission() {
 
 export function checkFrostpass() {
     passGeometry();
+    tracks();
     damageAndRepair();
     interception();
     fullMission();

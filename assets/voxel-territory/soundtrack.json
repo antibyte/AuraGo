@@ -2077,5 +2077,65 @@
     "duration_seconds": 10.69,
     "channels": 1,
     "peak_4x": 0.85421
+  },
+  "foley/far-booms": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "SiaBxqRK83Oe2I8YZGBJ",
+    "prompt": "Across a wide rural valley, two very distant muffled explosions several seconds apart, the second fainter. Outdoor documentary field recording, soft rounded low thumps followed by uneven rolling air and long natural hillside reflections. Several kilometres away, still air before and after, distant only. No close crack, voices, debris, music, synth bass or cinematic riser.",
+    "master_sha256": "8e971d9c2c44ed70aa0d53e904da6ba99423d05dff3b64d0541d7e85717c2b92",
+    "sha256": "a4dbac54fb8f0751ddcd5087a3adf6bfec7ce3c3c1bee29f86158e65b7aabc68",
+    "duration_seconds": 8.48,
+    "channels": 1,
+    "peak_4x": 0.81615
+  },
+  "foley/far-rumble": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "ideqvYPIJZ8RcPyomFKm",
+    "prompt": "A brief swell of faraway battle beyond wooded hills, three irregular dull booms of different sizes roll together, last one barely audible. Open air, dry field microphone in a quiet meadow, low woody distant thuds and diffuse tails dissolving into stillness. Authentic vintage war film location sound. No score, electronic drone, rain, foreground activity or voices.",
+    "master_sha256": "4911e66b9a8cac127a582a94f6f29f3b22c784e8b6517badb0dec26a1383569d",
+    "sha256": "48627f13352f9e50db819e02daa5e6cd07f5947153650f10a9b1d135fe20badb",
+    "duration_seconds": 10.0,
+    "channels": 1,
+    "peak_4x": 0.79662
+  },
+  "foley/far-bursts": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "fWX3laVfCmtdDfLPBH0P",
+    "prompt": "Listening from a quiet village to distant machine gun fire echoing across a valley. A short staccato rattle far on the horizon, quiet pause, one softer answering burst. Small irregular muted pops with diffuse soft reflections, rounded edges from air absorption, ends in quiet. Natural field recording. No nearby shots, ricochets, voices, footsteps, music or wind.",
+    "master_sha256": "df1e7f49dcfbc8bfa657020755907eeead3fba9fa2c9697eb93d828f863148fa",
+    "sha256": "aff31f15b7c8156d3ea4a8ebdd66490e708574ce9567bd9b92fb3e3b05cdccd4",
+    "duration_seconds": 6.48,
+    "channels": 1,
+    "peak_4x": 0.58047
+  },
+  "foley/far-echo": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "S3DOtkUgbPN2JBNZoX27",
+    "prompt": "Very far away, from beyond a wooded ridge, a few uneven bursts of machine gun fire. Thin dry rattling in the distance, soft fluttering echoes from hills. Long pause then a shorter, fainter distant rattle that fades out. Real outdoor documentary atmosphere, no foreground cracks, no impacts, speech, radio, music or synthesized tones.",
+    "master_sha256": "ecc3a3b36dcf5e7862734d1b496e640fd6072c10d403a8791344f0069aa32114",
+    "sha256": "5c488e3caa30a980e15b1ac53cd36e89964661e9816e9c09644be15d1a2ba00f",
+    "duration_seconds": 8.0,
+    "channels": 1,
+    "peak_4x": 0.66541
+  },
+  "foley/far-flight": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "GXHN6gAddze1PsiOh0xj",
+    "prompt": "A single vintage 1940s propeller airplane droning high above distant fields. Heard from the ground, slowly emerging out of quiet air, warm uneven piston growl and soft rotating blade beats, gentle pitch fall as it crosses far away, receding completely into silence. Clean outdoor ambience, aircraft always distant. No modern jet, helicopter, voice, music or gunfire.",
+    "master_sha256": "19588c129465564a451aeaa34f42ff05b90f722764b1cf3e72ad6c2e2d48f7bb",
+    "sha256": "e08f1622cb8f82074ba8c9517829cb0cf8d82b1eec82e67d71ecaea46383177a",
+    "duration_seconds": 14.0,
+    "channels": 1,
+    "peak_4x": 0.56687
+  },
+  "foley/far-formation": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "LigBN3kxrn8T2geEZUSY",
+    "prompt": "Several distant twin propeller aircraft passing high over a valley, soft overlapping piston engines beating against each other, gradually building from quiet, gently shifting pitch, diminishing smoothly into the distance. Authentic field recording from the ground on a still day. Muted airy rumble. No near flyby, turbine whine, music, speech, explosions or modern traffic.",
+    "master_sha256": "505a1ce6198676a1c69f8812e77b112c325accd6595d97a440c4a5ba9ccddb08",
+    "sha256": "96f1aa337ea03a96a27750f685654c752e016c9c68ef5f18ed4bbed86a6cb4d7",
+    "duration_seconds": 16.0,
+    "channels": 1,
+    "peak_4x": 0.78105
   }
 }

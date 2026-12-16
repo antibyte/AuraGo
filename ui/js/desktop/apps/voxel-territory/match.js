@@ -1,3 +1,5 @@
+import { tryLedgeFall, ledgeStep } from './ledge.js';
+import { trackContact } from './overrun.js';
 import { spaceStep, waitForRungs } from './spacing.js';
 import { pressureStep } from './pressure.js';
 import { crawlTick } from './crawl.js';
@@ -296,8 +298,11 @@ function spawn(g, a) {
     a.life++;
 }
 function syncConvoy(g) {
-    if (placeConvoy(g.world, g.objective))
-        for (const a of g.actors) if (a.hp) separateConvoy(g.world, a, clear);
+    const previous = g.world.convoy;
+    const vehicle = placeConvoy(g.world, g.objective);
+    if (!vehicle) return;
+    if (vehicle.tank && previous?.tank && vehicle !== previous) trackContact(g, previous, vehicle);
+    for (const a of g.actors) if (a.hp) separateConvoy(g.world, a, clear);
 }
 function changeStage(g, n) {
     g.stage = n;
@@ -454,8 +459,10 @@ export function fire(g, a, spread = 0, intended) {
     const canHit = victim && (g.friendly || victim.team !== a.team);
     event(g, 'shot', a, zone, { ...contact, slot: a.slot, hit: !!canHit, victim: canHit ? victim.id : undefined });
     if (!canHit) return;
-    if (victim.hp) damage(g, victim, a, zone, range);
-    else if ((victim.integrity -= 18) <= 0) joinWave(g, victim);
+    if (victim.hp) {
+        damage(g, victim, a, zone, range);
+        if (victim.hp <= 10) tryLedgeFall(g, victim, a);
+    } else if ((victim.integrity -= 18) <= 0) joinWave(g, victim);
 }
 
 function fallenContact(a, b, dx, dy, dz, range) {
@@ -793,7 +800,8 @@ export function step(g, c = {}) {
         // Even a small impulse displaces the actor without taking over
         // control. Resolve it here, before the next stride is measured.
         const pushed = !!a.shock;
-        const knocked = pushed && pressureStep(g, a);
+        const tipping = a.fall?.ledge && ledgeStep(g, a);
+        const knocked = tipping || (pushed && pressureStep(g, a));
         if (pushed && g.world.convoy) separateConvoy(g.world, a, clear);
         if (!a.hp || knocked) {
             if (a.human) {

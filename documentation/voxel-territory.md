@@ -37,6 +37,8 @@ Stay within 4.5 metres of the tank on the attacking side. One living escort with
 
 Defenders can stop the tank with Panzerfaust or mortar damage. An attacking engineer can hold **F** alongside the disabled tank to repair it. The repair takes eight seconds and retains partial progress. The tank opens the gate automatically at the end of the road and stays there as cover.
 
+A moving track that passes over a wounded character ends the chance of revival. A short cry accompanies the impact. A body already awaiting respawn leaves a mark under the track without another cry or a reset of the respawn timer.
+
 Take an engineer to the yellow marker between the fuel tanks. With a full charge, hold **F** for seven seconds to arm the charge. Defending engineers have a 12-second countdown in which to complete a seven-second defusal. A successful detonation destroys both reservoirs. In the two elimination modes the gate starts open and there is no escort.
 
 ## Watch a match
@@ -85,7 +87,7 @@ Watch a teammate in free flight to see each boot stay in place during the suppor
 
 These poses leave movement speeds, hit detection and mouse aiming unchanged. A brief muzzle flash lights the hands and nearby surfaces, followed by a wisp of smoke. The flash follows the animated model in first person and while watching bots. **Reduced motion** disables the flash, its light and smoke, idle glances, breathing sway, hand drift and camera bob.
 
-A falling character first reacts to the hit. A joint simulation then takes over. Knees and elbows bend in opposite directions as the body rolls. Shoulders, arms, boots and the backpack can catch on cover. Loose equipment can land separately. A falling floor or a nearby impact can move a resting body again. A wall can shield the torso while an exposed arm still moves. **Reduced motion** keeps the original animated fall. Hit detection, the first-person camera and revival use the same rules in both modes.
+A falling character first reacts to the hit. A joint simulation then takes over. Knees and elbows bend in opposite directions as the body rolls. Shoulders, arms, boots and the backpack can catch on cover. Loose equipment can land separately. A falling floor or a nearby impact can move a resting body again. A wall can shield the torso while an exposed arm still moves. A direct hit that leaves a standing soldier at ten health points or less can tip them through an open upper window or over a tower rail. A fallen soldier can catch at the hips with their arms and head hanging outside. A medic can still reach them from inside during the revival window. If the support breaks, the body falls. A soldier who still has health left can tumble over the edge and takes normal landing damage. **Reduced motion** keeps the original animated fall. Hit detection, the first-person camera and revival use the same rules in both modes.
 
 Wounded characters breathe, lift their head and shoulders and occasionally raise a hand. After a few seconds on the ground, some try to get away on hands and knees. They can crawl about one to one and a half metres, using an even rhythm, favouring one arm, taking quick low steps or reaching forward with a pause to look around. They stop if the route becomes unsafe or a medic comes close.
 
@@ -260,11 +262,13 @@ Each class uses one of three original shot recordings. Nearby explosions layer
 the original reports with stone and, for fuel fires, metal. A building's
 final impact follows the actual landing of its rubble.
 
+Distant explosions, short bursts of gunfire and propeller aircraft occasionally drift through the outdoor soundscape. Each has two recordings. Aircraft cross the stereo field and the direction follows the camera. Entering buildings or tunnels softens the distant sounds.
+
 While waiting for a medic, you and nearby bots may occasionally gasp or cry out. Fourteen male vocal takes, including cries of pain and quiet whimpers, play in shuffled order. Only one voice plays at a time within 18 metres of the listener. It follows the character as you move or switch cameras and fades on revival or death. The volume drops slightly at distances under three metres.
 
 An available opposing bot within five metres can hear a cry and turn towards it. Only one bot responds. It needs a clear view and walks up before using a randomly chosen knife or pistol. A successful action ends the revive window without adding another kill. Smoke, displacement or a timely revival can interrupt the approach. Local audio settings and the spectator camera have no effect on these decisions.
 
-The Allies speak English and the Axis speak German, with localized captions. Each of the 15 messages has four male performances per language. The radio cycles through all four before repeating. A narrow handset filter, a switch click and a burst of static mark the transmission. The static recedes under the words. The rest of the mix drops briefly during a call. A team reports a contact at most once every 35 seconds, after at least 12 seconds without another sighting. Renewing a mark still updates the map. All 180 clips play locally. Eight are original CC0 effects for shots and explosions. The other 172 recordings, including the voices and score, were generated with ElevenLabs. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
+The Allies speak English and the Axis speak German, with localized captions. Each of the 15 messages has four male performances per language. The radio cycles through all four before repeating. A narrow handset filter, a switch click and a burst of static mark the transmission. The static recedes under the words. The rest of the mix drops briefly during a call. A team reports a contact at most once every 35 seconds, after at least 12 seconds without another sighting. Renewing a mark still updates the map. All 186 clips play locally. Eight are original CC0 effects for shots and explosions. The other 178 recordings, including the voices and score, were generated with ElevenLabs. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
 
 ## Build and verification
 

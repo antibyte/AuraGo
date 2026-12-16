@@ -291,8 +291,8 @@ await start();window.loaded=true;
             }
             return files.length;
         }`).Int()
-		if decoded != 180 {
-			t.Fatalf("expected 180 audio clips, got %d", decoded)
+		if decoded != 186 {
+			t.Fatalf("expected 186 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}

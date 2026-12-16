@@ -1,4 +1,4 @@
-import { random, clamp } from './maps.js';
+import { random, clamp, maxActors } from './maps.js';
 import { floorAt, clear, trace } from './world.js';
 import { fallMotion, heading } from './fall.js';
 
@@ -127,18 +127,25 @@ function scatter(world, e) {
 function stain(world, a, motion, ground) {
     const free = (x, z, y) => clear(world, x, z, y, 0.28, 0.55);
     const yaw = a.yaw - (motion.prone ? 0 : heading(a, motion, ground, free));
-    const offset = motion.prone ? 1.12 : motion.back ? -0.32 : 0.36;
+    const track = a.fall.overrun;
+    const offset = track ? 0 : motion.prone ? 1.12 : motion.back ? -0.32 : 0.36;
     const x = a.x + Math.cos(yaw) * offset,
         z = a.z + Math.sin(yaw) * offset;
     const rnd = random(a.id * 5437 + a.deaths * 83);
     const phase = rnd() * Math.PI * 2;
     const tiles = [];
-    const pitch = 0.092;
-    for (let i = -7; i <= 7; i++)
-        for (let j = -7; j <= 7; j++) {
+    const pitch = track ? 0.12 : 0.092, span = track ? 14 : 7;
+    for (let i = -span; i <= span; i++)
+        for (let j = -span; j <= span; j++) {
             const angle = Math.atan2(j, i);
             const rim = 0.85 + 0.12 * Math.sin(angle * 3 + phase) + 0.08 * Math.sin(angle * 5 - phase);
-            const radial = Math.hypot(i / 6.7, j / 5.45) / rim + rnd() * 0.15;
+            // Project the smear onto the travel axis, keeping the tiles
+            // aligned with the terrain on curves and diagonal stretches.
+            const along = track ? i * track.dx + j * track.dz : i;
+            const across = track ? j * track.dx - i * track.dz : j;
+            const radial = track
+                ? Math.hypot(along / (along < 0 ? 8 : 15), across / (6.2 - Math.max(0, along) * 0.22)) / rim + rnd() * 0.12
+                : Math.hypot(i / 6.7, j / 5.45) / rim + rnd() * 0.15;
             if (radial > 1 && (radial > 1.3 || rnd() > 0.064)) continue;
             const px = x + i * pitch,
                 pz = z + j * pitch;
@@ -150,12 +157,12 @@ function stain(world, a, motion, ground) {
             tiles.push({ x: px, y: surface + 0.007 + rnd() * 0.002, z: pz, floor: y,
                 size, color, step: Math.ceil(radial * 8) });
         }
-    return { life: a.life, hit: a.hit, tiles, cuts: world.cuts.length };
+    return { life: a.life, hit: a.hit, overrun: track?.at, tiles, cuts: world.cuts.length };
 }
 
 export function impactEffects(world, pool, voxel, history) {
     const drops = pool(16 * 76),
-        stains = pool(16 * 225),
+        stains = pool(maxActors * 225),
         rubble = pool(4 * 236);
     drops.name = 'Blood droplets';
     stains.name = 'Blood pools';
@@ -167,11 +174,12 @@ export function impactEffects(world, pool, voxel, history) {
         let dirty = false;
         for (const a of actors) {
             let patch = patches.get(a.id);
-            if (a.hp || !a.fall || t - a.hit > 40) {
+            const track = a.fall?.overrun, edge = a.fall?.ledge;
+            if (a.hp || !a.fall || t - (track?.at ?? a.hit) > 40 || (edge && !edge.released)) {
                 if (patches.delete(a.id)) dirty = true;
                 continue;
             }
-            if (!patch || patch.life !== a.life || patch.hit !== a.hit) {
+            if (!patch || patch.life !== a.life || patch.hit !== a.hit || patch.overrun !== track?.at) {
                 if (patches.delete(a.id)) dirty = true;
                 const m = fallMotion(a, t, ground);
                 if (m.land < 0.97 || m.y > m.floor + 0.015) continue;
@@ -185,7 +193,8 @@ export function impactEffects(world, pool, voxel, history) {
                 patch.tiles = patch.tiles.filter(p => Math.abs(ground(p.x, p.z, p.floor) - p.floor) < 0.01);
                 if (patch.tiles.length !== count) dirty = true;
             }
-            const step = reduced ? 11 : clamp(Math.floor((t - a.hit - 0.55) * 4), 2, 11);
+            const progress = track ? (t - track.at) * 10 : (t - a.hit - 0.55) * 4;
+            const step = reduced ? 11 : clamp(Math.floor(progress), 2, 11);
             if (patch.step !== step) {
                 patch.step = step;
                 dirty = true;
@@ -225,6 +234,11 @@ export function impactEffects(world, pool, voxel, history) {
                 if ((e.type === 'shot' || e.type === 'swing') && e.hit)
                     sprays.push(spray(world, e.victim, e.time, e.tx, e.ty, e.tz, e.x, e.z));
                 if (e.type === 'crush') sprays.push(spray(world, e.id, e.time, e.tx, e.ty, e.tz, e.x, e.z));
+                if (e.type === 'overrun') {
+                    const x = e.x - e.side * e.dz * 0.24, z = e.z + e.side * e.dx * 0.24;
+                    sprays.push(spray(world, e.id, e.time, x, e.y + 0.23, z, e.x, e.z, true),
+                        spray(world, e.id, e.time + 0.11, x + e.dx * 0.34, e.y + 0.16, z + e.dz * 0.34, e.x, e.z, true));
+                }
                 if (e.type !== 'blast') continue;
                 for (const b of e.strikes || []) sprays.push(spray(world, b.id, e.time, b.x, b.y, b.z, e.x, e.z, b.fragment));
                 if (e.masonry) {
@@ -236,7 +250,7 @@ export function impactEffects(world, pool, voxel, history) {
         showers = showers.filter((p) => t - p.time < 2.1).slice(-4);
         Object.assign(history, { sprays, showers });
         for (const p of sprays) {
-            if (s.player === p.target) continue;
+            if (s.player === p.target || t < p.time) continue;
             const age = Math.max(0, t - p.time);
             for (const b of p.drops) {
                 const y = p.y + age * (b.vy - 6.8 * age);

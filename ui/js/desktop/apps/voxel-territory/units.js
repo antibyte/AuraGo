@@ -530,6 +530,7 @@ export function armory(kit) {
                 hands(rig, a, m, reduced);
                 return m;
             }
+            root.scale.y = 1;
             const item =
                 a.slot === 1
                     ? 'knife'
@@ -574,7 +575,7 @@ export function armory(kit) {
                     casualty(rig, a.fall?.launch ? { ...a, height: a.fall.launch.height } : a, time, ground, clear);
                 } else {
                     ragdoll(rig, a, time, ground, clear, world, casualty, events);
-                    woundedMotion(rig, a, time);
+                    if (!a.fall.overrun && (!a.fall.ledge || a.fall.ledge.released)) woundedMotion(rig, a, time);
                 }
             } else {
                 rig.fall = null;
@@ -588,6 +589,11 @@ export function armory(kit) {
             }
             finish?.();
             fragment(a, time, ground, reduced, world);
+            if (a.fall?.overrun) {
+                const t = reduced ? 1 : clamp((time - a.fall.overrun.at) / 0.34, 0, 1);
+                root.scale.y = 1 - 0.78 * t * t * (3 - 2 * t);
+                prop.visible = false;
+            }
             return finish ? null : m;
         };
         return { root, prop, update, team, role };

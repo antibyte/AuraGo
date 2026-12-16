@@ -2,6 +2,7 @@ import * as T from 'three';
 import { sites, random, clamp, arena } from './maps.js';
 import { makeWorld, floorAt, clear } from './world.js';
 import { exposure } from './precipitation.js';
+import { edgeView } from './edge-pose.js';
 import { fallMotion } from './fall.js';
 import { crawls, crawlCycle } from './crawl-pace.js';
 import { ease } from './motion.js';
@@ -593,9 +594,10 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                         if (e.type === 'land' && e.id === p.id)
                             impactShake = Math.max(impactShake, Math.min(0.032, e.loss * 0.001));
                     }
+                const dip = !reduced && p.fall?.ledge ? edgeView(camera.position, p, s.time) : 0;
                 const recoil = reduced ? 0 : impactShake * Math.sin(s.time * 68);
                 camera.rotation.set(
-                    p.pitch + recoil,
+                    p.pitch * (1 - dip) - dip + recoil,
                     -p.yaw - Math.PI / 2,
                     reduced ? 0 : tilt - p.lean * 0.32 + recoil * 0.57,
                     'YXZ',

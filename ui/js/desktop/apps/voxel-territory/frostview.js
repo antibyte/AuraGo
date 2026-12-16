@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { track } from './convoy.js';
 import { random, arena } from './maps.js';
 import { bores, east, west, vessels } from './frostpass.js';
 import { streetscape } from './streetview.js';
@@ -201,8 +202,8 @@ function storage(Batch, root, mat, light) {
 // A closed belt per side. Positive travel runs back along the ground and
 // forward over the wheels. Both straights meet the end arcs tangentially.
 function runningTracks(moving) {
-    const half = 2.12, radius = 0.435, arc = Math.PI * radius, straight = 2 * half;
-    const loop = 2 * (straight + arc), count = 46, gauge = 1.114;
+    const { half, gauge } = track, radius = 0.435, arc = Math.PI * radius, straight = 2 * half;
+    const loop = 2 * (straight + arc), count = 46;
     const links = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshLambertMaterial(), count * 4);
     links.name = 'Track links';
     links.castShadow = links.receiveShadow = true;
@@ -233,7 +234,7 @@ function runningTracks(moving) {
             const y = 0.53 - sign * Math.cos(angle) * radius;
             link.rotation.z = -angle;
             link.position.set(x, y, side * gauge);
-            link.scale.set(0.221, 0.152, 0.565);
+            link.scale.set(0.221, 0.152, track.width);
             link.updateMatrix();
             links.setMatrixAt(index++, link.matrix);
             link.position.z += side * 0.295;

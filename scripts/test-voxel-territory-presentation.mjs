@@ -41,6 +41,7 @@ import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 import { mechanicalCues } from '../ui/js/desktop/apps/voxel-territory/mechanical.js';
 import { createAudio } from '../ui/js/desktop/apps/voxel-territory/audio.js';
 import { radioClips, radioPadding } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
+import { distantLayers } from '../ui/js/desktop/apps/voxel-territory/horizon.js';
 import { painTakes } from '../ui/js/desktop/apps/voxel-territory/wounded-voices.js';
 import { createMatch, fire, snapshot, ability } from '../ui/js/desktop/apps/voxel-territory/match.js';
 
@@ -982,7 +983,8 @@ async function checkWoundedAudio(played) {
     const actors = [0, 1, 2].map(id => ({ id, x: 0, y: 0, z: id * 3, yaw: 0, hp: 100, down: 0 }));
     const [self, bot, other] = actors;
     const frame = { actors, player: 0, index: 0, leg: 0 };
-    const voices = () => played.filter(n => n.buffer.path?.startsWith('pain/'));
+    const start = played.length;
+    const voices = () => played.slice(start).filter(n => n.buffer.path?.startsWith('pain/'));
     const tick = time => audio.consume([], { ...frame, time }, world);
     const listen = async time => {
         tick(time);
@@ -1110,6 +1112,55 @@ async function checkWoundedAudio(played) {
 
 // Exercise the real async buffer queue with silent nodes. The game must retain
 // personal playback slots even if bot events arrive first in a worker snapshot.
+async function background(context, played) {
+    const s = { time: 0, index: 4, leg: 0 }, listener = { yaw: 0.9 };
+    const buffer = async path => ({ path, duration: 8 });
+    const layers = distantLayers(context, context.destination, buffer, () => 0.3);
+    const update = (time, inside = false, indoor = inside) => {
+        s.time = time;
+        layers.update(s, listener, inside, indoor, 0);
+    };
+    const initial = played.length, clips = [];
+    update(0);
+    update(7);
+    s.flights = [{}];
+    update(30);
+    await Promise.resolve();
+    assert.equal(played.length, initial);
+    s.flights = [];
+    for (let i = 0; i < 6; i++) {
+        const time = i * 70 + 31;
+        update(time);
+        update(time);
+        await Promise.resolve();
+        const take = played.at(-1), pan = take.next.pan, level = take.next.next.gain;
+        clips.push(take.buffer.path);
+        assert.equal(played.length, initial + i + 1);
+        assert.ok(!take.loop && level.value > 0.15 && level.value < 0.45);
+        listener.yaw += Math.PI;
+        update(time + 0.1, false, true);
+        assert.ok(level.target < level.value * 0.4 && pan.value * pan.target < 0);
+        update(time + 3, true);
+        assert.ok(level.target < level.value * 0.1);
+        take.onended();
+        update(time + 12);
+        await Promise.resolve();
+        assert.equal(played.at(-1), take);
+    }
+    assert.deepEqual(clips.sort(), ['booms', 'bursts', 'echo', 'flight', 'formation', 'rumble'].map(k => 'foley/far-' + k));
+    update(500);
+    layers.clear();
+    await Promise.resolve();
+    assert.equal(played.length, initial + 6, 'stale background decode');
+    update(0);
+    update(30);
+    await Promise.resolve();
+    s.leg++;
+    update(0);
+    assert.ok(played.at(-1).stopped);
+    layers.clear();
+}
+
 async function sound() {
     const played = [];
     const param = () => ({
@@ -1272,6 +1323,15 @@ async function sound() {
         actors[1].x = -46;
         audio.consume([], frame, world);
         assert.ok(near > 0 && motor.next.gain.target < near / 10);
+        const contact = { type: 'overrun', id: 1, x: -45, y: 0, z: 0, time: 2, alive: true };
+        const beforeContact = played.length;
+        audio.consume([contact], { ...frame, time: 2 }, world);
+        await new Promise(resolve => setImmediate(resolve));
+        assert.deepEqual(played.slice(beforeContact).map(label).sort(), ['foley/impact.ogg', 'pain/11.ogg']);
+        const nextContact = played.length;
+        audio.consume([{ ...contact, alive: false }, { ...contact, time: 1 }], { ...frame, time: 2.1 }, world);
+        await new Promise(resolve => setImmediate(resolve));
+        assert.deepEqual(played.slice(nextContact).map(label), ['foley/impact.ogg']);
         frame.objective.broken = true;
         audio.consume([], frame, world);
         assert.equal(motor.next.gain.target, 0);
@@ -1379,6 +1439,7 @@ async function sound() {
         assert.ok(played.every((n) => n.stopped));
         checkMechanical();
         await checkWoundedAudio(played);
+        await background(context, played);
     } finally {
         if (previousWindow === undefined) delete globalThis.window;
         else globalThis.window = previousWindow;
@@ -1671,6 +1732,14 @@ function impacts() {
     const version = pools.instanceMatrix.version;
     render(s, 9, [], false);
     assert.equal(pools.instanceMatrix.version, version, 'settled pool changed');
+    const regular = pools.count;
+    a.fall.overrun = { at: 9, dx: 1, dz: 0, side: -1 };
+    const contact = { ...a.fall.overrun, type: 'overrun', time: 9, x: a.x, y: a.y, z: a.z, id: 1 };
+    render(s, 9.13, [contact], false);
+    assert.ok(drops.count > 115, 'missing follow-through from the track');
+    render(s, 9.98, [], false);
+    assert.ok(pools.count > regular && !drops.count);
+    delete a.fall.overrun;
     a.hp = 60;
     render(s, 10, [], false);
     assert.equal(pools.count, 0, 'pool survived a revival');

@@ -143,7 +143,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `crawl.js` moves a revivable casualty at most once per injury on a clear,
   level route away from the impact. Skip the attempt within 18 m of the tank
   during an escort. Stop for aid, blocked ground or a new impulse without
-  changing casualty deadlines. `crawl-pace.js` shares timing
+  changing casualty deadlines. `overrun.js` checks both moving Frostpass
+  belts against grounded casualties using the dimensions shared with the mesh.
+  End a revival window once, leave existing respawn deadlines intact and
+  play a positional scream only for a living casualty. Keep the track mark
+  on the terrain and suppress the spray with reduced motion.
+  `crawl-pace.js` shares timing
   and distance with the camera and `crawl-pose.js`. Plant hands and knees in
   the four gaits, then return the last visible pose to the joint simulation.
   `playback.js` samples the bots' staggered 30 Hz poses and selects the respawn camera.
@@ -187,6 +192,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   select immediate death and one separated part on a deterministic 30% roll.
   `fragment.js` animates a shared-kit copy outside the pose solver. Restore
   the joint on respawn or reduced motion and skip the additional spray.
+  `ledge.js` checks facing, clearance, actual drop and remaining support for
+  standing direct-hit casualties at upstairs sills and tower rails. Limit the
+  seeded 43% roll to at most 10 HP after damage. `edge-pose.js` transfers
+  load to the pelvis before freeing the shoulders. Carry the first-person eye
+  above the rim before lowering it unless motion is reduced. Preserve the inside rescue
+  point while caught, release on support loss and score landing damage once.
   `ragdoll.js` consumes launch or slide once and continues the initial pose
   with 17 weighted points plus loose equipment. The solver constrains knee
   and elbow bends relative to the moving torso. Queue impulses by match time,
@@ -202,7 +213,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `equipment.js` renders held tools, racks and drops from the same supply layouts.
   `collapse-sound.js` maps strain, timber, collapse and landing phases to separate
   recordings. `ambience.js` positions fire, aircraft and motor beds, and fades in
-  underground sound. `receiver.js` schedules a shared ducking envelope, separate
+  underground sound. `horizon.js` plays six independent distant cues from the
+  match clock. Alternate two takes per family, rotate families without adjacent
+  repeats, pan in world space and fade indoors. Never queue past a map change.
+  `receiver.js` schedules a shared ducking envelope, separate
   static and switch transients over the narrow-band German and English radio.
   Use all four male takes per message and language before repeating. Preserve
   rotation across maps, including result calls. Time queued calls and captions
@@ -483,6 +497,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 ## Verification
 
 - Run `npm run test:voxel-territory` and `node scripts/test-voxel-territory.mjs 100`.
+  Check the Frostpass contact strips, single casualty event, preserved deadlines,
+  audio priority and movement at a window and a tower, including support loss
+  after the solver sleeps and a late first frame.
   The contact suite samples both track belts, detours around angled vehicles,
   converging actors, mill clearance before and after collapse, and actual
   glove positions on ascent, descent and dismount.
@@ -564,7 +581,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   match after the smoke views so gameplay cannot advance past the input checks.
   Surveys, benchmarks and native pointer checks keep their full graphics settings.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 180 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 186 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

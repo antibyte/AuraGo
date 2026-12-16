@@ -20,6 +20,11 @@ export function slideBody(g, a, p, d) {
     if (p.kind === 'support' && a.shock?.topple && !a.shock.slide && !a.shock.landed) return;
     const exposure = intensity(p, d);
     const reach = 0.32 * travel[p.kind] * exposure ** 2;
+    const edge = a.fall?.ledge;
+    if (edge && !edge.released) {
+        if (reach > 0.06) edge.drop ??= Math.max(edge.at + 0.58, g.time);
+        return;
+    }
     const friction = 7.5, hop = Math.sqrt(reach) * 0.108;
     const speed = Math.sqrt((friction * hop) ** 2 + 2 * friction * reach) - friction * hop;
     const dir = Math.atan2(a.z - p.z, a.x - p.x);

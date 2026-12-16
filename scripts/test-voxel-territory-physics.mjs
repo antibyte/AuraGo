@@ -15,7 +15,10 @@ import { bearingPads, bearingPressure } from '../ui/js/desktop/apps/voxel-territ
 import { kernel, routeField } from '../ui/js/desktop/apps/voxel-territory/physics.js';
 import { bodyFrom, simulate } from '../ui/js/desktop/apps/voxel-territory/dynamics.js';
 import { chooseChunks, tumble } from '../ui/js/desktop/apps/voxel-territory/tumbling.js';
-import { createMatch, snapshot } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { edgeView } from '../ui/js/desktop/apps/voxel-territory/edge-pose.js';
+import { tryLedgeFall, ledgeStep } from '../ui/js/desktop/apps/voxel-territory/ledge.js';
+import { pressureStep } from '../ui/js/desktop/apps/voxel-territory/pressure.js';
+import { createMatch, snapshot, fire } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 
 function navigation() {
@@ -290,6 +293,78 @@ function fallingBody() {
     rig.dispose();
 }
 
+function overTheEdge() {
+    const kit = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
+    for (const kind of ['sill', 'rail']) {
+        const g = createMatch({ index: 0 }), w = g.world;
+        const a = g.actors[0], enemy = g.actors[8];
+        const wall = w.walls.find(b => b.kind === kind && b.y > 2 && b.w > b.d &&
+            b.z === (kind === 'sill' ? -16 : -3.9));
+        const start = { x: wall.x + (kind === 'sill' ? wall.w * 0.34 : 0), y: wall.y,
+            z: wall.z - wall.d / 2 - 0.38, yaw: Math.PI / 2, pitch: 0, speed: 0, height: 1.75,
+            vy: 0, shield: 0, shock: null, fall: null };
+        const ground = (x, z, y) => floorAt(w, x, z, y);
+        const unit = () => kit.soldier(0, 1, 0);
+        const pose = (actor, t) => {
+            actor.update(snapshot(g).actors[0], t, false, ground, undefined, false, w);
+            const body = actor.root.children[0];
+            return [body, body.children[2], ...body.children.slice(3, 5).map(upper => upper.children[0].children[0])]
+                .map((node, i) => node.localToWorld(new Vector3(0, i === 1 ? 0.168 : 0, 0)));
+        };
+        g.tick = 1;
+        for (const skip of [{ hp: 11 }, { yaw: -Math.PI / 2 }, { z: start.z - 1 }, { prone: true }, { vy: 2 }]) {
+            Object.assign(a, start, { hp: 1, prone: false }, skip);
+            tryLedgeFall(g, a, enemy);
+            assert.equal(a.fall, null);
+        }
+        // Both lethal outcomes and the near-lethal case use the same opening.
+        for (const tick of [1, 6, 0]) {
+            wall.gone = false;
+            g.tick = tick || 1;
+            g.time = 0;
+            Object.assign(a, start, { hp: 1, prone: false, down: 0 });
+            Object.assign(enemy, start, { z: start.z - 1.05, next: 0, slot: 2, pistol: 5 });
+            if (tick) fire(g, enemy, 0, a);
+            else {
+                a.hp = 10;
+                tryLedgeFall(g, a, enemy);
+                assert.equal(a.hp, 10);
+            }
+            const edge = a.fall?.ledge;
+            assert.ok(edge && !!edge.drop === (tick !== 1), kind + ' outcome ' + tick);
+            const deaths = a.deaths, actor = unit();
+            let lastEye;
+            for (let i = 1; i <= 480; i++) {
+                g.time = i / 120;
+                if (!ledgeStep(g, a) && a.shock) pressureStep(g, a);
+                if (i % 4 === 0) pose(actor, g.time);
+                const eye = new Vector3(a.x, a.y + 0.43, a.z);
+                edgeView(eye, a, g.time);
+                if (lastEye) assert.ok(eye.distanceTo(lastEye) < 0.17, 'camera jumped across rim');
+                if (i < 90 && eye.y <= edge.lip) assert.ok(eye.z > edge.z + 0.1);
+                lastEye = eye;
+            }
+            const [hips, head, left, right] = pose(actor, g.time);
+            assert.ok(head.distanceTo(pose(unit(), g.time)[1]) < 0.001, 'late spectator diverged');
+            if (tick === 1) {
+                assert.ok(Math.abs(hips.y - edge.lip) < 0.2 && head.z > edge.z);
+                assert.ok(lastEye.distanceTo(head) < 0.23);
+                assert.ok(head.y < edge.lip - 0.24 && left.y < head.y && right.y < head.y);
+                assert.ok(a.down && !a.shock && !a.crawlAt);
+                wall.gone = true;
+                for (let i = 481; i <= 780; i++) {
+                    g.time = i / 120;
+                    if (!ledgeStep(g, a) && a.shock) pressureStep(g, a);
+                }
+                assert.ok(pose(actor, g.time)[1].y < 0.6, 'sleeping body stayed anchored to a missing edge');
+            } else assert.ok(hips.y < 0.65 && head.y < 0.65);
+            assert.ok(edge.released && a.z > edge.z && a.y === 0 && !a.shock);
+            assert.equal(a.deaths, deaths + (tick ? 0 : 1), 'incorrect landing damage or duplicate kill');
+        }
+    }
+    kit.dispose();
+}
+
 export function checkPhysics() {
     assert.ok(kernel, 'expected a working WebAssembly module under Node');
     navigation();
@@ -299,6 +374,7 @@ export function checkPhysics() {
     sweptContacts();
     hinges();
     fallingBody();
+    overTheEdge();
     checkVoxels();
     console.log('Physics, navigation, support loads, debris and ragdoll checks passed');
 }

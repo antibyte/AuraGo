@@ -3,12 +3,12 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 986397,
-      "sha256": "722ff1cab0ddc12f3883a286ff3824d920c741ec4c22af09d35029393f25f686"
+      "bytes": 990405,
+      "sha256": "0cdd75738d02e9c65d4b04c37aa6e41a914909b7edacccaca8e23e9b7543a5d7"
     },
     "simulation.js": {
-      "bytes": 204435,
-      "sha256": "2bf8afd23abd55ec498e44457f65300772eb9c8bfaa5fa620f2b55e610f32b0e"
+      "bytes": 206984,
+      "sha256": "cbea74c975b9113f08452490d844a626efda9b8f68743585518ed9956939a6c9"
     }
   },
   "audio": {
@@ -523,6 +523,30 @@
     "foley/fall.ogg": {
       "bytes": 32587,
       "sha256": "c6170a55a7a794480bede44843521c74c4edac6b0439f2e2f0bf0417592c7b7f"
+    },
+    "foley/far-booms.ogg": {
+      "bytes": 38841,
+      "sha256": "a4dbac54fb8f0751ddcd5087a3adf6bfec7ce3c3c1bee29f86158e65b7aabc68"
+    },
+    "foley/far-bursts.ogg": {
+      "bytes": 39623,
+      "sha256": "aff31f15b7c8156d3ea4a8ebdd66490e708574ce9567bd9b92fb3e3b05cdccd4"
+    },
+    "foley/far-echo.ogg": {
+      "bytes": 52516,
+      "sha256": "5c488e3caa30a980e15b1ac53cd36e89964661e9816e9c09644be15d1a2ba00f"
+    },
+    "foley/far-flight.ogg": {
+      "bytes": 69802,
+      "sha256": "e08f1622cb8f82074ba8c9517829cb0cf8d82b1eec82e67d71ecaea46383177a"
+    },
+    "foley/far-formation.ogg": {
+      "bytes": 109637,
+      "sha256": "96f1aa337ea03a96a27750f685654c752e016c9c68ef5f18ed4bbed86a6cb4d7"
+    },
+    "foley/far-rumble.ogg": {
+      "bytes": 50008,
+      "sha256": "48627f13352f9e50db819e02daa5e6cd07f5947153650f10a9b1d135fe20badb"
     },
     "foley/fire.ogg": {
       "bytes": 103044,

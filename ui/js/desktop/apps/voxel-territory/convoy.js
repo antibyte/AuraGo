@@ -13,6 +13,7 @@ export const cargo = [
 ].map(localPart);
 
 // Same hull, turret, hatch and front silhouette as the moving winter model.
+export const track = { gauge: 1.114, width: 0.565, half: 2.12 };
 const armour = [
     [0, 0.74, 0, 5.25, 1.48, 2.77],
     [-0.23, 1.9, 0, 2.59, 0.84, 2.08],
