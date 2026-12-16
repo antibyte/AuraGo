@@ -1,8 +1,12 @@
 package server
 
 import (
+	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"image"
+	"image/png"
 	"net/http"
 	"slices"
 	"strings"
@@ -19,11 +23,15 @@ import (
 // Decoding a signed installation temporarily holds both the encoded and decoded assets.
 var wasbasPackageReaders = make(chan struct{}, 2)
 
+const wasbasIconSize = 64
+
 type wasbasInstallRequest struct {
-	Name     string            `json:"name"`
-	Files    []service.File    `json:"files"`
-	Assets   map[string][]byte `json:"assets"`
-	Approval string            `json:"approval,omitempty"`
+	Name   string            `json:"name"`
+	Files  []service.File    `json:"files"`
+	Assets map[string][]byte `json:"assets"`
+	// Omitted keeps an existing icon. An empty string explicitly restores automatic artwork.
+	IconRGBA []byte `json:"icon_rgba"`
+	Approval string `json:"approval,omitempty"`
 }
 
 // Only the compiled client and selected assets cross the player boundary.
@@ -35,14 +43,28 @@ type wasbasClient struct {
 type wasbasPackage struct {
 	Client  wasbasClient     `json:"client"`
 	Backend wbapp.Definition `json:"backend"`
+	IconPNG string           `json:"icon_png,omitempty"`
 }
 
 func (req *wasbasInstallRequest) valid() bool {
 	req.Name = strings.TrimSpace(req.Name)
 	if req.Name == "" || utf8.RuneCountInString(req.Name) > 64 || strings.ContainsAny(req.Name, "/\\") ||
 		strings.IndexFunc(req.Name, func(r rune) bool { return unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) }) >= 0 ||
-		len(req.Assets) > 512 || len(req.Approval) > 64 {
+		len(req.Assets) > 512 || len(req.Approval) > 64 ||
+		(len(req.IconRGBA) != 0 && len(req.IconRGBA) != wasbasIconSize*wasbasIconSize*4) {
 		return false
+	}
+	if len(req.IconRGBA) > 0 {
+		visible := false
+		for i := 3; i < len(req.IconRGBA); i += 4 {
+			if req.IconRGBA[i] != 0 {
+				visible = true
+				break
+			}
+		}
+		if !visible {
+			return false
+		}
 	}
 	size := 0
 	for _, file := range req.Files {
@@ -90,7 +112,7 @@ func handleWasBasInstall(s *Server) http.HandlerFunc {
 			return
 		}
 		ctx := r.Context()
-		id, revision, err := svc.WasBasTarget(ctx, req.Name)
+		target, err := svc.WasBasTarget(ctx, req.Name)
 		if err != nil {
 			writeWasBasError(w, 409, "conflict", "")
 			return
@@ -125,7 +147,7 @@ func handleWasBasInstall(s *Server) http.HandlerFunc {
 		}
 		slices.Sort(review)
 		review = slices.Compact(review)
-		if len(review) > 0 || id != "" || req.Approval != "" {
+		if len(review) > 0 || target.ID != "" || req.Approval != "" {
 			// Bind an explicit confirmation to the submitted source and assets
 			// and to the exact previous installation. Never replay a stale update.
 			approval := req.Approval
@@ -135,13 +157,29 @@ func handleWasBasInstall(s *Server) http.HandlerFunc {
 				writeWasBasError(w, 400, "invalid_input", "")
 				return
 			}
-			digest := wbapp.Digest(append(input, id+revision...))
+			digest := wbapp.Digest(append(input, target.ID+target.Revision...))
 			if approval != digest {
-				writeWasBasJSON(w, 200, map[string]any{"approval": digest, "review": review, "update": id != ""})
+				writeWasBasJSON(w, 200, map[string]any{"approval": digest, "review": review, "update": target.ID != ""})
 				return
 			}
 		}
-		pkg, err := json.Marshal(wasbasPackage{Client: wasbasClient{Wasm: build.WasmB64, Imports: build.Imports, Assets: req.Assets}, Backend: backend})
+		if req.IconRGBA != nil {
+			// Only fixed-size pixels cross the boundary. Never serve an uploaded file or URL.
+			target.IconPNG = ""
+			if len(req.IconRGBA) != 0 {
+				img := &image.NRGBA{Pix: req.IconRGBA, Stride: 4 * wasbasIconSize, Rect: image.Rect(0, 0, wasbasIconSize, wasbasIconSize)}
+				var buf bytes.Buffer
+				if err := png.Encode(&buf, img); err != nil {
+					writeWasBasError(w, 500, "install_failed", "")
+					return
+				}
+				target.IconPNG = base64.StdEncoding.EncodeToString(buf.Bytes())
+			}
+		}
+		pkg, err := json.Marshal(wasbasPackage{
+			Client:  wasbasClient{Wasm: build.WasmB64, Imports: build.Imports, Assets: req.Assets},
+			Backend: backend, IconPNG: target.IconPNG,
+		})
 		maxMB := svc.Config().MaxFileSizeMB
 		if maxMB <= 0 {
 			maxMB = 50
@@ -150,7 +188,7 @@ func handleWasBasInstall(s *Server) http.HandlerFunc {
 			writeWasBasError(w, 413, "too_large", "")
 			return
 		}
-		id, err = svc.InstallWasBasApp(ctx, req.Name, id, revision, pkg)
+		id, err := svc.InstallWasBasApp(ctx, req.Name, target, pkg)
 		if errors.Is(err, desktop.ErrWasBasConflict) {
 			writeWasBasError(w, 409, "conflict", "")
 			return
@@ -160,9 +198,9 @@ func handleWasBasInstall(s *Server) http.HandlerFunc {
 			return
 		}
 		// Respect a removed desktop shortcut when publishing a new version.
-		shortcut := revision == "" && svc.AddDesktopAppShortcut(ctx, id, desktop.SourceUser) == nil
+		shortcut := target.Revision == "" && svc.AddDesktopAppShortcut(ctx, id, desktop.SourceUser) == nil
 		broadcastDesktopEvent(s, hub, desktop.Event{Type: "desktop_changed", Payload: map[string]any{"operation": "install_app", "app_id": id}, CreatedAt: time.Now().UTC()})
-		writeWasBasJSON(w, 200, map[string]any{"id": id, "shortcut": shortcut, "updated": revision != ""})
+		writeWasBasJSON(w, 200, map[string]any{"id": id, "shortcut": shortcut, "updated": target.Revision != ""})
 	}
 }
 

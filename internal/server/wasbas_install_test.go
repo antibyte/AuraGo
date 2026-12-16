@@ -1,7 +1,10 @@
 package server
 
 import (
+	"bytes"
+	"encoding/base64"
 	"encoding/json"
+	"image/png"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -64,6 +67,9 @@ func TestWasBasInstall(t *testing.T) {
 	post("install", wasbasInstallRequest{Name: "../test", Files: req.Files}, 400)
 	post("install", wasbasInstallRequest{Name: "WasBas", Files: req.Files}, 409)
 	post("install", wasbasInstallRequest{Name: "Name", Files: req.Files, Assets: map[string][]byte{"assets/../escape": []byte{0}}}, 400)
+	for _, invalid := range [][]byte{[]byte("not an icon"), make([]byte, 64*64*4), make([]byte, 64*64*4+1)} {
+		post("install", wasbasInstallRequest{Name: "Name", Files: req.Files, IconRGBA: invalid}, 400)
+	}
 	fail := post("install", wasbasInstallRequest{Name: "Name", Files: []service.File{{Path: "main.bas", Text: "Dim ="}}}, 200)
 	if fail["diagnostics"] == nil {
 		t.Fatal("broken program installed")
@@ -79,6 +85,12 @@ func TestWasBasInstall(t *testing.T) {
 		t.Fatal("reused approval after changing asset")
 	}
 	req.Approval = review["approval"].(string)
+	req.IconRGBA = bytes.Repeat([]byte{22, 111, 240, 255}, 64*64)
+	review = post("install", req, 200)
+	if review["approval"] == nil || review["approval"] == req.Approval || review["id"] != nil {
+		t.Fatal("reused approval after changing the launcher icon")
+	}
+	req.Approval = review["approval"].(string)
 	result := post("install", req, 200)
 	id, ok := result["id"].(string)
 	if !ok || result["shortcut"] != true {
@@ -90,9 +102,21 @@ func TestWasBasInstall(t *testing.T) {
 	if err != nil || strings.Contains(string(data), "PRIVATE SOURCE") || strings.Contains(string(data), "debug_map") {
 		t.Fatalf("invalid installed program: %v", err)
 	}
+	target, err := s.DesktopService.WasBasTarget(t.Context(), req.Name)
+	if err != nil || target.IconPNG == "" || !bytes.Contains(data, []byte(target.IconPNG)) {
+		t.Fatalf("missing icon in the registry or signed package: %v", err)
+	}
+	reader := base64.NewDecoder(base64.StdEncoding, strings.NewReader(target.IconPNG))
+	icon, err := png.Decode(reader)
+	if err != nil || icon.Bounds().Dx() != 64 || icon.Bounds().Dy() != 64 {
+		t.Fatalf("invalid launcher thumbnail: %v", err)
+	}
+	if r, g, b, a := icon.At(32, 32).RGBA(); r != 22*257 || g != 111*257 || b != 240*257 || a != 65535 {
+		t.Fatal("installed thumbnail changed the selected colors")
+	}
 	launch := func() map[string]any { return post("launch", map[string]string{"id": id}, 200) }
 	pkg := launch()
-	if pkg["backend"] != nil || pkg["client"] == nil || pkg["root"] != "WasBasData/"+id {
+	if pkg["backend"] != nil || pkg["icon_png"] != nil || pkg["client"] == nil || pkg["root"] != "WasBasData/"+id {
 		t.Fatal("invalid launch response")
 	}
 	open := map[string]any{"app": id, "revision": pkg["revision"]}
@@ -127,6 +151,7 @@ func TestWasBasInstall(t *testing.T) {
 	}
 	closeSession()
 	req.Files[0].Text = "Print \"v2\""
+	req.IconRGBA = nil
 	req.Approval = ""
 	update := post("install", req, 200)
 	if update["update"] != true || launch()["revision"] != pkg["revision"] {
@@ -135,6 +160,10 @@ func TestWasBasInstall(t *testing.T) {
 	req.Approval = update["approval"].(string)
 	if post("install", req, 200)["id"] != id {
 		t.Fatal("update changed ID")
+	}
+	updated, err := s.DesktopService.WasBasTarget(t.Context(), req.Name)
+	if err != nil || updated.IconPNG != target.IconPNG {
+		t.Fatalf("update lost the custom icon: %v", err)
 	}
 	post("host/open", open, 403)
 	open["revision"] = launch()["revision"]
@@ -146,6 +175,16 @@ func TestWasBasInstall(t *testing.T) {
 		t.Fatalf("lost database on update: %v", r)
 	}
 	closeSession()
+	req.IconRGBA = []byte{}
+	req.Approval = ""
+	req.Approval = post("install", req, 200)["approval"].(string)
+	if post("install", req, 200)["id"] != id {
+		t.Fatal("resetting the launcher icon changed the application ID")
+	}
+	reset, err := s.DesktopService.WasBasTarget(t.Context(), req.Name)
+	if err != nil || reset.IconPNG != "" || reset.Revision == updated.Revision {
+		t.Fatalf("icon reset must produce a new, automatic-icon revision: %v", err)
+	}
 	if err := s.DesktopService.InstallApp(t.Context(), desktop.AppManifest{ID: id, Name: "Override", Entry: "index.html"}, map[string]string{"index.html": "test"}, desktop.SourceUser); err == nil {
 		t.Fatal("overwritten by generic installer")
 	}

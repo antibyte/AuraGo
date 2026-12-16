@@ -3953,6 +3953,7 @@
     function symbolFallbackMarkup(key, fallback, className, size) { const pixels = Number(size || 16) || 16; const label = String(fallback || key || '').slice(0, 3).toUpperCase(); return `<span class="${esc(className)} vd-symbol-fallback" aria-hidden="true" style="width:${pixels}px;height:${pixels}px">${esc(label)}</span>`; }
 
     function appLogoIconKey(app) {
+        if (isInstalledWasBasApp(app)) return 'logo:' + wasBasIconURL(app.name, app.metadata?.wasbas_icon_png);
         const path = app && (appLogoPaths[app.id] || (app.metadata && String(app.metadata.logo_path || '').trim()));
         return path && (/^https?:\/\//i.test(path) || path.startsWith('/')) ? 'logo:' + path : '';
     }
@@ -6040,6 +6041,49 @@
 
 ;
 /* ui/js/desktop/core/icon-theme-runtime.js */
+    function isInstalledWasBasApp(app) {
+        return app?.runtime === 'wasbas@1' && /^wbapp-[0-9a-f]{32}$/.test(app.id);
+    }
+
+    // The shell can paint installed programs before the IDE or player has loaded.
+    // Old shortcuts may still carry the icon inferred from program.json.
+    function wasBasIconURL(name, png) {
+        if (typeof png === 'string' && png.length <= 24576 && /^iVBORw0KGgo[A-Za-z0-9+/]+={0,2}$/.test(png)) {
+            return 'data:image/png;base64,' + png;
+        }
+        const title = String(name || '').trim().normalize('NFC').toLowerCase();
+        let hash = 2166136261;
+        for (const char of title) hash = Math.imul(hash ^ char.codePointAt(0), 16777619);
+        let hue = (hash >>> 0) % 360;
+        let glyph;
+        if (title === 'phasenriss' || title === 'phase rift') {
+            hue = 263;
+            glyph = '<ellipse cx="32" cy="33" rx="14" ry="25" transform="rotate(36 32 33)" fill="#211058" stroke="#fd96ff" stroke-width="4"/>' +
+                '<path d="M8 50 53 10 38 53 29 36Z" fill="#fff"/><path d="M53 10 29 36 16 53 38 35Z" fill="#55edff"/>' +
+                '<path d="m15 9 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#fff"/>';
+        } else if (/^pulse\s*128(?: dashboard)?$/.test(title)) {
+            hue = 186;
+            glyph = '<path d="M12 17h40M12 47h40M18 10v44M32 10v44M46 10v44" stroke="#bbffff" stroke-opacity=".22" stroke-width="2"/>' +
+                '<path d="M7 34h11l7-20 11 36 7-24 5 8h9" fill="none" stroke="#a3ffbd" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>';
+        } else {
+            // Only letters and digits can enter the SVG. Vary the palette even for identical initials.
+            const words = title.toUpperCase().match(/[\p{L}\p{N}]+/gu) || ['W', 'B'];
+            const letters = words.slice(0, 2).map(word => Array.from(word)[0]);
+            glyph = `<text x="32" y="42" text-anchor="middle" font-family="sans-serif" font-size="${letters.length === 1 ? 36 : 24}" font-weight="bold" fill="#fff">${letters.join('')}</text>` +
+                '<path d="M47 46v13l11-6.5Z" fill="#ffe478"/>';
+        }
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">` +
+            `<defs><linearGradient id="g" x2=".45" y2="1"><stop stop-color="hsl(${hue},85%,55%)"/><stop offset="1" stop-color="hsl(${(hue + 36) % 360},80%,21%)"/></linearGradient></defs>` +
+            '<rect x="1" y="1" width="62" height="62" rx="15" fill="url(#g)" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>' +
+            '<path d="M6 22V16Q6 6 16 6H48Q57 6 58 16Z" fill="#fff" opacity=".1"/>' + glyph + '</svg>';
+        return 'data:image/svg+xml,' + encodeURIComponent(svg);
+    }
+
+    function wasBasIconPreview(name, automatic) {
+        const app = !automatic && allApps().find(item => isInstalledWasBasApp(item) && item.name.toLowerCase() === name.toLowerCase());
+        return wasBasIconURL(name, app?.metadata?.wasbas_icon_png);
+    }
+
     function themedArtworkMarkup(path, key, fallback, className, size, action) {
         const pixels = Math.max(8, Math.min(256, Number(size) || 42));
         return `<span class="${esc(className || '')} vd-theme-icon vd-papirus-icon vd-theme-image-icon${action ? ' vd-mini-themed-icon' : ''}" aria-hidden="true" style="--vd-theme-icon-url:${esc(iconUrlStyle(path))};width:${pixels}px;height:${pixels}px"><img class="vd-theme-image" src="${esc(versionedIconAssetPath(path))}" alt="" draggable="false"><span class="vd-theme-image-fallback" hidden>${esc(String(fallback || key || '?').slice(0, 2).toUpperCase())}</span></span>`;
@@ -26953,7 +26997,7 @@ if (appId === 'system-info') {
                 lang: String(window.SYSTEM_LANG || document.documentElement.lang || 'en').slice(0, 2).toLowerCase(),
                 isActive: () => state.activeWindowId === id,
                 setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; },
-                openApp, confirmDialog, promptDialog, loadBootstrap,
+                openApp, confirmDialog, promptDialog, loadBootstrap, wasBasIconPreview,
                 updateWindowContext: (winId, patch) => { updateWindowContext(winId, patch); scheduleSessionPersist(); }
             }));
         }

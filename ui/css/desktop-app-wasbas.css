@@ -188,6 +188,10 @@
 .wb-player [role="status"] { margin-left: auto; overflow-wrap: anywhere; color: var(--vd-theme-muted); }
 .wb-player [role="alert"] { margin: 0; padding: 8px 12px; color: var(--wb-warn); overflow-wrap: anywhere; max-height: 8em; overflow: auto; user-select: text; }
 .wb-install form { grid-template-columns: minmax(0, 1fr); }
+.wb-install-icon { display: flex; align-items: center; gap: 14px; }
+.wb-install-icon img { flex: none; object-fit: contain; }
+.wb-install-icon > div { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.wb-install-icon small { flex-basis: 100%; color: var(--vd-theme-muted); }
 .wb-install .wb-actions { flex-wrap: wrap; }
 .wb-install .wb-btn { height: auto; white-space: normal; }
 .wb-install p[data-update] { color: var(--wb-warn); }

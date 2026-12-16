@@ -1863,7 +1863,7 @@ if (appId === 'system-info') {
                 lang: String(window.SYSTEM_LANG || document.documentElement.lang || 'en').slice(0, 2).toLowerCase(),
                 isActive: () => state.activeWindowId === id,
                 setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; },
-                openApp, confirmDialog, promptDialog, loadBootstrap,
+                openApp, confirmDialog, promptDialog, loadBootstrap, wasBasIconPreview,
                 updateWindowContext: (winId, patch) => { updateWindowContext(winId, patch); scheduleSessionPersist(); }
             }));
         }

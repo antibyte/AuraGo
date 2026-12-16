@@ -228,6 +228,28 @@
         return assets;
     }
 
+    // Keep the original file, its metadata and any animation out of the installation.
+    async function readLauncherIcon(file) {
+        if (file.size > 5 * MiB || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) throw new Error();
+        const bitmap = await createImageBitmap(file);
+        const canvas = document.createElement('canvas');
+        const size = 64;
+        canvas.width = canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        try {
+            const scale = size / Math.max(bitmap.width, bitmap.height);
+            const w = Math.max(1, Math.round(bitmap.width * scale));
+            const h = Math.max(1, Math.round(bitmap.height * scale));
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(bitmap, Math.floor((size - w) / 2), Math.floor((size - h) / 2), w, h);
+        } finally {
+            bitmap.close();
+        }
+        const pixels = ctx.getImageData(0, 0, size, size).data;
+        if (!pixels.some((value, i) => i % 4 === 3 && value)) throw new Error();
+        return { src: canvas.toDataURL(), rgba: btoa(String.fromCharCode(...pixels)) };
+    }
+
     function createExporter(host, { api, t, esc, lang, projects, desktop, onErrors, onSuccess }) {
         let active = null;
         function close() {
@@ -251,6 +273,11 @@
             dialog.setAttribute('aria-label', t(prefix + 'title'));
             dialog.innerHTML = '<form><h2>' + esc(t(prefix + 'title')) + '</h2><p>' + esc(t(prefix + 'description')) + '</p>' +
                 '<label class="wb-export-name">' + esc(t(prefix + 'name')) + '<input data-wb="filename" maxlength="105" required></label>' +
+                (install ? '<div class="wb-install-icon"><img alt="" width="56" height="56" draggable="false">' +
+                    '<input hidden type="file" accept="image/png,image/jpeg,image/webp">' +
+                    '<div><button type="button" class="wb-btn" data-wb="choose-icon">' + esc(t('wasbas.install.choose_icon')) + '</button>' +
+                    '<button type="button" class="wb-btn" data-wb="auto-icon" hidden>' + esc(t('wasbas.install.auto_icon')) + '</button>' +
+                    '<small>PNG · JPEG · WebP · ≤ 5 MiB</small></div></div>' : '') +
                 '<label class="wb-export-name">' + word('type') + '<select data-wb="type"><option value="html">' + word('html') + '</option>' +
                 '<option value="native">' + word('native') + '</option>' +
                 '<option value="backend">' + word('backend') + '</option></select></label>' +
@@ -306,7 +333,7 @@
                 status.dataset.error = String(failed);
             };
             const failed = err => setStatus(t('wasbas.export.failed', { error: err.message || err.code || String(err) }), true);
-            find('[type=button]').onclick = close;
+            find('[data-wb="cancel-export"]').onclick = close;
             dialog.oncancel = event => { event.preventDefault(); close(); };
             dialog.onkeydown = event => {
                 event.stopPropagation();
@@ -344,34 +371,67 @@
 
             function prepareInstallation() {
                 const controls = find('fieldset');
+                const picker = find('.wb-install-icon');
+                const preview = picker.querySelector('img');
+                const file = picker.querySelector('input');
+                const choose = find('[data-wb="choose-icon"]');
+                const auto = find('[data-wb="auto-icon"]');
                 const update = find('[data-update]');
                 const risk = find('[data-review]');
                 const accept = risk.querySelector('input');
                 let approval = '';
                 let snapshot = null;
+                let icon; // undefined preserves the installed icon, null switches back to automatic.
+                function setBusy(busy) {
+                    name.disabled = controls.disabled = accept.disabled = choose.disabled = auto.disabled = file.disabled = busy;
+                    if (busy) submit.disabled = true;
+                }
                 function reset() {
                     approval = '';
                     snapshot = null;
+                    const src = icon?.src || desktop.wasBasIconPreview(name.value.trim(), icon === null);
+                    preview.src = src;
+                    auto.hidden = !src.startsWith('data:image/png;');
                     submit.textContent = t('wasbas.install.action');
                     submit.disabled = !name.value.trim();
                     accept.checked = false;
                     update.hidden = risk.hidden = true;
                     setStatus('');
                 }
+                choose.onclick = () => file.click();
+                auto.onclick = () => { icon = null; reset(); };
+                file.onchange = async () => {
+                    const selected = file.files[0];
+                    if (!selected) return;
+                    file.value = '';
+                    setBusy(true);
+                    setStatus(t('wasbas.run.loading'));
+                    try {
+                        icon = await readLauncherIcon(selected);
+                        if (!signal.aborted) reset();
+                    } catch {
+                        if (signal.aborted) return;
+                        reset();
+                        setStatus(t('wasbas.install.invalid_icon'), true);
+                    } finally {
+                        if (!signal.aborted) setBusy(false);
+                    }
+                };
                 name.oninput = controls.onchange = reset;
                 accept.onchange = () => { submit.disabled = !accept.checked; };
                 reset();
                 find('form').onsubmit = async event => {
                     event.preventDefault();
                     if (submit.disabled || !risk.hidden && !accept.checked) return;
-                    submit.disabled = name.disabled = controls.disabled = accept.disabled = true;
+                    setBusy(true);
                     setStatus(t('wasbas.run.building'));
                     try {
                         snapshot ||= await encodeAssets(root, assets.filter(item => item.box.checked), signal, t);
                         signal.throwIfAborted();
                         const result = await api('/api/wasbas/install', {
                             method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ name: name.value.trim(), files, assets: snapshot, approval })
+                            body: JSON.stringify({ name: name.value.trim(), files, assets: snapshot, approval,
+                                icon_rgba: icon === null ? '' : icon?.rgba })
                         });
                         signal.throwIfAborted();
                         if (result.diagnostics) {
@@ -387,14 +447,14 @@
                             risk.querySelector('code').textContent = result.review.join(' · ');
                             submit.textContent = t(result.update ? 'wasbas.install.update' : 'wasbas.install.action');
                             submit.disabled = !risk.hidden;
-                            name.disabled = controls.disabled = accept.disabled = false;
+                            setBusy(false);
                             setStatus('');
                             (risk.hidden ? submit : accept).focus();
                             return;
                         }
                         if (!result.id) throw new Error();
                         // The registry has committed. A failed refresh must never repeat an install.
-                        name.closest('label').hidden = controls.hidden = update.hidden = risk.hidden = true;
+                        name.closest('label').hidden = picker.hidden = controls.hidden = update.hidden = risk.hidden = true;
                         find('p').hidden = true;
                         find('[data-wb="cancel-export"]').textContent = t('desktop.close');
                         submit.hidden = true;
@@ -416,7 +476,7 @@
                         submit.focus();
                     } catch (err) {
                         if (signal.aborted) return;
-                        name.disabled = controls.disabled = accept.disabled = false;
+                        setBusy(false);
                         reset();
                         let reason = 'wasbas.install.failed';
                         if (err.status === 403 || err.status === 401) reason = 'wasbas.install.disabled';

@@ -492,6 +492,7 @@
     function symbolFallbackMarkup(key, fallback, className, size) { const pixels = Number(size || 16) || 16; const label = String(fallback || key || '').slice(0, 3).toUpperCase(); return `<span class="${esc(className)} vd-symbol-fallback" aria-hidden="true" style="width:${pixels}px;height:${pixels}px">${esc(label)}</span>`; }
 
     function appLogoIconKey(app) {
+        if (isInstalledWasBasApp(app)) return 'logo:' + wasBasIconURL(app.name, app.metadata?.wasbas_icon_png);
         const path = app && (appLogoPaths[app.id] || (app.metadata && String(app.metadata.logo_path || '').trim()));
         return path && (/^https?:\/\//i.test(path) || path.startsWith('/')) ? 'logo:' + path : '';
     }

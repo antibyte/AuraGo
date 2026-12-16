@@ -32,35 +32,42 @@ func IsWasBasDataRoot(root string) bool {
 	return ok && wasBasID.MatchString(id)
 }
 
+// WasBasInstallation keeps the optional launcher thumbnail with the revision
+// it belongs to. IconPNG holds a base64-encoded PNG, never a file path.
+type WasBasInstallation struct {
+	ID, Revision, IconPNG string
+}
+
 // WasBasTarget identifies a previous installation by its displayed name. A new
 // installation receives an unrelated ID even if an old app was uninstalled.
-func (s *Service) WasBasTarget(ctx context.Context, name string) (id, revision string, err error) {
+func (s *Service) WasBasTarget(ctx context.Context, name string) (WasBasInstallation, error) {
 	if err := s.ensureReady(ctx); err != nil {
-		return "", "", err
+		return WasBasInstallation{}, err
 	}
 	for _, app := range BuiltinApps() {
 		if strings.EqualFold(name, app.Name) {
-			return "", "", ErrWasBasConflict
+			return WasBasInstallation{}, ErrWasBasConflict
 		}
 	}
 	apps, err := s.listApps(ctx)
 	if err != nil {
-		return "", "", err
+		return WasBasInstallation{}, err
 	}
 	for _, app := range apps {
 		if !strings.EqualFold(name, app.Name) {
 			continue
 		}
 		if app.Runtime != wasBasRuntime || !wasBasID.MatchString(app.ID) || app.Integrity == nil || app.Entry != wasBasEntry || app.Integrity.Hashes[wasBasEntry] == "" {
-			return "", "", ErrWasBasConflict
+			return WasBasInstallation{}, ErrWasBasConflict
 		}
-		return app.ID, app.Integrity.Hashes[wasBasEntry], nil
+		return WasBasInstallation{ID: app.ID, Revision: app.Integrity.Hashes[wasBasEntry], IconPNG: app.Metadata["wasbas_icon_png"]}, nil
 	}
-	return "", "", nil
+	return WasBasInstallation{}, nil
 }
 
 // InstallWasBasApp accepts a compiler-built package from the WasBas handler.
-func (s *Service) InstallWasBasApp(ctx context.Context, name, id, revision string, program []byte) (string, error) {
+func (s *Service) InstallWasBasApp(ctx context.Context, name string, target WasBasInstallation, program []byte) (string, error) {
+	id := target.ID
 	if id == "" {
 		var key [16]byte
 		if _, err := rand.Read(key[:]); err != nil {
@@ -71,8 +78,12 @@ func (s *Service) InstallWasBasApp(ctx context.Context, name, id, revision strin
 	if !wasBasID.MatchString(id) || len(program) > WasBasMaxPackage {
 		return "", ErrWasBasConflict
 	}
-	manifest := AppManifest{ID: id, Name: name, Runtime: wasBasRuntime, Entry: wasBasEntry, Category: "installed"}
-	err := s.installApp(ctx, manifest, map[string]string{wasBasEntry: string(program)}, SourceUser, revision)
+	// Give older shells a launcher fallback instead of inferring a JSON document from the entry.
+	manifest := AppManifest{ID: id, Name: name, Icon: "run", Runtime: wasBasRuntime, Entry: wasBasEntry, Category: "installed"}
+	if target.IconPNG != "" {
+		manifest.Metadata = map[string]string{"wasbas_icon_png": target.IconPNG}
+	}
+	err := s.installApp(ctx, manifest, map[string]string{wasBasEntry: string(program)}, SourceUser, target.Revision)
 	return id, err
 }
 
@@ -85,19 +96,19 @@ func (s *Service) prepareWasBasApp(ctx context.Context, app AppManifest, revisio
 	if cfg := s.Config(); cfg.ReadOnly || !cfg.AllowGeneratedApps {
 		return os.ErrPermission
 	}
-	id, current, err := s.WasBasTarget(ctx, app.Name)
+	current, err := s.WasBasTarget(ctx, app.Name)
 	if err != nil {
 		return err
 	}
-	if current != revision || (id != "" && id != app.ID) {
+	if current.Revision != revision || (current.ID != "" && current.ID != app.ID) {
 		return ErrWasBasConflict
 	}
-	if id != "" {
+	if current.ID != "" {
 		entries, err := os.ReadDir(appDir)
 		if err != nil || len(entries) != 1 || entries[0].Name() != wasBasEntry {
 			return ErrWasBasConflict
 		}
-		if _, err := s.ReadWasBasApp(ctx, id); err != nil {
+		if _, err := s.ReadWasBasApp(ctx, current.ID); err != nil {
 			return ErrWasBasConflict
 		}
 	} else if _, err := os.Lstat(appDir); !os.IsNotExist(err) {

@@ -16,6 +16,8 @@ The IDE asks before discarding unsaved changes. The new program opens as an edit
 
 Open your program in WasBas and choose **Install** next to **Export**, or use the command palette. Enter the app name and select its assets. The installer uses your current editor buffers, including unsaved edits. You can also install an agent draft after opening it in the editor. Save the project separately if you want to edit it later.
 
+The preview shows the icon the desktop will use. Each program gets automatic artwork based on its name, including programs installed with an earlier version. To use your own image, select **Choose icon…** and pick a PNG, JPEG or WebP file up to 5 MiB. The browser fits the picture into a 64 × 64 square without stretching it. Only the thumbnail is sent to AuraGo. Updates keep your chosen icon. Select **Automatic icon** to restore the default when you update.
+
 Installation requires administrator access, a writable virtual desktop and `virtual_desktop.allow_generated_apps`. Check any highlighted commands before you confirm. Running a program can send data to other services, incur costs or change its files. The app runs in the WasBas sandbox with AuraGo's current integration permissions. It receives no optional agent tools. Microphone and network access still use the player's permission checks.
 
 Double-click the desktop icon or find the app under **Installed** in the Start menu. It opens in its own window. The signed package contains the compiled program, its selected assets and any compiled server functions. It contains no copy of the editor project or its saved data. Asset limits are 16 MiB per file and 64 MiB total. The encoded package must fit both the desktop file limit and the 96 MiB package limit.

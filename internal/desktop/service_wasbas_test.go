@@ -14,7 +14,7 @@ func TestWasBasAppPersistence(t *testing.T) {
 	cfg, keys := s.Config(), s.integritySecrets
 	name := "Tischuhr"
 	payload := []byte(`{"version":1}`)
-	id, err := s.InstallWasBasApp(ctx, name, "", "", payload)
+	id, err := s.InstallWasBasApp(ctx, name, WasBasInstallation{}, payload)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,29 +36,29 @@ func TestWasBasAppPersistence(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !slices.ContainsFunc(boot.InstalledApps, func(a AppManifest) bool {
-		return a.ID == id && a.StartVisible && a.Deletable && !a.Builtin && a.Runtime == wasBasRuntime && a.Health == "" && len(a.Permissions) == 0
-	}) || !slices.ContainsFunc(boot.Shortcuts, func(sc Shortcut) bool { return sc.TargetID == id && sc.Name == name }) {
+		return a.ID == id && a.Icon == "run" && a.StartVisible && a.Deletable && !a.Builtin && a.Runtime == wasBasRuntime && a.Health == "" && len(a.Permissions) == 0
+	}) || !slices.ContainsFunc(boot.Shortcuts, func(sc Shortcut) bool { return sc.TargetID == id && sc.Name == name && sc.Icon == "run" }) {
 		t.Fatal("missing installed app or shortcut after restart")
 	}
 	got, err := next.ReadWasBasApp(ctx, id)
 	if err != nil || string(got) != string(payload) {
 		t.Fatalf("restart read failed: %v", err)
 	}
-	_, revision, err := next.WasBasTarget(ctx, name)
+	target, err := next.WasBasTarget(ctx, name)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := next.InstallWasBasApp(ctx, name, id, "stale", payload); !errors.Is(err, ErrWasBasConflict) {
+	if _, err := next.InstallWasBasApp(ctx, name, WasBasInstallation{ID: id, Revision: "stale"}, payload); !errors.Is(err, ErrWasBasConflict) {
 		t.Fatalf("unexpected stale update: %v", err)
 	}
-	if _, err := next.InstallWasBasApp(ctx, name, "", "", payload); !errors.Is(err, ErrWasBasConflict) {
+	if _, err := next.InstallWasBasApp(ctx, name, WasBasInstallation{}, payload); !errors.Is(err, ErrWasBasConflict) {
 		t.Fatalf("unconfirmed replacement: %v", err)
 	}
 	extra := filepath.Join(cfg.WorkspaceDir, "Apps", id, "user.txt")
 	if err := os.WriteFile(extra, []byte("keep"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := next.InstallWasBasApp(ctx, name, id, revision, payload); !errors.Is(err, ErrWasBasConflict) {
+	if _, err := next.InstallWasBasApp(ctx, name, target, payload); !errors.Is(err, ErrWasBasConflict) {
 		t.Fatalf("update would remove unrelated files: %v", err)
 	}
 	if _, err := os.Stat(extra); err != nil {
@@ -67,7 +67,7 @@ func TestWasBasAppPersistence(t *testing.T) {
 	if err := next.DeleteApp(ctx, id, SourceUser); err != nil {
 		t.Fatal(err)
 	}
-	other, err := next.InstallWasBasApp(ctx, name, "", "", payload)
+	other, err := next.InstallWasBasApp(ctx, name, WasBasInstallation{}, payload)
 	if err != nil || other == id {
 		t.Fatalf("uninstall must detach user data: %v", err)
 	}

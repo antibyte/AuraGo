@@ -6,6 +6,49 @@ import (
 	"time"
 )
 
+func TestDesktopWasBasIconsBrowser(t *testing.T) {
+	s := newThemeSweepSession(t, "reduce")
+	s.eval(t, `() => {
+		const a = auditTest;
+		const names = ['Phasenriss', 'PULSE 128', 'Projekt Eins', 'Projekt Ernte', '東京 <img src=x>'];
+		const installed_apps = names.map((name,i) => ({
+			id:'wbapp-'+String(i).repeat(32), runtime:'wasbas@1', category:'installed',
+			name, icon:'json', metadata:{logo_path:'/ignored.png',wasbas_icon_png:'not-a-png'}
+		}));
+		const shortcuts = installed_apps.map(app => ({id:'legacy-'+app.id,target_type:'app',target_id:app.id,icon:'json'}));
+		shortcuts[4].name = '東京';
+		a.state.bootstrap = {...a.state.bootstrap, installed_apps, shortcuts};
+		a.state.startCategory = 'installed';
+		a.state.startQuery = '';
+		a.renderIcons(); a.renderStartApps();
+		document.getElementById('vd-start-button').click();
+	}`)
+	for _, theme := range []struct{ shell, icons string }{{"standard", "papirus"}, {"fruity", "whitesur"}} {
+		s.store.set(map[string]string{"appearance.theme": theme.shell, "appearance.icon_theme": theme.icons, "appearance.wallpaper": "nebula_flow"})
+		s.pushSettings(t)
+		s.eval(t, `() => {
+			auditTest.state.startCategory = 'installed';
+			auditTest.renderIcons(); auditTest.renderStartApps();
+			if (document.getElementById('vd-start-menu').hidden) document.getElementById('vd-start-button').click();
+		}`)
+		s.waitFor(t, "legacy WasBas shortcuts match their distinct launcher artwork", 15*time.Second, `() => {
+			const src = new Set();
+			for (const {id} of auditTest.state.bootstrap.installed_apps) {
+				const menu = document.querySelector('.vd-start-item[data-app-id="'+id+'"] img');
+				const shortcut = document.querySelector('.vd-icon[data-app-id="'+id+'"] img');
+				if (!menu?.naturalWidth || !shortcut?.naturalWidth || shortcut.src !== menu.src ||
+					!menu.src.startsWith('data:image/svg+xml,') || decodeURIComponent(menu.src).includes('<img') ||
+					shortcut.getBoundingClientRect().width < 37) return false;
+				src.add(menu.src);
+			}
+			return src.size === 5 && !window.WasBasApp;
+		}`)
+		s.screenshot(t, filepath.Join("reports", "desktop-app-identity-icons", "wasbas-"+theme.shell+"-menu.png"))
+		s.eval(t, `() => document.getElementById('vd-start-button').click()`)
+		s.screenshot(t, filepath.Join("reports", "desktop-app-identity-icons", "wasbas-"+theme.shell+".png"))
+	}
+}
+
 func TestDesktopAppIdentityIconsBrowser(t *testing.T) {
 	s := newThemeSweepSession(t, "reduce")
 	want := map[string]string{

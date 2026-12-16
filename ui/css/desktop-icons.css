@@ -250,6 +250,11 @@
     overflow: visible;
 }
 
+/* WasBas thumbnails already fit a square, including any transparent margins. */
+.vd-icon[data-app-id^="wbapp-"] > .vd-app-logo-icon {
+    padding: 2px;
+}
+
 .vd-icon > .vd-app-logo-icon > img {
     width: 100%;
     height: 100%;
