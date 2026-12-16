@@ -1,5 +1,4 @@
 import { maxActors } from './maps.js';
-import { primary } from './loadout.js';
 import { ambience } from './ambience.js';
 import { radioClips, radioPadding, radioRotation, receiver } from './receiver.js';
 import { west, east } from './frostpass.js';
@@ -12,8 +11,12 @@ const headroom = 3;
 const theme = 'music/theme';
 const outdoors = ['sea', 'wind', 'ridge', 'rain', 'works', 'rail', 'frost'];
 const outdoorGain = 0.41;
-const reports = { heavy: 'shot1', compact: 'shot2', carbine: 'shot3', scope: 'scope', pistol: 'pistol' };
-const variations = [1, 0.984, 1.012, 0.997, 1.018];
+// The original three reports have very different attack and decay envelopes.
+const closeGain = [2.95, 1.12, 2.24];
+const originalFoley = new Set([
+    'foley/shot1', 'foley/shot2', 'foley/shot3', 'foley/shot-hit',
+    'foley/crack', 'foley/splash', 'foley/blast-metal', 'foley/blast-stone',
+]);
 
 export function createAudio(asset, options) {
     let context,
@@ -35,7 +38,7 @@ export function createAudio(asset, options) {
         radioUntil = 0,
         leg;
     const chooseRadio = radioRotation();
-    const steps = new Uint32Array(maxActors), shots = new Uint16Array(maxActors * 2);
+    const steps = new Uint32Array(maxActors);
     const cache = new Map(),
         active = new Set(),
         personal = new Set(),
@@ -67,12 +70,10 @@ export function createAudio(asset, options) {
             ceiling.oversample = '2x';
             bus.connect(filter).connect(compressor).connect(ceiling).connect(context.destination);
             close = context.createWaveShaper();
-            // Keep the dry attack linear. Round only overlapping peaks.
+            // Match the original local mix before radio ducking and the master bus.
             close.curve = Float32Array.from({ length: 2049 }, (_, i) => {
                 const x = i / 1024 - 1;
-                const level = Math.abs(headroom * x);
-                if (level <= 0.66) return headroom * x;
-                return Math.sign(x) * (0.66 + 0.28 * Math.tanh((level - 0.66) / 0.28));
+                return 0.94 * Math.tanh((headroom * x) / 0.94);
             });
             close.oversample = '2x';
             close.connect(effects);
@@ -113,7 +114,7 @@ export function createAudio(asset, options) {
         return cache.get(path);
     }
     const cancel = new AbortController();
-    async function play(path, amount, pan = 0, repeat = false, delay = 0, rate = 1, room = false, own = false, heavy = false, distance = 0) {
+    async function play(path, amount, pan = 0, repeat = false, delay = 0, rate = 1, room = false, own = false, heavy = false) {
         // Keep priority for local feedback, distant reports, impacts and the
         // score even when 32 actors produce events in the same worker tick.
         const voices = repeat || path.startsWith('music/') ? score : own ? personal : heavy ? impacts : active;
@@ -131,20 +132,24 @@ export function createAudio(asset, options) {
         source.buffer = data;
         source.loop = repeat;
         source.playbackRate.value = rate;
-        // Use one direct path. A delayed copy of each transient builds a
-        // metallic comb filter and another audible beat during rapid fire.
         if (voices === score) source.connect(gain).connect(output);
         else {
+            const echo = room && originalFoley.has(path);
             let input = source;
-            if (!own && (room || distance > 10)) {
+            if (room && !echo && !own) {
                 const air = context.createBiquadFilter();
                 air.type = 'lowpass';
-                air.frequency.value = Math.min(room ? (below ? 5200 : 9300) : 18000,
-                    18000 / (1 + (distance / 24) ** 2));
+                air.frequency.value = below ? 5200 : 9300;
                 source.connect(air);
                 input = air;
             }
             input.connect(panner).connect(gain).connect(output);
+            if (echo) {
+                const delay = context.createDelay(0.3), decay = context.createGain();
+                delay.delayTime.value = 0.092;
+                decay.gain.value = 0.18;
+                gain.connect(delay).connect(decay).connect(output);
+            }
         }
         voices.add(source);
         source.onended = () => {
@@ -191,19 +196,14 @@ export function createAudio(asset, options) {
     function start(index) {
         unlock();
         steps.fill(0);
-        shots.fill(0);
         leg = undefined;
         wounded?.reset();
         if (context) for (const surface of [groundSurface(index), 'wood'])
             for (let take = 0; take < 4; take++) buffer('steps/' + surface + take);
         select('foley/' + outdoors[index], true);
         if (!context || !options.volume) return;
-        for (const name of Object.values(reports)) {
-            buffer('foley/' + name);
-            buffer('foley/' + name + 'b');
-        }
-        for (const id of ['hit', 'crack', 'static', 'switch', 'blast', 'burst', 'demolition'])
-            buffer('foley/' + id);
+        for (const path of originalFoley) buffer(path);
+        for (const id of ['hit', 'static', 'switch']) buffer('foley/' + id);
         for (const lang of ['en', 'de']) for (const clip of radioClips(lang + '-start')) buffer('radio/' + clip);
     }
     function consume(events, s, world, subtitle) {
@@ -240,26 +240,25 @@ export function createAudio(asset, options) {
                 radioUntil = e.time + wait + VT_RADIO_SECONDS[clip] + radioPadding;
                 subtitle(e, wait);
                 if (options.volume) radio?.call(clip, wait);
-            } else if (e.type === 'launch' && dist < 62) {
-                const own = e.id === p.id;
-                const id = e.code === 'mortar' ? 'lob' : e.code === 'tank' ? 'tank' : 'launch';
-                play('foley/' + id, own ? 1 : gain, own ? 0 : pan, false, 0, 1, indoor, own, false, dist);
-            } else if (e.type === 'blast' && dist < 115) {
-                const small = e.code === 'grenade' || e.code === 'mine';
-                const large = e.code === 'bomb' || e.code === 'support' || e.code === 'satchel';
-                const size = small ? 0.83 : large || e.code === 'fuel' ? 1.14 : 1;
-                const force = size * (acrossFloor ? 0.19 : 1) / (1 + dist * 0.069);
-                const travel = dist / 343, pitch = 0.965 + Math.abs(e.x % 8) * 0.009;
-                // One broadband detonation per event. The far perspective
-                // replaces the close recording so the two attacks cannot echo.
-                const near = small ? (e.code === 'mine' ? 'mine' : 'burst')
-                    : e.code === 'fuel' ? 'inferno' : large ? 'demolition' : 'blast';
-                const id = dist > 48 ? 'thunder' : near;
-                play('foley/' + id, force * 1.11, pan, false, travel, pitch, indoor, false, true, dist);
-                if (dist < 26 && (small || e.masonry)) {
-                    const debris = small ? 'dirt' : 'rubble';
-                    play('foley/' + debris, force * (small ? 0.21 : 0.25), pan, false,
-                        travel + (small ? 0.115 : 0.26), pitch);
+            } else if ((e.type === 'launch' || e.type === 'blast') && dist < 62) {
+                const blast = e.type === 'blast';
+                const own = !blast && e.id === p.id;
+                play(
+                    blast ? 'foley/shot3' : 'foley/shot2',
+                    own ? 0.98 : Math.min(0.96, gain * 1.65),
+                    pan,
+                    false,
+                    0,
+                    blast ? 0.48 : e.code === 'mortar' ? 0.51 : 0.73,
+                    true,
+                    own,
+                    blast,
+                );
+                if (blast) {
+                    if (e.code === 'fuel' && dist < 30)
+                        play('foley/blast-metal', gain * 0.55, pan, false, 0.19, 0.61, indoor, false, true);
+                    play('foley/blast-stone', gain * 0.83, pan, false, 0.079, 0.69, true, false, true);
+                    if (dist < 24) play('foley/shot1', Math.min(0.72, gain * 1.25), pan, false, 0.046, 0.33, true, false, true);
                 }
             } else if (e.type === 'strain' || e.type === 'timber' || e.type === 'collapse' || e.type === 'settle') {
                 structureSound(e, dist, (id, level, delay, rate) =>
@@ -287,17 +286,19 @@ export function createAudio(asset, options) {
                 if (e.hit) play('foley/hit', gain * 0.48, pan, false, 0.065, 0.83);
             } else if (e.type === 'shot' && dist < 53) {
                 const own = e.id === s.player;
-                // The event records the slot in use. The actor may already
-                // have switched when an interpolated frame reaches the mixer.
-                const pistol = e.slot === 2;
-                const key = pistol ? 'pistol' : primary[s.actors[e.id].role].key;
-                const n = shots[2 * e.id + Number(pistol)]++;
-                const clip = reports[key] + (n % 2 ? 'b' : '');
-                const rate = variations[(n + e.id) % variations.length] * (pistol ? 1.075 : 1);
-                play('foley/' + clip, own ? 1.14 : gain * 0.49, own ? 0 : pan,
-                    false, 0, rate, indoor, own, false, dist);
-                if (e.hit && e.id === p.id) play('foley/hit', 0.42);
-                if (!own && Math.hypot(e.tx - p.x, e.tz - p.z) < 4) play('foley/crack', 0.23, -pan);
+                const clip = s.actors[e.id].role % 3;
+                play(
+                    'foley/shot' + (1 + clip),
+                    own ? closeGain[clip] : gain * 0.6,
+                    own ? 0 : pan,
+                    false,
+                    0,
+                    0.98 + (e.id % 5) * 0.011,
+                    indoor,
+                    own,
+                );
+                if (e.hit && e.id === p.id) play('foley/shot-hit', 0.42);
+                if (Math.hypot(e.tx - p.x, e.tz - p.z) < 4) play('foley/crack', 0.29, -pan);
                 if (world.site.water && e.tz >= world.site.water && e.ty < 0.5) play('foley/splash', 0.18, pan);
             } else if (e.type === 'foot' && dist < 10) {
                 const cue = stepCue(s.actors[e.id], s.index, steps[e.id]++, e.y);

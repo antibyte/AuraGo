@@ -24,14 +24,19 @@ async function emit(path, contents) {
 const root = 'ui/3d/voxel-territory/';
 const library = 'assets/voxel-territory/';
 const mixes = JSON.parse(await fs.readFile(library + 'soundtrack.json', 'utf8'));
+const recipe = JSON.parse(await fs.readFile(library + 'foley/sources.json', 'utf8'));
+const originals = {
+    shot1: 'shot1', shot2: 'shot2', shot3: 'shot3', crack: 'crack', splash: 'splash',
+    'shot-hit': 'hit', 'blast-metal': 'metal', 'blast-stone': 'stone1',
+};
 const calls = 'start medic supply here help yes no done lost revived thanks win defeat last contact'.split(' ');
 const tracks = {
     radio: ['de', 'en'].flatMap(lang => calls.flatMap(code => radioClips(lang + '-' + code))),
     foley: [
-        'click crack hit metal shot1 shot2 shot3 splash sand1 sand2 stone1 stone2',
-        'snow1 snow2 wood1 wood2 glass smash whip launch lob rubble burst blast',
-        'inferno thunder airfall switch strain timber fall branches impact static sea',
-        'shot1b shot2b shot3b scope scopeb pistol pistolb dirt mine tank demolition',
+        ...Object.keys(originals),
+        'click hit metal sand1 sand2 stone1 stone2',
+        'snow1 snow2 wood1 wood2 glass smash whip rubble',
+        'airfall switch strain timber fall branches impact static sea',
         'wind ridge rain works rail frost crypt passage motor prop fire',
     ].join(' ').split(' '),
     music: ['theme', 'dawn', 'iron'],
@@ -60,8 +65,14 @@ for (const [area, names] of Object.entries(tracks)) {
         if (bytes.toString('ascii', 0, 4) !== 'OggS' || !bytes.includes(Buffer.from(header)))
             throw Error('Invalid Ogg file ' + path);
         const id = path.slice(0, -4), info = mixes[id];
+        const original = area === 'foley' && originals[file.slice(0, -4)];
+        const input = original && recipe.sounds.find(s => s.id === original);
+        if (original && (!input || info?.cc0_id !== original || info.license !== 'CC0-1.0' ||
+            info.master_sha256 !== input.inputSha256 || info.channels !== 1))
+            throw Error('Missing original CC0 source: ' + path);
+        const master = original ? 'foley/' + input.input : 'masters/' + id + '.mp3';
         if (info?.sha256 !== sha256 || !(info.duration_seconds > 0) || !(info.peak_4x > 0 && info.peak_4x <= 0.9) ||
-            info.master_sha256 !== digest(await fs.readFile(library + 'masters/' + id + '.mp3')))
+            info.master_sha256 !== digest(await fs.readFile(library + master)))
             throw Error('Source manifest mismatch: ' + path);
         if ((area === 'pain' || area === 'radio') && (!info.voice_id || info.gender !== 'male'))
             throw Error('Missing male performance: ' + path);

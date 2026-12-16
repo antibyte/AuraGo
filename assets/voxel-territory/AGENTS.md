@@ -12,11 +12,13 @@ Maintain offline source material and reproducible preparation for the original g
   [Powers of Persuasion](https://www.archives.gov/exhibits/powers-of-persuasion) exhibit.
   The illustrations and printed wear were created for this game.
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
-- `masters/` contains the 194 selected ElevenLabs MP3 deliveries. `soundtrack.json`
+- `masters/` contains the 172 selected ElevenLabs MP3 deliveries. `soundtrack.json`
   records prompts, models, generation and voice IDs, source and encoded hashes,
   channel counts, peaks and exact durations. `master.py` prepares the local Ogg pack.
-- `foley/`, `radio/`, `pain/` and `music/` preserve earlier sources, recipes and
-  credits for archival use only. Their default renders go to `disposable/_vt_legacy_audio/`.
+- `foley/sources.json` and `foley/source/` supply the eight original CC0 effects
+  for shots and explosions. `soundtrack.json` maps their runtime names to `cc0_id`.
+  The full historical pack and the `radio/`, `pain/` and `music/` recipes default
+  to `disposable/_vt_legacy_audio/` for archival use.
 
 ## Local Contracts
 
@@ -25,8 +27,8 @@ Maintain offline source material and reproducible preparation for the original g
 - Keep original artwork and the complete instrumental menu performance. Use
   only male voices. Preserve both languages, fourteen nonverbal takes and two
   distinct orchestral endings. Keep signed URLs and credentials out of the tree.
-- The active sources are generated with ElevenLabs MCP. Keep approved takes,
-  not alternative renders, in `masters/`. A normal build needs no model access.
+- Keep approved ElevenLabs takes in `masters/` and original CC0 source files in
+  `foley/source/`. A normal build needs no model access.
 
 ## Work Guidance
 
@@ -40,9 +42,8 @@ original filename and suffixes `-2`, `-3` and `-4`. Apply the 435–2680 Hz
 handset filter and microphone saturation only to radio. The runtime adds
 switch clicks and a stronger burst of static around each line. Keep the two
 additional screams and two whimpers in the same level range as other pain takes.
-Audition the five pairs at game cadence, including rapid bursts. Keep the
-attack dry and release short, with no second report, metallic ring or pitched
-bass layer under the explosions.
+Preserve the eight original 48 kHz mono effects and their encoded hashes.
+Check rapid fire, nearby and distant blasts and indoor returns in the game mixer.
 
 Run Blender in background mode with `--factory-startup --python-exit-code 1 --python assets/voxel-territory/figures.py`.
 Use `-- --review` only with an existing ignored `disposable/_vt` directory. Run the

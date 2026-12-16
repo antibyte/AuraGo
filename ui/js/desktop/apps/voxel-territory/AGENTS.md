@@ -193,9 +193,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   rotation across maps, including result calls. Time queued calls and captions
   with the chosen clip duration plus the carrier lead and tail. The static
   should be clearest at both ends and quieter under the words.
-  Choose a shot from the event slot and primary profile. Alternate direct takes
-  per actor and use a single filtered sound path. Play one close or distant
-  detonation with optional material debris. Avoid delayed copies and tonal bass.
+  Use the original CC0 effects for shots, launches and explosions. Preserve
+  role-based selection, per-actor pitch, close gain and the 92 ms room return.
+  Mix blasts from the original reports and stone, with metal for nearby fuel.
+  Keep those layers independent of the current footsteps and collapse sounds.
   `audio.js` owns gesture-gated playback, mixing and cleanup. `footsteps.js`
   aligns recorded boot contacts, matches their energy and varies the sound
   independently of left and right. Keep the original buffers for other effects.
@@ -533,7 +534,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   match after the smoke views so gameplay cannot advance past the input checks.
   Surveys, benchmarks and native pointer checks keep their full graphics settings.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 194 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 180 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

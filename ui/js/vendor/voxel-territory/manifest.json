@@ -3,8 +3,8 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 967471,
-      "sha256": "880afcfc4e68bb3d29a89628cc17fde3da58f6316f90ccf2f7b1e82cd4021887"
+      "bytes": 967173,
+      "sha256": "5b20f7a99336483de9b6b40f2ec62300fd4d11f7080fa0802593d0b8b5c84e56"
     },
     "simulation.js": {
       "bytes": 199598,
@@ -496,37 +496,29 @@
       "bytes": 15852,
       "sha256": "2319baebf6a49f9a84861fcbcce836d979053baa5a2063dd190f9d483f4aed3d"
     },
-    "foley/blast.ogg": {
-      "bytes": 23602,
-      "sha256": "79b72a5f6555107ff3953eb793690dbe06c60b9c8df40c92900512dd7fc2685f"
+    "foley/blast-metal.ogg": {
+      "bytes": 7271,
+      "sha256": "9ad04bc64af5f64c4eb1fdbe6243f00e9a43f71b5b130fa40f36e4872e91147f"
+    },
+    "foley/blast-stone.ogg": {
+      "bytes": 7431,
+      "sha256": "0beaab49edef8dd4d7a38b79048727e94f07fd5b230dc31910cdcd2adede9fd5"
     },
     "foley/branches.ogg": {
       "bytes": 22181,
       "sha256": "cc9f5e4dc5e3573eda416143173f2839bd5d32c1538b75dfa6a66dd23ff63a34"
-    },
-    "foley/burst.ogg": {
-      "bytes": 8191,
-      "sha256": "f59e670c7070f22e16bc8b2fc57644b5630ced56eec40c98c3355016881941f9"
     },
     "foley/click.ogg": {
       "bytes": 8587,
       "sha256": "5787bfdc0357b036147e7ab4228b09325d5c251fd1cb35af0714c1ea266f9643"
     },
     "foley/crack.ogg": {
-      "bytes": 4702,
-      "sha256": "e7568f7cfae989f78df264c1fd2977f0587c2efef4a66a77c03544372b358951"
+      "bytes": 9228,
+      "sha256": "4208847ad2a55f2f1b7e0ee0b95d29db4666fd12b471ba59030dc0e81bc95cbb"
     },
     "foley/crypt.ogg": {
       "bytes": 211909,
       "sha256": "fa887d93580f70bf6e0305ded1301bb78236bef2eaba16a6a961f699c3630def"
-    },
-    "foley/demolition.ogg": {
-      "bytes": 22889,
-      "sha256": "dedbef21cc845527fd22fa1162511dc81bbce8033d473b874f1025b0d300010c"
-    },
-    "foley/dirt.ogg": {
-      "bytes": 16900,
-      "sha256": "84b11064828b9d492d66de26fd490a0adbff28772c81cdc727cee51ee34366f0"
     },
     "foley/fall.ogg": {
       "bytes": 32587,
@@ -552,25 +544,9 @@
       "bytes": 23388,
       "sha256": "84d78ccc9ab139b9b2d0737a2fa4c1e95c433816e3ae350d3ef3f0d67f4e9e82"
     },
-    "foley/inferno.ogg": {
-      "bytes": 25649,
-      "sha256": "f37a255ef3bdbd649d7bf3eb4e8bfef48c343c1c7caf7a5da0b6fffda517715b"
-    },
-    "foley/launch.ogg": {
-      "bytes": 8510,
-      "sha256": "81648366482743fdd39eaf9c1a23d40e261b62e44d05dd5fffbbc45de23d92f3"
-    },
-    "foley/lob.ogg": {
-      "bytes": 6187,
-      "sha256": "20b0e8efddca11074ee402fe798e9a932996d0dde82a9709dbcdea5b767f94f8"
-    },
     "foley/metal.ogg": {
       "bytes": 9002,
       "sha256": "30f22fdbbf4b0d27d3101758990c8a786080ac8db7d6499fe58f0eb2975af9a8"
-    },
-    "foley/mine.ogg": {
-      "bytes": 7714,
-      "sha256": "67e92310b182f48eb23c392957b450732a45210de63c444bee9d1ad98101af04"
     },
     "foley/motor.ogg": {
       "bytes": 69245,
@@ -579,14 +555,6 @@
     "foley/passage.ogg": {
       "bytes": 174419,
       "sha256": "30c62c70d04fc300565958a01b2048e7ccd2b51217706465233f6ffd2d98b14a"
-    },
-    "foley/pistol.ogg": {
-      "bytes": 5650,
-      "sha256": "3d3d57ce06da4f2c147939dfe15e46f8de147e0dc622f6c017685dcf67b6a512"
-    },
-    "foley/pistolb.ogg": {
-      "bytes": 5709,
-      "sha256": "5c2f971dc3d6305d2c6a3c48c9ae7b079168a695d244d22f045cdb70654a11ec"
     },
     "foley/prop.ogg": {
       "bytes": 71082,
@@ -616,41 +584,25 @@
       "bytes": 9169,
       "sha256": "de8b51cef852a1ce0c617baad88defa9026009342de24a81c9121da769af7b90"
     },
-    "foley/scope.ogg": {
-      "bytes": 6508,
-      "sha256": "05708f81731a58e2b3976943aae0c790ea0dd9a52f935a42bb51ebb79c3092ca"
-    },
-    "foley/scopeb.ogg": {
-      "bytes": 6514,
-      "sha256": "4880021f5be148d0f23fe5ab5714dbd54ff2d7abf10b5c1770619ee9c31c5375"
-    },
     "foley/sea.ogg": {
       "bytes": 299876,
       "sha256": "fa974e71bd5319e458189ce61b1d93d30b54aa1a14e7f68205f9f1ad72fd9444"
     },
-    "foley/shot1.ogg": {
-      "bytes": 6113,
-      "sha256": "0a5d31732807e2793564ca36fb70233f85fe91d4165bdd0f513135da1547392e"
+    "foley/shot-hit.ogg": {
+      "bytes": 11538,
+      "sha256": "a10bfe120accf886b3393f59fa983679e014ceb1b4052c8d717554f10a35751b"
     },
-    "foley/shot1b.ogg": {
-      "bytes": 6094,
-      "sha256": "f94d2bca22e4c8b6d7c71d842d5decc26e38411d83fa078207e8320bf35662c2"
+    "foley/shot1.ogg": {
+      "bytes": 18466,
+      "sha256": "9022dea2dadabb18aed7d1adefbf846965b1b3068371495239f7534f3620b400"
     },
     "foley/shot2.ogg": {
-      "bytes": 5851,
-      "sha256": "dce377d46e73ed917277f175ce511d0ebf4aab4cb241dabc8b1b6c7fa536f685"
-    },
-    "foley/shot2b.ogg": {
-      "bytes": 5832,
-      "sha256": "a87077b277bf9c9f0b164fc611cbaaf6e617206a2f8539ddb3c147278fda2359"
+      "bytes": 12959,
+      "sha256": "23feb6b465a0954f6129f7e8dc4ddd3fe89727f2aa056b5969777daaf0358e5b"
     },
     "foley/shot3.ogg": {
-      "bytes": 6165,
-      "sha256": "865b49c202a9f4bf8b55e6daee6941ffb3059c52bbcc4ace043131885913e574"
-    },
-    "foley/shot3b.ogg": {
-      "bytes": 6233,
-      "sha256": "6d6840fe6509fee3087c125251b7d6403dd8f1ab935f63209c99348729629c3d"
+      "bytes": 10614,
+      "sha256": "94f0c167567b1c8d3fa6d1d1521ec77297b44f814b27d580e8ad115bfa629470"
     },
     "foley/smash.ogg": {
       "bytes": 11644,
@@ -665,8 +617,8 @@
       "sha256": "8dc924acf4a9ac8e682ff6db0fd22ffceb23b7a40ca68f9ac870311f9c4c8502"
     },
     "foley/splash.ogg": {
-      "bytes": 14802,
-      "sha256": "c98357c5079a35e410faeabd6ddd028262378b313959f72aa1551ef8a50091f3"
+      "bytes": 18957,
+      "sha256": "5eb9ad4398b30f346cb2987831df37fa48c8b08c2237034fcab6813a80805c2b"
     },
     "foley/static.ogg": {
       "bytes": 52520,
@@ -687,14 +639,6 @@
     "foley/switch.ogg": {
       "bytes": 8517,
       "sha256": "4be39789c94998c196cfecd9da0caefc085a75f3f45d688a04fad969cd3cb6c6"
-    },
-    "foley/tank.ogg": {
-      "bytes": 5482,
-      "sha256": "a5c0f8a30da12259cb8747afff000ef84bd5773631756a078998a04bbc9afd1f"
-    },
-    "foley/thunder.ogg": {
-      "bytes": 17992,
-      "sha256": "e234a901d64ca4d4df434278790789f4c576da39390601924f5b8929328935ae"
     },
     "foley/timber.ogg": {
       "bytes": 18242,

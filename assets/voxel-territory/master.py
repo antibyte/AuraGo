@@ -18,25 +18,7 @@ DEST = HERE.parents[1] / "ui/3d/voxel-territory"
 CATALOG = HERE / "soundtrack.json"
 RATE = 44100
 BOOTS = ("stone", "wood", "sand", "snow")
-PERCUSSIVE = ("shot", "crack", "glass", "whip", "burst", "inferno", "blast", "impact",
-              "scope", "pistol", "demolition", "thunder", "tank", "mine", "dirt", "smash", "hit", "switch",
-              "metal", "click", "launch", "lob", *BOOTS)
-# End the late room tail well before it can build up on a sustained run.
-# Times are measured from the first audible transient, in milliseconds.
-RELEASE = {
-    "lob": (60, 300), "tank": (55, 188), "burst": (92, 580), "mine": (100, 550),
-    "crack": (18, 83),
-}
-# Mix independent attacks offline. Both takes in a family share a little
-# texture from the same raw file, so a burst keeps a consistent timbre.
-# Each row sets the secondary source, blend, upper cutoff in Hz and length in ms.
-REPORTS = {
-    "shot1": ("shot3", 0.52, 7900, 198),
-    "shot2": ("shot1", 0.28, 8200, 168),
-    "shot3": ("pistol", 0.42, 6800, 214),
-    "scope": ("shot3", 0.71, 5900, 254),
-    "pistol": ("crack", 0.22, 8900, 148),
-}
+PERCUSSIVE = ("glass", "whip", "impact", "smash", "hit", "switch", "metal", "click", *BOOTS)
 
 
 def filter_band(x, frequency, mode, order=2):
@@ -67,43 +49,31 @@ def trim(x, speech):
     return x[start:end].copy()
 
 
-def attack(x, length):
-    x = filter_band(x, 68, "highpass")
-    onset = max(0, np.argmax(np.abs(x) > np.max(np.abs(x)) * 0.14) - 100)
-    x = x[onset:onset + round(RATE * length / 1000)]
-    return x / np.max(np.abs(x))
-
-
-def direct_sound(x, name, clips):
-    key = name.removesuffix("b")
-    if key in REPORTS:
-        layer, blend, cutoff, length = REPORTS[key]
-        body = attack(read_master("foley/" + layer, clips).mean(axis=1), length)
-        body = filter_band(body, 6800, "lowpass")
-        if key == "pistol":
-            body = filter_band(body, 2300, "highpass")
-        x = filter_band(attack(x, length), cutoff, "lowpass") + blend * body
-        ms = np.arange(len(x)) * 1000 / RATE
-        x *= np.exp(-np.maximum(ms - 40, 0) / (length * 0.48))
-    elif name in RELEASE:
-        hold, end = RELEASE[name]
-        x = x[:round(RATE * end / 1000)]
-        ms = np.arange(len(x)) * (1000 / RATE)
-        x = x * np.cos(np.pi / 2 * np.clip((ms - hold) / (end - hold), 0, 1)) ** 2
-    elif name == "launch":
-        # Bring the air rush up to the ignition transient instead of a late swell.
-        onset = max(0, np.argmax(np.abs(x) > np.max(np.abs(x)) * 0.33) - 1800)
-        x = x[onset:onset + round(RATE * 0.58)]
-        x *= 0.47 / np.max(np.abs(x))
-        front = attack(read_master("foley/tank", clips).mean(axis=1), 104)
-        x[:len(front)] += front * np.linspace(1, 0, len(front)) ** 2
-    elif name == "dirt":
-        # Only the scattered soil remains. The game already played the impact.
-        x = x[round(0.315 * RATE):]
-        x[:1800] *= np.linspace(0, 1, 1800)
-    elif name == "thunder":
-        x = filter_band(x, 1400, "lowpass")
-    return x
+def original_effect(take):
+    # Reproduce the original short CC0 clips at 48 kHz, without the 44.1 kHz
+    # speech and ambience mastering chain. Pin the encoded bytes as well.
+    recipe = json.loads((HERE / "foley/sources.json").read_text(encoding="utf-8"))
+    item = next(i for i in recipe["sounds"] if i["id"] == take["cc0_id"])
+    source = HERE / "foley" / item["input"]
+    if item["inputSha256"] != take["master_sha256"] or sha256(source.read_bytes()).hexdigest() != item["inputSha256"]:
+        raise ValueError("CC0 source mismatch " + item["id"])
+    fmt = recipe["encoding"]
+    cut = (f"atrim=start={item['start']}:end={item['end']},asetpts=PTS-STARTPTS"
+           if "start" in item else "anull")
+    ff = ["ffmpeg", "-v", "error", "-nostdin"]
+    mono = ["-ar", str(fmt["sampleRate"]), "-ac", "1"]
+    pcm = subprocess.check_output(ff + ["-i", str(source), "-filter_complex", f"[0:a]{cut}[out]",
+                                       "-map", "[out]", "-vn", *mono, "-f", "f32le", "-"])
+    gain = item["targetPeakDbfs"] - 20 * np.log10(float(np.abs(np.frombuffer(pcm, "<f4")).max()))
+    payload = subprocess.check_output(ff + [
+        "-f", "f32le", *mono, "-i", "-", "-af", f"volume={gain:.8f}dB", "-c:a", "libvorbis",
+        "-q:a", str(fmt["quality"]), "-map_metadata", "-1", "-fflags", "+bitexact",
+        "-flags:a", "+bitexact", "-f", "ogg", "-"], input=pcm)
+    if sha256(payload).hexdigest() != take["sha256"]:
+        raise ValueError("Original mix mismatch " + item["id"])
+    data, rate = sf.read(BytesIO(payload))
+    peak = float(np.max(np.abs(signal.resample_poly(data, 4, 1))))
+    return payload, dict(duration_seconds=round(len(data) / rate, 4), channels=1, peak_4x=round(peak, 5))
 
 
 def voice(x):
@@ -132,6 +102,8 @@ def read_master(path, clips):
 def master(path, clips):
     area, name = path.split("/")
     take = clips[path]
+    if "cc0_id" in take:
+        return original_effect(take)
     x = read_master(path, clips)
     music, speech = area == "music", area in ("radio", "pain")
     stereo = music or (take.get("loop") and name not in ("static", "fire", "motor", "prop"))
@@ -141,7 +113,7 @@ def master(path, clips):
         x = np.repeat(x, 2, axis=1)
     x = filter_band(x, 72 if speech else 25, "highpass")
     if not take.get("loop") and not music:
-        if speech or (name.startswith(PERCUSSIVE) and name.removesuffix("b") not in REPORTS):
+        if speech or name.startswith(PERCUSSIVE):
             x = trim(x, speech)
         if area == "radio":
             if path == "radio/de-medic-4":
@@ -155,8 +127,6 @@ def master(path, clips):
                 x[:n] = onset[-n:] * (1 - fade) + x[:n] * fade
                 x = np.concatenate([onset[:-n], x])
             x = voice(x)
-        elif area == "foley":
-            x = direct_sound(x, name, clips)
     if take.get("loop"):
         x = sustain(x, 0.65 if stereo else 0.31)
     else:
@@ -171,21 +141,16 @@ def master(path, clips):
     measured = np.pad(x, [(0, pad)] + [(0, 0)] * (x.ndim - 1))
     level = pyln.Meter(RATE).integrated_loudness(measured)
     target = {"music": -17, "pain": -21, "radio": -17}.get(area, -21 if take.get("loop") else -18)
-    if name in ("blast", "inferno", "burst", "mine", "demolition", "impact"):
+    if name == "impact":
         target = -15.5
-    # Retain short high-crest attacks instead of driving them into saturation.
-    gunshot = name.removesuffix("b") in REPORTS
-    if gunshot:
-        x *= 0.79 / np.max(np.abs(x))
-    else:
-        x *= min(10 ** ((target - level) / 20), 1.65 / np.max(np.abs(x)))
-        # Smooth just the upper excursions, leaving quiet ambience intact.
-        hot = np.abs(x) > 0.49
-        x[hot] = np.sign(x[hot]) * (0.49 + 0.305 * np.tanh((np.abs(x[hot]) - 0.49) / 0.305))
+    x *= min(10 ** ((target - level) / 20), 1.65 / np.max(np.abs(x)))
+    # Smooth just the upper excursions, leaving quiet ambience intact.
+    hot = np.abs(x) > 0.49
+    x[hot] = np.sign(x[hot]) * (0.49 + 0.305 * np.tanh((np.abs(x[hot]) - 0.49) / 0.305))
     if not np.all(np.isfinite(x)) or np.max(np.abs(x)) < 0.02:
         raise ValueError("Invalid level " + path)
     codec = (["libopus", "-b:a", "40k", "-vbr", "on"] if area == "pain" else
-             ["libvorbis", "-q:a", "6" if music or gunshot else "4"])
+             ["libvorbis", "-q:a", "6" if music else "4"])
     args = ["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(RATE), "-ac",
             "2" if stereo else "1", "-i", "-", "-map_metadata", "-1", "-fflags", "+bitexact",
             "-flags:a", "+bitexact", "-c:a", *codec, "-f", "ogg", "-"]

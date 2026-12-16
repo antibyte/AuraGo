@@ -1,11 +1,14 @@
-# Archived Voxel Territory Foley
+# Original Voxel Territory Foley
 
-These credits apply to the former effects. See [the active catalog](../soundtrack.json)
-for the current mix. The legacy script writes to `disposable/_vt_legacy_audio/foley/`.
+The game uses eight CC0 recordings from this pack. The active
+[catalog](../soundtrack.json) maps each runtime name to its `cc0_id`.
+`shot1`–`shot3`, `crack` and `splash` retain their names. `shot-hit`,
+`blast-stone` and `blast-metal` use `hit`, `stone1` and `metal` so they
+can coexist with the newer movement and interaction sounds.
 
-This CC0 sound pack provides generic, mono gameplay effects for Voxel Territory.
-The shipped Ogg files are in `ui/3d/voxel-territory/foley/`; each audio name
-matches its asset basename. Wind, sea, and rain are prepared as seamless loops.
+Run `python assets/voxel-territory/master.py --check` to verify the active mix.
+The separate `prepare.mjs` recipe below reconstructs the complete historical
+pack in `disposable/_vt_legacy_audio/foley/`.
 
 ## Sources and credits
 
@@ -39,7 +42,7 @@ not copied into the runtime pack or its asset manifest.
   source archives are not included. The preparation script verifies every
   included source file by SHA-256 before encoding.
 - `prepare.mjs` regenerates the 19 Ogg Vorbis files and writes
-  `ui/3d/voxel-territory/foley/manifest.json` with output hashes, durations,
+  `disposable/_vt_legacy_audio/foley/manifest.json` with output hashes, durations,
   loop flags, source IDs, and CC0 license metadata.
 
 Requirements: Node.js 20 or newer and FFmpeg 8.1.1 with libvorbis. From the

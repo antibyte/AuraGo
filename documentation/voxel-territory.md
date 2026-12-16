@@ -248,15 +248,15 @@ hear the same music without a personal radio result.
 
 Each map has a stereo soundscape. Listen for harbour water, the distant railway
 or the wind in the pass. Fire, aircraft and vehicle engines follow the camera.
-Explosions use a single close or distant recording with separate debris sounds.
-Shots alternate between two takes for each weapon type. A
-building's final impact follows the actual landing of its rubble.
+Each class uses one of three original shot recordings. Nearby explosions layer
+the original reports with stone and, for fuel fires, metal. A building's
+final impact follows the actual landing of its rubble.
 
 While waiting for a medic, you and nearby bots may occasionally gasp or cry out. Fourteen male vocal takes, including cries of pain and quiet whimpers, play in shuffled order. Only one voice plays at a time within 18 metres of the listener. It follows the character as you move or switch cameras and fades on revival or death. The volume drops slightly at distances under three metres.
 
 An available opposing bot within five metres can hear a cry and turn towards it. Only one bot responds. It needs a clear view and walks up before using a randomly chosen knife or pistol. A successful action ends the revive window without adding another kill. Smoke, displacement or a timely revival can interrupt the approach. Local audio settings and the spectator camera have no effect on these decisions.
 
-The Allies speak English and the Axis speak German, with localized captions. Each of the 15 messages has four male performances per language. The radio cycles through all four before repeating. A narrow handset filter, a switch click and a burst of static mark the transmission. The static recedes under the words. The rest of the mix drops briefly during a call. A team reports a contact at most once every 35 seconds, after at least 12 seconds without another sighting. Renewing a mark still updates the map. All 194 sounds, voices and instrumental pieces were generated with ElevenLabs and play locally. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
+The Allies speak English and the Axis speak German, with localized captions. Each of the 15 messages has four male performances per language. The radio cycles through all four before repeating. A narrow handset filter, a switch click and a burst of static mark the transmission. The static recedes under the words. The rest of the mix drops briefly during a call. A team reports a contact at most once every 35 seconds, after at least 12 seconds without another sighting. Renewing a mark still updates the map. All 180 clips play locally. Eight are original CC0 effects for shots and explosions. The other 172 recordings, including the voices and score, were generated with ElevenLabs. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
 
 ## Build and verification
 
