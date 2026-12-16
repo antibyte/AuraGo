@@ -54,6 +54,10 @@
     const frameD = item => (item.f && item.f.d) || [0, 0, 1, 1];
     const copy = v => v == null || typeof v !== 'object' ? v : JSON.parse(JSON.stringify(v));
     const bottomOf = r => r[1] + r[3];
+    // Every value this module stores passes through these: whole numbers inside the validator limits, never -0 or NaN.
+    const whole = (v, lo, hi) => (clamp(Number.isFinite(v) ? round(v) : lo, lo, hi) + 0);
+    const rectN = r => [whole(r[0], -4000, 5600), whole(r[1], 0, 12000), whole(r[2], 1, 6000), whole(r[3], 1, 6000)];
+    const heightN = v => whole(v, 40, 6000);
 
     const isAuto = type => !NOT_AUTO.includes(type);
     const isBox = item => BOXES.includes(item.type) || !!(item.bg || item.tint || item.accent ||
@@ -499,8 +503,7 @@
     // ---- editing helpers ---------------------------------------------------------------------------
     function setFrame(section, index, bp, rect) {
         const it = items(section)[index];
-        (it.f || (it.f = {}))[bp] = [clamp(round(rect[0]), -4000, 5600), clamp(round(rect[1]), 0, 12000),
-            clamp(round(rect[2]), 1, 6000), clamp(round(rect[3]), 1, 6000)];
+        (it.f || (it.f = {}))[bp] = rectN(rect);
     }
 
     function visibleSet(it) { return BPS.filter(bp => visibleAt(it, bp)); }
@@ -517,7 +520,7 @@
         its.forEach((it, j) => {
             const r = (measured && measured[j]) || cur.rects[j];
             if (r) {
-                const f = [round(r[0] * s), round(r[1] * s), round(r[2] * s), isAuto(it.type) ? Math.ceil(r[3] * s - .05) : round(r[3] * s)];
+                const f = rectN([r[0] * s, r[1] * s, r[2] * s, isAuto(it.type) ? Math.ceil(r[3] * s - .05) : r[3] * s]);
                 (it.f || (it.f = {}))[bp] = f;
                 low = Math.max(low, bottomOf(f));
             } else if (bp === 'm' && cur.hidden.has(j)) {
@@ -526,7 +529,7 @@
                 if (rest.length) (it.design || (it.design = {})).visible = visibleFrom(rest);
             }
         });
-        (section.h || (section.h = {}))[bp] = round(Math.max(cur.height * s, low));
+        (section.h || (section.h = {}))[bp] = heightN(Math.max(cur.height * s, low));
     }
 
     // Moves an item to another free section. extra (optional): { measured, groups:Map } where measured is
@@ -549,16 +552,16 @@
             item.group = map.get(item.group);
         }
         dest.push(item);
-        const rr = rect.map(round);
+        const rr = rectN(rect);
         if (bp === 'd') item.f.d = rr;
         else {
             item.f[bp] = rr;
             const s = to.w / refWidth(to, bp), fixed = item.type === 'button' || item.type === 'icon';
-            const w = fixed ? old[2] : round(rr[2] * s), h = fixed ? old[3] : round(rr[3] * s);
-            item.f.d = [clamp(round(rr[0] * s), 0, Math.max(0, to.w - w)), lowD + 24, w, h];
+            const w = whole(fixed ? old[2] : rr[2] * s, 1, 6000), h = whole(fixed ? old[3] : rr[3] * s, 1, 6000);
+            item.f.d = rectN([clamp(round(rr[0] * s), 0, Math.max(0, to.w - w)), clamp(lowD + 24, 0, Math.max(0, 6000 - h)), w, h]);
         }
         const h = to.h || (to.h = {});
-        h.d = Math.max(h.d || 0, bottomOf(item.f.d));
+        h.d = heightN(Math.max(h.d || 0, bottomOf(item.f.d)));
     }
 
     function findSpot(section, bp, w, h) {
@@ -569,10 +572,10 @@
         for (const y of ys) {
             for (const x of xs) {
                 const hit = rects.some(r => r[0] < x + w + 16 && r[0] + r[2] > x - 16 && r[1] < y + h + 16 && bottomOf(r) > y - 16);
-                if (!hit) return [x, y];
+                if (!hit) return [whole(x, -4000, 5600), whole(y, 0, 12000)];
             }
         }
-        return [round((ref - w) / 2), Math.max(0, ...rects.map(bottomOf)) + 24];
+        return [whole((ref - w) / 2, -4000, 5600), whole(Math.max(0, ...rects.map(bottomOf)) + 24, 0, 12000)];
     }
 
     const asRect = r => Array.isArray(r) ? r : [r.x, r.y, r.w, r.h];
@@ -593,7 +596,7 @@
             else if (how === 'vmiddle') r[1] = round(b[1] + (b[3] - r[3]) / 2);
             else if (how === 'bottom') r[1] = b[1] + b[3] - r[3];
         }
-        return rs;
+        return rs.map(rectN);
     }
 
     function distribute(rects, axis) {
@@ -605,13 +608,12 @@
         const gap = (hi - lo - ord.reduce((t, i) => t + rs[i][s], 0)) / (ord.length - 1);
         let cur = lo;
         for (const i of ord) { rs[i][p] = round(cur); cur += rs[i][s] + gap; }
-        return rs;
+        return rs.map(rectN);
     }
 
     function groupScale(rects, from, to) {
         const a = asRect(from), b = asRect(to), sx = b[2] / Math.max(1, a[2]), sy = b[3] / Math.max(1, a[3]);
-        return rects.map(r => [round(b[0] + (r[0] - a[0]) * sx), round(b[1] + (r[1] - a[1]) * sy),
-            Math.max(1, round(r[2] * sx)), Math.max(1, round(r[3] * sy))]);
+        return rects.map(r => rectN([b[0] + (r[0] - a[0]) * sx, b[1] + (r[1] - a[1]) * sy, r[2] * sx, r[3] * sy]));
     }
 
     // ---- conversion (C7, pure part) ----------------------------------------------------------------
@@ -638,7 +640,8 @@
         const geo = {};
         for (const bp of BPS) {
             const m = measures[bp];
-            if (m) geo[bp] = { m, u: unit(bp, 'manual', m.width, W), x0: origin(bp, 'manual', m.width, W) };
+            const u = m && unit(bp, 'manual', m.width, W);
+            if (m && u > 0 && Number.isFinite(u)) geo[bp] = { m, u, x0: origin(bp, 'manual', m.width, W) };
         }
         const entry = (key, bp) => {
             const g = geo[bp], list = Array.isArray(key) ? key : [key];
@@ -655,16 +658,15 @@
                 const e = entry(key, bp);
                 if (!e || !e.rect) continue;
                 const g = geo[bp], r = e.rect, p = padded ? padAt(bp, b || block) : 0;
-                f[bp] = [round((r[0] - g.x0) / g.u), Math.max(0, round((r[1] + p) / g.u)), Math.max(1, round(r[2] / g.u)),
-                    Math.max(1, Math.ceil((r[3] - 2 * p) / g.u - (auto ? .05 : .01)))];
+f[bp] = rectN([(r[0] - g.x0) / g.u, (r[1] + p) / g.u, r[2] / g.u, Math.ceil((r[3] - 2 * p) / g.u - (auto ? .05 : .01))]);
             }
             return f.d ? f : null;
         };
         const sizeOf = (key, bp) => { const e = entry(key, bp); return e && e.fontSize ? round(e.fontSize / geo[bp].u) : 0; };
-        const hOf = bp => geo[bp] ? clamp(Math.ceil(geo[bp].m.h / geo[bp].u - .01), 40, 6000) : null;
+        const hOf = bp => geo[bp] ? heightN(Math.ceil(geo[bp].m.h / geo[bp].u - .01)) : null;
         const fullFrames = () => {
             const f = {};
-            for (const bp of BPS) if (geo[bp]) f[bp] = [0, 0, bp === 'd' ? W : REF[bp], hOf(bp)];
+            for (const bp of BPS) if (geo[bp]) f[bp] = rectN([0, 0, bp === 'd' ? W : REF[bp], hOf(bp)]);
             return f;
         };
         const list = [], shrink = [];
@@ -813,7 +815,7 @@
                 const r = it.f[bp], w = Math.max(...its.filter(o => Math.abs(pos(o.f[bp]) - pos(r)) <= 2).map(o => o.f[bp][2])) + 1;
                 return [block.align === 'center' ? round(pos(r) - w / 2) : block.align === 'right' ? r[0] + r[2] - w : r[0], r[1], w, r[3]];
             });
-            its.forEach((it, k) => { it.f[bp] = next[k]; });
+            its.forEach((it, k) => { it.f[bp] = rectN(next[k]); });
         }
 
         const bd = block.design || {};
@@ -835,7 +837,7 @@
 
     window.HomepageStudioFree = {
         REF, GUTTER, BPS, isAuto, isBox, isContainer, visibleAt, mode, refWidth, unit, origin, order, frames, flow, compile,
-        convertible: CONVERTIBLE.slice(), fontSize, roles, baseCSS, sectionCSS, setFrame, materialize, adopt, findSpot, align, distribute, groupScale, toFree,
+        convertible: CONVERTIBLE.slice(), rect: rectN, height: heightN, fontSize, roles, baseCSS, sectionCSS, setFrame, materialize, adopt, findSpot, align, distribute, groupScale, toFree,
         defaults: DEFAULTS
     };
 })();

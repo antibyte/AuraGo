@@ -287,7 +287,7 @@
                 if (res) ar.applyFrames(x.P, res.rects, { bp: x.bp, fonts: res.fonts, rot: res.rot });
             } else if (x.kind === 'secResize') {
                 if (res && res.h != null) {
-                    ed.commit(p => { const s = p.blocks[x.P]; s.h = Object.assign({}, s.h, { [x.bp]: res.h }); });
+                    ed.commit(p => { const s = p.blocks[x.P]; s.h = Object.assign({}, s.h, { [x.bp]: ed.F.height(Math.max(res.h, x.bottom || 0)) }); });
                 }
             } else if (x.kind === 'marquee') {
                 if (res) ed.select(res.paths, { add: !!res.add });
@@ -839,7 +839,7 @@
 
         function frameSecResize() {
             const x = g, c = cv(), f = x.info, p = c.toPaper(last.cx, last.cy);
-            const h = clamp(Math.max(x.bottom, Math.round(x.h0 + (p.y - x.p0.y) / f.u)), 1, 12000);
+            const h = ed.F.height(Math.max(x.bottom, Math.round(x.h0 + (p.y - x.p0.y) / f.u)));
             if (h !== x.lastH) {
                 x.lastH = h;
                 const clone = x.clone;

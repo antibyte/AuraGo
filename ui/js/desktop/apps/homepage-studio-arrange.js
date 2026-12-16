@@ -51,7 +51,8 @@
         const isItem = b => !!b && B.itemTypes.includes(b.type);
         const bpNow = () => ed.bp();
         const freeW = () => clamp(round(st.page.width || 1120), 480, 1600);
-        const setSel = paths => { st.paths = paths; st.slot = ''; st.group = ''; };
+        // an entered group is kept; the builder drops it when the new selection is no longer inside it
+        const setSel = paths => { st.paths = paths; st.slot = ''; };
         const selectKeys = (paths, opts) => ed.select(paths, opts || {});
 
         // ---- selection context ---------------------------------------------------------------------
@@ -141,7 +142,7 @@
             if (!rects.length || (bp !== 'd' && F.mode(s, bp) !== 'manual')) return;
             const low = Math.max(...rects.map(r => r[1] + r[3]));
             s.h = s.h || {};
-            s.h[bp] = clamp(Math.max(s.h[bp] || 0, low), 40, 6000);
+            s.h[bp] = F.height(Math.max(s.h[bp] || 0, low));
         }
         function visibleSet(b) { return F.BPS.filter(bp => F.visibleAt(b, bp)); }
         function setVisible(b, set) {
@@ -414,7 +415,7 @@
                 }
                 const img = make('image'), name = payload.file && payload.file.name ? payload.file.name.replace(/\.[^.]+$/, '') : '';
                 img.src = src;
-                img.alt = name.slice(0, 120);
+                img.alt = '';
                 drop({ from: 'new', blocks: [img], section: false }, target);
             };
             if (payload.from === 'new') {
@@ -883,7 +884,7 @@
                     if (st.page !== pg || rev !== mark) return;
                     const img = make('image');
                     img.src = src;
-                    img.alt = (file.name || '').replace(/\.[^.]+$/, '').slice(0, 120);
+                    img.alt = '';
                     insertBlocks([img]);
                 }, () => ed.message('pasteFailed', true));
                 return true;
@@ -924,8 +925,9 @@
                 if (k === 'c' && !e.shiftKey) return c.kind !== 'page' && copy() ? handled() : false;
                 if (k === 'x' && !e.shiftKey) return c.kind !== 'page' && cut() ? handled() : false;
                 if (k === 'v') {
-                    if (!ed.clipboard.get()) return false;
-                    if (e.shiftKey) pasteStyle(); else paste();
+                    // Plain Ctrl+V stays native: the builder's paste listener decides between the internal and the system clipboard.
+                    if (!e.shiftKey || !ed.clipboard.get()) return false;
+                    pasteStyle();
                     return handled();
                 }
                 if (k === 'd' && !e.shiftKey) return c.kind !== 'page' ? (duplicate(), handled()) : false;
@@ -949,7 +951,7 @@
             if (key === 'Tab') return step(e.shiftKey) ? handled() : false;
             if (key === 'Enter') return !e.shiftKey && edit() ? handled() : false;
             if (key === 'Escape') {
-                if (st.group && c.kind === 'items') { st.group = ''; selectKeys(st.paths.slice(), { focus: true }); return handled(); }
+                if (st.group && c.kind === 'items') { selectKeys(st.paths.slice(), { focus: true, group: '' }); return handled(); }
                 if (c.kind === 'items' || c.kind === 'block') { selectKeys(String(c.P), { focus: true }); return handled(); }
                 if (c.kind === 'section') { if (st.slot) selectKeys(c.path, { slot: '', focus: true }); else selectKeys([], { focus: true }); return handled(); }
             }
@@ -1024,7 +1026,7 @@
             const groups = [
                 ['help_g_select', [[[C('click')], 'help_select'], [[C('shift', 'click'), C(M, 'click')], 'help_multi'], [[C('drag')], 'help_marquee'],
                     [[C(M, 'A')], 'selectAll'], [[C('tab'), C('shift', 'tab')], 'help_tab'], [[C('esc')], 'help_escape']]],
-                ['help_g_move', [[[C('drag')], 'help_drag'], [[C('alt', 'drag')], 'help_altdrag'], [[C('shift', 'drag')], 'help_axis'],
+                ['help_g_move', [[[C('drag')], 'help_drag'], [[C('alt', 'drag')], 'help_altdrag'], [[C('alt')], 'help_distance'], [[C('shift', 'drag')], 'help_axis'],
                     [[C(M, 'drag')], 'help_nosnap'], [[C('arrows')], 'help_nudge'], [[C('shift', 'arrows')], 'help_nudge10']]],
                 ['help_g_edit', [[[C('enter')], 'editText'], [[C(M, 'C'), C(M, 'X'), C(M, 'V')], 'help_clip'], [[C(M, 'shift', 'V')], 'pasteStyle'],
                     [[C(M, 'D')], 'duplicate'], [[C('del')], 'delete']]],

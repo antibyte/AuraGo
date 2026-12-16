@@ -207,6 +207,8 @@ func TestHomepageStudioPageRendererFreeSections(t *testing.T) {
             item('icon', [700, 50, 48, 48], { icon: 'house', href: '#top', label: 'Start', fg: '@accent' }),
             item('icon', [760, 50, 48, 48], { icon: 'star', design: { opacity: 60 } }),
             item('image', [420, 300, 400, 260], { src: png, alt: 'Front', caption: 'Front', design: { filter: 'sepia', mask: 'circle', elevation: 'strong' } }),
+            item('image', [900, 20, 200, 160], { art: 5, caption: '', design: { mask: 'blob' } }),
+            item('image', [900, 200, 200, 80], { art: 2, caption: '' }),
             item('feature', [860, 300, 220, 260], { design: { glass: true, fill2: '#336699', hover: 'glow', enter: 'zoom' } }));
         page.blocks.splice(1, 0, free);
         page.blocks[0].design = { menu: 'burger', sticky: true, weight: 600 };
@@ -223,6 +225,67 @@ func TestHomepageStudioPageRendererFreeSections(t *testing.T) {
 		t.Fatalf("render: %v: %.800s", err, raw)
 	}
 	saveStudioRendererPage(t, "free.db", raw)
+
+	// The style element and style attributes must load nothing: no imports, no image functions, url() only for
+	// embedded images, no CSS escapes. Our own masks (data: URLs) stay valid.
+	page := string(raw)
+	if !strings.Contains(page, "url(&quot;data:image/svg+xml,") || !strings.Contains(page, "<meta charset=\"utf-8\">") {
+		t.Fatal("fixture lost its masks or charset")
+	}
+	inStyle := func(css string) string { return strings.Replace(page, "</style>", css+"</style>", 1) }
+	inAttr := func(css string) string { return strings.Replace(page, "style=\"", "style=\""+css, 1) }
+	accepted := map[string]string{
+		"data url in style":     inStyle(".x{background:url( \"data:image/png;base64,AA\" )}"),
+		"data url in attribute": inAttr("background:URL(data:image/svg+xml,%3Csvg%3E);"),
+		"upper case charset":    strings.Replace(page, "charset=\"utf-8\"", "charset=\"UTF-8\"", 1),
+	}
+	for name, source := range accepted {
+		if err := saveStudioRendererPageErr(t, "ok.db", []byte(source)); err != nil {
+			t.Errorf("%s was rejected: %v", name, err)
+		}
+	}
+	rejected := map[string]string{
+		"import":             inStyle("@import url(https://evil.example/a.css);"),
+		"import upper case":  inStyle("@IMPORT 'https://evil.example/a.css';"),
+		"remote url":         inStyle(".x{background:url(https://evil.example/a.png)}"),
+		"remote url quoted":  inStyle(".x{background:URL( 'https://evil.example/a.png' )}"),
+		"relative url":       inStyle(".x{background:url(a.png)}"),
+		"second url remote":  inStyle(".x{background:url(data:image/png;base64,AA),url(//evil.example/a.png)}"),
+		"image-set":          inStyle(".x{background:image-set(\"https://evil.example/a.png\" 1x)}"),
+		"prefixed image-set": inStyle(".x{background:-webkit-image-set(\"a\" 1x)}"),
+		"image function":     inStyle(".x{background:image(\"https://evil.example/a.png\")}"),
+		"cross-fade":         inStyle(".x{background:cross-fade(\"a\",\"b\",50%)}"),
+		"src function":       inStyle(".x{background:src(\"https://evil.example/a.png\")}"),
+		"escaped url":        inStyle(".x{background:u\\72l(https://evil.example/a.png)}"),
+		"escaped import":     inStyle("@\\69mport 'a';"),
+		"backslash in style": inStyle(".x{content:\"\\41\"}"),
+		"remote url in attr": inAttr("background:url(https://evil.example/a.png);"),
+		"quoted url in attr": inAttr("background:url(&quot;https://evil.example/a.png&quot;);"),
+		"image-set in attr":  inAttr("background:image-set(&quot;a&quot; 1x);"),
+		"backslash in attr":  inAttr("background:u\\72l(a);"),
+		"charset other":      strings.Replace(page, "charset=\"utf-8\"", "charset=\"utf-7\"", 1),
+		"charset empty":      strings.Replace(page, "charset=\"utf-8\"", "charset=\"\"", 1),
+	}
+	for name, source := range rejected {
+		if source == page {
+			t.Fatalf("%s: the mutation changed nothing", name)
+		}
+		if err := saveStudioRendererPageErr(t, "bad.db", []byte(source)); err == nil {
+			t.Errorf("%s was accepted", name)
+		}
+	}
+}
+
+func saveStudioRendererPageErr(t *testing.T, name string, raw []byte) error {
+	t.Helper()
+	db, err := tools.InitHomepageRegistryDB(filepath.Join(t.TempDir(), name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	cfg := tools.HomepageConfig{WorkspacePath: t.TempDir(), Context: t.Context()}
+	_, err = tools.SaveHomepageStudioPage(cfg, db, tools.HomepageStudioPage{Page: "index.html", HTML: string(raw)}, slog.Default())
+	return err
 }
 
 func saveStudioRendererPage(t *testing.T, name string, raw []byte) {

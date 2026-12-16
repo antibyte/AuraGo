@@ -17,7 +17,7 @@
 [data-field]{cursor:text;outline:none}
 [data-field][contenteditable],[data-field][contenteditable] *{-webkit-user-select:text;user-select:text}
 [data-field][contenteditable]{box-shadow:0 1px 0 var(--mark,#1862d4)}
-[data-field]:empty{position:relative}
+[data-field]:empty{position:relative;display:inline-block;min-width:1em;min-height:1.2em;vertical-align:top}
 [data-field]:empty::before{content:'…';position:absolute;left:0;top:0;opacity:.5;white-space:nowrap}
 .col{min-height:68px;outline:1px dashed color-mix(in srgb,var(--mark,#1862d4) 55%,transparent)}
 .col:empty::after{content:'+';display:grid;place-items:center;min-height:68px;color:var(--mark,#1862d4);font-size:28px}
@@ -746,9 +746,15 @@
         on(shadow, 'dblclick', e => {
             if (state.preview || (ed.canEdit && !ed.canEdit()) || (edit && edit.field.contains(e.target))) return;
             const h = hit(e.clientX, e.clientY);
-            if (!h || h.field === undefined) return;
+            if (!h) return;
             const b = blockAt(h.path);
-            if (b && b.group && state.group !== h.section + ':' + b.group) return;
+            if (b && b.group != null && h.kind === 'item' && state.group !== h.section + ':' + b.group) {
+                // double-click on a grouped item enters the group and selects just that member
+                e.preventDefault();
+                if (ed.select) ed.select([h.path], { group: h.section + ':' + b.group, focus: true });
+                return;
+            }
+            if (h.field === undefined) return;
             e.preventDefault();
             startEdit(h.path, h.field, { cx: e.clientX, cy: e.clientY });
         });

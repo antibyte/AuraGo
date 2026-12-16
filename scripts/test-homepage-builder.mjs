@@ -104,6 +104,10 @@ const appsDir = fileURLToPath(new URL('../ui/js/desktop/apps/', import.meta.url)
         const d = S.distances({ x: 0, y: 0, w: 100, h: 50 }, { x: 140, y: 10, w: 50, h: 20 }, frame);
         assert.ok(d.some(x => x.axis === 'x' && x.from === 100 && x.to === 140 && x.value === 40));
         assert.equal(S.distances({ x: 10, y: 20, w: 100, h: 50 }, null, frame).length, 4);
+        const o = S.distances({ x: 0, y: 393, w: 99, h: 40 }, null, { x: -40, y: 0, w: 1000, h: 527 });
+        assert.ok(o.some(x => x.axis === 'x' && x.from === -40 && x.to === 0 && x.value === 40), 'left edge offset');
+        assert.ok(o.some(x => x.axis === 'x' && x.from === 99 && x.to === 960 && x.value === 861), 'right edge offset');
+        assert.ok(o.some(x => x.axis === 'y' && x.to === 393 && x.value === 393));
     });
 
     const part = { part: '.sheet .part.b3', inner: '.sheet .part.b3>.inner' };
@@ -544,6 +548,39 @@ const appsDir = fileURLToPath(new URL('../ui/js/desktop/apps/', import.meta.url)
         assert.equal(r[4][0], 50);
         assert.ok(r[5][0] === 0 && r[6][0] === 84 && r[6][2] === 266 && r[6][1] >= r[5][1]);
         assert.ok(r[8][1] >= r[7][1] + r[7][3], 'a large icon is not paired');
+    });
+
+    test('limits: every stored frame and height passes the validator whatever goes in', () => {
+        const whole = (v, lo, hi) => Number.isInteger(v) && !Object.is(v, -0) && v >= lo && v <= hi;
+        const okRect = r => Array.isArray(r) && r.length === 4 && whole(r[0], -4000, 5600) && whole(r[1], 0, 12000) && whole(r[2], 1, 6000) && whole(r[3], 1, 6000);
+        const valid = sec => sec.cols[0].every(it => Object.entries(it.f).every(([k, r]) => 'dtm'.includes(k) && okRect(r))) &&
+            Object.entries(sec.h).every(([k, v]) => 'dtm'.includes(k) && whole(v, 40, 6000)) && whole(sec.w, 480, 1600);
+        const nasty = [0, -0, -3.7, 0.2, 7777.5, 99999, -99999, NaN, Infinity, 1e9];
+        const s = section([item('text', [0, 0, 300, 50]), item('button', [0, 60, 100, 40])]);
+        for (const v of nasty) for (const bp of ['d', 't', 'm']) {
+            F.setFrame(s, 0, bp, [v, v, v, v]);
+            assert.ok(okRect(s.cols[0][0].f[bp]), 'setFrame ' + v);
+        }
+        assert.ok(okRect(F.rect([-0, -0, 0, 0])) && F.height(NaN) === 40 && F.height(1e9) === 6000);
+        const tall = () => section([item('text', [0, 5900, 300, 100]), item('image', [0, 0, 100, 100])], { h: { d: 6000 } });
+        const to = tall(), moved = item('image', [0, 0, 400, 3000]);
+        F.adopt(moved, section([moved]), to, 'd', [10, 20, 400, 3000]);
+        assert.ok(valid(to));
+        const m2 = item('image', [0, 0, 400, 3000]), to2 = tall();
+        F.adopt(m2, section([m2]), to2, 'm', [20, 11000, 300, 99999]);
+        assert.ok(valid(to2) && to2.cols[0].at(-1).f.d[1] + to2.cols[0].at(-1).f.d[3] <= 6000, JSON.stringify(to2.cols[0].at(-1).f));
+        const m3 = item('image', [0, 0, 400, 200]), to3 = tall();
+        F.adopt(m3, section([m3]), to3, 't', [0, 0, 400, 200]);
+        assert.ok(valid(to3));
+        const grown = section([item('text', [0, 0, 300, 50]), item('text', [0, 12000, 300, 6000])], { h: { d: 6000 } });
+        for (const bp of ['t', 'm']) { F.materialize(grown, bp, [[0, 0, 300, 0], [NaN, 99999, -5, 1e7]]); assert.ok(valid(grown), bp); }
+        assert.ok(F.align([[0, 0, 5, 5], [-9000, 20000, 7000, 0]], 'bottom').every(okRect));
+        assert.ok(F.distribute([[0, 0, 5, 5], [900, 0, 5, 5], [400, 0, 5, 5]], 'y').every(okRect));
+        assert.ok(F.groupScale([[10, 10, 20, 20]], [0, 0, 1, 1], [0, 0, 1e6, 1e6]).every(okRect));
+        assert.ok(okRect([...F.findSpot(tall(), 'd', 500, 500), 1, 1]));
+        const roles = { inner: { rect: [80, -5, 1120, 0] }, main: { rect: [80, 0, 1, 1], fontSize: NaN } };
+        const free = F.toFree({ type: 'text', pad: 18, align: 'left', radius: 0, text: 'x' }, page, { d: measure(1280, 999999, roles), t: measure(30, NaN, roles) });
+        assert.ok(valid(free) && free.h.t === undefined, JSON.stringify(free.h));
     });
 
     console.log(count + ' T2 tests passed');

@@ -33,7 +33,7 @@
             button(key, ['<b>B</b>','<i>I</i>','<u>U</u>','↗','↺'][i], key === 'link' ? 'href' : key)
                 .replace('data-do=', 'data-mark=')).join('') +
             `<input type="color" data-mark="ink" aria-label="${esc(label('fg'))}">
-            <div class="hpb-row" hidden><input type="text" maxlength="1500" placeholder="${esc(label('href'))}" aria-label="${esc(label('href'))}">
+            <div class="hpb-row" hidden><input type="text" maxlength="64000" placeholder="${esc(label('href'))}" aria-label="${esc(label('href'))}">
             <button type="button" data-mark="apply" aria-label="${esc(label('create'))}">✓</button></div>`;
         shell.append(bar);
         const link = bar.querySelector('[type=text]');
@@ -181,10 +181,12 @@
         const designOf = (b, key) => b.design?.[key];
 
         // ---- markup helpers
+        const limit = (b, key) => key === 'menuLabel' ? B.textLimits.menuLabel : key === 'label' && b?.type === 'icon' ? B.textLimits.iconLabel : B.textLimits.text;
         const row = (...cells) => `<div class="hpi-r2">${cells.join('')}</div>`;
-        function text(key, value, kind = 'text', title = key, max = 1500) {
+        function text(key, value, kind = 'text', title = key) {
+            const max = limit(selected(), key);
             const attrs = `data-key="${esc(key)}" data-fid="k:${esc(key)}"`;
-            const control = kind === 'textarea' ? `<textarea ${attrs} rows="3" maxlength="16000">${esc(value)}</textarea>`
+            const control = kind === 'textarea' ? `<textarea ${attrs} rows="3" maxlength="${max}">${esc(value)}</textarea>`
                 : `<input type="text" ${attrs} maxlength="${max}" value="${esc(value)}">`;
             return `<label class="hpi-f"><span class="hpi-t">${esc(L(title))}</span>${control}</label>`;
         }
@@ -306,14 +308,14 @@
             const b = t.b, query = iconQuery.trim().toLowerCase();
             return `<input type="search" class="hpi-search" data-isearch data-fid="isearch" placeholder="${esc(L('search'))}" aria-label="${esc(L('icon'))}" value="${esc(iconQuery)}">` +
                 `<div class="hpi-icons" role="group" aria-label="${esc(L('icon'))}">` + Ic.ids.map(id =>
-                    `<button type="button" data-seg="k:icon" data-value="${id}" data-fid="icon:${id}" aria-pressed="${String(id === b.icon)}" title="${id}" aria-label="${id}"` +
+                    `<button type="button" data-seg="k:icon" data-value="${id}" data-fid="icon:${id}" aria-pressed="${String(id === b.icon)}" title="${id.replaceAll('-', ' ')}" aria-label="${esc(L('icon'))}: ${id.replaceAll('-', ' ')}"` +
                     `${query && !id.includes(query) ? ' hidden' : ''}>${Ic.svg(id, { size: 18, stroke: 1.7 })}</button>`).join('') + '</div>';
         }
         function navBody(t) {
             const b = t.b, burger = designOf(b, 'menu') === 'burger';
             return C.check('d:sticky', !!designOf(b, 'sticky'), { title: L('stickyNav') }) +
                 C.field(L('phoneMenu'), C.segmented('d:menu', [{ v: 'wrap', text: L('menuWrap') }, { v: 'burger', text: L('menuBurger') }], designOf(b, 'menu') || 'wrap', { title: L('phoneMenu') })) +
-                (burger ? text('menuLabel', b.menuLabel || '', 'text', 'menuLabel', 40) : '');
+                (burger ? text('menuLabel', b.menuLabel || '', 'text', 'menuLabel') : '');
         }
 
         // ---- Typography
@@ -648,7 +650,7 @@
                 else if (['bold', 'italic', 'reverse'].includes(key)) {
                     if (value) b[key] = true; else delete b[key];
                 } else if (value === '' || value == null) delete b[key];
-                else b[key] = ['pad', 'radius', 'size'].includes(key) ? Number(value) : value;
+                else b[key] = ['pad', 'radius', 'size'].includes(key) ? Number(value) : typeof value === 'string' ? value.slice(0, limit(b, key)) : value;
             });
         }
         function writePage(key, value, meta) {
@@ -776,7 +778,7 @@
             }
             const key = el.dataset.key;
             if (!key) return;
-            const value = key === 'font' ? Number(el.value) : el.value;
+            const value = key === 'font' ? Number(el.value) : el.value.slice(0, limit(selected(), key));
             const bad = (key.startsWith('href') && !B.validLink(value)) || (key === 'anchor' && (!B.safeAnchor(value) || (value && anchorTaken(value))));
             el.setAttribute('aria-invalid', String(bad));
             if (bad) return;
@@ -789,7 +791,7 @@
                     else target.headingFont = Number(value);
                 } else if (B.markFields.includes(key)) B.editText(target, key, value);
                 else if (key === 'anchor' && !value) delete target.anchor;
-                else target[key] = key === 'items' ? value.split('\n') : value;
+                else target[key] = key === 'items' ? value.split('\n').slice(0, B.textLimits.items) : value;
             }, { merge: 'control:' + state.path + ':' + key, mode: 'control' });
         }
         // Link pickers are <select> elements and report through the change event.

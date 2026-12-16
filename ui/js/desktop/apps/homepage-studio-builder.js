@@ -58,11 +58,32 @@
             return `<button type="button" data-do="${action}" title="${title}${hint}" aria-label="${title}">${mark}${show ? `<span class="hpb-bt">${title}</span>` : ''}</button>`;
         };
 
+        // The system clipboard carries a marker after an internal copy, so the most recent copy wins on paste.
+        const MARK = 'AuraGo Builder elements';
+        let marking = false;
+        function markClipboard() {
+            if (!shell || !document.hasFocus()) return;
+            marking = true;
+            try { document.execCommand('copy'); } catch (_) { /* The internal clipboard still works. */ }
+            marking = false;
+        }
+        function onCopy(e) {
+            if (!marking || !e.clipboardData) return;
+            e.clipboardData.setData('text/plain', MARK);
+            e.preventDefault();
+        }
+        function onPaste(e) {
+            if (!shell || lock || state.preview || !ed.canEdit() || ed.media?.active() || !shell.contains(document.activeElement)) return;
+            if (e.composedPath().some(el => el.isContentEditable || el.matches?.('input,textarea,select'))) return;
+            const data = e.clipboardData, text = data ? String(data.getData('text/plain') || '') : '';
+            if (clip && (text.startsWith(MARK) || (!text && !data?.files?.length))) { e.preventDefault(); ed.arrange?.run('paste'); return; }
+            if (!text.startsWith(MARK)) ed.arrange?.paste(e);
+        }
         // The shared editor object. Modules are created in mount() and assigned onto it.
         const ed = {
             state, label, tr, lang, B, F, S, St, Ic, api, q, all, button, names, revision, block, selected, clipboard: {
                 get: () => clip,
-                set(payload) { clip = payload; if (shell) sidebar(); }
+                set(payload) { clip = payload; if (shell) sidebar(); markClipboard(); }
             },
             get shell() { return shell; },
             get signal() { return lifetime?.signal; },
@@ -193,6 +214,7 @@
             q('[data-do="redo"]').disabled = !redo.length || state.preview || !!ed.media?.active();
             q('[data-do="save"]').disabled = lock || !state.page.blocks.length || (!edits && !!version);
             q('[data-do="newPage"]').disabled = !id || lock;
+            q('[data-do="import"]').disabled = lock;
             q('[data-do="zip"]').disabled = !state.page.blocks.length;
             q('[data-do="preview"]').setAttribute('aria-pressed', String(state.preview));
             q('[data-do="guides"]').setAttribute('aria-pressed', String(state.guides));
@@ -265,12 +287,28 @@
             } else if (opts.add) next = [...state.paths, ...incoming.filter(p => p && !state.paths.includes(p))];
             else next = incoming.filter(Boolean);
             Object.assign(state, { paths: next, slot: opts.slot || '' });
+            if (opts.group === '') state.group = '';
+            else if (opts.group) state.group = opts.group;   // entering a group: only the picked member stays selected
             normalize();
             if (sameSelection(before)) { if (opts.scroll && state.path) canvas.reveal(state.path); return; }
             mergeKey = '';
             if (!opts.silent) showSelection(opts);
         }
 
+        // Cheap guard for the page format's numeric limits on free sections (frames and heights).
+        function framesValid(page) {
+            const whole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+            for (const s of page.blocks) {
+                if (s.type !== 'free') continue;
+                if (s.h && Object.values(s.h).some(v => !whole(v, 40, 6000))) return false;
+                for (const it of s.cols?.[0] || []) {
+                    for (const r of Object.values(it.f || {})) {
+                        if (!Array.isArray(r) || r.length !== 4 || !whole(r[0], -4000, 5600) || !whole(r[1], 0, 12000) || !whole(r[2], 1, 6000) || !whole(r[3], 1, 6000)) return false;
+                    }
+                }
+            }
+            return true;
+        }
         // History. Entries share unchanged strings, so image data is never copied.
         function commit(change, { merge = '', mode = '', amend = false, settle: after = true, scroll = false } = {}) {
             if (!ed.canEdit()) return false;
@@ -278,6 +316,16 @@
             const sel0 = { paths: [...state.paths], slot: state.slot, group: state.group };
             change(state.page);
             normalize();
+            if (!framesValid(state.page)) {
+                // A command produced values the page format rejects: keep the previous page instead of storing it.
+                state.page = before;
+                Object.assign(state, { paths: sel0.paths, slot: sel0.slot, group: sel0.group });
+                normalize();
+                canvas.draw();
+                ed.overlay?.update();
+                message('invalidEdit', true);
+                return false;
+            }
             const same = B.equal(before, state.page);
             if (same) {
                 if (sameSelection(sel0)) return false;
@@ -329,8 +377,8 @@
                 const f = frames[j], m = measured[j];
                 if (!f) return null;
                 const y = m && Math.abs(m[1] - f[1]) >= .5 ? Math.round(m[1]) : f[1];
-                const h = m && F.isAuto(item.type) && (m[3] > f[3] + .05 || m[3] < f[3] - 1) ? Math.ceil(m[3] - .05) : f[3];
-                return [f[0], y, f[2], h];
+                const h = m && m[3] >= 1 && F.isAuto(item.type) && (m[3] > f[3] + .05 || m[3] < f[3] - 1) ? Math.ceil(m[3] - .05) : f[3];
+                return F.rect([f[0], y, f[2], h]);
             });
         }
         // Writes the on-screen frames into the page before a command changes it (call first inside a commit).
@@ -348,7 +396,7 @@
                 if (next[1] > old[1]) pushed = true;
                 if (next.some((v, i) => v !== old[i])) { item.f[bp] = next; changed = true; }
             });
-            if (pushed && now > was) section.h[bp] = (section.h[bp] ?? was) + (now - was);
+            if (pushed && now > was) section.h[bp] = F.height((section.h[bp] ?? was) + (now - was));
             return changed;
         }
         // C9: store the real height of auto items at the editing breakpoint, in one amended commit.
@@ -361,16 +409,16 @@
                 if (!frames) continue;
                 section.cols[0].forEach((item, j) => {
                     const frame = item.f?.[bp], l = frames[j];
-                    if (frame && l && (l[1] !== frame[1] || l[3] !== frame[3])) patch.push([j, l[1], l[3]]);
+                    if (frame && l && l[3] >= 1 && (l[1] !== frame[1] || l[3] !== frame[3])) patch.push([j, l[1], l[3]]);
                 });
                 if (!patch.length) continue;
                 settling = origin;
                 commit(page => {
                     const target = page.blocks[P], items = target.cols[0];
                     let bottom = 0;
-                    for (const [j, y, h] of patch) items[j].f[bp] = [items[j].f[bp][0], y, items[j].f[bp][2], h];
+                    for (const [j, y, h] of patch) items[j].f[bp] = F.rect([items[j].f[bp][0], y, items[j].f[bp][2], h]);
                     for (const item of items) if (item.f?.[bp]) bottom = Math.max(bottom, item.f[bp][1] + item.f[bp][3]);
-                    target.h[bp] = Math.max(target.h[bp] ?? 0, bottom);
+                    target.h[bp] = F.height(Math.max(target.h[bp] ?? 0, bottom));
                 }, { mode: 'settle', amend: true, settle: false });
                 settling = '';
             }
@@ -514,7 +562,7 @@
         }
 
         async function importPage(file) {
-            if (!file || busy || !await canLeave()) return;
+            if (!file || busy || lock || !await canLeave()) return;
             busy = true; update();
             try {
                 if (file.size > pageLimit + 128) throw new Error();
@@ -645,7 +693,7 @@
                     update();
                     break;
                 case 'help': ed.arrange?.help(); break;
-                case 'import': q('[data-import]').click(); break;
+                case 'import': if (!lock) q('[data-import]').click(); break;
                 case 'preview':
                     if (lock) return;
                     ed.inspector.hideFormat();
@@ -659,6 +707,7 @@
                     q('[data-slug]').focus(); break;
                 case 'cancel': q('.hpb-new').hidden = true; break;
                 case 'create': {
+                    if (lock) return;
                     const slug = q('[data-slug]').value.trim().toLowerCase().replace(/\.html$/, '');
                     const filename = slug + '.html';
                     if (!B.filename.test(filename) || pages.includes(filename)) { message('badName', true); return; }
@@ -744,6 +793,7 @@
             const path = e.composedPath();
             const modal = !!ed.media?.active();
             const typing = path.some(el => el.isContentEditable || el.matches?.('input,textarea,select'));
+            const entry = path.some(el => el.isContentEditable || el.matches?.('textarea,input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=color],[type=file])'));
             let action = '';
             if (key === 'escape') {
                 e.stopPropagation();
@@ -761,7 +811,7 @@
                 return;
             }
             if (ctrl && key === 's') action = 'save';
-            else if (modal && ctrl && ['z', 'y'].includes(key)) action = '';
+            else if ((modal || entry) && ctrl && ['z', 'y'].includes(key)) action = '';
             else if (ctrl && key === 'z') action = e.shiftKey ? 'redo' : 'undo';
             else if (ctrl && key === 'y') action = 'redo';
             else if (ctrl && ['+', '=', '-', '_', '0'].includes(e.key)) {
@@ -876,6 +926,8 @@
             update();
             ed.media?.check();
             shell.addEventListener('keydown', keydown, { signal });
+            document.addEventListener('copy', onCopy, { capture: true, signal });
+            document.addEventListener('paste', onPaste, { signal });
             shell.addEventListener('click', click, { signal });
             q('.hpb-stage').addEventListener('contextmenu', e => {
                 if (ed.drag?.active()) { e.preventDefault(); return; }

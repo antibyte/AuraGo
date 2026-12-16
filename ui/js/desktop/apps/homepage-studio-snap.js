@@ -12,7 +12,7 @@
     const mid = (r, a) => lo(r, a) + len(r, a) / 2;
     const num = (v, d) => Number.isFinite(Number(v)) ? Number(v) : d;
     const norm = r => ({ x: num(r && r.x, 0), y: num(r && r.y, 0), w: Math.max(0, num(r && r.w, 0)), h: Math.max(0, num(r && r.h, 0)) });
-    const frameRect = f => ({ x: 0, y: 0, w: Math.max(0, num(f && f.w, 0)), h: Math.max(0, num(f && f.h, 0)) });
+    const frameRect = f => ({ x: num(f && f.x, 0), y: num(f && f.y, 0), w: Math.max(0, num(f && f.w, 0)), h: Math.max(0, num(f && f.h, 0)) });
 
     // Overlap of two rects along one axis (negative: the distance between them).
     const overlap = (a, b, axis) => Math.min(hi(a, axis), hi(b, axis)) - Math.max(lo(a, axis), lo(b, axis));
@@ -228,10 +228,10 @@
             return out;
         }
         const f = frameRect(frame);
-        push('x', 0, s.x, mid(s, 'y'));
-        push('x', hi(s, 'x'), f.w, mid(s, 'y'));
-        push('y', 0, s.y, mid(s, 'x'));
-        push('y', hi(s, 'y'), f.h, mid(s, 'x'));
+        push('x', f.x, s.x, mid(s, 'y'));
+        push('x', hi(s, 'x'), f.x + f.w, mid(s, 'y'));
+        push('y', f.y, s.y, mid(s, 'x'));
+        push('y', hi(s, 'y'), f.y + f.h, mid(s, 'x'));
         return out;
     }
 

@@ -203,6 +203,8 @@
         b[key] = value;
     }
 
+    // Longest accepted text per kind; the inspector reads the same table for maxlength and cutting.
+    const textLimits = { text: 64000, menuLabel: 40, name: 80, iconLabel: 120, items: 50, links: 8 };
     const limits = {
         gap: [0, 96], ratio: [20, 80], inset: [0, 160], border: [0, 12], focal: [0, 100], focalX: [0, 100],
         shade: [10, 90], headingSize: [12, 144], lineHeight: [100, 220], tracking: [-6, 16],
@@ -264,7 +266,7 @@
     // Reject malformed imports instead of silently dropping unsupported data.
     function check(page) {
         const fail = () => { throw new Error('invalid'); };
-        const string = s => typeof s === 'string' && s.length <= 64000;
+        const string = s => typeof s === 'string' && s.length <= textLimits.text;
         const number = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
         if (!page || !string(page.title) || !string(page.description) || !string(page.lang) || !/^[a-z]{2}$/.test(page.lang) ||
             (page.autoInk != null && typeof page.autoInk !== 'boolean') ||
@@ -286,7 +288,7 @@
                     (b.cols != null && !columns(b.type)) || (b.items != null && !['list','steps'].includes(b.type)) ||
                     !validPlacement(b, parent)) fail();
                 if (b.anchor) anchors.add(b.anchor);
-                if (b.type === 'nav' && (!Array.isArray(b.links) || b.links.length > 8 ||
+                if (b.type === 'nav' && (!Array.isArray(b.links) || b.links.length > textLimits.links ||
                     !b.links.every(link => link && string(link.label) && string(link.href) && validLink(link.href)))) fail();
                 const schema = makeBlock(b.type, key => key);
                 for (const k of ['src','src2','src3','title','text','value','label','caption','by','eyebrow','href']) {
@@ -296,7 +298,7 @@
                     if (typeof def === 'string' && (k.startsWith('src') ?
                         typeof b[k] !== 'string' || (b[k] && !imagePattern.test(b[k])) : !string(b[k]))) fail();
                 }
-                if (schema.items && (!Array.isArray(b.items) || b.items.length > 50 || !b.items.every(string))) fail();
+                if (schema.items && (!Array.isArray(b.items) || b.items.length > textLimits.items || !b.items.every(string))) fail();
                 if (columns(b.type)) {
                     if (nested || !Array.isArray(b.cols) || b.cols.length !== columns(b.type)) fail();
                     b.cols.forEach(list => visit(list, b.type));
@@ -319,7 +321,7 @@
         if (!free && itemKeys.some(own)) return false;
         // art: the built-in picture of an empty image place (1 = default scene, 4 to 6 = the gallery scenes).
         if (own('art') && (b.type !== 'image' || !whole(b.art, 1, 6))) return false;
-        if (own('menuLabel') && (b.type !== 'nav' || typeof b.menuLabel !== 'string' || b.menuLabel.length > 40)) return false;
+        if (own('menuLabel') && (b.type !== 'nav' || typeof b.menuLabel !== 'string' || b.menuLabel.length > textLimits.menuLabel)) return false;
         if (free || b.type === 'free') {
             const schema = makeBlock(b.type, k => k), optional = b.type === 'free' ? optionalKeys.slice(0, 4) : optionalKeys;
             if (!Object.keys(b).every(k => Object.hasOwn(schema, k) || optional.includes(k) || (free && itemKeys.includes(k)))) return false;
@@ -332,14 +334,14 @@
                     !whole(r[1], 0, 12000) || !whole(r[2], 1, 6000) || !whole(r[3], 1, 6000)) return false;
             }
             if (own('rot') && !whole(b.rot, -180, 180)) return false;
-            if (own('name') && (typeof b.name !== 'string' || b.name.length > 80)) return false;
+            if (own('name') && (typeof b.name !== 'string' || b.name.length > textLimits.name)) return false;
             if (own('lock') && b.lock !== true) return false;
             if (own('group') && !whole(b.group, 1, 999)) return false;
             if (own('bleed') && (!['x', 'all'].includes(b.bleed) || !['shape', 'image'].includes(b.type))) return false;
         }
         if (b.type === 'shape') return shapeKinds.includes(b.kind);
         if (b.type === 'icon') return typeof b.icon === 'string' && /^[a-z0-9-]{1,48}$/.test(b.icon) && need('Icons').has(b.icon) &&
-            typeof b.label === 'string' && b.label.length <= 120;
+            typeof b.label === 'string' && b.label.length <= textLimits.iconLabel;
         if (b.type === 'free') {
             const h = b.h;
             return b.pad === 0 && whole(b.w, 480, 1600) && !!h && typeof h === 'object' && !Array.isArray(h) && whole(h.d, 40, 6000) &&
@@ -742,7 +744,7 @@ ${marker}${model}${end}`;
     }
 
     window.HomepageStudioBlocks = { groups, types, palettes, fonts, filename, validLink, safeAnchor, columns, keyOf,
-        esc, locate, makeBlock, newPage, buttonInk, styles, render, serialize, parse,
+        esc, textLimits, locate, makeBlock, newPage, buttonInk, styles, render, serialize, parse,
         walk, heading, designCSS, mark, editText, markFields, choices, limits, luminance, accentInk,
         sectionTypes, itemTypes, itemOnly, shapeKinds, cssColor, colorValue, resolve, clone, equal, inFree, renderSection, walkRender };
 })();

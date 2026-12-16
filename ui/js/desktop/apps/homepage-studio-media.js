@@ -9,7 +9,16 @@
     const MAX_EDGE = 1500, MAX_SOURCE = 24 * 1024 * 1024, MAX_DATA_URL = 1500000;
     const PAGE = 24;
     // Same-origin media folders of the file server that can hold pictures. Nothing else is fetched.
-    const GALLERY_PATH = /^\/files\/(?:generated_images|browser_screenshots|browser_downloads|downloads|documents|frigate_media|go2rtc\/snapshots|3d_printer_media)\/[\w.-]+(?:\/[\w.-]+){0,3}\.(?:png|jpe?g|webp)$/i;
+    const GALLERY_FOLDER = /^\/files\/(?:generated_images|browser_screenshots|browser_downloads|downloads|documents|frigate_media|go2rtc\/snapshots|3d_printer_media)(?:\/[^/]+){1,4}\.(?:png|jpe?g|webp)$/i;
+    // The file server sends raw or percent-encoded names. The browser normalises first (dot segments, %2e, spaces,
+    // umlauts) and only the normalised same-origin path is checked and used. Returns '' when it is not acceptable.
+    function galleryPath(path) {
+        if (typeof path !== 'string' || !path.startsWith('/files/') || /[\\]|%2f|%5c/i.test(path)) return '';
+        try {
+            const u = new URL(path, location.origin);
+            return u.origin === location.origin && !u.search && !u.hash && GALLERY_FOLDER.test(u.pathname) ? u.pathname : '';
+        } catch (_) { return ''; }
+    }
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     const bytesOf = src => {
         const data = src.slice(src.indexOf(',') + 1);
@@ -223,10 +232,10 @@
                 again.addEventListener('click', () => load(false));
                 note.append(' ', again);
             }
-            function tile(item) {
+            function tile(item, web) {
                 const button = document.createElement('button');
                 button.type = 'button';
-                button.dataset.src = item.web_path;
+                button.dataset.src = web;
                 button.tabIndex = grid.childElementCount ? -1 : 0;
                 const name = String(item.prompt || item.filename || '').slice(0, 160);
                 button.title = name;
@@ -235,7 +244,7 @@
                 img.loading = 'lazy';
                 img.decoding = 'async';
                 img.alt = '';
-                img.src = item.web_path;
+                img.src = web;
                 // A file that cannot be loaded shows the neutral tile with its name instead of the broken icon.
                 img.addEventListener('error', () => {
                     img.remove();
@@ -262,7 +271,7 @@
                     if (request !== ctl || !current()) return;
                     const list = Array.isArray(data?.images) ? data.images : [];
                     offset += list.length;
-                    for (const item of list) if (GALLERY_PATH.test(item?.web_path || '')) grid.append(tile(item));
+                    for (const item of list) { const web = galleryPath(item?.web_path); if (web) grid.append(tile(item, web)); }
                     const total = Number(data?.total) || 0;
                     more.hidden = !list.length || offset >= total;
                     setNote(grid.childElementCount || !more.hidden ? '' : 'galleryEmpty');
@@ -323,7 +332,8 @@
             layer.querySelector('[data-ai-open]')?.addEventListener('click', () => { dismiss(); ai(trigger, target); });
             grid.addEventListener('click', e => {
                 const button = e.target.closest('[data-src]');
-                if (button && GALLERY_PATH.test(button.dataset.src)) choose(button.dataset.src);
+                const web = button && galleryPath(button.dataset.src);
+                if (web) choose(web);
             });
             more.addEventListener('click', () => load(false));
             search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => current() && load(true), 300); });

@@ -47,6 +47,34 @@ func validStudioPageName(name string) bool {
 	return studioPageName.MatchString(name) && filepath.IsLocal(name) && !hereNowSensitivePath(name) && !homepageNonPublicArtifact(name)
 }
 
+// studioCSSAllowed reports whether style text loads nothing: no imports, no image functions, and url() only for
+// embedded images. The renderer never emits a backslash, so none is accepted (it could hide any of these words).
+func studioCSSAllowed(css string) bool {
+	css = strings.ToLower(css)
+	if strings.Contains(css, "\\") {
+		return false
+	}
+	for _, word := range []string{"@import", "image-set(", "image(", "cross-fade(", "src("} {
+		if strings.Contains(css, word) {
+			return false
+		}
+	}
+	for rest := css; ; {
+		_, after, found := strings.Cut(rest, "url(")
+		if !found {
+			return true
+		}
+		value := strings.TrimLeft(after, " \t\r\n\f")
+		if value != "" && (value[0] == '"' || value[0] == '\'') {
+			value = value[1:]
+		}
+		if !strings.HasPrefix(value, "data:image/") {
+			return false
+		}
+		rest = after
+	}
+}
+
 // Only the static subset emitted by the renderer may be submitted. In
 // particular, no linked resources, event attributes, scripts or forms.
 func validStudioPage(source string) bool {
@@ -62,8 +90,17 @@ func validStudioPage(source string) bool {
 		return false
 	}
 	z := html.NewTokenizer(strings.NewReader(source))
+	inStyle := false
 	for {
-		switch z.Next() {
+		tt := z.Next()
+		if inStyle && tt != html.ErrorToken && !studioCSSAllowed(string(z.Raw())) {
+			return false
+		}
+		switch tt {
+		case html.EndTagToken:
+			if name, _ := z.TagName(); string(name) == "style" {
+				inStyle = false
+			}
 		case html.ErrorToken:
 			return z.Err() == io.EOF
 		case html.StartTagToken, html.SelfClosingTagToken:
@@ -73,11 +110,20 @@ func validStudioPage(source string) bool {
 			default:
 				return false
 			}
+			inStyle = string(name) == "style"
 			for more {
 				key, raw, next := z.TagAttr()
 				more = next
 				switch string(key) {
-				case "lang", "charset", "name", "content", "class", "style", "id", "alt", "aria-hidden", "aria-label", "rel", "open":
+				case "lang", "name", "content", "class", "id", "alt", "aria-hidden", "aria-label", "rel", "open":
+				case "charset":
+					if !strings.EqualFold(string(raw), "utf-8") {
+						return false
+					}
+				case "style":
+					if !studioCSSAllowed(string(raw)) {
+						return false
+					}
 				case "src":
 					if string(name) != "img" || !(bytes.HasPrefix(raw, []byte("data:image/webp;base64,")) || bytes.HasPrefix(raw, []byte("data:image/jpeg;base64,")) || bytes.HasPrefix(raw, []byte("data:image/png;base64,"))) {
 						return false

@@ -190,7 +190,11 @@
             }
             anchorKey = r.key;
             if (r.kind === 'column') ed.select(String(r.P), { slot: r.key, scroll: true });
-            else ed.select(r.paths, { scroll: true });
+            else {
+                // a member row enters its group, so only that item is selected
+                const g = r.kind === 'item' && r.free ? ed.block(r.path)?.group : null;
+                ed.select(r.paths, g != null ? { scroll: true, group: r.P + ':' + g } : { scroll: true });
+            }
         }
         function toggleOpen(r, open) {
             if (open) collapsed.delete(r.key); else collapsed.add(r.key);
@@ -330,7 +334,6 @@
                 s.cols[0] = next.map(i => old[i]);
                 st.paths = spec.idxs.map(j => pathOf(spec.P, next.indexOf(j)));
                 st.slot = '';
-                st.group = '';
             });
         }
 

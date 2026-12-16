@@ -91,7 +91,7 @@
         };
         const targetEl = single('hpb-target'), ghostEl = single('hpb-ghost'), marqueeEl = single('hpb-marquee');
         const hoverEl = single('hpb-hover'), groupEl = single('hpb-group-box'), edgeEl = single('hpb-sel is-edge');
-        const insertEl = single('hpb-insert'), badgeEl = single('hpb-badge');
+        const insertEl = single('hpb-insert'), badgeEl = single('hpb-badge'), grpEl = single('hpb-grp');
         followEl.append(groupEl);
         const pSel = pool('div', 'hpb-sel', null, followEl);
         const pGuide = pool('div', 'hpb-guide');
@@ -228,6 +228,24 @@
                     { base: 'hpb-group-box', kind: entries.some(e => e.block.lock) ? '' : 'group', section: entries[0].P });
             }
             pSel.stop();
+            drawGroupOutline(entries);
+        }
+        // Entered group: a thin dashed frame around all members; the selected member acts on its own.
+        function drawGroupOutline(entries) {
+            let u = null;
+            const gi = state.group && entries.length ? state.group.split(':') : null;
+            const items = gi && state.page.blocks[parseInt(gi[0], 10)] && state.page.blocks[parseInt(gi[0], 10)].cols;
+            if (items && items[0]) {
+                items[0].forEach((it, j) => {
+                    if (String(it.group) !== gi[1]) return;
+                    const b = canvas().itemBox(gi[0] + '.0.' + j);
+                    if (!b) return;
+                    const a = aabb({ x: b.x, y: b.y, w: b.w, h: b.h, rot: b.rot ?? it.rot ?? 0 });
+                    u = u ? { l: Math.min(u.l, a.l), t: Math.min(u.t, a.t), r: Math.max(u.r, a.r), b: Math.max(u.b, a.b) } : a;
+                });
+            }
+            show(grpEl, !!u);
+            if (u) css(grpEl, boxCss({ x: (u.l - 5) / s, y: (u.t - 5) / s, w: (u.r - u.l + 10) / s, h: (u.b - u.t + 10) / s }, 0));
         }
         function drawHover() {
             const cv = canvas();
@@ -431,7 +449,7 @@
             if (dragging === on) return;
             dragging = on;
             root.classList.toggle('is-dragging', on);
-            if (on) closeMenu();
+            if (on) { closeMenu(); clearDist(); }
             else follow(null);
             if (raf) { cancelAnimationFrame(raf); raf = 0; }
             run();
@@ -469,9 +487,9 @@
             }
             pGuide.stop();
         }
-        function gaps(list, P) {
+        function gaps(list, P) { drawGaps(list, list && list.length ? field(P) : null); }
+        function drawGaps(list, f) {
             pGap.start();
-            const f = list && list.length ? field(P) : null;
             if (f) {
                 sc();
                 for (const g of list) {
@@ -537,6 +555,65 @@
             css(ghostEl, boxCss(rect, 0));
             attr(ghostEl, 'data-label', caption || null);
         }
+
+        // ---- Alt + hover: distances from the selection to the element under the pointer ----------------
+        let altDown = false, altShown = false, ptr = null, distRaf = 0;
+        function clearDist() {
+            if (!altShown) return;
+            altShown = false;
+            drawGaps(null, null);
+        }
+        const paperRect = path => {
+            const cv = canvas(), free = path.split('.').length === 3 && B.inFree(state.page, path), b = free ? cv.itemBox(path) : cv.blockBox(path);
+            if (!b) return null;
+            const a = aabb({ x: b.x, y: b.y, w: b.w, h: b.h, rot: free ? (b.rot || 0) : 0 });
+            return { l: a.l / s, t: a.t / s, r: a.r / s, b: a.b / s };
+        };
+        function showDist() {
+            distRaf = 0;
+            const cv = canvas(), S = ed.S || window.HomepageStudioSnap;
+            const paths = state.paths || [];
+            const ok = altDown && ptr && S && cv && !dragging && state.page && !state.preview && ed.canEdit() && paths.length &&
+                !(cv.editing && cv.editing()) && paths.every(p => p.includes('.'));
+            if (!ok) { clearDist(); return; }
+            sc();
+            const P = parseInt(paths[0], 10), sb = paths.every(p => parseInt(p, 10) === P) && cv.sectionBox(P);
+            if (!sb) { clearDist(); return; }
+            let sel = null;
+            for (const p of paths) {
+                const r = paperRect(p);
+                if (r) sel = sel ? { l: Math.min(sel.l, r.l), t: Math.min(sel.t, r.t), r: Math.max(sel.r, r.r), b: Math.max(sel.b, r.b) } : r;
+            }
+            if (!sel) { clearDist(); return; }
+            // free sections measure in design px (the inspector's frame units); other blocks in page px
+            const f = cv.field(P) || { x0: sb.x, y0: sb.y, u: 1 };
+            const toDesign = r => ({ x: (r.l - f.x0) / f.u, y: (r.t - f.y0) / f.u, w: (r.r - r.l) / f.u, h: (r.b - r.t) / f.u });
+            const h = cv.hit(ptr.x, ptr.y, {});
+            let other = null;
+            if (h && h.path && (h.kind === 'item' || h.kind === 'block') && !paths.includes(h.path) && parseInt(h.path, 10) === P) {
+                const r = paperRect(h.path);
+                if (r) other = toDesign(r);
+            }
+            const list = S.distances(toDesign(sel), other, { x: (sb.x - f.x0) / f.u, y: (sb.y - f.y0) / f.u, w: sb.w / f.u, h: sb.h / f.u }).filter(d => d.value >= 1).map(d => ({ ...d, value: Math.round(d.value) }));
+            altShown = list.length > 0;
+            drawGaps(list, altShown ? f : null);
+            if (!altShown) drawGaps(null, null);
+        }
+        const askDist = () => { if (altDown && !distRaf) distRaf = requestAnimationFrame(showDist); };
+        listen(window, 'keydown', e => {
+            if (e.key !== 'Alt' || e.repeat || altDown || !ed.shell || !ed.shell.contains(e.target)) return;
+            altDown = true;
+            askDist();
+        });
+        listen(window, 'keyup', e => {
+            if (e.key !== 'Alt' || !altDown) return;
+            altDown = false;
+            if (altShown) e.preventDefault();   // do not let the browser menu take focus after a real use
+            clearDist();
+        });
+        listen(window, 'blur', () => { altDown = false; clearDist(); });
+        listen(stage, 'pointermove', e => { ptr = { x: e.clientX, y: e.clientY }; askDist(); }, { passive: true });
+        listen(stage, 'pointerleave', () => { ptr = null; clearDist(); });
 
         // ---- clicks on the toolbar, section bar and "+" buttons ------------------------------------
         const run_ = (cmd, arg) => { if (ed.arrange && ed.arrange.run) ed.arrange.run(cmd, arg); };
@@ -811,11 +888,12 @@
             ro.observe(stage);
             offs.push(() => ro.disconnect());
         }
-        if (ed.on) for (const type of ['select', 'commit', 'draw', 'device', 'zoom', 'layout', 'editing']) offs.push(ed.on(type, scheduled));
+        if (ed.on) for (const type of ['select', 'commit', 'draw', 'device', 'zoom', 'layout', 'editing']) offs.push(ed.on(type, () => { scheduled(); askDist(); }));
         if (ed.signal) ed.signal.addEventListener('abort', dispose, { once: true });
         function dispose() {
             if (disposed) return;
             disposed = true;
+            if (distRaf) cancelAnimationFrame(distRaf);
             closeMenu();
             if (raf) cancelAnimationFrame(raf);
             offs.splice(0).forEach(f => { if (typeof f === 'function') f(); });

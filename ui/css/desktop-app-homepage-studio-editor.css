@@ -264,3 +264,10 @@
 @media (prefers-reduced-motion: reduce) {
     .hpb-overlay *, .hpb-menu, .hpb-modal, .hpb-modal * { animation: none !important; transition: none !important; }
 }
+
+/* entered group: thin dashed outline around all members */
+.hpb-overlay .hpb-grp {
+    position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; box-sizing: border-box;
+    border: 1.5px dashed color-mix(in srgb, var(--hpe-accent) 70%, transparent); border-radius: 2px;
+    box-shadow: 0 0 0 1px color-mix(in srgb, #fff 55%, transparent);
+}
