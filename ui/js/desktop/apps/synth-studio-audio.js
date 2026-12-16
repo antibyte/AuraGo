@@ -9,6 +9,12 @@
   const MAX_ACTIVE_NOTES = 256;
   const MAX_RENDER_SECONDS = 300;
   const MAX_EFFECT_TAIL_SECONDS = 3.5;
+  // Offline renders create the voices of one slice at a time (renderInSlices).
+  const RENDER_SLICE_SECONDS = 1;
+  // Suspend times are quantised to 128 frames (16 ms at the lowest render rate), so a slice is planned this much ahead.
+  const RENDER_SLICE_LEAD = 0.05;
+  // A resonant voice filter rings on after its sources stopped; voices are disconnected when that is over.
+  const RENDER_RING_SECONDS = 1;
   const AUTOMATION_PARAMETERS = ["tone", "resonance", "drive", "reverb", "delay"];
   const DEFAULT_LOOKAHEAD = 0.12;
   const MAX_LOOKAHEAD = 1;
@@ -1150,6 +1156,94 @@
     return Number.isInteger(rate) && rate >= 8000 && rate <= 96000 ? rate : 44100;
   }
 
+  // Splits the sorted schedule into `steady` events, which act on nodes that live for the whole render (automation,
+  // audio clips), and `moments`, which create short-lived nodes (voices, metronome clicks). A voice carries
+  // everything that happens to it, because releaseVoice() cancels the envelope ramps behind the note end: a release
+  // planned after the voice began to sound would change its decay.
+  function planRender(schedule, anySolo, startTick, secPerTick) {
+    const steady = [], moments = [], open = new Map(), states = new Map();
+    const stateOf = track => {
+      if (!states.has(track.id)) states.set(track.id, { sustain: false, bend: 0, mod: 0, held: new Set(), pending: [] });
+      return states.get(track.id);
+    };
+    const release = (state, voice, at) => { voice.releaseAt = at; state.held.delete(voice); };
+    for (const event of schedule) {
+      const at = Math.max(0, (event.tick - startTick) * secPerTick);
+      if (event.type === "automation" || event.type === "audio") { steady.push({ event, at }); continue; }
+      if (event.type === "metronome") { moments.push({ event, at }); continue; }
+      if (event.type === "end") {
+        for (const state of states.values()) for (const voice of state.held) voice.releaseAt = at;
+        continue;
+      }
+      const state = stateOf(event.track);
+      if (event.type === "controller") {
+        const { type, value } = event.controller;
+        if (type === "sustain") {
+          const on = value >= 0.5;
+          if (state.sustain && !on) for (const voice of state.pending.splice(0)) release(state, voice, at);
+          state.sustain = on;
+        } else {
+          state[type === "bend" ? "bend" : "mod"] = value;
+          for (const voice of state.held) voice.changes.push({ type, value, at });
+        }
+      } else if (event.type === "noteOn") {
+        if (!isAudible(event.track, anySolo)) continue;
+        const voice = { event, at, bend: state.bend, mod: state.mod, changes: [], releaseAt: null };
+        state.held.add(voice);
+        open.set(event.key, voice);
+        moments.push(voice);
+      } else {
+        const voice = open.get(event.key);
+        if (!voice) continue;
+        open.delete(event.key);
+        if (state.sustain) state.pending.push(voice);
+        else release(state, voice, at);
+      }
+    }
+    return { steady, moments };
+  }
+
+  // Every created node costs time in every render quantum, also long before it sounds, so creating the whole song up
+  // front made the render time grow with the square of its length. fill(until) creates the nodes that start before
+  // `until` and returns true while more follow. Browsers without OfflineAudioContext.suspend() (Firefox) get
+  // everything at once.
+  async function renderInSlices(context, fill) {
+    if (typeof context.suspend !== "function") {
+      fill(Infinity);
+      return context.startRendering();
+    }
+    let failure = null;
+    const arm = at => {
+      context.suspend(at).then(() => {
+        try {
+          if (fill(at + RENDER_SLICE_SECONDS + RENDER_SLICE_LEAD)) arm(at + RENDER_SLICE_SECONDS);
+        } catch (error) { failure = error; }
+        // A failing slice still resumes, otherwise the render would never end.
+        return context.resume();
+      }).catch(error => { failure = failure || error; });
+    };
+    if (fill(RENDER_SLICE_SECONDS + RENDER_SLICE_LEAD)) arm(RENDER_SLICE_SECONDS);
+    const rendered = await context.startRendering();
+    if (failure) throw failure;
+    return rendered;
+  }
+
+  // One planned voice, complete from the note start to its release.
+  function renderVoice(context, mix, bus, moment) {
+    const { track, note } = moment.event;
+    const state = makeTrackState();
+    state.bend = moment.bend;
+    state.mod = moment.mod;
+    const voice = createVoice(context, mix, bus, state, track, note.pitch, note.velocity, moment.at, operatorsFor(track, note.pitch));
+    state.voices.add(voice);
+    for (const change of moment.changes) applyController(context, state, null, track, change.type, change.value, change.at);
+    releaseVoice(voice, moment.releaseAt);
+    // releaseVoice() disposes on `ended`, which arrives at an arbitrary moment of a render that runs ahead of the main
+    // thread and could cut a ringing filter early. The slices dispose instead, at a fixed time.
+    for (const source of voice.sources) source.onended = null;
+    return voice;
+  }
+
   async function renderWav(project, renderOptions = {}) {
     const audioBuffer = typeof renderOptions?.audioBuffer === "function" ? renderOptions.audioBuffer : null;
     const speechBuffer = typeof renderOptions?.speechBuffer === "function" ? renderOptions.speechBuffer : null;
@@ -1165,11 +1259,7 @@
     if (mix.sends) mix.sends.update(info.master, 0, false, 60 / info.tempo);
     const anySolo = info.tracks.some(track => track.solo);
     const buses = new Map();
-    const states = new Map();
-    for (const track of info.tracks) {
-      buses.set(track.id, createTrackBus(context, mix, track));
-      states.set(track.id, makeTrackState());
-    }
+    for (const track of info.tracks) buses.set(track.id, createTrackBus(context, mix, track));
     const initial = seedState(events, info, startTick);
     const schedule = [
       ...initial.map(event => ({ ...event, tick: startTick })),
@@ -1177,41 +1267,24 @@
       ...selected,
       { type: "end", tick: audibleEndTick }
     ].sort((a, b) => a.tick - b.tick || ({ automation:0, metronome: 0, controller: 1, noteOff: 2, noteOn: 3, audio: 3, end: 4 }[a.type] - ({ automation:0, metronome: 0, controller: 1, noteOff: 2, noteOn: 3, audio: 3, end: 4 }[b.type])));
-    const active = new Map();
-    for (const event of schedule) {
-      const at = Math.max(0, (event.tick - startTick) * secPerTick);
+    const { steady, moments } = planRender(schedule, anySolo, startTick, secPerTick);
+    for (const { event, at } of steady) {
       if(event.type==='automation'){updateTrackParameter(buses.get(event.track.id),event.track,event.point.parameter,event.point.value,at);continue;}
-      if (event.type === "metronome") {
-        scheduleMetronome(context, mix, at, event.accent);
-        continue;
-      }
-      if (event.type === "end") {
-        for (const track of info.tracks) releaseTrackState(context, states.get(track.id), track, at);
-        continue;
-      }
-      if (event.type === "audio") {
-        if (!(event.track.instrument === "speech" ? speechBuffer : audioBuffer) || !isAudible(event.track, anySolo)) continue;
-        const position = event.clip.start + (event.offsetTicks || 0);
-        startAudioSource(context, buses.get(event.track.id), clipAudioBuffer(event, info, audioBuffer, speechBuffer), event, at, secPerTick, looping ? (endTick - position) * secPerTick : Infinity);
-        continue;
-      }
-      const state = states.get(event.track.id);
-      if (event.type === "controller") {
-        applyController(context, state, null, event.track, event.controller.type, event.controller.value, at);
-      } else if (event.type === "noteOn") {
-        if (!isAudible(event.track, anySolo)) continue;
-        const voice = createVoice(context, mix, buses.get(event.track.id), state, event.track, event.note.pitch, event.note.velocity, at, operatorsFor(event.track, event.note.pitch));
-        state.voices.add(voice);
-        active.set(event.key, { voice, state, track: event.track });
-      } else {
-        const record = active.get(event.key);
-        if (!record) continue;
-        active.delete(event.key);
-        if (state.sustain) state.pending.push(record.voice);
-        else releaseVoice(record.voice, at);
-      }
+      if (!(event.track.instrument === "speech" ? speechBuffer : audioBuffer) || !isAudible(event.track, anySolo)) continue;
+      const position = event.clip.start + (event.offsetTicks || 0);
+      startAudioSource(context, buses.get(event.track.id), clipAudioBuffer(event, info, audioBuffer, speechBuffer), event, at, secPerTick, looping ? (endTick - position) * secPerTick : Infinity);
     }
-    const rendered = await context.startRendering();
+    const playing = new Set();
+    let next = 0;
+    const rendered = await renderInSlices(context, until => {
+      for (const voice of playing) if (voice.endTime + RENDER_RING_SECONDS <= context.currentTime) { disposeVoice(voice); playing.delete(voice); }
+      while (next < moments.length && moments[next].at < until) {
+        const moment = moments[next++];
+        if (moment.event.type === "metronome") scheduleMetronome(context, mix, moment.at, moment.event.accent);
+        else playing.add(renderVoice(context, mix, buses.get(moment.event.track.id), moment));
+      }
+      return next < moments.length;
+    });
     return encodeWav(rendered);
   }
 

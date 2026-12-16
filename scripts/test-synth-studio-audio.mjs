@@ -79,7 +79,7 @@ const contexts = [];
 class RecordingAudioContext extends FakeAudioContext {
   constructor() { super(); contexts.push(this); }
 }
-const audioSandbox = { console, crypto: webcrypto, TextEncoder, performance, AudioContext: RecordingAudioContext, setTimeout, clearTimeout };
+const audioSandbox = { console, crypto: webcrypto, TextEncoder, Blob, performance, AudioContext: RecordingAudioContext, setTimeout, clearTimeout };
 audioSandbox.globalThis = audioSandbox;
 audioSandbox.window = audioSandbox;
 audioSandbox.self = audioSandbox;
@@ -187,6 +187,83 @@ assert.equal(voice.releaseAt,2,'a later note-off cannot extend the released voic
 const releasedState=audioSandbox.SynthStudioVoices.makeTrackState();releasedState.voices.add(voice);
 audioSandbox.SynthStudioVoices.applyController({},releasedState,null,{},'bend',1,2.1);
 assert.equal(detune.events.length,0,'a new scene does not bend a previous release tail');
+
+// The offline render creates the voices of a long song one slice (a second) at a time while the context is suspended.
+// SlicingOfflineContext stops at every registered suspend time, like a browser; a subclass without suspend() is Firefox.
+const offlineContexts = [];
+class SlicingOfflineContext extends FakeAudioContext {
+  constructor(channels, length, rate) { super(); this.length = length; this.sampleRate = rate; this.sources = []; this.suspends = []; this.wake = null; offlineContexts.push(this); }
+  track(node) {
+    Object.assign(node, { createdAt: this.currentTime, startAt: null, stopAt: null, stopPlannedAt: null, playbackRate: new FakeParam(1) });
+    node.start = at => { node.startAt = at; };
+    node.stop = at => { node.stopAt = at; node.stopPlannedAt = this.currentTime; };
+    this.sources.push(node);
+    return node;
+  }
+  createGain() { return Object.assign(super.createGain(), { context: this }); }
+  createOscillator() { return this.track(super.createOscillator()); }
+  createBufferSource() { return this.track(super.createBufferSource()); }
+  suspend(at) { return new Promise(resolve => this.suspends.push({ at, resolve })); }
+  resume() { const wake = this.wake; this.wake = null; if (wake) wake(); return Promise.resolve(); }
+  async startRendering() {
+    while (this.suspends.length) {
+      this.suspends.sort((a, b) => a.at - b.at);
+      const next = this.suspends.shift();
+      this.currentTime = Math.floor(next.at * this.sampleRate / 128) * 128 / this.sampleRate;
+      await new Promise(done => { this.wake = done; next.resolve(); });
+    }
+    const data = [new Float32Array(this.length), new Float32Array(this.length)];
+    return { length: this.length, sampleRate: this.sampleRate, getChannelData: index => data[index] };
+  }
+}
+class FirefoxOfflineContext extends SlicingOfflineContext { constructor(...args) { super(...args); this.suspend = undefined; } }
+class FailingOfflineContext extends SlicingOfflineContext {
+  createOscillator() { if (this.currentTime > 5) throw new Error('slice failure'); return super.createOscillator(); }
+}
+const slicePresets = audioSandbox.SynthStudioPresets.presets;
+const sliceTick = seconds => Math.round(seconds * 960);
+const sliceNote = (id, seconds, length, pitch) => ({ id, pitch, start: sliceTick(seconds), duration: sliceTick(length), velocity: 0.8 });
+const sliceTrack = (id, instrument, notes, controllers = [], extra = {}) => ({ id, name: id, instrument, volume: 0.8, pan: 0, params: { tone: 0.5, release: 0.4 }, clips: [{ id: id + '-clip', name: id, start: 0, length: sliceTick(40), notes, controllers }], ...extra });
+const sliceProject = {
+  tempo: 120, ppq: 480, metronome: true, loop: { enabled: false, start: 0, end: 0 },
+  tracks: [
+    // The pedal holds the notes from 8 s to 14 s; a bend and a modulation arrive 2.6 s and 3.6 s after the first held note began.
+    sliceTrack('pad', slicePresets.find(p => p.category === 'pads').id, Array.from({ length: 50 }, (_, i) => sliceNote('p' + i, i * 0.7, 0.5, 48 + (i * 5) % 19)), [
+      { tick: sliceTick(8), type: 'sustain', value: 1 }, { tick: sliceTick(11), type: 'bend', value: 0.5 },
+      { tick: sliceTick(12), type: 'modulation', value: 0.8 }, { tick: sliceTick(14), type: 'sustain', value: 0 }
+    ], { automation: [{ tick: sliceTick(5), parameter: 'tone', value: 0.2 }, { tick: sliceTick(25), parameter: 'tone', value: 0.8 }] }),
+    // Released in the middle of a long decay.
+    sliceTrack('keys', slicePresets.find(p => p.category === 'keys').id, [sliceNote('k1', 20, 0.2, 60), sliceNote('k2', 24, 0.2, 67)]),
+    sliceTrack('muted', 'drums-kit', [sliceNote('m1', 3, 0.2, 36)], [], { mute: true }),
+    sliceTrack('drums', 'drums-kit', Array.from({ length: 30 }, (_, i) => sliceNote('d' + i, 1 + i * 1.2, 0.1, [36, 38, 42][i % 3]))),
+    { id: 'audio', name: 'audio', instrument: 'audio', volume: 0.8, pan: 0, params: {}, clips: [{ id: 'late-clip', name: 'late', start: sliceTick(33), length: sliceTick(2), notes: [], controllers: [], audio: {} }] }
+  ]
+};
+const renderSliced = async Context => {
+  audioSandbox.OfflineAudioContext = Context;
+  offlineContexts.length = 0;
+  await audioSandbox.SynthStudioAudio.renderWav(sliceProject, { audioBuffer: () => ({ duration: 2, numberOfChannels: 1, isClip: true }) });
+  return offlineContexts[0];
+};
+const clipSource = context => context.sources.find(source => source.buffer && source.buffer.isClip);
+const noteSources = context => context.sources.filter(source => source !== clipSource(context));
+const sliced = await renderSliced(SlicingOfflineContext);
+const upFront = await renderSliced(FirefoxOfflineContext);
+assert.ok(noteSources(sliced).length > 200, 'the slicing project makes a few hundred sources');
+// A vibrato oscillator (5.4 Hz) is created with its voice but starts when the modulation arrives, which can be seconds later.
+for (const source of noteSources(sliced).filter(source => source.frequency?.value !== 5.4)) {
+  assert.ok(source.startAt !== null && source.createdAt <= source.startAt && source.startAt - source.createdAt <= 2.2, 'a source is created at most 2.2 s before it starts (created ' + source.createdAt + ', starts ' + source.startAt + ')');
+  assert.equal(source.stopPlannedAt, source.createdAt, 'the release of a voice is planned in the slice that creates it, a later release would change its decay');
+}
+assert.ok(noteSources(upFront).some(source => source.startAt - source.createdAt > 30), 'without suspend() every voice is created up front, so the slicing check discriminates');
+assert.equal(clipSource(sliced).createdAt, 0, 'an audio clip is connected from the start: a stereo source switches the pan law of its bus');
+assert.equal(clipSource(sliced).startAt, 33);
+const signature = context => JSON.stringify(context.sources.map(source => [source.startAt, source.stopAt, source.frequency?.events, source.detune?.events, source.outputs[0]?.gain?.events]));
+assert.equal(signature(sliced), signature(upFront), 'the sliced render schedules the same sources and parameter events as one that creates every voice up front');
+const released = noteSources(sliced).filter(source => source.stopAt < 28 && Math.abs(source.stopAt - source.startAt - 0.05) > 1e-9);
+assert.ok(released.length > 100 && released.every(source => source.outputs[0].outputs.length === 0), 'voices that ended well before the last slice are disconnected');
+await assert.rejects(renderSliced(FailingOfflineContext), /slice failure/, 'an exception in a later slice rejects renderWav instead of leaving the context suspended');
+delete audioSandbox.OfflineAudioContext;
 
 await import('./test-synth-studio-voices-presets.mjs');
 await import('./test-synth-studio-scheduler.mjs');

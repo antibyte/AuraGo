@@ -657,6 +657,10 @@ keep their exact samples. To bound
 browser memory and processing, the complete render including the tail is
 limited to five minutes, 12,000 notes and 256 overlapping voices. Shorten or
 simplify the arrangement if this limit is reached.
+The renderer creates the voices in one-second slices while the offline context is
+suspended, so export time grows linearly with the length of the song. Browsers
+without `OfflineAudioContext.suspend()`, such as Firefox, create every voice up
+front and need noticeably longer for long songs.
 
 Project validation limits input to 5 MiB, sixteen tracks, 256 clips per track,
 50,000 notes/controllers/automation points and bounded finite tick values. Unknown schema

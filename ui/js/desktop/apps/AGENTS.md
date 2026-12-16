@@ -1092,6 +1092,13 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   analyser cycles between `spectrum` (with peak hold), triggered `scope`
   (`audio.waveform`) and `mirror` views (`aura:synth-studio:scope`) as visual
   feedback only.
+- `renderWav` in `synth-studio-audio.js` creates voices one second at a time while the
+  offline context is suspended (`planRender`, `renderInSlices`). A voice is planned
+  complete in its slice, including bend, modulation and release, because
+  `releaseVoice` cancels the decay ramp behind the note end. Automation and audio
+  or speech clips stay up front: a stereo source switches the pan law of its
+  bus. The fallback without `suspend()` must give the same samples. Verify with
+  `node scripts/test-synth-studio-audio.mjs` and `TestDesktopSynthStudioAudioBrowser`.
 - The inspector's add-effect control is a valueless `data-fx-add` marker. The
   delegated click handler in `synth-studio.js` must detect it with
   `hasAttribute`, never a truthy `dataset.fxAdd`: an empty dataset value is

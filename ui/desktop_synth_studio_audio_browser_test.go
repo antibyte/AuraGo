@@ -143,6 +143,18 @@ func TestDesktopSynthStudioAudioBrowser(t *testing.T) {
  let movementDifference=0;for(let i=44100*2;i<44100*3;i++)movementDifference+=Math.abs(still.samples[i]-moving.samples[i]);
  check(movementDifference>10000,'WAV contains scheduled sound movement');
  check(SynthStudioAudio.prepareRender(movement).selected.filter(e=>e.type==='automation').length===2,'offline and live share automation event preparation');
+ const sliceNote=(id,start,duration,pitch)=>({id,pitch,start,duration,velocity:.8});
+ const sliceTrack=(id,instrument,notes,controllers=[],automation=[])=>({...makeProject(instrument,notes).tracks[0],id,name:id,automation,clips:[{id:id+'-clip',name:id,start:0,length:5760,notes,controllers}]});
+ const slicedProject=makeProject('lead-saw',[]);
+ slicedProject.tracks=[
+  sliceTrack('bass','bass-acid',[sliceNote('b0',0,480,36),sliceNote('b1',1920,240,43),sliceNote('b2',3840,480,38)],[],[{tick:2880,parameter:'tone',value:.9}]),
+  sliceTrack('pad',SynthStudioPresets.presets.find(p=>p.category==='pads').id,[sliceNote('p0',0,240,60),sliceNote('p1',480,240,64),sliceNote('p2',960,240,67)],[{tick:0,type:'sustain',value:1},{tick:2400,type:'bend',value:.6},{tick:3000,type:'modulation',value:.8},{tick:4300,type:'sustain',value:0}]),
+  sliceTrack('drums','drums-kit',[0,960,1920,2880,3840,4800].map((start,i)=>sliceNote('d'+i,start,60,[36,38,42][i%3])))];
+ const slicedPCM=await readPCM(await SynthStudioAudio.renderWav(slicedProject));
+ const suspendOffline=OfflineAudioContext.prototype.suspend;let upFrontPCM;
+ try{OfflineAudioContext.prototype.suspend=undefined;upFrontPCM=await readPCM(await SynthStudioAudio.renderWav(slicedProject))}finally{OfflineAudioContext.prototype.suspend=suspendOffline}
+ let slicedPeak=0,slicedWorst=0;for(let i=0;i<slicedPCM.samples.length;i++){slicedPeak=Math.max(slicedPeak,Math.abs(slicedPCM.samples[i]));slicedWorst=Math.max(slicedWorst,Math.abs(slicedPCM.samples[i]-upFrontPCM.samples[i]))}
+ check(slicedPCM.samples.length===upFrontPCM.samples.length&&slicedPeak>1000&&slicedWorst<=16,'the sliced render equals a render that creates every voice up front (peak '+slicedPeak+', largest difference '+slicedWorst+' LSB)');
 
  const sustained=makeProject('lead-saw',[{id:'sustain',pitch:60,start:0,duration:48,velocity:0.9}]);
  sustained.tracks[0].clips[0].length=240;
