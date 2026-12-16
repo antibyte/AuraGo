@@ -1648,8 +1648,116 @@ function p4I18n() {
   p4assert.equal(en['synthStudio.rs_chip_unavailable'], '{chip} is unavailable because its ROM could not be loaded.');
 }
 
+// Model v5: speech tracks and clips, ranges, errors, version handling (plan 0 model contract).
+function p4Model() {
+  const M = p4Load('ui/js/desktop/apps/synth-studio-model.js');
+  const code = (fn) => { try { fn(); } catch (err) { return err.code || ('no code: ' + err.message); } return 'no error'; };
+  const json = (x) => JSON.parse(JSON.stringify(x));
+  p4assert.ok(Array.isArray(M.SPEECH_CHIPS), 'the model exports SPEECH_CHIPS');
+  p4assert.deepEqual(Array.from(M.SPEECH_CHIPS), ['ti99', 'sc01', 'al2']);
+  p4assert.deepEqual({ ...M.SPEECH_DEFAULTS }, { chip: 'al2', speed: 1, glide: 0.03, vibratoDepth: 0.15, vibratoRate: 5.5, clock: 0 });
+  p4assert.equal(M.SPEECH_TEXT_MAX, 2000);
+  p4assert.equal(M.isSpeechTrack({ instrument: 'speech' }), true);
+  p4assert.equal(M.isSpeechTrack({ instrument: 'audio' }), false);
+  p4assert.equal(M.isSpeechTrack(null), false);
+  p4assert.equal(M.create('New').version, 3, 'create() stays v3');
+
+  const base = () => {
+    const p = M.create('Speech');
+    const t = M.addTrack(p, 'speech');
+    const c = M.createClip('speech', 0);
+    c.speech = { text: 'hel-lo world', lang: 'en' };
+    c.notes = [{ id: M.newID('note'), pitch: 57, start: 0, duration: 480, velocity: 0.9 }];
+    t.clips.push(c);
+    return { p, t, c };
+  };
+  const { p, t, c } = base();
+  p4assert.equal(p.version, 5, 'addTrack(speech) lifts the project to v5');
+  p4assert.deepEqual(t.speech, { chip: 'al2', speed: 1, glide: 0.03, vibratoDepth: 0.15, vibratoRate: 5.5, clock: 0 }, 'a new speech track gets the default voice');
+  t.speech.speed = 1.5;
+  p4assert.equal(M.SPEECH_DEFAULTS.speed, 1, 'the track voice is a copy of the defaults');
+  t.speech.speed = 1;
+  const valid = M.validate(p);
+  p4assert.deepEqual(valid.tracks[0].clips[0].speech, { text: 'hel-lo world', lang: 'en' });
+  p4assert.deepEqual(M.validate(json(valid)), valid, 'a v5 project round-trips');
+  p4assert.equal(M.upgrade(valid).version, 5, 'upgrade keeps v5');
+  p4assert.deepEqual(M.cloneClip(c, 960).speech, c.speech, 'cloneClip keeps the speech text');
+  p4assert.equal(M.createClip('speech', 0).speech, undefined, 'a new speech clip has no text yet');
+
+  const v2 = { version: 2, name: 'Old', tempo: 120, ppq: 480, beatsPerBar: 4, loop: { enabled: false, start: 0, end: 0 }, tracks: [], harmony: { root: 0, scale: 'major', snap: false }, scenes: [] };
+  p4assert.equal(code(() => M.addTrack(v2, 'speech')), 'E_PROJECT_VERSION', 'speech needs at least a v3 project');
+  const onV5 = base().p;
+  M.addTrack(onV5, 'audio');
+  p4assert.equal(onV5.version, 5, 'addTrack(audio) keeps a v5 project at v5');
+  const onV3 = M.create('Audio');
+  M.addTrack(onV3, 'audio');
+  p4assert.equal(onV3.version, 4, 'addTrack(audio) still lifts v3 to v4');
+  const v4 = M.validate(onV3);
+  p4assert.deepEqual(M.validate(json(v4)), v4, 'a v4 project round-trips');
+  p4assert.ok(!JSON.stringify(v4).includes('speech'), 'a v4 project carries no speech fields');
+
+  const v6 = json(valid); v6.version = 6;
+  p4assert.throws(() => M.validate(v6), /versions 1, 2, 3, 4 and 5/, 'version 6 is rejected');
+  const v4speech = json(valid); v4speech.version = 4;
+  p4assert.equal(code(() => M.validate(v4speech)), 'E_PROJECT_VERSION', 'a speech track needs v5');
+
+  const voiceCases = [['speed', 0.49, 0.5], ['speed', 2.01, 2], ['glide', -0.01, 0], ['glide', 0.51, 0.5], ['vibratoDepth', 1.01, 1],
+    ['vibratoDepth', -0.01, 0], ['vibratoRate', 0.99, 1], ['vibratoRate', 10.01, 10], ['clock', 13, 12], ['clock', -13, -12], ['clock', 1.5, 0]];
+  for (const [key, bad, ok] of voiceCases) {
+    const x = json(valid);
+    x.tracks[0].speech[key] = bad;
+    p4assert.equal(code(() => M.validate(x)), 'E_PROJECT_SPEECH', key + ' = ' + bad + ' is rejected');
+    x.tracks[0].speech[key] = ok;
+    p4assert.equal(M.validate(x).tracks[0].speech[key], ok, key + ' = ' + ok + ' is accepted');
+  }
+  const voiceBad = [['an unknown chip', (s) => { s.chip = 'c64'; }], ['a string speed', (s) => { s.speed = 'fast'; }],
+    ['a missing glide', (s) => { delete s.glide; }], ['an extra key', (s) => { s.pitch = 1; }]];
+  for (const [label, change] of voiceBad) {
+    const x = json(valid);
+    change(x.tracks[0].speech);
+    p4assert.equal(code(() => M.validate(x)), 'E_PROJECT_SPEECH', 'track.speech with ' + label + ' is rejected');
+  }
+  const noVoice = json(valid); delete noVoice.tracks[0].speech;
+  p4assert.equal(code(() => M.validate(noVoice)), 'E_PROJECT_SPEECH', 'a speech track needs track.speech');
+  const nullVoice = json(valid); nullVoice.tracks[0].speech = null;
+  p4assert.equal(code(() => M.validate(nullVoice)), 'E_PROJECT_SPEECH', 'track.speech must be an object');
+  const misplaced = base().p;
+  M.addTrack(misplaced, 'user-test').speech = { ...M.SPEECH_DEFAULTS };
+  p4assert.equal(code(() => M.validate(misplaced)), 'E_PROJECT_SPEECH', 'only speech tracks carry track.speech');
+
+  const clipCase = (speech) => { const x = json(valid); x.tracks[0].clips[0].speech = speech; return x; };
+  const lf = String.fromCharCode(10);
+  p4assert.deepEqual(M.validate(clipCase({ text: 'hallo' })).tracks[0].clips[0].speech, { text: 'hallo', lang: 'en' }, 'lang defaults to en');
+  p4assert.equal(M.validate(clipCase({ text: 'a'.repeat(2000), lang: 'de' })).tracks[0].clips[0].speech.text.length, 2000, '2000 characters are allowed');
+  p4assert.ok(M.validate(clipCase({ text: 'one' + lf + 'two' })).tracks[0].clips[0].speech.text.includes(lf), 'a line break is allowed');
+  p4assert.equal(M.validate(clipCase({ text: '' })).tracks[0].clips[0].speech.text, '', 'empty text is allowed');
+  const clipBad = [['2001 characters', { text: 'a'.repeat(2001) }], ['a tab', { text: 'a' + String.fromCharCode(9) + 'b' }],
+    ['0x1F', { text: 'a' + String.fromCharCode(0x1f) }], ['0x7F', { text: 'a' + String.fromCharCode(0x7f) }], ['lang fr', { text: 'bonjour', lang: 'fr' }],
+    ['no text', { lang: 'en' }], ['a number text', { text: 5 }], ['an extra key', { text: 'x', lang: 'en', voice: 'x' }], ['a string', 'hello']];
+  for (const [label, speech] of clipBad) p4assert.equal(code(() => M.validate(clipCase(speech))), 'E_PROJECT_SPEECH', 'clip.speech with ' + label + ' is rejected');
+
+  const onMelodic = base().p;
+  const u = M.addTrack(onMelodic, 'user-test');
+  const uc = M.createClip('user-test', 0); uc.speech = { text: 'x', lang: 'en' }; u.clips.push(uc);
+  p4assert.equal(code(() => M.validate(onMelodic)), 'E_PROJECT_SPEECH', 'speech text lives only on speech tracks');
+  const v4clip = M.create('V4'); M.addTrack(v4clip, 'audio');
+  const v4u = M.addTrack(v4clip, 'user-test');
+  const v4c = M.createClip('user-test', 0); v4c.speech = { text: 'x', lang: 'en' }; v4u.clips.push(v4c);
+  p4assert.equal(code(() => M.validate(v4clip)), 'E_PROJECT_FIELD_UNKNOWN', 'clip.speech is unknown before v5');
+  const both = base().p;
+  M.addTrack(both, 'audio').clips.push({ id: M.newID('clip'), name: 'A', start: 0, length: 1920, notes: [], controllers: [],
+    audio: { kind: 'rb338', song: Buffer.from('rb338-song').toString('base64'), mode: 'song', start: 0, end: 1920, frames: 88200 }, speech: { text: 'x', lang: 'en' } });
+  p4assert.equal(code(() => M.validate(both)), 'E_PROJECT_SPEECH', 'an audio clip cannot carry speech text');
+
+  const many = M.create('Many');
+  for (let i = 0; i < 14; i++) M.addTrack(many, 'user-test');
+  M.addTrack(many, 'speech');
+  p4assert.equal(code(() => M.addTrack(many, 'speech')), 'E_PROJECT_LIMIT', 'speech tracks count toward the 15 melodic tracks');
+}
+
 async function p4Arrange() {
   p4I18n();
+  p4Model();
   // p4Arrange: later plan 4 tasks add their checks above this line.
 }
 

@@ -279,11 +279,64 @@
 
     function assertInstrument(value, version = 3) {
         if (value === 'audio' && version >= 4) return value;
+        if (value === 'speech') {
+            if (version >= 5) return value;
+            throw error('E_PROJECT_VERSION', 'Speech tracks require project version 5.');
+        }
         if (typeof value !== 'string' || !ID_PATTERN.test(value)
             || !(USER_INSTRUMENT.test(value) || instrumentIds().has(value))) {
             throw error('E_PROJECT_INSTRUMENT', `Unknown Synth Studio instrument: ${String(value)}.`);
         }
         return value;
+    }
+
+    // Retro Speech (plan 4): project version 5 adds speech tracks (track.speech, the voice) and the
+    // text their clips sing (clip.speech). Every speech failure is E_PROJECT_SPEECH.
+    const SPEECH_CHIPS = Object.freeze(['ti99', 'sc01', 'al2']);
+    const SPEECH_DEFAULTS = Object.freeze({ chip: 'al2', speed: 1, glide: 0.03, vibratoDepth: 0.15, vibratoRate: 5.5, clock: 0 });
+    const SPEECH_TEXT_MAX = 2000;
+    const speechKeys = ['chip', 'speed', 'glide', 'vibratoDepth', 'vibratoRate', 'clock'];
+    const isSpeechTrack = track => !!track && track.instrument === 'speech';
+
+    function speechError(message) { return error('E_PROJECT_SPEECH', message); }
+    function speechObject(value, label, keys) {
+        try { return plainObject(value, label, keys); }
+        catch (cause) { throw speechError(cause.message); }
+    }
+    function speechNumber(value, label, min, max, integer = false) {
+        if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max || (integer && !Number.isInteger(value))) {
+            throw speechError(`${label} must be ${integer ? 'an integer' : 'a number'} from ${min} to ${max}.`);
+        }
+        return value;
+    }
+    function normalizedSpeech(source) {
+        const speech = speechObject(source, 'track.speech', speechKeys);
+        for (const key of speechKeys) {
+            if (!Object.prototype.hasOwnProperty.call(speech, key)) throw speechError(`track.speech.${key} is required.`);
+        }
+        if (!SPEECH_CHIPS.includes(speech.chip)) throw speechError('track.speech.chip must be ti99, sc01 or al2.');
+        return {
+            chip: speech.chip,
+            speed: speechNumber(speech.speed, 'track.speech.speed', 0.5, 2),
+            glide: speechNumber(speech.glide, 'track.speech.glide', 0, 0.5),
+            vibratoDepth: speechNumber(speech.vibratoDepth, 'track.speech.vibratoDepth', 0, 1),
+            vibratoRate: speechNumber(speech.vibratoRate, 'track.speech.vibratoRate', 1, 10),
+            clock: speechNumber(speech.clock, 'track.speech.clock', -12, 12, true)
+        };
+    }
+    function normalizedSpeechClip(source) {
+        const speech = speechObject(source, 'clip.speech', ['text', 'lang']);
+        if (!Object.prototype.hasOwnProperty.call(speech, 'text')) throw speechError('clip.speech.text is required.');
+        if (typeof speech.text !== 'string' || speech.text.length > SPEECH_TEXT_MAX) {
+            throw speechError(`clip.speech.text must be a string of at most ${SPEECH_TEXT_MAX} characters.`);
+        }
+        for (let i = 0; i < speech.text.length; i++) {
+            const c = speech.text.charCodeAt(i);
+            if ((c < 0x20 && c !== 0x0a) || c === 0x7f) throw speechError('clip.speech.text must not contain control characters other than line breaks.');
+        }
+        const lang = speech.lang === undefined ? 'en' : speech.lang;
+        if (lang !== 'en' && lang !== 'de') throw speechError('clip.speech.lang must be en or de.');
+        return { text: speech.text, lang };
     }
 
     function isDrumInstrument(value) {
@@ -334,8 +387,8 @@
         return kind === 'sid' ? { kind, song, subtune, start, end, frames } : { kind, song, mode, start, end, frames };
     }
 
-    function normalizedClip(source, ids, totals, allowAudio = true) {
-        const clip = plainObject(source, 'clip', allowAudio ? [...clipKeys, 'audio'] : clipKeys);
+    function normalizedClip(source, ids, totals, allowAudio = true, allowSpeech = true) {
+        const clip = plainObject(source, 'clip', [...clipKeys, ...(allowAudio ? ['audio'] : []), ...(allowSpeech ? ['speech'] : [])]);
         const result = {
             id: id(required(clip, 'id', 'clip'), 'clip.id', ids),
             name: text(required(clip, 'name', 'clip'), 'clip.name'),
@@ -345,6 +398,8 @@
             controllers: []
         };
         if (clip.audio !== undefined) result.audio = normalizedAudio(clip.audio);
+        if (clip.speech !== undefined) result.speech = normalizedSpeechClip(clip.speech);
+        if (result.audio && result.speech) throw error('E_PROJECT_SPEECH', 'An audio clip cannot carry speech text.');
         if (result.start + result.length > MAX_TICK) throw error('E_PROJECT_TICK', 'clip.start + clip.length exceeds the timeline limit.');
 
         const notes = list(required(clip, 'notes', 'clip'), 'clip.notes', MAX_EVENTS);
@@ -491,7 +546,7 @@
         }
         const project = plainObject(source, 'project', ['version', 'name', 'tempo', 'ppq', 'beatsPerBar', 'loop', 'tracks', 'harmony', 'scenes', 'master']);
         const version = required(project, 'version', 'project');
-        if (![1, 2, 3, 4].includes(version)) throw error('E_PROJECT_VERSION', 'Only Synth Studio project versions 1, 2, 3 and 4 are supported.');
+        if (![1, 2, 3, 4, 5].includes(version)) throw error('E_PROJECT_VERSION', 'Only Synth Studio project versions 1, 2, 3, 4 and 5 are supported.'); // v5: Retro Speech
         if (version === 1 && ('harmony' in project || 'scenes' in project)) throw error('E_PROJECT_FIELD_UNKNOWN', 'Version 1 does not support harmony or scenes.');
         if (version < 3 && 'master' in project) throw error('E_PROJECT_FIELD_UNKNOWN', 'The master strip requires project version 3.');
         const result = {
@@ -528,7 +583,8 @@
         }
         if (version >= 3) result.master = normalizedMaster(required(project, 'master', 'project'));
         result.tracks = tracks.map(sourceTrack => {
-            const trackKeysV = version >= 3 ? [...trackKeys,'automation','fx'] : version === 2 ? [...trackKeys,'automation'] : trackKeys;
+            if (version < 5 && sourceTrack && sourceTrack.instrument === 'speech') throw error('E_PROJECT_VERSION', 'Speech tracks require project version 5.');
+            const trackKeysV = version >= 5 ? [...trackKeys,'automation','fx','speech'] : version >= 3 ? [...trackKeys,'automation','fx'] : version === 2 ? [...trackKeys,'automation'] : trackKeys;
             const track = plainObject(sourceTrack, 'track', trackKeysV);
             const params = plainObject(required(track, 'params', 'track'), 'track.params', version >= 3 ? paramKeysV3 : paramKeysV2);
             const clips = list(required(track, 'clips', 'track'), 'track.clips', MAX_CLIPS_PER_TRACK);
@@ -553,9 +609,10 @@
                         phaser: optionalParam(params, 'phaser', 0, 1, 0)
                     } : {})
                 },
-                clips: clips.map(sourceClip => normalizedClip(sourceClip, ids, totals, version >= 4)),
+                clips: clips.map(sourceClip => normalizedClip(sourceClip, ids, totals, version >= 4, version >= 5)),
                 ...(version >= 2 ? {automation: normalizedAutomation(required(track,'automation','track'),totals,version)} : {}),
-                ...(version >= 3 ? {fx: normalizedFx(required(track,'fx','track'))} : {})
+                ...(version >= 3 ? {fx: normalizedFx(required(track,'fx','track'))} : {}),
+                ...(track.speech !== undefined ? {speech: normalizedSpeech(track.speech)} : {})
             };
         });
         for (const track of result.tracks) {
@@ -564,6 +621,10 @@
                     throw error('E_PROJECT_TYPE', 'Audio tracks hold only audio clips, and audio clips live only on audio tracks.');
                 }
             }
+        }
+        for (const track of result.tracks) {
+            if (isSpeechTrack(track) !== !!track.speech) throw error('E_PROJECT_SPEECH', 'Speech tracks need their speech settings, and only speech tracks carry them.');
+            for (const clip of track.clips) if (clip.speech && !isSpeechTrack(track)) throw error('E_PROJECT_SPEECH', 'Speech text lives only on clips of speech tracks.');
         }
         const drumTracks = result.tracks.filter(track => isDrumInstrument(track.instrument)).length;
         if (drumTracks > 1 || result.tracks.length - drumTracks > 15) {
@@ -623,14 +684,15 @@
     }
 
     function createClip(instrument, start = 0) {
-        assertInstrument(instrument);
+        assertInstrument(instrument, instrument === 'speech' ? 5 : 3);
         return { id: randomId('clip'), name: 'Clip', start: number(start, 'clip.start', 0, MAX_TICK - BAR, true), length: BAR, notes: [], controllers: [] };
     }
 
     function addTrack(project, instrument) {
         validate(project);
-        assertInstrument(instrument, instrument === 'audio' ? 4 : project.version);
+        assertInstrument(instrument, instrument === 'audio' ? 4 : instrument === 'speech' ? 5 : project.version);
         if (instrument === 'audio' && project.version < 3) throw error('E_PROJECT_VERSION', 'Audio tracks require project version 3 or later.');
+        if (instrument === 'speech' && project.version < 3) throw error('E_PROJECT_VERSION', 'Speech tracks require project version 3 or later.');
         if (project.tracks.length >= MAX_TRACKS) throw error('E_PROJECT_LIMIT', `A project may contain at most ${MAX_TRACKS} tracks.`);
         const drums = project.tracks.filter(track => isDrumInstrument(track.instrument)).length;
         if (isDrumInstrument(instrument) ? drums >= 1 : project.tracks.length - drums >= 15) {
@@ -648,9 +710,11 @@
             params: defaultParamsFor(instrument),
             ...(project.version >= 2 ? {automation:[]} : {}),
             ...(project.version >= 3 ? {fx:{inserts:defaultInsertsFor(instrument)}} : {}),
-            clips: []
+            clips: [],
+            ...(instrument === 'speech' ? {speech: {...SPEECH_DEFAULTS}} : {})
         };
-        if (instrument === 'audio') project.version = 4;
+        if (instrument === 'audio') project.version = Math.max(project.version, 4);
+        if (instrument === 'speech') project.version = 5;
         project.tracks.push(track);
         return track;
     }
@@ -784,5 +848,5 @@
         };
     }
 
-    return { PPQ, BAR, SCALES, newID: randomId, create, validate, upgrade, addTrack, defaultParamsFor, defaultInsertsFor, createClip, patterns, patternById, demo, template, events, endTick, clone, cloneClip, history, FX_TYPES, MASTER_DEFAULTS, MAX_INSERTS, insertSpec };
+    return { PPQ, BAR, SCALES, newID: randomId, create, validate, upgrade, addTrack, defaultParamsFor, defaultInsertsFor, createClip, patterns, patternById, demo, template, events, endTick, clone, cloneClip, history, FX_TYPES, MASTER_DEFAULTS, MAX_INSERTS, insertSpec, SPEECH_CHIPS, SPEECH_DEFAULTS, SPEECH_TEXT_MAX, isSpeechTrack };
 });
