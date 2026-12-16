@@ -144,52 +144,158 @@ the editor and embedded in the exported page. No AI provider is needed.
 Edit the blocks and change the sample contact links, dates and prices
 before publishing.
 
-Drag a block to the insertion line
-or click its tile. For a multi-column layout, drop content into a column or
-select its numbered slot and click the next block. Use the handle to reorder
-blocks, or use the arrow buttons. Click the text on the page to edit it.
-The properties panel changes spacing, colors, links and images. Select the
-page settings to change the title, description, language, palette, body
-font, heading font and width.
+Open **Blocks** for the element palette and the section library. Click an
+element tile to insert it. In a selected free section it lands on a free
+spot. In a selected column it goes into that column. Otherwise it goes into
+a new free section after the current section. Drag a tile instead to place
+it exactly. A ghost at real size follows the pointer and snaps as described
+below.
+
+The section library holds 23 ready-made sections in eight categories: Hero,
+About, Services, Gallery, Testimonials, Prices, FAQ & contact and Call to
+action. Use the category chips or the search field to narrow the list.
+Each tile shows a live thumbnail in the page colors and fonts. Click a tile
+to add the section after the current one, or drag the tile to a section
+boundary. The **+** button between two sections (**Add section
+here**) opens the same list at that place. Most of these sections are free
+sections with overlapping shapes and icons. They use theme colors, so they
+follow the palette of the page.
+
+A structured section (hero, image and text, banner, contact, gallery and the
+2 and 3 column rows) keeps its own layout until you change it. Select it and
+choose **Arrange freely** in the context menu, the quick bar or the section
+bar. The section becomes a free section that keeps its look, and its elements
+become free items that you can move. Dragging one element of a structured
+section converts the section and moves that element. **Undo** reverts the
+conversion.
+
+Drag an element inside its free section to move it. It follows the pointer
+at once, and nothing else moves when you drop it. Snapping within 6 screen
+pixels aligns its edges and center with the section content edges and center,
+the top, middle and bottom of the section, the other elements and equal
+gaps. Guides and distance labels show each match. Hold Ctrl (Cmd on macOS) to
+pause snapping and Shift to keep the move on one axis. Hold Alt to duplicate:
+the copy is dragged and the original stays. Escape, a lost pointer or a
+hidden tab cancels the drag. Leaving the window does not cancel it. Hold Alt
+while hovering, without dragging, to see the distances from the selection to
+the element under the pointer or to the section edges. Drop an element on another free section to move it there,
+into a column of a 2 or 3 column row, or close to a boundary between two
+sections to create a new free section for it. Each drag is one undo step.
+Sections move with the handle in the section bar or with the layers panel.
+
+Select an element to show eight handles. The side handles change the width,
+and the height of text follows its content. The corner handles of a text
+element scale its font size with its width. Pictures keep their aspect ratio
+when you drag a corner. Hold Shift to change it. Shapes and other elements
+keep their ratio only while Shift is held. Alt resizes from the center. A
+label shows the width and height. The rotation handle turns the element. It
+snaps to 0, 90, 180 and 270 degrees when it is within 4 degrees of them, and
+Shift turns it in steps of 15 degrees. Drag the bottom edge of a free section
+to change its height. The section cannot be shorter than its lowest element.
+
+Click selects the element under the pointer. Shift-click or Ctrl-click adds
+it to the selection or removes it again. Drag on empty space to select every
+element that the rectangle touches, and press Ctrl+A to select all elements
+of the section. Ctrl+G groups the selection and Ctrl+Shift+G ungroups it. A
+group moves and selects as one. A click on a grouped element selects the whole
+group. A double-click enters the group and selects the single element, and a
+further double-click on a text element edits it. Escape leaves the element and
+goes back to the group, and a second Escape goes to the section. With several elements selected, the
+quick bar and the **Align** menu align them to each other, and **Distribute**
+spaces three or more evenly. Ctrl+] and Ctrl+[ move an element one layer
+forward or back. Add Shift to move it to the front or the back. Ctrl+Shift+L
+locks an element. A locked element cannot be dragged on the canvas. Unlock it
+in the quick bar or in the layers panel. Arrow keys move the selection by 1
+px, and Shift with an arrow key by 10 px.
+
+Tablet and phone layouts are automatic at first. On a phone, a free section
+stacks its elements in reading order at full width. Small items such as
+icons, buttons and short labels can stay side by side. Pictures keep their
+proportions. Use the device switch in the top bar to check the layout. The
+first change to an element on the tablet or the phone (move, resize or rotate)
+stores the layout for that device and makes the section manual there. A
+message offers undo. To return a section to the automatic layout on the
+current device, choose **Back to automatic** in the inspector or in the
+context menu. Changes on one device do not move the elements on the other
+devices. Use **Visible on** in the inspector or **Hide on this device** in the
+context menu to show an element only on some devices. An element has to stay
+visible on at least one device.
+
+Fit (the default) fits the page into the window and never enlarges it above
+100 %. The zoom menu offers 50 %, 75 %, 100 % and Fit. Zoom in and out step
+through 25 % to 200 %. Ctrl with the mouse wheel zooms at the pointer. Hold
+Space and drag, or drag with the middle mouse button, to pan.
 
 Select words on the canvas to open the formatting bar. Apply bold, italic,
 underline, color or a link. Use Ctrl+B, Ctrl+I, Ctrl+U and Ctrl+K for the
 keyboard shortcuts. Clear the link field to remove a link. The reset button
 in the bar clears formatting for the selected text.
 
-Open **Outline** to find and reorder sections, including content inside
-columns. Select a block and use **Copy** and **Paste** to reuse it across
-pages in the same editor window. **Paste style** keeps the destination
-content. Ctrl+C, Ctrl+V and Ctrl+Shift+V work outside text fields.
+Open **Layers** to see the page as a tree of sections, columns, groups and
+elements. Double-click a name to rename it. The eye and lock buttons hide an
+element on the current device or lock it. Drag rows to reorder them or to
+move them into another container. Select a block and use **Copy** and
+**Paste** to reuse it across pages in the same editor window. **Paste style**
+keeps the destination content. Ctrl+C, Ctrl+V and Ctrl+Shift+V work outside
+text fields.
 
-Expand **Typography** to choose a heading level, type size and spacing.
-Use **Image** to crop and adjust the horizontal and vertical focal points.
-Check the phone preview to keep the subject visible in a narrow crop.
-Hero and split sections can use the image as a background with adjustable
-shading. **Spacing and borders** includes column
-proportions, gaps, vertical alignment, inset, border and shadow. Use
-**Mobile and tablet** to change size, padding, visibility and stacking.
-Phone rules apply up to 640 pixels of page width and tablet rules up to 960.
-Use the outline to select a section hidden at the current width. Hidden
-content is still part of the public file.
+Select a section, an element or the page to open its properties in the
+inspector. Select the page settings to change the title, description,
+language, palette, body font, heading font and width. Number fields accept
+typed values, the arrow keys and scrubbing on their label. Sliders show their
+range and unit. An empty field means automatic, and **Mixed** means that the
+selected elements differ. Color fields open a popover with the theme colors,
+the colors already used on this page, a hex field and the native picker. A
+fill can be a gradient: set the second color and the angle. **Shadow depth**
+offers none, soft, medium and strong. **Border and effects** also holds the
+border, glass effect and opacity. **Typography** offers font, weight (300 to
+900), capitals, size, line height and letter spacing.
+
+Shapes come in nine kinds, from rectangle to wave. Icons come from a built-in
+subset of the Lucide icon set. For pictures, **Aspect ratio** offers
+automatic, square, portrait, wide and landscape. Set the focal point with the
+sliders or with **Set on canvas**. Then drag the point in the picture, or use
+the arrow keys (Shift for 10 steps). Enter confirms and Esc cancels. **Mask**
+crops a picture to a circle, arch, blob or hexagon, and **Filter** offers
+grayscale, sepia, warm, contrast and soft. Hover effects (lift, grow, glow,
+dim) and entrance effects (fade, rise, from left, from right, zoom) are CSS
+only. They work in the exported page without scripts. Check the phone preview
+to keep the subject visible in a narrow crop.
+
+**Spacing and borders** holds the column proportions, gaps, vertical
+alignment (top, center, bottom or equal height), side padding, border and
+shadow. Use **Mobile and tablet** to change size, padding, visibility and
+stacking. Phone rules apply up to 640 pixels of page width and tablet rules up
+to 960. Hidden content is still part of the public file.
 
 Select a banner and choose **Center** under **Layout** to center its title
 and button. A centered banner alone in a column also sits halfway down the
 row when another column is taller. **Space apart** restores the original
 side-by-side layout.
 
-If image generation is configured, select a hero, image, image-and-text
-block or gallery slot and choose **Create with AI**. Describe the image and
-click **Generate image**. Only this action sends the description to the
-configured provider. Charges may apply. The image and prompt are saved in
-the gallery. Review the preview, enter the public alternative text and
-choose **Insert image**. Cancel or undo leaves the gallery copy intact.
-The website embeds the compressed image and its alternative text. It
-contains no gallery link or prompt. File uploads work independently.
+Select a picture and choose **Choose image** in the inspector, or **Replace
+image** in the quick bar or the context menu. The image picker has three
+sources. **Upload image** takes a PNG, JPEG or WebP file, or a file dropped
+on the dialog. The file may be up to 24 MiB. The editor turns phone photos
+upright, resizes the picture to at most 1500 pixels and stores it as WebP.
+**Images from this server** lists pictures from the server's own generated
+image and download folders. Search them or load more, and pick one.
+
+**Create with AI** appears in the picker when you fill or replace an image
+place and image generation is configured. Describe the image and click **Generate image**.
+Only this action sends the description to the configured provider. Charges
+may apply. The image and prompt are saved in the gallery. Review the preview,
+enter the public alternative text and choose **Insert image**. Cancel or undo
+leaves the gallery copy intact. The website embeds the compressed image and
+its alternative text. It contains no gallery link or prompt. File uploads
+work independently.
+
+Hero and image and text sections can use their picture as a background with
+adjustable shading (**Background image** and **Darken image**).
 
 Use Preview and the device controls to check the layout. Use Ctrl+Z to undo,
-Ctrl+Shift+Z to redo and Ctrl+S to save. The first save creates a managed
-site with an `index.html`. Use **New subpage** to start a blank page,
+Ctrl+Shift+Z or Ctrl+Y to redo and Ctrl+S to save. The first save creates a
+managed site with an `index.html`. Use **New subpage** to start a blank page,
 copy the navigation and footer or duplicate the current layout. These
 copies are independent. Check the links on each copy.
 Link buttons to another page, an anchor, a web address, email or telephone.
@@ -200,28 +306,77 @@ The editor needs no model or running container. Saving to the registry needs
 an enabled Homepage workspace and Desktop write permission. You can also
 download the current page as standalone HTML and reopen it in the builder.
 Open **Checks** for the current page or choose **Check website** to include
-the other saved pages. Select a finding to jump to it. Checks cover page
-metadata, a single main heading, example images and contacts, missing image
-descriptions, local destinations, basic text contrast and file size. Review
-image backgrounds and test external links yourself.
+the other saved pages. Select a finding to jump to it. Checks cover the page
+title and description, exactly one main heading and no skipped heading level,
+duplicate or invalid anchors, missing image descriptions, icon links without
+a label, placeholder images and example links, local destinations, basic text
+contrast, text under 12 px on the phone, elements outside the visible area and
+images above 400 KiB. Review image backgrounds and test external links
+yourself.
 
 Choose **ZIP** to download the current draft and the other saved builder
 pages together. Extract the archive and open `index.html`. The editor reads
 up to 300 top-level pages totaling 64 MiB. An unreadable or externally
 modified page stops the export. No project files are overwritten.
 
-Drag a picture from the file manager onto an existing image to replace it
-or onto an insertion line to create an image block. Review the alternative
-text after each replacement. Select **Equal height** in a multi-column row
-to line up the buttons on cards of different lengths. Uploaded
-PNG, JPEG or WebP images are resized and embedded. Keep each complete page
-within the 2 MiB revision limit. The embedded editing data is public, so
-keep sensitive information out of every field.
+Drag a picture from the file manager onto an existing picture to replace it,
+or onto a free spot or section boundary to create an image block. Review the
+alternative text after each replacement.
+
+Pictures are stored at the size they need. Uploads are resized and encoded
+before they are embedded, and the page size meter shows the page against the
+2 MiB limit. Keep each complete page within that revision limit. When the
+pictures add up to more than about 300 KiB, or the page is over half its
+limit, the checks panel offers **Optimise images** (German: "Bilder
+verkleinern"). It re-encodes the pictures on the page to the size they are
+shown at and reports how much was saved. The embedded editing data is public,
+so keep sensitive information out of every field.
+
+New images, including pictures that are dropped or pasted, start with empty
+alternative text. The checks panel asks you to fill it in. The file name of a
+dropped picture is not published.
 
 Only pages created in this editor can be reopened for visual editing. Other
 sites and externally changed files are protected. If a save reports a
 conflict, download the draft before reloading the project. Open that download
-to continue in a new site. Closing without saving discards in-memory edits.
+to continue in a new site. Closing with unsaved changes asks for confirmation
+first. The recovery copy described below stays until you save or discard it.
+
+Unsaved work is kept as a local draft in this browser. Every editor window
+keeps its own draft, and saving in one window does not delete the draft of
+another one. At most 20 drafts are stored. The draft is written about 1.5
+seconds after your last change and is kept for up to 30 days. It never leaves
+the browser. When you open the page again and the draft differs
+from the saved page, the editor shows "Unsaved version from ... found." with
+**Restore** and **Discard**. Restore loads the draft as unsaved changes. A
+draft is checked before it is used, and saving the page removes it.
+
+### Keyboard shortcuts
+
+Press **?** in the editor to see every shortcut, grouped by selecting, moving,
+editing, arranging and page view. The most important ones are:
+
+| Keys | Action |
+| --- | --- |
+| Click, Shift+click | Select, add to or remove from the selection |
+| Drag on empty space | Select several elements |
+| Enter, double-click | Edit the selected text |
+| Escape | One level up (element, section, page), then deselect |
+| Arrow keys, Shift+arrow keys | Move the selection by 1 px, or 10 px |
+| Alt+drag | Duplicate while dragging |
+| Ctrl+D, Ctrl+C, Ctrl+X, Ctrl+V | Duplicate, copy, cut, paste |
+| Ctrl+Shift+V | Paste style |
+| Ctrl+G, Ctrl+Shift+G | Group, ungroup |
+| Ctrl+], Ctrl+[ | Bring forward, send backward (with Shift: to front, to back) |
+| Ctrl+Shift+L | Lock or unlock |
+| Ctrl+A | Select all elements of the section |
+| Alt+Up, Alt+Down | Move the section or block |
+| Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+K | Bold, italic, underline, link on selected text |
+| Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y | Undo, redo |
+| Ctrl+S | Save |
+| Ctrl++, Ctrl+-, Ctrl+0 | Zoom in, zoom out, fit |
+| Space and drag | Pan |
+| Delete | Delete the selection |
 
 ### Publish a website from the page builder
 

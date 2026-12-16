@@ -178,7 +178,7 @@ Move (pointer events, 4 px threshold, 8 px for touch after a 180 ms hold):
 - Free items follow the pointer by `translate`, without layout work. Snapping within 6 screen px to: section content
   edges and centre, section top, bottom and middle, the edges and centres of other items, equal gaps. Guides are drawn
   across the aligned objects, with distance labels. Ctrl/Cmd suspends snapping. Shift locks the axis. Alt duplicates.
-  Escape, pointercancel and window blur restore everything. Auto-scroll near the stage edges runs on its own frame loop.
+  Escape, pointercancel, a lost pointer capture and a hidden tab cancel the gesture and restore everything. A window losing focus does not cancel it; it only releases the modifier keys (deliberate). Auto-scroll near the stage edges runs on its own frame loop.
 - Dropping on another free section moves the item there. Dropping in a column puts it into the column at the insertion line.
   Dropping on a boundary between sections (10 screen px zone) or below the last section creates a new free section.
   Dropping on a convertible structured section converts that section and places the item at the drop point.
