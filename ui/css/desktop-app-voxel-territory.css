@@ -221,6 +221,7 @@
 }
 .vt-game .vt-music::before {
     content: '';
+    pointer-events: none;
     width: 14px;
     height: 14px;
     background: currentColor;
