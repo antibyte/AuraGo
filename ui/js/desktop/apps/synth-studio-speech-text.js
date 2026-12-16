@@ -277,7 +277,9 @@
             while (g < left.coda.length && left.coda[g] === 'RX') g++;
             const cluster = left.coda.slice(g).concat(right.onset);
             const lead = edgeConsonants(parts[i + 1], false);
-            const keep = Math.max(0, Math.min(edgeConsonants(parts[i], true), cluster.length - (lead > 0 ? 1 : 0)));
+            // a trailing r is part of an ER / RX nucleus, not a consonant that stays left
+            const rhotic = (left.nucleus === 'ER' || left.nucleus === 'RX') && /r[^aeiouy]*$/.test(letters(parts[i])) ? 1 : 0;
+            const keep = Math.max(0, Math.min(edgeConsonants(parts[i], true) - rhotic, cluster.length - (lead > 0 ? 1 : 0)));
             left.coda = left.coda.slice(0, g).concat(cluster.slice(0, keep));
             right.onset = cluster.slice(keep);
         }
@@ -306,13 +308,19 @@
         return { source: 'nrl', phones: lexicon().nrlWord(key) };
     }
 
-    // Spec 4.2 item 4: one capital, or 2-4 capitals with no dictionary entry (German: no dictionary).
+    // German capitals read as letters although they hold a vowel; every other German word in capitals is a word.
+    const DE_LETTER_WORDS = new Set(['ABC', 'ADAC', 'AEG', 'AOK', 'ARD', 'CDU', 'CSU', 'EDV', 'EM', 'EU', 'ICE', 'KI', 'LED', 'ORF', 'SOS', 'UKW', 'USA']);
+
+    // Spec 4.2 item 4 (amended 2026-12-16): one capital (English A before a word on the same line is the article),
+    // or 2-4 capitals with no dictionary entry; German: only without a vowel letter or on DE_LETTER_WORDS.
     function spellWord(text, ctx) {
         const word = text.normalize('NFC');
         const chars = Array.from(word);
         if (!chars.length || chars.length > 4 || !/^\p{Lu}+$/u.test(word)) return null;
         const table = ctx.de ? LETTERS_DE : LETTERS_EN;
         if (chars.some((c) => !table[c])) return null;
+        if (chars.length === 1 && !ctx.de && word === 'A' && ctx.article) return null;
+        if (chars.length > 1 && ctx.de && /[aeiouy]/.test(plain(word).toLowerCase()) && !DE_LETTER_WORDS.has(word)) return null;
         if (chars.length > 1 && !ctx.de && ctx.dict && ctx.dict.lookup(plain(word).toLowerCase())) return null;
         return chars.map((c) => table[c].slice());
     }
@@ -450,8 +458,12 @@
             });
         }
 
+        // A line break in the text between two tokens (or before the first one) ends a phrase and any '_' join.
+        const hasBreak = (from, to) => /[\r\n]/.test(source.slice(from, to));
+        let seen = 0;
         for (let i = 0; i < toks.length;) {
             const t = toks[i];
+            if (hasBreak(seen, t.start)) { seq.push({ newline: true }); join = false; }
             if (t.kind === 'word') {
                 const segs = [t];
                 const mel = [0];
@@ -469,6 +481,8 @@
                     mel.push(0);
                     j = k;
                 }
+                const next = toks[j + 1];
+                ctx.article = !!next && next.kind === 'word' && !hasBreak(toks[j].end, next.start);
                 add(wordUnit(segs, mel, ctx));
                 i = j + 1;
             } else if (t.kind === 'number') { add(numberUnit(t, ctx)); i++; }
@@ -477,16 +491,20 @@
             else if (t.kind === 'mark') { seq.push({ mark: t.text }); join = false; i++; }
             else if (t.kind === 'melisma') { seq.push({ melisma: true }); join = false; i++; }
             else i++;
+            seen = toks[Math.min(i, toks.length) - 1].end;
         }
 
         const syllables = [];
+        let phraseEnd = false;
         for (const e of seq) {
+            if (e.newline) { phraseEnd = true; continue; }
             if (e.mark) { markLast(syllables, e.mark); continue; }
             if (e.melisma) {
                 if (syllables.length) syllables.push({ unit: syllables[syllables.length - 1].unit, melisma: true });
                 continue;
             }
             const s = sylsOf[e.unit][e.k];
+            if (phraseEnd) { markLast(syllables, ','); phraseEnd = false; }
             syllables.push({ unit: e.unit, onset: s.onset.slice(), nucleus: s.nucleus, coda: s.coda.slice(), stress: s.stress,
                 melisma: false, wordStart: !!s.ws, wordEnd: !!s.we, mark: null });
         }

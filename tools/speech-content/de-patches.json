@@ -13,7 +13,7 @@
     { "id": "P3g", "file": "post", "find": ["U -> ʊ / _ (::consonant::)(::consonant::)"], "replace": ["U -> ʊ / _ (::consonant::|r)(::consonant::)"], "why": "r counts as the first of two consonants for the short vowel (Morgen, hundert, Wort)" },
     { "id": "P3h", "file": "post", "find": ["Y -> ʏ / _ (::consonant::)(::consonant::)"], "replace": ["Y -> ʏ / _ (::consonant::|r)(::consonant::)"], "why": "r counts as the first of two consonants for the short vowel (Morgen, hundert, Wort)" },
     { "id": "P4", "file": "post", "find": ["d -> t / _ #"], "replace": ["n{U+0261} -> ŋ / _ #", "d -> t / _ #"], "why": "final -ng is ŋ, not ŋk: final devoicing ran first (Bewegung, Ring)" },
-    { "id": "P5a", "file": "post", "find": ["% Ichlaut and Auchlaut"], "replace": ["% Ichlaut and Auchlaut", "X -> k / _ (s)"], "why": "chs is ks even after front vowels (sechs)" },
+    { "id": "P5a", "file": "post", "find": ["% Ichlaut and Auchlaut"], "replace": ["% Ichlaut and Auchlaut", "s -> ß / X _", "X -> k / _ (ß)"], "why": "chs is ks even after front vowels (sechs); the s stays voiceless before a vowel (wechseln, wachsen, Büchse)" },
     { "id": "P5b", "file": "post", "find": ["X -> k / _ (s)", "X -> x / _"], "replace": ["X -> x / (a|aː|o|oː|ɔ|u|uː|ʊ|aʊ{U+032F}) _", "X -> ç / _"], "why": "ach-laut only after back vowels, ich-laut elsewhere (Mädchen, Milch)" },
     { "id": "P6", "file": "post", "find": ["s -> z / [^{U+0361}] _ (::vowel::)"], "replace": ["s -> z / [^{U+0361}] _ (::vowel::|ɐ|n{U+0329}|l{U+0329}|m{U+0329})"], "why": "voice s before ɐ and syllabic n, l, m too (Häuser, tausend)" },
     { "id": "P7", "file": "post", "find": ["ː -> 0 / _ (::consonant::)(::consonant::)"], "replace": ["ː -> 0 / _ (::consonant::)(::consonant::)(?!{U+0329})"], "why": "keep the length mark before a syllabic consonant (Abend)" },
@@ -36,7 +36,7 @@
       "E -> ə / (::vowel::|ɐ)({U+026A}{U+032F})?(::consonant::|r|D|ß)*(?<!v) _ lt#"
     ], "why": "unstressed er inside a word is ɐ (wandern, hundert, Kinderlied); e before l, m, n, r + vowel and before l, m, n + consonant after the first syllable is schwa (andere, Sonnenschein); i before g + vowel after the first syllable is short (Könige); the schwa before final l, m, n and before final s, t, st, ns, ls, ln, lt needs an earlier vowel in the word (Apfel, laufen, lesen, Menschen, alles, findet, wechseln; not den, dem, wem); -elt not after w (lächelt, not Welt compounds)" },
     { "id": "P15", "file": "post", "find": ["% Final devoicing"], "replace": ["d{U+0361}ʒ -> dʃ / (.) _", "d -> t / _ (ʃ|X)", "% Final devoicing"], "why": "dsch is d͡ʒ only at the word start (Dschungel), inside a word it is d + sch (Handschuh, Landschaft); d before sch or ch is t (Mädchen)" },
-    { "id": "P16", "file": "post", "find": ["X -> k / _ (s)"], "replace": ["X -> k / _ (s)", "X -> k / # _ (a|aː|o|oː|ɔ|u|uː|ʊ|l|r)"], "why": "word-initial ch before a, o, u, l, r is k (Chor, Chaos, Christ)" },
+    { "id": "P16", "file": "post", "find": ["X -> k / _ (ß)"], "replace": ["X -> k / _ (ß)", "X -> k / # _ (a|aː|o|oː|ɔ|u|uː|ʊ|l|r)"], "why": "word-initial ch before a, o, u, l, r is k (Chor, Chaos, Christ)" },
     { "id": "P17", "file": "map", "find": ["tch,t{U+0361}ʃ"], "replace": ["tch,t{U+0361}ʃ", "tsch,Dt{U+0361}ʃ", "tschr,tDʃr"], "why": "tsch is the affricate t͡ʃ, not t + ʃ, and shortens the vowel before it (Tschüss, deutsch, Gletscher); before r it is a seam t + sch (Fortschritt, Zeitschrift)" },
     { "id": "P18", "file": "map", "find": ["ck,k"], "replace": ["ck,Dk"], "why": "ck follows a short vowel; the gemination mark shortens it (Brücke, ausdrücklich)" },
     { "id": "P19", "file": "map", "find": ["gn,nj"], "replace": ["gn,{U+0261}n"], "why": "German gn is g + n, not nj (Ereignis, Gnom, Signal)" },
@@ -141,7 +141,14 @@
     "garage": "G AA0 R AA1 ZH AH0",
     "magnet": "M AA0 G N EY1 T",
     "paket": "P AA0 K EY1 T",
-    "komet": "K OW0 M EY1 T"
+    "komet": "K OW0 M EY1 T",
+    "nächste": "N EH1 XX S T AH0",
+    "nächsten": "N EH1 XX S T AH0 N",
+    "nächster": "N EH1 XX S T RX0",
+    "nächstes": "N EH1 XX S T AH0 S",
+    "höchste": "HH OE1 XX S T AH0",
+    "höchsten": "HH OE1 XX S T AH0 N",
+    "höchster": "HH OE1 XX S T RX0"
   },
   "prefixSplit": {
     "prefixes": ["ver", "zer", "ent", "emp", "be", "ge", "er"],

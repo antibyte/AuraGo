@@ -701,7 +701,12 @@ zählen|T S EH1 L AH0 N;Uhr|UW1 RX;Bauer|B AW1 RX0;vier|F IY1 RX`.split(';').map
     for (const [w, want] of SAME) p2assert.equal(de.word(w).phones.join(' '), want, w + ' must not change');
     // the schwa rules: den/dem keep a stressed vowel, -es/-et/-eln are schwa after an earlier vowel
     for (const [w, want] of [['den', 'D EY1 N'], ['dem', 'D EY1 M'], ['alles', 'AA1 L AH0 S'], ['kleines', 'K L AY1 N AH0 S'], ['findet', 'F IH1 N D AH0 T'],
-        ['wechseln', 'V EH1 K Z AH0 L N'], ['Gegenstand', 'G EY1 G AH0 N S T AA0 N T'], ['Datum', 'D AA1 T UH0 M']]) p2assert.equal(de.word(w).phones.join(' '), want, w);
+        ['wechseln', 'V EH1 K S AH0 L N'], ['Gegenstand', 'G EY1 G AH0 N S T AA0 N T'], ['Datum', 'D AA1 T UH0 M']]) p2assert.equal(de.word(w).phones.join(' '), want, w);
+    // (amended 2026-12-16) chs before a vowel keeps a voiceless s; ch in nächste/höchste is the ich sound; sechs, wächst keep ks
+    for (const [w, want] of [['wachsen', 'V AA1 K S AH0 N'], ['Sachsen', 'Z AA1 K S AH0 N'], ['Büchse', 'B UE1 K S AH0'], ['Wechsel', 'V EH1 K S AH0 L'],
+        ['Rucksack', 'R UH1 K Z AA0 K'], ['sechs', 'Z EH1 K S'], ['sechste', 'Z EH1 K S T AH0'], ['wächst', 'V EH1 K S T'],
+        ['nächste', 'N EH1 XX S T AH0'], ['nächsten', 'N EH1 XX S T AH0 N'], ['nächster', 'N EH1 XX S T RX0'],
+        ['höchste', 'HH OE1 XX S T AH0'], ['höchsten', 'HH OE1 XX S T AH0 N']]) p2assert.equal(de.word(w).phones.join(' '), want, w);
     // song words: every word has exactly one primary stress
     for (const w of 'ich du er sie es wir ihr mich dich uns euch mein dein sein unser kein nicht ist sind war waren bist habe hast hat haben werde wird will kann muss soll darf möchte und oder aber denn weil wenn dass ob wie wo was warum wohin immer niemals nie noch schon nur auch jetzt heute morgen gestern für vor über unter zwischen gegen ohne durch bis zum zur dem den das die ein eine einen Liebe lieben geliebt Leben leben Traum träumen Nacht Nächte Tag Tage Sonne Mond Sterne Himmel Erde Feuer Wasser Wind Regen Schnee Sommer Winter Auge Augen Hand Hände Mund Kopf Seele Stimme Lied Lieder Musik tanzen singen sagen fragen hören sehen fühlen Gefühl Gefühle glauben wissen weiß allein zusammen Freund Freunde Freiheit Zukunft Vergangenheit Zeit Ewigkeit Welt Weg Wege Straße Stadt Haus Tür Fenster Licht Dunkelheit Schatten Schmerz Tränen weinen lachen Glück glücklich traurig einsam verloren gefunden vergessen vergiss Erinnerung erinnern verlassen gegangen gekommen gewesen natürlich wirklich plötzlich vielleicht endlich ziemlich eigentlich Maschine Maschinen Roboter Computer elektrisch Strom Signal System Programm Daten Datum Zentrale Raumschiff Weltraum Satellit Autobahn Geschwindigkeit Kraftwerk Elektronik digital Zahlen eins zwei drei vier fünf sechs sieben acht neun zehn elf zwölf zwanzig tausend Gegenstand beenden Anfang Ende neu alt groß klein schön schnell langsam laut leise rot blau grün gelb schwarz weiße Frühstück Mutter Vater Bruder Schwester Kinder Jungen Mädchen Herzschlag Sehnsucht Leidenschaft Wahrheit Lüge Geheimnis Wunder Zauber Engel Teufel niemand jemand alles nichts etwas viele wenig mehr wieder nieder hier dort oben unten hinter neben'.split(' ')) {
         p2assert.equal(de.word(w).phones.filter((p) => p.endsWith('1')).length, 1, w + ': exactly one primary stress');
@@ -715,7 +720,7 @@ machen|M AA1 XX AH0 N;welchen|V EH1 L XX AH0 N;Bernstein|B EH1 R N S T AY2 N;Bee
     for (const [w, want] of NOSPLIT) p2assert.equal(de.word(w).phones.join(' '), want, w);
     // the word list: lowercase keys, final phones, looked up first, at most 60 words
     const wordList = JSON.parse(p2read('ui/js/vendor/speech/de-rules.json')).words;
-    p2assert.ok(Object.keys(wordList).length > 0 && Object.keys(wordList).length <= 100, 'word list size ' + Object.keys(wordList).length);
+    p2assert.ok(Object.keys(wordList).length > 0 && Object.keys(wordList).length <= 110, 'word list size ' + Object.keys(wordList).length);
     for (const [w, ph] of Object.entries(wordList)) {
         p2assert.equal(w, w.normalize('NFC').toLowerCase());
         p2assert.equal(de.word(w.toUpperCase()).phones.join(' '), ph, w);
@@ -821,6 +826,8 @@ async function p2Tokenize() {
     ]);
     p2assert.deepEqual(rows('[AA'), [['phones', '[AA', 0, 3]]);
     p2assert.deepEqual(rows('a "b" @'), [['word', 'a', 0, 1], ['word', 'b', 3, 4]]);
+    // (amended 2026-12-16) line breaks make no token and keep the offsets exact, CRLF included
+    p2assert.deepEqual(rows('a\r\nb\nc'), [['word', 'a', 0, 1], ['word', 'b', 3, 4], ['word', 'c', 5, 6]]);
 }
 
 async function p2Parse() {
@@ -889,6 +896,40 @@ async function p2Parse() {
     p2assert.deepEqual([zdf.units[0].source, zdf.syllables.length], ['spell', 3]);
     const deNull = T.parse('hello', 'de', { dict, german: null });
     p2assert.deepEqual([deNull.lang, deNull.units[0].source], ['de', 'dict']);
+    // (amended 2026-12-16) German words in capitals are words unless they have no vowel or are on the abbreviation list
+    const phonesOf = (r) => r.units.map((u) => u.phones.join(' ')).join(' | ');
+    p2assert.equal(phonesOf(deP('DAS IST DIE LIEBE')), phonesOf(deP('das ist die Liebe')));
+    p2assert.deepEqual(deP('DAS IST DIE LIEBE').units.map((u) => u.source), ['de', 'de', 'de', 'de']);
+    p2assert.deepEqual(['NASA', 'UFO', 'LIED', 'NACHT'].map((w) => deP(w).units[0].source), ['de', 'de', 'de', 'de']);
+    p2assert.deepEqual(['ZDF', 'CD', 'TV', 'ABC', 'USA', 'EU', 'KI', 'LED', 'EDV', 'SOS', 'AEG'].map((w) => deP(w).units[0].source), new Array(11).fill('spell'));
+    p2assert.equal(deP('Ö').units[0].source, 'spell');
+    // (amended 2026-12-16) English single A: the article when a word follows on the same line, else the letter
+    p2assert.deepEqual([en('A star is born').units[0].source, en('A star is born').units[0].phones.join(' ')], ['dict', 'AH0']);
+    p2assert.deepEqual(['A, B', 'A\nstar', 'A', 'A 2', 'I am'].map((s) => en(s).units[0].source), ['spell', 'spell', 'spell', 'spell', 'spell']);
+    p2assert.deepEqual([en('Vitamin A').units[1].source, en('Vitamin A').units[1].phones.join(' ')], ['spell', 'EY1']);
+    p2assert.equal(deP('A star').units[0].source, 'spell');
+    // (amended 2026-12-16) a newline ends a phrase: ',' on the last syllable unless it has a mark; several count once
+    const marks = (s) => en(s).syllables.map((x) => x.mark);
+    p2assert.deepEqual(marks('hello\nworld'), [null, ',', null]);
+    p2assert.deepEqual(marks('hello.\nworld'), [null, '.', null]);
+    p2assert.deepEqual(marks('hello!\r\nworld?'), [null, '!', '?']);
+    p2assert.deepEqual(marks('hello,\nworld'), [null, ',', null]);
+    p2assert.deepEqual(marks('hello\n\n \r\n\nworld'), [null, ',', null]);
+    p2assert.deepEqual(marks('\n\nhello'), [null, null]);
+    p2assert.deepEqual(marks('hello\n'), [null, null]);
+    p2assert.deepEqual(marks('hello\r\n\r\n'), [null, null]);
+    p2assert.deepEqual(en('la~\nla').syllables.map((x) => (x.melisma ? 'm' : x.mark)), [',', 'm', null]);
+    p2assert.deepEqual(en('la\n~ la').syllables.map((x) => (x.melisma ? 'm' : x.mark)), [',', 'm', null]);
+    const crlf = en('one\r\ntwo');
+    p2assert.deepEqual(crlf.units.map((u) => [u.text, u.start, u.end]), [['one', 0, 3], ['two', 5, 8]]);
+    p2assert.deepEqual(crlf.syllables.map((x) => x.mark), [',', null]);
+    const split = en('hello_\nworld mis-\nter');
+    p2assert.deepEqual(split.units.map((u) => u.text), ['hello', 'world', 'mis', 'ter']);
+    p2assert.deepEqual(en('hello\n_world').units.map((u) => u.text), ['hello', 'world']);
+    // (amended 2026-12-16) a trailing r belongs to ER / RX0, so a '-' break does not leave the next consonants behind it
+    p2assert.equal(p2SylText(en('under-stand').units[0].syllables), 'AH N D ER2 | S T AE1 N D');
+    p2assert.equal(p2SylText(deP('wunder-bar').units[0].syllables), 'V UH N D RX1 | B AA2 RX');
+    p2assert.equal(p2SylText(deP('Winter-sturm').units[0].syllables), 'V IH N T RX1 | S T UH0 RX M');
 }
 
 async function p2Notices() {

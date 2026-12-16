@@ -267,7 +267,7 @@ Errors use the SID codes (ARG, STATE, RANGE, crash). A handle that traps is disc
    - Loaded on first speech use with `fetch` and `DecompressionStream('gzip')`, then held per page.
 2. **Fallback.** Words not in the dictionary go through the NRL rules. They are ported to JS from Wasser's 1985 public-domain C files, `ENGLISH.C` and `PHONEME.C`.
 3. **Numbers.** Digits are spoken as English number words, for example 1984 → "nineteen eighty-four" and 2026 → "twenty twenty-six".
-4. **Spelling.** A single capital letter, or a word in capitals of up to 4 letters with no dictionary entry, is spelled out.
+4. **Spelling.** A single capital letter, or a word in capitals of up to 4 letters with no dictionary entry, is spelled out. (amended 2026-12-16) In English a single `A` is the article, from the dictionary, when a word follows it on the same line. In German a word in capitals is spelled only if it has no vowel letter (a e i o u ä ö ü y) or is on a short list of abbreviations read as letters (ABC, ADAC, AEG, AOK, ARD, CDU, CSU, EDV, EM, EU, ICE, KI, LED, ORF, SOS, UKW, USA); every other word in capitals goes through the German rules, so NASA and DAS are words and ZDF is spelled.
 
 ### 4.3 German
 
@@ -294,11 +294,12 @@ Errors use the SID codes (ARG, STATE, RANGE, crash). A handle that traps is disc
 - `~` is a melisma: that note continues the previous syllable's vowel at the new pitch.
 - `[ ... ]` is an inline phoneme group and counts as one word.
 - `.` `!` `?` `,` are kept as phrase marks for Speak mode (section 5.3). They create no note.
+- (amended 2026-12-16) A line break ends a phrase: the last syllable before it gets the mark `,` if it has no mark yet. A stronger mark stays, several line breaks in a row count once, and a line break before the first syllable or at the end of the text changes nothing. CRLF is the same as LF. A line break also ends a `_` join and a `-` break.
 
 **Syllables**
 - Each word's phones split into syllables at vowel nuclei, using maximal onset with an English onset list.
 - A syllable is onset consonants + nucleus + coda consonants.
-- The user's `-` breaks override the automatic split; between two `-` marks, the phones go to one syllable.
+- The user's `-` breaks override the automatic split; between two `-` marks, the phones go to one syllable. (amended 2026-12-16) A trailing letter r before a break belongs to an ER or RX0 nucleus, so the consonants after it go to the next syllable (under-stand, Winter-sturm).
 
 **Validation and output**
 - Unknown characters are skipped.
