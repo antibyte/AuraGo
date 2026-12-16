@@ -521,8 +521,8 @@
             const base = p.replace(/[*-]$/, '');
             if (!VOWEL_BASE.has(base)) return base;
             if (p === 'RX-') return 'RX';
+            if (i === target) return base + '1'; // also a lone schwa (ge, be, e): every word keeps one primary stress
             if (base === 'AH' && !p.endsWith('*')) return 'AH0';
-            if (i === target) return base + '1';
             return base + (p.endsWith('*') && !(forced >= 0 && i < forced) ? '2' : '0');
         });
         if (phones.unknown) res.unknown = phones.unknown.slice();

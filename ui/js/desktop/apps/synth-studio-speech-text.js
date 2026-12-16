@@ -10,6 +10,8 @@
     'use strict';
 
     const VERSION = 1;
+    const DIGITS = /^\d+$/;
+    const YEAR_DIGITS = /^\d{4}$/;
 
     // ---- phone set --------------------------------------------------------------------------------------
     const PHONES = Object.freeze(['AA', 'AE', 'AH', 'AO', 'AW', 'AY', 'B', 'CH', 'D', 'DH', 'EH', 'ER', 'EY', 'F', 'G', 'HH',
@@ -20,7 +22,8 @@
     const VOWEL_SET = new Set(VOWELS);
     const baseOf = (p) => String(p).replace(/[0-2]$/, '');
     const isVowel = (p) => VOWEL_SET.has(baseOf(p));
-    const stressOf = (p) => (/[0-2]$/.test(p) ? Number(p.slice(-1)) : 0);
+    const STRESS_DIGIT = /[0-2]$/;
+    const stressOf = (p) => (STRESS_DIGIT.test(p) ? Number(p.slice(-1)) : 0);
 
     // A phone symbol, with a stress digit 0-2 on vowels only.
     function isPhone(symbol) {
@@ -105,7 +108,7 @@
     // English year form: exactly 4 digits in 1100-1999 or 2010-2099.
     function isEnYear(n) {
         const s = String(n);
-        return /^\d{4}$/.test(s) && ((s >= '1100' && s <= '1999') || (s >= '2010' && s <= '2099'));
+        return YEAR_DIGITS.test(s) && ((s >= '1100' && s <= '1999') || (s >= '2010' && s <= '2099'));
     }
     function enYear(n) {
         const hi = Math.floor(n / 100);
@@ -116,7 +119,7 @@
     // American cardinals without "and"; a hyphen in 21..99.
     function enNumber(digits, opts) {
         const s = String(digits);
-        if (!/^\d+$/.test(s)) throw new Error('not a digit string: ' + s);
+        if (!DIGITS.test(s)) throw new Error('not a digit string: ' + s);
         if ((s.length > 1 && s[0] === '0') || s.length > 9) return Array.from(s, (d) => EN1[Number(d)]).join(' ');
         if (!(opts && opts.year === false) && isEnYear(s)) return enYear(Number(s));
         return enCardinal(Number(s));
@@ -146,12 +149,12 @@
     // German year form: exactly 4 digits in 1100-1999, read <hi>hundert<lo>.
     function isDeYear(n) {
         const s = String(n);
-        return /^\d{4}$/.test(s) && s >= '1100' && s <= '1999';
+        return YEAR_DIGITS.test(s) && s >= '1100' && s <= '1999';
     }
     // The morphemes of a German number; ' ' marks a word break (around Million/Millionen).
     function deNumberParts(digits, opts) {
         const s = String(digits);
-        if (!/^\d+$/.test(s)) throw new Error('not a digit string: ' + s);
+        if (!DIGITS.test(s)) throw new Error('not a digit string: ' + s);
         if ((s.length > 1 && s[0] === '0') || s.length > 9) return Array.from(s).flatMap((d, i) => (i ? [' ', DE1[Number(d)]] : [DE1[Number(d)]]));
         const n = Number(s);
         if (!(opts && opts.year === false) && isDeYear(s)) {
@@ -243,7 +246,6 @@
     const vowelRuns = (s) => (letters(s).match(/[aeiouy]+/g) || []).length;
     const edgeConsonants = (s, atEnd) => (atEnd ? /[^aeiouy]*$/ : /^[^aeiouy]*/).exec(letters(s))[0].length;
     const copySyl = (s) => ({ onset: s.onset.slice(), nucleus: s.nucleus, coda: s.coda.slice(), stress: s.stress });
-    const plainSyl = copySyl;
 
     // Several syllables -> one: the last nucleus is held, everything before it is onset.
     function collapse(group) {
@@ -341,7 +343,7 @@
         const grouped = words.length === 1 ? applyBreaks(syls, segs.map((s) => s.text)) : null;
         if (grouped) { syls = grouped; melAt = mel.slice(); }
         else if (syls.length) melAt[syls.length - 1] = mel.reduce((n, m) => n + m, 0);
-        const unit = { text: ctx.source.slice(start, end), start, end, source, phones: words.flat(), syllables: syls.map(plainSyl), error: null };
+        const unit = { text: ctx.source.slice(start, end), start, end, source, phones: words.flat(), syllables: syls.map(copySyl), error: null };
         return [unit, syls, melAt];
     }
 
@@ -350,7 +352,7 @@
             ? deNumberParts(t.text).filter((p) => p !== ' ').map((p) => ctx.german.word(p).phones.slice())
             : enNumber(t.text).split(/[\s-]+/).filter(Boolean).map((w) => englishWord(w, ctx.dict).phones);
         const syls = wordSyllables(words, ctx.onsets);
-        const unit = { text: t.text, start: t.start, end: t.end, source: 'number', phones: words.flat(), syllables: syls.map(plainSyl), error: null };
+        const unit = { text: t.text, start: t.start, end: t.end, source: 'number', phones: words.flat(), syllables: syls.map(copySyl), error: null };
         return [unit, syls, syls.map(() => 0)];
     }
 
@@ -395,7 +397,7 @@
             if (carry.length && syls.length) syls[syls.length - 1].coda.push(...carry);
         }
         syls.forEach((s, i) => { s.ws = i === 0; s.we = i === syls.length - 1; });
-        unit.syllables = syls.map(plainSyl);
+        unit.syllables = syls.map(copySyl);
         return [unit, syls, syls.map(() => 0)];
     }
 
@@ -425,7 +427,7 @@
         function merge(a, unit, syls, melAt) {
             const A = units[a];
             let melismas = melAt.reduce((n, m) => n + m, 0);
-            while (seq.length && seq[seq.length - 1].unit === a) if (seq.pop().melisma) melismas++;
+            while (seq.length && (seq[seq.length - 1].unit === a || seq[seq.length - 1].melisma)) if (seq.pop().melisma) melismas++;
             A.end = unit.end;
             A.text = source.slice(A.start, A.end);
             A.phones = A.phones.concat(unit.phones);
@@ -439,14 +441,16 @@
             one.ws = true;
             one.we = true;
             sylsOf[a] = [one];
-            A.syllables = [plainSyl(one)];
+            A.syllables = [copySyl(one)];
             seq.push({ unit: a, k: 0 });
             for (let m = 0; m < melismas; m++) seq.push({ melisma: true, unit: a });
         }
         function add([unit, syls, melAt]) {
             const a = units.length - 1;
-            const last = seq[seq.length - 1];
-            const joinNow = join && a >= 0 && last && last.unit === a && !last.melisma;
+            let q = seq.length;
+            while (q > 0 && seq[q - 1].melisma) q--; // melismas typed before the '_' stay after the joined syllable
+            const last = q > 0 ? seq[q - 1] : null;
+            const joinNow = join && a >= 0 && last && last.unit === a;
             join = false;
             if (joinNow) { merge(a, unit, syls, melAt); return; }
             const index = units.length;
@@ -482,7 +486,9 @@
                     j = k;
                 }
                 const next = toks[j + 1];
-                ctx.article = !!next && next.kind === 'word' && !hasBreak(toks[j].end, next.start);
+                const afterJoin = !!next && next.kind === 'join' && next.start === toks[j].end ? toks[j + 2] : null;
+                ctx.article = (!!next && next.kind === 'word' && !hasBreak(toks[j].end, next.start))
+                    || (!!afterJoin && afterJoin.kind === 'word' && afterJoin.start === next.end);
                 add(wordUnit(segs, mel, ctx));
                 i = j + 1;
             } else if (t.kind === 'number') { add(numberUnit(t, ctx)); i++; }

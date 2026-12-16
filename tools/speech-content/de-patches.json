@@ -41,7 +41,8 @@
     { "id": "P18", "file": "map", "find": ["ck,k"], "replace": ["ck,Dk"], "why": "ck follows a short vowel; the gemination mark shortens it (Brücke, ausdrücklich)" },
     { "id": "P19", "file": "map", "find": ["gn,nj"], "replace": ["gn,{U+0261}n"], "why": "German gn is g + n, not nj (Ereignis, Gnom, Signal)" },
     { "id": "P20", "file": "map", "find": ["tz,t{U+0361}s"], "replace": ["tz,Dt{U+0361}s"], "why": "tz follows a short vowel; the gemination mark shortens it (Katze, setzen, Platz)" },
-    { "id": "P21", "file": "post", "find": ["ɛnd -> n{U+0329}d / _ #"], "replace": ["ɛnd -> n{U+0329}d / (::vowel::)({U+026A}{U+032F})?(::consonant::|D)+ _ #"], "why": "the syllabic nd ending needs a syllable before it, so the stem of Verständnis stays ɛnt" }
+    { "id": "P21", "file": "post", "find": ["ɛnd -> n{U+0329}d / _ #"], "replace": ["ɛnd -> n{U+0329}d / (::vowel::)({U+026A}{U+032F})?(::consonant::|D)+ _ #"], "why": "the syllabic nd ending needs a syllable before it, so the stem of Verständnis stays ɛnt" },
+    { "id": "P22", "file": "post", "find": ["s -> z / # _"], "replace": ["sh -> ʃ / # _", "rh -> r / # _", "s -> z / # _ (::vowel::|ɐ|n{U+0329}|l{U+0329}|m{U+0329})"], "why": "a word-initial s is voiced only before a vowel (Smog, Slalom, Swing, Skelett keep s); word-initial sh is ʃ (Show, Shop, Shampoo) and word-initial rh is r (Rhein, Rhythmus); inside words the h stays (vorher, deshalb, Haushalt)" }
   ],
   "words": {
     "mond": "M OW1 N T",

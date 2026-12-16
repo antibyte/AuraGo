@@ -196,12 +196,23 @@ export function applyDePatches(texts, patchDoc) {
 }
 
 // patchDoc.words: { word: 'PH PH1 ...' } -> the same object, keys lowercase NFC, sorted, phones checked.
+// The phone set of synth-studio-speech-text.js (UMD, no browser APIs at load), so the list cannot drift from it.
+let phoneCheck = null;
+function speechPhoneCheck() {
+  if (!phoneCheck) {
+    const mod = { exports: {} };
+    new Function('module', 'exports', fs.readFileSync(path.join(ROOT, 'ui', 'js', 'desktop', 'apps', 'synth-studio-speech-text.js'), 'utf8'))(mod, mod.exports);
+    phoneCheck = mod.exports.isPhone;
+  }
+  return phoneCheck;
+}
 const WORD_PHONE = /^(?:[A-Z]+[0-2]?)(?: [A-Z]+[0-2]?)*$/;
 export function normaliseWords(words) {
-  const out = {};
+  const out = Object.create(null); // keys such as constructor must not hit Object.prototype
+  const isPhone = speechPhoneCheck();
   for (const k of Object.keys(words || {}).map((w) => w.normalize('NFC').toLowerCase()).sort()) {
     const src = Object.keys(words).find((w) => w.normalize('NFC').toLowerCase() === k);
-    if (!WORD_PHONE.test(words[src])) fail('de-patches.json: word ' + k + ' has bad phones');
+    if (!WORD_PHONE.test(words[src]) || !words[src].split(' ').every(isPhone)) fail('de-patches.json: word ' + k + ' has bad phones');
     if (k in out) fail('de-patches.json: word ' + k + ' is listed twice');
     out[k] = words[src];
   }
@@ -215,7 +226,7 @@ export function buildDeRules(files, patchDoc, commit) {
   return {
     schema: 1,
     source: 'Epitran deu-Latn (https://github.com/dmort27/epitran at ' + commit + '), MIT, Copyright (c) 2016 David Mortensen;'
-      + ' AuraGo patches P1-P21, the unstressed-prefix split, the suffix split with stressed endings and a word list (tools/speech-content/de-patches.json)',
+      + ' AuraGo patches P1-P22, the unstressed-prefix split, the suffix split with stressed endings and a word list (tools/speech-content/de-patches.json)',
     normalize: 'lowercase + NFD in; NFC out',
     map: parseEpitranMap(patched.map).map(nfc),
     pre: compileEpitranRules(files.preTxt).map(nfc),
@@ -253,7 +264,7 @@ export function textNotice(src, licences) {
     + '4. de-rules.json - German rules adapted from Epitran\n\n'
     + 'Source: https://github.com/dmort27/epitran at ' + e.commit + '\n'
     + '(' + [EPI_MAP, EPI_PRE, EPI_POST].join(', ') + ').\n'
-    + 'AuraGo modifications: patches P1-P21, the unstressed-prefix split, the suffix split with stressed endings, and a list of\n'
+    + 'AuraGo modifications: patches P1-P22, the unstressed-prefix split, the suffix split with stressed endings, and a list of\n'
     + 'common words with fixed pronunciations, listed in tools/speech-content/de-patches.json.\n'
     + licenceMarker('LICENSE.txt', epitranLicencePin(e)) + lic(licences.epitran)
     + '\n'
@@ -368,7 +379,7 @@ async function buildCmudict(c) {
 // The epitran build also writes NOTICE.txt sections 3-5, which cover all three text groups.
 async function buildEpitran(e) {
   const src = withGroup('epitran', e);
-  const { cmudict: c, nrl: n } = src;
+  const { cmudict: c } = src;
   const patchDoc = readPatches(e);
   const cmuLicence = await fetchVerified(c.license.url, c.license.sha256, c.license.bytes, cachePath('cmudict', 'LICENSE'));
   const got = new Map();

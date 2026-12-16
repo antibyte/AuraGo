@@ -355,7 +355,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 **Epitran German rules.** `ui/js/vendor/speech/de-rules.json` is compiled from Epitran's `deu-Latn`
 map and rule files (https://github.com/dmort27/epitran at commit
-d917be7eebbc40a113a55c927103650a8e3f2e2d), with AuraGo's patches P1-P21, the unstressed-prefix
+d917be7eebbc40a113a55c927103650a8e3f2e2d), with AuraGo's patches P1-P22, the unstressed-prefix
 split, the suffix split with stressed endings and a list of common words with fixed pronunciations,
 all listed in `tools/speech-content/de-patches.json`. The rule engine in
 `ui/js/desktop/apps/synth-studio-speech-lexicon.js` follows Epitran's `rules.py` and `simple.py` at

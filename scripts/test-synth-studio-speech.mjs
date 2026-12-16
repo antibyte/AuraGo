@@ -542,11 +542,16 @@ async function p2BuildUnits() {
     p2assert.throws(() => B.compileEpitranRules('(?P<sw1>a)(?P<sw2>b) -> 0 / _'), /metathesis/);
     p2assert.deepEqual(B.parseEpitranMap('Orth,Phon\r\nsch,Dʃ\r\na,A'), [['sch', 'Dʃ'], ['a', 'A']]);
     p2assert.throws(() => B.parseEpitranMap('Orth,Phon\na,A\na,B\n'), /one-to-many/);
+    // (amended 2026-12-16) R6: keys like constructor work; R12: every phone of a word-list entry is in the phone set
+    p2assert.deepEqual(Object.entries(B.normaliseWords({ Constructor: 'K AO1 N', toString: 'T EH1 S T' })), [['constructor', 'K AO1 N'], ['tostring', 'T EH1 S T']]);
+    p2assert.throws(() => B.normaliseWords({ foo: 'F QQ1' }), /bad phones/);
+    p2assert.throws(() => B.normaliseWords({ foo: 'F AA1 K1' }), /bad phones/);
+    p2assert.throws(() => B.normaliseWords({ Foo: 'F UW1', foo: 'F UW1' }), /listed twice/);
     // patches: whole lines, exactly once, in file order
     const doc = JSON.parse(p2read('tools/speech-content/de-patches.json'));
     p2assert.deepEqual(doc.patches.map((p) => p.id), ['P1', 'P2', 'P3a', 'P3b', 'P3c', 'P3d', 'P3e', 'P3f', 'P3g', 'P3h',
         'P4', 'P5a', 'P5b', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11', 'P12a', 'P12b', 'P13', 'P14a', 'P15', 'P16', 'P17', 'P18', 'P19',
-        'P20', 'P21']);
+        'P20', 'P21', 'P22']);
     p2assert.deepEqual(doc.prefixSplit.prefixes, ['ver', 'zer', 'ent', 'emp', 'be', 'ge', 'er']);
     p2assert.throws(() => B.applyDePatches({ map: 'Orth,Phon\na,A\n', post: '' }, doc), /P1 matched 0 times/);
     const tiny = { schema: 1, patches: [{ id: 'T1', file: 'post', find: ['b -> p / _ #'], replace: ['b -> p / _ #', 'n{U+0261} -> ŋ / _ #'] }] };
@@ -615,6 +620,11 @@ async function p2Dictionary() {
     p2assert.deepEqual([header.phones[0], header.phones[68]], ['AA0', 'ZH']);
     p2assert.equal(body.length, 1224873);
     p2assert.throws(() => Lex.CMUD.decode(raw.subarray(0, raw.length - 1)), /length mismatch/);
+    // (amended 2026-12-16) R13: decode rejects a bad magic, version and flags
+    const patched = (at, value) => { const c = Buffer.from(raw); c[at] = value; return c; };
+    p2assert.throws(() => Lex.CMUD.decode(patched(0, 0x58)), /bad magic/);
+    p2assert.throws(() => Lex.CMUD.decode(patched(4, 2)), /unsupported version/);
+    p2assert.throws(() => Lex.CMUD.decode(patched(5, 1)), /unsupported flags/);
     const dict = await p2Dict();
     p2assert.deepEqual([dict.count, dict.version], [126052, 'cmud1']);
     p2assert.deepEqual(dict.lookup('hello'), ['HH', 'AH0', 'L', 'OW1']);
@@ -707,18 +717,33 @@ zählen|T S EH1 L AH0 N;Uhr|UW1 RX;Bauer|B AW1 RX0;vier|F IY1 RX`.split(';').map
         ['Rucksack', 'R UH1 K Z AA0 K'], ['sechs', 'Z EH1 K S'], ['sechste', 'Z EH1 K S T AH0'], ['wächst', 'V EH1 K S T'],
         ['nächste', 'N EH1 XX S T AH0'], ['nächsten', 'N EH1 XX S T AH0 N'], ['nächster', 'N EH1 XX S T RX0'],
         ['höchste', 'HH OE1 XX S T AH0'], ['höchsten', 'HH OE1 XX S T AH0 N']]) p2assert.equal(de.word(w).phones.join(' '), want, w);
+    // (amended 2026-12-16) R2: a word-initial s before a consonant stays voiceless; st and sp stay SH
+    for (const [w, want] of [['Smog', 'S M OW1 K'], ['Slalom', 'S L AA1 L OW2 M'], ['Snob', 'S N OW1 P'], ['Swing', 'S V IH1 NG'],
+        ['Skelett', 'S K EY1 L EH0 T'], ['stehen', 'SH T EY1 AH0 N'], ['Sport', 'SH P AO1 RX T'], ['Sonne', 'Z AO1 N AH0'], ['sagen', 'Z AA1 G AH0 N']]) {
+        p2assert.equal(de.word(w).phones.join(' '), want, w);
+    }
+    // R3: word-initial rh is r and sh is sh; inside words the h stays
+    for (const [w, want] of [['Rhein', 'R AY1 N'], ['Rhythmus', 'R UE1 T M UH0 S'], ['Show', 'SH OW1'], ['Shop', 'SH OW1 P'], ['Shampoo', 'SH AA1 M P OW2'],
+        ['vorher', 'F OW1 R HH RX0'], ['hierher', 'HH IY1 R HH RX0'], ['Vorhang', 'F OW1 R HH AA0 NG'], ['unterhalten', 'UH1 N T EY2 R HH AA0 L T AH0 N'],
+        ['deshalb', 'D EY1 S HH AA0 L P'], ['Haushalt', 'HH AW1 S HH AA0 L T'], ['Gasherd', 'G AA1 S HH EH0 RX T']]) {
+        p2assert.equal(de.word(w).phones.join(' '), want, w);
+    }
+    // R1: a word that is only a schwa still has its one primary stress; prefixes inside words stay AH0
+    for (const w of ['ge', 'be', 'e']) p2assert.equal(de.word(w).phones.join(' ').split(' ').filter((p) => p.endsWith('1')).length, 1, w);
+    p2assert.equal(de.word('gesagt').phones[1], 'AH0');
+    p2assert.equal(de.word('Bewegung').phones[1], 'AH0');
     // song words: every word has exactly one primary stress
-    for (const w of 'ich du er sie es wir ihr mich dich uns euch mein dein sein unser kein nicht ist sind war waren bist habe hast hat haben werde wird will kann muss soll darf möchte und oder aber denn weil wenn dass ob wie wo was warum wohin immer niemals nie noch schon nur auch jetzt heute morgen gestern für vor über unter zwischen gegen ohne durch bis zum zur dem den das die ein eine einen Liebe lieben geliebt Leben leben Traum träumen Nacht Nächte Tag Tage Sonne Mond Sterne Himmel Erde Feuer Wasser Wind Regen Schnee Sommer Winter Auge Augen Hand Hände Mund Kopf Seele Stimme Lied Lieder Musik tanzen singen sagen fragen hören sehen fühlen Gefühl Gefühle glauben wissen weiß allein zusammen Freund Freunde Freiheit Zukunft Vergangenheit Zeit Ewigkeit Welt Weg Wege Straße Stadt Haus Tür Fenster Licht Dunkelheit Schatten Schmerz Tränen weinen lachen Glück glücklich traurig einsam verloren gefunden vergessen vergiss Erinnerung erinnern verlassen gegangen gekommen gewesen natürlich wirklich plötzlich vielleicht endlich ziemlich eigentlich Maschine Maschinen Roboter Computer elektrisch Strom Signal System Programm Daten Datum Zentrale Raumschiff Weltraum Satellit Autobahn Geschwindigkeit Kraftwerk Elektronik digital Zahlen eins zwei drei vier fünf sechs sieben acht neun zehn elf zwölf zwanzig tausend Gegenstand beenden Anfang Ende neu alt groß klein schön schnell langsam laut leise rot blau grün gelb schwarz weiße Frühstück Mutter Vater Bruder Schwester Kinder Jungen Mädchen Herzschlag Sehnsucht Leidenschaft Wahrheit Lüge Geheimnis Wunder Zauber Engel Teufel niemand jemand alles nichts etwas viele wenig mehr wieder nieder hier dort oben unten hinter neben'.split(' ')) {
+    for (const w of 'ge be e ich du er sie es wir ihr mich dich uns euch mein dein sein unser kein nicht ist sind war waren bist habe hast hat haben werde wird will kann muss soll darf möchte und oder aber denn weil wenn dass ob wie wo was warum wohin immer niemals nie noch schon nur auch jetzt heute morgen gestern für vor über unter zwischen gegen ohne durch bis zum zur dem den das die ein eine einen Liebe lieben geliebt Leben leben Traum träumen Nacht Nächte Tag Tage Sonne Mond Sterne Himmel Erde Feuer Wasser Wind Regen Schnee Sommer Winter Auge Augen Hand Hände Mund Kopf Seele Stimme Lied Lieder Musik tanzen singen sagen fragen hören sehen fühlen Gefühl Gefühle glauben wissen weiß allein zusammen Freund Freunde Freiheit Zukunft Vergangenheit Zeit Ewigkeit Welt Weg Wege Straße Stadt Haus Tür Fenster Licht Dunkelheit Schatten Schmerz Tränen weinen lachen Glück glücklich traurig einsam verloren gefunden vergessen vergiss Erinnerung erinnern verlassen gegangen gekommen gewesen natürlich wirklich plötzlich vielleicht endlich ziemlich eigentlich Maschine Maschinen Roboter Computer elektrisch Strom Signal System Programm Daten Datum Zentrale Raumschiff Weltraum Satellit Autobahn Geschwindigkeit Kraftwerk Elektronik digital Zahlen eins zwei drei vier fünf sechs sieben acht neun zehn elf zwölf zwanzig tausend Gegenstand beenden Anfang Ende neu alt groß klein schön schnell langsam laut leise rot blau grün gelb schwarz weiße Frühstück Mutter Vater Bruder Schwester Kinder Jungen Mädchen Herzschlag Sehnsucht Leidenschaft Wahrheit Lüge Geheimnis Wunder Zauber Engel Teufel niemand jemand alles nichts etwas viele wenig mehr wieder nieder hier dort oben unten hinter neben'.split(' ')) {
         p2assert.equal(de.word(w).phones.filter((p) => p.endsWith('1')).length, 1, w + ': exactly one primary stress');
     }
     // the suffix split and the exception list
     p2assert.equal(de.word('Freundlichkeit').phones.join(' '), 'F R OY1 N T L IH0 XX K AY2 T');
     p2assert.equal(de.word('Freiheiten').phones.join(' '), 'F R AY1 HH AY2 T AH0 N');
-    // words that look split but are not (bare prefix, impossible onset, short stem): no suffix, no prefix
+    // words that look split but are not: erklingen and gelingen split off the prefix (er|klingen, ge|lingen) but get no suffix split; the rest get neither
     const NOSPLIT = `erklingen|RX0 K L IH1 NG AH0 N;gelingen|G AH0 L IH1 NG AH0 N;Schaft|SH AA1 F T;feiern|F AY1 EH0 RX N;wünschen|V UE1 N SH AH0 N;
 machen|M AA1 XX AH0 N;welchen|V EH1 L XX AH0 N;Bernstein|B EH1 R N S T AY2 N;Beere|B EY1 R AH0`.split(';').map((s) => s.trim().split('|'));
     for (const [w, want] of NOSPLIT) p2assert.equal(de.word(w).phones.join(' '), want, w);
-    // the word list: lowercase keys, final phones, looked up first, at most 60 words
+    // the word list: lowercase keys, final phones, looked up first, at most 110 words
     const wordList = JSON.parse(p2read('ui/js/vendor/speech/de-rules.json')).words;
     p2assert.ok(Object.keys(wordList).length > 0 && Object.keys(wordList).length <= 110, 'word list size ' + Object.keys(wordList).length);
     for (const [w, ph] of Object.entries(wordList)) {
@@ -837,6 +862,7 @@ async function p2Parse() {
     const german = p2De();
     const en = (s) => T.parse(s, 'en', { dict, german: null });
     const deP = (s) => T.parse(s, 'de', { dict: null, german });
+    const phones2 = (r) => r.units.map((u) => u.phones.join(' ')).join(' | ');
     const FALLBACK = { unit: -1, onset: [], nucleus: 'AA', coda: [], stress: 1, melisma: false, wordStart: true, wordEnd: true, mark: null };
     // words, units and flat syllables
     const hw = en('hello world');
@@ -896,6 +922,34 @@ async function p2Parse() {
     p2assert.deepEqual([zdf.units[0].source, zdf.syllables.length], ['spell', 3]);
     const deNull = T.parse('hello', 'de', { dict, german: null });
     p2assert.deepEqual([deNull.lang, deNull.units[0].source], ['de', 'dict']);
+    // (amended 2026-12-16) R4: a melisma before a join stays after the syllable it follows; R5: A_star is the article
+    const mj = en('hello~_world');
+    p2assert.deepEqual([mj.units.length, mj.units[0].text, mj.units[0].start, mj.units[0].end], [1, 'hello~_world', 0, 12]);
+    p2assert.deepEqual(mj.syllables.map((x) => [x.melisma, x.unit]), [[false, 0], [true, 0]]);
+    p2assert.deepEqual(en('la~_la~').syllables.map((x) => x.melisma), [false, true, true]);
+    p2assert.equal(en('A_star').units.length, 1);
+    p2assert.equal(en('A_star').units[0].phones[0], 'AH0');
+    p2assert.equal(en('A_').units[0].source, 'spell');
+    // R13: NFD text gives the same phones as NFC, with offsets of the text as given
+    const nfd = (s) => s.normalize('NFD');
+    const mad = 'M' + String.fromCodePoint(0xe4) + 'dchen sch' + String.fromCodePoint(0xf6) + 'n';
+    p2assert.equal(phones2(deP(nfd(mad))), phones2(deP(mad)));
+    p2assert.deepEqual(deP(nfd(mad)).units.map((u) => [u.start, u.end]), [[0, 8], [9, 15]]);
+    const cafe = 'caf' + String.fromCodePoint(0xe9) + ' na' + String.fromCodePoint(0xef) + 've';
+    p2assert.equal(phones2(en(nfd(cafe))), phones2(en(cafe)));
+    p2assert.deepEqual(en(nfd(cafe)).units.map((u) => [u.start, u.end]), [[0, 5], [6, 12]]);
+    // R13: every phone the fallbacks and the dictionary produce is in PHONES
+    const known = (list, what) => { for (const p of list) p2assert.ok(T.isPhone(p), what + ': ' + p); };
+    const sample = [];
+    for (let i = 0, w = 7; sample.length < 2000; i++) { w = (w * 1103515245 + 12345) % 2147483648; sample.push(String.fromCodePoint(97 + (w >> 8) % 26) + String.fromCodePoint(97 + (w >> 13) % 26) + String.fromCodePoint(97 + (w >> 4) % 26) + 'e' + String.fromCodePoint(97 + (w >> 17) % 26)); }
+    for (const w of sample) { known(Lex.nrlWord(w), 'nrl ' + w); known(german.word(w).phones, 'de ' + w); const d = dict.lookup(w); if (d) known(d, 'dict ' + w); }
+    const dr = Lex.CMUD.decode(p2gunzipSync(p2fs.readFileSync(p2path.join(P2_ROOT, 'ui', 'js', 'vendor', 'speech', 'cmudict.bin'))));
+    p2assert.ok(dr.header.phones.every((p) => T.isPhone(p)), 'every CMUD table symbol is a phone');
+    // R13: a text of 2000 characters parses
+    const long = 'hello world, la-la~ 1984! '.repeat(80).slice(0, 2000);
+    const lp = en(long);
+    p2assert.ok(lp.units.length > 300 && lp.syllables.length > 400);
+    p2assert.ok(lp.units[lp.units.length - 1].end <= 2000);
     // (amended 2026-12-16) German words in capitals are words unless they have no vowel or are on the abbreviation list
     const phonesOf = (r) => r.units.map((u) => u.phones.join(' ')).join(' | ');
     p2assert.equal(phonesOf(deP('DAS IST DIE LIEBE')), phonesOf(deP('das ist die Liebe')));

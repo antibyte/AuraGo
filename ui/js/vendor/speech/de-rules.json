@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source": "Epitran deu-Latn (https://github.com/dmort27/epitran at d917be7eebbc40a113a55c927103650a8e3f2e2d), MIT, Copyright (c) 2016 David Mortensen; AuraGo patches P1-P21, the unstressed-prefix split, the suffix split with stressed endings and a word list (tools/speech-content/de-patches.json)",
+  "source": "Epitran deu-Latn (https://github.com/dmort27/epitran at d917be7eebbc40a113a55c927103650a8e3f2e2d), MIT, Copyright (c) 2016 David Mortensen; AuraGo patches P1-P22, the unstressed-prefix split, the suffix split with stressed endings and a word list (tools/speech-content/de-patches.json)",
   "normalize": "lowercase + NFD in; NFC out",
   "map": [
     ["a","A"],
@@ -185,7 +185,9 @@
     ["(?<X>(A|Æ|E|I|O|Ø|U|Y|a|aː|e|eː|ɛ|ɛː|i|iː|ɪ|o|oː|ɔ|u|uː|ʊ|y|yː|ʏ|ø|øː|œ|aʊ̯|oɪ̯|aɪ̯|ə))(?<a>h)(?<Y>(A|Æ|E|I|O|Ø|U|Y|a|aː|e|eː|ɛ|ɛː|i|iː|ɪ|o|oː|ɔ|u|uː|ʊ|y|yː|ʏ|ø|øː|œ|aʊ̯|oɪ̯|aɪ̯|ə))",""],
     ["(?<X>)(?<a>Z)(?<Y>)","t͡s"],
     ["(?<X>^)(?<a>s)(?<Y>(t|p))","ʃ"],
-    ["(?<X>^)(?<a>s)(?<Y>)","z"],
+    ["(?<X>^)(?<a>sh)(?<Y>)","ʃ"],
+    ["(?<X>^)(?<a>rh)(?<Y>)","r"],
+    ["(?<X>^)(?<a>s)(?<Y>(A|Æ|E|I|O|Ø|U|Y|a|aː|e|eː|ɛ|ɛː|i|iː|ɪ|o|oː|ɔ|u|uː|ʊ|y|yː|ʏ|ø|øː|œ|aʊ̯|oɪ̯|aɪ̯|ə|ɐ|n̩|l̩|m̩))","z"],
     ["(?<X>[^͡])(?<a>s)(?<Y>(A|Æ|E|I|O|Ø|U|Y|a|aː|e|eː|ɛ|ɛː|i|iː|ɪ|o|oː|ɔ|u|uː|ʊ|y|yː|ʏ|ø|øː|œ|aʊ̯|oɪ̯|aɪ̯|ə|ɐ|n̩|l̩|m̩))","z"],
     ["(?<X>)(?<a>ß)(?<Y>)","s"],
     ["(?<X>)(?<a>KS)(?<Y>)","ks"],
