@@ -2930,6 +2930,428 @@ async function p5Strip(d) {
   console.log('    p5Strip ok');
 }
 
+async function p5PanelModule(d) {
+  const { assert, umd, read } = d;
+  const P = umd('ui/js/desktop/apps/synth-studio-speech.js');
+  const V = umd('ui/js/desktop/apps/synth-studio-speech-voice.js');
+  const Model = umd('ui/js/desktop/apps/synth-studio-model.js');
+  for (const name of ['create', 'readFree', 'sanitizeText']) assert.equal(typeof P[name], 'function', 'SynthStudioSpeech.' + name);
+  assert.equal(P.FREE_KEY, 'aurago:synth-studio:speech:free');
+  assert.equal(P.PRESETS[0].id, 'greeting');
+  assert.equal(new Set(P.PRESETS.map(p => p.id)).size, P.PRESETS.length, 'preset ids are unique');
+  for (const p of P.PRESETS) {
+    assert.ok(p.lang === 'en' || p.lang === 'de', 'preset ' + p.id + ' has a language');
+    assert.equal(P.sanitizeText(p.text), p.text, 'preset ' + p.id + ' is clean text');
+  }
+  const ch = n => String.fromCodePoint(n);
+  assert.equal(P.sanitizeText('a' + ch(9) + 'b' + ch(13) + ch(10) + 'c' + ch(7) + 'd' + ch(127)), 'a b' + ch(10) + 'cd', 'tab to space, CR and control characters dropped, LF kept');
+  assert.equal(P.sanitizeText('x'.repeat(2100)).length, 2000);
+  const store = value => ({ data: value, getItem() { return this.data; }, setItem(_key, v) { this.data = v; } });
+  assert.deepEqual(P.readFree(store(null)), { text: P.PRESETS[0].text, lang: 'en', voice: Model.SPEECH_DEFAULTS }, 'defaults: the greeting, English, the model voice');
+  assert.deepEqual(P.readFree(store('{not json')), P.readFree(store(null)), 'a corrupt entry falls back to the defaults');
+  globalThis.SynthStudioSpeechVoice = V;
+  try {
+    const saved = P.readFree(store(JSON.stringify({ text: 'hi' + ch(7), lang: 'xx', voice: { chip: 'ti99', speed: 7 } })));
+    assert.deepEqual(saved, { text: 'hi', lang: 'en', voice: { ...Model.SPEECH_DEFAULTS, chip: 'ti99', speed: 2 } }, 'a stored entry is cleaned');
+  } finally {
+    delete globalThis.SynthStudioSpeechVoice;
+  }
+  const css = read('ui/css/desktop-app-synth-studio-speech.css');
+  assert.ok(css.includes('/* ---- plan 5: Speech tab ---- */'), 'the CSS has the plan 5 section');
+  for (const rule of [
+    '.ss-app[data-mode=speech] :is(.ss-workspace, .ss-transport, .ss-master-panel, .ss-midi-panel) { display: none !important; }',
+    '.ss-app .ss-rs-workbench { display: none; }',
+    '.ss-app[data-mode=speech] .ss-rs-workbench:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: auto; }'
+  ]) assert.ok(css.includes(rule), 'speech CSS has the mode rule ' + rule);
+  console.log('    p5PanelModule ok');
+}
+
+// A small fake DOM for the panel: it parses the generated markup, knows tag, class and attribute selectors
+// (no combinators), dispatches capture and bubble events and has a fake clock.
+function p5FakeDom() {
+  const unesc = s => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  const kebab = k => 'data-' + k.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
+  const VOID = new Set(['input', 'br', 'img']);
+  const SEL = /^(?:([a-zA-Z][\w-]*)|\.([\w-]+)|\[([^\]=\s]+)(?:=(?:"([^"]*)"|([^\]]*)))?\])/;
+  const parseSel = sel => sel.split(',').map(s => s.trim()).filter(Boolean).map(part => {
+    const c = { tag: '', classes: [], attrs: [] };
+    for (let rest = part; rest;) {
+      const m = SEL.exec(rest);
+      if (!m) throw new Error('fake DOM: selector ' + part);
+      if (m[1]) c.tag = m[1].toLowerCase();
+      else if (m[2]) c.classes.push(m[2]);
+      else c.attrs.push([m[3], m[4] !== undefined ? m[4] : m[5] !== undefined ? m[5] : null]);
+      rest = rest.slice(m[0].length);
+    }
+    return c;
+  });
+  const hits = (el, list) => el.nodeType === 1 && list.some(c => (!c.tag || el.localName === c.tag) && c.classes.every(x => el.classList.contains(x)) && c.attrs.every(([n, v]) => el.attrs.has(n) && (v === null || el.attrs.get(n) === v)));
+
+  class Target {
+    constructor() { this.listeners = []; this.parentNode = null; }
+    addEventListener(type, fn, opts) {
+      const entry = { type, fn, capture: opts === true || !!(opts && opts.capture) };
+      this.listeners.push(entry);
+      if (opts && opts.signal) opts.signal.addEventListener('abort', () => { this.listeners = this.listeners.filter(x => x !== entry); }, { once: true });
+    }
+    removeEventListener(type, fn) { this.listeners = this.listeners.filter(x => x.type !== type || x.fn !== fn); }
+  }
+  const win = new Target();
+  const doc = new Target();
+  doc.defaultView = win;
+  doc.parentNode = win;
+
+  const clock = { now: 0, id: 0, list: [] };
+  const timers = {
+    setTimeout(fn, ms) { const id = ++clock.id; clock.list.push({ id, fn, at: clock.now + (Number(ms) || 0) }); return id; },
+    clearTimeout(id) { clock.list = clock.list.filter(t => t.id !== id); },
+    advance(ms) {
+      const end = clock.now + ms;
+      for (;;) {
+        const due = clock.list.filter(t => t.at <= end).sort((a, b) => a.at - b.at || a.id - b.id)[0];
+        if (!due) break;
+        clock.list = clock.list.filter(t => t !== due);
+        clock.now = Math.max(clock.now, due.at);
+        due.fn();
+      }
+      clock.now = end;
+    },
+    pending() { return clock.list.length; }
+  };
+
+  function dispatch(target, type, init = {}) {
+    const path = [];
+    for (let n = target; n; n = n.parentNode) path.push(n);
+    const e = { type, target, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {}, detail: 0, button: 0, repeat: false, isComposing: false, ...init };
+    const run = (node, capture) => { for (const l of [...node.listeners]) if (l.type === type && l.capture === capture) { e.currentTarget = node; l.fn.call(node, e); } };
+    for (const n of [...path].reverse()) run(n, true);
+    for (const n of path) run(n, false);
+    return e;
+  }
+
+  class El extends Target {
+    constructor(tag) {
+      super();
+      this.nodeType = 1;
+      this.localName = tag;
+      this.tagName = tag.toUpperCase();
+      this.attrs = new Map();
+      this.children = [];
+      this.ownerDocument = doc;
+      this._value = '';
+      this.selectionStart = 0;
+      this.selectionEnd = 0;
+      const self = this;
+      this.dataset = new Proxy({}, {
+        get: (_, k) => (typeof k === 'string' && self.attrs.has(kebab(k)) ? self.attrs.get(kebab(k)) : undefined),
+        set: (_, k, v) => { self.attrs.set(kebab(k), String(v)); return true; }
+      });
+      this.classList = {
+        contains: c => (self.attrs.get('class') || '').split(/\s+/).includes(c),
+        add: c => { if (!self.classList.contains(c)) self.attrs.set('class', ((self.attrs.get('class') || '') + ' ' + c).trim()); },
+        remove: c => self.attrs.set('class', (self.attrs.get('class') || '').split(/\s+/).filter(x => x && x !== c).join(' ')),
+        toggle: (c, force) => { const on = force === undefined ? !self.classList.contains(c) : !!force; if (on) self.classList.add(c); else self.classList.remove(c); return on; }
+      };
+    }
+    get value() { return this._value; }
+    set value(v) { this._value = String(v); }
+    get isConnected() { let n = this; while (n.parentNode) n = n.parentNode; return n === win; }
+    get className() { return this.attrs.get('class') || ''; }
+    get type() { return this.attrs.get('type') || ''; }
+    get isContentEditable() { return false; }
+    get textContent() { return this.children.map(c => (c.nodeType === 3 ? c.text : c.textContent)).join(''); }
+    set textContent(v) { this.children.forEach(c => { c.parentNode = null; }); this.children = v === '' ? [] : [{ nodeType: 3, text: String(v), parentNode: this }]; }
+    set innerHTML(html) {
+      this.children.forEach(c => { c.parentNode = null; });
+      this.children = [];
+      const stack = [this];
+      const re = /<!--[\s\S]*?-->|<\/([a-zA-Z0-9]+)\s*>|<([a-zA-Z][a-zA-Z0-9]*)((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*\/?>|([^<]+)/g;
+      for (let m; (m = re.exec(String(html)));) {
+        const top = stack[stack.length - 1];
+        if (m[1]) { if (stack.length > 1) stack.pop(); continue; }
+        if (m[4] !== undefined) { top.children.push({ nodeType: 3, text: unesc(m[4]), parentNode: top }); continue; }
+        if (m[2] === undefined) continue;
+        const el = new El(m[2].toLowerCase());
+        for (const a of m[3].matchAll(/([^\s=]+)(?:="([^"]*)")?/g)) el.attrs.set(a[1], a[2] === undefined ? '' : unesc(a[2]));
+        if (el.attrs.has('value')) el._value = el.attrs.get('value');
+        el.parentNode = top;
+        top.children.push(el);
+        if (!VOID.has(el.localName) && !m[0].endsWith('/>')) stack.push(el);
+      }
+    }
+    get innerHTML() { return ''; }
+    setAttribute(n, v) { this.attrs.set(n, String(v)); }
+    getAttribute(n) { return this.attrs.has(n) ? this.attrs.get(n) : null; }
+    hasAttribute(n) { return this.attrs.has(n); }
+    removeAttribute(n) { this.attrs.delete(n); }
+    toggleAttribute(n, force) { const on = force === undefined ? !this.attrs.has(n) : !!force; if (on) this.attrs.set(n, ''); else this.attrs.delete(n); return on; }
+    matches(sel) { return hits(this, parseSel(sel)); }
+    closest(sel) { const list = parseSel(sel); for (let n = this; n && n.nodeType === 1; n = n.parentNode) if (hits(n, list)) return n; return null; }
+    contains(other) { for (let n = other; n; n = n.parentNode) if (n === this) return true; return false; }
+    querySelectorAll(sel) {
+      const list = parseSel(sel), out = [];
+      const walk = n => { for (const c of n.children) if (c.nodeType === 1) { if (hits(c, list)) out.push(c); walk(c); } };
+      walk(this);
+      return out;
+    }
+    querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+    appendChild(c) { c.parentNode = this; this.children.push(c); return c; }
+    focus() {
+      const old = doc.activeElement;
+      if (old === this) return;
+      doc.activeElement = doc.body;
+      if (old && old !== doc.body) dispatch(old, 'focusout');
+      doc.activeElement = this;
+    }
+    blur() { if (doc.activeElement === this) { doc.activeElement = doc.body; dispatch(this, 'focusout'); } }
+    select() {}
+    setSelectionRange(a, b) { this.selectionStart = a; this.selectionEnd = b; }
+    setPointerCapture() {}
+    click() { dispatch(this, 'click', { detail: 1 }); }
+  }
+  for (const [prop, attr] of [['disabled', 'disabled'], ['hidden', 'hidden'], ['readOnly', 'readonly']]) {
+    Object.defineProperty(El.prototype, prop, { get() { return this.attrs.has(attr); }, set(v) { if (v) this.attrs.set(attr, ''); else this.attrs.delete(attr); } });
+  }
+  for (const [prop, attr] of [['title', 'title'], ['maxLength', 'maxlength']]) {
+    Object.defineProperty(El.prototype, prop, { get() { return this.attrs.get(attr) || ''; }, set(v) { this.attrs.set(attr, String(v)); } });
+  }
+  doc.createElement = tag => new El(tag);
+  doc.body = new El('body');
+  doc.body.parentNode = doc;
+  doc.activeElement = doc.body;
+  return { doc, win, timers, dispatch, El };
+}
+
+async function p5PanelDom(d) {
+  const { assert, umd, esc, read, vm, settle } = d;
+  const Model = umd('ui/js/desktop/apps/synth-studio-model.js');
+  const Voice = umd('ui/js/desktop/apps/synth-studio-speech-voice.js');
+  const Strip = umd('ui/js/desktop/apps/synth-studio-speech-strip.js');
+  const Keys = umd('ui/js/desktop/apps/synth-studio-speech-keys.js');
+  const source = read('ui/js/desktop/apps/synth-studio-speech.js');
+  const ALL = { ti99: true, sc01: true, al2: true };
+  const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
+  const unit = (text, start) => ({ text, start, end: start + text.length, source: 'dict', phones: ['AH0'], syllables: [{ onset: [], nucleus: 'AH', coda: [], stress: 0 }], error: null });
+
+  // One panel in a fresh sandbox. mode 'clip' selects a speech clip, 'free' edits the free text.
+  function make({ mode = 'free', statuses = [{ state: 'ready', chips: ALL }], play = () => ({ stop() {}, endTime: 1 }) } = {}) {
+    const dom = p5FakeDom();
+    const { doc, win, timers, dispatch } = dom;
+    const track = { id: 't1', name: 'Voice', instrument: 'speech', speech: { ...Model.SPEECH_DEFAULTS }, clips: [{ id: 'c1', name: 'Clip', speech: { text: 'hello', lang: 'en' } }] };
+    const st = { project: { tracks: [track] }, selection: mode === 'clip' ? { trackId: 't1', clipId: 'c1' } : {}, mutations: 0, saves: [], notices: [], plays: [], befores: 0 };
+    const host = { readyCalls: 0, warmCalls: 0, warm: () => Promise.resolve(), speakWait: null, speaks: 0, parses: [] };
+    host.ready = () => { const status = statuses[Math.min(host.readyCalls, statuses.length - 1)]; host.readyCalls++; return status instanceof Error ? Promise.reject(status) : Promise.resolve(status); };
+    host.warmLive = () => { host.warmCalls++; return host.warm(); };
+    host.parse = (text, lang) => { host.parses.push([text, lang]); let at = 0; return Promise.resolve({ units: text.split(' ').filter(Boolean).map(w => { const i = text.indexOf(w, at); at = i + w.length; return unit(w, i); }), syllables: [] }); };
+    host.speak = () => { host.speaks++; return (host.speakWait || Promise.resolve()).then(() => ({ samples: new Float32Array(8), rate: 44100, peak: 0.5, syllables: 1 })); };
+    host.audioBufferOf = () => ({ duration: 0.5 });
+    host.encodeWavMono = () => new Uint8Array(4);
+    host.live = () => ({ noteOn: () => () => {}, allOff() {} });
+    const store = { data: null, getItem() { return this.data; }, setItem(_k, v) { this.data = v; } };
+    const sandbox = {
+      console, AbortController, Blob, URL, queueMicrotask, Float32Array,
+      setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout, localStorage: store,
+      SynthStudioSpeechHost: host, SynthStudioSpeechVoice: Voice, SynthStudioSpeechStrip: Strip, SynthStudioSpeechKeys: Keys
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(source, sandbox);
+    const life = new AbortController();
+    const root = doc.createElement('div');
+    root.parentNode = doc.body;
+    doc.body.children.push(root);
+    const section = doc.createElement('section');
+    section.parentNode = root;
+    root.children.push(section);
+    let panel = null;
+    const o = {
+      tr: (key, params) => key + (params ? ':' + Object.values(params).join(',') : ''),
+      esc, signal: life.signal, root, windowId: 'w1',
+      notice: text => st.notices.push(text), readonly: () => false,
+      project: () => st.project, selection: () => st.selection,
+      mutate: fn => { const next = structuredClone(st.project); fn(next); st.project = next; st.mutations++; panel.refresh(); return true; },
+      save: as => { st.saves.push(!!as); return Promise.resolve(true); },
+      beforePlay: () => { st.befores++; },
+      audio: { unlock: () => Promise.resolve(), playBuffer: (t, b, opts) => { st.plays.push([t && t.id, opts]); return play(); } },
+      newSpeechTrack: () => Promise.resolve(null)
+    };
+    sandbox.window = win;
+    panel = sandbox.SynthStudioSpeech.create(section, o);
+    const q = sel => section.querySelector(sel);
+    const fire = (el, type, init) => dispatch(el, type, init);
+    const clickLike = (el) => { fire(el, 'pointerdown', { pointerId: 1 }); if (el.focus && /^(button|textarea|input|select)$/.test(el.localName)) el.focus(); fire(win, 'pointerup', { pointerId: 1 }); return fire(el, 'click', { detail: 1 }); };
+    const type = (text) => { const t = q('[data-rs-text]'); t.value = text; t.selectionStart = t.selectionEnd = text.length; fire(t, 'input'); };
+    return { st, host, timers, panel, q, fire, clickLike, type, section, win, doc, o, store, life, sandbox };
+  }
+  const state = h => h.q('.ss-rs').dataset.rsState;
+
+  // D3, D7: a failed start or a missing chip boots again on the next activate(true); the live Worker warms in the background.
+  {
+    const h = make({ statuses: [{ state: 'ready', chips: { ti99: true, sc01: false, al2: true } }, { state: 'ready', chips: ALL }] });
+    h.panel.activate(true);
+    h.panel.activate(true);
+    assert.equal(state(h), 'loading');
+    assert.equal(h.host.warmCalls, 2, 'D7: activate(true) warms the live Worker');
+    await settle();
+    assert.equal(h.host.readyCalls, 1, 'D3: no second boot while one is running');
+    assert.equal(state(h), 'idle');
+    assert.equal(h.q('[data-rs-chip-card=sc01]').disabled, true, 'a missing chip card is disabled');
+    assert.equal(h.q('[data-rs-speak]').disabled, false);
+    h.panel.activate(false);
+    h.panel.activate(true);
+    assert.equal(state(h), 'idle', 'D3: the tab stays usable during the chip retry');
+    assert.equal(h.q('[data-rs-speak]').disabled, false, 'D3: Speak stays enabled during the chip retry');
+    await settle();
+    assert.equal(h.host.readyCalls, 2, 'D3: a missing chip boots again');
+    assert.equal(h.q('[data-rs-chip-card=sc01]').disabled, false, 'D3: the chip comes back');
+    h.panel.activate(false);
+    h.panel.activate(true);
+    await settle();
+    assert.equal(h.host.readyCalls, 2, 'D3: nothing is missing, so no boot');
+    h.life.abort();
+  }
+  {
+    const h = make({ statuses: [{ state: 'failed', chips: {} }, { state: 'ready', chips: ALL }] });
+    h.host.warmLive = () => { h.host.warmCalls++; throw new Error('no Worker'); };
+    h.panel.activate(true);
+    await settle();
+    assert.equal(state(h), 'error', 'a failed start shows the error');
+    assert.equal(h.host.warmCalls, 1, 'D7: a throwing warmLive is ignored');
+    h.panel.activate(false);
+    h.panel.activate(true);
+    assert.equal(state(h), 'loading', 'D3: a failed start boots again');
+    await settle();
+    assert.equal(state(h), 'idle');
+    assert.equal(h.host.readyCalls, 2);
+    h.life.abort();
+    const r = make({ statuses: [new Error('boom'), { state: 'ready', chips: ALL }] });
+    r.panel.activate(true);
+    await settle();
+    assert.equal(state(r), 'error', 'a rejected ready() shows the error');
+    r.panel.activate(false);
+    r.panel.activate(true);
+    await settle();
+    assert.equal(state(r), 'idle');
+    r.life.abort();
+  }
+
+  // D4, D5: typed text is committed by flush() and by Ctrl/Cmd+S; flush() says whether it committed something.
+  {
+    const h = make({ mode: 'clip' });
+    h.panel.activate(true);
+    await settle();
+    assert.equal(h.panel.flush(), false, 'D4: nothing typed, nothing committed');
+    h.type('typed once');
+    assert.equal(h.st.mutations, 0, 'typing is a draft');
+    assert.equal(h.panel.flush(), true, 'D4: flush commits the typed text');
+    assert.equal(h.st.project.tracks[0].clips[0].speech.text, 'typed once');
+    assert.equal(h.st.mutations, 1);
+    assert.equal(h.panel.flush(), false, 'D4: a second flush has nothing to commit');
+    h.type('typed twice');
+    const e = h.fire(h.q('[data-rs-text]'), 'keydown', { key: 's', code: 'KeyS', ctrlKey: true });
+    assert.equal(e.defaultPrevented, true, 'D5: Ctrl+S in the text area is handled');
+    assert.equal(h.st.project.tracks[0].clips[0].speech.text, 'typed twice', 'D5: Ctrl+S commits the text first');
+    assert.deepEqual([...h.st.saves], [false]);
+    h.type('typed three');
+    h.fire(h.q('[data-rs-text]'), 'keydown', { key: 'S', code: 'KeyS', metaKey: true, shiftKey: true });
+    assert.deepEqual([...h.st.saves], [false, true], 'D5: Cmd+Shift+S saves as');
+    assert.equal(h.st.project.tracks[0].clips[0].speech.text, 'typed three');
+    h.fire(h.q('[data-rs-phones]'), 'keydown', { key: 's', code: 'KeyS', ctrlKey: true });
+    assert.equal(h.st.saves.length, 3, 'D5: Ctrl+S in the phonemes field saves too');
+    h.life.abort();
+  }
+
+  // D4, D6: the first click after typing works and the typed text is kept.
+  {
+    const h = make({ mode: 'clip' });
+    h.panel.activate(true);
+    await settle();
+    const chip = h.q('[data-rs-chip-card=sc01]'), lang = h.q('[data-rs-lang=de]');
+    h.q('[data-rs-text]').focus();
+    h.type('typed text');
+    h.clickLike(chip);
+    assert.equal(h.st.project.tracks[0].clips[0].speech.text, 'typed text', 'the blur commit kept the text');
+    assert.equal(h.st.project.tracks[0].speech.chip, 'sc01', 'the first click on a chip card took effect');
+    assert.equal(h.q('[data-rs-chip-card=sc01]'), chip, 'D6: refresh did not replace the chip card');
+    assert.equal(chip.isConnected, true);
+    h.q('[data-rs-text]').focus();
+    h.type('typed more');
+    h.clickLike(lang);
+    assert.deepEqual({ ...h.st.project.tracks[0].clips[0].speech }, { text: 'typed more', lang: 'de' }, 'the first click on a language button took effect, the text is kept');
+    assert.equal(h.q('[data-rs-lang=de]'), lang);
+    h.q('[data-rs-text]').focus();
+    h.type('typed last');
+    h.clickLike(h.q('[data-rs-speak]'));
+    await settle();
+    assert.equal(h.host.speaks, 1, 'the first click on Speak started a render');
+    assert.equal(h.st.project.tracks[0].clips[0].speech.text, 'typed last');
+    h.life.abort();
+  }
+
+  // D6: the syllable strip is not rebuilt while a pointer is pressed in the panel; it is rebuilt after the click.
+  {
+    const h = make();
+    h.panel.activate(true);
+    await settle();
+    h.timers.advance(200);
+    await settle();
+    const first = h.q('[data-rs-unit="0"]');
+    assert.ok(first, 'the strip shows the greeting');
+    h.fire(first, 'pointerdown', { pointerId: 1 });
+    h.type('good evening');
+    h.timers.advance(200);
+    await settle();
+    assert.equal(h.q('[data-rs-unit="0"]'), first, 'D6: no rebuild while the pointer is pressed');
+    assert.equal(h.host.parses[h.host.parses.length - 1][0], 'good evening', 'the new text was parsed');
+    h.fire(h.win, 'pointerup', { pointerId: 1 });
+    h.fire(first, 'click', { detail: 1 });
+    assert.equal(h.q('[data-rs-phones-editor]').hidden, false, 'D6: the click on the old button opened the phonemes editor');
+    h.timers.advance(0);
+    assert.notEqual(h.q('[data-rs-unit="0"]'), first, 'D6: the strip is rebuilt after the click');
+    assert.equal(h.q('[data-rs-unit="0"]').textContent.startsWith('good'), true);
+    h.fire(h.q('[data-rs-unit="1"]'), 'pointerdown', { pointerId: 2 });
+    h.type('good morning');
+    h.timers.advance(200);
+    await settle();
+    const stale = h.q('[data-rs-unit="1"]');
+    h.fire(h.win, 'pointercancel', { pointerId: 2 });
+    h.timers.advance(0);
+    assert.notEqual(h.q('[data-rs-unit="1"]'), stale, 'D6: pointercancel rebuilds too');
+    h.life.abort();
+  }
+
+  // A Speak on a muted or silent track: no handle, so no "speaking".
+  {
+    let handle = null;
+    const h = make({ mode: 'clip', play: () => handle });
+    h.panel.activate(true);
+    await settle();
+    const wait = deferred();
+    h.host.speakWait = wait.promise;
+    const status = h.q('[data-rs-status]');
+    h.clickLike(h.q('[data-rs-speak]'));
+    assert.equal(state(h), 'rendering');
+    assert.notEqual(status.textContent, 'rs_speaking', 'rendering does not say speaking');
+    wait.resolve();
+    await settle();
+    assert.equal(h.st.plays.length, 1);
+    assert.equal(h.st.plays[0][0], 't1', 'the clip track is the play target');
+    assert.equal(state(h), 'idle', 'no handle (muted track): idle');
+    assert.equal(status.textContent, '', 'no handle: no "speaking" text');
+    assert.equal(h.q('[data-rs-speak]').getAttribute('aria-pressed'), 'false');
+    handle = { stop() {}, endTime: 1 };
+    h.host.speakWait = null;
+    h.clickLike(h.q('[data-rs-speak]'));
+    await settle();
+    assert.equal(state(h), 'speaking', 'a real handle: speaking');
+    assert.equal(status.textContent, 'rs_speaking');
+    h.timers.advance(600);
+    assert.equal(state(h), 'idle', 'the status ends with the buffer');
+    assert.equal(status.textContent, '');
+    h.life.abort();
+  }
+  console.log('    p5PanelDom ok');
+}
+
 async function p5Panel() {
   const d = await p5Deps();
   await p5PlayBuffer(d);
@@ -2939,6 +3361,8 @@ async function p5Panel() {
   await p5Keys(d);
   await p5Voice(d);
   await p5Strip(d);
+  await p5PanelModule(d);
+  await p5PanelDom(d);
   console.log('  p5Panel ok');
 }
 
