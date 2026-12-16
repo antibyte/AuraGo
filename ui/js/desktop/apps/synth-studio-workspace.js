@@ -1,7 +1,7 @@
 (function () {
     'use strict';
-    const MODES = ['notes', 'sound', 'performance', 'mix', 'strudel', 'rb338', 'tracker', 'sid'];
-    const MODE_NAME = { notes: 'arrange', sound: 'sound', performance: 'perform', mix: 'mix', strudel: 'strudel', rb338: 'rb338', tracker: 'tracker', sid: 'sid' };
+    const MODES = ['notes', 'sound', 'performance', 'mix', 'strudel', 'rb338', 'tracker', 'sid', 'speech'];
+    const MODE_NAME = { notes: 'arrange', sound: 'sound', performance: 'perform', mix: 'mix', strudel: 'strudel', rb338: 'rb338', tracker: 'tracker', sid: 'sid', speech: 'speech' };
     const PERFORM_TABS = ['stage', 'compose'];
 
     // A saved panel can reopen during a real click or during passive session restore.
@@ -180,6 +180,12 @@
         sid.hidden = true;
         root.insertBefore(sid, root.querySelector('[data-midi-panel]') || root.querySelector('.ss-footer'));
         let sdActive = false;
+        const speech = document.createElement('section');
+        speech.className = 'ss-rs-workbench';
+        speech.dataset.speechPanel = '';
+        speech.hidden = true;
+        root.insertBefore(speech, root.querySelector('[data-midi-panel]') || root.querySelector('.ss-footer'));
+        let spActive = false;
 
         const save = () => { try { localStorage.setItem(key, JSON.stringify(view)); } catch (_) { /* private mode */ } };
 
@@ -263,6 +269,12 @@
             if (sdOn !== sdActive) {
                 sdActive = sdOn;
                 if (started && typeof options.onSid === 'function') options.onSid(sdOn);
+            }
+            const spOn = view.panel === 'speech';
+            speech.hidden = !spOn;
+            if (spOn !== spActive) {
+                spActive = spOn;
+                if (started && typeof options.onSpeech === 'function') options.onSpeech(spOn);
             }
             root.querySelectorAll('[data-action="library"]').forEach(b => b.setAttribute('aria-expanded', String(view.library)));
         }
@@ -392,10 +404,12 @@
             rb338,
             tracker,
             sid,
+            speech,
             welcome,
             isRb338: () => rbActive,
             isTracker: () => tkActive,
             isSid: () => sdActive,
+            isSpeech: () => spActive,
             setClip(value) { const next = !!value; if (next !== hasClip) { hasClip = next; render(); } },
             toggleLibrary(force) { view.library = typeof force === 'boolean' ? force : !view.library; render(); save(); },
             toggleQuickStrip(force) { view.quickStrip = typeof force === 'boolean' ? force : !view.quickStrip; render(); save(); },

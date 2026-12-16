@@ -51,9 +51,10 @@
         try { const savedScope = localStorage.getItem(SCOPE_KEY); if (SCOPE_MODES.includes(savedScope)) scopeMode = savedScope; } catch (_) {}
         const scopePeaks = new Float32Array(48);
         const TOUR_STEPS = [{ panel: 'notes', key: 'tour_arrange' }, { panel: 'sound', key: 'tour_sound' }, { panel: 'performance', key: 'tour_performance' }, { key: 'tour_record' }, { key: 'tour_export' }];
-        const MODE_HINTS = { notes: 'shortcuts', sound: 'shortcuts_sound', performance: 'shortcuts_perform', mix: 'shortcuts_mix', strudel: 'shortcuts_strudel', rb338: 'shortcuts_rb338', tracker: 'shortcuts_tracker', sid: 'shortcuts_sid' };
+        const MODE_HINTS = { notes: 'shortcuts', sound: 'shortcuts_sound', performance: 'shortcuts_perform', mix: 'shortcuts_mix', strudel: 'shortcuts_strudel', rb338: 'shortcuts_rb338', tracker: 'shortcuts_tracker', sid: 'shortcuts_sid', speech: 'shortcuts_speech' };
 
-        let workspace, composer, stage, strudel, rb338, tracker, sid, parameterGesture = null;
+        let workspace, composer, stage, strudel, rb338, tracker, sid, speech, parameterGesture = null;
+        let spLive = null; // the page-wide Retro Speech live engine (SynthStudioSpeechHost.live()), set on the first live speech note
         let live = new Map(), storageState = {}, midiState = {}, generation = 0, ready = false;
         const timers = new Set(), later = (fn, delay) => { const timer = setTimeout(() => { timers.delete(timer); fn(); }, delay); timers.add(timer); };
         const eventCount=p => p.tracks.reduce((total, t) => total + (t.automation?.length || 0) + t.clips.reduce((clipTotal, c) => clipTotal + c.notes.length + c.controllers.length, 0), 0);
@@ -160,7 +161,7 @@
                 }
             },
             onAudioClip: renderAudioClip,
-            onSpeechClip: renderSpeechClip,
+            onSpeechClip: info => { renderSpeechClip(info); speechClipOpen(info); },
             onSelect: () => {
                 workspace?.setClip(!!editor?.selection().clipId);
                 renderInspector();
@@ -169,6 +170,7 @@
                 status();
                 composer?.refresh();
                 stage?.refresh();
+                speech?.refresh?.();
                 window.SynthStudioControls?.upgradeAll?.(root);
                 window.SynthStudioControls?.sync?.(root);
             },
@@ -193,13 +195,14 @@
             onPanel: () => { refreshFooterHint(); },
             onRb338: active => { if (active) ensureRb338(); rb338?.activate?.(active); },
             onTracker: active => { if (active) ensureTracker(); tracker?.activate?.(active); },
-            onSid: active => { if (active) ensureSid(); sid?.activate?.(active); }
+            onSid: active => { if (active) ensureSid(); sid?.activate?.(active); },
+            onSpeech: active => { if (active) ensureSpeech(); speech?.activate?.(active); }
         });
         workspace.setClip(!!editor.selection().clipId);
 
         strudel = window.SynthStudioStrudel.create(workspace.strudel, {
             tr, signal, blocked, readonly,
-            beforePlay: () => { rb338?.stop?.(); tracker?.stop?.(); sid?.stop?.(); generation++; composer?.stop(); if (playing) stop(); else { audio.stop(); panic(); } },
+            beforePlay: () => { rb338?.stop?.(); tracker?.stop?.(); sid?.stop?.(); speech?.stop?.(); generation++; composer?.stop(); if (playing) stop(); else { audio.stop(); panic(); } },
             confirm: () => ctx.confirmDialog?.(tr('workspace_strudel'), tr('strudel_replace'))
         });
 
@@ -210,7 +213,7 @@
                 rb338 = window.SynthStudioRB338.create(workspace.rb338, {
                     tr, esc, signal, root, windowId: sessionKey(), notice, blocked, readonly,
                     confirm: (title, text) => ctx.confirmDialog?.(title, text),
-                    beforePlay: () => { generation++; strudel?.stop(); tracker?.stop?.(); sid?.stop?.(); composer?.stop(); if (playing) stop(); else { audio.stop(); panic(); } },
+                    beforePlay: () => { generation++; strudel?.stop(); tracker?.stop?.(); sid?.stop?.(); speech?.stop?.(); composer?.stop(); if (playing) stop(); else { audio.stop(); panic(); } },
                     sendToArrange
                 });
             }
@@ -222,7 +225,7 @@
                 tracker = window.SynthStudioTracker.create(workspace.tracker, {
                     tr, esc, signal, root, windowId: sessionKey(), notice, blocked, readonly, ctx,
                     confirm: (title, text) => ctx.confirmDialog?.(title, text),
-                    beforePlay: () => { generation++; strudel?.stop(); composer?.stop(); rb338?.stop?.(); sid?.stop?.(); if (playing) stop(); else { audio.stop(); panic(); } },
+                    beforePlay: () => { generation++; strudel?.stop(); composer?.stop(); rb338?.stop?.(); sid?.stop?.(); speech?.stop?.(); if (playing) stop(); else { audio.stop(); panic(); } },
                     sendToArrange
                 });
             }
@@ -234,13 +237,29 @@
                 sid = window.SynthStudioSid.create(workspace.sid, {
                     tr, esc, signal, root, windowId: sessionKey(), notice, blocked, readonly, ctx,
                     confirm: (title, text) => ctx.confirmDialog?.(title, text),
-                    beforePlay: () => { generation++; strudel?.stop(); composer?.stop(); rb338?.stop?.(); tracker?.stop?.(); if (playing) stop(); else { audio.stop(); panic(); } },
+                    beforePlay: () => { generation++; strudel?.stop(); composer?.stop(); rb338?.stop?.(); tracker?.stop?.(); speech?.stop?.(); if (playing) stop(); else { audio.stop(); panic(); } },
                     sendToArrange
                 });
             }
             return sid;
         }
         if (workspace.isSid?.()) ensureSid()?.activate?.(true, { restored: true });
+        function ensureSpeech() {
+            if (!speech && !disposed && window.SynthStudioSpeech) {
+                speech = window.SynthStudioSpeech.create(workspace.speech, {
+                    tr, esc, signal, root, windowId: sessionKey(), notice, blocked, readonly, ctx,
+                    confirm: (title, text) => ctx.confirmDialog?.(title, text),
+                    beforePlay: () => { generation++; strudel?.stop(); composer?.stop(); rb338?.stop?.(); tracker?.stop?.(); sid?.stop?.(); if (playing) stop(); else { audio.stop(); panic(); } },
+                    audio: { unlock: () => audio.unlock(), playBuffer: (t, b, opts) => audio.playBuffer(t, b, opts), meter: () => audio.meter() },
+                    project, selection: () => editor.selection(), mutate, select: (t, c) => editor.select(t, c),
+                    // Ctrl/Cmd+S in the tab (D5): the typed text is committed first, then the project is saved (as = Save as).
+                    save: as => { flushSpeechText(); return storage.save(!!as).catch(fail); },
+                    newSpeechTrack, replaceProject
+                });
+            }
+            return speech;
+        }
+        if (workspace.isSpeech?.()) ensureSpeech()?.activate?.(true, { restored: true });
         // Plan 6: the Tracker Player hands PSID/RSID files to the SID Player.
         root.addEventListener('aurago:synth-studio-open-sid', e => {
             const d = e.detail || {};
@@ -387,6 +406,7 @@
             composer?.refresh();
             stage?.refresh();
             strudel?.refresh();
+            speech?.refresh?.();
             if (attr) root.querySelectorAll('[' + attr + ']').forEach(el => { if (el.getAttribute(attr) === value) el.focus({ preventScroll: true }); });
             window.SynthStudioControls?.upgradeAll?.(root);
             window.SynthStudioControls?.sync?.(root);
@@ -583,13 +603,15 @@
             return c && (c.speech?.text || '') === d.base ? c : null;
         }
         function flushSpeechText() {
+            // The Speech tab keeps its own typed text (D4); it commits first. `typed` is true when it committed something.
+            const typed = speech?.flush?.() === true;
             const d = spDraft;
-            if (!d || d.text === d.base) return false;
+            if (!d || d.text === d.base) return typed;
             const c = speechDraftClip(d);
-            if (!c || cleanSpeechText(d.text) === (c.speech?.text || '')) { spDraft = null; return false; }
+            if (!c || cleanSpeechText(d.text) === (c.speech?.text || '')) { spDraft = null; return typed; }
             const input = find('[data-rs-cliptext]');
             const focus = d.focused && input && document.activeElement === input ? { start: input.selectionStart, end: input.selectionEnd } : null;
-            return commitSpeechClip(d.trackId, d.clipId, d.text, c.speech?.lang === 'de' ? 'de' : 'en', focus);
+            return commitSpeechClip(d.trackId, d.clipId, d.text, c.speech?.lang === 'de' ? 'de' : 'en', focus) || typed;
         }
         function renderSpeechClip(info) {
             const h = info.host, t = info.track, c = info.clip; if (!h || !t || !c) return;
@@ -630,6 +652,68 @@
                 input.focus({ preventScroll: true });
                 try { input.setSelectionRange(draft.start ?? input.value.length, draft.end ?? input.value.length); } catch (_) { /* no text selection */ }
             }
+        }
+
+        // Plan 5: "Open in Speech tab" in the Arrange clip bar of a speech clip.
+        function speechClipOpen(info) {
+            const h = info?.host;
+            if (!h || h.querySelector('[data-rs-clip-open]')) return;
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.dataset.rsClipOpen = '';
+            b.textContent = tr('rs_clip_open');
+            if (!window.SynthStudioSpeech) b.disabled = true;
+            b.addEventListener('click', () => { editor.select(info.trackId, info.clipId); workspace.panel('speech'); ensureSpeech()?.refresh?.(); }, { signal });
+            h.appendChild(b);
+        }
+
+        // The text a live note sings when the Speech tab is not loaded: the selected speech clip, else the free text.
+        function selectedClipText(t) {
+            const sel = editor.selection(), c = t && sel.trackId === t.id ? t.clips.find(x => x.id === sel.clipId) : null;
+            if (c && c.speech) return { text: String(c.speech.text || ''), lang: c.speech.lang === 'de' ? 'de' : 'en' };
+            const f = window.SynthStudioSpeech?.readFree?.();
+            return f ? { text: f.text, lang: f.lang } : { text: '', lang: 'en' };
+        }
+
+        // Plan 5: live speech notes (computer keyboard, MIDI, auditions) sing through SynthStudioSpeechHost.live().
+        // Keys start with this window's sessionKey() and '|' (the Speech tab's panel keys do too), so stop() and dispose() silence exactly this window's notes.
+        function speechNoteOn(t, pitch, velocity, key, voice = t?.speech) {
+            const H = window.SynthStudioSpeechHost;
+            if (!H?.live || !voice) return null;
+            spLive = spLive || H.live();
+            const src = speech?.liveSource?.() || selectedClipText(t);
+            const target = isSpeechTrack(t) ? t : null;
+            return spLive.noteOn({ key: sessionKey() + '|' + key, voice, pitch, velocity, text: src.text, lang: src.lang, play: (b, opts) => audio.playBuffer(target, b, opts) });
+        }
+
+        // Plan 5 (P13): "New speech track" adds a speech track and a 4-bar clip holding the text,
+        // one quarter note per syllable (at most 16) at A3.
+        async function newSpeechTrack({ chip, text, lang } = {}) {
+            if (blocked()) return null;
+            const H = window.SynthStudioSpeechHost, value = String(text ?? ''), language = lang === 'de' ? 'de' : 'en';
+            let count = 1;
+            try {
+                const parsed = await H?.parse?.(value, language);
+                count = Math.max(1, Math.min(16, parsed?.syllables?.filter(s => !s.melisma).length || 1));
+            } catch (_) { count = 1; }
+            if (disposed || blocked()) return null;
+            let trackId = '', clipId = '';
+            const ok = mutate(p => {
+                const t = M.addTrack(p, 'speech');
+                t.name = tr('rs_instrument');
+                if (M.SPEECH_CHIPS.includes(chip)) t.speech.chip = chip;
+                const c = M.createClip('speech', 0);
+                c.name = tr('clip');
+                c.length = BAR * 4;
+                c.speech = { text: value, lang: language };
+                c.notes = Array.from({ length: count }, (_, i) => ({ id: M.newID('note'), pitch: 57, start: i * PPQ, duration: PPQ, velocity: 0.8 }));
+                t.clips.push(c);
+                trackId = t.id;
+                clipId = c.id;
+            });
+            if (!ok || !trackId) return null;
+            editor.select(trackId, clipId);
+            return { trackId, clipId };
         }
 
         function loadProject(p) {
@@ -1058,7 +1142,7 @@
         }
         async function play(at = cursor, override, onStarted) {
             flushSpeechText();
-            strudel?.stop(); rb338?.stop?.(); tracker?.stop?.(); sid?.stop?.();
+            strudel?.stop(); rb338?.stop?.(); tracker?.stop?.(); sid?.stop?.(); speech?.stop?.();
             if (disposed || busy) return;
             composer?.stop();
             const epoch = ++generation;
@@ -1077,7 +1161,7 @@
         }
         function panic() { for (const [key, n] of [...live.entries()]) noteOff(Number(key.split(':')[1]), performance.now(), n.channel); audio.panic?.(); }
         function stop(reset = false, keepPreview = false) {
-            strudel?.stop(); tracker?.stop?.(); sid?.stop?.(); generation++;
+            strudel?.stop(); tracker?.stop?.(); sid?.stop?.(); speech?.stop?.(); spLive?.allOff(sessionKey() + '|'); generation++;
             if (!keepPreview) composer?.stop();
             stage?.stop();
             const tick = audio.stop();
@@ -1089,10 +1173,23 @@
             refresh();
         }
         function seek(tick) { const resume = playing; stop(); position(tick); if (resume) play(tick); }
+        // Plan 5: a speech track, or a speech-* library id, sings one live syllable instead of a synth note.
+        async function speechAudition(pitch, instrument) {
+            const epoch = generation;
+            try {
+                await audio.unlock();
+                if (disposed || epoch !== generation) return;
+                const sel = track(), name = String(instrument || (sel ? '' : selectedInstrument) || ''), chip = name.startsWith('speech-') ? name.slice(7) : '';
+                const own = !instrument && isSpeechTrack(sel);
+                const voice = own ? sel.speech : M.SPEECH_CHIPS?.includes(chip) ? { ...M.SPEECH_DEFAULTS, chip } : null;
+                const release = voice ? speechNoteOn(own ? sel : null, pitch, 0.7, 'audition:' + pitch, voice) : null;
+                later(() => release?.(), 300);
+            } catch (error) { fail(error); }
+        }
         async function audition(pitch = 60, instrument) {
             if (stage?.active()) return;
-            // Retro Speech has no synth voice to audition until plan 5 routes it through the live renderer.
-            if (String(instrument || '').startsWith('speech-') || (!instrument && (isSpeechTrack(track()) || (!track() && String(selectedInstrument).startsWith('speech-'))))) return;
+            // Plan 5: the same guard as plan 4 (a speech-* id, or a speech track or speech default selected), now routed to the live renderer.
+            if (String(instrument || '').startsWith('speech-') || (!instrument && (isSpeechTrack(track()) || (!track() && String(selectedInstrument).startsWith('speech-'))))) { await speechAudition(pitch, instrument); return; }
             const epoch = generation;
             try {
                 await audio.unlock();
@@ -1132,7 +1229,7 @@
             try {
                 await audio.unlock();
                 if (disposed || epoch !== generation || live.get(key) !== note) return;
-                note.release = t.instrument === 'speech' ? null : audio.noteOn(t, pitch, velocity);
+                note.release = t.instrument === 'speech' ? speechNoteOn(t, pitch, velocity, key) : audio.noteOn(t, pitch, velocity);
                 if (typeof root !== 'undefined') root.querySelectorAll('[data-midi-led]').forEach(el => el.classList.add('is-on'));
                 else find('[data-midi-led]').classList.add('is-on');
             } catch (error) {
@@ -1559,7 +1656,7 @@
         }, { signal });
 
         const keyboard = { a: 60, w: 61, s: 62, e: 63, d: 64, f: 65, t: 66, g: 67, y: 68, h: 69, u: 70, j: 71, k: 72 };
-        const MODE_KEYS = { '1': 'notes', '2': 'sound', '3': 'performance', '4': 'mix', '5': 'strudel', '6': 'rb338', '7': 'tracker', '8': 'sid' };
+        const MODE_KEYS = { '1': 'notes', '2': 'sound', '3': 'performance', '4': 'mix', '5': 'strudel', '6': 'rb338', '7': 'tracker', '8': 'sid', '9': 'speech' };
         root.addEventListener('keydown', e => {
             if (e.defaultPrevented || e.target.matches('input,textarea,select') || e.repeat) return;
             if (e.altKey && !e.ctrlKey && !e.metaKey) {
@@ -1573,6 +1670,9 @@
             if (workspace.isTracker?.()) return;
             // SID Studio owns the keyboard, including Ctrl+S, while its tab is shown.
             if (workspace.isSid?.()) return;
+            // The Speech tab owns the keyboard (Space, Esc and the note keys) while it is shown.
+            // Ctrl/Cmd keys (save, undo, redo) still reach the common lines below; text fields never get here, so the browser keeps its own text undo.
+            if (workspace.isSpeech?.() && !(e.ctrlKey || e.metaKey)) return;
             // The three modes above hide the MIDI and master panels (CSS data-mode rules), so an invisible panel must not swallow Escape.
             if (e.key === 'Escape') {
                 const midiPanel = find('[data-midi-panel]');
@@ -1626,13 +1726,14 @@
                 if (disposed) return;
                 try { flushSpeechText(); } catch (_) { /* the window is going away */ }
                 stage?.stop(); disposed = true; generation++;
-                cancelAnimationFrame(analyserFrame); audio.stop(); composer?.stop(); rb338?.dispose?.(); tracker?.dispose?.(); rbRelease?.(); rbRelease = null; tkRelease?.(); tkRelease = null; sid?.dispose?.(); sdRelease?.(); sdRelease = null; spRelease?.(); spRelease = null;
+                cancelAnimationFrame(analyserFrame); audio.stop(); composer?.stop(); rb338?.dispose?.(); tracker?.dispose?.(); rbRelease?.(); rbRelease = null; tkRelease?.(); tkRelease = null; sid?.dispose?.(); sdRelease?.(); sdRelease = null; speech?.dispose?.(); spLive?.allOff(sessionKey() + '|'); spLive = null; spRelease?.(); spRelease = null;
                 panic(); timers.forEach(clearTimeout); timers.clear(); life.abort(); midi.dispose(); audio.dispose(); storage.dispose(); editor.dispose();
             },
             project: () => M.clone(project()),
             editor, storage, stage, audio,
             tracker: () => tracker,
-            sid: () => sid
+            sid: () => sid,
+            speech: () => speech
         };
         instances.set(id, instance);
         renderLibrary(); refresh();

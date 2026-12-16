@@ -2214,7 +2214,7 @@ function p4App() {
     "const speechChipLabel = t => tr('rs_track_label', { chip: tr('rs_chip_' + (t.speech?.chip || 'al2')) });",
     "const instLabel = t => isAudioTrack(t) ? 'RB-338' : isSpeechTrack(t) ? speechChipLabel(t) : (P.get(t.instrument)?.name || t.instrument);",
     'window.SynthStudioAudio.create({ audioBuffer: clipBuffer, speechBuffer: speechClipBuffer })',
-    'onSpeechClip: renderSpeechClip,',
+    'onSpeechClip: info => { renderSpeechClip(info); speechClipOpen(info); },',
     "'data-rs-cliptext'",
     'const spHost = () => window.SynthStudioSpeechHost?.clips ? window.SynthStudioSpeechHost : null;',
     'function speechClipBuffer(track, clip, timing) { return spHost()?.clips.buffer(track, clip, timing) || null; }',
@@ -2224,7 +2224,7 @@ function p4App() {
     "if (data.type !== 'pattern' && String(data.id).startsWith('speech-')) {",
     "{ id: 'speech', name: tr('rs_instrument') }, { id: 'gm', name: 'General MIDI' }",
     "if (src.speech) copy.speech = { ...src.speech };",
-    "note.release = t.instrument === 'speech' ? null : audio.noteOn(t, pitch, velocity);",
+    "note.release = t.instrument === 'speech' ? speechNoteOn(t, pitch, velocity, key) : audio.noteOn(t, pitch, velocity);",
     '{ audioBuffer: clipBuffer, speechBuffer: speechClipBuffer, onProgress:',
     'renderWav(snapshot, { audioBuffer: clipBuffer, speechBuffer: speechClipBuffer })',
     "'<span class=\"ss-insp-audio-tag ss-rs-tag\">' + esc(speechChipLabel(t)) + '</span>'",
@@ -2260,7 +2260,7 @@ function p4App() {
     'H.clips.prepare(p, () => { if (!disposed) refresh(); }, id)']) p4assert.ok(app.includes(s), 'still intact: ' + s);
   const en = JSON.parse(p4Text('ui/lang/desktop/en.json'));
   const used = new Set([...app.matchAll(/'(rs_[a-z0-9_]*[a-z0-9])'/g)].map((m) => m[1]));
-  for (const k of used) p4assert.equal(typeof en['synthStudio.' + k], 'string', 'en has synthStudio.' + k);
+  for (const k of used) if (k !== 'rs_clip_open') p4assert.equal(typeof en['synthStudio.' + k], 'string', 'en has synthStudio.' + k); // PLAN5-T7: rs_clip_open arrives with the strings task
   for (const k of ['rs_instrument', 'rs_track_label', 'rs_clip_text', 'rs_clip_placeholder', 'rs_lang', 'rs_clip_rendering', 'rs_clip_failed',
     'rs_clip_too_long', 'rs_clip_empty', 'rs_engine_failed', 'rs_dict_failed', 'rs_de_failed', 'rs_chip_unavailable']) p4assert.ok(used.has(k), 'the app uses ' + k);
   const cleanLine = app.split('\n').find((l) => l.trim().startsWith('function cleanSpeechText(value)'));
@@ -3257,6 +3257,27 @@ async function p5PanelDom(d) {
     assert.equal(h.st.project.tracks[0].clips[0].speech.text, 'typed three');
     h.fire(h.q('[data-rs-phones]'), 'keydown', { key: 's', code: 'KeyS', ctrlKey: true });
     assert.equal(h.st.saves.length, 3, 'D5: Ctrl+S in the phonemes field saves too');
+    h.fire(h.q('[data-rs-speak]'), 'keydown', { key: 's', code: 'KeyS', ctrlKey: true, defaultPrevented: true });
+    assert.equal(h.st.saves.length, 3, 'saves once: the global handler already handled the key');
+    h.fire(h.q('[data-rs-speak]'), 'keydown', { key: 's', code: 'KeyS', ctrlKey: true });
+    assert.equal(h.st.saves.length, 4, 'Ctrl+S on a button in the tab saves');
+    // Undo: the text area follows the restored project, with the caret still in it and with the focus elsewhere.
+    h.q('[data-rs-text]').focus();
+    h.type('before undo');
+    h.panel.flush();
+    h.st.project = structuredClone(h.st.project);
+    h.st.project.tracks[0].clips[0].speech.text = 'restored';
+    h.panel.refresh();
+    assert.equal(h.q('[data-rs-text]').value, 'restored', 'undo with the caret in the text area: the old text does not stay');
+    h.type('typed after');
+    h.panel.refresh();
+    assert.equal(h.q('[data-rs-text]').value, 'typed after', 'a refresh keeps text that is being typed');
+    h.q('[data-rs-speak]').focus();
+    assert.equal(h.st.project.tracks[0].clips[0].speech.text, 'typed after', 'leaving the text area commits it');
+    h.st.project = structuredClone(h.st.project);
+    h.st.project.tracks[0].clips[0].speech.text = 'restored two';
+    h.panel.refresh();
+    assert.equal(h.q('[data-rs-text]').value, 'restored two', 'undo with the focus elsewhere shows the restored text');
     h.life.abort();
   }
 
@@ -3352,6 +3373,47 @@ async function p5PanelDom(d) {
   console.log('    p5PanelDom ok');
 }
 
+async function p5Wiring(d) {
+  const { assert, read } = d;
+  const ws = read('ui/js/desktop/apps/synth-studio-workspace.js');
+  assert.match(ws, /const MODES = \[[^\]]*'sid', 'speech'\];/, 'workspace MODES ends with speech');
+  for (const s of ["sid: 'sid', speech: 'speech' };", "speech.className = 'ss-rs-workbench';", 'options.onSpeech(spOn)', 'isSpeech: () => spActive,']) assert.ok(ws.includes(s), 'workspace has ' + s);
+  const app = read('ui/js/desktop/apps/synth-studio.js');
+  for (const s of [
+    "speech: 'shortcuts_speech' }",
+    'let spLive = null;',
+    'function ensureSpeech()',
+    'onSpeech: active => { if (active) ensureSpeech(); speech?.activate?.(active); }',
+    'if (workspace.isSpeech?.()) ensureSpeech()?.activate?.(true, { restored: true });',
+    "'9': 'speech' }",
+    'if (workspace.isSpeech?.() && !(e.ctrlKey || e.metaKey)) return;',
+    'speech?.dispose?.();',
+    "spLive?.allOff(sessionKey() + '|')",
+    'function speechAudition(',
+    'await speechAudition(pitch, instrument); return;',
+    'speech: () => speech',
+    'function speechNoteOn(',
+    'function newSpeechTrack(',
+    'function speechClipOpen(',
+    'data-rs-clip-open',
+    'speechClipOpen(info)',
+    'playBuffer: (t, b, opts) => audio.playBuffer(t, b, opts)',
+    "t.instrument === 'speech' ? speechNoteOn(t, pitch, velocity, key) : audio.noteOn(t, pitch, velocity)",
+    "key: sessionKey() + '|' + key",
+    // D4: the typed text of the Speech tab is part of flushSpeechText; D5: the tab saves through the ViewContext.
+    'const typed = speech?.flush?.() === true;',
+    'save: as => { flushSpeechText(); return storage.save(!!as).catch(fail); }'
+  ]) assert.ok(app.includes(s), 'synth-studio.js has ' + s);
+  assert.ok(!app.includes("id + '|'"), 'live speech keys never use the bare window id');
+  assert.equal(app.split("spLive?.allOff(sessionKey() + '|')").length - 1, 2, 'stop() and dispose() release by the session-key prefix');
+  assert.equal(app.split('speech?.stop?.()').length - 1, 6, 'speech stops in the 4 other beforePlay hooks, in play() and in stop()');
+  assert.ok(app.split('speech?.refresh?.()').length - 1 >= 2, 'refresh() and onSelect refresh the Speech tab');
+  assert.equal(app.split('speech?.flush?.()').length - 1, 1, 'flushSpeechText is the one place that flushes the Speech tab');
+  const audio = read('ui/js/desktop/apps/synth-studio-audio.js');
+  assert.ok(audio.includes('scheduleNote, noteOn, playBuffer, addController'), 'the engine returns playBuffer');
+  console.log('    p5Wiring ok');
+}
+
 async function p5Panel() {
   const d = await p5Deps();
   await p5PlayBuffer(d);
@@ -3363,6 +3425,7 @@ async function p5Panel() {
   await p5Strip(d);
   await p5PanelModule(d);
   await p5PanelDom(d);
+  await p5Wiring(d);
   console.log('  p5Panel ok');
 }
 

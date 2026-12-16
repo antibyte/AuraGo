@@ -50,7 +50,7 @@ function bindRecordingFunctions(state) {
     const eventCount = source.slice(source.indexOf('const eventCount='), source.indexOf(';', source.indexOf('const eventCount=')) + 1);
     const names = ['utf8ByteLength', 'position', 'stop', 'panic', 'recordTick', 'stopForRecordingLimit', 'eventBytes', 'noteOn', 'noteOff', 'controller', 'startRecording', 'finishRecording'];
     const functions = names.map(name => extractFunction(source, name)).join('\n');
-    return new Function('state', `with (state) { ${eventCount}\n${functions}\nreturn { startRecording, noteOn, controller, finishRecording }; }`)(state);
+    return new Function('state', `with (state) { ${eventCount}\n${functions}\nreturn { startRecording, noteOn, controller, finishRecording, stop }; }`)(state);
 }
 
 const M = loadModel();
@@ -75,6 +75,12 @@ function projectNearEventLimit() {
     return M.validate(project);
 }
 
+function projectWithSpeechTrack() {
+    const project = M.create('Speech recording');
+    M.addTrack(project, 'speech');
+    return M.validate(project);
+}
+
 function harness(initial) {
     const project = M.validate(initial);
     const selection = project.tracks[0].id;
@@ -88,6 +94,9 @@ function harness(initial) {
         currentProject: project, recording: null, playing: false, cursor: 0, disposed: false, generation: 0, strudel: null, tracker: null, sid: null,
         ready: true, busy: false, selectedInstrument: 'gm-0', countIn: false, quantize: 120, latency: 0, metronome: false,
         composer: null, stage: null, notice(){}, storageState: {}, live: new Map(), errors: [], playCalls: 0,
+        tracker: null, sid: null, speech: null, spLive: null, ctx: { sessionKey: 'sk-test' }, audioNotes: 0, speechCalls: [],
+        sessionKey() { return this.ctx.sessionKey; },
+        speechNoteOn(t, pitch, velocity, key) { state.speechCalls.push({ instrument: t.instrument, pitch, velocity, key }); return () => {}; },
         performance: globalThis.performance,
         project() { return this.currentProject; },
         track() { return this.currentProject.tracks.find(t => t.id === selection); },
@@ -101,7 +110,7 @@ function harness(initial) {
             stop: () => 0,
             play() { state.playCalls++; return Promise.resolve(); },
             currentTick: () => 0,
-            noteOn: () => () => {},
+            noteOn: () => { state.audioNotes++; return () => {}; },
             addController() {}, panic() {}
         }
     };
@@ -134,6 +143,32 @@ function harness(initial) {
     assert.equal(clips[1].notes.length, 1);
     assert.equal(clips[1].notes[0].pitch, 60);
     assert.equal(clips.reduce((total, clip) => total + clip.notes.length + clip.controllers.length, 0), MAX_EVENTS);
+}
+
+// Plan 5: a speech track's live note goes through speechNoteOn (key channel:pitch), a synth track's through audio.noteOn.
+{
+    const speech = harness(projectWithSpeechTrack());
+    await speech.api.noteOn(60, 0.8, globalThis.performance.now(), 1);
+    assert.deepEqual(speech.state.errors, []);
+    assert.deepEqual(speech.state.speechCalls, [{ instrument: 'speech', pitch: 60, velocity: 0.8, key: '1:60' }]);
+    assert.equal(speech.state.audioNotes, 0);
+    assert.equal(typeof speech.state.live.get('1:60')?.release, 'function');
+    const synth = harness(projectWithClipCount(0));
+    await synth.api.noteOn(60, 0.8, globalThis.performance.now(), 1);
+    assert.equal(synth.state.audioNotes, 1);
+    assert.deepEqual(synth.state.speechCalls, []);
+}
+
+// Plan 5: stop() releases every live speech note of this window by the session-key prefix, panel voices included.
+{
+    const { state, api } = harness(projectWithSpeechTrack());
+    const prefixes = [];
+    state.ctx = { sessionKey: 'sk-7' };
+    state.spLive = { allOff: prefix => prefixes.push(prefix) };
+    api.stop();
+    assert.deepEqual(prefixes, ['sk-7|']);
+    for (const key of ['sk-7|1:60', 'sk-7|audition:64', 'sk-7|panel:C4']) assert.ok(key.startsWith(prefixes[0]), key + ' is released by the prefix');
+    assert.ok(!'sk-70|1:60'.startsWith(prefixes[0]), 'another window with a longer key is not released');
 }
 
 console.log('Synth Studio recording-boundary checks passed.');

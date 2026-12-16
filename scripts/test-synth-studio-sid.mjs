@@ -1409,8 +1409,8 @@ function p2bBundle(h) {
 function p2bShell(h) {
   const { assert, rd } = h;
   const ws = rd('ui/js/desktop/apps/synth-studio-workspace.js');
-  assert.ok(ws.includes("const MODES = ['notes', 'sound', 'performance', 'mix', 'strudel', 'rb338', 'tracker', 'sid'];"), 'sid is the eighth workspace mode');
-  assert.ok(ws.includes("tracker: 'tracker', sid: 'sid' };"), 'the tab label key is mode_sid');
+  assert.ok(ws.includes("const MODES = ['notes', 'sound', 'performance', 'mix', 'strudel', 'rb338', 'tracker', 'sid', 'speech'];"), 'sid is the eighth workspace mode (speech is the ninth, plan 5)');
+  assert.ok(ws.includes("tracker: 'tracker', sid: 'sid', speech: 'speech' };"), 'the tab label key is mode_sid');
   assert.ok(ws.includes("sid.className = 'ss-sd-workbench';") && ws.includes("sid.dataset.sidPanel = '';"), 'section.ss-sd-workbench[data-sid-panel]');
   assert.ok(ws.includes('options.onSid(sdOn)') && ws.includes('isSid: () => sdActive,'), 'the workspace reports SID activation');
   const app = rd('ui/js/desktop/apps/synth-studio.js');
