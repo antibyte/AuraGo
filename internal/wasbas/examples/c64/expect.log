@@ -1,6 +1,6 @@
 {
   "frames": 5,
-  "counts": {"wb_gfx.clear":6,"wb_gfx.create_image":1,"wb_gfx.draw_sprite":6,"wb_gfx.draw_text":36,"wb_gfx.flip":6,"wb_gfx.millisecs":7,"wb_gfx.rect":98,"wb_gfx.screen":1,"wb_gfx.set_pixel":193786,"wb_gfx.text_size":12,"wb_in.key_down":292,"wb_in.key_hit":36,"wb_in.mouse_hit":6,"wb_synth.synth_envelope":1,"wb_synth.synth_note":1,"wb_synth.synth_patch":1,"wb_synth.synth_stop":1},
+  "counts": {"wb_gfx.clear":6,"wb_gfx.create_image":1,"wb_gfx.draw_sprite":6,"wb_gfx.draw_text":36,"wb_gfx.flip":6,"wb_gfx.millisecs":7,"wb_gfx.rect":98,"wb_gfx.screen":1,"wb_gfx.set_pixel":193786,"wb_gfx.text_size":12,"wb_in.key_down":292,"wb_in.key_hit":42,"wb_in.mouse_hit":6,"wb_synth.synth_envelope":1,"wb_synth.synth_note":1,"wb_synth.synth_patch":1,"wb_synth.synth_stop":1},
   "last": [
     {"name":"wb_gfx.set_pixel","args":[1,312,198,4076194]},
     {"name":"wb_gfx.set_pixel","args":[1,319,199,4076194]},

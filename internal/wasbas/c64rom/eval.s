@@ -1,3 +1,4 @@
+explicit_dim = $70
 signs = $71
 
 ; SPDX-License-Identifier: MIT
@@ -97,6 +98,9 @@ int_suffix:
     lda varname
     ora #128
     sta varname
+    lda varname+1
+    ora #128
+    sta varname+1
     jmp bump
 end_name:
     rts
@@ -106,6 +110,18 @@ variable:
     cmp #40
     jeq element
 find_variable:
+    lda #1
+    bne lookup_mode
+; Reading a missing scalar returns zero or an empty string. Only lvalues
+; consume space or relocate arrays.
+read_scalar:
+    jsr identifier
+    jsr peek
+    cmp #40
+    jeq element
+    lda #0
+lookup_mode:
+    sta explicit_dim
     lda vartab
     sta varptr
     lda vartab+1
@@ -135,18 +151,17 @@ name_next:
     inc varptr+1
     bne lookup
 make_variable:
-    clc
-    lda varptr
-    adc #7
-    tax
-    lda varptr+1
-    adc #0
-    cmp fretop+1
-    jcs out_of_memory
-    sta arytab+1
-    sta strend+1
-    stx arytab
-    stx strend
+    lda explicit_dim
+    bne insert_variable
+    lda #<empty_value
+    sta varptr
+    lda #>empty_value
+    sta varptr+1
+    rts
+empty_value:
+    .byte 0,0,0,0,0
+insert_variable:
+    jsr open_slot
     ldy #0
     lda varname
     sta (varptr),y
@@ -169,157 +184,6 @@ value_address:
     inc varptr+1
 have_value:
     rts
-; Array descriptors own an numeric block in the same descending heap
-; as string contents. The sign bits distinguish descriptors from scalars.
-dimension:
-    jsr identifier
-    lda #40
-    jsr require
-    jsr index_value
-    jsr allocate_array
-    jsr peek
-    cmp #44
-    bne have_value
-    jsr bump
-    jmp dimension
-index_value:
-    lda varname
-    pha
-    lda varname+1
-    pha
-    jsr expression
-    jsr close_paren
-    pla
-    ora #128
-    sta varname+1
-    pla
-    ora #128
-    sta varname
-    jsr find_variable
-    bit val+1
-    jmi syntax
-    rts
-allocate_array:
-    ldy #4
-    lda (varptr),y
-    jne syntax
-    lda #1
-    sta (varptr),y
-    clc
-    lda val
-    adc #1
-    sta aux
-    lda val+1
-    adc #0
-    sta aux+1
-    jsr times_five
-    sec
-    lda fretop
-    sbc aux
-    sta toptr
-    lda fretop+1
-    sbc aux+1
-    jcc out_of_memory
-    sta toptr+1
-    cmp strend+1
-    jcc out_of_memory
-    ldy #0
-    lda val
-    sta (varptr),y
-    iny
-    lda val+1
-    sta (varptr),y
-    ldy #2
-    lda toptr
-    sta (varptr),y
-    iny
-    lda toptr+1
-    sta (varptr),y
-    lda #0
-    tay
-zero_array:
-    pha
-    lda fretop
-    bne down_heap
-    dec fretop+1
-down_heap:
-    dec fretop
-    pla
-    sta (fretop),y
-    ldx fretop
-    cpx toptr
-    bne zero_array
-    ldx fretop+1
-    cpx toptr+1
-    bne zero_array
-    rts
-element:
-    jsr bump
-    jsr index_value
-    ldy #4
-    lda (varptr),y
-    bne has_array
-    lda val
-    pha
-    lda val+1
-    pha
-    lda #10
-    sta val
-    lda #0
-    sta val+1
-    jsr allocate_array
-    pla
-    sta val+1
-    pla
-    sta val
-has_array:
-    ldy #0
-    lda (varptr),y
-    cmp val
-    iny
-    lda (varptr),y
-    sbc val+1
-    jcc syntax
-    lda val
-    sta aux
-    lda val+1
-    sta aux+1
-    jsr times_five
-    ldy #2
-    lda (varptr),y
-    clc
-    adc aux
-    tax
-    iny
-    lda (varptr),y
-    adc aux+1
-    sta varptr+1
-    stx varptr
-    lda #0
-    sta varname+1
-    rts
-
-times_five:
-    lda aux
-    sta aux2
-    lda aux+1
-    sta aux2+1
-    asl aux
-    rol aux+1
-    jcs out_of_memory
-    asl aux
-    rol aux+1
-    jcs out_of_memory
-    clc
-    lda aux
-    adc aux2
-    sta aux
-    lda aux+1
-    adc aux2+1
-    jcs out_of_memory
-    sta aux+1
-    rts
-
 ; Carry clear identifies a string expression without consuming input.
 string_test:
     jsr peek
@@ -372,6 +236,8 @@ literal_char:
 end_literal:
     rts
 string_value:
+    jsr is_clock
+    jcs read_clock
     jsr peek
     cmp #34
     beq literal
@@ -381,9 +247,13 @@ string_value:
     jeq str_number
     cmp #$c8
     jcs substring
-    jsr variable
+    jsr is_letter
+    jcs wrong_type
+    jsr read_scalar
+    bit varname
+    jmi wrong_type
     bit varname+1
-    jpl syntax
+    jpl wrong_type
     ldy #0
     lda (varptr),y
     sta length
@@ -396,6 +266,7 @@ string_value:
     rts
 chr_string:
     jsr function_arg
+    jsr check_byte
     lda val
     sta $02ff
     lda #255
@@ -534,7 +405,9 @@ status_name:
     cmp #84
     jeq status_variable
 scalar:
-    jsr variable
+    jsr read_scalar
+    bit varname
+    jmi read_integer
     jmp unpack
 negative:
     jsr positive
@@ -556,6 +429,7 @@ invert:
     jmp signed_word
 read_memory:
     jsr function_arg
+    jsr check_address
     ldy #0
     lda (val),y
     jmp small
@@ -664,6 +538,7 @@ substring:
     pha
     jsr comma
     jsr expression
+    jsr check_byte
     lda val
     pha
     lda #255
@@ -673,6 +548,7 @@ substring:
     bne last_part
     jsr bump
     jsr expression
+    jsr check_byte
 last_part:
     jsr close_paren
     pla
@@ -699,6 +575,8 @@ left_part:
     stx length
     rts
 middle:
+    cpx #0
+    jeq quantity
     dex
     cpx length
     bcc within
@@ -785,6 +663,7 @@ position:
     lda col
     jmp small
 free_space:
+    jsr collect
     lda #0
     jsr small
     sec
@@ -812,7 +691,7 @@ length_func:
 ascii_func:
     jsr string_arg
     lda length
-    jeq syntax
+    jeq quantity
     ldy #0
     lda (tmpstr),y
     jmp small
@@ -846,6 +725,7 @@ val_return:
 ; String ordering compares unsigned PETSCII bytes and then the lengths.
 compare_strings:
     jsr string_value
+compare_text:
     lda tmpstr
     pha
     lda tmpstr+1
@@ -854,9 +734,9 @@ compare_strings:
     pha
     jsr peek
     cmp #$b1
-    jcc syntax
+    jcc wrong_type
     cmp #$b4
-    jcs syntax
+    jcs wrong_type
     sec
     sbc #$aa
     tax
@@ -962,7 +842,7 @@ not_numeric:
 random_state = $02b6
 random:
     jsr q_test
-    beq reuse_random
+    beq timer_random
     bit val+2
     bpl advance_random
     lda val
@@ -990,6 +870,20 @@ reuse_random:
     sta leftq+3
     lda random_state+1
     sta leftq+4
+    rts
+timer_random:
+    ; Interleave CIA timer A and the time-of-day digits as a fraction.
+    ; A stopped clock still leaves the timer as an input to RND(0).
+    lda $dc04
+    sta leftq+4
+    sta random_state+1
+    lda $dc05
+    sta leftq+2
+    sta random_state
+    lda $dc08
+    sta leftq+3
+    lda $dc09
+    sta leftq+1
     rts
 
 
@@ -1121,15 +1015,9 @@ append_strings:
     cmp #$aa
     bne text_done
     jsr bump
-    lda varptr
-    pha
-    lda varptr+1
-    pha
+    jsr remember_target
     jsr string_value
-    pla
-    sta varptr+1
-    pla
-    sta varptr
+    jsr restore_target
     ldy #0
     lda (varptr),y
     sta aux
@@ -1274,15 +1162,313 @@ illegal_direct:
     ldy #>direct_text
     jmp basic_error
 direct_text:
-    .text "?ILLEGAL DIRECT "
+    .text "?ILLEGAL DIRECT"
     .byte 0
 undefined_fn:
     lda #<function_text
     ldy #>function_text
     jmp basic_error
 function_text:
-    .text "?UNDEF'D FUNCTION "
+    .text "?UNDEF'D FUNCTION"
     .byte 0
+; TI$ uses the same KERNAL clock as TI, SETTIM and RDTIM.
+clock_text = $02f6
+is_clock:
+    jsr peek
+    cmp #84
+    bne not_clock
+    ldy #1
+    lda (ip),y
+    cmp #73
+    bne not_clock
+    iny
+    lda (ip),y
+    cmp #36
+    bne not_clock
+    jsr bump
+    jsr bump
+    jsr bump
+    sec
+    rts
+not_clock:
+    clc
+    rts
+read_clock:
+    jsr $ffde
+    sta val
+    stx val+1
+    sty val+2
+    jsr clock_div
+    ldy #5
+clock_pair:
+    jsr clock_div
+    ldx #48
+clock_tens:
+    cmp #10
+    bcc clock_ones
+    sbc #10
+    inx
+    bne clock_tens
+clock_ones:
+    ora #48
+    sta clock_text,y
+    dey
+    txa
+    sta clock_text,y
+    dey
+    bpl clock_pair
+    lda #<clock_text
+    sta tmpstr
+    lda #>clock_text
+    sta tmpstr+1
+    lda #6
+    sta length
+    rts
+clock_div:
+    lda #0
+    ldx #24
+clock_bit:
+    asl val
+    rol val+1
+    rol val+2
+    rol
+    cmp #60
+    bcc clock_skip
+    sbc #60
+    inc val
+clock_skip:
+    dex
+    bne clock_bit
+    rts
+write_clock:
+    lda #$b2
+    jsr require
+    jsr string_value
+    lda length
+    cmp #6
+    jne quantity
+    lda #0
+    sta val
+    sta val+1
+    sta val+2
+    ldy #0
+clock_read:
+    jsr clock_digit
+    asl
+    sta aux
+    asl
+    asl
+    clc
+    adc aux
+    sta aux
+    jsr clock_digit
+    clc
+    adc aux
+    adc val
+    sta aux
+    lda val+1
+    adc #0
+    sta aux+1
+    lda val+2
+    adc #0
+    sta aux+2
+    lda #0
+    sta val
+    sta val+1
+    sta val+2
+    ldx #60
+clock_scale:
+    clc
+    lda val
+    adc aux
+    sta val
+    lda val+1
+    adc aux+1
+    sta val+1
+    lda val+2
+    adc aux+2
+    sta val+2
+    dex
+    bne clock_scale
+    cpy #6
+    bne clock_read
+    lda val
+    ldx val+1
+    ldy val+2
+    jmp $ffdb
+clock_digit:
+    lda (tmpstr),y
+    jsr is_digit
+    jcs quantity
+    and #15
+    iny
+    rts
+; FRE() compacts live scalar and array strings from high to low. Move
+; bytes backwards so overlapping source and destination ranges are safe.
+gc_end = $6a
+gc_best = $6c
+gc_scan = $6e
+collect:
+    lda memsiz
+    sta toptr
+    lda memsiz+1
+    sta toptr+1
+gc_again:
+    lda #0
+    sta gc_best
+    sta gc_best+1
+    lda vartab
+    sta gc_scan
+    lda vartab+1
+    sta gc_scan+1
+gc_scalar:
+    lda gc_scan
+    cmp arytab
+    bne gc_check
+    lda gc_scan+1
+    cmp arytab+1
+    beq gc_array
+gc_check:
+    jsr is_text_cell
+    bcc gc_next_scalar
+    lda #2
+    jsr gc_advance
+    jsr gc_candidate
+    lda #5
+    bne gc_scalar_add
+gc_next_scalar:
+    lda #7
+gc_scalar_add:
+    jsr gc_advance
+    jmp gc_scalar
+gc_array:
+    lda gc_scan
+    cmp strend
+    bne gc_header
+    lda gc_scan+1
+    cmp strend+1
+    beq gc_select
+gc_header:
+    ldy #2
+    clc
+    lda (gc_scan),y
+    adc gc_scan
+    sta gc_end
+    iny
+    lda (gc_scan),y
+    adc gc_scan+1
+    sta gc_end+1
+    jsr is_text_cell
+    bcc gc_skip
+    ldy #4
+    lda (gc_scan),y
+    asl
+    clc
+    adc #5
+    jsr gc_advance
+gc_cell:
+    jsr gc_candidate
+    lda #3
+    jsr gc_advance
+    lda gc_scan
+    cmp gc_end
+    bne gc_cell
+    lda gc_scan+1
+    cmp gc_end+1
+    bne gc_cell
+    beq gc_array
+gc_skip:
+    lda gc_end
+    sta gc_scan
+    lda gc_end+1
+    sta gc_scan+1
+    jmp gc_array
+gc_select:
+    lda gc_best+1
+    beq gc_finish
+    ldy #0
+    lda (fromptr),y
+    sta length
+    sec
+    lda toptr
+    sbc length
+    sta toptr
+    lda toptr+1
+    sbc #0
+    sta toptr+1
+    ldy length
+gc_byte:
+    dey
+    lda (gc_best),y
+    sta (toptr),y
+    cpy #0
+    bne gc_byte
+    iny
+    lda toptr
+    sta (fromptr),y
+    iny
+    lda toptr+1
+    sta (fromptr),y
+    jmp gc_again
+gc_finish:
+    lda toptr
+    sta fretop
+    lda toptr+1
+    sta fretop+1
+    rts
+is_text_cell:
+    ldy #0
+    lda (gc_scan),y
+    bmi gc_other
+    iny
+    lda (gc_scan),y
+    asl
+    rts
+gc_other:
+    clc
+    rts
+gc_advance:
+    clc
+    adc gc_scan
+    sta gc_scan
+    bcc gc_return
+    inc gc_scan+1
+gc_return:
+    rts
+gc_candidate:
+    ldy #0
+    lda (gc_scan),y
+    beq gc_return
+    iny
+    lda (gc_scan),y
+    sta aux
+    iny
+    lda (gc_scan),y
+    sta aux+1
+    lda aux
+    cmp toptr
+    lda aux+1
+    sbc toptr+1
+    bcs gc_return
+    lda aux
+    cmp fretop
+    lda aux+1
+    sbc fretop+1
+    bcc gc_return
+    lda aux
+    cmp gc_best
+    lda aux+1
+    sbc gc_best+1
+    bcc gc_return
+    lda aux
+    sta gc_best
+    lda aux+1
+    sta gc_best+1
+    lda gc_scan
+    sta fromptr
+    lda gc_scan+1
+    sta fromptr+1
+    rts
 eval_limit:
 .org $bdcd
     ; LINPRT prints the unsigned word in A/X.

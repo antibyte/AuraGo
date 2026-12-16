@@ -97,6 +97,7 @@ Open **Graphics & simulation → Commodore 64 Emulator** in the gallery, press *
 | F2 | Reset RAM and clear the BASIC listing. |
 | F3 | Show the command reference. |
 | F4 | Return to the monitor and keep the BASIC listing. |
+| F6 | Cold boot Aura BASIC and run the system diagnostic. Discards the current ROM session. |
 | F8 | Boot Aura BASIC 64 and its KERNAL on the emulated 6510. |
 | Esc | Exit the example. |
 
@@ -111,7 +112,7 @@ Try the following lines in ROM mode. `LIST` lets you inspect the program before 
 RUN
 ```
 
-See the [firmware guide](../internal/wasbas/c64rom/README.md) for assembly, standalone images, tests and compatibility limits. The ROMs are a matched pair. This teaching emulator has no IEC drive attached.
+Press **F6** or click **F6 TEST** in ROM mode to start the diagnostic. Its 16 groups cover the CPU, RAM banking, I/O, KERNAL calls, BASIC execution and typed arrays. A green border and `ALL 16 GROUPS PASSED` confirm that run. A red border marks a failure or timeout. Use F4 to leave or F6 to repeat. The [firmware guide](../internal/wasbas/c64rom/README.md) explains how to build the same PRG, run the independent tests and compare ROMs. The BASIC and KERNAL images are a matched pair.
 
 In the monitor, enter one line at a time at the `READY.` prompt. Try this short loop, then use `LIST` to see the stored lines or `NEW` to clear them.
 
@@ -124,7 +125,7 @@ RUN
 
 Mini BASIC supports 128 numbered lines, integer variables A–Z, arithmetic, `PRINT` or `?`, `CHR$`, `PEEK`, `POKE`, `IF … THEN` with a line number, `GOTO`, `SYS`, `CLS` and `END`. Use one statement per line. Type `POKE 53280,0` for a black border. For a machine-code example enter `M C000 EE20D060`, inspect the bytes with `D C000`, then use `SYS 49152`. The 6510 increments the border register and returns. Night Flight also uses $C000 and will overwrite that sample.
 
-The CPU implements the 151 documented instructions, page-crossing penalties, decimal mode, bank switching, interrupts and the indirect jump wrap. The frame-based VIC-II draws text, bitmaps, multicolor cells and sprites. CIA timers, the keyboard matrix and joystick port 2 feed the machine. Three synth channels approximate the SID. The example omits undocumented opcodes, cycle-exact raster effects, disk and tape drives, and full BASIC V2 compatibility.
+The CPU implements 151 documented and 86 additional NMOS opcodes, page-crossing penalties, decimal mode, read-modify-write bus writes, bank switching, interrupts and the indirect jump wrap. Twelve JAM codes and seven unstable opcodes stop with a diagnostic. The frame-based VIC-II draws text, bitmaps, multicolor cells and sprites. CIA timers, the keyboard matrix and joystick port 2 feed the machine. Three synth channels approximate the SID. Cycle-exact raster effects, disk and tape drives and full BASIC V2 compatibility remain open.
 
 To try private software, save a copy of the project and edit `src/payload.bas`. For a machine-code PRG, the first two bytes give the little-endian load address. Place the remaining bytes at that address with `HexBytes` and enter `SYS` with the program's entry point. The optional firmware hooks accept user-supplied KERNAL, BASIC and character data. Enabling external firmware bypasses Mini BASIC and the replacement KERNAL. Keep private images out of shared projects and exports.
 

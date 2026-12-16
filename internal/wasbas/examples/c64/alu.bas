@@ -111,3 +111,93 @@ Public Function Shift8(kind As Integer, v As Integer) As Integer
     SetNZ v
     Return v
 End Function
+
+' An NMOS read-modify-write sends the old byte to the bus before the
+' result. This matters even if RAM ends up unchanged, e.g. ASL $D019.
+Public Function ReadModify(ad As Integer) As Integer
+    Dim oldByte As Integer = Rd(ad)
+    Wr ad, oldByte
+    Return oldByte
+End Function
+
+Sub RotateAnd(v As Integer)
+    Dim masked As Integer = ra And v
+    ra = (masked \ 2) Or ((flags And 1) * 128)
+    flags = flags And 60
+    SetNZ ra
+    If ((masked Xor (masked \ 2)) And 64) <> 0 Then flags = flags Or overflowFlag
+    If (flags And decimalFlag) <> 0 Then
+        If (masked And 15) + (masked And 1) > 5 Then ra = (ra And 240) Or ((ra + 6) And 15)
+        If (masked And 240) + (masked And 16) > 80 Then
+            ra = (ra + 96) And 255
+            flags = flags Or carryFlag
+        End If
+    ElseIf (ra And 64) <> 0 Then
+        flags = flags Or carryFlag
+    End If
+End Sub
+
+Public Sub Combined(op As Integer, ad As Integer)
+    Dim kind As Integer = op \ 32
+    Dim v As Integer
+    Select Case op
+        Case &H0B, &H2B
+            ra = ra And Rd(ad)
+            flags = (flags And 254) Or (ra \ 128)
+        Case &H4B
+            ra = Shift8(2, ra And Rd(ad))
+            Return
+        Case &H6B
+            RotateAnd Rd(ad)
+            Return
+        Case &HCB
+            v = Rd(ad)
+            Compare8 ra And rx, v
+            rx = ((ra And rx) - v) And 255
+            Return
+        Case &HEB
+            Sub8 Rd(ad)
+            Return
+        Case Else
+            If kind = 4 Then
+                Wr ad, ra And rx
+                Return
+            End If
+            If kind = 5 Then
+                ra = Rd(ad)
+                If op = &HBB Then
+                    ra = ra And sp
+                    sp = ra
+                End If
+                rx = ra
+            Else
+                v = ReadModify(ad)
+                If kind < 4 Then
+                    v = Shift8(kind, v)
+                ElseIf kind = 6 Then
+                    v = (v - 1) And 255
+                Else
+                    v = (v + 1) And 255
+                End If
+                Wr ad, v
+                Select Case kind
+                    Case 0
+                        ra = ra Or v
+                    Case 1
+                        ra = ra And v
+                    Case 2
+                        ra = ra Xor v
+                    Case 3
+                        Add8 v
+                        Return
+                    Case 6
+                        Compare8 ra, v
+                        Return
+                    Case 7
+                        Sub8 v
+                        Return
+                End Select
+            End If
+    End Select
+    SetNZ ra
+End Sub

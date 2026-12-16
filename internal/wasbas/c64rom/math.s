@@ -215,12 +215,33 @@ div_subtract:
 div_skip:
     dey
     bne div_bit
+    ; Round the quotient to the nearest representable magnitude. The
+    ; working register still contains the remainder before this copy.
+    asl leftq
+    rol leftq+1
+    rol leftq+2
+    rol leftq+3
+    rol leftq+4
+    rol val
+    rol val+1
+    rol val+2
     ldx #7
+div_round:
+    lda leftq,x
+    cmp rightq,x
+    bne div_ready
+    dex
+    bpl div_round
+div_ready:
+    ldx #0
+    ldy #8
 div_copy:
     lda product,x
+    adc #0
     sta leftq,x
-    dex
-    bpl div_copy
+    inx
+    dey
+    bne div_copy
     jmp finish_q
 
 copy_right:
@@ -276,7 +297,7 @@ positive_power:
 
 root_q:
     bit val+2
-    jmi syntax
+    jmi quantity
     jsr q_test
     beq power_end
     jsr save_base
@@ -522,8 +543,16 @@ more_decimals:
     ora #48
     sta decimal_buf,y
     iny
+    ; Q24.40 has just over twelve decimal fraction places. Reserve one
+    ; for rounding, except at the smallest representable magnitude.
     cpy #14
+    bcc check_digit
+    ldx mode
+    cpx #10
+    bne do_round
+    cpy #15
     bcs do_round
+check_digit:
     cmp #48
     bne significant
     lda mode
@@ -579,6 +608,7 @@ trim_more:
 no_fraction:
     sty length
 formatted:
+    jsr scientific
     lda #<decimal_buf
     sta tmpstr
     lda #>decimal_buf
@@ -950,9 +980,9 @@ exp_done:
 
 log_q:
     bit val+2
-    jmi syntax
+    jmi quantity
     jsr q_test
-    jeq syntax
+    jeq quantity
     lda #0
     sta ln_count
 log_reduce:
@@ -1023,3 +1053,70 @@ log_term:
     jsr multiply
     rts
 end_math:
+
+; The sign occupies byte zero. Normalize fractions below .01 to the
+; BASIC V2 scientific form without enlarging the 15-byte print buffer.
+scientific:
+    lda decimal_buf+1
+    cmp #46
+    bne normal_form
+    lda length
+    cmp #5
+    bcc normal_form
+    lda decimal_buf+2
+    cmp #48
+    bne normal_form
+    lda decimal_buf+3
+    cmp #48
+    bne normal_form
+    ldy #4
+leading_zero:
+    lda decimal_buf,y
+    cmp #48
+    bne exponent_digit
+    iny
+    bne leading_zero
+exponent_digit:
+    sta decimal_buf+1
+    tya
+    sec
+    sbc #1
+    pha
+    iny
+    ldx #2
+    cpy length
+    beq append_exponent
+    lda #46
+    sta decimal_buf,x
+    inx
+copy_mantissa:
+    lda decimal_buf,y
+    sta decimal_buf,x
+    inx
+    iny
+    cpy length
+    bne copy_mantissa
+append_exponent:
+    lda #69
+    sta decimal_buf,x
+    inx
+    lda #45
+    sta decimal_buf,x
+    inx
+    pla
+    ldy #48
+    cmp #10
+    bcc exponent_units
+    sbc #10
+    iny
+exponent_units:
+    ora #48
+    sta decimal_buf+1,x
+    txa
+    clc
+    adc #2
+    sta length
+    tya
+    sta decimal_buf,x
+normal_form:
+    rts

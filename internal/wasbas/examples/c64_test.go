@@ -66,7 +66,7 @@ For i = 0 To 255
     CpuStep
     If fault < 0 Then legal += 1
 Next
-If legal <> 151 Then Print "opcode count", legal
+If legal <> 237 Then Print "opcode count", legal
 BootMachine
 MachineFrame
 Wr &HE000, 99
@@ -75,7 +75,7 @@ Wr 1, 48
 If Rd(&HE000) <> 99 Then Print "RAM under ROM"
 Wr &HD020, 77
 Wr 1, 55
-If Rd(&HD020) <> 14 Or ram(&HD020) <> 77 Then Print "I/O overlay"
+If Rd(&HD020) <> 254 Or ram(&HD020) <> 77 Then Print "I/O overlay"
 Wr &HD800, 127
 If inkram(0) <> 15 Then Print "color RAM"
 Wr &HDC00, 253

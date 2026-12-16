@@ -6,6 +6,7 @@ from pathlib import Path
 from py65.devices.mpu6502 import MPU
 
 from test_rom import Bus
+from test_diagnostic import DiagnosticBus, Machine, run_program
 
 
 class Reference(Bus):
@@ -32,6 +33,10 @@ class Reference(Bus):
 
     def boot(self):
         self.run_to(0xe5cd, 2500000)
+
+
+class ReferenceMachine(DiagnosticBus, Reference):
+    pass
 
 
 def output(bus, command):
@@ -67,13 +72,39 @@ CASES = (
 )
 
 
+# Keep boundary probes in the normal comparison even when an implementation
+# differs. Reproducing an outstanding discrepancy must fail the command.
+BOUNDARIES = (
+    "PRINT (1=1)AND(2=2)", "?1=<1", "?3=>2", "?2><3", "?1.5 AND 3", "?5.9 OR 1", "?NOT .9",
+    "?NOT -1.5", "?1.9 AND -2", "?SGN(-1)", "?-2^2", "?2^3^2", "?10-3-2", "?0^0", "?SQR(-1)",
+    "?LOG(0)", "?1/0", "?1/2", "?1/10", "?.00001", "?.0001", "?1E-4", "?1E-3", "?1000000", "?2^22",
+    "?2^23", "?3.14159265", "?SIN(2)", "?SIN(3)", "?COS(2)", "?COS(3)", "?RND(0)", "?ABS(-3.5)",
+    "?FRE(0)", "?LEN(\"\")", "?ASC(\"\")", "?CHR$(256)", "?LEFT$(\"ABC\",0)", "?RIGHT$(\"ABC\",0)",
+    "?MID$(\"ABC\",0)", "?MID$(\"A\",3)", "?MID$(\"ABC\",2)", "?VAL(\"12.5FOO\")", "?VAL(\"-2\")",
+    "?VAL(\"ABC\")", "?STR$(1.25)", "?STR$(-1.5)", "?LEN(STR$(42))", "?\"A\"=\"A\"",
+    "?(\"A\">\"B\")", "?\"Z\"+\"XY\"", "?123+\"A\"", "A$=1", "A=\"A\"", "?1=0", "A%=1.9", "?A%",
+    "A%=-1.1", "?A%", "?ST", "?TI", "?TI$", "?PEEK(-1)", "?PEEK(65536)", "POKE49152,300",
+    "POKE49152,-1", "POKE49152,255", "?PEEK(49152)", "CLR", "?X(1)", "DIM Y(2,2)", "Y(2,1)=3",
+    "?Y(2,1)", "DIM B$(2)", "B$(1)=\"ABC\"", "?B$(1)", "?Y(3,3)", "NEXT", "RETURN", "READ A", "?1+",
+    "?((3)", "?A$", "GOTO100", "NEW", "10 IF 0 THEN PRINT 9:PRINT 8", "20 PRINT 2", "RUN", "NEW",
+    "10 GOTO 42", "RUN", "NEW", "10 PRINT 1/0", "RUN", "NEW", "10 STOP", "20 PRINT 42", "RUN",
+    "CONT", "NEW", "10 FOR I=3 TO 1:PRINT I:NEXT", "RUN", "NEW", "10 PRINT A$;A%;A", "LIST", "RUN",
+    "NEW", "DIM A(1,2),A%(2),A$(4)", "A(1,2)=42", "A$(2)=\"ABC\"", "A%(2)=-1.9",
+    "?A(1,2);A%(2);A$(2)", "?A%(1)", "DIM A(2)", "?A(1)", "?A(-1,1)", "A$(1)=A$(2)+\"!\"", "?A$(1)",
+    "A(1,1)=X+5", "?A(1,1)", "?A(Z(0),0)", "?FRE(0)", "NEW", "A%=32768", "A%=-32769", "?A%",
+    "?INT(-.1)", "A$=\"XYZ\"", "?LEFT$(A$,256)", "?CHR$(-1)", "?SQR(-.1)", "?1E-2", "?.001",
+    "?.002", "?.0011", "?.00099999", "?1E-6", "?1E-7", "?1E-8", "?1E-9", "?1E-10", "?1E-11",
+    "?1E-12", "?TI$", "TI$=\"123456\"", "?TI$", "?TI", "TI$=\"000000\"", "?TI$", "?TI", "NEW",
+)
+
+
 def compare(basic, kernal):
     ref = Reference(basic, kernal)
     new = Bus()
     ref.boot()
     new.boot()
     mismatches = 0
-    for cmd in CASES:
+    for cmd in CASES + BOUNDARIES:
         expected = output(ref, cmd)
         actual = output(new, cmd)
         same_code = ref.ram[2049:ref.word(45)] == new.ram[2049:new.word(45)]
@@ -82,7 +113,17 @@ def compare(basic, kernal):
             print(f"{cmd!r}: reference {expected!r}, ROM {actual!r}, "
                   f"program equal {same_code}, pointers and colors equal {same_state}")
             mismatches += 1
-    print(f"{len(CASES)-mismatches}/{len(CASES)} command comparisons matched")
+    total = len(CASES) + len(BOUNDARIES)
+    print(f"{total-mismatches}/{total} command comparisons matched")
+    for label, machine in (("Reference", ReferenceMachine(basic, kernal)), ("Aura", Machine())):
+        screen = run_program(machine)
+        passed = (machine[0xc000] == 165 and machine[0xd020] & 15 == 5
+                  and machine.ram[0xc010:0xc01a] == bytes([1]) * 10
+                  and screen.count("OK") == 16 and "ALL 16 GROUPS PASSED" in screen)
+        print(f"{label} diagnostic PRG: {'PASS' if passed else 'FAIL'}")
+        if not passed:
+            print(repr(screen[-160:]))
+            mismatches += 1
     return mismatches
 
 

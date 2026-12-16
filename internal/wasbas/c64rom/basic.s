@@ -783,6 +783,7 @@ then_goto:
 ; Implement SYS with the documented register block, including processor flags.
 sys:
     jsr expression
+    jsr check_address
     lda val
     sta $14
     lda val+1
@@ -806,12 +807,14 @@ call_code:
     jmp ($14)
 poke:
     jsr expression
+    jsr check_address
     lda val
     pha
     lda val+1
     pha
     jsr comma
     jsr expression
+    jsr check_byte
     pla
     sta aux+1
     pla
@@ -822,6 +825,7 @@ poke:
     rts
 wait_io:
     jsr expression
+    jsr check_address
     jsr save_number
     jsr comma
     jsr expression
@@ -924,6 +928,8 @@ gosub:
     jsr push_frame
     jmp jump_number
 sub_return:
+    lda depth
+    jeq return_error
     jsr previous_frame
     stx depth
     cmp #$8d
@@ -931,6 +937,8 @@ sub_return:
     jmp resume_frame
 for_loop:
     jsr variable
+    bit varname+1
+    jmi syntax
     lda varptr
     pha
     lda varptr+1
@@ -1116,6 +1124,14 @@ print:
     jsr string_test
     bcs print_num
     jsr string_value
+    jsr peek
+    cmp #$b1
+    bcc print_text
+    cmp #$b4
+    bcs print_text
+    jsr compare_text
+    jmp print_result
+print_text:
     ldy #0
 send_string:
     cpy length
@@ -1126,6 +1142,7 @@ send_string:
     bne send_string
 print_num:
     jsr expression
+print_result:
     jsr print_signed
     lda #29
     jsr cout
@@ -1180,28 +1197,24 @@ print_space:
     jmp print_repeat
 
 assign:
+    jsr is_clock
+    jcs write_clock
     jsr variable
 set_value:
     lda #$b2
     jsr require
-    lda varptr
-    pha
-    lda varptr+1
-    pha
+    jsr remember_target
+    bit varname
+    bmi assign_number
     bit varname+1
     bmi assign_text
+assign_number:
     jsr expression
-    pla
-    sta varptr+1
-    pla
-    sta varptr
-    jmp store_val
+    jsr restore_target
+    jmp store_numeric
 assign_text:
     jsr string_value
-    pla
-    sta varptr+1
-    pla
-    sta varptr
+    jsr restore_target
     jsr store_string
     jmp append_strings
 store_string:
@@ -1321,8 +1334,11 @@ data_return:
     rts
 parse_item:
     jsr peek
+    bit varname
+    bmi numeric_item
     bit varname+1
     bmi text_item
+numeric_item:
     cmp #45
     php
     bne positive_item
@@ -1333,7 +1349,7 @@ positive_item:
     bne item_store
     jsr negate
 item_store:
-    jmp store_val
+    jmp store_numeric
 text_item:
     cmp #34
     bne bare_item
@@ -1357,8 +1373,11 @@ item_end:
 get_key:
     jsr variable
     jsr getin
+    bit varname
+    bmi numeric_key
     bit varname+1
     bmi text_key
+numeric_key:
     sec
     sbc #48
     cmp #10
@@ -1366,7 +1385,7 @@ get_key:
     lda #0
 valid_digit:
     jsr small
-    jmp store_val
+    jmp store_numeric
 text_key:
     sta $02ff
     cmp #1
@@ -1572,7 +1591,7 @@ no_frame:
     ldy #>frame_text
     jmp basic_error
 frame_text:
-    .text "?UNMATCHED LOOP OR RETURN"
+    .text "?NEXT WITHOUT FOR"
     .byte 0
 out_of_data:
     lda #<data_text
@@ -1593,7 +1612,7 @@ zero_divisor:
     ldy #>division_text
     jmp basic_error
 division_text:
-    .text "?DIVISION BY ZERO "
+    .text "?DIVISION BY ZERO"
     .byte 0
 basic_error:
     pha
@@ -1605,7 +1624,7 @@ basic_error:
     jsr puts
     jmp show_location
 error_text:
-    .text " ERROR"
+    .text "  ERROR"
     .byte 0
 interrupted:
     lda line

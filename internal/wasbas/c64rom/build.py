@@ -11,12 +11,12 @@ from py65.assembler import Assembler
 from py65.devices.mpu6502 import MPU
 
 ROOT = Path(__file__).resolve().parent
-SOURCES = ("kernal.s", "screen.s", "keyboard.s", "serial.s", "basic.s", "eval.s", "math.s")
+SOURCES = ("kernal.s", "screen.s", "keyboard.s", "serial.s", "basic.s", "eval.s", "math.s", "arrays.s")
 ENCODER = Assembler(MPU())
 INVERSE = dict(zip("eq ne cc cs pl mi vc vs".split(), "ne eq cs cc mi pl vs vc".split()))
 
 
-def assemble():
+def assemble(sources=SOURCES, *, ram=False):
     symbols = {}
     memory = {}
     for emit in (False, True):
@@ -62,7 +62,7 @@ def assemble():
                 raise ValueError(f"branch out of range ({n-pc-2}), use j{op[1:]}")
             return bytes(ENCODER.assemble(f"{op} {prefix}${n:02X}{suffix}", pc))
 
-        for filename in SOURCES:
+        for filename in sources:
             for no, raw in enumerate((ROOT / filename).read_text("utf8").splitlines(), 1):
                 line = raw.partition(";")[0].strip()
                 if not line:
@@ -84,7 +84,8 @@ def assemble():
                     data = encode(op, arg.strip())
                     if emit:
                         for i, b in enumerate(data, pc):
-                            if not (0xa000 <= i < 0xc000 or 0xe000 <= i < 0x10000):
+                            if not ((0x1000 <= i < 0x2000) if ram else
+                                    (0xa000 <= i < 0xc000 or 0xe000 <= i < 0x10000)):
                                 raise ValueError(f"outside ROM at {i:04X}")
                             if i in memory:
                                 raise ValueError(f"overlap at {i:04X}")
@@ -115,6 +116,47 @@ def build():
     return images, labels
 
 
+def diagnostic():
+    """Tokenize the self-test's BASIC V2 subset and append its SYS payload."""
+    tokens = {
+        "END": 0x80, "FOR": 0x81, "NEXT": 0x82, "DATA": 0x83, "DIM": 0x86,
+        "READ": 0x87, "GOTO": 0x89, "IF": 0x8b, "GOSUB": 0x8d, "RETURN": 0x8e,
+        "DEF": 0x96, "POKE": 0x97, "PRINT": 0x99, "SYS": 0x9e, "TO": 0xa4,
+        "FN": 0xa5, "THEN": 0xa7, "+": 0xaa, "-": 0xab, "*": 0xac, "/": 0xad,
+        "OR": 0xb0, ">": 0xb1, "=": 0xb2, "<": 0xb3, "INT": 0xb5, "SQR": 0xba,
+        "PEEK": 0xc2, "CHR$": 0xc7, "MID$": 0xca,
+    }
+    pattern = re.compile(r'"[^"]*"|[A-Z]+\$?|.')
+    start = 0x801
+    block = bytearray()
+    last = -1
+    for line in (ROOT / "diagnostic.bas").read_text("ascii").splitlines():
+        lineno, text = line.split(" ", 1)
+        if not last < int(lineno) <= 63999:
+            raise ValueError(f"invalid line number {lineno}")
+        last = int(lineno)
+        data = bytearray()
+        for word in pattern.findall(text):
+            if word in tokens:
+                data.append(tokens[word])
+            elif word.startswith('"') or len(word) == 1 or re.fullmatch(r"[A-Z]\$", word):
+                data.extend(word.encode("ascii"))
+            else:
+                raise ValueError(f"unsupported diagnostic keyword {word}")
+        link = start + len(block) + len(data) + 5
+        block.extend(link.to_bytes(2, "little"))
+        block.extend(last.to_bytes(2, "little"))
+        block.extend(data)
+        block.append(0)
+    block.extend(b"\0\0")
+    code, symbols = assemble(("diagnostic.s",), ram=True)
+    if start + len(block) > symbols["start"] or symbols["start"] != 4096:
+        raise ValueError("diagnostic BASIC overlaps SYS payload")
+    block.extend(bytes(4096 - start - len(block)))
+    block.extend(code[addr] for addr in range(4096, max(code) + 1))
+    return start.to_bytes(2, "little") + block
+
+
 def module(images):
     lines = ["' Generated from the MIT-licensed c64rom sources by build.py.",
              "' Empty ROM blocks read as $FF.", "Import Board", "",
@@ -130,6 +172,13 @@ def module(images):
                 continue
             lines.append(f'    HexBytes {target}, &H{base+pos:04X}, "{block.hex().upper()}"')
     lines += ["End Sub", ""]
+    prg = diagnostic()[2:]
+    lines.append("Public Sub LoadDiagnostic()")
+    for pos in range(0, len(prg), 96):
+        lines.append(f'    HexBytes ram, &H{0x801+pos:04X}, "{prg[pos:pos+96].hex().upper()}"')
+    end = 0x801 + len(prg)
+    lines += [f"    ram(45) = {end & 255}", f"    ram(46) = {end >> 8}",
+              '    HexBytes ram, &H0277, "52554E0D"', "    ram(198) = 4", "End Sub", ""]
     return "\n".join(lines).encode("ascii")
 
 
@@ -150,13 +199,14 @@ def main():
         raise SystemExit(f"{opt.check} is stale")
     if opt.out:
         opt.out.mkdir(exist_ok=True, parents=True)
-        files = {**images, "SHA256SUMS": hashes.encode(),
+        files = {**images, "aura64-check.prg": diagnostic(), "SHA256SUMS": hashes.encode(),
                  "symbols.txt": "".join(f"{a:04X} {s}\n" for s, a in
                                          sorted(labels.items())).encode()}
         for name, data in files.items():
             (opt.out / name).write_bytes(data)
-        for name in (*SOURCES, "font.hex", "build.py", "test_rom.py", "compare.py", "README.md",
-                     "LICENSE", "requirements.txt"):
+        for name in (*SOURCES, "diagnostic.bas", "diagnostic.s", "font.hex", "build.py", "test_rom.py",
+                     "test_compatibility.py", "test_diagnostic.py", "diagnose.py", "diag_cpu.bas",
+                     "diag_cpu.py", "functional.py", "compare.py", "README.md", "LICENSE", "requirements.txt"):
             files[name] = (ROOT / name).read_bytes()
         files["openrom.bas"] = module(images)
         with zipfile.ZipFile(opt.out / "aurago-c64-rom.zip", "w") as archive:

@@ -1,4 +1,4 @@
-' cpu.bas - the 151 documented 6502/6510 opcodes, with page penalties.
+' cpu.bas - 151 documented and 86 additional NMOS instructions.
 Import Board
 Import Alu
 
@@ -14,24 +14,24 @@ Sub RowTable(base As Integer, modes As String, costs As String)
 End Sub
 
 ' i implied, A accumulator, # immediate, z/x/y zero page, w/X/Y absolute,
-' p (zp,X), q (zp),Y, j indirect JMP, r relative. A dash stops on illegal code.
+' p (zp,X), q (zp),Y, j indirect JMP, r relative. Trap JAM and unstable opcodes.
 Public Sub CpuTables()
-    RowTable &H00, "ip---zz-i#A--ww-", "7600035032200460"
-    RowTable &H10, "rq---xx-iY---XX-", "2500046024000470"
-    RowTable &H20, "wp--zzz-i#A-www-", "6600335042204460"
-    RowTable &H30, "rq---xx-iY---XX-", "2500046024000470"
-    RowTable &H40, "ip---zz-i#A-www-", "6600035032203460"
-    RowTable &H50, "rq---xx-iY---XX-", "2500046024000470"
-    RowTable &H60, "ip---zz-i#A-jww-", "6600035042205460"
-    RowTable &H70, "rq---xx-iY---XX-", "2500046024000470"
-    RowTable &H80, "-p--zzz-i-i-www-", "0600333020204440"
-    RowTable &H90, "rq--xxy-iYi--X--", "2600444025200500"
-    RowTable &HA0, "#p#-zzz-i#i-www-", "2620333022204440"
-    RowTable &HB0, "rq--xxy-iYi-XXY-", "2500444024204440"
-    RowTable &HC0, "#p--zzz-i#i-www-", "2600335022204460"
-    RowTable &HD0, "rq---xx-iY---XX-", "2500046024000470"
-    RowTable &HE0, "#p--zzz-i#i-www-", "2600335022204460"
-    RowTable &HF0, "rq---xx-iY---XX-", "2500046024000470"
+    RowTable &H00, "ip-pzzzzi#A#wwww", "7608335532224466"
+    RowTable &H10, "rq-qxxxxiYiYXXXX", "2508446624274477"
+    RowTable &H20, "wp-pzzzzi#A#wwww", "6608335542224466"
+    RowTable &H30, "rq-qxxxxiYiYXXXX", "2508446624274477"
+    RowTable &H40, "ip-pzzzzi#A#wwww", "6608335532223466"
+    RowTable &H50, "rq-qxxxxiYiYXXXX", "2508446624274477"
+    RowTable &H60, "ip-pzzzzi#A#jwww", "6608335542225466"
+    RowTable &H70, "rq-qxxxxiYiYXXXX", "2508446624274477"
+    RowTable &H80, "#p#pzzzzi#i-wwww", "2626333322204444"
+    RowTable &H90, "rq--xxyyiYi--X--", "2600444425200500"
+    RowTable &HA0, "#p#pzzzzi#i-wwww", "2626333322204444"
+    RowTable &HB0, "rq-qxxyyiYiYXXYY", "2505444424244444"
+    RowTable &HC0, "#p#pzzzzi#i#wwww", "2628335522224466"
+    RowTable &HD0, "rq-qxxxxiYiYXXXX", "2508446624274477"
+    RowTable &HE0, "#p#pzzzzi#i#wwww", "2628335522224466"
+    RowTable &HF0, "rq-qxxxxiYiYXXXX", "2508446624274477"
     testBit(0) = negativeFlag
     testBit(1) = overflowFlag
     testBit(2) = carryFlag
@@ -109,6 +109,11 @@ End Sub
 
 Sub Execute(op As Integer, ad As Integer)
     Dim v As Integer
+    If (op And 3) = 3 Then
+        Combined op, ad
+        Return
+    End If
+    If op = &H89 Then Return
     If (op And 3) = 1 Then
         GroupOne op \ 32, ad
         Return
@@ -165,7 +170,9 @@ Sub Execute(op As Integer, ad As Integer)
         Case &H0A, &H2A, &H4A, &H6A
             ra = Shift8(op \ 32, ra)
         Case &H06, &H16, &H0E, &H1E, &H26, &H36, &H2E, &H3E, &H46, &H56, &H4E, &H5E, &H66, &H76, &H6E, &H7E
-            Wr ad, Shift8(op \ 32, Rd(ad))
+            Wr ad, Shift8(op \ 32, ReadModify(ad))
+        Case &H04, &H44, &H64, &H14, &H34, &H54, &H74, &HD4, &HF4, &H0C, &H1C, &H3C, &H5C, &H7C, &HDC, &HFC
+            v = Rd(ad)
         Case &H84, &H94, &H8C
             Wr ad, ry
         Case &H86, &H96, &H8E
@@ -204,7 +211,7 @@ Sub Execute(op As Integer, ad As Integer)
         Case &HE0, &HE4, &HEC
             Compare8 rx, Rd(ad)
         Case &HC6, &HD6, &HCE, &HDE, &HE6, &HF6, &HEE, &HFE
-            v = Rd(ad)
+            v = ReadModify(ad)
             If op < &HE0 Then v -= 1 Else v += 1
             Wr ad, v
             SetNZ v

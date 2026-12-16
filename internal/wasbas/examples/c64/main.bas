@@ -1,6 +1,6 @@
 ' Commodore 64 - a 6510, banked RAM, VIC-II, CIA keyboard and SID-style audio.
 ' F1 runs NIGHT FLIGHT at $C000. Steer with arrows and hold Space for sound.
-' F2 resets, F3 opens help, F4 breaks, F8 boots the open ROM, Esc exits.
+' F2 resets, F3 opens help, F4 breaks, F6 tests, F8 boots the ROM, Esc exits.
 ' Try PRINT 2+3*4, POKE 53280,0 or type a numbered program and RUN.
 ' This example ships its own mini BASIC and font. See payload.bas for ROMs.
 Import Board
@@ -61,11 +61,18 @@ Do
     If KeyHit(KEY_F3) Then action = 3
     If KeyHit(KEY_F4) Then action = 4
     If KeyHit(KEY_F8) Then action = 5
+    If KeyHit(KEY_F6) Then action = 6
     If MouseHit(1) AndAlso MouseY() >= 488 Then
-        If MouseX() >= 106 And MouseX() < 240 Then action = 5
+        If MouseX() >= 106 And MouseX() < 240 Then
+            If externalRom = 2 Then action = 6 Else action = 5
+        End If
         If MouseX() >= 240 Then action = 1 + (MouseX() - 240) \ 132
     End If
-    If action = 5 Or (action = 2 And externalRom = 2) Then
+    If action = 6 Then
+        runningBasic = False
+        StartDiagnostic
+        bankedTime = 20
+    ElseIf action = 5 Or (action = 2 And externalRom = 2) Then
         runningBasic = False
         BootOpenRom
         bankedTime = 20
@@ -92,11 +99,11 @@ Do
 
     ' Poll the matrix independently of the character queue for guest programs.
     If externalRom = 2 Then
-        TypeAhead
+        If checkState <> 1 And checkState <> 2 Then TypeAhead
     ElseIf activeCpu <> 0 Then
         ScanMatrix
     End If
-    If activeCpu = 0 And Not runningBasic Then
+    If activeCpu = 0 And Not runningBasic And checkState <> -2 Then
         For j = 1 To 32
             v = NextKey()
             If v = 0 Then Exit For
@@ -143,7 +150,11 @@ Do
     status = "F8  ROM"
     If runningBasic Then status = "RUN"
     If activeCpu <> 0 Then status = "PC $" & HexText(pc,4)
-    If externalRom = 2 Then status = "AURA ROM"
+    If externalRom = 2 Then status = "F6  TEST"
+    If checkState = 1 Or checkState = 2 Then status = "TESTING"
+    If checkState = 3 Then status = "PASS 16/16"
+    If checkState = -1 Then status = "TEST FAILED"
+    If checkState = -2 Then status = "TIMEOUT"
     TextSize 14
     DrawText 111,500,status,&HABB0C3
     For j = 0 To 3

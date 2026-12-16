@@ -9,8 +9,11 @@ Import Keyboard
 
 Public Dim activeCpu As Integer
 Dim remaining As Integer
+Public Dim checkState As Integer
+Dim checkFrames As Integer
 
 Public Sub BootMachine()
+    checkState = 0
     PowerOn
     LoadFirmware
     LoadProgram
@@ -22,6 +25,7 @@ End Sub
 ' The open ROM executes on the emulated 6510, including I/O and BASIC.
 ' Mode 1 remains reserved for private firmware in payload.bas.
 Public Sub BootOpenRom()
+    checkState = 0
     PowerOn
     LoadOpenRom
     externalRom = 2
@@ -29,6 +33,33 @@ Public Sub BootOpenRom()
     ResetCpu
     activeCpu = 2
     remaining = 0
+End Sub
+
+' Cold boot first. The ROM consumes RUN through its own keyboard queue.
+' The PRG writes a final marker. A stuck boot or BASIC error cannot pass.
+Public Sub StartDiagnostic()
+    BootOpenRom
+    checkFrames = 0
+    checkState = 1
+End Sub
+
+Sub DiagnosticFrame()
+    checkFrames += 1
+    If checkState = 1 Then
+        If WordAt(43) = 2049 And WordAt(45) = 2051 And ram(&H0289) = 10 Then
+            LoadDiagnostic
+            checkState = 2
+        End If
+    ElseIf ram(&HC000) = 165 Then
+        checkState = 3
+    ElseIf ram(&HC000) = 255 Then
+        checkState = -1
+    End If
+    If checkFrames >= 300 And (checkState = 1 Or checkState = 2) Then
+        checkState = -2
+        vic(32) = 2
+        activeCpu = 0
+    End If
 End Sub
 
 Public Sub StartCode(addr As Integer)
@@ -85,9 +116,11 @@ Public Sub MachineFrame()
         End If
         CpuStep
         If fault >= 0 Then
+            If checkState = 1 Or checkState = 2 Then checkState = -1
             activeCpu = 0
             Return
         End If
         remaining -= ticks
     Loop
+    If checkState = 1 Or checkState = 2 Then DiagnosticFrame
 End Sub

@@ -33,6 +33,8 @@ class Bus:
             return value
         if addr == 0xdd00:
             return self.ram[addr] | 192
+        if 0xd020 <= addr <= 0xd02e:
+            return self.ram[addr] | 0xf0
         return self.ram[addr]
 
     def __setitem__(self, addr, value):
@@ -96,8 +98,8 @@ class Basic(unittest.TestCase):
         self.assertIn("-6.66666667 ", self.enter("?-20/3"))
         self.assertIn(" 5 ", self.enter("?12 AND 5 OR 1"))
         self.enter("POKE53280,3:POKE53281,1")
-        self.assertEqual(self.bus[0xd020], 3)
-        self.assertIn(" 1 ", self.enter("?PEEK(53281)"))
+        self.assertEqual(self.bus[0xd020], 243)
+        self.assertIn(" 241 ", self.enter("?PEEK(53281)"))
 
     def test_edit_list_run(self):
         self.enter('20 PRINT "HELLO ";A')
@@ -167,7 +169,11 @@ class Basic(unittest.TestCase):
                 self.assertAlmostEqual(float(result), expected, delta=.002)
         value = float(self.enter("?RND(1)").splitlines()[0])
         self.assertTrue(0 <= value < 1)
-        self.assertEqual(float(self.enter("?RND(0)").splitlines()[0]), value)
+        self.bus.ram[0xdc04:0xdc06] = bytes([128, 0])
+        self.assertEqual(float(self.enter("?RND(0)").splitlines()[0]), .5)
+        self.bus.ram[0xdc04:0xdc06] = bytes([0, 0])
+        self.bus.ram[0xdc08] = 32
+        self.assertEqual(float(self.enter("?RND(0)").splitlines()[0]), 32 / 65536)
 
     def test_comparison(self):
         self.enter('A$="ABC"')
@@ -190,7 +196,7 @@ class Basic(unittest.TestCase):
         self.enter('A$=A$+"B"+CHR$(67)')
         self.assertIn("ABC", self.enter("?A$"))
         self.assertIn(" 1000 ", self.enter("PRINT 1E3"))
-        self.assertIn(" .001 ", self.enter("PRINT 1E-3"))
+        self.assertIn(" 1E-03 ", self.enter("PRINT 1E-3"))
         self.assertIn(" .25 ", self.enter("PRINT 2^-2"))
 
     def test_float_storage(self):
@@ -201,7 +207,7 @@ class Basic(unittest.TestCase):
             self.assertEqual(self.bus.ram[cell:cell+5], bytes.fromhex(expected))
 
     def test_errors(self):
-        self.assertIn("SYNTAX ERROR", self.enter("XYZ"))
+        self.assertIn("SYNTAX  ERROR", self.enter("XYZ"))
         self.assertIn("DIVISION BY ZERO  ERROR", self.enter("PRINT 3/0"))
         self.assertIn("UNDEF'D STATEMENT", self.enter("GOTO 1234"))
         self.assertIn("DEVICE NOT PRESENT", self.enter('LOAD "X",8'))

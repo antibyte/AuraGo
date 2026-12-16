@@ -15,6 +15,7 @@ Public Dim nmiPending As Integer, irqLine As Integer
 Dim masks(1) As Integer, pending(1) As Integer
 Dim counter(3) As Integer, latch(3) As Integer
 Dim banks As Integer
+Dim cia2Line As Integer
 
 Public Function HexDigit(s As String) As Integer
     Return InStr("0123456789ABCDEF", UCase(s)) - 1
@@ -67,6 +68,7 @@ Public Sub PowerOn()
     vic(32) = 14
     vic(33) = 6
     irqLine = 0
+    cia2Line = 0
     nmiPending = 0
     raster = 0
     lineTicks = 0
@@ -74,6 +76,9 @@ End Sub
 
 Sub InterruptLines()
     irqLine = (vic(25) And vic(26) And 15) Or (pending(0) And masks(0))
+    Dim asserted As Integer = pending(1) And masks(1)
+    If asserted <> 0 And cia2Line = 0 Then nmiPending = 1
+    cia2Line = asserted
 End Sub
 
 Function CiaRead(reg As Integer) As Integer
@@ -153,7 +158,15 @@ Public Function Rd(ad As Integer) As Integer
         reg = a And 63
         If reg = 17 Then Return (vic(17) And 127) Or ((raster \ 256) * 128)
         If reg = 18 Then Return raster And 255
-        If reg = 25 And (vic(25) And vic(26)) <> 0 Then Return vic(25) Or 128
+        If reg = 22 Then Return vic(reg) Or 192
+        If reg = 24 Then Return vic(reg) Or 1
+        If reg = 25 Then
+            v = (vic(25) And 15) Or 112
+            If (vic(25) And vic(26) And 15) <> 0 Then v = v Or 128
+            Return v
+        End If
+        If reg >= 47 Then Return 255
+        If reg = 26 Or reg >= 32 Then Return vic(reg) Or 240
         v = vic(reg)
         If reg = 30 Or reg = 31 Then vic(reg) = 0
         Return v
@@ -173,7 +186,9 @@ Public Sub Wr(ad As Integer, value As Integer)
         If a < 2 Then banks = Rd(1) And 7
     ElseIf a < 54272 Then
         reg = a And 63
+        If reg = 19 Or reg = 20 Or reg = 30 Or reg = 31 Or reg >= 47 Then Return
         If reg = 25 Then v = vic(25) And (255 Xor v)
+        If reg = 26 Or reg >= 32 Then v = v And 15
         vic(reg) = v
         If reg = 25 Or reg = 26 Then InterruptLines
     ElseIf a < 55296 Then
@@ -194,7 +209,7 @@ End Function
 Public Sub TickBoard(t As Integer)
     Dim j As Integer, k As Integer, chip As Integer, dec As Integer, pulse As Integer
     lineTicks += t
-    If lineTicks >= 63 Then
+    Do While lineTicks >= 63
         lineTicks -= 63
         raster += 1
         If raster = 312 Then raster = 0
@@ -202,7 +217,7 @@ Public Sub TickBoard(t As Integer)
             vic(25) = vic(25) Or 1
             InterruptLines
         End If
-    End If
+    Loop
     If ((cia(14) Or cia(15) Or cia(30) Or cia(31)) And 1) = 0 Then Return
     For j = 0 To 3
         chip = j \ 2
@@ -214,12 +229,17 @@ Public Sub TickBoard(t As Integer)
             If (j And 1) <> 0 And (cia(k) And 64) <> 0 Then dec = pulse
             counter(j) -= dec
             If counter(j) < 0 Then
-                counter(j) += 1 + latch(j)
-                If counter(j) < 0 Then counter(j) = latch(j)
-                If (cia(k) And 8) <> 0 Then cia(k) = cia(k) And 254
-                If chip = 1 And (pending(1) And masks(1)) = 0 And (masks(1) And (1 + (j And 1))) <> 0 Then nmiPending = 1
-                pending(chip) = pending(chip) Or (1 + (j And 1))
+                ' A short period can expire several times in one instruction.
+                ' Timer B sees every pulse. A stopped one-shot retains its latch.
                 pulse = 1
+                If (cia(k) And 8) <> 0 Then
+                    cia(k) = cia(k) And 254
+                    counter(j) = latch(j)
+                Else
+                    pulse += (-1 - counter(j)) \ (latch(j) + 1)
+                    counter(j) += pulse * (latch(j) + 1)
+                End If
+                pending(chip) = pending(chip) Or (1 + (j And 1))
                 InterruptLines
             End If
         End If
