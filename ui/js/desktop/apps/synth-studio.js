@@ -415,14 +415,47 @@
         const spHost = () => window.SynthStudioSpeechHost?.clips ? window.SynthStudioSpeechHost : null;
         let spRelease = null;
         let spPrepareSeq = 0;
-        const spShown = new Set();
+        const spShown = new Set(), SPEECH_WAIT_MS = 10000;
         function speechClipBuffer(track, clip, timing) { return spHost()?.clips.buffer(track, clip, timing) || null; }
         function speechNotice(key) { if (spShown.has(key)) return; spShown.add(key); notice(tr(key)); }
         function speechNotices(H) {
             const s = H.status?.() || {};
-            if (s.state === 'failed') speechNotice('rs_engine_failed');
-            if (s.dict === 'failed') speechNotice('rs_dict_failed');
-            if (s.german === 'failed') speechNotice('rs_de_failed');
+            // A key is forgotten when its state is good again, so that a later failure is shown again.
+            const check = (state, key) => { if (state === 'failed') speechNotice(key); else if (state === 'ready') spShown.delete(key); };
+            check(s.state, 'rs_engine_failed'); check(s.dict, 'rs_dict_failed'); check(s.german, 'rs_de_failed');
+        }
+        // The state of a speech clip as the clip bar shows it, and the message that belongs to it (L5).
+        function speechState(t, c, timing) {
+            const H = spHost(), raw = !c.notes.length ? 'empty' : !H ? 'failed' : H.clips.state(t, c, timing);
+            return raw === 'none' ? 'pending' : raw;
+        }
+        function speechMessage(t, c, timing, state = speechState(t, c, timing)) {
+            const chip = t.speech?.chip || 'al2', st = spHost()?.status?.() || {};
+            const unavailable = state === 'failed' && st.state === 'ready' && st.chips?.[chip] === false;
+            return state === 'empty' ? tr('rs_clip_empty') : state === 'too_long' ? tr('rs_clip_too_long') : state === 'pending' ? tr('rs_clip_rendering')
+                : state === 'failed' ? (unavailable ? tr('rs_chip_unavailable', { chip: tr('rs_chip_' + chip) }) : tr('rs_clip_failed')) : '';
+        }
+        // The speech clips the mix would play (not muted, solo respected) that have notes.
+        function audibleSpeechClips(p) {
+            const solo = p.tracks.some(t => t.solo), out = [];
+            for (const t of p.tracks) if (isSpeechTrack(t) && !t.mute && (!solo || t.solo)) for (const c of t.clips) if (c.notes.length) out.push([t, c]);
+            return out;
+        }
+        // The message of the first audible clip that failed or is too long; '' when all is well.
+        function speechProblem(p) {
+            const timing = { tempo: p.tempo, ppq: p.ppq };
+            for (const [t, c] of audibleSpeechClips(p)) { const state = speechState(t, c, timing); if (state === 'failed' || state === 'too_long') return speechMessage(t, c, timing, state); }
+            return '';
+        }
+        // Play waits for the renders of speech clips that are not ready, at most SPEECH_WAIT_MS (L5).
+        async function waitForSpeech(epoch) {
+            const p = project(), run = prepareClips(p), timing = { tempo: p.tempo, ppq: p.ppq };
+            if (!audibleSpeechClips(p).some(([t, c]) => speechState(t, c, timing) === 'pending')) return;
+            notice(tr('rs_clip_rendering'));
+            let timer;
+            await Promise.race([run, new Promise(resolve => { timer = setTimeout(resolve, SPEECH_WAIT_MS); })]);
+            clearTimeout(timer);
+            if (!disposed && epoch === generation) notice('');
         }
         function prepareSpeech(p) {
             const H = spHost();
@@ -522,39 +555,72 @@
         }
 
         // Retro Speech clip bar (plan 4): the text and language of the selected speech clip and its render state.
-        // Typing stays a draft (spDraft) until change commits it (P12); a re-render restores the draft.
-        let spDraft = null;
+        // Typing stays a draft (spDraft) until it is committed (P12); a re-render restores the draft. flushSpeechText() is the one
+        // place that commits it, and every action that reads or changes the project calls it first (L2).
+        let spDraft = null, spCommitting = false, spPointer = false;
+        window.addEventListener('pointerdown', () => { spPointer = true; }, { capture: true, signal });
+        for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { spPointer = false; }, { capture: true, signal });
         function cleanSpeechText(value) { let out = ''; const s = String(value || ''); for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); out += (c < 0x20 && c !== 0x0a) || c === 0x7f ? ' ' : s[i]; } return out.slice(0, M.SPEECH_TEXT_MAX || 2000); }
-        function commitSpeechClip(trackId, clipId, text, lang) {
-            spDraft = null;
-            mutate(p => {
-                const c = p.tracks.find(x => x.id === trackId && isSpeechTrack(x))?.clips.find(x => x.id === clipId);
-                if (c) c.speech = { text: cleanSpeechText(text), lang: lang === 'de' ? 'de' : 'en' };
-            });
+        // Text and language in one history step. `focus` ({ start, end }) keeps the caret in the field through the re-render.
+        // A blocked window (mutate false) puts the previous draft back.
+        function commitSpeechClip(trackId, clipId, text, lang, focus) {
+            const old = spDraft, clean = cleanSpeechText(text);
+            spDraft = focus ? { trackId, clipId, base: clean, text: clean, start: focus.start, end: focus.end, focused: true } : null;
+            spCommitting = true;
+            let ok = false;
+            try {
+                ok = mutate(p => {
+                    const c = p.tracks.find(x => x.id === trackId && isSpeechTrack(x))?.clips.find(x => x.id === clipId);
+                    if (c) c.speech = { text: clean, lang: lang === 'de' ? 'de' : 'en' };
+                });
+            } finally { spCommitting = false; }
+            if (!ok) spDraft = old;
+            return ok;
+        }
+        // The clip of a draft while its committed text is still the one the draft started from; null otherwise (undo, delete).
+        function speechDraftClip(d) {
+            const c = project().tracks.find(x => x.id === d.trackId && isSpeechTrack(x))?.clips.find(x => x.id === d.clipId);
+            return c && (c.speech?.text || '') === d.base ? c : null;
+        }
+        function flushSpeechText() {
+            const d = spDraft;
+            if (!d || d.text === d.base) return false;
+            const c = speechDraftClip(d);
+            if (!c || cleanSpeechText(d.text) === (c.speech?.text || '')) { spDraft = null; return false; }
+            const input = find('[data-rs-cliptext]');
+            const focus = d.focused && input && document.activeElement === input ? { start: input.selectionStart, end: input.selectionEnd } : null;
+            return commitSpeechClip(d.trackId, d.clipId, d.text, c.speech?.lang === 'de' ? 'de' : 'en', focus);
         }
         function renderSpeechClip(info) {
             const h = info.host, t = info.track, c = info.clip; if (!h || !t || !c) return;
-            const H = spHost(), p = project(), timing = { tempo: p.tempo, ppq: p.ppq };
-            const committed = c.speech?.text || '', lang = c.speech?.lang === 'de' ? 'de' : 'en', chip = t.speech?.chip || 'al2';
-            const raw = !c.notes.length ? 'empty' : !H ? 'failed' : H.clips.state(t, c, timing);
-            const state = raw === 'none' ? 'pending' : raw;
-            const st = H?.status?.() || {};
-            const unavailable = state === 'failed' && st.state === 'ready' && st.chips?.[chip] === false;
-            const message = state === 'empty' ? tr('rs_clip_empty') : state === 'too_long' ? tr('rs_clip_too_long') : state === 'pending' ? tr('rs_clip_rendering')
-                : state === 'failed' ? (unavailable ? tr('rs_chip_unavailable', { chip: tr('rs_chip_' + chip) }) : tr('rs_clip_failed')) : '';
-            const draft = spDraft && spDraft.trackId === t.id && spDraft.clipId === c.id && spDraft.base === committed ? spDraft : null;
-            if (spDraft && !draft) spDraft = null;
+            const p = project(), timing = { tempo: p.tempo, ppq: p.ppq };
+            const committed = c.speech?.text || '', lang = c.speech?.lang === 'de' ? 'de' : 'en';
+            const state = speechState(t, c, timing), message = speechMessage(t, c, timing, state);
+            let draft = null;
+            if (spDraft) {
+                if (spDraft.trackId === t.id && spDraft.clipId === c.id && spDraft.base === committed) draft = spDraft;
+                else if (spDraft.text !== spDraft.base && speechDraftClip(spDraft)) later(flushSpeechText, 0); // typed text of another clip is kept and committed
+                else spDraft = null;
+            }
             const off = blocked() ? ' disabled' : '';
             h.innerHTML = '<label class="ss-rs-cliptext"><span>' + esc(tr('rs_clip_text')) + '</span><input type="text" maxlength="' + (M.SPEECH_TEXT_MAX || 2000) + '" data-rs-cliptext value="' + esc(draft ? draft.text : committed) + '" placeholder="' + esc(tr('rs_clip_placeholder')) + '" spellcheck="false" autocomplete="off"' + off + '></label>' +
                 '<div class="ss-rs-lang" role="group" aria-label="' + esc(tr('rs_lang')) + '">' + ['en', 'de'].map(l => '<button type="button" data-rs-cliplang="' + l + '" aria-pressed="' + (l === lang) + '"' + off + '>' + esc(tr('rs_lang_' + l)) + '</button>').join('') + '</div>' +
                 '<em class="ss-audio-state" data-rs-clipstate="' + state + '" role="status">' + esc(message) + '</em>';
             const input = h.querySelector('[data-rs-cliptext]');
-            const keep = () => { spDraft = { trackId: t.id, clipId: c.id, base: committed, text: input.value, start: input.selectionStart, end: input.selectionEnd, focused: document.activeElement === input }; };
-            for (const type of ['input', 'keyup', 'select', 'focus']) input.addEventListener(type, keep, { signal });
-            input.addEventListener('change', () => commitSpeechClip(t.id, c.id, input.value, lang), { signal });
-            input.addEventListener('blur', () => {
-                if (input.isConnected && input.value !== committed) commitSpeechClip(t.id, c.id, input.value, lang);
-                else if (spDraft && spDraft.clipId === c.id) spDraft.focused = false;
+            const keep = focused => { spDraft = { trackId: t.id, clipId: c.id, base: committed, text: input.value, start: input.selectionStart, end: input.selectionEnd, focused: focused ?? document.activeElement === input }; };
+            // Flush now, or after the click that is under way: a re-render between mousedown and mouseup would lose that click.
+            const release = () => {
+                if (!spPointer) { flushSpeechText(); return; }
+                const done = () => { window.removeEventListener('pointerup', done, true); window.removeEventListener('pointercancel', done, true); later(flushSpeechText, 0); };
+                window.addEventListener('pointerup', done, { capture: true, signal });
+                window.addEventListener('pointercancel', done, { capture: true, signal });
+            };
+            for (const type of ['input', 'keyup', 'select', 'focus']) input.addEventListener(type, () => keep(), { signal });
+            input.addEventListener('change', () => { keep(); release(); }, { signal });
+            input.addEventListener('blur', () => { if (!input.isConnected) return; keep(false); release(); }, { signal });
+            input.addEventListener('keydown', e => {
+                if (!((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's')) return;
+                e.preventDefault(); keep(); flushSpeechText(); storage.save(e.shiftKey).catch(fail);
             }, { signal });
             h.querySelectorAll('[data-rs-cliplang]').forEach(b => b.addEventListener('click', () => {
                 if (b.dataset.rsCliplang === lang && input.value === committed) return;
@@ -577,6 +643,7 @@
 
         function mutate(fn, kind = 'timeline') {
             if (blocked()) return false;
+            if (!spCommitting) flushSpeechText();
             try {
                 const next = M.clone(project());
                 fn(next);
@@ -599,7 +666,7 @@
         }
 
         // Undo/redo can bring back a deleted audio clip whose buffer was pruned: prepare renders it again.
-        function updatedHistory(direction) { if (blocked()) return; stop(); history[direction](); currentProject = history.current(); storage.changed(); refresh(); prepareClips(currentProject); }
+        function updatedHistory(direction) { if (blocked()) return; flushSpeechText(); stop(); history[direction](); currentProject = history.current(); storage.changed(); refresh(); prepareClips(currentProject); }
 
         function insert(data, tid, tick) {
             if (blocked()) return;
@@ -608,7 +675,8 @@
                 if (data.type !== 'pattern' && String(data.id).startsWith('speech-')) {
                     const chip = data.id.slice(7);
                     if (!M.SPEECH_CHIPS.includes(chip)) throw Error('invalid_project');
-                    let t = p.tracks.find(x => x.id === tid && isSpeechTrack(x));
+                    // The lane takes the chip's clip only when its chip is the same (amends P14); another chip makes a new track.
+                    let t = p.tracks.find(x => x.id === tid && isSpeechTrack(x) && (x.speech?.chip || 'al2') === chip);
                     if (!t) { t = M.addTrack(p, 'speech'); t.name = tr('rs_instrument'); t.speech.chip = chip; }
                     const c = M.createClip('speech', tick); c.name = tr('clip'); t.clips.push(c); chosen = t.id; cid = c.id; return;
                 }
@@ -989,6 +1057,7 @@
             find('[data-position]').textContent = String(Math.floor(cursor / BAR) + 1).padStart(2, '0') + ' : ' + String(Math.floor(cursor % BAR / PPQ) + 1).padStart(2, '0');
         }
         async function play(at = cursor, override, onStarted) {
+            flushSpeechText();
             strudel?.stop(); rb338?.stop?.(); tracker?.stop?.(); sid?.stop?.();
             if (disposed || busy) return;
             composer?.stop();
@@ -996,12 +1065,13 @@
             try {
                 await audio.unlock();
                 if (disposed || epoch !== generation) return;
+                if (project().tracks.some(isSpeechTrack)) { await waitForSpeech(epoch); if (disposed || epoch !== generation) return; }
                 playing = true; status();
                 const running = audio.play({ ...(override || stage.runtime(project())), metronome }, at, position, () => {
                     if (epoch === generation) { if (recording) finishRecording(); stage?.stop(); playing = false; refresh(); }
                 });
                 await Promise.resolve();
-                if (epoch === generation && audio.running()) onStarted?.();
+                if (epoch === generation && audio.running()) { onStarted?.(); const problem = speechProblem(project()); if (problem) notice(problem); }
                 await running;
             } catch (error) { stage?.stop(); playing = false; fail(error); refresh(); }
         }
@@ -1174,9 +1244,10 @@
             }
             refresh();
         }
-        async function replaceProject(p) { stop(); await storage.newDocument(p, { dirty: true }); }
+        async function replaceProject(p) { flushSpeechText(); stop(); await storage.newDocument(p, { dirty: true }); }
         async function exportFile(type, asFile = false) {
             if (busy || recording || stage.active()) return;
+            flushSpeechText();
             busy = true; stop(); status(); notice(tr('export') + ' ' + type.toUpperCase() + '…');
             const snapshot = M.clone(project()), epoch = ++generation; snapshot.loop.enabled = false;
             try {
@@ -1197,7 +1268,7 @@
                 const name = (snapshot.name.replace(/[<>:"/\\|?*]/g, '_') || 'Synth Studio') + extension;
                 if (asFile) return [new File([blob], name, { type: blob.type })];
                 const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 30000);
-                notice(type === 'midi' ? tr('midi_export_hint') + ' ' + tr('midi_automation_hint') : '');
+                notice(type === 'midi' ? tr('midi_export_hint') + ' ' + tr('midi_automation_hint') : speechProblem(snapshot));
             } catch (error) { if (asFile) throw error; fail(error); } finally { busy = false; status(); }
         }
 
@@ -1212,9 +1283,9 @@
                 p.tracks.forEach(t => { const pat = M.patterns.find(x => x.instrument === t.instrument); if (pat) { t.name = patternName(pat); t.clips.forEach(c => c.name = patternName(pat)); } });
                 return replaceProject(p);
             },
-            open: () => { stop(); return storage.open(); },
-            save: () => storage.save(false),
-            saveAs: () => storage.save(true),
+            open: () => { flushSpeechText(); stop(); return storage.open(); },
+            save: () => { flushSpeechText(); return storage.save(false); },
+            saveAs: () => { flushSpeechText(); return storage.save(true); },
             undo: () => updatedHistory('undo'),
             redo: () => updatedHistory('redo'),
             library: () => workspace.toggleLibrary(),
@@ -1509,7 +1580,7 @@
                 const masterPanel = find('[data-master-panel]');
                 if (masterPanel && !masterPanel.hidden && workspace.currentPanel() !== 'mix') { e.preventDefault(); actions.master(); return; }
             }
-            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); storage.save(e.shiftKey).catch(fail); return; }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); flushSpeechText(); storage.save(e.shiftKey).catch(fail); return; }
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); updatedHistory(e.shiftKey ? 'redo' : 'undo'); return; }
             if (e.ctrlKey || e.metaKey || e.altKey) return;
             if (e.target.hasAttribute('data-analyser') && (e.code === 'Space' || e.key === 'Enter')) { e.preventDefault(); cycleScopeMode(); return; }
@@ -1525,7 +1596,7 @@
         window.addEventListener('pagehide', () => dispose(id), { signal });
 
         const guard = async () => {
-            stop(); await stage?.guard();
+            flushSpeechText(); stop(); await stage?.guard();
             if (rb338?.guardClose && !(await rb338.guardClose())) return false;
             if (tracker?.guardClose && !(await tracker.guardClose())) return false;
             if (sid?.guardClose && !(await sid.guardClose())) return false;
@@ -1539,6 +1610,7 @@
             inspect: () => ({ dirty: !!storage.state.dirty || !!stage?.active() || !!stage?.readyTake?.(), revision: sessionRevision(), label: storage.state.name || tr('untitled') }),
             decide: snapshot => ctx.decideSessionAction?.({ title: snapshot.title, label: snapshot.label, dirty: snapshot.dirty }),
             save: async expected => {
+                if (!disposed && flushSpeechText()) expected = sessionRevision(); // the typed text is part of what is saved
                 if (disposed || busy || recording || stage?.active() || sessionRevision() !== expected) return false;
                 if (stage?.guard && await stage.guard() === false) return false;
                 if (sessionRevision() !== expected) return false;
@@ -1552,6 +1624,7 @@
             guard,
             dispose() {
                 if (disposed) return;
+                try { flushSpeechText(); } catch (_) { /* the window is going away */ }
                 stage?.stop(); disposed = true; generation++;
                 cancelAnimationFrame(analyserFrame); audio.stop(); composer?.stop(); rb338?.dispose?.(); tracker?.dispose?.(); rbRelease?.(); rbRelease = null; tkRelease?.(); tkRelease = null; sid?.dispose?.(); sdRelease?.(); sdRelease = null; spRelease?.(); spRelease = null;
                 panic(); timers.forEach(clearTimeout); timers.clear(); life.abort(); midi.dispose(); audio.dispose(); storage.dispose(); editor.dispose();

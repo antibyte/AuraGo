@@ -2178,6 +2178,7 @@ function p4Editor() {
   p4assert.ok(src.includes(`(isSpeechTrack(track) ? '<div class="ss-rs-clipbar" data-rs-clipbar data-track-id="' + esc(track.id) + '" data-clip-id="' + esc(clip.id) + '"></div>' : '')`), 'the piano roll starts with the clip bar host');
   p4assert.ok(src.includes("if (isSpeechTrack(track)) options.onSpeechClip?.({ host: editor.querySelector('[data-rs-clipbar]'), trackId: track.id, clipId: clip.id, track, clip });"), 'the editor calls onSpeechClip');
   p4assert.ok(src.includes('isSpeechTrack(src) !== isSpeechTrack(dst)'), 'clips do not move between speech and other lanes');
+  p4assert.ok(src.includes('aria-label="' + "' + esc(isSpeechTrack(t) ? speechLabel(c) : c.name) + '" + '"'), 'a speech clip on the lane has its text as aria-label (L6)');
   const labelLine = lines.find((l) => l.includes('const speechLabel = '));
   p4assert.ok(labelLine, 'the editor has speechLabel');
   const speechLabel = new Function(labelLine.trim() + ' return speechLabel;')();
@@ -2230,6 +2231,31 @@ function p4App() {
     'spRelease?.(); spRelease = null;'
   ]) p4assert.ok(app.includes(s), 'synth-studio.js has: ' + s);
   p4assert.equal((app.match(/\blet\b[^;\n]*\bspRelease\b/g) || []).length, 1, 'spRelease is declared once');
+  // L2, L5 and L6 of the review: one flush function, called first by everything that reads or changes the project.
+  for (const s of [
+    'function flushSpeechText() {',
+    'if (!spCommitting) flushSpeechText();',
+    'function updatedHistory(direction) { if (blocked()) return; flushSpeechText(); stop();',
+    'async function play(at = cursor, override, onStarted) {' + String.fromCharCode(10) + '            flushSpeechText();',
+    'async function replaceProject(p) { flushSpeechText(); stop();',
+    "open: () => { flushSpeechText(); stop(); return storage.open(); },",
+    "save: () => { flushSpeechText(); return storage.save(false); },",
+    "saveAs: () => { flushSpeechText(); return storage.save(true); },",
+    '{ e.preventDefault(); flushSpeechText(); storage.save(e.shiftKey).catch(fail); return; }',
+    'flushSpeechText(); stop(); await stage?.guard();',
+    'try { flushSpeechText(); } catch (_) { /* the window is going away */ }',
+    "window.addEventListener('pointerdown', () => { spPointer = true; }, { capture: true, signal });",
+    "input.addEventListener('keydown', e => {",
+    "else if (spDraft.text !== spDraft.base && speechDraftClip(spDraft)) later(flushSpeechText, 0);",
+    'function speechMessage(t, c, timing, state = speechState(t, c, timing)) {',
+    'if (project().tracks.some(isSpeechTrack)) { await waitForSpeech(epoch);',
+    'SPEECH_WAIT_MS = 10000',
+    "const problem = speechProblem(project()); if (problem) notice(problem);",
+    ": speechProblem(snapshot));",
+    "else if (state === 'ready') spShown.delete(key);",
+    "&& (x.speech?.chip || 'al2') === chip);"
+  ]) p4assert.ok(app.includes(s), 'synth-studio.js has: ' + s);
+  p4assert.ok(app.includes('const state = speechState(t, c, timing), message = speechMessage(t, c, timing, state);'), 'the clip bar takes its message from speechMessage');
   for (const s of ['const kinds = new Set(clipRetained);', 'let rbRelease = null, tkRelease = null, sdRelease = null;', 'sdRelease?.(); sdRelease = null;',
     'H.clips.prepare(p, () => { if (!disposed) refresh(); }, id)']) p4assert.ok(app.includes(s), 'still intact: ' + s);
   const en = JSON.parse(p4Text('ui/lang/desktop/en.json'));

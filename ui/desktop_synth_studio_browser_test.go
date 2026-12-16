@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-rod/rod/lib/input"
 	"github.com/go-rod/rod/lib/proto"
 )
 
@@ -955,6 +956,30 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	rsWait("speech: the clip-bar text is committed", `(()=>{const t=synthInstance().project().tracks.find(x=>x.id===window.__rs.trackId),c=t&&t.clips.find(x=>x.id===window.__rs.clipId);return !!c&&!!c.speech&&c.speech.text==='good-bye'})()`, 10)
 	rsWait("speech: the changed clip render settles", `['ready','failed','too_long'].includes(`+rsState+`)`, 90)
 	check("speech: the changed clip is rendered and shown on the lane", `()=>`+rsState+`==='ready'&&document.querySelector('.ss-clip.ss-clip-speech[data-clip="'+window.__rs.clipId+'"] > span').textContent==='good-bye'&&fixtureErrors.length===0`)
+	// Typed clip text is committed before the click that blurs the field arrives (review of plan 4, L2): real mouse and keyboard.
+	rsText := "(()=>{const t=synthInstance().project().tracks.find(x=>x.id===window.__rs.trackId),c=t&&t.clips.find(x=>x.id===window.__rs.clipId);return c&&c.speech?c.speech.text+'|'+c.speech.lang:''})()"
+	rsType := func(ch input.Key) {
+		page.MustElement("[data-rs-clipbar] [data-rs-cliptext]").MustClick()
+		page.Keyboard.MustType(input.End, ch)
+	}
+	rsWait("speech: the clip bar waits for typing", "(()=>{const i=document.querySelector('[data-rs-clipbar] [data-rs-cliptext]');return !!i&&!i.disabled})()", 10)
+	page.MustEval("()=>{window.__rs.other=synthInstance().project().tracks.find(x=>x.id!==window.__rs.trackId).id;window.__rs.undo=0;document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s')setTimeout(()=>{window.__rs.prevented=e.defaultPrevented},0)})}")
+	rsType(input.Digit1)
+	page.MustElement("[data-rs-clipbar] [data-rs-cliplang=de]").MustClick()
+	rsWait("speech: typed text and the language button click are both committed", rsText+"==='good-bye1|de'&&document.querySelector('[data-rs-cliplang=de]').getAttribute('aria-pressed')==='true'", 10)
+	page.MustElement(".ss-app [data-action=undo]").MustClick()
+	rsWait("speech: text and language were one history step", rsText+"==='good-bye|en'", 10)
+	rsType(input.Digit2)
+	page.MustElement(".ss-app [data-track-action=mute][data-id='" + page.MustEval("()=>window.__rs.other").Str() + "']").MustClick()
+	rsWait("speech: typed text is committed and the other track is muted by one click", rsText+"==='good-bye2|en'&&synthInstance().project().tracks.find(x=>x.id===window.__rs.other).mute===true", 10)
+	page.MustElement(".ss-app [data-action=undo]").MustClick()
+	page.MustElement(".ss-app [data-action=undo]").MustClick()
+	rsWait("speech: two undos remove the mute and the text", rsText+"==='good-bye|en'&&synthInstance().project().tracks.find(x=>x.id===window.__rs.other).mute===false", 10)
+	rsType(input.Digit3)
+	page.KeyActions().Press(input.ControlLeft).Type(input.KeyS).Release(input.ControlLeft).MustDo()
+	rsWait("speech: Ctrl+S saves the typed text and keeps the field", "[...synthFiles.values()].some(f=>f.content.includes('good-bye3'))&&document.activeElement===document.querySelector('[data-rs-clipbar] [data-rs-cliptext]')&&document.querySelector('[data-rs-clipbar] [data-rs-cliptext]').value==='good-bye3'&&window.__rs.prevented===true", 10)
+	page.MustElement(".ss-app [data-action=undo]").MustClick()
+	rsWait("speech: the typed text is one history step", rsText+"==='good-bye|en'&&fixtureErrors.length===0", 10)
 	// ---- SPEECH end ----
 	page.MustElement("[data-work-tab=notes]").MustClick()
 	page.MustEval(`()=>{const w=document.querySelector('[data-app-id="synth-studio"]');w.classList.remove('maximized');w.style.width='420px';w.style.height='800px';w.style.left='8px';w.style.top='8px';}`)
