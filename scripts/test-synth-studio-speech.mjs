@@ -3913,7 +3913,12 @@ async function p5Progress(d) {
   assert.equal(r.draws.length, 1);
   r.tracker.begin();
   r.tracker.end();
-  assert.equal(r.draws.length, 1, 'a run without progress after an end draw does not draw again');
+  assert.equal(r.draws.length, 2, 'a run without progress after an earlier one draws once at its end (a failed clip reports no progress)');
+  r.tracker.begin();
+  r.tracker.begin();
+  r.tracker.end();
+  r.tracker.end();
+  assert.equal(r.draws.length, 3, 'overlapping runs without progress draw once at the end');
   // every kind uses the tracker
   assert.equal((app.match(/H\.clips\.prepare\(p, \(\) => clipProgress\.progress\(\), id\)/g) || []).length, 2, 'speech and the other kinds share the callback');
   assert.ok(!/H\.clips\.prepare\(p, \(\) => \{ if \(!disposed\) refresh\(\); \}/.test(app), 'no per-clip refresh is left');

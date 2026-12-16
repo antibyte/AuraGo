@@ -481,16 +481,16 @@
         }
         // Progress of clip renders (speech, rb338, tracker, sid): a finished clip must not redraw the whole window (about 28 per song,
         // 300 ms each). The first redraw comes 1000 ms after the first progress, then at most one per 1000 ms. When the last running
-        // prepareClips ends it draws the end state once (and not again when nothing changed since the previous end draw).
+        // prepareClips ends it draws the end state once.
         // clip-progress:begin
         function clipProgressTracker(redraw, later, now, interval) {
-            let runs = 0, changed = false, last = 0, waiting = false, endDrawn = false, cost = 0;
+            let runs = 0, changed = false, last = 0, waiting = false, cost = 0;
             // The next progress redraw waits at least four times as long as the last one took (a busy machine redraws less often).
             const draw = () => { changed = false; const t0 = now(); redraw(); last = now(); cost = last - t0; };
             return {
                 begin() { runs++; },
                 progress() {
-                    changed = true; endDrawn = false;
+                    changed = true;
                     if (waiting) return;
                     waiting = true;
                     const since = now() - last, gap = Math.max(interval, 4 * cost);
@@ -499,7 +499,7 @@
                 end() {
                     runs = Math.max(0, runs - 1);
                     if (runs) return;
-                    if (changed || !endDrawn) { endDrawn = true; draw(); }
+                    draw(); // a group of overlapping runs ends with exactly one redraw (a failed clip reports no progress)
                 }
             };
         }
