@@ -442,7 +442,7 @@
     // full vowel once a final -e/-en/-er/-el-type ending is removed (gehen, Erde, besser: no prefix).
     function unstressedPrefix(word) {
         const w = String(word).normalize('NFC').toLowerCase();
-        if (NO_PREFIX.has(w)) return '';
+        if (NO_PREFIX.has(w) || w.startsWith('gegen')) return ''; // Gegenstand, Gegenteil, gegenüber
         for (const p of PREFIXES) {
             if (!w.startsWith(p)) continue;
             const rest = w.slice(p.length);
@@ -488,6 +488,7 @@
 
     // The last suffix of w (a stem with a vowel that is not a bare prefix), or null.
     function lastSuffix(w) {
+        if (/^datums?$/.test(w)) return null;
         for (const f of SUFFIX_FORMS) {
             if (!w.endsWith(f.text) || w.length === f.text.length) continue;
             const stem = w.slice(0, w.length - f.text.length);

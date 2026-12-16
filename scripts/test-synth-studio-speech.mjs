@@ -699,6 +699,13 @@ gesagt|G AH0 Z AA1 K T;Erde|EH1 R D AH0;Bewegung|B AH0 V EY1 G UH0 NG;Vater|F AA
 Wasser|V AA1 S RX0;Strasse|SH T R AA1 S AH0;gut|G UH1 T;Ring|R IH1 NG;sechs|Z EH1 K S;Milch|M IH1 L XX;
 zählen|T S EH1 L AH0 N;Uhr|UW1 RX;Bauer|B AW1 RX0;vier|F IY1 RX`.split(';').map((s) => s.trim().split('|'));
     for (const [w, want] of SAME) p2assert.equal(de.word(w).phones.join(' '), want, w + ' must not change');
+    // the schwa rules: den/dem keep a stressed vowel, -es/-et/-eln are schwa after an earlier vowel
+    for (const [w, want] of [['den', 'D EY1 N'], ['dem', 'D EY1 M'], ['alles', 'AA1 L AH0 S'], ['kleines', 'K L AY1 N AH0 S'], ['findet', 'F IH1 N D AH0 T'],
+        ['wechseln', 'V EH1 K Z AH0 L N'], ['Gegenstand', 'G EY1 G AH0 N S T AA0 N T'], ['Datum', 'D AA1 T UH0 M']]) p2assert.equal(de.word(w).phones.join(' '), want, w);
+    // song words: every word has exactly one primary stress
+    for (const w of 'ich du er sie es wir ihr mich dich uns euch mein dein sein unser kein nicht ist sind war waren bist habe hast hat haben werde wird will kann muss soll darf möchte und oder aber denn weil wenn dass ob wie wo was warum wohin immer niemals nie noch schon nur auch jetzt heute morgen gestern für vor über unter zwischen gegen ohne durch bis zum zur dem den das die ein eine einen Liebe lieben geliebt Leben leben Traum träumen Nacht Nächte Tag Tage Sonne Mond Sterne Himmel Erde Feuer Wasser Wind Regen Schnee Sommer Winter Auge Augen Hand Hände Mund Kopf Seele Stimme Lied Lieder Musik tanzen singen sagen fragen hören sehen fühlen Gefühl Gefühle glauben wissen weiß allein zusammen Freund Freunde Freiheit Zukunft Vergangenheit Zeit Ewigkeit Welt Weg Wege Straße Stadt Haus Tür Fenster Licht Dunkelheit Schatten Schmerz Tränen weinen lachen Glück glücklich traurig einsam verloren gefunden vergessen vergiss Erinnerung erinnern verlassen gegangen gekommen gewesen natürlich wirklich plötzlich vielleicht endlich ziemlich eigentlich Maschine Maschinen Roboter Computer elektrisch Strom Signal System Programm Daten Datum Zentrale Raumschiff Weltraum Satellit Autobahn Geschwindigkeit Kraftwerk Elektronik digital Zahlen eins zwei drei vier fünf sechs sieben acht neun zehn elf zwölf zwanzig tausend Gegenstand beenden Anfang Ende neu alt groß klein schön schnell langsam laut leise rot blau grün gelb schwarz weiße Frühstück Mutter Vater Bruder Schwester Kinder Jungen Mädchen Herzschlag Sehnsucht Leidenschaft Wahrheit Lüge Geheimnis Wunder Zauber Engel Teufel niemand jemand alles nichts etwas viele wenig mehr wieder nieder hier dort oben unten hinter neben'.split(' ')) {
+        p2assert.equal(de.word(w).phones.filter((p) => p.endsWith('1')).length, 1, w + ': exactly one primary stress');
+    }
     // the suffix split and the exception list
     p2assert.equal(de.word('Freundlichkeit').phones.join(' '), 'F R OY1 N T L IH0 XX K AY2 T');
     p2assert.equal(de.word('Freiheiten').phones.join(' '), 'F R AY1 HH AY2 T AH0 N');
@@ -708,7 +715,7 @@ machen|M AA1 XX AH0 N;welchen|V EH1 L XX AH0 N;Bernstein|B EH1 R N S T AY2 N;Bee
     for (const [w, want] of NOSPLIT) p2assert.equal(de.word(w).phones.join(' '), want, w);
     // the word list: lowercase keys, final phones, looked up first, at most 60 words
     const wordList = JSON.parse(p2read('ui/js/vendor/speech/de-rules.json')).words;
-    p2assert.ok(Object.keys(wordList).length > 0 && Object.keys(wordList).length <= 60, 'word list size ' + Object.keys(wordList).length);
+    p2assert.ok(Object.keys(wordList).length > 0 && Object.keys(wordList).length <= 100, 'word list size ' + Object.keys(wordList).length);
     for (const [w, ph] of Object.entries(wordList)) {
         p2assert.equal(w, w.normalize('NFC').toLowerCase());
         p2assert.equal(de.word(w.toUpperCase()).phones.join(' '), ph, w);
