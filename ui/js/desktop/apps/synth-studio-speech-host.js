@@ -5,7 +5,7 @@
   'use strict';
 
   const RATE = 44100;
-  const LIMITS = Object.freeze({ clipSeconds: 180, liveHeadSeconds: 4, voices: 4, debounceMs: 150, idleMs: 30000, cursorResetMs: 2000, crossfadeMs: 10, chordMs: 30 });
+  const LIMITS = Object.freeze({ clipSeconds: 180, liveHeadSeconds: 4, voices: 4, debounceMs: 150, idleMs: 30000, cursorResetMs: 2000, crossfadeMs: 10, chordMs: 30, startMs: 30000, renderMs: 120000 });
   const ASSETS = Object.freeze({
       abi: '/js/desktop/apps/synth-studio-speech-abi.js',
       worker: '/js/desktop/apps/synth-studio-speech-worker.js',
@@ -60,11 +60,13 @@
   }
 
   let assetPromise = null;
+  // A ROM that did not load is null in the result, which is still used; the next call fetches again (L3).
   function assets() {
       if (assetPromise) return assetPromise;
       const p = (async () => {
           const [bytes, sc01, al2] = await Promise.all([fetchBytes(ASSETS.wasm), loadRom('sc01'), loadRom('al2')]);
           const module = await root.WebAssembly.compile(bytes);
+          if ((!sc01 || !al2) && assetPromise === p) assetPromise = null;
           return { module, bytes, roms: { sc01, al2 } };
       })();
       assetPromise = p;
@@ -92,14 +94,15 @@
       return { state: engineState, chips: { ti99: chips.ti99, sc01: chips.sc01, al2: chips.al2 }, dict: dictState, german: deState };
   }
 
-  // Part of every clip key (P25). `dict` is 'pending' until the dictionary has loaded or failed.
+  // Part of every clip key (P25). `dict` and `de` are 'pending' until the dictionary or the German rules have loaded or failed.
   function VERSION() {
       const v = (name) => { const m = mod(name); return m && m.VERSION !== undefined ? m.VERSION : 0; };
       const Abi = mod('Abi'), Lexicon = mod('Lexicon');
       return {
           engine: Abi && Abi.ENGINE_VERSION !== undefined ? Abi.ENGINE_VERSION : 0,
           lexicon: v('Lexicon'), text: v('Text'), chips: v('Chips'), ti99: v('Ti99'), score: v('Score'),
-          dict: dictState === 'ready' ? ((Lexicon && Lexicon.DICT_ID) || 'none') : dictState === 'failed' ? 'none' : 'pending'
+          dict: dictState === 'ready' ? ((Lexicon && Lexicon.DICT_ID) || 'none') : dictState === 'failed' ? 'none' : 'pending',
+          de: deState === 'ready' ? 'ready' : deState === 'failed' ? 'none' : 'pending'
       };
   }
 
@@ -107,9 +110,15 @@
 
   // One lazy classic Worker with the speech engine; terminated after LIMITS.idleMs without requests and
   // restarted on demand. close() terminates it now; the renderer stays usable.
-  function createRenderer() {
+  // opts.startMs and opts.renderMs replace LIMITS.startMs and LIMITS.renderMs (tests).
+  function createRenderer(opts) {
       let worker = null, up = null, upWait = null, engine = null, engineWait = null, idle = null, busy = 0, nextId = 1;
+      let upTimer = null, engineTimer = null;
+      const startMs = (opts && opts.startMs) || LIMITS.startMs, renderMs = (opts && opts.renderMs) || LIMITS.renderMs;
       const waiting = new Map();
+      // Timers of the Worker are cleared on every exit and do not keep Node alive.
+      const later = (fn, ms) => { const t = root.setTimeout(fn, ms); if (t && typeof t.unref === 'function') t.unref(); return t; };
+      const stop = (t) => { if (t) root.clearTimeout(t); return null; };
 
       const teardown = (err) => {
           const w = worker;
@@ -117,6 +126,8 @@
           up = null;
           engine = null;
           if (idle) { root.clearTimeout(idle); idle = null; }
+          upTimer = stop(upTimer);
+          engineTimer = stop(engineTimer);
           if (w) {
               w.onmessage = null;
               w.onerror = null;
@@ -134,18 +145,20 @@
           if (worker !== w) return;
           const d = e && e.data;
           if (!d) return;
-          if (d.type === 'ready') { if (upWait) { upWait.resolve(); upWait = null; } return; }
+          if (d.type === 'ready') { upTimer = stop(upTimer); if (upWait) { upWait.resolve(); upWait = null; } return; }
           if (d.type === 'engineReady') {
               const c = d.chips || {};
               chips.ti99 = c.ti99 !== false;
               chips.sc01 = !!c.sc01;
               chips.al2 = !!c.al2;
               engineState = 'ready';
+              engineTimer = stop(engineTimer);
               if (engineWait) { const q = engineWait; engineWait = null; q.resolve(); }
               return;
           }
           if (d.type === 'failed' && d.id == null) {
               const err = rsError(d.code, d.engineCode, 'engine', d.message);
+              engineTimer = stop(engineTimer);
               if (engineWait) { const q = engineWait; engineWait = null; q.reject(err); } else teardown(err);
               return;
           }
@@ -169,6 +182,7 @@
           w.onerror = dead;
           w.onmessageerror = dead;
           w.postMessage({ type: 'init', abiUrl: versioned(ASSETS.abi) });
+          upTimer = later(() => { if (worker === w) teardown(rsError(21, 0, 'worker', 'speech worker does not answer')); }, startMs);
           return up;
       };
 
@@ -182,6 +196,8 @@
               if (!w) throw rsError(20, 0, 'engine', 'speech renderer closed');
               const done = new Promise((resolve, reject) => { engineWait = { resolve, reject }; });
               postWithModule(w, { type: 'engine', roms: { sc01: a.roms.sc01, al2: a.roms.al2 } }, a);
+              engineTimer = stop(engineTimer);
+              engineTimer = later(() => { if (worker === w && engineWait) teardown(rsError(21, 0, 'engine', 'speech worker does not answer')); }, startMs);
               await done;
           })();
           engine = p;
@@ -208,8 +224,11 @@
               if (!w) throw rsError(20, 0, op, 'speech renderer closed');
               return await new Promise((resolve, reject) => {
                   const id = nextId++;
-                  waiting.set(id, { resolve, reject, op });
-                  try { w.postMessage(Object.assign({ id }, msg), transfer || []); } catch (err) { waiting.delete(id); reject(err); }
+                  let timer = null;
+                  const done = (fn) => (v) => { timer = stop(timer); fn(v); };
+                  waiting.set(id, { resolve: done(resolve), reject: done(reject), op });
+                  timer = later(() => { if (worker === w) teardown(rsError(21, 0, op, 'speech worker does not answer')); }, renderMs);
+                  try { w.postMessage(Object.assign({ id }, msg), transfer || []); } catch (err) { waiting.delete(id); timer = stop(timer); reject(err); }
               });
           } finally {
               leave();
@@ -228,6 +247,8 @@
               let packed;
               try { packed = voices.map((v) => Abi.packEvents(v).slice().buffer); } catch (err) { return Promise.reject(err); }
               const trim = Math.max(0, Math.round(Number(r.trim) || 0));
+              // A chip whose ROM did not load: fetch the assets again and post the engine a second time (L3). Not while other requests wait.
+              if (engine && engineState === 'ready' && !engineWait && busy === 0 && chips[String(r.chip)] === false) engine = null;
               return call('render', { type: 'render', chip: String(r.chip), clock: r.clock | 0, voices: packed, frames, trim, limit: true }, packed);
           },
           tables() { return call('tables', { type: 'tables' }); },
@@ -258,10 +279,11 @@
   // ---- text ------------------------------------------------------------------------------------
 
   let dictPromise = null;
+  // A failed load is not kept: the next call fetches again. The state stays 'failed' during the retry (L3).
   function dictionary() {
       if (dictPromise) return dictPromise;
-      dictState = 'loading';
-      dictPromise = (async () => {
+      if (dictState !== 'failed') dictState = 'loading';
+      const p = (async () => {
           try {
               const Lexicon = mod('Lexicon');
               if (!Lexicon) throw rsError(10, 0, 'dictionary', 'speech lexicon not loaded');
@@ -273,14 +295,16 @@
               return null;
           }
       })();
-      return dictPromise;
+      dictPromise = p;
+      p.then((d) => { if (d === null && dictPromise === p) dictPromise = null; });
+      return p;
   }
 
   let dePromise = null;
   function german() {
       if (dePromise) return dePromise;
-      deState = 'loading';
-      dePromise = (async () => {
+      if (deState !== 'failed') deState = 'loading';
+      const p = (async () => {
           try {
               const Lexicon = mod('Lexicon');
               if (!Lexicon) throw rsError(10, 0, 'german', 'speech lexicon not loaded');
@@ -292,7 +316,9 @@
               return null;
           }
       })();
-      return dePromise;
+      dePromise = p;
+      p.then((g) => { if (g === null && dePromise === p) dePromise = null; });
+      return p;
   }
 
   let ti99Promise = null;
@@ -353,13 +379,13 @@
 
   // Same shape as the SID createClips(), keyed by clipKey(track, clip, timing). deps (all optional, for Node
   // tests): prepareInputs(renderInputs) -> render request, render(request) -> { pcm, frames, peak },
-  // makeBuffer(out) -> AudioBuffer, settle() -> Promise awaited before keys are computed (the dictionary).
+  // makeBuffer(out) -> AudioBuffer, settle() -> Promise awaited before keys are computed (the dictionary and the German rules).
   function createClips(deps) {
       const d = deps || {};
       const prepareInputs = typeof d.prepareInputs === 'function' ? d.prepareInputs : defaultPrepareInputs;
       const render = typeof d.render === 'function' ? d.render : (req) => renderer().render(req);
       const makeBuffer = typeof d.makeBuffer === 'function' ? d.makeBuffer : (out) => audioBufferOf(out.pcm);
-      const settle = typeof d.settle === 'function' ? d.settle : () => dictionary();
+      const settle = typeof d.settle === 'function' ? d.settle : () => Promise.all([dictionary(), german()]);
       const KEEP_UNUSED = 4; // settled renders no owner references, kept for undo; older ones are dropped
       const cache = new Map(); // key -> AudioBuffer | 'pending' | 'failed' | 'too_long' | 'empty'; Map order = least recently used first
       const owners = new Map(); // owner (window id) -> Set of keys its last prepare() referenced
@@ -423,7 +449,7 @@
               prune();
               if (!todo.length) return inFlight ? queue : undefined;
               const mine = epoch;
-              const run = queue.then(async () => {
+              const run = queue.then(async () => { try {
                   for (const [k, r, clip] of todo) {
                       if (epoch !== mine) return;
                       try {
@@ -445,7 +471,7 @@
                           cache.set(k, 'failed');
                       }
                   }
-              });
+              } finally { prune(); } }); // a window that closed meanwhile must not keep its renders (L6)
               queue = run.catch(() => {});
               return run;
           },
@@ -479,6 +505,6 @@
       return buf;
   }
 
-  return { RATE, LIMITS, ASSETS, VOICE_DEFAULTS, versioned, VERSION, status, ready, dictionary, german, ti99, parse, renderer, liveRenderer,
+  return { RATE, LIMITS, ASSETS, VOICE_DEFAULTS, versioned, VERSION, status, ready, dictionary, german, ti99, parse, renderer, liveRenderer, createRenderer,
       clipKey, renderInputs, createClips, clips: createClips(), audioBufferOf };
 });

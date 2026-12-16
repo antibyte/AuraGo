@@ -1945,7 +1945,7 @@ async function p4Host() {
   const Host = p4Load('ui/js/desktop/apps/synth-studio-speech-host.js');
   const M = p4Load('ui/js/desktop/apps/synth-studio-model.js');
   p4assert.equal(Host.RATE, 44100);
-  p4assert.deepEqual({ ...Host.LIMITS }, { clipSeconds: 180, liveHeadSeconds: 4, voices: 4, debounceMs: 150, idleMs: 30000, cursorResetMs: 2000, crossfadeMs: 10, chordMs: 30 });
+  p4assert.deepEqual({ ...Host.LIMITS }, { clipSeconds: 180, liveHeadSeconds: 4, voices: 4, debounceMs: 150, idleMs: 30000, cursorResetMs: 2000, crossfadeMs: 10, chordMs: 30, startMs: 30000, renderMs: 120000 });
   p4assert.ok(Object.isFrozen(Host.ASSETS), 'ASSETS is frozen');
   p4assert.equal(Host.ASSETS.wasm, '/js/vendor/speech/speech.wasm');
   p4assert.equal(Host.ASSETS.roms.al2, '/js/vendor/speech/roms/sp0256a-al2.bin');
@@ -1953,7 +1953,7 @@ async function p4Host() {
   p4assert.deepEqual({ ...Host.VOICE_DEFAULTS }, { ...M.SPEECH_DEFAULTS }, 'the host and model voice defaults agree');
   p4assert.ok(Host.versioned('/x.js').startsWith('/x.js?v='), 'versioned adds the build version');
   p4assert.equal(Host.VERSION().dict, 'pending', 'the dictionary is pending before it loads');
-  p4assert.deepEqual(Object.keys(Host.VERSION()), ['engine', 'lexicon', 'text', 'chips', 'ti99', 'score', 'dict'], 'the clip key carries every module version, Lexicon.VERSION included');
+  p4assert.deepEqual(Object.keys(Host.VERSION()), ['engine', 'lexicon', 'text', 'chips', 'ti99', 'score', 'dict', 'de'], 'the clip key carries every module version, Lexicon.VERSION included');
 
   // P25 keys.
   const timing = { tempo: 120, ppq: 480 };
@@ -2244,6 +2244,190 @@ function p4App() {
   p4assert.equal(clean('x'.repeat(2100)).length, 2000, 'the text is cut at SPEECH_TEXT_MAX');
 }
 
+// L3, L4 and the prune part of L6 (review of plan 4): failed downloads are retried, a Worker that hangs is stopped.
+async function p4HostRetry() {
+  const Abi = globalThis.SynthStudioSpeechAbi;
+  const M = p4Load('ui/js/desktop/apps/synth-studio-model.js');
+  const timing = { tempo: 120, ppq: 480 };
+  const mk = (text) => {
+    const p = M.create('Retry');
+    const t = M.addTrack(p, 'speech');
+    const c = M.createClip('speech', 0);
+    c.speech = { text: text || 'hel-lo world', lang: 'en' };
+    c.notes = [{ id: 'n1', pitch: 60, start: 0, duration: 480, velocity: 0.8 }];
+    t.clips.push(c);
+    return { p, t, c };
+  };
+  const bytes = { wasm: new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]) };
+  let down = new Set();
+  const files = { '/js/vendor/speech/speech.wasm': () => bytes.wasm, '/js/vendor/speech/roms/sp0256a-al2.bin': () => new Uint8Array(2048),
+    '/js/vendor/speech/roms/sc01a.bin': () => new Uint8Array(512), '/js/vendor/speech/cmudict.bin': () => new Uint8Array(8), '/js/vendor/speech/de-rules.json': () => new Uint8Array(8) };
+  const fetches = {};
+  const fakeFetch = async (url) => {
+    const name = String(url).split('?')[0];
+    fetches[name] = (fetches[name] || 0) + 1;
+    if (down.has(name) || !files[name]) return { ok: false, status: down.has(name) ? 503 : 404, arrayBuffer: async () => new ArrayBuffer(0), json: async () => null };
+    const b = files[name]();
+    return { ok: true, status: 200, arrayBuffer: async () => b.slice().buffer, json: async () => ({}) };
+  };
+  class FakeAudioBuffer {
+    constructor(o) { this.length = o.length; this.sampleRate = o.sampleRate; this.data = new Float32Array(o.length); }
+    copyToChannel(src) { this.data.set(src); }
+  }
+  const Lex = { VERSION: 1, DICT_ID: 'dict-test', openDictionary: async () => ({ id: 'dict' }), createGerman: async () => ({ id: 'de' }) };
+  const prepareInputs = async (x) => ({ chip: x.voice.chip, clock: 0, voices: [[{ time: 0, kind: Abi.EV.STOP }]], frames: 4410, trim: 0 });
+  const buf = (out) => ({ length: out.frames });
+
+  // Timers that are set and neither fired nor cleared (the Worker timers must not leak).
+  const open = new Set();
+  const realSet = globalThis.setTimeout, realClear = globalThis.clearTimeout;
+  const wrapSet = (fn, ms, ...a) => { const t = realSet(() => { open.delete(t); fn(...a); }, ms); open.add(t); return t; };
+  const wrapClear = (t) => { open.delete(t); realClear(t); };
+
+  // L3: the dictionary and the German rules are fetched again after a failure; the state stays 'failed' during the retry.
+  {
+    const restore = p4Swap({ fetch: fakeFetch, SynthStudioSpeechLexicon: Lex, AudioBuffer: FakeAudioBuffer });
+    try {
+      const H = p4Load('ui/js/desktop/apps/synth-studio-speech-host.js');
+      const x = mk();
+      p4assert.deepEqual([H.VERSION().dict, H.VERSION().de], ['pending', 'pending'], 'both are pending before the first load');
+      down = new Set(['/js/vendor/speech/cmudict.bin', '/js/vendor/speech/de-rules.json']);
+      p4assert.equal(await H.dictionary(), null);
+      p4assert.equal(await H.german(), null);
+      p4assert.deepEqual([H.status().dict, H.status().german, H.VERSION().dict, H.VERSION().de], ['failed', 'failed', 'none', 'none'], 'a failed load is part of the key');
+      const keyFailed = H.clipKey(x.t, x.c, timing);
+      let renders = 0;
+      const clips = H.createClips({ prepareInputs, makeBuffer: buf, render: async (req) => { renders++; return { pcm: new Float32Array(4), frames: req.frames, peak: 0.5 }; } });
+      await clips.prepare(x.p, null, 'w');
+      p4assert.equal(clips.state(x.t, x.c, timing), 'ready');
+      p4assert.equal(renders, 1);
+      down = new Set();
+      const d1 = H.dictionary(), g1 = H.german();
+      p4assert.deepEqual([H.status().dict, H.status().german], ['failed', 'failed'], 'a repeated load does not set the state back to loading');
+      await Promise.all([d1, g1]);
+      p4assert.deepEqual([H.status().dict, H.status().german, H.VERSION().dict, H.VERSION().de], ['ready', 'ready', 'dict-test', 'ready']);
+      p4assert.notEqual(H.clipKey(x.t, x.c, timing), keyFailed, 'the key changes when the rules arrive');
+      p4assert.equal(clips.state(x.t, x.c, timing), 'none', 'the render of the failed rules is not used for the new key');
+      await clips.prepare(x.p, null, 'w');
+      p4assert.equal(clips.state(x.t, x.c, timing), 'ready');
+      p4assert.equal(renders, 2, 'a new render after the rules loaded');
+      p4assert.equal(await H.dictionary(), await H.dictionary(), 'a loaded dictionary is kept');
+      clips.close();
+    } finally { restore(); }
+  }
+
+  // L3: a ROM that failed becomes available after the next prepare; the engine is posted again.
+  {
+    const engineMessages = [];
+    class RomWorker {
+      postMessage(m) {
+        const reply = (d) => setImmediate(() => this.onmessage && this.onmessage({ data: d }));
+        if (m.type === 'init') reply({ type: 'ready' });
+        else if (m.type === 'engine') { engineMessages.push(m); this.al2 = !!m.roms.al2; reply({ type: 'engineReady', chips: { ti99: true, sc01: !!m.roms.sc01, al2: this.al2 } }); }
+        else if (m.type === 'render') {
+          if (!this.al2) reply({ type: 'failed', id: m.id, code: 22, engineCode: 0 });
+          else reply({ type: 'rendered', id: m.id, pcm: new Float32Array([0, 0.5]).buffer, frames: 2, peak: 0.5 });
+        }
+      }
+      terminate() {}
+    }
+    const restore = p4Swap({ fetch: fakeFetch, SynthStudioSpeechLexicon: Lex, AudioBuffer: FakeAudioBuffer, Worker: RomWorker });
+    const H = p4Load('ui/js/desktop/apps/synth-studio-speech-host.js');
+    const clips = H.createClips({ settle: () => Promise.resolve(), prepareInputs });
+    try {
+      const x = mk('rom retry');
+      down = new Set(['/js/vendor/speech/roms/sp0256a-al2.bin']);
+      await clips.prepare(x.p, null, 'w');
+      p4assert.equal(clips.state(x.t, x.c, timing), 'failed', 'a chip without its ROM fails the clip');
+      p4assert.equal(H.status().chips.al2, false);
+      down = new Set();
+      await clips.prepare(x.p, null, 'w');
+      p4assert.equal(H.status().chips.al2, true, 'the chip is available after the ROM loaded');
+      p4assert.equal(clips.state(x.t, x.c, timing), 'ready', 'the failed clip is ready after the next prepare');
+      p4assert.equal(engineMessages.length, 2, 'the engine was posted a second time');
+      await clips.prepare(x.p, null, 'w');
+      p4assert.equal(engineMessages.length, 2, 'nothing is loaded again while all is fine');
+    } finally { clips.close(); H.renderer().close(); restore(); down = new Set(); }
+  }
+
+  // L4: a Worker that never answers is stopped; the next request starts a new one.
+  {
+    const mode = { init: 'ok', engine: 'ok', render: 'ok' };
+    const made = [];
+    class SlowWorker {
+      constructor() { made.push(this); this.terminated = false; }
+      postMessage(m) {
+        const reply = (d) => setImmediate(() => this.onmessage && !this.terminated && this.onmessage({ data: d }));
+        if (m.type === 'init') { if (mode.init === 'ok') reply({ type: 'ready' }); }
+        else if (m.type === 'engine') { if (mode.engine === 'ok') reply({ type: 'engineReady', chips: { ti99: true, sc01: false, al2: true } }); }
+        else if (m.type === 'render') { if (mode.render === 'ok') reply({ type: 'rendered', id: m.id, pcm: new Float32Array([0, 0.5]).buffer, frames: 2, peak: 0.5 }); }
+      }
+      terminate() { this.terminated = true; }
+    }
+    const restore = p4Swap({ fetch: fakeFetch, SynthStudioSpeechLexicon: Lex, AudioBuffer: FakeAudioBuffer, Worker: SlowWorker, setTimeout: wrapSet, clearTimeout: wrapClear });
+    const H = p4Load('ui/js/desktop/apps/synth-studio-speech-host.js');
+    p4assert.deepEqual([H.LIMITS.startMs, H.LIMITS.renderMs], [30000, 120000]);
+    const R = H.createRenderer({ startMs: 60, renderMs: 60 });
+    const req = { chip: 'al2', clock: 0, voices: [[{ time: 0, kind: Abi.EV.STOP }]], frames: 100, trim: 0 };
+    const code = async (p) => { try { await p; return 0; } catch (err) { return err.code; } };
+    try {
+      mode.init = 'never';
+      p4assert.equal(await code(R.render(req)), 21, 'a Worker that never starts');
+      p4assert.equal(made[0].terminated, true, 'it is terminated');
+      mode.init = 'ok'; mode.engine = 'never';
+      p4assert.equal(await code(R.render(req)), 21, 'an engine that never answers');
+      mode.engine = 'ok'; mode.render = 'never';
+      p4assert.equal(await code(R.render(req)), 21, 'a render that never answers');
+      p4assert.equal(made.at(-1).terminated, true);
+      const before = made.length;
+      mode.render = 'ok';
+      const out = await R.render(req);
+      p4assert.equal(out.frames, 2, 'the next request starts a new Worker');
+      p4assert.equal(made.length, before + 1);
+      // A hanging render fails its clip; the next prepare renders it with the new Worker.
+      const clips = H.createClips({ settle: () => Promise.resolve(), prepareInputs, makeBuffer: buf, render: (r) => R.render(r) });
+      const x = mk('hang');
+      mode.render = 'never';
+      await clips.prepare(x.p, null, 'w');
+      p4assert.equal(clips.state(x.t, x.c, timing), 'failed', 'a hanging render fails the clip');
+      mode.render = 'ok';
+      await clips.prepare(x.p, null, 'w');
+      p4assert.equal(clips.state(x.t, x.c, timing), 'ready', 'and the next prepare renders it');
+      clips.close();
+      // A close during a render rejects it with code 20.
+      mode.render = 'never';
+      const R2 = H.createRenderer({ startMs: 5000, renderMs: 5000 });
+      const pending = code(R2.render(req));
+      await new Promise((r) => setImmediate(r));
+      await new Promise((r) => setImmediate(r));
+      R2.close();
+      p4assert.equal(await pending, 20, 'close rejects a waiting render');
+      R.close();
+      p4assert.equal(open.size, 0, 'no timer is left after the renderers are closed (' + open.size + ')');
+    } finally { R.close(); restore(); }
+  }
+
+  // L6: a window that closed while its clips were rendered does not leave them in the cache for good.
+  {
+    const x = mk('clip 0');
+    for (let i = 1; i < 6; i++) { const c = M.createClip('speech', 0); c.speech = { text: 'clip ' + i, lang: 'en' }; c.notes = [{ id: 'n1', pitch: 60, start: 0, duration: 480, velocity: 0.8 }]; x.t.clips.push(c); }
+    const gates = [];
+    const clips = p4Load('ui/js/desktop/apps/synth-studio-speech-host.js').createClips({ settle: () => Promise.resolve(), prepareInputs, makeBuffer: buf,
+      render: (req) => new Promise((resolve) => { gates.push(() => resolve({ pcm: new Float32Array(2), frames: req.frames, peak: 0.5 })); }) });
+    const tick = () => new Promise((r) => setImmediate(r));
+    const keep = clips.retain('b');
+    const release = clips.retain('a');
+    const run = clips.prepare(x.p, null, 'a');
+    await tick();
+    release();
+    for (let i = 0; i < 6; i++) { while (gates.length <= i) await tick(); gates[i](); await tick(); }
+    await run;
+    const ready = x.t.clips.filter((c) => clips.state(x.t, c, timing) === 'ready').length;
+    p4assert.equal(ready, clips.KEEP_UNUSED, 'six renders of a closed window leave only the KEEP_UNUSED newest (' + ready + ')');
+    keep();
+  }
+}
+
 async function p4Arrange() {
   p4I18n();
   p4Model();
@@ -2253,6 +2437,8 @@ async function p4Arrange() {
   p4Editor();
   p4Registration();
   p4App();
+  const keepAlive = setInterval(() => {}, 1000); // the Worker timers are unref'ed; the test awaits them
+  try { await p4HostRetry(); } finally { clearInterval(keepAlive); }
   // p4Arrange: later plan 4 tasks add their checks above this line.
 }
 
