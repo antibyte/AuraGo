@@ -313,7 +313,7 @@
     // German capitals read as letters although they hold a vowel; every other German word in capitals is a word.
     const DE_LETTER_WORDS = new Set(['ABC', 'ADAC', 'AEG', 'AOK', 'ARD', 'CDU', 'CSU', 'EDV', 'EM', 'EU', 'ICE', 'KI', 'LED', 'ORF', 'SOS', 'UKW', 'USA']);
 
-    // Spec 4.2 item 4 (amended 2026-12-16): one capital (English A before a word on the same line is the article),
+    // Spec 4.2 item 4 (amended 2026-12-16): one capital (English A before a word on the same line is the article, unless a lone capital is next to it: then it is the letter),
     // or 2-4 capitals with no dictionary entry; German: only without a vowel letter or on DE_LETTER_WORDS.
     function spellWord(text, ctx) {
         const word = text.normalize('NFC');
@@ -411,6 +411,14 @@
     }
 
     // ---- parse -------------------------------------------------------------------------------------------------
+    // A word token that is one capital letter, the nearest one before (dir -1) or after (dir 1) token i; marks between are skipped.
+    // "A B C" is the alphabet, so its A is the letter name and not the article.
+    function loneCapital(toks, i, dir) {
+        let k = i + dir;
+        while (k >= 0 && k < toks.length && toks[k].kind === 'mark') k += dir;
+        return k >= 0 && k < toks.length && toks[k].kind === 'word' && /^\p{Lu}$/u.test(toks[k].text);
+    }
+
     // res = { dict, german }. German uses res.german; without it German text takes the English path.
     function parse(text, lang, res) {
         const source = String(text == null ? '' : text);
@@ -487,8 +495,9 @@
                 }
                 const next = toks[j + 1];
                 const afterJoin = !!next && next.kind === 'join' && next.start === toks[j].end ? toks[j + 2] : null;
-                ctx.article = (!!next && next.kind === 'word' && !hasBreak(toks[j].end, next.start))
-                    || (!!afterJoin && afterJoin.kind === 'word' && afterJoin.start === next.end);
+                ctx.article = ((!!next && next.kind === 'word' && !hasBreak(toks[j].end, next.start))
+                    || (!!afterJoin && afterJoin.kind === 'word' && afterJoin.start === next.end))
+                    && !(segs.length === 1 && t.text === 'A' && (loneCapital(toks, i, -1) || loneCapital(toks, j, 1)));
                 add(wordUnit(segs, mel, ctx));
                 i = j + 1;
             } else if (t.kind === 'number') { add(numberUnit(t, ctx)); i++; }

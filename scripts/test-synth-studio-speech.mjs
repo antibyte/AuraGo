@@ -983,6 +983,16 @@ async function p2Parse() {
     p2assert.deepEqual(['A, B', 'A\nstar', 'A', 'A 2', 'I am'].map((s) => en(s).units[0].source), ['spell', 'spell', 'spell', 'spell', 'spell']);
     p2assert.deepEqual([en('Vitamin A').units[1].source, en('Vitamin A').units[1].phones.join(' ')], ['spell', 'EY1']);
     p2assert.equal(deP('A star').units[0].source, 'spell');
+    // A lone capital A next to another lone capital is the letter name; marks between the letters do not break it
+    const aOf = (s, n) => [en(s).units[n].source, en(s).units[n].phones.join(' ')];
+    p2assert.deepEqual(aOf('A B C', 0), ['spell', 'EY1']);
+    p2assert.deepEqual(aOf('A, B, C', 0), ['spell', 'EY1']);
+    p2assert.deepEqual(aOf('Plan A B', 1), ['spell', 'EY1']);
+    p2assert.deepEqual(aOf('B, A cat', 1), ['spell', 'EY1']);
+    p2assert.deepEqual(aOf('A cat', 0), ['dict', 'AH0']);
+    p2assert.deepEqual(aOf('Plan A cat', 1), ['dict', 'AH0']);
+    p2assert.deepEqual(aOf('Vitamin A', 1), ['spell', 'EY1']);
+    p2assert.deepEqual(['U.S.A.', 'A.M.'].map((s) => en(s).units.map((u) => u.source).join(',')), ['spell,spell,spell', 'spell,spell']);
     // (amended 2026-12-16) a newline ends a phrase: ',' on the last syllable unless it has a mark; several count once
     const marks = (s) => en(s).syllables.map((x) => x.mark);
     p2assert.deepEqual(marks('hello\nworld'), [null, ',', null]);
@@ -4107,6 +4117,7 @@ async function p6Presets(d) {
     const parsed = Text.parse(p.text, p.lang, { dict, german });
     p6assert.deepEqual(parsed.units.filter((u) => u.error).map((u) => u.text), [], p.id + ' parses without errors');
     p6assert.ok(parsed.syllables.length >= 4, p.id + ' gives syllables (' + parsed.syllables.length + ')');
+    if (p.id === 'alphabet') p6assert.equal(parsed.syllables[0].nucleus + parsed.syllables[0].stress, 'EY1', 'the alphabet starts with the letter name A');
     if (p.lang === 'de') p6assert.ok(parsed.units.some((u) => u.source === 'de'), p.id + ' uses the German rules');
   }
 }
