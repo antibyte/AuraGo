@@ -47,6 +47,24 @@ for the source pin and distribution terms.
   for a write change in one transaction. Rename and restore append immutable
   version records using a previously verified build. Deletion removes the
   model and its history together. A model holds up to 1,000 revisions.
+- The six `formaPolicy` uses all need Forma enabled and Egg mode off. Game Maker
+  and Storymaker writes deliberately ignore `Forma.ReadOnly` because they only
+  write a project copy. `formaPolicy` is the source of truth; check it before
+  adding a caller.
+
+| Use | Read needs | Write needs | Forma read-only applies |
+| --- | --- | --- | --- |
+| `formaStudio` | Virtual Desktop enabled | Virtual Desktop enabled and not read-only | Yes |
+| `formaChat` | Agent read | Agent write | Yes |
+| `formaGameMaker` | Game Maker switch, Virtual Desktop and Game Maker enabled | Also Virtual Desktop and Game Maker not read-only, and edit allowed | No |
+| `formaStorymaker` | Storymaker switch, Virtual Desktop and Storymaker enabled | Also Virtual Desktop not read-only | No |
+| `formaDownload` | Virtual Desktop enabled or agent read | Not used | No |
+| `formaSelftest` | No extra switch | Not used | No |
+
+Geometry builds run outside `acc.publish` on purpose. Publish holds
+`CfgMu.RLock` and, on desktop writes, the desktop run lock. A build inside it
+would block config saves, and revocation would wait for up to the 12-second
+engine deadline.
 
 ## Work Guidance
 

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -369,6 +370,58 @@ bar = inst(p, at=[(0, 0, 0), (3, 0, 0)])`)
 		`{"revision":1,"axis":"y","degrees":90}`, http.StatusForbidden)
 }
 
+func TestFormaDecodeRequestRefusals(t *testing.T) {
+	s := formaTestServer(t, true)
+	mux := http.NewServeMux()
+	s.registerFormaRoutes(mux)
+	limit := 6*forma.MaxSourceBytes + 16384
+	for _, tc := range []struct {
+		name, contentType, body string
+		want                    int
+	}{
+		{"wrong content type", "text/plain", `{"source":"a = box(1, 1, 1)"}`, http.StatusUnsupportedMediaType},
+		{"unknown field", "application/json", `{"source":"a = box(1, 1, 1)","extra":1}`, http.StatusBadRequest},
+		{"second document", "application/json", `{"source":"a = box(1, 1, 1)"}{}`, http.StatusBadRequest},
+		{"invalid utf-8", "application/json", "{\"source\":\"a\xff\"}", http.StatusBadRequest},
+		{"over the limit", "application/json", `{"source":"` + strings.Repeat("a", limit) + `"}`, http.StatusRequestEntityTooLarge},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req := formaTestRequest("POST", "/api/forma/inspect", tc.body)
+			req.Header.Set("Content-Type", tc.contentType)
+			w := httptest.NewRecorder()
+			mux.ServeHTTP(w, req)
+			if w.Code != tc.want {
+				t.Fatalf("status = %d, want %d: %s", w.Code, tc.want, w.Body)
+			}
+		})
+	}
+}
+
+func TestFormaDownload3MFFitScale(t *testing.T) {
+	s := formaTestServer(t, true)
+	ctx := t.Context()
+	acc, err := s.openForma(ctx, formaStudio, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	model, _, err := acc.buildAndSave(ctx, "", 0, "Block", "units(\"mm\")\nblock = box(100, 100, 20)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bounds := model.Inspection.Bounds
+	width := (bounds[1][0] - bounds[0][0]) * 1000
+	depth := (bounds[1][2] - bounds[0][2]) * 1000
+	want := strconv.FormatFloat(math.Min(1, math.Min(50/width, 80/depth)), 'g', -1, 64)
+	mux := http.NewServeMux()
+	s.registerFormaRoutes(mux)
+	base := "/api/forma/models/" + model.ID + "/artifacts/3mf?revision=1&unit=mm"
+	w := formaTestHTTP(t, mux, "GET", base+"&max_width=50&max_depth=80", "", http.StatusOK)
+	if got := w.Header().Get("X-Forma-Fit-Scale"); got != want || want == "1" {
+		t.Fatalf("fit scale = %q, want %q (below 1)", got, want)
+	}
+	formaTestHTTP(t, mux, "GET", base+"&max_width=50", "", http.StatusBadRequest)
+}
+
 func TestFormaHTTPTrustBoundary(t *testing.T) {
 	s := formaTestServer(t, true)
 	mux := http.NewServeMux()
@@ -377,14 +430,31 @@ func TestFormaHTTPTrustBoundary(t *testing.T) {
 		name string
 		edit func(*http.Request)
 		want int
+		set  func(*config.Config)
+		undo func(*config.Config)
 	}{
-		{"local_owner", func(*http.Request) {}, http.StatusOK},
-		{"remote", func(r *http.Request) { r.RemoteAddr = "192.0.2.1:12345" }, http.StatusUnauthorized},
-		{"forwarded", func(r *http.Request) { r.Header.Set("X-Forwarded-For", "192.0.2.1") }, http.StatusUnauthorized},
-		{"host_spoof", func(r *http.Request) { r.Host = "other.example" }, http.StatusUnauthorized},
-		{"forged_origin", func(r *http.Request) { r.Header.Set("Origin", "https://other.example") }, http.StatusForbidden},
+		{"local_owner", func(*http.Request) {}, http.StatusOK, nil, nil},
+		{"remote", func(r *http.Request) { r.RemoteAddr = "192.0.2.1:12345" }, http.StatusUnauthorized, nil, nil},
+		{"forwarded", func(r *http.Request) { r.Header.Set("X-Forwarded-For", "192.0.2.1") }, http.StatusUnauthorized, nil, nil},
+		{"host_spoof", func(r *http.Request) { r.Host = "other.example" }, http.StatusUnauthorized, nil, nil},
+		{"forged_origin", func(r *http.Request) { r.Header.Set("Origin", "https://other.example") }, http.StatusForbidden, nil, nil},
+		{"real_ip", func(r *http.Request) { r.Header.Set("X-Real-IP", "192.0.2.1") }, http.StatusUnauthorized, nil, nil},
+		{"ipv6_loopback", func(r *http.Request) {
+			r.RemoteAddr, r.Host = "[::1]:23456", "[::1]"
+			r.Header.Set("Origin", "http://[::1]")
+		}, http.StatusOK, nil, nil},
+		{"behind_proxy", func(*http.Request) {}, http.StatusUnauthorized,
+			func(c *config.Config) { c.Server.HTTPS.BehindProxy = true },
+			func(c *config.Config) { c.Server.HTTPS.BehindProxy = false }},
+		{"security_proxy", func(*http.Request) {}, http.StatusUnauthorized,
+			func(c *config.Config) { c.SecurityProxy.Enabled = true },
+			func(c *config.Config) { c.SecurityProxy.Enabled = false }},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			if tt.set != nil {
+				formaTestUpdate(s, tt.set)
+				t.Cleanup(func() { formaTestUpdate(s, tt.undo) })
+			}
 			req := formaTestRequest("POST", "/api/forma/selftest", "{}")
 			tt.edit(req)
 			if got := s.formaChatOwner(req, "admin"); got != (tt.want == http.StatusOK) {

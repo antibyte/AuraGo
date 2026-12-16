@@ -92,6 +92,8 @@ func decodeFormaRequest(w http.ResponseWriter, r *http.Request, dest any) bool {
 		writeFormaJSON(w, http.StatusUnsupportedMediaType, map[string]string{"code": "invalid_request", "error": "Content-Type must be application/json."})
 		return false
 	}
+	// JSON can escape each source byte to six characters (backslash, u, 00XX);
+	// the rest covers the other fields.
 	r.Body = http.MaxBytesReader(w, r.Body, 6*forma.MaxSourceBytes+16384)
 	data, err := io.ReadAll(r.Body)
 	if err != nil {
@@ -372,7 +374,7 @@ func (s *Server) handleFormaSaveModel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := r.PathValue("id")
-	if r.Method == http.MethodPut && (id == "" || body.Revision < 1) || r.Method == http.MethodPost && body.Revision != 0 {
+	if (r.Method == http.MethodPut && (id == "" || body.Revision < 1)) || (r.Method == http.MethodPost && body.Revision != 0) {
 		writeFormaError(w, errFormaRequest, nil)
 		return
 	}

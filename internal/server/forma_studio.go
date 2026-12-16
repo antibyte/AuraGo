@@ -219,13 +219,18 @@ Use operation build for the complete requested model. Only a successful build ca
 	result, _, err := agent.ExecuteMinimalLoop(ctx, route.client, route.cfg.LLM.Model, nativePrompt, user, []openai.Tool{tool}, dc, nil, d.server.Logger, &opts)
 	if err != nil {
 		failure := formaJobModelError(ctx, err)
+		// Incomplete model turns did not apply any calls. Any later model
+		// failure keeps the current successfully compiled draft. Stop and
+		// revocation still save nothing, see acc.publish and runFormaJob.
+		if d.source != "" && !errors.Is(failure, context.Canceled) {
+			if d.server.Logger != nil {
+				_, code, _ := formaError(failure)
+				d.server.Logger.Warn("Forma Studio kept the finished build after a model failure", "job_id", d.job.view.ID, "code", code)
+			}
+			return nil
+		}
 		if !errors.Is(failure, errFormaModelLimit) {
 			return failure
-		}
-		// Incomplete model turns did not apply any calls. A later limit
-		// does not invalidate the current successfully compiled draft.
-		if d.source != "" {
-			return nil
 		}
 		opts.MaxOutputTokens = formaLimitRetryOutput(route.cfg, err)
 		return d.generateText(ctx, route, formaDraftPrompt, user, dc, opts, 1)

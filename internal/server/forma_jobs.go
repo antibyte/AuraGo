@@ -15,6 +15,7 @@ import (
 
 const (
 	formaJobTimeout   = 3 * time.Minute
+	formaSaveReserve  = 10 * time.Second
 	formaActiveJobs   = 2
 	formaRetainedJobs = 32
 )
@@ -31,6 +32,7 @@ type formaJobInput struct {
 
 type formaJobView struct {
 	ID         string            `json:"id"`
+	Prompt     string            `json:"prompt,omitempty"`
 	Status     string            `json:"status"`
 	Stage      string            `json:"stage"`
 	Code       string            `json:"code,omitempty"`
@@ -198,7 +200,7 @@ func (s *Server) handleFormaJobStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := time.Now().UTC()
-	view := formaJobView{ID: uid.New(), Status: "queued", Stage: "queued", CreatedAt: now, UpdatedAt: now}
+	view := formaJobView{ID: uid.New(), Prompt: input.Prompt, Status: "queued", Stage: "queued", CreatedAt: now, UpdatedAt: now}
 	job := &formaJob{view: view, cancel: cancel, epoch: acc.epoch}
 	if err := s.forma.insertJob(job, acc.epoch); err != nil {
 		cancel()
@@ -223,12 +225,19 @@ func (s *Server) runFormaJob(ctx context.Context, job *formaJob, acc formaAccess
 		s.forma.jobsMu.Unlock()
 	}()
 	draft := formaDraft{server: s, job: job, access: acc, cfg: route.cfg}
-	if err := draft.generate(ctx, route, input); err != nil {
+	// The save runs on the job context; generation stops early enough to leave time for it.
+	genCtx, genCancel := ctx, context.CancelFunc(func() {})
+	if deadline, ok := ctx.Deadline(); ok {
+		genCtx, genCancel = context.WithDeadline(ctx, deadline.Add(-formaSaveReserve))
+	}
+	err := draft.generate(genCtx, route, input)
+	genCancel()
+	if err != nil {
 		s.forma.jobError(job, err, &draft.inspection)
 		return
 	}
 	s.forma.jobStage(job, "saving")
-	err := acc.publish(ctx, func() error {
+	err = acc.publish(ctx, func() error {
 		// Stop and publication are serialized under the same lock. A successful
 		// Save changes the terminal job before cancellation can be acknowledged.
 		s.forma.jobsMu.Lock()
@@ -278,7 +287,7 @@ func (s *Server) serveFormaJob(w http.ResponseWriter, req *http.Request, stop bo
 	r.jobsMu.Unlock()
 	cfg := s.ConfigSnapshot()
 	if formaPolicy(cfg, formaStudio, false) != nil {
-		view.Model, view.Inspection = nil, nil
+		view.Model, view.Inspection, view.Prompt = nil, nil, ""
 	}
 	if epoch != r.epoch.Load() || formaPolicy(cfg, formaStudio, true) != nil {
 		view.Preview = nil

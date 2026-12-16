@@ -8,7 +8,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"aurago/internal/agent"
 	"aurago/internal/budget"
@@ -272,9 +274,13 @@ func TestFormaStudioFinishesDraftAfterNormalStop(t *testing.T) {
 type formaLimitTestProvider struct {
 	formaTestProvider
 	respond func(int, openai.ChatCompletionRequest) (openai.ChatCompletionChoice, error)
+	seenCtx func(context.Context)
 }
 
-func (p *formaLimitTestProvider) CreateChatCompletion(_ context.Context, req openai.ChatCompletionRequest) (openai.ChatCompletionResponse, error) {
+func (p *formaLimitTestProvider) CreateChatCompletion(ctx context.Context, req openai.ChatCompletionRequest) (openai.ChatCompletionResponse, error) {
+	if p.seenCtx != nil {
+		p.seenCtx(ctx)
+	}
 	choice, err := p.respond(int(p.calls.Add(1))-1, req)
 	if err != nil {
 		return openai.ChatCompletionResponse{}, err
@@ -290,6 +296,71 @@ func formaDraftTestCall(operation, source string, n int) openai.ChatCompletionCh
 			ID: fmt.Sprintf("draft-%d", n), Type: openai.ToolTypeFunction,
 			Function: openai.FunctionCall{Name: agent.FormaStudioDraftTool, Arguments: string(args)},
 		}}},
+	}
+}
+
+func TestFormaStudioKeepsBuildAfterLaterModelFailure(t *testing.T) {
+	s := formaTestServer(t, true)
+	acc, err := s.openForma(t.Context(), formaStudio, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name string
+		fail error
+	}{
+		{"provider error", errors.New("status code: 503")},
+		{"budget block", budget.ErrCompletionBudgetBlocked},
+		{"deadline", context.DeadlineExceeded},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var mu sync.Mutex
+			var seen []time.Time
+			client := &formaLimitTestProvider{
+				respond: func(n int, _ openai.ChatCompletionRequest) (openai.ChatCompletionChoice, error) {
+					if n == 0 {
+						return formaDraftTestCall("build", formaDraftExample, n), nil
+					}
+					return openai.ChatCompletionChoice{}, tc.fail
+				},
+				seenCtx: func(ctx context.Context) {
+					if deadline, ok := ctx.Deadline(); ok {
+						mu.Lock()
+						seen = append(seen, deadline)
+						mu.Unlock()
+					}
+				},
+			}
+			ctx, cancel := context.WithTimeout(t.Context(), formaJobTimeout)
+			defer cancel()
+			jobDeadline, _ := ctx.Deadline()
+			job := &formaJob{view: formaJobView{Status: "queued"}, cancel: cancel}
+			route := formaRouteConfig{cfg: s.Cfg, client: client, native: true}
+			s.runFormaJob(ctx, job, acc, route, formaJobInput{Name: "Car", Prompt: "A car"})
+			if job.view.Status != "completed" || job.view.Model == nil || job.view.Model.Source != formaDraftExample {
+				t.Fatalf("the finished build was lost: %+v", job.view)
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			if len(seen) == 0 {
+				t.Fatal("provider saw no deadline")
+			}
+			for _, deadline := range seen {
+				if jobDeadline.Sub(deadline) < formaSaveReserve {
+					t.Fatalf("provider deadline %v leaves less than %v before %v", deadline, formaSaveReserve, jobDeadline)
+				}
+			}
+			if tc.fail == budget.ErrCompletionBudgetBlocked {
+				probe := &formaLimitTestProvider{respond: func(int, openai.ChatCompletionRequest) (openai.ChatCompletionChoice, error) {
+					return openai.ChatCompletionChoice{}, tc.fail
+				}}
+				dc := &agent.DispatchContext{Cfg: s.Cfg}
+				_, _, err := agent.ExecuteMinimalLoop(t.Context(), probe, s.Cfg.LLM.Model, "system", "user", nil, dc, nil, s.Logger, &agent.MinimalLoopOptions{})
+				if err == nil || !errors.Is(formaJobModelError(t.Context(), err), budget.ErrCompletionBudgetBlocked) {
+					t.Fatalf("budget block did not reach formaJobModelError: %v", err)
+				}
+			}
+		})
 	}
 }
 
