@@ -481,12 +481,16 @@
         }
         // Progress of clip renders (speech, rb338, tracker, sid): a finished clip must not redraw the whole window (about 28 per song,
         // 300 ms each). The first redraw comes 1000 ms after the first progress, then at most one per 1000 ms. When the last running
-        // prepareClips ends it draws the end state once.
+        // prepareClips ends it draws the end state once. While a pointer is pressed (busy() is true) a redraw is held back, because
+        // it would replace the pressed button and lose the click; one held redraw is drawn after the release.
         // clip-progress:begin
-        function clipProgressTracker(redraw, later, now, interval) {
-            let runs = 0, changed = false, last = 0, waiting = false, cost = 0;
+        function clipProgressTracker(redraw, later, now, interval, busy) {
+            let runs = 0, changed = false, last = 0, waiting = false, cost = 0, held = false;
             // The next progress redraw waits at least four times as long as the last one took (a busy machine redraws less often).
-            const draw = () => { changed = false; const t0 = now(); redraw(); last = now(); cost = last - t0; };
+            const draw = () => {
+                if (busy && busy()) { held = true; return; }
+                held = false; changed = false; const t0 = now(); redraw(); last = now(); cost = last - t0;
+            };
             return {
                 begin() { runs++; },
                 progress() {
@@ -500,11 +504,12 @@
                     runs = Math.max(0, runs - 1);
                     if (runs) return;
                     draw(); // a group of overlapping runs ends with exactly one redraw (a failed clip reports no progress)
-                }
+                },
+                release() { if (held) later(() => { if (held) draw(); }, 0); } // after the click event of the release
             };
         }
         // clip-progress:end
-        const clipProgress = clipProgressTracker(() => { if (!disposed) refresh(); }, (fn, ms) => { later(() => { if (!disposed) fn(); }, ms); }, () => performance.now(), 1000);
+        const clipProgress = clipProgressTracker(() => { if (!disposed) refresh(); }, (fn, ms) => { later(() => { if (!disposed) fn(); }, ms); }, () => performance.now(), 1000, () => spPointer);
         function prepareSpeech(p) {
             const H = spHost();
             if (!H) { speechNotice('rs_engine_failed'); return Promise.resolve(); }
@@ -608,7 +613,7 @@
         // place that commits it, and every action that reads or changes the project calls it first (L2).
         let spDraft = null, spCommitting = false, spPointer = false;
         window.addEventListener('pointerdown', () => { spPointer = true; }, { capture: true, signal });
-        for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { spPointer = false; }, { capture: true, signal });
+        for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { spPointer = false; clipProgress.release(); }, { capture: true, signal });
         function cleanSpeechText(value) { let out = ''; const s = String(value || ''); for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); out += (c < 0x20 && c !== 0x0a) || c === 0x7f ? ' ' : s[i]; } return out.slice(0, M.SPEECH_TEXT_MAX || 2000); }
         // Text and language in one history step. `focus` ({ start, end }) keeps the caret in the field through the re-render.
         // A blocked window (mutate false) puts the previous draft back.

@@ -3884,7 +3884,8 @@ async function p5Progress(d) {
     r.now = () => r.t;
     r.later = (fn, ms) => r.timers.push({ at: r.t + ms, fn });
     r.advance = ms => { const end = r.t + ms; for (;;) { const due = r.timers.filter(x => x.at <= end).sort((a, b) => a.at - b.at)[0]; if (!due) break; r.timers.splice(r.timers.indexOf(due), 1); r.t = due.at; due.fn(); } r.t = end; };
-    r.tracker = make(() => r.draws.push(r.t), r.later, r.now, 1000);
+    r.pressed = false;
+    r.tracker = make(() => r.draws.push(r.t), r.later, r.now, 1000, () => r.pressed);
     return r;
   };
   // 30 progress calls in 500 ms: nothing is drawn before 1000 ms, then one draw; the end draws once more
@@ -3929,6 +3930,52 @@ async function p5Progress(d) {
   r.tracker.end();
   r.tracker.end();
   assert.equal(r.draws.length, 3, 'overlapping runs without progress draw once at the end');
+  // F1: a redraw is held back while a pointer is pressed (it would replace the pressed button and lose the click):
+  // none while pressed, exactly one after the release (after the click event), and two held redraws become one
+  r = rig();
+  r.tracker.begin();
+  r.tracker.progress();
+  r.advance(300);
+  r.pressed = true;
+  r.tracker.end();
+  assert.equal(r.draws.length, 0, 'the end redraw waits while the pointer is pressed');
+  r.advance(3000);
+  assert.equal(r.draws.length, 0, 'no redraw while the pointer stays pressed');
+  r.pressed = false;
+  r.tracker.release();
+  assert.equal(r.draws.length, 0, 'the held redraw comes after the click event, not inside the release');
+  r.advance(1);
+  assert.deepEqual(r.draws.slice(), [3300], 'exactly one redraw after the release');
+  r.tracker.release();
+  r.advance(100);
+  assert.equal(r.draws.length, 1, 'a release without a held redraw draws nothing');
+  r = rig();
+  r.pressed = true;
+  r.tracker.begin();
+  r.tracker.progress();
+  r.advance(1500);
+  r.tracker.end();
+  r.tracker.begin();
+  r.tracker.end();
+  r.pressed = false;
+  r.tracker.release();
+  r.tracker.release();
+  r.advance(10);
+  assert.equal(r.draws.length, 1, 'two held redraws become one');
+  r = rig();
+  r.pressed = true;
+  r.tracker.begin();
+  r.tracker.end();
+  r.pressed = false;
+  r.tracker.release();
+  r.pressed = true;
+  r.advance(10);
+  assert.equal(r.draws.length, 0, 'a new press before the held redraw keeps it held');
+  r.pressed = false;
+  r.tracker.release();
+  r.advance(10);
+  assert.equal(r.draws.length, 1);
+  assert.ok(app.includes('clipProgress.release()'), 'the pointer release feeds the tracker');
   // every kind uses the tracker
   assert.equal((app.match(/H\.clips\.prepare\(p, \(\) => clipProgress\.progress\(\), id\)/g) || []).length, 2, 'speech and the other kinds share the callback');
   assert.ok(!/H\.clips\.prepare\(p, \(\) => \{ if \(!disposed\) refresh\(\); \}/.test(app), 'no per-clip refresh is left');
