@@ -891,6 +891,25 @@ async function p2Parse() {
     p2assert.deepEqual([deNull.lang, deNull.units[0].source], ['de', 'dict']);
 }
 
+async function p2Notices() {
+    const text = p2read('licences/THIRD_PARTY_NOTICES.md');
+    const at = text.indexOf('\n## Synth Studio Retro Speech — text data (CMUdict, Epitran, NRL rules)\n');
+    p2assert.ok(at > 0, 'THIRD_PARTY_NOTICES.md has the text-data section');
+    const roms = text.indexOf('\n## Synth Studio Retro Speech — ROMs\n');
+    p2assert.ok(roms >= 0 && roms < at, 'the text-data section follows the ROMs section');
+    p2assert.ok(at < text.indexOf('\n## Browser Linux (unkernel)\n'), 'the text-data section sits before Browser Linux');
+    const section = text.slice(at, text.indexOf('\n## ', at + 1));
+    const notice = p2read('ui/js/vendor/speech/NOTICE.txt');
+    for (const [name, bytes] of [['LICENSE', 1754], ['LICENSE.txt', 1082]]) {
+        const m = new RegExp('Licence \\(' + name.replace('.', '\\.') + ', ' + bytes + ' bytes, sha256 [0-9a-f]{64}\\), verbatim:\n\n').exec(notice);
+        p2assert.ok(m, 'NOTICE.txt has the ' + name + ' block');
+        const licence = notice.slice(m.index + m[0].length, m.index + m[0].length + bytes).trimEnd();
+        p2assert.ok(section.includes(licence), name + ' is verbatim in THIRD_PARTY_NOTICES.md');
+    }
+    p2assert.match(section, /left-context first-character check fixed/);
+    p2assert.match(section, /NRL Report 7948/);
+}
+
 async function p2Text() {
     await p2BuildUnits();
     await p2Content();
@@ -903,6 +922,7 @@ async function p2Text() {
     await p2Numbers();
     await p2Tokenize();
     await p2Parse();
+    await p2Notices();
     // ---- p2Text calls end ----
     console.log('p2Text: ok');
 }

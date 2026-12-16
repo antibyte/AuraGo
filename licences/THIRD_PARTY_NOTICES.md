@@ -310,6 +310,92 @@ copyright holder or a licence for the ROM contents; the licence status is unknow
 decision of the AuraGo project owner. URLs, sizes and hashes are pinned in
 `tools/speech-content/sources.json`, and `roms/NOTICE.txt` repeats this notice.
 
+## Synth Studio Retro Speech — text data (CMUdict, Epitran, NRL rules)
+
+**CMU Pronouncing Dictionary.** `ui/js/vendor/speech/cmudict.bin` is the CMU Pronouncing Dictionary
+(https://github.com/cmusphinx/cmudict at commit 74790861f652b15e4ac49015a90074ad62a27690, file
+`cmudict.dict`), repacked by `scripts/build-speech-content.mjs` into AuraGo's CMUD v1 format with the
+first pronunciation of each headword only. Its licence (BSD-2-Clause style), verbatim:
+
+```
+Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+   The contents of this file are deemed to be source code.
+
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in
+   the documentation and/or other materials provided with the
+   distribution.
+
+This work was supported in part by funding from the Defense Advanced
+Research Projects Agency, the Office of Naval Research and the National
+Science Foundation of the United States of America, and by member
+companies of the Carnegie Mellon Sphinx Speech Consortium. We acknowledge
+the contributions of many volunteers to the expansion and improvement of
+this dictionary.
+
+THIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY ``AS IS'' AND
+ANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY
+NOR ITS EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+**Epitran German rules.** `ui/js/vendor/speech/de-rules.json` is compiled from Epitran's `deu-Latn`
+map and rule files (https://github.com/dmort27/epitran at commit
+d917be7eebbc40a113a55c927103650a8e3f2e2d), with AuraGo's patches P1-P21, the unstressed-prefix
+split, the suffix split with stressed endings and a list of common words with fixed pronunciations,
+all listed in `tools/speech-content/de-patches.json`. The rule engine in
+`ui/js/desktop/apps/synth-studio-speech-lexicon.js` follows Epitran's `rules.py` and `simple.py` at
+that commit. Its licence (MIT), verbatim:
+
+```
+The MIT License (MIT)
+
+Copyright (c) 2016 David Mortensen
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+**NRL letter-to-sound rules.** The English fallback in `synth-studio-speech-lexicon.js` uses the rules
+of NRL Report 7948 (Elovitz, Johnson, McHugh and Shore, Naval Research Laboratory, 1976), ported to
+JavaScript from John A. Wasser's 1985 C program (comp.sources.unix, March 1985,
+https://www.tuhs.org/Usenet/comp.sources.unix/1985-March/004962.html);
+left-context first-character check fixed. Wasser wrote: "The translation rules are from a government
+study and are probably in the public domain. The rest of the code was written by me and is now in the
+public domain."
+
+URLs, sizes and SHA-256 hashes are pinned in `tools/speech-content/sources.json`;
+`ui/js/vendor/speech/NOTICE.txt` sections 3-5 repeat these notices.
+
 ## Browser Linux (unkernel)
 
 The Linux (unkernel) desktop app ships unkernel `v0.3.0-261130-3ef745b` (commit
