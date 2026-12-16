@@ -127,6 +127,7 @@
         clips: [],
         automation: []
       };
+      if (source.speech && typeof source.speech === "object") track.speech = source.speech;
       track.params.tone = clamp(track.params.tone, 0, 1, DEFAULT_PARAMS.tone);
       track.params.resonance = clamp(track.params.resonance, 0, 1, DEFAULT_PARAMS.resonance);
       track.params.drive = clamp(track.params.drive, 0, 1, DEFAULT_PARAMS.drive);
@@ -169,6 +170,7 @@
           endTick = Math.max(endTick, start + tick);
         }
         if (input.audio && typeof input.audio === "object") clip.audio = input.audio;
+        if (input.speech && typeof input.speech === "object") clip.speech = input.speech;
         track.clips.push(clip);
         endTick = Math.max(endTick, start + length);
       }
@@ -204,6 +206,8 @@
     for (const track of info.tracks) {
       for(const point of track.automation)events.push({type:'automation',tick:point.tick,track,point});
       for (const clip of track.clips) {
+        // Retro Speech: a speech clip plays as one rendered buffer; its notes are sung, not voiced. Empty clips stay silent (P11).
+        if (track.instrument === "speech") { if (clip.notes.length) events.push({ type: "audio", tick: clip.start, track, clip }); continue; }
         for (const note of clip.notes) {
           events.push({ type: "noteOn", tick: note.absoluteStart, ownerTick: note.absoluteStart, key: note.key, track, note });
           events.push({ type: "noteOff", tick: note.absoluteEnd, ownerTick: note.absoluteStart, key: note.key, track, note });
@@ -252,6 +256,13 @@
     source.start(at, offset);
     source.stop(at + seconds);
     return { source, endTime: at + seconds };
+  }
+
+  // The buffer of an audio event: speech clips come from the speech resolver (keyed by voice, text, notes and
+  // timing), every other clip from the audio clip resolver.
+  function clipAudioBuffer(event, info, audioBuffer, speechBuffer) {
+    if (event.track.instrument === "speech") return speechBuffer ? speechBuffer(event.track, event.clip, { tempo: info.tempo, ppq: info.ppq }) : null;
+    return audioBuffer ? audioBuffer(event.clip) : null;
   }
 
   function seedState(events, info, startTick) {
@@ -389,6 +400,7 @@
     // such as Minigolf to keep more notes queued during a render hitch.
     const lookAhead = clamp(options?.lookAhead, 0.05, MAX_LOOKAHEAD, DEFAULT_LOOKAHEAD);
     const audioBuffer = typeof options?.audioBuffer === "function" ? options.audioBuffer : null;
+    const speechBuffer = typeof options?.speechBuffer === "function" ? options.speechBuffer : null;
     const audioSources = new Set();
     let context = null;
     let mix = null;
@@ -700,8 +712,8 @@
             return;
           }
           if (event.type === "audio") {
-            if (!audioBuffer || !isAudible(event.track, anySolo)) return;
-            const buffer = audioBuffer(event.clip);
+            if (!(event.track.instrument === "speech" ? speechBuffer : audioBuffer) || !isAudible(event.track, anySolo)) return;
+            const buffer = clipAudioBuffer(event, info, audioBuffer, speechBuffer);
             const position = event.clip.start + (event.offsetTicks || 0);
             const started = startAudioSource(context, busFor(event.track), buffer, event, Math.max(event.at, context.currentTime), secPerTick, loop ? (loopEnd - position) * secPerTick : Infinity);
             if (started) {
@@ -1050,9 +1062,11 @@
 
   async function renderWav(project, renderOptions = {}) {
     const audioBuffer = typeof renderOptions?.audioBuffer === "function" ? renderOptions.audioBuffer : null;
+    const speechBuffer = typeof renderOptions?.speechBuffer === "function" ? renderOptions.speechBuffer : null;
     const Constructor = offlineContextConstructor();
     if (!Constructor) throw codedError("SYNTH_STUDIO_AUDIO_UNAVAILABLE", "Offline Web Audio is unavailable in this browser.");
     const {info,events,selected,startTick,endTick,audibleEndTick,duration,secPerTick}=prepareRender(project);
+    const looping = info.loop.enabled; // audio clips cut at the loop end (this was undefined: any rendered audio clip threw)
     const rate = renderRate(renderOptions);
     const frames = Math.ceil(duration * rate);
     const context = new Constructor(2, frames, rate);
@@ -1086,9 +1100,9 @@
         continue;
       }
       if (event.type === "audio") {
-        if (!audioBuffer || !isAudible(event.track, anySolo)) continue;
+        if (!(event.track.instrument === "speech" ? speechBuffer : audioBuffer) || !isAudible(event.track, anySolo)) continue;
         const position = event.clip.start + (event.offsetTicks || 0);
-        startAudioSource(context, buses.get(event.track.id), audioBuffer(event.clip), event, at, secPerTick, looping ? (endTick - position) * secPerTick : Infinity);
+        startAudioSource(context, buses.get(event.track.id), clipAudioBuffer(event, info, audioBuffer, speechBuffer), event, at, secPerTick, looping ? (endTick - position) * secPerTick : Infinity);
         continue;
       }
       const state = states.get(event.track.id);

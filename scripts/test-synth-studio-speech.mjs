@@ -1755,9 +1755,119 @@ function p4Model() {
   p4assert.equal(code(() => M.addTrack(many, 'speech')), 'E_PROJECT_LIMIT', 'speech tracks count toward the 15 melodic tracks');
 }
 
+// Audio engine: a speech clip with notes is one audio event fed by speechBuffer(track, clip, timing); stems pass the resolver.
+async function p4Audio() {
+  const M = p4Load('ui/js/desktop/apps/synth-studio-model.js');
+  const created = [], timers = [], buses = new Map();
+  class FakeParam { constructor(v = 0) { this.value = v; } cancelScheduledValues() {} setValueAtTime(v) { this.value = v; } setTargetAtTime(v) { this.value = v; } }
+  class FakeNode {
+    constructor() { this.gain = new FakeParam(); this.calls = []; }
+    connect(target) { this.target = target; return this; }
+    disconnect() {}
+    start(...args) { this.calls.push(['start', ...args]); }
+    stop(...args) { this.calls.push(['stop', ...args]); }
+  }
+  let sandbox = null;
+  class FakeAudioContext {
+    constructor() { this.currentTime = 0; this.state = 'suspended'; this.destination = new FakeNode(); sandbox.__ctx = this; }
+    resume() { this.state = 'running'; return Promise.resolve(); }
+    close() { return Promise.resolve(); }
+    createBufferSource() { const node = new FakeNode(); created.push(node); return node; }
+  }
+  class FakeOfflineContext {
+    constructor(_channels, _frames, rate) { this.currentTime = 0; this.rate = rate; this.destination = new FakeNode(); }
+    createBufferSource() { const node = new FakeNode(); created.push(node); return node; }
+    async startRendering() { return { length: 4, sampleRate: this.rate, getChannelData: () => new Float32Array(4) }; }
+  }
+  const voices = {
+    DEFAULT_PARAMS: { tone: 0.5, reverb: 0, release: 0 },
+    clamp(value, min, max, fallback) { const n = Number(value); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback; },
+    operatorsFor() { return []; },
+    voiceReleaseSeconds() { return 0.008; },
+    makeMix() { return { master: { gain: new FakeParam(0.78) } }; },
+    createTrackBus(_c, _m, track) { const bus = { input: new FakeNode() }; buses.set(track.id, bus); return bus; },
+    updateTrackBus() {},
+    updateTrackParameter() {},
+    scheduleMetronome() {},
+    createVoice() { throw new Error('speech clips must not create voices'); },
+    disposeVoice() {},
+    releaseVoice() {},
+    makeTrackState() { return { voices: new Set(), pending: [], sustain: false, bend: 0, mod: 0 }; },
+    applyController() {},
+    releaseTrackState() {}
+  };
+  sandbox = {
+    console, Blob, AudioContext: FakeAudioContext, OfflineAudioContext: FakeOfflineContext,
+    setInterval(callback, delay) { const timer = { callback, delay, cleared: false }; timers.push(timer); return timer; },
+    clearInterval(timer) { if (timer) timer.cleared = true; }
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  const ctx = p4vm.createContext(sandbox);
+  ctx.SynthStudioVoices = voices;
+  p4vm.runInContext(p4Text('ui/js/desktop/apps/synth-studio-audio.js'), ctx);
+  const Audio = ctx.SynthStudioAudio;
+
+  const p = M.create('Speech audio');
+  p.tempo = 120;
+  const t = M.addTrack(p, 'speech');
+  const sung = M.createClip('speech', 1920);
+  sung.speech = { text: 'hel-lo', lang: 'en' };
+  sung.notes = [{ id: M.newID('note'), pitch: 60, start: 0, duration: 480, velocity: 0.8 }, { id: M.newID('note'), pitch: 62, start: 480, duration: 480, velocity: 0.8 }];
+  const empty = M.createClip('speech', 3840);
+  empty.speech = { text: 'nothing', lang: 'en' };
+  t.clips.push(sung, empty);
+  M.validate(p);
+
+  const prep = Audio.prepareRender(p);
+  const own = prep.events.filter((e) => e.track && e.track.id === t.id);
+  p4assert.deepEqual([...own.map((e) => e.type)], ['audio'], 'a speech clip with notes is one audio event, without note events; an empty one is skipped');
+  p4assert.equal(own[0].clip.id, sung.id);
+  p4assert.equal(own[0].tick, 1920, 'the speech event sits at clip.start');
+  p4assert.deepEqual(own[0].track.speech, t.speech, 'normalizeProject keeps track.speech');
+  p4assert.deepEqual(own[0].clip.speech, sung.speech, 'normalizeProject keeps clip.speech');
+
+  const calls = [];
+  const buffer = { duration: 10 };
+  const speechBuffer = (track, clip, timing) => { calls.push([track.id, clip.id, timing.tempo, timing.ppq]); return buffer; };
+  const player = Audio.create({ audioBuffer: () => { throw new Error('speech clips must not use audioBuffer'); }, speechBuffer });
+  player.setVolume(0);
+  const before = timers.length;
+  created.length = 0;
+  const pending = player.play(p, 0);
+  for (let i = 0; i < 12 && timers.length === before; i++) await Promise.resolve();
+  const timer = timers.at(-1);
+  p4assert.ok(timer, 'play installs its timer');
+  sandbox.__ctx.currentTime = 4.5;
+  timer.callback();
+  p4assert.deepEqual(calls, [[t.id, sung.id, 120, 480]], 'play asks speechBuffer with the project timing');
+  p4assert.equal(created.length, 1, 'one buffer source for the speech clip');
+  p4assert.equal(created[0].target, buses.get(t.id).input, 'the speech clip feeds its track bus');
+  player.stop();
+  await pending;
+
+  calls.length = 0;
+  created.length = 0;
+  await Audio.renderWav(p, { speechBuffer });
+  p4assert.deepEqual(calls, [[t.id, sung.id, 120, 480]], 'renderWav asks speechBuffer with the project timing');
+  p4assert.equal(created.length, 1, 'renderWav starts the speech buffer');
+
+  const exportCtx = p4vm.createContext({ console, TextEncoder, Blob, Uint8Array, Date });
+  exportCtx.window = exportCtx;
+  exportCtx.globalThis = exportCtx;
+  const opts = [];
+  exportCtx.SynthStudioModel = M;
+  exportCtx.SynthStudioAudio = { renderWav: async (_p, o) => { opts.push(o); return new Blob(['x']); } };
+  p4vm.runInContext(p4Text('ui/js/desktop/apps/synth-studio-export.js'), exportCtx);
+  const files = await exportCtx.SynthStudioExport.renderStems(p, { audioBuffer: () => null, speechBuffer });
+  p4assert.equal(files.length, 1, 'the speech track is a stem');
+  p4assert.equal(opts[0].speechBuffer, speechBuffer, 'the speech resolver reaches renderWav');
+}
+
 async function p4Arrange() {
   p4I18n();
   p4Model();
+  await p4Audio();
   // p4Arrange: later plan 4 tasks add their checks above this line.
 }
 

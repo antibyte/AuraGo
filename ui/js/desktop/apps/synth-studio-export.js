@@ -143,7 +143,7 @@
         const files = [];
         for (let index = 0; index < tracks.length; index++) {
             const track = tracks[index];
-            const blob = await audio.renderWav(stemProject(project, track.id), { audioBuffer: options.audioBuffer });
+            const blob = await audio.renderWav(stemProject(project, track.id), { audioBuffer: options.audioBuffer, speechBuffer: options.speechBuffer });
             files.push({ name: String(index + 1).padStart(2, '0') + ' ' + sanitize(track.name) + '.wav', blob });
             options.onProgress?.(index + 1, tracks.length, track.name);
         }
