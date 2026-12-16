@@ -4240,3 +4240,20 @@ After this commit, the reader-agent does one combined review of the ten commits 
 **Risks:**
 - GitNexus impact will likely report HIGH for `validate`, `addTrack`, `normalizeProject` and `prepareClips`. The changes are additive and covered by `npm run test:synth-studio` and the browser run.
 - Other sessions edit `synth-studio.js`, the lang files and `module-loader.js`. The keep-hunk protocol stops on foreign lines rather than committing them.
+
+## Execution notes (2026-12-16)
+
+- **Commits.** 4216ae5de (Task 0), 140df4e32 (Task 1), bd3c86453 (Task 2), 9bc2d14ad (the recording test repaired; it now runs in `npm run test:synth-studio`), d3743bfe0 (Task 3), 3f87ef325 (Task 4), e8d043622 (Task 5), e616bb33f (Task 6), 6616f780f (Task 7), df4fe6efa (Task 8), 73e81794b (Task 9), then the fixes 22f64eaa8, 5fddbc1d9 and 0754d06ef. Where the task texts differ, the code wins.
+- **Task 3.** `renderWav` never defined `looping`. Every WAV or stem export of a project with an audio clip failed from 257979bb2 (2026-11-20) until d3743bfe0.
+- **Task 5 test.** The `settle` stub was removed from the default-render block.
+- **Task 7.** The stylesheet uses `--ss-*` variables only.
+- **Task 8.** Step 3v occurs twice in the file. Both places were changed.
+- **Fix: equal loudness.** The three chips were not equally loud. `LEVEL_DB` (`ti99` 1, `sc01` 0, `al2` 11 dB) is added to the gain in `gainOf`. Measured LUFS before the fix: ti99 -21.7, sc01 -19.7, al2 -32.1.
+- **Fix: failed files.** A failed ROM, wasm, dictionary or German-rules load is tried again on the next call. The Worker has time limits (`LIMITS.startMs` 30 s, `LIMITS.renderMs` 120 s). The German state is part of the clip key (`VERSION().de`).
+- **Fix: typed text.** Typed text in the Arrange clip bar is kept on a click, Ctrl+S, Play, export and close (`flushSpeechText`). Play waits at most 10 s for the clips, then shows a message.
+- **Fix: messages.** Problems are shown after Play and after export.
+- **Checks.** `npm run test:synth-studio` passes. The browser test `TestDesktopSynthStudioBrowser` passed twice; the second run had three new mouse and keyboard checks. Manual probes with a blocked server (ROM, wasm, dictionary, German rules): each one recovers on the next Play.
+- **Known and accepted.**
+  - There is no memory cap for buffers in use.
+  - A dictionary that stays unreachable is asked again on every prepare.
+  - The first click after typing in other number and text fields (tempo, track name) can still be lost. This was so before plan 4.

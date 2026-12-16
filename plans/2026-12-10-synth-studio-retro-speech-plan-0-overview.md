@@ -82,9 +82,9 @@ Binding for plans 1–6. Wins over the spec where more specific.
 | P9 | **The ROM half of the content script moves to plan 1.**<ul><li>Plan 1 creates `scripts/build-speech-content.mjs` and `tools/speech-content/sources.json` with the `roms` group, the ROMs and `roms/NOTICE.txt`.</li><li>Plan 2 adds the text groups.</li></ul> | Plan 1's al2 spike and its Node render tests need the AL2 ROM. Spec 16 put ROMs in plan 2. |
 | P10 | **File splits to stay under 800 lines:**<ul><li>text → `-lexicon.js` (dictionary, NRL, German engine) and `-text.js` (tokenizer, numbers, syllables, parse);</li><li>score → `-pitch.js` and `-score.js`;</li><li>tab → the bundle parts `-voice.js`, `-strip.js`, `-keys.js` and the panel `synth-studio-speech.js` (plan 6 adds `-demo.js`).</li></ul> | Spec 12.1 asks plan 0 to split. The probe text code alone is about 800 lines. |
 | P11 | A speech clip with no notes has the state `empty`. It is never rendered and plays silent. | No Worker work for new, empty clips. |
-| P12 | **The Arrange clip bar's text field commits on `change`** (Enter or blur), not on `input`. A typed draft is restored, with its focus and selection, when the editor re-renders. | `editor.render()` rebuilds the piano roll with `innerHTML`. |
+| P12 | **The Arrange clip bar's text field commits on `change`** (Enter or blur), not on `input`. A typed draft is restored, with its focus and selection, when the editor re-renders. **Flush rules (amended 2026-12-16):** the draft is committed by `flushSpeechText()`, which runs before Ctrl+S, Play, export, open, save, save as, close, session save and dispose, and inside `mutate` for every other project change. Play waits at most 10 s for the clips. | `editor.render()` rebuilds the piano roll with `innerHTML`. |
 | P13 | **"New speech track" (Speech tab)** adds a speech track whose chip is the tab's chip.<ul><li>It adds one 4-bar clip at tick 0 holding the tab's text and language.</li><li>It seeds one quarter note per syllable: at most 16, pitch 57 (A3, 220 Hz), velocity 0.8, each 480 ticks long, back to back.</li><li>The insert path (library, ＋, double-click) adds empty clips, as the spec says.</li></ul> | Spec 10 says "a 4-bar clip holding the current text". The clip needs notes to sing. |
-| P14 | **Dropping onto a speech lane:**<ul><li>a speech instrument adds a speech clip to that lane;</li><li>a melodic pattern is cloned onto it, so the speech sings the pattern's melody;</li><li>any other instrument creates a new track, as a drop on empty space does.</li></ul> | Keeps the lane's instrument unchanged. |
+| P14 | **Dropping onto a speech lane:**<ul><li>a speech instrument adds a speech clip to that lane when the lane has the same chip; a speech instrument with another chip creates a new track (amended 2026-12-16);</li><li>a melodic pattern is cloned onto it, so the speech sings the pattern's melody;</li><li>any other instrument creates a new track, as a drop on empty space does.</li></ul> | Keeps the lane's instrument unchanged. |
 | P15 | MIDI export writes speech tracks as notes with GM program 54 (0-based, "Synth Voice"). | Today they would become program 4 (keys). |
 | P16 | **Live heads and tails are trimmed by the lead, like clips** (P4). The remaining latency is the Worker round trip. | Offline rendering makes the startup silence removable. This improves on D4's "accept the lead". |
 | P17 | **The Retro Speech Demo is its own module,** `synth-studio-speech-demo.js` (a bundle part). It is loaded from the Speech tab's "Load demo song" button. The header Demo button keeps "Neon Sketch". | `synth-studio-model.js` is already over 1,100 lines. |
@@ -95,7 +95,7 @@ Binding for plans 1–6. Wins over the spec where more specific.
 | P22 | **ABI error values stay as the probe built them:** ARG −1, STATE −2, RANGE −3, NOMEM −4. The names match the SID ABI. The JS adds TRAP −102 and ABI −103. | Spec 3.2 says "the SID codes" by name; the probe's values are already built and tested. |
 | P23 | **Velocity gain is `v·v`**, the curve the synth voices use (`synth-studio-voices.js:717`). | Spec 5.3 |
 | P24 | **Soft limiter after the voice sum:** `y = x` for \|x\| ≤ 0.75; above that, `y = sign(x)·(0.75 + w·tanh((|x| − 0.75)/w))` with `w = 0.8912509 − 0.75`. The ceiling is −1 dBFS. | Spec 5.4 |
-| P25 | **The clip cache key is the exact canonical JSON string** of the render inputs (section 4h), not a hash. | No collisions; SID keys are long strings too. |
+| P25 | **The clip cache key is the exact canonical JSON string** of the render inputs (section 4h), not a hash. **Amended 2026-12-16:** the key holds the German state (`VERSION().de`, `'pending'`, `'ready'` or `'none'`) next to the dictionary state, so a clip rendered before the German rules loaded is not reused after they load. | No collisions; SID keys are long strings too. |
 | P26 | **Two notice files:** `ui/js/vendor/speech/NOTICE.txt` (everything) and `ui/js/vendor/speech/roms/NOTICE.txt` (the two ROMs). | Spec 11.1 lists both. |
 | P27 | **Measured data lives in the repository:**<ul><li>`tools/speech-wasm/measurements.json` holds leads, the sc01 lag, gain tables, native durations and native pitch checks.</li><li>`tools/speech-wasm/goldens.json` holds the D7 render hashes.</li></ul>Both are owned by plan 1. Plan 3 copies the values into `synth-studio-speech-chips.js` and tests that they are equal. | D4, D6, D7 |
 | P28 | **What the Speed knob can change:**<ul><li>ti99 phone durations;</li><li>vowel holds;</li><li>pauses.</li></ul>al2 and sc01 consonant allophones keep their ROM length at a given clock. | Their durations are fixed in ROM. Only the clock knob scales them. |
@@ -531,6 +531,7 @@ syllables: [{ unit, onset: string[], nucleus: string, coda: string[], stress: 0|
 | `LEAD` | `{ ti99, sc01, al2 }` in output samples at clock 0 (`measurements.json`) |
 | `LAG` | `{ sc01 }` in output samples at clock 0: the onset delay of a vowel written while PA0 plays |
 | `GAIN_TABLE` | `{ f0: [40, 56.5685, 80, 113.137, 160, 226.274, 320, 452.548, 640, 905.097, 1000], ti99: dB[11], sc01: dB[11], al2: dB[11] }` |
+| `LEVEL_DB` | `{ ti99: 1, sc01: 0, al2: 11 }` dB, added to `gainDb` so that the three chips sound equally loud (amended 2026-12-16). The code keeps it beside `MEASURED`, not inside it, so the measured block stays a straight copy of `measurements.json` |
 | `lead(chip, clock)`, `lag(chip, clock)` | `Math.round(LEAD[chip] · 2^(−clock/12))`; `lag` is 0 for ti99 and al2 |
 | `foldF0(chip, hz)` | Halves or doubles into `CHIPS[chip].range` (D5) |
 | `gainDb(chip, hz)` | Linear interpolation over log2(hz) in `GAIN_TABLE`, clamped at both ends |
@@ -594,7 +595,7 @@ syllables: [{ unit, onset: string[], nucleus: string, coda: string[], stress: 0|
 - `frames = Math.round(length · 60 / (tempo · ppq) · 44100)` for `sing`.
 - **Chords:** up to 4 voices; the 4 highest notes are kept. Wrap and legato follow spec 5.1. Short notes follow spec 5.2. Holds follow spec 5.2, with the al2 cut (P6) allowed.
 - **F0:** in range (`foldF0`), every `STEP` samples while voiced.
-- **GAIN** = `velocityGain · voiceGain(n) · 10^(gainDb(chip, f0)/20)`. A GAIN event is written at every note start and whenever the value changes by ≥ 0.25 dB.
+- **GAIN** = `velocityGain · voiceGain(n) · 10^((gainDb(chip, f0) + LEVEL_DB[chip])/20)` (amended 2026-12-16; `LEVEL_DB` as in 4e). A GAIN event is written at every note start and whenever the value changes by ≥ 0.25 dB.
 - Every voice ends with STOP at its end. On al2, a PA1 phone goes before it and before every rest, because the chip hums on otherwise (amended 2026-12-16).
 
 ### 4h. `SynthStudioSpeechHost` (`synth-studio-speech-host.js`, UMD, plan 4; plan 5 adds live, speak and WAV)
@@ -604,18 +605,19 @@ The wrapper matches `synth-studio-sid-host.js:6–10`, with `root.SynthStudioSpe
 | Export | Contract |
 |---|---|
 | `RATE` | `44100` |
-| `LIMITS` | `{ clipSeconds: 180, liveHeadSeconds: 4, voices: 4, debounceMs: 150, idleMs: 30000, cursorResetMs: 2000, crossfadeMs: 10, chordMs: 30 }` |
+| `LIMITS` | `{ clipSeconds: 180, liveHeadSeconds: 4, voices: 4, debounceMs: 150, idleMs: 30000, cursorResetMs: 2000, crossfadeMs: 10, chordMs: 30, startMs: 30000, renderMs: 120000 }` (`startMs` and `renderMs` added 2026-12-16: the Worker start and render time limits) |
 | `ASSETS` | `{ abi: '/js/desktop/apps/synth-studio-speech-abi.js', worker: '/js/desktop/apps/synth-studio-speech-worker.js', wasm: '/js/vendor/speech/speech.wasm', roms: { sc01: '/js/vendor/speech/roms/sc01a.bin', al2: '/js/vendor/speech/roms/sp0256a-al2.bin' }, cmudict: '/js/vendor/speech/cmudict.bin', deRules: '/js/vendor/speech/de-rules.json', ti99Phones: '/js/vendor/speech/ti99-phones.json' }` |
 | `versioned(url)` | As the SID host |
-| `VERSION()` | `{ engine: Abi.ENGINE_VERSION, lexicon, text, chips, ti99, score, dict }`. `dict` is `Lexicon.DICT_ID` once loaded, or `'none'` after a failed load |
+| `VERSION()` | `{ engine: Abi.ENGINE_VERSION, lexicon, text, chips, ti99, score, dict, de }`. `dict` is `Lexicon.DICT_ID` once loaded, or `'none'` after a failed load. `de` is `'ready'` once the German rules are loaded, `'none'` after a failed load, and `'pending'` until then (amended 2026-12-16) |
 | `status()` | `{ state: 'idle' \| 'loading' \| 'ready' \| 'failed', chips: { ti99, sc01, al2 } }` |
 | `ready()` | `Promise<status>`. Loads the wasm (compiled once into a Module), the ROMs and the Worker |
-| `dictionary()` | `Promise<dict \| null>`. Loaded once per page; `null` after a failure, which is reported once |
-| `german()` | `Promise<g2p \| null>`. Same rules |
+| `dictionary()` | `Promise<dict \| null>`. Loaded once per page; `null` after a failure, which is reported once. A failed load is not kept: the next call fetches again (amended 2026-12-16) |
+| `german()` | `Promise<g2p \| null>`. Same rules, including the retry (amended 2026-12-16) |
+| `assets()` (internal) | Retry rule (amended 2026-12-16): the wasm, ROM and Worker assets are fetched again on the next call when a ROM failed to load. A chip whose ROM failed is retried on the next render |
 | `ti99()` | `Promise<model>`. Loads `ti99-phones.json` and the tables (via `renderer().tables()`) once |
 | `parse(text, lang)` | `Promise<parsed>`. Waits for `dictionary()` or `german()` as needed |
 | `renderer()` | `{ render(req) → Promise<{ pcm: Float32Array, peak }>, tables() → Promise<tables>, close() }`; the clip and Speak Worker |
-| `liveRenderer()` | The same shape; the live Worker (P2) |
+| `liveRenderer()` | The same shape; the live Worker (P2). Exists since plan 4 (amended 2026-12-16) |
 | `clipKey(track, clip, timing)` | P25. `JSON.stringify(['speech', VERSION(), track.speech, clip.speech?.text ?? '', clip.speech?.lang ?? 'en', notes sorted by [start, pitch] as [start, pitch, duration, velocity], controllers as [tick, type, value], clip.length, timing.tempo, timing.ppq])`. `clip.start`, `clip.name` and `clip.id` are not part of it |
 | `createClips(deps)` | The factory behind `clips`. `deps = { render, makeBuffer, prepareInputs }` are injectable for Node tests |
 | `clips` | See below |
@@ -632,6 +634,8 @@ The wrapper matches `synth-studio-sid-host.js:6–10`, with `root.SynthStudioSpe
   - longer than 180 s → `'too_long'`;
   - otherwise rendered.
   - A failed entry is retried.
+  - Before the keys are computed, `prepare` waits for `settle()`, which by default waits for both `dictionary()` and `german()` (amended 2026-12-16). A failed one is part of the key (P25).
+  - Once a run ends, `prune()` drops the unused entries beyond `KEEP_UNUSED` (amended 2026-12-16).
 - `buffer(track, clip, timing)` → `AudioBuffer | null`.
 - `state(track, clip, timing)` → `'ready' | 'pending' | 'failed' | 'too_long' | 'empty' | 'none'`.
 - `failed(track, clip, timing)` → boolean.
@@ -745,7 +749,7 @@ Speech tracks count toward the 15 melodic tracks (:574 is unchanged). A version 
 | `newSpeechTrack({ chip, text, lang })` | P13; returns `{ trackId, clipId } \| null` |
 | `replaceProject(p)` | `replaceProject` in `synth-studio.js` (used by plan 6's demo) |
 
-It returns `{ activate(active, opts), stop(), isPlaying(), refresh(), liveSource() → { text, lang }, dispose() }`.
+It returns `{ activate(active, opts), stop(), isPlaying(), refresh(), liveSource() → { text, lang }, flush(), dispose() }`. `flush()` commits typed text at once (added 2026-12-16).
 - **Clip mode:** the selection is a clip on a speech track. Text, chip and knobs then edit the project; the target line reads "Editing: …".
 - **Otherwise** the tab edits free text and its own voice. Both persist in `localStorage` under `aurago:synth-studio:speech:free` as `{ text, lang, voice }`.
 

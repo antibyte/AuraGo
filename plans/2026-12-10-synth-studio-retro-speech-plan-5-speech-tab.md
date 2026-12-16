@@ -187,7 +187,7 @@ Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\disposable\speech\p5-p
 ```
 
 Expected:
-- a line `host liveRenderer: absent` (or `present`; note which, Task 2 needs it);
+- a line `host liveRenderer: present` (plan 4 ships it; Task 2 does not add its own copy);
 - the last 16 lines of the host, ending with the factory's public `return { ... };` and the UMD close;
 - `noteOn release line: note.release = t.instrument === 'speech' ? null : audio.noteOn(t, pitch, velocity);` (plan 4's silent speech guard, inline because the recording test extracts `noteOn`);
 - the current `audition` function;
@@ -209,7 +209,7 @@ Expected: at least ` M scripts/build-ui-bundles.js` (another session's line). Ev
 ### Task 1: Audio engine `playBuffer`
 
 **Files:**
-- Modify: `ui/js/desktop/apps/synth-studio-audio.js:392` (after `const audioSources = new Set();`), `:934` (insert above `function dispose() {`), `:972` (return object). Plan 4 moves these lines by a few; anchor on the quoted text.
+- Modify: `ui/js/desktop/apps/synth-studio-audio.js:404` (after `const audioSources = new Set();`), `:946` (insert above `function dispose() {`), `:984` (return object). (Line numbers corrected 2026-12-16 for plan 4's code.) Plan 4 moves these lines by a few; anchor on the quoted text.
 - Modify: `scripts/test-synth-studio-speech.mjs` (new `p5Panel` section directly above `async function main()`; one call line after `await p4Arrange();`)
 - Test: `scripts/test-synth-studio-speech.mjs`
 
@@ -763,16 +763,11 @@ Set-Location C:\Users\Andi\Documents\repo\AuraGo; Select-String -Path ui\js\desk
 
 Expected: an UNKNOWN or empty graph result, because the index is stale and plan 4's host is new. The text search lists `synth-studio.js` (plan 4 wiring) and the host itself. Risk LOW, since nothing existing changes behaviour.
 
-Insert this block directly above the factory's public `return {` in `synth-studio-speech-host.js`. If pre-flight printed `host liveRenderer: present`, leave out the first five code lines (the `liveWorkerRenderer` variable and the `liveRenderer` function), and leave out `liveRenderer,` from the keys below.
+Insert this block directly above the factory's public `return {` in `synth-studio-speech-host.js`. Plan 4 already has `liveRenderer()` (the live Worker, P2, held in `liveOne`) and exports it, so this block does not define it again and the keys below do not list it (corrected 2026-12-16; the pre-flight line `host liveRenderer: present` is the expected result).
 
 ```js
   // ---- plan 5: live notes, Speak and mono WAV ----
-  // The live Worker is separate from the clip and Speak Worker (P2), so clip renders never delay a live note.
-  let liveWorkerRenderer = null;
-  function liveRenderer() {
-    if (!liveWorkerRenderer) liveWorkerRenderer = createRenderer();
-    return liveWorkerRenderer;
-  }
+  // liveRenderer() (plan 4) is the live Worker, separate from the clip and Speak Worker (P2), so clip renders never delay a live note.
 
   // A head sounds at least this long before the release crossfade starts, so a quick tap keeps its consonant.
   const LIVE_MIN_HEAD_MS = 120;
@@ -919,7 +914,7 @@ Insert this block directly above the factory's public `return {` in `synth-studi
         parse: (text, lang) => parse(text, lang),
         ti99: () => ti99(),
         score: { liveHead: input => score().liveHead(input), liveTail: input => score().liveTail(input) },
-        render: req => Promise.resolve(ready()).then(() => liveRenderer().render(req)),
+        render: req => liveRenderer().render(req),
         makeBuffer: samples => audioBufferOf(samples),
         now: () => (globalThis.performance && typeof globalThis.performance.now === 'function' ? globalThis.performance.now() : Date.now()),
         setTimer: (fn, ms) => setTimeout(fn, ms),
@@ -990,7 +985,7 @@ Insert this block directly above the factory's public `return {` in `synth-studi
 Then add these keys as the first entries of the public return object (directly after `return {`):
 
 ```js
-    liveRenderer, createLive, live, speak, encodeWavMono, LIVE_MIN_HEAD_MS,
+    createLive, live, speak, encodeWavMono, LIVE_MIN_HEAD_MS,
 ```
 
 If the public object is built in a variable instead of a literal `return {`, add the same keys as the first entries of that object literal.
@@ -2388,7 +2383,7 @@ Expected: a partial detect-changes result, the commit, the sha, then `0`.
 
 **Files:**
 - Modify: `ui/js/desktop/apps/synth-studio-workspace.js:3`, `:4`, `:134` (after `let sdActive = false;`), `:218` (after the SID toggle), `:346`, `:350`
-- Modify: `ui/js/desktop/apps/synth-studio.js` (current lines, before plan 4 moved them): `:54`, `:56`, `:159` (plan 4's `onSpeechClip`), `:166–167`, `:192`, `:198`, `:209`, `:221`, `:233`, after `:239`, `:384–385`, above `:495` (`function loadProject`), `:907`, `:925`, `:937–950` (`audition`), `:978` (`noteOn`), `:1404`, `:1417`, `:1469`, `:1475`. Anchor on the quoted text.
+- Modify: `ui/js/desktop/apps/synth-studio.js` (line numbers checked 2026-12-16 against plan 4's code): `:54`, `:56`, `:163` (plan 4's `onSpeechClip`), `:170–172`, `:196`, `:202`, `:213`, `:225`, `:237`, after `:243`, `:388–389`, above `:635` (`function loadProject`), `:1061–1062`, `:1080`, `:1092`–`:1095` (`audition`), `:1135` (`noteOn`), `:1562`, `:1575`, `:1629`, `:1635`. Anchor on the quoted text; the numbers are for orientation only.
 - Modify: `scripts/test-synth-studio-speech.mjs` (`p5Wiring`; new `p5Panel` body)
 - Modify: `scripts/test-synth-studio-recording.mjs` (stubs for the new free identifiers of `noteOn`/`stop`; two new checks)
 - Test: `scripts/test-synth-studio-speech.mjs`, `scripts/test-synth-studio-recording.mjs`
@@ -2666,7 +2661,7 @@ E3 (plan 4's editor option). Replace `onSpeechClip: renderSpeechClip,` with
 
 Keep the line's original indentation.
 
-E4 (onSelect, :166–168). Replace
+E4 (onSelect, :170–172). Replace
 
 ```js
                 composer?.refresh();
@@ -2683,7 +2678,7 @@ with
                 window.SynthStudioControls?.upgradeAll?.(root);
 ```
 
-E5 (:192). Replace
+E5 (:196). Replace
 
 ```js
             onSid: active => { if (active) ensureSid(); sid?.activate?.(active); }
@@ -2696,15 +2691,15 @@ with
             onSpeech: active => { if (active) ensureSpeech(); speech?.activate?.(active); }
 ```
 
-E6 (:198). Replace `beforePlay: () => { rb338?.stop?.(); tracker?.stop?.(); sid?.stop?.(); generation++;` with `beforePlay: () => { rb338?.stop?.(); tracker?.stop?.(); sid?.stop?.(); speech?.stop?.(); generation++;`.
+E6 (:202). Replace `beforePlay: () => { rb338?.stop?.(); tracker?.stop?.(); sid?.stop?.(); generation++;` with `beforePlay: () => { rb338?.stop?.(); tracker?.stop?.(); sid?.stop?.(); speech?.stop?.(); generation++;`.
 
-E7 (:209). Replace `beforePlay: () => { generation++; strudel?.stop(); tracker?.stop?.(); sid?.stop?.(); composer?.stop();` with `beforePlay: () => { generation++; strudel?.stop(); tracker?.stop?.(); sid?.stop?.(); speech?.stop?.(); composer?.stop();`.
+E7 (:213). Replace `beforePlay: () => { generation++; strudel?.stop(); tracker?.stop?.(); sid?.stop?.(); composer?.stop();` with `beforePlay: () => { generation++; strudel?.stop(); tracker?.stop?.(); sid?.stop?.(); speech?.stop?.(); composer?.stop();`.
 
-E8 (:221). Replace `composer?.stop(); rb338?.stop?.(); sid?.stop?.(); if (playing)` with `composer?.stop(); rb338?.stop?.(); sid?.stop?.(); speech?.stop?.(); if (playing)`.
+E8 (:225). Replace `composer?.stop(); rb338?.stop?.(); sid?.stop?.(); if (playing)` with `composer?.stop(); rb338?.stop?.(); sid?.stop?.(); speech?.stop?.(); if (playing)`.
 
-E9 (:233). Replace `composer?.stop(); rb338?.stop?.(); tracker?.stop?.(); if (playing)` with `composer?.stop(); rb338?.stop?.(); tracker?.stop?.(); speech?.stop?.(); if (playing)`. Do E9 before E10.
+E9 (:237). Replace `composer?.stop(); rb338?.stop?.(); tracker?.stop?.(); if (playing)` with `composer?.stop(); rb338?.stop?.(); tracker?.stop?.(); speech?.stop?.(); if (playing)`. Do E9 before E10.
 
-E10 (after :239). Replace
+E10 (after :243). Replace
 
 ```js
         if (workspace.isSid?.()) ensureSid()?.activate?.(true, { restored: true });
@@ -2730,7 +2725,7 @@ with
         if (workspace.isSpeech?.()) ensureSpeech()?.activate?.(true, { restored: true });
 ```
 
-E11 (refresh, :384–385). Replace
+E11 (refresh, :388–389). Replace
 
 ```js
             stage?.refresh();
@@ -2812,7 +2807,7 @@ E12. Insert directly above the line `        function loadProject(p) {`:
 
 ```
 
-E13 (play, :907). Replace
+E13 (play, :1061–1062). Replace
 
 ```js
             strudel?.stop(); rb338?.stop?.(); tracker?.stop?.(); sid?.stop?.();
@@ -2826,7 +2821,7 @@ with
             if (disposed || busy) return;
 ```
 
-E14 (stop, :925). Replace
+E14 (stop, :1080). Replace
 
 ```js
             strudel?.stop(); tracker?.stop?.(); sid?.stop?.(); generation++;
@@ -2874,7 +2869,7 @@ with:
 
 The condition is character-for-character plan 4's. The rest of `audition` (the `stage?.active()` line, `epoch`, the synth path) is untouched. Pre-flight checked that the guard line exists exactly once.
 
-E16 (noteOn, :978). Replace the single line below (plan 4 made it silent for speech; the line stays inline and uses `t.instrument` because `scripts/test-synth-studio-recording.mjs` extracts `noteOn` without helpers such as `isSpeechTrack`):
+E16 (noteOn, :1135). Replace the single line below (plan 4 made it silent for speech; the line stays inline and uses `t.instrument` because `scripts/test-synth-studio-recording.mjs` extracts `noteOn` without helpers such as `isSpeechTrack`):
 
 ```js
                 note.release = t.instrument === 'speech' ? null : audio.noteOn(t, pitch, velocity);
@@ -2888,9 +2883,9 @@ with:
 
 `speechNoteOn` is the only new free identifier in `noteOn`. The recording test gets a stub for it in Step 1 (R3).
 
-E17 (:1404). Replace `'7': 'tracker', '8': 'sid' };` with `'7': 'tracker', '8': 'sid', '9': 'speech' };`.
+E17 (:1562). Replace `'7': 'tracker', '8': 'sid' };` with `'7': 'tracker', '8': 'sid', '9': 'speech' };`.
 
-E18 (:1417). Replace
+E18 (:1575). Replace
 
 ```js
             if (workspace.isSid?.()) return;
@@ -2904,9 +2899,9 @@ with
             if (workspace.isSpeech?.()) return;
 ```
 
-E19 (:1469). Replace `sid?.dispose?.(); sdRelease?.(); sdRelease = null;` with `sid?.dispose?.(); sdRelease?.(); sdRelease = null; speech?.dispose?.(); spLive?.allOff(sessionKey() + '|'); spLive = null;`.
+E19 (:1629). Replace `sid?.dispose?.(); sdRelease?.(); sdRelease = null;` with `sid?.dispose?.(); sdRelease?.(); sdRelease = null; speech?.dispose?.(); spLive?.allOff(sessionKey() + '|'); spLive = null;`.
 
-E20 (:1475). Replace
+E20 (:1635). Replace
 
 ```js
             sid: () => sid
@@ -3209,7 +3204,7 @@ Expected: a partial detect-changes result, the commit, the sha, then `0`.
 ### Task 7: Strings (29 keys) and Alt+1–9
 
 **Files:**
-- Modify: `ui/lang/desktop/{cs,da,de,el,en,es,fr,hi,it,ja,nl,no,pl,pt,sv,zh}.json`. Insert after the last `synthStudio.` key, which is a plan 4 `rs_*` key. Replace Alt+1–8 in six `shortcuts_*` keys (en/de: currently :13873, :13874, :13876, :13877, :14074, :14343).
+- Modify: `ui/lang/desktop/{cs,da,de,el,en,es,fr,hi,it,ja,nl,no,pl,pt,sv,zh}.json`. Insert after the last `synthStudio.` key, which is a plan 4 `rs_*` key. Replace Alt+1–8 in six `shortcuts_*` keys (en: currently :15053, :15054, :15056, :15057, :15282, :15551 in `en.json`, checked 2026-12-16).
 - Modify: `scripts/test-synth-studio-speech.mjs` (`p5I18n`; new `p5Panel` body)
 - Scratch: `C:\disposable\speech\p5-i18n.json`, `C:\disposable\speech\p5-merge-i18n.mjs`
 - Test: `scripts/test-synth-studio-speech.mjs`, `scripts/test-synth-studio-registration.mjs`
@@ -4122,7 +4117,7 @@ After Task 8: one combined reader-agent review of the eight commits. No re-revie
 6. **Strip buttons:** `aria-label` = the word (spec 10), `title` = `rs_strip_edit` or `rs_phone_error`.
 7. **The marker for `scripts/test-synth-studio-speech.mjs`** in the keep-hunk protocol is `p5`, not `speech|Speech`. The `await p5Panel();` line in `main()` does not contain "speech".
 8. **One preset** (`greeting`) ships in plan 5, as plan 0 4l assigns. Plan 6 extends `PRESETS` in `synth-studio-speech.js`.
-9. The comment at `synth-studio.js:1418` ("The three modes above…") is left unchanged; the speech return now sits above it too.
+9. The comment at `synth-studio.js:1576` ("The three modes above…") is left unchanged; the speech return now sits above it too.
 10. The panel stores the free voice while a knob is dragged (on `input`) but writes `localStorage` and the project only on `change` (plan 0: "Knobs commit on change").
 
 11. **`scripts/test-synth-studio-recording.mjs` is edited** (Task 5, Step 1, R1-R5). It extracts `noteOn` and `stop` from `synth-studio.js`, so every free identifier those functions gain needs a stub on its `state`. Plan 4's own `noteOn` edit adds none (it stays inline), so plan 4 needs no stub.
@@ -4144,10 +4139,10 @@ After Task 8: one combined reader-agent review of the eight commits. No re-revie
   - state classes `is-on`, `is-caret`, `is-down`.
 
 **Assumptions about plan 4 (pre-flight Step 3 checks them; stop on a mismatch)**
-- The host has these local functions: `createRenderer()` (a zero-argument factory returning `{ render, tables, close }`), `renderer()`, `parse()`, `ti99()`, `audioBufferOf()` and `ready()`, and the constants `LIMITS` and `RATE`.
+- The host has these local functions: `createRenderer(opts)` (optional `{ startMs, renderMs }`; returns `{ render, tables, warm, close }`, corrected 2026-12-16), `renderer()`, `liveRenderer()`, `parse()`, `ti99()`, `audioBufferOf()` and `ready()`, and the constants `LIMITS` and `RATE`. `ready()` is `renderer().warm()`: it loads the clip and Speak Worker, not the live Worker.
 - `renderer().render(req)` accepts the score output object `{ chip, clock, voices, frames, trim }` directly.
-- A renderer made by `createRenderer()` initialises its own Worker. Plan 5 awaits `ready()` before each render.
-- If plan 4 already ships `liveRenderer()`, Task 2 leaves out its own copy. Pre-flight prints `present` or `absent`.
+- A renderer made by `createRenderer()` initialises its own Worker when it first renders or warms up. Clip rendering uses `renderer()`. Live notes use `liveRenderer()` directly (corrected 2026-12-16: the earlier text had Plan 5 await `ready()` before each live render, which warmed the wrong Worker). The first request starts the Worker and loads the engine by itself (`call` awaits `ensureEngine`), so no `warm()` call is needed.
+- Plan 4 ships `liveRenderer()` (pre-flight prints `present`). Task 2 does not add its own copy.
 - In `synth-studio.js`:
   - plan 4 adds `onSpeechClip: renderSpeechClip,`, `isSpeechTrack`, `renderSpeechClip`;
   - `noteOn` has exactly one `note.release = ` line, and it reads `t.instrument === 'speech' ? null : audio.noteOn(t, pitch, velocity)` (inline on purpose: the recording test extracts `noteOn` without helpers);
@@ -4162,9 +4157,20 @@ After Task 8: one combined reader-agent review of the eight commits. No re-revie
 
   If that half fails, it is an interface question for plan 2. The strip should not be changed to fit.
 - Plan 1's `main()` is assumed to exit with code 1 on an `AssertionError`.
-- **Browser test deadline.** The test's page deadline is 300 s (`desktop_synth_studio_browser_test.go:48–52`). The Speech block adds an engine boot, a dictionary load, one Speak render, one live note and a new-track parse. If the controller's run hits the deadline, raise `Timeout(300 * time.Second)` and update that comment.
+- **Browser test deadline.** The test's page deadline is 300 s (`desktop_synth_studio_browser_test.go:49–53`, the `Timeout(300 * time.Second)` at :53). The Speech block adds an engine boot, a dictionary load, one Speak render, one live note and a new-track parse. If the controller's run hits the deadline, raise `Timeout(300 * time.Second)` and update that comment.
 - **Bus filter.** `updateTrackBus` (`synth-studio-voices.js:536–538`) opens the filter only for `instrument === "audio"`. Speech tracks and the preview track get the tone low-pass: about 9.5 kHz at tone 0.5, Q about 1.1. This is plan 4's decision for Arrange playback. Plan 5 does not change `synth-studio-voices.js`.
-- `synth-studio-audio.js` was already over the 800-line guideline (1116 lines) and grows by about 100 lines. It is not split in this plan.
+- `synth-studio-audio.js` was already over the 800-line guideline (about 1130 lines on 2026-12-16) and grows by about 100 lines. It is not split in this plan.
+
+**Decided 2026-12-16: typed text and clicks (applies to Tasks 4 and 5)**
+- The panel also returns `flush: flushText` (Task 4: `return { activate, stop, isPlaying, refresh, liveSource, flush: flushText, dispose };`).
+  In `synth-studio.js`, `flushSpeechText()` first calls the panel's `flush?.()` (Task 5). So every action that already flushes the
+  Arrange draft (Ctrl+S, Play, export, open, save, undo, `mutate`, guard, dispose) also commits the text of the Speech tab.
+  `flushText()` clears `pending` before it calls `o.mutate`, so the nested call from `mutate` does nothing.
+- Ctrl+S with the focus in a text field never reaches the global key handler. The panel's text fields handle it themselves, as
+  the Arrange clip bar does: prevent the default, flush, then save.
+- A commit on blur runs between mousedown and mouseup. If it replaces the pressed button, the click is lost (found in plan 4).
+  The panel must not rebuild buttons in `refresh()` while a pointer is pressed, or it must commit after `pointerup` as
+  `renderSpeechClip` does. Check it in Chrome with real mouse events: `C:\disposable\speech\ss-harness\shot.mjs`, probe `mouse2`.
 
 **For plan 6**
 - Extend `PRESETS` in `synth-studio-speech.js`. The label key rule is in the comment there.

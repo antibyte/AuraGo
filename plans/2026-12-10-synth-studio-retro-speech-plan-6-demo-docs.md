@@ -1277,7 +1277,7 @@ Roles:
 - test-agent runs Steps 1, 2 and 4.
 - the controller runs Step 5 (commit).
 
-All line numbers were verified at `4d71cdc68`. docs-agent finds each spot by the quoted old text with the Edit tool, so moved lines do not matter. The plan adds no chapter, so the hub count stays 36.
+All line numbers were verified at `4d71cdc68`. Many have moved since (checked 2026-12-16: `ui/js/desktop/apps/AGENTS.md` Synth Studio section at 968, `scripts/AGENTS.md` SID tests line at 241, `documentation/synth-studio.md` workspace paragraph at 14–20 still matches). docs-agent finds each spot by the quoted old text with the Edit tool, so moved lines do not matter. Where a quoted old text no longer exists, the Edit fails and the spot must be checked by hand; that is not a reason to guess. The plan adds no chapter, so the hub count stays 36.
 
 - [ ] **Step 1: Pre-checks and the old wording** (test-agent)
 
@@ -1718,7 +1718,7 @@ bb) After line 371 (`| „An Arrange senden“ lehnt eine SID-Datei ab | Ein SID
 
 **`ui/js/desktop/apps/AGENTS.md`**
 
-cc) After line 922 (``- Verify `npm run test:synth-studio`, `node scripts/build-sid-vendor.mjs --check`, `node scripts/build-sid-demos.mjs --check` and `TestDesktopSynthStudioBrowser`.``), insert an empty line and then:
+cc) After line 993 (corrected 2026-12-16; the quoted text is what counts) (``- Verify `npm run test:synth-studio`, `node scripts/build-sid-vendor.mjs --check`, `node scripts/build-sid-demos.mjs --check` and `TestDesktopSynthStudioBrowser`.``), insert an empty line and then:
 
 ```markdown
 - Retro Speech (`speech`, Alt+9). Contracts live in `plans/2026-12-10-synth-studio-retro-speech-plan-0-overview.md`.
@@ -1732,11 +1732,11 @@ cc) After line 922 (``- Verify `npm run test:synth-studio`, `node scripts/build-
 - Verify `npm run test:synth-studio`, `node scripts/build-speech-vendor.mjs --check`, `node scripts/build-speech-content.mjs --check`, `node scripts/build-speech-ti99.mjs --check` and `TestDesktopSynthStudioBrowser`.
 ```
 
-dd) Line 975: replace ``  `performance`, `mix`, `strudel`, `rb338`), Perform sub-tabs (`stage` | `compose`,`` with ``  `performance`, `mix`, `strudel`, `rb338`, `tracker`, `sid`, `speech`), Perform sub-tabs (`stage` | `compose`,``.
+dd) Line 1048 (corrected 2026-12-16; the old text had `tracker` and `sid` already): replace ``  `performance`, `mix`, `strudel`, `rb338`, `tracker`, `sid`), Perform sub-tabs (`stage` | `compose`,`` with ``  `performance`, `mix`, `strudel`, `rb338`, `tracker`, `sid`, `speech`), Perform sub-tabs (`stage` | `compose`,``.
 
 **`scripts/AGENTS.md`**
 
-ee) After line 127 (``- Tests live in `test-synth-studio-sid.mjs`, one `p<plan>` section per plan, and run with `npm run test:synth-studio`.``), insert:
+ee) After line 241 (corrected 2026-12-16; the quoted text is what counts) (``- Tests live in `test-synth-studio-sid.mjs`, one `p<plan>` section per plan, and run with `npm run test:synth-studio`.``), insert:
 
 ```markdown
 - Synth Studio Retro Speech:
@@ -2124,7 +2124,7 @@ Deviations from plan 0 or the spec, with reasons:
   - plan 5's panel gets only five lines: the markup, the attach line, `rsDemo?.sync()` and `rsDemo?.dispose()`;
   - the button keeps working when plan 5 re-renders its markup;
   - the logic is testable in Node without a DOM.
-- **After a successful load, the button switches to Arrange** (new in plan 6). It clicks `[data-work-tab="notes"]` on the app root, the same pattern as the SID hand-off at `synth-studio.js:244`. The user lands where the song can be played.
+- **After a successful load, the button switches to Arrange** (new in plan 6). It clicks `[data-work-tab="notes"]` on the app root, the same pattern as the `notes` hand-off in `loadProject`-style code at `synth-studio.js:530` (checked 2026-12-16; the SID hand-off is at `synth-studio.js:248`). The user lands where the song can be played.
 - **The confirm uses `rs_demo` as its title.** Plan 0 defines `rs_demo_confirm` but no title key. A dirty, unnamed project can still get the storage guard's own save prompt afterwards. That is a different question, and it is deliberately kept.
 - **The copy rule of the i18n audit follows SID.** Only English values with two or more words of three or more letters are checked, besides plan 0's five exceptions. Strictly, plan 0's wording would also flag single words that equal the English, such as German and French "Alphabet" or German "Countdown". These are correct translations. The merge script uses the same rule.
 - **Acceptance item 7 also runs the two `./ui` i18n guards** (`TestDesktopUsedI18nKeysExistInAllLanguages`, `TestDesktopAuditedI18nKeysAndPlaceholders`). They are cheap and prove that the 16 files still parse.
