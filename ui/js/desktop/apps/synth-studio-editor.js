@@ -8,6 +8,9 @@
     const isAudioTrack = t => !!t && t.instrument === 'audio';
     const audioLabel = c => 'RB-338 \u00b7 ' + Math.max(1, Math.round(c.length / BAR));
 
+    const isSpeechTrack = t => !!t && t.instrument === 'speech';
+    const speechLabel = c => String(c.speech?.text || '').replace(/\s+/g, ' ').trim().slice(0, 40) || c.name;
+
     function create(host, options) {
         const life = new AbortController(), signal = life.signal, tr = options.tr;
         host.tabIndex = 0;
@@ -54,7 +57,7 @@
                         '</div>' +
                         '</div>' +
                         '<div class="ss-lane" data-lane="' + t.id + '" style="width:' + width + 'px">' +
-                        t.clips.map(c => '<div role="button" tabindex="0" class="ss-clip ' + (c.audio ? 'ss-clip-audio ' : '') + (c.id === clipId ? 'is-selected' : '') + '" data-clip="' + c.id + '" data-track-id="' + t.id + '" aria-label="' + esc(c.name) + '" style="left:' + px(c.start) + 'px;width:' + Math.max(16, px(c.length) - 2) + 'px"><span>' + esc(c.audio ? audioLabel(c) : c.name) + '</span><div class="ss-clip-notes" aria-hidden="true">' + (c.audio ? '' : c.notes.slice(0, 128).map(n => '<i style="left:' + (n.start / c.length * 100) + '%;width:' + Math.max(0.7, n.duration / c.length * 100) + '%;top:' + ((84 - n.pitch) % 24 / 24 * 16) + 'px"></i>').join('')) + '</div><b class="ss-clip-resize" data-resize aria-label="' + esc(tr('resize')) + '"></b></div>').join('') +
+                        t.clips.map(c => '<div role="button" tabindex="0" class="ss-clip ' + (c.audio ? 'ss-clip-audio ' : isSpeechTrack(t) ? 'ss-clip-speech ' : '') + (c.id === clipId ? 'is-selected' : '') + '" data-clip="' + c.id + '" data-track-id="' + t.id + '" aria-label="' + esc(c.name) + '" style="left:' + px(c.start) + 'px;width:' + Math.max(16, px(c.length) - 2) + 'px"><span>' + esc(c.audio ? audioLabel(c) : isSpeechTrack(t) ? speechLabel(c) : c.name) + '</span><div class="ss-clip-notes" aria-hidden="true">' + (c.audio ? '' : c.notes.slice(0, 128).map(n => '<i style="left:' + (n.start / c.length * 100) + '%;width:' + Math.max(0.7, n.duration / c.length * 100) + '%;top:' + ((84 - n.pitch) % 24 / 24 * 16) + 'px"></i>').join('')) + '</div><b class="ss-clip-resize" data-resize aria-label="' + esc(tr('resize')) + '"></b></div>').join('') +
                         '</div></div>';
                 }).join('') +
                 '<div class="ss-add-lane" style="min-width:' + (width + 180) + 'px" data-empty-drop><button data-add-track>＋ ' + esc(tr('add_track')) + '</button><span>' + esc(tr('drop_hint')) + '</span></div><div class="ss-playhead" aria-hidden="true"></div>';
@@ -89,7 +92,7 @@
             const rowH = drum ? 24 : 17;
             const noteWidth = Math.max(px(clip.length), 400), noteHeight = pitches.length * rowH;
             const expanded = !!options.isExpanded?.();
-            editor.innerHTML = '<header class="ss-editor-header">' +
+            editor.innerHTML = (isSpeechTrack(track) ? '<div class="ss-rs-clipbar" data-rs-clipbar data-track-id="' + esc(track.id) + '" data-clip-id="' + esc(clip.id) + '"></div>' : '') + '<header class="ss-editor-header">' +
                 '<button data-tool="select" aria-pressed="' + (tool === 'select') + '">' + esc(tr('select_tool')) + '</button>' +
                 '<button data-tool="draw" aria-pressed="' + (tool === 'draw') + '">' + esc(tr('draw_tool')) + '</button>' +
                 '<button data-copy-notes>' + esc(tr('copy')) + '</button>' +
@@ -121,6 +124,7 @@
                 velocities.append(label);
             });
             editor.append(velocities);
+            if (isSpeechTrack(track)) options.onSpeechClip?.({ host: editor.querySelector('[data-rs-clipbar]'), trackId: track.id, clipId: clip.id, track, clip });
 
             const scroll = editor.querySelector('.ss-roll-scroll');
             if (previousClip === clipId && rollScroll) {
@@ -387,7 +391,7 @@
                 change(p => {
                     const src = p.tracks.find(t => t.id === g.track), dst = p.tracks.find(t => t.id === target) || src;
                     if (g.kind === 'clipMove') {
-                        if (isDrum(src) !== isDrum(dst) || isAudioTrack(src) !== isAudioTrack(dst)) return;
+                        if (isDrum(src) !== isDrum(dst) || isAudioTrack(src) !== isAudioTrack(dst) || isSpeechTrack(src) !== isSpeechTrack(dst)) return;
                         const c = g.copy ? window.SynthStudioModel.cloneClip(g.clip, Math.max(0, g.clip.start + delta)) : src.clips.find(c => c.id === g.clip.id);
                         if (!g.copy) src.clips = src.clips.filter(x => x.id !== c.id);
                         c.start = Math.max(0, g.clip.start + delta); dst.clips.push(c); trackId = dst.id; clipId = c.id;

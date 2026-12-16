@@ -2125,6 +2125,27 @@ async function p4Host() {
   }
 }
 
+// Editor: speech lane clips, the clip bar host and the move guard; line 9 (backslash-u audio label) untouched.
+function p4Editor() {
+  const src = p4Text('ui/js/desktop/apps/synth-studio-editor.js');
+  const lines = src.split('\n');
+  const bs = String.fromCharCode(92);
+  p4assert.equal(lines[8], "    const audioLabel = c => 'RB-338 " + bs + "u00b7 ' + Math.max(1, Math.round(c.length / BAR));", 'line 9 (the audio label) is untouched');
+  p4assert.equal(src.split(bs + 'u').length - 1, 1, 'the editor still has exactly one backslash-u escape');
+  p4assert.ok(src.includes("const isSpeechTrack = t => !!t && t.instrument === 'speech';"), 'the editor has isSpeechTrack');
+  p4assert.ok(src.includes("(c.audio ? 'ss-clip-audio ' : isSpeechTrack(t) ? 'ss-clip-speech ' : '')"), 'speech lane clips get ss-clip-speech');
+  p4assert.ok(src.includes('esc(c.audio ? audioLabel(c) : isSpeechTrack(t) ? speechLabel(c) : c.name)'), 'speech lane clips show their text');
+  p4assert.ok(src.includes(`(isSpeechTrack(track) ? '<div class="ss-rs-clipbar" data-rs-clipbar data-track-id="' + esc(track.id) + '" data-clip-id="' + esc(clip.id) + '"></div>' : '')`), 'the piano roll starts with the clip bar host');
+  p4assert.ok(src.includes("if (isSpeechTrack(track)) options.onSpeechClip?.({ host: editor.querySelector('[data-rs-clipbar]'), trackId: track.id, clipId: clip.id, track, clip });"), 'the editor calls onSpeechClip');
+  p4assert.ok(src.includes('isSpeechTrack(src) !== isSpeechTrack(dst)'), 'clips do not move between speech and other lanes');
+  const labelLine = lines.find((l) => l.includes('const speechLabel = '));
+  p4assert.ok(labelLine, 'the editor has speechLabel');
+  const speechLabel = new Function(labelLine.trim() + ' return speechLabel;')();
+  const lf = String.fromCharCode(10);
+  p4assert.equal(speechLabel({ name: 'Clip', speech: { text: '  hel-lo ' + lf + '  world  ' } }), 'hel-lo world', 'whitespace collapses');
+  p4assert.equal(speechLabel({ name: 'Clip', speech: { text: 'x'.repeat(45) } }), 'x'.repeat(40), 'the label keeps 40 characters');
+  p4assert.equal(speechLabel({ name: 'Clip' }), 'Clip', 'an empty text shows the clip name');
+}
 
 async function p4Arrange() {
   p4I18n();
@@ -2132,6 +2153,7 @@ async function p4Arrange() {
   await p4Audio();
   p4Midi();
   await p4Host();
+  p4Editor();
   // p4Arrange: later plan 4 tasks add their checks above this line.
 }
 
