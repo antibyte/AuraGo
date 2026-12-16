@@ -4054,6 +4054,39 @@ async function p5Panel() {
   console.log('  p5Panel ok');
 }
 
+// ---- p6Acceptance: plan 6 (strings, presets, i18n audit) ----
+import p6assert from 'node:assert/strict';
+import p6fs from 'node:fs';
+import p6path from 'node:path';
+import { fileURLToPath as p6FileURLToPath } from 'node:url';
+
+const P6_ROOT = p6path.resolve(p6path.dirname(p6FileURLToPath(import.meta.url)), '..');
+const P6_LANGS = ['cs', 'da', 'de', 'el', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'nl', 'no', 'pl', 'pt', 'sv', 'zh'];
+const P6_KEYS = ['rs_preset_countdown', 'rs_preset_alphabet', 'rs_preset_weather', 'rs_preset_computer_de',
+  'rs_preset_robot_de', 'rs_preset_numbers', 'rs_preset_goodbye'];
+
+function p6Text(rel) { return p6fs.readFileSync(p6path.join(P6_ROOT, rel), 'utf8').replace(/\r\n/g, '\n'); }
+
+// The seven plan 6 strings exist and are not empty in all 16 languages.
+function p6Keys() {
+  const en = JSON.parse(p6Text('ui/lang/desktop/en.json'));
+  for (const lang of P6_LANGS) {
+    const t = JSON.parse(p6Text('ui/lang/desktop/' + lang + '.json'));
+    for (const k of P6_KEYS) {
+      const v = t['synthStudio.' + k];
+      p6assert.ok(typeof v === 'string' && v.trim() !== '', lang + ' has synthStudio.' + k);
+    }
+  }
+  p6assert.equal(en['synthStudio.rs_preset_computer_de'], 'Ich bin ein Computer');
+  // E3: the German tab is called Speech, so the clip button names it.
+  const de = JSON.parse(p6Text('ui/lang/desktop/de.json'));
+  p6assert.equal(de['synthStudio.rs_clip_open'], 'Im Speech-Tab öffnen');
+}
+
+async function p6Acceptance() {
+  p6Keys();
+}
+
 async function main() {
     if (process.argv.includes('--pin-goldens')) { await p1PinGoldens(); return; }
     if (process.argv.includes('--fixes-only')) { await p3FixesCheck(); return; }
@@ -4062,6 +4095,7 @@ async function main() {
     await p3Score();
     await p4Arrange();
     await p5Panel();
+    await p6Acceptance();
     console.log('synth-studio-speech: all checks passed');
 }
 
