@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: MIT
+// Synth Studio Retro Speech tab, keys part (plan 5): the two-octave test keyboard and the computer-key map.
+// The map is the SID and Tracker layout: Z-M from 48, Q-P from 60 (plan 0 4k).
+(function (root, factory) {
+  const api = factory(root);
+  if (typeof module === 'object' && module && module.exports) module.exports = api;
+  else root.SynthStudioSpeechKeys = api;
+})(typeof globalThis !== 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const BASE = 48;
+  const FIRST = 48;
+  const LAST = 72;
+  const ORDER = [
+    'KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyV', 'KeyG', 'KeyB', 'KeyH', 'KeyN', 'KeyJ', 'KeyM',
+    'KeyQ', 'Digit2', 'KeyW', 'Digit3', 'KeyE', 'KeyR', 'Digit5', 'KeyT', 'Digit6', 'KeyY', 'Digit7', 'KeyU',
+    'KeyI', 'Digit9', 'KeyO', 'Digit0', 'KeyP'
+  ];
+  const CODES = {};
+  ORDER.forEach((code, i) => { CODES[code] = i; });
+  const KEY_CODES = {};
+  ORDER.forEach((code, i) => { KEY_CODES[BASE + i] = code; });
+  const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const BLACK = [false, true, false, true, false, false, true, false, true, false, true, false];
+
+  function noteForCode(code) {
+    return Object.prototype.hasOwnProperty.call(CODES, code) ? BASE + CODES[code] : null;
+  }
+
+  function isBlack(midi) {
+    return BLACK[((midi % 12) + 12) % 12];
+  }
+
+  // MIDI 60 is C4.
+  function noteName(midi) {
+    return NAMES[((midi % 12) + 12) % 12] + (Math.floor(midi / 12) - 1);
+  }
+
+  function labelFor(midi) {
+    const code = KEY_CODES[midi];
+    return code ? code.replace(/^Key|^Digit/, '') : '';
+  }
+
+  // True when a key press belongs to a text field (as in SID).
+  function typing(t) {
+    if (!t || !t.tagName) return false;
+    if (t.isContentEditable) return true;
+    const n = t.tagName;
+    if (n === 'TEXTAREA' || n === 'SELECT') return true;
+    if (n === 'INPUT') return ['range', 'checkbox', 'radio', 'button', 'submit'].indexOf((t.type || 'text').toLowerCase()) < 0;
+    return false;
+  }
+
+  function keyboardMarkup(esc, label) {
+    let out = '<div class="ss-rs-keys" data-rs-keys role="group" aria-label="' + esc(label('rs_keys')) + '">';
+    for (let m = FIRST; m <= LAST; m++) {
+      const hint = labelFor(m);
+      out += '<button type="button" class="ss-rs-key' + (isBlack(m) ? ' is-black' : '') + '" data-rs-key="' + m + '"'
+        + ' aria-label="' + esc(noteName(m)) + '" title="' + esc(noteName(m) + (hint ? ' (' + hint + ')' : '')) + '">'
+        + '<span>' + esc(hint) + '</span></button>';
+    }
+    return out + '</div>';
+  }
+
+  return { BASE, FIRST, LAST, CODES, KEY_CODES, noteForCode, isBlack, noteName, labelFor, typing, keyboardMarkup };
+});

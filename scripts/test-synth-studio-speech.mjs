@@ -2807,12 +2807,138 @@ async function p5HostWarm(d) {
   console.log('    p5HostWarm ok');
 }
 
+async function p5Keys(d) {
+  const { assert, umd, esc } = d;
+  const K = umd('ui/js/desktop/apps/synth-studio-speech-keys.js');
+  const Sid = umd('ui/js/desktop/apps/synth-studio-sid-model.js');
+  assert.equal(Object.keys(K.CODES).length, 29, '29 computer keys, as in SID');
+  for (const [code, offset] of Object.entries(K.CODES)) {
+    assert.equal(K.noteForCode(code), 48 + offset, code);
+    assert.equal(Sid.noteForKey(code, 0) - Sid.noteForKey('KeyZ', 0), offset, code + ' matches the SID key map');
+  }
+  assert.equal(K.noteForCode('KeyA'), null);
+  assert.equal(K.FIRST, 48);
+  assert.equal(K.LAST, 72);
+  assert.equal(K.isBlack(48), false);
+  assert.equal(K.isBlack(49), true);
+  assert.equal(K.isBlack(54), true);
+  assert.equal(K.noteName(60), 'C4');
+  assert.equal(K.noteName(61), 'C#4');
+  assert.equal(K.noteName(48), 'C3');
+  assert.equal(K.labelFor(48), 'Z');
+  assert.equal(K.labelFor(61), '2');
+  assert.equal(K.labelFor(71), 'U');
+  assert.equal(K.labelFor(80), '');
+  assert.equal(K.typing({ tagName: 'TEXTAREA' }), true);
+  assert.equal(K.typing({ tagName: 'INPUT', type: 'text' }), true);
+  assert.equal(K.typing({ tagName: 'INPUT', type: 'range' }), false);
+  assert.equal(K.typing({ tagName: 'BUTTON' }), false);
+  const html = K.keyboardMarkup(esc, key => key);
+  assert.ok(html.includes('data-rs-keys'));
+  assert.equal((html.match(/data-rs-key="/g) || []).length, 25, 'two octaves, C3 to C5');
+  assert.equal((html.match(/ss-rs-key is-black/g) || []).length, 10);
+  assert.ok(html.includes('data-rs-key="48"') && html.includes('data-rs-key="72"'));
+  console.log('    p5Keys ok');
+}
+
+async function p5Voice(d) {
+  const { assert, umd, esc } = d;
+  const V = umd('ui/js/desktop/apps/synth-studio-speech-voice.js');
+  const Model = umd('ui/js/desktop/apps/synth-studio-model.js');
+  assert.deepEqual(V.CHIPS, Model.SPEECH_CHIPS);
+  assert.deepEqual(V.DEFAULTS, Model.SPEECH_DEFAULTS);
+  assert.deepEqual(V.KNOBS.map(k => k.key), ['speed', 'glide', 'vibratoDepth', 'vibratoRate', 'clock']);
+  assert.deepEqual(
+    V.normalizeVoice({ chip: 'zz', speed: 9, glide: -1, vibratoDepth: 'x', vibratoRate: 0, clock: 3.6, extra: 1 }),
+    { chip: 'al2', speed: 2, glide: 0, vibratoDepth: 0.15, vibratoRate: 1, clock: 4 },
+    'unknown keys are dropped, values clamped, clock rounded'
+  );
+  assert.deepEqual(V.normalizeVoice(null), Model.SPEECH_DEFAULTS);
+  assert.equal(Object.is(V.normalizeVoice({ clock: -0.4 }).clock, 0), true, 'clock never becomes -0');
+  const p = Model.create('Voice check');
+  const t = Model.addTrack(p, 'speech');
+  t.speech = V.normalizeVoice({ chip: 'sc01', speed: 1.5, clock: -12 });
+  assert.doesNotThrow(() => Model.validate(p), 'a normalised voice is a valid track.speech');
+  assert.equal(V.format('speed', 1), '1.00' + String.fromCodePoint(0xd7));
+  assert.equal(V.format('clock', 3), '+3');
+  assert.equal(V.format('clock', -2), '-2');
+  assert.equal(V.format('vibratoRate', 5.5), '5.5 Hz');
+  const label = (key, params) => key + (params ? JSON.stringify(params) : '');
+  const cards = V.chipCards(esc, label, 'sc01', { ti99: true, sc01: true, al2: false });
+  assert.equal((cards.match(/data-rs-chip-card="/g) || []).length, 3);
+  assert.equal((cards.match(/aria-pressed="true"/g) || []).length, 1);
+  assert.match(cards, /data-rs-chip-card="sc01" aria-pressed="true"/);
+  assert.match(cards, /data-rs-chip-card="al2" aria-pressed="false" disabled title="rs_chip_unavailable/);
+  const knobs = V.knobsMarkup(esc, label, null);
+  assert.equal((knobs.match(/data-ss-kind="knob"/g) || []).length, 5);
+  assert.match(knobs, /data-rs-knob="speed" min="0.5" max="2" step="0.01" value="1" data-ss-default="1"/);
+  assert.ok(knobs.includes('data-rs-knob-value="clock"'));
+  console.log('    p5Voice ok');
+}
+
+async function p5Strip(d) {
+  const { assert, umd, esc } = d;
+  const S = umd('ui/js/desktop/apps/synth-studio-speech-strip.js');
+  const label = (key, params) => key + (params ? ':' + Object.values(params).join(',') : '');
+  const syl = (onset, nucleus, coda, stress) => ({ onset, nucleus, coda, stress });
+  const text = 'hello [W ER1 L D] [QQ1]';
+  const units = [
+    { text: 'hello', start: 0, end: 5, source: 'dict', phones: ['HH', 'AH0', 'L', 'OW1'], syllables: [syl(['HH'], 'AH', [], 0), syl(['L'], 'OW', [], 1)], error: null },
+    { text: '[W ER1 L D]', start: 6, end: 17, source: 'inline', phones: ['W', 'ER1', 'L', 'D'], syllables: [syl(['W'], 'ER', ['L', 'D'], 1)], error: null },
+    { text: '[QQ1]', start: 18, end: 23, source: 'inline', phones: ['QQ1'], syllables: [], error: { kind: 'phone', bad: ['QQ1'] } }
+  ];
+  const html = S.markup({ units, syllables: [] }, esc, label);
+  assert.equal((html.match(/data-rs-unit="/g) || []).length, 3);
+  assert.equal((html.match(/is-error/g) || []).length, 1);
+  assert.match(html, /class="ss-rs-unit is-error" data-rs-unit="2" title="rs_phone_error:QQ1"/);
+  assert.match(html, /<span class="ss-rs-syl">HH AH0<\/span><span class="ss-rs-syl">L OW1<\/span>/);
+  assert.ok(!S.markup({ units: [{ text: '<b>', start: 0, end: 3, phones: [], syllables: [], error: null }] }, esc, label).includes('<b>'), 'unit text is escaped');
+  assert.equal(S.phonesText(units[0]), 'HH AH0 - L OW1');
+  assert.equal(S.phonesText(units[1]), 'W ER1 L D');
+  assert.equal(S.phonesText(units[2]), 'QQ1');
+  assert.deepEqual([3, 5, 6, 10, 23, 100].map(at => S.unitAt(units, at)), [0, 0, 1, 1, 2, -1]);
+  assert.equal(S.replaceUnit(text, units[0], 'HH EH1 - L OW0'), '[HH EH1 - L OW0] [W ER1 L D] [QQ1]');
+  assert.equal(S.replaceUnit(text, units[1], 'W ER0 L D'), 'hello [W ER0 L D] [QQ1]');
+  assert.equal(S.replaceUnit(text, { ...units[1], start: 7, end: 16 }, 'W ER0 L D'), 'hello [W ER0 L D] [QQ1]', 'offsets inside the brackets replace the whole group');
+  assert.equal(S.replaceUnit('a', { start: 0, end: 1 }, 'AA '.repeat(700).trim()), null, 'a result over 2000 characters is refused');
+  assert.deepEqual(S.validatePhones('hh  ah0 - l ow1'), { ok: true, phones: 'HH AH0 - L OW1', bad: [] });
+  assert.deepEqual(S.validatePhones('[W QQ1]', s => s !== 'QQ1'), { ok: false, phones: 'W QQ1', bad: ['QQ1'] });
+  assert.deepEqual(S.validatePhones('AH7').bad, ['AH7']);
+  assert.equal(S.validatePhones(' - ').ok, false);
+
+  // The real text front end (plan 2): inline groups written back by the strip parse to the same text.
+  const previous = globalThis.SynthStudioSpeechLexicon;
+  globalThis.SynthStudioSpeechLexicon = umd('ui/js/desktop/apps/synth-studio-speech-lexicon.js');
+  try {
+    const T = umd('ui/js/desktop/apps/synth-studio-speech-text.js');
+    const res = { dict: null, german: null };
+    const source = '[HH AH0 - L OW1] [W ER1 L D]';
+    const parsed = await T.parse(source, 'en', res);
+    assert.equal(parsed.units.length, 2);
+    for (const unit of parsed.units) assert.equal(S.replaceUnit(source, unit, S.phonesText(unit)), source, 'writing a unit back unchanged keeps the text');
+    const edited = S.replaceUnit(source, parsed.units[0], 'HH EH1 - L OW0 - W ER0');
+    const again = await T.parse(edited, 'en', res);
+    assert.deepEqual(again.units[0].syllables.map(s => s.nucleus + s.stress), ['EH1', 'OW0', 'ER0']);
+    assert.ok(edited.slice(again.units[1].start, again.units[1].end).includes('W ER1 L D'), 'later units move with the edit');
+    const bad = await T.parse('[HH QQ1]', 'en', res);
+    assert.ok(bad.units[0].error && bad.units[0].error.kind === 'phone');
+    assert.match(S.markup(bad, esc, label), /is-error/);
+  } finally {
+    if (previous === undefined) delete globalThis.SynthStudioSpeechLexicon;
+    else globalThis.SynthStudioSpeechLexicon = previous;
+  }
+  console.log('    p5Strip ok');
+}
+
 async function p5Panel() {
   const d = await p5Deps();
   await p5PlayBuffer(d);
   await p5Live(d);
   await p5Wav(d);
   await p5HostWarm(d);
+  await p5Keys(d);
+  await p5Voice(d);
+  await p5Strip(d);
   console.log('  p5Panel ok');
 }
 
