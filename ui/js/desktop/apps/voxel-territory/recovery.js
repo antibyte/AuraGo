@@ -252,7 +252,7 @@ function braceArm(body, limb, saved, start, t, delta, ground, settle) {
     aboveFloor(arm, twist, 0.32, ground + 0.055 * margin - elbowY);
 }
 
-export function startRise(rig, actor, time) {
+export function startRise(rig, actor, time, launch) {
     const { root, body, head, limbs, prop, pack } = rig;
     // Express the last drawn pose, including any unfinished reach, in a
     // level frame along the fallen spine. Preserve every world joint at t=0.
@@ -281,15 +281,15 @@ export function startRise(rig, actor, time) {
     start.collect = start.point.x < 0 ? -1 : 1;
     const { profile, collect } = start;
     const { lead, gather, push, bank, heave, squat } = profile;
-    const duration = profile.seconds + (back ? 0.11 : 0);
-    const begin = actor.poseTime ?? time;
+    const duration = launch?.riseTime ?? (profile.seconds + (back ? 0.11 : 0));
+    const begin = launch?.riseAt ?? actor.poseTime ?? time;
     let previous = 0, travelled = 0, lastX = actor.x, lastZ = actor.z, offset;
     return (a, now) => {
         const distance = Math.hypot(a.x - lastX, a.z - lastZ);
         travelled += distance;
         lastX = a.x;
         lastZ = a.z;
-        const age = Math.max(previous, (a.poseTime ?? now) - begin);
+        const age = Math.max(previous, (launch ? now : a.poseTime ?? now) - begin);
         // Keep up with someone who starts to move before the animation ends.
         const t = age / duration + Math.min(age * 0.72, travelled * 0.38, 0.54);
         if (t >= 1 || distance > 1.95 || a.height < 1) return false;

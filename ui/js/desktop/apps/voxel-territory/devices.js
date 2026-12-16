@@ -498,7 +498,13 @@ export function equipmentTick(g, dt) {
     for (let i = clouds.length - 1; i >= 0; i--) {
         const puff = clouds[i];
         if (puff.until <= g.time + 1e-8) clouds.splice(i, 1);
-        else puff.radius = Math.min(3.8, 0.4 + (g.time - puff.born) * 2, 0.5 + (puff.until - g.time) * 2.5);
+        else {
+            // The cloud keeps spreading. Thin the medium itself, so even a
+            // ray through the centre eventually sees the scene behind it.
+            const t = clamp(1 - (puff.until - g.time) / 4.5, 0, 1);
+            puff.radius = Math.min(3.8, 0.4 + (g.time - puff.born) * 2) + 0.65 * t * t;
+            puff.density = (1 - t * t * (3 - 2 * t)) ** 2;
+        }
     }
     if (!g.devices.length) {
         for (const a of g.actors)

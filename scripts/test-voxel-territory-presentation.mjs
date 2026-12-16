@@ -32,6 +32,7 @@ import { Batch, machinery, masonry, windowRows } from '../ui/js/desktop/apps/vox
 import { clear, trace } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { cathedralView } from '../ui/js/desktop/apps/voxel-territory/cathedral-view.js';
 import { chipAt } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
+import { civilian } from '../ui/js/desktop/apps/voxel-territory/civilian.js';
 import { furnishings } from '../ui/js/desktop/apps/voxel-territory/furnishings.js';
 import { muzzleEffects } from '../ui/js/desktop/apps/voxel-territory/muzzle.js';
 import { handTools } from '../ui/js/desktop/apps/voxel-territory/equipment.js';
@@ -686,7 +687,7 @@ function smokeScreens() {
     const g = createMatch({ index: 0 });
     const snapshotWithClouds = snapshot(g);
     const cloud = { x: -40, y: 1.2, z: 2, born: 4, until: 14, radius: 3.8 };
-    snapshotWithClouds.smoke = [cloud, { ...cloud, x: -31 }];
+    snapshotWithClouds.smoke = [cloud, { ...cloud, x: -31, density: 0.17 }];
     for (const ultra of [false, true]) {
         const mat = new MeshBasicMaterial(),
             scene = new Scene();
@@ -700,6 +701,10 @@ function smokeScreens() {
         assert.equal(cubes(), baseline, 'smoke added voxel geometry');
         assert.equal(meshes().length, 2);
         assert.equal(first.material, second.material);
+        second.onBeforeRender();
+        assert.equal(second.material.uniforms.strength.value, 0.17);
+        first.onBeforeRender();
+        assert.equal(first.material.uniforms.strength.value, 1);
         assert.ok(first.geometry.isInstancedBufferGeometry && first.geometry.instanceCount >= 10);
         assert.ok(first.material.transparent && first.material.depthTest && !first.material.depthWrite);
         assert.ok(first.material.uniforms.field.value.isData3DTexture);
@@ -1726,6 +1731,7 @@ function furnishedRooms() {
     for (let index = 0; index < sites.length; index++) {
         const { world: w } = createMatch({ index });
         assert.equal(w.rooms.length + Number(!!w.cathedral), w.site.blocks.length + 6);
+        let tableaux = 0;
         for (const room of w.rooms) {
             const [x, z, width, depth] = w.site.blocks[room.block];
             assert.ok(room.pieces.length >= 4);
@@ -1752,10 +1758,24 @@ function furnishedRooms() {
                             }
                         }
             }
+            let parts = 0;
+            civilian(index, room, () => parts++);
+            if (parts) {
+                assert.equal(room.floor, 0);
+                assert.ok(parts > 20);
+                tableaux++;
+            }
             const [painting, poster] = room.prints;
             assert.ok(painting.painting && !poster.painting);
             studies.add(painting.id);
             for (const p of room.prints) {
+                assert.ok(p.w > 0.6);
+                for (const pane of w.facadeGlass.values()) {
+                    if (pane.wall.block !== room.block || pane.axis !== (p.axis ? 0 : 2) ||
+                        pane.normal !== -p.face || pane.bounds[1] > p.y + p.h / 2) continue;
+                    assert.ok(Math.abs((p.axis ? p.z : p.x) - pane.mid) > p.w / 2 + 0.66,
+                        'wall art obscures glass');
+                }
                 const nx = p.axis ? p.face : 0,
                     nz = p.axis ? 0 : p.face;
                 for (const k of [-0.5, 0.5]) {
@@ -1778,6 +1798,7 @@ function furnishedRooms() {
             const clearance = p.face * (p.axis ? p.x - back[0] : p.z - back[2]) - back[p.axis ? 3 : 5] / 2;
             assert.ok(clearance > 0 && clearance < 0.01, 'frame covers the painting');
         }
+        assert.equal(tableaux, 2);
     }
     assert.equal(studies.size, 6);
 }

@@ -10,6 +10,7 @@ import { cathedralPlan } from './cathedral.js';
 import { below, opening, passagePlan } from './passages.js';
 import { roomPlan } from './rooms.js';
 import { streetPlan } from './street.js';
+import { yardPlan } from './yard.js';
 import { landscape, terrainFor, terrace } from './landscape.js';
 // One collision description drives movement, line tests, route planning and the scene.
 export const WIDTH = 121,
@@ -115,6 +116,7 @@ export function makeWorld(index) {
         pass,
         cathedral,
         rooms,
+        yards: yardPlan(index, box),
         tunnel: passagePlan(index, box),
         street,
         trees,
@@ -332,6 +334,7 @@ function lineClear(w, a, b, sight) {
         dz = b.z - a.z,
         dy = (b.hp && !a.human ? focusHeight(b) : b.y + b.height * 0.7) - a.y - a.height * 0.9;
     const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0.001;
+    let haze = 0;
     if (sight)
         for (let i = 0; i < w.smoke.length + w.blasts.length; i++) {
             const puff = i < w.smoke.length ? w.smoke[i] : w.blasts[i - w.smoke.length];
@@ -340,13 +343,14 @@ function lineClear(w, a, b, sight) {
                 0,
                 1,
             );
-            if (
-                (a.x + dx * t - puff.x) ** 2 +
-                    (a.z + dz * t - puff.z) ** 2 +
-                    (a.y + a.height * 0.9 + dy * t - puff.y) ** 2 <
-                puff.radius ** 2
-            )
-                return false;
+            const depth = puff.radius ** 2 - (a.x + dx * t - puff.x) ** 2 -
+                (a.z + dz * t - puff.z) ** 2 - (a.y + a.height * 0.9 + dy * t - puff.y) ** 2;
+            if (depth <= 0) continue;
+            if (puff.density === undefined || puff.density >= 1) return false;
+            // Accumulate optical depth across overlapping, dissipating clouds.
+            const chord = Math.sqrt(depth);
+            haze += puff.density * (Math.min(chord, d * t) + Math.min(chord, d * (1 - t)));
+            if (haze >= 0.85) return false;
         }
     return trace(w, a.x, a.y + a.height * 0.9, a.z, dx / d, dy / d, dz / d, d, null, sight) >= d - 0.02;
 }

@@ -551,7 +551,10 @@ export function createView(canvas, kit, posters, native = null) {
                         ? 0
                         : gait.bob * (0.009 + 0.009 * gait.run) * (1 - gait.air) - 0.032 * gait.land;
                 const fall = p.hp && !p.fall?.launch ? null : fallMotion(p, s.time, floor);
-                const descent = fall ? 0.4 * fall.buckle + 0.6 * fall.land : 0;
+                const launch = p.hp && p.fall?.launch;
+                const lift = launch?.stance && s.time >= launch.riseAt
+                    ? ease((s.time - launch.riseAt) / launch.riseTime, 0.04, 0.92) : 0;
+                const descent = fall ? (0.4 * fall.buckle + 0.6 * fall.land) * (1 - lift) : 0;
                 let eyeHeight = T.MathUtils.lerp(p.height * 0.9, 0.43, descent);
                 let tilt = fall && !reduced ? fall.side * (0.22 * descent + 0.05 * fall.bounce) : 0;
                 const crawl = p.fall?.crawl;

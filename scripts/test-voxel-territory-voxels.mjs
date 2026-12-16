@@ -12,7 +12,7 @@ import { incapacitate, joinWave } from '../ui/js/desktop/apps/voxel-territory/ru
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 import { groundMap } from '../ui/js/desktop/apps/voxel-territory/verges.js';
 import { voxelFailure } from '../ui/js/desktop/apps/voxel-territory/voxel-failure.js';
-import { floorAt, makeWorld, rebuild } from '../ui/js/desktop/apps/voxel-territory/world.js';
+import { clear, floorAt, makeWorld, rebuild } from '../ui/js/desktop/apps/voxel-territory/world.js';
 
 function failure(w, a) {
     const loose = voxelFailure(w, a);
@@ -27,6 +27,11 @@ function bonds() {
         for (const f of w.frames) for (const a of f.parts) {
             if (a.kind === 'gate' || a.kind === 'raisedGate') continue;
             assert.equal(voxelFailure(w, a).length, 0, 'unloaded ' + i + '/' + a.serial);
+        }
+        for (const hut of w.yards) {
+            assert.equal(failure(w, w.walls[hut.owner]).length, 0, 'unsupported boards ' + hut.style);
+            for (let d = 0; d < hut.d / 2 + 1.1; d += 0.125)
+                assert.ok(clear(w, hut.x, hut.z + d * hut.face, 0, 0.45), 'obstructed entrance ' + hut.style);
         }
         for (const obj of w.street) if (obj.sections) assert.equal(failure(w, w.walls[obj.owner]).length, 0);
     }
@@ -87,6 +92,16 @@ function shelter() {
         rain.sync();
         assert.equal(rain.texture.version, before + 1);
     }
+    // Each roof consists of several overlapping courses. A hole must pass
+    // through all of them before rain reaches the occupant.
+    for (const hut of w.yards) {
+        const { x, z, owner, eaves } = hut;
+        assert.ok(rain.ceiling(x, z) > 2);
+        applyCut(w, [x - 0.41, eaves, z - 0.41, x + 0.41, eaves + 1, z + 0.41, owner, FRACTURE]);
+        rain.sync();
+        near(rain.ceiling(x, z), 0);
+        assert.ok(rain.ceiling(x + 0.7, z) > 2);
+    }
     assert.deepEqual(data, original);
     const rgba = rain.texture.image.data;
     for (let i = 3; i < data.length; i += 4) assert.equal(rgba[i] & 3, data[i] & 3);
@@ -111,7 +126,7 @@ function trajectories() {
         fire(kind, d);
         const hp = a.hp, thrown = !!a.fall?.launch;
         let high = 0;
-        for (let i = 0; i < 180 && a.shock; i++) {
+        for (let i = 0; i < 540 && a.shock; i++) {
             step(g);
             high = Math.max(a.y, high);
         }
@@ -150,7 +165,7 @@ function recovery() {
         const { start, z } = w.decks[0], x = start + 2.7;
         Object.assign(a, { x, z, y: floorAt(w, x, z), hp: 130 });
         pressure(g, a, a, { kind: 'launcher', x: x - sign, z }, 6, 150, 1);
-        for (let t = 0; t < 180 && a.shock; t++) step(g);
+        for (let t = 0; t < 540 && a.shock; t++) step(g);
         assert.equal(a.y, floorAt(w, a.x, z, a.y));
         assert.ok(sign > 0 ? a.x > x && a.x < x + 2 : a.x < x - 2);
     }
@@ -160,7 +175,7 @@ function recovery() {
     rebuild(w);
     pressure(g, a, a, { kind: 'grenade', x: a.x - 1, z: a.z }, 4.8, 104, 1);
     assert.ok(!a.prone && !a.plan);
-    for (let t = 0; t < 180 && a.shock; t++) {
+    for (let t = 0; t < 540 && a.shock; t++) {
         g.time += 1 / 120;
         pressureStep(g, a);
     }
@@ -172,6 +187,46 @@ function recovery() {
     rebuild(victim.g.world);
     victim.fire('bomb');
     assert.ok(!victim.a.shock && !victim.a.fall.slide);
+}
+
+function knockdownTiming() {
+    const kit = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
+    const pauses = new Set();
+    for (let id = 0; id < 8; id++) {
+        const { g } = fixture();
+        const a = g.actors[id];
+        Object.assign(a, { x: -40, y: 0, z: -34, shield: 0, hp: 120, yaw: id * 1.4 });
+        const unit = kit.soldier(0, 1, 0), torso = unit.root.children[0];
+        const ground = () => 0;
+        pressure(g, a, a, { kind: 'grenade', x: a.x - 1, z: a.z }, 4.8, 94, 1);
+        const launch = a.fall.launch;
+        let landed, previous, braced, raised;
+        for (let tick = 1; tick <= 520 && a.shock; tick++) {
+            g.time = tick / 120;
+            assert.equal(pressureStep(g, a), true);
+            if (a.shock?.landed) landed ??= g.time;
+            if (tick % 2 && a.shock) continue;
+            const actor = snapshot(g).actors[id];
+            unit.update(actor, g.time, false, ground);
+            const y = torso.getWorldPosition(new Vector3()).y;
+            if (landed && g.time > landed + 0.6 && g.time < launch.riseAt)
+                assert.ok(y < 0.53 && a.height < 0.6, 'raised while stunned');
+            if (g.time >= launch.riseAt) {
+                if (previous !== undefined) assert.ok(Math.abs(y - previous) < 0.09, 'snapped upright ' + id);
+                const t = (g.time - launch.riseAt) / launch.riseTime;
+                if (t > 0.28 && t < 0.45 && y < 0.6) braced = true;
+                if (t > 0.9 && y > 0.77) raised = true;
+            }
+            previous = y;
+        }
+        const pause = Math.round((launch.riseAt - landed) * 1000);
+        pauses.add(pause);
+        assert.ok(pause >= 700 && pause <= 1500);
+        assert.ok(!a.shock && !a.fall && a.hp && a.height === 1.75 && braced && raised);
+        assert.ok(g.time - launch.riseAt >= 1.649 && g.time - launch.riseAt <= 2.051);
+    }
+    assert.ok(pauses.size >= 5);
+    kit.dispose();
 }
 
 function bodies() {
@@ -216,5 +271,6 @@ export function checkVoxels() {
     shelter();
     trajectories();
     recovery();
+    knockdownTiming();
     bodies();
 }

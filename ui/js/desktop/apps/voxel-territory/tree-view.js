@@ -1,0 +1,108 @@
+import { Group, Vector3 } from 'three';
+import { clamp } from './maps.js';
+import { hinge } from './timber.js';
+
+// Retain each authored bough, frond and snow cap. Only the trunk is replaced
+// by collision-backed short log sections when it reaches the street.
+export function grove(world, root, material, Batch, ground) {
+    const trees = new Map(), axis = new Vector3();
+    let active, layer;
+    function select(i) {
+        const a = world.trees[i], node = new Group();
+        node.name = 'Falling tree ' + i;
+        node.position.set(a.x, 0, a.z);
+        root.add(node);
+        active = { node, a, i, stem: [], crown: [] };
+        trees.set(a, active);
+        layer = active.stem;
+    }
+    function section(name) {
+        layer = active?.[name];
+    }
+    function plant(x, y, z, ...shape) {
+        if (!layer) ground(x, y, z, ...shape);
+        else layer.push([x - active.a.x, y, z - active.a.z, ...shape]);
+    }
+    function release(tree) {
+        for (const mesh of tree.node.children) mesh.geometry.dispose();
+        tree.node.clear();
+    }
+    function build(tree, pivot) {
+        const batch = new Batch();
+        release(tree);
+        // Keep local coordinates in a single batch tile.
+        for (const part of [tree.stem, tree.crown]) {
+            for (const [x, y, z, w, h, d, tone, shade] of part) {
+                const cut = part === tree.stem ? Math.max(0, pivot - (y - h / 2)) : 0;
+                if (cut < h) batch.box(x + 8, y + cut / 2 - pivot, z + 8, w, h - cut, d, tone, shade);
+            }
+        }
+        batch.finish(tree.node, material);
+        for (const mesh of tree.node.children) mesh.geometry.translate(-8, 0, -8);
+    }
+
+    world.landCrown = a => {
+        const tree = trees.get(a);
+        if (!tree || !tree.crown) return;
+        const [, ux, uz, extent, pivot] = a.fall;
+        const length = a.h - pivot;
+        const batch = new Batch(null, world.carving);
+        batch.decor = true;
+        // Project the last quarter turn onto the ground. The underside bends
+        // outwards on contact, while the upper boughs retain their volume.
+        for (const [x, y, z, w, h, d, tone, shade] of tree.crown) {
+            const normal = x * ux + z * uz;
+            const side = (z * ux - x * uz) * (1 + clamp(normal * 0.19, 0, 0.37));
+            const along = extent + (y - a.h) * (extent - 0.56) / length + Math.max(0, normal) * 0.12;
+            const px = a.x + ux * along - uz * side, pz = a.z + uz * along + ux * side;
+            const thick = Math.hypot(w * ux, d * uz);
+            const wide = Math.hypot(w * uz, d * ux);
+            const base = 0.23 - normal * 0.88;
+            const curled = Math.max(0.055, thick * clamp(1.05 - normal, 0.4, 1));
+            const py = Math.max(base, curled * 0.5 + 0.022 + 0.044 * Math.abs(Math.sin(x * 13 + z)));
+            batch.box(px, py, pz, Math.hypot(h * ux, wide * uz), curled, Math.hypot(h * uz, wide * ux),
+                tone, (shade ?? 1) * (py < 0.23 ? 0.83 : 1));
+        }
+        const resting = new Group();
+        resting.name = 'Fallen crown ' + tree.i;
+        root.add(resting);
+        batch.finish(resting, material);
+        release(tree);
+        tree.node.visible = false;
+        tree.crown = tree.stem = tree.arc = null;
+    };
+
+    function finish() {
+        for (const tree of trees.values()) build(tree, 0);
+        world.animateTrees = time => {
+            for (const tree of trees.values()) {
+                const { a, node } = tree;
+                if (!a.fall || !tree.crown) continue;
+                if (a.settled) {
+                    world.landCrown(a);
+                    continue;
+                }
+                const [start, ux, uz, extent, pivot] = a.fall;
+                const length = a.h - pivot;
+                if (!tree.arc) {
+                    tree.arc = hinge(length);
+                    build(tree, pivot);
+                }
+                const arc = tree.arc, tick = clamp((time - start) * 60, 0, arc.length - 1);
+                const i = Math.min(arc.length - 2, Math.floor(tick));
+                const tilt = arc[i] + (arc[i + 1] - arc[i]) * (tick - i);
+                node.quaternion.setFromAxisAngle(axis.set(uz, 0, -ux), tilt);
+                // Fibres give way late. The broken end slides clear of its
+                // stump and drops under gravity while the crown brushes down.
+                const left = (arc.length - 1 - tick) / 60;
+                const slide = clamp(1 - left / 0.53, 0, 1);
+                const detach = Math.max(0, Math.sqrt(Math.max(0, pivot - 0.24) / 4.905) - left);
+                const y = pivot - 4.905 * detach * detach;
+                const drift = 0.56 * slide * slide * (3 - 2 * slide);
+                node.position.set(a.x + ux * drift, y, a.z + uz * drift);
+                node.scale.y = 1 + (Math.max(0.08, extent - 0.56) / length - 1) * Math.sin(tilt) ** 6;
+            }
+        };
+    }
+    return { select, plant, section, finish };
+}

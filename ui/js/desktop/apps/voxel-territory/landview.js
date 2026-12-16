@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { streetscape } from './streetview.js';
+import { yardView } from './yard-view.js';
 import { projectileView } from './projectile-view.js';
 import { aftermath } from './aftermath.js';
 import { smokeScreens, turbulenceTexture } from './smoke.js';
@@ -244,6 +245,7 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
     // Mutable street geometry must not leave a baked shadow after it breaks.
     land.frame = lit.frame = null;
     land.field = null;
+    for (const hut of w.yards) yardView(hut, snow, land);
     for (const obj of w.street) if (obj.sections && !obj.wood) streetscape(obj, w.index, land, lit);
     land.finish(scene, mat);
     lit.finish(scene, light, false);

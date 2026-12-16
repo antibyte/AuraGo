@@ -4,7 +4,7 @@ import { frontage, verge, ridge } from './district.js';
 import { windowRows } from './erosion.js';
 import { facadeWindows, glazing } from './glazing.js';
 import { cargo as wagonParts, placeConvoy } from './convoy.js';
-import { hinge } from './timber.js';
+import { grove } from './tree-view.js';
 import { canopy } from './vegetation.js';
 import { damagedFront, burnedWindow, brokenRoof, exposedBrick } from './ruins.js';
 import { random, clamp, arena, sites } from './maps.js';
@@ -449,10 +449,11 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
         for (let i = 0; i < count; i++) B(x, first + i * pitch, l.z, 0.15, 0.085, 0.95, brass);
     }
     land.frame = null;
-    const tree = (x, z, scale, foliage = B, height) => {
+    const tree = (x, z, scale, foliage = B, height, section) => {
         const h = height ?? (5 + rnd() * 3) * scale;
         for (let i = 0; i < 10; i++)
             foliage(x, (h * (i + 0.5)) / 10, z, 0.52 - i * 0.018, h * 0.105, 0.52 - i * 0.018, wood, 0.8 + rnd() * 0.35);
+        section?.('crown');
         if (south) {
             for (let k = 0; k < 11; k++)
                 for (let j = 0; j < 9; j++) {
@@ -481,51 +482,17 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
                 }
             }
     };
-    const grove = [];
-    let active;
-    const select = i => {
-        const a = w.trees[i];
-        const node = new T.Group();
-        node.name = 'Falling tree ' + i;
-        node.position.set(a.x, 0.25, a.z);
-        root.add(node);
-        active = { node, a, batch: new Batch(), arc: hinge(a.h - 0.25) };
-        grove.push(active);
-    };
-    const plant = (x, y, z, ...shape) => {
-        if (!active || y < 0.25) B(x, y, z, ...shape);
-        else active.batch.box(x - active.a.x, y - 0.25, z - active.a.z, ...shape);
-    };
-    // The vines belong to the wall they grow on. Leaving the last tree
-    // selected would move the entire district's ivy when its trunk falls.
-    if (field) canopy(w, plant, select, i => {
-        active = null;
+    const trees = grove(w, root, mat, Batch, B);
+    if (field) canopy(w, trees.plant, trees.select, i => {
+        trees.section('ground');
         land.frame = w.frames[i];
-    });
+    }, trees.section);
     else for (const [i, [x, z]] of site.trees.entries()) {
-        select(i);
-        tree(x, z, 1, plant, active.a.h);
+        trees.select(i);
+        tree(x, z, 1, trees.plant, w.trees[i].h, trees.section);
     }
-    active = null;
     land.frame = null;
-    for (const item of grove) {
-        item.batch.finish(item.node, mat);
-        delete item.batch;
-    }
-    const axis = new T.Vector3();
-    w.animateTrees = t => {
-        for (const { a, node, arc } of grove) {
-            if (!a.fall) continue;
-            const [start, ux, uz, extent] = a.fall;
-            const tick = Math.max(0, (t - start) * 60), i = Math.floor(tick);
-            node.visible = i < arc.length - 1;
-            if (!node.visible) continue;
-            const tilt = arc[i] + (arc[i + 1] - arc[i]) * (tick - i);
-            node.quaternion.setFromAxisAngle(axis.set(uz, 0, -ux), tilt);
-            const crush = Math.sin(tilt) ** 6;
-            node.scale.set(1 - crush * 0.4, 1 + (extent / (a.h - 0.25) - 1) * crush, 1 - crush * 0.4);
-        }
-    };
+    trees.finish();
     // Closed skyline beyond the collision perimeter, with a different silhouette for each valley.
     const peaks = random(719 + w.index);
     for (let i = 0; i < 64; i++) {

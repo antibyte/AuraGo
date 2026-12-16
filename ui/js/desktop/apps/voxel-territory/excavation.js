@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { random } from './maps.js';
-import { applyCut, visibleCut, overlaps, subtract, RUBBLE, FALL, FRAME, TREE, DECOR, PAVING, LADDER, FRACTURE } from './erosion.js';
+import { applyCut, visibleCut, overlaps, subtract, RUBBLE, FALL, FRAME, TREE, CROWN, DECOR, PAVING, LADDER, FRACTURE } from './erosion.js';
 import { rubbleMesh } from './collapse-view.js';
 import { looseTrim } from './trim-support.js';
 
@@ -225,6 +225,10 @@ export function excavation(world, Batch, scene, material) {
             applyCut(world, log[i]);
             const kind = log[i][7];
             if (kind === TREE) continue;
+            if (kind === CROWN) {
+                world.landCrown?.(world.walls[log[i][6]]);
+                continue;
+            }
             if (kind === RUBBLE) {
                 if (scene && material) {
                     pile ??= new Batch(null, world.carving);

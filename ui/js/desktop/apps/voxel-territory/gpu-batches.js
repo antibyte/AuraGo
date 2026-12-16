@@ -99,7 +99,7 @@ export function drawLists(cache) {
         return k;
     }
     function cloud(kind, x, y, z, w, h, d, opacity, age = 0, steam = 0, flash = 1) {
-        if (w <= 0 || h <= 0 || d <= 0 || opacity < 0.006) return;
+        if (w <= 0 || h <= 0 || d <= 0 || opacity < (kind === 0 ? 0.0001 : 0.006)) return;
         bounds.center.set(x, y, z);
         bounds.radius = Math.max(w, h, d) * 1.2;
         if (!camera.intersectsSphere(bounds)) return;
@@ -115,7 +115,7 @@ export function drawLists(cache) {
         const u = m.uniforms;
         if (node.name === 'smoke-screen') {
             const r = node.scale.x, { x, y, z } = node.position;
-            cloud(0, x, y, z, r, r, r, 1);
+            cloud(0, x, y, z, r, r, r, node.userData.density ?? 1);
             return;
         }
         if (u?.sustained) {

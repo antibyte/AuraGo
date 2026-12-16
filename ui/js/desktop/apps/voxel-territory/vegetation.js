@@ -1,5 +1,5 @@
 import { random } from './maps.js';
-export function canopy(w, B, select, selectBlock) {
+export function canopy(w, B, select, selectBlock, section) {
     const rng = random(w.index + 64021),
         dry = w.index < 3,
         winter = w.site.mood === 'snow';
@@ -47,6 +47,7 @@ export function canopy(w, B, select, selectBlock) {
                     bark[(s + k) % 4],
                 );
         }
+        section?.('ground');
         for (let i = 0; i < 10; i++) {
             const a = i * 2.3999;
             for (let k = 0; k < 4; k++)
@@ -81,6 +82,7 @@ export function canopy(w, B, select, selectBlock) {
                 if (j === 0 && !winter) B(sx, yy, sz, 0.057, 0.092, 0.068, i % 2 ? 0xf0cd67 : 0xfa9161);
             }
         }
+        section?.('crown');
         if (w.pass) {
             // Stacked sprays bend down beneath their snow caps. The branch
             // boxes share the trunk transform when the tree comes down.
@@ -171,6 +173,7 @@ export function canopy(w, B, select, selectBlock) {
                 tuft(x + Math.cos(a) * r, h, z + Math.sin(a) * r, 0.63 + r * 0.33, 0.235 + j * 0.022, 49);
             }
         }
+        section?.('ground');
         for (let j = 0; j < 10; j++)
             tuft(
                 x + Math.cos(j * 2.4) * 0.79,

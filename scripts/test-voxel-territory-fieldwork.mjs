@@ -106,7 +106,7 @@ function wave() {
         if (!distance) a.x = -46;
         const x = a.x;
         pressure(g, a, a, { kind: 'support', x: x - distance, z: 0 }, 10, 210, distance);
-        for (let j = 1; a.shock && j < 360; j++) {
+        for (let j = 1; a.shock && j < 660; j++) {
             g.time = j / 120;
             pressureStep(g, a);
         }

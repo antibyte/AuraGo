@@ -14,12 +14,24 @@ export function rubbleMesh(batch, a, site, gate = false) {
     if (a.timber) {
         const [ux, uz, along] = a.timber;
         const r = a.w / 2;
+        if (along < 0) {
+            // Fixed roots and splinters stay with the cuttable stump.
+            block(a.x, a.h / 2, a.z, a.w, a.h, a.d, 0x59402b);
+            block(a.x, a.h, a.z, a.w * 0.87, 0.022, a.d * 0.87, 0xc4995f);
+            for (let j = 0; j < 11; j++) {
+                const dx = Math.cos(j * 2.4), dz = Math.sin(j * 2.4);
+                const h = 0.05 + rnd() * 0.14 * (1 - 0.78 * (ux * dx + uz * dz));
+                block(a.x + r * dx * 0.8, a.h + h * 0.42, a.z + r * dz * 0.8, 0.054, h, 0.047,
+                    j % 3 ? 0xd5ad73 : 0x966437);
+            }
+            return;
+        }
         for (let j = -1; j <= 1; j++) {
             const x = a.x + j * 0.17 * ux, z = a.z + j * 0.17 * uz;
             const size = r * 1.65;
             const w = size * Math.abs(uz) + 0.19 * Math.abs(ux);
             const d = size * Math.abs(ux) + 0.19 * Math.abs(uz);
-            block(x, r, z, w, a.h, d, !along && j === -1 ? 0xb28b56 : 0x57402a);
+            block(x, r, z, w, a.h, d, along < 1 && j === -1 ? 0xb28b56 : 0x57402a);
             block(x, r, z, w + 0.08, a.h * 0.64, d + 0.08, 0x3e3022);
             block(x, a.h - 0.018, z, w * 0.6, 0.042, d * 0.6, 0x786146);
         }

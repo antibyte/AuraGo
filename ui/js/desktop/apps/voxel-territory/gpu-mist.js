@@ -96,7 +96,7 @@ fn curl(q:vec3f) -> f32 { return textureSampleLevel(turbulence,repeatNoise,q,0.)
             // shadow into the plume without paying for a second full march.
             let first=0.86-length(p+lightDir*0.24)+(sky-0.5)*1.5;
             let second=0.86-length(p+lightDir*0.55)+(curl(q+lightDir*0.385)-0.5)*1.5;
-            transmission=exp(-0.88*(smoothstep(-0.1,0.4,first)+smoothstep(-0.1,0.4,second)));
+            transmission=exp(-0.88*select(1.,strength,smoke)*(smoothstep(-0.1,0.4,first)+smoothstep(-0.1,0.4,second)));
         }
         let local=mix(lightNear,lightFar,(f32(i)+0.5)/f32(steps));
         let tint=local/(1.+local*0.37);
@@ -104,6 +104,7 @@ fn curl(q:vec3f) -> f32 { return textureSampleLevel(turbulence,repeatNoise,q,0.)
         let silver=pow(sv,8.)*(1.-density);
         var colour=vec3f(0.032,0.037,0.046)+illumination*(scatter*scatter*(0.39+0.93*transmission)+silver*0.42)+tint*0.16;
         var sigma=select(0.95,2.38,smoke);
+        if(smoke){sigma*=mix(0.38+1.24*eddy,1.,strength);}
         if(dust){colour*=vec3f(1.13,0.86,0.61);sigma=0.72;}
         if(kind==4){colour*=select(vec3f(0.41),vec3f(1.34),c.params.y>0.5);sigma=0.57;}
         if(hot){

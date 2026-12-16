@@ -1,4 +1,4 @@
-import { clamp, STEP } from './maps.js';
+import { clamp, random, STEP } from './maps.js';
 import { clear, floorAt } from './world.js';
 import { event, suffer } from './rules.js';
 import { haltCrawl } from './crawl-pace.js';
@@ -101,7 +101,14 @@ export function pressureStep(g, a) {
     else s.vz = 0;
     const floor = floorAt(w, a.x, a.z, a.y, false, 0.34);
     if (dy <= 0) a.y += dy;
-    if (a.y > floor + 1e-7 || a.vy > 0) return true;
+    if (a.y > floor + 1e-7 || a.vy > 0) {
+        // A floor may disappear while the actor is still on it.
+        if (s.landed) {
+            s.landed = false;
+            delete launch.riseAt;
+        }
+        return true;
+    }
     const drop = a.apex - floor;
     a.apex = a.y = floor;
     a.vy = 0;
@@ -118,18 +125,29 @@ export function pressureStep(g, a) {
     s.vx = s.vz = 0;
     if (!s.landed) {
         s.landed = true;
-        s.until = g.time + 0.61;
         if (a.hp && drop > 1.65) {
             const loss = drop >= 7.6 ? a.hp : Math.round((drop - 1.65) * (8 + drop * 1.52));
             suffer(g, a, g.actors[s.owner], loss, false, a);
             event(g, 'land', a, 'fall', { loss });
         }
+        if (a.hp) {
+            // Draw once at contact, independently of tactics and display rate.
+            const rand = random(g.seed ^ Math.imul(a.id + 1, 0x9e3779b1) ^ Math.imul(Math.round(g.time / STEP), 65537));
+            launch.riseAt = g.time + (84 + Math.floor(rand() * 97)) * STEP;
+            launch.riseTime = (198 + Math.floor(rand() * 49)) * STEP;
+            s.until = launch.riseAt + launch.riseTime;
+        }
     }
-    if (!a.hp || g.time >= s.until) {
+    if (a.hp && g.time + 1e-8 >= launch.riseAt) {
+        launch.stance = clear(w, a.x, a.z, a.y) ? 1.75 : clear(w, a.x, a.z, a.y, 0.34, 1.18) ? 1.18 : 0.56;
+        const t = clamp(((g.time - launch.riseAt) / launch.riseTime - 0.12) / 0.8, 0, 1);
+        a.height = height + (launch.stance - height) * t * t * (3 - 2 * t);
+    }
+    if (!a.hp || g.time + 1e-8 >= s.until) {
         a.shock = null;
         if (a.hp) {
             a.fall = null;
-            a.height = clear(w, a.x, a.z, a.y) ? 1.75 : clear(w, a.x, a.z, a.y, 0.34, 1.18) ? 1.18 : 0.56;
+            a.height = launch.stance;
             a.prone = a.human && a.height < 1;
         }
     }

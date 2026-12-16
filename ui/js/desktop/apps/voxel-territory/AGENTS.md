@@ -75,14 +75,21 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   partial and full failures, breaks adjoining windows and places solid cover
   at ground contact. `falling-blocks.js` shares debris motion with the view
   and resolves swept contacts with actors in the simulation.
-  `timber.js` shares the fall curve with tree meshes and emits cuttable logs.
+  `timber.js` records a seeded break height and the fall curve, then emits
+  the solid stump and cuttable logs. `tree-view.js` pivots the original trunk
+  and crown together. Leave roots in place and settle the crown on contact.
   `projectile-view.js` draws world-space launcher bodies and short exhaust trails.
   Keep first-person parallax local to the view and preserve the worker trajectory.
   `collapse-view.js` animates the removed pieces and builds cuttable rubble.
   `excavation.js` rebuilds affected mesh pieces. `trim-support.js` checks
   attachments to surviving solids after partial cuts. `inscriptions.js` places paper
   posters, paintings and enamel signs. `paintings.js` generates the six landscape studies.
-  `rooms.js` places the furniture, solid volumes and wall art on ordinary room floors.
+  `rooms.js` places furniture, solid volumes and wall art. Use the actual window
+  bays for wall fittings. `interior.js` adds household details. `civilian.js`
+  places two static civilian casualties per site in the room batches, outside
+  the roster and aid logic. `yard.js` owns the two sheds and two privies per
+  map. Keep `yard-view.js` aligned with their destructible board assemblies,
+  including the walkable doors and side openings.
   On Hafenfeuer, `cathedral.js` supplies the nave, window panels and belfry to both
   worlds. `cathedral-view.js` draws its masonry and furnishings. `stained-glass.js`
   supplies the rose and lancets to the same cuttable print layer as the town.
@@ -128,7 +135,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   each interpolated pose. `footwork.js` plants the boots in world space and
   solves the legs against the local floor. `units.js` blends support changes
   and drives third-person joints and first-person hands. `recovery.js` layers
-  breathing and four help gestures onto resting, revivable bodies. On revival,
+  breathing and four help gestures onto resting, revivable bodies. On revival
+  or recovery from a knockdown,
   capture the visible pose and use the shared leg solver for four staggered
   rises. Keep these poses out of the physical state and reduced motion.
   `crawl.js` moves a revivable casualty at most once per injury on a clear,
@@ -171,7 +179,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   120 Hz for throws, recovery and slides. Resolve cover before the blast
   changes geometry. A heavy effect carries a standing actor about 2 m at
   1 m separation, a grenade gives a short knockdown. End pressure at 10 m.
-  Slide grounded casualties less and preserve kill, revival and respawn state.
+  Draw a survivor's 700–1500 ms rest at ground contact followed by a
+  1.65–2.05 s rise. Synchronize control, clearance, pose and camera to that
+  clock. Slide grounded casualties less and preserve kill, revival and respawn state.
   `ragdoll.js` consumes launch or slide once and continues the initial pose
   with 17 weighted points plus loose equipment. The solver constrains knee
   and elbow bends relative to the moving torso. Queue impulses by match time,
@@ -222,8 +232,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Require a personal view inside the cone and within 150 m in light or 75 m
   in the dark (night, ember and underground). Reject hidden contacts even
   at close range, after a hit or when marked. Keep only the last visible location.
-  Smoke lasts ten seconds from impact and blocks sight on both teams. Preserve
-  solid contact checks for pickups, radio work and device contact inside smoke.
+  Smoke lasts ten seconds from impact. Use the same non-shrinking radius and
+  declining density in both renderers. Over the final 4.5 seconds, accumulate
+  the remaining haze along each sight line across clouds on both teams.
+  Preserve solid contact checks for pickups, radio work and devices inside smoke.
 - Derive footstep contacts from ground travel in the simulation. Only a bot
   without a living teammate within 8 m turns toward footsteps up to 8 m away.
   Remember a brief bearing with a cooldown. Never identify an actor by sound.
@@ -404,8 +416,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   against the current pose, respecting intervening floors and spawn protection.
   Apply environmental damage once per actor per fall, regardless of graphics
   tier, particle budget, reduced motion or spectator state.
-  Tree cuts (kind 10) carry break time, direction and reach. Street dressing
-  (kind 11) affects tagged trim only. Keep the edits replayable on tier changes.
+  Tree cuts (kind 10) carry break time, direction, reach and pivot. Street
+  dressing (kind 11) affects tagged trim only. Replay crown landing (kind 12)
+  in cut order so only subsequent edits can affect settled branches.
   Retire unsupported observation points and stale paths. Check the surviving
   cover against a remembered sight line before a bot stays there.
 - Tint only the local view for 0.3 seconds on damage. Match pool height to the
@@ -493,12 +506,14 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Verify that most shots in the long run
   have solid cover at the actor or one reachable step away.
   Presentation checks cover facade clearance, volumetric blasts, private outlines,
-  flag geometry, room clearances, the cathedral crossing, belfry shaft and individual
+  flag geometry, yard entrances and support, room clearances, wall art against
+  glazing, civilian placement, the cathedral crossing, belfry shaft and individual
   glass panel cuts, frame placement, flash alignment and lifetime,
   shared soot on prints, tunnel impact depths against rendered geometry,
   intact wall footings and street isolation, indirect colour, window removal, texture lifetime,
   partial and total collapse, both gate poses, attachments across tier changes,
-  isolated floor islands, moving and sheltered actors, tree and log replay, structural
+  isolated floor islands, moving and sheltered actors, tree, crown and log replay,
+  smoke dilution, post-impact rest and recovery timing, structural
   audio samples, launcher parallax, whole panes at fracture edges, off-centre blasts across
   a cracked window and its arch, indirect light removal, lost floors, crater depth,
   damaged exterior rungs and their surviving segments, reachable bot

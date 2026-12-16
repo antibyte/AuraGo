@@ -1,4 +1,29 @@
 import { storey } from './landscape.js';
+import { windowBay } from './erosion.js';
+
+// Fit a wall hanging between the entrance, actual window reveals and corner.
+// Reserve the trim as well as the glass. A billposting bay is solid masonry.
+export function wallMount(world, block, axis, face, u, span) {
+    if (world.homes.includes(block)) return [u, span];
+    const length = world.site.blocks[block][axis ? 3 : 2];
+    const count = Math.floor(length / 3.15), sign = Math.sign(u);
+    let start = 1.65, best = 0, mid = u;
+    function gap(end) {
+        const size = Math.min(span, end - start);
+        if (size <= best) return;
+        best = size;
+        mid = sign * Math.max(start + size / 2, Math.min(end - size / 2, Math.abs(u)));
+    }
+    for (let n = 0; n < count; n++) {
+        const j = sign > 0 ? n : count - n - 1;
+        const bay = windowBay(world, block, axis, -face, { y: 1.84 }, j);
+        if (!bay || bay.poster || sign * bay.u < 0) continue;
+        gap(Math.abs(bay.u) - 0.83);
+        start = Math.abs(bay.u) + 0.83;
+    }
+    gap(length / 2 - 0.44);
+    return [mid, best];
+}
 
 // Local X runs along the wall. Local Z points into the room.
 // Keep the layout independent of detail level and the match's random stream.
@@ -21,7 +46,7 @@ const settings = [
 ];
 
 export function roomPlan(index, site, homes, box) {
-    const rooms = [];
+    const rooms = [], world = { index, site, homes };
     for (const [i, [cx, cz, width, depth]] of site.blocks.entries()) {
         if (i === site.cathedral) continue;
         const house = homes.includes(i);
@@ -60,6 +85,7 @@ export function roomPlan(index, site, homes, box) {
                 } else solid(0, 0, 0, w, h, d);
             }
             function print(painting, axis, face, u, span) {
+                if (!floor) [u, span] = wallMount(world, i, axis, face, u, span);
                 const at = anchor(axis, face, u, painting ? 0.276 : 0.229);
                 prints.push({
                     ...at,

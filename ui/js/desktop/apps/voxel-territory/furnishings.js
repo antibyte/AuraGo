@@ -1,4 +1,6 @@
 import { random } from './maps.js';
+import { household, machine, cabinet, dispensary } from './interior.js';
+import { civilian } from './civilian.js';
 
 // All pieces use the same local axes as their solid volumes in rooms.js.
 // Small details join the existing cuttable batches, without per-object meshes.
@@ -27,7 +29,7 @@ function facing(item, floor, batch) {
         );
 }
 
-function writingDesk(B, L, wood, cloth) {
+function writingDesk(B, L, wood, cloth, job) {
     B(0, 0.745, 0, 1.68, 0.09, 0.74, wood);
     B(0, 0.612, 0.15, 0.85, 0.135, 0.29, walnut);
     B(0, 0.6, 0.31, 0.135, 0.031, 0.04, brass);
@@ -42,11 +44,14 @@ function writingDesk(B, L, wood, cloth) {
     }
     // Blotter, loose letters, an ink bottle and a stepped green glass desk lamp.
     B(0, 0.798, 0.049, 0.83, 0.016, 0.47, 0x334940);
-    for (let i = 0; i < 3; i++)
-        B(0.137 - i * 0.1, 0.811 + i * 0.008, 0.085 - 0.036 * i, 0.281, 0.008, 0.346, i === 1 ? 0xbba47a : paper);
-    for (let i = 0; i < 4; i++) B(-0.066, 0.832, -0.07 + 0.029 * i, 0.18 - (i % 3) * 0.02, 0.004, 0.009, 0x8c7661);
-    B(-0.346, 0.854, -0.105, 0.091, 0.1, 0.088, 0x192d35);
-    B(-0.346, 0.916, -0.105, 0.055, 0.025, 0.055, brass);
+    if (job) machine(B, job === 1);
+    else {
+        for (let i = 0; i < 3; i++)
+            B(0.137 - i * 0.1, 0.811 + i * 0.008, 0.085 - 0.036 * i, 0.281, 0.008, 0.346, i === 1 ? 0xbba47a : paper);
+        for (let i = 0; i < 4; i++) B(-0.066, 0.832, -0.07 + 0.029 * i, 0.18 - (i % 3) * 0.02, 0.004, 0.009, 0x8c7661);
+        B(-0.346, 0.854, -0.105, 0.091, 0.1, 0.088, 0x192d35);
+        B(-0.346, 0.916, -0.105, 0.055, 0.025, 0.055, brass);
+    }
     for (let k = 0; k < 3; k++) {
         B(0.55 + k * 0.025, 0.827 + k * 0.073, 0, 0.294, 0.071, 0.4, k === 1 ? cloth : dark);
         B(0.55 + k * 0.025, 0.827 + k * 0.073, 0.199, 0.264, 0.043, 0.015, paper);
@@ -173,20 +178,26 @@ function carpet(B, cloth) {
 }
 
 export function furnishings(world, solid, lit, selectBlock) {
-    for (const { y, seed, pieces, prints, block } of world.rooms) {
+    for (const room of world.rooms) {
+        const { y, seed, pieces, prints, block } = room;
+        const base = world.homes.includes(block) ? y : 0.033;
+        const detailed = !room.floor || room.floor === 2;
         selectBlock?.(block);
         const rnd = random(seed * 2147 + 441);
         const wood = [0x996038, 0x905837, 0x714734, 0xa9774c][seed % 4];
         const cloth = fabrics[(seed + Math.floor(seed / 5)) % fabrics.length];
         for (const piece of pieces) {
-            const base = world.homes.includes(block) ? y : 0.033;
             const B = facing(piece, y, solid);
             if (piece === pieces[0]) carpet(facing(piece, base, solid), fabrics[(seed + 2) % fabrics.length]);
-            if (piece.kind === 'desk') writingDesk(B, facing(piece, y, lit), wood, cloth);
+            if (piece.kind === 'desk') writingDesk(B, facing(piece, y, lit), wood, cloth, detailed ? 1 + (seed % 2) : 0);
+            else if (piece.kind === 'sideboard' && detailed && seed % 3) dispensary(B, wood, seed);
+            else if (piece.kind === 'shelves' && detailed && seed % 3 !== 2) cabinet(B, wood, seed);
             else if (piece.kind === 'sideboard') sideboard(B, facing(piece, y, lit), wood);
             else if (piece.kind === 'shelves') bookcase(B, wood, rnd);
             else seating(B, piece.kind, wood, cloth);
         }
+        if (detailed) household(room, world, facing, solid, base);
+        civilian(world.index, room, facing(pieces[0], base, solid));
         for (const print of prints) {
             if (!print.painting) continue;
             const B = facing(print, print.y, solid);

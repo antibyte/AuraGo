@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { BoxGeometry, InstancedMesh, MeshBasicMaterial, MeshLambertMaterial, Raycaster, Scene, Vector3 } from 'three';
+import { fell } from '../ui/js/desktop/apps/voxel-territory/timber.js';
 import { detached } from '../ui/js/desktop/apps/voxel-territory/stability.js';
 import { structureSound } from '../ui/js/desktop/apps/voxel-territory/collapse-sound.js';
 import { projectileView } from '../ui/js/desktop/apps/voxel-territory/projectile-view.js';
@@ -482,9 +483,44 @@ function fallingTree() {
     advance(g, 90);
     view.carving.sync(w.cuts);
     view.animateTrees(g.time);
-    assert.ok(!node.visible && w.rubble.some(r => r.timber));
+    const crown = scene.getObjectByName('Fallen crown 0');
+    assert.ok(!node.visible && crown?.visible && crown.children.length > 0);
+    const [, ux, uz, extent, pivot] = a.fall;
+    const stump = w.rubble.find(r => r.timber?.[2] === -1);
+    assert.ok(stump && stump.h === pivot && w.rubble.some(r => r.timber?.[2] > 0));
+    let foliage = 0, high = 0;
+    for (const mesh of crown.children) {
+        const points = mesh.geometry.attributes.position;
+        for (let k = 0; k < points.count; k++) {
+            const x = points.getX(k) - a.x, z = points.getZ(k) - a.z;
+            if (Math.hypot(x - ux * extent, z - uz * extent) < 3) foliage++;
+            high = Math.max(high, points.getY(k));
+            assert.ok(points.getY(k) >= 0);
+        }
+    }
+    assert.ok(foliage > 500 && high > 1, 'the crown disappeared or was flattened');
+    view.animateTrees(g.time + 60);
+    assert.ok(crown.visible && crown.parent === scene);
     assert.deepEqual(view.rubble.map(r => r.timber), w.rubble.map(r => r.timber));
     assert.equal(trace(w, a.x - 0.5, 1.7, a.z, 1, 0, 0, 1), 1);
+    // A graphics switch after impact goes straight to the settled Ultra
+    // crown, without first stepping the animation or duplicating the foliage.
+    const replay = makeWorld(0), target = new Scene();
+    replay.carving = excavation(replay, Batch, target, mat);
+    town(replay, target, mat, mat, { matter() {} });
+    replay.carving.sync(w.cuts);
+    replay.animateTrees(g.time + 60);
+    assert.deepEqual(replay.trees[0].fall, a.fall);
+    assert.equal(target.children.filter(m => m.name === crown.name && m.visible && m.children.length).length, 1);
+    assert.ok(!target.getObjectByName(node.name).visible);
+    target.traverse(m => m.geometry?.dispose());
+
+    const sample = match();
+    const heights = sample.world.trees.map(tree => {
+        fell(sample, tree, -1, 0);
+        return tree.fall[4];
+    });
+    assert.ok(Math.min(...heights) < 0.35 && Math.max(...heights) > 0.8, 'uniform stump heights');
     scene.traverse(m => m.geometry?.dispose());
     mat.dispose();
 }

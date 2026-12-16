@@ -200,10 +200,18 @@ function kits() {
                 g.time += 2;
                 equipmentTick(g, 1 / 30);
                 assert.equal(cloud.radius, 3.8);
-                g.time = cloud.until - 1 / 30;
-                equipmentTick(g, 1 / 30);
+                assert.equal(cloud.density, 1);
+                let radius = cloud.radius, strength = 1;
+                for (let tick = 166; tick < 300; tick++) {
+                    g.time = cloud.born + tick / 30;
+                    equipmentTick(g, 1 / 30);
+                    assert.ok(cloud.radius >= radius && cloud.density < strength && cloud.density > 0);
+                    radius = cloud.radius;
+                    strength = cloud.density;
+                    if (tick === 195) assert.equal(visible(g.world, from, to), false);
+                }
                 assert.equal(snapshot(g).smoke.length, 1);
-                assert.equal(visible(g.world, from, to), false, 'premature smoke expiry');
+                assert.ok(strength < 0.001 && visible(g.world, from, to), 'vision did not follow thinning smoke');
                 g.time = cloud.until;
                 equipmentTick(g, 1 / 30);
                 assert.equal(visible(g.world, from, to), true, 'vision did not return');

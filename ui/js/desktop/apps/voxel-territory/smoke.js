@@ -67,7 +67,7 @@ const vertexShader = `
 const fragmentShader = `
     uniform highp sampler3D field;
     uniform vec3 sunlight, haze;
-    uniform float clock, fogDensity;
+    uniform float clock, fogDensity, strength;
     varying vec3 localPoint, seed;
     varying float thickness, distanceToEye;
     void main() {
@@ -82,7 +82,9 @@ const fragmentShader = `
         float wisp = texture(field, p * 3.25 + eddy.yzx + curl * .4 - flow).r;
         float billow = (roll - .5) * 1.25 + (curl - .5) * .83 + (wisp - .5) * .36;
         float shape = smoothstep(-.11, .46, .87 - r + billow);
-        float density = shape * (1. - smoothstep(.83, 1.18, r));
+        // The last wisps break up along the turbulent folds, not at a moving rim.
+        float thinning = mix(.38 + 1.24 * curl, 1., strength);
+        float density = shape * (1. - smoothstep(.83, 1.18, r)) * strength * thinning;
         if (density < .002) discard;
         // A second sample towards the sky shades pockets under the curls.
         float shadow = texture(field, q + vec3(.078, .125, -.043)).r;
@@ -133,6 +135,7 @@ export function smokeScreens(scene, site, ultra, field = turbulenceTexture()) {
             haze: { value: new T.Color(site.fog) },
             fogDensity: { value: scene.fog?.density ?? 0.016 },
             clock: { value: 0 },
+            strength: { value: 1 },
         },
         vertexShader,
         fragmentShader,
@@ -142,6 +145,11 @@ export function smokeScreens(scene, site, ultra, field = turbulenceTexture()) {
     function allocate() {
         const mesh = new T.Mesh(geometry, material);
         mesh.name = 'smoke-screen';
+        // Adjacent draws share the shader and turbulence texture, not the age.
+        mesh.onBeforeRender = () => {
+            material.uniforms.strength.value = mesh.userData.density;
+            material.uniformsNeedUpdate = true;
+        };
         mesh.renderOrder = 20;
         scene.add(mesh);
         meshes.push(mesh);
@@ -157,6 +165,7 @@ export function smokeScreens(scene, site, ultra, field = turbulenceTexture()) {
             const mesh = meshes[active++] || allocate();
             mesh.position.set(puff.x, puff.y, puff.z);
             mesh.scale.setScalar(puff.radius);
+            mesh.userData.density = puff.density ?? 1;
             mesh.visible = true;
         }
         while (active < meshes.length) meshes[active++].visible = false;

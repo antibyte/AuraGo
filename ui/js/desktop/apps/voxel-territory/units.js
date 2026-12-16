@@ -389,17 +389,17 @@ function transitions(rig) {
         rise,
         wounded,
         duration = 0;
-    return (a, time, reduced) => {
+    return (a, time, reduced, launch) => {
         const mode = a.hp === 0 || a.fall?.launch ? 'down' : a.climbing ? 'ladder' : 'ground';
-        if (life !== a.life || time < previous - 1e-6 || time - previous > 0.18) {
+        if (life !== a.life || time < previous - 1e-6 || (!launch && time - previous > 0.18)) {
             duration = 0;
             rise = null;
         } else if (mode !== state && state) {
             dismount = state === 'ladder' && mode === 'ground';
             rising = state === 'down' && mode === 'ground';
-            rise = rising && wounded && !reduced && a.height >= 1 ? startRise(rig, a, time) : null;
-            duration = rise ? 0 : mode === 'down' ? 0.105 : rising ? 0.38 : dismount ? 0.275 : 0.075;
-            start = time;
+            rise = rising && (wounded || launch) && !reduced && a.height >= 1 ? startRise(rig, a, time, launch) : null;
+            duration = rise ? 0 : mode === 'down' ? 0.105 : rising ? launch?.riseTime ?? 0.38 : dismount ? 0.275 : 0.075;
+            start = launch?.riseAt ?? time;
             for (const { node, p, q } of joints) {
                 p.copy(node.position);
                 q.copy(node.quaternion);
@@ -544,7 +544,21 @@ export function armory(kit) {
                 cache.set(item, mesh.geometry.scale(0.8, 0.8, 0.8).translate(0, -0.04, -0.055));
             }
             prop.geometry = item ? cache.get(item) : regular;
-            const finish = transition(a, time, reduced);
+            const launch = a.hp && a.fall?.launch;
+            const recovery = launch && time >= launch.riseAt && launch.stance ? launch : undefined;
+            if (recovery) {
+                // Capture a settled pose even when switching perspectives or
+                // rebuilding the renderer in the middle of the rise.
+                if (rig.risingFrom !== recovery.at) {
+                    const down = { ...a, height: recovery.height };
+                    transition(down, recovery.riseAt - 0.001, reduced);
+                    if (reduced) casualty(rig, down, recovery.riseAt, ground, clear);
+                    else ragdoll(rig, down, recovery.riseAt, ground, clear, world, casualty);
+                    rig.risingFrom = recovery.at;
+                }
+                a = { ...a, height: recovery.stance, fall: null };
+            } else rig.risingFrom = undefined;
+            const finish = transition(a, time, reduced, recovery);
             helmet.visible = a.helmet !== false;
             let m;
             const fallen = !a.hp || a.fall?.launch;

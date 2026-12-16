@@ -49,15 +49,15 @@ export const bounds = (a) => [a.x0, a.y, a.z0, a.x1, a.y + a.h, a.z1];
 export function visibleCut(w, cut) {
     if (!w || cut[7] !== 2) return cut;
     const a = w.walls[cut[6]];
-    if (a?.kind !== 'landing' && !(a?.kind === 'loft' && a.y < 4)) return cut;
+    if (a?.kind !== 'landing' && !(a?.kind === 'loft' && !a.assembly && a.y < 4)) return cut;
     const surface = cut.slice();
     surface[1] = Math.min(cut[1], a.y - (a.kind === 'loft' ? 0.78 : 0.51));
     return surface;
 }
 
-export const FRAME = 9, TREE = 10, DECOR = 11;
+export const FRAME = 9, TREE = 10, DECOR = 11, CROWN = 12;
 export const FALL = 4, RUBBLE = 5, PAVING = 6, LADDER = 7, FRACTURE = 8;
-const brick = new Set(['pillar', 'support', 'rail', 'trim', 'wall', 'arch', 'sill', 'upperWall', 'lowerWall', 'panel', 'furniture', 'rubble']);
+const brick = new Set(['pillar', 'support', 'rail', 'trim', 'wall', 'arch', 'sill', 'upperWall', 'lowerWall', 'panel', 'plank', 'furniture', 'rubble']);
 const structure = new Set(['wall', 'arch', 'sill', 'upperWall', 'lowerWall', 'furniture', 'landing', 'loft', 'roof', 'rail', 'pillar']);
 const chip = new Set([
     ...brick,
@@ -145,6 +145,8 @@ export function applyCut(w, c, released) {
         a.fall = c[8];
         a.gone = true;
         a.solids = [];
+    } else if (c[7] === CROWN) {
+        w.walls[c[6]].settled = true;
     } else if (c[7] === FRAME) {
         retireFrame(w, w.frames[w.walls[c[6]].frame]);
     } else if (c[7] === FRACTURE) {
