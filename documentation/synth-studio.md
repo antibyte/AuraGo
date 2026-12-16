@@ -12,12 +12,12 @@ audio/project core.
 ## Workspace Cockpit & Navigation
 
 - **Compact 2-bar header and transport.** Mode tabs (**Arrange**, **Sound design**,
-  **Perform**, **Mixer**, **Strudel**, **RB-338**, **Tracker**, **SID**) live directly in the header
-  alongside the dirty indicator, the **Library** drawer toggle, the **MIDI** popover toggle
+  **Perform**, **Mixer**, **Strudel**, **RB-338**, **Tracker**, **SID**, **Speech**) live directly in
+  the header alongside the dirty indicator, the **Library** drawer toggle, the **MIDI** popover toggle
   (with activity LED) and file/export actions. The transport bar adds a global **Active track**
-  selector with direct M/S buttons, while **Strudel**, **RB-338**, **Tracker** and **SID** hide
-  the global arrangement transport so their own editors fill the workspace (`Alt+1`–`Alt+8` switches
-  modes, `Alt+L` toggles the library, `Esc` closes popovers/drawers).
+  selector with direct M/S buttons, while **Strudel**, **RB-338**, **Tracker**, **SID** and **Speech**
+  hide the global arrangement transport so their own editors fill the workspace (`Alt+1`–`Alt+9`
+  switches modes, `Alt+L` toggles the library, `Esc` closes popovers/drawers).
 - **Arrange & Quick Sound Strip.** Compact tracks (`60 px`) show an inline **FX** count
   pill jumping straight to **Sound design**. Melodic piano rolls offer **Scale only**
   (hiding non-scale keys) alongside **Expand** / **Close** controls and an internal live
@@ -46,6 +46,10 @@ audio/project core.
 - **SID Studio.** A GoatTracker 2 editor for the Commodore 64 SID chip (three voices, order lists,
   instruments, wave/pulse/filter/speed tables, SID registers) and a SID player with 50 HVSC classics
   behind an **Editor | Player** switch; see "SID Studio (Commodore 64)".
+- **Retro Speech.** Three emulated speech chips of the early 1980s (TI-99/4A, Votrax SC-01A,
+  SPO256-AL2) speak and sing English and German text: the **Speech** tab with presets, a syllable
+  strip, a test keyboard and four demo songs, and speech tracks whose note clips sing their
+  lyrics in Arrange; see "Retro Speech (speech chips)".
 
 ## Strudel live coding
 
@@ -274,6 +278,107 @@ Maintenance:
 - `npm run test:synth-studio` runs the Node tests, and `TestDesktopSynthStudioBrowser` covers the tab
   in a real browser.
 
+## Retro Speech (speech chips)
+
+The **Speech** mode (`Alt+9`) speaks and sings English and German text with emulations of three
+speech chips from the early 1980s:
+- **TI-99/4A (CD2501E)**: the speech synthesizer of the TI-99/4A. Its sounds come from AuraGo's own
+  allophone data (`ti99-phones.json`), converted to LPC frame parameters in the browser;
+- **Votrax SC-01A**: the phoneme chip with its 64-phoneme ROM;
+- **SPO256-AL2**: General Instrument's allophone chip with its 64-allophone ROM.
+
+The three cores are adapted from MAME (BSD-3-Clause) and compiled into one WebAssembly file,
+`speech.wasm`, which a Worker runs. The SC-01A and AL2 ROMs ship with AuraGo; their notices are in
+`ui/js/vendor/speech/roms/NOTICE.txt`, everything else is in `ui/js/vendor/speech/NOTICE.txt` and
+`licences/THIRD_PARTY_NOTICES.md`. No GPL or LGPL code is compiled or shipped. Like the Tracker and
+SID Studio, the tab hides the global arrangement transport. Starting playback in Speech, Arrange,
+Strudel, RB-338, Tracker or SID Studio stops the playback of the others. If the engine cannot load,
+the tab shows a notice, speech clips show that they could not be rendered, and the rest of Synth
+Studio keeps working.
+
+**What the chips can do.** When speaking English, the Votrax SC-01A is usually easy to understand and
+the SPO256-AL2 often is. The TI-99/4A is the hardest: in our tests a speech recogniser hardly
+understood a whole sentence, and a lower speed helped only a little. When singing, the Votrax is the clearest in every register, the TI-99/4A is clear only at low
+notes (about A2 to G3), and the AL2 only at very low notes (about E2 to C3). In German, whole sentences
+are hard to understand on all three chips; single words work better. Write difficult words with
+syllable breaks or as phonemes.
+
+**Text.** Text becomes phonemes and syllables on the main thread; the Worker only renders.
+- English uses the CMU Pronouncing Dictionary (`cmudict.bin`, the first pronunciation of each word)
+  and the NRL letter-to-sound rules for unknown words.
+- German uses letter-to-sound rules adapted from Epitran (`de-rules.json`), with one primary stress
+  per word. Common loanwords (Computer, Maschine, Musik) are built in. Other German words follow the
+  rules, which can misplace the stress on rare words; write those in phonemes. English words in a
+  German text are read by the German rules; write those as inline phonemes.
+- Digits are read as number words: 1984 becomes "nineteen eighty-four" or
+  "neunzehnhundertvierundachtzig".
+- A single capital letter is spelled out. In English, so is a word of two to four capitals that the
+  dictionary does not know (the capital A before a word is read as the article). In German, a word of
+  two to four capitals is spelled out only without a vowel letter or when it is a known abbreviation
+  such as CDU.
+- `-` inside a word forces a syllable break and is not spoken; `_` joins words into one sung unit;
+  `~` is a melisma (the note continues the previous vowel); `[ ... ]` holds phonemes, for example
+  `[HH AH0 L OW1]`. An unknown phoneme marks its group red, and the group is skipped.
+- `.` `!` `?` and `,` shape the Speak melody and add pauses; they never take a note.
+
+**The tab**, from top to bottom:
+- the target line: "Free text", or "Editing: <track> · <clip>" when a speech clip is selected in
+  Arrange. **New speech track** adds a speech track on the tab's chip with a 4-bar clip that holds the
+  text and one quarter note per syllable (at most 16);
+- chip cards for the three chips; a chip whose ROM could not be loaded is disabled, and its tooltip
+  says why;
+- the text with an English/German switch and **Presets**: greeting, countdown, alphabet, weather
+  report, "Ich bin ein Computer", a German robot, numbers and goodbye;
+- the syllable strip: click a word to edit its phonemes; saving writes an inline `[...]` group;
+- knobs: speed, glide, vibrato depth, vibrato rate and clock (±12 semitones of chip clock);
+- **Speak**, **Stop**, **Export WAV** (the spoken text as 44.1 kHz 16-bit mono) and the **Demo songs**
+  menu;
+- a test keyboard that shows C3 to C5. On the computer keyboard the bottom letter row starts at
+  C3 and the top row runs from C4 to E5, as in the Tracker and SID Studio; each note sings the next syllable.
+
+Space speaks or stops. Esc closes the phonemes editor if it is open, and otherwise stops. The footer
+hint reads "letter keys: sing" (the keys print the letters of your keyboard layout). Without a selected
+speech clip the tab edits its own free text and voice, kept in this browser. With one selected, the
+text, the chip and the knobs edit the clip and its track through the undo history.
+
+**Speech tracks in Arrange.** The library lists **Retro Speech** with one entry per chip. A speech
+track (`instrument: "speech"`) holds note clips; the track stores the chip and the knobs
+(`track.speech`), each clip its text and language (`clip.speech`). Projects with a speech track use
+format v5.
+- Each new note start sings the next syllable. Notes that start together sing one syllable as a chord
+  of up to four chip voices. When the syllables run out, they start again from the first.
+- Above the piano roll, the clip bar holds the text field, the language switch, the render state and
+  **Open in Speech tab**.
+- Clips render in the background and play from a cache shared by the Synth Studio windows of the page.
+  WAV and stems exports wait until every speech clip has rendered. A clip without notes stays silent,
+  and a clip longer than 180 seconds is not rendered.
+- Speed changes the vowel holds and pauses of all three chips, and the consonant lengths of the
+  TI-99/4A. SC-01A and AL2 consonants keep their ROM length; only the clock knob changes them.
+- Live notes on a speech track (computer keyboard or MIDI) sing that track's words, one syllable per
+  note: the clip of the open tab if it is on that track, else the selected clip of that track, else the
+  clip under the playhead, else its first clip with text; the tab's free text only when the track has
+  none. The syllable cursor starts again after a pause of more than two seconds between notes.
+- MIDI export writes speech tracks with General MIDI program 54 ("Synth Voice").
+
+**Demo songs.** The **Demo songs** menu of the Speech tab lists four songs. A click loads the song,
+switches to Arrange and starts it. With unsaved work, Synth Studio asks first.
+- Silicon Heart (synth-pop, 112 BPM, English)
+- Nachtstrom (electro, 122 BPM, German lyrics)
+- Lullaby for a Lost Satellite (ballad, 72 BPM, English)
+- Three Chip Choir (a cappella, 96 BPM, English)
+
+The header **Demo song** button still loads "Neon Sketch".
+
+Maintenance:
+- `node scripts/build-speech-vendor.mjs --check` verifies `speech.wasm` and its manifest; `--verify`
+  rebuilds the engine with emsdk and compares.
+- `node scripts/build-speech-content.mjs --check` verifies the ROMs, `cmudict.bin` and
+  `de-rules.json` offline. Downloads are pinned by SHA-256 in `tools/speech-content/sources.json`;
+  `AURAGO_SPEECH_CACHE` sets the download cache.
+- `node scripts/build-speech-ti99.mjs --check` re-derives the TI-99 golden frames.
+- `npm run test:synth-studio` runs the Node tests (`test-synth-studio-speech.mjs` among them), and
+  `TestDesktopSynthStudioBrowser` covers the tab and the demo in a real browser.
+
 ## Compose
 
 - Choose an instrument or drag an editable pattern onto the arrangement.
@@ -322,7 +427,7 @@ demo-local, so the pattern library keeps its concise factory vocabulary.
 
 ## Modes and controls
 
-The transport stays visible above a mode bar with eight modes, drawn as tabs with an LED bar under the selected
+The transport stays visible above a mode bar with nine modes, drawn as tabs with an LED bar under the selected
 mode; only the active mode is shown:
 
 - **Arrange** - the arrangement with tracks and clips. The note editor (piano roll
@@ -337,6 +442,7 @@ mode; only the active mode is shown:
   in Focus View by default.
 - **Tracker** - the ProTracker module editor and player (see "Tracker (Amiga modules)").
 - **SID** - the GoatTracker editor and the SID player (see "SID Studio (Commodore 64)").
+- **Speech** - the Retro Speech tab (see "Retro Speech (speech chips)").
 
 The sound library is a drawer that slides in from the side. It is closed by
 default; open and close it with the library button in the header. The active mode
@@ -553,7 +659,7 @@ are visual feedback only; musical timing does not depend on their refresh rate.
 New projects use format v3: project-level harmony (root, major/minor, snap), up to
 eight named bar-range scenes, track-level automation points using arrangement ticks,
 a per-track effect chain and a project master strip. Validation still accepts v1
-to v4. Format v4 appears by itself as soon as a track carries an audio clip, as
+to v5. Format v4 appears by itself as soon as a track carries an audio clip, as
 the RB-338, Tracker and SID clips do.
 The editor upgrades a copy in memory. Only a v1 file has to be written under a new
 filename in the regular picker, which suggests `<name>.v2.aurasynth`; a v2 file is
@@ -561,11 +667,14 @@ upgraded to v3 and may be saved over its original path. For that v1 copy, autosa
 stays suspended until the save succeeds, protecting the original file. Draft
 recovery and conditional writes continue to apply.
 
+A Retro Speech track raises the project to format v5, which adds the speech track and clip fields;
+older files open unchanged.
+
 RB-338 songs, Tracker modules and SID Studio songs are kept as drafts in this browser
 for each window and come back after a page reload. Closing a window with unsaved
 RB-338, Tracker or SID Studio edits asks first; confirming discards those edits and
-their draft. WAV and stems exports wait until every RB-338, Tracker and SID clip of
-the arrangement has rendered.
+their draft. WAV and stems exports wait until every RB-338, Tracker, SID and Retro Speech
+clip of the arrangement has rendered.
 
 The export menu offers WAV, MIDI and stems. Stems render one post-fader,
 pre-master WAV per track with notes, then package them as a store-only ZIP with

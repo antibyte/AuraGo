@@ -994,6 +994,16 @@ after the built-in installers and before the markup exists. DOM work belongs in 
 - `sid-demos/` and `ui/js/vendor/sid/` are generated (`build-sid-demos.mjs`, `build-sid-content.mjs`, `build-sid-vendor.mjs`); never edit them by hand.
 - Classes are `ss-sd-*`, with one CSS section per plan in `desktop-app-synth-studio-sid.css`; strings are `synthStudio.sd_*`.
 - Verify `npm run test:synth-studio`, `node scripts/build-sid-vendor.mjs --check`, `node scripts/build-sid-demos.mjs --check` and `TestDesktopSynthStudioBrowser`.
+- Retro Speech (`speech`, Alt+9). Contracts live in `plans/2026-12-10-synth-studio-retro-speech-plan-0-overview.md`.
+- Files: `synth-studio-speech-abi.js` (rs_* ABI for every realm); `-worker.js` (render Worker, fetched by URL, never bundled); `-lexicon.js` (CMUdict, NRL rules, German rule engine) and `-text.js` (tokens, numbers, syllables, `parse`); `-chips.js` (phone mapping, measured durations, leads, gains); `-ti99.js` (own allophone data to CD2501E frames); `-pitch.js` and `-score.js` (notes and syllables to chip event timelines, the Speak contour); `-host.js` (assets, two Workers: one for clips and Speak, one for live notes; `clips` cache, `live()`, `speak()`, `encodeWavMono`). Text and score run on the main thread; the Workers only render.
+- One `speech.wasm` holds the three MAME cores (BSD-3-Clause). No GPL or LGPL code: MAME `speechsyn.cpp`, eSpeak-NG and GmEsoft code stay out; only the AL2 ROM bytes are pinned from GmEsoft's published source (`tools/speech-content/sources.json`).
+- The bundle `synth-studio-speech.bundle.js` concatenates `-voice.js`, `-strip.js`, `-keys.js`, `-songs.js`, the four `speech-songs/*.js` files, `-demos.js` (the "Demo songs" menu) and the panel `synth-studio-speech.js` last. `PRESETS` lives in `-voice.js`; the panel re-exports it as `SynthStudioSpeech.PRESETS`.
+- Demo songs: one file per song in `speech-songs/`, which calls `SynthStudioSpeechSongs.add`. To add a song, add its path to the speech bundle entry in `scripts/build-ui-bundles.js` (before `synth-studio-speech-demos.js`) and run `npm run build:ui`. `p5Songs` in `scripts/test-synth-studio-speech.mjs` checks every file in `speech-songs/`.
+- Speech tracks are `instrument:'speech'` with `track.speech` (`chip, speed, glide, vibratoDepth, vibratoRate, clock`) and note clips with an optional `clip.speech` (`text`, `lang`), project format v5 (`SPEECH_CHIPS`, `SPEECH_DEFAULTS`, `SPEECH_TEXT_MAX`, `isSpeechTrack` in `synth-studio-model.js`). The audio engine plays them through `speechBuffer(track, clip, {tempo, ppq})`.
+- `clips` in `-host.js` follows the SID cache (owner per window, `KEEP_UNUSED = 4`, failed entries retried, exports wait), keyed by `clipKey(track, clip, timing)`, the canonical JSON of the render inputs. It has no `put` and no `guardClose`. A failed clip never calls `onReady`. `clipProgressTracker` in `synth-studio.js` redraws at most once per interval while clips render and draws once at the end of a run.
+- `ui/js/vendor/speech/` is generated (`build-speech-vendor.mjs`, `build-speech-content.mjs`, `build-speech-ti99.mjs`); never edit it by hand.
+- Classes are `ss-rs-*` and data attributes `data-rs-*`, with one CSS section per plan in `desktop-app-synth-studio-speech.css`; strings are `synthStudio.rs_*` plus `mode_speech` and `shortcuts_speech`.
+- Verify `npm run test:synth-studio`, `node scripts/build-speech-vendor.mjs --check`, `node scripts/build-speech-content.mjs --check`, `node scripts/build-speech-ti99.mjs --check` and `TestDesktopSynthStudioBrowser`.
 
 - `synth-studio-strudel.js` owns the Strudel workbench, a 64 KiB browser-local
   scratch draft (`aurago:synth-studio:strudel:1`), explicit `.strudel` import/download,
@@ -1048,7 +1058,7 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   its track stays one undoable mutation. Keep `scripts/test-synth-studio-designer.mjs`
   green.
 - `synth-studio-workspace.js` owns `[data-modes-slot]` mode tabs (`notes`, `sound`,
-  `performance`, `mix`, `strudel`, `rb338`, `tracker`, `sid`), Perform sub-tabs (`stage` | `compose`,
+  `performance`, `mix`, `strudel`, `rb338`, `tracker`, `sid`, `speech`), Perform sub-tabs (`stage` | `compose`,
   marked on `performance.dataset.activePerformTab` so `[data-perform-tab]` remains unique
   to tab buttons), `.is-docked` on `[data-master-panel]` in `mix` mode vs floating drawer
   elsewhere, piano-roll grip resizing, templates and persisted `aurago:synth-studio:view:2`

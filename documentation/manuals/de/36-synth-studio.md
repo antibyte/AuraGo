@@ -9,17 +9,18 @@ Strudel und mischst das Ergebnis. Der vollständige Vertrag steht im [Synth-Stud
 
 ## Inhaltsverzeichnis
 1. [Synth Studio öffnen](#synth-studio-öffnen)
-2. [Die acht Arbeitsmodi](#die-acht-arbeitsmodi)
+2. [Die neun Arbeitsmodi](#die-neun-arbeitsmodi)
 3. [Die Bibliothek](#die-bibliothek)
 4. [Regler, Fader und Kurven](#regler-fader-und-kurven)
 5. [Der Master-Streifen](#der-master-streifen)
 6. [Strudel-Livecoding](#strudel-livecoding)
 7. [Der Tracker](#der-tracker)
 8. [SID Studio](#sid-studio)
-9. [Musikalische Werkzeuge](#musikalische-werkzeuge)
-10. [MIDI-Tastatur und Dateien](#midi-tastatur-und-dateien)
-11. [Speichern und Exportieren](#speichern-und-exportieren)
-12. [Wenn kein Ton kommt](#wenn-kein-ton-kommt)
+9. [Retro Speech](#retro-speech)
+10. [Musikalische Werkzeuge](#musikalische-werkzeuge)
+11. [MIDI-Tastatur und Dateien](#midi-tastatur-und-dateien)
+12. [Speichern und Exportieren](#speichern-und-exportieren)
+13. [Wenn kein Ton kommt](#wenn-kein-ton-kommt)
 
 ---
 
@@ -28,23 +29,23 @@ Strudel und mischst das Ergebnis. Der vollständige Vertrag steht im [Synth-Stud
 Öffne **Synth Studio** aus dem Startmenü, in der Kategorie **Kreativ**. Das Fenster öffnet sich maximiert.
 
 Die zweizeilige Steuerleiste hält alles Wesentliche kompakt im Blick: Oben sitzen neben dem Projekttitel die Modus-Tabs
-(**Arrangieren**, **Sound-Design**, **Spielen**, **Mixer**, **Strudel**, **RB-338**, **Tracker**, **SID**; per `Alt+1` bis `Alt+8` erreichbar),
+(**Arrangieren**, **Sound-Design**, **Spielen**, **Mixer**, **Strudel**, **RB-338**, **Tracker**, **SID**, **Speech**; per `Alt+1` bis `Alt+9` erreichbar),
 der Bibliotheks- und der schwebende **MIDI**-Schalter mit Status-LED sowie die Datei- und Export-Aktionen. Darunter sitzt
 die globale Transportleiste mit Abspielen, Pause, Stopp, Aufnahme, Positions-LCD, Tempo, Metronom, Loop-Bereich, dem
 globalen **Aktiven Track**-Wechsler samt `M`/`S`-Tasten, Rückgängig/Wiederherstellen, Analyser und **Master**. In
-**Strudel**, **RB-338**, **Tracker** und **SID** blendet die globale Transportleiste sich automatisch aus, damit die Editoren den vollen Platz
+**Strudel**, **RB-338**, **Tracker**, **SID** und **Speech** blendet die globale Transportleiste sich automatisch aus, damit die Editoren den vollen Platz
 nutzen. Die Leertaste spielt und pausiert, `Alt+L` schaltet die Bibliothek um, `Strg/Cmd+S` speichert, `Strg/Cmd+Z` macht
 rückgängig und `Esc` schließt offene Overlays.
 
 Ein Projekt nutzt 4/4 und ein konstantes Tempo von 40–240 BPM, mit höchstens sechzehn Spuren (bis zu fünfzehn melodischen
-Spuren plus Drum- oder gerenderten RB-338-, Tracker- oder SID-Audio-Clips). Die Schaltfläche **Demosong** lädt „Neon Sketch“, einen
+Spuren plus Drum- oder gerenderten RB-338-, Tracker- oder SID-Audio-Clips und Retro-Speech-Spuren). Die Schaltfläche **Beispielsong** lädt „Neon Sketch“, einen
 Synthwave-Song in a-Moll mit 112 BPM über 32 Takte; die Vorlagen Electronic, Chill und Retro sind Sechzehntakt-Sätze, die
 pausiert starten. Ein verborgenes Browser-Tab pausiert die Wiedergabe; wenn du nur das Desktop-Fenster minimierst, läuft sie
-weiter.
+weiter. Das Menü **Demo-Songs** im Speech-Tab lädt einen von vier Songs (siehe [Retro Speech](#retro-speech)).
 
-## Die acht Arbeitsmodi
+## Die neun Arbeitsmodi
 
-Über die Modus-Tabs im Kopf wechselst du ohne langes Scrollen zwischen den acht fokussierten Arbeitsbereichen:
+Über die Modus-Tabs im Kopf wechselst du ohne langes Scrollen zwischen den neun fokussierten Arbeitsbereichen:
 
 | Modus | Wofür er da ist |
 |-------|-----------------|
@@ -56,6 +57,7 @@ weiter.
 | **RB-338** | Doppel-303/808/909-Rack standardmäßig in der scrollfreien **Fokus-Ansicht** (aktives Gerät + 4-Kanal-Live-Mixer + Master & getabbte Effekte) mit Umschalter auf das klassische **Voll-Rack**, dazu „An Arrange senden“ (Clip höchstens 512 KiB). |
 | **Tracker** | ProTracker-MOD-Editor (4, 6 oder 8 Kanäle) und ein Player für Amiga- und PC-Modulformate, mit Demos und „An Arrange senden“; siehe [Der Tracker](#der-tracker). |
 | **SID** | GoatTracker-2-Editor für den Soundchip des Commodore 64 und ein SID-Player mit 50 klassischen Stücken, mit Demos und „An Arrange senden“; siehe [SID Studio](#sid-studio). |
+| **Speech** | Retro Speech: drei emulierte Sprachchips (TI-99/4A, Votrax SC-01A, SPO256-AL2) sprechen und singen deutschen und englischen Text, mit Vorlagen, Silben, Testtastatur und vier Demo-Songs; siehe [Retro Speech](#retro-speech). |
 
 Doppelklicke eine freie Spur, um einen Clip anzulegen, und wähle einen Clip aus, um die Noten im Piano-Roll oder im
 Schlagraster zu bearbeiten. Mit **Skalen-Falt** im Piano-Roll blendest du nicht zur gewählten Tonleiter passende Tasten aus.
@@ -275,6 +277,72 @@ Chip-Ballade, einen Filter-Groove und einen Jingle. Jeder ist auf höchstens 1 L
 - Eine PSID- oder RSID-Datei (an ihrem Header erkannt), die du im Tracker-Player öffnest, wird dem Player von SID Studio angeboten.
 - Ein ungespeicherter Song bleibt als Entwurf in diesem Browser und wird beim nächsten Öffnen des Fensters angeboten.
 
+## Retro Speech
+
+Der Modus **Speech** (`Alt+9`) spricht und singt Text mit Emulationen dreier Sprachchips aus den frühen 1980er-Jahren:
+dem Sprachsynthesizer des **TI-99/4A** (CD2501E), dem **Votrax SC-01A** und dem **SPO256-AL2**. Die Chip-Kerne stammen
+aus MAME und laufen als WebAssembly in deinem Browser; die ROMs von Votrax und AL2 liefert AuraGo mit. Wie der Tracker
+und SID Studio blendet der Tab die globale Transportleiste aus. Startest du die Wiedergabe in Arrange, Strudel,
+RB-338, Tracker, SID Studio oder Speech, stoppt sie die Wiedergabe in den anderen. Lässt sich die Engine nicht laden,
+zeigt der Tab einen Hinweis, und der Rest von Synth Studio arbeitet weiter.
+
+**Was die Chips können.** Spricht ein Chip englischen Text, ist der Votrax meist gut zu verstehen und der SPO256-AL2
+oft. Am schwersten zu verstehen ist der TI-99/4A: In unseren Tests erkannte eine Spracherkennung bei ihm kaum einen
+ganzen Satz, auch nicht bei langsamerem Tempo. Beim Singen ist der Votrax in jeder Lage am deutlichsten, der TI-99/4A
+nur bei tiefen Tönen (etwa A2 bis G3) und der AL2 nur bei sehr tiefen (etwa E2 bis C3). Ganze deutsche Sätze sind auf
+allen drei Chips schwer zu verstehen, einzelne Wörter gelingen besser. **Tipp:** Muss eine Zeile verständlich sein,
+nimm zuerst den Votrax, und schreibe schwierige Wörter mit Silbengrenzen oder in Phonemen.
+
+**Der Tab, von oben nach unten:**
+- Die Zielzeile zeigt **Freier Text** oder „Bearbeitung: <Spur> · <Clip>“, wenn in Arrange ein Sprach-Clip gewählt ist.
+  **Neue Sprachspur** legt eine Sprachspur auf dem Chip des Tabs an, mit einem viertaktigen Clip, der den aktuellen Text
+  und je Silbe eine Viertelnote enthält (höchstens sechzehn).
+- Die Chip-Karten wählen den Chip. Ist das ROM eines Chips nicht geladen, lässt sich seine Karte nicht wählen.
+- Das Textfeld hat einen Umschalter Englisch/Deutsch und **Vorlagen**: eine Begrüßung, einen Countdown, das Alphabet,
+  einen Wetterbericht, „Ich bin ein Computer“, einen deutschen Roboter, Zahlen und einen Abschied.
+- Die Leiste **Silben** zeigt, wie der Text zerlegt wird. Klicke ein Wort an, um seine Phoneme zu bearbeiten; sie stehen
+  danach in eckigen Klammern im Text.
+- Regler: Tempo, Gleiten, Vibratotiefe, Vibratotempo und Chiptakt. Der Chiptakt verschiebt den Takt des Chips um bis zu
+  zwölf Halbtöne; Tonhöhe und Sprechtempo ändern sich dabei gemeinsam, wie beim echten Chip.
+- **Sprechen**, **Stopp**, **WAV exportieren** (der gesprochene Text als Mono-WAV mit 44,1 kHz und 16 Bit) und das Menü
+  **Demo-Songs**.
+- Die **Testtastatur** zeigt die Töne C3 bis C5 und singt den Text Silbe für Silbe. Die Computertastatur arbeitet wie im
+  Tracker und in SID Studio: Die unterste Buchstabenreihe beginnt links bei C3, die oberste bei C4 und reicht bis E5.
+  Eine MIDI-Tastatur singt auf einer Sprachspur ebenso.
+
+Die Leertaste spricht oder stoppt, `Esc` schließt zuerst den Phonem-Editor, wenn er offen ist, und stoppt sonst. Die
+Fußzeile zeigt „Buchstabentasten: singen“. Ist ein Sprach-Clip gewählt, bearbeiten Text, Chip und Regler diesen Clip und
+seine Spur, und jede Änderung lässt sich rückgängig machen.
+
+**Text schreiben.**
+- Englische Wörter kommen aus dem CMU Pronouncing Dictionary; unbekannte Wörter folgen Ausspracheregeln. Deutsch hat
+  eigene Regeln.
+- Ziffern werden als Wörter gelesen: 1984 wird auf Deutsch zu „neunzehnhundertvierundachtzig“ und auf Englisch zu
+  „nineteen eighty-four“.
+- Ein Bindestrich im Wort setzt eine Silbengrenze und wird nicht gesprochen: `Ro-bo-ter`.
+- Ein Unterstrich verbindet Wörter zu einer gesungenen Einheit, und `~` hält den vorigen Vokal auf einer neuen Note
+  (Melisma).
+- Phoneme in eckigen Klammern ersetzen ein Wort, zum Beispiel `[HH AH0 L OW1]`. Ein unbekanntes Phonem färbt das Wort
+  rot, und es wird übersprungen.
+- `.` `!` `?` und `,` formen die Sprechmelodie und setzen Pausen; sie brauchen keine Noten.
+- Ein einzelner Großbuchstabe wird buchstabiert. Das gilt auf Deutsch auch für Wörter aus zwei bis vier Großbuchstaben
+  ohne Vokal sowie für bekannte Abkürzungen wie CDU.
+- Häufige Fremdwörter wie „Computer“ oder „Maschine“ werden richtig betont. Seltenere Wörter können falsch betont sein,
+  und englische Wörter in einem deutschen Text werden nach deutschen Regeln gelesen. Schreibe solche Wörter bei Bedarf
+  in Phonemen.
+
+**Singen in Arrange.** Füge aus der Bibliothek die Spur **Retro-Sprache** hinzu (ein Eintrag je Chip) und schreibe Noten
+in ihren Clip. Tippe den Liedtext in das Feld über dem Piano-Roll und wähle die Sprache. Jeder Notenanfang singt die
+nächste Silbe; Noten, die gemeinsam beginnen, singen eine Silbe als Akkord mit bis zu vier Stimmen. Gehen die Silben
+aus, beginnt es wieder bei der ersten. Der Clip wird im Hintergrund berechnet und spielt dann wie jeder andere Clip;
+WAV- und Spur-Export enthalten ihn. **Im Speech-Tab öffnen** öffnet den Clip im Tab. Ein Clip ohne Noten bleibt stumm,
+und ein Clip über 180 Sekunden wird nicht berechnet.
+
+**Die Demo-Songs.** Das Menü **Demo-Songs** im Speech-Tab enthält vier Songs: Silicon Heart (Synth-Pop, Englisch),
+Nachtstrom (Electro, Deutsch), Lullaby for a Lost Satellite (Ballade, Englisch) und Three Chip Choir (a cappella,
+Englisch). Ein Klick lädt den Song, wechselt zu Arrange und startet ihn. Bei ungespeicherter Arbeit fragt Synth Studio
+zuerst nach. Die Schaltfläche **Beispielsong** im Kopf lädt weiterhin „Neon Sketch“.
+
 ## Musikalische Werkzeuge
 
 Der Modus Spielen bietet acht diatonische Akkordpads, Tonleitenhilfe für neun Tonleitern und Modi (Dur, Natürliches Moll,
@@ -330,11 +398,11 @@ Synth-Studio-Voreinstellungen; nimm WAV für den tatsächlichen Synthesizerklang
 Projekte sind versionierte `.aurasynth`-JSON-Dateien im Desktop-Speicher; der Standardordner ist `Documents/Synth Studio`.
 Neue Projekte nutzen Format v3: Harmonie auf Projektebene, bis zu acht benannte Szenen mit Taktbereich, Automatisierungspunkte
 auf Spur-Ebene, eine Effektkette je Spur und ein Master-Streifen auf Projektebene. Sobald eine gerenderte Audiospur (RB-338,
-Tracker oder SID) hinzukommt, wechselt das Projekt auf Format v4. Die Prüfung akzeptiert v1 bis v4; v1 und v2 bleiben
+Tracker oder SID) hinzukommt, wechselt das Projekt auf Format v4. Die Prüfung akzeptiert v1 bis v5; v1 und v2 bleiben
 unverändert gültig. Der Editor hebt eine Kopie im Speicher an. Bei einer v1-Datei verlangt das Speichern im regulären Dialog einen neuen
 Dateinamen (Vorschlag `<name>.v2.aurasynth`) und lehnt ein Speichern über den Originalpfad ab, so bleibt die
 Originaldatei geschützt. Eine v2-Datei wird im Speicher auf v3 gehoben und lässt sich über den Originalpfad
-speichern.
+speichern. Eine Retro-Speech-Spur hebt das Projekt auf Format v5; ältere Dateien öffnen sich weiterhin unverändert.
 
 Bearbeiten erzeugt lokale Wiederherstellungsentwürfe; benannte Projekte speichern automatisch. Ein fehlgeschlagenes Speichern
 lässt das Dokument geändert und behält einen rettbaren Entwurf. Im schreibgeschützten Desktop-Modus kannst du Dateien öffnen
@@ -372,6 +440,11 @@ Das Export-Menü bietet WAV, MIDI und Spuren.
 | SID Studio zeigt einen Engine-Hinweis | Die WebAssembly-Engine konnte nicht geladen werden. Lade die Seite neu; der Rest von Synth Studio arbeitet weiter. |
 | Ein RSID- oder BASIC-Stück bleibt stumm | Diese Stücke brauchen die C64-ROMs, die AuraGo mitliefert. Meldet der Player sie als fehlend, lade die Seite neu. |
 | „An Arrange senden“ lehnt eine SID-Datei ab | Ein SID-Clip speichert die Datei; sie muss eine PSID- oder RSID-Datei von höchstens 128 KiB sein. |
+| Der Tab Speech zeigt einen Engine-Hinweis | Die Sprach-Engine (`speech.wasm`) konnte nicht geladen werden. Lade die Seite neu; der Rest von Synth Studio arbeitet weiter. |
+| Ein Sprach-Clip bleibt stumm | Der Clip braucht Noten: Jeder Notenanfang singt eine Silbe. Ein Clip über 180 Sekunden wird nicht berechnet; sein Status zeigt das an. |
+| Eine Chip-Karte lässt sich nicht wählen | Das ROM dieses Chips konnte nicht geladen werden. Lade die Seite neu; die anderen Chips arbeiten weiter. |
+| Ein Wort klingt falsch | Schreibe es mit Silbengrenzen (`Ro-bo-ter`) oder in Phonemen in eckigen Klammern, zum Beispiel `[K AH0 M P Y UW1 T ER0]`. Klicke das Wort in der Silbenleiste an, um seine Phoneme zu bearbeiten. |
+| Englische Wörter klingen seltsam | Das englische Wörterbuch konnte nicht geladen werden; dann lesen Ausspracheregeln jedes Wort. Lade die Seite neu. |
 
 ---
 
