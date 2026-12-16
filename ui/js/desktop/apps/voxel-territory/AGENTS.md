@@ -416,6 +416,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Normal builds check the source and module hashes without invoking Rust.
 - Use `npm run build:voxel-territory` after source edits. Rebuild the desktop main
   bundle for shell routing, global disposal mapping and module loader changes only.
+- After each tested game change, also update the existing public
+  [Voxel Territory demo](https://voxel-territory.adept-apple-6213.chatgpt.site/)
+  through Sites unless the user requests local-only work. Preserve its audience,
+  language selector and credits. Sync the verified game assets and refresh the
+  content hashes in `dist/resources.js`, `dist/demo.js` and `dist/index.html`
+  in that order. Verify publication and report the live status separately.
 
 ## Verification
 
