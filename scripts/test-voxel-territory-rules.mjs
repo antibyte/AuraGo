@@ -1,3 +1,4 @@
+import { completeRevive } from './test-voxel-territory-fieldwork.mjs';
 import assert from 'node:assert/strict';
 import { spawns } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { createMatch, step, fire, giveOrder, snapshot } from '../ui/js/desktop/apps/voxel-territory/match.js';
@@ -152,6 +153,8 @@ function casualties() {
     const responder = g.actors[g.order.ids[0]];
     Object.assign(responder, { x: -55, z: 0, charge: 0 });
     think(g, responder);
+    assert.equal(p.hp, 0);
+    assert.ok(completeRevive(g, responder));
     assert.equal(p.hp, 60);
     assert.equal(responder.syringes, 9);
     assert.equal(responder.xp[1], 4);
@@ -163,7 +166,7 @@ function casualties() {
     assert(!revive(g, medic));
     medic.syringes = 1;
     medic.xp[1] = 90;
-    assert(revive(g, medic));
+    assert(completeRevive(g, medic));
     assert.equal(p.hp, p.base);
     p.hp = 1;
     damage(g, p, enemy, 'body', 5);
@@ -254,6 +257,10 @@ function motionAndKit() {
     const { g: rescue, p: helper, engineer } = setup({ role: 1 });
     Object.assign(engineer, { x: helper.x + 1, z: helper.z, hp: 0, down: 10 });
     step(rescue, { slot: 5, shoot: true });
+    for (let i = 0; i < 419; i++) step(rescue, { shoot: true });
+    assert.equal(helper.syringes, 10);
+    assert.equal(engineer.hp, 0);
+    step(rescue, { shoot: true });
     assert.equal(helper.syringes, 9);
     assert.equal(engineer.hp, Math.ceil(engineer.base / 2));
 }

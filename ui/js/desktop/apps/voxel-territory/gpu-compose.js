@@ -61,7 +61,10 @@ fn filteredLight(uv:vec2f,dist:f32)->vec3f{
         if(f.counts.y>=3. && dist<29.){
             rgb*=mix(contact(uv,p,dist,pixel),1.,smoothstep(18.,29.,dist));
         }
-        let fog=exp(-pow(dist*f.fog.w,2.));
+        // Ground mist thins above the rooftops. Keep high silhouettes
+        // visible against the sky without changing sight at street level.
+        let density=f.fog.w*(1.-0.55*smoothstep(21.,34.,p.y));
+        let fog=exp(-pow(dist*density,2.));
         let rim=pow(max(0.,dot(dir,f.sun.xyz)),8.);
         let haze=f.fog.rgb+0.17*f.sunTint.rgb*rim;
         rgb=mix(haze,rgb,fog);

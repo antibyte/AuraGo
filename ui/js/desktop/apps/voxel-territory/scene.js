@@ -20,6 +20,7 @@ import { conflagration } from './fires.js';
 import { lens, softwareRenderer, supportsUltra } from './postprocess.js';
 import { gpuLight, nativeRenderer } from './webgpu.js';
 import { fieldStores, handTools } from './equipment.js';
+import { flyover } from './flyover.js';
 
 function disposeTree(root) {
     const list = new Set();
@@ -330,6 +331,7 @@ export function createView(canvas, kit, posters, native = null) {
         sky,
         stage,
         stores,
+        planes,
         land,
         underground,
         soot,
@@ -385,6 +387,7 @@ export function createView(canvas, kit, posters, native = null) {
         world.refreshLights = glows(lights, scene);
         stage = machinery(world, scene, mat, light);
         stores = fieldStores(scene, index);
+        planes = flyover(scene);
         weather = atmosphere(world, scene, post);
         const night = index === 0 || index === 4;
         key.color.setHex(ultra ? (night ? 0xa9d0ff : 0xffe6bf) : 0xffdea6);
@@ -648,6 +651,7 @@ export function createView(canvas, kit, posters, native = null) {
         world.debris = menu ? [] : s.debris;
         fires(t, eye, menu, reduced);
         stores(s, t);
+        planes(menu ? null : s, t, reduced);
         stage(s, t, reduced);
         weather(t, dt, camera, events, reduced, s.stage);
         if (gpu) {

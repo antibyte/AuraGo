@@ -14,7 +14,7 @@ export const items = [
     { 5: 'launcher', 6: 'mortar' },
     { 5: 'syringe', 6: 'health', 8: 'adrenaline' },
     { 5: 'tool', 6: 'bomb', 10: 'mine' },
-    { 5: 'support', 6: 'ammo' },
+    { 6: 'ammo', 7: 'binoculars' },
     { 5: 'smoke', 6: 'satchel', 7: 'binoculars' },
 ];
 export const gear = (a) =>
@@ -30,7 +30,7 @@ export const slots = (role, xp) => [
     2,
     3,
     4,
-    5,
+    ...(role === 3 ? [] : [5]),
     6,
     ...(role === 2 ? [10] : []),
     ...(role === 4 || role === 3 || rank(xp[6]) >= 1 ? [7] : []),

@@ -1,3 +1,4 @@
+import { completeRevive, checkFieldwork } from './test-voxel-territory-fieldwork.mjs';
 import assert from 'node:assert/strict';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
@@ -247,6 +248,7 @@ if (!isMainThread) {
     await checkPresentation();
     const { checkTeamRules } = await import('./test-voxel-territory-rules.mjs');
     checkTeamRules();
+    checkFieldwork();
     const { checkSpecialists } = await import('./test-voxel-territory-specialists.mjs');
     checkSpecialists();
     checkTeamplay();
@@ -278,7 +280,8 @@ if (!isMainThread) {
         medic.z = p.z;
         p.hp = 0;
         p.down = 8;
-        assert.ok(ability(g, medic) && p.hp > 0);
+        assert.ok(ability(g, medic) && !p.hp);
+        assert.ok(completeRevive(g, medic) && p.hp > 0);
         assert.ok(clear(w, ...sites[index].gate));
         checkRoads(g);
         const baseline = replay(index, 60);

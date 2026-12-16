@@ -1,4 +1,5 @@
 import { maxActors } from './maps.js';
+import { aircraft } from './airstrike.js';
 import { west, east } from './frostpass.js';
 import { structureSound } from './collapse-sound.js';
 import { groundSurface, stepBuffer, stepCue } from './footsteps.js';
@@ -75,6 +76,7 @@ export function createAudio(asset, options) {
         outsideLevel,
         passage,
         engine,
+        flyby,
         wounded,
         below = false,
         selected = '',
@@ -206,6 +208,8 @@ export function createAudio(asset, options) {
         }
         engine?.source.stop();
         engine = null;
+        flyby?.source.stop();
+        flyby = null;
         passage?.source.stop();
         passage = outsideLevel = titleLevel = null;
         below = false;
@@ -226,7 +230,7 @@ export function createAudio(asset, options) {
         if (context) for (const surface of [groundSurface(index), 'wood'])
             for (let take = 0; take < 4; take++) buffer('steps/' + surface + take);
         // Adjacent missions can share the same outdoor loop.
-        if (passage || engine) select('');
+        if (passage || engine || flyby) select('');
         select('foley/' + ['sea', 'wind', 'wind', 'rain', 'wind', 'wind', 'wind'][index]);
         for (const id of ['shot1', 'shot2', 'shot3', 'click', 'hit', 'metal', 'stone1', 'stone2', 'crack'])
             if (context) buffer('foley/' + id);
@@ -272,12 +276,47 @@ export function createAudio(asset, options) {
         engine.level.setTargetAtTime(gain / (1 + d * d * 0.017), now, 0.13);
         engine.source.playbackRate.setTargetAtTime(tank.moving ? 1.46 : 0.92, now, 0.24);
     }
+    function overhead(s, p, inside) {
+        if (!context || dead) return;
+        let closest, distance = Infinity;
+        for (const f of s.flights || []) {
+            if (s.time < f.arrival - 5) continue;
+            const at = aircraft(f, s.time), dx = at.x - p.x, dz = at.z - p.z;
+            const d = Math.hypot(dx, dz, at.y - p.y);
+            if (d >= distance) continue;
+            closest = { dx, dz, radial: (dx * f.dx + dz * f.dz) / (d + 0.1) };
+            distance = d;
+        }
+        const now = context.currentTime;
+        if (!closest || !options.volume) {
+            if (flyby) {
+                flyby.level.setTargetAtTime(0, now, 0.06);
+                flyby.source.stop(now + 0.3);
+                flyby = null;
+            }
+            return;
+        }
+        if (!flyby) {
+            const source = context.createBufferSource(), gain = context.createGain(), pan = context.createStereoPanner();
+            source.buffer = motorLoop(context);
+            source.loop = true;
+            gain.gain.value = 0;
+            source.connect(gain).connect(pan).connect(bus);
+            source.start();
+            flyby = { source, level: gain.gain, pan: pan.pan };
+        }
+        const { dx, dz, radial } = closest;
+        flyby.source.playbackRate.setTargetAtTime(2.28 - 0.27 * radial, now, 0.16);
+        flyby.level.setTargetAtTime((inside ? 0.16 : 0.66) / (1 + (distance / 38) ** 2), now, 0.18);
+        flyby.pan.setTargetAtTime((dz * Math.cos(p.yaw) - dx * Math.sin(p.yaw)) / (distance + 0.1), now, 0.08);
+    }
     function consume(events, s, world, subtitle) {
         const p = s.camera ?? s.actors[s.player];
         const inside = (!!world.tunnel && p.y < -1) ||
             (!!world.pass && p.x > west && p.x < east && p.y < 5.3);
         if (world.tunnel || world.pass) shelter(inside, s.index === 0);
         if (world.pass) motor(s.objective?.tank && s.objective, p, inside);
+        if (s.flights?.length || flyby) overhead(s, p, inside);
         const indoor =
             inside || world.site.blocks.some(([x, z, w, d]) => Math.abs(p.x - x) < w / 2 && Math.abs(p.z - z) < d / 2);
         for (const e of events) {
@@ -318,6 +357,18 @@ export function createAudio(asset, options) {
                 play('structure/' + e.type, gain * 1.21, pan, false, 0, 0.94 + Math.abs(e.z % 5) * 0.029, indoor);
                 if (e.type === 'timber') play('foley/crack', gain * 1.45, pan, false, 0, 0.95, indoor);
                 else play('foley/wood2', gain * 0.46, pan, false, 0.083, 0.78);
+            } else if (e.type === 'glass') {
+                let nearest = 28, side = 0;
+                for (const { tx, ty, tz } of e.panes) {
+                    const x = tx - p.x, z = tz - p.z, d = Math.hypot(x, ty - p.y, z);
+                    if (d >= nearest) continue;
+                    nearest = d;
+                    side = (z * Math.cos(p.yaw) - x * Math.sin(p.yaw)) / (d + 0.1);
+                }
+                if (nearest < 28) {
+                    play('foley/metal', 0.55 / (1 + nearest * 0.16), side, false, 0.07, 2.26, indoor);
+                    play('foley/stone2', 0.38 / (1 + nearest * 0.16), side, false, 0.21, 2.72, indoor);
+                }
             } else if (e.type === 'collapse' && dist < (e.whole ? 78 : 42)) {
                 play('structure/fall', gain * (e.whole ? 1.75 : 0.83), pan, false, 0,
                     Math.min(1.48, 1.87 / e.duration), indoor);

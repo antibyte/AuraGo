@@ -1,3 +1,4 @@
+import { completeRevive } from './test-voxel-territory-fieldwork.mjs';
 import assert from 'node:assert/strict';
 import { checkScars } from './test-voxel-territory-scars.mjs';
 import { checkCollapse } from './test-voxel-territory-collapse.mjs';
@@ -357,6 +358,7 @@ function falls() {
         }
     }
     assert.ok(ability(game, medic));
+    assert.ok(completeRevive(game, medic));
     const revived = snapshot(game).actors[1];
     assert.equal(revived.fall, null);
     assert.ok(sample(revived, 2).head.y > 1.35);

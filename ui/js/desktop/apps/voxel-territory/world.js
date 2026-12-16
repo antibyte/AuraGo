@@ -169,7 +169,7 @@ export function makeWorld(index) {
 export function floorAt(w, x, z, oldY = 0, groundOnly = false, radius = 0) {
     if (w.tunnel && !groundOnly) {
         const p = opening(w.tunnel, x, z);
-        if (p || oldY < -0.3) return below(p, x);
+        if (p || oldY < -0.8) return below(p, x);
     }
     for (const a of w.decks) {
         if (Math.abs(z - a.z) > 1.4 || x < a.start || x > a.start + a.length) continue;
@@ -187,7 +187,7 @@ export function clear(w, x, z, y = 0, r = 0.38, h = 1.77) {
     if (Math.abs(x) > 58.5 || z < -37.5 || z > w.maxZ) return false;
     if (w.tunnel && y < -0.18) {
         const p = opening(w.tunnel, x, z);
-        if (p ? y + 0.31 < below(p, x) : y + h > -0.8 && (!w.paving || y < -0.3)) return false;
+        if (p ? y + 0.31 < below(p, x) : y + h > -0.8 && (!w.paving || y < -0.8)) return false;
     }
     for (const a of w.bins[cell(x, z)]) {
         if (
@@ -407,7 +407,7 @@ export function onStreet(w, p) {
 }
 
 export function nearest(w, x, z, y = 0) {
-    const offset = w.tunnel && y < -0.01 && (y < -0.3 || opening(w.tunnel, x, z)) ? layer : 0;
+    const offset = w.tunnel && y < -0.01 && (y < -0.8 || opening(w.tunnel, x, z)) ? layer : 0;
     const i = offset + cell(clamp(x, -58, 58), clamp(z, -37, w.maxZ));
     if (w.walk[i]) return i;
     for (let r = 1; r < 24; r++)

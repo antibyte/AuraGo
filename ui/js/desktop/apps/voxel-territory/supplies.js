@@ -1,4 +1,5 @@
 import { primary, resupply } from './loadout.js';
+import { hold } from './fieldwork.js';
 import { rank, dist, clamp } from './maps.js';
 import { floorAt, clear, visible, withinReach } from './world.js';
 import { separateConvoy } from './convoy.js';
@@ -134,9 +135,15 @@ export function reviveTarget(g, a) {
 }
 
 export function revive(g, a) {
-    if (!a.hp || a.role !== 1 || !a.syringes || g.time < a.skillAt) return false;
-    const b = reviveTarget(g, a);
-    if (!b) return false;
+    const b = a.hp && a.role === 1 && a.syringes && !a.climbing && !a.vy &&
+        a.skillAt <= g.time && reviveTarget(g, a);
+    if (!b) {
+        if (a.task?.kind === 'syringe') a.task = null;
+        return false;
+    }
+    b.owner = a.id;
+    b.reserved = g.time + 0.45;
+    if (!hold(g, a, 'syringe', b)) return false;
     // The vehicle can move over a casualty between a fall and a revival.
     // Find room to rise before charging the medic or publishing the pose.
     if (g.world.convoy) {
@@ -217,7 +224,7 @@ export function dropPack(g, a, recipient) {
 }
 
 export function supplyAlly(g, a) {
-    if (a.role === 1 && revive(g, a)) return true;
+    if (a.role === 1 && (revive(g, a) || a.task)) return true;
     if (a.charge < 0.5 || a.skillAt > g.time) return false;
     const kind = a.role === 1 ? 'health' : 'ammo';
     let best,

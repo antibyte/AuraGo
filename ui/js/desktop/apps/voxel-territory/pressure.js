@@ -5,8 +5,11 @@ import { haltCrawl } from './crawl-pace.js';
 
 // Horizontal travel on open, level ground at a one-metre separation.
 // Spread and strength are game tuning parameters, independent of the VFX.
-const travel = { launcher: 2, mortar: 2, bomb: 2, grenade: 0.26, mine: 0.52, fuel: 1.15, support: 1.38, satchel: 1.52 };
+const travel = { launcher: 2, mortar: 2, bomb: 2, grenade: 0.26, mine: 0.52, fuel: 1.15, support: 10, satchel: 1.52 };
 export const pressureRadius = 10;
+export const airRadius = 50;
+const intensity = (p, d) => p.kind === 'support' ? clamp(1 - d / airRadius, 0, 1)
+    : clamp((pressureRadius - d) / (pressureRadius - 1), 0, 1.08);
 const gravity = 18;
 
 // Ground contact dissipates most of a second pulse. The remaining
@@ -14,7 +17,8 @@ const gravity = 18;
 // Keep the original hit and life clocks so this can never award a kill,
 // reset a revive timer or start the death animation a second time.
 export function slideBody(g, a, p, d) {
-    const exposure = clamp((pressureRadius - d) / (pressureRadius - 1), 0, 1.08);
+    if (p.kind === 'support' && a.shock?.topple && !a.shock.slide && !a.shock.landed) return;
+    const exposure = intensity(p, d);
     const reach = 0.32 * travel[p.kind] * exposure ** 2;
     const friction = 7.5, hop = Math.sqrt(reach) * 0.108;
     const speed = Math.sqrt((friction * hop) ** 2 + 2 * friction * reach) - friction * hop;
@@ -29,12 +33,13 @@ export function slideBody(g, a, p, d) {
 }
 
 export function pressure(g, a, owner, p, range, power, d) {
-    const exposure = clamp((pressureRadius - d) / (pressureRadius - 1), 0, 1.08);
+    const exposure = intensity(p, d);
     // Keep the original close damage. The outer wave decays continuously
     // all the way to the cutoff, even for effects with a small visual radius.
     const loss = power * (0.84 * clamp((range - d) / (range - 1), 0, 1) + 0.16 * exposure ** 2);
     suffer(g, a, owner, Math.max(1, loss), false, p);
     const dist = travel[p.kind] * exposure ** 2;
+    if (p.kind === 'support' && a.shock?.remaining > dist) return;
     const topple = !a.hp || a.fall?.launch || dist >= 0.19;
     const airtime = topple ? Math.max(0.125, Math.sqrt(dist / 8)) : 0.1;
     const angle = a.hitYaw + Math.PI;
@@ -43,12 +48,15 @@ export function pressure(g, a, owner, p, range, power, d) {
     if (!topple && a.climbing) return;
     const vy = topple ? gravity * airtime / 2 + Math.min(0, a.vy * 0.35) : 0;
     a.shock = { vx, vz, until: g.time + airtime, topple, owner: owner.id };
+    if (p.kind === 'support') a.shock.remaining = dist;
     if (!topple) return;
     const launch = { at: g.time, x: a.x, y: a.y, z: a.z, vx, vy, vz, height: a.height };
     a.fall = { from: a.hitYaw, speed: a.speed, using: a.using, launch };
     a.apex = Math.max(a.apex ?? a.y, a.y);
     a.vy = vy;
     a.climbing = a.using = a.zoom = a.prone = false;
+    a.task = a.focusMine = null;
+    a.scan = 0;
     if (a.plan?.kind === 'sentry') a.plan = null;
     a.rungs = a.way = a.crossing = a.landingAt = a.topOut = a.perch = null;
     a.speed = a.lean = a.landingDelay = 0;
@@ -59,6 +67,14 @@ export function pressure(g, a, owner, p, range, power, d) {
 // the joints locally from the same launch, even after a late first frame.
 export function pressureStep(g, a) {
     const w = g.world, s = a.shock;
+    if (s.remaining !== undefined) {
+        const step = Math.hypot(s.vx, s.vz) * STEP;
+        if (step > s.remaining) {
+            s.vx *= s.remaining / step;
+            s.vz *= s.remaining / step;
+        }
+        s.remaining = Math.max(0, s.remaining - step);
+    }
     if (!s.topple) {
         const x = a.x + s.vx * STEP, z = a.z + s.vz * STEP;
         if (clear(w, x, z, a.y, 0.34, a.height)) { a.x = x; a.z = z; }

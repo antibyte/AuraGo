@@ -8,7 +8,8 @@ import { chooseWeapon, useEquipment, vergeGoal } from './tactics.js';
 import { station, platformStep, deckStep, avoid } from './vantage.js';
 import { primary } from './loadout.js';
 import { sidestepFire } from './heat.js';
-import { wants } from './supplies.js';
+import { wants, revive } from './supplies.js';
+import { activate } from './devices.js';
 import { routePreference } from './groups.js';
 import { teamGoal, posture, approachStep } from './teamplay.js';
 import { inView, listenYaw, seesEnemy } from './perception.js';
@@ -128,6 +129,7 @@ function shelter(g, a) {
 
 export function think(g, a) {
     if ((g.world.falling.length || a.escape) && evacuate(g, a)) return;
+    if (a.task || (a.scan && a.role === 2)) return;
     perceive(g, a);
     if (investigating(g, a)) {
         a.job = 'check';
@@ -489,10 +491,28 @@ export function steer(g, a, dt) {
     // Check warnings at the movement rate. The first pieces may already
     // have broken loose by the time the next ordinary decision is due.
     if ((g.world.falling.length || a.escape) && evacuate(g, a)) {
+        a.task = null;
+        a.using = false;
         const x = a.escape.x - a.x, z = a.escape.z - a.z, d = Math.hypot(x, z);
         const speed = Math.min(8.6, d * 9) / (d || 1);
         if (d > 0.2) a.yaw = wrap(a.yaw + clamp(wrap(Math.atan2(z, x) - a.yaw), -dt * 5, dt * 5));
         walk(g, a, x * speed, z * speed, dt);
+        return;
+    }
+    if (a.task || (a.role === 2 && a.scan)) {
+        const task = a.task;
+        const depot = task?.target === g.objective;
+        a.using = depot || !!a.scan;
+        a.showSlot = task?.kind === 'bomb' && !depot ? 6 : 5;
+        a.showUntil = g.time + 0.1;
+        a.speed = a.strideX = a.strideZ = 0;
+        a.pitch += (-0.63 - a.pitch) * 0.18;
+        if (task?.kind === 'syringe') revive(g, a);
+        else if (task && !depot && !task.target && activate(g, a, 'bomb')) {
+            a.deviceAt = g.time + 18;
+            a.retreat = { x: a.x - 9 * Math.cos(a.yaw), z: a.z - 9 * Math.sin(a.yaw), until: g.time + 3 };
+        }
+        if (a.task && g.time - a.task.last > 0.06) a.task = null;
         return;
     }
     // A new pose must pass the same test as first contact, including on a ladder.

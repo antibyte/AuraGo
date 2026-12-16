@@ -77,6 +77,16 @@ window.Worker=class extends Worker {
                     born:s.time-3,until:s.time+7,radius:3.8}];
                 window.cloudTick=s.tick;
             }
+            if(window.flyover && s.actors) {
+                const p=s.actors[s.player], dx=Math.cos(p.yaw), dz=Math.sin(p.yaw);
+                // This spawn is indoors. Watch from above the roofs instead.
+                p.y=14; p.pitch=.48;
+                const x=p.x+26*dx, z=p.z+26*dz;
+                s.flights=[{owner:p.id, x,z, dx:-dz,dz:dx,arrival:s.time-15/19,
+                    bombs:[0,1,2].map(i=>({x:x+i*2*dz,z:z-i*2*dx,y:32-i*2.7,
+                        drop:s.time-.2-i*.23,tx:x+dx,tz:z+dz}))}];
+                window.flyoverTick=s.tick;
+            }
             if(!window.casualty)return;
             const p=s.actors[s.player], down=window.casualty==='down';
             if(window.casualty==='hit'||window.casualty==='faded'){
@@ -451,6 +461,16 @@ await start();window.loaded=true;
 			t.Fatal("unexpected roster size")
 		}
 		shot(fmt.Sprintf("action-%d", i))
+		if i == 3 {
+			page.MustEval(`()=>{key("KeyB");key("KeyB",false)}`)
+			page.Timeout(inputTimeout).MustWait(`()=>vt().player.slot===7 && document.querySelector('.vt-notice').textContent.includes('/2')`)
+			shot("air-marker")
+			page.MustEval(`()=>{key("Digit3");key("Digit3",false);window.flyover=true}`)
+			page.Timeout(inputTimeout).MustWait(`()=>vt().player.slot===3 && window.flyoverTick>0`)
+			shot("flyover")
+			page.MustEval(`()=>{window.flyover=false}`)
+			check()
+		}
 		if i == 4 {
 			page.MustEval(`()=>{key("KeyB");key("KeyB",false)}`)
 			page.Timeout(inputTimeout).MustWait(`()=>vt().player.slot===7 && !!document.querySelector('.vt-optics')`)

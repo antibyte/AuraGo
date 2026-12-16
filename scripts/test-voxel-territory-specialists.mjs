@@ -1,3 +1,4 @@
+import { completeRevive } from './test-voxel-territory-fieldwork.mjs';
 import assert from 'node:assert/strict';
 import { createMatch, step, move, snapshot, fire, ability } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { clear, floorAt, trace, field, nearest, visible } from '../ui/js/desktop/apps/voxel-territory/world.js';
@@ -10,7 +11,7 @@ import { heatTick, sidestepFire } from '../ui/js/desktop/apps/voxel-territory/he
 import { useEquipment, chooseWeapon } from '../ui/js/desktop/apps/voxel-territory/tactics.js';
 import { placeConvoy } from '../ui/js/desktop/apps/voxel-territory/convoy.js';
 import { think, steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
-import { collect, revive } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
+import { collect } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
 
 function setup(role = 0, index = 0) {
     const g = createMatch({ role, index });
@@ -181,9 +182,10 @@ function kits() {
         assert.equal(p.slot, 3);
         assert.equal(slots(i, p.xp).includes(10), i === 2);
         step(g, { slot: 5 });
-        assert.equal(gear(p), ['launcher', 'syringe', 'tool', 'support', 'smoke'][i]);
+        assert.equal(gear(p), ['launcher', 'syringe', 'tool', 'binoculars', 'smoke'][i]);
         p.next = 0;
         if (i === 3 || i === 4) {
+            if (i === 3) p.pitch = -0.15;
             step(g, { shoot: true });
             for (let j = 0; j < 35; j++) equipmentTick(g, 1 / 30);
             if (i === 4) {
@@ -206,7 +208,7 @@ function kits() {
                 equipmentTick(g, 1 / 30);
                 assert.equal(visible(g.world, from, to), true, 'vision did not return');
                 assert.equal(snapshot(g).smoke.length, 0);
-            } else assert.equal(g.devices.filter((m) => m.kind === 'support').length, 3);
+            } else assert.equal(g.flights.length, 1);
         }
     }
     const { g, p } = setup(2);
@@ -348,7 +350,9 @@ function mines() {
     assert.equal(m.marked, true);
     assert.equal(snapshot(g).devices[0].local, false);
     assert.equal(scout.xp[4], 3);
-    for (let i = 0; i < 36; i++) equipmentTick(g, 1 / 30);
+    for (let i = 0; i < 73; i++) equipmentTick(g, 1 / 30);
+    assert.equal(g.devices.length, 1);
+    equipmentTick(g, 1 / 30);
     assert.equal(g.devices.length, 0);
     assert.equal(engineer.xp[2], 4);
     // Leave just one contact in the test area when the next batch goes live.
@@ -517,9 +521,13 @@ function destruction() {
     assert.ok(trace(w, p.x, 1, p.z, 1, 0, 0, 5) > 3.2);
     assert.equal(p.rockets, 2);
     const timed = setup(2);
+    for (const other of timed.g.actors.slice(1)) other.hp = 0;
     step(timed.g, { slot: 6, shoot: true });
+    for (let i = 0; i < 839; i++) step(timed.g, { shoot: true });
+    assert.equal(timed.g.devices.length, 0);
+    step(timed.g, { shoot: true });
     assert.equal(timed.g.devices.length, 1);
-    timed.g.time = 5.1;
+    timed.g.time += 12;
     equipmentTick(timed.g, 1 / 30);
     assert.equal(timed.g.devices.length, 0);
     const remote = setup(4);
@@ -705,7 +713,7 @@ function lettingGo() {
         if (p.down) {
             const medic = g.actors.find((a) => !a.human && a.team === p.team);
             Object.assign(medic, { x: p.x - 0.85, y: 0, z: p.z, hp: 120, role: 1, syringes: 2 });
-            assert.ok(revive(g, medic));
+            assert.ok(completeRevive(g, medic));
             step(g, {});
             assert.ok(p.hp > 0 && p.y === 0 && !p.climbing);
         }
@@ -736,16 +744,16 @@ function radio() {
     const [medic, mate] = g.actors.filter((a) => a.team === p.team && !a.human);
     Object.assign(medic, { x: -55, role: 1, syringes: 10 });
     Object.assign(mate, { x: -54, hp: 0, down: 10 });
-    assert.ok(revive(g, medic));
+    assert.ok(completeRevive(g, medic));
     const lines = () => g.events.filter((e) => e.type === 'radio' && e.code === 'revived');
     assert.equal(lines().length, 0);
-    for (const time of [2, 6, 36, 37]) {
+    for (const time of [5, 10, 35, 40]) {
         g.time = time;
         g.order = { ids: [medic.id], code: 'medic' };
         Object.assign(p, { hp: 0, down: time + 10 });
-        assert.ok(revive(g, medic));
+        assert.ok(completeRevive(g, medic));
         assert.ok(p.hp > 0 && !g.order);
-        assert.equal(lines().length, time < 37 ? 1 : 2);
+        assert.equal(lines().length, time < 40 ? 1 : 2);
     }
     assert.equal(g.revived, 5);
     assert.ok(!g.events.some((e) => e.code === 'thanks'));
@@ -883,9 +891,11 @@ function equipmentDecisions() {
         const b=g.actors[8];
         Object.assign(b,{x:-44,z:0});
         Object.assign(p,{human:false,target:b,hp:55,ready:0});
+        if (role === 3) { g.time = 35; b.x = -39; }
         assert.ok(useEquipment(g,p),key);
-        assert.equal(g.shells[0]?.kind,key);
-        assert.equal(gear(snapshot(g).actors[0]),key);
+        if (role === 3) assert.equal(g.flights.length, 1);
+        else assert.equal(g.shells[0]?.kind,key);
+        assert.equal(gear(snapshot(g).actors[0]),role === 3 ? 'binoculars' : key);
         assert.equal(useEquipment(g,p),false,'ignored cooldown');
         if(key==='grenade')assert.equal(p.grenades,role===1?0:3);
         if(key==='launcher')assert.equal(p.rockets,2);
@@ -912,14 +922,18 @@ function equipmentDecisions() {
         const crate=w.fragile.find(b=>b.kind==='crate');
         Object.assign(p,{human:false,x:crate.x-2,z:crate.z,goal:{x:crate.x+5,z:crate.z}});
         assert.ok(useEquipment(g,p));
+        if (role === 2) {
+            assert.equal(g.devices.length, 0);
+            for (let i = 1; i <= 210; i++) { g.time = i / 30; steer(g, p, 1 / 30); }
+        }
         assert.equal(g.devices[0].kind,role===2?'bomb':'satchel');
         assert.ok(p.retreat);
-        g.time=2;
+        g.time+=2;
         if(role===4){
             assert.equal(useEquipment(g,p),false);
             p.x-=8;
             assert.equal(useEquipment(g,p),true);
-        } else g.time=5;
+        } else g.time=g.devices[0].until;
         equipmentTick(g,1/30);
         assert.equal(g.devices.length,0);
         advanceReactions(g);

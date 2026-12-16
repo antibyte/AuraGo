@@ -1,3 +1,4 @@
+import { completeRevive } from './test-voxel-territory-fieldwork.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Matrix4, MeshBasicMaterial, MeshLambertMaterial, Scene, Vector3 } from 'three';
@@ -8,7 +9,6 @@ import { machinery } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { placeConvoy, insideConvoy, separateConvoy } from '../ui/js/desktop/apps/voxel-territory/convoy.js';
 import { clear, sweep } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
-import { revive } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
 import { bed } from '../ui/js/desktop/apps/voxel-territory/passages.js';
 
 function trackTravel() {
@@ -113,7 +113,7 @@ function stationaryContact() {
     Object.assign(medic, { x: x + 1, z: t.z, y: 0, skillAt: 0 });
     Object.assign(a, { x: x - 0.21, hp: 0, down: 30, shock: null });
     assert.ok(insideConvoy(t, a.x, a.z, a.y));
-    assert.ok(revive(g, medic));
+    assert.ok(completeRevive(g, medic));
     assert.ok(!insideConvoy(t, a.x, a.z, a.y), 'revived actor stood up inside the wagon');
 }
 

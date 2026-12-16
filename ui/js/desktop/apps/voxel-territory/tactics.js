@@ -6,6 +6,7 @@ import { inView, seesEnemy } from './perception.js';
 import { hullContact } from './escort.js';
 import { softGround } from './verges.js';
 import { event } from './rules.js';
+import { airLimit, airTarget } from './airstrike.js';
 
 // A bot can switch to its sidearm under pressure. Reload the primary once
 // the contact is gone, without repeatedly cancelling a reload in progress.
@@ -78,7 +79,21 @@ function ranged(g, a, b, d) {
             return true;
     }
     const heavy = a.role === 0 && a.rockets && d > 9 && a.charge >= costFor('launcher', rank(a.xp[0]));
-    const support = a.role === 3 && a.charge >= costFor('support', rank(a.xp[3])) && d > 11;
+    // Let a human field specialist place the last marker. In a bot-only
+    // match give the two calls breathing room and avoid friendly clusters.
+    if (a.role === 3 && d > 16 && g.strikesUsed < airLimit && g.time >= 25 &&
+        (!g.strikesUsed || (g.time - g.lastStrike > 80 && (g.botsOnly || g.role !== 3))) &&
+        a.charge >= costFor('support', rank(a.xp[3])) && g.time >= a.ready && g.time >= a.tryAt &&
+        Math.cos(a.yaw - Math.atan2(b.z - a.z, b.x - a.x)) > 0.996 && !friendNear(g, a, b, 11)) {
+        const pitch = Math.atan2(b.y - a.y - a.height * 0.9, d);
+        const mark = airTarget(g.world, { ...a, pitch });
+        if (mark && dist(mark, b) < 3) {
+            a.pitch = pitch;
+            a.showSlot = 7;
+            a.showUntil = g.time + 0.58;
+            if (attempt(g, a, 'support', 7, 18)) return true;
+        }
+    }
     const screen =
         a.role === 4 &&
         a.charge >= costFor('smoke', rank(a.xp[4])) &&
@@ -86,13 +101,13 @@ function ranged(g, a, b, d) {
             g.objective.contested ||
             (a.team === g.attack && dist(a, g.objective) < 16) ||
             g.actors.some((p) => p.team === a.team && p.down > g.time && dist(a, p) < 9));
-    const item = heavy ? 'launcher' : support ? 'support' : screen ? 'smoke' : 'grenade';
+    const item = heavy ? 'launcher' : screen ? 'smoke' : 'grenade';
     if ((!heavy && d > 19) || (!screen && d < 7) || (item === 'grenade' && !a.grenades)) return false;
     if (g.time < a.ready || a.next > g.time || g.time < a.tryAt) return heavy;
     const aligned = Math.cos(a.yaw - Math.atan2(b.z - a.z, b.x - a.x)) > 0.996;
     if (!aligned) return heavy;
     a.tryAt = g.time + 1.1;
-    const radius = heavy ? 6.2 : support ? 8 : 5;
+    const radius = heavy ? 6.2 : 5;
     const pitch = heavy
         ? Math.atan2(b.y + b.height * 0.52 - a.y - a.height * 0.9, d)
         : clamp((d - 10) * 0.039 - (screen ? 0.16 : 0), -0.27, 0.4);
@@ -103,7 +118,6 @@ function ranged(g, a, b, d) {
         (!screen && (dist(a, landing) < radius || friendNear(g, a, landing, radius)))
     )
         return false;
-    if (support && trace(g.world, landing.x, landing.y, landing.z, 0, 1, 0, 30) < 30) return false;
     if (screen && g.world.smoke.some((f) => dist(f, landing) < 6)) return false;
     if (g.shells.some((s) => s.team === a.team && s.kind === item)) return false;
     if (!attempt(g, a, item, item === 'grenade' ? 4 : 5, item === 'grenade' ? 18 : 12)) return false;
@@ -127,7 +141,7 @@ function opening(g, a) {
             visible(g.world, a, { x: clamp(a.x, b.x0, b.x1), y: b.y, z: clamp(a.z, b.z0, b.z1), height: 1 }),
     );
     if (!obstacle || friendNear(g, a, a, 4)) return false;
-    if (!attempt(g, a, kind, 6, 18)) return false;
+    if (!attempt(g, a, kind, 6, 18)) return !!a.task;
     a.retreat = { x: a.x - 9 * Math.cos(a.yaw), z: a.z - 9 * Math.sin(a.yaw), until: g.time + 3 };
     return true;
 }

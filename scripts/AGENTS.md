@@ -83,6 +83,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   The offline
   `test-voxel-territory.mjs` accepts a positive integer of rounds per map
   and an optional team size, 8 by default or 16 for 32-actor self-play.
+  `test-voxel-territory-fieldwork.mjs` checks uninterrupted class actions, round
+  limits, the moving aircraft and drops, pressure travel, glass and crater depth.
   `test-voxel-territory-physics.mjs` verifies JavaScript parity, load transfer,
   upper-storey failure and replay, impact timing, continuous contacts,
   signed bends and articulated falls with secondary impulses. It runs

@@ -125,6 +125,13 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
             if (e.type === 'blast') bursts.push(e);
             if (e.type === 'splinter' && !reduced) shards.push(e);
             if (e.type === 'collapse' && !reduced) splinters.push(...e.panes);
+            if (e.type === 'glass' && !reduced) {
+                // A whole district can lose its windows at once. Spend the
+                // particle budget on the closest panes to the active camera.
+                const eye = s.camera ?? s.actors[s.player];
+                const distance = b => (b.tx - eye.x) ** 2 + (b.tz - eye.z) ** 2;
+                splinters.push(...e.panes.slice().sort((a, b) => distance(b) - distance(a)).slice(-8));
+            }
             if (e.cut === 'shattered' || e.cut === 'cracked') splinters.push(e);
         }
         splinters = splinters.filter((e) => t - e.time < 1.38).slice(-8);

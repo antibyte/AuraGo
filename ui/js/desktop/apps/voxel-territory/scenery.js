@@ -567,7 +567,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
             if (w.tunnel) {
                 for (const [u,,v,a,,b] of paving(w.tunnel,[x,-0.8,z,x+width,0,z+depth]))
                     B((a+u)/2, -0.4, (b+v)/2, a-u, 0.8, b-v, site.ground);
-            } else B(x + width / 2, -0.4, z + depth / 2, width, 0.8, depth, site.ground);
+            } else B(x + width / 2, -0.9, z + depth / 2, width, 1.8, depth, site.ground);
         }
     land.decor = true;
     for (let j = 0; j < 1750; j++) {

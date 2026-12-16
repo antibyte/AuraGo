@@ -120,11 +120,11 @@ export function solidEntry(a, lo, hi, x, y, z, dx, dy, dz, impact) {
     return lo;
 }
 
-// The street skin has the same extent as the paving mesh. The two
-// sacrificial courses stop above the shared tunnel ceiling.
+// The street skin has the same extent as the paving mesh. Ordinary
+// impacts remove at most two courses. Air strikes cut a stepped bowl.
 function pavement() {
     return {
-        x0: -61, x1: 61, z0: -40, z1: 40, y: -0.8, h: 0.8, serial: -1,
+        x0: -61, x1: 61, z0: -40, z1: 40, y: -1.8, h: 1.8, serial: -1,
         lining: { axis: 1, sign: 1, depth: 0.25, trim: 0.2 },
     };
 }
@@ -269,6 +269,7 @@ export function indexWindows(w, wall) {
             const pane = facadePane(w, wall, axis, row, j, damage);
             if (!pane || pane.mid + 0.565 <= low || pane.mid - 0.565 >= high) continue;
             (wall.windows ??= []).push({ mid: pane.mid, y: row.y, half: row.half - 0.125 });
+            (w.facadeGlass ??= new Map()).set(pane.id, { ...pane, axis, wall });
         }
     }
 }
@@ -284,6 +285,38 @@ export function throughWindow(a, lo, hi, x, y, z, dx, dy, dz) {
             (Math.min(y0, y1) > bar + 0.0425 || Math.max(y0, y1) < bar - 0.0425)) return true;
     }
     return false;
+}
+
+// A pressure front reaches both faces of a building. Index each opening
+// once even when the frame crosses two wall sections. Keep the same keys
+// as bullets and structural failures so the glass can only break once.
+export function burstGlass(w, p, time) {
+    const panes = [];
+    function open(id, a, c, axis, facing) {
+        if (a.gone || w.glass.get(id) >= 2) return;
+        const tx = (c[0] + c[3]) / 2, ty = (c[1] + c[4]) / 2, tz = (c[2] + c[5]) / 2;
+        if ((tx - p.x) ** 2 + (ty - p.y) ** 2 + (tz - p.z) ** 2 > 100 ** 2) return;
+        w.glass.set(id, 2);
+        applyCut(w, [...c, a.serial, 1]);
+        panes.push({ tx, ty, tz, axis, facing, time, cut: 'shattered' });
+    }
+    for (const [id, pane] of w.facadeGlass || [])
+        open(id, pane.wall, pane.bounds, pane.axis, pane.normal);
+    if (w.cathedral) for (const a of w.walls) {
+        if (!a.panes) continue;
+        for (const b of a.panes) {
+            const axis = b.axis ? 0 : 2, u = 2 - axis;
+            const mid = b.axis ? b.z : b.x, c = bounds(a);
+            c[u] = mid - b.w / 2;
+            c[u + 3] = mid + b.w / 2;
+            c[1] = b.y - b.h / 2;
+            c[4] = b.y + b.h / 2;
+            c[axis] -= 0.12;
+            c[axis + 3] += 0.12;
+            open('glass/' + b.x + '/' + b.z, a, c, axis, 1);
+        }
+    }
+    return panes;
 }
 
 function glassAt(w, a, p) {
@@ -405,6 +438,21 @@ export function chipAt(w, a, contact, axis, facing) {
 
 // Step inwards in shallow courses. Every course has a smaller footprint,
 // leaving exposed returns in the stone and a continuous load-bearing back.
+function airCrater(w, p) {
+    // Continuous cut columns, including the surface, allow collision and
+    // ray queries to use the same sparse index even in overlapping bowls.
+    const depth = w.tunnel ? 0.625 : 1.5;
+    const x = Math.round(p.x * 4) / 4, z = Math.round(p.z * 4) / 4;
+    for (let layer = 1; layer <= depth * 4 + 0.5; layer++) {
+        const r = 3.75 - (layer - 1) * 0.52, bottom = -Math.min(depth, layer * 0.25);
+        for (let j = -Math.floor(r * 2); j <= Math.floor(r * 2); j++) {
+            const span = Math.ceil(Math.sqrt(r ** 2 - (j * 0.5) ** 2) * 4) / 4;
+            if (!span) continue;
+            applyCut(w, [x - span, bottom, z + j * 0.5 - 0.25, x + span, 0.2, z + j * 0.5 + 0.25, -1, PAVING]);
+        }
+    }
+}
+
 function crater(w, a, centre, radius, kind = 2) {
     const { axis, sign, depth, trim } = a.lining;
     const b = bounds(a);
@@ -485,7 +533,7 @@ const slabs = new Set(['landing', 'loft', 'roof', 'stairs', 'base', 'spire']);
 // Through-cuts have stepped edges. They extend through the trim on both
 // faces, and through each adjoining masonry section touched by the opening.
 export function breach(w, p) {
-    const radius = { launcher: 1.88, bomb: 2.17, satchel: 1.67, support: 1.34, grenade: 0.69, mortar: 1.09, fuel: 1.56 }[p.kind];
+    const radius = { launcher: 1.88, bomb: 2.17, satchel: 1.67, support: 3.1, grenade: 0.69, mortar: 1.09, fuel: 1.56 }[p.kind];
     if (!radius) return false;
     if (w.tunnel && p.y < 0 && p.y < streetHeight(w, p.x, p.z) - 0.001) {
         const centre = [p.x, p.y, p.z];
@@ -504,7 +552,7 @@ export function breach(w, p) {
         }
     }
     let walk = false;
-    if (p.kind === 'mortar' || p.kind === 'launcher') {
+    if (p.kind === 'mortar' || p.kind === 'launcher' || p.kind === 'support') {
         const footprint = p.kind === 'launcher' ? 1.26 : radius;
         const centre = [p.x, p.y, p.z];
         const hill = w.slopes.findLast(a => p.x >= a.x0 && p.x <= a.x1 && p.z >= a.z0 && p.z <= a.z1);
@@ -513,7 +561,10 @@ export function breach(w, p) {
             const lining = { axis: 1, sign: 1, depth: 0.235, trim: 0.15 };
             crater(w, { ...hill, lining }, centre, footprint);
             walk = true;
-        } else if (p.y < 0.55) crater(w, pavement(), centre, footprint, PAVING);
+        } else if (p.y < 0.55) {
+            if (p.kind === 'support') airCrater(w, p);
+            else crater(w, pavement(), centre, footprint, PAVING);
+        }
     }
     for (const a of w.walls) {
         if (a.gone || a.solids?.length === 0) continue;

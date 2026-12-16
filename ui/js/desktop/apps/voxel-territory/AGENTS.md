@@ -105,6 +105,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `heat.js` simulates exposure, debris fires and avoidance independently of the GPU.
   `match.js` owns the match clock, formats, objectives and seeded state.
   `rules.js` owns health, hit zones, casualties, skill tracks and scoring.
+  `fieldwork.js` owns class action durations, target locks and progress snapshots.
+  `airstrike.js` owns binocular marking and aircraft and payload simulation.
+  `flyover.js` renders those snapshots on both backends. Match its high-altitude
+  fog transition to `gpu-compose.js` so descending objects blend into street mist.
   `supplies.js` owns racks, packs, revives and radio posts. `squad.js`
   owns utility decisions, sighting selection and movement. `perception.js`
   checks the view cone and listens for ground contacts. `pain.js` schedules
@@ -315,6 +319,16 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - In class modes keep the knife on 1 and the soldier mortar on 6. Share swing
   timing across first-person and world rigs. Use one fixed-step arc for the marker
   and live projectile. Preserve inventory and charge on a rejected action.
+- Hold a revive for 3.5 seconds, arming and charge defusal for seven seconds
+  and mine defusal for 2.5 seconds. Only engineers repair and defuse. Keep
+  six seconds of work per wagon and eight per tank, independent of boosts.
+  Preserve partial repair work. Start a 12-second fuse after arming.
+- Only field support can mark a visible open-air surface through binoculars.
+  Share two calls across both teams per round. Use simulation time for the
+  ten-second approach and four to six drops in a 30 m diameter. Each impact
+  checks current cover, cuts paving, bursts remaining glass within 100 m and
+  applies up to 10 m of travel with quadratic falloff over 50 m. Preserve the
+  lining above tunnels and keep depressions on the surface navigation layer.
 - A scout can take one uniform per fallen opponent in 1.8 seconds until revival
   or respawn. Record the source life and copy the name and class. Clear hostile
   targets on completion. Show the disguise to opponents and free observers.

@@ -1,11 +1,13 @@
-import { pressure, pressureRadius, slideBody } from './pressure.js';
+import { pressure, pressureRadius, airRadius, slideBody } from './pressure.js';
+import { hold, seconds } from './fieldwork.js';
+import { flightTick, flightView, requestFlight } from './airstrike.js';
 import { ignite, blastCloud } from './heat.js';
 import { atDepot, fuseSeconds, objectiveImpact } from './escort.js';
 import { exposedProps, fractureProp } from './object-damage.js';
 import { structureTick } from './collapse.js';
 import { damageLadders } from './ladder-damage.js';
 import { fell } from './timber.js';
-import { applyCut, chipAt, breach, streetHeight } from './erosion.js';
+import { applyCut, chipAt, breach, streetHeight, burstGlass } from './erosion.js';
 import { rank, clamp, dist } from './maps.js';
 import { event, points, SENSE } from './rules.js';
 import { gear, LAUNCH_INTERVAL } from './loadout.js';
@@ -24,7 +26,7 @@ const effects = {
     mortar: [5, 116],
     bomb: [7, 155],
     satchel: [5.6, 130],
-    support: [5.2, 110],
+    support: [10, 210],
     mine: [3.35, 126],
 };
 const costs = { mine: 0.5, bomb: 1, satchel: 0.75, launcher: 1, mortar: 0.6, grenade: 0, smoke: 0.5, support: 1 };
@@ -53,7 +55,7 @@ export function blast(g, p) {
         return Math.hypot(x - p.x, z - p.z, y - p.y) <= range * 0.41 && endpoint(w, p, x, y, z);
     });
     const objects = underground || p.kind === 'mine' ? [] : exposedProps(w, p, range * 0.55, endpoint);
-    const masonry = objects.length || underground || p.kind === 'launcher' || p.kind === 'mortar' || p.kind === 'fuel'
+    const masonry = objects.length || underground || p.kind === 'launcher' || p.kind === 'mortar' || p.kind === 'fuel' || p.kind === 'support'
         ? { first: w.cuts.length } : null;
     const strikes = [];
     const source = { x: p.x, y: p.y, z: p.z, radius: range, code: p.kind };
@@ -68,7 +70,7 @@ export function blast(g, p) {
         const y = b.y + height * 0.48;
         const dy = clamp(p.y, b.y, b.y + height) - p.y;
         const d = Math.hypot(b.x - p.x, b.z - p.z, dy);
-        if (d >= pressureRadius || !endpoint(w, p, b.x, y, b.z)) continue;
+        if (d >= (p.kind === 'support' ? airRadius : pressureRadius) || !endpoint(w, p, b.x, y, b.z)) continue;
         if (!b.hp) {
             slideBody(g, b, p, d);
             continue;
@@ -90,6 +92,10 @@ export function blast(g, p) {
             if (!b.pending) schedule(g, b, owner, 0.11 + 0.055 * distance);
         } else if (b.kind === 'crate') crates.push({ b, distance });
         else destroyed.push(b);
+    }
+    if (p.kind === 'support') {
+        const panes = burstGlass(w, p, g.time);
+        if (panes.length) event(g, 'glass', owner, '', { panes });
     }
     const first = w.cuts.length;
     for (const a of trees) fell(g, a, a.x - p.x, a.z - p.z);
@@ -264,7 +270,10 @@ export function activate(g, a, item = gear(a), target = null) {
     if (a.charge < cost || (item === 'grenade' && !a.grenades) || (item === 'launcher' && !a.rockets)) return false;
     const w = g.world;
     const p = { owner: a.id, team: a.team, kind: item, x: a.x, z: a.z, y: a.y + 0.11, height: 0.21 };
-    if (['mine', 'bomb', 'satchel'].includes(item)) {
+    if (item === 'support') {
+        if (!requestFlight(g, a)) return false;
+    } else if (['mine', 'bomb', 'satchel'].includes(item)) {
+        if ((item === 'mine' || item === 'bomb') && (a.role !== 2 || a.climbing || a.scan)) return false;
         if (a.vy) return false;
         const mine = item === 'mine';
         const terminal = item === 'bomb' && target === g.objective && atDepot(g, a) && a.team === g.attack;
@@ -275,7 +284,8 @@ export function activate(g, a, item = gear(a), target = null) {
         p.y = at.y;
         p.z = at.z;
         p.live = g.time + 1.4;
-        p.until = item === 'bomb' ? g.time + 5 : Infinity;
+        p.until = item === 'bomb' ? g.time + fuseSeconds : Infinity;
+        if (item === 'bomb' && !hold(g, a, 'bomb', terminal ? target : null, at)) return false;
         if (item === 'bomb' && a.team === g.attack && a.role === 2 && atDepot(g, p)) {
             if (g.devices.some(m => m.depot)) return false;
             p.depot = true;
@@ -301,7 +311,7 @@ export function activate(g, a, item = gear(a), target = null) {
     if (item !== 'smoke') a.disguise = 0;
     a.charge = Math.max(0, a.charge - cost);
     event(g, item === 'launcher' || item === 'mortar' ? 'launch' : 'skill', a, item);
-    if (a.human && !a.launcherOnly && item !== 'mortar' && item !== 'satchel' && item !== 'mine') a.slot = 3;
+    if (a.human && !a.launcherOnly && !['mortar', 'satchel', 'mine', 'support'].includes(item)) a.slot = 3;
     return true;
 }
 // A fixed animation curve in normalized game time. The preview and the
@@ -382,20 +392,6 @@ export function previewLanding(g, a, kind, pitch) {
 function land(g, p) {
     if (p.kind === 'smoke') {
         g.world.smoke.push({ x: p.x, y: p.y + 1.2, z: p.z, born: g.time, until: g.time + 10, radius: 0.4 });
-    } else if (p.kind === 'support') {
-        if (trace(g.world, p.x, p.y, p.z, 0, 1, 0, 30) < 30) return;
-        for (const [i, x] of [-3, 0, 3].entries()) {
-            const y = 25 - trace(g.world, p.x + x, 25, p.z, 0, -1, 0, 25) + 0.2;
-            g.devices.push({
-                x: p.x + x,
-                y,
-                z: p.z,
-                owner: p.owner,
-                kind: p.kind,
-                team: p.team,
-                until: g.time + 2 + i * 0.45,
-            });
-        }
     } else blast(g, p);
 }
 function advance(g, p, dt, preview = false) {
@@ -439,13 +435,14 @@ function inOptics(a, m, d, forward) {
 // Scan only what lies inside the binocular view. An unconfirmed contact
 // never reaches another player's snapshot or the squad's route choices.
 function inspect(g, a, dt) {
-    const engineer = a.role === 2 && (a.human ? a.slot === 5 && a.using : !a.target);
+    const engineer = a.role === 2 && !a.task && !a.climbing && !a.shock?.topple &&
+        (a.human ? a.slot === 5 && a.using : !a.target || a.job === 'disarm' || a.scan > 0);
     const scout = a.role === 4 && !a.climbing && (a.human ? a.slot === 7 : !a.target && a.job !== 'uniform');
     let at = null,
         score = Infinity;
     if (engineer || scout) {
         for (const m of g.devices) {
-            if (m.team === a.team || m.kind === 'support') continue;
+            if (m.team === a.team || m.until <= g.time) continue;
             const d = dist(m, a);
             if (engineer) {
                 if (d > 1.8 || Math.abs(m.y - a.y) > 0.9 || (m.kind === 'mine' && !known(a, m))) continue;
@@ -473,7 +470,8 @@ function inspect(g, a, dt) {
             return;
         }
     }
-    a.scan = Math.min(1, a.scan + dt / (engineer ? 1.05 : a.human ? 0.72 : 1.15));
+    const duration = engineer ? (at.kind === 'mine' ? seconds.mine : seconds.defuse) : a.human ? 0.72 : 1.15;
+    a.scan = Math.min(1, a.scan + dt / duration);
     if (a.scan < 0.999) return;
     if (engineer) g.devices.splice(g.devices.indexOf(at), 1);
     else {
@@ -486,6 +484,7 @@ function inspect(g, a, dt) {
     event(g, 'skill', a, engineer ? 'tool' : 'spot');
 }
 export function equipmentTick(g, dt) {
+    if (g.flights?.length) flightTick(g, blast);
     if (g.world.reactions.length) reactions(g);
     for (let i = g.shells.length - 1; i >= 0; i--) if (advance(g, g.shells[i], dt)) g.shells.splice(i, 1);
     structureTick(g);
@@ -549,6 +548,7 @@ export function equipmentView(g, a) {
     }
     return {
         devices,
+        ...flightView(g, a),
         arc: a.hp && a.role === 0 && a.slot === 6 && !g.botsOnly ? arcPreview(g.world, a) : null,
         mineCount: count,
         placement,

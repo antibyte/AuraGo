@@ -50,6 +50,8 @@ export function joinWave(g, a) {
 }
 
 export function incapacitate(g, b, attacker, head) {
+    b.task = b.focusMine = null;
+    b.scan = 0;
     b.hp = 0;
     if (!b.shock?.topple) b.fall = { from: b.hitYaw, speed: b.speed, vy: b.vy, using: b.using };
     b.response = b.pain = null;

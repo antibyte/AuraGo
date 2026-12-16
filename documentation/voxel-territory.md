@@ -35,9 +35,9 @@ Attackers must complete all three objectives before time expires. Defenders win 
 
 Stay within 4.5 metres of the tank on the attacking side. One living escort with a clear path to the hull is enough. If you leave, the tank waits. The wide tunnel carries the vehicle through the ridge. A narrower passage connects to it and exits above ground on the same side of the depot wall.
 
-Defenders can stop the tank with Panzerfaust or mortar damage. An attacking engineer can hold **F** alongside the disabled tank to repair it. The repair takes 4.5 seconds and retains partial progress. The tank opens the gate automatically at the end of the road and stays there as cover.
+Defenders can stop the tank with Panzerfaust or mortar damage. An attacking engineer can hold **F** alongside the disabled tank to repair it. The repair takes eight seconds and retains partial progress. The tank opens the gate automatically at the end of the road and stays there as cover.
 
-Take an engineer to the yellow marker between the fuel tanks. With a full charge, hold **F** to plant the explosive. Defending engineers can disarm it during the six-second countdown. A successful detonation destroys both reservoirs. In the two elimination modes the gate starts open and there is no escort.
+Take an engineer to the yellow marker between the fuel tanks. With a full charge, hold **F** for seven seconds to arm the charge. Defending engineers have a 12-second countdown in which to complete a seven-second defusal. A successful detonation destroys both reservoirs. In the two elimination modes the gate starts open and there is no escort.
 
 ## Watch a match
 
@@ -120,12 +120,16 @@ The numbers in the class panel select items. Left click activates the selected i
 | Soldier | Heavy machine gun | Launcher | Mortar | Binoculars after the first battle sense upgrade |
 | Medic | Compact automatic | Syringe | Medipack | Binoculars after the first battle sense upgrade |
 | Engineer | Carbine | Tools | Timed charge | Mine |
-| Field support | Compact automatic | Air support | Ammo pack | Binoculars |
+| Field support | Compact automatic | Binoculars | Ammo pack | Binoculars and air support |
 | Scout | Scoped rifle | Smoke | Remote charge, then trigger | Binoculars |
 
 All five classes carry a knife on **1**. The first-person swing and the animation on another player share a clock. A swing consumes no ammunition. Only a nearby character in front of you can be hit, and solid cover stops the swing.
 
 In class-based modes, soldiers start with three mortar rounds. Select **6** to see a gold landing marker and its distance. The marker follows the same arc as the in-game projectile, including intervening scenery. The HUD reports a blocked path if the arc cannot start. A launch costs 60% of the class bar before upgrades.
+
+As field support, press **B** or **5** for binoculars. Point at a visible surface under open sky and click. The HUD shows the distance, calls remaining and time to arrival. Both sides share two calls per round, including bots. A new stopwatch leg resets the count. An invalid target costs nothing.
+
+The aircraft reaches the drop zone ten seconds after marking. Four to six bombs fall across a 30-metre circle. Each impact breaks all remaining window panes within 100 metres. The pressure wave extends 50 metres in the open. On level ground, the maximum throw of ten metres falls to 2.5 metres at 25 metres. Walls can block the wave. Street craters reach 1.5 metres deep, or 0.625 metres above underground passages to preserve the tunnel lining.
 
 Every district has worn tracks, broken stretches of paving with exposed soil and grassy verges. Their colours also appear on the map. With the engineer's **7** selected, look down to see the placement brackets. Green means the position is available. Red means the surface, space or charge prevents placement. Stone, intact paving, stairs and upper storeys stay hard. A rejected click preserves your charge. Each team can have ten active mines.
 
@@ -215,9 +219,9 @@ A revive keeps the current class and equipment. Regular deployment restores the 
 
 Each site has five supply racks and two additional first-aid bags. Follow the green crosses and amber bars on the map. Walk over a pack to use it. It stays there if the relevant supplies are already full. Rack slots replenish independently after eight seconds, loose bags after eighteen. A dropped bag remains for thirty seconds. Both teams and the carrier may collect it. Walls and floors block collection.
 
-- Medics select **6** and click to drop a pack worth 20 health points. Select **5** and click near a fallen teammate to spend a syringe. A regular revive restores half the player's ordinary health. Medics start with ten syringes. The revival radio line plays only when you revive someone or receive a revive, at most once every 35 seconds.
+- Medics select **6** and click to drop a pack worth 20 health points. Select **5** and hold the left button for 3.5 seconds beside a fallen teammate. Releasing early or losing contact saves the syringe and resets progress. A regular revive restores half the player's ordinary health. Medics start with ten syringes. The revival radio line plays only when you revive someone or receive a revive, at most once every 35 seconds.
 - Support selects **6** and clicks to drop ammunition. A pack adds one primary magazine, sidearm ammunition and one grenade up to each limit. It replenishes a medic's syringe stock by one and both of the soldier's special ammunition reserves by one each. Both types of bag need half a power bar to deploy. Each spends 25% of a full bar before upgrades.
-- Engineers select **5** and hold the left button to build a command post or repair a stopped transport. A working post speeds up class recharge for its team. Enemy engineers and scouts can disable it. Defenders can interrupt an escort. Repairs resume the existing route.
+- Engineers select **5** and hold the left button to build a command post or repair a stopped transport. A working post speeds up class recharge for its team. Enemy engineers and scouts can disable it. Defenders can interrupt an escort. Only engineers can repair and defuse. Repairs take six seconds for a wagon and eight for a tank. With **5**, hold the left button for 2.5 seconds to clear a known mine or seven seconds for a charge. To arm a timed charge, select **6** and hold the left button for seven seconds. The 12-second countdown starts when arming finishes.
 - Scouts have smoke on **5**. The cloud expands, billows and clears ten seconds after impact. It blocks bot vision even at close range. You can still collect supplies inside it. All graphics presets show volumetric smoke.
 - To take a uniform as a scout, stay beside a fallen opponent and hold **F** or **Enter** for 1.8 seconds. You can do this during the revival window and until the opponent returns. Only one scout can take each uniform. Enemies see the fallen player's name, team colours and class outfit. Your teammates still see you. You keep your own skills and equipment.
 - Firing, using offensive explosives or going down ends the disguise. A knife swing or smoke cloud preserves it. Enemy scouts can expose a disguise with **X** or a click in binocular view (**B**). They need a clear view of the disguised character in front of them. A successful reveal marks the character for four seconds. Bot scouts check their field of view automatically.

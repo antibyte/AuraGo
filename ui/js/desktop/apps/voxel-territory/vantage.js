@@ -1,5 +1,6 @@
 import { dist, clamp } from './maps.js';
 import { visible, clear, floorAt } from './world.js';
+import { seconds } from './fieldwork.js';
 import { known } from './devices.js';
 
 // Choose an actual platform edge or window with a view onto this stage.
@@ -131,16 +132,18 @@ export function platformStep(a, dt) {
 }
 export function avoid(g, a, dx, dz) {
     for (const m of g.devices) {
-        if ((m.kind === 'support' || m.kind === 'bomb') && Math.abs(m.y - a.y) < 2.5) {
+        if (m.kind === 'bomb' && Math.abs(m.y - a.y) < 2.5) {
             const d = dist(m, a);
+            if (m.team !== a.team && a.role === 2 && a.job === 'disarm' &&
+                m.until - g.time > (1 - a.scan) * seconds.defuse + d / 4) continue;
             if (
                 d > 0.01 &&
-                d < (m.kind === 'bomb' ? 7.3 : 5.5) &&
+                d < 7.3 &&
                 (m.team === a.team || visible(g.world, a, { ...m, height: 0.24 }))
             ) {
                 const x = (a.x - m.x) / d,
                     z = (a.z - m.z) / d;
-                const edge = m.kind === 'bomb' ? 7.3 : 5.5;
+                const edge = 7.3;
                 const change = Math.max(0, Math.min(5, (edge - 0.55 - d) * 9) - dx * x - dz * z);
                 dx += x * change;
                 dz += z * change;

@@ -1,0 +1,182 @@
+import assert from 'node:assert/strict';
+import { revive } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
+import { createMatch, snapshot, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { activate, equipmentTick } from '../ui/js/desktop/apps/voxel-territory/devices.js';
+import { pressure, pressureStep } from '../ui/js/desktop/apps/voxel-territory/pressure.js';
+import { airTarget, aircraft } from '../ui/js/desktop/apps/voxel-territory/airstrike.js';
+import { flyover } from '../ui/js/desktop/apps/voxel-territory/flyover.js';
+import { burstGlass, breach, streetHeight } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
+import { trace, floorAt } from '../ui/js/desktop/apps/voxel-territory/world.js';
+import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
+import { Scene, Box3, Vector3 } from 'three';
+
+// Advance only the medic in fixtures that exercise an unrelated system.
+export function completeRevive(g, medic) {
+    const start = g.time;
+    for (let frame = 0; frame < 105; frame++) {
+        g.time = start + frame / 30;
+        assert.equal(revive(g, medic), false, 'revive completed early');
+    }
+    g.time = start + 3.5;
+    g.tick = Math.round(g.time * 120);
+    return revive(g, medic);
+}
+
+function fixture(role, index = 0, teamSize = 8) {
+    const g = createMatch({ role, index, teamSize });
+    const a = g.actors[g.player];
+    for (const other of g.actors) if (a !== other) other.hp = other.down = other.respawn = 0;
+    Object.assign(a, { x: -56, y: 0, z: 0, yaw: 0, pitch: -0.15, shield: 0 });
+    return [g, a];
+}
+
+function work() {
+    const [g, a] = fixture(1);
+    const b = Object.assign(g.actors[2], { down: 30, x: -55, y: 0, z: 0 });
+    step(g, { slot: 5, shoot: true });
+    for (let i = 0; i < 180; i++) step(g, { shoot: true });
+    assert.equal(snapshot(g).actors[a.id].work.left, 2);
+    step(g);
+    assert.equal(a.task, null);
+    for (let i = 0; i < 420; i++) step(g, { shoot: true });
+    assert.equal(a.syringes, 10);
+    assert.equal(b.hp, 0);
+    step(g, { shoot: true });
+    assert.ok(b.hp && a.syringes === 9);
+    assert.equal(activate(g, a, 'bomb'), false);
+
+    const [h, e] = fixture(2);
+    const run = (n, input) => { for (let j = 0; j < n; j++) step(h, input); };
+    run(501, { slot: 6, shoot: true });
+    step(h, { slot: 3 });
+    assert.ok(!e.task && !h.devices.length && e.charge === 1);
+    run(840, { slot: 6, shoot: true });
+    assert.equal(h.devices.length, 0);
+    step(h, { shoot: true });
+    const device = h.devices[0];
+    assert.ok(device && device.until === h.time + 12);
+    device.team = 1 - e.team;
+    e.role = 4;
+    run(120, { slot: 5, use: true });
+    assert.equal(e.scan, 0);
+    e.role = 2;
+    run(120, { use: true });
+    assert.ok(e.scan > 0);
+    step(h);
+    assert.equal(e.scan, 0);
+    run(830, { use: true });
+    assert.ok(h.devices.length);
+    run(12, { use: true });
+    assert.ok(!h.devices.length);
+}
+
+function windowsAndGround() {
+    let cathedral = false;
+    for (const [index] of sites.entries()) {
+        const [g] = fixture(3, index), w = g.world;
+        const p = { x: -53, y: 0.1, z: -28 };
+        const panes = burstGlass(w, p, 1);
+        assert.ok(panes.length);
+        for (const [id, pane] of w.facadeGlass) {
+            const c = pane.bounds;
+            const d = Math.hypot((c[0]+c[3])/2-p.x, (c[1]+c[4])/2-p.y, (c[2]+c[5])/2-p.z);
+            assert.equal(w.glass.get(id) === 2, d <= 100, 'glass distance on ' + index);
+        }
+        assert.equal(burstGlass(w, p, 2).length, 0);
+        burstGlass(w, { x: 0, y: 1, z: 0 }, 3);
+        if (w.cathedral) {
+            cathedral = true;
+            for (const b of w.cathedral.windows) assert.equal(w.glass.get('glass/' + b.x + '/' + b.z), 2);
+        }
+        assert.equal(burstGlass(w, { x: 0, y: 1, z: 0 }, 4).length, 0);
+        const x = -54, z = 0;
+        breach(w, { kind: 'support', x, y: 0.09, z });
+        const bottom = streetHeight(w, x, z);
+        assert.ok(bottom <= (w.tunnel ? -0.625 : -1.5));
+        assert.ok(streetHeight(w, x + 3.6, z) > bottom);
+        assert.equal(floorAt(w, x, z, bottom), bottom);
+        assert.ok(Math.abs(trace(w, x, 0.5, z, 0, -1, 0, 4) - (0.5 - bottom)) < 0.01);
+    }
+    assert.ok(cathedral);
+}
+
+function wave() {
+    for (const distance of [0, 1, 10, 25, 40, 49.9]) {
+        const [g, a] = fixture(3);
+        if (!distance) a.x = -46;
+        const x = a.x;
+        pressure(g, a, a, { kind: 'support', x: x - distance, z: 0 }, 10, 210, distance);
+        for (let j = 1; a.shock && j < 360; j++) {
+            g.time = j / 120;
+            pressureStep(g, a);
+        }
+        assert.ok(!a.shock);
+        assert.ok(Math.abs(Math.abs(a.x - x) - 10 * (1 - distance / 50) ** 2) < 0.003, 'flight distance ' + distance);
+    }
+}
+
+function sortie(size) {
+    const [g, a] = fixture(3, 0, size);
+    assert.equal(activate(g, a, 'support'), false);
+    step(g, { slot: 9 });
+    assert.ok(airTarget(g.world, a));
+    a.role = 4;
+    assert.equal(activate(g, a, 'support'), false);
+    a.role = 3;
+    a.pitch = 1.1;
+    step(g, { shoot: true });
+    assert.equal(g.strikesUsed, 0);
+    a.pitch = -0.15;
+    const preview = snapshot(g).airMark;
+    step(g, { shoot: true });
+    const f = g.flights[0];
+    assert.equal(f.arrival - g.time, 10);
+    assert.ok(!g.shells.length && f.bombs.length >= 4 && f.bombs.length <= 6);
+    assert.equal(snapshot(g).remainingCalls, 1);
+    const scene = new Scene(), planes = flyover(scene);
+    planes(snapshot(g), f.arrival - 6, false);
+    assert.equal(scene.children.length, 0);
+    for (const b of f.bombs) {
+        assert.ok(Math.hypot(b.tx - preview.x, b.tz - preview.z) <= 15.001);
+        const at = aircraft(f, b.drop);
+        assert.equal(at.x, b.x);
+        assert.equal(at.z, b.z);
+        assert.ok(b.y < at.y);
+    }
+    for (let i = -1; i < 150; i++) {
+        g.time = f.arrival + i / 30;
+        equipmentTick(g, 1 / 30);
+        const view = snapshot(g);
+        planes(view, g.time, false);
+        if (i === -1) assert.equal(view.flights[0].bombs.length, 0);
+        if (i === 0) {
+            assert.equal(view.flights[0].bombs.length, 1);
+            const extent = new Box3().setFromObject(scene.children[0]).getSize(new Vector3());
+            assert.ok(extent.length() > 19 && extent.y > 2);
+        }
+        if (i === 17) assert.ok(view.flights[0].bombs[0].y < 32);
+    }
+    assert.ok(f.bombs.every(b => b.spent));
+    assert.ok(g.world.glass.size > 0);
+    g.time = f.arrival + 8;
+    equipmentTick(g, 1 / 30);
+    planes(snapshot(g), g.time, false);
+    assert.ok(!g.flights.length && scene.children.every(o => !o.visible));
+    const other = g.actors[size + 3];
+    Object.assign(other, { x: -56, z: 0, y: 0, hp: 100, human: true, slot: 7, pitch: -0.15, yaw: 0, charge: 1 });
+    assert.ok(activate(g, other, 'support'));
+    other.charge = 1;
+    other.next = 0;
+    assert.equal(activate(g, other, 'support'), false);
+    assert.equal(other.charge, 1);
+    assert.equal(snapshot(g).remainingCalls, 0);
+}
+
+export function checkFieldwork() {
+    work();
+    windowsAndGround();
+    wave();
+    sortie(8);
+    sortie(16);
+    console.log('Timed work, strike quotas, aircraft, pressure, glass and crater checks passed');
+}

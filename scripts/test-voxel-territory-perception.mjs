@@ -1,7 +1,7 @@
+import { completeRevive } from './test-voxel-territory-fieldwork.mjs';
 import assert from 'node:assert/strict';
 import { createMatch, ability, move, step, snapshot } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { incapacitate } from '../ui/js/desktop/apps/voxel-territory/rules.js';
-import { revive } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
 import { painTick } from '../ui/js/desktop/apps/voxel-territory/pain.js';
 import { think, steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
 import { groundStep, inView, seesEnemy } from '../ui/js/desktop/apps/voxel-territory/perception.js';
@@ -216,7 +216,7 @@ function callsForHelp() {
         if (reason === 'move') b.x += 1;
         if (reason === 'revive') {
             const medic = Object.assign(g.actors[9], { hp: 100, x: b.x, y: 0, z: 1 });
-            assert.ok(revive(g, medic));
+            assert.ok(completeRevive(g, medic));
             assert.equal(b.pain, null);
         }
         steer(g, a, 1 / 30);

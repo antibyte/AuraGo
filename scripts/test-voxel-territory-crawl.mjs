@@ -1,9 +1,9 @@
+import { completeRevive } from './test-voxel-territory-fieldwork.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { createMatch, snapshot, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { incapacitate, joinWave } from '../ui/js/desktop/apps/voxel-territory/rules.js';
-import { revive } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
 import { placeConvoy } from '../ui/js/desktop/apps/voxel-territory/convoy.js';
 import { slideBody } from '../ui/js/desktop/apps/voxel-territory/pressure.js';
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
@@ -79,9 +79,10 @@ function travel() {
     assert.ok(!start.fall.crawl && !start.crawlAt);
     crawlTick(check, a);
     assert.ok(!a.crawlAt && a.fall.crawl.stop < c.stop);
-    assert.ok(revive(g, medic));
+    const beforeAid = g.time;
+    assert.ok(completeRevive(g, medic));
     assert.ok(a.hp && !a.fall && !a.down && !a.crawlAt);
-    assert.ok(c.stop > g.time && c.end > c.stop);
+    assert.ok(c.stop > beforeAid && c.end > c.stop);
 }
 
 // Measure the voxel surface. A rotated bounding box extends beyond the

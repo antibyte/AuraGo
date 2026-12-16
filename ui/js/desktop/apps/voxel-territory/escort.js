@@ -3,11 +3,12 @@ import { event, points } from './rules.js';
 import { trace, rebuild } from './world.js';
 import { ignite } from './heat.js';
 import { vessels } from './frostpass.js';
+import { seconds } from './fieldwork.js';
 
 export const escortRadius = 4.5;
 export const repairRadius = 3.65;
 export const plantRadius = 3;
-export const fuseSeconds = 6;
+export const fuseSeconds = 12;
 export const hullStrength = 100;
 
 export function startLeg(o, previous) {
@@ -79,12 +80,13 @@ export function escortStep(g, dt, blast) {
         if (a.team !== g.attack || !a.hp || a.climbing || Math.abs(a.y) > 0.65 ||
             dist(a, o) > escortRadius || hullContact(g.world, a, a.y + a.height * 0.6) === false) continue;
         escort = a;
-        if (a.role === 2 && a.using && dist(a, o) <= repairRadius) engineer = a;
+        if (a.role === 2 && a.using && !a.task && !a.scan && dist(a, o) <= repairRadius) engineer = a;
     }
     o.working = !!escort;
     if (o.broken) {
+        o.worker = engineer?.id;
         if (!engineer) return false;
-        o.service = Math.min(1, o.service + dt / 4.5);
+        o.service = Math.min(1, o.service + dt / seconds.tank + 1e-12);
         o.integrity = Math.round(o.service * hullStrength);
         if (o.service >= 1) {
             o.broken = false;
@@ -97,7 +99,7 @@ export function escortStep(g, dt, blast) {
     if (!escort) return false;
     const [tx, tz] = o.path[o.part];
     const dx = tx - o.x, dz = tz - o.z, left = Math.hypot(dx, dz);
-    const delta = Math.min(left, dt * 0.32);
+    const delta = Math.min(left, dt * 0.6);
     o.yaw += clamp(wrap(Math.atan2(dz, dx) - o.yaw), -dt * 0.9, dt * 0.9);
     o.travel += delta;
     o.odometer += delta;
@@ -142,17 +144,17 @@ export function depotStep(g, dt, activate, blast) {
     }
     o.fuse = 0;
     const engineer = g.actors.find(a => a.team === g.attack && a.hp && a.role === 2 &&
-        a.using && !a.climbing && Math.abs(a.y) < 0.6 && dist(o, a) <= plantRadius);
+        a.using && !a.climbing && !a.scan && (!a.task || a.task.target === o) &&
+        Math.abs(a.y) < 0.6 && dist(o, a) <= plantRadius);
     o.working = !!engineer;
     if (!engineer || o.planter !== engineer.id || o.life !== engineer.life) o.arm = 0;
     if (engineer) {
         o.planter = engineer.id;
         o.life = engineer.life;
-        o.arm = Math.min(1, o.arm + dt / 3.2);
-        if (o.arm >= 1 && activate(g, engineer, 'bomb', o)) {
+        if (activate(g, engineer, 'bomb', o)) {
             o.arm = 0;
             points(g, engineer, 5);
-        }
+        } else o.arm = engineer.task ? 1 - (engineer.task.until - g.time) / seconds.bomb : 0;
     }
     g.progress = o.arm * 0.5;
     return false;

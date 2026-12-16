@@ -2,7 +2,7 @@ import { pressureStep } from './pressure.js';
 import { crawlTick } from './crawl.js';
 import { kernel } from './physics.js';
 import { teamSizeOf, missionMinutes, roles, STEP, rank, random, clamp, dist, wrap, spawns, arena, PANZER_SECONDS } from './maps.js';
-import { makeWorld, rebuild, nearest, point, floorAt, sweep, clear, trace, visible, withinReach } from './world.js';
+import { makeWorld, rebuild, nearest, point, floorAt, sweep, clear, trace, visible, withinReach, onStreet } from './world.js';
 import { placeConvoy, separateConvoy } from './convoy.js';
 import { startLeg, escortStep, depotStep } from './escort.js';
 import { changeUniform, expose } from './scouting.js';
@@ -27,6 +27,7 @@ import {
     incapacitate,
 } from './rules.js';
 import { provisions, collect, dropPack, revive, supplyAlly, postTick } from './supplies.js';
+import { seconds, workView } from './fieldwork.js';
 
 import { climbAccess, approach } from './landscape.js';
 import { ladderLayout } from './rungs.js';
@@ -75,6 +76,8 @@ export function createMatch({
         baseSpawn: false,
         ...provisions(index),
         devices: [],
+        flights: [],
+        strikesUsed: 0,
         shells: [],
         stage: 0,
         progress: 0,
@@ -240,6 +243,7 @@ function spawn(g, a) {
         memory: null,
         lookUntil: 0,
         using: false,
+        task: null,
         footPhase: 0.5,
         listen: null,
         listenAfter: 0,
@@ -464,7 +468,7 @@ export function ability(g, a) {
     if (a.launcherOnly || a.skillAt > g.time || a.hp <= 0) return false;
     if (r === 1 || r === 3) {
         if (!a.human) return supplyAlly(g, a);
-        if (r === 1 && revive(g, a)) return true;
+        if (r === 1 && (revive(g, a) || a.task)) return true;
         return dropPack(g, a);
     }
     const cost = rank(a.xp[r]) >= (r === 2 ? 3 : 2) ? 0.32 : 0.48;
@@ -609,7 +613,7 @@ function control(g, p, c) {
         return;
     }
     if (c.slot) {
-        const request = c.slot === 7 && p.role === 2 ? 10 : c.slot === 9 ? 7 : c.slot;
+        const request = c.slot === 7 && p.role === 2 ? 10 : c.slot === 9 || (c.slot === 5 && p.role === 3) ? 7 : c.slot;
         if (request === 5 && p.role === 1 && p.slot === 5 && rank(p.xp[1]) >= 4) p.slot = 8;
         else if (slots(p.role, p.xp).includes(request)) {
             if (p.slot !== request) p.reload = 0;
@@ -624,9 +628,10 @@ function control(g, p, c) {
             fire(g, p, (c.zoom ? 0.002 : 0.009) * (p.prone ? 0.45 : c.duck ? 0.7 : 1));
         else if (p.slot === 7) {
             if (p.role === 4) ability(g, p);
+            if (p.role === 3) activate(g, p, 'support');
         } else if (
             p.slot === 4 ||
-            (p.slot === 5 && [0, 3, 4].includes(p.role)) ||
+            (p.slot === 5 && [0, 4].includes(p.role)) ||
             (p.slot === 6 && [0, 2, 4].includes(p.role)) ||
             p.slot === 10
         )
@@ -650,15 +655,17 @@ function serviceVehicle(g, o, dt) {
         (a) =>
             a.hp &&
             a.using &&
+            !a.task && !a.scan && !a.climbing &&
             Math.abs(a.y) < 1 &&
             dist(a, o) < 3 &&
             (o.broken ? a.team === g.attack && a.role === 2 : a.team !== g.attack && (a.role === 4 || a.role === 2)),
     );
+    o.worker = worker?.id;
     if (!worker) {
         if (!o.broken) o.service = Math.max(0, (o.service || 0) - dt / 3);
         return !!o.broken;
     }
-    o.service = (o.service || 0) + (dt * (worker.boost > g.time ? 1.8 : 1)) / (o.broken ? 5 : 3);
+    o.service = (o.service || 0) + (o.broken ? dt / seconds.wagon : dt * (worker.boost > g.time ? 1.8 : 1) / 3);
     if (o.service >= 1) {
         o.broken = !o.broken;
         o.service = 0;
@@ -676,7 +683,7 @@ function objectiveTick(g, dt) {
         flagForce = 0,
         work = 0;
     for (const a of g.actors) {
-        if (!a.hp || a.y < -0.3) continue;
+        if (!a.hp || (a.y < -0.3 && !onStreet(g.world, a))) continue;
         if ((a.x - flag[0]) ** 2 + (a.z - flag[1]) ** 2 < 16) flagForce += a.team === g.attack ? 1 : -1;
         if ((a.x - o.x) ** 2 + (a.z - o.z) ** 2 > 4.5 ** 2 || a.y > 2.6) continue;
         if (a.team !== g.attack) {
@@ -701,7 +708,7 @@ function objectiveTick(g, dt) {
     o.working = work > 0;
     const power = clamp((work > 0 ? Math.sqrt(work) : 0) / (1 + enemies * 0.8), 0, 1.8);
     // Each site's objective clock accounts for travel time and contested work.
-    const pacing = [9.4, 8.15, 8.5, 9.1, 8.55, 11.25][g.index];
+    const pacing = [5.05, 4.75, 4.0, 5.35, 4.05, 7.05][g.index];
     if (g.world.pass) {
         if (!(o.tank ? escortStep(g, dt, blast) : depotStep(g, dt, activate, blast))) return;
         g.progress = 1;
@@ -736,7 +743,8 @@ function objectiveTick(g, dt) {
     }
     if (g.progress < 1) return;
     for (const a of g.actors)
-        if (a.team === g.attack && a.hp && a.y >= -0.3 && dist(a, o) < 6) points(g, a, 10, a.role === 2 ? 2 : SENSE);
+        if (a.team === g.attack && a.hp && (a.y >= -0.3 || onStreet(g.world, a)) && dist(a, o) < 6)
+            points(g, a, 10, a.role === 2 ? 2 : SENSE);
     if (g.stage === 2) finish(g, g.attack);
     else {
         event(g, 'radio', g.actors[g.player], g.team === g.attack ? 'done' : 'lost');
@@ -797,7 +805,11 @@ export function step(g, c = {}) {
             a.reload = Math.max(0, a.reload - dt);
             if (a.reload === 0) finishReload(a);
         }
-        if (a.human) control(g, a, c);
+        if (a.human) {
+            control(g, a, c);
+            if (a.task && (a.task.target === g.objective ? !a.using : a.task.last !== g.time)) a.task = null;
+            if (a.role === 2 && (!a.using || a.slot !== 5)) { a.scan = 0; a.focusMine = null; }
+        }
         else {
             if (g.tick % 24 === a.id % 24) think(g, a);
             steer(g, a, dt);
@@ -894,6 +906,7 @@ export function snapshot(g, cutOffset = 0) {
         braced: a.braced,
         mark: a.mark,
         using: a.using,
+        work: workView(g, a),
         life: a.life,
     }));
     return {

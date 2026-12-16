@@ -1,10 +1,10 @@
+import { completeRevive } from './test-voxel-territory-fieldwork.mjs';
 import assert from 'node:assert/strict';
 import { breach, streetHeight } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
 import { createMatch } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { dist } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { think, steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
 import { cover } from '../ui/js/desktop/apps/voxel-territory/teamplay.js';
-import { revive } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
 import { checkGroups } from './test-voxel-territory-groups.mjs';
 import { checkPerception } from './test-voxel-territory-perception.mjs';
 import { nearest, point, rebuild, trace, visible } from '../ui/js/desktop/apps/voxel-territory/world.js';
@@ -188,7 +188,7 @@ function freshStart() {
     assert.ok(a.plan && a.pair && a.memory);
     Object.assign(a, { hp: 0, down: g.time + 30, strideX: 3, strideZ: -2 });
     medic.skillAt = 0;
-    assert.ok(revive(g, medic));
+    assert.ok(completeRevive(g, medic));
     assert.ok(!a.plan && !a.pair && !a.memory && !a.prone);
     assert.equal(Math.hypot(a.strideX, a.strideZ), 0);
     think(g, medic);

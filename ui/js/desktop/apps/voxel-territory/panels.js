@@ -53,8 +53,8 @@ function kitText(role, tr, details = false) {
         '2 ' + tr('pistol'),
         '3 ' + tr(primary[role].key),
         '4 ' + tr('grenade'),
-        details && role === 1 ? '' : details && role === 3 ? '5 ' + tr('support') : specialties(role, tr, true),
-        role === 4 ? 'B ' + tr('spot') : '',
+        details && role === 1 ? '' : specialties(role, tr, true),
+        role === 4 ? 'B ' + tr('spot') : role === 3 ? 'B ' + tr('support') : '',
     ]
         .filter(Boolean)
         .join(' · ');
@@ -856,6 +856,15 @@ export function createHud(root, tr, opts) {
         if (a.hp && item === 'mortar' && !a.shells) action = tr('ammo') + '  ×0';
         if (a.hp && s.spotted && !a.scan) action = '⚑  ' + tr('mineMarked');
         if (a.hp && a.exposedUntil > s.time) action = tr('exposed');
+        if (a.hp && a.role === 3 && a.slot === 7) {
+            const charge = costFor('support', rank(s.xp[3]));
+            const target = a.charge < charge ? tr('charge') + ' ≥ ' + Math.ceil(charge * 100) + '%' :
+                s.airMark ? '◉  ' + Math.round(dist(a, s.airMark)) + ' m' : tr('blocked');
+            action = tr('support') + '  ' + s.remainingCalls + '/2' + (s.remainingCalls ? '  ·  ' + target : '');
+        }
+        const flight = s.flights?.find(f => f.owner === a.id && f.arrival > s.time);
+        if (flight) action = '✈  ' + tr('support') + '   ' + Math.ceil(flight.arrival - s.time) + ' s';
+        if (a.work) action = tr(a.work.kind) + '   ' + (Math.ceil(a.work.left * 10) / 10).toFixed(1) + ' s';
         write('notice', self.hp ? action : '');
         if (watching) write('guide', survival || panzer ? '' : key('classes') + '  ' + tr('classes'));
         // Cull tags in screen space before ray tests. Leave the objective,
