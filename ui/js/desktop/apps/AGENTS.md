@@ -1104,8 +1104,10 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   feedback only.
 - `renderWav` in `synth-studio-audio.js` creates voices one second at a time while the
   offline context is suspended (`planRender`, `renderInSlices`). A voice is planned
-  complete in its slice, including bend, modulation and release, because
-  `releaseVoice` cancels the decay ramp behind the note end. Automation and audio
+  complete in its slice, including bend, modulation and release. That is simple and
+  keeps a render independent of where the slices fall. `releaseVoice` ends the running
+  ramp with `linearRampToValueAtTime(held, at)`; a bare cancel holds the level the ramp
+  started from. Automation and audio
   or speech clips stay up front: a stereo source switches the pan law of its
   bus. The fallback without `suspend()` must give the same samples. Verify with
   `node scripts/test-synth-studio-audio.mjs` and `TestDesktopSynthStudioAudioBrowser`.

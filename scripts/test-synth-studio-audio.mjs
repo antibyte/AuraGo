@@ -188,6 +188,51 @@ const releasedState=audioSandbox.SynthStudioVoices.makeTrackState();releasedStat
 audioSandbox.SynthStudioVoices.applyController({},releasedState,null,{},'bend',1,2.1);
 assert.equal(detune.events.length,0,'a new scene does not bend a previous release tail');
 
+// A release must not change the note before its end. The evaluator replays FakeParam events like the Web Audio timeline:
+// a cancel removes every event from its time on, a set steps, a ramp is linear from the previous event.
+const paramAt=(events,time,initial=1)=>{
+  let line=[];
+  for(const event of events){
+    if(event[0]==='cancel')line=line.filter(entry=>entry[2]<event[1]);
+    else line.push(event);
+  }
+  line=line.map((entry,order)=>({entry,order})).sort((a,b)=>a.entry[2]-b.entry[2]||a.order-b.order).map(item=>item.entry);
+  let value=initial,previous={value:initial,time:0};
+  for(const [kind,target,at] of line){
+    if(time<at)return kind==='ramp'?previous.value+(target-previous.value)*(time-previous.time)/(at-previous.time):value;
+    value=target;previous={value:target,time:at};
+  }
+  return value;
+};
+// One envelope with the four events createVoice writes: set 0, ramp to peak, set peak after the hold, ramp to peak*sustain.
+const envelopeVoice=()=>{
+  const gain={gain:new FakeParam()},op={s:.2},peak=1,attack=.3,hold=.1,decay=1;
+  gain.gain.setValueAtTime(0,0);gain.gain.linearRampToValueAtTime(peak,attack);
+  gain.gain.setValueAtTime(peak,attack+hold);gain.gain.linearRampToValueAtTime(peak*op.s,attack+hold+decay);
+  return {sources:[],envelopes:[{gain,op,peak,attack,hold,decay,release:.1}],releaseSeconds:.1,startTime:0,endTime:Infinity};
+};
+const envelopeParam=voice=>voice.envelopes[0].gain.gain;
+const unreleased=envelopeVoice();
+for(const [phase,end] of [['attack',.2],['hold',.35],['decay',.7],['sustain',1.6]]){
+  const voice=envelopeVoice();
+  audioSandbox.SynthStudioVoices.releaseVoice(voice,end);
+  const events=envelopeParam(voice).events;
+  for(const fraction of [.05,.3,.6,.9,.999]){
+    const time=end*fraction;
+    assert.ok(Math.abs(paramAt(events,time)-paramAt(envelopeParam(unreleased).events,time))<.005,'a note ending in the '+phase+' follows its unreleased envelope at '+time.toFixed(3)+' s');
+  }
+  assert.ok(Math.abs(paramAt(events,end-1e-6)-paramAt(events,end))<.01,'a note ending in the '+phase+' has no step at its end');
+  assert.ok(Math.abs(paramAt(events,end+.1))<1e-6,'a note ending in the '+phase+' is silent after its release');
+}
+const atStart=envelopeVoice();
+audioSandbox.SynthStudioVoices.releaseVoice(atStart,0);
+assert.ok([0,.05,.1].every(time=>Math.abs(paramAt(envelopeParam(atStart).events,time))<1e-9),'a release at the start time stays silent instead of ramping from the default gain');
+const shortened=envelopeVoice();
+audioSandbox.SynthStudioVoices.releaseVoice(shortened,.9);
+audioSandbox.SynthStudioVoices.releaseVoice(shortened,.5);
+for(const time of [.1,.3,.45,.499])assert.ok(Math.abs(paramAt(envelopeParam(shortened).events,time)-paramAt(envelopeParam(unreleased).events,time))<.005,'an earlier second release keeps the original line up to the new end at '+time+' s');
+assert.ok(Math.abs(paramAt(envelopeParam(shortened).events,.6))<1e-6,'an earlier second release ends at the new end plus the release');
+
 // The offline render creates the voices of a long song one slice (a second) at a time while the context is suspended.
 // SlicingOfflineContext stops at every registered suspend time, like a browser; a subclass without suspend() is Firefox.
 const offlineContexts = [];
@@ -253,7 +298,7 @@ assert.ok(noteSources(sliced).length > 200, 'the slicing project makes a few hun
 // A vibrato oscillator (5.4 Hz) is created with its voice but starts when the modulation arrives, which can be seconds later.
 for (const source of noteSources(sliced).filter(source => source.frequency?.value !== 5.4)) {
   assert.ok(source.startAt !== null && source.createdAt <= source.startAt && source.startAt - source.createdAt <= 2.2, 'a source is created at most 2.2 s before it starts (created ' + source.createdAt + ', starts ' + source.startAt + ')');
-  assert.equal(source.stopPlannedAt, source.createdAt, 'the release of a voice is planned in the slice that creates it, a later release would change its decay');
+  assert.equal(source.stopPlannedAt, source.createdAt, 'the release of a voice is planned in the slice that creates it: a voice carries everything up to its release, so the render does not depend on where the slices fall');
 }
 assert.ok(noteSources(upFront).some(source => source.startAt - source.createdAt > 30), 'without suspend() every voice is created up front, so the slicing check discriminates');
 assert.equal(clipSource(sliced).createdAt, 0, 'an audio clip is connected from the start: a stereo source switches the pan law of its bus');

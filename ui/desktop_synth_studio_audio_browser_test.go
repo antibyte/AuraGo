@@ -156,6 +156,26 @@ func TestDesktopSynthStudioAudioBrowser(t *testing.T) {
  let slicedPeak=0,slicedWorst=0;for(let i=0;i<slicedPCM.samples.length;i++){slicedPeak=Math.max(slicedPeak,Math.abs(slicedPCM.samples[i]));slicedWorst=Math.max(slicedWorst,Math.abs(slicedPCM.samples[i]-upFrontPCM.samples[i]))}
  check(slicedPCM.samples.length===upFrontPCM.samples.length&&slicedPeak>1000&&slicedWorst<=16,'the sliced render equals a render that creates every voice up front (peak '+slicedPeak+', largest difference '+slicedWorst+' LSB)');
 
+ // A note sounds the same until its end, however long it is: the release must not flatten the running attack or decay.
+ const presetList=SynthStudioPresets.presets.filter(p=>p.patch);
+ const untilEnd={'long decay':{preset:presetList.find(p=>p.category==='keys'&&p.patch.decay>=.6&&p.patch.sustain<.1),attack:.01},'slow attack':{preset:presetList.find(p=>p.id==='lead-saw'),attack:.8}};
+ const renderNote=async(entry,duration)=>{const project=makeProject(entry.preset.id,[{id:'n',pitch:60,start:0,duration,velocity:.8}]);project.tracks[0].params.attack=entry.attack;return readPCM(await SynthStudioAudio.renderWav(project))};
+ for(const [name,entry] of Object.entries(untilEnd)){
+  const preset=entry.preset,short=await renderNote(entry,480),long=await renderNote(entry,2880);
+  let peak=0,worst=0;for(let i=0;i<Math.floor(.49*44100)*2;i++){peak=Math.max(peak,Math.abs(short.samples[i]));worst=Math.max(worst,Math.abs(short.samples[i]-long.samples[i]))}
+  check(peak>1000&&worst<=16,'a 0.5 s note ('+name+', '+preset.id+') sounds like the 3 s note until its end (peak '+peak+', largest difference '+worst+' LSB)');
+ }
+ // Live: the release is planned 0.12 s before the note end instead of up front.
+ const liveVoice=async early=>{
+  const context=new OfflineAudioContext(2,44100,44100),mix=SynthStudioVoices.makeMix(context,{}),track=makeProject(untilEnd['long decay'].preset.id,[]).tracks[0];
+  const bus=SynthStudioVoices.createTrackBus(context,mix,track),voice=SynthStudioVoices.createVoice(context,mix,bus,SynthStudioVoices.makeTrackState(),track,60,.8,0,SynthStudioVoices.operatorsFor(track,60));
+  if(early)SynthStudioVoices.releaseVoice(voice,.5);else context.suspend(.38).then(()=>{SynthStudioVoices.releaseVoice(voice,.5);context.resume()});
+  return (await context.startRendering()).getChannelData(0);
+ };
+ const liveEarly=await liveVoice(true),liveLate=await liveVoice(false);
+ let liveWorst=0,livePeak=0;for(let i=0;i<liveEarly.length;i++){livePeak=Math.max(livePeak,Math.abs(liveEarly[i]));liveWorst=Math.max(liveWorst,Math.abs(liveEarly[i]-liveLate[i]))}
+ check(livePeak>0.03&&liveWorst<0.001,'a release planned 0.12 s ahead gives the same render as one planned up front (peak '+livePeak+', largest difference '+liveWorst+')');
+
  const sustained=makeProject('lead-saw',[{id:'sustain',pitch:60,start:0,duration:48,velocity:0.9}]);
  sustained.tracks[0].clips[0].length=240;
  sustained.tracks[0].clips[0].controllers=[{tick:0,type:'sustain',value:1}];

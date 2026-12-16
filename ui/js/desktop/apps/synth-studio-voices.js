@@ -828,7 +828,9 @@
       const age = Math.max(0, at - voice.startTime);
       const held = envelopeLevel(envelope.op, envelope.peak, age, envelope.attack, envelope.hold, envelope.decay);
       envelope.gain.gain.cancelScheduledValues(at);
-      envelope.gain.gain.setValueAtTime(held, at);
+      // The running attack or decay ramp ends on its own line at the note end. Cancelling alone would hold the level it started from.
+      if (age > 0) envelope.gain.gain.linearRampToValueAtTime(held, at);
+      else envelope.gain.gain.setValueAtTime(held, at);
       envelope.gain.gain.linearRampToValueAtTime(0, at + tail);
     }
     voice.endTime = at + tail + 0.04;

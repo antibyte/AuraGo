@@ -1158,8 +1158,8 @@
 
   // Splits the sorted schedule into `steady` events, which act on nodes that live for the whole render (automation,
   // audio clips), and `moments`, which create short-lived nodes (voices, metronome clicks). A voice carries
-  // everything that happens to it, because releaseVoice() cancels the envelope ramps behind the note end: a release
-  // planned after the voice began to sound would change its decay.
+  // everything that happens to it up to its release. That is simple and keeps a render independent of where the
+  // slices fall.
   function planRender(schedule, anySolo, startTick, secPerTick) {
     const steady = [], moments = [], open = new Map(), states = new Map();
     const stateOf = track => {
