@@ -15891,7 +15891,7 @@
   "synthStudio.rs_dict_failed": "Das englische Wörterbuch konnte nicht geladen werden. Englische Wörter nutzen stattdessen die Ausspracheregeln.",
   "synthStudio.rs_de_failed": "Die deutschen Regeln konnten nicht geladen werden. Deutscher Text nutzt stattdessen die englischen Regeln.",
   "synthStudio.rs_chip_unavailable": "{chip} ist nicht verfügbar, weil sein ROM nicht geladen werden konnte.",
-  "synthStudio.mode_speech": "Sprache",
+  "synthStudio.mode_speech": "Speech",
   "synthStudio.shortcuts_speech": "Esc: Stopp · Z–M / Q–P: singen · Leertaste: Sprechen/Stopp · Alt+1–9: Bereiche",
   "synthStudio.rs_target_free": "Freier Text",
   "synthStudio.rs_target_clip": "Bearbeitung: {track} · {clip}",

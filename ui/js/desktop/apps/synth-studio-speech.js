@@ -102,8 +102,8 @@
       const presets = PRESETS.map(p => '<option value="' + esc(p.id) + '">' + esc(tr('rs_preset_' + p.id.replace(/-/g, '_'))) + '</option>').join('');
       return '<div class="ss-rs" data-rs-state="loading" data-rs-chip="' + esc(voice.chip) + '" data-rs-target="free" data-rs-peak="0">'
         + '<header class="ss-rs-target"><span class="ss-rs-target-text" data-rs-target-text></span>'
+        + '<span class="ss-rs-status" data-rs-status role="status" aria-live="polite"></span>'
         + '<button type="button" class="ss-rs-btn" data-rs-new-track>' + esc(tr('rs_new_track')) + '</button></header>'
-        + '<p class="ss-rs-status" data-rs-status role="status" aria-live="polite"></p>'
         + '<div class="ss-rs-chips" role="radiogroup" aria-label="' + esc(tr('rs_chip_pick')) + '" data-rs-chips>' + V.chipCards(esc, tr, voice.chip, null) + '</div>'
         + '<div class="ss-rs-text"><h3 class="ss-rs-label">' + esc(tr('rs_text')) + '</h3>'
         + '<textarea data-rs-text maxlength="' + TEXT_MAX + '" rows="3" spellcheck="false" aria-label="' + esc(tr('rs_text')) + '" placeholder="' + esc(tr('rs_text_placeholder')) + '"></textarea>'
@@ -266,7 +266,8 @@
         if (ok) b.removeAttribute('title');
         else b.title = tr('rs_chip_unavailable', { chip: tr('rs_chip_' + id) });
       });
-      if (doc.activeElement !== textEl && textEl.value !== src.text) textEl.value = src.text;
+      // A focused text area keeps what is being typed (pending); otherwise it follows the project, also after an undo.
+      if (textEl.value !== src.text && (doc.activeElement !== textEl || !pending)) textEl.value = src.text;
       textEl.readOnly = locked;
       panel.querySelectorAll('[data-rs-lang]').forEach(b => {
         b.setAttribute('aria-pressed', String(b.dataset.rsLang === src.lang));
@@ -727,6 +728,12 @@
     };
     keysEl.addEventListener('pointerup', lift, { signal: sig });
     keysEl.addEventListener('pointercancel', lift, { signal: sig });
+
+    // A7: the printed key letters follow the real keyboard layout when the browser can tell it (errors ignored).
+    try {
+      const kb = win.navigator && win.navigator.keyboard;
+      if (kb && typeof kb.getLayoutMap === 'function') Promise.resolve(kb.getLayoutMap()).then(map => { if (!disposed) K.applyLayout(keysEl, map); }).catch(() => {});
+    } catch (_) { /* no layout map */ }
 
     if (o.signal && typeof o.signal.addEventListener === 'function') o.signal.addEventListener('abort', dispose, { once: true });
     return { activate, stop, isPlaying, refresh, liveSource, flush: flushText, dispose };

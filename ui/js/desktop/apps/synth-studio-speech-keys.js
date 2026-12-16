@@ -40,6 +40,25 @@
     return code ? code.replace(/^Key|^Digit/, '') : '';
   }
 
+  // A7: the codes are physical keys, so the printed letters follow the real layout (navigator.keyboard.getLayoutMap()).
+  // A key without an entry in the map keeps its label.
+  function layoutLabel(map, code) {
+    let v;
+    try { v = map && typeof map.get === 'function' ? map.get(code) : undefined; } catch (_) { v = undefined; }
+    return typeof v === 'string' && v.length > 0 && v.length <= 2 ? v.toUpperCase() : '';
+  }
+
+  function applyLayout(container, map) {
+    if (!container || typeof container.querySelectorAll !== 'function') return;
+    container.querySelectorAll('[data-rs-key]').forEach(b => {
+      const midi = Number(b.dataset.rsKey), ch = layoutLabel(map, KEY_CODES[midi]);
+      if (!ch) return;
+      const span = b.querySelector('span');
+      if (span) span.textContent = ch;
+      b.title = noteName(midi) + ' (' + ch + ')';
+    });
+  }
+
   // True when a key press belongs to a text field (as in SID).
   function typing(t) {
     if (!t || !t.tagName) return false;
@@ -61,5 +80,5 @@
     return out + '</div>';
   }
 
-  return { BASE, FIRST, LAST, CODES, KEY_CODES, noteForCode, isBlack, noteName, labelFor, typing, keyboardMarkup };
+  return { BASE, FIRST, LAST, CODES, KEY_CODES, noteForCode, isBlack, noteName, labelFor, layoutLabel, applyLayout, typing, keyboardMarkup };
 });

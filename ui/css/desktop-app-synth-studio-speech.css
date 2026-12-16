@@ -49,38 +49,46 @@
 .ss-rs { position: relative; display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; padding: 8px 10px 10px; color: var(--ss-ink); font-family: var(--ss-label-font); }
 .ss-rs [hidden] { display: none !important; }
 .ss-rs-target, .ss-rs-chips, .ss-rs-text, .ss-rs-strip-wrap, .ss-rs-knobs, .ss-rs-transport, .ss-rs-keys-wrap { border-radius: 9px; background: var(--ss-screws), var(--ss-card); border: 1px solid var(--ss-card-border); box-shadow: var(--ss-edge); }
-.ss-rs-label { margin: 0 0 6px; font: 600 10px/1 var(--ss-label-font); letter-spacing: .12em; text-transform: uppercase; color: var(--ss-ink-soft); }
+.ss-rs-label { margin: 0 0 6px; padding-left: 9px; font: 600 10px/1 var(--ss-label-font); letter-spacing: .12em; text-transform: uppercase; color: var(--ss-ink-soft); }
 
-.ss-rs-target { display: flex; align-items: center; gap: 10px; padding: 7px 10px; }
-.ss-rs-target-text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 12px var(--ss-mono-font); color: var(--ss-phosphor); text-shadow: 0 0 6px var(--ss-phosphor-glow); }
+/* Specificity: .ss-app button (0,1,1) and .ss-app button:hover:not(:disabled) (0,3,1) in desktop-app-synth-studio.css would win over plain
+   .ss-rs-* rules, so every button rule of the tab starts with .ss-app .ss-rs (A1). */
+.ss-rs-target { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 7px 10px; }
+.ss-rs-target-text { flex: 1; min-width: 0; padding-left: 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 12px var(--ss-mono-font); color: var(--ss-phosphor); text-shadow: 0 0 6px var(--ss-phosphor-glow); }
 .ss-rs[data-rs-target="clip"] .ss-rs-target-text { color: var(--ss-amber); text-shadow: none; }
-.ss-rs-status { margin: 0; padding: 0 4px; font-size: 12px; color: var(--ss-ink-soft); }
+.ss-rs-status { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; color: var(--ss-ink-soft); }
 .ss-rs-status:empty { display: none; }
 .ss-rs[data-rs-state="error"] .ss-rs-status { color: var(--ss-red); }
 .ss-rs[data-rs-state="loading"] .ss-rs-status::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 8px; border-radius: 50%; background: var(--ss-amber); animation: ss-blink 1s steps(2) infinite; }
 
-:is(.ss-rs-btn, .ss-rs-lang > button) {
+.ss-app .ss-rs :is(.ss-rs-btn, .ss-rs-lang > button) {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 28px; padding: 0 10px;
   font: 600 11px/1 var(--ss-label-font); letter-spacing: .06em; text-transform: uppercase; color: var(--ss-ink);
   border: 1px solid var(--ss-rim); border-radius: var(--ss-key-radius); background: var(--ss-key); box-shadow: var(--ss-key-shadow); cursor: pointer;
 }
-:is(.ss-rs-btn, .ss-rs-lang > button, .ss-rs-chip, .ss-rs-unit):hover:not(:disabled) { background: var(--ss-key-hover); }
-:is(.ss-rs-btn, .ss-rs-lang > button, .ss-rs-chip, .ss-rs-unit):active:not(:disabled) { background: var(--ss-key-pressed); box-shadow: none; }
-:is(.ss-rs-btn, .ss-rs-lang > button, .ss-rs-chip, .ss-rs-key):disabled { opacity: .45; cursor: default; }
-.ss-rs-btn.is-primary { background: var(--ss-primary-grad); box-shadow: var(--ss-primary-shadow); color: #04110e; }
-.ss-rs-btn.is-primary[aria-pressed="true"] { box-shadow: var(--ss-primary-shadow), 0 0 12px var(--ss-phosphor-glow); }
-.ss-rs :is(button, input, select, textarea):focus-visible { outline: 2px solid var(--ss-phosphor); outline-offset: 2px; }
+.ss-app .ss-rs :is(.ss-rs-btn:not(.is-primary), .ss-rs-lang > button, .ss-rs-chip, .ss-rs-unit):hover:not(:disabled):not([aria-pressed="true"]):not(.is-error) { background: var(--ss-key-hover); }
+.ss-app .ss-rs :is(.ss-rs-btn:not(.is-primary), .ss-rs-lang > button, .ss-rs-chip, .ss-rs-unit):active:not(:disabled):not([aria-pressed="true"]):not(.is-error) { background: var(--ss-key-pressed); box-shadow: none; }
+.ss-app .ss-rs :is(.ss-rs-btn, .ss-rs-lang > button, .ss-rs-chip, .ss-rs-key):disabled { opacity: .45; cursor: default; }
+.ss-app .ss-rs .ss-rs-btn.is-primary { background: var(--ss-primary-grad); box-shadow: var(--ss-primary-shadow); color: #04110e; }
+.ss-app .ss-rs .ss-rs-btn.is-primary:hover:not(:disabled) { background: var(--ss-primary-grad); filter: brightness(1.1); }
+.ss-app .ss-rs .ss-rs-btn.is-primary[aria-pressed="true"] { box-shadow: var(--ss-primary-shadow), 0 0 12px var(--ss-phosphor-glow); }
+.ss-app .ss-rs :is(button, input, select, textarea):focus-visible { outline: 2px solid var(--ss-phosphor); outline-offset: 2px; }
 
 .ss-rs-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 8px; }
-.ss-rs-chip { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 76px; padding: 12px 8px 8px; color: var(--ss-ink); border: 1px solid var(--ss-rim); border-radius: 7px; background: var(--ss-key); box-shadow: var(--ss-key-shadow); cursor: pointer; }
-.ss-rs-chip[aria-pressed="true"] { background: var(--ss-key-sel); color: var(--ss-phosphor); border-color: color-mix(in srgb, var(--ss-phosphor) 45%, var(--ss-rim)); }
-.ss-rs-led { position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: #13301d; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .6); }
+.ss-app .ss-rs .ss-rs-chip { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 76px; padding: 12px 8px 8px; color: var(--ss-ink); border: 1px solid var(--ss-rim); border-radius: 7px; background: var(--ss-key); box-shadow: var(--ss-key-shadow); cursor: pointer; }
+.ss-app .ss-rs .ss-rs-chip[aria-pressed="true"] { background: var(--ss-key-sel); color: var(--ss-phosphor); border-color: color-mix(in srgb, var(--ss-phosphor) 45%, var(--ss-rim)); }
+.ss-rs-led { pointer-events: none; position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: #13301d; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .6); }
 .ss-rs-chip[aria-pressed="true"] .ss-rs-led { background: var(--ss-green); box-shadow: 0 0 8px var(--ss-green); }
-.ss-rs-chip-art { position: relative; width: 66px; height: 22px; margin: 4px 0; border-radius: 3px; background: linear-gradient(180deg, #2b2e34, #141619); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 1px 2px rgba(0, 0, 0, .6); }
+/* The decorations never take a click: the pins are pseudo-elements of the art (A3). The IC is a lighter grey body with a notch at the
+   left and the part number printed on it (A5). */
+.ss-rs-chip-art { pointer-events: none; position: relative; display: flex; align-items: center; justify-content: center; width: 78px; height: 24px; margin: 4px 0; border-radius: 3px;
+  background: radial-gradient(circle at 0 50%, #0e1013 0 4px, #6a707c 4px 5px, transparent 5.5px), linear-gradient(180deg, #5b616d, #3b3f48);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -1px 0 rgba(0, 0, 0, .35), 0 1px 2px rgba(0, 0, 0, .6); }
+.ss-rs-chip-part { pointer-events: none; padding-left: 5px; font: 600 8px/1 var(--ss-mono-font); letter-spacing: .05em; color: #e3e7ee; text-shadow: 0 1px 0 rgba(0, 0, 0, .5); white-space: nowrap; }
 .ss-rs-chip-art::before, .ss-rs-chip-art::after { content: ''; position: absolute; left: 4px; right: 4px; height: 4px; background: repeating-linear-gradient(90deg, #b9bcc2 0 3px, transparent 3px 7px); }
 .ss-rs-chip-art::before { top: -4px; }
 .ss-rs-chip-art::after { bottom: -4px; }
-.ss-rs-chip-name { font: 600 11px/1.25 var(--ss-label-font); letter-spacing: .04em; text-align: center; }
+.ss-rs-chip-name { pointer-events: none; font: 600 11px/1.25 var(--ss-label-font); letter-spacing: .04em; text-align: center; }
 
 .ss-rs-text { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding: 8px 10px; }
 .ss-rs-text > .ss-rs-label { grid-column: 1 / -1; }
@@ -88,25 +96,25 @@
 .ss-rs-text textarea::placeholder { color: var(--ss-ink-faint); }
 .ss-rs-text-side { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
 .ss-rs-lang { display: inline-flex; }
-.ss-rs-lang > button { flex: 1; border-radius: 0; }
-.ss-rs-lang > button:first-child { border-radius: var(--ss-key-radius) 0 0 var(--ss-key-radius); }
-.ss-rs-lang > button:last-child { border-radius: 0 var(--ss-key-radius) var(--ss-key-radius) 0; }
-.ss-rs-lang > button[aria-pressed="true"] { background: var(--ss-key-sel); color: var(--ss-phosphor); }
-.ss-rs-text select, .ss-rs-phones input { min-width: 0; height: 28px; padding: 0 6px; border-radius: 5px; border: 1px solid var(--ss-cut); background: var(--ss-well-bg); color: var(--ss-phosphor); font: 12px var(--ss-mono-font); }
+.ss-app .ss-rs .ss-rs-lang > button { flex: 1; border-radius: 0; }
+.ss-app .ss-rs .ss-rs-lang > button:first-child { border-radius: var(--ss-key-radius) 0 0 var(--ss-key-radius); }
+.ss-app .ss-rs .ss-rs-lang > button:last-child { border-radius: 0 var(--ss-key-radius) var(--ss-key-radius) 0; }
+.ss-app .ss-rs .ss-rs-lang > button[aria-pressed="true"] { background: var(--ss-key-sel); color: var(--ss-phosphor); }
+.ss-app .ss-rs .ss-rs-text select, .ss-app .ss-rs .ss-rs-phones input { min-width: 0; height: 28px; padding: 0 6px; border-radius: 5px; border: 1px solid var(--ss-cut); background: var(--ss-well-bg); color: var(--ss-phosphor); font: 12px var(--ss-mono-font); }
 
 .ss-rs-strip-wrap { padding: 8px 10px; }
 .ss-rs-strip { display: flex; flex-wrap: wrap; gap: 6px; min-height: 44px; padding: 6px; border-radius: 6px; background: var(--ss-screen); border: 1px solid var(--ss-cut); }
-.ss-rs-unit { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 4px 7px; border: 1px solid var(--ss-rim); border-radius: 5px; background: var(--ss-key); color: var(--ss-ink); font: 12px var(--ss-label-font); cursor: pointer; }
-.ss-rs-unit.is-caret { border-color: var(--ss-phosphor); box-shadow: 0 0 0 1px var(--ss-phosphor); }
-.ss-rs-unit.is-error { border-color: var(--ss-red); color: var(--ss-red); background: color-mix(in srgb, var(--ss-red) 14%, var(--ss-key)); }
+.ss-app .ss-rs .ss-rs-unit { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 4px 7px; border: 1px solid var(--ss-rim); border-radius: 5px; background: var(--ss-key); color: var(--ss-ink); font: 12px var(--ss-label-font); cursor: pointer; }
+.ss-app .ss-rs .ss-rs-unit.is-caret { border-color: var(--ss-phosphor); box-shadow: 0 0 0 1px var(--ss-phosphor); }
+.ss-app .ss-rs .ss-rs-unit.is-error { border-color: var(--ss-red); color: var(--ss-red); background: color-mix(in srgb, var(--ss-red) 14%, var(--ss-key)); }
 .ss-rs-word { font-weight: 600; }
 .ss-rs-syls { display: inline-flex; flex-wrap: wrap; gap: 3px; }
 .ss-rs-syl { padding: 1px 4px; border-radius: 3px; background: var(--ss-well-bg); color: var(--ss-phosphor); font: 10px/1.3 var(--ss-mono-font); }
 .ss-rs-unit.is-error .ss-rs-syl { color: var(--ss-red); }
 .ss-rs-phones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
-.ss-rs-phones > .ss-rs-label { flex-basis: 100%; margin: 0; }
-.ss-rs-phones input { flex: 1 1 220px; text-transform: uppercase; }
-.ss-rs-phones input[aria-invalid="true"] { border-color: var(--ss-red); }
+.ss-rs-phones > .ss-rs-label { flex-basis: 100%; margin: 0; padding-left: 0; }
+.ss-app .ss-rs .ss-rs-phones input { flex: 1 1 220px; text-transform: uppercase; }
+.ss-app .ss-rs .ss-rs-phones input[aria-invalid="true"] { border-color: var(--ss-red); }
 .ss-rs-phones-error { flex-basis: 100%; font-size: 12px; color: var(--ss-red); }
 .ss-rs-phones-error:empty { display: none; }
 
@@ -119,10 +127,12 @@
 
 .ss-rs-keys-wrap { padding: 8px 10px; }
 .ss-rs-keys { display: flex; height: 96px; user-select: none; touch-action: none; }
-.ss-rs-key { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 6px; border: 1px solid #2a2a2a; border-radius: 0 0 5px 5px; background: linear-gradient(180deg, #f3f0e7, #d8d3c5); color: #555; font: 600 10px/1 var(--ss-mono-font); cursor: pointer; }
-.ss-rs-key.is-black { z-index: 1; flex: 0 0 3.4%; height: 60%; margin: 0 -1.7%; border-color: #000; background: linear-gradient(180deg, #2d2d2d, #0d0d0d); color: #bbb; }
-.ss-rs-key.is-down { background: var(--ss-phosphor); color: #04110e; }
-.ss-rs-key.is-black.is-down { background: color-mix(in srgb, var(--ss-phosphor) 70%, #000); }
+/* --rs-key-bg keeps the key colour through the hover rule of the base stylesheet. */
+.ss-app .ss-rs .ss-rs-key { --rs-key-bg: linear-gradient(180deg, #f3f0e7, #d8d3c5); position: relative; flex: 1 1 0; min-width: 0; min-height: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 6px; border: 1px solid #2a2a2a; border-radius: 0 0 5px 5px; background: var(--rs-key-bg); box-shadow: none; color: #555; font: 600 10px/1 var(--ss-mono-font); letter-spacing: 0; text-transform: none; cursor: pointer; }
+.ss-app .ss-rs .ss-rs-key.is-black { --rs-key-bg: linear-gradient(180deg, #2d2d2d, #0d0d0d); z-index: 1; flex: 0 0 3.4%; height: 60%; margin: 0 -1.7%; border-color: #000; color: #bbb; }
+.ss-app .ss-rs .ss-rs-key:hover:not(:disabled) { background: var(--rs-key-bg); filter: brightness(1.06); }
+.ss-app .ss-rs .ss-rs-key.is-down, .ss-app .ss-rs .ss-rs-key.is-down:hover:not(:disabled) { --rs-key-bg: var(--ss-phosphor); color: #04110e; filter: none; }
+.ss-app .ss-rs .ss-rs-key.is-black.is-down, .ss-app .ss-rs .ss-rs-key.is-black.is-down:hover:not(:disabled) { --rs-key-bg: color-mix(in srgb, var(--ss-phosphor) 70%, #000); }
 
 .ss-rs-clipbar [data-rs-clip-open] { margin-left: auto; min-height: 24px; padding: 0 8px; font: 600 10px/1 var(--ss-label-font); letter-spacing: .06em; text-transform: uppercase; color: var(--ss-ink); border: 1px solid var(--ss-rim); border-radius: var(--ss-key-radius); background: var(--ss-key); box-shadow: var(--ss-key-shadow); cursor: pointer; }
 .ss-rs-clipbar [data-rs-clip-open]:hover:not(:disabled) { background: var(--ss-key-hover); }

@@ -3469,7 +3469,9 @@ async function p5I18n(d) {
       for (const ph of ['{track}', '{clip}', '{word}', '{phone}']) {
         if (en['synthStudio.' + k].includes(ph)) assert.ok(v.includes(ph), loc + ' keeps ' + ph + ' in ' + k);
       }
-      if (loc !== 'en') assert.notEqual(v, en['synthStudio.' + k], loc + ' translates ' + k);
+      // A6: "Speech" is the tab's name in German too ("Sprache" reads like a language setting).
+      if (loc !== 'en' && !(loc === 'de' && k === 'mode_speech')) assert.notEqual(v, en['synthStudio.' + k], loc + ' translates ' + k);
+      if (loc === 'de' && k === 'mode_speech') assert.equal(v, 'Speech', 'de names the tab Speech');
     }
     for (const k of SHORTCUTS) assert.match(dict['synthStudio.' + k], alt(9), loc + ' ' + k + ' says Alt+1-9');
     for (const [k, v] of Object.entries(dict)) {
@@ -3477,6 +3479,59 @@ async function p5I18n(d) {
     }
   }
   console.log('    p5I18n ok');
+}
+
+// Fixes A1 to A7 of the first look in the browser: CSS specificity, status in the target bar, pointer-events, part numbers, key layout.
+async function p5Fixes(d) {
+  const { assert, umd, esc, read } = d;
+  const css = read('ui/css/desktop-app-synth-studio-speech.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [...css.matchAll(/(^|\n|\})\s*([^{}@\/][^{}]*)\{/g)].map(m => m[2].trim());
+  // A1: every rule of the Speech tab that styles a button class starts with .ss-app .ss-rs (beats .ss-app button and its hover rule).
+  const BUTTON = /\.ss-rs-(btn|chip|unit|key|lang\s*>\s*button)(?![-\w])/;
+  const plan5 = rules.slice(rules.findIndex(r => r.startsWith('.ss-app[data-mode=speech]')));
+  const buttonRules = plan5.filter(r => BUTTON.test(r) && !r.includes('.ss-rs-clipbar'));
+  assert.ok(buttonRules.length >= 20, 'the button rules are found: ' + buttonRules.length);
+  for (const r of buttonRules) {
+    for (const part of r.split(/,(?![^(]*\))/)) {
+      if (BUTTON.test(part.trim().split(/\s+(?![>])/).pop())) assert.ok(part.trim().startsWith('.ss-app .ss-rs'), 'button rule keeps its specificity: ' + part.trim().slice(0, 70));
+    }
+  }
+  // A3: the decorations of the chip card are never the target of a click.
+  for (const cls of ['.ss-rs-chip-art', '.ss-rs-led', '.ss-rs-chip-name', '.ss-rs-chip-part']) {
+    const rule = rules.findIndex(r => r === cls);
+    assert.ok(rule >= 0, cls + ' has a rule');
+    assert.match(css.slice(css.indexOf(cls + ' {')).split('}')[0], /pointer-events:\s*none/, cls + ' has pointer-events: none');
+  }
+  // A2: the status sits inside the target bar, not in a row of its own.
+  const source = read('ui/js/desktop/apps/synth-studio-speech.js');
+  const header = source.slice(source.indexOf('<header class="ss-rs-target">'), source.indexOf('</header>'));
+  assert.ok(header.includes('data-rs-status') && header.includes('role="status"'), 'the status is a role=status element in the target bar');
+  assert.ok(header.indexOf('data-rs-target-text') < header.indexOf('data-rs-status') && header.indexOf('data-rs-status') < header.indexOf('data-rs-new-track'), 'status between the text and the button');
+  assert.ok(!/<p class="ss-rs-status"/.test(source), 'no status row of its own');
+  assert.match(css, /\.ss-rs-target \{[^}]*min-height: \d+px/, 'the target bar has a fixed minimum height');
+  // A5: the printed part numbers.
+  const Voice = umd('ui/js/desktop/apps/synth-studio-speech-voice.js');
+  const cards = Voice.chipCards(esc, k => k, 'al2', null);
+  for (const [chip, part] of [['ti99', 'CD2501E'], ['sc01', 'SC-01A'], ['al2', 'SP0256A-AL2']]) {
+    assert.equal(Voice.PARTS[chip], part);
+    assert.ok(cards.includes('<span class="ss-rs-chip-part">' + part + '</span>'), 'card prints ' + part);
+  }
+  assert.ok(/ss-rs-chip-art" aria-hidden="true"/.test(cards), 'the art is aria-hidden');
+  // A7: labels of the real layout (QWERTZ: the physical KeyZ prints Y, KeyY prints Z); no entry keeps the label.
+  const K = umd('ui/js/desktop/apps/synth-studio-speech-keys.js');
+  const mk = (midi, text) => ({ dataset: { rsKey: String(midi) }, title: '', span: { textContent: text }, querySelector() { return this.span; } });
+  const keys = [mk(48, 'Z'), mk(49, 'S'), mk(69, 'Y'), mk(61, '2')];
+  const box = { querySelectorAll: () => keys };
+  K.applyLayout(box, new Map([['KeyZ', 'y'], ['KeyY', 'z'], ['Digit2', '"']]));
+  assert.deepEqual(keys.map(b => b.span.textContent), ['Y', 'S', 'Z', '"'], 'KeyS has no entry and keeps its label');
+  assert.equal(keys[0].title, 'C3 (Y)');
+  assert.equal(keys[1].title, '', 'an unchanged key keeps its title');
+  K.applyLayout(box, null);
+  K.applyLayout(null, new Map());
+  assert.equal(K.layoutLabel({ get() { throw new Error('x'); } }, 'KeyZ'), '', 'a throwing map is ignored');
+  assert.equal(K.layoutLabel(new Map([['KeyZ', 'ABC']]), 'KeyZ'), '', 'a long value is no key label');
+  assert.match(source, /getLayoutMap/, 'the panel asks for the layout map');
+  console.log('    p5Fixes ok');
 }
 
 async function p5Panel() {
@@ -3493,6 +3548,7 @@ async function p5Panel() {
   await p5Wiring(d);
   await p5Bundle(d);
   await p5I18n(d);
+  await p5Fixes(d);
   console.log('  p5Panel ok');
 }
 

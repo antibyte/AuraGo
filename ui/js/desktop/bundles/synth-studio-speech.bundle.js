@@ -22,6 +22,8 @@
     { key: 'clock', label: 'rs_clock', min: -12, max: 12, step: 1 }
   ];
   const TIMES = String.fromCodePoint(0xd7);
+  // The printed part numbers of the three chips: proper names, never translated.
+  const PARTS = { ti99: 'CD2501E', sc01: 'SC-01A', al2: 'SP0256A-AL2' };
 
   function num(value, min, max, fallback) {
     return typeof value === 'number' && Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
@@ -57,7 +59,7 @@
       const on = id === current, ok = !available || available[id] !== false, name = label('rs_chip_' + id);
       return '<button type="button" class="ss-rs-chip' + (on ? ' is-on' : '') + '" data-rs-chip-card="' + id + '" aria-pressed="' + on + '"'
         + (ok ? '' : ' disabled title="' + esc(label('rs_chip_unavailable', { chip: name })) + '"') + '>'
-        + '<i class="ss-rs-led" aria-hidden="true"></i><span class="ss-rs-chip-art" aria-hidden="true"></span>'
+        + '<i class="ss-rs-led" aria-hidden="true"></i><span class="ss-rs-chip-art" aria-hidden="true"><span class="ss-rs-chip-part">' + PARTS[id] + '</span></span>'
         + '<span class="ss-rs-chip-name">' + esc(name) + '</span></button>';
     }).join('');
   }
@@ -70,7 +72,7 @@
       + '<output class="ss-rs-knob-value" data-rs-knob-value="' + k.key + '">' + esc(format(k.key, v[k.key])) + '</output></label>').join('');
   }
 
-  return { CHIPS, DEFAULTS, KNOBS, normalizeVoice, format, chipCards, knobsMarkup };
+  return { CHIPS, DEFAULTS, KNOBS, PARTS, normalizeVoice, format, chipCards, knobsMarkup };
 });
 
 ;
@@ -201,6 +203,25 @@
     return code ? code.replace(/^Key|^Digit/, '') : '';
   }
 
+  // A7: the codes are physical keys, so the printed letters follow the real layout (navigator.keyboard.getLayoutMap()).
+  // A key without an entry in the map keeps its label.
+  function layoutLabel(map, code) {
+    let v;
+    try { v = map && typeof map.get === 'function' ? map.get(code) : undefined; } catch (_) { v = undefined; }
+    return typeof v === 'string' && v.length > 0 && v.length <= 2 ? v.toUpperCase() : '';
+  }
+
+  function applyLayout(container, map) {
+    if (!container || typeof container.querySelectorAll !== 'function') return;
+    container.querySelectorAll('[data-rs-key]').forEach(b => {
+      const midi = Number(b.dataset.rsKey), ch = layoutLabel(map, KEY_CODES[midi]);
+      if (!ch) return;
+      const span = b.querySelector('span');
+      if (span) span.textContent = ch;
+      b.title = noteName(midi) + ' (' + ch + ')';
+    });
+  }
+
   // True when a key press belongs to a text field (as in SID).
   function typing(t) {
     if (!t || !t.tagName) return false;
@@ -222,7 +243,7 @@
     return out + '</div>';
   }
 
-  return { BASE, FIRST, LAST, CODES, KEY_CODES, noteForCode, isBlack, noteName, labelFor, typing, keyboardMarkup };
+  return { BASE, FIRST, LAST, CODES, KEY_CODES, noteForCode, isBlack, noteName, labelFor, layoutLabel, applyLayout, typing, keyboardMarkup };
 });
 
 ;
@@ -331,8 +352,8 @@
       const presets = PRESETS.map(p => '<option value="' + esc(p.id) + '">' + esc(tr('rs_preset_' + p.id.replace(/-/g, '_'))) + '</option>').join('');
       return '<div class="ss-rs" data-rs-state="loading" data-rs-chip="' + esc(voice.chip) + '" data-rs-target="free" data-rs-peak="0">'
         + '<header class="ss-rs-target"><span class="ss-rs-target-text" data-rs-target-text></span>'
+        + '<span class="ss-rs-status" data-rs-status role="status" aria-live="polite"></span>'
         + '<button type="button" class="ss-rs-btn" data-rs-new-track>' + esc(tr('rs_new_track')) + '</button></header>'
-        + '<p class="ss-rs-status" data-rs-status role="status" aria-live="polite"></p>'
         + '<div class="ss-rs-chips" role="radiogroup" aria-label="' + esc(tr('rs_chip_pick')) + '" data-rs-chips>' + V.chipCards(esc, tr, voice.chip, null) + '</div>'
         + '<div class="ss-rs-text"><h3 class="ss-rs-label">' + esc(tr('rs_text')) + '</h3>'
         + '<textarea data-rs-text maxlength="' + TEXT_MAX + '" rows="3" spellcheck="false" aria-label="' + esc(tr('rs_text')) + '" placeholder="' + esc(tr('rs_text_placeholder')) + '"></textarea>'
@@ -957,6 +978,12 @@
     };
     keysEl.addEventListener('pointerup', lift, { signal: sig });
     keysEl.addEventListener('pointercancel', lift, { signal: sig });
+
+    // A7: the printed key letters follow the real keyboard layout when the browser can tell it (errors ignored).
+    try {
+      const kb = win.navigator && win.navigator.keyboard;
+      if (kb && typeof kb.getLayoutMap === 'function') Promise.resolve(kb.getLayoutMap()).then(map => { if (!disposed) K.applyLayout(keysEl, map); }).catch(() => {});
+    } catch (_) { /* no layout map */ }
 
     if (o.signal && typeof o.signal.addEventListener === 'function') o.signal.addEventListener('abort', dispose, { once: true });
     return { activate, stop, isPlaying, refresh, liveSource, flush: flushText, dispose };

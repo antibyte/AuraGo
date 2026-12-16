@@ -17,6 +17,8 @@
     { key: 'clock', label: 'rs_clock', min: -12, max: 12, step: 1 }
   ];
   const TIMES = String.fromCodePoint(0xd7);
+  // The printed part numbers of the three chips: proper names, never translated.
+  const PARTS = { ti99: 'CD2501E', sc01: 'SC-01A', al2: 'SP0256A-AL2' };
 
   function num(value, min, max, fallback) {
     return typeof value === 'number' && Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
@@ -52,7 +54,7 @@
       const on = id === current, ok = !available || available[id] !== false, name = label('rs_chip_' + id);
       return '<button type="button" class="ss-rs-chip' + (on ? ' is-on' : '') + '" data-rs-chip-card="' + id + '" aria-pressed="' + on + '"'
         + (ok ? '' : ' disabled title="' + esc(label('rs_chip_unavailable', { chip: name })) + '"') + '>'
-        + '<i class="ss-rs-led" aria-hidden="true"></i><span class="ss-rs-chip-art" aria-hidden="true"></span>'
+        + '<i class="ss-rs-led" aria-hidden="true"></i><span class="ss-rs-chip-art" aria-hidden="true"><span class="ss-rs-chip-part">' + PARTS[id] + '</span></span>'
         + '<span class="ss-rs-chip-name">' + esc(name) + '</span></button>';
     }).join('');
   }
@@ -65,5 +67,5 @@
       + '<output class="ss-rs-knob-value" data-rs-knob-value="' + k.key + '">' + esc(format(k.key, v[k.key])) + '</output></label>').join('');
   }
 
-  return { CHIPS, DEFAULTS, KNOBS, normalizeVoice, format, chipCards, knobsMarkup };
+  return { CHIPS, DEFAULTS, KNOBS, PARTS, normalizeVoice, format, chipCards, knobsMarkup };
 });
