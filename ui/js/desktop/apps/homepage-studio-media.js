@@ -126,6 +126,7 @@
                 <img alt="" hidden>
                 <label hidden>${esc(label('alt'))}<input type="text" maxlength="1500" data-alt></label>
                 <div class="hpb-row">
+                    ${window.AuraDictation ? window.AuraDictation.buttonMarkup({ target: '[data-prompt]', scope: '.hpb-ai' }) : ''}
                     <button type="button" data-cancel>${esc(label('cancel'))}</button>
                     <button type="button" data-generate disabled>${esc(label('aiGenerate'))}</button>
                     <button type="button" data-insert hidden>${esc(label('aiInsert'))}</button>
@@ -137,7 +138,7 @@
             ed.shell.append(layer);
             const prompt = layer.querySelector('[data-prompt]'), alt = layer.querySelector('[data-alt]');
             const generate = layer.querySelector('[data-generate]'), insert = layer.querySelector('[data-insert]');
-            const status = layer.querySelector('[role=status]'), preview = layer.querySelector('img');
+            const status = layer.querySelector('[role=status]'), preview = layer.querySelector('img'), mic = layer.querySelector('[data-vd-dictate]');
             const current = () => job === mine && !ed.lock && !signal.aborted && ed.block(target.path) === block;
             prompt.addEventListener('input', () => { generate.disabled = !prompt.value.trim(); });
             layer.querySelector('[data-cancel]').addEventListener('click', dismiss);
@@ -145,6 +146,7 @@
             generate.addEventListener('click', async () => {
                 if (!current() || generate.disabled || !prompt.value.trim()) return;
                 prompt.disabled = generate.disabled = true;
+                if (mic) mic.disabled = true;
                 status.hidden = false;
                 status.textContent = label('aiWorking');
                 layer.querySelector('[data-cancel]').focus();
@@ -166,6 +168,7 @@
                     if (!current()) return;
                     status.textContent = label(err.status === 429 ? 'aiLimit' : 'aiFailed');
                     prompt.disabled = generate.disabled = false;
+                    if (mic) mic.disabled = false;
                 }
             });
             insert.addEventListener('click', () => {

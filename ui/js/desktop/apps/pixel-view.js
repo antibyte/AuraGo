@@ -245,7 +245,7 @@
             buildAIPanelHTML: Pixel.bindRuntime(runtime, function buildAIPanelHTML() {
                 return `<div class="pixel-ai-status" data-ai-status></div>
                     <div class="pixel-ai-panel">
-                        <label class="pixel-label">${this.esc(this.t('pixel.prompt'))}</label>
+                        <div class="pixel-ai-labelrow"><label class="pixel-label">${this.esc(this.t('pixel.prompt'))}</label>${dictateButton('[data-ai-prompt]')}</div>
                         <textarea class="pixel-ai-prompt" data-ai-prompt rows="3" placeholder="${this.esc(this.t('pixel.prompt_placeholder'))}"></textarea>
                         <label class="pixel-label">${this.esc(this.t('pixel.ai_negative_prompt'))}</label>
                         <textarea class="pixel-ai-prompt" data-ai-negative rows="2" placeholder="${this.esc(this.t('pixel.negative_placeholder'))}"></textarea>
@@ -257,15 +257,15 @@
                             <label class="pixel-label">${this.esc(this.t('pixel.ai_style'))}</label>
                             <select class="pixel-select" data-ai-style><option value="vivid">${this.esc(this.t('pixel.style_vivid'))}</option><option value="natural">${this.esc(this.t('pixel.style_natural'))}</option></select>
                         </div>
-                        <div class="pixel-ai-actions"><button class="pixel-btn pixel-btn-primary pixel-btn-full" type="button" data-action="ai-generate">${this.esc(this.t('pixel.generate'))}</button>${dictateButton('[data-ai-prompt]')}</div>
+                        <button class="pixel-btn pixel-btn-primary pixel-btn-full" type="button" data-action="ai-generate">${this.esc(this.t('pixel.generate'))}</button>
                     </div>
                     <hr class="pixel-divider">
                     <div class="pixel-ai-panel">
-                        <label class="pixel-label">${this.esc(this.t('pixel.enhance'))}</label>
+                        <div class="pixel-ai-labelrow"><label class="pixel-label">${this.esc(this.t('pixel.enhance'))}</label>${dictateButton('[data-enhance-prompt]')}</div>
                         <textarea class="pixel-ai-prompt" data-enhance-prompt rows="2" placeholder="${this.esc(this.t('pixel.prompt_placeholder'))}"></textarea>
                         <label class="pixel-label">${this.esc(this.t('pixel.ai_strength'))} <span data-strength-val>0.7</span></label>
                         <input type="range" class="pixel-slider" data-enhance-strength min="0.1" max="1" step="0.05" value="0.7">
-                        <div class="pixel-ai-actions"><button class="pixel-btn pixel-btn-full" type="button" data-action="ai-enhance">${this.esc(this.t('pixel.enhance'))}</button>${dictateButton('[data-enhance-prompt]')}</div>
+                        <button class="pixel-btn pixel-btn-full" type="button" data-action="ai-enhance">${this.esc(this.t('pixel.enhance'))}</button>
                     </div>
                     <hr class="pixel-divider">
                     <div class="pixel-ai-panel">

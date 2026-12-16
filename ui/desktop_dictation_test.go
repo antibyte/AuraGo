@@ -34,7 +34,7 @@ func TestDesktopDictationButtonWiredEverywhere(t *testing.T) {
 		"apps/noisemaker-create.js",
 		"apps/pixel-view.js",
 		"apps/homepage-studio-newpage.js",
-		"apps/homepage-studio-builder.js",
+		"apps/homepage-studio-media.js",
 		"apps/sheets-panels.js",
 		"apps/writer-panels.js",
 		"apps/notes.js",

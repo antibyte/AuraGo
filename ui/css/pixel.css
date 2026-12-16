@@ -640,20 +640,15 @@
     gap: 6px;
 }
 
-.pixel-ai-actions {
+.pixel-ai-labelrow {
     display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 6px;
-    align-items: stretch;
 }
 
-.pixel-ai-actions .pixel-btn-full {
-    flex: 1 1 auto;
-    min-width: 0;
-    width: auto;
-}
-
-.pixel-ai-actions .pixel-dictate {
-    flex: 0 0 auto;
+.pixel-ai-labelrow .pixel-label {
+    margin-bottom: 0;
 }
 
 .pixel-ai-prompt {
