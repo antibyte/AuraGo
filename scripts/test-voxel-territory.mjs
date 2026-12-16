@@ -16,6 +16,38 @@ import { sites, rank, wrap, teamSizes } from '../ui/js/desktop/apps/voxel-territ
 import { readFileSync } from 'node:fs';
 import { checkFrostpass } from './test-voxel-territory-frostpass.mjs';
 import { checkTeamplay, protectedSpot } from './test-voxel-territory-teamplay.mjs';
+import { newsreelCamera } from '../ui/js/desktop/apps/voxel-territory/newsreel.js';
+
+function checkNewsreel(world) {
+    const move = newsreelCamera();
+    let eye, angles;
+    const camera = {
+        fov: 55, aspect: 1.6,
+        position: { set(...xyz) { eye = xyz; } },
+        rotation: { set(x, y, z) { angles = [x, y, z]; } },
+    };
+    const draw = (reduced = false) => move(camera, world.index, 0.1, reduced, 1440);
+    draw();
+    const first = eye, opening = angles;
+    let travel = 0;
+    for (let frame = 0; frame < 580; frame++) {
+        const previous = eye;
+        draw();
+        const [x, y, z] = eye;
+        assert.ok(angles.every(Number.isFinite));
+        assert.ok(clear(world, x, z, y - 0.5, 0.5, 1), 'blocked aerial view on ' + sites[world.index].name);
+        const distance = Math.hypot(...eye.map((value, i) => value - previous[i]));
+        assert.ok(distance < 0.35, 'camera jump');
+        travel += distance;
+    }
+    assert.ok(travel > 45 && eye.every((v, i) => Math.abs(v - first[i]) < 1e-6));
+    draw();
+    draw(true);
+    draw(true);
+    assert.deepEqual(eye, first);
+    assert.deepEqual(angles, opening);
+}
+
 function checkContent() {
     const locales = 'cs da de el en es fr hi it ja nl no pl pt sv zh'.split(' ');
     const data = locales.map((lang) => {
@@ -33,6 +65,7 @@ function checkContent() {
     for (const dict of data) {
         assert.deepEqual(keys(dict), base);
         assert.equal(dict['desktop.app_voxel_territory'], 'Voxel Territory');
+        assert.match(dict['voxel_territory.panzerfaustInfo'], /\{players\}/);
         for (const k of base) assert.ok(dict[k].trim(), k);
     }
     const kit = JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json'));
@@ -258,6 +291,7 @@ if (!isMainThread) {
     for (let index = 0; index < sites.length; index++) {
         const g = createMatch({ index });
         const w = g.world;
+        checkNewsreel(w);
         assert.equal(g.actors.length, 16);
         assert.equal(g.actors.filter((a) => a.human).length, 1);
         assert.ok(!clear(w, ...sites[index].gate));

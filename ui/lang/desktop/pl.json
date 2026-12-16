@@ -7,7 +7,7 @@
   "voxel_territory.stopwatch": "Na czas",
   "voxel_territory.survival": "Ostatnia drużyna",
   "voxel_territory.stopwatchInfo": "Po pierwszej rundzie nastąpi zmiana stron. Wygrywa lepszy czas.",
-  "voxel_territory.panzerfaustInfo": "Każdy z 16 graczy ma tylko wyrzutnię rakiet. Wygrywa drużyna z największą liczbą eliminacji.",
+  "voxel_territory.panzerfaustInfo": "Każdy z {players} graczy ma tylko wyrzutnię rakiet. Wygrywa drużyna z największą liczbą eliminacji.",
   "voxel_territory.panzerfaustKit": "Amunicja bez limitu. Przytrzymaj przycisk strzału. Wracasz do gry po 10 sekundach.",
   "voxel_territory.survivalInfo": "Jedno życie na osobę. Medyk może cię ocucić. Bez posiłków i doświadczenia.",
   "voxel_territory.health": "Apteczka",

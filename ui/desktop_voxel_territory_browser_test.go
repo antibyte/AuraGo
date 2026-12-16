@@ -235,6 +235,13 @@ await start();window.loaded=true;
 	}
 	check()
 	page.MustWait(`()=>vt()?.mode==='menu'&&document.querySelector('.vt-canvas').width>300`)
+	if !page.MustEval(`()=>vt().teamSize===16&&
+        document.querySelector('.vt-size[aria-pressed=true]')?.textContent==='16 × 16'&&
+        document.querySelector('.vt-lobby')?.dataset.mood==='night'&&
+        getComputedStyle(document.querySelector('.vt-canvas')).filter.includes('grayscale(1)')&&
+        getComputedStyle(document.querySelector('.vt-sheet')).filter==='none'`).Bool() {
+		t.Fatal("expected a full roster and monochrome footage behind the menu")
+	}
 	if page.MustElement(".vt-music").MustAttribute("aria-pressed") == nil {
 		t.Fatal("missing music toggle")
 	}
@@ -351,6 +358,16 @@ await start();window.loaded=true;
 		page.MustEval(`()=>{Object.assign(document.querySelector('.vt-canvas').style,{
             width:'50%',height:'50%',transformOrigin:'0 0',transform:'scale(2)'})}`)
 	}
+	// Exercise both briefing sizes, then use an eight-player side for the
+	// checkpoint. The later spectator session saves a separate preference.
+	if !page.MustEval(`()=>{click('.vt-option',4);
+        const large=document.querySelector('.vt-task').textContent.includes('32');
+        click('.vt-size',0);
+        const small=document.querySelector('.vt-task').textContent.includes('16');
+        click('.vt-option',0);
+        return large&&small&&vt().teamSize===8}`).Bool() {
+		t.Fatal("briefing does not reflect team size")
+	}
 	page.MustEval(`()=>{document.querySelectorAll('.vt-choices')[2].children[2].click()}`)
 	if !page.MustEval(`()=>menuTracks.length===1&&document.querySelector('.vt-music').getAttribute('aria-pressed')==='true'`).Bool() {
 		t.Fatal("settings or class selection restarted the title")
@@ -364,6 +381,9 @@ await start();window.loaded=true;
 	check()
 	if !page.MustEval(`()=>vt().wasm.view && vt().wasm.simulation`).Bool() {
 		t.Fatal("WebAssembly inactive in the renderer or match worker")
+	}
+	if page.MustEval(`()=>document.querySelector('.vt-film')!==null||getComputedStyle(document.querySelector('.vt-canvas')).filter!=='none'`).Bool() {
+		t.Fatal("newsreel effect leaked into gameplay")
 	}
 	t.Log("WebAssembly active in view and simulation")
 	shot("play")
@@ -544,7 +564,7 @@ await start();window.loaded=true;
         for(const type of ['mousedown','mouseup']) c.dispatchEvent(new MouseEvent(type,{bubbles:true,button:0}))}`)
 	page.Timeout(inputTimeout).MustWait(`()=>vt().player.swing>0 && vt().player.shells===3`)
 	page.MustEval(`()=>{key('Escape');click('.vt-modal button',4);click('.vt-tab',3)}`)
-	page.MustWait(`()=>vt().index===6 && document.querySelector('.vt-mission').textContent==='Frostpass'`)
+	page.MustWait(`()=>vt().index===6 && document.querySelector('.vt-mission').textContent==='Frostpass'&&document.querySelector('.vt-lobby').dataset.mood==='snow'`)
 	shot("frostpass")
 	page.MustEval(`()=>click('.vt-launch')`)
 	page.MustWait(`()=>vt().index===6 && vt().tick>10 && /Panzer/.test(document.querySelector('.vt-objective').textContent)`)
@@ -762,7 +782,7 @@ await start();window.loaded=true;
 		if !page.MustEval(`()=>new Promise(resolve=>{let start=performance.now();
             function poll(){
                 const s=VoxelTerritoryApp.inspect('preview');
-                if(s?.locked&&s.actors===16&&s.tick>40&&s.frames>2&&s.wasm.view&&s.wasm.simulation)return resolve(true);
+                if(s?.locked&&s.actors===32&&s.tick>40&&s.frames>2&&s.wasm.view&&s.wasm.simulation)return resolve(true);
                 if(performance.now()-start>6000)return resolve(false);
                 setTimeout(poll,40);
             }

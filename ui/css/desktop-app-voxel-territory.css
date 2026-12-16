@@ -87,261 +87,485 @@
 .vt-game .vt-hud {
     pointer-events: none;
 }
-.vt-game .vt-lobby {
-    padding: clamp(16px, 4cqh, 65px) 5cqw;
-    overflow: auto;
-    background:
-        linear-gradient(
-            90deg,
-            rgba(8, 19, 21, 0.96),
-            rgba(12, 24, 24, 0.89) 31%,
-            rgba(15, 26, 22, 0.58) 48%,
-            transparent 73%
-        ),
-        linear-gradient(0deg, #071313b5, transparent 30%, transparent 75%, #1019186b);
-}
-.vt-lobby:before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: 0.1;
-    background: repeating-linear-gradient(5deg, transparent 0 2px, #152b21 2px 3px);
-    z-index: -1;
-}
-.vt-game .vt-menuBar,
-.vt-game .vt-brand,
-.vt-game .vt-chapter,
-.vt-game .vt-choices,
-.vt-game .vt-briefing,
-.vt-game .vt-tabs,
-.vt-game .vt-toggles,
-.vt-game .vt-launchRow,
 .vt-game .vt-row,
 .vt-game .vt-score {
     display: flex;
     align-items: center;
 }
-.vt-game .vt-menuBar,
-.vt-game .vt-chapter,
-.vt-game .vt-toggles,
 .vt-game .vt-row {
     justify-content: space-between;
 }
-.vt-game .vt-gear,
-.vt-game .vt-music,
-.vt-game .vt-observe,
-.vt-game .vt-resume {
-    background: #102224bd;
-    border: 1px solid #d5dac556;
-    font-size: 16px;
-    padding: 11px 18px;
-    white-space: nowrap;
+
+/* The active surface can be the original GPU canvas or its WebGL replacement.
+   The projector ends at the lobby boundary, including on a device switch. */
+.vt-game:has(.vt-lobby) > .vt-canvas {
+    filter: grayscale(1) contrast(1.17) brightness(0.98);
 }
-.vt-game .vt-music {
-    margin-inline: auto 10px;
+.vt-game:has(.vt-lobby:is([data-mood="night"], [data-mood="ember"])) > .vt-canvas {
+    filter: grayscale(1) brightness(1.46) contrast(1.19);
+}
+.vt-game:has(.vt-lobby[data-mood="snow"]) > .vt-canvas {
+    filter: grayscale(1) brightness(0.87) contrast(1.14);
+}
+.vt-game:has(.vt-lobby:not(.vt-still)) > .vt-canvas {
+    animation: vt-gate 2.3s steps(1) infinite;
+}
+.vt-game .vt-lobby {
+    --panel: clamp(412px, 38cqw, 640px);
+    --gutter: clamp(18px, 2.6cqw, 54px);
+    --brass: #e7bd72;
+    --rule: #e5d6ab52;
+    --paper: #eee5c8;
+    --olive: #20231c;
+    display: grid;
+    grid-template-columns: var(--panel) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    color: var(--paper);
+    isolation: isolate;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #9c9172 transparent;
+}
+.vt-game .vt-film {
+    z-index: -1;
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background:
+        linear-gradient(0deg, #090a09fa, #0d0e0fc9 11%, #090a095c 27%, transparent 42%, transparent 82%, #08080891),
+        radial-gradient(ellipse 50% 77% at 68% 46%, transparent 31%, #0002 63%, #030303d9);
+    box-shadow: inset 0 0 22px 4px #000b;
+}
+.vt-game .vt-grain,
+.vt-game .vt-scratches {
+    position: absolute;
+    inset: -100px;
+    background: var(--grain);
+    opacity: 0.092;
+}
+.vt-game .vt-scratches {
+    background:
+        linear-gradient(90deg, transparent 47%, #fff8 47%, transparent calc(47% + 1.4px)),
+        linear-gradient(90deg, transparent 61%, #0009 61%, transparent calc(61% + 1.5px)),
+        linear-gradient(90deg, transparent 84%, #fffd 84%, transparent calc(84% + 1.4px)),
+        radial-gradient(ellipse 2.5px 3.5px at 85% 50%, #fff, transparent),
+        radial-gradient(circle 3px at 57% 23%, #111, transparent),
+        radial-gradient(circle 2px at 47% 65%, #fff, transparent),
+        radial-gradient(ellipse 2px 6px at 73% 80%, #ccc, transparent);
+    transform: rotate(0.13deg);
+}
+.vt-game .vt-lobby:not(.vt-still) .vt-grain {
+    animation: vt-grain 0.62s steps(2) infinite;
+}
+.vt-game .vt-lobby:not(.vt-still) .vt-scratches {
+    animation: vt-splice 4.7s steps(1) infinite;
+}
+@keyframes vt-gate {
+    0%, 62%, 93% { transform: scale(1.006); }
+    30%, 64% { transform: translate(-0.45px, 0.6px) scale(1.006); }
+    32%, 78% { transform: translate(0.3px, -0.5px) scale(1.006); }
+    79% { transform: translate(-0.3px, 1px) scale(1.006); }
+}
+@keyframes vt-grain {
+    0%, 100% { transform: translate(0, 0); opacity: 0.082; }
+    18% { transform: translate(78px, -84px); opacity: 0.101; }
+    35% { transform: translate(-66px, 37px); opacity: 0.091; }
+    56% { transform: translate(-20px, -53px); opacity: 0.076; }
+    79% { transform: translate(41px, 83px); opacity: 0.098; }
+}
+@keyframes vt-splice {
+    0%, 8%, 35%, 59%, 81% { opacity: 0.025; }
+    3%, 31% { opacity: 0.36; transform: translate(-4%, 4%) rotate(0.13deg); }
+    4%, 54% { opacity: 0.21; transform: translate(-4.14%, -5%); }
+    32%, 57% { opacity: 0.46; transform: translate(2%, 6%) rotate(-0.22deg); }
+    71% { opacity: 0.25; transform: translate(4%, -2%); }
+    73% { opacity: 0.12; transform: translate(4.09%, 1%); }
+}
+.vt-game .vt-menuBar {
+    grid-area: 1 / 2;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 9px;
+    padding: 3.6cqh var(--gutter) 0;
+}
+.vt-game .vt-lobby button,
+.vt-game .vt-lobby select {
+    border-radius: 0;
+}
+.vt-game .vt-lobby button:active { transform: translateY(1px); }
+.vt-game .vt-lobby button:focus-visible { outline-offset: -2px; }
+.vt-game .vt-lobby button svg {
+    display: block;
+    flex: none;
+    width: 1.12em;
+    height: 1.12em;
+}
+.vt-game .vt-menuBar button,
+.vt-game .vt-launchRow button {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    justify-content: center;
+    gap: 0.65em;
+    border: 1px solid #e8dfc380;
+    padding: 0.7em 1em;
+    background: #10100fd4;
+    font-size: clamp(14px, 1.12cqw, 18px);
+    letter-spacing: 0.07em;
+}
+.vt-game .vt-menuBar button:hover,
+.vt-game .vt-launchRow button:hover {
+    background: #453e2c;
+    border-color: var(--brass);
 }
 .vt-game .vt-music::before {
     content: '';
-    width: 12px;
-    height: 13px;
+    width: 14px;
+    height: 14px;
     background: currentColor;
     clip-path: polygon(10% 0, 100% 50%, 10% 100%);
 }
-.vt-game .vt-music[aria-pressed='true'] {
-    color: var(--gold);
-    border-color: #ffcb6b80;
-}
 .vt-game .vt-music[aria-pressed='true']::before {
-    clip-path: polygon(
-        0 40%,
-        20% 40%,
-        20% 100%,
-        40% 100%,
-        40% 0,
-        60% 0,
-        60% 100%,
-        80% 100%,
-        80% 20%,
-        100% 20%,
-        100% 100%,
-        0 100%
-    );
+    color: var(--brass);
+    clip-path: polygon(0 37%, 18% 37%, 18% 100%, 41% 100%, 41% 0, 59% 0, 59% 100%, 82% 100%, 82% 23%, 100% 23%, 100% 100%, 0 100%);
 }
-.vt-game .vt-brand {
-    gap: 15px;
-}
-.vt-game .vt-badge {
-    display: block;
-    background: url('/img/desktop-icons/voxel-territory.svg') center/contain no-repeat;
-    width: clamp(44px, 7cqh, 86px);
-    aspect-ratio: 1;
-}
-.vt-game .vt-title {
-    line-height: 0.84;
-    font-size: clamp(31px, min(5.8cqh, 5.5cqw), 76px);
-    letter-spacing: -0.02em;
+
+/* Printed field orders. The inset seam travels with the sheet. */
+.vt-game .vt-sheet {
+    grid-area: 1 / 1 / 3;
     display: flex;
     flex-direction: column;
-    text-shadow: 0 2px 1px #0005;
+    gap: clamp(8px, 1.48cqh, 20px);
+    padding: clamp(14px, 3.2cqh, 52px) var(--gutter) clamp(13px, 2.8cqh, 38px);
+    background:
+        linear-gradient(90deg, transparent calc(100% - 13px), #ded1a128 calc(100% - 13px) calc(100% - 12px), transparent calc(100% - 12px)),
+        repeating-linear-gradient(45deg, transparent 0 2px, #ebe7b304 2px 3px),
+        radial-gradient(ellipse at 70% 8%, #393c2e 0%, #232820 52%, #171a16);
+    border-right: 3px double #bca57388;
+    box-shadow: 6px 0 25px #0009, inset -5px 0 5px #090a0866;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #9c9172 transparent;
+    isolation: isolate;
+    position: relative;
 }
-.vt-title .vt-titleA {
-    font-size: 0.58em;
-    letter-spacing: 0.36em;
-    color: var(--gold);
-    margin-bottom: 5px;
+.vt-game .vt-sheet::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--grain);
+    opacity: 0.052;
+    pointer-events: none;
 }
-.vt-game .vt-sheet {
-    width: clamp(495px, 45cqw, 710px);
-    max-width: 100%;
+.vt-game .vt-sheet > * {
+    flex-shrink: 0;
+    min-width: 0;
+}
+.vt-game .vt-brand {
     display: grid;
-    gap: clamp(8px, 1.42cqh, 18px);
-    margin-top: clamp(17px, 3.8cqh, 48px);
-    padding-bottom: 12px;
+    gap: clamp(6px, 1.3cqh, 14px);
+    margin-block: 1.6cqh 1.2cqh;
+}
+.vt-game .vt-crest {
+    display: flex;
+    align-items: center;
+    gap: 1em;
+    color: var(--brass);
+}
+.vt-game .vt-crest svg {
+    height: clamp(22px, 4.2cqh, 48px);
+    flex: none;
+}
+.vt-game .vt-crest::before,
+.vt-game .vt-crest::after {
+    content: '';
+    flex: 1;
+    border-block: 1px solid #d6bd825e;
+    height: 3px;
+}
+.vt-game .vt-masthead {
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 3px 1px #0006);
+}
+.vt-game .vt-lobby :is(.vt-choices, .vt-sizes, .vt-chapter, .vt-toggles, .vt-launchRow) {
+    display: flex;
+}
+.vt-game .vt-sheet :is(.vt-option, .vt-size) {
+    flex: 1;
+    padding: clamp(9px, 1.3cqh, 16px) 4px;
+    color: #e5dfc9;
+    font-size: clamp(14px, 1.15cqw, 19px);
+    letter-spacing: 0.025em;
+    overflow-wrap: anywhere;
+}
+.vt-game .vt-sheet :is(.vt-option, .vt-size, .vt-tab):hover {
+    color: #fff;
+    background-color: #e4deb416;
+}
+.vt-game .vt-formats,
+.vt-game .vt-roles {
+    flex-wrap: wrap;
+}
+.vt-game .vt-formats {
+    border-block: 1px solid var(--rule);
+}
+.vt-game .vt-formats .vt-option {
+    flex: 1 1 min-content;
+    font-size: clamp(14px, 1.1cqw, 18px);
+    min-width: min-content;
+    overflow-wrap: normal;
+    padding-inline: 6px;
+    letter-spacing: 0.015em;
+    text-wrap: balance;
+}
+.vt-game .vt-formats .vt-option + .vt-option { border-left: 1px solid #e8ddb72e; }
+.vt-game .vt-formats .vt-chosen {
+    color: var(--brass);
+    background: #e5bc6b10;
+    box-shadow: inset 0 -3px var(--brass);
+}
+.vt-game .vt-chapter {
+    align-items: center;
+    justify-content: space-between;
+    font-size: clamp(17px, 1.38cqw, 24px);
+    letter-spacing: 0.16em;
+    color: var(--brass);
+    margin-bottom: -0.8cqh;
+}
+.vt-game .vt-operation { font-weight: 400; }
+.vt-game .vt-arrow {
+    font: 28px/1 Arial;
+    padding: 1px 14px 5px;
+}
+.vt-game .vt-tabs {
+    border-bottom: 1px solid var(--rule);
+}
+.vt-game .vt-tab {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: 1em;
+    padding: clamp(6px, 1cqh, 14px) 14px;
+    border-top: 1px solid #e8ddb725;
+    font-size: clamp(17px, min(1.58cqw, 2.65cqh), 26px);
+    letter-spacing: 0.06em;
+    text-align: left;
+}
+.vt-game .vt-tab .vt-number {
+    font: 0.78em/1 VTType, monospace;
+    padding: 0.22em 1em 0 0;
+    border-right: 1px solid;
+    opacity: 0.73;
+}
+.vt-game .vt-tab.vt-chosen {
+    background: var(--paper);
+    background-image: linear-gradient(95deg, #a4865026, transparent 70%, #a4865054);
+    color: var(--olive);
+    box-shadow: 0 2px 6px #0003, inset 4px 0 #ab462d;
+}
+.vt-game .vt-tab.vt-chosen svg {
+    width: 0.88em;
+    margin-left: auto;
+    color: #963b29;
 }
 .vt-game .vt-sides {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(154px, 35%);
-    gap: 10px;
-}
-.vt-game .vt-sizes {
-    display: flex;
-}
-.vt-game .vt-sizes,
-.vt-game .vt-choices {
-    border: 1px solid #c9c8a83d;
-    background: #131e1f9c;
-    gap: 1px;
-}
-.vt-game .vt-size,
-.vt-game .vt-option {
-    flex: 1;
-    align-self: stretch;
-    border-right: 1px solid #e6eddf25;
-    font-size: clamp(14px, 1.3cqw, 19px);
-    padding: clamp(8px, 1.18cqh, 15px) 6px;
-    overflow-wrap: anywhere;
-}
-.vt-game .vt-size:last-child,
-.vt-game .vt-option:last-child {
-    border-right: none;
-}
-.vt-game .vt-size.vt-chosen {
-    background: #35544c;
-    color: #ceffea;
-    box-shadow: inset 0 -3px #8bd1bb;
-}
-.vt-game .vt-option.vt-chosen {
-    background: #d9ceaf;
-    color: #162522;
-    box-shadow: inset 0 -3px #ab482b;
-}
-.vt-game .vt-chapter {
-    background: #0d191b77;
-    color: #d4cbac;
-    font-size: 18px;
-    letter-spacing: 0.17em;
-}
-.vt-game .vt-arrow {
-    font: 26px/1 Arial;
-    padding: 2px 17px 5px;
-}
-.vt-game .vt-tabs {
+    grid-template-columns: minmax(0, 1fr) minmax(138px, 39%);
     gap: 14px;
+    margin-top: 0.6cqh;
 }
-.vt-game .vt-tab {
-    flex: auto;
-    white-space: nowrap;
-    text-transform: none;
-    text-align: left;
-    padding: 2px 0 7px;
-    border-bottom: 2px solid #ddd6b44d;
-    font-size: clamp(15px, 1.45cqw, 21px);
-    letter-spacing: 0;
+.vt-game .vt-sides :is(.vt-choices, .vt-sizes) {
+    border: 1px solid var(--rule);
+    background: #0e100f52;
 }
-.vt-game .vt-tab.vt-chosen {
-    color: var(--gold);
-    border-color: #d67a49;
+.vt-game .vt-sides .vt-chosen {
+    background: #d7ceaf;
+    color: var(--olive);
 }
-.vt-game .vt-briefing {
-    gap: 24px;
-    padding: clamp(7px, 1.55cqh, 20px) 0;
+.vt-game .vt-sides .vt-size { white-space: nowrap; }
+.vt-game .vt-roles {
+    border-block: 1px solid var(--rule);
+    padding-block: 2px;
 }
-.vt-game .vt-paper {
-    width: 41%;
-    position: relative;
-    padding: 8px;
-    background: #d2c49b;
-    transform: rotate(-3deg);
-    box-shadow:
-        2px 7px 12px #0008,
-        inset 0 0 14px #9172428c;
+.vt-game .vt-roles .vt-option {
+    flex-basis: min-content;
+    min-width: min-content;
+    overflow-wrap: normal;
+    padding-block: clamp(7px, 1.1cqh, 14px);
+    font-size: clamp(14px, 1.07cqw, 18px);
 }
-.vt-game .vt-paper:before {
-    content: '';
-    position: absolute;
-    top: -7px;
-    left: 34%;
-    width: 35%;
-    height: 18px;
-    transform: rotate(7deg);
-    background: #dccda8ac;
+.vt-game .vt-roles .vt-option svg {
+    margin: 0 auto 0.4em;
+    width: 1.5em;
+    height: 1.5em;
 }
-.vt-game .vt-paperMap {
-    width: 100%;
-    height: auto;
-    border: 1px solid #665b43;
+.vt-game .vt-roles .vt-option + .vt-option { border-left: 1px solid #e8ddb72e; }
+.vt-game .vt-roles .vt-chosen {
+    background: #efc7831f;
+    color: var(--brass);
+    box-shadow: inset 0 -3px var(--brass);
 }
-.vt-game .vt-seal {
-    position: absolute;
-    bottom: -6px;
-    right: -5px;
-    color: #962e1f;
-    background: #d5c599ec;
-    padding: 3px 8px 0;
-    transform: rotate(-8deg);
-    border: 3px double #923b23;
-    font:
-        600 16px/1.25 VTType,
-        monospace;
-    text-transform: uppercase;
-}
-.vt-game .vt-orders {
-    flex: 1;
-}
-.vt-game .vt-kicker,
-.vt-game .vt-service {
-    font:
-        13px/1.3 VTType,
-        monospace;
-    letter-spacing: 0.045em;
-    text-transform: uppercase;
-    color: #b8c2ac;
-}
-.vt-game .vt-mission {
-    font:
-        clamp(28px, min(4.9cqh, 4cqw), 48px) / 1 VTHead,
-        Arial;
-    color: #fff4d3;
-    letter-spacing: -0.01em;
-    margin: 4px 0 10px;
-}
-.vt-game .vt-task {
-    font:
-        clamp(14px, 1.28cqw, 18px) / 1.4 VTHead,
-        Arial;
-    color: #e3ddbd;
-    white-space: pre-wrap;
-}
+.vt-game .vt-sheet:lang(el) { gap: 0.9cqh; }
+.vt-game .vt-sheet:lang(el) .vt-option { padding-block: 0.82cqh; }
+.vt-game .vt-sheet:lang(el) .vt-roles .vt-option { flex-basis: 30%; }
 .vt-game .vt-roleDesc {
     white-space: pre-line;
-    color: #d7caa8;
-    font:
-        15px/1.3 VTHead,
-        sans-serif;
+    font-size: clamp(14px, 1.12cqw, 19px);
+    line-height: 1.34;
+    color: #ddd6bf;
+}
+.vt-game .vt-toggles {
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    margin-top: auto;
+    gap: 6px;
+}
+.vt-game .vt-lobby .vt-select {
+    appearance: none;
+    padding: 6px 29px 6px 10px;
+    font-size: 15px;
+    background: linear-gradient(45deg, transparent 50%, #eadab6 51%) right 14px center / 5px 5px no-repeat,
+        linear-gradient(-45deg, transparent 50%, #eadab6 51%) right 9px center / 5px 5px no-repeat, #171a14;
+    border-color: var(--rule);
+}
+.vt-game .vt-lobby input { accent-color: var(--brass); cursor: pointer; }
+.vt-game .vt-launchRow {
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.vt-game .vt-launchRow button {
+    background: #0d0e0c52;
+    overflow-wrap: anywhere;
+    padding: 0.6em 0.95em;
+}
+.vt-game .vt-launchRow .vt-launch {
+    position: relative;
+    flex: 1;
+    color: #fff3d4;
+    background: linear-gradient(179deg, #c55a34, #a33b21);
+    font-size: clamp(20px, min(1.9cqw, 3.2cqh), 32px);
+    letter-spacing: 0.1em;
+    text-shadow: 0 1px 2px #5c1f11;
+    border-color: #ea946582;
+    box-shadow: inset 0 0 0 3px #ab4325, inset 0 0 0 4px #fbc28d6b, 0 2px 4px #110c0766;
+}
+.vt-game .vt-launch::before,
+.vt-game .vt-tab.vt-chosen::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.08;
+    background: var(--grain);
+    pointer-events: none;
+}
+.vt-game .vt-tab.vt-chosen { position: relative; }
+.vt-game .vt-launchRow .vt-launch:hover { background: #d86338; }
+.vt-game .vt-launchRow .vt-resume {
+    flex: 1 0 100%;
+    padding-block: 7px;
+    border-color: var(--rule);
+}
+.vt-game .vt-service {
+    font: 12px/1.35 VTType, monospace;
+    text-transform: uppercase;
+    color: #c5c3a8;
+    white-space: pre-wrap;
+}
+
+.vt-game .vt-briefing {
+    grid-area: 2 / 2;
+    align-self: end;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2cqw;
+    padding: 3cqh var(--gutter) 5.2cqh 3.8cqw;
+    text-shadow: 0 2px 6px #000, 0 0 16px #000a;
+}
+.vt-game .vt-orders { flex: 1; min-width: 0; }
+.vt-game .vt-kicker {
+    font: clamp(13px, 1.08cqw, 18px)/1.4 VTType, monospace;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: #e4d8b8;
+}
+.vt-game .vt-mission {
+    font: clamp(38px, 5.2cqw, 98px)/1 VTHead, sans-serif;
+    color: #fff9e6;
+    margin: 0.04em 0 0.24em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+    letter-spacing: 0.012em;
+}
+.vt-game .vt-task {
+    display: flex;
+    align-items: baseline;
+    gap: 0.65em;
+    margin-top: 0.25em;
+    font-size: clamp(16px, 1.46cqw, 24px);
+    letter-spacing: 0.02em;
+    color: #f7f3e5;
+}
+.vt-game .vt-step {
+    flex: none;
+    width: 1.5em;
+    text-align: center;
+    font-size: 0.77em;
+    line-height: 1.38;
+    border-radius: 50%;
+    border: 1px solid #ece1c7a6;
+}
+.vt-game .vt-paper {
+    width: 37%;
+    max-width: 38cqh;
+    position: relative;
+    padding: clamp(7px, 0.75cqw, 16px);
+    background: #d7cba4;
+    margin: 0 0.8cqw 1cqh 0;
+    transform: rotate(4deg);
+    text-shadow: none;
+    box-shadow: 3px 6px 12px #000b, inset 0 0 19px #8365369c;
+}
+.vt-game .vt-paper::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 46%, #311f021c 49%, #fff8cc61 50%, transparent 52%),
+        linear-gradient(transparent 46%, #65410920 49%, #fff8cc48 50%, transparent 52%),
+        var(--grain);
+    background-blend-mode: normal, normal, soft-light;
+    opacity: 0.14;
+    pointer-events: none;
+}
+.vt-game .vt-paper::before {
+    content: '';
+    position: absolute;
+    top: -5%;
+    left: 31%;
+    width: 38%;
+    height: 13%;
+    transform: rotate(-9deg);
+    background: #d5c7a3bf;
+    box-shadow: 0 1px 3px #463d2f66;
+    clip-path: polygon(0 0, 100% 0, 98% 17%, 100% 38%, 98% 68%, 100% 100%, 0 100%, 2% 72%, 0 50%, 2% 25%);
+}
+.vt-game .vt-paperMap { width: 100%; height: auto; border: 1px solid #665b43; }
+.vt-game .vt-seal {
+    position: absolute;
+    bottom: -5%;
+    right: -3%;
+    color: #902a1b;
+    background: #dfce9eeb;
+    padding: 0.24em 0.6em 0.06em;
+    transform: rotate(-12deg);
+    border: 3px double #923b23;
+    font: 600 clamp(14px, 1.45cqw, 24px)/1.2 VTType, monospace;
+    text-transform: uppercase;
+    box-shadow: 0 2px 4px #39251555;
 }
 .vt-game .vt-row {
     gap: 10px;
@@ -361,41 +585,7 @@
     height: 19px;
     accent-color: #c1623e;
 }
-.vt-game .vt-launchRow {
-    gap: 10px;
-    flex-wrap: wrap;
-}
-.vt-game .vt-observe {
-    align-self: stretch;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    min-height: 48px;
-    color: #b6f2de;
-    border-color: #78baaa8c;
-    background: #193732e8;
-}
-.vt-game .vt-observe::before {
-    content: '';
-    width: 15px;
-    height: 15px;
-    border: 2px solid currentColor;
-    border-radius: 80% 10%;
-    background: radial-gradient(circle, currentColor 28%, transparent 33%);
-    transform: rotate(45deg);
-}
-.vt-game .vt-observe:hover {
-    background: #2b5951;
-    color: #fff3cc;
-}
-.vt-game .vt-launchRow .vt-resume {
-    align-self: stretch;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    max-width: 100%;
-}
-.vt-game .vt-launch {
+.vt-game .vt-dialog .vt-launch {
     background: #c64e2a;
     padding: 13px 22px;
     flex: 1;
@@ -408,13 +598,8 @@
         0 3px #782e1c;
     min-height: 48px;
 }
-.vt-game .vt-launch:hover {
+.vt-game .vt-dialog .vt-launch:hover {
     background: #e16535;
-}
-.vt-game .vt-service {
-    font-size: 12px;
-    white-space: pre-wrap;
-    margin-top: 3px;
 }
 .vt-game .vt-modal {
     display: grid;
@@ -858,69 +1043,78 @@
         0 1px 3px #000,
         0 0 3px #000;
 }
-@container vt (max-height:680px) {
+@container vt (max-height: 810px) {
+    .vt-game .vt-sheet { gap: 1.1cqh; padding-block: 2cqh; }
+    .vt-game .vt-brand { gap: 6px; margin-block: 0 0.5cqh; }
+    .vt-game .vt-sheet :is(.vt-option, .vt-size) { padding-block: 1cqh; }
+    .vt-game .vt-masthead { max-height: 6.5cqh; object-fit: contain; }
+    .vt-game .vt-service { white-space: normal; }
+    .vt-game .vt-launchRow button { padding-block: 8px; }
+    .vt-game .vt-tab { padding-block: 0.74cqh; }
+    .vt-game .vt-briefing { padding-bottom: 4cqh; }
+}
+@container vt (max-height: 660px) {
+    .vt-game .vt-sheet { padding-block: 10px; gap: 6px; }
+    .vt-game .vt-brand { gap: 4px; }
+    .vt-game .vt-crest svg { height: 18px; }
+    .vt-game .vt-tab { padding-block: 4px; }
+    .vt-game .vt-roles .vt-option svg { height: 1.15em; margin-bottom: 3px; }
+    .vt-game .vt-sheet .vt-option { font-size: 14px; }
+    .vt-game .vt-roleDesc { font-size: 14px; }
+    .vt-game .vt-launchRow button { padding-block: 6px; }
+    .vt-game .vt-arrow { font-size: 22px; }
+    .vt-game .vt-toggles .vt-select { padding-block: 4px; }
+}
+@container vt (min-width: 761px) and (max-width: 1080px) {
+    .vt-game .vt-lobby { --gutter: 19px; }
+    .vt-game .vt-formats .vt-option { padding-inline: 4px; }
+    .vt-game .vt-menuBar { gap: 6px; }
+    .vt-game .vt-menuBar button { padding-inline: 9px; }
+    .vt-game .vt-briefing { padding-inline: 24px; flex-direction: column-reverse; align-items: flex-start; }
+    .vt-game .vt-paper { width: 36%; align-self: flex-end; }
+}
+@container vt (min-width: 761px) and (max-width: 935px) {
+    .vt-game .vt-music span { display: none; }
+    .vt-game .vt-mission { font-size: 34px; }
+}
+@container vt (max-width: 760px) {
     .vt-game .vt-lobby {
-        padding-block: 12px;
+        display: flex;
+        flex-direction: column;
+        --gutter: 5cqw;
     }
-    .vt-game .vt-sheet {
-        gap: 6px;
-        margin-top: 12px;
-        padding-bottom: 5px;
-    }
-    .vt-game .vt-launch {
-        padding-block: 10px;
-        font-size: 21px;
-    }
-    .vt-game .vt-paper {
-        width: 34%;
-    }
+    .vt-game .vt-film { height: max(360px, 52cqh); }
+    .vt-game .vt-menuBar { padding-block: 14px; gap: 6px; }
+    .vt-game .vt-menuBar button { padding-inline: 11px; }
     .vt-game .vt-briefing {
-        padding-block: 2px;
+        flex: 0 0 auto;
+        min-height: max(290px, calc(52cqh - 70px));
+        align-self: stretch;
+        padding: 50px var(--gutter) 26px;
+        gap: 16px;
     }
-    .vt-game .vt-tab {
-        padding-bottom: 4px;
-    }
-    .vt-game .vt-title {
-        font-size: 28px;
-    }
-    .vt-game .vt-task {
-        font-size: 15px;
-    }
-    .vt-game .vt-service {
-        font-size: 10px;
-    }
-    .vt-game .vt-chapter {
-        font-size: 16px;
-    }
-}
-@container vt (max-height:590px) {
+    .vt-game .vt-paper { width: 34%; margin-bottom: 15px; }
+    .vt-game .vt-mission { font-size: clamp(27px, 6.9cqw, 42px); }
+    .vt-game .vt-kicker { letter-spacing: 0.03em; }
     .vt-game .vt-sheet {
-        gap: 4px;
-        margin-top: 6px;
-        padding-bottom: 0;
+        flex: none;
+        order: 1;
+        overflow: visible;
+        border: 0;
+        border-top: 3px double #bca57388;
+        gap: 12px;
+        padding-block: 20px;
     }
-    .vt-game .vt-roleDesc {
-        font-size: 14px;
-    }
-    .vt-game .vt-lobby {
-        padding-block: 7px;
-    }
+    .vt-game .vt-roles .vt-option { flex-basis: 18%; }
+    .vt-game .vt-formats .vt-option { padding-block: 9px; }
+    .vt-game .vt-masthead { max-height: none; }
+    .vt-game .vt-tab { padding-block: 9px; }
 }
-@container vt (max-width:1240px) {
-    .vt-game .vt-launchRow {
-        gap: 7px;
-    }
-    .vt-game .vt-launchRow > button {
-        min-height: 43px;
-        padding: 8px 11px;
-        font-size: 15px;
-        white-space: normal;
-    }
-    .vt-game .vt-launchRow .vt-launch {
-        flex: 1 0 max-content;
-        font-size: 19px;
-        letter-spacing: 0.045em;
-    }
+@container vt (max-width: 435px) {
+    .vt-game .vt-music span { display: none; }
+    .vt-game .vt-formats .vt-option { flex-basis: 31%; }
+    .vt-game .vt-roles .vt-option { flex-basis: 30%; }
+    .vt-game .vt-seal { font-size: 12px; }
 }
 @container vt (max-width:1010px) {
     .vt-game .vt-count {
@@ -935,41 +1129,8 @@
     }
 }
 @container vt (max-width:780px) {
-    .vt-game .vt-sheet {
-        width: 100%;
-    }
-    .vt-game .vt-lobby {
-        padding: 16px 5%;
-        background: #102121cb;
-    }
-    .vt-game .vt-paper {
-        width: 36%;
-    }
-    .vt-game .vt-toggles,
-    .vt-game .vt-tabs,
-    .vt-game .vt-choices,
-    .vt-game .vt-launchRow {
-        flex-wrap: wrap;
-    }
-    .vt-game .vt-choices .vt-option {
-        min-width: 80px;
-    }
-    .vt-game .vt-gear,
-    .vt-game .vt-music {
-        font-size: 13px;
-        padding: 9px;
-    }
     .vt-game .vt-keys {
         grid-template-columns: 1fr;
-    }
-    .vt-game .vt-briefing {
-        gap: 16px;
-    }
-    .vt-game .vt-title {
-        font-size: 27px;
-    }
-    .vt-game .vt-badge {
-        width: 32px;
     }
     .vt-game .vt-vitals,
     .vt-game .vt-count {

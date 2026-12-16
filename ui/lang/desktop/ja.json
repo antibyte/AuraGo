@@ -7,7 +7,7 @@
   "voxel_territory.stopwatch": "タイムアタック",
   "voxel_territory.survival": "生き残り戦",
   "voxel_territory.stopwatchInfo": "第1ラウンド後に攻守交代。短いタイムで勝利。",
-  "voxel_territory.panzerfaustInfo": "16人全員がロケット砲だけで戦います。相手をより多く倒したチームの勝利です。",
+  "voxel_territory.panzerfaustInfo": "{players}人全員がロケット砲だけで戦います。相手をより多く倒したチームの勝利です。",
   "voxel_territory.panzerfaustKit": "弾数は無制限。射撃ボタンを押し続けると連射できます。10秒後に復帰します。",
   "voxel_territory.survivalInfo": "命は一人一つ。衛生兵の蘇生は可能。増援や経験値はありません。",
   "voxel_territory.health": "救急パック",

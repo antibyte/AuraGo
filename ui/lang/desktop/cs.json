@@ -7,7 +7,7 @@
   "voxel_territory.stopwatch": "Stopky",
   "voxel_territory.survival": "Poslední tým",
   "voxel_territory.stopwatchInfo": "Po prvním kole se strany vymění. Rychlejší čas vyhrává.",
-  "voxel_territory.panzerfaustInfo": "Všech 16 hráčů má jen raketomet. Vyhrává tým s nejvíce vyřazenými soupeři.",
+  "voxel_territory.panzerfaustInfo": "Všech {players} hráčů má jen raketomet. Vyhrává tým s nejvíce vyřazenými soupeři.",
   "voxel_territory.panzerfaustKit": "Neomezená munice. Pro opakovanou střelbu drž tlačítko palby. Zpět do hry za 10 sekund.",
   "voxel_territory.survivalInfo": "Každý má jeden život. Zdravotník tě může oživit. Bez posil a zkušeností.",
   "voxel_territory.health": "Lékárnička",

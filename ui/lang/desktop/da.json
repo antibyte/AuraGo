@@ -7,7 +7,7 @@
   "voxel_territory.stopwatch": "Stopur",
   "voxel_territory.survival": "Sidste hold",
   "voxel_territory.stopwatchInfo": "Skift side efter første runde. Hurtigste tid vinder.",
-  "voxel_territory.panzerfaustInfo": "Alle 16 spiller kun med raketkaster. Holdet med flest nedlæggelser vinder.",
+  "voxel_territory.panzerfaustInfo": "Alle {players} spiller kun med raketkaster. Holdet med flest nedlæggelser vinder.",
   "voxel_territory.panzerfaustKit": "Ubegrænset ammunition. Hold skudknappen nede. Du er tilbage efter 10 sekunder.",
   "voxel_territory.survivalInfo": "Ét liv hver. En læge kan genoplive dig. Ingen forstærkninger eller erfaringspoint.",
   "voxel_territory.health": "Førstehjælp",

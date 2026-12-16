@@ -135,8 +135,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   and a runner. It shares the ordered tunnel waypoints with the regular runner.
   `worker.js` schedules the simulation.
 - `scene.js`, `scenery.js` and `units.js` draw the world and animated figures.
-  Keep the inset glove and staggered end caps clear of the sleeve planes in
-  the menu and in play, preserving palm targets and the shared wrist pivot.
+  Keep the inset glove and staggered end caps clear of the sleeve planes,
+  preserving palm targets and the shared wrist pivot.
   `muzzle.js` draws short flashes, light and fading wisps from new shot and launch
   events, anchored to the active mesh in either view. Clear them on reset and
   reduced motion. Keep the visual follow-through separate from the selected slot.
@@ -220,7 +220,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `tumbling.js` applies the same solver to at most 32 large fragments in the
   view after the initial impact. Keep crush damage, permanent rubble,
   hit detection and revival authoritative in the simulation.
-  `panels.js` owns menus, radio captions and HUD. `command-map.js` draws
+  `panels.js` owns menus, radio captions and HUD. `insignia.js` draws the stencil
+  title and class badges. `newsreel.js` supplies the film grain and one looping
+  aerial path per site. `command-map.js` draws
   the shared mission preview, command map and minimap. Styles live in
   `ui/css/desktop-app-voxel-territory.css`. `store.js` owns the local profile.
   `equipment.js` renders held tools, racks and drops from the same supply layouts.
@@ -265,8 +267,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   coordinates, a seeded random stream and 120 Hz steps. Support 8 or 16 per team
   in every format with one human, or all bots in self-play and Spectate. Keep
   contiguous team slots and the 5 Hz decision cycle for every bot. Remember
-  team size separately in options and checkpoints. Older profiles use 8. Keep
-  the size for both stopwatch legs. Use `missionMinutes` for the briefing and
+  team size separately in options and checkpoints. New games default to 16 per
+  team unless a valid preference exists. Checkpoints missing a team size retain
+  8. Keep the size for both stopwatch legs. Use `missionMinutes` for the briefing and
   the first mission clock, including the longer 16 × 16 Frostpass round.
   Publish snapshots and drain events once per message. Rebuild routes on gate changes and breaches.
 - Check bot sight on acquisition, tracking, scout marking and equipment use.
@@ -496,6 +499,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   separate centred playback for local shots and keep the shared volume control.
 - Keep one positional engine loop through stops and repairs. Silence disabled
   vehicles, fade the motor on parking and stop it on mission changes.
+- Show the selected site as live monochrome 1940s newsreel footage behind
+  the briefing. Limit projection effects to the lobby, including on WebGL
+  fallback. With reduced motion, hold the opening composition and stop film
+  animation. Keep the controls in colour. Use the actual roster for the
+  `{players}` placeholder in every launcher briefing.
 - Start the title after user activation. The menu music button controls only the
   theme. Keep one loop across selection changes and fade it out on deployment.
   Use the actual round winner for the orchestral ending, including in spectator
@@ -509,7 +517,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - After each tested game change, also update the existing public
   [Voxel Territory demo](https://voxel-territory.adept-apple-6213.chatgpt.site/)
   through Sites unless the user requests local-only work. Preserve its audience,
-  language selector and credits. Sync the verified game assets and refresh the
+  language selector and credits. Include changes to the game stylesheet in
+  `dist/menu.css` and desktop strings in `dist/translations.js` when applicable.
+  Sync the verified game assets and refresh the
   content hashes in `dist/resources.js`, `dist/demo.js` and `dist/index.html`
   in that order. Verify publication and report the live status separately.
 
@@ -576,7 +586,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   turning during recovery, motionless dead actors, synchronized step sounds, district
   geometry, motion settings, fire lifetimes, climbing, falling, revival, removal of stains with their supporting floor,
   audio priority, automatic startup, pool placement, fragment lifetimes and effects across switches.
-  Browser checks exercise roster switching, the last observer slot and scores for
+  Check clearance and loop continuity across all aerial paths and stationary
+  shots under reduced motion. Verify the default 16 per side and removal of
+  the film treatment on deployment. Browser checks exercise roster switching,
+  the last observer slot and scores for
   32 actors, independent checkpoint size, launcher-only play, knife and mortar selection,
   the graphics selector, a fuel blast and both sides of
   a smoke screen. Check map and radio orders on a fresh deployment before

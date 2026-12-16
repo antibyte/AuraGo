@@ -9,6 +9,8 @@ import { AUTO, ULTRA, qualityNames, TARGET_FPS } from './graphics.js';
 import { visible } from './world.js';
 import { uniformSource, uniformSeconds } from './scouting.js';
 import { mapView } from './command-map.js';
+import { filmGrain } from './newsreel.js';
+import { masthead, insignia } from './insignia.js';
 export { mapView };
 function keyName(code, tr) {
     if (code === 'Space') return tr('space');
@@ -90,6 +92,13 @@ function watchGroups(s, actions, map, tr) {
 }
 export function createPanels(root, tr, actions, profile) {
     const opts = profile.data.options;
+    const logo = el('div', 'brand'), crest = el('div', 'crest');
+    crest.append(insignia('wings'));
+    logo.append(crest, masthead());
+    const film = el('div', 'film');
+    film.setAttribute('aria-hidden', 'true');
+    film.append(el('div', 'grain'), el('div', 'scratches'));
+    root.style.setProperty('--grain', filmGrain());
     const label = (title, ...nodes) => {
         const row = el('div', 'row');
         row.append(el('span', 'label', title), ...nodes);
@@ -97,7 +106,11 @@ export function createPanels(root, tr, actions, profile) {
     };
     function choices(values, selected, change) {
         const group = el('div', 'choices');
-        values.forEach((v, i) => group.append(button(v, () => change(i), 'option', i === selected)));
+        values.forEach((v, i) => {
+            const option = button(v, () => change(i), 'option', i === selected);
+            option.setAttribute('aria-pressed', String(i === selected));
+            group.append(option);
+        });
         return group;
     }
     function card(title) {
@@ -216,11 +229,7 @@ export function createPanels(root, tr, actions, profile) {
     }
     function menu(m) {
         const site = sites[m.index],
-            sheet = el('section', 'sheet'),
-            headline = el('div', 'title');
-        headline.append(el('span', 'titleA', 'VOXEL'), el('span', 'titleB', 'TERRITORY'));
-        const logo = el('div', 'brand');
-        logo.append(el('i', 'badge'), headline);
+            sheet = el('section', 'sheet');
         const head = el('div', 'menuBar');
         const title = 'Die letzte Wache';
         const music = button('', actions.music, 'music');
@@ -228,11 +237,9 @@ export function createPanels(root, tr, actions, profile) {
         music.title = title;
         music.setAttribute('aria-label', title);
         music.setAttribute('aria-pressed', String(!!m.music));
-        head.append(
-            logo,
-            music,
-            button('⚙  ' + tr('settings'), () => actions.settings(), 'gear'),
-        );
+        const settingsButton = button(tr('settings'), () => actions.settings(), 'gear');
+        settingsButton.prepend(insignia('gear'));
+        head.append(music, settingsButton);
         const panzer = m.mode === 'panzerfaust';
         const versus = size => size + ' × ' + size;
         const size = el('div', 'sizes');
@@ -254,6 +261,7 @@ export function createPanels(root, tr, actions, profile) {
                 index: i ? m.index : chapterStart(m.index),
             }),
         );
+        mode.classList.add('vt-formats');
         const chapter = el('div', 'chapter');
         const side = chapterStart(m.index);
         chapter.append(
@@ -262,16 +270,16 @@ export function createPanels(root, tr, actions, profile) {
             button('›', () => actions.change({ index: 3 - side }), 'arrow'),
         );
         const tabs = el('div', 'tabs');
+        const nextChapter = side ? 'Sandsturm' : 'Winterlinie';
+        for (const arrow of chapter.querySelectorAll('button')) arrow.setAttribute('aria-label', nextChapter);
         sites.forEach((loc, i) => {
             if (chapterStart(i) !== side) return;
-            tabs.append(
-                button(
-                    '0' + (i - side + 1) + '  ' + loc.name,
-                    () => actions.change({ index: i, campaign: m.campaign && i === side }),
-                    'tab',
-                    i === m.index,
-                ),
-            );
+            const tab = button(loc.name, () => actions.change({ index: i, campaign: m.campaign && i === side }),
+                'tab', i === m.index);
+            tab.prepend(el('span', 'number', '0' + (i - side + 1)));
+            tab.setAttribute('aria-pressed', String(i === m.index));
+            if (i === m.index) tab.append(insignia('star'));
+            tabs.append(tab);
         });
         const briefing = el('div', 'briefing'),
             paper = el('div', 'paper'),
@@ -279,6 +287,7 @@ export function createPanels(root, tr, actions, profile) {
         map.width = 480;
         map.height = 320;
         mapView(map, m.index, null, false, arena(m.mode));
+        map.setAttribute('aria-label', tr('map') + ' · ' + site.name);
         paper.append(
             map,
             el('span', 'seal', arena(m.mode) ? versus(m.teamSize) : tr(m.team === m.index % 2 ? 'attack' : 'defend')),
@@ -293,17 +302,19 @@ export function createPanels(root, tr, actions, profile) {
             ),
             el('h2', 'mission', site.name),
         );
-        if (panzer) orders.append(el('div', 'task', tr('panzerfaustInfo')));
+        if (panzer) orders.append(el('div', 'task', tr('panzerfaustInfo').replace('{players}', 2 * m.teamSize)));
         else if (m.mode === 'survival') orders.append(el('div', 'task', tr('survivalInfo')));
         else
             for (const [idx, k] of missionKeys[m.index].entries()) {
                 const text = site.depot && m.team !== m.index % 2
                     ? [tr('stopTank'), tr('launcher') + ' / ' + tr('mortar'), tr('defendDepot')][idx]
                     : tr(k);
-                orders.append(el('div', 'task', idx + 1 + '   ' + text));
+                const task = el('div', 'task', text);
+                task.prepend(el('span', 'step', String(idx + 1)));
+                orders.append(task);
             }
         if (m.mode === 'stopwatch') orders.append(el('div', 'task', tr('stopwatchInfo')));
-        briefing.append(paper, orders);
+        briefing.append(orders, paper);
         const factions = choices(teams.map(tr), m.team, (team) => actions.change({ team }));
         const sides = el('div', 'sides');
         sides.append(factions, size);
@@ -315,8 +326,13 @@ export function createPanels(root, tr, actions, profile) {
                       ([1, 2, 3].includes(m.role) ? '' : keyName(opts.keys.skill, tr) + '  /  ') +
                       tr(roles[m.role] + 'Info')),
               ];
+        if (!panzer) {
+            kit[0].classList.add('vt-roles');
+            roles.forEach((role, i) => kit[0].children[i].prepend(insignia(role)));
+        }
         const ff = el('input');
         ff.type = 'checkbox';
+        ff.setAttribute('aria-label', tr('friendly'));
         ff.checked = opts.friendly;
         ff.onchange = () => {
             opts.friendly = ff.checked;
@@ -330,20 +346,22 @@ export function createPanels(root, tr, actions, profile) {
             ),
             label(tr('friendly'), ff),
         );
+        toggles.querySelector('select').setAttribute('aria-label', tr('difficulty'));
         sheet.append(
+            logo,
             mode,
             chapter,
             tabs,
-            briefing,
             sides,
             ...kit,
             toggles,
         );
         const launch = el('div', 'launchRow'),
             saved = profile.data.campaign;
-        launch.append(button(tr('deploy') + '   →', actions.launch, 'launch'));
+        launch.append(button(tr('deploy'), actions.launch, 'launch'));
         const observe = button(tr('observe'), actions.observe, 'observe');
         observe.title = tr('freeFlight') + '  /  ' + tr('botView');
+        observe.prepend(insignia('scout'));
         launch.append(observe);
         if (saved) launch.append(button(tr('resume') + ' · ' + sites[saved.index].name, actions.resume, 'resume'));
         const st = profile.data.stats;
@@ -368,8 +386,16 @@ export function createPanels(root, tr, actions, profile) {
                     : tr('storage'),
             ),
         );
+        // Keep focus and scroll position when a class or mission is reselected.
+        const old = root.querySelector('.vt-sheet');
+        const scroll = old?.scrollTop || 0;
+        const focus = [...root.querySelectorAll('button')].indexOf(document.activeElement);
         root.className = 'vt-layer vt-lobby';
-        root.replaceChildren(head, sheet);
+        root.classList.toggle('vt-still', opts.reduced);
+        root.dataset.mood = site.mood;
+        root.replaceChildren(film, head, sheet, briefing);
+        sheet.scrollTop = scroll;
+        if (old && focus >= 0) root.querySelectorAll('button')[focus]?.focus({ preventScroll: true });
     }
     function modal(which, s) {
         const panzer = s?.mode === 'panzerfaust';

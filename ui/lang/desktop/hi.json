@@ -7,7 +7,7 @@
   "voxel_territory.stopwatch": "समय दौड़",
   "voxel_territory.survival": "अंतिम टीम",
   "voxel_territory.stopwatchInfo": "पहले दौर के बाद पक्ष बदलेंगे। कम समय लेने वाली टीम जीतेगी।",
-  "voxel_territory.panzerfaustInfo": "सभी 16 खिलाड़ियों के पास सिर्फ़ रॉकेट लॉन्चर है। सबसे ज़्यादा विरोधियों को हराने वाली टीम जीतेगी।",
+  "voxel_territory.panzerfaustInfo": "सभी {players} खिलाड़ियों के पास सिर्फ़ रॉकेट लॉन्चर है। सबसे ज़्यादा विरोधियों को हराने वाली टीम जीतेगी।",
   "voxel_territory.panzerfaustKit": "गोला-बारूद असीमित है। फ़ायर बटन दबाए रखो। 10 सेकंड बाद खेल में वापस आओगे।",
   "voxel_territory.survivalInfo": "सिर्फ़ एक जीवन। चिकित्सक फिर से उठा सकता है। कोई नई टुकड़ी या अनुभव अंक नहीं मिलेंगे।",
   "voxel_territory.health": "चिकित्सा पैक",

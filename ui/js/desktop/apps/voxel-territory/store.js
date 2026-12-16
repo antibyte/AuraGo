@@ -1,4 +1,4 @@
-import { sites, teamSizeOf } from './maps.js';
+import { sites, teamSizeOf, teamSizes } from './maps.js';
 import { AUTO } from './graphics.js';
 
 export const bindings = {
@@ -30,7 +30,7 @@ export function defaults() {
             sensitivity: 1,
             reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
             difficulty: 1,
-            teamSize: teamSizeOf(),
+            teamSize: 16,
             friendly: true,
             keys: { ...bindings },
         },
@@ -56,7 +56,7 @@ export async function profile() {
         });
         if (saved?.version === 1) {
             const options = saved.options || {};
-            initial.options.teamSize = teamSizeOf(options.teamSize);
+            if (teamSizes.includes(options.teamSize)) initial.options.teamSize = options.teamSize;
             for (const [id, lo, hi] of [
                 ['volume', 0, 1],
                 ['sensitivity', 0.15, 3],

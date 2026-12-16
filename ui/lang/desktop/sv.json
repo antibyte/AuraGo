@@ -7,7 +7,7 @@
   "voxel_territory.stopwatch": "Tidtagning",
   "voxel_territory.survival": "Sista laget",
   "voxel_territory.stopwatchInfo": "Byt sida efter första rundan. Snabbaste tid vinner.",
-  "voxel_territory.panzerfaustInfo": "Alla 16 spelare har bara raketgevär. Laget med flest utslagna motståndare vinner.",
+  "voxel_territory.panzerfaustInfo": "Alla {players} spelare har bara raketgevär. Laget med flest utslagna motståndare vinner.",
   "voxel_territory.panzerfaustKit": "Obegränsad ammunition. Håll in skjutknappen. Du är tillbaka efter 10 sekunder.",
   "voxel_territory.survivalInfo": "Ett liv var. En sjukvårdare kan återuppliva dig. Inga förstärkningar eller erfarenhetspoäng.",
   "voxel_territory.health": "Första hjälpen",

@@ -7,7 +7,7 @@
   "voxel_territory.stopwatch": "Cronometro",
   "voxel_territory.survival": "Ultima squadra",
   "voxel_territory.stopwatchInfo": "Scambio di campo dopo il primo turno. Vince il tempo migliore.",
-  "voxel_territory.panzerfaustInfo": "Tutti e 16 i giocatori hanno solo il lanciarazzi. Vince la squadra con più eliminazioni.",
+  "voxel_territory.panzerfaustInfo": "Tutti e {players} i giocatori hanno solo il lanciarazzi. Vince la squadra con più eliminazioni.",
   "voxel_territory.panzerfaustKit": "Munizioni infinite. Tieni premuto il tasto di fuoco. Rientri dopo 10 secondi.",
   "voxel_territory.survivalInfo": "Una vita a testa. Un medico può rianimarti. Niente rinforzi o esperienza.",
   "voxel_territory.health": "Kit medico",

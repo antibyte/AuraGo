@@ -7,7 +7,7 @@
   "voxel_territory.stopwatch": "Contrarreloj",
   "voxel_territory.survival": "Último equipo",
   "voxel_territory.stopwatchInfo": "Se cambian los bandos tras la primera ronda. Gana el mejor tiempo.",
-  "voxel_territory.panzerfaustInfo": "Los 16 jugadores solo llevan lanzacohetes. Gana el equipo con más bajas enemigas.",
+  "voxel_territory.panzerfaustInfo": "Los {players} jugadores solo llevan lanzacohetes. Gana el equipo con más bajas enemigas.",
   "voxel_territory.panzerfaustKit": "Munición infinita. Mantén pulsado el disparo. Vuelves a jugar a los 10 segundos.",
   "voxel_territory.survivalInfo": "Una vida por persona. Un médico puede reanimarte. Sin refuerzos ni experiencia.",
   "voxel_territory.health": "Botiquín",

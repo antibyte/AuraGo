@@ -7,7 +7,7 @@
   "voxel_territory.stopwatch": "Chrono",
   "voxel_territory.survival": "Dernière équipe",
   "voxel_territory.stopwatchInfo": "Les camps changent après la première manche. Le meilleur temps gagne.",
-  "voxel_territory.panzerfaustInfo": "Les 16 joueurs ont uniquement un lance-roquettes. L’équipe qui totalise le plus d’éliminations gagne.",
+  "voxel_territory.panzerfaustInfo": "Les {players} joueurs ont uniquement un lance-roquettes. L’équipe qui totalise le plus d’éliminations gagne.",
   "voxel_territory.panzerfaustKit": "Munitions illimitées. Maintiens le bouton de tir enfoncé. Retour en jeu après 10 secondes.",
   "voxel_territory.survivalInfo": "Une seule vie par personne. Un médecin peut te ranimer. Ni renforts ni expérience.",
   "voxel_territory.health": "Trousse de soins",

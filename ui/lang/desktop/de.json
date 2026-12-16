@@ -7,7 +7,7 @@
   "voxel_territory.stopwatch": "Stoppuhr",
   "voxel_territory.survival": "Letztes Team",
   "voxel_territory.stopwatchInfo": "Seitenwechsel nach Runde eins. Die schnellere Zeit gewinnt.",
-  "voxel_territory.panzerfaustInfo": "Alle 16 spielen nur mit der Panzerfaust. Das Team mit den meisten Abschüssen gewinnt.",
+  "voxel_territory.panzerfaustInfo": "Alle {players} spielen nur mit der Panzerfaust. Das Team mit den meisten Abschüssen gewinnt.",
   "voxel_territory.panzerfaustKit": "Unbegrenzt Munition. Zum Feuern gedrückt halten. Nach 10 Sekunden bist Du wieder dabei.",
   "voxel_territory.survivalInfo": "Ein Leben pro Person. Du kannst wiederbelebt werden. Keine Verstärkung und keine Erfahrungspunkte.",
   "voxel_territory.health": "Medipack",

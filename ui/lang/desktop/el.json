@@ -7,7 +7,7 @@
   "voxel_territory.stopwatch": "Χρονόμετρο",
   "voxel_territory.survival": "Τελευταία ομάδα",
   "voxel_territory.stopwatchInfo": "Αλλαγή πλευράς μετά τον πρώτο γύρο. Νικά ο καλύτερος χρόνος.",
-  "voxel_territory.panzerfaustInfo": "Και οι 16 παίκτες έχουν μόνο εκτοξευτή. Κερδίζει η ομάδα με τις περισσότερες εξουδετερώσεις.",
+  "voxel_territory.panzerfaustInfo": "Και οι {players} παίκτες έχουν μόνο εκτοξευτή. Κερδίζει η ομάδα με τις περισσότερες εξουδετερώσεις.",
   "voxel_territory.panzerfaustKit": "Άπειρα πυρομαχικά. Κράτα πατημένο το κουμπί βολής. Επιστρέφεις σε 10 δευτερόλεπτα.",
   "voxel_territory.survivalInfo": "Μία ζωή για τον καθένα. Ο γιατρός μπορεί να σε επαναφέρει. Χωρίς ενισχύσεις και εμπειρία.",
   "voxel_territory.health": "Φαρμακείο",

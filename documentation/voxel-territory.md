@@ -11,9 +11,11 @@ add `AURAGO_VT_PREVIEW=1` to the browser test environment.
 
 ## Choose a mission
 
-Choose **8 × 8** (default) or **16 × 16** beside the team buttons. This works with all seven sites and every format. One slot is yours and bots fill the others. Both legs of a stopwatch match use the same size. Press **Tab** to compare the two rosters.
+The main menu shows a live black-and-white flyover of the selected mission. Pick another map to change the footage and orders. Turn on reduced motion in Settings to hold a still view. The game returns to full colour when you deploy.
 
-Use the arrows to switch campaigns. **Campaign** starts at mission one. Selecting a later tab switches to **Single map**. Pick a side, class and bot difficulty before deploying. **Stopwatch** runs two legs on one map. Teams switch duties automatically. The second attack must beat the first time. If both attacks run out of time, the result is a draw. **Last team standing** allows three minutes, one life per player, revives and supplies. There are no objectives, reinforcements or experience awards. The last active team wins. At timeout the team with more survivors wins.
+New profiles start at **16 × 16**. Choose **8 × 8** beside the team buttons for smaller matches. The game remembers your choice. This works with all seven sites and every format. One slot is yours and bots fill the others. Both legs of a stopwatch match use the same size. Press **Tab** to compare the two rosters.
+
+Use the arrows to switch campaigns. **Campaign** starts at mission one. Selecting a later mission switches to **Single map**. Pick a side, class and bot difficulty before deploying. **Stopwatch** runs two legs on one map. Teams switch duties automatically. The second attack must beat the first time. If both attacks run out of time, the result is a draw. **Last team standing** allows three minutes, one life per player, revives and supplies. There are no objectives, reinforcements or experience awards. The last active team wins. At timeout the team with more survivors wins.
 
 **Panzerfaust ∞** supports both team sizes on any of the seven maps. Everyone has the same launcher and unlimited ammunition. Hold the fire button to keep firing as soon as the reload indicator fills. Health packs remain available. Eliminated players return after ten seconds. The team with the most enemy eliminations after five minutes wins. Equal scores give a draw. This mode has no classes to choose, revives, mission objectives or XP.
 
@@ -244,7 +246,7 @@ The [original multiplayer manual](https://etmanual.wolffiles.eu/en/Manual/html/m
 
 ## Local data and sound
 
-The browser stores settings, total rounds, wins, eliminations, revives, medals and one campaign checkpoint in IndexedDB under `aurago.voxel-territory`. The checkpoint identifies the mission, team, team size, role and seven XP tracks at entry. Resuming restores the saved team size even if the menu preference changed. Earlier saves use eight per team. Earlier five-track saves retain those values and start both shared tracks at zero. Resume restarts that mission. A completed mission advances the checkpoint even on a loss. Starting a new campaign replaces it. Single maps leave it intact. If storage is unavailable, the current game still runs. Clearing this origin's database removes the saved profile.
+The browser stores settings, total rounds, wins, eliminations, revives, medals and one campaign checkpoint in IndexedDB under `aurago.voxel-territory`. The checkpoint identifies the mission, team, team size, role and seven XP tracks at entry. Resuming restores the saved team size even if the menu preference changed. Checkpoints saved before team size was recorded use eight per team. Earlier five-track saves retain those values and start both shared tracks at zero. Resume restarts that mission. A completed mission advances the checkpoint even on a loss. Starting a new campaign replaces it. Single maps leave it intact. If storage is unavailable, the current game still runs. Clearing this origin's database removes the saved profile.
 
 The **Die letzte Wache** button beside Settings switches menu music on and off.
 In a new browser tab, click the button to start playback. The full 3-minute,

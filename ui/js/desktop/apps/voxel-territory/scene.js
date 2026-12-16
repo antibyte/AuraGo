@@ -22,6 +22,7 @@ import { lens, softwareRenderer, supportsUltra } from './postprocess.js';
 import { gpuLight, nativeRenderer } from './webgpu.js';
 import { fieldStores, handTools } from './equipment.js';
 import { flyover } from './flyover.js';
+import { newsreelCamera } from './newsreel.js';
 
 function disposeTree(root) {
     const list = new Set();
@@ -258,15 +259,6 @@ function atmosphere(w, scene, post) {
         if (burst.instanceColor) burst.instanceColor.needsUpdate = true;
     };
 }
-const tours = [
-    [-48, 2.45, -6, -38, 3.2, 0.5],
-    [-17, 11, 3, -4, 12, 19],
-    [15, 9, -26, 36, 13, -16],
-    [-27, 5, 11, -7, 4, 22],
-    [19, 9, 7, 31, 11, 22],
-    [-44, 2.1, 0, -35, 3.8, -5],
-    [-51, 3.1, 2, -40, 2.1, 6],
-];
 export function createView(canvas, kit, posters, native = null, newspapers = null) {
     let output = canvas, renderer, gpu, graphics, mat, rebuildView = false;
     let post = null, history;
@@ -307,6 +299,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
     } else webgl();
     const camera = new T.PerspectiveCamera(70, 1, 0.04, 250),
         hud = new T.PerspectiveCamera(48, 1, 0.03, 10);
+    const flight = newsreelCamera();
     const overlay = new T.Scene(),
         tools = handTools(overlay),
         flashes = muzzleEffects(overlay),
@@ -336,7 +329,6 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         land,
         underground,
         soot,
-        preview,
         arms,
         units = [],
         last = 0,
@@ -367,6 +359,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
             ? [0.016, 0.0105, 0.014, 0.021, 0.016, 0.018, 0.012]
             : [0.019, 0.014, 0.017, 0.024, 0.021, 0.022, 0.016];
         scene.fog = new T.FogExp2(site.fog, density[index]);
+        scene.userData.density = density[index];
         sky = skyDome(site, scene, ultra);
         world.exposure = exposure(world);
         mat = masonry(ultra, index, world.exposure.texture);
@@ -471,6 +464,8 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
             (!menu && world?.leg !== undefined && s.leg !== world.leg);
         load(s.index, level === ULTRA || (!!gpu && level === 2), reset);
         world.leg = s.leg;
+        // Longer sight lines in the aerial shots. The match can reuse this scene.
+        scene.fog.density = scene.userData.density * (menu ? 0.78 : 1);
         if (!menu && s.cuts?.length > world.cuts.length) {
             world.prints(s.cuts, world.cuts.length);
             if (post) cutBounce(post.uniforms.bounce.value, s.cuts, world.cuts.length, world);
@@ -483,7 +478,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         const binoculars = !menu && !free && !climbing && s.actors[s.player].slot === 7;
         const scoped = !menu && !free && zoom && s.actors[s.player].role === 4 && s.actors[s.player].slot === 3;
         camera.fov = menu
-            ? 66
+            ? 55
             : scoped
               ? options.fov * 0.255
               : binoculars
@@ -497,34 +492,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         if (menu) {
             impactShake = lightFlash = lamp.intensity = 0;
             if (post) rim.color.setHex(0xa8d7fc);
-            let [x, y, z, tx, ty, tz] = tours[s.index];
-            camera.position.set(x, y + (reduced ? 0 : Math.sin(clock * 0.39) * 0.07), z);
-            camera.lookAt(tx, ty, tz + (reduced ? 0 : Math.sin(clock * 0.19) * 0.96));
-            const panzer = s.mode === 'panzerfaust';
-            const role = panzer ? 0 : s.role;
-            preview = display(preview, s.team, role, role % 3);
-            preview.update(
-                {
-                    x: 0, y: 0, z: 0, pitch: 0.02, yaw: 0, height: 1.75, pace: 0, speed: 0,
-                    hp: 1, reload: 0, shot: -8, role, slot: panzer ? 5 : 3,
-                },
-                clock,
-                false,
-                undefined,
-                undefined,
-                reduced,
-            );
-            const narrow = hud.aspect < 1.23 || canvas.clientWidth < 790;
-            const compact = canvas.clientWidth < 1080;
-            const size = compact ? 0.83 : 1;
-            preview.root.position.set(
-                hud.aspect * (compact ? 0.64 : 0.5),
-                -0.94 + (reduced ? 0 : 0.006 * Math.sin(clock * 1.6)),
-                -2.46,
-            );
-            preview.root.scale.setScalar(size);
-            preview.root.rotation.y = Math.PI - 0.88 + (reduced ? 0 : 0.085 * Math.sin(clock * 0.6));
-            preview.root.visible = !narrow;
+            flight(camera, s.index, dt, reduced, canvas.clientWidth);
             tools(null);
             if (arms) arms.root.visible = false;
             unitRoot.visible = false;
@@ -536,7 +504,6 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                 if (old) unitRoot.remove(old.root);
             }
             const p = s.camera ?? flashes.present(s.actors[s.player]);
-            if (preview) preview.root.visible = false;
             if (free) {
                 camera.position.set(p.x, p.y, p.z);
                 camera.rotation.set(p.pitch, -p.yaw - Math.PI / 2, 0, 'YXZ');
