@@ -1229,10 +1229,31 @@ async function p3Ti99Golden() {
     A.ok(notice.includes('6. ti99-phones.json, ti99-golden.json'), 'NOTICE section 6 heading');
     A.ok(notice.includes('Own data (MIT).'), 'NOTICE section 6 text');
 }
+async function p3PitchCheck() {
+    const { assert: A } = await p3Mods();
+    p3Global('SynthStudioSpeechChips', 'ui/js/desktop/apps/synth-studio-speech-chips.js');
+    const P = p3Global('SynthStudioSpeechPitch', 'ui/js/desktop/apps/synth-studio-speech-pitch.js');
+    const near = (a, b, eps, msg) => A.ok(Math.abs(a - b) <= eps, msg + ': ' + a + ' vs ' + b);
+    A.equal(P.STEP, 220.5); A.equal(P.VIBRATO_DELAY_S, 0.15);
+    near(P.noteHz(69), 440, 1e-9, 'A4'); near(P.noteHz(57), 220, 1e-9, 'A3'); near(P.noteHz(69, 1), 440 * Math.pow(2, 2 / 12), 1e-9, 'bend +1 = +2 semitones');
+    A.equal(P.velocityGain(0.5), 0.25); A.equal(P.voiceGain(4), 0.5);
+    near(P.glide(220, 440, 0.1, 0.05), 220 * Math.SQRT2, 1e-9, 'glide is exponential');
+    A.equal(P.glide(220, 440, 0.1, 0.2), 440); A.equal(P.glide(220, 440, 0, 0), 440);
+    A.equal(P.vibrato(1, 5, 0.149), 0, 'no vibrato before 150 ms');
+    near(P.vibrato(0.5, 5, 0.15 + 0.05), 0.5, 1e-9, 'vibrato peak a quarter period after the delay');
+    const syl = (stress, mark) => ({ unit: 0, onset: [], nucleus: 'AA', coda: [], stress, melisma: false, wordStart: true, wordEnd: true, mark });
+    const q = P.contour([syl(0, null), syl(0, null), syl(0, '?')], {}, 'al2');
+    A.ok(q[2] > q[0], 'question ends rising');
+    const s = P.contour([syl(0, null), syl(1, null), syl(0, '.')], {}, 'al2');
+    A.ok(s[2] < s[0], 'statement ends falling');
+    A.ok(s[1] > s[0] * (1 - 0.2 * 0.5) * 1.1, 'stress rises 12%');
+    near(s[0], 110, 1e-9, 'al2 speak base 110 Hz');
+}
 async function p3Score() {
     await p3Ti99Data();
     await p3ChipsCheck();
     await p3Ti99Golden();
+    await p3PitchCheck();
     console.log('p3Score: ok');
 }
 
