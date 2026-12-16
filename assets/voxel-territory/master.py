@@ -107,13 +107,16 @@ def direct_sound(x, name, clips):
 
 
 def voice(x):
-    # Let the consonants through the handset. Keep the receiver noise separate
-    # so the game can close its carrier with the last syllable.
-    x = filter_band(x, 245, "highpass")
-    band = filter_band(x, (1300, 3200), "bandpass", 1)
-    x = x + 0.23 * band
-    x = np.tanh(x * (0.46 / np.percentile(np.abs(x), 99)))
-    return filter_band(x, 4650, "lowpass", 3)
+    # A narrow handset with a resonant midrange and a compressed microphone.
+    # Limit the band again after saturation to remove the new harmonics.
+    x = filter_band(x, 435, "highpass", 4)
+    x = filter_band(x, 2680, "lowpass", 4)
+    body = filter_band(x, (860, 1340), "bandpass", 1)
+    presence = filter_band(x, (1730, 2350), "bandpass", 2)
+    x = x + 0.52 * body + 0.34 * presence
+    x = np.tanh(x * (1.65 / np.percentile(np.abs(x), 99)))
+    x = filter_band(x, 435, "highpass", 2)
+    return filter_band(x, 2680, "lowpass", 6)
 
 
 def read_master(path, clips):
@@ -141,6 +144,16 @@ def master(path, clips):
         if speech or (name.startswith(PERCUSSIVE) and name.removesuffix("b") not in REPORTS):
             x = trim(x, speech)
         if area == "radio":
+            if path == "radio/de-medic-4":
+                # Restore the missing initial S of "Sanitäter" from the same
+                # actor's first reading. Crossfade just before the first vowel.
+                first = read_master("radio/de-medic", clips).mean(axis=1)
+                onset = trim(filter_band(first, 72, "highpass"), True)[:round(0.209 * RATE)]
+                x = x[round(0.217 * RATE):]
+                fade = np.linspace(0, 1, round(0.016 * RATE))
+                n = len(fade)
+                x[:n] = onset[-n:] * (1 - fade) + x[:n] * fade
+                x = np.concatenate([onset[:-n], x])
             x = voice(x)
         elif area == "foley":
             x = direct_sound(x, name, clips)

@@ -42,10 +42,46 @@
     "voice_id": "ndyktyz9kUWVz5ifOP2H",
     "gender": "male",
     "master_sha256": "0058c1bfa11095cfdd16865a048c8e95b10c8673d3050129862e33b83c9079c2",
-    "sha256": "942f97b4fc4f0f90a33a9d277fddeb8f29d4f66ad2f220e557acfd567874271c",
+    "sha256": "dfa904210f4421a8e38400a171a20613efb9ef225d3d3019213914f22640a8f8",
     "duration_seconds": 1.5844,
     "channels": 1,
-    "peak_4x": 0.6587
+    "peak_4x": 0.64941
+  },
+  "radio/de-start-2": {
+    "model": "eleven_v4",
+    "generation_id": "xVVWjD9qW9NTZnBN0GaK",
+    "prompt": "[commanding] Alle Mann, vorwärts!",
+    "voice_id": "U5mZveNsvFcf5s6uGfs2",
+    "gender": "male",
+    "master_sha256": "9a4c2b82193bf2a9fd651613940d6cf6a9793ecd721d425aaeecc424154a56c0",
+    "sha256": "d6be91a748c7094712b03ea86243560621016002a5bd85972c88747843e14e2f",
+    "duration_seconds": 1.75,
+    "channels": 1,
+    "peak_4x": 0.57975
+  },
+  "radio/de-start-3": {
+    "model": "eleven_v4",
+    "generation_id": "rEszJ52FN05OBNQeXgPF",
+    "prompt": "[confident, shouting] Los geht’s, Männer!",
+    "voice_id": "VatflTWtrbEh3nBzvwpy",
+    "gender": "male",
+    "master_sha256": "29db6623db2e5b507c987671f786ea626c233dd4200f89b5de35668c502f6a4b",
+    "sha256": "8fca3a89d09cc42109c6e813d693af7f7447eb892001e996059d392afb007948",
+    "duration_seconds": 1.4906,
+    "channels": 1,
+    "peak_4x": 0.54957
+  },
+  "radio/de-start-4": {
+    "model": "eleven_v4",
+    "generation_id": "DnIzcwmbdncUkYRG99aO",
+    "prompt": "[brisk] Auf geht’s!",
+    "voice_id": "ndyktyz9kUWVz5ifOP2H",
+    "gender": "male",
+    "master_sha256": "9bd2bb4d7d6c9c53b2b91127a969d3d0cff230fb78b4d842e7fdda62ab9b4c4a",
+    "sha256": "bdcaae86b15826722b579e1c7d6924d73579d0641939c1c1ef182623f05ef7e6",
+    "duration_seconds": 0.896,
+    "channels": 1,
+    "peak_4x": 0.80893
   },
   "radio/en-start": {
     "model": "eleven_v4",
@@ -54,10 +90,46 @@
     "voice_id": "N2lVS1w4EtoT3dr4eOWO",
     "gender": "male",
     "master_sha256": "f94c6660f006dd82c8c9d8fae1ead8e0da71dde18cb3f8a7ab41fa6f87f2536d",
-    "sha256": "0db4a9f0025d9f78c4eafef6d6acf76e553f4961f67c5603a676cd134b3109d5",
+    "sha256": "e9521f8a1e14dcf8a8a2191062825f427d6dbcb26cd9e726b2e269462d7368fe",
     "duration_seconds": 1.0356,
     "channels": 1,
-    "peak_4x": 0.66361
+    "peak_4x": 0.60066
+  },
+  "radio/en-start-2": {
+    "model": "eleven_v4",
+    "generation_id": "jETVPcD9yJMflzmIRjTQ",
+    "prompt": "[commanding] All right, move out!",
+    "voice_id": "SOYHLrjzK2X1ezoPC6cr",
+    "gender": "male",
+    "master_sha256": "98888bb1777a298f48a83730d179739147267bdefedc7df80afff7d072391fff",
+    "sha256": "905708e82957f0ddde918f0537b92846ba2b8bd6d52237ef5eb15ed4180fbf37",
+    "duration_seconds": 1.5505,
+    "channels": 1,
+    "peak_4x": 0.64078
+  },
+  "radio/en-start-3": {
+    "model": "eleven_v4",
+    "generation_id": "hDmbHxo3EZNqmJUrlXYX",
+    "prompt": "[confident, shouting] Let's go, boys!",
+    "voice_id": "hQliHpmmIbGvY0pPEeaO",
+    "gender": "male",
+    "master_sha256": "1fb93ef129311b3a17bc85a5444f8225632bdf821a9ec8ad6e9fb6c3060fb2bd",
+    "sha256": "a54214bc33e55ef9fa69861f8e9c3490d649580cc76f6e129e5c3599c94020bb",
+    "duration_seconds": 1.76,
+    "channels": 1,
+    "peak_4x": 0.55435
+  },
+  "radio/en-start-4": {
+    "model": "eleven_v4",
+    "generation_id": "jT5Ib5l6U3Idp0AOoQK0",
+    "prompt": "[brisk] Get moving!",
+    "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+    "gender": "male",
+    "master_sha256": "bedaa6d0cf99c452e5b8016a1905485b162aacfe77c77a760ef484055e87ea30",
+    "sha256": "90d7498662c2cc483f03a8a94f596fbb8816a48242bfa4b56a02a312999a8be1",
+    "duration_seconds": 1.0097,
+    "channels": 1,
+    "peak_4x": 0.63016
   },
   "radio/de-medic": {
     "model": "eleven_v4",
@@ -66,10 +138,46 @@
     "voice_id": "VatflTWtrbEh3nBzvwpy",
     "gender": "male",
     "master_sha256": "87b8409a9df7c207e44257ca82c5874b53d402683984113f37ef4b0fae6c780d",
-    "sha256": "be878701551ada060d0c79bd1a9c8be55448e1b9eff9eeda5a73c0320b622537",
+    "sha256": "ea96e14214b9f785419945a56b18e5f78d241f98106632fa71e4e45f5c16595f",
     "duration_seconds": 1.9097,
     "channels": 1,
-    "peak_4x": 0.71747
+    "peak_4x": 0.65462
+  },
+  "radio/de-medic-2": {
+    "model": "eleven_v4",
+    "generation_id": "YPgXEDsuYHN6nDmY06f2",
+    "prompt": "[in pain, shouting] Ich brauch einen Sani!",
+    "voice_id": "ndyktyz9kUWVz5ifOP2H",
+    "gender": "male",
+    "master_sha256": "b9253b04e1837c36bb81064d8bbccda867dfc115ce44075f66cf072411f56ae8",
+    "sha256": "4e9486ae0fb2f57a5e77a4029ad4660a0a00ea07836f27eee85e32aa7dc32bf0",
+    "duration_seconds": 1.8757,
+    "channels": 1,
+    "peak_4x": 0.62802
+  },
+  "radio/de-medic-3": {
+    "model": "eleven_v4",
+    "generation_id": "xNhdXvb0ve95dwyoy7BZ",
+    "prompt": "[exhausted, gasping] Sani! Hier drüben!",
+    "voice_id": "U5mZveNsvFcf5s6uGfs2",
+    "gender": "male",
+    "master_sha256": "b6de3d467915977d51d1bc8ab7b2bb505678b5665ac492985db56b9d499425bc",
+    "sha256": "1902ad137fb087882ce01ec1a895c6249518ae547e714b0f175edc47a8cd431e",
+    "duration_seconds": 2.306,
+    "channels": 1,
+    "peak_4x": 0.65851
+  },
+  "radio/de-medic-4": {
+    "model": "eleven_v4",
+    "generation_id": "EVcFUxGiFCNuimib7FQ1",
+    "prompt": "[desperate] Sanitäter, schnell!",
+    "voice_id": "VatflTWtrbEh3nBzvwpy",
+    "gender": "male",
+    "master_sha256": "c7f5245b3cff1bacbac53705c89a6dc0fcd6fd6099c43426e41a1fe19a02c8d1",
+    "sha256": "3b7f8f9f9405c3f6c07f3d0c7ab3acac4c909dab12d8ae86f5f749d42a70d810",
+    "duration_seconds": 1.7599,
+    "channels": 1,
+    "peak_4x": 0.6468
   },
   "radio/en-medic": {
     "model": "eleven_v4",
@@ -78,10 +186,46 @@
     "voice_id": "SOYHLrjzK2X1ezoPC6cr",
     "gender": "male",
     "master_sha256": "19092b279b71bee926901e27642b7b124285bd606180e95596c1c4e59510d775",
-    "sha256": "bcba6361cda3c31316e8bd5d6aa62136f98eefb23139210be13cd6d8ce05f276",
+    "sha256": "a5598b5c479432f1b37bc585ccabe16ecf07bfa702a2902a4c3b0d46a74d2720",
     "duration_seconds": 1.9735,
     "channels": 1,
-    "peak_4x": 0.62423
+    "peak_4x": 0.55643
+  },
+  "radio/en-medic-2": {
+    "model": "eleven_v4",
+    "generation_id": "oGVsrkC2bqz1x4eslB47",
+    "prompt": "[in pain, shouting] I need a medic!",
+    "voice_id": "hQliHpmmIbGvY0pPEeaO",
+    "gender": "male",
+    "master_sha256": "7f1c1540ed638621006016d94826546596ad0120b699b0403d68e6f1dccbb111",
+    "sha256": "d4e2cb5026546fae07c9371d15ce7e121e71960d6fc69b11688772d5b4452939",
+    "duration_seconds": 1.36,
+    "channels": 1,
+    "peak_4x": 0.55027
+  },
+  "radio/en-medic-3": {
+    "model": "eleven_v4",
+    "generation_id": "5wsjS74vhScdJlMUcxwN",
+    "prompt": "[exhausted, gasping] Medic! I'm over here!",
+    "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+    "gender": "male",
+    "master_sha256": "8b46df79dbe3ca11d508d9a1dcb96b5e0d536c216af5f59c6aa8678f396521a2",
+    "sha256": "37c3980d998c3c1d8b10e65c7aa6bdeba3ea65d169b1b1b0b7269567d2fe0287",
+    "duration_seconds": 2.8196,
+    "channels": 1,
+    "peak_4x": 0.59288
+  },
+  "radio/en-medic-4": {
+    "model": "eleven_v4",
+    "generation_id": "02deMEQpdRhLtlGJecOw",
+    "prompt": "[desperate] Get a medic, quick!",
+    "voice_id": "SOYHLrjzK2X1ezoPC6cr",
+    "gender": "male",
+    "master_sha256": "ad0cafc5f7dea1b63d03379e8b9d369c984dce1588b51ba85ead752708f60f70",
+    "sha256": "55ce38f9140dfbf6b550adb4c98c8df4d86dd04edd977107201e77fc0c294145",
+    "duration_seconds": 1.6822,
+    "channels": 1,
+    "peak_4x": 0.61771
   },
   "radio/de-supply": {
     "model": "eleven_v4",
@@ -90,10 +234,46 @@
     "voice_id": "U5mZveNsvFcf5s6uGfs2",
     "gender": "male",
     "master_sha256": "5128940929f22d9d5e501b933cf58e54be46c8ba0f9fe51f6de18564a1ace5e2",
-    "sha256": "8a6c83412bc86d4384e54cca0f3c3fdee9d36e2ebe2e17a792b009079a352e48",
+    "sha256": "4f723c17b99a52988fc6308bcb8cb323be8d3a1f4581241e465c71df50a041c0",
     "duration_seconds": 1.36,
     "channels": 1,
-    "peak_4x": 0.68199
+    "peak_4x": 0.58208
+  },
+  "radio/de-supply-2": {
+    "model": "eleven_v4",
+    "generation_id": "qax3puuAZEILIYmvdfAt",
+    "prompt": "[urgent] Nachschub, hierher!",
+    "voice_id": "VatflTWtrbEh3nBzvwpy",
+    "gender": "male",
+    "master_sha256": "5dac6ca27d3da4981b75dbc9528a46eedbeb10d8d4b74d42e0c801264d1305fc",
+    "sha256": "d955842d36c46d0b32db885ae192726b4bb60d324612ff072f7faf0dc8539dd7",
+    "duration_seconds": 1.6383,
+    "channels": 1,
+    "peak_4x": 0.6699
+  },
+  "radio/de-supply-3": {
+    "model": "eleven_v4",
+    "generation_id": "QtTNoxepKcWHYECrE5xS",
+    "prompt": "[out of breath] Mir geht die Munition aus!",
+    "voice_id": "ndyktyz9kUWVz5ifOP2H",
+    "gender": "male",
+    "master_sha256": "690fea5f2ad0dcb2d17d8498afc15a1189aee0e89cb3decada1e2637729be996",
+    "sha256": "084b16698600ae863238881675725fdd4a036b763b61c922f2cd7fbd43d06900",
+    "duration_seconds": 1.9376,
+    "channels": 1,
+    "peak_4x": 0.63536
+  },
+  "radio/de-supply-4": {
+    "model": "eleven_v4",
+    "generation_id": "f5Fq841okCICXoPwqsUw",
+    "prompt": "[calling out] Wer hat noch Munition?",
+    "voice_id": "U5mZveNsvFcf5s6uGfs2",
+    "gender": "male",
+    "master_sha256": "ad8e57dbf54fcaef6e15aa9c7b4de53915a5f4d4741a2120a9895d092fa71359",
+    "sha256": "16c1a6ddd1b22b0b063edd00c78fa8ceb1cd5a8f227aa00bd15275d7d4f783d3",
+    "duration_seconds": 1.6083,
+    "channels": 1,
+    "peak_4x": 0.64625
   },
   "radio/en-supply": {
     "model": "eleven_v4",
@@ -102,10 +282,46 @@
     "voice_id": "hQliHpmmIbGvY0pPEeaO",
     "gender": "male",
     "master_sha256": "ca7af7d3da0f4578fdd62ca8a9eeaa7c9a146025c4eff42799f2430ee973c850",
-    "sha256": "4d6734a536b82f1a7f6e99aea13e0efc300d491a32fa0a2f01da29621c6c8304",
+    "sha256": "443f2119fdef331d1e8ba390a5c60fecaa3528c3f71b884e11277f99a2ba60ca",
     "duration_seconds": 1.186,
     "channels": 1,
-    "peak_4x": 0.76887
+    "peak_4x": 0.69775
+  },
+  "radio/en-supply-2": {
+    "model": "eleven_v4",
+    "generation_id": "70SCQZ5fcAQa7Xm2P4WH",
+    "prompt": "[urgent] Send supplies over here!",
+    "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+    "gender": "male",
+    "master_sha256": "b4fbfe58fb79836098358ec33d02d145c6e4fe20b00c87f16565d5ff290edc02",
+    "sha256": "b09c1f2444b4e14b729f4e3b2132b4ef6ac6ad24b1d8f15f9f2a4d4821337656",
+    "duration_seconds": 1.6941,
+    "channels": 1,
+    "peak_4x": 0.641
+  },
+  "radio/en-supply-3": {
+    "model": "eleven_v4",
+    "generation_id": "F8B0By8zkYIXJaHFuSqs",
+    "prompt": "[out of breath] I'm low on ammo!",
+    "voice_id": "SOYHLrjzK2X1ezoPC6cr",
+    "gender": "male",
+    "master_sha256": "3a079823b94260f20f41bc5591df2582fa3a8b464ddc38c6a195484426afe4a7",
+    "sha256": "4953ddc29afa245ccac83ae72484672d684a33f8a87148e39d9d6d081020e26d",
+    "duration_seconds": 2.0633,
+    "channels": 1,
+    "peak_4x": 0.52613
+  },
+  "radio/en-supply-4": {
+    "model": "eleven_v4",
+    "generation_id": "6300QodKP10au61hdQBq",
+    "prompt": "[calling out] Anybody got ammo?",
+    "voice_id": "hQliHpmmIbGvY0pPEeaO",
+    "gender": "male",
+    "master_sha256": "773b8d126dd47e13598ff9abb0c9b2a878292274dfdea8316f1de8945250081d",
+    "sha256": "f1e6bfc5be034f3240500fa9edc55d050b5c984c932903fdfac7d74852d68d47",
+    "duration_seconds": 1.3649,
+    "channels": 1,
+    "peak_4x": 0.55959
   },
   "radio/de-here": {
     "model": "eleven_v4",
@@ -114,10 +330,46 @@
     "voice_id": "ndyktyz9kUWVz5ifOP2H",
     "gender": "male",
     "master_sha256": "0bb0f7af183d070da10a842b8038097f2a863ab2b9de9f95811ba2d02ad455cd",
-    "sha256": "9f0e1f6c2e281499c53bed3573aeb1b1f3d8bd1ed7847f5f9a93c1bc878f3ba7",
+    "sha256": "16799648ef222faef4251df1ce34a7ba6808af59067d8ba5e2d6e9c88c716be4",
     "duration_seconds": 1.3509,
     "channels": 1,
-    "peak_4x": 0.71532
+    "peak_4x": 0.70124
+  },
+  "radio/de-here-2": {
+    "model": "eleven_v4",
+    "generation_id": "WoU0aEeBiTCm7XMiau05",
+    "prompt": "[shouting] Hier sammeln!",
+    "voice_id": "U5mZveNsvFcf5s6uGfs2",
+    "gender": "male",
+    "master_sha256": "848e44d950786134794fcc62891fde33fd9cada0c3e42e08f082e0a917f5c70e",
+    "sha256": "9b2d9bb3f0bb84d98ed2191d49103d77b9b70b4bfd842d81b4d30b9d9f5cb004",
+    "duration_seconds": 1.2651,
+    "channels": 1,
+    "peak_4x": 0.50214
+  },
+  "radio/de-here-3": {
+    "model": "eleven_v4",
+    "generation_id": "hQCMMjGa62fFWrCgVM91",
+    "prompt": "[urgent] Alle zu mir!",
+    "voice_id": "VatflTWtrbEh3nBzvwpy",
+    "gender": "male",
+    "master_sha256": "976dc5b077e5e328415f4590b2305dede247937723463642898a2b0f1baf70ff",
+    "sha256": "544ea984cfb2a12d79eb2f0a780c8e8139b3f6fcc295600f6eb9c3632a9e2136",
+    "duration_seconds": 1.0536,
+    "channels": 1,
+    "peak_4x": 0.89677
+  },
+  "radio/de-here-4": {
+    "model": "eleven_v4",
+    "generation_id": "ICIihTYh2eTg7icV2AGO",
+    "prompt": "[stern] Kommt zu meiner Position!",
+    "voice_id": "ndyktyz9kUWVz5ifOP2H",
+    "gender": "male",
+    "master_sha256": "4636d2cc9929bb34296c8177352011b68a78948c685832dcb8669d9e56df12c3",
+    "sha256": "070930940958df4c5d55db98355772237f576aa5aa8df3d7a03a6c0fd19a9246",
+    "duration_seconds": 1.6562,
+    "channels": 1,
+    "peak_4x": 0.6846
   },
   "radio/en-here": {
     "model": "eleven_v4",
@@ -126,10 +378,46 @@
     "voice_id": "N2lVS1w4EtoT3dr4eOWO",
     "gender": "male",
     "master_sha256": "7ebe82f4cb7583b995b71a69135d8f68b8901f6f0222f2a26b0ceefd8882badf",
-    "sha256": "e738ac52d3822feddd29addb868cc41d6f31f838e01276507fdad585520d2232",
+    "sha256": "9f8f3e26abb8a086ecb158c1c96425e23bff2d24979df7982726db3340aeafb4",
     "duration_seconds": 1.2392,
     "channels": 1,
-    "peak_4x": 0.57082
+    "peak_4x": 0.50564
+  },
+  "radio/en-here-2": {
+    "model": "eleven_v4",
+    "generation_id": "sjCQt9gcef3WDxv08wYz",
+    "prompt": "[shouting] Form up here!",
+    "voice_id": "SOYHLrjzK2X1ezoPC6cr",
+    "gender": "male",
+    "master_sha256": "6c916babe7fb61fc1b9704ab4e43edd321686c1ab1b4430dc9bd79adbc264b25",
+    "sha256": "ccee3e9dbddbe47b6a8c408dbed0ede92826b40c1969b28bf9e5203711170b47",
+    "duration_seconds": 1.2272,
+    "channels": 1,
+    "peak_4x": 0.43904
+  },
+  "radio/en-here-3": {
+    "model": "eleven_v4",
+    "generation_id": "rLHA3foy4MjAWQh21PSJ",
+    "prompt": "[urgent] Everybody, on me!",
+    "voice_id": "hQliHpmmIbGvY0pPEeaO",
+    "gender": "male",
+    "master_sha256": "09465976003fb3f18fab1e5be16086048757a4f22de9b81f4cc051f7e37d939b",
+    "sha256": "6637eec34a790348beb0f72b7791afa4f72ce5e370ab00b4abd94c3220754573",
+    "duration_seconds": 1.5804,
+    "channels": 1,
+    "peak_4x": 0.69286
+  },
+  "radio/en-here-4": {
+    "model": "eleven_v4",
+    "generation_id": "xxLoeNU0MWvjEzZqQibH",
+    "prompt": "[stern] Rally on my position!",
+    "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+    "gender": "male",
+    "master_sha256": "8b8ca5abc6e21f4472adf5b9fcae36dcf5326bfb80a2919fed34c185e9996d38",
+    "sha256": "fe9b2f36a96ed2edcdaf330476788df70aaddd80a7eacf39378e98b12fee55f3",
+    "duration_seconds": 1.754,
+    "channels": 1,
+    "peak_4x": 0.67875
   },
   "radio/de-help": {
     "model": "eleven_v4",
@@ -138,10 +426,46 @@
     "voice_id": "VatflTWtrbEh3nBzvwpy",
     "gender": "male",
     "master_sha256": "e05f57481759acaad9c8ce0b4b8c1a04e873d26720adce6e8bdd070cac4f109d",
-    "sha256": "22d722a7bac81b8885ec51a8a1a24891921e30ab0ea21543d440b88d529cc70d",
+    "sha256": "5659fbcf6070c0e8082c2a06a26c9c6815064c8e7c18a5b54405a396626832b4",
     "duration_seconds": 1.4727,
     "channels": 1,
-    "peak_4x": 0.61923
+    "peak_4x": 0.59258
+  },
+  "radio/de-help-2": {
+    "model": "eleven_v4",
+    "generation_id": "2x4ZLt3hSzt2SgAWRjzA",
+    "prompt": "[shouting] Wir brauchen Hilfe am Ziel!",
+    "voice_id": "ndyktyz9kUWVz5ifOP2H",
+    "gender": "male",
+    "master_sha256": "b354f518e4339f8738621275c16458c9de8997d36a79fe7fd093e68d01bd03e1",
+    "sha256": "31138a1e00dab3a310387b00804a893bcff65be0c224aee0f6ed2f3c963ee7e6",
+    "duration_seconds": 2.0314,
+    "channels": 1,
+    "peak_4x": 0.52323
+  },
+  "radio/de-help-3": {
+    "model": "eleven_v4",
+    "generation_id": "TAqFDvZeu4DWoKsWzbOy",
+    "prompt": "[strained] Am Ziel fehlt Verstärkung!",
+    "voice_id": "U5mZveNsvFcf5s6uGfs2",
+    "gender": "male",
+    "master_sha256": "a5baf28119eca157800190e03ee8e55cc4e0a8670e2426e1c723cba2be5d19f5",
+    "sha256": "fec15d74220461c789ba69d025e1d3fbb9578320adff93220f311622a393fde1",
+    "duration_seconds": 2.3267,
+    "channels": 1,
+    "peak_4x": 0.53444
+  },
+  "radio/de-help-4": {
+    "model": "eleven_v4",
+    "generation_id": "vNQW5f9YcGJM60ec49or",
+    "prompt": "[frantic] Zum Ziel, helft uns!",
+    "voice_id": "VatflTWtrbEh3nBzvwpy",
+    "gender": "male",
+    "master_sha256": "ff35f6649e15f1513bc4f5ba4e759e56b4ad9e80ca54864653e9359afab4908d",
+    "sha256": "e08af052b5fba3b52ed1f2d65047ae57b5bb1cf7fcdaf49a1b36ab49bb55d79c",
+    "duration_seconds": 1.9137,
+    "channels": 1,
+    "peak_4x": 0.6688
   },
   "radio/en-help": {
     "model": "eleven_v4",
@@ -150,10 +474,46 @@
     "voice_id": "SOYHLrjzK2X1ezoPC6cr",
     "gender": "male",
     "master_sha256": "6ed4d6d36691293caa71414b6deab85f7754887a98067d1a1fb93e534a6bcd8c",
-    "sha256": "c56d51f39e9ef863462ff994b3d269bee90d0ae3fb80640c444fb820025d86f5",
+    "sha256": "2b593538c3ee25d0528bb59f3fb3db0f0b92fdf11a868073db632b4bd8321a2c",
     "duration_seconds": 1.5525,
     "channels": 1,
-    "peak_4x": 0.65625
+    "peak_4x": 0.62876
+  },
+  "radio/en-help-2": {
+    "model": "eleven_v4",
+    "generation_id": "8vjAhS6EPhy1m9vsR9nC",
+    "prompt": "[shouting] We need help at the objective!",
+    "voice_id": "hQliHpmmIbGvY0pPEeaO",
+    "gender": "male",
+    "master_sha256": "2267c25deb063cd3f8b2b3401aa03a65c9ef9805538dcaae693c9961eb9a397f",
+    "sha256": "86cbd9e81055492daf6947d09cb9c62b2ab0a68665b69986efc642f846e39ed5",
+    "duration_seconds": 1.9655,
+    "channels": 1,
+    "peak_4x": 0.61168
+  },
+  "radio/en-help-3": {
+    "model": "eleven_v4",
+    "generation_id": "vgs296xT6H6KPFwdpKfk",
+    "prompt": "[strained] Need backup at the objective!",
+    "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+    "gender": "male",
+    "master_sha256": "201c6ab7835bef4511f4586cf6772f261a186f2b4ca93675fa80c3031452f485",
+    "sha256": "0f08ae46854dc5a81809ecb7da2f51a90b6a7ac5ff1333aa85adaad95b676c42",
+    "duration_seconds": 2.1391,
+    "channels": 1,
+    "peak_4x": 0.71226
+  },
+  "radio/en-help-4": {
+    "model": "eleven_v4",
+    "generation_id": "KAAQ7QIQW9zRO1aaRa7x",
+    "prompt": "[frantic] Get to the objective! Help us!",
+    "voice_id": "SOYHLrjzK2X1ezoPC6cr",
+    "gender": "male",
+    "master_sha256": "d1547cffc32313d0412fb275f3c50ff88fbabcaef43d366895961d8253dbc264",
+    "sha256": "a704a87f566d33410a0760b8865ede2ef67defba1f14057ae2b28e0b249074f3",
+    "duration_seconds": 2.0793,
+    "channels": 1,
+    "peak_4x": 0.68608
   },
   "radio/de-yes": {
     "model": "eleven_v4",
@@ -162,10 +522,46 @@
     "voice_id": "U5mZveNsvFcf5s6uGfs2",
     "gender": "male",
     "master_sha256": "10187ce3102bfc21c6c1408f742f8283dc2838cf72586ed32b767928bbe65494",
-    "sha256": "703b204adc90563173574190afc27c1cbe6d901e1bd2a6854852c2e586279468",
+    "sha256": "bfe17b2a9a45d85eb93fe19fd9274ec1956ce7512d62e5fde8a9b52edd071dea",
     "duration_seconds": 1.2,
     "channels": 1,
-    "peak_4x": 0.66746
+    "peak_4x": 0.53817
+  },
+  "radio/de-yes-2": {
+    "model": "eleven_v4",
+    "generation_id": "89IjKzSy085rhE77Pgop",
+    "prompt": "[firm] Verstanden, ich komme!",
+    "voice_id": "VatflTWtrbEh3nBzvwpy",
+    "gender": "male",
+    "master_sha256": "23eb6fe534e74779f50ab2499003f4659e6ce4d3d4f8abecb73c92992cb5fb24",
+    "sha256": "fe1deaff8cb6509c4f42c8c493f4195f299f3f6f55a2b95aaa676d6f68c9dfd3",
+    "duration_seconds": 1.6682,
+    "channels": 1,
+    "peak_4x": 0.79013
+  },
+  "radio/de-yes-3": {
+    "model": "eleven_v4",
+    "generation_id": "u2yR7V0JnYgADF4XTpqG",
+    "prompt": "[hurried] Schon unterwegs!",
+    "voice_id": "ndyktyz9kUWVz5ifOP2H",
+    "gender": "male",
+    "master_sha256": "dc9e818d1a8c7acdfd102d5e4b38fafb5410e6a3a2ecb8657293a944294d6153",
+    "sha256": "56f4a33dc79b5ad6bc56248fa380e20a73c4d50542def13642d6a9fc04630191",
+    "duration_seconds": 1.1155,
+    "channels": 1,
+    "peak_4x": 0.63541
+  },
+  "radio/de-yes-4": {
+    "model": "eleven_v4",
+    "generation_id": "niB6DTNVIgXROBOAdyHT",
+    "prompt": "[confident] Alles klar, bin gleich da!",
+    "voice_id": "U5mZveNsvFcf5s6uGfs2",
+    "gender": "male",
+    "master_sha256": "f31c17b096082783fd2a6d811b72f77cd752ac0606b7987df670b0a4cf261f1a",
+    "sha256": "d2eae0072f7c2118ebdc0294ab0fb1355ee44d802ca9ef8651ff7b393e2c66e1",
+    "duration_seconds": 1.8219,
+    "channels": 1,
+    "peak_4x": 0.647
   },
   "radio/en-yes": {
     "model": "eleven_v4",
@@ -174,10 +570,46 @@
     "voice_id": "hQliHpmmIbGvY0pPEeaO",
     "gender": "male",
     "master_sha256": "765a8a72fe3fee9400155978800878c1d0d64b664364329c35d1a930b51995c7",
-    "sha256": "4db011f0a6b8b396a3d75457846681ad759ee6df6a804c2a070ccbedc88b71f1",
+    "sha256": "52a2817c29c0779c9450ff71bbc44d85d84ea9155aa17390f026705a5c8a7fbb",
     "duration_seconds": 1.18,
     "channels": 1,
-    "peak_4x": 0.67637
+    "peak_4x": 0.58389
+  },
+  "radio/en-yes-2": {
+    "model": "eleven_v4",
+    "generation_id": "lLWniuGJHqBHzKrljQQY",
+    "prompt": "[firm] Copy, I'm coming!",
+    "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+    "gender": "male",
+    "master_sha256": "d0c204b228be5bd86a4472c50798f987ddfffa251bc393bee057178215e09e61",
+    "sha256": "e251bd72b6bba0ca391a3d0011993b0cf71ee68691e9d8edf4fdb88702f2d2ef",
+    "duration_seconds": 1.6024,
+    "channels": 1,
+    "peak_4x": 0.72101
+  },
+  "radio/en-yes-3": {
+    "model": "eleven_v4",
+    "generation_id": "LmVtsHJxNjUHmQXW90r2",
+    "prompt": "[hurried] Heading your way!",
+    "voice_id": "SOYHLrjzK2X1ezoPC6cr",
+    "gender": "male",
+    "master_sha256": "af0febdf37dc7b27bf828e5430a8632d71a7f8b6d372ef5b0a6ea4bb01f351d8",
+    "sha256": "d7b86b09614096956d5cad45773b4f2dc97f938889d2a26f298ac48cbe0ef0f3",
+    "duration_seconds": 1.0616,
+    "channels": 1,
+    "peak_4x": 0.54907
+  },
+  "radio/en-yes-4": {
+    "model": "eleven_v4",
+    "generation_id": "Ylulzz0aWAp7VZcHpBZh",
+    "prompt": "[confident] Roger, be right there!",
+    "voice_id": "hQliHpmmIbGvY0pPEeaO",
+    "gender": "male",
+    "master_sha256": "76fdd974df6d54d68b3d13aa37105d17d4b74a769741960dd4c3ec474540696c",
+    "sha256": "810015c032afeff0a355df4fd78568162a8bbacec939aff30c90d8ecf5e7e5af",
+    "duration_seconds": 1.8119,
+    "channels": 1,
+    "peak_4x": 0.67519
   },
   "radio/de-no": {
     "model": "eleven_v4",
@@ -186,10 +618,46 @@
     "voice_id": "VatflTWtrbEh3nBzvwpy",
     "gender": "male",
     "master_sha256": "a8bafa201945fe78f8aea8f3b52e0c028299339da97ea5eb1c1019de99e1d40d",
-    "sha256": "cc412728af5fda82bd224c5cf1aed6de01f56f41fff87605de2174376482e4c3",
+    "sha256": "d893d164282d673ff69f59dba0036588aade3027e18bf87dd4b84a1c2f09d2cc",
     "duration_seconds": 1.9236,
     "channels": 1,
-    "peak_4x": 0.75195
+    "peak_4x": 0.62945
+  },
+  "radio/de-no-2": {
+    "model": "eleven_v4",
+    "generation_id": "v8WcJ2Tnr9XKkXQyXHIF",
+    "prompt": "[firm] Negativ. Geht nicht!",
+    "voice_id": "ndyktyz9kUWVz5ifOP2H",
+    "gender": "male",
+    "master_sha256": "d86f61d3013d69515ca2b554dde43fbbf33deefeb37dad82aad98865909056d7",
+    "sha256": "f9e55fff43a11b0083dac87b55d0b717d9d057723f778824573723c5e53cd839",
+    "duration_seconds": 1.9595,
+    "channels": 1,
+    "peak_4x": 0.73094
+  },
+  "radio/de-no-3": {
+    "model": "eleven_v4",
+    "generation_id": "Y6iCP8DCTgsCosVERumN",
+    "prompt": "[strained] Ich kann hier nicht weg!",
+    "voice_id": "U5mZveNsvFcf5s6uGfs2",
+    "gender": "male",
+    "master_sha256": "c6b6835bf95578e1edd02879b833a2c1bdb3fbf9df1b228db7431292773f4b6a",
+    "sha256": "6a7d134d0cf066f05c2b918cd3e65c5c541a9b0d0c3b5dbdcbc1cf00ce9566e4",
+    "duration_seconds": 1.9815,
+    "channels": 1,
+    "peak_4x": 0.64008
+  },
+  "radio/de-no-4": {
+    "model": "eleven_v4",
+    "generation_id": "os41JiwNxWp56hKZegIO",
+    "prompt": "[frustrated] Keine Chance, tut mir leid!",
+    "voice_id": "VatflTWtrbEh3nBzvwpy",
+    "gender": "male",
+    "master_sha256": "4442ce01ad670896d4e843047cf0103b5f6fe0e160cb2414685eb1a67eb60bfa",
+    "sha256": "05c7e5aca218521e1aef7b05613df1fb4bf1175abb36df297cff20b9c5cee52a",
+    "duration_seconds": 2.2549,
+    "channels": 1,
+    "peak_4x": 0.62399
   },
   "radio/en-no": {
     "model": "eleven_v4",
@@ -198,10 +666,46 @@
     "voice_id": "SOYHLrjzK2X1ezoPC6cr",
     "gender": "male",
     "master_sha256": "410d459ebe425999af0eff08642392b5832c6c3cdc1398f422f91483af5baaba",
-    "sha256": "58f06a742d03e0fe408a2a5b21bff97ba834386314b7bdf10d2d866a9500abe0",
+    "sha256": "e21bc79301443d36fbaff2f3e63560d47b44cf1b0c68a530b536d1d90edcc3a8",
     "duration_seconds": 1.323,
     "channels": 1,
-    "peak_4x": 0.64907
+    "peak_4x": 0.55603
+  },
+  "radio/en-no-2": {
+    "model": "eleven_v4",
+    "generation_id": "Nhww3soNtI2O1WpJNH2b",
+    "prompt": "[firm] Negative. Can't do it!",
+    "voice_id": "hQliHpmmIbGvY0pPEeaO",
+    "gender": "male",
+    "master_sha256": "69fbf60ff81851b8c49bf2ceb90c4c34a156e905b618ab4bc6a54f62698d8009",
+    "sha256": "d95ee639bef15d7645296131045163520478d056a40e6a890df5b3eb0f6a0226",
+    "duration_seconds": 1.9282,
+    "channels": 1,
+    "peak_4x": 0.66748
+  },
+  "radio/en-no-3": {
+    "model": "eleven_v4",
+    "generation_id": "V3gmEAQj2k8MOiHN6OV0",
+    "prompt": "[strained] I can't get away!",
+    "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+    "gender": "male",
+    "master_sha256": "611493673b6e7f2cdd6a13b6b92932071be3ba308b49d1a795fb3e69fcf452d6",
+    "sha256": "dbec6866eddb016768273b69bec8a12770eb2d0bae07de3beb7ba4215465bc47",
+    "duration_seconds": 1.9176,
+    "channels": 1,
+    "peak_4x": 0.59565
+  },
+  "radio/en-no-4": {
+    "model": "eleven_v4",
+    "generation_id": "vwaNwF1cpkZlMHoIV68P",
+    "prompt": "[frustrated] No can do, sorry!",
+    "voice_id": "SOYHLrjzK2X1ezoPC6cr",
+    "gender": "male",
+    "master_sha256": "d011b3839f104f3e9124a3c41a1024299465d778a5c3fb304e891220bccb4231",
+    "sha256": "294c4198513661f4c810cbb1d41174708de4fee5e3e87d5d351bb24872869ebb",
+    "duration_seconds": 2.0513,
+    "channels": 1,
+    "peak_4x": 0.58224
   },
   "radio/de-done": {
     "model": "eleven_v4",
@@ -210,10 +714,46 @@
     "voice_id": "ndyktyz9kUWVz5ifOP2H",
     "gender": "male",
     "master_sha256": "3452df88fa87c34c06f888dcafb2b6f87833fc92a9c125277b0750264403ae86",
-    "sha256": "9d08cf5498cabb1153fd52e3ca07597f4a49584d61d289a413e419335a04e6c6",
+    "sha256": "54f7081cab78d1b13261c30b83bfd0cb31ad50e7ca216807c019225d5dff76bb",
     "duration_seconds": 1.4288,
     "channels": 1,
-    "peak_4x": 0.72761
+    "peak_4x": 0.59185
+  },
+  "radio/de-done-2": {
+    "model": "eleven_v4",
+    "generation_id": "ADx682EYBNt0lwntsGAy",
+    "prompt": "[relieved] Wir haben das Ziel!",
+    "voice_id": "U5mZveNsvFcf5s6uGfs2",
+    "gender": "male",
+    "master_sha256": "c6ea6e3bae092f0256e480066201a879cf01517875043c8d79ee967154e1c6e9",
+    "sha256": "d764c072a67bd006bd575b5a154ae40baf4262342712f895d3225cf13b879a6c",
+    "duration_seconds": 1.6443,
+    "channels": 1,
+    "peak_4x": 0.56999
+  },
+  "radio/de-done-3": {
+    "model": "eleven_v4",
+    "generation_id": "TxAml0YRuwwWs5DbXkDX",
+    "prompt": "[proud] Ziel in unserer Hand!",
+    "voice_id": "VatflTWtrbEh3nBzvwpy",
+    "gender": "male",
+    "master_sha256": "8fa5d178928b9de668ad61ba742a0a26b0b6d359d79f9c9b3288c55bfdcfceea",
+    "sha256": "7a4c4ae82103f8aeb36b86df9cf66688fa4ef41d0fae6b766f6136426a187a31",
+    "duration_seconds": 1.9995,
+    "channels": 1,
+    "peak_4x": 0.69374
+  },
+  "radio/de-done-4": {
+    "model": "eleven_v4",
+    "generation_id": "REjEdoGToDX906MUVOni",
+    "prompt": "[excited] Geschafft! Ziel gesichert!",
+    "voice_id": "ndyktyz9kUWVz5ifOP2H",
+    "gender": "male",
+    "master_sha256": "926d84d6f41649640c2ed0e5be3c6b0f243e42773edafb14475b425cf26b3b78",
+    "sha256": "1ab7ac8a7edc9ca62491217321b5da899043671152757a86b5e41ac45b0a352a",
+    "duration_seconds": 2.158,
+    "channels": 1,
+    "peak_4x": 0.59299
   },
   "radio/en-done": {
     "model": "eleven_v4",
@@ -222,10 +762,46 @@
     "voice_id": "N2lVS1w4EtoT3dr4eOWO",
     "gender": "male",
     "master_sha256": "25f23ecd1696e16185b965990848fee1fd229fcf0973f2b9214532bd8f74a027",
-    "sha256": "fa901a874f35494cb992e42d0aa1eaa3dc55f6c71a3db72a8f0b7e020cc97e5b",
+    "sha256": "c752b49e61cd2eaa31744337ebb818dbc7f9a709e1a01b91df0a55fc92c3f640",
     "duration_seconds": 1.7221,
     "channels": 1,
-    "peak_4x": 0.7405
+    "peak_4x": 0.71568
+  },
+  "radio/en-done-2": {
+    "model": "eleven_v4",
+    "generation_id": "o1tpr35kSJzROnktYkW6",
+    "prompt": "[relieved] We've got the objective!",
+    "voice_id": "SOYHLrjzK2X1ezoPC6cr",
+    "gender": "male",
+    "master_sha256": "3596f608b26be485b9cc43c30e27cf525a1cd8fd2e4e768ddd07106e4af24e4a",
+    "sha256": "92d37cda0f2c83b34ef9cdf8c2eef692175c8c75efc709d1cad8d7e70b5b5c2c",
+    "duration_seconds": 1.5305,
+    "channels": 1,
+    "peak_4x": 0.58761
+  },
+  "radio/en-done-3": {
+    "model": "eleven_v4",
+    "generation_id": "hcOJalNGtGyf7nFEvmxj",
+    "prompt": "[proud] Objective is ours!",
+    "voice_id": "hQliHpmmIbGvY0pPEeaO",
+    "gender": "male",
+    "master_sha256": "7e2d2b8512507b6c80ad9cb674c54e95a680151fe2a8f0a37270d0e26a737115",
+    "sha256": "362a47220dac81884bea97697cb06120c769dbc22de50d4d6ef9556ce9526faf",
+    "duration_seconds": 1.9416,
+    "channels": 1,
+    "peak_4x": 0.66795
+  },
+  "radio/en-done-4": {
+    "model": "eleven_v4",
+    "generation_id": "40kjidHWPwTnexxfu8bP",
+    "prompt": "[excited] We did it! Objective secure!",
+    "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+    "gender": "male",
+    "master_sha256": "810cae6fb1fb0eca2f97591455ecbd6829a5cd04351efcd26b4ef99122a95d9f",
+    "sha256": "1c85ba9ee39b4cc39da941bd73b266a9a6e6a4cc1a7f53d0e82fbd2bcabd1915",
+    "duration_seconds": 2.4704,
+    "channels": 1,
+    "peak_4x": 0.67893
   },
   "radio/de-lost": {
     "model": "eleven_v4",
@@ -234,10 +810,46 @@
     "voice_id": "VatflTWtrbEh3nBzvwpy",
     "gender": "male",
     "master_sha256": "4c016f1e6be7234f7c73f20d122473f726519b591e604314b20a2effb4c6c091",
-    "sha256": "fc820a9095e56b09a7e8b9d3654bea210bc3a5527baa4c7f03062a2f4b9c71ba",
+    "sha256": "19d0f75741b738c35cccf1e1ad7f58bf688d88f01b8e08cb4858d6ef2d506b0a",
     "duration_seconds": 1.5106,
     "channels": 1,
-    "peak_4x": 0.68151
+    "peak_4x": 0.57282
+  },
+  "radio/de-lost-2": {
+    "model": "eleven_v4",
+    "generation_id": "RzDJ0Q21JznBJg9FwUEJ",
+    "prompt": "[alarmed] Wir haben die Stellung verloren!",
+    "voice_id": "ndyktyz9kUWVz5ifOP2H",
+    "gender": "male",
+    "master_sha256": "20e0eeafaeebe06b5bbc88b822ab3fbc98c7631e9719389e1b5844c233c06df8",
+    "sha256": "12f9db94c5db979f83cf79cbb7f5ae3c571d9602b5fbb4935e6f1626bba9b1e3",
+    "duration_seconds": 1.8518,
+    "channels": 1,
+    "peak_4x": 0.58229
+  },
+  "radio/de-lost-3": {
+    "model": "eleven_v4",
+    "generation_id": "LEKdj8b4qQBleED3PpuN",
+    "prompt": "[disappointed] Die Stellung ist weg!",
+    "voice_id": "U5mZveNsvFcf5s6uGfs2",
+    "gender": "male",
+    "master_sha256": "84ac9406b8639af95be39713336f79cf1bc6af6ffa0eea74c7c7fb5acf892ae5",
+    "sha256": "a401cbb1812a80dba79ffaa6e1216c65e60c689e8485e21ce979fecedb5dfe1d",
+    "duration_seconds": 1.8259,
+    "channels": 1,
+    "peak_4x": 0.5519
+  },
+  "radio/de-lost-4": {
+    "model": "eleven_v4",
+    "generation_id": "FrGLgQCjUiuEzQnDMlWP",
+    "prompt": "[frustrated] Verdammt, Stellung verloren!",
+    "voice_id": "VatflTWtrbEh3nBzvwpy",
+    "gender": "male",
+    "master_sha256": "20f4a6d39819786152d82cd1dda55ec3b09100c1c3263a78f67e99230d5a8d7a",
+    "sha256": "652fa87a16ef61af5764974c740583a1eea01a6fbd914928cc5ad84405cf3983",
+    "duration_seconds": 2.207,
+    "channels": 1,
+    "peak_4x": 0.71835
   },
   "radio/en-lost": {
     "model": "eleven_v4",
@@ -246,10 +858,46 @@
     "voice_id": "SOYHLrjzK2X1ezoPC6cr",
     "gender": "male",
     "master_sha256": "711d3b45cc7fd049110fae052f4578852ad8b90211f04829905cc9139b4f60c2",
-    "sha256": "fdfe0790b34885a0fbfda1292dfce00b1b596a04b6b124bf4829a1d6f8c9fffc",
+    "sha256": "4013476f800956150502b01c3f7965915ba2acb3233eb1369baaf918c503907a",
     "duration_seconds": 1.3489,
     "channels": 1,
-    "peak_4x": 0.63208
+    "peak_4x": 0.55909
+  },
+  "radio/en-lost-2": {
+    "model": "eleven_v4",
+    "generation_id": "I0u4kt9wONyhXgmgrM4B",
+    "prompt": "[alarmed] We've lost the position!",
+    "voice_id": "hQliHpmmIbGvY0pPEeaO",
+    "gender": "male",
+    "master_sha256": "285a3eef872579e47513d5509dff993391d8c923fde901778b8af6ce07b3b5bd",
+    "sha256": "574b089529cd5b07e1d5db09113b26655945866082b4ae8da795c280a05cc512",
+    "duration_seconds": 1.5106,
+    "channels": 1,
+    "peak_4x": 0.69598
+  },
+  "radio/en-lost-3": {
+    "model": "eleven_v4",
+    "generation_id": "hKSBSBC9NloKZhKtZlDv",
+    "prompt": "[disappointed] They took our position!",
+    "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+    "gender": "male",
+    "master_sha256": "1566fedcf0b5e3a7a3c30367bc12773d32402382ca2eca5577a2584d11236a72",
+    "sha256": "3148970da69cb6a595af01f3acc70a88c7742d2572ffdf7b1b618cbeb614d1ff",
+    "duration_seconds": 1.7722,
+    "channels": 1,
+    "peak_4x": 0.64967
+  },
+  "radio/en-lost-4": {
+    "model": "eleven_v4",
+    "generation_id": "LC0KlbOMLkwPUytsICLh",
+    "prompt": "[frustrated] Damn it, we lost the position!",
+    "voice_id": "SOYHLrjzK2X1ezoPC6cr",
+    "gender": "male",
+    "master_sha256": "12d2c445094371b35746297e0387e94875398068d00c8bb018ca9e87f0b55b1b",
+    "sha256": "cb5e25ba48210400e957591fd93c741f9e6e91d83bae4e7e42276086db779cba",
+    "duration_seconds": 2.1112,
+    "channels": 1,
+    "peak_4x": 0.67152
   },
   "radio/de-revived": {
     "model": "eleven_v4",
@@ -258,10 +906,46 @@
     "voice_id": "U5mZveNsvFcf5s6uGfs2",
     "gender": "male",
     "master_sha256": "c4f6ae5121f4abbd1021710391a643aa1e71cdb54fd0339c55fe275fa5a862b6",
-    "sha256": "fca155d888c5ed623cb4bc0b0b70d77e86d3a25622f8d2b6294762ea15da9afb",
+    "sha256": "9c5f5037d3f9181942f7d04bd020d10d1d01e492869eeb5fd298c22fbaf0959b",
     "duration_seconds": 1.7281,
     "channels": 1,
-    "peak_4x": 0.72787
+    "peak_4x": 0.63544
+  },
+  "radio/de-revived-2": {
+    "model": "eleven_v4",
+    "generation_id": "Ym4ry259U50faf56WfRf",
+    "prompt": "[reassuring] Du bist wieder fit!",
+    "voice_id": "VatflTWtrbEh3nBzvwpy",
+    "gender": "male",
+    "master_sha256": "42c2b6f90591346bf51211d07059968f00275f46ac03f87879a57e68cb7caf9d",
+    "sha256": "6e6ba514e358a9d9677fd693fc6c65b47affdaaa92f8b2b9745eaf3b822e3173",
+    "duration_seconds": 1.2152,
+    "channels": 1,
+    "peak_4x": 0.78572
+  },
+  "radio/de-revived-3": {
+    "model": "eleven_v4",
+    "generation_id": "DKtSVKsPwwJWdmOEynP2",
+    "prompt": "[encouraging] Komm hoch, du schaffst das!",
+    "voice_id": "ndyktyz9kUWVz5ifOP2H",
+    "gender": "male",
+    "master_sha256": "4fc1dba97af1930c9bb846ed650b843e4a5201f22f81a968096a64761decec90",
+    "sha256": "546e201839630c9cb441c47d2f30c08f4fb7d8ec6889cff95237fa09ab468bf8",
+    "duration_seconds": 2.0653,
+    "channels": 1,
+    "peak_4x": 0.64323
+  },
+  "radio/de-revived-4": {
+    "model": "eleven_v4",
+    "generation_id": "GCqz0ZJVOIBcIR2qN5Kz",
+    "prompt": "[calm, relieved] So, du kommst wieder klar.",
+    "voice_id": "U5mZveNsvFcf5s6uGfs2",
+    "gender": "male",
+    "master_sha256": "8d6d8cf5cf0dc2218088ed22342252b247130c754a0c946621048afbb57bd212",
+    "sha256": "5f5a2df54a616a8e0016e48e4cfa5154bd3bd9582e052fd47b8bb5e6016bd2f9",
+    "duration_seconds": 2.3187,
+    "channels": 1,
+    "peak_4x": 0.62573
   },
   "radio/en-revived": {
     "model": "eleven_v4",
@@ -270,10 +954,46 @@
     "voice_id": "hQliHpmmIbGvY0pPEeaO",
     "gender": "male",
     "master_sha256": "3b9fee26f03f27d8bb31fcb16d16606e1ca8e1412508bbfb8cf1a817f35e608e",
-    "sha256": "840cbe854da3e2202823b2055bd109351bb583e186e2518841603c12ef11e23a",
+    "sha256": "102a58c8fe572bf551585d691742c339b3b0b7e8aaa44cfe175c338475825507",
     "duration_seconds": 1.756,
     "channels": 1,
-    "peak_4x": 0.73364
+    "peak_4x": 0.72368
+  },
+  "radio/en-revived-2": {
+    "model": "eleven_v4",
+    "generation_id": "Gu4mRYRmmoe7kj9GTUBo",
+    "prompt": "[reassuring] You're good to go!",
+    "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+    "gender": "male",
+    "master_sha256": "7eedd3bc9c45e0dbeebc0858e08c98dd782baa76ad2c5062cc3532ee920d1c16",
+    "sha256": "6c4efd3e57303b8fba0c5a468dae499c9abc59c17eb1b9ca236aaf16b25cd352",
+    "duration_seconds": 1.1594,
+    "channels": 1,
+    "peak_4x": 0.61348
+  },
+  "radio/en-revived-3": {
+    "model": "eleven_v4",
+    "generation_id": "H1IysQVScH0XHV5Bvp4k",
+    "prompt": "[encouraging] Up you get, I've got you!",
+    "voice_id": "SOYHLrjzK2X1ezoPC6cr",
+    "gender": "male",
+    "master_sha256": "b40cfb4318e0f457e083ab9243e77907cb869564c362128c24f4dc40955a6f60",
+    "sha256": "00a66016ade2c7418d72736a5bedb9fb220c0bcfd6307fa992e3e9f97177d885",
+    "duration_seconds": 1.8857,
+    "channels": 1,
+    "peak_4x": 0.66068
+  },
+  "radio/en-revived-4": {
+    "model": "eleven_v4",
+    "generation_id": "GZacyc1YXFXyiULVItQY",
+    "prompt": "[calm, relieved] There. You're all right now.",
+    "voice_id": "hQliHpmmIbGvY0pPEeaO",
+    "gender": "male",
+    "master_sha256": "0c9da57d3a8cd4ef54da913116eed53c5590b294622f3a67376033b0247497db",
+    "sha256": "dd2b440fc86c4e32b1ab92d72b45ded93a841e5cd6bb58a6be44ba62731649f5",
+    "duration_seconds": 2.2449,
+    "channels": 1,
+    "peak_4x": 0.61284
   },
   "radio/de-thanks": {
     "model": "eleven_v4",
@@ -282,10 +1002,46 @@
     "voice_id": "VatflTWtrbEh3nBzvwpy",
     "gender": "male",
     "master_sha256": "3dcd7a500d95ecf1c6b3ca82b9a6bd4acd8246af1144fd8d899f8c4045ea10ed",
-    "sha256": "4e26ae49f7591fd42c607ffd1e60b0ddf826ab9cf5215df6bb4fd9e952cf1757",
+    "sha256": "fa4301c75a147173f74f4140baca0fd7a3366f91097924347faf1f049881ff77",
     "duration_seconds": 1.8578,
     "channels": 1,
-    "peak_4x": 0.81449
+    "peak_4x": 0.58893
+  },
+  "radio/de-thanks-2": {
+    "model": "eleven_v4",
+    "generation_id": "xtJbyCL75MOOBipWWO1E",
+    "prompt": "[relieved] Danke, Kamerad!",
+    "voice_id": "ndyktyz9kUWVz5ifOP2H",
+    "gender": "male",
+    "master_sha256": "e4a4df04f8b25d1d09d0b369cd81927a913854afae08b508223a19e0f5ed2e99",
+    "sha256": "67676aeff6bc850f1b4fd470c38686a381ceeb87d2e3f80195109900cbb4ab87",
+    "duration_seconds": 1.6103,
+    "channels": 1,
+    "peak_4x": 0.61991
+  },
+  "radio/de-thanks-3": {
+    "model": "eleven_v4",
+    "generation_id": "amcdYr4vCzfVjsbsQ3si",
+    "prompt": "[warmly] Ich schulde dir was!",
+    "voice_id": "U5mZveNsvFcf5s6uGfs2",
+    "gender": "male",
+    "master_sha256": "e5ca2ea9f43e8082e44e706f3fe8d37784ccce56fc6f40dc1548f4061a608961",
+    "sha256": "dd538655d06f8a9d986c253c6afa64c9b188fb5b6c5c88c32caac7d3e2f55962",
+    "duration_seconds": 1.4307,
+    "channels": 1,
+    "peak_4x": 0.45603
+  },
+  "radio/de-thanks-4": {
+    "model": "eleven_v4",
+    "generation_id": "kUwxG9LSOe8XtnuDc9kk",
+    "prompt": "[out of breath] Besten Dank!",
+    "voice_id": "VatflTWtrbEh3nBzvwpy",
+    "gender": "male",
+    "master_sha256": "c861d5d06ea1c6e3da645851050e92237c6ff2cbf528d3a85d10fb52cf339087",
+    "sha256": "4e1fcb259c521caf0546e1ea323d7ee5d570703cebca0ed2a038523b260aaeb8",
+    "duration_seconds": 2.0932,
+    "channels": 1,
+    "peak_4x": 0.68527
   },
   "radio/en-thanks": {
     "model": "eleven_v4",
@@ -294,10 +1050,46 @@
     "voice_id": "SOYHLrjzK2X1ezoPC6cr",
     "gender": "male",
     "master_sha256": "37aa3410c37962511acf57551eca88924930ea9cfd56126a9088f14befb40337",
-    "sha256": "2dfe25277914d562e530d6711024ba0c7fac4d73fbe8cc044863ccb29c3001e9",
+    "sha256": "1e5dcc4da3b74412af250c0d8cf462c8f1cb4686d05b4808c40114685cea8cd3",
     "duration_seconds": 2.5781,
     "channels": 1,
-    "peak_4x": 0.83194
+    "peak_4x": 0.69454
+  },
+  "radio/en-thanks-2": {
+    "model": "eleven_v4",
+    "generation_id": "KTz61KPENBfkMjzg7LGV",
+    "prompt": "[relieved] Thanks, buddy!",
+    "voice_id": "hQliHpmmIbGvY0pPEeaO",
+    "gender": "male",
+    "master_sha256": "fe24c137161b9089a1f57a1ad86e38135bce1173629e3419a5ecb1946a0c6d82",
+    "sha256": "b9445c7f78293240e8b9aeba9398d6518418d61010d484753481380fba49ccba",
+    "duration_seconds": 1.4447,
+    "channels": 1,
+    "peak_4x": 0.83513
+  },
+  "radio/en-thanks-3": {
+    "model": "eleven_v4",
+    "generation_id": "MlF93ncxLrvocIjXE7uX",
+    "prompt": "[warmly] I owe you one!",
+    "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+    "gender": "male",
+    "master_sha256": "2ccf3d6fc86b922a2fb658da850b1ab19fdc50ab00118749783b9d7370e6ed46",
+    "sha256": "60bf8e4be2db18cd39c871be12ddded8f0eae138119a53981e967a515187f266",
+    "duration_seconds": 1.4447,
+    "channels": 1,
+    "peak_4x": 0.56314
+  },
+  "radio/en-thanks-4": {
+    "model": "eleven_v4",
+    "generation_id": "66G1ofwFBIQhzDOjtXyQ",
+    "prompt": "[out of breath] Much appreciated!",
+    "voice_id": "SOYHLrjzK2X1ezoPC6cr",
+    "gender": "male",
+    "master_sha256": "3f161af42abbc3580eb14a8136d2d3cbb08db6e5310ee55507ce2bbac009e3a9",
+    "sha256": "5b4c3eefc7978504e856a0bf730b9e66fe2c76844957de31907d72b3f26f9378",
+    "duration_seconds": 2.3247,
+    "channels": 1,
+    "peak_4x": 0.61865
   },
   "radio/de-win": {
     "model": "eleven_v4",
@@ -306,10 +1098,46 @@
     "voice_id": "ndyktyz9kUWVz5ifOP2H",
     "gender": "male",
     "master_sha256": "56c0d32c235d9df34e26b9dd84cc41f6ddcf0caf341daf0a3fd3a56cd7bab883",
-    "sha256": "d9dfaa57764114b38e92fac4d5ba097b0fa8b894d2687cb7e493002b601153c8",
+    "sha256": "bd9bfec0da40242b98d7cf429301740d5703f91fd599bb2809492a9c09444475",
     "duration_seconds": 1.746,
     "channels": 1,
-    "peak_4x": 0.61158
+    "peak_4x": 0.51624
+  },
+  "radio/de-win-2": {
+    "model": "eleven_v4",
+    "generation_id": "zEDUnyh8BdajYKsU36JJ",
+    "prompt": "[joyful, shouting] Sieg! Wir haben's geschafft!",
+    "voice_id": "U5mZveNsvFcf5s6uGfs2",
+    "gender": "male",
+    "master_sha256": "64361664c6b6ca0017f09c9d65269b1fcca02f3197ab0237e639299791aa154c",
+    "sha256": "09b6f7f0148e30e795020912e7fcb1c3f336974b12fccb954fb71f299fcadf9b",
+    "duration_seconds": 2.2349,
+    "channels": 1,
+    "peak_4x": 0.62547
+  },
+  "radio/de-win-3": {
+    "model": "eleven_v4",
+    "generation_id": "4ZoTBTap1AfvJjURhWWy",
+    "prompt": "[relieved] Das war’s, der Sieg ist unser!",
+    "voice_id": "VatflTWtrbEh3nBzvwpy",
+    "gender": "male",
+    "master_sha256": "e0e351ca75385ef2c9a146568de15b93dcd68503abfde99988c767cfd29c785f",
+    "sha256": "a21d69c703789ab45cc1668b8d10eb1be9a1a67c642beb63bbd62debef44ac21",
+    "duration_seconds": 2.6041,
+    "channels": 1,
+    "peak_4x": 0.73593
+  },
+  "radio/de-win-4": {
+    "model": "eleven_v4",
+    "generation_id": "xPwmmanh2T9J3272T6us",
+    "prompt": "[excited] Gewonnen, Männer!",
+    "voice_id": "ndyktyz9kUWVz5ifOP2H",
+    "gender": "male",
+    "master_sha256": "649220ab83d3621b361eec8e920814d57b5680737eef4958601ab819cf693c59",
+    "sha256": "94cc14d840f697e7f4d48d4859fff659911a6ba7148f07c05cbd9c082758ab47",
+    "duration_seconds": 1.5265,
+    "channels": 1,
+    "peak_4x": 0.5723
   },
   "radio/en-win": {
     "model": "eleven_v4",
@@ -318,10 +1146,46 @@
     "voice_id": "N2lVS1w4EtoT3dr4eOWO",
     "gender": "male",
     "master_sha256": "a84062f8e1f57a76f0b1614bb03e52d88b844ecc0002d55c3a6698edcd4da957",
-    "sha256": "ec3c09aebc7a0c2e251e5ef5e1b288800b34d070bd819fc894734b8fec0c995a",
+    "sha256": "3a897d8d9470feb21fa984a9d001c03dcb4724d4759b0419765cadb384f8a073",
     "duration_seconds": 1.2911,
     "channels": 1,
-    "peak_4x": 0.50504
+    "peak_4x": 0.55368
+  },
+  "radio/en-win-2": {
+    "model": "eleven_v4",
+    "generation_id": "DJG8VBJRodj1TNmzCJnr",
+    "prompt": "[joyful, shouting] Victory! We did it!",
+    "voice_id": "SOYHLrjzK2X1ezoPC6cr",
+    "gender": "male",
+    "master_sha256": "369c97f9754ebc6043450feca591b52eeb9d4648ac996bdfaad8f733c750c59d",
+    "sha256": "e3abdf8cc79c4d62f78854296fcde4ae60422bbb86d8c82ed1b7877ded3bafac",
+    "duration_seconds": 2.1411,
+    "channels": 1,
+    "peak_4x": 0.55511
+  },
+  "radio/en-win-3": {
+    "model": "eleven_v4",
+    "generation_id": "iZcb7Et7KwoHTxspL51Z",
+    "prompt": "[relieved] That's it, victory is ours!",
+    "voice_id": "hQliHpmmIbGvY0pPEeaO",
+    "gender": "male",
+    "master_sha256": "3b59006907d364180e3f06eea126b10f5145ed29779e93806fe9f809b35346b4",
+    "sha256": "a30c5dee9e550623dac8f231167452a26ffcb9cc5b2bb2b60884d759b73f8ee9",
+    "duration_seconds": 2.6799,
+    "channels": 1,
+    "peak_4x": 0.69634
+  },
+  "radio/en-win-4": {
+    "model": "eleven_v4",
+    "generation_id": "OlUe8tdLtreZE5LMNlhS",
+    "prompt": "[excited] We won, boys!",
+    "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+    "gender": "male",
+    "master_sha256": "c6651dc1c41c7346757c38cef06822eef7090cb1f5e8549c35c092eab108dc96",
+    "sha256": "25e03c983eb6d59fc69c2c95c9056dbac69f3d3b95eb050cbaee4356ef6a54ba",
+    "duration_seconds": 1.586,
+    "channels": 1,
+    "peak_4x": 0.52954
   },
   "radio/de-defeat": {
     "model": "eleven_v4",
@@ -330,10 +1194,46 @@
     "voice_id": "ndyktyz9kUWVz5ifOP2H",
     "gender": "male",
     "master_sha256": "ad0a6bb5f78cf28789a5f4170c836c427641e75bbeddb9ac1cb6b2cf14e6480f",
-    "sha256": "3cf3c3e098ec5bfddab8a32aea048e6a952dcf05a90ffa0f73ffdda93ea874b7",
+    "sha256": "34782bd6c9a45bcfd80892f8fb012a98f1ec28bec2d0dbf4eefd61859416db5b",
     "duration_seconds": 1.6321,
     "channels": 1,
-    "peak_4x": 0.77664
+    "peak_4x": 0.6761
+  },
+  "radio/de-defeat-2": {
+    "model": "eleven_v4",
+    "generation_id": "tY5uHnKBhCIWeKBvpp7c",
+    "prompt": "[weary] Das war’s. Verloren.",
+    "voice_id": "U5mZveNsvFcf5s6uGfs2",
+    "gender": "male",
+    "master_sha256": "7a38a8691e8db505e5949f0b9dd6a7e882c87cec94df0416c7a792e8488aa974",
+    "sha256": "2b247de11b21425b4febb9cae36a8de6bf76ef78b5790982958ac3b0783b1aac",
+    "duration_seconds": 2.62,
+    "channels": 1,
+    "peak_4x": 0.54387
+  },
+  "radio/de-defeat-3": {
+    "model": "eleven_v4",
+    "generation_id": "sHKuRmVAJQhErsftezrH",
+    "prompt": "[somber] Diese Runde geht an sie.",
+    "voice_id": "VatflTWtrbEh3nBzvwpy",
+    "gender": "male",
+    "master_sha256": "8ddf5358ae36f66cf9fe608185b0957f7cf477b5483568f0b7e81aff7a83167c",
+    "sha256": "7a138c6c7e51ef0dea75159d58349d203766f703bc74de85d5de9329653eb890",
+    "duration_seconds": 1.8219,
+    "channels": 1,
+    "peak_4x": 0.62075
+  },
+  "radio/de-defeat-4": {
+    "model": "eleven_v4",
+    "generation_id": "FBug9c5mYUZjJ6TMuiSW",
+    "prompt": "[bitter] Wir haben’s nicht geschafft.",
+    "voice_id": "ndyktyz9kUWVz5ifOP2H",
+    "gender": "male",
+    "master_sha256": "cb80cd869fb78fc21a73eb70997f20f5bc0dcf1099e12895a2d7dcd789745e99",
+    "sha256": "f2a52eca5bb357631fd0730ba66b281094e67093c3998a75079816c7fa354b91",
+    "duration_seconds": 2.0693,
+    "channels": 1,
+    "peak_4x": 0.65785
   },
   "radio/en-defeat": {
     "model": "eleven_v4",
@@ -342,10 +1242,46 @@
     "voice_id": "N2lVS1w4EtoT3dr4eOWO",
     "gender": "male",
     "master_sha256": "85b2aac984f9bf00fcddaa6e7fe15e4b555846683ff2fec2bf682b514edc2fbb",
-    "sha256": "b90a96ec3bfb4c1963a3719155e925f74f704f36100a734ee86b161fb341d1c7",
+    "sha256": "1eada8170106d862b1d1936a82df4cfebd1fd414693f5a4bd2772f88e0d653cc",
     "duration_seconds": 1.778,
     "channels": 1,
-    "peak_4x": 0.76117
+    "peak_4x": 0.68529
+  },
+  "radio/en-defeat-2": {
+    "model": "eleven_v4",
+    "generation_id": "F57Xyv8Kh6olj0iKfoX8",
+    "prompt": "[weary] That's it. We lost.",
+    "voice_id": "SOYHLrjzK2X1ezoPC6cr",
+    "gender": "male",
+    "master_sha256": "1b9a9e79f99029d49da9490fff733ca485924a98d32c561d8b9526c706d1eb63",
+    "sha256": "4d8cfe14a4c537b7fdcf0d3585b3b7f501336161cad11445448a6c485428bf38",
+    "duration_seconds": 2.2941,
+    "channels": 1,
+    "peak_4x": 0.59394
+  },
+  "radio/en-defeat-3": {
+    "model": "eleven_v4",
+    "generation_id": "Ir8j6jLA4ViR2KjqRHE9",
+    "prompt": "[somber] This round is theirs.",
+    "voice_id": "hQliHpmmIbGvY0pPEeaO",
+    "gender": "male",
+    "master_sha256": "95c005d7a39fbe245405b5a2648d4dccfa846e8d43432207e070c5df795ac6d9",
+    "sha256": "72f0487834d696596aa311db1d38181a805675873c455433492de3bfc474f8e5",
+    "duration_seconds": 1.6822,
+    "channels": 1,
+    "peak_4x": 0.66546
+  },
+  "radio/en-defeat-4": {
+    "model": "eleven_v4",
+    "generation_id": "2qiaqBRCCeOkvw1I5wew",
+    "prompt": "[bitter] We didn't make it.",
+    "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+    "gender": "male",
+    "master_sha256": "49cc9a46e50c72c946a5cc8b34a97d53ddfe32cee4d68bcdbebdc6cc8b1a9e01",
+    "sha256": "ccc3e9bc628f210aff245b5a05bdf18b07ecbad3a217d68a2e0b36bdbbf64a88",
+    "duration_seconds": 1.6383,
+    "channels": 1,
+    "peak_4x": 0.65555
   },
   "radio/de-last": {
     "model": "eleven_v4",
@@ -354,10 +1290,46 @@
     "voice_id": "ndyktyz9kUWVz5ifOP2H",
     "gender": "male",
     "master_sha256": "991032d3b25aff084a34e6e1d195542333f4aeb62850ca80c00280088ccf2357",
-    "sha256": "9695af39c63a5a0ab8cf85d3a97e2e625be30f5044b4b3c9023ec594eea3f562",
+    "sha256": "beb4e6117692938984f408851309e293054e997719b87ad84763d271f25a96d5",
     "duration_seconds": 1.4707,
     "channels": 1,
-    "peak_4x": 0.55926
+    "peak_4x": 0.56441
+  },
+  "radio/de-last-2": {
+    "model": "eleven_v4",
+    "generation_id": "dRztHlmCxTs3DGqJP6hA",
+    "prompt": "[urgent] Nur noch sechzig Sekunden!",
+    "voice_id": "U5mZveNsvFcf5s6uGfs2",
+    "gender": "male",
+    "master_sha256": "f1e5b6ccb419000425ff3dd7164eac2854df46ba654267a887a580d778f1c5a5",
+    "sha256": "c1e48715ec33629e15515934785dc26d95f2b341c64cba13a1b96d74f2d42eaf",
+    "duration_seconds": 1.8139,
+    "channels": 1,
+    "peak_4x": 0.64172
+  },
+  "radio/de-last-3": {
+    "model": "eleven_v4",
+    "generation_id": "xjfNimiH4h36mQP6r2BK",
+    "prompt": "[stern] Letzte Minute, Männer!",
+    "voice_id": "VatflTWtrbEh3nBzvwpy",
+    "gender": "male",
+    "master_sha256": "27cefa5ce1f48b7d4662b7eac9fdb309c48055ab871d7f8e5032b4c2a0bdee1a",
+    "sha256": "10c55ecebd3566a60509a0b5740ac24f72638124e380a9a38fae7defbee7baed",
+    "duration_seconds": 1.6283,
+    "channels": 1,
+    "peak_4x": 0.64377
+  },
+  "radio/de-last-4": {
+    "model": "eleven_v4",
+    "generation_id": "4jKeanWqIkZbssgrWMIF",
+    "prompt": "[out of breath] Uns bleibt noch eine Minute!",
+    "voice_id": "ndyktyz9kUWVz5ifOP2H",
+    "gender": "male",
+    "master_sha256": "ea9a8507c7240e02533fe3afe9e765e76d3cccf365f50300a1fb823302e6191a",
+    "sha256": "1a95254ec29f5b30c190168f48ee3d2790742203e5efb9ef00ca948d240920f9",
+    "duration_seconds": 2.8036,
+    "channels": 1,
+    "peak_4x": 0.66281
   },
   "radio/en-last": {
     "model": "eleven_v4",
@@ -366,10 +1338,46 @@
     "voice_id": "N2lVS1w4EtoT3dr4eOWO",
     "gender": "male",
     "master_sha256": "deac82c4331830afe5e9f9052c1d0e59328c6e6382545d5ddd5c09f3689d077f",
-    "sha256": "405bb3b054beb382bd64c910fc7f1dadcba5048c3c82ec3f622ba364704abd24",
+    "sha256": "607cae1280856059ed3d06e737dd918ab152c95b2e02010f217c43a1d76c248c",
     "duration_seconds": 1.3509,
     "channels": 1,
-    "peak_4x": 0.6479
+    "peak_4x": 0.58386
+  },
+  "radio/en-last-2": {
+    "model": "eleven_v4",
+    "generation_id": "OLmpXD2DXyKRnvbmIkxJ",
+    "prompt": "[urgent] Just sixty seconds left!",
+    "voice_id": "SOYHLrjzK2X1ezoPC6cr",
+    "gender": "male",
+    "master_sha256": "881222017f62d34272d3c370cbfbc7800f494a619e0be1c98d47c0eb26a0cb8b",
+    "sha256": "f1d914ce47119aa0294d53fb194f9f2094d865037693a8c82782d79d6a1e94a6",
+    "duration_seconds": 1.8059,
+    "channels": 1,
+    "peak_4x": 0.65948
+  },
+  "radio/en-last-3": {
+    "model": "eleven_v4",
+    "generation_id": "HY2taFUmZ8aEbMyY67qF",
+    "prompt": "[stern] Last minute, boys!",
+    "voice_id": "hQliHpmmIbGvY0pPEeaO",
+    "gender": "male",
+    "master_sha256": "7d4d956c0cc29529cae7764fe41bfa31fdd4f5ca5513d8de96b309f0523a54b6",
+    "sha256": "69e16f78592dd0ca36e6bc6d3f56abee5e8146035566ed47c2d469f25abd1ea2",
+    "duration_seconds": 1.5365,
+    "channels": 1,
+    "peak_4x": 0.70785
+  },
+  "radio/en-last-4": {
+    "model": "eleven_v4",
+    "generation_id": "5IMfcXbzbQpzNLNEPW2e",
+    "prompt": "[out of breath] We've got one minute left!",
+    "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+    "gender": "male",
+    "master_sha256": "da839886f55dbc9d1bfb4eb634a11a66edee6f45fb87c709d539c4a071174903",
+    "sha256": "5460dab58f44a1aeee8133895be20bf79a2205b52f0e7b4706f47b5bd52bd1b8",
+    "duration_seconds": 2.5422,
+    "channels": 1,
+    "peak_4x": 0.61451
   },
   "radio/de-contact": {
     "model": "eleven_v4",
@@ -378,10 +1386,46 @@
     "voice_id": "VatflTWtrbEh3nBzvwpy",
     "gender": "male",
     "master_sha256": "cc8126347333f46748b97d59cd83afb57a4c97030845c755fbdf53c906abf5db",
-    "sha256": "55e3fa4cabe7a907cd35538a2a075b1a239a4b79f23130bd351173966da6afb0",
+    "sha256": "ad99664c7c37ecbefd96def50f83cd28ff487ff89f41e6247489564bf214d290",
     "duration_seconds": 1.6283,
     "channels": 1,
-    "peak_4x": 0.71562
+    "peak_4x": 0.59419
+  },
+  "radio/de-contact-2": {
+    "model": "eleven_v4",
+    "generation_id": "v25ErBB1vYJdRF4H2E0u",
+    "prompt": "[alarmed] Gegner in Sicht!",
+    "voice_id": "ndyktyz9kUWVz5ifOP2H",
+    "gender": "male",
+    "master_sha256": "157f0dd8f9610734917c0083615d3b94705db31b7e8d8a7aa1d31989530fb6e9",
+    "sha256": "da80fd06135e28af2a9bdeb973f5a37393a8e90e4250739c24cb68ea3298d7c5",
+    "duration_seconds": 1.2691,
+    "channels": 1,
+    "peak_4x": 0.56114
+  },
+  "radio/de-contact-3": {
+    "model": "eleven_v4",
+    "generation_id": "pE0XRITyxv0x7QzQSqlI",
+    "prompt": "[calling out] Feindkontakt!",
+    "voice_id": "U5mZveNsvFcf5s6uGfs2",
+    "gender": "male",
+    "master_sha256": "b0212bc8e0f6d14be2171f4efdbe7816f5c5f50757632c19b02080ec64edbd9b",
+    "sha256": "ab833c7b882d431e263528fb1d10c2ab24a8aece9e47964de3ee0c69492e0063",
+    "duration_seconds": 1.1394,
+    "channels": 1,
+    "peak_4x": 0.64865
+  },
+  "radio/de-contact-4": {
+    "model": "eleven_v4",
+    "generation_id": "VTcLPB3uFAiK3Fz6fYF7",
+    "prompt": "[urgent, breathless] Ich seh sie!",
+    "voice_id": "VatflTWtrbEh3nBzvwpy",
+    "gender": "male",
+    "master_sha256": "2bfb973a658b90a46f67ec947fc377b41f57b23f5fdc088600311e99d913004a",
+    "sha256": "81bbcf016255175eb1c1db9601cf6071ca3ea02955170923498626f192de2f7f",
+    "duration_seconds": 1.0297,
+    "channels": 1,
+    "peak_4x": 0.60295
   },
   "radio/en-contact": {
     "model": "eleven_v4",
@@ -390,10 +1434,46 @@
     "voice_id": "SOYHLrjzK2X1ezoPC6cr",
     "gender": "male",
     "master_sha256": "f9dcdc901df111ed5d4a53109cf996f6b8388d05ba9f6f38b896813d0a5d5bd1",
-    "sha256": "62df1e463cfd4c4cbba623b7cf82b2f7b136b51f9339c6c8fc8d35f2f597d100",
+    "sha256": "6bdf4731450deea3b524105af98a97d1eaa20583cd4b94718b8b34e1054ed8e7",
     "duration_seconds": 1.1614,
     "channels": 1,
-    "peak_4x": 0.60256
+    "peak_4x": 0.47981
+  },
+  "radio/en-contact-2": {
+    "model": "eleven_v4",
+    "generation_id": "8rU2CJc5YYc2gtT7tN3A",
+    "prompt": "[alarmed] Enemy in sight!",
+    "voice_id": "hQliHpmmIbGvY0pPEeaO",
+    "gender": "male",
+    "master_sha256": "db723d4597b618c95a8e521f419f4547a1b4d2f6c217786387ef75886b5ad1a7",
+    "sha256": "65e134185b47cea7c8e0906bc18ce6eb681927f1091ca0017faf20fdae2b31fd",
+    "duration_seconds": 1.1833,
+    "channels": 1,
+    "peak_4x": 0.63835
+  },
+  "radio/en-contact-3": {
+    "model": "eleven_v4",
+    "generation_id": "wg1VGwgs3HyHnz3UIbwD",
+    "prompt": "[calling out] Enemy contact!",
+    "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+    "gender": "male",
+    "master_sha256": "379a666694b9ca2cbe8c565d04ca12de16439255b414bb55033ffefa1c46f66b",
+    "sha256": "fa713079cb674511f15832b9a316544eacd8553c85ce9154064093417576c4d9",
+    "duration_seconds": 1.2831,
+    "channels": 1,
+    "peak_4x": 0.57128
+  },
+  "radio/en-contact-4": {
+    "model": "eleven_v4",
+    "generation_id": "1NWjEt3QhNDMKrfIVpEg",
+    "prompt": "[urgent, breathless] I've got eyes on them!",
+    "voice_id": "SOYHLrjzK2X1ezoPC6cr",
+    "gender": "male",
+    "master_sha256": "12ee53f04e81e7f4aea0e7f10c8c5a8bf2bba64d8034e6a4380aa54e34d3df33",
+    "sha256": "48764cbe0e0bec4f25d14f29a725d0c9d0d570068a0f1223080d0cc13749241f",
+    "duration_seconds": 1.2591,
+    "channels": 1,
+    "peak_4x": 0.49279
   },
   "pain/1": {
     "model": "eleven_v4",
@@ -514,6 +1594,54 @@
     "duration_seconds": 3.8792,
     "channels": 1,
     "peak_4x": 0.56849
+  },
+  "pain/11": {
+    "model": "eleven_v4",
+    "generation_id": "bF4OwaPyfHQcikEJgyU5",
+    "prompt": "[screams in pain] Aaaagh! [ragged gasps]",
+    "voice_id": "SOYHLrjzK2X1ezoPC6cr",
+    "gender": "male",
+    "master_sha256": "106c41b25d93be2d21e27270b3e93ea36b33e01b44a8db498d6306cc4dca055d",
+    "sha256": "a85cabfaed23395795a86580712bdcc0568c698e1f9653c07b71fabc3e06b7f0",
+    "duration_seconds": 3.4681,
+    "channels": 1,
+    "peak_4x": 0.42909
+  },
+  "pain/12": {
+    "model": "eleven_v4",
+    "generation_id": "mmhPpE8BbDMi2vQKDy62",
+    "prompt": "[anguished scream] Aah! [voice breaks] [shuddering exhale]",
+    "voice_id": "VatflTWtrbEh3nBzvwpy",
+    "gender": "male",
+    "master_sha256": "963e5059063a784263fed726a2079478caf14189c9cfeb55f2f2fa5c3bd9a68b",
+    "sha256": "fbc38b368de13238715a9e586383711170e8427742296cf654ccd3fa41f70aeb",
+    "duration_seconds": 4.0468,
+    "channels": 1,
+    "peak_4x": 0.37356
+  },
+  "pain/13": {
+    "model": "eleven_v4",
+    "generation_id": "1zJSqVpdCNoXTTssuT9V",
+    "prompt": "[whimpering in pain] Mmh… [stifled sobs] [trembling breath]",
+    "voice_id": "hQliHpmmIbGvY0pPEeaO",
+    "gender": "male",
+    "master_sha256": "c8eff753f2c81ac491b4b54c5c306889b65ea0b5a67d3711eb92e8655e2b3ce8",
+    "sha256": "9867558f418ba4671a1e6a4e25c398fbbd9f62c484b97e2af6ab57f987aa71b0",
+    "duration_seconds": 3.8433,
+    "channels": 1,
+    "peak_4x": 0.53894
+  },
+  "pain/14": {
+    "model": "eleven_v4",
+    "generation_id": "1HNkWyb6dS7ddkdb1xRw",
+    "prompt": "[quiet whimpering] Ngh… [sobs softly] [shaky exhale]",
+    "voice_id": "ndyktyz9kUWVz5ifOP2H",
+    "gender": "male",
+    "master_sha256": "03f5d3e1b3e4e504c62df02cecfb743985758f15cf931ca8ba4a5fb097707473",
+    "sha256": "0beb2c22c592e0b3de43f687d88ef30029810738fde74c28cb5f763805f45c66",
+    "duration_seconds": 4.3661,
+    "channels": 1,
+    "peak_4x": 0.80069
   },
   "foley/click": {
     "model": "eleven_text_to_sound_v3",

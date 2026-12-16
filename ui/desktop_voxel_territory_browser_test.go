@@ -100,7 +100,7 @@ window.Worker=class extends Worker {
         });
     }
 };
-// Only the ten wounded voices use Ogg Opus. Track decoded game buffers,
+// Only the wounded voices use Ogg Opus. Track decoded game buffers,
 // independently of the offline format check and unrelated long effects.
 const wounded=new WeakSet(), decode=AudioContext.prototype.decodeAudioData;
 AudioContext.prototype.decodeAudioData=async function(data,...args){
@@ -265,7 +265,12 @@ await start();window.loaded=true;
             const endings=['music/dawn.ogg','music/iron.ogg'];
             if(!endings.every(path=>audio[path])||audio[endings[0]].sha256===audio[endings[1]].sha256)
                 throw Error('missing distinct victory cues');
-            for(let i=1;i<=10;i++)if(!audio['pain/'+i+'.ogg'])throw Error('missing wounded voice '+i);
+            const calls='start medic supply here help yes no done lost revived thanks win defeat last contact'.split(' ');
+            for(const lang of ['en','de'])for(const code of calls){
+                const variants=['','-2','-3','-4'].map(take=>audio['radio/'+lang+'-'+code+take+'.ogg']?.sha256);
+                if(!variants.every(Boolean)||new Set(variants).size!==4)throw Error('missing radio variants '+lang+' '+code);
+            }
+            for(let i=1;i<=14;i++)if(!audio['pain/'+i+'.ogg'])throw Error('missing wounded voice '+i);
             for(const path of files){
                 const response=await fetch('/3d/voxel-territory/'+path);
                 if(!response.ok)throw Error(path);
@@ -286,8 +291,8 @@ await start();window.loaded=true;
             }
             return files.length;
         }`).Int()
-		if decoded != 100 {
-			t.Fatalf("expected 100 audio clips, got %d", decoded)
+		if decoded != 194 {
+			t.Fatalf("expected 194 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}

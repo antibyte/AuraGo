@@ -37,6 +37,8 @@ import { muzzleEffects } from '../ui/js/desktop/apps/voxel-territory/muzzle.js';
 import { handTools } from '../ui/js/desktop/apps/voxel-territory/equipment.js';
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 import { createAudio } from '../ui/js/desktop/apps/voxel-territory/audio.js';
+import { radioClips, radioPadding } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
+import { painTakes } from '../ui/js/desktop/apps/voxel-territory/wounded-voices.js';
 import { createMatch, fire, snapshot, ability } from '../ui/js/desktop/apps/voxel-territory/match.js';
 
 function cameraDepth() {
@@ -1004,7 +1006,7 @@ async function checkWoundedAudio(played) {
     const radio = { type: 'radio', code: 'start', id: 0, time: 67, x: 0, y: 0, z: 0 };
     const times = globalThis.VT_RADIO_SECONDS;
     try {
-        globalThis.VT_RADIO_SECONDS = { 'en-start': 2 }; // Injected by the production build.
+        globalThis.VT_RADIO_SECONDS = Object.fromEntries(radioClips('en-start').map(id => [id, 2])); // Injected by the production build.
         audio.consume([radio], { ...frame, time: 67 }, world, () => {});
     } finally {
         if (times === undefined) delete globalThis.VT_RADIO_SECONDS;
@@ -1019,7 +1021,8 @@ async function checkWoundedAudio(played) {
     audio.dispose();
     audio = createAudio(path => path, settings);
     audio.start(0);
-    for (let i = 0; i < 11; i++) {
+    assert.equal(painTakes, 14);
+    for (let i = 0; i <= painTakes; i++) {
         const time = 80 + i * 31;
         down(self, time);
         tick(time);
@@ -1039,10 +1042,11 @@ async function checkWoundedAudio(played) {
             frame.leg++;
             tick(time + 8);
             assert.ok(current.stopped);
-        } else if (i < 10) current.onended();
+        } else if (i < painTakes) current.onended();
     }
     const names = voices().map(n => n.buffer.path);
-    assert.equal(new Set(names.slice(4, 14)).size, 10);
+    assert.deepEqual(new Set(names.slice(4, 4 + painTakes)),
+        new Set(Array.from({ length: painTakes }, (_, i) => 'pain/' + (i + 1) + '.ogg')));
     assert.ok(names.slice(4).every((file, i, run) => file !== run[i - 1]));
     audio.dispose();
     assert.ok(voices().at(-1).stopped);
@@ -1206,21 +1210,47 @@ async function sound() {
         assert.equal(motor.next.gain.target, 0);
         audio.start(5);
         assert.ok(motor.stopped);
+        const flush = () => new Promise(resolve => setImmediate(resolve));
         const previousDurations = globalThis.VT_RADIO_SECONDS;
         try {
-            globalThis.VT_RADIO_SECONDS = { 'en-medic': 1.5, 'en-contact': 1.5 };
+            const clips = ['en-medic', 'en-contact', 'de-medic'].flatMap(radioClips);
+            globalThis.VT_RADIO_SECONDS = Object.fromEntries(clips.map((id, i) => [id, 1.1 + (i % 4) * 0.21]));
             const captions = [];
             const message = (code, time) => ({ type: 'radio', code, time });
-            const listen = leg => audio.consume([message('medic', 1), message('contact', 2.5)],
+            const listen = leg => audio.consume([message('medic', 1), message('contact', 2)],
                 { ...scene, leg }, world, e => captions.push(e.code));
             listen(0);
             listen(1);
             assert.deepEqual(captions, ['medic', 'medic'], 'stale contact delayed a fresh-leg request');
+            // Use an independent mixer to check two complete cycles in each language.
+            const calls = createAudio(path => path, { volume: 0.7 });
+            calls.start(0);
+            await flush();
+            const heard = [[], []];
+            for (let i = 0; i < 8; i++) for (const team of [0, 1]) {
+                const start = played.length, waits = [];
+                const time = 10 + i * 12 + team * 6;
+                const line = { ...message('medic', time), team };
+                calls.consume([line, line], { ...scene, camera: { ...actors[1], team } }, world,
+                    (_, delay) => waits.push(delay));
+                await flush();
+                const notes = played.slice(start).map(label).filter(id => id.startsWith('radio/'));
+                assert.equal(notes.length, 2);
+                const first = notes[0].slice(6, -4);
+                assert.deepEqual(waits, [0, time + VT_RADIO_SECONDS[first] + radioPadding - time]);
+                heard[team].push(...notes);
+            }
+            for (const [team, names] of heard.entries()) {
+                const id = team ? 'de-medic' : 'en-medic';
+                const expected = new Set(['', '-2', '-3', '-4'].map(suffix => 'radio/' + id + suffix + '.ogg'));
+                for (let i = 0; i < names.length; i += 4) assert.deepEqual(new Set(names.slice(i, i + 4)), expected);
+                assert.ok(names.every((file, i) => file !== names[i - 1]));
+            }
+            calls.dispose();
         } finally {
             if (previousDurations === undefined) delete globalThis.VT_RADIO_SECONDS;
             else globalThis.VT_RADIO_SECONDS = previousDurations;
         }
-        const flush = () => new Promise(resolve => setImmediate(resolve));
         world.burning = [{ x: -45, y: 1, z: 2 }];
         frame.index = 5;
         frame.time = 17;
@@ -1267,11 +1297,13 @@ async function sound() {
                 assert.equal(notes.length, 1);
                 continue;
             }
-            const clip = 'radio/' + (team ? 'de-' : 'en-') + (team === winner ? 'win' : 'defeat') + '.ogg';
-            const voice = notes.find(n => label(n) === clip);
+            const id = (team ? 'de-' : 'en-') + (team === winner ? 'win' : 'defeat');
+            const choices = radioClips(id).map(clip => 'radio/' + clip + '.ogg');
+            const voice = notes.find(n => choices.includes(label(n)));
             const carrier = notes.find(n => label(n) === 'foley/static.ogg');
             assert.ok(carrier.loop && carrier.offset > 0 && carrier.at < voice.at);
             assert.ok(carrier.until > voice.at + voice.buffer.duration);
+            assert.ok(Math.abs(carrier.until - carrier.at - voice.buffer.duration - radioPadding) < 1e-6);
             assert.equal(notes.filter(n => label(n) === 'foley/switch.ogg').length, 2);
             const duck = notes.find(n => label(n) === anthem).next.next.gain.moves;
             assert.deepEqual(duck.slice(-2).map(([v]) => v), [0.54, 1]);

@@ -1,7 +1,7 @@
 import { maxActors } from './maps.js';
 import { primary } from './loadout.js';
 import { ambience } from './ambience.js';
-import { receiver } from './receiver.js';
+import { radioClips, radioPadding, radioRotation, receiver } from './receiver.js';
 import { west, east } from './frostpass.js';
 import { structureSound } from './collapse-sound.js';
 import { groundSurface, stepBuffer, stepCue } from './footsteps.js';
@@ -34,6 +34,7 @@ export function createAudio(asset, options) {
         dead = false,
         radioUntil = 0,
         leg;
+    const chooseRadio = radioRotation();
     const steps = new Uint32Array(maxActors), shots = new Uint16Array(maxActors * 2);
     const cache = new Map(),
         active = new Set(),
@@ -203,7 +204,7 @@ export function createAudio(asset, options) {
         }
         for (const id of ['hit', 'crack', 'static', 'switch', 'blast', 'burst', 'demolition'])
             buffer('foley/' + id);
-        for (const lang of ['en', 'de']) buffer('radio/' + lang + '-start');
+        for (const lang of ['en', 'de']) for (const clip of radioClips(lang + '-start')) buffer('radio/' + clip);
     }
     function consume(events, s, world, subtitle) {
         if (leg !== s.leg) {
@@ -235,8 +236,8 @@ export function createAudio(asset, options) {
                 if (e.team !== p.team || (e.code === 'contact' && e.time < radioUntil)) continue;
                 const wait = Math.max(e.delay || 0, radioUntil - e.time, 0);
                 if (wait > 3) continue;
-                const clip = (e.team ? 'de-' : 'en-') + e.code;
-                radioUntil = e.time + wait + VT_RADIO_SECONDS[clip] + 0.235;
+                const clip = chooseRadio((e.team ? 'de-' : 'en-') + e.code);
+                radioUntil = e.time + wait + VT_RADIO_SECONDS[clip] + radioPadding;
                 subtitle(e, wait);
                 if (options.volume) radio?.call(clip, wait);
             } else if (e.type === 'launch' && dist < 62) {
@@ -321,7 +322,10 @@ export function createAudio(asset, options) {
             if ((winner !== 0 && winner !== 1) || !options.volume) return;
             // Everyone hears the winning side's orchestra, even in free flight.
             // Only a participant gets a personal radio result.
-            if (team != null) radio?.call((team ? 'de-' : 'en-') + (team === winner ? 'win' : 'defeat'), 0);
+            if (team != null) {
+                const code = (team ? 'de-' : 'en-') + (team === winner ? 'win' : 'defeat');
+                radio?.call(chooseRadio(code), 0);
+            }
             play(winner === 0 ? 'music/dawn' : 'music/iron', 0.77, 0, false, team == null ? 0 : 0.37);
         },
         pause(value) {

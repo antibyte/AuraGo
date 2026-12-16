@@ -1,4 +1,5 @@
 import './build-voxel-territory-physics.mjs';
+import { radioClips } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
 import { painTakes } from '../ui/js/desktop/apps/voxel-territory/wounded-voices.js';
 import { build } from 'esbuild';
 import fs from 'node:fs/promises';
@@ -25,7 +26,7 @@ const library = 'assets/voxel-territory/';
 const mixes = JSON.parse(await fs.readFile(library + 'soundtrack.json', 'utf8'));
 const calls = 'start medic supply here help yes no done lost revived thanks win defeat last contact'.split(' ');
 const tracks = {
-    radio: ['de', 'en'].flatMap(lang => calls.map(code => lang + '-' + code)),
+    radio: ['de', 'en'].flatMap(lang => calls.flatMap(code => radioClips(lang + '-' + code))),
     foley: [
         'click crack hit metal shot1 shot2 shot3 splash sand1 sand2 stone1 stone2',
         'snow1 snow2 wood1 wood2 glass smash whip launch lob rubble burst blast',
@@ -39,6 +40,7 @@ const tracks = {
 if (Object.keys(mixes).length !== Object.values(tracks).flat().length)
     throw Error('Unexpected Voxel Territory audio catalog size');
 const durations = {};
+const performances = new Set();
 manifest.audio = {};
 for (const [area, names] of Object.entries(tracks)) {
     const files = (await fs.readdir(root + area)).filter((n) => n.endsWith('.ogg')).sort();
@@ -63,6 +65,11 @@ for (const [area, names] of Object.entries(tracks)) {
             throw Error('Source manifest mismatch: ' + path);
         if ((area === 'pain' || area === 'radio') && (!info.voice_id || info.gender !== 'male'))
             throw Error('Missing male performance: ' + path);
+        if (area === 'radio' || area === 'pain') {
+            if (info.channels !== 1 || performances.has(info.master_sha256) || performances.has(sha256))
+                throw Error('Expected a distinct mono voice: ' + path);
+            performances.add(info.master_sha256).add(sha256);
+        }
         if (area === 'music' && (!info.instrumental || info.channels !== 2 ||
             info.duration_seconds < (id === 'music/theme' ? 200 : 14)))
             throw Error('Incomplete stereo score: ' + path);

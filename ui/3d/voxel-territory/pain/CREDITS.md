@@ -1,5 +1,6 @@
 # Wounded voices
 
-Ten nonverbal male performances generated for Voxel Territory with ElevenLabs
+Fourteen nonverbal male performances generated for Voxel Territory with ElevenLabs
 Eleven v4. The game plays the mastered mono Ogg Opus takes at 40 kbit/s VBR
-without radio processing.
+without radio processing. Takes 11 and 12 are cries of pain. Takes 13 and 14
+are quieter whimpers.

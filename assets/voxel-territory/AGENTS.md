@@ -12,7 +12,7 @@ Maintain offline source material and reproducible preparation for the original g
   [Powers of Persuasion](https://www.archives.gov/exhibits/powers-of-persuasion) exhibit.
   The illustrations and printed wear were created for this game.
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
-- `masters/` contains the 100 selected ElevenLabs MP3 deliveries. `soundtrack.json`
+- `masters/` contains the 194 selected ElevenLabs MP3 deliveries. `soundtrack.json`
   records prompts, models, generation and voice IDs, source and encoded hashes,
   channel counts, peaks and exact durations. `master.py` prepares the local Ogg pack.
 - `foley/`, `radio/`, `pain/` and `music/` preserve earlier sources, recipes and
@@ -23,7 +23,7 @@ Maintain offline source material and reproducible preparation for the original g
 - Author in centimetres, +Y up, −Z forward. Keep one-centimetre faces and gloves,
   two-centimetre clothing and indexed palette slots in sync with `units.js`.
 - Keep original artwork and the complete instrumental menu performance. Use
-  only male voices. Preserve both languages, ten nonverbal takes and two
+  only male voices. Preserve both languages, fourteen nonverbal takes and two
   distinct orchestral endings. Keep signed URLs and credentials out of the tree.
 - The active sources are generated with ElevenLabs MCP. Keep approved takes,
   not alternative renders, in `masters/`. A normal build needs no model access.
@@ -35,7 +35,11 @@ for a read-only comparison. The reference render uses Python 3.12, SoundFile 0.1
 NumPy 2.5.4, SciPy 1.18.1, pyloudnorm 0.2.0 and FFmpeg 8.1.1 with libvorbis and
 libopus. Preserve stereo ambience, speech consonants, the music release and
 single-contact boot sounds. Check the decoded fourfold oversampled peak before
-publishing. The runtime overlays carrier noise and switch clicks.
+publishing. Keep four distinct readings per message and language, with the
+original filename and suffixes `-2`, `-3` and `-4`. Apply the 435–2680 Hz
+handset filter and microphone saturation only to radio. The runtime adds
+switch clicks and a stronger burst of static around each line. Keep the two
+additional screams and two whimpers in the same level range as other pain takes.
 Audition the five pairs at game cadence, including rapid bursts. Keep the
 attack dry and release short, with no second report, metallic ring or pitched
 bass layer under the explosions.
