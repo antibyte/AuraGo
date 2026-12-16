@@ -80,14 +80,14 @@ Binding for plans 1–6. Wins over the spec where more specific.
 | P7 | `RS_EV_OPTION` is removed (D3). F0 = 0 means MAME's native behaviour, including sc01 inflection. F0 ≠ 0 means the D2/D3 paths. | D3 |
 | P8 | `rs_render_native` is removed. `rs_get` keeps all 7 keys, including `RS_GET_NATIVE_PERIOD` for tests. | D8 |
 | P9 | **The ROM half of the content script moves to plan 1.**<ul><li>Plan 1 creates `scripts/build-speech-content.mjs` and `tools/speech-content/sources.json` with the `roms` group, the ROMs and `roms/NOTICE.txt`.</li><li>Plan 2 adds the text groups.</li></ul> | Plan 1's al2 spike and its Node render tests need the AL2 ROM. Spec 16 put ROMs in plan 2. |
-| P10 | **File splits to stay under 800 lines:**<ul><li>text → `-lexicon.js` (dictionary, NRL, German engine) and `-text.js` (tokenizer, numbers, syllables, parse);</li><li>score → `-pitch.js` and `-score.js`;</li><li>tab → the bundle parts `-voice.js`, `-strip.js`, `-keys.js` and the panel `synth-studio-speech.js` (plan 6 adds `-demo.js`).</li></ul> | Spec 12.1 asks plan 0 to split. The probe text code alone is about 800 lines. |
+| P10 | **File splits to stay under 800 lines:**<ul><li>text → `-lexicon.js` (dictionary, NRL, German engine) and `-text.js` (tokenizer, numbers, syllables, parse);</li><li>score → `-pitch.js` and `-score.js`;</li><li>tab → the bundle parts `-voice.js`, `-strip.js`, `-keys.js` and the panel `synth-studio-speech.js` (amended 2026-12-16: the demo parts are `-songs.js` with `speech-songs/*.js` and `-demos.js`; no `-demo.js`).</li></ul> | Spec 12.1 asks plan 0 to split. The probe text code alone is about 800 lines. |
 | P11 | A speech clip with no notes has the state `empty`. It is never rendered and plays silent. | No Worker work for new, empty clips. |
 | P12 | **The Arrange clip bar's text field commits on `change`** (Enter or blur), not on `input`. A typed draft is restored, with its focus and selection, when the editor re-renders. **Flush rules (amended 2026-12-16):** the draft is committed by `flushSpeechText()`, which runs before Ctrl+S, Play, export, open, save, save as, close, session save and dispose, and inside `mutate` for every other project change. Play waits at most 10 s for the clips. | `editor.render()` rebuilds the piano roll with `innerHTML`. |
 | P13 | **"New speech track" (Speech tab)** adds a speech track whose chip is the tab's chip.<ul><li>It adds one 4-bar clip at tick 0 holding the tab's text and language.</li><li>It seeds one quarter note per syllable: at most 16, pitch 57 (A3, 220 Hz), velocity 0.8, each 480 ticks long, back to back.</li><li>The insert path (library, ＋, double-click) adds empty clips, as the spec says.</li></ul> | Spec 10 says "a 4-bar clip holding the current text". The clip needs notes to sing. |
 | P14 | **Dropping onto a speech lane:**<ul><li>a speech instrument adds a speech clip to that lane when the lane has the same chip; a speech instrument with another chip creates a new track (amended 2026-12-16);</li><li>a melodic pattern is cloned onto it, so the speech sings the pattern's melody;</li><li>any other instrument creates a new track, as a drop on empty space does.</li></ul> | Keeps the lane's instrument unchanged. |
 | P15 | MIDI export writes speech tracks as notes with GM program 54 (0-based, "Synth Voice"). | Today they would become program 4 (keys). |
 | P16 | **Live heads and tails are trimmed by the lead, like clips** (P4). The remaining latency is the Worker round trip. | Offline rendering makes the startup silence removable. This improves on D4's "accept the lead". |
-| P17 | **The Retro Speech Demo is its own module,** `synth-studio-speech-demo.js` (a bundle part). It is loaded from the Speech tab's "Load demo song" button. The header Demo button keeps "Neon Sketch". | `synth-studio-model.js` is already over 1,100 lines. |
+| P17 | **The Retro Speech demo is a menu with four songs (amended 2026-12-16; was one demo module).** Files: `synth-studio-speech-songs.js` (`SynthStudioSpeechSongs`), one file per song in `speech-songs/` (`silicon-heart`, `nachtstrom`, `satellite-lullaby`, `three-chip-choir`), and `synth-studio-speech-demos.js` (`SynthStudioSpeechDemos`, the "Demo songs" menu, `data-rs-demos`). Choosing a song replaces the project through `replaceProject` (which asks once when there is unsaved work and returns whether it replaced), shows Arrange and starts playback without waiting for the song to end. The header Demo button keeps "Neon Sketch". | `synth-studio-model.js` is already over 1,100 lines. |
 | P18 | **Text presets are a `PRESETS` constant in `synth-studio-speech.js`.** Plan 5 ships `greeting` (the browser test needs one); plan 6 adds the other seven. | |
 | P19 | **The audio engine gains `playBuffer(track, buffer, opts)`** (plan 5). Speak and live notes play through the track bus, or through a preview bus when `track` is null. | Keeps volume, pan, inserts and the meter working. |
 | P20 | **`speechBuffer(track, clip, timing)` takes a third argument**, `{tempo, ppq}`. | The render, and so the cache key, depends on tempo. Spec 9.2 had two arguments. |
@@ -195,7 +195,9 @@ Binding for plans 1–6. Wins over the spec where more specific.
 | `ui/js/desktop/apps/synth-studio-speech-keys.js` | Bundle part `SynthStudioSpeechKeys`: test keyboard and key map | 5 | — |
 | `ui/js/desktop/apps/synth-studio-speech.js` | Bundle part, the panel `window.SynthStudioSpeech` with `PRESETS` | 5 | 6 |
 | `ui/js/desktop/bundles/synth-studio-speech.bundle.js` | Built by `npm run build:ui` | 5 | 6 |
-| `ui/js/desktop/apps/synth-studio-speech-demo.js` | Bundle part `SynthStudioSpeechDemo` | 6 | — |
+| `ui/js/desktop/apps/synth-studio-speech-demos.js` | Bundle part `SynthStudioSpeechDemos`: the "Demo songs" menu (amended 2026-12-16) | 5 | — |
+| `ui/js/desktop/apps/synth-studio-speech-songs.js` | Bundle part `SynthStudioSpeechSongs`: song registry and `build` (amended 2026-12-16) | 5 | — |
+| `ui/js/desktop/apps/speech-songs/*.js` | Four bundle parts, one per song (amended 2026-12-16; `synth-studio-speech-demo.js` was dropped) | 5 | — |
 
 ### 3.2 Modified files
 
@@ -626,6 +628,13 @@ The wrapper matches `synth-studio-sid-host.js:6–10`, with `root.SynthStudioSpe
 | `encodeWavMono(samples, rate = 44100)` | Plan 5. `Uint8Array`, 16-bit PCM mono |
 | `audioBufferOf(samples)` | `new AudioBuffer({ length, numberOfChannels: 1, sampleRate: 44100 })` filled with `copyToChannel` |
 
+**Amended 2026-12-16: what the host exports now.** The return object of `SynthStudioSpeechHost` is `{ createLive, live, speak, encodeWavMono, warmLive, LIVE_MIN_HEAD_MS, RATE, LIMITS, ASSETS, VOICE_DEFAULTS, versioned, VERSION, status, ready, dictionary, german, ti99, parse, renderer, liveRenderer, createRenderer, clipKey, renderInputs, createClips, clips, audioBufferOf }`. The changes against the table above:
+- `VOICE_DEFAULTS` is the one voice table; `LIVE_VOICE` is `VOICE_DEFAULTS` (no second copy).
+- `LIVE_MIN_HEAD_MS = 120`: the live head length in milliseconds.
+- `createRenderer(opts)` returns `{ render, tables, warm, close }`. `warm()` drops the engine when a ROM chip is missing (one helper, `reloadIfMissing`, is shared with `render()`), so a later `ready()` can bring a chip back.
+- `warmLive()` starts the live Worker in the background (`liveRenderer().warm()`), errors ignored. The panel calls it at `activate(true)`, so the first live note does not wait for the engine.
+- `LIMITS.startMs` (30000) and `LIMITS.renderMs` (120000) are the Worker start and render time limits. Error code 21 means a dead or silent Worker.
+
 **`clips`** follows the SID shape (`synth-studio-sid-host.js:539–645`):
 - `KEEP_UNUSED = 4`.
 - The cache holds `AudioBuffer | 'pending' | 'failed' | 'too_long'` per key, in LRU order. Owners are kept per window. A queue and an epoch work as in SID.
@@ -741,15 +750,25 @@ Speech tracks count toward the 15 melodic tracks (:574 is unchanged). A version 
 |---|---|
 | `tr, esc, signal, root, windowId, notice, blocked, readonly, ctx, confirm` | As in SID (`synth-studio.js:230–232`) |
 | `beforePlay()` | Stops everything else (the speech row in the table below) |
-| `audio` | `{ unlock: () => audio.unlock(), playBuffer: (t, b, opts) => audio.playBuffer(t, b, opts), meter: () => audio.meter() }` |
+| `audio` | `{ unlock: () => audio.unlock(), playBuffer: (t, b, opts) => audio.playBuffer(t, b, opts) }` (amended 2026-12-16: no `meter`; review fix C12 removed it) |
 | `project()` | The current project (read-only) |
 | `selection()` | `{ trackId, clipId }` from `editor.selection()` |
 | `mutate(fn, kind = 'timeline')` | `synth-studio.js` `mutate`. The panel debounces text bursts: it commits 500 ms after the last keystroke and on blur. Knobs commit on `change` |
 | `select(trackId, clipId)` | `editor.select` |
 | `newSpeechTrack({ chip, text, lang })` | P13; returns `{ trackId, clipId } \| null` |
-| `replaceProject(p)` | `replaceProject` in `synth-studio.js` (used by plan 6's demo) |
+| `replaceProject(p)` | `replaceProject` in `synth-studio.js`; used by the demo menu. Returns `true` when the project was replaced and `false` when the guard refused or storage failed (amended 2026-12-16; the demo menu reads the value) |
+| `save(as)` | Amended 2026-12-16 (plan 5, review fix D5). Flushes the typed text, then saves; `as` true means Save As. Ctrl/Cmd+S in the panel's text fields calls it |
+| `blocked()` | Amended 2026-12-16. The app's "blocked" state (recording, busy export, stage take, storage loading). The panel's `locked` is clip mode with `readonly()` or `blocked()` (review fix C3) |
+| `play(at)` | Amended 2026-12-16. Starts the transport at `at` (the demo menu calls `play(0)` and does not await the song's end, review fix C5) |
+| `showArrange()` | Amended 2026-12-16. Shows the Arrange panel (`workspace.panel('notes')`) after a demo song loads |
 
-It returns `{ activate(active, opts), stop(), isPlaying(), refresh(), liveSource() → { text, lang }, flush(), dispose() }`. `flush()` commits typed text at once (added 2026-12-16).
+It returns `{ activate(active, opts), stop(), refresh(), liveSource(trackId) → { text, lang }, flush() → boolean, dispose() }` (amended 2026-12-16: no `isPlaying`, removed by review fix C12). `flush()` commits typed text at once and returns `true` only when something was committed (added 2026-12-16). `liveSource(trackId)` gives the words that a live note on that track sings (see the live text below).
+
+**Free text (amended 2026-12-16, review fix C2).** The free text (`localStorage` key `aurago:synth-studio:speech:free`) is read, changed and written field by field: the panel re-reads the key, changes only the field the user changed (text, lang or voice) and writes it back. Two Synth Studio windows share one page and therefore no `storage` event, so a whole-object write would overwrite the other window's edits. `activate(true)` re-reads it.
+
+**Live text (amended 2026-12-16, review fix C4; `liveText` in `synth-studio.js`).** A live note on a speech track sings that track's words, one syllable per note. The order is: the panel's target clip if it is on that track (its text, including typed text not yet committed); otherwise the selected clip of that track; otherwise the clip of that track under the playhead; otherwise the track's first clip with text; the free text only when the track has no text. Recording uses the recording track.
+
+**What the chips can sing (amended 2026-12-16; measured by the controller with whisper base, a speech recogniser).** Single words and short English phrases are the usable range. English is best from the SC-01A in every register, and from the TI-99 in the low A2 to G3 range. The AL2 is understood only from low E2 to C3. Whole German sentences are hardly understood on any chip. Single German words are understood from the AL2 around A2: Nacht, Strom, Kontakt, Computer, Laser and Musik.
 - **Clip mode:** the selection is a clip on a speech track. Text, chip and knobs then edit the project; the target line reads "Editing: …".
 - **Otherwise** the tab edits free text and its own voice. Both persist in `localStorage` under `aurago:synth-studio:speech:free` as `{ text, lang, voice }`.
 
@@ -762,7 +781,7 @@ function ensureSpeech() {
             tr, esc, signal, root, windowId: sessionKey(), notice, blocked, readonly, ctx,
             confirm: (title, text) => ctx.confirmDialog?.(title, text),
             beforePlay: () => { generation++; strudel?.stop(); composer?.stop(); rb338?.stop?.(); tracker?.stop?.(); sid?.stop?.(); if (playing) stop(); else { audio.stop(); panic(); } },
-            audio: { unlock: () => audio.unlock(), playBuffer: (t, b, opts) => audio.playBuffer(t, b, opts), meter: () => audio.meter() },
+            audio: { unlock: () => audio.unlock(), playBuffer: (t, b, opts) => audio.playBuffer(t, b, opts) }, // amended 2026-12-16: no meter
             project, selection: () => editor.selection(), mutate, select: (t, c) => editor.select(t, c),
             newSpeechTrack, replaceProject
         });
@@ -794,7 +813,7 @@ if (workspace.isSpeech?.()) ensureSpeech()?.activate?.(true, { restored: true })
 - After :1417 `if (workspace.isSpeech?.()) return;`.
 - :1469 `speech?.dispose?.();`.
 - :1475 `speech: () => speech`.
-- `noteOn` (:978): on a speech track, `note.release = speechNoteOn(t, pitch, velocity, key)`. This is `SynthStudioSpeechHost.live().noteOn({ key, voice: t.speech, pitch, velocity, ...(speech?.liveSource?.() || selectedClipText()), play: (b, o) => audio.playBuffer(t, b, o) })`.
+- `noteOn` (:978): on a speech track, `note.release = speechNoteOn(t, pitch, velocity, key)`. This is `SynthStudioSpeechHost.live().noteOn({ key, voice: t.speech, pitch, velocity, ...(speech?.liveSource?.(t.id) || selectedClipText()), play: (b, o) => audio.playBuffer(t, b, o) })` (amended 2026-12-16: the live text is `liveText(t)` in `synth-studio.js`, which passes `t.id` and falls back to the free text; see "Live text" in 4k).
 - `audition` (:937) on a speech track, or with a `speech-*` instrument, routes to `speechNoteOn` and releases after 300 ms.
 
 **Plan 4 wiring in `synth-studio.js`:**
@@ -856,7 +875,7 @@ if (workspace.isSpeech?.()) ensureSpeech()?.activate?.(true, { restored: true })
 | Text | `<div class="ss-rs-text"><textarea data-rs-text maxlength="2000"></textarea><div class="ss-rs-lang" role="group"><button data-rs-lang="en\|de" aria-pressed></button></div><select data-rs-presets></select></div>`; option values are preset ids |
 | Strip | `<div class="ss-rs-strip" data-rs-strip>`, with `<button class="ss-rs-unit" data-rs-unit="<i>">` holding `<span class="ss-rs-syl">`. Errors get `is-error`. The editor is `<div class="ss-rs-phones" data-rs-phones-editor hidden><input data-rs-phones><button data-rs-phones-save></button><button data-rs-phones-cancel></button></div>` |
 | Knobs | `<div class="ss-rs-knobs">`, with `<input type="range" data-ss-kind="knob" data-rs-knob="speed\|glide\|vibratoDepth\|vibratoRate\|clock">` |
-| Transport | `<div class="ss-rs-transport"><button data-rs-speak></button><button data-rs-stop></button><button data-rs-export></button>`; plan 6 adds `<button data-rs-demo></button>` |
+| Transport | `<div class="ss-rs-transport"><button data-rs-speak></button><button data-rs-stop></button><button data-rs-export></button>`; amended 2026-12-16: the demo menu button `<button data-rs-demos aria-haspopup="menu">` is in the transport (plan 5) |
 | Keyboard | `<div class="ss-rs-keys" data-rs-keys>`, with `<button data-rs-key="<midi>">`. The keys map like SID (Z–M from 48, Q–P from 60) |
 | Arrange clip bar | `<div class="ss-rs-clipbar" data-rs-clipbar>`, holding:<ul><li>`<input type="text" maxlength="2000" data-rs-cliptext>`</li><li>`<div class="ss-rs-lang"><button data-rs-cliplang="en\|de"></button></div>`</li><li>`<em class="ss-audio-state" data-rs-clipstate="ready\|pending\|failed\|too_long\|empty">`</li><li>`<button data-rs-clip-open>` (plan 5)</li></ul> |
 
@@ -882,7 +901,7 @@ if (workspace.isSpeech?.()) ensureSpeech()?.activate?.(true, { restored: true })
   },
 ```
 
-Plan 6 inserts `'ui/js/desktop/apps/synth-studio-speech-demo.js'` before the panel. Every part is UMD, so Node can load it.
+(amended 2026-12-16) The speech bundle parts, in order, are `synth-studio-speech-voice.js`, `-strip.js`, `-keys.js`, `-songs.js`, `speech-songs/silicon-heart.js`, `speech-songs/nachtstrom.js`, `speech-songs/satellite-lullaby.js`, `speech-songs/three-chip-choir.js`, `synth-studio-speech-demos.js` and `synth-studio-speech.js` last (`scripts/build-ui-bundles.js` lines 183–197). Plan 6 inserts no part. Every part is UMD, so Node can load it.
 
 **module-loader** (`module-loader.js:436–437`):
 - Plan 4 appends `'/css/desktop-app-synth-studio-speech.css'` to the styles.
@@ -958,11 +977,10 @@ Placeholders use `{name}`, as in `tr('sd_arr_subtune', { n })`. None of these ke
 | `rs_preset_robot_de` | Robot (German) | 6 |
 | `rs_preset_numbers` | Numbers | 6 |
 | `rs_preset_goodbye` | Goodbye | 6 |
-| `rs_demo` | Load demo song | 6 |
-| `rs_demo_confirm` | Replace the current project with the Retro Speech Demo? | 6 |
-| `rs_demo_name` | Retro Speech Demo | 6 |
+| `rs_demos` | Demo songs (amended 2026-12-16: the demo keys `rs_demo`, `rs_demo_confirm` and `rs_demo_name` are dropped) | 5 |
+| `rs_demo_failed` | The demo song could not be loaded. | 5 |
 
-**Totals:** plan 4 adds 18 keys, plan 5 adds 29 and plan 6 adds 10.
+**Totals:** plan 4 adds 18 keys, plan 5 adds 29 and plan 6 adds 7 (amended 2026-12-16: the seven `rs_preset_*` keys; was 10). The plan 5 count of 29 is not re-counted here.
 
 **Preset ids:** `greeting`, `countdown`, `alphabet`, `weather`, `computer-de`, `robot-de`, `numbers`, `goodbye`. The key is `rs_preset_` plus the id with `-` replaced by `_`.
 
@@ -979,7 +997,7 @@ The replacement is a regex on the value only: `/(Alt\s*\+\s*1\s*[–-]\s*)8/`. E
 **Plan 6's i18n audit** is modelled on SID plan 6 Task 9. It checks:
 - every `rs_*` key used in the speech UI code and `synth-studio.js` exists and is non-empty in all 16 languages;
 - placeholders survive;
-- non-English values are not copies of the English. The copy check runs only on English values with two or more words of three or more letters (the SID rule). It skips five keys: `rs_chip_ti99`, `rs_chip_sc01`, `rs_chip_al2`, `rs_preset_computer_de` and `rs_demo_name`;
+- non-English values are not copies of the English. The copy check runs only on English values with two or more words of three or more letters (the SID rule). It skips four keys: `rs_chip_ti99`, `rs_chip_sc01`, `rs_chip_al2` and `rs_preset_computer_de` (amended 2026-12-16: `rs_demo_name` is dropped);
 - no `synthStudio.*` value still names Alt+1–8;
 - the 4b `EXPORT_NAMES` are excluded.
 
@@ -1462,7 +1480,7 @@ ui/js/vendor/speech/roms/*.bin binary
 - **The Arrange clip text commits on `change`,** with a draft restored across editor re-renders (P12). The editor rebuilds its markup with `innerHTML`.
 - **"New speech track" seeds notes** (P13: one quarter note per syllable, at most 16, pitch 57). Spec 10 says the clip holds the text; without notes it would be silent.
 - **Speed (P28).** It cannot shorten al2 or sc01 consonant allophones (fixed in ROM). Only the clock knob does that. Spec 5.3 "native durations divided by speed" fully holds only for ti99.
-- **The demo is a Speech-tab button and a separate module (P17),** not a second header Demo entry. `synth-studio-model.js` is already over 1,100 lines.
+- **The demo is a Speech-tab menu with four songs (P17, amended 2026-12-16),** not a second header Demo entry. `synth-studio-model.js` is already over 1,100 lines.
 - **Presets.** Plan 5 ships one preset (`greeting`), because the browser test speaks one; plan 6 adds seven (P18).
 - **OPTION is removed and `RS_GET_NATIVE_PERIOD` is kept** (P7, P8).
 - **Spec 3.3's "WASI shim functions" and the `--verify` name.** The single allowed import is `env.emscripten_notify_memory_growth` (D8). The modes are named `--check`/`--verify` per the spec, not SID's `--rebuild-check`.

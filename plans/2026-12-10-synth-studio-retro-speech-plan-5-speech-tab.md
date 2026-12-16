@@ -1668,7 +1668,7 @@ Create `ui/js/desktop/apps/synth-studio-speech.js` (about 520 lines):
         + '<header class="ss-rs-target"><span class="ss-rs-target-text" data-rs-target-text></span>'
         + '<button type="button" class="ss-rs-btn" data-rs-new-track>' + esc(tr('rs_new_track')) + '</button></header>'
         + '<p class="ss-rs-status" data-rs-status role="status" aria-live="polite"></p>'
-        + '<div class="ss-rs-chips" role="radiogroup" aria-label="' + esc(tr('rs_chip_pick')) + '" data-rs-chips>' + V.chipCards(esc, tr, voice.chip, null) + '</div>'
+        + '<div class="ss-rs-chips" role="group" aria-label="' + esc(tr('rs_chip_pick')) + '" data-rs-chips>' // (amended 2026-12-16: role="group", review fix C12; was radiogroup) + V.chipCards(esc, tr, voice.chip, null) + '</div>'
         + '<div class="ss-rs-text"><h3 class="ss-rs-label">' + esc(tr('rs_text')) + '</h3>'
         + '<textarea data-rs-text maxlength="' + TEXT_MAX + '" rows="3" spellcheck="false" aria-label="' + esc(tr('rs_text')) + '" placeholder="' + esc(tr('rs_text_placeholder')) + '"></textarea>'
         + '<div class="ss-rs-text-side"><div class="ss-rs-lang" role="group" aria-label="' + esc(tr('rs_lang')) + '">'
@@ -2247,7 +2247,7 @@ Create `ui/js/desktop/apps/synth-studio-speech.js` (about 520 lines):
     keysEl.addEventListener('pointercancel', lift, { signal: sig });
 
     if (o.signal && typeof o.signal.addEventListener === 'function') o.signal.addEventListener('abort', dispose, { once: true });
-    return { activate, stop, isPlaying, refresh, liveSource, dispose };
+    return { activate, stop, refresh, liveSource, dispose }; // (amended 2026-12-16: isPlaying removed, review fix C12; the code returns also flush, see the execution notes)
   }
 
   return { create, PRESETS, FREE_KEY, readFree, sanitizeText };
@@ -2715,7 +2715,7 @@ with
                     tr, esc, signal, root, windowId: sessionKey(), notice, blocked, readonly, ctx,
                     confirm: (title, text) => ctx.confirmDialog?.(title, text),
                     beforePlay: () => { generation++; strudel?.stop(); composer?.stop(); rb338?.stop?.(); tracker?.stop?.(); sid?.stop?.(); if (playing) stop(); else { audio.stop(); panic(); } },
-                    audio: { unlock: () => audio.unlock(), playBuffer: (t, b, opts) => audio.playBuffer(t, b, opts), meter: () => audio.meter() },
+                    audio: { unlock: () => audio.unlock(), playBuffer: (t, b, opts) => audio.playBuffer(t, b, opts) }, // (amended 2026-12-16: no meter, review fix C12)
                     project, selection: () => editor.selection(), mutate, select: (t, c) => editor.select(t, c),
                     newSpeechTrack, replaceProject
                 });
@@ -4162,7 +4162,7 @@ After Task 8: one combined reader-agent review of the eight commits. No re-revie
 - `synth-studio-audio.js` was already over the 800-line guideline (about 1130 lines on 2026-12-16) and grows by about 100 lines. It is not split in this plan.
 
 **Decided 2026-12-16: typed text and clicks (applies to Tasks 4 and 5)**
-- The panel also returns `flush: flushText` (Task 4: `return { activate, stop, isPlaying, refresh, liveSource, flush: flushText, dispose };`).
+- The panel also returns `flush: flushText` (Task 4: `return { activate, stop, isPlaying, refresh, liveSource, flush: flushText, dispose };`; amended 2026-12-16: the code returns `{ activate, stop, refresh, liveSource, flush: flushText, dispose }`, with `isPlaying` removed by review fix C12).
   In `synth-studio.js`, `flushSpeechText()` first calls the panel's `flush?.()` (Task 5). So every action that already flushes the
   Arrange draft (Ctrl+S, Play, export, open, save, undo, `mutate`, guard, dispose) also commits the text of the Speech tab.
   `flushText()` clears `pending` before it calls `o.mutate`, so the nested call from `mutate` does nothing.
@@ -4182,3 +4182,30 @@ After Task 8: one combined reader-agent review of the eight commits. No re-revie
 - The GitNexus index is stale. All plan-5 symbols are new to it, so expect UNKNOWN results and confirm them by text search, as the steps do.
 - `scripts/build-ui-bundles.js` carries another session's uncommitted line. Task 6 stages only the speech hunk.
 - `npm run build:ui` rewrites every bundle, including another session's dirty `desktop-theme-fx.bundle.js`. Task 6 (and any later task that builds) stages only `synth-studio-speech.bundle.js` and its own hunk of `scripts/build-ui-bundles.js`, and checks with `git diff --cached --name-only | Select-String 'bundles/'` that no other bundle is staged.
+
+## Execution notes (2026-12-16)
+
+- **Commits.** Task 1 `39de63cd2` (audio `playBuffer`), Task 2 `7ed128a1a` (host: live notes, Speak, mono WAV), Task 3 `3a6b8cba5` (voice, strip and keyboard parts), Task 4 `ffafe864b` (panel and styles), Task 5 `6479dc0aa` (workspace mode, Alt+9, live speech notes), Task 6 `ebdbc3683` (bundle, lazy loading), Task 7 `3015f8a43` (strings, hints), Task 8 `2e37ddebc` (browser test). Then `b796940eb` (first-look fixes), `cb8c52292` (demo menu), `f5f4c0150` (progress redraws), `bdf71d1df` (review fixes), `1d2367e52` (final songs), `677101351` (progress follow-up). Other commits between them belong to other sessions.
+- **Differences from the plan (D1 to D8, `plan5-brief.md`).**
+  - D1: `LIVE_VOICE` is `VOICE_DEFAULTS` (one voice table, no copy).
+  - D2: `warm()` in `createRenderer` drops `engine` when a ROM chip is missing; one helper (`reloadIfMissing`) is shared with `render()`.
+  - D3: a failed start is not final. `activate(true)` boots again when the engine is not ready or a chip is missing, but not while a boot runs; while a retry for a missing chip runs, the tab stays usable.
+  - D4: the panel returns `flush: flushText`; `flushSpeechText()` in `synth-studio.js` calls `speech?.flush?.()` and treats only `=== true` as a commit.
+  - D5: Ctrl/Cmd+S with a text field focused is handled by the panel, which prevents the default, flushes and calls `save(as)`.
+  - D6: no `renderStrip` while a pointer is pressed (a rebuild between mousedown and mouseup loses the click).
+  - D7: `warmLive()` runs at `activate(true)` and in the host, so the first live note does not wait for the engine.
+  - D8: the demo menu reuses `flushSpeechText`, `speechMessage`, `speechProblem` and `waitForSpeech` from the app instead of new helpers.
+- **Esc and undo (step E18).** The global key handler returns early for the Speech tab, so the text fields and the keys of the tab keep their own keys: `if (workspace.isSpeech?.() && !(e.ctrlKey || e.metaKey)) return;`. Without the Ctrl/Cmd check, Ctrl+Z was swallowed by the tab.
+- **Old pins.** Some pins of the old behaviour in `scripts/test-synth-studio-sid.mjs` and `scripts/test-synth-studio-rb338.mjs` were changed on purpose, because the shared key and status paths now also serve the Speech tab. The changes are in the commits that touched `synth-studio*.js`.
+- **Fix commits, one paragraph each.**
+  - `b796940eb` (first look, A1 to A7): the `.ss-rs` selectors get a `.ss-app` prefix, because `.ss-app button` (0,1,1) and `.ss-app button:hover:not(:disabled)` (0,3,1) in `desktop-app-synth-studio.css` beat plain class rules. The status moves into the target bar. The chip art, LED and chip name get `pointer-events: none`. The heading gets padding. The chip art shows CD2501E, SC-01A and SP0256A-AL2. The German mode name is "Speech". The key labels follow the real keyboard layout (`navigator.keyboard.getLayoutMap()`, `applyLayout`).
+  - `cb8c52292` (demo menu): the Speech tab gets a "Demo songs" button (`data-rs-demos`) with a menu of four songs (`synth-studio-speech-songs.js`, one file per song in `speech-songs/`). Choosing a song asks once when the project has unsaved work (`replaceProject` returns whether it was replaced), replaces the project, shows Arrange and starts playback (since `bdf71d1df` without waiting for the song to end; before, the button stayed disabled for the whole song).
+  - `f5f4c0150` (progress): a shared helper (`clipProgressTracker` in `synth-studio.js`) coalesces the progress redraws of all clip kinds (speech, rb338, tracker, sid). The first redraw comes 1000 ms after the first progress, then at most one per 1000 ms, and the gap grows to four times the cost of the last redraw. A group of overlapping runs ends with exactly one redraw.
+  - `bdf71d1df` (review fixes C2 to C13): free text is read, changed and written field by field, so two windows do not overwrite each other. Typed text is kept when `mutate` refuses (`locked` covers clip mode with `readonly` or `blocked`). A live note of a speech track sings that track's words (`liveSource(trackId)`). `play` is not awaited in the demo menu. A failed boot retry keeps `engineOk`. The track is looked up by id at `playBuffer`. Speak, Export WAV and Space are disabled for a text without letters or for an unavailable chip. The footer hint names no letters ("letter keys: sing" in all 16 languages). Focus returns to the "Demo songs" button after a cancelled question or a failed song. The chip cards use `role="group"`; the strip button name includes the syllables; the status says "rendering" while Speak renders; `isPlaying` and `meter` are removed; `sanitizeText` does not end with half a surrogate pair. Tests for these were added (C13).
+  - `1d2367e52` (demo songs): the four songs are final (50 to 120 s each, all with speech tracks; the test `p5Songs` checks the length, the phoneme errors and the note starts).
+  - `677101351` (progress follow-up): a group of overlapping runs always ends with exactly one redraw. After `f5f4c0150` a later run whose only clip failed ended without one, and the clip bar kept saying "Rendering speech…".
+- **Measurements (controller, this machine).** Demo song start: 7 to 13 s before `f5f4c0150`, 3.1 to 3.7 s after it (the goal was below 3 s; not reached on this machine, which is loaded by other work). About 30 full redraws per song before, each with about 150 ms `editor.render` and about 150 ms forced layout in `drawAnalyser`; the renders themselves need about 1 s.
+- **Browser test hang.** The browser test hung at `MustClick` on a chip card. go-rod counted the CSS pseudo elements of the chip art as covering the card. Since `b796940eb` the decorations have `pointer-events: none`, so the click reaches the card.
+- **Rejected findings (not changed).** R4 and R5 (a render takes milliseconds, so no change), R13, R16, Alt+digit inside text fields (the global shortcut stays), and the stop before the question (same as the header's demo action).
+- **WAV export time.** The WAV export time grows with the square of the song length: 87 s of music take about 160 s. This predates plan 5 and is not changed here.
+- **Plan 6 pointers.** The "For plan 6" list above is superseded: the demo is a menu with four songs in `synth-studio-speech-demos.js` and `synth-studio-speech-songs.js`, not a single demo module. See `plans/2026-12-10-synth-studio-retro-speech-plan-6-demo-docs.md`.

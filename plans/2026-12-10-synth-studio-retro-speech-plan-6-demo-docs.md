@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Ship the "Retro Speech Demo" song with its "Load demo song" button, the seven remaining text presets, the plan 6 strings and the `rs_*` i18n audit, the Retro Speech documentation (guide, en/de manual, AGENTS files), the final browser-test extension, and run the full plan 0 section 8 acceptance.
+**Goal:** (amended 2026-12-16: the demo songs and their menu are done in plan 5, four songs in `speech-songs/`) Ship the seven remaining text presets, the plan 6 strings and the `rs_*` i18n audit, the Retro Speech documentation (guide, en/de manual, AGENTS files), the final browser-test extension, and run the full plan 0 section 8 acceptance.
 
-**Architecture:** A new UMD bundle part, `synth-studio-speech-demo.js` (`SynthStudioSpeechDemo`), holds the song as declarative data (`SONG`). It also holds `build()`, which turns the data into a validated v5 project through `SynthStudioModel`, and `attach()`, which wires the Speech tab's `[data-rs-demo]` button through a delegated click on the panel root. The panel (`synth-studio-speech.js`, plan 5) gets the seven `PRESETS` entries, the button markup and three wiring lines. The bundle lists the demo part directly before the panel. The Node section `p6Acceptance` renders every demo speech clip through the real engine, Worker code and score in a browser-like `vm` realm, checks the presets and the button logic, and audits the `rs_*` strings in 16 languages.
+**Architecture:** (amended 2026-12-16) The demo menu is `synth-studio-speech-demos.js` (`SynthStudioSpeechDemos`, plan 5) and the songs are `synth-studio-speech-songs.js` (`SynthStudioSpeechSongs`) with one file per song in `speech-songs/`. The panel (`synth-studio-speech.js`, plan 5) gets the seven `PRESETS` entries in this plan. The Node section `p6Acceptance` renders every demo speech clip through the real engine, Worker code and score in a browser-like `vm` realm, checks the presets and the button logic, and audits the `rs_*` strings in 16 languages.
 
 **Tech Stack:** Vanilla-JS UMD modules, `speech.wasm` (plan 1) through `SynthStudioSpeechAbi` and the Worker's `renderRequest`, Node `vm`/`zlib` test realm, Go/rod browser test, Markdown docs.
 
@@ -14,8 +14,7 @@
 
 ## File map
 
-Created by this plan:
-- `ui/js/desktop/apps/synth-studio-speech-demo.js`: bundle part `SynthStudioSpeechDemo` (P17). It holds the song data (`SONG`), `build(options)`, which returns a validated v5 project, and `attach(panel, o)`, which wires the "Load demo song" button.
+Created by this plan (amended 2026-12-16: the demo is done in plan 5, see "Done in plan 5" under Tasks 3 and 4; this plan creates no demo file):
 - Scratch files, never committed:
   - `C:\disposable\speech\p6\i18n.json` and `C:\disposable\speech\p6\merge-i18n.mjs`: translation input and merge script;
   - `C:\disposable\speech\p6\i18n-fix.json`: only if the audit reports a problem;
@@ -23,10 +22,10 @@ Created by this plan:
   - `C:\disposable\speech\acceptance\`: the acceptance outputs.
 
 Modified by this plan:
-- `ui/lang/desktop/{cs,da,de,el,en,es,fr,hi,it,ja,nl,no,pl,pt,sv,zh}.json`: the 10 plan 6 keys, after the last `"synthStudio.` line.
-- `ui/js/desktop/apps/synth-studio-speech.js` (plan 5 file): seven more `PRESETS` entries (P18), the `[data-rs-demo]` button in the transport, and `rsDemo` attach/sync/dispose lines.
-- `ui/css/desktop-app-synth-studio-speech.css` (plan 4/5 file): the section `/* ---- plan 6: demo ---- */`.
-- `scripts/build-ui-bundles.js` (the speech entry that plan 5 adds after today's line 181): the demo part before the panel.
+- `ui/lang/desktop/{cs,da,de,el,en,es,fr,hi,it,ja,nl,no,pl,pt,sv,zh}.json`: the 7 plan 6 preset keys, after the last `"synthStudio.` line (amended 2026-12-16: the demo keys are not added; `rs_demos` and `rs_demo_failed` already exist from plan 5).
+- `ui/js/desktop/apps/synth-studio-speech.js` (plan 5 file): seven more `PRESETS` entries (P18). Amended 2026-12-16: the button `data-rs-demos` and its menu already exist (plan 5); no `rsDemo` lines.
+- `ui/css/desktop-app-synth-studio-speech.css` (plan 4/5 file): no plan 6 section needed for the demo (amended 2026-12-16; the menu styles are in the plan 5 section `/* ---- plan 5: Speech tab ---- */`).
+- `scripts/build-ui-bundles.js`: no change in plan 6 (amended 2026-12-16: the speech bundle parts are already `synth-studio-speech-voice.js`, `-strip.js`, `-keys.js`, `-songs.js`, `speech-songs/*.js` (four files), `synth-studio-speech-demos.js`, `synth-studio-speech.js`; see build-ui-bundles.js lines 183-197).
 - `ui/js/desktop/bundles/synth-studio-speech.bundle.js`: regenerated.
 - `scripts/test-synth-studio-speech.mjs` (plan 1 file): section `p6Acceptance`, placed above `async function main()`, plus one call in `main()`.
 - `ui/desktop_synth_studio_browser_test.go`: the plan 6 block directly above `// ---- SPEECH end ----`.
@@ -64,7 +63,7 @@ Roles follow CLAUDE.md:
 - Modify: `scripts/test-synth-studio-speech.mjs`. Insert the p6 block directly above `async function main() {`, and add one call in `main()`.
 - Test: `scripts/test-synth-studio-speech.mjs`
 
-The 10 keys come from plan 0, section 4l:
+The 7 keys come from plan 0, section 4l (amended 2026-12-16: the demo keys `rs_demo`, `rs_demo_confirm` and `rs_demo_name` are dropped; the demo menu uses the plan 5 keys `rs_demos` ("Demo songs" / "Demo-Songs") and `rs_demo_failed`, both already in all 16 files):
 
 | Key | English | German |
 |---|---|---|
@@ -75,9 +74,6 @@ The 10 keys come from plan 0, section 4l:
 | `rs_preset_robot_de` | Robot (German) | Roboter (Deutsch) |
 | `rs_preset_numbers` | Numbers | Zahlen |
 | `rs_preset_goodbye` | Goodbye | Auf Wiedersehen |
-| `rs_demo` | Load demo song | Demosong laden |
-| `rs_demo_confirm` | Replace the current project with the Retro Speech Demo? | Das aktuelle Projekt durch die Retro Speech Demo ersetzen? |
-| `rs_demo_name` | Retro Speech Demo | Retro Speech Demo |
 
 - [ ] **Step 1: Write the failing test** (maker-agent)
 
@@ -88,7 +84,7 @@ GitNexus impact for `main` (this step adds one line to it): `Set-Location C:\Use
 Insert this block directly above the line `async function main() {` in `scripts/test-synth-studio-speech.mjs`. Import declarations are legal anywhere at module top level, and the `p6` names cannot clash with earlier sections.
 
 ```js
-// ---- p6Acceptance: plan 6 (strings, presets, demo song, demo button, i18n audit) ----
+// ---- p6Acceptance: plan 6 (strings, presets, i18n audit; amended 2026-12-16: no demo checks) ----
 import p6assert from 'node:assert/strict';
 import p6fs from 'node:fs';
 import p6path from 'node:path';
@@ -101,7 +97,7 @@ const P6_APPS = 'ui/js/desktop/apps/';
 const P6_VENDOR = 'ui/js/vendor/speech/';
 const P6_LANGS = ['cs', 'da', 'de', 'el', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'nl', 'no', 'pl', 'pt', 'sv', 'zh'];
 const P6_KEYS = ['rs_preset_countdown', 'rs_preset_alphabet', 'rs_preset_weather', 'rs_preset_computer_de',
-  'rs_preset_robot_de', 'rs_preset_numbers', 'rs_preset_goodbye', 'rs_demo', 'rs_demo_confirm', 'rs_demo_name'];
+  'rs_preset_robot_de', 'rs_preset_numbers', 'rs_preset_goodbye'];
 const P6_PRESET_IDS = ['greeting', 'countdown', 'alphabet', 'weather', 'computer-de', 'robot-de', 'numbers', 'goodbye'];
 const P6_CEILING = 0.8912509; // -1 dBFS, the P24 limiter ceiling
 const P6_AUDIBLE = 0.01;      // -40 dBFS RMS (plan 0 section 8, item 9)
@@ -158,7 +154,7 @@ function p6Speech() {
   return p6SpeechPromise;
 }
 
-// The ten plan 6 strings exist and are not empty in all 16 languages.
+// The seven plan 6 strings exist and are not empty in all 16 languages (amended 2026-12-16: the demo keys are dropped).
 function p6Keys() {
   const en = JSON.parse(p6Text('ui/lang/desktop/en.json'));
   for (const lang of P6_LANGS) {
@@ -168,8 +164,6 @@ function p6Keys() {
       p6assert.ok(typeof v === 'string' && v.trim() !== '', lang + ' has synthStudio.' + k);
     }
   }
-  p6assert.equal(en['synthStudio.rs_demo'], 'Load demo song');
-  p6assert.equal(en['synthStudio.rs_demo_name'], 'Retro Speech Demo');
   p6assert.equal(en['synthStudio.rs_preset_computer_de'], 'Ich bin ein Computer');
 }
 
@@ -203,10 +197,7 @@ Create `C:\disposable\speech\p6\i18n.json`:
   "rs_preset_computer_de": "Ich bin ein Computer",
   "rs_preset_robot_de": "Robot (německy)",
   "rs_preset_numbers": "Čísla",
-  "rs_preset_goodbye": "Rozloučení",
-  "rs_demo": "Načíst ukázkovou skladbu",
-  "rs_demo_confirm": "Nahradit aktuální projekt skladbou Retro Speech Demo?",
-  "rs_demo_name": "Retro Speech Demo"
+  "rs_preset_goodbye": "Rozloučení"
 },
 "da": {
   "rs_preset_countdown": "Nedtælling",
@@ -215,10 +206,7 @@ Create `C:\disposable\speech\p6\i18n.json`:
   "rs_preset_computer_de": "Ich bin ein Computer",
   "rs_preset_robot_de": "Robot (tysk)",
   "rs_preset_numbers": "Tal",
-  "rs_preset_goodbye": "Farvel",
-  "rs_demo": "Indlæs demosang",
-  "rs_demo_confirm": "Vil du erstatte det aktuelle projekt med Retro Speech Demo?",
-  "rs_demo_name": "Retro Speech Demo"
+  "rs_preset_goodbye": "Farvel"
 },
 "de": {
   "rs_preset_countdown": "Countdown",
@@ -227,10 +215,7 @@ Create `C:\disposable\speech\p6\i18n.json`:
   "rs_preset_computer_de": "Ich bin ein Computer",
   "rs_preset_robot_de": "Roboter (Deutsch)",
   "rs_preset_numbers": "Zahlen",
-  "rs_preset_goodbye": "Auf Wiedersehen",
-  "rs_demo": "Demosong laden",
-  "rs_demo_confirm": "Das aktuelle Projekt durch die Retro Speech Demo ersetzen?",
-  "rs_demo_name": "Retro Speech Demo"
+  "rs_preset_goodbye": "Auf Wiedersehen"
 },
 "el": {
   "rs_preset_countdown": "Αντίστροφη μέτρηση",
@@ -239,10 +224,7 @@ Create `C:\disposable\speech\p6\i18n.json`:
   "rs_preset_computer_de": "Ich bin ein Computer",
   "rs_preset_robot_de": "Ρομπότ (γερμανικά)",
   "rs_preset_numbers": "Αριθμοί",
-  "rs_preset_goodbye": "Αντίο",
-  "rs_demo": "Φόρτωση τραγουδιού επίδειξης",
-  "rs_demo_confirm": "Να αντικατασταθεί το τρέχον έργο με το Retro Speech Demo;",
-  "rs_demo_name": "Retro Speech Demo"
+  "rs_preset_goodbye": "Αντίο"
 },
 "en": {
   "rs_preset_countdown": "Countdown",
@@ -251,10 +233,7 @@ Create `C:\disposable\speech\p6\i18n.json`:
   "rs_preset_computer_de": "Ich bin ein Computer",
   "rs_preset_robot_de": "Robot (German)",
   "rs_preset_numbers": "Numbers",
-  "rs_preset_goodbye": "Goodbye",
-  "rs_demo": "Load demo song",
-  "rs_demo_confirm": "Replace the current project with the Retro Speech Demo?",
-  "rs_demo_name": "Retro Speech Demo"
+  "rs_preset_goodbye": "Goodbye"
 },
 "es": {
   "rs_preset_countdown": "Cuenta atrás",
@@ -263,10 +242,7 @@ Create `C:\disposable\speech\p6\i18n.json`:
   "rs_preset_computer_de": "Ich bin ein Computer",
   "rs_preset_robot_de": "Robot (alemán)",
   "rs_preset_numbers": "Números",
-  "rs_preset_goodbye": "Despedida",
-  "rs_demo": "Cargar canción de demostración",
-  "rs_demo_confirm": "¿Reemplazar el proyecto actual por Retro Speech Demo?",
-  "rs_demo_name": "Retro Speech Demo"
+  "rs_preset_goodbye": "Despedida"
 },
 "fr": {
   "rs_preset_countdown": "Compte à rebours",
@@ -275,10 +251,7 @@ Create `C:\disposable\speech\p6\i18n.json`:
   "rs_preset_computer_de": "Ich bin ein Computer",
   "rs_preset_robot_de": "Robot (allemand)",
   "rs_preset_numbers": "Nombres",
-  "rs_preset_goodbye": "Au revoir",
-  "rs_demo": "Charger le morceau de démo",
-  "rs_demo_confirm": "Remplacer le projet actuel par Retro Speech Demo ?",
-  "rs_demo_name": "Retro Speech Demo"
+  "rs_preset_goodbye": "Au revoir"
 },
 "hi": {
   "rs_preset_countdown": "उलटी गिनती",
@@ -287,10 +260,7 @@ Create `C:\disposable\speech\p6\i18n.json`:
   "rs_preset_computer_de": "Ich bin ein Computer",
   "rs_preset_robot_de": "रोबोट (जर्मन)",
   "rs_preset_numbers": "संख्याएँ",
-  "rs_preset_goodbye": "अलविदा",
-  "rs_demo": "डेमो गाना लोड करें",
-  "rs_demo_confirm": "मौजूदा प्रोजेक्ट को Retro Speech Demo से बदलें?",
-  "rs_demo_name": "Retro Speech Demo"
+  "rs_preset_goodbye": "अलविदा"
 },
 "it": {
   "rs_preset_countdown": "Conto alla rovescia",
@@ -299,10 +269,7 @@ Create `C:\disposable\speech\p6\i18n.json`:
   "rs_preset_computer_de": "Ich bin ein Computer",
   "rs_preset_robot_de": "Robot (tedesco)",
   "rs_preset_numbers": "Numeri",
-  "rs_preset_goodbye": "Arrivederci",
-  "rs_demo": "Carica il brano demo",
-  "rs_demo_confirm": "Sostituire il progetto attuale con Retro Speech Demo?",
-  "rs_demo_name": "Retro Speech Demo"
+  "rs_preset_goodbye": "Arrivederci"
 },
 "ja": {
   "rs_preset_countdown": "カウントダウン",
@@ -311,10 +278,7 @@ Create `C:\disposable\speech\p6\i18n.json`:
   "rs_preset_computer_de": "Ich bin ein Computer",
   "rs_preset_robot_de": "ロボット（ドイツ語）",
   "rs_preset_numbers": "数字",
-  "rs_preset_goodbye": "さようなら",
-  "rs_demo": "デモ曲を読み込む",
-  "rs_demo_confirm": "現在のプロジェクトを Retro Speech Demo に置き換えますか？",
-  "rs_demo_name": "Retro Speech Demo"
+  "rs_preset_goodbye": "さようなら"
 },
 "nl": {
   "rs_preset_countdown": "Aftellen",
@@ -323,10 +287,7 @@ Create `C:\disposable\speech\p6\i18n.json`:
   "rs_preset_computer_de": "Ich bin ein Computer",
   "rs_preset_robot_de": "Robot (Duits)",
   "rs_preset_numbers": "Getallen",
-  "rs_preset_goodbye": "Tot ziens",
-  "rs_demo": "Demonummer laden",
-  "rs_demo_confirm": "Het huidige project vervangen door Retro Speech Demo?",
-  "rs_demo_name": "Retro Speech Demo"
+  "rs_preset_goodbye": "Tot ziens"
 },
 "no": {
   "rs_preset_countdown": "Nedtelling",
@@ -335,10 +296,7 @@ Create `C:\disposable\speech\p6\i18n.json`:
   "rs_preset_computer_de": "Ich bin ein Computer",
   "rs_preset_robot_de": "Robot (tysk)",
   "rs_preset_numbers": "Tall",
-  "rs_preset_goodbye": "Ha det",
-  "rs_demo": "Last inn demosang",
-  "rs_demo_confirm": "Vil du erstatte det gjeldende prosjektet med Retro Speech Demo?",
-  "rs_demo_name": "Retro Speech Demo"
+  "rs_preset_goodbye": "Ha det"
 },
 "pl": {
   "rs_preset_countdown": "Odliczanie",
@@ -347,10 +305,7 @@ Create `C:\disposable\speech\p6\i18n.json`:
   "rs_preset_computer_de": "Ich bin ein Computer",
   "rs_preset_robot_de": "Robot (po niemiecku)",
   "rs_preset_numbers": "Liczby",
-  "rs_preset_goodbye": "Pożegnanie",
-  "rs_demo": "Wczytaj utwór demo",
-  "rs_demo_confirm": "Zastąpić bieżący projekt utworem Retro Speech Demo?",
-  "rs_demo_name": "Retro Speech Demo"
+  "rs_preset_goodbye": "Pożegnanie"
 },
 "pt": {
   "rs_preset_countdown": "Contagem regressiva",
@@ -359,10 +314,7 @@ Create `C:\disposable\speech\p6\i18n.json`:
   "rs_preset_computer_de": "Ich bin ein Computer",
   "rs_preset_robot_de": "Robô (alemão)",
   "rs_preset_numbers": "Números",
-  "rs_preset_goodbye": "Despedida",
-  "rs_demo": "Carregar música de demonstração",
-  "rs_demo_confirm": "Substituir o projeto atual pela Retro Speech Demo?",
-  "rs_demo_name": "Retro Speech Demo"
+  "rs_preset_goodbye": "Despedida"
 },
 "sv": {
   "rs_preset_countdown": "Nedräkning",
@@ -371,10 +323,7 @@ Create `C:\disposable\speech\p6\i18n.json`:
   "rs_preset_computer_de": "Ich bin ein Computer",
   "rs_preset_robot_de": "Robot (tyska)",
   "rs_preset_numbers": "Siffror",
-  "rs_preset_goodbye": "Hej då",
-  "rs_demo": "Läs in demolåt",
-  "rs_demo_confirm": "Vill du ersätta det aktuella projektet med Retro Speech Demo?",
-  "rs_demo_name": "Retro Speech Demo"
+  "rs_preset_goodbye": "Hej då"
 },
 "zh": {
   "rs_preset_countdown": "倒计时",
@@ -383,10 +332,7 @@ Create `C:\disposable\speech\p6\i18n.json`:
   "rs_preset_computer_de": "Ich bin ein Computer",
   "rs_preset_robot_de": "机器人（德语）",
   "rs_preset_numbers": "数字",
-  "rs_preset_goodbye": "再见",
-  "rs_demo": "加载演示歌曲",
-  "rs_demo_confirm": "要用 Retro Speech Demo 替换当前项目吗？",
-  "rs_demo_name": "Retro Speech Demo"
+  "rs_preset_goodbye": "再见"
 }
 }
 ```
@@ -406,7 +352,7 @@ if (!root || !src) { console.error('usage: node merge-i18n.mjs <repoRoot> <i18n.
 const all = JSON.parse(fs.readFileSync(src, 'utf8'));
 const LANGS = ['cs', 'da', 'de', 'el', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'nl', 'no', 'pl', 'pt', 'sv', 'zh'];
 // Plan 0 section 4l: the values that may equal the English text in every language.
-const SAME_OK = new Set(['rs_chip_ti99', 'rs_chip_sc01', 'rs_chip_al2', 'rs_preset_computer_de', 'rs_demo_name']);
+const SAME_OK = new Set(['rs_chip_ti99', 'rs_chip_sc01', 'rs_chip_al2', 'rs_preset_computer_de']);
 const words = (s) => (s.match(/[A-Za-z]{3,}/g) || []).length;
 const keys = Object.keys(all.en);
 for (const lang of LANGS) {
@@ -451,7 +397,7 @@ for (const lang of LANGS) {
 The script checks all 16 languages first and writes only when every language passes.
 
 Run: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\disposable\speech\p6\merge-i18n.mjs C:\Users\Andi\Documents\repo\AuraGo C:\disposable\speech\p6\i18n.json`
-Expected: 16 lines, from `cs: 10 keys` to `zh: 10 keys`.
+Expected: 16 lines, from `cs: 7 keys` to `zh: 7 keys` (amended 2026-12-16: was 10).
 
 - [ ] **Step 4: Run it and see it pass** (test-agent)
 
@@ -596,604 +542,32 @@ Expected: a SHA, then `0`.
 
 ---
 
-### Task 3: The Retro Speech Demo module and its render check
+### Task 3: Done in plan 5 (amended 2026-12-16)
 
-**Files:**
-- Create: `ui/js/desktop/apps/synth-studio-speech-demo.js`
-- Modify: `scripts/test-synth-studio-speech.mjs` (section `p6Acceptance`)
-- Test: `scripts/test-synth-studio-speech.mjs`
+The demo songs were built in plan 5 (`1d2367e52`, `cb8c52292`) and are not built again here. This task has no steps left.
 
-The song is an own composition. It is in A minor at 100 BPM over 16 bars (38.4 s), with the loop on, and runs Am | F | C | G four times:
-
-| Bars | Backing | Speech |
-|---|---|---|
-| 0–3 | chords, soft hats and kick, a snare fill | TI-99 counts in: "count with me, one, two, three, four" (en) |
-| 4–7 | drums, bass, chords | AL2: "hel-lo, I am your com-pu-ter. I can sing a song for you." (en) |
-| 8–11 | drums, bass, chords | Votrax SC-01A: "Hal-lo Welt, ich bin ein Ro-bo-ter. Ich sin-ge mit Strom und Licht." (de) |
-| 12–15 | drums, bass, chords | all three: "sing with me, sing a-long, good-bye" (en), in three-part harmony; the AL2's last syllable is a C major chord (64, 67, 72) |
-
-The tracks are, in order. The order is a convention, not a constraint: no check after the SPEECH block reads tracks by index.
-- `[0]` Drums (`drums-kit`);
-- `[1]` Bass (`bass-sub`);
-- `[2]` Chords (`pad-analog`);
-- `[3]` TI-99 (speech, `ti99`);
-- `[4]` Votrax (speech, `sc01`);
-- `[5]` AL2 (speech, `al2`).
-
-Every speech clip has exactly one syllable per note start. The `-` breaks fix the syllable count of every word that has more than one syllable.
-
-- [ ] **Step 1: Write the failing test** (maker-agent)
-
-Insert directly above `async function p6Acceptance() {`:
-
-```js
-// Loads the demo module into the shared realm once.
-let p6DemoLoaded = false;
-async function p6DemoApi() {
-  const s = await p6Speech();
-  if (!p6DemoLoaded) {
-    p6vm.runInContext(p6Text(P6_APPS + 'synth-studio-speech-demo.js'), s.realm, { filename: P6_APPS + 'synth-studio-speech-demo.js' });
-    p6DemoLoaded = true;
-  }
-  return { s, D: s.realm.SynthStudioSpeechDemo };
-}
-
-// The demo is a valid v5 project with one speech track per chip, English and German lyrics, one syllable
-// per note start, and every speech clip audible (RMS above -40 dBFS) with its peak at or below -1 dBFS,
-// rendered through the real engine, score and Worker code.
-async function p6Demo() {
-  const { s, D } = await p6DemoApi();
-  p6assert.ok(D && typeof D.build === 'function', 'SynthStudioSpeechDemo loads');
-  const M = s.realm.SynthStudioModel;
-  const p = D.build({ name: 'Retro Speech Demo' });
-  p6assert.equal(p.version, 5, 'the demo is a v5 project');
-  p6assert.equal(p.name, 'Retro Speech Demo');
-  p6assert.equal(p.tempo, D.SONG.tempo);
-  p6assert.deepEqual(p.loop, { enabled: true, start: 0, end: D.SONG.bars * p.ppq * 4 }, 'the loop covers the song');
-  p6assert.equal(JSON.stringify(M.validate(JSON.parse(JSON.stringify(p)))), JSON.stringify(p), 'the demo round-trips through validate');
-  const speech = p.tracks.filter((t) => M.isSpeechTrack(t));
-  p6assert.deepEqual(speech.map((t) => t.speech.chip), ['ti99', 'sc01', 'al2'], 'one speech track per chip, in UI order');
-  p6assert.equal(speech.flatMap((t) => t.clips).length, 6, 'six speech clips');
-  p6assert.ok(!M.isSpeechTrack(p.tracks[1]) && p.tracks[1].clips.length > 0, 'track 2 is a synth track with clips (the layout convention)');
-  p6assert.deepEqual([...new Set(speech.flatMap((t) => t.clips.map((c) => c.speech.lang)))].sort(), ['de', 'en'], 'lyrics in English and German');
-
-  const A = s.realm.SynthStudioSpeechAbi;
-  const W = s.realm.SynthStudioSpeechWorker;
-  const Score = s.realm.SynthStudioSpeechScore;
-  const engine = await A.instantiate(p6Bytes(P6_VENDOR + 'speech.wasm'));
-  const roms = { sc01: p6Bytes(P6_VENDOR + 'roms/sc01a.bin'), al2: p6Bytes(P6_VENDOR + 'roms/sp0256a-al2.bin') };
-  const ti99 = s.realm.SynthStudioSpeechTi99.prepare(JSON.parse(p6Text(P6_VENDOR + 'ti99-phones.json')), engine.tables());
-  const report = [];
-  for (const t of speech) {
-    for (const c of t.clips) {
-      const label = t.name + '/' + c.name;
-      const parsed = s.Text.parse(c.speech.text, c.speech.lang, { dict: s.dict, german: s.german });
-      p6assert.deepEqual(parsed.units.filter((u) => u.error).map((u) => u.text), [], label + ': the lyrics parse');
-      const starts = new Set(c.notes.map((n) => n.start)).size;
-      const sung = parsed.syllables.map((x) => (x.melisma ? '~' : x.onset.join('') + x.nucleus + x.coda.join(''))).join(' ');
-      p6assert.equal(parsed.syllables.length, starts, label + ': one syllable per note start (' + sung + ')');
-      const plan = Score.sing({ chip: t.speech.chip, syllables: parsed.syllables, units: parsed.units, notes: c.notes, controllers: c.controllers,
-        voice: t.speech, timing: { tempo: p.tempo, ppq: p.ppq }, length: c.length, ti99: t.speech.chip === 'ti99' ? ti99 : null });
-      // (amended 2026-12-16) sing returns voices: [] when no note sounds; a demo clip must sound, so an empty list fails here and never reaches renderRequest.
-      p6assert.ok(plan.voices.length > 0, label + ': no note sounds, so sing returned no voices');
-      const voices = plan.voices.map((v) => { const b = A.packEvents(v); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); });
-      let r = W.renderRequest(engine, roms, { chip: plan.chip, clock: plan.clock, voices, frames: plan.frames, trim: plan.trim, limit: true });
-      if (r && typeof r.then === 'function') r = await r;
-      const pcm = ArrayBuffer.isView(r.pcm) ? new Float32Array(r.pcm.buffer, r.pcm.byteOffset, r.pcm.length) : new Float32Array(r.pcm);
-      let peak = 0, sum = 0;
-      for (let i = 0; i < pcm.length; i++) { const x = Math.abs(pcm[i]); if (x > peak) peak = x; sum += x * x; }
-      const rms = Math.sqrt(sum / Math.max(1, pcm.length));
-      report.push(label + ' rms ' + p6Db(rms) + ' peak ' + p6Db(peak) + ' dBFS');
-      p6assert.equal(pcm.length, plan.frames, label + ': the render has the clip length');
-      p6assert.ok(rms > P6_AUDIBLE, label + ': audible, rms ' + p6Db(rms) + ' dBFS');
-      p6assert.ok(peak <= P6_CEILING + 1e-6, label + ': peak ' + p6Db(peak) + ' dBFS is at or below -1 dBFS');
-    }
-  }
-  console.log('p6 demo: ' + report.join(' | '));
-}
-
-// The "Load demo song" logic with a fake panel: Yes replaces the project with the demo and shows Arrange,
-// No keeps the project, read-only disables the button and never asks, dispose removes the listener.
-async function p6DemoButton() {
-  const { D } = await p6DemoApi();
-  p6assert.equal(typeof D.attach, 'function', 'SynthStudioSpeechDemo.attach exists');
-  const en = JSON.parse(p6Text('ui/lang/desktop/en.json'));
-  const tr = (k) => en['synthStudio.' + k] || k;
-  const harness = (answer, readonly) => {
-    const calls = { confirm: [], replaced: null, arrange: 0 };
-    const button = { disabled: false, closest: (sel) => (sel === '[data-rs-demo]' ? button : null) };
-    const listeners = [];
-    const panel = {
-      addEventListener: (type, fn) => { listeners.push([type, fn]); },
-      removeEventListener: (type, fn) => { const i = listeners.findIndex((l) => l[0] === type && l[1] === fn); if (i >= 0) listeners.splice(i, 1); },
-      querySelectorAll: (sel) => (sel === '[data-rs-demo]' ? [button] : []),
-      contains: (el) => el === button
-    };
-    let current = { name: 'Before', tracks: [] };
-    const o = {
-      tr, notice: () => {}, readonly: () => readonly, blocked: () => false,
-      confirm: async (title, text) => { calls.confirm.push([title, text]); return answer; },
-      replaceProject: async (proj) => { calls.replaced = proj; current = proj; },
-      project: () => current,
-      root: { querySelector: (sel) => (sel === '[data-work-tab="notes"]' ? { click: () => { calls.arrange++; } } : null) }
-    };
-    const api = D.attach(panel, o);
-    const click = async () => {
-      for (const [type, fn] of listeners.slice()) if (type === 'click') fn({ target: button, preventDefault() {} });
-      await api.pending();
-    };
-    return { calls, api, click, button, listeners };
-  };
-
-  const yes = harness(true, false);
-  await yes.click();
-  p6assert.deepEqual(yes.calls.confirm, [[tr('rs_demo'), tr('rs_demo_confirm')]], 'Load demo song asks first');
-  p6assert.ok(yes.calls.replaced && yes.calls.replaced.name === 'Retro Speech Demo', 'Yes loads the Retro Speech Demo');
-  p6assert.equal(yes.calls.replaced.tracks.filter((t) => t.instrument === 'speech').length, 3);
-  p6assert.equal(yes.calls.arrange, 1, 'Arrange is shown after loading');
-  p6assert.equal(yes.button.disabled, false, 'the button is enabled again');
-  yes.api.dispose();
-  p6assert.equal(yes.listeners.length, 0, 'dispose removes the click listener');
-
-  const no = harness(false, false);
-  await no.click();
-  p6assert.equal(no.calls.confirm.length, 1);
-  p6assert.equal(no.calls.replaced, null, 'No keeps the project');
-  p6assert.equal(no.calls.arrange, 0);
-
-  const ro = harness(true, true);
-  p6assert.equal(ro.button.disabled, true, 'read-only disables the button');
-  await ro.click();
-  p6assert.equal(ro.calls.confirm.length, 0, 'read-only never asks');
-  p6assert.equal(ro.calls.replaced, null);
-}
-```
-
-Replace the whole `async function p6Acceptance() { … }` with:
-
-```js
-async function p6Acceptance() {
-  p6Keys();
-  await p6Presets();
-  await p6Demo();
-  await p6DemoButton();
-}
-```
-
-- [ ] **Step 2: Run it and see it fail** (test-agent)
-
-Run: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; node scripts/test-synth-studio-speech.mjs`
-Expected: exit code 1 with `Error: ENOENT: no such file or directory, open 'C:\Users\Andi\Documents\repo\AuraGo\ui\js\desktop\apps\synth-studio-speech-demo.js'`.
-
-- [ ] **Step 3: Implement** (maker-agent)
-
-This is a new file, so no impact step is needed. Create `ui/js/desktop/apps/synth-studio-speech-demo.js`:
-
-```js
-// SPDX-License-Identifier: MIT
-// Retro Speech Demo (Synth Studio Retro Speech plan 6, P17): an own composition in which the three speech
-// chips sing English and German lyrics over drums, bass and chords. build() turns SONG into a validated v5
-// project; attach() wires the Speech tab's "Load demo song" button. Bundle part of
-// synth-studio-speech.bundle.js, placed before the panel. UMD, so the Node tests load it as well.
-(function (root, factory) {
-    const api = factory(root);
-    if (typeof module === 'object' && module.exports) module.exports = api;
-    else root.SynthStudioSpeechDemo = api;
-})(typeof globalThis !== 'undefined' ? globalThis : window, function (root) {
-    'use strict';
-
-    const VERSION = 1;
-    const BAR = 1920; // ticks per 4/4 bar at 480 ppq; build() checks it against SynthStudioModel.BAR
-
-    // Notes are [pitch, start, duration, velocity], with ticks counted from the clip start.
-    function eighths(pitch, bars, loud, soft) {
-        const notes = [];
-        for (let i = 0; i < bars * 8; i++) notes.push([pitch, i * 240, 60, i % 2 ? soft : loud]);
-        return notes;
-    }
-    function everyBar(bars, pattern) {
-        const notes = [];
-        for (let bar = 0; bar < bars; bar++) {
-            for (const [pitch, at, len, vel] of pattern) notes.push([pitch, bar * BAR + at, len, vel]);
-        }
-        return notes;
-    }
-
-    // Backing, four bars: Am | F | C | G.
-    const ROOTS = [45, 41, 48, 43];
-    const TRIADS = [[57, 60, 64], [53, 57, 60], [52, 55, 60], [55, 59, 62]];
-    // Bass bar: [semitones above the root, start, duration, velocity].
-    const BASS_BAR = [[0, 0, 420, 0.72], [0, 480, 200, 0.52], [12, 720, 200, 0.46], [0, 960, 420, 0.68], [0, 1440, 200, 0.52], [7, 1680, 200, 0.5]];
-
-    const DRUMS_INTRO = [
-        ...eighths(42, 4, 0.22, 0.15),
-        ...everyBar(4, [[36, 0, 120, 0.45]]),
-        [38, 7200, 120, 0.36], [38, 7440, 100, 0.44], [38, 7560, 100, 0.52]
-    ];
-    const DRUMS_BEAT = [
-        ...eighths(42, 4, 0.26, 0.18),
-        ...everyBar(4, [[36, 0, 120, 0.72], [38, 480, 120, 0.6], [36, 960, 120, 0.66], [36, 1200, 120, 0.48], [38, 1440, 120, 0.62]]),
-        [46, 7440, 200, 0.32]
-    ];
-    const BASS = ROOTS.flatMap((rootPitch, bar) => BASS_BAR.map(([step, at, len, vel]) => [rootPitch + step, bar * BAR + at, len, vel]));
-    const CHORDS = TRIADS.flatMap((triad, bar) => triad.map((pitch, i) => [pitch, bar * BAR, 1800, [0.4, 0.34, 0.36][i]]));
-
-    // Lyrics: one syllable per note start; "-" fixes the breaks inside a word.
-    // 7 syllables: count with me one two three four
-    const COUNT_TEXT = 'count with me, one, two, three, four';
-    const COUNT = [
-        [57, 0, 420, 0.85], [60, 480, 420, 0.85], [64, 960, 840, 0.88],
-        [60, 3840, 400, 0.85], [62, 4320, 400, 0.85], [64, 4800, 400, 0.85], [67, 5280, 1500, 0.9]
-    ];
-    // 15 syllables: hel lo I am your com pu ter / I can sing a song for you
-    const HELLO_TEXT = 'hel-lo, I am your com-pu-ter. I can sing a song for you.';
-    const HELLO = [
-        [64, 0, 220, 0.85], [64, 240, 660, 0.88], [62, 960, 220, 0.82], [60, 1200, 220, 0.82], [62, 1440, 420, 0.85],
-        [65, 1920, 220, 0.85], [64, 2160, 220, 0.85], [60, 2400, 1300, 0.88],
-        [60, 3840, 220, 0.82], [62, 4080, 220, 0.82], [64, 4320, 420, 0.85], [62, 4800, 220, 0.82], [64, 5040, 660, 0.88],
-        [62, 5760, 420, 0.85], [59, 6240, 1300, 0.88]
-    ];
-    // 16 syllables: Hal lo Welt ich bin ein Ro bo ter / Ich sin ge mit Strom und Licht
-    const HALLO_TEXT = 'Hal-lo Welt, ich bin ein Ro-bo-ter. Ich sin-ge mit Strom und Licht.';
-    const HALLO = [
-        [57, 0, 220, 0.85], [60, 240, 420, 0.85], [64, 720, 600, 0.88], [64, 1440, 220, 0.82], [62, 1680, 220, 0.82],
-        [60, 1920, 220, 0.82], [65, 2160, 420, 0.88], [64, 2640, 220, 0.85], [60, 2880, 900, 0.88],
-        [64, 3840, 220, 0.85], [67, 4080, 420, 0.88], [64, 4560, 220, 0.85], [62, 4800, 220, 0.82], [64, 5040, 660, 0.88],
-        [62, 5760, 420, 0.85], [59, 6240, 1300, 0.88]
-    ];
-    // 8 syllables, sung by all three chips in harmony: sing with me sing a long good bye
-    const FINALE_TEXT = 'sing with me, sing a-long, good-bye';
-    // The shared finale rhythm, one [start, duration] per syllable.
-    const FINALE_RHYTHM = [[0, 420], [480, 420], [960, 840], [1920, 420], [2400, 220], [2640, 1080], [3840, 840], [4800, 2700]];
-    // One pitch per syllable; an array is a chord that sings one syllable.
-    function finale(pitches, velocity) {
-        return pitches.flatMap((p, i) => (Array.isArray(p) ? p : [p]).map((pitch) => [pitch, FINALE_RHYTHM[i][0], FINALE_RHYTHM[i][1], velocity]));
-    }
-    const FINALE_TI99 = finale([57, 55, 57, 53, 55, 57, 55, 48], 0.86);
-    const FINALE_SC01 = finale([64, 64, 60, 60, 60, 60, 64, 60], 0.84);
-    const FINALE_AL2 = finale([69, 67, 64, 65, 64, 65, 67, [64, 67, 72]], 0.86);
-
-    const SPEECH_MIX = { tone: 0.5, resonance: 0, drive: 0, attack: 0.01, release: 0.3, reverb: 0.14, delay: 0.06 };
-    const SONG = {
-        name: 'Retro Speech Demo',
-        tempo: 100,
-        bars: 16,
-        master: { volume: 0.62, low: 1, mid: 0, high: 0.5, threshold: -16, ratio: 4, width: 1.04, plateSize: 0.5, plateDecay: 0.6, echoFeedback: 0.22, echoSync: '1/8' },
-        tracks: [
-            { name: 'Drums', instrument: 'drums-kit', volume: 0.55, pan: 0, params: { tone: 0.72, resonance: 0.1, drive: 0.16, attack: 0.002, release: 0.12, reverb: 0.05, delay: 0 }, inserts: [{ type: 'softclip', mix: 0.25, drive: 0.2 }] },
-            { name: 'Bass', instrument: 'bass-sub', volume: 0.5, pan: -0.05, params: { tone: 0.42, resonance: 0.24, drive: 0.18, attack: 0.006, release: 0.14, reverb: 0.02, delay: 0 }, inserts: [{ type: 'eq3', mix: 1, low: 2, mid: -1, high: 0, freq: 900 }] },
-            { name: 'Chords', instrument: 'pad-analog', volume: 0.32, pan: 0.16, params: { tone: 0.5, resonance: 0.14, drive: 0.06, attack: 0.2, release: 0.6, reverb: 0.3, delay: 0.1 }, inserts: [{ type: 'chorus', mix: 0.4, rate: 0.6, depth: 0.4 }] },
-            { name: 'TI-99', speech: { chip: 'ti99', speed: 1, glide: 0.02, vibratoDepth: 0.1, vibratoRate: 5, clock: 0 }, volume: 0.85, pan: -0.3, params: SPEECH_MIX },
-            { name: 'Votrax', speech: { chip: 'sc01', speed: 1, glide: 0.04, vibratoDepth: 0.15, vibratoRate: 5.5, clock: 0 }, volume: 0.8, pan: 0.3, params: SPEECH_MIX },
-            { name: 'AL2', speech: { chip: 'al2', speed: 1, glide: 0.03, vibratoDepth: 0.2, vibratoRate: 5.5, clock: 0 }, volume: 0.85, pan: 0, params: SPEECH_MIX }
-        ],
-        // Clip placements: track index, start bars, length in bars, name, notes, and for speech the text and language.
-        clips: [
-            { track: 0, bars: [0], length: 4, name: 'Intro beat', notes: DRUMS_INTRO },
-            { track: 0, bars: [4, 8, 12], length: 4, name: 'Beat', notes: DRUMS_BEAT },
-            { track: 1, bars: [4, 8, 12], length: 4, name: 'Bass', notes: BASS },
-            { track: 2, bars: [0, 4, 8, 12], length: 4, name: 'Chords', notes: CHORDS },
-            { track: 3, bars: [0], length: 4, name: 'Count', notes: COUNT, text: COUNT_TEXT, lang: 'en' },
-            { track: 3, bars: [12], length: 4, name: 'Finale', notes: FINALE_TI99, text: FINALE_TEXT, lang: 'en' },
-            { track: 4, bars: [8], length: 4, name: 'Hallo Welt', notes: HALLO, text: HALLO_TEXT, lang: 'de' },
-            { track: 4, bars: [12], length: 4, name: 'Finale', notes: FINALE_SC01, text: FINALE_TEXT, lang: 'en' },
-            { track: 5, bars: [4], length: 4, name: 'Hello', notes: HELLO, text: HELLO_TEXT, lang: 'en' },
-            { track: 5, bars: [12], length: 4, name: 'Finale', notes: FINALE_AL2, text: FINALE_TEXT, lang: 'en' }
-        ]
-    };
-
-    // SONG as a validated v5 project. options: { name, model } (model defaults to SynthStudioModel).
-    function build(options) {
-        const opts = options || {};
-        const M = opts.model || root.SynthStudioModel;
-        if (!M || typeof M.addTrack !== 'function' || typeof M.createClip !== 'function') throw new Error('SynthStudioModel is not loaded.');
-        if (M.BAR !== BAR || M.PPQ !== 480) throw new Error('The Retro Speech Demo expects 480 ticks per quarter note.');
-        const project = M.create(opts.name || SONG.name);
-        project.tempo = SONG.tempo;
-        const tracks = SONG.tracks.map((entry) => {
-            const track = M.addTrack(project, entry.speech ? 'speech' : entry.instrument);
-            track.name = entry.name;
-            track.volume = entry.volume;
-            track.pan = entry.pan;
-            track.params = Object.assign({}, track.params, entry.params);
-            if (entry.inserts) track.fx = { inserts: entry.inserts.map((spec) => M.insertSpec(spec.type, spec)) };
-            if (entry.speech) track.speech = Object.assign({}, track.speech, entry.speech);
-            return track;
-        });
-        for (const part of SONG.clips) {
-            const track = tracks[part.track];
-            for (const bar of part.bars) {
-                const clip = M.createClip(track.instrument, bar * BAR);
-                clip.name = part.name;
-                clip.length = part.length * BAR;
-                clip.notes = part.notes.map(([pitch, start, duration, velocity]) => ({ id: M.newID('note'), pitch, start, duration, velocity }));
-                if (typeof part.text === 'string') clip.speech = { text: part.text, lang: part.lang };
-                track.clips.push(clip);
-            }
-        }
-        project.loop = { enabled: true, start: 0, end: SONG.bars * BAR };
-        project.master = Object.assign({}, project.master, SONG.master);
-        return M.validate(project);
-    }
-
-    // Wires every [data-rs-demo] button inside `panel` (delegated, so panel re-renders keep working).
-    // `o` is the Speech tab's ViewContext (plan 0 section 4k): tr, confirm, replaceProject, project, root,
-    // notice, readonly, blocked. Returns { load, sync, pending, dispose }.
-    function attach(panel, o) {
-        let busy = false;
-        let disposed = false;
-        let pending = Promise.resolve(false);
-        const readonly = () => !!(o.readonly && o.readonly());
-        const buttons = () => (panel && typeof panel.querySelectorAll === 'function' ? Array.from(panel.querySelectorAll('[data-rs-demo]')) : []);
-        function sync() {
-            const off = disposed || busy || readonly();
-            for (const button of buttons()) button.disabled = off;
-        }
-        async function run() {
-            if (disposed || readonly() || (o.blocked && o.blocked())) return false;
-            busy = true;
-            sync();
-            try {
-                const ok = typeof o.confirm === 'function' ? await o.confirm(o.tr('rs_demo'), o.tr('rs_demo_confirm')) : true;
-                if (!ok || disposed) return false;
-                const project = build({ name: o.tr('rs_demo_name') });
-                await o.replaceProject(project);
-                if (disposed) return false;
-                const now = o.project();
-                const loaded = !!now && now.name === project.name && now.tracks.filter((t) => t.instrument === 'speech').length === 3;
-                const tab = loaded && o.root && typeof o.root.querySelector === 'function' ? o.root.querySelector('[data-work-tab="notes"]') : null;
-                if (tab) tab.click();
-                return loaded;
-            } catch (error) {
-                if (!disposed && typeof o.notice === 'function') o.notice(String((error && error.message) || error));
-                return false;
-            } finally {
-                busy = false;
-                if (!disposed) sync();
-            }
-        }
-        function load() {
-            if (busy) return pending;
-            pending = run();
-            return pending;
-        }
-        function onClick(event) {
-            const target = event && event.target;
-            const button = target && typeof target.closest === 'function' ? target.closest('[data-rs-demo]') : null;
-            if (!button || (typeof panel.contains === 'function' && !panel.contains(button))) return;
-            if (typeof event.preventDefault === 'function') event.preventDefault();
-            load();
-        }
-        if (panel && typeof panel.addEventListener === 'function') panel.addEventListener('click', onClick);
-        sync();
-        return {
-            load,
-            sync,
-            pending: () => pending,
-            dispose() {
-                disposed = true;
-                if (panel && typeof panel.removeEventListener === 'function') panel.removeEventListener('click', onClick);
-            }
-        };
-    }
-
-    return { VERSION, SONG, build, attach };
-});
-```
-
-- [ ] **Step 4: Run it and see it pass** (test-agent)
-
-Run: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; node scripts/test-synth-studio-speech.mjs`
-Expected:
-- a line `p6 demo: TI-99/Count rms … peak … dBFS | … | AL2/Finale rms … peak … dBFS`, with six entries;
-- then `synth-studio-speech: all checks passed`.
-
-Record the `p6 demo:` line for Task 8.
-
-There is one contingency, for maker-agent. It applies only if the single failing assertion is `<track>/<clip>: one syllable per note start (…)`. The message lists the syllables that plan 2's parser produced. Compare them with the comment above that clip's text, and fix the text only, never the notes:
-- if the parser merged two sung syllables, add the missing `-` inside that word;
-- if it split a one-syllable word into two (for example a German final `RX0`), write that word as inline phonemes with one vowel, for example `[D EY1 RX]` (amended 2026-12-16: was `[D EH1 RX]`; the engine now reads "der" as `D EY1 RX`, one syllable from its word list, so the example shows the form and no longer describes a split that happens for "der");
-- update the syllable comment to match.
-
-Re-run, then report the change in the commit message body. If an audibility or peak assertion fails, do not tune the demo: stop and report. Those checks test plans 1–3.
-
-- [ ] **Step 5: GitNexus + commit** (maker-agent)
-
-Run: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; git add -- ui/js/desktop/apps/synth-studio-speech-demo.js scripts/test-synth-studio-speech.mjs`
-Run: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; git diff --cached --name-only`
-Expected: exactly those two files.
-Run: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\Users\Andi\.gitnexus\maintenance\AuraGo\graph\run.cjs detect-changes --scope staged --repo .`
-Expected: the new file and the test file. A partial result is expected.
-Run: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; git commit -m "feat(speech): Retro Speech Demo song, builder and demo button logic" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"`
-Run: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; $sha = git log -1 --format=%H --fixed-strings --grep "feat(speech): Retro Speech Demo song, builder and demo button logic"; $sha; git merge-base --is-ancestor $sha HEAD; $LASTEXITCODE`
-Expected: a SHA, then `0`.
+- Files: `ui/js/desktop/apps/synth-studio-speech-songs.js` (`SynthStudioSpeechSongs`: `add`, `list`, `build`, which returns a validated v5 project); one file per song in `ui/js/desktop/apps/speech-songs/` (`silicon-heart.js`, `nachtstrom.js`, `satellite-lullaby.js`, `three-chip-choir.js`); the menu `ui/js/desktop/apps/synth-studio-speech-demos.js` (`SynthStudioSpeechDemos`: `create`, `load`).
+- How to add a song: add a file to `speech-songs/`, add its path to the speech bundle entry in `scripts/build-ui-bundles.js` (after the other `speech-songs/` lines, before `synth-studio-speech-demos.js`), and run `npm run build:ui`. The `p5Songs` section of `scripts/test-synth-studio-speech.mjs` checks every file in `speech-songs/`.
+- The demo song's composition (Am | F | C | G, 16 bars, six speech clips) is not part of this plan any more; the four songs replace it. There is no Node render check for the demo songs (controller decision, 2026-12-16): `p5Songs` checks structure and syllables, the browser test plays one song, and the controller checked all four in Chrome (every speech clip "ready", playback without errors).
 
 ---
 
-### Task 4: The "Load demo song" button in the Speech tab
+### Task 4: Done in plan 5 (amended 2026-12-16)
 
-**Files:**
-- Modify: `ui/js/desktop/apps/synth-studio-speech.js` (plan 5 file): transport markup, `create()` body, `refresh()` and `dispose()` of the returned object.
-- Modify: `ui/css/desktop-app-synth-studio-speech.css` (append the plan 6 section).
-- Modify: `scripts/build-ui-bundles.js`: in the speech entry (after today's line 181), the demo part goes directly before `'ui/js/desktop/apps/synth-studio-speech.js'`.
-- Regenerate: `ui/js/desktop/bundles/synth-studio-speech.bundle.js`
-- Modify: `scripts/test-synth-studio-speech.mjs` (section `p6Acceptance`)
-- Test: `scripts/test-synth-studio-speech.mjs`
-
-- [ ] **Step 1: Write the failing test** (maker-agent)
-
-Insert directly above `async function p6Acceptance() {`:
-
-```js
-// The button is wired: the bundle lists the demo part right before the panel, the panel renders
-// [data-rs-demo] and attaches, syncs and disposes the demo module, the CSS has the plan 6 section and
-// the built bundle contains the demo part.
-function p6Wiring() {
-  const bundles = p6Text('scripts/build-ui-bundles.js');
-  const at = bundles.indexOf("out: 'ui/js/desktop/bundles/synth-studio-speech.bundle.js'");
-  p6assert.ok(at >= 0, 'the speech bundle entry exists');
-  const entry = bundles.slice(at, bundles.indexOf(']', at));
-  const parts = [...entry.matchAll(/'(ui\/js\/desktop\/apps\/[^']+)'/g)].map((m) => m[1]);
-  p6assert.deepEqual(parts.slice(-2), ['ui/js/desktop/apps/synth-studio-speech-demo.js', 'ui/js/desktop/apps/synth-studio-speech.js'],
-    'the demo part comes right before the panel');
-  const panel = p6Text(P6_APPS + 'synth-studio-speech.js');
-  p6assert.match(panel, /data-rs-demo/, 'the transport renders the Load demo song button');
-  p6assert.match(panel, /'rs_demo'/, 'the button is labelled with rs_demo');
-  p6assert.match(panel, /SynthStudioSpeechDemo\.attach\(/, 'the panel attaches the demo module');
-  p6assert.match(panel, /rsDemo\?\.sync\(\)/, 'refresh() syncs the button');
-  p6assert.match(panel, /rsDemo\?\.dispose\(\)/, 'dispose() disposes the demo module');
-  p6assert.match(p6Text('ui/css/desktop-app-synth-studio-speech.css'), /\/\* ---- plan 6: demo ---- \*\//, 'the plan 6 CSS section exists');
-  p6assert.ok(p6Text('ui/js/desktop/bundles/synth-studio-speech.bundle.js').includes('root.SynthStudioSpeechDemo = api'),
-    'the built bundle contains the demo part');
-}
-```
-
-Replace the whole `async function p6Acceptance() { … }` with:
-
-```js
-async function p6Acceptance() {
-  p6Keys();
-  await p6Presets();
-  await p6Demo();
-  await p6DemoButton();
-  p6Wiring();
-}
-```
-
-- [ ] **Step 2: Run it and see it fail** (test-agent)
-
-Run: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; node scripts/test-synth-studio-speech.mjs`
-Expected: exit code 1 with `AssertionError [ERR_ASSERTION]: the demo part comes right before the panel`.
-
-- [ ] **Step 3: Implement** (maker-agent)
-
-GitNexus impact for the panel factory: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\Users\Andi\.gitnexus\maintenance\AuraGo\graph\run.cjs impact "create" --direction upstream --repo .`. `create` is generic and can resolve to the wrong file, so confirm by text search:
-`Set-Location C:\Users\Andi\Documents\repo\AuraGo; Select-String -Path ui/js/desktop/apps/*.js -Pattern 'SynthStudioSpeech\.create\('`
-Expected: the single caller in `synth-studio.js`, inside `ensureSpeech()`. Report the callers and the risk, and warn if the risk is HIGH or CRITICAL.
-
-The edit below also changes `refresh()` and `dispose()` inside the same file. Both names are generic, so run the impact for each and confirm the real callers by text search:
-`Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\Users\Andi\.gitnexus\maintenance\AuraGo\graph\run.cjs impact "refresh" --direction upstream --repo .`
-`Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\Users\Andi\.gitnexus\maintenance\AuraGo\graph\run.cjs impact "dispose" --direction upstream --repo .`
-`Set-Location C:\Users\Andi\Documents\repo\AuraGo; Select-String -Path ui/js/desktop/apps/synth-studio-speech.js -Pattern '\brefresh\b|\bdispose\b'`
-Expected: the graph may resolve the names to other files. The text search shows the two definitions in the object `create` returns, and their callers are the host's `refresh`/`dispose` calls in `synth-studio.js`. Report the callers and the risk for each, and warn if the risk is HIGH or CRITICAL. Treat `UNKNOWN` as unresolved: confirm by the text search before going on.
-
-**a) Panel (`ui/js/desktop/apps/synth-studio-speech.js`)**, three edits inside `create(section, o)`. `o` is the ViewContext; plan 0 names it `o`, so use plan 5's name if it differs. The file must stay under about 800 lines; these edits add five.
-
-1. **Button markup.** Find the `data-rs-export` button inside `.ss-rs-transport`. Directly after that button, add the demo button. Build it by copying the export button's opening tag:
-   - replace `data-rs-export` with `data-rs-demo`;
-   - replace the label expression that uses `'rs_export_wav'` with the same expression using `'rs_demo'`;
-   - keep its `class` and `type` attributes.
-
-   With plan 0's template markup, the result looks like this. Here `ss-rs-btn` stands for whatever class the export button carries:
-   ```js
-   <button type="button" class="ss-rs-btn" data-rs-demo>${esc(tr('rs_demo'))}</button>
-   ```
-   If plan 5 builds the transport with `document.createElement`, clone the statements that create the export button into a new `demoButton`:
-   - set `demoButton.dataset.rsDemo = ''` instead of the export data attribute;
-   - set `demoButton.textContent = tr('rs_demo')` (plan 5's local `tr` helper);
-   - append it directly after the export button.
-2. **Attach.** Directly after the statement that creates or finds the panel root element (the element with class `ss-rs`), add:
-   ```js
-           const rsDemo = globalThis.SynthStudioSpeechDemo ? globalThis.SynthStudioSpeechDemo.attach(panel, o) : null;
-   ```
-   Here `panel` stands for plan 5's variable that holds the `.ss-rs` element. Use plan 5's name; this is the only substitution in this step.
-3. **Refresh and dispose.** In the object that `create` returns:
-   - add `rsDemo?.sync();` as the last line of `refresh()`;
-   - add `rsDemo?.dispose();` as the first line of `dispose()`.
-
-**b) CSS.** First check: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; git diff --quiet -- ui/css/desktop-app-synth-studio-speech.css; $LASTEXITCODE`. Expected: `0`. Otherwise stop and report. Then append at the end of `ui/css/desktop-app-synth-studio-speech.css`:
-
-```css
-
-/* ---- plan 6: demo ---- */
-.ss-rs-transport [data-rs-demo] { margin-left: auto; }
-.ss-rs-transport [data-rs-demo]:disabled { opacity: 0.45; cursor: default; }
-```
-
-**c) Bundle entry (`scripts/build-ui-bundles.js`, shared and dirty).** In the entry whose `out` is `'ui/js/desktop/bundles/synth-studio-speech.bundle.js'`, insert one line directly above `'ui/js/desktop/apps/synth-studio-speech.js'`:
-
-```js
-      'ui/js/desktop/apps/synth-studio-speech-demo.js',
-```
-
-Keep the entry's indentation. The panel line stays last and keeps having no trailing comma.
-
-**d) `keep-hunk.mjs`.** Check: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; Test-Path C:\disposable\speech\keep-hunk.mjs`. If it prints `False`, write `C:\disposable\speech\keep-hunk.mjs` with this exact content from plan 0, section 5:
-
-```js
-// keep-hunk.mjs <file> <marker-regex> <out.patch>: writes the hunks of `git diff -- <file>` whose changed lines match the marker.
-import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
-const [file, marker, out] = process.argv.slice(2);
-if (!file || !marker || !out) { console.error('usage: node keep-hunk.mjs <file> <marker-regex> <out.patch>'); process.exit(2); }
-const re = new RegExp(marker);
-const diff = execFileSync('git', ['-c', 'core.quotepath=off', 'diff', '--no-color', '-U3', '--', file], { encoding: 'utf8' });
-const head = [], hunks = [];
-let cur = null;
-for (const line of diff.split('\n')) {
-  if (line.startsWith('@@')) { cur = [line]; hunks.push(cur); }
-  else if (cur) cur.push(line);
-  else head.push(line);
-}
-const changed = (h) => h.slice(1).filter((l) => (l.startsWith('+') || l.startsWith('-')));
-const keep = hunks.filter((h) => changed(h).some((l) => re.test(l)));
-if (!keep.length) { console.error('no hunk matches ' + marker); process.exit(1); }
-const mixed = keep.filter((h) => changed(h).some((l) => !re.test(l))).length;
-writeFileSync(out, head.join('\n') + '\n' + keep.map((h) => h.join('\n').replace(/\n+$/, '')).join('\n') + '\n');
-console.log('kept ' + keep.length + ' of ' + hunks.length + ' hunks; ' + mixed + ' kept hunks also change unmarked lines - read git diff --cached');
-```
-
-**e) Build the bundles.** Run: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; npm run build:ui`
-Expected: exit code 0. Other bundles may be rewritten. Leave them unstaged.
-
-- [ ] **Step 4: Run it and see it pass** (test-agent)
-
-Run: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; node scripts/test-synth-studio-speech.mjs; node scripts/test-synth-studio-registration.mjs; npm run check:ui`
-Expected:
-- `synth-studio-speech: all checks passed`;
-- the registration test exits 0;
-- `check:ui` exits 0. If it fails only on a bundle that is not `synth-studio-speech.bundle.js`, note it and go on (plan 0, section 5).
-
-- [ ] **Step 5: GitNexus + commit** (maker-agent)
-
-Stage the panel, the CSS, the bundle and the test file:
-`Set-Location C:\Users\Andi\Documents\repo\AuraGo; git add -- ui/js/desktop/apps/synth-studio-speech.js ui/css/desktop-app-synth-studio-speech.css ui/js/desktop/bundles/synth-studio-speech.bundle.js scripts/test-synth-studio-speech.mjs`
-
-Stage the bundle script. Check: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; git diff --quiet -- scripts/build-ui-bundles.js; $LASTEXITCODE`. The file is dirty from another session, so this prints `1`. Stage only this plan's hunk:
-- `Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\disposable\speech\keep-hunk.mjs scripts/build-ui-bundles.js "synth-studio-speech" C:\disposable\speech\own.patch`
-- `Set-Location C:\Users\Andi\Documents\repo\AuraGo; git apply --cached C:\disposable\speech\own.patch`
-- `Set-Location C:\Users\Andi\Documents\repo\AuraGo; git diff --cached -- scripts/build-ui-bundles.js`. It must show exactly one added line, `'ui/js/desktop/apps/synth-studio-speech-demo.js',`. If the hunk also holds foreign lines, run `git restore --staged -- scripts/build-ui-bundles.js` (this only unstages), stop and report.
-
-If the check printed `0` (clean), use `git add -- scripts/build-ui-bundles.js` instead.
-
-Run: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; git diff --cached --name-only`
-Expected: exactly these five files:
-- `scripts/build-ui-bundles.js`;
-- `scripts/test-synth-studio-speech.mjs`;
-- `ui/css/desktop-app-synth-studio-speech.css`;
-- `ui/js/desktop/apps/synth-studio-speech.js`;
-- `ui/js/desktop/bundles/synth-studio-speech.bundle.js`.
-Run: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\Users\Andi\.gitnexus\maintenance\AuraGo\graph\run.cjs detect-changes --scope staged --repo .`
-Expected: the panel's `create` among the changed symbols. A partial result is expected.
-Run: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; git commit -m "feat(speech): Load demo song button in the Speech tab" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"`
-Run: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; $sha = git log -1 --format=%H --fixed-strings --grep "feat(speech): Load demo song button in the Speech tab"; $sha; git merge-base --is-ancestor $sha HEAD; $LASTEXITCODE`
-Expected: a SHA, then `0`.
-
----
+The "Load demo song" button of this plan is the "Demo songs" menu button `data-rs-demos` with the menu `data-rs-demo-menu`, built in plan 5 (`cb8c52292`, `bdf71d1df`). The panel's `refresh()` closes the menu when the button is disabled, `activate(false)` closes it, and the menu's listeners use the panel's abort signal (`synth-studio-speech-demos.js` line 47), so `dispose()` removes them. The menu styles are in the plan 5 section of `ui/css/desktop-app-synth-studio-speech.css`. The bundle entry lists `synth-studio-speech-demos.js` before the panel. The plan 5 tests `p5PanelDom` and `p5Bundle` check these. This task has no steps left.
 
 ### Task 5: Browser test, the final `SPEECH` extension
 
 **Files:**
-- Modify: `ui/desktop_synth_studio_browser_test.go`. Insert directly above the line `// ---- SPEECH end ----`. Plans 4 and 5 put the `SPEECH` block after `// ---- SID end ----`, which is line 879 at `4d71cdc68`.
+- Modify: `ui/desktop_synth_studio_browser_test.go`. Insert directly above the line `// ---- SPEECH end ----`. Plans 4 and 5 put the `SPEECH` block after `// ---- SID end ----`. (amended 2026-12-16: the line number 879 at `4d71cdc68` is stale; the SPEECH block is at lines 915 to 1042 of the current file.)
 - Test: `TestDesktopSynthStudioBrowser` (the controller runs it)
 
 The block:
-- loads the demo through the button and checks that Arrange is shown;
-- checks that the six speech clips on ti99, sc01 and al2 become `ready` within 60 s, are audible and peak at or below −1 dBFS;
-- checks that the presets menu lists all eight presets;
+(amended 2026-12-16) The demo checks (the "Demo songs" menu, the four songs, the first song playing, Arrange shown) are in the plan 5 block, which this plan does not change. This block:
+- checks that the presets menu lists all eight presets in order (`greeting` plus the seven plan 6 presets; the code has only `greeting` until Task 2 lands);
 - speaks the German preset `computer-de` and checks the peak.
 
-The Perform check at browser test line 395 runs before the demo is loaded; no check after the SPEECH block reads tracks by index.
+The block sits between `// ---- SPEECH ----` and `// ---- SPEECH end ----`, which the controller checks in `ui/desktop_synth_studio_browser_test.go` (the SPEECH end marker is at line 1042 of the current file; the plan 5 block ends with Stop, and this block plays nothing).
 
 The block declares its own `rsWait` in a nested scope. If plans 4/5 already declared an `rsWait` in the enclosing scope, this one shadows it, which Go allows. `fmt` is already imported.
 
@@ -1206,30 +580,22 @@ GitNexus impact: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\User
 Insert directly above `// ---- SPEECH end ----`. This is Go, tab-indented one level as in the surrounding test body:
 
 ```go
-	// Plan 6: "Load demo song" asks, loads the Retro Speech Demo and shows Arrange; its six speech clips on
-	// ti99, sc01 and al2 render within 60 s; the presets menu lists all eight presets; a German one speaks.
+	// Plan 6 (amended 2026-12-16): the presets menu lists all eight presets and a German one speaks.
+	// The demo menu and its first song are checked by the plan 5 block above, so this block has no demo steps.
 	{
 		rsWait := func(name, cond string, seconds int) {
 			t.Helper()
 			check(name, `async()=>{const ok=()=>{try{return !!(`+cond+`)}catch(e){return false}};const end=Date.now()+`+fmt.Sprint(seconds*1000)+`;while(Date.now()<end){if(ok())return true;await new Promise(r=>setTimeout(r,100))}return ok()}`)
 		}
 		page.MustElement("[data-work-tab=speech]").MustClick()
-		rsWait("Speech demo: the tab is ready", `!!document.querySelector('.ss-rs[data-rs-ready]')&&!document.querySelector('[data-speech-panel]').hidden`, 60)
-		check("Speech demo: the transport offers Load demo song", `()=>{const b=document.querySelector('.ss-rs .ss-rs-transport [data-rs-demo]');return !!b&&!b.disabled&&b.textContent.trim()==='Load demo song'}`)
-		page.MustElement(".ss-rs [data-rs-demo]").MustClick()
-		rsWait("Speech demo: the project is the Retro Speech Demo", `(()=>{const p=synthInstance().project();return p.name==='Retro Speech Demo'&&p.version===5&&p.tracks.filter(t=>t.instrument==='speech').map(t=>t.speech.chip).join(',')==='ti99,sc01,al2'})()`, 30)
-		rsWait("Speech demo: Arrange is shown after loading", `document.querySelector('[data-speech-panel]').hidden===true`, 10)
-		rsWait("Speech demo: the six speech clips are ready within 60 s", `(()=>{const p=synthInstance().project(),tm={tempo:p.tempo,ppq:p.ppq},st=p.tracks.filter(t=>t.instrument==='speech').flatMap(t=>t.clips.map(c=>SynthStudioSpeechHost.clips.state(t,c,tm)));return st.length===6&&st.every(s=>s==='ready')})()`, 60)
-		check("Speech demo: every speech clip is audible and peaks at or below -1 dBFS", `()=>{const p=synthInstance().project(),tm={tempo:p.tempo,ppq:p.ppq};return fixtureErrors.length===0&&p.tracks.filter(t=>t.instrument==='speech').every(t=>t.clips.every(c=>{const b=SynthStudioSpeechHost.clips.buffer(t,c,tm);if(!b)return false;const d=b.getChannelData(0);let m=0;for(let i=0;i<d.length;i++)m=Math.max(m,Math.abs(d[i]));return m>0.01&&m<=0.8913}))}`)
-		page.MustElement("[data-work-tab=speech]").MustClick()
-		rsWait("Speech demo: the tab edits free text after the demo", `!document.querySelector('[data-speech-panel]').hidden&&document.querySelector('.ss-rs').dataset.rsTarget==='free'`, 10)
-		check("Speech demo: the presets menu lists the eight presets in order", `()=>[...document.querySelectorAll('.ss-rs [data-rs-presets] option')].map(o=>o.value).filter(Boolean).join(',')==='greeting,countdown,alphabet,weather,computer-de,robot-de,numbers,goodbye'`)
+		rsWait("Speech presets: the tab edits free text", `!document.querySelector('[data-speech-panel]').hidden&&document.querySelector('.ss-rs').dataset.rsTarget==='free'`, 10)
+		check("Speech presets: the presets menu lists the eight presets in order", `()=>[...document.querySelectorAll('.ss-rs [data-rs-presets] option')].map(o=>o.value).filter(Boolean).join(',')==='greeting,countdown,alphabet,weather,computer-de,robot-de,numbers,goodbye'`)
 		page.MustEval(`()=>{const s=document.querySelector('.ss-rs [data-rs-presets]');s.value='computer-de';s.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('.ss-rs').dataset.rsPeak='0'}`)
-		rsWait("Speech demo: the German preset fills the text and selects German", `/Computer/.test(document.querySelector('.ss-rs [data-rs-text]').value)&&document.querySelector('.ss-rs [data-rs-lang="de"]').getAttribute('aria-pressed')==='true'`, 10)
+		rsWait("Speech presets: the German preset fills the text and selects German", `/Computer/.test(document.querySelector('.ss-rs [data-rs-text]').value)&&document.querySelector('.ss-rs [data-rs-lang="de"]').getAttribute('aria-pressed')==='true'`, 10)
 		page.MustElement(".ss-rs [data-rs-speak]").MustClick()
-		rsWait("Speech demo: the German preset is audible", `Number(document.querySelector('.ss-rs').dataset.rsPeak)>0.01`, 30)
-		rsWait("Speech demo: speaking ends", `document.querySelector('.ss-rs').dataset.rsState==='idle'`, 30)
-		check("Speech demo: no browser errors", `()=>fixtureErrors.length===0`)
+		rsWait("Speech presets: the German preset is audible", `Number(document.querySelector('.ss-rs').dataset.rsPeak)>0.01`, 30)
+		rsWait("Speech presets: speaking ends", `document.querySelector('.ss-rs').dataset.rsState==='idle'`, 30)
+		check("Speech presets: no browser errors", `()=>fixtureErrors.length===0`)
 	}
 ```
 
@@ -1241,7 +607,7 @@ Expected: no output (exit code 0). `go vet` type-checks the test file, so a comp
 - [ ] **Step 3: Static check that nothing else changed** (test-agent)
 
 Run: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; git diff --stat -- ui/desktop_synth_studio_browser_test.go`
-Expected: one file, about 25 insertions and no deletions.
+Expected: one file, about 12 insertions and no deletions (amended 2026-12-16: was "about 25").
 
 - [ ] **Step 4: GitNexus + commit** (maker-agent)
 
@@ -1295,7 +661,7 @@ Expected: both paths reported against `.gitignore:149:AGENTS.md`. They are track
 Run: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; Select-String -Path documentation/synth-studio.md,documentation/manuals/en/36-synth-studio.md,documentation/manuals/de/36-synth-studio.md -Pattern 'Alt\+1`.`Alt\+8|bis `Alt\+8`|Eight Workspace|acht Arbeitsmodi|eight-workspace-modes|die-acht-arbeitsmodi|five modes|Retro Speech' | Select-Object Path, LineNumber`
 
 Also read the German and English UI labels that the manual text uses. docs-agent needs them in Step 3:
-`Set-Location C:\Users\Andi\Documents\repo\AuraGo; foreach ($f in 'en','de') { $j = Get-Content "ui/lang/desktop/$f.json" -Raw -Encoding UTF8 | ConvertFrom-Json; foreach ($k in 'mode_speech','rs_instrument','rs_target_free','rs_target_clip','rs_new_track','rs_presets','rs_strip','rs_speak','rs_stop','rs_export_wav','rs_keys','rs_clip_open','rs_demo') { "$f $k = $($j."synthStudio.$k")" } }`
+`Set-Location C:\Users\Andi\Documents\repo\AuraGo; foreach ($f in 'en','de') { $j = Get-Content "ui/lang/desktop/$f.json" -Raw -Encoding UTF8 | ConvertFrom-Json; foreach ($k in 'mode_speech','rs_instrument','rs_target_free','rs_target_clip','rs_new_track','rs_presets','rs_strip','rs_speak','rs_stop','rs_export_wav','rs_keys','rs_clip_open','rs_demos') { "$f $k = $($j."synthStudio.$k")" } }`
 Hand the 26 printed lines to docs-agent.
 
 - [ ] **Step 2: Expected state before the edits** (test-agent)
@@ -1318,7 +684,7 @@ Rules for docs-agent:
 - Bold UI labels must equal the values printed in Step 1:
   - en manual and `synth-studio.md`: the `en` values;
   - de manual: the `de` values.
-- The drafts below use the plan 0 English values. The German drafts use these expected German values: **Sprache** (`mode_speech`), **Retro Speech** (`rs_instrument`), **Freier Text** (`rs_target_free`), „Bearbeite: <Spur> · <Clip>“ (`rs_target_clip`, with `{track}`/`{clip}` written as `<Spur>`/`<Clip>`), **Neue Sprachspur** (`rs_new_track`), **Vorlagen** (`rs_presets`), **Silben** (`rs_strip`), **Sprechen** (`rs_speak`), **Stopp** (`rs_stop`), **WAV exportieren** (`rs_export_wav`), **Testtastatur** (`rs_keys`), **Im Sprach-Tab öffnen** (`rs_clip_open`) and **Demosong laden** (`rs_demo`).
+- The drafts below use the plan 0 English values. The German drafts use these expected German values: **Sprache** (`mode_speech`), **Retro Speech** (`rs_instrument`), **Freier Text** (`rs_target_free`), „Bearbeite: <Spur> · <Clip>“ (`rs_target_clip`, with `{track}`/`{clip}` written as `<Spur>`/`<Clip>`), **Neue Sprachspur** (`rs_new_track`), **Vorlagen** (`rs_presets`), **Silben** (`rs_strip`), **Sprechen** (`rs_speak`), **Stopp** (`rs_stop`), **WAV exportieren** (`rs_export_wav`), **Testtastatur** (`rs_keys`), **Im Sprach-Tab öffnen** (`rs_clip_open`) and **Demo-Songs** (`rs_demos`; amended 2026-12-16: was `rs_demo`).
 - Where a printed value differs, replace the label with the printed value. Change nothing else.
 
 **`documentation/synth-studio.md`**
@@ -1352,7 +718,7 @@ b) After line 48 (`  behind an **Editor | Player** switch; see "SID Studio (Comm
 ```markdown
 - **Retro Speech.** Three emulated speech chips of the early 1980s (TI-99/4A, Votrax SC-01A,
   SPO256-AL2) speak and sing English and German text: the **Speech** tab with presets, a syllable
-  strip, a test keyboard and the "Retro Speech Demo", and speech tracks whose note clips sing their
+  strip, a test keyboard and four demo songs, and speech tracks whose note clips sing their
   lyrics in Arrange; see "Retro Speech (speech chips)".
 ```
 
@@ -1400,11 +766,11 @@ speech clips show that they could not be rendered, and the rest of Synth Studio 
   report, "Ich bin ein Computer", a German robot, numbers and goodbye;
 - the syllable strip: click a word to edit its phonemes; saving writes an inline `[...]` group;
 - knobs: speed, glide, vibrato depth, vibrato rate and clock (±12 semitones of chip clock);
-- **Speak**, **Stop**, **Export WAV** (the spoken text as 44.1 kHz 16-bit mono) and **Load demo song**;
+- **Speak**, **Stop**, **Export WAV** (the spoken text as 44.1 kHz 16-bit mono) and the **Demo songs** menu (amended 2026-12-16: was one "Load demo song" button);
 - a two-octave test keyboard; the computer keys map as in the Tracker and SID Studio, and each note
   sings the next syllable.
 
-Space speaks or stops, and Esc stops. Without a selected speech clip the tab edits its own free text
+Space speaks or stops, and Esc stops. The footer hint reads "letter keys: sing" (the keys print the letters of your keyboard layout). Without a selected speech clip the tab edits its own free text
 and voice, kept in this browser. With one selected, the text, the chip and the knobs edit the clip
 and its track through the undo history.
 
@@ -1421,15 +787,20 @@ format v5.
   than 180 seconds is not rendered.
 - Speed changes TI-99 phoneme lengths, vowel holds and pauses. SC-01A and AL2 consonants keep their
   ROM length; only the clock knob changes them.
-- Live notes on a speech track (computer keyboard or MIDI) sing the selected clip's text, or the
-  tab's free text, one syllable per note; the syllable cursor resets after two seconds without notes.
+- Live notes on a speech track (computer keyboard or MIDI) sing that track's words, one syllable per note:
+  the clip of the open tab if it is on that track, else the selected clip of that track, else the clip under
+  the playhead, else its first clip with text; the tab's free text only when the track has none. The
+  syllable cursor resets after two seconds without notes.
 - MIDI export writes speech tracks with General MIDI program 54 ("Synth Voice").
 
-**Demo.** **Load demo song** asks first, then replaces the project with the "Retro Speech Demo" and
-shows Arrange. It is an own composition in A minor at 100 BPM over 16 bars: the TI-99 counts in, the
-AL2 sings "hel-lo, I am your com-pu-ter", the SC-01A answers in German with "Hal-lo Welt, ich bin
-ein Ro-bo-ter", and all three sing the finale over drums, bass and chords. The header **Demo** button
-still loads "Neon Sketch".
+**Demo songs.** The **Demo songs** menu of the Speech tab lists four songs. A click loads the song,
+switches to Arrange and starts it. With unsaved work, Synth Studio asks first.
+- Silicon Heart (synth-pop, 112 BPM, English)
+- Nachtstrom (electro, German lyrics)
+- Lullaby for a Lost Satellite (ballad, English)
+- Three Chip Choir (a cappella, English)
+
+Each song has speech tracks for the chips. The header **Demo** button still loads "Neon Sketch".
 
 Maintenance:
 - `node scripts/build-speech-vendor.mjs --check` verifies `speech.wasm` and its manifest; `--verify`
@@ -1515,7 +886,7 @@ with:
 
 ```markdown
 Retro templates are sixteen-bar compositions that start paused. Hiding the browser tab pauses playback; minimizing only the
-Desktop window keeps it running. **Load demo song** in the Speech tab loads the "Retro Speech Demo" (see
+Desktop window keeps it running. The **Demo songs** menu of the Speech tab loads one of four songs (see
 [Retro Speech](#retro-speech)).
 ```
 
@@ -1524,7 +895,7 @@ m) Line 44: replace `## The Eight Workspace Modes` with `## The Nine Workspace M
 n) After line 57 (the `| **SID** |` row), insert:
 
 ```markdown
-| **Speech** | Retro Speech: three emulated speech chips (TI-99/4A, Votrax SC-01A, SPO256-AL2) speak and sing English and German text, with presets, a syllable strip, a test keyboard and the "Retro Speech Demo"; see [Retro Speech](#retro-speech). |
+| **Speech** | Retro Speech: three emulated speech chips (TI-99/4A, Votrax SC-01A, SPO256-AL2) speak and sing English and German text, with presets, a syllable strip, a test keyboard and four demo songs; see [Retro Speech](#retro-speech). |
 ```
 
 o) Directly before line 273 (`## Musical Tools`), insert:
@@ -1548,7 +919,7 @@ engine cannot load, the tab shows a notice and the rest of Synth Studio keeps wo
   the text in square brackets.
 - Knobs: speed, glide, vibrato depth, vibrato rate and clock. The clock knob shifts the chip clock by up to 12
   semitones, which changes pitch and pace together, as on the real chip.
-- **Speak**, **Stop**, **Export WAV** (the spoken text as a 44.1 kHz 16-bit mono file) and **Load demo song**.
+- **Speak**, **Stop**, **Export WAV** (the spoken text as a 44.1 kHz 16-bit mono file) and the **Demo songs** menu.
 - The **Test keyboard** sings the text one syllable per note. The computer keys work as in the Tracker and SID Studio,
   and a MIDI keyboard works too.
 
@@ -1573,10 +944,10 @@ out they start again from the first. The clip renders in the background and then
 stem export include it. **Open in Speech tab** opens the clip in the tab. A clip without notes stays silent, and a
 clip longer than 180 seconds is not rendered.
 
-**The demo.** **Load demo song** asks first, then replaces the current project with the "Retro Speech Demo" and shows
-Arrange. It is a 16-bar song in A minor at 100 BPM: the TI-99 counts in, the AL2 sings "Hello, I am your computer",
-the Votrax answers in German ("Hallo Welt, ich bin ein Roboter"), and all three sing the finale over drums, bass and
-chords. The **demo** button in the header still loads "Neon Sketch".
+**The demo songs.** The **Demo songs** menu lists four songs: Silicon Heart (synth-pop, English), Nachtstrom
+(electro, German), Lullaby for a Lost Satellite (ballad, English) and Three Chip Choir (a cappella, English). A click
+loads the song, switches to Arrange and starts it. With unsaved work, Synth Studio asks first. The **demo** button in
+the header still loads "Neon Sketch".
 
 ```
 
@@ -1634,7 +1005,7 @@ with:
 
 ```markdown
 pausiert starten. Ein verborgenes Browser-Tab pausiert die Wiedergabe; wenn du nur das Desktop-Fenster minimierst, läuft sie
-weiter. **Demosong laden** im Tab **Sprache** lädt die „Retro Speech Demo“ (siehe [Retro Speech](#retro-speech)).
+weiter. Das Menü **Demo-Songs** im Tab **Sprache** lädt einen von vier Songs (siehe [Retro Speech](#retro-speech)).
 ```
 
 x) Line 45: replace `## Die acht Arbeitsmodi` with `## Die neun Arbeitsmodi`. Line 47: replace `Über die Modus-Tabs im Kopf wechselst du ohne langes Scrollen zwischen den acht fokussierten Arbeitsbereichen:` with `Über die Modus-Tabs im Kopf wechselst du ohne langes Scrollen zwischen den neun fokussierten Arbeitsbereichen:`.
@@ -1642,7 +1013,7 @@ x) Line 45: replace `## Die acht Arbeitsmodi` with `## Die neun Arbeitsmodi`. Li
 y) After line 58 (the `| **SID** |` row), insert:
 
 ```markdown
-| **Sprache** | Retro Speech: drei emulierte Sprachchips (TI-99/4A, Votrax SC-01A, SPO256-AL2) sprechen und singen deutschen und englischen Text, mit Vorlagen, Silbenleiste, Testtastatur und der „Retro Speech Demo“; siehe [Retro Speech](#retro-speech). |
+| **Sprache** | Retro Speech: drei emulierte Sprachchips (TI-99/4A, Votrax SC-01A, SPO256-AL2) sprechen und singen deutschen und englischen Text, mit Vorlagen, Silbenleiste, Testtastatur und vier Demosongs; siehe [Retro Speech](#retro-speech). |
 ```
 
 z) Directly before line 278 (`## Musikalische Werkzeuge`), insert:
@@ -1668,7 +1039,8 @@ Modi. Lässt sich die Engine nicht laden, zeigt der Tab einen Hinweis, und der R
 - Regler: Tempo, Gleiten, Vibrato-Tiefe, Vibrato-Rate und Takt. Der Takt-Regler verschiebt den Chiptakt um bis zu 12
   Halbtöne und ändert Tonhöhe und Sprechtempo gemeinsam, wie beim echten Chip.
 - **Sprechen**, **Stopp**, **WAV exportieren** (der gesprochene Text als Mono-WAV mit 44,1 kHz und 16 Bit) und
-  **Demosong laden**.
+  das Menü **Demo-Songs**.
+- Die Fußzeile zeigt „Buchstabentasten: singen“.
 - Die **Testtastatur** singt den Text Silbe für Silbe. Die Computertastatur arbeitet wie im Tracker und in SID Studio,
   eine MIDI-Tastatur ebenso.
 
@@ -1697,10 +1069,10 @@ Stimmen, und gehen die Silben aus, beginnt es wieder bei der ersten. Der Clip wi
 dann wie jeder andere Clip; WAV- und Spur-Export enthalten ihn. **Im Sprach-Tab öffnen** öffnet den Clip im Tab. Ein
 Clip ohne Noten bleibt stumm, und ein Clip über 180 Sekunden wird nicht berechnet.
 
-**Die Demo.** **Demosong laden** ersetzt nach einer Rückfrage das aktuelle Projekt durch die „Retro Speech Demo“ und
-zeigt Arrange. Sie ist ein Song über 16 Takte in a-Moll mit 100 BPM: Der TI-99 zählt ein, der AL2 singt „Hello, I am
-your computer“, der Votrax antwortet auf Deutsch („Hallo Welt, ich bin ein Roboter“), und im Finale singen alle drei
-über Schlagzeug, Bass und Akkorden. Die Schaltfläche **Demosong** im Kopf lädt weiterhin „Neon Sketch“.
+**Die Demosongs.** Das Menü **Demo-Songs** im Sprach-Tab enthält vier Songs: Silicon Heart (Synth-Pop, Englisch),
+Nachtstrom (Electro, Deutsch), Lullaby for a Lost Satellite (Ballade, Englisch) und Three Chip Choir (a cappella,
+Englisch). Ein Klick lädt den Song, wechselt zu Arrange und startet ihn. Bei ungespeicherter Arbeit fragt Synth Studio
+zuerst nach. Die Schaltfläche **Demosong** im Kopf lädt weiterhin „Neon Sketch“.
 
 ```
 
@@ -1724,7 +1096,7 @@ cc) After line 993 (corrected 2026-12-16; the quoted text is what counts) (``- V
 - Retro Speech (`speech`, Alt+9). Contracts live in `plans/2026-12-10-synth-studio-retro-speech-plan-0-overview.md`.
 - Files: `synth-studio-speech-abi.js` (rs_* ABI for every realm); `-worker.js` (render Worker, fetched by URL, never bundled); `-lexicon.js` (CMUdict, NRL rules, German rule engine) and `-text.js` (tokens, numbers, syllables, `parse`); `-chips.js` (phone mapping, measured durations, leads, gains); `-ti99.js` (formants to CD2501E frames); `-pitch.js` and `-score.js` (notes and syllables to chip event timelines, the Speak contour); `-host.js` (assets, two Workers, `clips` cache, `live()`, `speak()`, `encodeWavMono`). Text and score run on the main thread; the Workers only render.
 - One `speech.wasm` holds the three MAME cores (BSD-3-Clause). No GPL or LGPL code: MAME `speechsyn.cpp`, eSpeak-NG and GmEsoft code stay out; only the AL2 ROM bytes come from GmEsoft's array.
-- The bundle `synth-studio-speech.bundle.js` concatenates `-voice.js`, `-strip.js`, `-keys.js`, `-demo.js` (`SynthStudioSpeechDemo`: the Retro Speech Demo and the "Load demo song" button) and the panel `synth-studio-speech.js` last; `PRESETS` lives in the panel.
+- The bundle `synth-studio-speech.bundle.js` concatenates `-voice.js`, `-strip.js`, `-keys.js`, `-songs.js`, the four `speech-songs/*.js` files, `-demos.js` (the "Demo songs" menu) and the panel `synth-studio-speech.js` last (amended 2026-12-16: there is no `-demo.js`; plan 6 adds no part). `PRESETS` lives in the panel.
 - Speech tracks are `instrument:'speech'` with `track.speech` (`chip, speed, glide, vibratoDepth, vibratoRate, clock`) and note clips with an optional `clip.speech` (`text`, `lang`), project format v5 (`SPEECH_CHIPS`, `SPEECH_DEFAULTS`, `SPEECH_TEXT_MAX`, `isSpeechTrack` in `synth-studio-model.js`). The audio engine plays them through `speechBuffer(track, clip, {tempo, ppq})`.
 - `clips` in `-host.js` follows the SID cache (owner per window, `KEEP_UNUSED = 4`, failed entries retried, exports wait), keyed by `clipKey(track, clip, timing)`, the canonical JSON of the render inputs. It has no `put` and no `guardClose`.
 - `ui/js/vendor/speech/` is generated (`build-speech-vendor.mjs`, `build-speech-content.mjs`, `build-speech-ti99.mjs`); never edit it by hand.
@@ -1743,7 +1115,7 @@ ee) After line 241 (corrected 2026-12-16; the quoted text is what counts) (``- T
 - `build-speech-vendor.mjs` owns `speech.wasm` and `manifest.json` in `ui/js/vendor/speech/` (the three adapted MAME cores in `tools/speech-wasm/`, emsdk 7.0.1): `--check` is fast, `--verify` rebuilds and compares. It is the only script that runs emcc for speech.
 - `build-speech-content.mjs` owns the pinned downloads in `tools/speech-content/sources.json`: the SC-01A and AL2 ROMs, `cmudict.bin` (CMUD v1) and `de-rules.json`. `--check` is offline, `--pin` records new hashes, and `AURAGO_SPEECH_CACHE` sets the download cache.
 - `build-speech-ti99.mjs` validates `ti99-phones.json` and re-derives `ti99-golden.json` (`--check`); `--audition` renders test words for listening.
-- Tests live in `test-synth-studio-speech.mjs`, one `p<plan>` section per plan (`p6Acceptance` holds the demo render check and the `rs_*` i18n audit), and run with `npm run test:synth-studio`.
+- Tests live in `test-synth-studio-speech.mjs`, one `p<plan>` section per plan (`p6Acceptance` holds the presets check and the `rs_*` i18n audit; amended 2026-12-16: no demo render check), and run with `npm run test:synth-studio`.
 ```
 
 - [ ] **Step 4: Run it and see it pass** (test-agent)
@@ -1778,10 +1150,10 @@ Expected: a SHA, then `0`.
 - Modify (only if the audit reports a problem): `ui/lang/desktop/*.json`
 - Test: `scripts/test-synth-studio-speech.mjs`
 
-The audit is modelled on SID plan 6 Task 9 (plan 0, section 4l). It covers every `rs_*` key that `synth-studio.js`, `synth-studio-editor.js` and all `synth-studio-speech*.js` files use. It also covers the keys built at run time: `'rs_chip_' + chip` for the three chips and `'rs_preset_' + id` for the eight presets. The checks:
+The audit is modelled on SID plan 6 Task 9 (plan 0, section 4l). It covers every `rs_*` key that `synth-studio.js`, `synth-studio-editor.js` and all `synth-studio-speech*.js` files use. It also covers the keys built at run time: `'rs_chip_' + chip` for the three chips and `'rs_preset_' + id` for the eight presets (`greeting` from plan 5 and the seven of this plan). The checks:
 - the key exists and is not empty in all 16 languages;
 - placeholders survive;
-- a non-English value is not a copy of the English one. Exceptions: `rs_chip_ti99`, `rs_chip_sc01`, `rs_chip_al2`, `rs_preset_computer_de` and `rs_demo_name`. As in SID, only English values with two or more words of three or more letters are checked;
+- a non-English value is not a copy of the English one. Exceptions: `rs_chip_ti99`, `rs_chip_sc01`, `rs_chip_al2` and `rs_preset_computer_de` (amended 2026-12-16: `rs_demo_name` is dropped). As in SID, only English values with two or more words of three or more letters are checked;
 - no `synthStudio.*` value still names Alt+1–8.
 
 The 12 wasm export names (`SynthStudioSpeechAbi.EXPORT_NAMES`, 4b) also start with `rs_` and are excluded.
@@ -1792,7 +1164,7 @@ Insert directly above `async function p6Acceptance() {`:
 
 ```js
 // Plan 0 section 4l: values that may equal the English text (chip names, the German preset title, the song title).
-const P6_SAME_OK = new Set(['rs_chip_ti99', 'rs_chip_sc01', 'rs_chip_al2', 'rs_preset_computer_de', 'rs_demo_name']);
+const P6_SAME_OK = new Set(['rs_chip_ti99', 'rs_chip_sc01', 'rs_chip_al2', 'rs_preset_computer_de']);
 
 // Plan 6 i18n audit: every rs_* key the speech UI code and synth-studio.js use exists in all 16 languages,
 // keeps its placeholders and is translated; no synthStudio string still names Alt+1-8 (plan 5 made it 1-9).
@@ -1842,9 +1214,6 @@ Replace the whole `async function p6Acceptance() { … }` with:
 async function p6Acceptance() {
   p6Keys();
   await p6Presets();
-  await p6Demo();
-  await p6DemoButton();
-  p6Wiring();
   await p6I18nAudit();
 }
 ```
@@ -1852,7 +1221,7 @@ async function p6Acceptance() {
 - [ ] **Step 2: Run it** (test-agent)
 
 Run: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; node scripts/test-synth-studio-speech.mjs`
-Expected: `p6 i18n audit: <n> rs_* keys in 16 languages`, with n at least 57 (18 + 29 + 10 keys from plans 4–6), then `synth-studio-speech: all checks passed`.
+Expected: `p6 i18n audit: <n> rs_* keys in 16 languages`, with n = 54 (amended 2026-12-16: the 47 `synthStudio.rs_*` keys present in `en.json` on 2026-12-16 plus the 7 presets of this plan), then `synth-studio-speech: all checks passed`.
 
 If the audit fails, `deepEqual` prints every problem. There are three kinds:
 - `<lang> misses <key>`;
@@ -1908,11 +1277,11 @@ Expected:
 - exit code 0 for `test:synth-studio` and the registration test;
 - the output includes every Synth Studio suite's success line, and ends with `synth-studio-speech: all checks passed`;
 - item 8: the `p1Engine` and `p3Score` sections ran green inside that suite. They measure A3 at 220 Hz ±3% per chip, native pitch, the al2 syllable length under the override, D4 onset ±5 ms and D6 ±3 dB;
-- item 9: the `p6 demo:` line shows six clips, each with RMS above −40 dBFS and a peak at or below −1.0 dBFS;
+- item 9: no Node render line for the demo songs (amended 2026-12-16: the controller decided on no Node render check; the songs were checked in Chrome: every speech clip ready, playback without errors);
 - item 11: the `p6 i18n audit:` line is printed (the audit passed, with no Alt+1–8 left);
 - item 5: `build:ui` and `check:ui` exit 0, and `git status` prints nothing for the speech bundle. If `check:ui` fails only on a bundle that is not the speech bundle, note it and go on.
 
-Record the `p6 demo:` and `p6 i18n audit:` lines in the report.
+Record the `p6 i18n audit:` line in the report.
 
 - [ ] **Step 3: Engine, content and TI-99 checks (items 2, 3, 4)** (test-agent)
 
@@ -1964,7 +1333,7 @@ Controller runs: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; $env:AURAGO_
 Expected: `ok`. The full `SPEECH` block passes:
 - the plan 4 Arrange checks;
 - the plan 5 tab checks (Alt+9, `.ss-rs[data-rs-ready]`, Speak "greeting", the test keyboard);
-- the plan 6 demo checks: three speech tracks on ti99, sc01 and al2 ready within 60 s.
+- the plan 6 presets checks (amended 2026-12-16: the demo checks are the plan 5 ones, and the songs were checked in Chrome by the controller).
 
 There are no `fixtureErrors`. Subagents never run this step.
 
@@ -2066,7 +1435,7 @@ Start a local scratch instance or use the deployed test server. Open Synth Studi
    - The knobs work: speed, glide, vibrato depth, vibrato rate and clock (pitch and pace move together).
 2. **German phrases.**
    - "Ich bin ein Computer" and "Robot (German)" sound German, not English.
-   - The demo's German line "Hallo Welt, ich bin ein Roboter" is understandable.
+   - The German lyrics of the demo songs (for example "Nachtstrom") are understandable.
    - "Computer" and "Maschine" are stressed correctly without help. A wrong word (for example the English "Games" in a German text) can be fixed with inline phonemes in brackets, and the syllable strip shows the change.
 3. **Live keyboard latency.**
    - Play the test keyboard with the computer keys, then with a MIDI keyboard. Each note starts its syllable without a noticeable delay.
@@ -2077,9 +1446,10 @@ Start a local scratch instance or use the deployed test server. Open Synth Studi
    - **Export WAV** in the Speech tab downloads a 44.1 kHz 16-bit mono file that plays in the Desktop Audio Player and matches what Speak played.
    - The project's WAV and stems exports include the speech tracks.
 5. **Demo song.**
-   - **Load demo song** asks first; No keeps the project.
-   - Yes loads the "Retro Speech Demo" and switches to Arrange. The song plays through and loops.
-   - The three chips are clearly audible over the backing, the levels are balanced, and nothing clips.
+   - (amended 2026-12-16) Open the **Demo songs** menu: it lists Silicon Heart, Nachtstrom, Lullaby for a Lost Satellite and Three Chip Choir.
+   - With unsaved work, Synth Studio asks first; No keeps the project.
+   - A click loads the song, switches to Arrange and starts it. Each of the four songs plays through, with its speech clips ready and no browser errors (checked by the controller in Chrome on 2026-12-16).
+   - The chips are clearly audible over the backing, the levels are balanced, and nothing clips.
 6. **Tab and shortcuts.**
    - `Alt+9` opens the Speech tab, and the global transport is hidden. Space speaks or stops; Esc stops.
    - Starting Arrange, Strudel, RB-338, the Tracker or SID Studio stops Speak, and the other way round.
@@ -2088,21 +1458,21 @@ Start a local scratch instance or use the deployed test server. Open Synth Studi
    - The clip bar's text field and language switch re-render the clip.
    - **Open in Speech tab** opens it in clip mode, and undo restores a text change.
 8. **Persistence.** Save the project, reload the page and reopen it. The speech clips render again and play.
-9. **Read-only Desktop mode.** **Load demo song** is disabled, and the tab cannot change the project.
+9. **Read-only Desktop mode.** The **Demo songs** menu is disabled, and the tab cannot change the project.
 10. **Languages.**
-    - Switch the Desktop language to German. The tab, the presets menu, the demo button and its question are translated.
+    - Switch the Desktop language to German. The tab, the presets menu, the demo menu and its messages are translated.
     - Spot-check a third language, for example Japanese.
 11. **Docs.** The guide section "Retro Speech (speech chips)" and the manual chapter section "Retro Speech" (en/de) read correctly, and the table-of-contents links work.
 
 ## Self-review
 
 Spec coverage (plan 0 section 2, row 6, and the spec sections plan 6 owns, mapped to tasks):
-- Spec 11.2 and P17 (the demo song, an own composition with three speech tracks over a backing, English and German lyrics, the Node render check): Task 3 (data, `build`, render check), Task 4 (button in the Speech tab, bundle part), Task 5 (browser).
+- Spec 11.2 and P17 (the demo songs): done in plan 5 (amended 2026-12-16; Tasks 3 and 4 here are notes only). Task 5 keeps the presets checks; the song checks are in plan 5 and `p5Songs`.
 - Spec 11.3 and P18 (about eight presets, `PRESETS` in the panel, seven added): Task 2; labels in Task 1.
-- Plan 0 section 4l plan 6 keys (10): Task 1. The i18n audit (D12, section 4l): Task 7.
+- Plan 0 section 4l plan 6 keys (7 `rs_preset_*`; amended 2026-12-16, was 10): Task 1. The i18n audit (D12, section 4l): Task 7.
 - Spec 13.9 docs (`synth-studio.md`, en/de manual with nine workspace modes, `ui/js/desktop/apps/AGENTS.md`, `scripts/AGENTS.md`): Task 6.
 - Spec 15 browser block ("open the Speech tab, Speak a preset and check the peak") and plan 0 section 8 item 6 ("Demo: three speech tracks become ready within 60 s"): Task 5.
-- Plan 0 section 5, `p6Acceptance` (demo audible and at or below −1 dBFS, the i18n audit, presets parse without errors): Tasks 1–4 and 7.
+- Plan 0 section 5, `p6Acceptance` (amended 2026-12-16: the presets, the i18n audit and presets parse without errors; the demo audibility check is dropped, see the Notes): Tasks 1, 2 and 7.
 - Plan 0 section 8, items 1–14: Task 8 steps 2–8 and the Manual checklist (item 14).
 
 Placeholder scan: done.
@@ -2111,8 +1481,8 @@ Placeholder scan: done.
 - Task 7 Step 3 and the Task 3 syllable contingency are conditional by design. They name the exact files, shapes and commands.
 
 Name consistency: checked against plan 0.
-- `SynthStudioSpeechDemo`, `synth-studio-speech-demo.js`, `[data-rs-demo]`, `.ss-rs-transport`, `.ss-rs[data-rs-ready]`, `data-rs-peak`, `data-rs-state`, `data-rs-target`, `[data-rs-presets]`, `[data-rs-text]`, `[data-rs-lang]`, `[data-rs-speak]`, `[data-speech-panel]`;
-- keys `rs_preset_*`, `rs_demo`, `rs_demo_confirm`, `rs_demo_name`; preset ids `greeting`, `countdown`, `alphabet`, `weather`, `computer-de`, `robot-de`, `numbers`, `goodbye`;
+- `SynthStudioSpeechDemos`, `SynthStudioSpeechSongs`, `synth-studio-speech-demos.js`, `synth-studio-speech-songs.js`, `[data-rs-demos]`, `[data-rs-demo-menu]`, `.ss-rs-transport`, `.ss-rs[data-rs-ready]`, `data-rs-peak`, `data-rs-state`, `data-rs-target`, `[data-rs-presets]`, `[data-rs-text]`, `[data-rs-lang]`, `[data-rs-speak]`, `[data-speech-panel]` (amended 2026-12-16: the demo names are the plan 5 ones);
+- keys `rs_preset_*` (seven), `rs_demos`, `rs_demo_failed` (plan 5); preset ids `greeting`, `countdown`, `alphabet`, `weather`, `computer-de`, `robot-de`, `numbers`, `goodbye`;
 - `SynthStudioSpeechHost.clips.state/buffer(track, clip, timing)`, `SynthStudioSpeechAbi.EXPORT_NAMES`, `SynthStudioSpeechChips.IDS`, `Worker.renderRequest(engine, roms, req)`, `Score.sing`/`speak`, `Lexicon.openDictionary`/`createGerman`, `Ti99.prepare`;
 - the ViewContext fields `tr`, `confirm`, `replaceProject`, `project`, `root`, `notice`, `readonly`, `blocked`;
 - the Node section `p6Acceptance`, the browser markers `// ---- SPEECH ----` and `// ---- SPEECH end ----`, and the helper name `rsWait`.
@@ -2120,36 +1490,27 @@ Name consistency: checked against plan 0.
 ## Notes for the controller
 
 Deviations from plan 0 or the spec, with reasons:
-- **The button wiring lives in the demo module.** `SynthStudioSpeechDemo.attach(panelRoot, o)` (new in plan 6) uses a delegated click on the panel root:
-  - plan 5's panel gets only five lines: the markup, the attach line, `rsDemo?.sync()` and `rsDemo?.dispose()`;
-  - the button keeps working when plan 5 re-renders its markup;
-  - the logic is testable in Node without a DOM.
-- **After a successful load, the button switches to Arrange** (new in plan 6). It clicks `[data-work-tab="notes"]` on the app root, the same pattern as the `notes` hand-off in `loadProject`-style code at `synth-studio.js:530` (checked 2026-12-16; the SID hand-off is at `synth-studio.js:248`). The user lands where the song can be played.
-- **The confirm uses `rs_demo` as its title.** Plan 0 defines `rs_demo_confirm` but no title key. A dirty, unnamed project can still get the storage guard's own save prompt afterwards. That is a different question, and it is deliberately kept.
+- **Dropped (amended 2026-12-16, controller decision).** The demo module, its `attach`/`build` wiring and the `p6DemoButton` logic test are gone. The menu is plan 5's `SynthStudioSpeechDemos` (`data-rs-demos`), and its load path is `SynthStudioSpeechDemos.load` with `showArrange` and `play` from the ViewContext, not a click on `[data-work-tab="notes"]`.
+- **Dropped: the Node render check of the demo songs.** The controller decided there is no Node render check. `p5Songs` checks structure and syllables, the browser test plays one song, and the controller checked all four in Chrome (every speech clip "ready", playback without errors).
+- **Dropped keys.** `rs_demo`, `rs_demo_confirm` and `rs_demo_name` are not used; the confirm is the storage guard's `replaceProject` prompt, asked once.
 - **The copy rule of the i18n audit follows SID.** Only English values with two or more words of three or more letters are checked, besides plan 0's five exceptions. Strictly, plan 0's wording would also flag single words that equal the English, such as German and French "Alphabet" or German "Countdown". These are correct translations. The merge script uses the same rule.
 - **Acceptance item 7 also runs the two `./ui` i18n guards** (`TestDesktopUsedI18nKeysExistInAllLanguages`, `TestDesktopAuditedI18nKeysAndPlaceholders`). They are cheap and prove that the 16 files still parse.
 - **`synth-studio.md` "Modes and controls"** said "five modes". Task 6 makes it nine and adds the four missing bullets.
-- **Demo lyrics.** The German verse is on the SC-01A. The finale is English on all three chips in harmony, so the syllable counts are fixed for the render check. The spec's example line "ich bin der Ro-bo-ter" became "ich bin ein Ro-bo-ter": "der" risks a syllabic `RX0` in the German rules, which would add a syllable. (amended 2026-12-16: this no longer holds for "der". The word list reads it as one syllable, `D EY1 RX`, so "ich bin der Ro-bo-ter" would keep the same count as "ich bin ein Ro-bo-ter". The text stays as it is.)
+- **Demo lyrics (amended 2026-12-16: obsolete).** The lyrics below belonged to the dropped single demo; the four songs have their own texts in `speech-songs/`. Kept for history only: the German verse was on the SC-01A. The finale is English on all three chips in harmony, so the syllable counts are fixed for the render check. The spec's example line "ich bin der Ro-bo-ter" became "ich bin ein Ro-bo-ter": "der" risks a syllabic `RX0` in the German rules, which would add a syllable. (amended 2026-12-16: this no longer holds for "der". The word list reads it as one syllable, `D EY1 RX`, so "ich bin der Ro-bo-ter" would keep the same count as "ich bin ein Ro-bo-ter". The text stays as it is.)
 - **Size gate.** "speech.wasm < 250 KB" is checked as below 256,000 bytes (250 KiB). Task 8 reports the exact size, so the controller can apply plan 1's own reading if it differs.
 - **Review fixes applied (2026-12-10).**
   - The Worker's IIFE-scoped ABI is set only by `handlers.init`, so `p6Realm` and `render-phrases.mjs` call `handlers.init({ type: 'init', abiUrl: '' })` after loading the files and assert the reply `ready` (precedent: SID plan 6). `postMessage` in the realm records replies.
   - `Score.sing` gets `units: parsed.units` (plan 3 reads `units` so a `_` unit stays one slot).
   - `p6Speech` loads `synth-studio-demo-songs.js` (plan 4 Task 0) after the model, because `SynthStudioModel.demo()` and `template()` look it up at call time. Plan 6's own code does not call them today.
-  - No `tracks[1]` constraint exists any more: the Perform check (browser test line 395) runs before the demo loads, and no check after the SPEECH block reads tracks by index.
-  - Task 4 runs GitNexus impact for `refresh` and `dispose` as well as `create`; the button label uses plan 5's local `esc(tr(...))`; the browser test dispatches only `change` on the presets menu.
-- **Browser deadline.** The page has one 300 s deadline for the whole run. Task 5 Step 5 has a defined contingency (420 s, own commit) in case the added speech blocks push the run past it.
+  - (amended 2026-12-16) No `tracks[1]` constraint exists: the demo layout is gone, and nothing depends on track indexes.
+  - Task 4 runs GitNexus impact for `refresh` and `dispose` as well as `create`; the browser test dispatches only `change` on the presets menu.
+- **Browser deadline.** The page has one 300 s deadline for the whole run. Decided 2026-12-16: it stays at 300 s; the last complete run took 102 s. The Task 5 contingency (420 s) is not needed unless a run hits the deadline.
 
 Contracts added (new in plan 6):
-- `SynthStudioSpeechDemo` (UMD, `root.SynthStudioSpeechDemo`):
-  - `VERSION` (1);
-  - `SONG` (`{ name, tempo: 100, bars: 16, master, tracks, clips }`);
-  - `build({ name?, model? })` returns a validated v5 project;
-  - `attach(panel, o)` returns `{ load(), sync(), pending(), dispose() }`.
-- The demo's track layout `[Drums, Bass, Chords, TI-99, Votrax, AL2]`, kept as a convention. Nothing depends on `tracks[1]`: the Perform check (browser test line 395) runs before the demo is loaded, and no check after the SPEECH block reads tracks by index.
-- The panel variable `rsDemo`; the CSS section `/* ---- plan 6: demo ---- */`.
-- Test names:
-  - helpers and constants: `p6Text`, `p6Bytes`, `p6Db`, `p6Realm`, `p6Speech`, `p6DemoApi`, `P6_SAME_OK`, `P6_PRESET_IDS`, `P6_CEILING`, `P6_AUDIBLE`;
-  - checks: `p6Keys`, `p6Presets`, `p6Demo`, `p6DemoButton`, `p6Wiring`, `p6I18nAudit`.
+- No plan 6 contract is added for the demo. The demo contracts are plan 5's: `SynthStudioSpeechSongs` (`add`, `list`, `build`) and `SynthStudioSpeechDemos` (`create`, `load`, `place`, `clock`, `DOT`) (amended 2026-12-16).
+- Test names (amended 2026-12-16):
+  - helpers and constants: `p6Text`, `p6Bytes`, `p6Db`, `p6Realm`, `p6Speech`, `P6_SAME_OK`, `P6_PRESET_IDS`, `P6_CEILING`, `P6_AUDIBLE`;
+  - checks: `p6Keys`, `p6Presets`, `p6I18nAudit`. `p6Demo`, `p6DemoButton` and `p6Wiring` are dropped.
 - Scratch: `C:\disposable\speech\p6\` (i18n inputs, merge script, `render-phrases.mjs`) and `C:\disposable\speech\acceptance\` (cache and WAVs).
 
 Assumptions about plans 1–5 that I could not verify (their files do not exist yet):
