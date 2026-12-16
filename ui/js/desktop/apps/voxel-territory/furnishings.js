@@ -14,8 +14,12 @@ const brass = 0xd79c4f,
 const bindings = [0x964635, 0x4c705f, 0xb18648, 0x384554, 0xa57a58, 0x744147, 0xa19c65];
 const fabrics = [0x476965, 0x99533c, 0x717343, 0x49667a, 0x994238, 0x387369];
 
-function facing(item, floor, batch) {
+function facing(item, floor, batch, mountHeight) {
     const { x, z, axis, face } = item;
+    // One anchor inside the masonry for every part of a hanging fixture.
+    // Nearby cabinets, trim and the dangling fabric cannot support the hooks.
+    const mount = mountHeight === undefined ? undefined :
+        [x - (axis ? face * 0.1 : 0), floor + mountHeight, z - (axis ? 0 : face * 0.1)];
     return (u, y, v, w, h, d, color, shade) =>
         batch(
             x + (axis ? v * face : u),
@@ -26,6 +30,8 @@ function facing(item, floor, batch) {
             axis ? w : d,
             color,
             shade,
+            undefined,
+            mount,
         );
 }
 
@@ -200,7 +206,7 @@ export function furnishings(world, solid, lit, selectBlock) {
         civilian(world.index, room, facing(pieces[0], base, solid));
         for (const print of prints) {
             if (!print.painting) continue;
-            const B = facing(print, print.y, solid);
+            const B = facing(print, print.y, solid, 0);
             const { w, h } = print;
             B(0, 0, -0.037, w + 0.135, h + 0.135, 0.065, dark);
             for (const k of [-1, 1]) {

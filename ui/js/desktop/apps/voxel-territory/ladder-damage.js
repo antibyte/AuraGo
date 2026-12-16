@@ -1,12 +1,67 @@
 import { applyCut, bounds, FALL, LADDER, overlaps } from './erosion.js';
+import { ladderLayout } from './rungs.js';
+
+function sever(g, l, frame) {
+    applyCut(g.world, [...frame, l.tag, LADDER]);
+    for (const a of g.actors) {
+        if (a.perch?.lift === l) {
+            a.perch = a.way = a.recover = null;
+            a.seekAt = g.time + 3;
+        }
+        if (a.landingAt === l || a.topOut === l) {
+            a.landingAt = a.topOut = null;
+            a.landingDelay = 0;
+        }
+        if (a.rungs !== l && a.crossing?.ladder !== l) continue;
+        a.rungs = a.way = a.crossing = null;
+        a.climbing = false;
+        a.apex = a.y;
+        a.vy = 0;
+    }
+}
+
+// Shafts and bridge ladders have one continuous pair of rails. A severed
+// span has no second set of wall anchors like the exterior brackets.
+function shaft(l) {
+    const { x, top } = ladderLayout(l);
+    return [x - 0.21, 0, l.z - 0.57, x + 0.21, top + 1.1, l.z + 0.57];
+}
+
+export function removeLadder(g, l) {
+    if (l.gaps) return;
+    const frame = shaft(l);
+    if (l.side) {
+        frame[0] = Math.min(l.x, l.exitX) - 0.2;
+        frame[3] = Math.max(l.x, l.exitX) + 0.2;
+    }
+    sever(g, l, frame);
+}
 
 // A roof ladder has two long rails and bracket pairs every 1.6 m. Retain
 // sections still anchored above or below the gap, never a floating stub.
 export function damageLadders(g, first, panels = [], blast) {
     const w = g.world;
     const end = w.cuts.length;
-    for (const { roof: l } of w.structures) {
-        if (!l) continue;
+    for (const l of w.rungSets) {
+        if (!l.side) {
+            if (l.gaps) continue;
+            const frame = shaft(l);
+            const direct = blast && blast.y >= 0 && blast.y < frame[4] &&
+                Math.hypot(blast.x - (frame[0] + frame[3]) / 2, Math.max(0, Math.abs(blast.z - l.z) - 0.48)) < 0.45;
+            if (direct) sever(g, l, frame);
+            else for (let i = first; i < end; i++) {
+                const c = w.cuts[i];
+                // Wall cuts extend beyond the plaster to take off trim. They
+                // must not sever an independently supported shaft behind it.
+                const part = w.walls[c[6]];
+                if ((c[7] === FALL || (c[7] === 2 && (part?.kind === 'landing' ||
+                    (l.deck && part?.kind === 'trim')))) && overlaps(c, frame)) {
+                    sever(g, l, frame);
+                    break;
+                }
+            }
+            continue;
+        }
         const top = l.levels[0];
         const brackets = [l.wall - 0.21, 0, l.z - 0.52, l.wall + 0.21, top, l.z + 0.52];
         const frame = [Math.min(l.x, l.exitX) - 0.2, 0, l.z - 0.56,
@@ -45,21 +100,6 @@ export function damageLadders(g, first, panels = [], blast) {
         if (l.gaps?.some(([a, b]) => low >= a && high <= b)) continue;
         frame[1] = low;
         frame[4] = high;
-        applyCut(w, [...frame, l.tag, LADDER]);
-        for (const a of g.actors) {
-            if (a.perch?.lift === l) {
-                a.perch = a.way = a.recover = null;
-                a.seekAt = g.time + 3;
-            }
-            if (a.landingAt === l) {
-                a.landingAt = a.topOut = null;
-                a.landingDelay = 0;
-            }
-            if (a.rungs !== l && a.crossing?.ladder !== l) continue;
-            a.rungs = a.way = a.crossing = null;
-            a.climbing = false;
-            a.apex = a.y;
-            a.vy = 0;
-        }
+        sever(g, l, frame);
     }
 }

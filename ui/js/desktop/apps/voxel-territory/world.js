@@ -1,3 +1,4 @@
+import { liftTag } from './rungs.js';
 import { routeField } from './physics.js';
 import { frames } from './stability.js';
 import { solidEntry, streetHeight, windowRows, indexWindows, throughWindow } from './erosion.js';
@@ -165,6 +166,10 @@ export function makeWorld(index) {
             if (a.kind === 'lowerWall' || a.kind === 'sill') a.bearing = i;
     for (const a of cathedral?.stone || []) if (a.kind === 'wall' && !a.y) a.bearing = site.cathedral;
     frames(world);
+    world.rungSets = world.frames.flatMap(frame => {
+        for (const l of frame.access) l.tag ??= liftTag(site, frame.index);
+        return frame.access;
+    });
     if (site.landmark[2] === 'mill') {
         // The rim and paddles sweep a drum, including the metal straps.
         // Keep this hull out of the building's bearing/load calculation.

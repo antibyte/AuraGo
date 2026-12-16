@@ -161,7 +161,7 @@ Bots slow down near a crowded goal and take a short detour around a wagon or tan
 
 Gold ladder symbols on **G** lead to two lookout towers and two tall houses per map. Inside each house, a corner ladder serves three upper floors. Outside, a steel ladder with yellow grips leads straight to the flat roof, 12.8 metres above the street. To climb down, return to the striped plate between the grips and hold **S**.
 
-Face a ladder and walk forward (**W**) to climb automatically. Hold **S** to descend. Releasing both keys pauses on the rungs. Each landing gives you a moment to step off before you climb further. Strafe or jump to let go mid-climb. A broken exterior ladder disappears from the map. Anyone climbing it falls. The separate indoor ladder remains available.
+Face a ladder and walk forward (**W**) to climb automatically. Hold **S** to descend. Releasing both keys pauses on the rungs. Each landing gives you a moment to step off before you climb further. Strafe or jump to let go mid-climb. When a ladder breaks, anyone on it falls and bots abandon that route. Its symbol disappears from the map. Interior and exterior ladders can break independently.
 
 You can jump onto a roof parapet or an open windowsill. Your character ducks under the lintel automatically and stands again when there is room. The steps in the landscape are walkable. Contour squares identify three hills per mission. Mortar impacts leave stepped depressions in the street or hillside that you can walk through.
 
@@ -187,13 +187,13 @@ Within 10 metres an unobstructed explosion can push you or the bots off balance.
 
 Falling sections can injure or incapacitate you and the bots. Damage depends on the size of the piece and how far it has fallen. You can move clear before impact, and intact floors overhead can stop falling debris. The same rules apply with reduced motion enabled.
 
-Listen for cracking supports, falling masonry and the impact. Some rubble catches fire for up to 18 seconds. The fire dies if the pile beneath it breaks apart. Trees snap at different heights. The crown tips with the trunk and settles beside the broken stump, with lower branches spreading out along the ground. Bots move away from falling structures and trees, find new routes and use surviving rubble for cover.
+Listen for cracking supports, falling masonry and the impact. Some rubble catches fire for up to 18 seconds. The fire dies if the pile beneath it breaks apart. A tree falls on the tenth bullet hit to its trunk or after a single direct launcher or mortar hit. Trees snap at different heights. The crown tips with the trunk and settles beside the broken stump, with lower branches spreading out along the ground. Bots move away from falling structures and trees, find new routes and use surviving rubble for cover.
 
 The rail wagon blocks sight and shots as it travels, turns or tilts after damage. Parked vehicles, gates, walkways and market awnings also provide cover. Bots can remember where they last saw someone. They need a clear view to keep tracking a moving opponent, even one marked by a scout.
 
 The cathedral has two rows of pews, a side altar and a pipe organ. The rose windows and tall stained-glass windows lose individual panels when damaged.
 
-All seven districts have furnished ground floors and upstairs rooms. Look for sewing machines, typewriters, medicine bottles, pendulum clocks, folded linens and luggage. A few homes contain the bodies of civilians. They are part of the scenery. The furniture leaves the doorways and ladder landings open. Larger pieces can block movement and sight, and take damage.
+All seven districts have furnished ground floors and upstairs rooms. Look for sewing machines, typewriters, medicine bottles, pendulum clocks, folded linens and luggage. A few homes contain the bodies of civilians. They are part of the scenery. The furniture leaves the doorways and ladder landings open. Larger pieces can block movement and sight, and take damage. Coats, clocks and curtains come down with their wall mounts.
 
 Each district has two timber sheds and two wooden outhouses. You can step inside, look out of the side openings and damage the walls and roofs. Look for workbenches with tools and paint tins in the sheds and a small heart by each outhouse door.
 
@@ -254,11 +254,13 @@ hears the winning team's 15-second orchestral theme. **Break of Dawn** plays for
 the Allies and **Iron and Snow** for the Axis. A draw ends in silence. Spectators
 hear the same music without a personal radio result.
 
-An armed charge ticks quietly within 5.5 metres. The three sounds of a reload follow the actual action and stop on interruption. Both effects follow the listener in spectator mode.
+An armed charge ticks quietly within 5.5 metres. The three sounds of a reload follow the actual action and stop on interruption. During repairs you can hear a quiet mix of a ratchet, saw and hammer within 13 metres of the engineer. These effects follow the listener in spectator mode.
 
 Each map has a stereo soundscape. Listen for harbour water, the distant railway
 or the wind in the pass. Fire, aircraft and vehicle engines follow the camera.
-Each class uses one of three original shot recordings. Nearby explosions layer
+Each class uses one of three original shot recordings. Their levels are balanced
+at close range. A hit on an intact helmet makes a brief metallic sound.
+Nearby explosions layer
 the original reports with stone and, for fuel fires, metal. A building's
 final impact follows the actual landing of its rubble.
 
@@ -268,7 +270,7 @@ While waiting for a medic, you and nearby bots may occasionally gasp or cry out.
 
 An available opposing bot within five metres can hear a cry and turn towards it. Only one bot responds. It needs a clear view and walks up before using a randomly chosen knife or pistol. A successful action ends the revive window without adding another kill. Smoke, displacement or a timely revival can interrupt the approach. Local audio settings and the spectator camera have no effect on these decisions.
 
-The Allies speak English and the Axis speak German, with localized captions. Each of the 15 messages has four male performances per language. The radio cycles through all four before repeating. A narrow handset filter, a switch click and a burst of static mark the transmission. The static recedes under the words. The rest of the mix drops briefly during a call. A team reports a contact at most once every 35 seconds, after at least 12 seconds without another sighting. Renewing a mark still updates the map. All 186 clips play locally. Eight are original CC0 effects for shots and explosions. The other 178 recordings, including the voices and score, were generated with ElevenLabs. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
+The Allies speak English and the Axis speak German, with localized captions. Each of the 15 messages has four male performances per language. The radio cycles through all four before repeating. A narrow handset filter, a switch click and a burst of static mark the transmission. The static recedes under the words. The rest of the mix drops briefly during a call. A team reports a contact at most once every 35 seconds, after at least 12 seconds without another sighting. Renewing a mark still updates the map. All 190 clips play locally. Eight are original CC0 effects for shots and explosions. The other 182 recordings, including the voices and score, were generated with ElevenLabs. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
 
 ## Build and verification
 

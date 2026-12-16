@@ -34,9 +34,11 @@ function hits() {
     assert.equal(enemy.hp, 89);
     enemy.hp = enemy.max;
     assert.equal(hit(1.59), 'head');
+    assert.ok(g.events.findLast(e => e.type === 'shot').helmetHit);
     assert.equal(enemy.hp, 80, 'first head hit is reduced by the helmet');
     assert.equal(snapshot(g).actors[8].helmet, false);
     hit(1.59);
+    assert.equal(g.events.findLast(e => e.type === 'shot').helmetHit, false);
     assert.equal(enemy.hp, 30);
     hit(1.59);
     assert.equal(enemy.hp, 0);

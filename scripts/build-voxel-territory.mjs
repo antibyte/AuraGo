@@ -34,6 +34,7 @@ const tracks = {
     radio: ['de', 'en'].flatMap(lang => calls.flatMap(code => radioClips(lang + '-' + code))),
     foley: [
         ...Object.keys(originals),
+        'ratchet handsaw hammer helmet',
         'click hit metal sand1 sand2 stone1 stone2',
         'snow1 snow2 wood1 wood2 glass smash whip rubble',
         'airfall switch strain timber fall branches impact static sea',

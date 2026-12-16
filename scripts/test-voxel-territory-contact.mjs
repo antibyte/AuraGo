@@ -178,6 +178,34 @@ function stationaryContact() {
     assert.ok(!insideConvoy(t, a.x, a.z, a.y), 'revived actor stood up inside the wagon');
 }
 
+// The menu uses the same rigid glove-to-cuff transform as the world rig.
+function cuffSeams() {
+    const kit = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
+    function faces(mesh, translation = new Vector3()) {
+        const pos = mesh.geometry.attributes.position, faces = [];
+        for (let i = 0; i < pos.count; i += 4) {
+            const a = new Vector3().fromBufferAttribute(pos, i).add(translation);
+            const b = new Vector3().fromBufferAttribute(pos, i + 2).add(translation);
+            const axis = ['x', 'y', 'z'].find(k => a[k] === b[k]);
+            faces.push({ a, b, axis });
+        }
+        return faces;
+    }
+    for (const team of [0, 1]) for (let role = 0; role < 5; role++) {
+        const rig = kit.soldier(team, role, role % 3);
+        for (const upper of rig.root.children[0].children.slice(3, 5)) {
+            const arm = upper.children[0], hand = arm.children[0];
+            const glove = faces(hand, hand.position);
+            for (const a of faces(arm)) for (const b of glove) {
+                if (a.axis !== b.axis || Math.abs(a.a[a.axis] - b.a[b.axis]) >= 0.001) continue;
+                assert.ok(['x', 'y', 'z'].some(k => k !== a.axis &&
+                    Math.min(a.b[k], b.b[k]) - Math.max(a.a[k], b.a[k]) < 0.00001), 'coplanar wrist faces');
+            }
+        }
+    }
+    kit.dispose();
+}
+
 // Inspect the rendered palm centres, not just the intended hand targets.
 function climbingContact() {
     const kit = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
@@ -232,6 +260,7 @@ export function checkContact() {
     trackTravel();
     walkAround();
     stationaryContact();
+    cuffSeams();
     climbingContact();
     console.log('Track direction, vehicle and mill detours, shared goals and rendered climbing contacts passed');
 }

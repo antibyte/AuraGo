@@ -479,6 +479,10 @@ export function armory(kit) {
             let geo = cache.get(key);
             if (!geo) {
                 geo = partGeometry(kit.parts[name], palette);
+                // The 1 cm glove and 2 cm sleeve grids share several wrist
+                // planes. Inset the leather and stagger the end caps without
+                // moving the joint used for grips or the climbing solver.
+                if (name === 'hand') geo.scale(0.94, 1, 0.94).translate(0, -0.002, 0);
                 cache.set(key, geo);
             }
             const node = new T.Mesh(geo, material);

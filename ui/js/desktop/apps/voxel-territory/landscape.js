@@ -253,6 +253,7 @@ export function terrace(w, x, z, y, groundOnly = false, radius = 0) {
 
 // Approach an exterior rail from the street or from its roof opening.
 function reachable(a, l) {
+    if (l.gaps) return false;
     if (l.side) {
         const outside = (a.x - l.wall) * l.side;
         if (Math.abs(a.z - l.z) >= 0.78) return false;
@@ -325,7 +326,7 @@ export function climbAccess(w, a, climb, dt) {
     if (!climb) {
         a.topOut = null;
         a.landingDelay = 0;
-        if (a.human && a.rungs && a.vy === 0) return true;
+        if (a.human && a.rungs && !a.rungs.gaps && a.vy === 0) return true;
         a.rungs = null;
         return false;
     }
@@ -392,5 +393,11 @@ export function climbAccess(w, a, climb, dt) {
 export function syncBreaks(world, ids) {
     if (!ids || (ids.length === world.broken.length && ids.every((id, i) => world.broken[i] === id))) return;
     world.broken = ids.slice();
-    for (const b of world.fragile) b.gone = ids.includes(b.id);
+    const panels = [];
+    for (const b of world.fragile) {
+        const gone = ids.includes(b.id);
+        if (gone && !b.gone && b.kind === 'panel') panels.push(b);
+        b.gone = gone;
+    }
+    if (panels.length) world.carving?.detachPanels?.(panels);
 }

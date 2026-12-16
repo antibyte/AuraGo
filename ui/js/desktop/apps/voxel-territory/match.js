@@ -457,7 +457,8 @@ export function fire(g, a, spread = 0, intended) {
         impactCover(g, impact, contact, dx, dy, dz, gun.power, a);
     }
     const canHit = victim && (g.friendly || victim.team !== a.team);
-    event(g, 'shot', a, zone, { ...contact, slot: a.slot, hit: !!canHit, victim: canHit ? victim.id : undefined });
+    event(g, 'shot', a, zone, { ...contact, slot: a.slot, hit: !!canHit,
+        helmetHit: !!(canHit && zone === 'head' && victim.helmet), victim: canHit ? victim.id : undefined });
     if (!canHit) return;
     if (victim.hp) {
         damage(g, victim, a, zone, range);
@@ -946,7 +947,7 @@ export function snapshot(g, cutOffset = 0) {
         cuts: g.world.cuts.slice(cutOffset),
         lostFrames: g.world.frames.filter(f => f.gone).map(f => f.index),
         gateGone: g.world.gate.frame.gone === true,
-        lostLadders: g.world.structures.filter(s => s.roof?.gaps).map(s => s.roof.tag),
+        lostLadders: g.world.rungSets.filter(l => l.gaps).map(l => l.tag),
         baseSpawn: g.baseSpawn,
         post: { ...g.post },
         packs: g.packs.map((p) => ({ ...p })),

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { BoxGeometry, InstancedMesh, MeshBasicMaterial, MeshLambertMaterial, Raycaster, Scene, Vector3 } from 'three';
+import { ladderLayout } from '../ui/js/desktop/apps/voxel-territory/rungs.js';
 import { fell } from '../ui/js/desktop/apps/voxel-territory/timber.js';
 import { detached } from '../ui/js/desktop/apps/voxel-territory/stability.js';
 import { structureSound } from '../ui/js/desktop/apps/voxel-territory/collapse-sound.js';
@@ -13,7 +14,7 @@ import { fallingMasonry, rubbleMesh } from '../ui/js/desktop/apps/voxel-territor
 import { createMatch, move, snapshot } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { Batch, machinery, town } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { highGround } from '../ui/js/desktop/apps/voxel-territory/landview.js';
-import { approach } from '../ui/js/desktop/apps/voxel-territory/landscape.js';
+import { approach, syncBreaks } from '../ui/js/desktop/apps/voxel-territory/landscape.js';
 import { station } from '../ui/js/desktop/apps/voxel-territory/vantage.js';
 import { steer, think } from '../ui/js/desktop/apps/voxel-territory/squad.js';
 import { cell, clear, field, floorAt, makeWorld, nearest, trace, visible } from '../ui/js/desktop/apps/voxel-territory/world.js';
@@ -326,6 +327,35 @@ function brokenAccess() {
     }
 }
 
+function severedShafts() {
+    const tested = new Set();
+    for (let index = 0; index < 7; index++) {
+        const g = createMatch({ index, botsOnly: true }), w = g.world;
+        assert.equal(new Set(w.rungSets.map(l => l.tag)).size, w.rungSets.length);
+        for (const l of w.rungSets) {
+            if (l.side) continue;
+            const kind = l.deck ? 'bridge' : l.tower ? 'tower' : 'house';
+            if (tested.has(kind)) continue;
+            tested.add(kind);
+            const { x, z, top } = ladderLayout(l), y = top / 2;
+            const a = g.actors[0];
+            Object.assign(a, { x: l.x, y, z, rungs: l, climbing: true, shield: 60, vy: 0,
+                landingAt: l, crossing: { ladder: l, level: top }, perch: { lift: l } });
+            breach(g, x, y, z);
+            assert.ok(l.gaps && !w.access.includes(l) && !w.ladders.includes(l));
+            assert.ok(!a.rungs && !a.climbing && !a.crossing && !a.perch && !a.landingAt);
+            assert.ok(snapshot(g).lostLadders.includes(l.tag));
+            a.crossing = { ladder: l, level: top }; // A queued order from the previous tick.
+            move(g, a, 0, 0, 1 / 30, 1);
+            assert.ok(!a.climbing && !a.crossing && a.y < y);
+            const replay = makeWorld(index);
+            for (const c of w.cuts) applyCut(replay, c);
+            assert.ok(replay.rungSets.find(r => r.tag === l.tag).gaps);
+        }
+    }
+    assert.deepEqual(tested, new Set(['bridge', 'tower', 'house']));
+}
+
 function groundAndRungs() {
     const g = match(), w = g.world, l = w.structures[0].roof;
     const x = -42.02, z = 0.03;
@@ -470,6 +500,18 @@ function fallingTree() {
     const g = match(), w = g.world, a = w.trees[0];
     const hit = { box: a, distance: 1, range: 1, axis: 0 };
     const contact = { tx: a.x0, ty: 1, tz: a.z };
+    for (const kind of ['launcher', 'mortar']) {
+        const one = match(), t = one.world.trees[0];
+        blast(one, { owner: 0, team: 0, kind, x: t.x0 - 0.02, y: 1.2, z: t.z });
+        assert.ok(t.gone && t.fall, kind + ' did not fell the tree');
+    }
+    for (let i = 0; i < 9; i++) {
+        impactCover(g, hit, { ...contact }, 1, 0, 0, i % 2 ? 80 : 16, g.actors[0]);
+        advance(g, 1);
+        assert.ok(!a.gone && !a.fall && !w.cuts.some(c => c[7] === TREE));
+    }
+    assert.equal(a.trunkHits, 9);
+    assert.ok(!w.trees[1].trunkHits);
     impactCover(g, hit, contact, 1, 0, 0, 16, g.actors[0]);
     assert.ok(a.gone && a.fall && g.events.some(e => e.type === 'timber'));
     assert.equal(w.cuts.filter(c => c[7] === TREE).length, 1);
@@ -698,6 +740,36 @@ function flightAndSound() {
     assert.deepEqual(sounds, ['strain', 'timber', 'fall', 'glass', 'rubble', 'impact', 'rubble', 'branches']);
 }
 
+function wallFittings() {
+    const w = makeWorld(0), scene = new Scene(), mat = new MeshLambertMaterial(), light = new MeshBasicMaterial();
+    const mounts = new Map(), carving = excavation(w, Batch, scene, mat);
+    w.carving = { ...carving, register(mesh, boxes) {
+        carving.register(mesh, boxes);
+        boxes.forEach((b, i) => {
+            if (!b.mount) return;
+            if (!mounts.has(b.mount)) mounts.set(b.mount, []);
+            mounts.get(b.mount).push(() => mesh.geometry.index.array[i * 36 + 1] !== 0);
+        });
+    } };
+    town(w, scene, mat, light);
+    const racks = [...mounts].filter(([p, parts]) => p[1] === 1.938 && parts.length > 20);
+    const support = ([x, y, z]) => w.walls.find(a => x > a.x0 && x < a.x1 && z > a.z0 && z < a.z1 &&
+        y > a.y && y < a.y + a.h);
+    const [pin, coat] = racks.find(([p]) => support(p).kind === 'panel');
+    const [second, neighbor] = racks.find(([p]) => support(p).kind === 'panel' && support(p) !== support(pin));
+    assert.ok(coat.every(visible => visible()) && neighbor.every(visible => visible()));
+    syncBreaks(w, [support(pin).id]);
+    assert.ok(!coat.some(visible => visible()), 'coat survived a broken panel without cuts');
+    assert.ok(neighbor.every(visible => visible()), 'unrelated coat was removed');
+    const [x, y, z] = second;
+    // Remove just the mounting point behind the rack, clear of the fabric.
+    carving.sync([[x - 0.03, y - 0.03, z - 0.03, x + 0.03, y + 0.03, z + 0.03, support(second).serial, 2]]);
+    assert.ok(!neighbor.some(visible => visible()), 'coat survived a severed attachment');
+    scene.traverse(m => m.geometry?.dispose());
+    mat.dispose();
+    light.dispose();
+}
+
 function groundedRubble() {
     const w = makeWorld(0), scene = new Scene();
     const log = [[-1.1, 0, -0.85, 1.1, 1.2, 0.85, -1, RUBBLE]];
@@ -727,6 +799,7 @@ function groundedRubble() {
 
 export function checkCollapse() {
     groundedRubble();
+    wallFittings();
     gantries();
     fallingDamage();
     throughCeiling();
@@ -735,6 +808,7 @@ export function checkCollapse() {
     flightAndSound();
     blastedWindow();
     brokenAccess();
+    severedShafts();
     groundAndRungs();
     support();
     cover();

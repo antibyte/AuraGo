@@ -121,13 +121,13 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
         // Brass rungs, an amber header at each landing and continuous handrails.
         const ladder = ladderLayout(lift);
         for (const k of [-1, 1]) {
-            B(ladder.x, (top + 1) / 2, lift.z + k * ladder.rail, 0.105, top + 1, 0.106, dark);
-            for (let h = 0.3; h < top + 0.6; h += 1.24) B(lift.x + 0.56, h, lift.z + k * 0.48, 0.23, 0.09, 0.13, brass);
+            B(ladder.x, (top + 1) / 2, lift.z + k * ladder.rail, 0.105, top + 1, 0.106, dark, 1, lift.tag);
+            for (let h = 0.3; h < top + 0.6; h += 1.24) B(lift.x + 0.56, h, lift.z + k * 0.48, 0.23, 0.09, 0.13, brass, 1, lift.tag);
         }
         for (let i = 0; i < ladder.count; i++)
-            B(ladder.x, ladder.first + i * ladder.pitch, lift.z, 0.105, 0.072, 1, brass);
+            B(ladder.x, ladder.first + i * ladder.pitch, lift.z, 0.105, 0.072, 1, brass, 1, lift.tag);
         for (const h of [0, ...levels]) {
-            L(lift.x + 0.464, h + 0.83, lift.z, 0.12, 0.064, 0.88, 0xffcb71);
+            L(lift.x + 0.464, h + 0.83, lift.z, 0.12, 0.064, 0.88, 0xffcb71, 1, lift.tag);
             if (!tower) {
                 B(x, h + 2.94, z, 0.75, 0.115, 0.48, dark);
                 L(x, h + 2.855, z, 0.54, 0.106, 0.29, 0xffcf81);

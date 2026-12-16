@@ -2,11 +2,11 @@ import { wakeVoxels, fractureTick } from './voxel-failure.js';
 import { failedCourse, punchedFloor } from './storeys.js';
 import { detached, stability } from './stability.js';
 import { startFall, fallingContacts } from './falling-blocks.js';
-import { fell, logPieces } from './timber.js';
+import { logPieces } from './timber.js';
 import { ignite } from './heat.js';
-import { applyCut, bounds, FALL, FRAME, FRACTURE, TREE, RUBBLE, solidEntry, windowBay, windowRows } from './erosion.js';
+import { applyCut, bounds, FALL, FRAME, FRACTURE, TREE, LADDER, RUBBLE, solidEntry, windowBay, windowRows } from './erosion.js';
 import { damagedFront } from './ruins.js';
-import { damageLadders } from './ladder-damage.js';
+import { damageLadders, removeLadder } from './ladder-damage.js';
 import { event } from './rules.js';
 import { clear, floorAt, rebuild } from './world.js';
 
@@ -365,9 +365,8 @@ function checkExits(g, frame) {
         if (levels.length === l.levels.length) continue;
         if (levels.length) l.levels = levels;
         else {
-            l.gaps = [[0, frame.height]];
-            w.access = w.access.filter(a => a !== l);
-            w.ladders = w.ladders.filter(a => a !== l);
+            removeLadder(g, l);
+            continue;
         }
         for (const a of g.actors) {
             if (a.perch?.lift === l && !levels.includes(a.perch.y)) a.perch = null;
@@ -397,9 +396,8 @@ export function structureTick(g) {
         const touched = new Map(), frames = new Set();
         for (; w.checkedCuts < w.cuts.length; w.checkedCuts++) {
             const c = w.cuts[w.checkedCuts], a = w.walls[c[6]];
-            if (c[7] === TREE) changed = true;
+            if (c[7] === TREE || c[7] === LADDER) changed = true;
             if (c[7] > 2 && c[7] !== FALL) continue;
-            if (a?.kind === 'tree' && !a.gone) fell(g, a, a.x - (c[0] + c[3]) / 2, a.z - (c[2] + c[5]) / 2);
             if (a?.member !== undefined && (c[7] === 2 || c[7] === FALL || a.frame !== undefined))
                 frames.add(w.frames[a.member]);
             if (c[7] === FALL || a?.bearing === undefined || a.failed || a.gone) continue;

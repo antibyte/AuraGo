@@ -1,5 +1,6 @@
 import { bores, east, west, perimeter, vessels } from './frostpass.js';
 import { passages } from './passages.js';
+import { liftTag } from './rungs.js';
 import { facadeLadder, terrainFor } from './landscape.js';
 import { groundMap } from './verges.js';
 import { sites, spawns, arena } from './maps.js';
@@ -78,7 +79,8 @@ export function mapView(canvas, index, s, heading = false, skirmish = arena(s?.m
             ctx.fillRect(x - 0.53, z - 4.1, 1.06, 7.6);
             ctx.fillRect(x - 2.43, z - 2.1, 4.86, 1.08);
         }
-        if (terrain.homes.includes(i) || i === site.cathedral) ladder(x + width / 2 - 1.09, z + depth / 2 - 1.09);
+        if ((terrain.homes.includes(i) || i === site.cathedral) && !s?.lostLadders?.includes(liftTag(site, i)))
+            ladder(x + width / 2 - 1.09, z + depth / 2 - 1.09);
         if (terrain.homes.includes(i)) {
             const l = facadeLadder(index, site, i);
             if (!s?.lostLadders?.includes(l.tag)) ladder(l.x, l.z);
@@ -92,7 +94,7 @@ export function mapView(canvas, index, s, heading = false, skirmish = arena(s?.m
         for (let i = -1; i < 2; i++) ctx.fillRect(x - 1, z + i - 0.14, 2, 0.28);
     }
     for (const [i, [x, z]] of terrain.towers.entries())
-        if (!s?.lostFrames?.includes(site.blocks.length + i)) ladder(x, z);
+        if (!s?.lostLadders?.includes(liftTag(site, site.blocks.length + i))) ladder(x, z);
     ctx.fillStyle = heading ? '#999e8c' : '#756444';
     for (const [i, [x, z]] of site.cover.entries()) if (!s?.broken?.includes(i)) ctx.fillRect(x - 1, z - 0.8, 2, 1.6);
     for (const m of s?.devices || []) {

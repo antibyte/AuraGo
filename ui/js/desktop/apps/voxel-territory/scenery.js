@@ -92,7 +92,7 @@ export class Batch {
         this.cells = new Map();
         this.palette = new Map();
     }
-    box(x, y, z, w, h, d, color, shade = 1, solidId) {
+    box(x, y, z, w, h, d, color, shade = 1, solidId, mount) {
         this.field?.matter(x, y, z, w, h, d, color, shade);
         const id = (Math.floor(x / 20) + 50) * 128 + Math.floor(z / 20);
         let b = this.cells.get(id);
@@ -110,6 +110,7 @@ export class Batch {
         if (this.carving) {
             const box = [x - s[0], y - s[1], z - s[2], x + s[0], y + s[1], z + s[2], color, shade];
             if (solidId !== undefined) box.push(solidId);
+            if (mount) box.mount = mount;
             if (this.decor) box[9] = true;
             if (this.frame) box.frame = this.frame;
             if (this.cable) box.cable = this.cable;
@@ -445,8 +446,8 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
     for (const l of w.ladders) {
         land.frame = w.frames.find(f => f.access.includes(l));
         const { x, top, rail, first, count, pitch } = ladderLayout(l);
-        for (const s of [-1, 1]) B(x, (top + 1) / 2, l.z + s * rail, 0.11, top + 1, 0.09, iron);
-        for (let i = 0; i < count; i++) B(x, first + i * pitch, l.z, 0.15, 0.085, 0.95, brass);
+        for (const s of [-1, 1]) B(x, (top + 1) / 2, l.z + s * rail, 0.11, top + 1, 0.09, iron, 1, l.tag);
+        for (let i = 0; i < count; i++) B(x, first + i * pitch, l.z, 0.15, 0.085, 0.95, brass, 1, l.tag);
     }
     land.frame = null;
     const tree = (x, z, scale, foliage = B, height, section) => {

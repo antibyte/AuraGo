@@ -88,9 +88,11 @@ function damageAndRepair() {
     assert.equal(o.service, 0);
     p.role = 2;
     advance(g, 190, { use: true });
+    assert.equal(snapshot(g).actors[p.id].work?.kind, 'repair');
     const done = o.service;
     assert.ok(done > 0 && done < 1 && o.broken);
     advance(g, 60);
+    assert.equal(snapshot(g).actors[p.id].work, null);
     assert.equal(o.service, done);
     assert.equal(o.x, stop);
     advance(g, 760, { slot: 5, shoot: true });

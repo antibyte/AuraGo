@@ -467,6 +467,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         resize(level, scale);
         const reset =
             (world?.cuts.length > 0 && (menu || s.cuts?.length < world.cuts.length)) ||
+            (world?.broken.length > 0 && (menu || s.broken?.length < world.broken.length)) ||
             (!menu && world?.leg !== undefined && s.leg !== world.leg);
         load(s.index, level === ULTRA || (!!gpu && level === 2), reset);
         world.leg = s.leg;

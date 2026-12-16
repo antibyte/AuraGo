@@ -15,6 +15,6 @@ are CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/).
 - splash — 6 Short Water Splashes by ezwa, edited by qubodup.
   https://opengameart.org/content/6-short-water-splashes
 
-The remaining 41 effects and location recordings were generated for this
+The remaining 45 effects and location recordings were generated for this
 game with ElevenLabs Text to Sound v3. Outdoor and underground soundscapes
 are stereo loops. The game positions mono effects around the listener.

@@ -1280,7 +1280,38 @@ async function sound() {
         world.site.water = 1;
         const hit = await hear([{ ...shot(1), hit: true, tx: 1, ty: 0, tz: 2 }]);
         assert.deepEqual(hit.map(label), ['foley/shot2.ogg', 'foley/shot-hit.ogg', 'foley/crack.ogg', 'foley/splash.ogg']);
+        assert.ok(hit[1].next.next.gain.value <= 0.2);
         delete world.site.water;
+        const helmet = await hear([{ ...shot(1), hit: true, helmetHit: true }]);
+        assert.deepEqual(helmet.map(label), ['foley/shot2.ogg', 'foley/helmet.ogg']);
+        assert.ok(helmet[1].next.next.gain.value < 0.3);
+        for (const role of [0, 1, 2]) {
+            actors[0].role = role;
+            const reports = await hear([3, 10, 50].map(z => ({ ...shot(0), z })));
+            const [close, mid, far] = reports.map(n => n.next.next.gain.value);
+            assert.ok(close > 0.5 && close > mid && mid > far * 2);
+            assert.ok(Math.abs(far - 0.6 / 9.5) < 1e-6);
+        }
+        const engineer = actors[0];
+        Object.assign(engineer, { role: 2, hp: 100, life: 4, y: 0, z: 2, work: { kind: 'repair', left: 3 } });
+        const tools = await hear([]);
+        assert.deepEqual(tools.map(label), ['foley/ratchet.ogg', 'foley/handsaw.ogg', 'foley/hammer.ogg']);
+        assert.ok(tools.every(n => n.loop && n.at === tools[0].at && n.next.gain.value <= 0.12));
+        const level = tools[0].next.next.gain, loud = level.target;
+        engineer.z = 9;
+        assert.deepEqual(await hear([]), []);
+        assert.ok(level.target > 0 && level.target < loud / 3);
+        engineer.work = null;
+        await hear([]);
+        assert.ok(tools.every(n => n.stopped) && level.target === 0);
+        engineer.work = { kind: 'repair', left: 4 };
+        const beforeStop = played.length;
+        audio.consume([], scene, world);
+        engineer.hp = 0;
+        await hear([]);
+        assert.equal(played.length, beforeStop, 'late decode started an interrupted repair');
+        delete engineer.work;
+        Object.assign(engineer, { role: 0, z: 0 });
         const boomAt = (code, x) => ({ type: 'blast', code, x, y: 0, z: 0 });
         const nearBlast = layers(blast).filter(([id]) => !id.includes('metal'));
         for (const code of ['grenade', 'mine', 'mortar', 'bomb', 'support'])
@@ -1289,6 +1320,15 @@ async function sound() {
         const out = await hear(['launcher', 'mortar', 'tank'].map(code =>
             ({ type: 'launch', code, id: 1, x: 0, y: 0, z: 0 })));
         assert.deepEqual(layers(out), [0.73, 0.51, 0.73].map(rate => ['foley/shot2.ogg', 0, rate]));
+        // Saturate the explosion pool, then deliver a close fracture and landing.
+        const busy = await hear([...Array.from({ length: 10 }, () => boomAt('bomb', 4)),
+            { type: 'spall', x: 2, z: 1, duration: 0.4 },
+            { type: 'collapse', x: 3, z: 2, duration: 0.9, panes: [] },
+            { type: 'settle', x: 3, z: 2 }]);
+        for (const name of ['stone2', 'fall', 'rubble', 'impact'])
+            assert.ok(busy.some(n => label(n) === 'foley/' + name + '.ogg'), 'silent collapse ' + name);
+        audio.start(0);
+        await new Promise(resolve => setImmediate(resolve));
         world.tunnel = true;
         const frame = { actors, player: 1, index: 0 };
         actors[1].y = -4.8;

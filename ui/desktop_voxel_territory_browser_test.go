@@ -262,6 +262,8 @@ await start();window.loaded=true;
             const {audio}=await(await fetch('/js/vendor/voxel-territory/manifest.json')).json();
             const files=Object.keys(audio);
             const beds=new Set('sea wind ridge rain works rail frost crypt passage'.split(' ').map(id=>'foley/'+id+'.ogg'));
+            const tools=['ratchet','handsaw','hammer'].map(id=>'foley/'+id+'.ogg');
+            if(!audio['foley/helmet.ogg']||!tools.every(path=>audio[path]))throw Error('missing repair or helmet audio');
             const endings=['music/dawn.ogg','music/iron.ogg'];
             if(!endings.every(path=>audio[path])||audio[endings[0]].sha256===audio[endings[1]].sha256)
                 throw Error('missing distinct victory cues');
@@ -282,6 +284,9 @@ await start();window.loaded=true;
                     const samples=clip.getChannelData(ch);
                     if(!samples.every(v=>Number.isFinite(v)&&Math.abs(v)<1)||!samples.some(v=>Math.abs(v)>.035))
                         throw Error('silent or clipped channel '+path);
+                    if(tools.includes(path)&&(clip.duration<4||Math.abs(samples[0]-samples.at(-1))>.065))
+                        throw Error('broken repair loop '+path);
+                    if(path==='foley/helmet.ogg'&&clip.duration>.25)throw Error('long helmet cue');
                     if(beds.has(path)&&(clip.duration<15||Math.abs(samples[0]-samples.at(-1))>.065))
                         throw Error('broken ambience seam '+path);
                     if(endings.includes(path)&&(Math.abs(clip.duration-15)>.02||
@@ -291,8 +296,8 @@ await start();window.loaded=true;
             }
             return files.length;
         }`).Int()
-		if decoded != 186 {
-			t.Fatalf("expected 186 audio clips, got %d", decoded)
+		if decoded != 190 {
+			t.Fatalf("expected 190 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}

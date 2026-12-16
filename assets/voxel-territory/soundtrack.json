@@ -2137,5 +2137,48 @@
     "duration_seconds": 16.0,
     "channels": 1,
     "peak_4x": 0.78105
+  },
+  "foley/ratchet": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "h5jt0B59i0To4RMznyM4",
+    "prompt": "Socket ratchet wrench working in short uneven strokes, crisp rapid mechanical click trains with quiet pauses, dry close mic.",
+    "loop": true,
+    "master_sha256": "2a4d7adc478cad47355922cce12b4b1bd110ae635b2176b5458c941933e1f743",
+    "sha256": "40c1ed940dd0c81e04cf1512f95e2b983875129fad3ed31e4b0ffe960a3832cb",
+    "duration_seconds": 4.69,
+    "channels": 1,
+    "peak_4x": 0.82479
+  },
+  "foley/handsaw": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "y5bDCQ79f7s6dX8cUKA6",
+    "prompt": "Hand saw cutting dry pine, soft grainy push and pull rasp at a steady working pace, isolated dry foley.",
+    "loop": true,
+    "master_sha256": "4ff64674d227c9553d855de469c71f028c58a8f6e7be616be0d27839314b55cb",
+    "sha256": "bd07e63ab87fdcc50b9607d595f42de9161e36f0bb330b316a61e5dfe9daf2ab",
+    "duration_seconds": 4.69,
+    "channels": 1,
+    "peak_4x": 0.7486
+  },
+  "foley/hammer": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "KMpBSowKJMpAGHilU8yu",
+    "prompt": "Small carpenter hammer driving nails into solid wood, pairs of dull woody knocks with brief pauses between, dry close recording.",
+    "loop": true,
+    "master_sha256": "7465789d02e7eb0178a43043c6eb917ed17a0332a684a006c1cfbf6dc230e28b",
+    "sha256": "6039ad861982b6e59932c1107720794997aa8b8ba7b9592b35460f0e11e4ce54",
+    "duration_seconds": 4.69,
+    "channels": 1,
+    "peak_4x": 0.83864
+  },
+  "foley/helmet": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "4Xf1KfEsGTGH2nYohKH9",
+    "prompt": "Single sharp tap on a hollow steel helmet, short metallic clink damped immediately by its fabric liner, dry close mic.",
+    "master_sha256": "53a9f13d576f7f94eeace172f75f50b495998aa4d1e11557fd401e1f590bf157",
+    "sha256": "3abaa5727ac8752ac163be1ba755ef5f6276106d50a23170728fd26ee60ec32b",
+    "duration_seconds": 0.19,
+    "channels": 1,
+    "peak_4x": 0.81078
   }
 }

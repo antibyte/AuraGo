@@ -61,7 +61,6 @@ const brick = new Set(['pillar', 'support', 'rail', 'trim', 'wall', 'arch', 'sil
 const structure = new Set(['wall', 'arch', 'sill', 'upperWall', 'lowerWall', 'furniture', 'landing', 'loft', 'roof', 'rail', 'pillar']);
 const chip = new Set([
     ...brick,
-    'tree',
     'crate',
     'prop',
     'vehicle',
@@ -167,9 +166,10 @@ export function applyCut(w, c, released) {
         for (const slab of w.tunnel?.slabs || [])
             if (slab.lining.sign < 0 && overlaps(bounds(slab), c)) indexHole(slab, c);
     } else if (c[7] === LADDER) {
-        const ladder = w.structures.find(s => s.roof?.tag === c[6]).roof;
+        const ladder = w.rungSets.find(l => l.tag === c[6]);
         (ladder.gaps ??= []).push([c[1], c[4]]);
         w.access = w.access.filter(l => l !== ladder);
+        if (ladder.deck) w.ladders = w.ladders.filter(l => l !== ladder);
     } else if (c[7] === RUBBLE) {
         // Append in log order so subsequent hits address the same solid after a view rebuild.
         const [x, y, z, right, top, far] = c;

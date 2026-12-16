@@ -15,7 +15,7 @@ Maintain offline source material and reproducible preparation for the original g
   front pages in German and French. Keep the 2 × 2 order of the 768 × 512 px
   sheets when encoding `newspapers.webp` with the same settings as the posters.
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
-- `masters/` contains the 178 selected ElevenLabs MP3 deliveries. `soundtrack.json`
+- `masters/` contains the 182 selected ElevenLabs MP3 deliveries. `soundtrack.json`
   records prompts, models, generation and voice IDs, source and encoded hashes,
   channel counts, peaks and exact durations. `master.py` prepares the local Ogg pack.
 - `foley/sources.json` and `foley/source/` supply the eight original CC0 effects
@@ -45,6 +45,8 @@ original filename and suffixes `-2`, `-3` and `-4`. Apply the 435–2680 Hz
 handset filter and microphone saturation only to radio. The runtime adds
 switch clicks and a stronger burst of static around each line. Keep the two
 additional screams and two whimpers in the same level range as other pain takes.
+Keep ratchet, handsaw and hammer as synchronized mono loops. Trim the
+helmet transient to 190 ms with its release intact.
 Keep six mono `far-*` takes at a target of −21 LUFS with distance filtering
 and longer fades for aircraft. Preserve the eight original 48 kHz mono effects and their encoded hashes.
 Check rapid fire, nearby and distant blasts and indoor returns in the game mixer.

@@ -18,7 +18,7 @@ DEST = HERE.parents[1] / "ui/3d/voxel-territory"
 CATALOG = HERE / "soundtrack.json"
 RATE = 44100
 BOOTS = ("stone", "wood", "sand", "snow")
-PERCUSSIVE = ("glass", "whip", "impact", "smash", "hit", "switch", "metal", "click", *BOOTS)
+PERCUSSIVE = ("glass", "whip", "impact", "smash", "hit", "switch", "metal", "click", "helmet", *BOOTS)
 
 
 def filter_band(x, frequency, mode, order=2):
@@ -106,7 +106,7 @@ def master(path, clips):
         return original_effect(take)
     x = read_master(path, clips)
     music, speech = area == "music", area in ("radio", "pain")
-    stereo = music or (take.get("loop") and name not in ("static", "fire", "motor", "prop"))
+    stereo = music or (take.get("loop") and name not in ("static", "fire", "motor", "prop", "ratchet", "handsaw", "hammer"))
     if not stereo:
         x = x.mean(axis=1)
     elif x.shape[1] == 1:
@@ -120,6 +120,8 @@ def master(path, clips):
     if not take.get("loop") and not music:
         if speech or name.startswith(PERCUSSIVE):
             x = trim(x, speech)
+        if name == "helmet":
+            x = x[:round(RATE * 0.19)]
         if area == "radio":
             if path == "radio/de-medic-4":
                 # Restore the missing initial S of "Sanitäter" from the same

@@ -1,4 +1,4 @@
-import { mechanicalBuffer, mechanicalCues } from './mechanical.js';
+import { mechanicalBuffer, mechanicalCues, repairTools } from './mechanical.js';
 import { maxActors } from './maps.js';
 import { distantLayers } from './horizon.js';
 import { ambience } from './ambience.js';
@@ -34,6 +34,7 @@ export function createAudio(asset, options) {
         effects,
         radio,
         wounded,
+        tools,
         below = false,
         selected = '',
         generation = 0,
@@ -43,11 +44,10 @@ export function createAudio(asset, options) {
     const mechanics = mechanicalCues();
     const chooseRadio = radioRotation();
     const steps = new Uint32Array(maxActors);
-    const cache = new Map(),
-        active = new Set(),
-        personal = new Set(),
-        impacts = new Set(),
-        score = new Set();
+    const cache = new Map();
+    const pool = (limit) => Object.assign(new Set(), { limit });
+    const active = pool(40), personal = pool(16), feedback = pool(10), nearby = pool(24);
+    const impacts = pool(26), masonry = pool(20), chips = pool(4), score = pool(4);
     function unlock() {
         if (dead || !window.AudioContext) return;
         if (!context) {
@@ -55,6 +55,7 @@ export function createAudio(asset, options) {
             bus = context.createGain();
             effects = context.createGain();
             effects.connect(bus);
+            tools = repairTools(context, effects, buffer);
             beds = ambience(context, effects, buffer);
             horizon = distantLayers(context, effects, buffer);
             radio = receiver(context, bus, effects, buffer);
@@ -91,6 +92,7 @@ export function createAudio(asset, options) {
         if (!bus) return;
         if (!options.volume) {
             mechanics.reset();
+            tools?.stop();
             wounded.reset();
             horizon.clear();
             radio.clear();
@@ -126,11 +128,11 @@ export function createAudio(asset, options) {
         return cache.get(path);
     }
     const cancel = new AbortController();
-    async function play(path, amount, pan = 0, repeat = false, delay = 0, rate = 1, room = false, own = false, heavy = false) {
+    async function play(path, amount, pan = 0, repeat = false, delay = 0, rate = 1, room = false, own = false, channel = active) {
         // Keep priority for local feedback, distant reports, impacts and the
         // score even when 32 actors produce events in the same worker tick.
-        const voices = repeat || path.startsWith('music/') ? score : own ? personal : heavy ? impacts : active;
-        const limit = own ? 16 : heavy ? 26 : 40;
+        const voices = repeat || path.startsWith('music/') ? score : own ? personal : channel;
+        const limit = voices.limit;
         if (!context || dead || !options.volume || voices.size >= limit) return;
         const id = generation,
             data = await buffer(path);
@@ -180,11 +182,12 @@ export function createAudio(asset, options) {
     }
     function stopAll(fade = false) {
         mechanics.reset();
+        tools?.stop();
         wounded?.reset();
         radio?.clear();
         beds?.clear();
         horizon?.clear();
-        for (const voices of [active, personal, impacts, score]) {
+        for (const voices of [active, personal, feedback, nearby, impacts, masonry, chips, score]) {
             for (const source of voices) {
                 if (fade && source === loop && titleLevel) {
                     const now = context.currentTime;
@@ -218,7 +221,7 @@ export function createAudio(asset, options) {
         if (!context || !options.volume) return;
         if (index === 6) for (const clip of ['pain/11', 'pain/12', 'foley/impact']) buffer(clip);
         for (const path of originalFoley) buffer(path);
-        for (const id of ['hit', 'static', 'switch']) buffer('foley/' + id);
+        for (const id of ['hit', 'helmet', 'static', 'switch', 'fall', 'rubble', 'impact']) buffer('foley/' + id);
         for (const id of ['tick', 'tock', 'release', 'seat', 'slide']) buffer('mechanical/' + id);
         for (const lang of ['en', 'de']) for (const clip of radioClips(lang + '-start')) buffer('radio/' + clip);
     }
@@ -226,6 +229,7 @@ export function createAudio(asset, options) {
         if (leg !== s.leg) {
             leg = s.leg;
             mechanics.reset();
+            tools?.stop();
             radioUntil = 0;
             radio?.clear();
         }
@@ -239,6 +243,7 @@ export function createAudio(asset, options) {
             }
             beds.update(s, p, world, inside, play);
             mechanics.update(s, p, play);
+            tools.update(s, p, world.tunnel);
         }
         const indoor =
             inside || world.site.blocks.some(([x, z, w, d]) => Math.abs(p.x - x) < w / 2 && Math.abs(p.z - z) < d / 2);
@@ -270,17 +275,17 @@ export function createAudio(asset, options) {
                     blast ? 0.48 : e.code === 'mortar' ? 0.51 : 0.73,
                     true,
                     own,
-                    blast,
+                    blast ? impacts : dist < 12 ? nearby : active,
                 );
                 if (blast) {
                     if (e.code === 'fuel' && dist < 30)
-                        play('foley/blast-metal', gain * 0.55, pan, false, 0.19, 0.61, indoor, false, true);
-                    play('foley/blast-stone', gain * 0.83, pan, false, 0.079, 0.69, true, false, true);
-                    if (dist < 24) play('foley/shot1', Math.min(0.72, gain * 1.25), pan, false, 0.046, 0.33, true, false, true);
+                        play('foley/blast-metal', gain * 0.55, pan, false, 0.19, 0.61, indoor, false, impacts);
+                    play('foley/blast-stone', gain * 0.83, pan, false, 0.079, 0.69, true, false, impacts);
+                    if (dist < 24) play('foley/shot1', Math.min(0.72, gain * 1.25), pan, false, 0.046, 0.33, true, false, impacts);
                 }
-            } else if (e.type === 'strain' || e.type === 'timber' || e.type === 'collapse' || e.type === 'settle') {
+            } else if (e.type === 'strain' || e.type === 'timber' || e.type === 'collapse' || e.type === 'settle' || e.type === 'spall') {
                 structureSound(e, dist, (id, level, delay, rate) =>
-                    play('foley/' + id, gain * level, pan, false, delay, rate, indoor, false, true));
+                    play('foley/' + id, gain * level, pan, false, delay, rate, indoor, false, e.type === 'spall' ? chips : masonry));
             } else if (e.type === 'glass') {
                 let nearest = 28, side = 0;
                 for (const { tx, ty, tz } of e.panes) {
@@ -295,10 +300,10 @@ export function createAudio(asset, options) {
                 const level = e.stage === 4 ? 0.64 : 0.42;
                 play('foley/smash', gain * level, pan, false, 0, rate, indoor);
             } else if (e.type === 'overrun' && dist < 24 && s.time - e.time < 0.5) {
-                play('foley/impact', gain * 0.32, pan, false, 0, 0.74, indoor, false, true);
+                play('foley/impact', gain * 0.32, pan, false, 0, 0.74, indoor, false, impacts);
                 if (e.alive) {
                     const clip = (e.id + Math.round(e.time * 20)) % 2 ? 'pain/11' : 'pain/12';
-                    play(clip, gain * 0.64, pan, false, 0, 1, indoor, false, true);
+                    play(clip, gain * 0.64, pan, false, 0, 1, indoor, false, impacts);
                 }
             } else if (e.type === 'land' && dist < 12) {
                 play('foley/stone2', gain * 0.61, pan, false, 0, 0.68, indoor);
@@ -311,17 +316,24 @@ export function createAudio(asset, options) {
             } else if (e.type === 'shot' && dist < 53) {
                 const own = e.id === s.player;
                 const clip = s.actors[e.id].role % 3;
+                // The raw reports differ by almost 9 LU. Match their attacks
+                // nearby, then return to the original distant rolloff.
+                const near = Math.max(0, 1 - (dist / 22) ** 2) ** 2;
+                const report = Math.max(gain * 0.6, (acrossFloor ? 0.16 : 1) *
+                    Math.max(0.64, closeGain[clip] * 0.49) * near / Math.hypot(1, dist / 8));
                 play(
                     'foley/shot' + (1 + clip),
-                    own ? closeGain[clip] : gain * 0.6,
+                    own ? closeGain[clip] : report,
                     own ? 0 : pan,
                     false,
                     0,
                     0.98 + (e.id % 5) * 0.011,
                     indoor,
                     own,
+                    dist < 12 && !acrossFloor ? nearby : active,
                 );
-                if (e.hit && e.id === p.id) play('foley/shot-hit', 0.42);
+                if (e.hit && own) play(e.helmetHit ? 'foley/helmet' : 'foley/shot-hit',
+                    e.helmetHit ? 0.26 : 0.17, 0, false, 0, 1, false, false, feedback);
                 if (Math.hypot(e.tx - p.x, e.tz - p.z) < 4) play('foley/crack', 0.29, -pan);
                 if (world.site.water && e.tz >= world.site.water && e.ty < 0.5) play('foley/splash', 0.18, pan);
             } else if (e.type === 'foot' && dist < 10) {

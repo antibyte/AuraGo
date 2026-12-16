@@ -98,3 +98,57 @@ export function mechanicalCues() {
     }
     return { reset, update };
 }
+
+// Only the active engineer owns this loop. Start the three layers on the
+// same audio sample, including after a cold decode, and move them together.
+export function repairTools(context, output, buffer) {
+    const layers = [['ratchet', 0.115], ['handsaw', 0.074], ['hammer', 0.082]];
+    let job;
+    function stop() {
+        if (!job) return;
+        const now = context.currentTime;
+        job.gain.setTargetAtTime(0, now, 0.014);
+        for (const source of job.sources) source.stop(now + 0.07);
+        job = null;
+    }
+    function start(worker) {
+        const gain = context.createGain(), pan = context.createStereoPanner();
+        gain.connect(pan).connect(output);
+        gain.gain.value = 0;
+        const task = { id: worker.id, life: worker.life, sources: [], gain: gain.gain, pan: pan.pan };
+        Promise.all(layers.map(([name]) => buffer('foley/' + name))).then(clips => {
+            if (job !== task) return;
+            const at = context.currentTime + 0.012;
+            for (const [i, clip] of clips.entries()) {
+                if (!clip) continue;
+                const source = context.createBufferSource(), level = context.createGain();
+                level.gain.value = layers[i][1];
+                source.connect(level).connect(gain);
+                source.loop = true;
+                source.buffer = clip;
+                source.onended = () => source.disconnect();
+                source.start(at);
+                task.sources.push(source);
+            }
+        });
+        return task;
+    }
+    function update(s, ear, tunnel) {
+        const a = s.actors.find(a => a.hp && a.role === 2 && a.work?.kind === 'repair' && a.work.left > 0);
+        if (!a) return stop();
+        const dx = a.x - ear.x, dz = a.z - ear.z;
+        const d = Math.hypot(dx, (a.y ?? 0) - (ear.y ?? 0), dz);
+        if (d >= 13) return stop();
+        if (job?.id !== a.id || job.life !== a.life) {
+            stop();
+            job = start(a);
+        }
+        const level = (tunnel && (a.y < -1) !== (ear.y < -1) ? 0.14 : 1) * (1 - d / 13) ** 1.5;
+        const pan = (dz * Math.cos(ear.yaw) - dx * Math.sin(ear.yaw)) / (d + 0.5);
+        if (job.level === undefined || Math.abs(level - job.level) > 0.002)
+            job.gain.setTargetAtTime(job.level = level, context.currentTime, 0.034);
+        if (job.side === undefined || Math.abs(pan - job.side) > 0.006)
+            job.pan.setTargetAtTime(job.side = pan, context.currentTime, 0.05);
+    }
+    return { update, stop };
+}

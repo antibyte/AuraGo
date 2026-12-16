@@ -9,7 +9,7 @@ import { looseTrim } from './trim-support.js';
 // This also updates shadow casters. No render-target mask is needed.
 export function excavation(world, Batch, scene, material) {
     const cracks = new Map(), piles = new Map(), disturbed = new Map();
-    const members = new Map(), wires = new Map(), inspect = new Map();
+    const members = new Map(), wires = new Map(), inspect = new Map(), mounts = new Map();
     function attach(map, key, entry) {
         if (!map.has(key)) map.set(key, []);
         map.get(key).push(entry);
@@ -33,6 +33,7 @@ export function excavation(world, Batch, scene, material) {
             }
             const entry = { box, group, i };
             if (box.frame) attach(members, box.frame, entry);
+            if (box.mount) attach(mounts, box.mount, entry);
             const pile = world.walls[box[8]];
             if (pile?.kind === 'rubble' && !pile.timber) attach(piles, pile.serial, entry);
             if (box.cable) attach(wires, box.cable, entry);
@@ -88,6 +89,17 @@ export function excavation(world, Batch, scene, material) {
                 const [x, y, z] = world.lights[i];
                 if (y >= cut[1] && y <= cut[4] && x >= cut[0] && x <= cut[3] && z >= cut[2] && z <= cut[5])
                     world.lights.splice(i, 1);
+            }
+        }
+        // A cut may end at the wall face without touching the projecting
+        // geometry. Drop the whole fitting when its actual pin is gone.
+        if (cut[7] === 2 || cut[7] === FALL || cut[7] === 0) {
+            for (const [at, entries] of mounts) {
+                if (course && entries[0].box.frame !== course) continue;
+                if (at[0] < cut[0] || at[0] > cut[3] || at[1] < cut[1] || at[1] > cut[4] ||
+                    at[2] < cut[2] || at[2] > cut[5]) continue;
+                for (const e of entries) discard(e, masonry);
+                mounts.delete(at);
             }
         }
         const loose = cut[7] !== FALL && world.walls[cut[6]]?.kind === 'rubble';
@@ -248,6 +260,24 @@ export function excavation(world, Batch, scene, material) {
             remove(log[i], hit?.masonry);
             if (scene && kind !== DECOR && kind !== LADDER && kind !== PAVING && (log[i][8] || kind)) glass(log[i]);
         }
+        flush();
+    }
+    // Breakaway panels switch to a rubble mesh through the broken-ID list,
+    // independently of the cut log. Retire both faces of their wall dressing.
+    function detachPanels(panels) {
+        const cuts = [];
+        for (const a of panels) {
+            if (world.frames[a.member]?.gone) continue;
+            const cut = [a.x0 - 0.1, a.y, a.z0, a.x1 + 0.1, a.y + a.h, a.z1, a.serial, 2];
+            cuts.push(cut);
+            remove(cut);
+        }
+        if (cuts.length) {
+            world.prints?.(cuts, 0);
+            flush();
+        }
+    }
+    function flush() {
         for (const [frame, hit] of inspect) {
             for (const [e, loose] of looseTrim(frame, members.get(frame))) discard(e, hit, loose);
         }
@@ -311,5 +341,5 @@ export function excavation(world, Batch, scene, material) {
         }
         return best;
     }
-    return { register, sync, surface, face };
+    return { register, sync, surface, face, detachPanels };
 }

@@ -125,7 +125,7 @@ function curtains(room, world, facing, solid) {
     }
     if (!nearest) return;
     const pos = { axis, face, x: axis ? cx + inset : nearest.mid, z: axis ? nearest.mid : cz + inset };
-    const B = facing(pos, 0, solid), tint = cloth[room.seed % cloth.length];
+    const B = facing(pos, 0, solid, 2.71), tint = cloth[room.seed % cloth.length];
     B(0, 2.71, 0.065, 1.65, 0.042, 0.05, walnut);
     for (const side of [-1, 1]) {
         B(side * 0.814, 2.71, 0.065, 0.063, 0.073, 0.075, brass);
@@ -151,9 +151,9 @@ export function household(room, world, facing, solid, base) {
             const aim = (seed % 2 ? 1 : -1) * Math.min(span - 1.08, 2.46);
             const [u, space] = wallMount(world, room.block, axis, face, aim, face > 0 ? 0.55 : 1.18);
             const pos = { axis, face, x: x + (axis ? off : u), z: z + (axis ? u : off) };
+            if (space >= 1.18) cloakroom(facing(pos, base, solid, 1.938), seed);
+            else if (space >= 0.55) clock(facing(pos, base, solid, 2.064));
             const B = facing(pos, base, solid);
-            if (space >= 1.18) cloakroom(B, seed);
-            else if (space >= 0.55) clock(B);
             // Low wainscoting and narrow skirting boards.
             for (const side of [-1, 1]) {
                 const mid = side * (span + 1.62) / 2 - u;

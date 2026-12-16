@@ -1,3 +1,7 @@
+// Exterior IDs are -2 minus the block index. Keep the remaining
+// ladders addressable after retirement, including during cut replay.
+export const liftTag = (site, frame) => -2 - site.blocks.length - frame;
+
 // World-space rung centres shared by the mesh builders and the pose sampler.
 // Only this small numeric record crosses the worker boundary during a climb.
 export function ladderLayout(l) {

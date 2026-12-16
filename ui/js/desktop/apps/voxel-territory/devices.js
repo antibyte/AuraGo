@@ -199,7 +199,11 @@ export function impactCover(g, hit, contact, dx, dy, dz, power, owner) {
     const mark = { surface, axis, facing, cut: chipAt(g.world, wall ? b : null, contact, axis, facing) };
     if (wall) mark.part = hit.part ?? b.serial;
     if (mark.cut === 'chip') mark.cutIndex = g.world.cuts.length - 1;
-    if (wall && b.kind === 'tree') fell(g, b, dx, dz);
+    // Count each trunk contact once. Bark marks leave the core intact even on repeated hits.
+    if (wall && b.kind === 'tree' && !b.gone) {
+        b.trunkHits = (b.trunkHits || 0) + 1;
+        if (b.trunkHits === 10) fell(g, b, dx, dz);
+    }
     if (wall && b.id !== undefined) {
         mark.cover = b.id;
         if (b.kind === 'crate') wearCrate(g, b, owner, contact.tx, power);

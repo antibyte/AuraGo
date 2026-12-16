@@ -18,6 +18,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   the rungs in both directions. Keep a palm planted through each arm transfer
   and slide the hands onto the return grips at roof and well exits.
   `ladder-damage.js` severs exterior rails where brackets or the landing fail.
+  Give each shaft, bridge and tower ladder its own stable tag in `world.rungSets`.
+  Retire severed routes, pending crossings and paused grips with their meshes.
   Remove the route and map marker, release climbers to gravity and keep
   surviving hardware attached. A new match or leg restores the whole ladder.
   `passages.js` defines the Hafenfeuer crypt and Gießerei 7 service maze.
@@ -75,6 +77,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   partial and full failures, breaks adjoining windows and places solid cover
   at ground contact. `falling-blocks.js` shares debris motion with the view
   and resolves swept contacts with actors in the simulation.
+  Count bullet contacts per standing trunk. Keep its core solid until hit ten.
+  A direct launcher or mortar impact fells it immediately.
   `timber.js` records a seeded break height and the fall curve, then emits
   the solid stump and cuttable logs. `tree-view.js` pivots the original trunk
   and crown together. Leave roots in place and settle the crown on contact.
@@ -82,7 +86,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Keep first-person parallax local to the view and preserve the worker trajectory.
   `collapse-view.js` animates the removed pieces and builds cuttable rubble.
   `excavation.js` rebuilds affected mesh pieces. `trim-support.js` checks
-  attachments to surviving solids after partial cuts. Place loose stones on
+  attachments to surviving solids after partial cuts. Keep the hardware, fabric
+  and trim of each wall fitting on one masonry pin. Replay panel loss from the
+  broken-ID list even when the cut log is unchanged. Place loose stones on
   a real course or the ground. Recheck ground connectivity on each cut pile.
   `inscriptions.js` places posters, newspapers, paintings and enamel signs. `paintings.js` generates the six landscape studies.
   `rooms.js` places furniture, solid volumes and wall art. Use the actual window
@@ -129,6 +135,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   and a runner. It shares the ordered tunnel waypoints with the regular runner.
   `worker.js` schedules the simulation.
 - `scene.js`, `scenery.js` and `units.js` draw the world and animated figures.
+  Keep the inset glove and staggered end caps clear of the sleeve planes in
+  the menu and in play, preserving palm targets and the shared wrist pivot.
   `muzzle.js` draws short flashes, light and fading wisps from new shot and launch
   events, anchored to the active mesh in either view. Clear them on reset and
   reduced motion. Keep the visual follow-through separate from the selected slot.
@@ -217,7 +225,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `ui/css/desktop-app-voxel-territory.css`. `store.js` owns the local profile.
   `equipment.js` renders held tools, racks and drops from the same supply layouts.
   `collapse-sound.js` maps strain, timber, collapse and landing phases to separate
-  recordings. `ambience.js` positions fire, aircraft and motor beds, and fades in
+  recordings. Reserve playback for structural breaks and landings separately
+  from blasts and small spalls. `ambience.js` positions fire, aircraft and motor beds, and fades in
   underground sound. `horizon.js` plays six independent distant cues from the
   match clock. Alternate two takes per family, rotate families without adjacent
   repeats, pan in world space and fade indoors. Never queue past a map change.
@@ -229,6 +238,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   should be clearest at both ends and quieter under the words.
   Use the original CC0 effects for shots, launches and explosions. Preserve
   role-based selection, per-actor pitch, close gain and the 92 ms room return.
+  Compensate for the three recordings' loudness differences near the listener,
+  keeping the distant rolloff. Select the brief metal cue from the pre-damage
+  helmet state. Use quieter hit feedback on a separate channel.
   Mix blasts from the original reports and stone, with metal for nearby fuel.
   Keep those layers independent of the current footsteps and collapse sounds.
   `audio.js` owns gesture-gated playback, mixing and cleanup. `footsteps.js`
@@ -236,7 +248,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   independently of left and right. Keep the original buffers for other effects.
   `mechanical.js` follows armed and reload clocks in snapshots. Alternate
   local ticks below 5.5 m. Mix three reload cues with cached metal and
-  switch recordings and discard pending phases on interruption.
+  switch recordings and discard pending phases on interruption. Mix quiet
+  ratchet, saw and hammer loops together only during active engineering repairs.
+  Track the worker within 13 m, cancelling late decodes and fading on interruption.
   `wounded-voices.js` consumes each `painAt` cue at most once and plays a
   single positional voice from fourteen locally shuffled takes. Only play recent
   cues from settled, revivable actors. Recheck eligibility after decoding,
@@ -588,7 +602,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   match after the smoke views so gameplay cannot advance past the input checks.
   Surveys, benchmarks and native pointer checks keep their full graphics settings.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 186 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 190 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

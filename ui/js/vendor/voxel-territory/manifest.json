@@ -3,12 +3,12 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 995593,
-      "sha256": "7a65a8b345cc33423881e1da9988eae7f86b1970b5baf6d175902c87541a9f25"
+      "bytes": 998427,
+      "sha256": "0f0825469140b1bbe6115cfb952cca6cde6669c6d9abbb6ff63893d47892c834"
     },
     "simulation.js": {
-      "bytes": 206984,
-      "sha256": "cbea74c975b9113f08452490d844a626efda9b8f68743585518ed9956939a6c9"
+      "bytes": 207674,
+      "sha256": "d6a85387f31c284f86edac662bd7dbcf7671272eb97859b816ddbdd2f20811ba"
     }
   },
   "audio": {
@@ -560,6 +560,18 @@
       "bytes": 21121,
       "sha256": "c6f60089512d96200f136d3e1ed522467380888e501088fbb9e2b23a9e773013"
     },
+    "foley/hammer.ogg": {
+      "bytes": 44091,
+      "sha256": "6039ad861982b6e59932c1107720794997aa8b8ba7b9592b35460f0e11e4ce54"
+    },
+    "foley/handsaw.ogg": {
+      "bytes": 46195,
+      "sha256": "bd07e63ab87fdcc50b9607d595f42de9161e36f0bb330b316a61e5dfe9daf2ab"
+    },
+    "foley/helmet.ogg": {
+      "bytes": 5299,
+      "sha256": "3abaa5727ac8752ac163be1ba755ef5f6276106d50a23170728fd26ee60ec32b"
+    },
     "foley/hit.ogg": {
       "bytes": 9018,
       "sha256": "97e3a1cafa33e8e76b88251532f240a2ee285b660095deceb40263fea292a490"
@@ -591,6 +603,10 @@
     "foley/rain.ogg": {
       "bytes": 302772,
       "sha256": "8ed76af566cde90c3c5551b019056660336996aad181d833108ae18f44cf96cc"
+    },
+    "foley/ratchet.ogg": {
+      "bytes": 51326,
+      "sha256": "40c1ed940dd0c81e04cf1512f95e2b983875129fad3ed31e4b0ffe960a3832cb"
     },
     "foley/ridge.ogg": {
       "bytes": 261153,
