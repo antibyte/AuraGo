@@ -4,7 +4,7 @@ import { repairRadius, plantRadius } from './escort.js';
 import { passages } from './passages.js';
 import { mineLimit, costFor } from './devices.js';
 import { facadeLadder, terrainFor } from './landscape.js';
-import { chapterStart, roles, sites, teams, clamp, rank, wrap, dist, spawns, arena, PANZER_SECONDS } from './maps.js';
+import { chapterStart, roles, sites, teams, teamSizes, missionMinutes, maxActors, clamp, rank, wrap, dist, spawns, arena, PANZER_SECONDS } from './maps.js';
 import { observerStrip } from './observer.js';
 import { RESPAWN_DELAY } from './rules.js';
 import { bindings } from './store.js';
@@ -266,6 +266,30 @@ export function mapView(canvas, index, s, heading = false, skirmish = arena(s?.m
             }
             ctx.globalAlpha = 1;
         }
+        if (s.botsOnly && s.groups) {
+            ctx.save();
+            for (const ids of s.groups) {
+                const lead = s.actors[ids[0]];
+                if ((lead.y < -0.3) !== underground) continue;
+                const selected = ids.includes(s.player);
+                ctx.lineWidth = selected ? 0.72 : 0.38;
+                ctx.strokeStyle = selected ? '#ffe99f' : lead.team === jade ? '#85e9d8bd' : '#ff8276bd';
+                ctx.beginPath();
+                ctx.arc(lead.x, lead.z, selected ? 2.45 : 1.79, 0, 2 * Math.PI);
+                for (let i = 1; i < ids.length; i++) {
+                    const b = s.actors[ids[i]];
+                    if ((b.y < -0.3) !== underground) continue;
+                    ctx.moveTo(lead.x, lead.z);
+                    ctx.lineTo(b.x, b.z);
+                    if (selected) {
+                        ctx.moveTo(b.x + 1.82, b.z);
+                        ctx.arc(b.x, b.z, 1.82, 0, 2 * Math.PI);
+                    }
+                }
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
         for (const a of s.actors) {
             if ((a.y < -0.3) !== underground || a.id === s.player || (!s.botsOnly && a.team !== s.team) || !a.down) continue;
             dot(a.x, a.z, 1.55, '#ac392f');
@@ -289,6 +313,34 @@ export function mapView(canvas, index, s, heading = false, skirmish = arena(s?.m
         ctx.fill();
     }
     ctx.restore();
+}
+// The map is a paused snapshot. Preview a member on the map without
+// moving the live camera until the spectator chooses a name.
+function watchGroups(s, actions, map, tr) {
+    const list = el('section', 'watchGroups');
+    list.append(el('h3', 'sub', tr('botView')));
+    const reset = () => mapView(map, s.index, s, true);
+    for (const [t, team] of teams.entries()) {
+        const groups = s.groups.filter(ids => s.actors[ids[0]].team === t);
+        if (!groups.length) continue;
+        const side = el('section', t ? 'rust' : 'jade');
+        list.append(side);
+        side.append(el('div', 'watchTeam', tr(team)));
+        for (const ids of groups.sort((a, b) => b.length - a.length)) {
+            const row = el('div', 'watchRow');
+            side.append(row);
+            for (const id of ids) {
+                const name = s.actors[id].name;
+                const pick = button((id === ids[0] ? '▸ ' : '') + name, () => actions.watch(id), 'watchBot', id === s.player);
+                pick.setAttribute('aria-label', tr('botView') + ' · ' + name);
+                pick.setAttribute('aria-pressed', String(id === s.player));
+                pick.onfocus = pick.onmouseenter = () => mapView(map, s.index, { ...s, player: id, camera: null }, true);
+                pick.onblur = pick.onmouseleave = reset;
+                row.append(pick);
+            }
+        }
+    }
+    return list;
 }
 export function createPanels(root, tr, actions, profile) {
     const opts = profile.data.options;
@@ -436,6 +488,17 @@ export function createPanels(root, tr, actions, profile) {
             button('⚙  ' + tr('settings'), () => actions.settings(), 'gear'),
         );
         const panzer = m.mode === 'panzerfaust';
+        const versus = size => size + ' × ' + size;
+        const size = el('div', 'sizes');
+        for (const n of teamSizes) {
+            const option = button(versus(n), () => {
+                opts.teamSize = n;
+                profile.save();
+                actions.change({ teamSize: n });
+            }, 'size', m.teamSize === n);
+            option.setAttribute('aria-pressed', String(m.teamSize === n));
+            size.append(option);
+        }
         const modes = ['campaign', 'single', 'stopwatch', 'survival', 'panzerfaust'];
         const names = modes.map(k => k === 'panzerfaust' ? tr('launcher') + ' ∞' : tr(k));
         const mode = choices(names, m.campaign ? 0 : m.mode === 'objective' ? 1 : modes.indexOf(m.mode), (i) =>
@@ -472,14 +535,15 @@ export function createPanels(root, tr, actions, profile) {
         mapView(map, m.index, null, false, arena(m.mode));
         paper.append(
             map,
-            el('span', 'seal', arena(m.mode) ? '8 × 8' : tr(m.team === m.index % 2 ? 'attack' : 'defend')),
+            el('span', 'seal', arena(m.mode) ? versus(m.teamSize) : tr(m.team === m.index % 2 ? 'attack' : 'defend')),
         );
         const orders = el('div', 'orders');
+        const minutes = panzer ? PANZER_SECONDS / 60 : m.mode === 'survival' ? 3 : missionMinutes(site, m.teamSize);
         orders.append(
             el(
                 'small',
                 'kicker',
-                tr(side ? 'europe' : 'africa') + '   /   ' + (panzer ? PANZER_SECONDS / 60 : m.mode === 'survival' ? 3 : site.time) + ' MIN',
+                tr(side ? 'europe' : 'africa') + '   /   ' + (Number.isInteger(minutes) ? minutes : clockText(minutes * 60)) + ' MIN',
             ),
             el('h2', 'mission', site.name),
         );
@@ -495,6 +559,8 @@ export function createPanels(root, tr, actions, profile) {
         if (m.mode === 'stopwatch') orders.append(el('div', 'task', tr('stopwatchInfo')));
         briefing.append(paper, orders);
         const factions = choices(teams.map(tr), m.team, (team) => actions.change({ team }));
+        const sides = el('div', 'sides');
+        sides.append(factions, size);
         const kit = panzer
             ? [el('div', 'roleDesc', tr('launcher') + '  ∞   ·   ' + tr('panzerfaustKit'))]
             : [
@@ -523,7 +589,7 @@ export function createPanels(root, tr, actions, profile) {
             chapter,
             tabs,
             briefing,
-            factions,
+            sides,
             ...kit,
             toggles,
         );
@@ -541,7 +607,7 @@ export function createPanels(root, tr, actions, profile) {
                 'div',
                 'service',
                 profile.available
-                    ? '8 × 8     /     ' +
+                    ? versus(m.teamSize) + '     /     ' +
                           tr('wins') +
                           ' ' +
                           st.wins +
@@ -583,7 +649,8 @@ export function createPanels(root, tr, actions, profile) {
                 else actions.order('here', x, z);
             }
             if (!s.botsOnly) map.onclick = spawnPoint;
-            panel.append(
+            const legend = el('div', 'mapLegend');
+            legend.append(
                 map,
                 el(
                     'div',
@@ -601,6 +668,12 @@ export function createPanels(root, tr, actions, profile) {
                         : tr('mapHint') + (arena(s.mode) ? '' : '   ⌂  ' + tr('baseSpawn')),
                 ),
             );
+            if (s.botsOnly && s.groups?.length) {
+                panel.classList.add('vt-groupMap');
+                const layout = el('div', 'watchLayout');
+                layout.append(legend, watchGroups(s, actions, map, tr));
+                panel.append(layout);
+            } else panel.append(legend);
         } else if (which === 'radio') {
             for (const code of panzer ? ['here'] : ['medic', 'supply', 'here', 'help'])
                 add('call_' + code, () => actions.order(code));
@@ -632,8 +705,13 @@ export function createPanels(root, tr, actions, profile) {
                 );
                 panel.append(skills);
             }
+            panel.classList.add('vt-scoreboard');
+            const board = el('div', 'teamScores');
+            panel.append(board);
             for (const [t, name] of teams.entries()) {
-                panel.append(el('h3', 'sub', tr(name) + '    /    ' + s.score[t]));
+                const team = el('section', 'teamScore');
+                board.append(team);
+                team.append(el('h3', 'sub', tr(name) + '    /    ' + s.score[t]));
                 for (const a of s.actors.filter((a) => a.team === t).sort((a, b) => b.points - a.points)) {
                     const row = el('div', 'score');
                     row.append(
@@ -642,7 +720,8 @@ export function createPanels(root, tr, actions, profile) {
                         el('span', '', a.kills + ' / ' + a.deaths),
                         el('span', '', panzer ? '∞' : s.mode === 'survival' ? '✚ ' + a.revives : a.points + ' XP'),
                     );
-                    panel.append(row);
+                    if (!s.botsOnly && a.id === s.player) row.classList.add('vt-ownScore');
+                    team.append(row);
                 }
             }
         }
@@ -743,7 +822,7 @@ export function createHud(root, tr, opts) {
     map.width = 360;
     map.height = 240;
     root.append(map);
-    const tags = Array.from({ length: 16 }, () => {
+    const tags = Array.from({ length: maxActors }, () => {
         const tag = el('small', 'tag');
         root.append(tag);
         tag.hidden = true;
@@ -1033,6 +1112,9 @@ export function createHud(root, tr, opts) {
         if (a.hp && a.exposedUntil > s.time) action = tr('exposed');
         write('notice', self.hp ? action : '');
         if (watching) write('guide', survival || panzer ? '' : key('classes') + '  ' + tr('classes'));
+        // Cull tags in screen space before ray tests. Leave the objective,
+        // minimap, side roster and reticle unobstructed in a full match.
+        const placed = [];
         for (const actor of s.actors) {
             const tag = tags[actor.id],
                 masked = actor.hp && actor.team !== a.team && actor.disguise > s.time,
@@ -1045,12 +1127,21 @@ export function createHud(root, tr, opts) {
             )
                 continue;
             const pos = view.project(actor.x, actor.y + (actor.hp ? actor.height + 0.29 : 0.66), actor.z);
-            if (!pos || !visible(view.world(), a, actor)) continue;
-            const nearby = Math.hypot(a.x - actor.x, a.z - actor.z) < 5;
+            if (!pos) continue;
+            const [x, y] = pos;
+            if (x < 0.02 || x > 0.98 || y < 0.035 || y > 0.86 ||
+                (x > 0.2 && x < 0.8 && y < 0.13) || (x > 0.74 && y < 0.31) ||
+                (x < 0.14 && y < (s.teamSize === 16 ? 0.7 : 0.43))) continue;
+            const nearby = friendly && x > 0.065 && x < 0.935 && Math.hypot(a.x - actor.x, a.z - actor.z) < 5;
+            const half = nearby ? (medic ? 0.056 : 0.036) : 0.012;
+            if ((Math.abs(x - 0.5) < half + 0.012 && Math.abs(y - 0.5) < 0.036) ||
+                placed.some(p => Math.abs(x - p.x) < half + p.half && Math.abs(y - p.y) < 0.033) ||
+                !visible(view.world(), a, actor)) continue;
+            placed.push({ x, y, half });
             const name = actor.hp ? (friendly ? (medic && actor.hp < actor.max ? '✚' : '▾') : '◆') : '✚';
             tag.textContent =
                 name +
-                (friendly && nearby
+                (nearby
                     ? ' ' +
                       (masked ? actor.coverName : actor.name) +
                       (medic && actor.hp ? '  ' + Math.ceil(actor.hp) : '')
@@ -1092,6 +1183,7 @@ export function createHud(root, tr, opts) {
         caption,
         hit: (t) => (lastEvent = t),
         reset() {
+            for (const tag of tags) tag.hidden = true;
             next = 0;
             queue = [];
             lastEvent = -1;

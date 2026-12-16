@@ -177,7 +177,7 @@ function reactions(g) {
 }
 
 // Only geometry that stopped the shot takes wear. The render event carries a
-// surface normal and an optional cover ID so a later breach can erase its marks.
+// struck part (even for shared cover) and the cut that defines its new face.
 export function impactCover(g, hit, contact, dx, dy, dz, power, owner) {
     const b = hit.box;
     const wall = b && hit.distance === hit.range;
@@ -191,6 +191,8 @@ export function impactCover(g, hit, contact, dx, dy, dz, power, owner) {
     const facing = -Math.sign([dx, dy, dz][axis]) || 1;
     const surface = wall ? b.kind : 'floor';
     const mark = { surface, axis, facing, cut: chipAt(g.world, wall ? b : null, contact, axis, facing) };
+    if (wall) mark.part = hit.part ?? b.serial;
+    if (mark.cut === 'chip') mark.cutIndex = g.world.cuts.length - 1;
     if (wall && b.kind === 'tree') fell(g, b, dx, dz);
     if (wall && b.id !== undefined) {
         mark.cover = b.id;

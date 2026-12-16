@@ -1,53 +1,7 @@
 import { dist } from './maps.js';
+import { coordinate, partnerReady } from './groups.js';
 import { streetHeight } from './erosion.js';
 import { clear, floorAt, nearest, onStreet, point, trace, visible } from './world.js';
-
-// Partners share a turn and a last sighting, never a live enemy reference.
-// Arrival hands the next move to the other bot. A blocked route has a deadline.
-function partner(g, a) {
-    const pair = a.pair;
-    if (!pair) return;
-    const b = g.actors[pair.ids[0] === a.id ? pair.ids[1] : pair.ids[0]];
-    if (b.pair === pair && b.hp && pair.stage === g.stage && dist(a, b) < 14 && Math.abs(a.y - b.y) < 1)
-        return b;
-    a.pair = null;
-}
-
-function coordinate(g, a, contact) {
-    let b = partner(g, a);
-    if (!b && contact) {
-        let range = 10;
-        for (const peer of g.actors) {
-            if (peer === a || peer.team !== a.team || !peer.hp || peer.human || peer.pair ||
-                peer.plan?.kind === 'sentry' || peer.crossing || peer.perch || peer.avoidFire ||
-                g.flanks?.[a.team]?.support === peer.id || g.flanks?.[a.team]?.runner === peer.id ||
-                Math.abs(peer.y - a.y) > 0.5 || !['work', 'guard', 'patrol', 'flag'].includes(peer.job)) continue;
-            const d = dist(a, peer);
-            if (d < range) {
-                range = d;
-                b = peer;
-            }
-        }
-        if (b) {
-            // The first observer covers the other bot's approach.
-            a.pair = b.pair = { ids: [a.id, b.id], lead: b.id, since: g.time, stage: g.stage };
-        }
-    }
-    if (!b) return contact;
-    const pair = a.pair;
-    if (!contact && b.lookUntil > g.time && b.memory?.seen) contact = b.memory;
-    if (!contact) {
-        b.pair = a.pair = null;
-        return;
-    }
-    const lead = g.actors[pair.lead];
-    const elapsed = g.time - pair.since;
-    if (elapsed > 3.2 || (elapsed > 1.65 && lead.plan?.settled)) {
-        pair.lead = lead === a ? b.id : a.id;
-        pair.since = g.time;
-    }
-    return contact;
-}
 
 // Test the actual geometry towards the remembered position. A nearby wall
 // counts only if it still screens a lower body or a reachable crouching spot.
@@ -92,6 +46,9 @@ function position(g, a, goal, focus, kind, work) {
         if (b !== a && b.team === a.team && b.hp && b.plan && b.plan.until > g.time)
             reserved.push(b.plan.spot);
     const range = dist(a, goal), gap = dist(a, focus);
+    const group = a.pair;
+    const danger = group?.danger;
+    const split = group?.ids.length === 3;
     const capture = work && dist(a, g.objective) < 9;
     const leave = advance && range > 4 && a.plan?.settled && a.plan.hide;
     let depth = advance ? 7 : 6;
@@ -119,6 +76,15 @@ function position(g, a, goal, focus, kind, work) {
         if (advance && range > 4 && gain < 1.3) score -= leave ? 13 : 3;
         if (capture && dist(p, g.objective) < 4.1) score += advance || dist(a, g.objective) < 4.5 ? 6 : 2;
         if (!sentry && gap < 6) score += Math.min(3, distance - gap);
+        // Change exposed routes after a teammate is hit. In a trio, let
+        // different actors favour different openings without scattering
+        // them away from a nearby objective or giving up real cover.
+        if (danger && g.time - danger.at < 3) score -= Math.max(0, 3.2 - dist(p, danger)) * 1.65;
+        if (split) {
+            const side = group.ids.indexOf(a.id) - 1;
+            const lateral = ((p.x - a.x) * (focus.z - a.z) - (p.z - a.z) * (focus.x - a.x)) / (gap || 1);
+            score -= Math.min(3, Math.abs(lateral - side * (1.7 + a.prefer))) * 0.65;
+        }
         if (score + 12 <= best || reserved.some(other => (p.x - other.x) ** 2 + (p.z - other.z) ** 2 < 2)) continue;
         // Interior cells in open streets have no neighbouring wall edge.
         const edge = w.links[cell].length < 8 || w.links[cell].some(i => w.links[i].length < 8);
@@ -211,7 +177,9 @@ export function teamGoal(g, a, job, goal) {
         plan.until = g.time + 0.6;
     }
     const turn = a.pair?.since;
-    if (!plan || plan.kind === 'flank' || plan.kind === 'sentry' || plan.turn !== turn || plan.stage !== g.stage ||
+    const exposed = a.pair?.danger;
+    const unsafe = exposed && plan && exposed.at > plan.chosen && !plan.hide && dist(plan.spot, exposed) < 2;
+    if (!plan || unsafe || plan.kind === 'flank' || plan.kind === 'sentry' || plan.turn !== turn || plan.stage !== g.stage ||
         plan.until <= g.time || !g.world.walk[plan.spot.cell] || streetHeight(g.world, plan.spot.x, plan.spot.z) < 0 ||
         (plan.settled && plan.hide && !blocks(g.world, plan.hide, focus, plan.spot === plan.hide ? 0.48 : 1))) {
         const move = a.pair ? a.pair.lead === a.id : plan?.kind === 'hold';
@@ -221,7 +189,7 @@ export function teamGoal(g, a, job, goal) {
             a.plan = null;
             return goal;
         }
-        plan = a.plan = { ...next, kind, turn, stage: g.stage, until: g.time + (a.pair ? 3.5 : 2 + a.tempo * 0.6) };
+        plan = a.plan = { ...next, kind, turn, chosen: g.time, stage: g.stage, until: g.time + (a.pair ? 3.5 : 2 + a.tempo * 0.6) };
     }
     plan.focus = focus;
     if (dist(a, plan.spot) < 0.55) plan.settled = true;
@@ -230,7 +198,7 @@ export function teamGoal(g, a, job, goal) {
     }
     // Let the partner get set before leaving an existing position. Never
     // wait out in the open or block the pair indefinitely on a failed path.
-    if (plan.kind === 'advance' && a.pair && g.time - turn < 1.1 && !partner(g, a)?.plan?.settled &&
+    if (plan.kind === 'advance' && a.pair && g.time - turn < 1.1 && !partnerReady(g, a) &&
         cover(g.world, { x: a.x, y: a.y, z: a.z, cell: nearest(g.world, a.x, a.z) }, focus)) {
         plan.waiting = true;
         return a;

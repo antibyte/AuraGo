@@ -1,6 +1,6 @@
 import { pressureStep } from './pressure.js';
 import { kernel } from './physics.js';
-import { roles, STEP, rank, random, clamp, dist, wrap, spawns, arena, PANZER_SECONDS } from './maps.js';
+import { teamSizeOf, missionMinutes, roles, STEP, rank, random, clamp, dist, wrap, spawns, arena, PANZER_SECONDS } from './maps.js';
 import { makeWorld, rebuild, nearest, point, floorAt, sweep, clear, trace, visible, withinReach } from './world.js';
 import { placeConvoy } from './convoy.js';
 import { startLeg, escortStep, depotStep } from './escort.js';
@@ -31,27 +31,16 @@ import { climbAccess, approach } from './landscape.js';
 import { loadout, profile, slots, finishReload, reload, LAUNCH_INTERVAL } from './loadout.js';
 import { activate, blast, equipmentView, equipmentTick, impactCover } from './devices.js';
 const names = [
-    'Rook',
-    'Moss',
-    'Pierce',
-    'Hollis',
-    'Cass',
-    'Ward',
-    'Ash',
-    'Byrd',
-    'Hahn',
-    'Linde',
-    'Bauer',
-    'Berg',
-    'Kraus',
-    'Fuchs',
-    'Winter',
-    'Eck',
+    ['Rook', 'Moss', 'Pierce', 'Hollis', 'Cass', 'Ward', 'Ash', 'Byrd',
+        'Reed', 'Doyle', 'Walsh', 'Hale', 'Finch', 'Stone', 'Pike', 'Lane'],
+    ['Hahn', 'Linde', 'Bauer', 'Berg', 'Kraus', 'Fuchs', 'Winter', 'Eck',
+        'Beck', 'Dietz', 'Voss', 'Haas', 'Roth', 'Stark', 'Wolff', 'Kern'],
 ];
 const roster = [0, 1, 2, 3, 4, 0, 1, 2];
 export function createMatch({
     index = 0,
     team = 0,
+    teamSize: requestedSize,
     role = 0,
     difficulty = 1,
     friendly = true,
@@ -61,6 +50,7 @@ export function createMatch({
     mode = 'objective',
     attack = index % 2,
 } = {}) {
+    const teamSize = teamSizeOf(requestedSize);
     const launcherOnly = mode === 'panzerfaust';
     const world = makeWorld(index),
         site = world.site;
@@ -69,7 +59,7 @@ export function createMatch({
         world,
         tick: 0,
         time: 0,
-        duration: site.time * 60,
+        duration: missionMinutes(site, teamSize) * 60,
         random: random(seed),
         painRandom: random(seed ^ 0x3c87f061),
         team,
@@ -95,7 +85,10 @@ export function createMatch({
         objective: null,
         order: null,
         spot: null,
-        player: team * 8,
+        teamSize,
+        reports: [],
+        flanks: [],
+        player: team * teamSize,
         xp: arena(mode) ? emptySkills() : Object.assign(emptySkills(), xp),
         role: launcherOnly ? 0 : role,
         revived: 0,
@@ -104,14 +97,15 @@ export function createMatch({
         stats: { downs: 0, revives: 0, work: 0 },
         commands: 0,
     };
-    for (let id = 0; id < 16; id++) {
+    for (let id = 0; id < 2 * teamSize; id++) {
+        const side = Math.floor(id / teamSize), position = id % teamSize;
         const player = id === g.player && !botsOnly;
         const a = {
             id,
-            name: names[id],
-            team: id >> 3,
+            name: names[side][position],
+            team: side,
             launcherOnly,
-            role: launcherOnly ? 0 : player ? role : roster[id % 8],
+            role: launcherOnly ? 0 : player ? role : roster[position % roster.length],
             human: player,
             xp: player ? g.xp : emptySkills(),
             kills: 0,
@@ -144,12 +138,29 @@ export function createMatch({
     event(g, 'radio', g.actors[g.player], 'start');
     return g;
 }
+function deploymentCell(g, a, x, z, sign) {
+    const row = a.id % g.teamSize;
+    const jitter = g.random() * 4 - 2;
+    const lateral = ((row % roster.length) - 3.5) * 1.5;
+    if (g.teamSize === 8) return point(nearest(g.world, x + sign * jitter, z + lateral));
+    // Deploy in two staggered rows. Search connected cells if a wall or
+    // teammate would compress several arrivals into the same doorway.
+    const back = row >= roster.length;
+    const start = nearest(g.world, x + sign * ((back ? -1.6 : 1.6) + jitter * 0.45), z + lateral + (back ? 0.5 : 0));
+    const cells = new Set([start]);
+    for (const cell of cells) {
+        const p = point(cell);
+        if (!g.actors.some(b => b !== a && b.hp && dist(b, p) < 0.96)) return p;
+        for (const next of g.world.links[cell]) if (g.world.level[next] >= -0.3) cells.add(next);
+    }
+    return point(start);
+}
 function spawn(g, a) {
     const forward = a.team === g.attack,
         sign = forward ? 1 : -1;
     const locations = spawns(g, a.team);
     const { x, z } = a.human && g.baseSpawn ? locations[0] : locations.at(-1);
-    const pos = point(nearest(g.world, x + sign * (g.random() * 4 - 2), z + ((a.id % 8) - 3.5) * 1.5));
+    const pos = deploymentCell(g, a, x, z, sign);
     health(g, a);
     const limit = a.role === 1 ? (rank(a.xp[1]) >= 2 ? 12 : 10) : 0;
     const extra = +(rank(a.xp[ACCURACY]) >= 1) + +(a.role === 1 && rank(a.xp[1]) >= 1);
@@ -323,6 +334,7 @@ function finish(g, team) {
         const next = createMatch({
             index: g.index,
             team: g.team,
+            teamSize: g.teamSize,
             role: g.role,
             mode: g.mode,
             friendly: g.friendly,
@@ -773,7 +785,7 @@ export function step(g, c = {}) {
         }
         if (a.human) control(g, a, c);
         else {
-            if (g.tick % 24 === a.id) think(g, a);
+            if (g.tick % 24 === a.id % 24) think(g, a);
             steer(g, a, dt);
         }
         if (a.role === 4) changeUniform(g, a, dt, a.using && (a.human ? c.use && !c.shoot : a.job === 'uniform'));
@@ -792,6 +804,16 @@ export function step(g, c = {}) {
             placeConvoy(g.world, g.objective);
         }
     }
+}
+function observerGroups(g) {
+    const groups = [];
+    for (const a of g.actors) {
+        const group = a.pair;
+        if (!a.hp || group?.lead !== a.id || group.stage !== g.stage) continue;
+        const peers = group.ids.filter(id => id !== a.id && g.actors[id].hp && g.actors[id].pair === group);
+        if (peers.length) groups.push([a.id, ...peers]);
+    }
+    return groups;
 }
 export function snapshot(g, cutOffset = 0) {
     const player = g.actors[g.player];
@@ -865,6 +887,7 @@ export function snapshot(g, cutOffset = 0) {
         wasm: !!kernel,
         debris: g.world.debris.map((f) => ({ ...f })),
         botsOnly: g.botsOnly,
+        teamSize: g.teamSize,
         mode: g.mode,
         leg: g.leg,
         first: g.first,
@@ -884,6 +907,8 @@ export function snapshot(g, cutOffset = 0) {
         attack: g.attack,
         player: g.player,
         actors,
+        // Spectators can follow a handoff without exposing group data in play.
+        groups: g.botsOnly ? observerGroups(g) : undefined,
         events: g.events.splice(0),
         objective: { ...g.objective },
         winner: g.winner,

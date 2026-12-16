@@ -157,7 +157,8 @@ export function vergeGoal(g, a) {
     if (!readyForGround(g, a) || a.perch || a.recover || a.avoidFire || a.crossing) return null;
     const w = g.world;
     if (a.job === 'verge') {
-        if (g.time >= a.vergeUntil || dist(a, a.goal) < 0.48) {
+        // A stage change or revive can clear the goal between decisions.
+        if (!a.goal || g.time >= a.vergeUntil || dist(a, a.goal) < 0.48) {
             a.tryVerge = g.time + 4;
             return null;
         }

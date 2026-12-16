@@ -11,7 +11,7 @@ import {
     fire,
 } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { field, nearest, rebuild, clear } from '../ui/js/desktop/apps/voxel-territory/world.js';
-import { sites, rank, wrap } from '../ui/js/desktop/apps/voxel-territory/maps.js';
+import { sites, rank, wrap, teamSizes } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { readFileSync } from 'node:fs';
 import { checkFrostpass } from './test-voxel-territory-frostpass.mjs';
 import { checkTeamplay, protectedSpot } from './test-voxel-territory-teamplay.mjs';
@@ -112,7 +112,7 @@ function replay(index, fps) {
 function motionProbe(game) {
     const tracks = game.actors.map(() => ({}));
     const stats = {
-        samples: 0, repeated: 0, longestClimb: 0, shots: 0, covered: 0, proneShots: 0, paired: 0,
+        samples: 0, repeated: 0, longestClimb: 0, shots: 0, covered: 0, proneShots: 0, paired: 0, inTrio: 0,
         diversions: 0, flanked: 0, supported: 0, viaTunnel: 0, tunnelTrips: 0,
     };
     function sample() {
@@ -146,13 +146,21 @@ function motionProbe(game) {
             }
             if (a.hp && a.prone) {
                 assert.equal(a.speed, 0, 'sliding sentry');
-                for (let peer = a.team * 8; peer < a.team * 8 + 8; peer++)
+                for (let peer = a.team * game.teamSize; peer < (a.team + 1) * game.teamSize; peer++)
                     if (peer !== id && game.actors[peer].hp) assert.ok(!game.actors[peer].prone, 'two prone sentries');
             }
             if (a.hp && a.pair?.lead === id && a.speed > 1 && a.plan?.kind === 'advance') {
-                const [first, second] = a.pair.ids;
-                const b = game.actors[id === first ? second : first];
-                if (b.hp && b.pair === a.pair && b.plan?.kind === 'hold' && b.speed < 0.1) stats.paired++;
+                let active = 0, waiting = false;
+                for (const member of a.pair.ids) {
+                    const b = game.actors[member];
+                    if (!b.hp || b.pair !== a.pair) continue;
+                    active++;
+                    if (b.plan?.kind === 'hold' && b.speed < 0.1) waiting = true;
+                }
+                if (waiting) {
+                    stats.paired++;
+                    if (active === 3) stats.inTrio++;
+                }
             }
             if (a.hp && t.life === a.life) {
                 const dx = a.x - t.x,
@@ -192,8 +200,8 @@ function motionProbe(game) {
     }
     return { stats, sample };
 }
-function run(index, seed) {
-    const game = createMatch({ index, seed, botsOnly: true, team: seed % 2 });
+function run(index, seed, teamSize) {
+    const game = createMatch({ index, seed, teamSize, botsOnly: true, team: seed % 2 });
     const used = new Set();
     const motion = motionProbe(game);
     let disabled = false, stops = 0, repairs = 0;
@@ -231,7 +239,7 @@ function run(index, seed) {
     };
 }
 if (!isMainThread) {
-    for (const [index, seed] of workerData) parentPort.postMessage([index, run(index, seed)]);
+    for (const [index, seed, teamSize] of workerData) parentPort.postMessage([index, run(index, seed, teamSize)]);
 } else {
     const { checkPhysics } = await import('./test-voxel-territory-physics.mjs');
     checkPhysics();
@@ -278,8 +286,11 @@ if (!isMainThread) {
     }
     const rounds = Number(process.argv[2] || 1);
     assert.ok(Number.isInteger(rounds) && rounds > 0);
+    const teamSize = Number(process.argv[3] || 8);
+    assert.ok(teamSizes.includes(teamSize), 'team size must be 8 or 16');
+    console.log('Self-play', teamSize, 'vs', teamSize);
     const jobs = Array.from({ length: sites.length * rounds }, (_, i) =>
-        [i % sites.length, 1000 + Math.floor(i / sites.length)]);
+        [i % sites.length, 1000 + Math.floor(i / sites.length), teamSize]);
     const threads = Math.min(jobs.length, Math.max(1, Math.min(10, availableParallelism() - 2)));
     const results = sites.map(() => []);
     let completed = 0;
@@ -312,6 +323,7 @@ if (!isMainThread) {
             covered: total('covered'),
             proneShots: total('proneShots'),
             secondsMovingWithStationaryPartner: Math.round(total('paired') / 30),
+            secondsMovingInTrioWithStationaryPartner: Math.round(total('inTrio') / 30),
             assignedFlanks: total('diversions'),
             reachedFarSide: total('flanked'),
             withCoveringFire: total('supported'),
@@ -357,6 +369,7 @@ if (!isMainThread) {
         if (rounds >= 100) {
             assert.ok(r.some(game => game.motion.supported), 'no supported flank at ' + sites[i].name);
             assert.ok(r.every(game => game.motion.paired), 'missing coordinated movement at ' + sites[i].name);
+            assert.ok(r.some(game => game.motion.inTrio), 'no observed three-bot movement at ' + sites[i].name);
             assert.ok(r.some(game => game.motion.proneShots), 'no sentry engagement at ' + sites[i].name);
         }
         assert.equal(r.length, rounds);

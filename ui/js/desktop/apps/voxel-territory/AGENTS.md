@@ -83,7 +83,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   with one continuous interior ladder, an open hatch and a solid dismount.
   `furnishings.js` renders the pieces in the existing cuttable batches. Keep the four
   entries, supplies, ladders and routes from the landings to all windows clear.
-  `aftermath.js` draws shards, sparks and impact marks.
+  `aftermath.js` draws shards and sparks. `scars.js` binds dark hit patterns
+  to surviving faces in `excavation.js` or to the moving gate's local slats.
   `soot.js` shares a single occlusion-tested stain field with paper and enamel.
   Masonry owns its texture. Keep stains across cuts and graphics changes,
   then clear them for a new leg or match.
@@ -102,8 +103,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   checks the view cone and listens for ground contacts. `pain.js` schedules
   seeded cries, chooses one available listener and manages its approach.
   `evacuation.js` evaluates immediate exits from a structural failure on
-  the current floor. `teamplay.js` chooses short paths to cover, hands off
-  movement between partners and assigns sentries.
+  the current floor. `teamplay.js` chooses short paths to cover and assigns
+  sentries. `groups.js` owns pair and trio membership, movement turns and
+  short-lived route preferences around teammates and recent casualties.
   `flank.js` groups sightings of a held position and assigns a covered observer
   and a runner. It shares the ordered tunnel waypoints with the regular runner.
   `worker.js` schedules the simulation.
@@ -181,9 +183,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 ## Local Contracts
 
 - Keep rules independent of the renderer, clock and DOM. Use metres, Y up, X/Z map
-  coordinates, a seeded random stream, 120 Hz steps and one human plus fifteen bots.
-  In self-play and Spectate all sixteen agents use the same rules. Publish snapshots and drain events
-  once per message. Rebuild routes on gate changes and breaches.
+  coordinates, a seeded random stream and 120 Hz steps. Support 8 or 16 per team
+  in every format with one human, or all bots in self-play and Spectate. Keep
+  contiguous team slots and the 5 Hz decision cycle for every bot. Remember
+  team size separately in options and checkpoints. Older profiles use 8. Keep
+  the size for both stopwatch legs. Use `missionMinutes` for the briefing and
+  the first mission clock, including the longer 16 × 16 Frostpass round.
+  Publish snapshots and drain events once per message. Rebuild routes on gate changes and breaches.
 - Check bot sight on acquisition, tracking, scout marking and equipment use.
   Require a personal view inside the cone and within 150 m in light or 75 m
   in the dark (night, ember and underground). Reject hidden contacts even
@@ -204,7 +210,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Use the strain warning before release and the swept blocks after release.
   Check clear runs on the bot's floor and wait outside the footprint until safe.
 - On the street, favour protected positions and alternate movement with a nearby
-  partner. Share only a brief last sighting. Require personal sight to engage.
+  partner. Recruit a third available bot under pressure, near a contested
+  objective or a casualty. Share only a brief last sighting. Require personal
+  sight to engage. Reassign the movement turn on arrival or loss of readiness,
+  keep valid pairs together after a departure and release stale groups.
+  Bias equally short paths away from crowding and recent casualties. Keep
+  group links and the current leader visible only to spectators.
   Use the current navigation links and solid geometry for cover and recheck it
   after damage. Hold the selected crate briefly across lost contact, give
   crouching and standing separate exit margins and pause before peeking again.
@@ -243,7 +254,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   class tracks. Older checkpoints start the shared tracks at zero.
 - `panzerfaust` uses five-minute rounds on any site. Compare team kills at
   timeout and preserve ties. Keep objectives, class changes, XP and ammunition
-  pickups out of this mode. Give all sixteen actors only slot 5 with unlimited
+  pickups out of this mode. Give every actor only slot 5 with unlimited
   ammunition on every spawn. Enforce the same cooldown in simulation and HUD.
   Held fire repeats. Start the ten-second respawn immediately on elimination.
 - The adapter only imports the built runtime on open. The game loads its own module
@@ -281,6 +292,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   reject commands in bot-only matches. Never update campaign progress or player
   stats when observing. Allow cycling living bots on either team, preserving the
   last free-flight position and respecting custom movement and interact bindings.
+  On the paused observer map, preview active groups and select a living
+  member locally. Keep the watched name first and mark the moving turn separately.
 - Pack effects and credit require a valid pickup. Keep charge, inventory, range
   and obstruction checks in the simulation for both teams. Bots use the same
   actions and consumables as players. Preview trajectories with the simulation's
@@ -302,8 +315,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   have no map symbol or flag. Use turquoise for allies and red for confirmed
   opponents. Bots avoid both and can clear known enemy devices.
   Restore cover, devices and navigation on a new match and between stopwatch legs.
-  Use the nearest visible surface for impact wear. Clear marks on destroyed objects
-  and update routes on a breach. Respect reduced motion for flashes, debris and shake.
+  Use the nearest visible surface for impact wear. Keep six irregular dark patterns
+  deterministic across graphics switches. Clip details to their own surviving
+  pieces. Move marks with the gate and retire them on frame loss or depot opening.
+  Keep at most 512 marks and update routes on a breach. Respect reduced motion for flashes, debris and shake.
   Keep bot-to-bot revivals off the radio. Share a 35-second cooldown for personal revivals.
 - Transfer only new cuts per snapshot. Replay the local log after a quality change
   and reset it for a new leg or match. Keep physical cuts in sync with collisions,
@@ -412,9 +427,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Check cue range, single response, both actions, interrupted approaches
   and the crate hold with both intact and destroyed cover.
   Verify upper-floor escape and shelter below in the collapse suite.
-  Teamplay checks exercise alternating moves, sight loss, a stationary prone
-  guard and release on a new order. Check a street diversion and both directions
-  in each tunnel through arrival and reacquisition from the far side.
+  Check `node scripts/test-voxel-territory.mjs 1 16` for full-size rounds.
+  Verify both roster sizes, reachable deployment, group handoff after a loss,
+  a shared report without personal sight, clearance of obsolete goals and
+  both rotating and removed gate marks. Teamplay checks exercise alternating
+  moves, sight loss, a stationary prone guard and release on a new order.
+  Check a street diversion and both directions in each tunnel through
+  arrival and reacquisition from the far side.
   Verify that most shots in the long run
   have solid cover at the actor or one reachable step away.
   Presentation checks cover facade clearance, volumetric blasts, private outlines,
@@ -433,7 +452,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   turning during recovery, motionless dead actors, synchronized step sounds, district
   geometry, motion settings, fire lifetimes, climbing, falling, revival, removal of stains with their supporting floor,
   audio priority, automatic startup, pool placement, fragment lifetimes and effects across switches.
-  Browser checks exercise launcher-only play, knife and mortar selection,
+  Browser checks exercise roster switching, the last observer slot and scores for
+  32 actors, independent checkpoint size, launcher-only play, knife and mortar selection,
   the graphics selector, a fuel blast and both sides of
   a smoke screen. Check map and radio orders on a fresh deployment before
   casualties can remove eligible bots. With `AURAGO_VT_BENCHMARK=1`, inspect both the
@@ -443,6 +463,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   standalone launch with `AURAGO_VT_PREVIEW=1`.
   Default software checks disable WebGPU to exercise WebGL 2.
   Check observer input isolation, free flight, both teams and save continuity.
+  The survey also selects a live trio member from the paused observer map.
   At 100+ rounds per map the attack win fraction must be 35–65% on every map.
   Check Frostpass interception, bot stops and repairs, gate opening, defusal,
   both tank explosions and leg reset. Verify the fourth Winterlinie tab in Chrome.

@@ -108,7 +108,13 @@ export function observerControls() {
         const actor = s.actors[selected];
         return { ...s, player: selected, watching: selected, camera: actor ? null : camera, team: actor?.team ?? 0 };
     }
-    return { stop, cycle, key, look, view };
+    function watch(s, id) {
+        if (!s?.botsOnly || !s.actors[id]?.hp) return false;
+        stop();
+        selected = last = id;
+        return true;
+    }
+    return { stop, cycle, key, look, view, watch };
 }
 
 // Match and camera state are read-only here. Key labels follow the user's bindings.
@@ -128,8 +134,13 @@ export function observerStrip(root, el, tr) {
         const a = s.actors[s.player];
         const colour = a ? String(a.team) : '';
         if (observer.dataset.team !== colour) observer.dataset.team = colour;
+        const group = a && s.groups?.find(ids => ids.includes(a.id));
+        const names = group
+            ? [a.id, ...group.filter(id => id !== a.id)]
+                  .map(id => (id === group[0] ? '▸ ' : '') + s.actors[id].name).join(' + ')
+            : a?.name;
         const status = a
-            ? [a.name + '   /   ' + tr(teams[a.team]), tr(roles[a.role]), '✚ ' + a.hp, tr(gear(a))]
+            ? [names + '   /   ' + tr(teams[a.team]), tr(roles[a.role]), '✚ ' + a.hp, tr(gear(a))]
             : [tr('freeFlight')];
         write(identity, status.join('   ·   '));
         const hints = ['[' + key('use') + ']  ' + tr(a ? 'freeFlight' : 'botView'), tr('watchSwitch')];
@@ -145,6 +156,6 @@ export function observerStrip(root, el, tr) {
                     ' ×2',
             );
         write(controls, hints.join('   ·   '));
-        if (alive) for (const [i, name] of teams.entries()) write(teamsAlive[i], tr(name) + '  ' + alive(i) + '/8');
+        if (alive) for (const [i, name] of teams.entries()) write(teamsAlive[i], tr(name) + '  ' + alive(i) + '/' + s.teamSize);
     };
 }

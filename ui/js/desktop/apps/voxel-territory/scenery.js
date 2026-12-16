@@ -774,7 +774,11 @@ export function machinery(w, root, mat, lightMat) {
     const [gx, gz] = w.site.gate;
     gate.name = 'Checkpoint gate';
     gate.position.set(gx, 0, gz);
-    const g = new Batch(),
+    // The moving leaf has its own local geometry. Keep its actual slats
+    // for hit marks instead of using the wider, stationary collision hull.
+    w.gate.node = gate;
+    const slats = w.gate.slats = [];
+    const g = new Batch(null, { register: (_, boxes) => slats.push(...boxes) }),
         cargo = new Batch(),
         device = new Batch();
     const [x, z, type] = w.site.landmark;

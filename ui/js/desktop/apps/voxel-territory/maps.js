@@ -3,7 +3,7 @@ export const sites = [
     {
         name: 'Hafenfeuer',
         cathedral: 4,
-        time: 19,
+        time: 21,
         sky: 0x101f3e,
         fog: 0x58718b,
         sun: 0xffe1ad,
@@ -383,7 +383,8 @@ export const sites = [
     },
     {
         name: 'Frostpass',
-        time: 6,
+        time: 5.5,
+        time16: 6,
         sky: 0x394d70,
         fog: 0xa5bacd,
         sun: 0xffe6c6,
@@ -424,6 +425,10 @@ export const sites = [
     },
 ];
 export const chapterStart = index => index < 3 ? 0 : 3;
+export const teamSizes = [8, 16];
+export const maxActors = 2 * Math.max(...teamSizes);
+export const teamSizeOf = (size) => teamSizes.includes(size) ? size : teamSizes[0];
+export const missionMinutes = (site, size) => size === 16 ? site.time16 ?? site.time : site.time;
 export const PANZER_SECONDS = 300;
 export const arena = (mode) => mode === 'survival' || mode === 'panzerfaust';
 

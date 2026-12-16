@@ -1,3 +1,4 @@
+import { maxActors } from './maps.js';
 import { west, east } from './frostpass.js';
 import { structureSound } from './collapse-sound.js';
 import { groundSurface, stepBuffer, stepCue } from './footsteps.js';
@@ -80,7 +81,7 @@ export function createAudio(asset, options) {
         generation = 0,
         dead = false,
         radioUntil = 0;
-    const steps = new Uint32Array(16);
+    const steps = new Uint32Array(maxActors);
     const cache = new Map(),
         active = new Set(),
         personal = new Set();

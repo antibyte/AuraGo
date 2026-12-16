@@ -9,6 +9,7 @@ import { station, platformStep, deckStep, avoid } from './vantage.js';
 import { primary } from './loadout.js';
 import { sidestepFire } from './heat.js';
 import { wants } from './supplies.js';
+import { routePreference } from './groups.js';
 import { teamGoal, posture, approachStep } from './teamplay.js';
 import { inView, listenYaw, seesEnemy } from './perception.js';
 import { evacuate } from './evacuation.js';
@@ -148,7 +149,7 @@ export function think(g, a) {
             goal = pos;
         }
     }
-    const slot = a.id % 8;
+    const slot = a.id % g.teamSize;
     const order = g.order;
     if (order?.ids.includes(a.id)) {
         const position = ['medic', 'supply'].includes(order.code) ? g.actors[g.player] : order;
@@ -216,8 +217,8 @@ export function think(g, a) {
             propose(59, 'guard', { x, z: z + (slot === 5 ? -2.7 : 2.7) });
         }
         if (attack && (a.role === 2 || slot === 0 || slot === 5)) {
-            const side = slot < 4 ? -1 : 1;
-            const offset = a.role === 2 ? -0.75 : 0.85;
+            const side = slot % 8 < 4 ? -1 : 1;
+            const offset = slot >= 8 ? -2.35 : a.role === 2 ? -0.75 : 0.85;
             const c = Math.cos(o.yaw), s = Math.sin(o.yaw);
             const repair = o.broken && a.role === 2;
             propose(repair ? 112 : 64, repair ? 'repair' : 'escort', {
@@ -230,7 +231,7 @@ export function think(g, a) {
         if (!charge && attack && a.role === 2) propose(99, 'plant', o);
         if (!attack && a.role === 2) propose(104, 'disarm', charge || o);
         if (charge && attack && dist(a, charge) < 8)
-            propose(110, 'withdraw', { x: charge.x - 8, z: charge.z + (slot < 4 ? 4 : -4) });
+            propose(110, 'withdraw', { x: charge.x - 8, z: charge.z + (slot % 8 < 4 ? 4 : -4) });
     } else if (o.path && !(o.protectedUntil > g.time)) {
         if (attack && o.broken && a.role === 2) propose(109, 'repair', o);
         if (!attack && !o.broken && a.role === 4 && dist(a, o) < 16) propose(72, 'disable', o);
@@ -255,7 +256,7 @@ export function think(g, a) {
     } else {
         const angle = slot * 2.399 + a.prefer + Math.floor(g.time / 18) * 0.7;
         // Keep a pair on the point, bring the inner screen back when it is contested.
-        const r = slot % 3 === 0 || (o.working && slot % 2 === 0) ? 2.85 : 5 + slot * 0.56;
+        const r = slot % 3 === 0 || (o.working && slot % 2 === 0) ? 2.85 : 5 + slot * (g.teamSize === 16 ? 0.4 : 0.56);
         propose(52, 'guard', { x: o.x + Math.cos(angle) * r, z: o.z + Math.sin(angle) * r });
     }
     // Ducking behind a crate breaks sight. Keep the chosen side through
@@ -384,7 +385,8 @@ export function think(g, a) {
 function route(g, a, goal, dt) {
     const platform = a.perch && platformStep(a, dt);
     if (platform) return platform;
-    if (!a.way || dist(a, a.way) < 0.25) a.way = approachStep(g.world, a, goal) || nextStep(g.world, a, goal);
+    if (!a.way || dist(a, a.way) < 0.25)
+        a.way = approachStep(g.world, a, goal) || nextStep(g.world, a, goal, routePreference(g, a));
     const k = a.way;
     if (g.world.tunnel && (a.y < 0 && !onStreet(g.world, a)) !== (k.y < 0)) {
         const well = g.world.tunnel.ports.find((p) => p.well && k.z === p.z && Math.abs(k.x - p.x) <= 2);

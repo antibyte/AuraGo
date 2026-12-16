@@ -1,4 +1,4 @@
-import { sites } from './maps.js';
+import { sites, teamSizeOf } from './maps.js';
 import { AUTO } from './graphics.js';
 
 export const bindings = {
@@ -30,6 +30,7 @@ export function defaults() {
             sensitivity: 1,
             reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
             difficulty: 1,
+            teamSize: teamSizeOf(),
             friendly: true,
             keys: { ...bindings },
         },
@@ -55,6 +56,7 @@ export async function profile() {
         });
         if (saved?.version === 1) {
             const options = saved.options || {};
+            initial.options.teamSize = teamSizeOf(options.teamSize);
             for (const [id, lo, hi] of [
                 ['volume', 0, 1],
                 ['sensitivity', 0.15, 3],
@@ -111,7 +113,7 @@ export async function profile() {
                 [5, 7].includes(c.xp.length) &&
                 c.xp.every(Number.isSafeInteger)
             )
-                initial.campaign = { index: c.index, team: c.team, role: c.role, xp: c.xp };
+                initial.campaign = { index: c.index, team: c.team, teamSize: teamSizeOf(c.teamSize), role: c.role, xp: c.xp };
         }
     } catch {
         db?.close();

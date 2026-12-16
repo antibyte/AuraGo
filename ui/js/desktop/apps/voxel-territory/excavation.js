@@ -275,5 +275,27 @@ export function excavation(world, Batch, scene, material) {
         }
         return top;
     }
-    return { register, sync, surface };
+    // Project once on the current render mesh. Keep the entry so later
+    // cuts can invalidate that exact face without scanning the tile again.
+    function face(p, axis, sign, owner, tolerance) {
+        const entries = tiles.get(Math.floor(p[0] / 6) * 512 + Math.floor(p[2] / 6));
+        if (!entries) return;
+        const u = (axis + 1) % 3, v = (axis + 2) % 3, n = axis + (sign > 0 ? 3 : 0);
+        let best, depth = -Infinity;
+        for (const entry of entries) {
+            const { box, group } = entry;
+            if ((box[8] !== undefined && owner !== box[8]) || p[u] < box[u] || p[u] > box[u + 3] ||
+                p[v] < box[v] || p[v] > box[v + 3] || !group.mesh.parent?.visible) continue;
+            const pieces = group.changed.get(entry);
+            for (const b of pieces || [box]) {
+                const d = sign * (b[n] - p[axis]);
+                if (d <= depth || Math.abs(d) > tolerance || p[u] < b[u] || p[u] > b[u + 3] ||
+                    p[v] < b[v] || p[v] > b[v + 3]) continue;
+                best = { entry, pieces, b };
+                depth = d;
+            }
+        }
+        return best;
+    }
+    return { register, sync, surface, face };
 }

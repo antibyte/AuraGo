@@ -60,6 +60,7 @@ window.Worker=class extends Worker {
     constructor(...args){
         super(...args);
         this.addEventListener('message',({data:s})=>{
+            if(s.botsOnly){window.liveGroups=s.groups;window.watchedRoster=s.actors}
             if(s.botsOnly && window.endObservation) {
                 s.winner=1;
                 window.endObservation=false;
@@ -431,10 +432,24 @@ await start();window.loaded=true;
 	page.MustWait(`()=>vt().mode==='menu'&&!vt().worker&&!!document.querySelector('.vt-resume')`)
 	page.MustEval(`()=>{click('.vt-option',1);document.querySelectorAll('.vt-choices')[1].children[1].click()}`)
 	for i := 1; i < 5; i++ {
+		if i == 2 || i == 3 {
+			page.MustEval(`i=>click('.vt-size',i===2?1:0)`, i)
+		}
 		page.MustEval(`i=>{if(i===3)click('.vt-arrow');click('.vt-tab',i%3);document.querySelectorAll('.vt-choices')[2].children[i].click()}`, i)
 		shot(fmt.Sprintf("map-%d", i))
 		page.MustEval(`()=>click('.vt-launch')`)
 		page.MustWait(`i=>vt().index===i&&vt().team===1&&vt().player?.role===i&&vt().tick>10&&document.querySelector('.vt-objective').textContent.length>0`, i)
+		if i == 2 {
+			page.Timeout(inputTimeout).MustWait(`()=>vt().actors===32&&vt().player.id===16&&
+                document.querySelector('.vt-roster').textContent.split('\n').length===15`)
+			page.MustEval(`()=>key('Tab')`)
+			page.MustWait(`()=>document.querySelectorAll('.vt-score').length===32&&
+                document.querySelectorAll('.vt-ownScore').length===1`)
+			shot("large-scoreboard")
+			page.MustEval(`()=>key('Tab')`)
+		} else if !page.MustEval(`()=>vt().actors===16`).Bool() {
+			t.Fatal("unexpected roster size")
+		}
 		shot(fmt.Sprintf("action-%d", i))
 		if i == 4 {
 			page.MustEval(`()=>{key("KeyB");key("KeyB",false)}`)
@@ -510,9 +525,10 @@ await start();window.loaded=true;
 	if !compact {
 		page.MustSetViewport(1440, 900, 1, false)
 	}
-	page.MustEval(`()=>{key('Escape');click('.vt-modal button',3);click('.vt-arrow');click('.vt-option',0);
+	page.MustEval(`()=>{key('Escape');click('.vt-modal button',3);click('.vt-arrow');click('.vt-option',0);click('.vt-size',1);
             window.preWatchStats=document.querySelector('.vt-service').textContent;click('.vt-observe')}`)
-	page.Timeout(15 * time.Second).MustWait(`()=>vt().observing&&vt().actors===16&&vt().tick>10&&vt().camera&&
+	page.Timeout(15 * time.Second).MustWait(`()=>vt().observing&&vt().actors===32&&vt().tick>10&&vt().camera&&
+            [...document.querySelectorAll('.vt-counter span')].every(e=>e.textContent.endsWith('/16'))&&
             !vt().player&&document.querySelector('.vt-identity').textContent==='Freiflug'&&
             getComputedStyle(document.querySelector('.vt-reticle')).display==='none'`)
 	shot("free-flight")
@@ -523,15 +539,44 @@ await start();window.loaded=true;
             key('KeyV');key('KeyL');key('Digit4');key('KeyR');cycle(0)}`)
 	page.Timeout(10 * time.Second).MustWait(`()=>vt().watching===0&&!vt().camera&&document.querySelector('.vt-identity').textContent.includes('Rook')`)
 	page.MustEval(`()=>cycle(2)`)
-	page.Timeout(10 * time.Second).MustWait(`()=>vt().watching===15&&document.querySelector('.vt-identity').textContent.includes('Eck')`)
+	page.Timeout(10 * time.Second).MustWait(`()=>vt().watching===31&&document.querySelector('.vt-identity').textContent.includes('Kern')`)
 	shot("bot-view")
 	page.MustEval(`()=>{key('KeyF');key('KeyF',false)}`)
 	page.Timeout(10 * time.Second).MustWait(`()=>vt().watching===-1&&vt().camera?.x===freeEye.x`)
 	page.MustEval(`()=>{key('KeyF');key('KeyF',false);key('Tab')}`)
-	page.MustWait(`()=>vt().watching===15&&document.querySelectorAll('.vt-score').length===16`)
+	page.MustWait(`()=>vt().watching===31&&document.querySelectorAll('.vt-score').length===32`)
 	page.MustEval(`()=>{key('Tab');key('KeyG');click('.vt-fullmap')}`)
 	if !page.MustEval(`()=>vt().mode==='map'&&!vt().order&&observerCommands.length===0`).Bool() {
 		t.Fatal("observer input leaked into the match")
+	}
+	if os.Getenv("AURAGO_VT_SURVEY") == "1" {
+		// Open the map on a real trio, preview a member and select that camera.
+		page.MustEval(`()=>key('KeyG')`)
+		page.Timeout(25 * time.Second).MustWait(`()=>{
+            if(!window.liveGroups?.some(ids=>ids.length===3))return false;
+            key('KeyG');
+            const member=document.querySelector('.vt-watchRow .vt-watchBot:nth-child(3)');
+            if(!member){key('KeyG');return false}
+            member.focus();
+            return true;
+        }`)
+		shot("trio-map")
+		if !page.MustEval(`()=>{
+            const member=document.querySelector('.vt-watchRow .vt-watchBot:nth-child(3)');
+            const name=member.textContent;
+            const id=window.watchedRoster.find(a=>a.name===name)?.id;
+            member.click();
+            return vt().mode==='play'&&vt().watching===id&&!vt().camera&&!vt().order&&observerCommands.length===0;
+        }`).Bool() {
+			t.Fatal("group selection failed or affected the match")
+		}
+		page.Timeout(15 * time.Second).MustWait(`()=>{
+            const name=window.watchedRoster[vt().watching]?.name;
+            const strip=document.querySelector('.vt-identity').textContent;
+            return name&&strip.includes(name)&&strip.split(name).length===2;
+        }`)
+		shot("trio")
+		page.MustEval(`()=>key('KeyG')`)
 	}
 	page.MustEval(`()=>{key('KeyG');key('Escape')}`)
 	if !page.MustEval(`()=>document.querySelectorAll('.vt-modal button').length===4`).Bool() {
@@ -563,8 +608,11 @@ await start();window.loaded=true;
 	page.MustWait(`()=>!vt()&&!document.querySelector('#host canvas')`)
 	page.MustEval(`()=>start()`)
 	page.MustWait(`()=>vt()?.mode==='menu'&&!!document.querySelector('.vt-resume')`)
+	if !page.MustEval(`()=>document.querySelector('.vt-size[aria-pressed=true]').textContent==='16 × 16'`).Bool() {
+		t.Fatal("team size preference lost on reopen")
+	}
 	page.MustEval(`()=>click('.vt-resume')`)
-	page.Timeout(15 * time.Second).MustWait(`()=>vt().tick>5&&vt().player.role===2&&vt().index===0&&vt().team===0`)
+	page.Timeout(15 * time.Second).MustWait(`()=>vt().tick>5&&vt().actors===16&&vt().player.role===2&&vt().index===0&&vt().team===0`)
 	t.Log("Stored campaign resumed")
 	if os.Getenv("AURAGO_VT_POINTER") == "1" {
 		page.MustEval(`()=>{VoxelTerritoryApp.dispose('test');window.native=true;return start()}`)
@@ -596,7 +644,7 @@ await start();window.loaded=true;
                 if(t-start<10000)return requestAnimationFrame(sample);
                 const last=vt(), frames=gl ? last.frames-first.frames : last.graphics.completed-first.graphics.completed;
                 if(last.tick<=first.tick||last.frames<=first.frames||last.mode!=='play')return reject(Error('no active render loop'));
-                resolve(JSON.stringify({device,graphics:last.graphics,width:canvas.width,height:canvas.height,frames,
+                resolve(JSON.stringify({device,actors:last.actors,graphics:last.graphics,width:canvas.width,height:canvas.height,frames,
                     ticks:last.tick-first.tick,ms:t-start,fps:frames*1000/(t-start),
                     p95:delays.sort((a,b)=>a-b)[Math.floor(.95*delays.length)]}));
             }

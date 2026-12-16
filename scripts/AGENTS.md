@@ -81,7 +81,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   from Vorbis assets. Embed their credit in the offline preview. Exercise voice
   selection, panning, interruption and delayed decoding in the presentation suite.
   The offline
-  `test-voxel-territory.mjs` accepts a positive integer of rounds per map.
+  `test-voxel-territory.mjs` accepts a positive integer of rounds per map
+  and an optional team size, 8 by default or 16 for 32-actor self-play.
   `test-voxel-territory-physics.mjs` verifies JavaScript parity, load transfer,
   upper-storey failure and replay, impact timing, continuous contacts,
   signed bends and articulated falls with secondary impulses. It runs
@@ -122,6 +123,11 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   Test paired movement across damaged paving, replanning at a broken stop,
   sentry posture and release after sight loss or orders. Check that ducking
   preserves a crate stop and destroying the crate releases it.
+  Teamplay runs `test-voxel-territory-groups.mjs` for roster sizes, decision
+  slots, group handoff, route choice and stale goals. Presentation runs
+  `test-voxel-territory-scars.mjs` for cut replay and mark support on
+  solid faces and moving gates. Count trio advances with a stationary
+  partner separately in the long run.
   Teamplay runs `test-voxel-territory-perception.mjs` for personal sight,
   light and dark range limits, isolated listeners, quiet scouts, reactions
   behind smoke and group escape from falling walls. The collapse suite

@@ -272,6 +272,7 @@ export function trace(w, x, y, z, dx, dy, dz, limit, impact = null) {
             reach = lo;
             if (impact) {
                 impact.box = a.parent || a;
+                impact.part = a.serial;
                 impact.distance = lo;
                 impact.axis =
                     a.holes && impact.innerAxis !== undefined
@@ -438,7 +439,7 @@ export function walkCosts(w, goal) {
     }
     return costs;
 }
-export function nextStep(w, p, target) {
+export function nextStep(w, p, target, preference) {
     const costs = field(w, target);
     let i = nearest(w, p.x, p.z, p.y);
     if (costs[i] <= 1) return { ...point(i), y: w.level[i] };
@@ -449,7 +450,7 @@ export function nextStep(w, p, target) {
         const next = point(to),
             d = (next.x - p.x) ** 2 + (next.z - p.z) ** 2;
         const penalty = (next.x - target.x) ** 2 + (next.z - target.z) ** 2;
-        const value = d + 0.018 * penalty + Math.sin(to + p.id * 3) * 0.14;
+        const value = d + 0.018 * penalty + Math.sin(to + p.id * 3) * 0.14 + (preference ? preference(next) : 0);
         if (value < score) {
             score = value;
             best = to;

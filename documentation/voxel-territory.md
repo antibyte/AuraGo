@@ -1,6 +1,6 @@
 # Voxel Territory
 
-Voxel Territory is an offline, first-person 8v8 game in AuraGo Desktop. Open **Games → Voxel Territory**. The first run requires the matching AuraGo web resource set, WebGPU or WebGL 2, module workers, a keyboard and a mouse. Use localhost or an HTTPS origin with pointer lock enabled. No account, external server or AI provider is used by the game.
+Voxel Territory is an offline, first-person game for teams of 8 or 16 in AuraGo Desktop. Open **Games → Voxel Territory**. The first run requires the matching AuraGo web resource set, WebGPU or WebGL 2, module workers, a keyboard and a mouse. Use localhost or an HTTPS origin with pointer lock enabled. No account, external server or AI provider is used by the game.
 
 For a local preview after building the game, run `node scripts/preview-voxel-territory.mjs`
 and open `ui/reports/voxel-territory/Voxel-Territory.html` in a current desktop browser.
@@ -11,21 +11,23 @@ add `AURAGO_VT_PREVIEW=1` to the browser test environment.
 
 ## Choose a mission
 
+Choose **8 × 8** (default) or **16 × 16** beside the team buttons. This works with all seven sites and every format. One slot is yours and bots fill the others. Both legs of a stopwatch match use the same size. Press **Tab** to compare the two rosters.
+
 Use the arrows to switch campaigns. **Campaign** starts at mission one. Selecting a later tab switches to **Single map**. Pick a side, class and bot difficulty before deploying. **Stopwatch** runs two legs on one map. Teams switch duties automatically. The second attack must beat the first time. If both attacks run out of time, the result is a draw. **Last team standing** allows three minutes, one life per player, revives and supplies. There are no objectives, reinforcements or experience awards. The last active team wins. At timeout the team with more survivors wins.
 
-**Panzerfaust ∞** is an eight-a-side match on any of the seven maps. Everyone has the same launcher and unlimited ammunition. Hold the fire button to keep firing as soon as the reload indicator fills. Health packs remain available. Eliminated players return after ten seconds. The team with the most enemy eliminations after five minutes wins. Equal scores give a draw. This mode has no classes to choose, revives, mission objectives or XP.
+**Panzerfaust ∞** supports both team sizes on any of the seven maps. Everyone has the same launcher and unlimited ammunition. Hold the fire button to keep firing as soon as the reload indicator fills. Health packs remain available. Eliminated players return after ten seconds. The team with the most enemy eliminations after five minutes wins. Equal scores give a draw. This mode has no classes to choose, revives, mission objectives or XP.
 
 Friendly fire starts enabled. The stamp on the map gives your team's assignment. Both sides include teammates controlled by the local simulation.
 
 | Campaign | Site | Minutes | Objectives in order |
 | --- | --- | ---: | --- |
-| Sandsturm | Hafenfeuer | 19 | Port office, bridge, cargo escort |
+| Sandsturm | Hafenfeuer | 21 | Port office, bridge, cargo escort |
 | Sandsturm | Salzpfanne | 16 | Pumps, waterworks, transport escort |
 | Sandsturm | Sternwarte | 20 | Entrance, cable, signal transmission |
 | Winterlinie | Regental | 18 | Power, locks, convoy crossing |
 | Winterlinie | Gießerei 7 | 21 | Workshop, crane, cargo escort |
 | Winterlinie | Letzte Bergfahrt | 23 | Valley station, cable, evacuation |
-| Winterlinie | Frostpass | 6 | Mountain tunnel, depot gate, fuel tanks |
+| Winterlinie | Frostpass | 5½ (8 × 8), 6 (16 × 16) | Mountain tunnel, depot gate, fuel tanks |
 
 Attackers must complete all three objectives before time expires. Defenders win on time. Move into the yellow ring to claim ground or accompany a moving objective. Hold **F** for work, transmission and evacuation. Construction needs an engineer. Opponents slow progress inside the ring. Static tasks retain completed quarters. The second objective opens a passage, updating the bot routes. A separate flag can move the attacking team's initial deployment forward.
 
@@ -39,7 +41,9 @@ Take an engineer to the yellow marker between the fuel tanks. With a full charge
 
 ## Watch a match
 
-Choose a site and select **Spectate** beside the deployment button. All 16 positions are occupied by bots. The selected mission uses its current rules and difficulty. Watching a campaign mission runs that site only and leaves your checkpoint and personal statistics intact.
+Choose a site and select **Spectate** beside the deployment button. Bots occupy all 16 or 32 positions. The selected mission uses its current rules and difficulty. Watching a campaign mission runs that site only and leaves your checkpoint and personal statistics intact.
+
+Press **G** to see groups on the observer map. Hover over a name to highlight that group, then click the name to follow the bot. Lines connect the group members. A ring and a small arrow mark whose turn it is to move. The first name in the strip is the bot you are watching. A handoff changes the leader without switching your camera.
 
 | Default | Camera control |
 | --- | --- |
@@ -125,7 +129,9 @@ Turquoise flags identify your team's mines on the ground and map. Enemy mines ha
 
 ### Team movement and cover
 
-Watch a pair in free flight. When one bot spots an opponent, a nearby teammate can move a few metres while the first holds a corner or crouches behind cover. They switch roles after arrival. A bot can duck back when hit or reloading. Bots pause behind a crate before peeking again, even if crouching briefly hides an opponent. They reconsider when the crate breaks. Movement eases into a stop, a turn or a crouch. Each bot needs its own clear view before it fires, even when a partner just reported a contact.
+Watch a pair in free flight. A third bot can join when the objective is contested, a teammate goes down, the pair takes damage or the two have spotted different opponents. Groups can operate independently across the map. A pair can keep working when one of the three leaves. Reloading, injuries and a blocked route can bring the next handoff forward.
+
+On equally short routes, bots favour cells away from recent casualties and teammates already heading for a doorway. Their individual preferences stay stable between decisions. When one bot spots an opponent, a nearby teammate can move a few metres while the first holds a corner or crouches behind cover. They switch roles after arrival. A bot can duck back when hit or reloading. Bots pause behind a crate before peeking again, even if crouching briefly hides an opponent. They reconsider when the crate breaks. Movement eases into a stop, a turn or a crouch. Each bot needs its own clear view before it fires, even when a partner just reported a contact.
 
 Bots identify opponents inside their field of view up to 150 metres away in daylight. In **Hafenfeuer**, **Gießerei 7** and the tunnels the limit is 75 metres. A hit or a map marker can never reveal someone behind a bot. Smoke and solid cover still block sight.
 
@@ -136,6 +142,8 @@ Cracking masonry warns the whole group. Bots in the path of falling material try
 Each side can assign one bot to lie in wait near an objective. Look for an open view at ground level with cover close by. The guard gets up when smoke blocks the view, an opponent gets too close or a new order calls the guard away. Rescue calls, ladders and escape from immediate danger take priority over holding a position.
 
 When an opponent holds a position, one bot can keep watch from cover while another takes a side street and approaches from behind. In **Hafenfeuer** and **Gießerei 7**, the team can send the second bot underground if the far exit offers a useful approach. You can follow the runner in Spectate. The team remembers the reported position, so moving out of sight can throw off the detour.
+
+Bots slow down near a crowded goal and keep a consistent direction around obstacles. They stay on the ladder until they reach the floor they chose. A change of orders takes effect after they step off.
 
 ### Heights and cover
 
@@ -157,6 +165,8 @@ Below the street, you hear water dripping in the crypt or a low mechanical hum i
 
 Hits chip the tunnel walls, floors, steps and vaulted ceilings. Blasts tear away the facing in layers, throw fragments into the passage and leave soot on the exposed stone. The rock behind the lining stays solid. The walkways remain usable and the street above stays sealed.
 
+### Damage to scenery
+
 Above ground, blasts can punch holes in floors, roofs and raised walkways. A section cut off from its supports falls away. A wide gap in a load-bearing wall can bring down the rooms above it. Windows along the broken edge shatter. If too little support remains or the load shifts too far to one side, the whole structure can collapse. Watchtowers and landmarks can fall too. Losing a gatepost or severing the crossbeam brings the gate down, even when raised. The mission objectives stay active.
 
 Buildings and landmarks account for the weight and position of remaining material. One-sided damage can leave enough wall area but concentrate too much pressure on one side. The game also checks how much weight the remaining walls support between storeys. Upper floors can break away above an intact ground floor. Heavy debris can punch through the next floor on impact. Only fragments that reach the street contribute to new ground cover after a partial floor collapse. When a wall, floor, piece of furniture or street object takes damage, the game checks its remaining material in 12.5 cm cells. Adjacent cells share loads through their faces. Thin connections can break under the weight of an overhang and cause further failures. Intact parts sleep and larger falling sections travel in groups to keep the simulation responsive. Up to 32 large fragments can roll and bounce against the surroundings after impact. Smaller debris follows simpler paths. Settled rubble provides the same cover at every graphics setting.
@@ -167,10 +177,6 @@ Falling sections can injure or incapacitate you and the bots. Damage depends on 
 
 Listen for cracking supports, falling masonry and the impact. Some rubble catches fire for up to 18 seconds. The fire dies if the pile beneath it breaks apart. A hit on a tree trunk can topple the tree and leave pieces of wood on the ground. Bots move away from falling structures and trees, find new routes and use surviving rubble for cover.
 
-### Team movement and cover
-
-Bots slow down near a crowded goal and keep a consistent direction around obstacles. They stay on the ladder until they reach the floor they chose. A change of orders takes effect after they step off.
-
 The rail wagon blocks sight and shots as it travels, turns or tilts after damage. Parked vehicles, gates, walkways and market awnings also provide cover. Bots can remember where they last saw someone. They need a clear view to keep tracking a moving opponent, even one marked by a scout.
 
 The cathedral has two rows of pews, a side altar and a pipe organ. The rose windows and tall stained-glass windows lose individual panels when damaged.
@@ -178,6 +184,8 @@ The cathedral has two rows of pews, a side altar and a pipe organ. The rose wind
 All seven districts have furnished ground floors and upstairs rooms. Look for desks with green lamps and letters, bookshelves, radios, cots and patterned rugs. The furniture leaves the doorways and ladder landings open. Larger pieces can block movement and sight, and take damage.
 
 Six original framed landscapes hang alongside weathered posters. Painted enamel signs identify local buildings. All three follow holes in their supporting walls and pick up the same uneven soot deposits as the surrounding masonry.
+
+Impacts leave irregular dark marks on the remaining material. Marks on gate slats follow the door as it rises or turns. Removing a wall section or a gate removes the marks it carried.
 
 A pistol hit takes a 12.5 cm cell out of an ordinary wall. Repeated hits deepen the opening. The first hit on a sealed pane chips and cracks the glass. The second shatters it, opening a sight line. Existing open windows stay open. Repeated hits can break the striped brick panels beside archways. A pair of crates loses its lid on the struck side first. Two more stages strip away planks and lower the cover. You can see and move through the resulting gaps as soon as they are large enough. Only the final collapse leaves burning rubble.
 
@@ -220,7 +228,7 @@ The [original multiplayer manual](https://etmanual.wolffiles.eu/en/Manual/html/m
 
 ## Local data and sound
 
-The browser stores settings, total rounds, wins, eliminations, revives, medals and one campaign checkpoint in IndexedDB under `aurago.voxel-territory`. The checkpoint identifies the mission, team, role and seven XP tracks at entry. Earlier five-track saves retain those values and start both shared tracks at zero. Resume restarts that mission. A completed mission advances the checkpoint even on a loss. Starting a new campaign replaces it. Single maps leave it intact. If storage is unavailable, the current game still runs. Clearing this origin's database removes the saved profile.
+The browser stores settings, total rounds, wins, eliminations, revives, medals and one campaign checkpoint in IndexedDB under `aurago.voxel-territory`. The checkpoint identifies the mission, team, team size, role and seven XP tracks at entry. Resuming restores the saved team size even if the menu preference changed. Earlier saves use eight per team. Earlier five-track saves retain those values and start both shared tracks at zero. Resume restarts that mission. A completed mission advances the checkpoint even on a loss. Starting a new campaign replaces it. Single maps leave it intact. If storage is unavailable, the current game still runs. Clearing this origin's database removes the saved profile.
 
 The **Die letzte Wache** button beside Settings switches menu music on and off.
 In a new browser tab, click the button to start playback. The full 3-minute,
@@ -242,6 +250,7 @@ Use the repository's locked npm install. The game has its own Three.js module an
 npm run build:voxel-territory
 npm run test:voxel-territory
 node scripts/test-voxel-territory.mjs 100
+node scripts/test-voxel-territory.mjs 1 16
 go test ./internal/desktop -run TestBuiltinVoxelTerritoryApp
 AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopVoxelTerritoryBrowser -count=1 -v
 ```
@@ -250,7 +259,7 @@ Only changes to `scripts/voxel-territory-physics.rs` require Rust. With Rust 1.9
 
 Use `node scripts/test-voxel-territory-physics.mjs --bench-physics` to compare JavaScript and WebAssembly on Frostpass. It reports the median of nine paired runs after warm-up for navigation and structural connections. These CPU timings exclude rendering.
 
-The long run plays 100 seeded, all-bot matches per site. The balance check accepts 35–65% attacker wins on each map. This measures bot matches only. It also reports how many rounds saw each weapon category used by bots and checks coverage across the full sample. The movement check counts bot updates with at least three consecutive reversals of movement or heading at 30 Hz and reports the longest uninterrupted climb in seconds. The short check exercises hit zones, casualty clocks, respawn and observer cameras, bot frame interpolation, planted soles, step timing, pivots, ramps, jumps, recoveries, crowded destinations, moving cover, smoke expiry and visibility, fire damage and occlusion, equipment decisions, window and wall damage, pickup eligibility, class progression, mode transitions, convoy service, the Frostpass escort and depot, routing, ladder traversal, deterministic replay, figure data and locale parity.
+The first argument selects the number of matches per site. The optional second argument selects team size. Use `1 16` for one complete 16v16 match per site. The long run plays 100 seeded, all-bot matches per site. The balance check accepts 35–65% attacker wins on each map. This measures bot matches only. It also reports how many rounds saw each weapon category used by bots and checks coverage across the full sample. The movement check counts bot updates with at least three consecutive reversals of movement or heading at 30 Hz and reports the longest uninterrupted climb in seconds. The short check exercises hit zones, casualty clocks, respawn and observer cameras, bot frame interpolation, planted soles, step timing, pivots, ramps, jumps, recoveries, crowded destinations, moving cover, smoke expiry and visibility, fire damage and occlusion, equipment decisions, window and wall damage, pickup eligibility, class progression, mode transitions, convoy service, the Frostpass escort and depot, routing, ladder traversal, deterministic replay, figure data and locale parity.
 
 The default browser test exercises WebGL 2. Add `AURAGO_VT_WEBGPU=1` to require native WebGPU, check the smoke volumes and simulate losing the device during a match. The hardware test also moves the camera past overlapping panels. At 40 and 160 metres the front panel must hide the rear one. When they coincide, the panel drawn last must stay visible. Combine it with `AURAGO_VT_PREVIEW=1` to check the offline file too.
 

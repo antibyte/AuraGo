@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { checkScars } from './test-voxel-territory-scars.mjs';
 import { checkCollapse } from './test-voxel-territory-collapse.mjs';
 import { readFileSync } from 'node:fs';
 import { Matrix4, PerspectiveCamera, PointLight, Box3, Raycaster, Vector3, Scene, MeshBasicMaterial, MeshStandardMaterial } from 'three';
@@ -1735,6 +1736,7 @@ export async function checkPresentation() {
     locomotion();
     climbing();
     effects();
+    checkScars();
     smokeStains();
     smokeScreens();
     await sound();

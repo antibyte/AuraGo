@@ -50,7 +50,7 @@ export async function mountGame(host, ctx) {
         throw error;
     }
     const hud = createHud(hudRoot, tr, opts);
-    const m = { team: 0, role: 0, index: 0, campaign: true, mode: 'objective', stage: 0, objective: {}, progress: 0 };
+    const m = { team: 0, teamSize: opts.teamSize, role: 0, index: 0, campaign: true, mode: 'objective', stage: 0, objective: {}, progress: 0 };
     let frame = 0,
         mode = 'menu',
         motion = playback(),
@@ -153,7 +153,7 @@ export async function mountGame(host, ctx) {
         stats.awards += +(won && p.points >= 100);
         const next = m.campaign && m.index + 1 < sites.length && chapterStart(m.index) === chapterStart(m.index + 1);
         if (m.campaign)
-            store.data.campaign = next ? { index: m.index + 1, team: m.team, role: p.role, xp: state.xp } : null;
+            store.data.campaign = next ? { index: m.index + 1, team: m.team, teamSize: m.teamSize, role: p.role, xp: state.xp } : null;
         store.save();
         panels.result(state, next);
     }
@@ -164,6 +164,7 @@ export async function mountGame(host, ctx) {
             Object.assign(m, {
                 index: valid.index,
                 team: valid.team,
+                teamSize: valid.teamSize,
                 role: valid.role,
                 campaign: true,
                 mode: 'objective',
@@ -209,6 +210,7 @@ export async function mountGame(host, ctx) {
             options: {
                 index: m.index,
                 team: m.team,
+                teamSize: m.teamSize,
                 role: m.role,
                 seed: crypto.getRandomValues(new Uint32Array(1))[0],
                 friendly: opts.friendly,
@@ -222,6 +224,7 @@ export async function mountGame(host, ctx) {
             store.data.campaign = {
                 index: m.index,
                 team: m.team,
+                teamSize: m.teamSize,
                 role: m.role,
                 xp: valid?.xp || [0, 0, 0, 0, 0, 0, 0],
             };
@@ -236,6 +239,9 @@ export async function mountGame(host, ctx) {
         {
             launch: () => launch(),
             observe: () => launch(null, true),
+            watch(id) {
+                if (observer?.watch(state, id)) play();
+            },
             resume: () => launch(store.data.campaign),
             leave() {
                 menu();
@@ -469,6 +475,7 @@ export async function mountGame(host, ctx) {
                 mode,
                 index: m.index,
                 team: m.team,
+                teamSize: m.teamSize,
                 role: m.role,
                 worker: !!worker,
                 wasm: { view: !!kernel, simulation: state?.wasm ?? null },

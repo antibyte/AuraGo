@@ -523,6 +523,11 @@ export function createView(canvas, kit, posters, native = null) {
             unitRoot.visible = false;
         } else {
             unitRoot.visible = true;
+            // A new match may reuse the scene with half the roster.
+            while (units.length > s.actors.length) {
+                const old = units.pop();
+                if (old) unitRoot.remove(old.root);
+            }
             const p = s.camera ?? flashes.present(s.actors[s.player]);
             if (preview) preview.root.visible = false;
             if (free) {
