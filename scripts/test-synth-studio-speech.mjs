@@ -756,6 +756,61 @@ async function p2EpitranSemantics() {
     p2assert.equal(ipa(eng([['e', 'E'], ['é', 'eː']], ''), 'é'), 'eː');
 }
 
+const p2TextMod = () => p2Once('text', () => { p2Lex(); return p2Load('ui/js/desktop/apps/synth-studio-speech-text.js'); });
+const p2SylText = (syls) => syls.map((s) => [...s.onset, s.nucleus + s.stress, ...s.coda].join(' ')).join(' | ');
+
+async function p2Phones() {
+    const T = p2TextMod();
+    p2assert.equal(T.PHONES.length, 43);
+    p2assert.equal(T.VOWELS.length, 18);
+    p2assert.deepEqual(T.PHONES.slice(-4), ['UE', 'OE', 'XX', 'RX']);
+    for (const ok of ['AA1', 'RX0', 'RX', 'XX', 'UE2', 'ZH']) p2assert.ok(T.isPhone(ok), ok);
+    for (const bad of ['K1', 'AA3', 'QQ', 'aa1', '']) p2assert.ok(!T.isPhone(bad), bad);
+    p2assert.equal(Object.keys(T.LETTERS_EN).length, 26);
+    p2assert.equal(Object.keys(T.LETTERS_DE).length, 29);
+    for (const table of [T.LETTERS_EN, T.LETTERS_DE]) {
+        for (const [letter, phones] of Object.entries(table)) {
+            p2assert.ok(phones.every(T.isPhone), letter);
+            p2assert.equal(phones.filter((p) => p.endsWith('1')).length, 1, letter);
+        }
+    }
+}
+
+async function p2Syllables() {
+    const T = p2TextMod();
+    const dict = await p2Dict();
+    const de = p2De();
+    const DE_ON = T.makeOnsets(T.ONSETS_EN, T.ONSETS_DE_EXTRA);
+    const EN = [['hello', 'HH AH0 | L OW1'], ['computer', 'K AH0 M | P Y UW1 | T ER0'], ['robot', 'R OW1 | B AA2 T'],
+        ['mister', 'M IH1 | S T ER0'], ['abstract', 'AE0 B | S T R AE1 K T'], ['instrument', 'IH1 N | S T R AH0 | M AH0 N T'],
+        ['music', 'M Y UW1 | Z IH0 K'], ['beautiful', 'B Y UW1 | T AH0 | F AH0 L'], ['country', 'K AH1 N | T R IY0'],
+        ['explain', 'IH0 K | S P L EY1 N'], ['hundred', 'HH AH1 N | D R AH0 D'], ['children', 'CH IH1 L | D R AH0 N'],
+        ['singing', 'S IH1 NG | IH0 NG'], ['everything', 'EH1 V | R IY0 | TH IH2 NG'], ['monster', 'M AA1 N | S T ER0']];
+    for (const [w, want] of EN) p2assert.equal(p2SylText(T.syllabify(dict.lookup(w))), want, w);
+    const DE = [['Roboter', 'R AO1 | B AO0 | T RX0'], ['Sprache', 'SH P R AA1 | XX AH0'], ['Fenster', 'F EH1 N | S T RX0'],
+        ['Bewegung', 'B AH0 | V EY1 | G UH0 NG'], ['vierzig', 'F IY1 R | T S IH0 XX']];
+    for (const [w, want] of DE) p2assert.equal(p2SylText(T.syllabify(de.word(w).phones, DE_ON)), want, w);
+    p2assert.equal(p2SylText(T.syllabify(de.word('vierzig').phones)), 'F IY1 R T | S IH0 XX');
+    // RX: with a digit a nucleus, without one after a vowel a glide in the coda
+    p2assert.equal(p2SylText(T.syllabify(['F', 'IY1', 'RX'])), 'F IY1 RX');
+    p2assert.equal(p2SylText(T.syllabify(['B', 'AW1', 'RX0'])), 'B AW1 | RX0');
+    p2assert.deepEqual(T.syllabify(['HH', 'M']), [{ onset: ['HH', 'M'], nucleus: '', coda: [], stress: 0 }]);
+}
+
+async function p2Numbers() {
+    const T = p2TextMod();
+    const EN = [['0', 'zero'], ['21', 'twenty-one'], ['101', 'one hundred one'], ['1105', 'eleven oh five'],
+        ['1984', 'nineteen eighty-four'], ['2005', 'two thousand five'], ['2026', 'twenty twenty-six'], ['007', 'zero zero seven'],
+        ['999999999', 'nine hundred ninety-nine million nine hundred ninety-nine thousand nine hundred ninety-nine']];
+    for (const [n, want] of EN) p2assert.equal(T.enNumber(n), want, 'en ' + n);
+    const DE = [['1', 'eins'], ['17', 'siebzehn'], ['101', 'hunderteins'], ['1984', 'neunzehnhundertvierundachtzig'],
+        ['2026', 'zweitausendsechsundzwanzig'], ['3100', 'dreitausendeinhundert'], ['1001000', 'eine Million eintausend']];
+    for (const [n, want] of DE) p2assert.equal(T.deNumber(n), want, 'de ' + n);
+    p2assert.equal(T.enNumber('1984', { year: false }), 'one thousand nine hundred eighty-four');
+    p2assert.deepEqual([T.isEnYear('2009'), T.isEnYear('2010'), T.isEnYear(1984)], [false, true, true]);
+    p2assert.deepEqual([T.isDeYear('2026'), T.isDeYear('1100')], [false, true]);
+}
+
 async function p2Text() {
     await p2BuildUnits();
     await p2Content();
@@ -763,6 +818,9 @@ async function p2Text() {
     await p2Nrl();
     await p2GermanWords();
     await p2EpitranSemantics();
+    await p2Phones();
+    await p2Syllables();
+    await p2Numbers();
     // ---- p2Text calls end ----
     console.log('p2Text: ok');
 }
