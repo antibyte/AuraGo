@@ -1220,9 +1220,19 @@ async function p3ChipsCheck() {
         A.equal(hl[2].code === undefined ? hl[2].phone : hl[2].code, chip === 'ti99' ? 'OW' : lone('OW').code, chip + ' third onset segment is the OW vowel');
     }
 }
+async function p3Ti99Golden() {
+    const { assert: A, fs, path, root, url } = await p3Mods();
+    const mod = await import(url.pathToFileURL(path.join(root, 'scripts/build-speech-ti99.mjs')).href);
+    const res = await mod.check();
+    A.equal(res.ok, true, res.message);
+    const notice = fs.readFileSync(path.join(root, 'ui/js/vendor/speech/NOTICE.txt'), 'utf8').replace(/\r\n/g, '\n');
+    A.ok(notice.includes('6. ti99-phones.json, ti99-golden.json'), 'NOTICE section 6 heading');
+    A.ok(notice.includes('Own data (MIT).'), 'NOTICE section 6 text');
+}
 async function p3Score() {
     await p3Ti99Data();
     await p3ChipsCheck();
+    await p3Ti99Golden();
     console.log('p3Score: ok');
 }
 

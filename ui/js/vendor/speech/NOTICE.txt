@@ -140,3 +140,8 @@ Wasser's public-domain statement:
     was written by me and is now in the public domain.  Have fun!
 
 Ported to JavaScript in synth-studio-speech-lexicon.js; left-context first-character check fixed.
+
+6. ti99-phones.json, ti99-golden.json
+
+Own data (MIT). Values typed from published acoustic-phonetics averages (Peterson and Barney 1952; Klatt 1980); no tables copied.
+Path shipped: formant data (Task 1 GO).
