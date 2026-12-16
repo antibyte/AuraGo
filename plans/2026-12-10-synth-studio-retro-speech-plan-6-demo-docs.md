@@ -674,6 +674,8 @@ async function p6Demo() {
       p6assert.equal(parsed.syllables.length, starts, label + ': one syllable per note start (' + sung + ')');
       const plan = Score.sing({ chip: t.speech.chip, syllables: parsed.syllables, units: parsed.units, notes: c.notes, controllers: c.controllers,
         voice: t.speech, timing: { tempo: p.tempo, ppq: p.ppq }, length: c.length, ti99: t.speech.chip === 'ti99' ? ti99 : null });
+      // (amended 2026-12-16) sing returns voices: [] when no note sounds; a demo clip must sound, so an empty list fails here and never reaches renderRequest.
+      p6assert.ok(plan.voices.length > 0, label + ': no note sounds, so sing returned no voices');
       const voices = plan.voices.map((v) => { const b = A.packEvents(v); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); });
       let r = W.renderRequest(engine, roms, { chip: plan.chip, clock: plan.clock, voices, frames: plan.frames, trim: plan.trim, limit: true });
       if (r && typeof r.then === 'function') r = await r;

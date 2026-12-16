@@ -580,21 +580,22 @@ syllables: [{ unit, onset: string[], nucleus: string, coda: string[], stress: 0|
 | `VERSION` | Integer, starts at 1 |
 | `REST_MS` | `150`. A rest at least this long ends the utterance (STOP), so the next syllable is an utterance start |
 | `PAUSE_MS` | `{ ',': 150, '.': 300, '!': 300, '?': 300 }` |
-| `sing(input)` | `input = { chip, syllables, notes: [{ start, duration, pitch, velocity }] (clip ticks), controllers: [{ tick, type, value }], voice (track.speech), timing: { tempo, ppq }, length (ticks), ti99 (model\|null) }` → `{ chip, clock, voices: [events[]], frames, trim }` |
+| `sing(input)` | `input = { chip, syllables, units (from `parse`) (amended 2026-12-16), notes: [{ start, duration, pitch, velocity }] (clip ticks), controllers: [{ tick, type, value }], voice (track.speech), timing: { tempo, ppq }, length (ticks), ti99 (model\|null) }` → `{ chip, clock, voices: [events[]], frames, trim }`. `voices` is `[]` when no note sounds; the caller must not send that to the Worker (amended 2026-12-16) |
 | `speak(input)` | `input = { chip, syllables, voice, ti99 }` → the same shape. `frames` = end + 200 ms |
 | `liveHead(input)` | `input = { chip, syllable, pitch, velocity, voice, ti99 }` → onset plus the vowel held up to 4 s (`frames` ≤ 4·44100) |
 | `liveTail(input)` | Same input → 40 ms of the vowel, then offglide and coda |
 
 **Rules every score function keeps:**
-- **Timeline (P4).** `trim = Chips.lead(chip, voice.clock)`. A sound wanted at output time T gets its event at raw time `T + trim − latency`, where `latency` is:
+- **Timeline (P4).** `trim = max(0, Chips.lead(chip, voice.clock))` (amended 2026-12-16). A sound wanted at output time T gets its event at raw time `T + trim − latency`, where `latency` is:
   - `lead` for an utterance start;
   - `Chips.lag('sc01')` for an sc01 in-utterance PHONE;
   - for al2 queued phones and ti99 frames, the chip's own clock from the utterance start, predicted with `DUR` and the frame grid.
+- **F0 and GAIN** have latency 0 (amended 2026-12-16).
 - `frames = Math.round(length · 60 / (tempo · ppq) · 44100)` for `sing`.
 - **Chords:** up to 4 voices; the 4 highest notes are kept. Wrap and legato follow spec 5.1. Short notes follow spec 5.2. Holds follow spec 5.2, with the al2 cut (P6) allowed.
 - **F0:** in range (`foldF0`), every `STEP` samples while voiced.
 - **GAIN** = `velocityGain · voiceGain(n) · 10^(gainDb(chip, f0)/20)`. A GAIN event is written at every note start and whenever the value changes by ≥ 0.25 dB.
-- Every voice ends with STOP at its end.
+- Every voice ends with STOP at its end. On al2, a PA1 phone goes before it and before every rest, because the chip hums on otherwise (amended 2026-12-16).
 
 ### 4h. `SynthStudioSpeechHost` (`synth-studio-speech-host.js`, UMD, plan 4; plan 5 adds live, speak and WAV)
 
