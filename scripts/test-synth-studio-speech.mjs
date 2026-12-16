@@ -2468,6 +2468,132 @@ async function p4Arrange() {
   // p4Arrange: later plan 4 tasks add their checks above this line.
 }
 
+// ---- p5Panel (plan 5): Speech tab ----
+// Self-contained helpers (own imports), so this section does not depend on the helpers of other sections.
+const P5_URL = import.meta.url;
+
+async function p5Deps() {
+  const [{ default: assert }, fs, vm, path, url, nodeModule] = await Promise.all([
+    import('node:assert/strict'), import('node:fs'), import('node:vm'), import('node:path'), import('node:url'), import('node:module')
+  ]);
+  const root = path.resolve(path.dirname(url.fileURLToPath(P5_URL)), '..');
+  const read = rel => fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r\n/g, '\n');
+  const nodeRequire = nodeModule.createRequire(P5_URL);
+  // UMD loader: module/exports for the module, a require that resolves './x.js' next to the module.
+  const umd = rel => {
+    const mod = { exports: {} };
+    const req = spec => (spec.startsWith('./') ? umd(path.posix.join(path.posix.dirname(rel), spec.slice(2))) : nodeRequire(spec));
+    new Function('module', 'exports', 'require', read(rel))(mod, mod.exports, req);
+    return mod.exports;
+  };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  return { assert, fs, vm, path, root, read, umd, esc, settle };
+}
+
+async function p5PlayBuffer(d) {
+  const { assert, vm, read } = d;
+  class Param {
+    constructor(v) { this.value = v; this.calls = []; }
+    cancelScheduledValues(t) { this.calls.push(['cancel', t]); }
+    setValueAtTime(v, t) { this.value = v; this.calls.push(['set', v, t]); }
+    linearRampToValueAtTime(v, t) { this.value = v; this.calls.push(['ramp', v, t]); }
+    setTargetAtTime(v) { this.value = v; }
+  }
+  class FakeNode {
+    constructor(kind) { this.kind = kind; this.gain = new Param(1); this.calls = []; this.targets = []; this.buffer = null; this.onended = null; }
+    connect(target) { this.targets.push(target); return target; }
+    disconnect() { this.targets = []; }
+    start(...args) { this.calls.push(['start', ...args]); }
+    stop(...args) { this.calls.push(['stop', ...args]); }
+  }
+  const sources = [], gains = [], buses = [];
+  let ctx = null;
+  class FakeContext {
+    constructor() { this.currentTime = 1; this.state = 'running'; this.destination = new FakeNode('destination'); ctx = this; }
+    resume() { return Promise.resolve(); }
+    close() { return Promise.resolve(); }
+    createBufferSource() { const n = new FakeNode('source'); sources.push(n); return n; }
+    createGain() { const n = new FakeNode('gain'); gains.push(n); return n; }
+  }
+  const voices = {
+    DEFAULT_PARAMS: { tone: 0.5, resonance: 0, drive: 0, attack: 0.01, release: 0.3, reverb: 0.1, delay: 0 },
+    clamp(value, min, max, fallback) { const n = Number(value); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback; },
+    operatorsFor() { return []; },
+    voiceReleaseSeconds() { return 0.008; },
+    makeMix() { return { master: { gain: new Param(0.78) } }; },
+    createTrackBus(_context, _mix, track) { const bus = { input: new FakeNode('bus'), trackId: track.id, instrument: track.instrument }; buses.push(bus); return bus; },
+    updateTrackBus() {},
+    updateTrackParameter() {},
+    scheduleMetronome() {},
+    createVoice() { throw new Error('playBuffer must not create synth voices'); },
+    disposeVoice() {},
+    releaseVoice() {},
+    makeTrackState() { return { voices: new Set(), pending: [], sustain: false, bend: 0, mod: 0 }; },
+    applyController() {},
+    releaseTrackState() {}
+  };
+  const sandbox = { console, AudioContext: FakeContext, SynthStudioVoices: voices, setInterval: () => 0, clearInterval() {}, setTimeout: () => 0, clearTimeout() {} };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(read('ui/js/desktop/apps/synth-studio-audio.js'), sandbox);
+  const audio = sandbox.SynthStudioAudio.create({});
+  assert.equal(typeof audio.playBuffer, 'function', 'the audio engine exposes playBuffer');
+  const near = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-9, what + ': ' + a + ' is not ' + b);
+  const buffer = { duration: 0.5, length: 22050, numberOfChannels: 1, sampleRate: 44100 };
+  assert.equal(audio.playBuffer(null, null), null, 'no buffer plays nothing');
+  assert.equal(audio.playBuffer(null, { duration: 0 }), null, 'an empty buffer plays nothing');
+
+  const preview = audio.playBuffer(null, buffer, { fadeIn: 0.01 });
+  assert.ok(preview && typeof preview.stop === 'function', 'playBuffer returns a handle');
+  assert.equal(buses.length, 1, 'one bus for the preview track');
+  assert.equal(buses[0].trackId, 'speech-preview');
+  assert.equal(buses[0].instrument, 'speech');
+  const src = sources[0], amp = gains[0];
+  assert.equal(src.buffer, buffer);
+  assert.equal(src.targets[0], amp, 'the source feeds its own gain node');
+  assert.equal(amp.targets[0], buses[0].input, 'the gain node feeds the track bus input');
+  assert.equal(src.calls[0][0], 'start');
+  near(src.calls[0][1], 1.004, 'start time');
+  assert.deepEqual(amp.gain.calls.map(c => c[0]), ['set', 'ramp'], 'a fade-in ramps up from silence');
+  assert.equal(amp.gain.calls[0][1], 0);
+  assert.equal(amp.gain.calls[1][1], 1);
+  near(amp.gain.calls[1][2], 1.014, 'fade-in end');
+  near(preview.endTime, 1.504, 'end time');
+
+  audio.stop();
+  audio.panic();
+  assert.ok(!src.calls.some(c => c[0] === 'stop'), 'engine stop() and panic() leave playBuffer sources alone');
+  ctx.currentTime = 1.2;
+  preview.stop(0.01);
+  const stopCall = src.calls.find(c => c[0] === 'stop');
+  assert.ok(stopCall, 'handle.stop stops the source');
+  near(stopCall[1], 1.212, 'stop time after the fade');
+  const ramp = amp.gain.calls[amp.gain.calls.length - 1];
+  assert.equal(ramp[0], 'ramp');
+  assert.equal(ramp[1], 0);
+  near(ramp[2], 1.21, 'fade-out end');
+  near(preview.endTime, 1.212, 'end time after stop');
+
+  const track = { id: 'speech-track', name: 'Speech', instrument: 'speech', volume: 0.8, pan: 0, mute: false, solo: false, params: {}, clips: [] };
+  assert.equal(audio.playBuffer({ ...track, id: 'muted', mute: true }, buffer), null, 'a muted track plays nothing');
+  const loud = audio.playBuffer(track, buffer, { gain: 0.5 });
+  assert.ok(loud, 'an audible track plays');
+  const bus = buses.find(b => b.trackId === 'speech-track');
+  assert.ok(bus, 'the track gets its own bus');
+  const amp2 = gains[gains.length - 1];
+  assert.deepEqual(amp2.gain.calls[0].slice(0, 2), ['set', 0.5], 'the gain option sets the level');
+  assert.equal(amp2.targets[0], bus.input);
+  sources[sources.length - 1].onended();
+  console.log('    p5PlayBuffer ok');
+}
+
+async function p5Panel() {
+  const d = await p5Deps();
+  await p5PlayBuffer(d);
+  console.log('  p5Panel ok');
+}
+
 async function main() {
     if (process.argv.includes('--pin-goldens')) { await p1PinGoldens(); return; }
     if (process.argv.includes('--fixes-only')) { await p3FixesCheck(); return; }
@@ -2475,6 +2601,7 @@ async function main() {
     await p2Text();
     await p3Score();
     await p4Arrange();
+    await p5Panel();
     console.log('synth-studio-speech: all checks passed');
 }
 

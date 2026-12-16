@@ -402,6 +402,9 @@
     const audioBuffer = typeof options?.audioBuffer === "function" ? options.audioBuffer : null;
     const speechBuffer = typeof options?.speechBuffer === "function" ? options.speechBuffer : null;
     const audioSources = new Set();
+    // Plan 5: one-shot buffers (Speak, live speech notes) on their own buses; stop() and panic() leave them alone.
+    const bufferSources = new Set();
+    const bufferBuses = new Map();
     let context = null;
     let mix = null;
     let buses = new Map();
@@ -943,6 +946,93 @@
       return true;
     }
 
+    // Plan 5: the preview track for Speak and live notes outside a speech track (plan 0 4j).
+    const SPEECH_PREVIEW_TRACK = { id: "speech-preview", name: "Speech", instrument: "speech", volume: 0.8, pan: 0, mute: false, solo: false, params: { ...DEFAULT_PARAMS }, fx: { inserts: [] }, clips: [], automation: [] };
+
+    // playBuffer keeps its own buses: stop() calls disconnectBuses() when the transport is idle, which would cut
+    // a Speak or a live note. Both bus maps end in mix.master, so the master meter sees these sources too.
+    function bufferBusFor(track) {
+      const ctx = ensureContext();
+      let entry = bufferBuses.get(track.id);
+      if (entry && entry.ctx !== ctx) { releaseBufferBus(entry.bus); entry = null; }
+      if (!entry) {
+        entry = { bus: createTrackBus(ctx, mix, track), ctx };
+        bufferBuses.set(track.id, entry);
+      } else {
+        updateTrackBus(entry.bus, track);
+      }
+      return entry.bus;
+    }
+
+    function releaseBufferBus(bus) {
+      for (const insert of bus.inserts || []) {
+        try { insert.processor && insert.processor.dispose && insert.processor.dispose(); } catch (_) {}
+      }
+      for (const node of Object.values(bus)) {
+        if (node && typeof node.stop === "function") try { node.stop(); } catch (_) {}
+        try { node.disconnect(); } catch (_) {}
+      }
+    }
+
+    function retireBufferBuses() {
+      for (const [id, entry] of bufferBuses) {
+        let busy = false;
+        for (const item of bufferSources) if (item.trackId === id) { busy = true; break; }
+        if (!busy) { releaseBufferBus(entry.bus); bufferBuses.delete(id); }
+      }
+    }
+
+    // playBuffer(track, buffer, { fadeIn = 0, gain = 1 }) -> { stop(fadeSeconds = 0.01), endTime } | null.
+    // track null uses the preview track. A muted (or not soloed) project track plays nothing.
+    function playBuffer(trackValue, buffer, options = {}) {
+      if (!buffer || !(buffer.duration > 0)) return null;
+      const fadeIn = clamp(options && options.fadeIn, 0, 1, 0);
+      const level = clamp(options && options.gain, 0, 4, 1);
+      const track = resolveTrack(trackValue == null ? SPEECH_PREVIEW_TRACK : trackValue);
+      if (trackValue != null && !isAudible(track, Boolean(currentInfo?.tracks.some(item => item.solo)))) return null;
+      const ctx = ensureContext();
+      const bus = bufferBusFor(track);
+      const source = ctx.createBufferSource();
+      const amp = ctx.createGain();
+      source.buffer = buffer;
+      const at = ctx.currentTime + 0.004;
+      if (fadeIn > 0) {
+        amp.gain.setValueAtTime(0, at);
+        amp.gain.linearRampToValueAtTime(level, at + fadeIn);
+      } else {
+        amp.gain.setValueAtTime(level, at);
+      }
+      source.connect(amp);
+      amp.connect(bus.input);
+      const entry = { source, amp, trackId: track.id, endTime: at + buffer.duration, stopped: false };
+      bufferSources.add(entry);
+      source.onended = () => {
+        bufferSources.delete(entry);
+        try { source.disconnect(); } catch (_) {}
+        try { amp.disconnect(); } catch (_) {}
+        retireBufferBuses();
+      };
+      source.start(at);
+      const handle = {
+        endTime: entry.endTime,
+        stop(fadeSeconds = 0.01) {
+          if (entry.stopped || context !== ctx) return;
+          entry.stopped = true;
+          const now = ctx.currentTime;
+          const fade = clamp(fadeSeconds, 0, 1, 0.01);
+          try {
+            amp.gain.cancelScheduledValues(now);
+            amp.gain.setValueAtTime(amp.gain.value, now);
+            amp.gain.linearRampToValueAtTime(0, now + fade);
+            source.stop(now + fade + 0.002);
+          } catch (_) {}
+          entry.endTime = Math.min(entry.endTime, now + fade + 0.002);
+          handle.endTime = entry.endTime;
+        }
+      };
+      return handle;
+    }
+
     function dispose() {
       stop();
       if (context) {
@@ -981,7 +1071,7 @@
       return mix.masterStrip.perform ? mix.masterStrip.perform(kind, secondsPerBeat) : false;
     }
 
-    return { unlock, play, stop, currentTick, meter, spectrum, waveform, performance, setManual, setAutomation, running:()=>!!playback, elapsed:()=>playback?Math.max(0,context.currentTime-playback.transportStart):0, setStopAfter:seconds=>playback?.stopAfter(seconds), clock:()=>ensureContext().currentTime, scheduleNote, noteOn, addController, panic, setVolume, updateTracks, queueProject, pendingChange, dispose };
+    return { unlock, play, stop, currentTick, meter, spectrum, waveform, performance, setManual, setAutomation, running:()=>!!playback, elapsed:()=>playback?Math.max(0,context.currentTime-playback.transportStart):0, setStopAfter:seconds=>playback?.stopAfter(seconds), clock:()=>ensureContext().currentTime, scheduleNote, noteOn, playBuffer, addController, panic, setVolume, updateTracks, queueProject, pendingChange, dispose };
   }
 
   function checkRenderBudget(info, events, startTick, endTick, durationSeconds, secPerTick, seedEvents = events) {
