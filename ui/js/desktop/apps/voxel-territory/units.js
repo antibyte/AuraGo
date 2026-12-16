@@ -60,14 +60,17 @@ function poseArm(upper, arm, sign, prop, release = 0, compact = false) {
     wrist.x -= 0.045 * release;
     wrist.y -= 0.146 * release;
     wrist.z += 0.168 * release;
+    reachArm(upper, arm, sign, 0.3);
+}
+function reachArm(upper, arm, sign, forearm) {
     link.subVectors(wrist, upper.position);
-    const d = clamp(link.length(), 0.04, 0.579);
+    const d = clamp(link.length(), 0.04, 0.28 + forearm - 0.001);
     link.normalize();
     bendDir
         .set(sign * 0.8, -1, 0.3)
         .addScaledVector(link, -bendDir.dot(link))
         .normalize();
-    const along = (0.28 ** 2 - 0.3 ** 2 + d * d) / (2 * d);
+    const along = (0.28 ** 2 - forearm ** 2 + d * d) / (2 * d);
     elbow
         .copy(link)
         .multiplyScalar(along)
@@ -81,22 +84,41 @@ function poseArm(upper, arm, sign, prop, release = 0, compact = false) {
 // half of each cycle lifts it clear and transfers it two rungs higher.
 // Height drives the whole pose, so reversing or pausing is continuous.
 export function grip(a, sign, hand) {
-    const deck = a.ladderYaw !== 0;
-    const pitch = deck ? 0.29 : 0.28;
-    const offset = (deck ? 0.29 : 0.26) + (sign > 0 ? pitch : 0);
+    const l = a.ladder, deck = a.ladderYaw !== 0;
+    const pitch = l?.pitch ?? (deck ? 0.29 : 0.28);
+    const offset = (l?.first ?? (deck ? 0.29 : 0.26)) + (sign > 0 ? pitch : 0);
     const stride = 2 * pitch;
     const t = (a.y + (hand ? 1.54 : 0.216) - offset) / stride + 0.25;
     const k = Math.floor(t),
         u = clamp(2 * (t - k) - 1, 0, 1);
     const s = u * u * (3 - 2 * u);
+    const start = offset + k * stride;
+    // At the last real rung transfer the glove to the side rail during its
+    // normal swing. Keep the opposite palm planted until its own turn.
+    const rail = !hand || !l || start + stride <= l.last + 1e-6 ? 0 : start > l.last + 1e-6 ? 1 : s;
+    const rung = l ? clamp(start + s * stride, l.first, l.last) : start + s * stride;
+    const height = rail ? rung + (Math.min(a.y + 1.49, l.top + 0.93) - rung) * rail : rung;
+    const distance = l ? (l.x - a.x) * l.facing : deck ? 0.27 : 0.48;
+    let reach = distance - (rail === 1 ? 0 : Math.sin(u * Math.PI) * (hand ? 0.103 : 0.146));
+    if (l?.returnLength && a.y >= l.top - 0.04) {
+        // Slide along the horizontal grip as the hips move over the lip.
+        // Transfer one boot at a time from the last rung to the landing.
+        if (hand) reach += clamp(0.27 - distance, 0, l.returnLength);
+        else {
+            const step = ease(-distance + sign * 0.13, -0.15, 0.36);
+            reach += (0.13 - reach) * step;
+            const y = height - a.y + (l.top - height) * step + Math.sin(step * Math.PI) * 0.13;
+            return { y, x: sign * 0.226, reach };
+        }
+    }
     return {
-        y: offset + (k + s) * stride - a.y,
-        reach: (deck ? 0.31 : 0.416) - Math.sin(u * Math.PI) * (hand ? 0.103 : 0.146),
+        y: height - a.y,
+        x: sign * (rail ? 0.226 + (l.rail - 0.226) * rail : 0.226),
+        reach,
     };
 }
 
-// Solve each two-link chain in its sagittal plane. Elbows and knees bend
-// in opposite directions and the soles stay horizontal on the rungs.
+// Solve the legs in the sagittal plane and keep the soles horizontal.
 function bend(first, second, drop, reach, l1, l2, direction) {
     const d = clamp(Math.hypot(drop, reach), 0.056, l1 + l2 - 0.001);
     const phi = Math.atan2(reach, drop);
@@ -106,27 +128,32 @@ function bend(first, second, drop, reach, l1, l2, direction) {
 function climbPose(rig, a) {
     const { root, body, head, limbs, prop } = rig;
     prop.visible = false;
-    const sway = 0.03 * Math.sin((a.y * Math.PI) / (a.ladderYaw ? 0.29 : 0.28));
+    const l = a.ladder;
+    const sway = 0.03 * Math.sin((a.y * Math.PI) / (l?.pitch ?? (a.ladderYaw ? 0.29 : 0.28)));
+    const lip = l ? ease(a.y - l.top, -0.5, 0) : 0;
     root.position.set(a.x, a.y, a.z);
-    root.rotation.set(0, -a.ladderYaw - Math.PI / 2, 0, 'YXZ');
-    body.position.set(sway, 0.893, 0);
-    body.rotation.set(-0.08, 0, -sway * 0.65);
+    root.rotation.set(0, l ? -l.facing * Math.PI / 2 : -a.ladderYaw - Math.PI / 2, 0, 'YXZ');
+    body.position.set(sway, 0.893 - lip * 0.15, -0.035);
+    body.rotation.set(-0.13 - lip * 0.18, 0, -sway * 0.65);
     head.rotation.set(0.19, sway, 0);
     for (const { sign, thigh, leg, boot, upper, arm } of limbs) {
         boot.position.set(0, -0.43, 0);
         const foot = grip(a, -sign, false),
-            wrist = grip(a, sign, true);
-        thigh.position.set(sign * 0.125 + sway, 0.87, 0);
-        bend(thigh, leg, 0.87 - foot.y - 0.063, foot.reach - 0.122, 0.4, 0.43, 1);
+            palm = grip(a, sign, true);
+        thigh.position.set(sign * 0.125 + sway, body.position.y - 0.023, 0);
+        bend(thigh, leg, thigh.position.y - foot.y - 0.063, foot.reach - 0.122, 0.4, 0.43, 1);
         boot.rotation.set(-thigh.rotation.x - leg.rotation.x, 0, 0);
-        bend(upper, arm, 1.36 - wrist.y, wrist.reach - 0.04, 0.28, 0.26, -1);
-        upper.rotation.x += 0.08;
+        // Solve in torso space *after* lean and weight transfer. The glove
+        // centre is 5 cm beyond the 26 cm forearm, not at its joint.
+        wrist.set(palm.x, palm.y, -palm.reach).sub(body.position)
+            .applyQuaternion(parentInverse.copy(body.quaternion).invert());
+        reachArm(upper, arm, sign, 0.31);
     }
 }
 function climbingHands(arms, a) {
     for (const { sign, hand, cuff } of arms) {
         const g = grip(a, sign, true);
-        const x = sign * 0.172,
+        const x = g.x * 0.76,
             y = (g.y - 1.551) * 0.6 - 0.046,
             z = -0.477 - g.reach * 0.354;
         hand.position.set(x, y, z);
@@ -341,7 +368,7 @@ function transitions(rig) {
             dismount = state === 'ladder' && mode === 'ground';
             rising = state === 'down' && mode === 'ground';
             rise = rising && wounded && !reduced && a.height >= 1 ? startRise(rig, a, time) : null;
-            duration = rise ? 0 : mode === 'down' ? 0.105 : rising ? 0.38 : dismount ? 0.275 : 0.16;
+            duration = rise ? 0 : mode === 'down' ? 0.105 : rising ? 0.38 : dismount ? 0.275 : 0.075;
             start = time;
             for (const { node, p, q } of joints) {
                 p.copy(node.position);

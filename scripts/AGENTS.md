@@ -126,7 +126,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   Teamplay runs `test-voxel-territory-groups.mjs` for roster sizes, decision
   slots, group handoff, route choice and stale goals. Presentation runs
   `test-voxel-territory-scars.mjs` for cut replay and mark support on
-  solid faces and moving gates. Count trio advances with a stationary
+  solid faces and moving gates. It also runs `test-voxel-territory-contact.mjs`
+  for track motion, local vehicle detours and rendered climbing contacts.
+  Count trio advances with a stationary
   partner separately in the long run.
   Teamplay runs `test-voxel-territory-perception.mjs` for personal sight,
   light and dark range limits, isolated listeners, quiet scouts, reactions

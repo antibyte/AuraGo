@@ -1,10 +1,10 @@
 import { routeField } from './physics.js';
 import { frames } from './stability.js';
-import { solidEntry, streetHeight, windowRows } from './erosion.js';
+import { solidEntry, streetHeight, windowRows, indexWindows, throughWindow } from './erosion.js';
 import { damagedFront } from './ruins.js';
 import { sites, clamp } from './maps.js';
 
-import { traceConvoy, separateTank } from './convoy.js';
+import { traceConvoy, separateConvoy } from './convoy.js';
 import { passPlan } from './frostpass.js';
 import { cathedralPlan } from './cathedral.js';
 import { below, opening, passagePlan } from './passages.js';
@@ -154,7 +154,10 @@ export function makeWorld(index) {
         if (damage && !world.homes.includes(i)) world.burning.push(damage.source);
     }
     // Keep bearing spans separate from the window and breakaway panel IDs.
-    for (const a of walls) if (a.kind === 'wall' && a.block !== undefined) a.bearing = a.block;
+    for (const a of walls) if (a.block !== undefined) {
+        if (a.kind === 'wall') a.bearing = a.block;
+        indexWindows(world, a);
+    }
     for (const [n, i] of world.homes.entries())
         for (const a of world.structures[n].parts)
             if (a.kind === 'lowerWall' || a.kind === 'sill') a.bearing = i;
@@ -233,11 +236,13 @@ export function sweep(w, p, dx, dz) {
     // Dividing long steps keeps the 120 Hz player and staggered AI on the same collision path.
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.24));
     for (let i = 0; i < n; i++) {
-        const x = p.x + dx / n,
-            z = p.z + dz / n;
+        const ox = p.x, oz = p.z, x = ox + dx / n, z = oz + dz / n;
         if (passable(w, p, x, p.z)) p.x = x;
         if (passable(w, p, p.x, z)) p.z = z;
-        if (w.convoy?.tank) separateTank(w, p, clear);
+        if (w.convoy && !separateConvoy(w, p, clear)) {
+            p.x = ox;
+            p.z = oz;
+        }
         const f = floorAt(w, p.x, p.z, p.y, false, 0.34);
         if (f >= p.y - 0.18 && f <= p.y + 0.3 && p.vy <= 0) {
             p.y = f;
@@ -246,7 +251,7 @@ export function sweep(w, p, dx, dz) {
     }
 }
 // Ray in world units. Returns distance to masonry or cover, bounded by limit.
-export function trace(w, x, y, z, dx, dy, dz, limit, impact = null) {
+export function trace(w, x, y, z, dx, dy, dz, limit, impact = null, sight = false) {
     let reach = limit;
     const ax = 1 / (dx || 1e-10),
         az = 1 / (dz || 1e-10),
@@ -264,6 +269,7 @@ export function trace(w, x, y, z, dx, dy, dz, limit, impact = null) {
             f = (a.y + a.h - y) * ay;
         lo = Math.max(lo, Math.min(e, f));
         hi = Math.min(hi, Math.max(e, f));
+        if (sight && lo <= hi && a.windows && throughWindow(a, lo, hi, x, y, z, dx, dy, dz)) return;
         if (lo <= hi && a.holes) {
             if (impact) impact.innerAxis = undefined;
             lo = solidEntry(a, lo, hi, x, y, z, dx, dy, dz, impact);
@@ -342,7 +348,7 @@ function lineClear(w, a, b, sight) {
             )
                 return false;
         }
-    return trace(w, a.x, a.y + a.height * 0.9, a.z, dx / d, dy / d, dz / d, d) >= d - 0.02;
+    return trace(w, a.x, a.y + a.height * 0.9, a.z, dx / d, dy / d, dz / d, d, null, sight) >= d - 0.02;
 }
 export function rebuild(w) {
     w.fields.clear();

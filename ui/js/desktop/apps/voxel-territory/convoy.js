@@ -49,12 +49,18 @@ export function placeConvoy(w, o) {
     const yaw = o.yaw ?? Math.atan2(stop[1] - prev[1], stop[0] - prev[0]);
     const tilt = o.broken && !o.tank ? 0.075 : 0;
     const current = w.convoy;
-    if (current && current.x === o.x && current.z === o.z && current.yaw === yaw && current.tilt === tilt)
+    if (current && current.x === o.x && current.z === o.z && current.yaw === yaw && current.tilt === tilt &&
+        current.tank === !!o.tank)
         return current;
+    // Cover the outer track guards and the tilted wagon bed, not just the crates.
+    const body = o.tank ? armour[0] : cargo.find(p => p.material === 'bed');
     return (w.convoy = {
         x: o.x,
         z: o.z,
-        tank: o.tank,
+        tank: !!o.tank,
+        halfLength: body.w / 2 + (o.tank ? 0.075 : (body.y + body.h) * Math.sin(tilt)),
+        halfWidth: o.tank ? 1.51 : body.d / 2,
+        height: o.tank ? 2.46 : 1.915 + 1.21 * Math.sin(tilt),
         yaw,
         tilt,
         c: Math.cos(yaw),
@@ -82,21 +88,51 @@ export function traceConvoy(o, x, y, z, dx, dy, dz, range, test) {
     for (const part of o.tank ? armour : cargo) test(part, ox, oy, oz, ax, ay, az);
 }
 
-// Keep the route grid static. A turning hull pushes overlapping bodies out
-// over the shortest free face without pushing them through nearby cover.
-export function separateTank(w, p, clear) {
+// Test a body in the local frame of the load. Keep the street graph static:
+// only actors, not the bridge above or the tunnel below, have to move aside.
+export function insideConvoy(t, x, z, y, h = 1.75, radius = 0.34) {
+    if (!t || y >= t.height || y + h <= 0) return false;
+    x -= t.x;
+    z -= t.z;
+    return Math.abs(x * t.c + z * t.s) < t.halfLength + radius - 1e-7 &&
+        Math.abs(z * t.c - x * t.s) < t.halfWidth + radius - 1e-7;
+}
+
+// Clip a route segment against the inflated load. Checking only its end
+// would let a diagonal shortcut catch a corner on a rotated vehicle.
+export function crossesConvoy(t, a, b) {
+    const x = a.x - t.x, z = a.z - t.z, dx = b.x - a.x, dz = b.z - a.z;
+    const u = x * t.c + z * t.s, v = z * t.c - x * t.s;
+    const du = dx * t.c + dz * t.s || 1e-10, dv = dz * t.c - dx * t.s || 1e-10;
+    const l = t.halfLength + 0.339, w = t.halfWidth + 0.339;
+    const u0 = (-l - u) / du, u1 = (l - u) / du, v0 = (-w - v) / dv, v1 = (w - v) / dv;
+    return Math.max(0, Math.min(u0, u1), Math.min(v0, v1)) < Math.min(1, Math.max(u0, u1), Math.max(v0, v1));
+}
+
+// Project a small overlap onto the nearest free face. When a turning corner
+// is against a wall, try sliding along that face before trying a longer exit.
+export function separateConvoy(w, p, clear) {
     const t = w.convoy;
-    if (!t?.tank || p.y >= 2.46 || Math.abs(p.x - t.x) > 3.6 || Math.abs(p.z - t.z) > 3.6) return;
+    if (!insideConvoy(t, p.x, p.z, p.y, p.height)) return true;
     const u = (p.x - t.x) * t.c + (p.z - t.z) * t.s;
     const v = (p.z - t.z) * t.c - (p.x - t.x) * t.s;
-    const length = 2.97, width = 1.74;
-    if (Math.abs(u) >= length || Math.abs(v) >= width) return;
-    const side = [u, v >= 0 ? width : -width], end = [u >= 0 ? length : -length, v];
-    for (const [x, z] of width - Math.abs(v) < length - Math.abs(u) ? [side, end] : [end, side]) {
+    const length = t.halfLength + 0.34, width = t.halfWidth + 0.34;
+    const side = v < 0 ? -width : width, end = u < 0 ? -length : length;
+    const lateral = width - Math.abs(v) < length - Math.abs(u);
+    const free = (x, z) => {
         const tx = t.x + x * t.c - z * t.s, tz = t.z + x * t.s + z * t.c;
-        if (!clear(w, tx, tz, p.y, 0.34, p.height)) continue;
+        const steps = Math.ceil(Math.hypot(tx - p.x, tz - p.z) / 0.24);
+        for (let i = 1; i <= steps; i++)
+            if (!clear(w, p.x + (tx - p.x) * i / steps, p.z + (tz - p.z) * i / steps, p.y, 0.34, p.height))
+                return false;
         p.x = tx;
         p.z = tz;
-        return;
+        return true;
+    };
+    if (lateral ? free(u, side) : free(end, v)) return true;
+    for (let i = 1; i <= 8; i++) {
+        const s = 0.08 * i;
+        if (lateral ? free(u + s, side) || free(u - s, side) : free(end, v + s) || free(end, v - s)) return true;
     }
+    return lateral ? free(end, v) : free(u, side);
 }

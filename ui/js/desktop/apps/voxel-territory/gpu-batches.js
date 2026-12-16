@@ -178,7 +178,7 @@ export function drawLists(cache) {
             offset: g.drawRange.start, length: Math.min((g.index?.count ?? g.attributes.position.count) - g.drawRange.start, g.drawRange.count) };
         if (cast) lists.shade.push(item);
         if (visible) (hud ? lists.hands : m.transparent ? lists.transparent : lists.solid).push(item);
-        const kind = m.map ? 2 : m.isMeshPhongMaterial ? 3 : m === mat || u?.bulbs ? 1 : 0;
+        const kind = m.userData.windowGlass ? 4 : m.map ? 2 : m.isMeshPhongMaterial ? 3 : m === mat || u?.bulbs ? 1 : 0;
         const c = m.color, e = m.emissive, rgb = node.instanceColor?.array;
         for (let j = 0; j < instances; j++) {
             const k = next();

@@ -143,7 +143,7 @@ Each side can assign one bot to lie in wait near an objective. Look for an open 
 
 When an opponent holds a position, one bot can keep watch from cover while another takes a side street and approaches from behind. In **Hafenfeuer** and **Gießerei 7**, the team can send the second bot underground if the far exit offers a useful approach. You can follow the runner in Spectate. The team remembers the reported position, so moving out of sight can throw off the detour.
 
-Bots slow down near a crowded goal and keep a consistent direction around obstacles. They stay on the ladder until they reach the floor they chose. A change of orders takes effect after they step off.
+Bots slow down near a crowded goal and take a short detour around a wagon or tank blocking their route. The vehicle remains solid when it stops or turns. On ladders, bots face the rungs in both directions and use the handrails to climb over roof edges and well rims. A change of orders takes effect after they step off.
 
 ### Heights and cover
 
@@ -187,7 +187,7 @@ Six original framed landscapes hang alongside weathered posters. Painted enamel 
 
 Impacts leave irregular dark marks on the remaining material. Marks on gate slats follow the door as it rises or turns. Removing a wall section or a gate removes the marks it carried.
 
-A pistol hit takes a 12.5 cm cell out of an ordinary wall. Repeated hits deepen the opening. The first hit on a sealed pane chips and cracks the glass. The second shatters it, opening a sight line. Existing open windows stay open. Repeated hits can break the striped brick panels beside archways. A pair of crates loses its lid on the struck side first. Two more stages strip away planks and lower the cover. You can see and move through the resulting gaps as soon as they are large enough. Only the final collapse leaves burning rubble.
+A pistol hit takes a 12.5 cm cell out of an ordinary wall. Repeated hits deepen the opening. You and the bots can see through ordinary panes between the window bars. Reflections grow stronger at shallow angles. The first hit chips and cracks the glass. The second shatters it. Existing open windows stay open. Repeated hits can break the striped brick panels beside archways. A pair of crates loses its lid on the struck side first. Two more stages strip away planks and lower the cover. You can see and move through the resulting gaps as soon as they are large enough. Only the final collapse leaves burning rubble.
 
 Blasts tear away the exposed side of parked cars, lorries and tanks. With further damage they crumple into burning wrecks that still block low shots. You can clear a path through the remaining chassis. Bots update their routes as gaps open. Market stalls and carts lose their upper sections before the base gives way. Wood splinters, pieces of metal, earth and stone bounce differently. Launcher and mortar impacts also leave stepped craters in the street.
 

@@ -59,13 +59,13 @@ export function streetscape(obj, site, land, lit) {
             const v = k * 1.114;
             B(0, 0.6, v, 4.94, 0.794, 0.29, black);
             for (let j = 0; j < 6; j++) wheel((j - 2.5) * 0.8, 0.526, v, 0.414, true);
-            for (let j = 0; j < 20; j++) {
+            for (let j = 0; !obj.moving && j < 20; j++) {
                 const u = (j - 9.5) * 0.246;
                 B(u, 0.093, v, 0.218, 0.153, 0.553, 0x353837, j % 2 ? 0.84 : 1.08);
                 B(u, 0.967, v, 0.22, 0.102, 0.592, iron);
                 B(u, 0.098, v + k * 0.277, 0.114, 0.068, 0.035, 0x766858);
             }
-            for (const a of pair)
+            if (!obj.moving) for (const a of pair)
                 for (let j = 0; j < 5; j++)
                     B(a * (2.397 + 0.061 * Math.min(j, 4 - j)), 0.205 + j * 0.167, v, 0.22, 0.152, 0.562, iron);
             B(0, 1.076, v, 5.26, 0.105, 0.686, paint);

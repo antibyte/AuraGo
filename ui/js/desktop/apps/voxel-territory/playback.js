@@ -102,6 +102,7 @@ export function playback() {
                 // alignment. That displacement is not part of a stride.
                 climbing: b.climbing ? t < 0.5 || c.climbing : t > 0 && c.climbing,
                 ladderYaw: b.climbing ? b.ladderYaw : c.ladderYaw,
+                ladder: b.climbing ? b.ladder : c.ladder,
                 x: tween(track, j, t, 'x'),
                 y: blend('y'),
                 z: tween(track, j, t, 'z'),

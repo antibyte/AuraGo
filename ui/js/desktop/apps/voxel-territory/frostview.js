@@ -198,18 +198,61 @@ function storage(Batch, root, mat, light) {
     return group;
 }
 
+// A closed belt per side. Positive travel runs back along the ground and
+// forward over the wheels. Both straights meet the end arcs tangentially.
+function runningTracks(moving) {
+    const half = 2.12, radius = 0.435, arc = Math.PI * radius, straight = 2 * half;
+    const loop = 2 * (straight + arc), count = 46, gauge = 1.114;
+    const links = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshLambertMaterial(), count * 4);
+    links.name = 'Track links';
+    links.castShadow = links.receiveShadow = true;
+    // The local bounds are identical throughout the cycle.
+    links.boundingSphere = new T.Sphere(new T.Vector3(0, 0.53, 0), 3.2);
+    const link = new T.Object3D();
+    const pin = new T.Color(0x92938c);
+    for (let i = 0; i < count * 2; i++) {
+        links.setColorAt(2 * i, new T.Color(i % 2 ? 0x383c3b : 0x49504e));
+        links.setColorAt(2 * i + 1, pin);
+    }
+    moving.add(links);
+    let last, turn;
+    return (vehicle, reduced) => {
+        const distance = reduced ? 0 : vehicle.odometer ?? vehicle.travel ?? 0;
+        const yaw = reduced ? 0 : vehicle.yaw || 0;
+        if (last === distance && turn === yaw) return;
+        last = distance;
+        turn = yaw;
+        let index = 0;
+        for (const side of both) for (let i = 0; i < count; i++) {
+            const s = (loop + i * loop / count + distance - side * yaw * gauge) % loop;
+            const top = s >= straight + arc;
+            const d = top ? s - straight - arc : s;
+            const sign = top ? -1 : 1;
+            const angle = Math.max(0, d - straight) / radius;
+            const x = sign * (half - Math.min(straight, d) - Math.sin(angle) * radius);
+            const y = 0.53 - sign * Math.cos(angle) * radius;
+            link.rotation.z = -angle;
+            link.position.set(x, y, side * gauge);
+            link.scale.set(0.221, 0.152, 0.565);
+            link.updateMatrix();
+            links.setMatrixAt(index++, link.matrix);
+            link.position.z += side * 0.295;
+            link.scale.set(0.112, 0.077, 0.048);
+            link.updateMatrix();
+            links.setMatrixAt(index++, link.matrix);
+        }
+        links.instanceMatrix.needsUpdate = true;
+    };
+}
+
 export function passMachinery(w, root, moving, Batch, mat, light) {
     const tanks = storage(Batch, root, mat, light);
-    const machine = new Batch(), lampBatch = new Batch(), feet = new Batch();
-    streetscape({ x: 0, z: 0, turn: 0, sign: 1, model: 'tank', i: 1 }, w.index, machine, lampBatch);
-    const lights = new T.Group(), treads = new T.Group(), shot = new T.Group();
+    const machine = new Batch(), lampBatch = new Batch();
+    streetscape({ x: 0, z: 0, turn: 0, sign: 1, model: 'tank', i: 1, moving: true }, w.index, machine, lampBatch);
+    const lights = new T.Group(), treads = runningTracks(moving), shot = new T.Group();
     moving.name = 'Frostpass escort';
-    moving.add(lights, treads, shot);
+    moving.add(lights, shot);
     for (const side of both) {
-        for (let j = 0; j < 19; j++) {
-            const x = (j - 9) * 0.246;
-            feet.box(x, 0.13, side * 1.417, 0.138, 0.17, 0.056, 0x8c9393);
-        }
         machine.box(-1.85, 1.06, side * 1.482, 0.94, 0.13, 0.054, 0xe7dca8);
         machine.box(-1.94, 1.06, side * 1.485, 0.18, 0.24, 0.062, red);
         machine.box(-2.51, 0.89, side * 0.67, 0.28, 0.2, 0.25, dark);
@@ -217,7 +260,6 @@ export function passMachinery(w, root, moving, Batch, mat, light) {
     }
     machine.finish(moving, mat);
     lampBatch.finish(lights, light, false);
-    feet.finish(treads, mat);
     const tracer = new Batch();
     tracer.box(0, 0, 0, 0.94, 0.162, 0.16, 0xffac2a);
     tracer.box(0.38, 0, 0, 0.31, 0.22, 0.22, 0xfff3cc);
@@ -264,7 +306,7 @@ export function passMachinery(w, root, moving, Batch, mat, light) {
             fragments.instanceMatrix.needsUpdate = true;
         }
         lights.visible = !vehicle.broken;
-        treads.position.x = reduced ? 0 : (vehicle.travel || 0) % 0.246;
+        treads(vehicle, reduced);
         shot.visible = !reduced && age >= 0 && age < 0.24;
         if (shot.visible) {
             shot.position.set(3.21 + age * 12.6, 1.91, 0);

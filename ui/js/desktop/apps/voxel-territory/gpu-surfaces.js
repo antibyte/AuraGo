@@ -100,6 +100,21 @@ struct Output { @location(0) colour: vec4f, @location(1) normal: vec4f, @builtin
     let fade=1.-smoothstep(7.,45.,dist);
     var albedo=v.tint.rgb;
     let kind=i32(o.params.x);
+    if(kind==4){
+        let ray=normalize(view);
+        let reflected=reflect(ray,n);
+        let fresnel=pow(1.-clamp(dot(-ray,n),0.,1.),4.);
+        let solar=pow(max(0.,dot(reflected,f.sun.xyz)),220.)*mix(1.,0.22,f.sky.w);
+        var highlight=atmosphere(reflected)*smoothstep(-0.45,0.12,reflected.y);
+        for(var i=0u;i<u32(f.counts.x);i++){
+            let l=f.lights[i];let delta=l.p.xyz-p;
+            if(dot(delta,delta)>=l.p.w*l.p.w){continue;}
+            let gloss=pow(max(0.,dot(reflected,normalize(delta))),96.);
+            highlight+=l.rgb.rgb*attenuation(delta,l.p.w)*gloss*visibility(p,n,delta);
+        }
+        let glass=albedo*0.54+highlight*(1.25+0.8*fresnel);
+        return Output(vec4f(glass,v.tint.a+0.42*fresnel+0.13*solar),vec4f(0),surfaceDepth(v));
+    }
     var cover=0.;
     var soil=0u;
     if(kind==2){

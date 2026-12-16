@@ -1,7 +1,8 @@
 import * as T from 'three';
 import { landmarkDetail, telescope, blades } from './landmarks.js';
 import { frontage, verge, ridge } from './district.js';
-import { windowRows, windowBay } from './erosion.js';
+import { windowRows } from './erosion.js';
+import { facadeWindows, glazing } from './glazing.js';
 import { cargo as wagonParts, placeConvoy } from './convoy.js';
 import { hinge } from './timber.js';
 import { canopy } from './vegetation.js';
@@ -13,6 +14,7 @@ import { furnishings } from './furnishings.js';
 import { groundMap, roadside } from './verges.js';
 import { surfaceCoordinates } from './soot.js';
 import { passScenery, passMachinery, depotDoor } from './frostview.js';
+import { ladderLayout } from './rungs.js';
 
 // Bake static, colour-graded architecture into spatially culled, indexed batches.
 // The shader adds stone, grain and plaster detail on a fixed world-space grid.
@@ -166,6 +168,7 @@ export { windowRows } from './erosion.js';
 export function town(w, root, mat, lightMat, field = null, fires = []) {
     const land = new Batch(field, w.carving),
         lit = new Batch(null, w.carving),
+        glass = new Batch(null, w.carving),
         rnd = random(391 + w.index),
         site = w.site;
     const south = w.index < 3,
@@ -189,7 +192,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
     // Thick footings, passing doorways, shutters, cornices and rooflines.
     for (const [i, [x, z, wid, dep, h]] of site.blocks.entries()) {
         if (i === site.cathedral || w.homes.includes(i)) continue;
-        land.frame = lit.frame = w.frames[i];
+        land.frame = lit.frame = glass.frame = w.frames[i];
         const stucco = wallColors[(i + w.index) % wallColors.length],
             trim = south ? 0x9c6c47 : 0x594538;
         const shutter = south ? [0x426b73, 0x807146, 0x685544][i % 3] : 0x39464a;
@@ -214,10 +217,11 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
                         shade,
                     );
                 };
+                const { wall, bays } = facadeWindows(w, i, axis, side, len, rows, damage, face);
                 for (const sign of [-1, 1]) {
                     const middle = (sign * (len + 3)) / 4,
                         size = (len - 3) / 2;
-                    face(middle, h / 2, 0, size, h, 0.42, stucco);
+                    wall(middle, h / 2, 0, size, h, 0.42, stucco);
                     face(middle, 0.4, 0.03, size, 0.8, 0.55, stone);
                     face(middle, 0.89, 0.06, size, 0.15, 0.56, trim);
                     face(sign * 1.5, 1.35, 0.04, 0.24, 2.7, 0.58, trim);
@@ -227,7 +231,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
                     for (let r = 0; r < 4; r++)
                         face(sign * (1.46 - r * 0.09), 2.13 + r * 0.14, 0, 0.22 + r * 0.18, 0.15, 0.55, trim);
                 }
-                face(0, (h + 2.65) / 2, 0, 3, h - 2.65, 0.42, stucco);
+                wall(0, (h + 2.65) / 2, 0, 3, h - 2.65, 0.42, stucco);
                 face(0, 2.75, 0.09, 3.4, 0.29, 0.64, trim);
                 face(0, 3.18, 0.09, len, 0.18, 0.55, trim);
                 const scarred = damage && damage.axis === axis && damage.side === side;
@@ -246,44 +250,46 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
                 }
                 if (!south)
                     for (let k = -len / 2 + 2; k < len / 2; k += 2)
-                        face(k, (h + 3.3) / 2, 0.22, 0.11, h - 3.3, 0.16, trim);
+                        wall(k, (h + 3.3) / 2, 0.22, 0.11, h - 3.3, 0.16, trim);
                 frontage(face, w.index, i, axis, side, len, h, scarred, !!field);
-                const windows = Math.floor(len / 3.15);
-                for (const { y, half } of rows)
-                    for (let j = 0; j < windows; j++) {
-                        const bay = windowBay(w, i, axis, side, { y }, j, damage);
-                        if (!bay) continue;
-                        const { u, hit } = bay;
-                        const warm = rnd() < (site.mood === 'night' ? 0.63 : 0.26);
-                        if (bay.poster) continue;
-                        if (hit) {
-                            burnedWindow(face, damage, 3917 + i * 47 + w.index, !!field);
-                            continue;
-                        }
-                        const pane = 2 * half - 0.25;
-                        face(u, y, 0.24, 1.34, 2 * half, 0.09, trim);
-                        face(u, y, 0.295, 1.13, pane, 0.055, warm ? 0xffc475 : 0x223337, warm);
-                        face(u, y, 0.34, 0.075, pane + 0.07, 0.1, trim);
-                        face(u, y + pane * 0.13, 0.34, 1.2, 0.085, 0.1, trim);
-                        face(u, y - half, 0.3, 1.6, 0.14, 0.42, stone);
-                        face(u, y + half + 0.07, 0.26, 1.57, 0.15, 0.29, south ? coping : trim);
-                        if (south || i % 2)
-                            for (const sign of [-1, 1]) {
-                                face(u + sign * 0.94, y, 0.28, 0.5, pane + 0.08, 0.125, shutter);
-                                for (let k = 0; k < 5; k++)
-                                    face(
-                                        u + sign * 0.94,
-                                        y + (k - 2) * pane * 0.2,
-                                        0.36,
-                                        0.48,
-                                        0.06,
-                                        0.12,
-                                        shutter,
-                                        false,
-                                        1.3,
-                                    );
-                            }
+                for (const { u, y, half, hit, poster } of bays) {
+                    const warm = rnd() < (site.mood === 'night' ? 0.63 : 0.26);
+                    if (poster) continue;
+                    if (hit) {
+                        burnedWindow(face, damage, 3917 + i * 47 + w.index, !!field);
+                        continue;
                     }
+                    const pane = 2 * half - 0.25;
+                    for (const k of [-1, 1]) {
+                        face(u + k * 0.6175, y, 0.24, 0.105, pane, 0.09, trim);
+                        face(u, y + k * (half - 0.0625), 0.24, 1.34, 0.125, 0.09, trim);
+                    }
+                    const off = side * (depth / 2 + 0.295);
+                    const sheet = [x + (axis ? off : u), y, z + (axis ? u : off),
+                        axis ? 0.055 : 1.13, pane, axis ? 1.13 : 0.055];
+                    glass.box(...sheet, warm ? 0xffc475 : 0x90b9cc);
+                    if (warm) land.field?.emission?.(...sheet, 0xffc475, 0.64);
+                    face(u, y, 0.34, 0.075, pane + 0.07, 0.1, trim);
+                    face(u, y + pane * 0.13, 0.34, 1.2, 0.085, 0.1, trim);
+                    face(u, y - half, 0.3, 1.6, 0.14, 0.42, stone);
+                    face(u, y + half + 0.07, 0.26, 1.57, 0.15, 0.29, south ? coping : trim);
+                    if (south || i % 2)
+                        for (const sign of [-1, 1]) {
+                            face(u + sign * 0.94, y, 0.28, 0.5, pane + 0.08, 0.125, shutter);
+                            for (let k = 0; k < 5; k++)
+                                face(
+                                    u + sign * 0.94,
+                                    y + (k - 2) * pane * 0.2,
+                                    0.36,
+                                    0.48,
+                                    0.06,
+                                    0.12,
+                                    shutter,
+                                    false,
+                                    1.3,
+                                );
+                        }
+                }
                 if (!scarred && (i + axis + side + w.index) % 3 === 0)
                     exposedBrick(face, side * (len / 2 - 0.99), 1.53, 0.61, 1023 + i * 53 + axis);
                 if ((axis + i + side) % 3 === 0 && h > 5) {
@@ -438,8 +444,9 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
     }
     for (const l of w.ladders) {
         land.frame = w.frames.find(f => f.access.includes(l));
-        for (const s of [-1, 1]) B(l.x - 0.27, 1.8, l.z + s * 0.44, 0.11, 3.65, 0.09, iron);
-        for (let i = 1; i <= 11; i++) B(l.x - 0.27, i * 0.29, l.z, 0.15, 0.085, 0.95, brass);
+        const { x, top, rail, first, count, pitch } = ladderLayout(l);
+        for (const s of [-1, 1]) B(x, (top + 1) / 2, l.z + s * rail, 0.11, top + 1, 0.09, iron);
+        for (let i = 0; i < count; i++) B(x, first + i * pitch, l.z, 0.15, 0.085, 0.95, brass);
     }
     land.frame = null;
     const tree = (x, z, scale, foliage = B, height) => {
@@ -686,6 +693,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
     furnishings(w, B, L, block => { land.frame = lit.frame = w.frames[block]; });
     land.finish(root, mat);
     lit.finish(root, lightMat, false);
+    glass.finish(root, glazing(site), false);
     return lamps;
 }
 

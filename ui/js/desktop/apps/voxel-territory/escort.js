@@ -1,7 +1,6 @@
 import { clamp, dist, wrap } from './maps.js';
 import { event, points } from './rules.js';
-import { clear, trace, rebuild } from './world.js';
-import { placeConvoy, separateTank } from './convoy.js';
+import { trace, rebuild } from './world.js';
 import { ignite } from './heat.js';
 import { vessels } from './frostpass.js';
 
@@ -20,6 +19,7 @@ export function startLeg(o, previous) {
         d + Math.hypot(x - o.path[i][0], z - o.path[i][1]), 0);
     Object.assign(o, {
         tank: true, integrity: previous?.integrity ?? hullStrength, length, travel: 0,
+        odometer: previous?.odometer ?? 0,
         service: previous?.service || 0, broken: !!previous?.broken,
         yaw: previous?.yaw ?? Math.atan2(o.path[1][1] - o.z, o.path[1][0] - o.x),
     });
@@ -100,12 +100,11 @@ export function escortStep(g, dt, blast) {
     const delta = Math.min(left, dt * 0.32);
     o.yaw += clamp(wrap(Math.atan2(dz, dx) - o.yaw), -dt * 0.9, dt * 0.9);
     o.travel += delta;
+    o.odometer += delta;
     o.moving = true;
     o.x += dx * delta / left;
     o.z += dz * delta / left;
     g.progress = Math.min(0.999, o.travel / o.length);
-    placeConvoy(g.world, o);
-    for (const a of g.actors) if (a.hp) separateTank(g.world, a, clear);
     if (left > delta + 1e-6 || ++o.part < o.path.length) return false;
     if (!g.stage) return true;
     o.moving = false;

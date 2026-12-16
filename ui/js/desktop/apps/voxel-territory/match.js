@@ -2,7 +2,7 @@ import { pressureStep } from './pressure.js';
 import { kernel } from './physics.js';
 import { teamSizeOf, missionMinutes, roles, STEP, rank, random, clamp, dist, wrap, spawns, arena, PANZER_SECONDS } from './maps.js';
 import { makeWorld, rebuild, nearest, point, floorAt, sweep, clear, trace, visible, withinReach } from './world.js';
-import { placeConvoy } from './convoy.js';
+import { placeConvoy, separateConvoy } from './convoy.js';
 import { startLeg, escortStep, depotStep } from './escort.js';
 import { changeUniform, expose } from './scouting.js';
 import { boostMedic } from './tactics.js';
@@ -28,6 +28,7 @@ import {
 import { provisions, collect, dropPack, revive, supplyAlly, postTick } from './supplies.js';
 
 import { climbAccess, approach } from './landscape.js';
+import { ladderLayout } from './rungs.js';
 import { loadout, profile, slots, finishReload, reload, LAUNCH_INTERVAL } from './loadout.js';
 import { activate, blast, equipmentView, equipmentTick, impactCover } from './devices.js';
 const names = [
@@ -169,6 +170,7 @@ function spawn(g, a) {
         apex: null,
         topOut: null,
         rungs: null,
+        convoyPath: null,
         crossing: null,
         passageTrip: null,
         wellDirection: 0,
@@ -280,7 +282,12 @@ function spawn(g, a) {
             }
         }
     }
+    if (g.world.convoy) separateConvoy(g.world, a, clear);
     a.life++;
+}
+function syncConvoy(g) {
+    if (placeConvoy(g.world, g.objective))
+        for (const a of g.actors) if (a.hp) separateConvoy(g.world, a, clear);
 }
 function changeStage(g, n) {
     g.stage = n;
@@ -290,11 +297,11 @@ function changeStage(g, n) {
     const previous = g.objective;
     g.objective = { x, z, kind, path, part: 1, origin: { x, z } };
     if (g.world.pass) startLeg(g.objective, previous);
-    placeConvoy(g.world, g.objective);
     if (n === 2) {
         g.world.open = true;
         rebuild(g.world);
     }
+    syncConvoy(g);
     for (const a of g.actors) {
         a.goal = null;
         a.way = null;
@@ -756,7 +763,11 @@ export function step(g, c = {}) {
         g.order = null;
     }
     for (const a of g.actors) {
-        const knocked = a.shock && pressureStep(g, a);
+        // Even a small impulse displaces the actor without taking over
+        // control. Resolve it here, before the next stride is measured.
+        const pushed = !!a.shock;
+        const knocked = pushed && pressureStep(g, a);
+        if (pushed && g.world.convoy) separateConvoy(g.world, a, clear);
         if (!a.hp || knocked) {
             if (a.human) {
                 if (c.jump && a.down && g.mode !== 'survival') joinWave(g, a);
@@ -801,7 +812,7 @@ export function step(g, c = {}) {
         } else if (g.mode !== 'panzerfaust') {
             postTick(g, 0.05);
             objectiveTick(g, 0.05);
-            placeConvoy(g.world, g.objective);
+            syncConvoy(g);
         }
     }
 }
@@ -825,7 +836,7 @@ export function snapshot(g, cutOffset = 0) {
         x: a.x,
         y: a.y,
         z: a.z,
-        yaw: a.yaw,
+        yaw: a.climbing && !a.human ? a.ladderYaw : a.yaw,
         pitch: a.pitch,
         hp: a.hp,
         max: a.max,
@@ -841,6 +852,7 @@ export function snapshot(g, cutOffset = 0) {
         scan: a.id === g.player ? a.scan : 0,
         climbing: a.climbing,
         ladderYaw: a.ladderYaw,
+        ladder: a.climbing && a.rungs ? ladderLayout(a.rungs) : undefined,
         lean: a.lean,
         usedAt: a.skillAt - 0.85,
         helmet: a.helmet,

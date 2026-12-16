@@ -1,0 +1,174 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Matrix4, MeshBasicMaterial, MeshLambertMaterial, Scene, Vector3 } from 'three';
+import { createMatch, move, snapshot, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
+import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
+import { machinery } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
+import { placeConvoy, insideConvoy, separateConvoy } from '../ui/js/desktop/apps/voxel-territory/convoy.js';
+import { clear, sweep } from '../ui/js/desktop/apps/voxel-territory/world.js';
+import { steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
+import { revive } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
+import { bed } from '../ui/js/desktop/apps/voxel-territory/passages.js';
+
+function trackTravel() {
+    const g = createMatch({ index: 6 }), scene = new Scene();
+    const draw = machinery(g.world, scene, new MeshLambertMaterial(), new MeshBasicMaterial());
+    const links = scene.getObjectByName('Track links');
+    const m = new Matrix4();
+    const position = i => {
+        links.getMatrixAt(i, m);
+        return new Vector3().setFromMatrixPosition(m);
+    };
+    const frame = (distance, yaw = 0, reduced = false) => {
+        const objective = { ...g.objective, x: -40 + distance, yaw, odometer: distance };
+        draw({ ...snapshot(g), objective }, 1, reduced);
+        return Array.from({ length: links.count / 2 }, (_, i) => position(i * 2));
+    };
+    const start = frame(0), after = frame(0.12);
+    for (const side of [-1, 1]) {
+        for (const upper of [false, true]) {
+            const j = start.findIndex(p => side * p.z > 0 && Math.abs(p.x) < 1 && (p.y > 0.5) === upper);
+            assert.ok(j >= 0);
+            const worldTravel = after[j].x + 0.12 - start[j].x;
+            assert.ok(Math.abs(worldTravel - (upper ? 0.24 : 0)) < 1e-5, 'contact track slipped on the ground');
+        }
+    }
+    assert.deepEqual(frame(0.12), after, 'stationary belt moved');
+    assert.deepEqual(frame(12, 0.42, true), start, 'reduced motion kept animating');
+    const turn = frame(0, 0.06);
+    for (const [j, p] of start.entries()) {
+        if (p.y < 0.15 && Math.abs(p.x) < 1)
+            assert.ok(Math.abs(turn[j].x - p.x - p.z * 0.06) < 1e-5, 'incorrect turn direction');
+    }
+    scene.traverse(node => {
+        node.geometry?.dispose();
+        node.material?.dispose();
+        if (node.isInstancedMesh) node.dispose();
+    });
+}
+
+function walkAround() {
+    const g = createMatch({ index: 6, botsOnly: true, teamSize: 16 });
+    const w = g.world, a = g.actors[0], links = w.links;
+    for (const b of g.actors.slice(1)) b.hp = b.down = 0;
+    const x = -39, z = 1, path = [[x, z], [x + 5, z]], goal = { x: x + 6, z, y: 0 };
+    for (const tank of [true, false]) for (const yaw of [0, 0.71, Math.PI / 2, -0.46]) {
+        const t = placeConvoy(w, { tank, x, z, yaw, path, broken: !tank && yaw < 0 });
+        const body = { x: x - 6, z, y: 0, height: 1.75, vy: 0 };
+        sweep(w, body, 12, 0);
+        assert.ok(!insideConvoy(t, body.x, body.z, body.y), 'long move ended inside the load');
+        if (!yaw) assert.ok(body.x < x - t.halfLength, 'swept straight through the load');
+        const pushed = { ...body, x, z };
+        assert.ok(separateConvoy(w, pushed, clear) && !insideConvoy(t, pushed.x, pushed.z, pushed.y));
+        assert.ok(!insideConvoy(t, x, z, bed) && !insideConvoy(t, x, z, 3.2));
+        Object.assign(a, { x: x - 6, z, y: 0, yaw: 0, target: null, goal, job: 'work', way: null,
+            perch: null, plan: null, recover: null, convoyPath: null, strideX: 0, strideZ: 0 });
+        for (let i = 0; i < 180 && Math.hypot(a.x - goal.x, a.z - goal.z) > 0.55; i++) {
+            const ox = a.x, oz = a.z;
+            g.time += 1 / 30;
+            steer(g, a, 1 / 30);
+            assert.ok(!insideConvoy(t, a.x, a.z, a.y, a.height), 'bot overlapped load');
+            assert.ok(Math.hypot(a.x - ox, a.z - oz) < 0.3, 'bot jumped through a corner');
+        }
+        assert.ok(Math.hypot(a.x - goal.x, a.z - goal.z) <= 0.55, 'detour stalled');
+        assert.equal(links, w.links);
+        placeConvoy(w, null);
+        assert.ok(!insideConvoy(w.convoy, x, z, 0));
+    }
+}
+
+function stationaryContact() {
+    for (const index of sites.keys()) {
+        const g = createMatch({ index, botsOnly: true }), w = g.world;
+        const parked = w.street.filter(t => t.model === 'tank');
+        assert.ok(parked.length);
+        for (const t of parked) {
+            let approaches = 0;
+            for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+                const p = { x: t.x - dx * 3.4, z: t.z - dz * 3.4, y: 0, vy: 0, height: 1.75 };
+                if (!clear(w, p.x, p.z, p.y, 0.34, p.height)) continue;
+                approaches++;
+                sweep(w, p, dx * 6.8, dz * 6.8);
+                assert.ok((p.x - t.x) * dx + (p.z - t.z) * dz < -1.38, 'walked through a parked tank');
+            }
+            assert.ok(approaches > 0);
+        }
+    }
+
+    // A weak pulse can push a prone actor against the wagon between two
+    // staggered steering updates. Resolving that contact is not a footstep.
+    const g = createMatch({ index: 6, botsOnly: true }), a = g.actors[0];
+    const t = placeConvoy(g.world, { x: -39, z: 1, yaw: 0, path: [[-39, 1], [-33, 1]] });
+    const x = t.x + t.halfLength + 0.34;
+    Object.assign(a, { x, z: t.z, y: 0, prone: true, height: 0.68, speed: 0,
+        shock: { vx: -0.04, vz: 0, until: 1, topple: false }, job: 'work',
+        plan: { kind: 'sentry', spot: { x, z: t.z } }, goal: { x, z: t.z } });
+    for (let i = 0; i < 4; i++) {
+        step(g);
+        assert.ok(a.prone && !insideConvoy(t, a.x, a.z, a.y));
+        assert.equal(a.speed, 0);
+    }
+    const medic = g.actors.find(b => b !== a && b.team === a.team && b.role === 1);
+    Object.assign(medic, { x: x + 1, z: t.z, y: 0, skillAt: 0 });
+    Object.assign(a, { x: x - 0.21, hp: 0, down: 30, shock: null });
+    assert.ok(insideConvoy(t, a.x, a.z, a.y));
+    assert.ok(revive(g, medic));
+    assert.ok(!insideConvoy(t, a.x, a.z, a.y), 'revived actor stood up inside the wagon');
+}
+
+// Inspect the rendered palm centres, not just the intended hand targets.
+function climbingContact() {
+    const kit = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
+    const rig = kit.soldier(0, 0, 0), palm = new Vector3();
+    const gloves = rig.root.children[0].children.slice(3, 5).map(node => node.children[0].children[0]);
+    const sides = new Set();
+    for (const index of [0, 1, 3]) {
+        const g = createMatch({ index, botsOnly: true }), w = g.world, a = g.actors[0];
+        const wells = w.tunnel?.ports.filter(l => l.well) || [];
+        for (const l of [...w.access, ...w.ladders, ...wells]) {
+            if (l.side && !l.well) sides.add(l.side);
+            const start = l.well ? bed : 0, top = l.well ? 0 : l.levels.at(-1);
+            const x = l.well ? l.x + l.side * 0.9 : l.x;
+            for (const dir of [-1, 1]) {
+                const rim = l.well ? l.x + 2 * l.side : l.exitX;
+                Object.assign(a, { x: dir < 0 ? rim ?? x : x, z: l.z, y: dir > 0 ? start : top - (rim ? 0 : 0.12),
+                    crossing: { ladder: l, level: dir > 0 ? top : start } });
+                let samples = 0;
+                for (let i = 0; i < 180; i++) {
+                    move(g, a, 0, 0, 1 / 30, dir);
+                    if (!a.climbing) break;
+                    const pose = snapshot(g).actors[0], rail = pose.ladder;
+                    assert.equal(Math.sign(Math.cos(pose.yaw)), Math.sign(rail.x - x));
+                    rig.update(pose, ++g.tick / 30, false);
+                    rig.root.updateMatrixWorld(true);
+                    const touching = gloves.some(glove => {
+                        palm.set(0, -0.05, 0).applyMatrix4(glove.matrixWorld);
+                        const across = Math.abs(palm.z - rail.z);
+                        const along = (palm.x - rail.x) * rail.facing;
+                        if (along > 0.002 && along <= rail.returnLength + 0.002)
+                            return Math.abs(across - rail.rail) < 0.002 && Math.abs(palm.y - top - 0.94) < 0.02;
+                        if (Math.abs(along) > 0.002) return false;
+                        if (Math.abs(across - rail.rail) < 0.002 && palm.y <= top + 1) return true;
+                        const rung = Math.round((palm.y - rail.first) / rail.pitch);
+                        return across <= rail.rail && rung >= 0 && rung < rail.count &&
+                            Math.abs(palm.y - rail.first - rung * rail.pitch) < 0.002;
+                    });
+                    assert.ok(touching, 'both hands free at height ' + a.y + ' on map ' + index);
+                    samples++;
+                }
+                assert.ok(samples > 15);
+            }
+        }
+    }
+    assert.equal(sides.size, 2);
+    kit.dispose();
+}
+
+export function checkContact() {
+    trackTravel();
+    walkAround();
+    stationaryContact();
+    climbingContact();
+    console.log('Track direction, vehicle detours and rendered climbing contacts passed');
+}

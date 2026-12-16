@@ -143,8 +143,16 @@ function blastedWindow() {
     };
     const next = x + 3.5;
     scene.updateMatrixWorld();
-    assert.equal(meshAt(x - 0.48, y - 0.64), light);
-    assert.equal(meshAt(next - 0.48, y - 0.64), light);
+    const pane = meshAt(x - 0.48, y - 0.64);
+    assert.ok(pane.userData.windowGlass && pane.transparent && !pane.depthWrite && pane.opacity < 0.15);
+    assert.equal(meshAt(next - 0.48, y - 0.64), pane);
+    const through = new Raycaster(new Vector3(x - 0.48, y - 0.64, -10), new Vector3(0, 0, -1), 0, 3.8);
+    assert.ok(through.intersectObjects(scene.children, true).every(h => h.object.material === pane),
+        'opaque wall or trim behind the transparent pane');
+    const sight = u => trace(w, u, y - 0.64, -10, 0, 0, -1, 3.8, null, true);
+    assert.equal(sight(x - 0.48), 3.8);
+    assert.ok(sight(x) < 3.8 && sight(x - 0.63) < 3.8, 'saw through a mullion or jamb');
+    assert.ok(trace(w, x - 0.48, y - 0.64, -10, 0, 0, -1, 3.8) < 3.8, 'intact glass lost contact');
     assert.ok(glow.image.data.some(Boolean));
     const wall = w.walls.find(a => a.block === 0 && a.z === z && a.x < x);
     assert.equal(chipAt(w, wall, { tx: x - 0.4, ty: y - 0.5, tz: wall.z1 }, 2, 1), 'cracked');
@@ -164,7 +172,7 @@ function blastedWindow() {
     }
     assert.ok(!scene.children.some(o => o.isLineSegments), 'crack left in the air');
     assert.ok(!glow.image.data.some(Boolean), 'broken pane still lights the facade');
-    assert.equal(meshAt(next - 0.48, y - 0.64), light, 'neighbouring window lost its glass');
+    assert.equal(meshAt(next - 0.48, y - 0.64), pane, 'neighbouring window lost its glass');
     assert.equal(meshAt(x - 0.63, y - 0.64), mat, 'intact jamb removed');
     blast(g, hit);
     assert.equal(w.cuts.filter(c => c[7] === 1).length, 1, 'same pane shattered twice');
@@ -173,20 +181,22 @@ function blastedWindow() {
     const backZ = -24;
     const low = { ...hit, x: -53.25, y: 0.6, z: backZ - 0.25 };
     const upperGlass = () => meshAt(low.x + 0.4, 2.4, backZ - 2, 1);
-    assert.equal(upperGlass(), light);
+    assert.equal(upperGlass(), pane);
     blast(g, low);
     assert.equal(w.cuts.filter(c => c[7] === 1).length, 2, 'intact glass survived a glancing hit');
     view.carving.sync(w.cuts, g.events);
     scene.updateMatrixWorld();
-    assert.equal(upperGlass(), mat, 'glancing hit left glowing glass or removed the backing');
+    assert.equal(upperGlass(), undefined, 'glancing hit left a pane or backing in the aperture');
     for (const world of [w, view]) {
-        assert.ok(trace(world, low.x, 2.4, backZ - 2, 0, 0, 1, 3.8) < 3.8, 'saw through surviving masonry');
+        assert.equal(trace(world, low.x, 2.4, backZ - 2, 0, 0, 1, 3.8), 3.8, 'invisible glass above breach');
+        assert.ok(trace(world, low.x + 0.63, 2.4, backZ - 2, 0, 0, 1, 3.8) < 3.8, 'lost the jamb');
         assert.equal(trace(world, low.x, 1.15, backZ - 2, 0, 0, 1, 3.8), 3.8, 'breach still blocks sight');
     }
     assert.ok(!clear(w, low.x, backZ, 0, 0.45), 'broken glass widened the bot route');
     const backing = w.walls.find(a => a.block === 0 && a.z === backZ && low.x > a.x0 && low.x < a.x1);
-    assert.equal(chipAt(w, backing, { tx: low.x, ty: 2.4, tz: backing.z0 }, 2, -1), 'chip');
+    assert.equal(chipAt(w, backing, { tx: low.x + 0.63, ty: 2.4, tz: backing.z0 }, 2, -1), 'chip');
     scene.traverse(o => o.geometry?.dispose());
+    pane.dispose();
     glow.dispose();
     mat.dispose();
     light.dispose();

@@ -254,6 +254,38 @@ function facadePane(w, a, axis, row, j, damage) {
     return { bounds: c, id: bay.id, mid, normal };
 }
 
+// Keep the glass solid for impacts and contact. Only vision can travel
+// through an intact light, and both faces must lie inside the same opening.
+// Include bays spanning the seam between a wall section and an arch.
+export function indexWindows(w, wall) {
+    const [, , width, depth, h] = w.site.blocks[wall.block];
+    const axis = wall.w < wall.d ? 0 : 2;
+    const rows = windowRows(h), damage = damagedFront(w, wall.block, rows);
+    const count = Math.floor((axis ? width : depth) / 3.15);
+    const low = axis ? wall.x0 : wall.z0, high = axis ? wall.x1 : wall.z1;
+    for (const row of rows) {
+        if (row.y + row.half <= wall.y) continue;
+        for (let j = 0; j < count; j++) {
+            const pane = facadePane(w, wall, axis, row, j, damage);
+            if (!pane || pane.mid + 0.565 <= low || pane.mid - 0.565 >= high) continue;
+            (wall.windows ??= []).push({ mid: pane.mid, y: row.y, half: row.half - 0.125 });
+        }
+    }
+}
+
+export function throughWindow(a, lo, hi, x, y, z, dx, dy, dz) {
+    const u = a.w < a.d ? z : x, du = a.w < a.d ? dz : dx;
+    for (const pane of a.windows) {
+        const x0 = u + lo * du - pane.mid, x1 = u + hi * du - pane.mid;
+        const y0 = y + lo * dy - pane.y, y1 = y + hi * dy - pane.y;
+        if (Math.max(Math.abs(x0), Math.abs(x1)) > 0.565 || Math.max(Math.abs(y0), Math.abs(y1)) > pane.half) continue;
+        const bar = pane.half * 0.26;
+        if ((Math.min(x0, x1) > 0.0375 || Math.max(x0, x1) < -0.0375) &&
+            (Math.min(y0, y1) > bar + 0.0425 || Math.max(y0, y1) < bar - 0.0425)) return true;
+    }
+    return false;
+}
+
 function glassAt(w, a, p) {
     if (a.panes) {
         // Break a single leaded panel at a time, keeping the surrounding stone.
@@ -304,7 +336,7 @@ function glassAt(w, a, p) {
 
 // Test the actual stepped opening, including glancing hits at a pane's edge.
 // Only the wall strips participate, never the pane cuts appended by this loop.
-function shatterPanes(w, a, axis, first, lateral, y) {
+function shatterPanes(w, a, axis, first) {
     const end = w.cuts.length;
     const [, , width, depth, h] = w.site.blocks[a.block];
     const count = Math.floor((axis ? width : depth) / 3.15);
@@ -316,14 +348,8 @@ function shatterPanes(w, a, axis, first, lateral, y) {
             const c = pane.bounds;
             for (let k = first; k < end; k++) {
                 if (!overlaps(c, w.cuts[k])) continue;
-                // A direct hit opens the pane like a second glass hit. If the
-                // blast only catches an edge, strip the glass and muntins
-                // outside the wall but keep the stepped breach behind them.
-                const u = 2 - axis;
-                if (lateral < c[u] || lateral > c[u + 3] || y < c[1] || y > c[4]) {
-                    const wall = axis ? a.z : a.x;
-                    c[axis + (pane.normal < 0 ? 3 : 0)] = wall + pane.normal * 0.26;
-                }
+                // There is no masonry behind a pane. A glass cut opens
+                // rays through it without widening the walkable breach.
                 w.glass.set(pane.id, 2);
                 applyCut(w, [...c, a.serial, 1]);
                 break;
@@ -536,7 +562,7 @@ export function breach(w, p) {
             applyCut(w, [...c, a.serial, 2]);
             if (low < 1.8) walk = true;
         }
-        if (a.block !== undefined && w.cuts.length > first) shatterPanes(w, a, axis, first, lateral, p.y);
+        if (a.block !== undefined && w.cuts.length > first) shatterPanes(w, a, axis, first);
     }
     return walk;
 }

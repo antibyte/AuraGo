@@ -1,4 +1,5 @@
 import { bed } from './passages.js';
+import { ladderLayout } from './rungs.js';
 
 // The same boxes define walkable floors, solid walls, sight lines and the visible masonry.
 const designs = [
@@ -286,7 +287,7 @@ export function approach(w, a, forward, manual) {
         sin = Math.sin(a.yaw);
     const facing = (l) => {
         if (!reachable(a, l)) return false;
-        const x = l.x + (l.deck || l.side > 0 ? -0.29 : 0.48) - a.x,
+        const x = ladderLayout(l).x - a.x,
             z = l.z - a.z;
         if (forward < 0) return a.y > 0.08;
         if (l.side && (a.x - l.x) * l.side > 0.18) return false;
@@ -302,7 +303,9 @@ function climbWell(a, p, climb, dt) {
     a.rungs = p;
     a.vy = 0;
     a.z = p.z;
-    a.ladderYaw = p.side * (a.human ? a.wellDirection : climb) < 0 ? Math.PI : 0;
+    // The camera can follow forward input over the rim. A descending bot
+    // backs down the same rungs it faced on ascent.
+    a.ladderYaw = p.side * (a.human ? a.wellDirection : 1) < 0 ? Math.PI : 0;
     const d = (a.x - p.x) * p.side;
     if (a.y > -0.04 && ((!up && d > 0.91) || (up && d < 2))) {
         a.x = p.x + p.side * Math.max(0.9, Math.min(2, d + Math.sign(climb) * 5.8 * dt));

@@ -13,8 +13,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   floors and shared route costs. `landscape.js` supplies shared structure boxes, slopes and ladders.
   Keep one exterior ladder on each of the two tall houses per map. Share the
   corner, top landing and opening between bot navigation, collision, the map
-  and `landview.js`. Keep the interior ladder separate and align the exterior
-  rungs with the actor's grip in both orientations.
+  and `landview.js`. `rungs.js` supplies both the mesh builders and the climbing
+  snapshot with rung positions, rail widths and return grips. Face bots toward
+  the rungs in both directions. Keep a palm planted through each arm transfer
+  and slide the hands onto the return grips at roof and well exits.
   `ladder-damage.js` severs exterior rails where brackets or the landing fail.
   Remove the route and map marker, release climbers to gravity and keep
   surviving hardware attached. A new match or leg restores the whole ladder.
@@ -35,7 +37,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `verges.js` defines worn ground along travelled paths. Its shared grid supplies
   paving colour, vegetation, the map layer and soft-ground checks in the simulation.
   `convoy.js` shares wagon and tank geometry between rendering and world queries.
-  Keep moving loads out of static route fields and resolve tank overlap against solid cover.
+  Keep moving loads out of static route fields. Sweep actors against the rotated
+  footprint and separate them again as the vehicle moves or parks. Resolve
+  pushes before counting footsteps and check room to rise before revival. `squad.js`
+  follows short local detours without invalidating the shared street graph.
+  Drive the two track loops in `frostview.js` from cumulative travel and turn
+  across both legs. The lower run stays stationary against the road.
   `frostpass.js` defines the mountain, both street-level bores, depot walls, gate and
   reservoirs. `frostview.js` draws them and the moving tank. Share geometry with
   navigation, shots and the command map. Keep both bores connected and the depot
@@ -164,7 +171,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `tumbling.js` applies the same solver to at most 32 large fragments in the
   view after the initial impact. Keep crush damage, permanent rubble,
   hit detection and revival authoritative in the simulation.
-  `panels.js` owns menus, radio captions and HUD. Styles live in
+  `panels.js` owns menus, radio captions and HUD. `command-map.js` draws
+  the shared mission preview, command map and minimap. Styles live in
   `ui/css/desktop-app-voxel-territory.css`. `store.js` owns the local profile.
   `equipment.js` renders held tools, racks and drops from the same supply layouts.
   `collapse-sound.js` synthesizes mono stress, timber, collapse and impact cues
@@ -323,10 +331,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Transfer only new cuts per snapshot. Replay the local log after a quality change
   and reset it for a new leg or match. Keep physical cuts in sync with collisions,
   glass, printed surfaces and bot routes. A normal hit removes a 0.125 m cell.
-  A second glass hit or a direct blast opens an ordinary pane completely,
-  including across an arch seam. A blast clipping the edge removes all glass
-  but preserves the backing outside the breach. Clear every light cell stamped
-  by the pane. Keep walking clearance tied to the masonry cuts. Preserve the stepped masonry
+  `glazing.js` cuts the ordinary pane apertures out of the facade. Use a light
+  tint, grazing reflections and no depth writes in WebGL and WebGPU. Sight
+  passes through clear glass between the bars. Physical contact stops at
+  intact panes. A second glass hit or a blast catching even an edge opens the
+  full pane across wall seams. Clear every light cell stamped by the pane.
+  Keep walking clearance tied to the masonry cuts. Preserve the stepped masonry
   edge, adjacent windows, open lookouts and printed wall bays.
   Match crate break heights to the three physical cuts (kind 3). Ignite the
   rubble only on the fourth stage, even when one event exceeds all thresholds.
@@ -404,6 +414,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 ## Verification
 
 - Run `npm run test:voxel-territory` and `node scripts/test-voxel-territory.mjs 100`.
+  The contact suite samples both track belts, detours around angled vehicles
+  and actual glove positions on ascent, descent and dismount.
   Physics checks compare WebAssembly and JavaScript for both navigation
   layers, severed supports and constrained motion. Check intact maps, narrow
   voxel necks, canopy separation, rain through multiple decks, throw distances,

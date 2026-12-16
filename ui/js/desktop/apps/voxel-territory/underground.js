@@ -2,6 +2,7 @@ import * as T from 'three';
 import { random } from './maps.js';
 import { bed, opening, vaultBottom } from './passages.js';
 import { sootShader } from './soot.js';
+import { ladderLayout } from './rungs.js';
 
 const iron = 0x444749,
     brass = 0xc89248,
@@ -172,8 +173,15 @@ function entrance(p, B, L) {
         B(u, 0.82, z - 1 + i, 0.36, 0.115, 0.99, well ? 0xb7ab95 : iron);
     }
     if (well) {
-        for (let i = 0; i < 17; i++)
-            B(x + side * 1.327, 0.36 - i * 0.302, z, 0.088, 0.054, 0.92, i % 4 ? 0x948468 : brass);
+        const ladder = ladderLayout(p);
+        for (let i = 0; i < ladder.count; i++)
+            B(ladder.x, ladder.first + i * ladder.pitch, z, 0.088, 0.054, 0.92, i % 4 ? 0x948468 : brass);
+        for (const k of signs) {
+            const edge = z + k * ladder.rail, end = ladder.x + ladder.facing * ladder.returnLength;
+            B(ladder.x, (bed + 1) / 2, edge, 0.091, 1 - bed, 0.094, iron);
+            B((ladder.x + end) / 2, 0.94, edge, ladder.returnLength + 0.09, 0.1, 0.094, brass);
+            B(end, 0.47, edge, 0.091, 0.94, 0.094, iron);
+        }
         B(x, 2.34, z, 0.131, 0.13, 3.98, iron);
         B(x, 2.34, z, 0.32, 0.32, 1.39, 0x75452c);
         B(x, 2.16, z + 1.94, 0.094, 0.44, 0.096, brass);

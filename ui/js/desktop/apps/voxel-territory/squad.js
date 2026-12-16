@@ -14,6 +14,7 @@ import { teamGoal, posture, approachStep } from './teamplay.js';
 import { inView, listenYaw, seesEnemy } from './perception.js';
 import { evacuate } from './evacuation.js';
 import { investigating, investigate } from './pain.js';
+import { crossesConvoy, insideConvoy } from './convoy.js';
 
 // Decisions run at 5 Hz, spread across different simulation ticks. Only the
 // last observed position is retained when a contact disappears.
@@ -379,6 +380,55 @@ export function think(g, a) {
         a.lastZ = a.z;
     }
 }
+// A moving obstacle should never invalidate the shared, static route fields.
+// Only search the streets immediately around a blocked waypoint. Follow the
+// chosen side until clear, even if the global route still points through it.
+function passVehicle(w, a, goal, waypoint) {
+    const t = w.convoy;
+    if (!t || a.y < -0.3 || a.y >= t.height || Math.abs(a.x - t.x) > 7 || Math.abs(a.z - t.z) > 7) {
+        a.convoyPath = null;
+        return waypoint;
+    }
+    const plan = a.convoyPath;
+    if (plan && plan.links === w.links && dist(plan.goal, goal) < 1.2 && dist(plan, t) < 0.55 &&
+        Math.abs(plan.yaw - t.yaw) < 0.15) {
+        while (plan.path.length && dist(a, plan.path.at(-1)) < 0.3) plan.path.pop();
+        if (plan.path.length && !crossesConvoy(t, a, plan.path.at(-1))) return plan.path.at(-1);
+    }
+    a.convoyPath = null;
+    if (!crossesConvoy(t, a, waypoint)) return waypoint;
+    const alongside = insideConvoy(t, goal.x, goal.z, goal.y || 0);
+    if (alongside && dist(a, goal) < (t.tank ? 3.6 : 2.45)) return standingPoint(a);
+    const start = nearest(w, a.x, a.z, a.y), costs = field(w, goal);
+    const queue = [{ x: a.x, z: a.z, i: start, depth: 0 }], seen = new Set([start]);
+    let best, score = Infinity;
+    for (let j = 0; j < queue.length; j++) {
+        const from = queue[j];
+        if (from.depth >= 9) continue;
+        for (const i of w.links[from.i]) {
+            if (seen.has(i) || !costs[i] || Math.abs(w.level[i] - a.y) > 0.55) continue;
+            const p = point(i);
+            if (crossesConvoy(t, from, p)) continue;
+            seen.add(i);
+            const next = { x: p.x, z: p.z, i, depth: from.depth + 1, from };
+            queue.push(next);
+            const blocked = crossesConvoy(t, p, goal);
+            if (!alongside && costs[i] >= costs[start] && blocked) continue;
+            const value = next.depth + costs[i] + dist(p, goal) * 0.25 + (blocked ? 5 : 0);
+            if (value < score) { best = next; score = value; }
+        }
+    }
+    if (!best) return standingPoint(a);
+    const path = [];
+    for (let p = best; p.from; p = p.from) path.push({ x: p.x, z: p.z, y: w.level[p.i] });
+    a.convoyPath = { path, goal, x: t.x, z: t.z, yaw: t.yaw, links: w.links };
+    return path.at(-1);
+}
+
+function standingPoint(a) {
+    return { x: a.x, z: a.z, y: a.y };
+}
+
 // Arrival and local separation must balance continuously. A full walking
 // speed on one side of a fixed stopping radius makes neighbours reverse
 // every other tick when two bots are assigned the same destination.
@@ -387,6 +437,7 @@ function route(g, a, goal, dt) {
     if (platform) return platform;
     if (!a.way || dist(a, a.way) < 0.25)
         a.way = approachStep(g.world, a, goal) || nextStep(g.world, a, goal, routePreference(g, a));
+    if (g.world.convoy || a.convoyPath) a.way = passVehicle(g.world, a, goal, a.way);
     const k = a.way;
     if (g.world.tunnel && (a.y < 0 && !onStreet(g.world, a)) !== (k.y < 0)) {
         const well = g.world.tunnel.ports.find((p) => p.well && k.z === p.z && Math.abs(k.x - p.x) <= 2);

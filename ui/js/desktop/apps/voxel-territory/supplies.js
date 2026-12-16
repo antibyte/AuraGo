@@ -1,6 +1,7 @@
 import { primary, resupply } from './loadout.js';
 import { rank, dist, clamp } from './maps.js';
 import { floorAt, clear, visible, withinReach } from './world.js';
+import { separateConvoy } from './convoy.js';
 import { event, points } from './rules.js';
 
 // Each site has five supply racks, one radio post and two loose first-aid bags.
@@ -136,6 +137,14 @@ export function revive(g, a) {
     if (!a.hp || a.role !== 1 || !a.syringes || g.time < a.skillAt) return false;
     const b = reviveTarget(g, a);
     if (!b) return false;
+    // The vehicle can move over a casualty between a fall and a revival.
+    // Find room to rise before charging the medic or publishing the pose.
+    if (g.world.convoy) {
+        const at = { x: b.x, y: b.y, z: b.z, height: 1.18 };
+        if (!separateConvoy(g.world, at, clear)) return false;
+        b.x = at.x;
+        b.z = at.z;
+    }
     a.syringes--;
     a.skillAt = g.time + 0.75;
     a.revives++;
@@ -149,7 +158,7 @@ export function revive(g, a) {
     b.shield = g.time + 2;
     b.prone = false;
     b.height = clear(g.world, b.x, b.z, b.y) ? 1.75 : 1.18;
-    b.goal = b.way = b.target = null;
+    b.goal = b.way = b.target = b.convoyPath = null;
     b.listen = b.escape = null;
     b.listenAfter = b.alert = 0;
     b.footPhase = 0.5;

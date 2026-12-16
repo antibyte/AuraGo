@@ -7,6 +7,7 @@ import { Batch } from './scenery.js';
 import { exposedBrick, fracture } from './ruins.js';
 import { random } from './maps.js';
 import { roofFinish, storey, syncBreaks } from './landscape.js';
+import { ladderLayout } from './rungs.js';
 
 const dark = 0x343b3c,
     beam = 0x67452e,
@@ -23,26 +24,27 @@ function roofAccess(l, solid, lit) {
         levels: [top],
     } = l;
     // Match the two hand positions and the rung spacing of the climbing rig.
-    const rail = l.x + (side > 0 ? -0.3 : 0.48);
+    const { x: rail, first, count, pitch, rail: width, returnLength } = ladderLayout(l);
     const paint = 0xffb337;
     for (const k of [-1, 1]) {
-        const edge = z + k * 0.46;
+        const edge = z + k * width;
         B(rail, top / 2 + 0.47, edge, 0.108, top + 0.94, 0.106, dark);
         for (let h = 0.36; h < top; h += 1.6) {
             B((wall + rail) / 2, h, edge, Math.abs(rail - wall), 0.108, 0.11, dark);
             B(rail + side * 0.018, h, edge, 0.14, 0.16, 0.145, brass);
         }
         // Return grips and painted sleeves stand out from either approach.
-        const post = wall - side * 0.49;
-        B((post + rail) / 2, top + 0.94, edge, Math.abs(post - rail) + 0.11, 0.11, 0.106, paint);
+        const post = exitX;
+        B((post + rail) / 2, top + 0.94, edge, returnLength + 0.11, 0.11, 0.106, paint);
         B(post, top + 0.49, edge, 0.114, 0.94, 0.114, dark);
         B(post, top + 0.125, edge, 0.27, 0.12, 0.21, brass);
         for (const h of [1.32, top + 0.64]) B(rail, h, edge, 0.129, 0.54, 0.128, paint);
         for (const h of [1.12, top + 0.8]) L(rail, h, edge, 0.132, 0.072, 0.131, 0xffdb81);
     }
-    const west = side > 0;
-    for (let h = west ? 0.29 : 0.26; h < top; h += west ? 0.29 : 0.28)
+    for (let i = 0; i < count; i++) {
+        const h = first + i * pitch;
         B(rail, h, z, 0.1, 0.068, 0.94, h < 1.6 || h > top - 0.8 ? paint : 0xc2b599);
+    }
     B((wall + exitX) / 2, top + 0.107, z, 1.31, 0.072, 1.09, dark);
     for (let i = 0; i < 5; i++) B(exitX + side * i * 0.24, top + 0.15, z, 0.113, 0.025, 0.98, i % 2 ? 0x686865 : paint);
 }
@@ -116,11 +118,13 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
             solid(b, b.kind === 'pillar' ? beam : b.kind === 'rail' ? 0x826145 : plaster);
         }
         // Brass rungs, an amber header at each landing and continuous handrails.
+        const ladder = ladderLayout(lift);
         for (const k of [-1, 1]) {
-            B(lift.x + 0.48, (top + 0.86) / 2, lift.z + k * 0.48, 0.105, top + 0.86, 0.106, dark);
+            B(ladder.x, (top + 1) / 2, lift.z + k * ladder.rail, 0.105, top + 1, 0.106, dark);
             for (let h = 0.3; h < top + 0.6; h += 1.24) B(lift.x + 0.56, h, lift.z + k * 0.48, 0.23, 0.09, 0.13, brass);
         }
-        for (let h = 0.26; h <= top + 0.63; h += 0.28) B(lift.x + 0.48, h, lift.z, 0.105, 0.072, 1, brass);
+        for (let i = 0; i < ladder.count; i++)
+            B(ladder.x, ladder.first + i * ladder.pitch, lift.z, 0.105, 0.072, 1, brass);
         for (const h of [0, ...levels]) {
             L(lift.x + 0.464, h + 0.83, lift.z, 0.12, 0.064, 0.88, 0xffcb71);
             if (!tower) {
