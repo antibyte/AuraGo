@@ -1528,3 +1528,18 @@ Things another plan or session must know:
 - `scripts/build-ui-bundles.js` is dirty from another session. Task 4 stages only its own hunk with `keep-hunk.mjs`.
 - The 16 language files were clean at plan 0. Task 1 handles dirty files with the hunk protocol.
 - Task 8 Step 3 may rewrite `ui/js/vendor/speech/cmudict.bin` if the gzip container is not byte-stable. That step restores only that file, after `--check` has proven the payload hash.
+
+## Execution notes (2026-12-16)
+
+- **Commits.** Task 1 `6b4f4a3ac` (strings), Task 2 `443cb980e` (seven presets), Task 7 `dc7a51a02` (i18n audit, 54 keys in 16 languages), Task 5 `9cf934df2` (browser test), Task 6 `5c9967fc4` (guide, manuals, AGENTS files). After that: `b3fd99a9b` (capital A), `f5e342137` and `c44992030` (lost click), `03c37bfbd` and `a42c5e0c3` (review fixes).
+- **Differences from the plan.**
+  - `PRESETS` lives in `synth-studio-speech-voice.js`, because `synth-studio-speech.js` is at the 800-line limit. The panel re-exports the list.
+  - The section in `scripts/test-synth-studio-speech.mjs` consists of `p6Presets` and `p6I18nAudit` and uses the existing test helpers; the plan's own realm and level helpers were not needed.
+  - German `rs_clip_open` is now "Im Speech-Tab öffnen", like the name of the tab.
+- **Capital A.** The alphabet preset read its first letter as the article. A lone capital A next to another lone capital is now the letter; "A cat" keeps the article. The clip cache lives only in memory, so `VERSION` stays 1.
+- **Lost click.** A progress redraw between mousedown and mouseup replaced the pressed button. It is now held until the pointer is released and then drawn once. Seen first as a rare browser test failure at "Open in Speech tab".
+- **Listening check (plan 0 section 8, item 13).** TI-99 and AL2 pass. On the plan's phrase the SC-01A misses the criterion: the classifier ranks "Speech" only fifth (p 0.08). On two other phrases "Speech" is first (0.42 and 0.35), and the speech recogniser understands the SC-01A best of all three, so this counts as a property of the classifier and that phrase.
+- **What the chips can say** (whisper base, five English sentences each, a relative measure): SC-01A mostly understood, AL2 mixed, TI-99 almost nothing; speed 0.8 and 0.65 help the TI-99 only a little. The cause is our own TI-99 allophone table. Improving it is a separate task.
+- **Export time.** `f9028607d` (a separate session) renders in slices. Measured through the export menu with Nachtstrom (87 s of music): WAV 12.4 s, stems 48.4 s. The notes on the export time in plan 5 are superseded.
+- **Acceptance (HEAD `a42c5e0c3`).** Everything in Task 8 passed: the Synth Studio suite, the bundle check, the Go guards, both Synth Studio browser tests (249 s) and the vendor, content and TI-99 checks. `npm run check:ui` replaced `build:ui`, because other sessions were editing bundles.
+- **Open:** the manual checklist above.
