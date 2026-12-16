@@ -62,6 +62,8 @@
   "forma.error.rotate_unsupported": "Este modelo no se puede rotar como un todo. Pide una nueva orientación.",
   "forma.reconnecting": "Reconectando con la tarea…",
   "forma.latest_request": "Última solicitud",
+  "forma.findings": "Notas del motor ({{count}})",
+  "forma.job_missing": "Este trabajo ya no está disponible. Si terminó, su modelo está en la biblioteca.",
   "forma.confirm_delete": "¿Eliminar «{{name}}» y todas sus revisiones?",
   "forma.confirm_restore": "¿Restaurar la revisión {{number}} de «{{name}}» como una nueva revisión?",
   "forma.name": "Nombre del modelo",

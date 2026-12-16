@@ -62,6 +62,8 @@
   "forma.error.rotate_unsupported": "This model cannot be rotated as a whole. Ask for a new orientation instead.",
   "forma.reconnecting": "Reconnecting to the job…",
   "forma.latest_request": "Latest request",
+  "forma.findings": "Engine notes ({{count}})",
+  "forma.job_missing": "This job is no longer available. If it finished, its model is in the library.",
   "forma.confirm_delete": "Delete “{{name}}” and all its revisions?",
   "forma.confirm_restore": "Restore revision {{number}} of “{{name}}” as a new revision?",
   "forma.name": "Model name",

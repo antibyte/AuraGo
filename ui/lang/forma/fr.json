@@ -62,6 +62,8 @@
   "forma.error.rotate_unsupported": "Ce modèle ne peut pas être pivoté en entier. Demandez plutôt une nouvelle orientation.",
   "forma.reconnecting": "Reconnexion à la tâche…",
   "forma.latest_request": "Dernière demande",
+  "forma.findings": "Remarques du moteur ({{count}})",
+  "forma.job_missing": "Cette tâche n’est plus disponible. Si elle s’est terminée, son modèle se trouve dans la bibliothèque.",
   "forma.confirm_delete": "Supprimer « {{name}} » et toutes ses révisions ?",
   "forma.confirm_restore": "Restaurer la révision {{number}} de « {{name}} » comme nouvelle révision ?",
   "forma.name": "Nom du modèle",

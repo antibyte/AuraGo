@@ -62,6 +62,8 @@
   "forma.error.rotate_unsupported": "Dit model kan niet als geheel worden gedraaid. Vraag in plaats daarvan een nieuwe oriëntatie aan.",
   "forma.reconnecting": "Opnieuw verbinding maken met de taak…",
   "forma.latest_request": "Laatste verzoek",
+  "forma.findings": "Meldingen van de engine ({{count}})",
+  "forma.job_missing": "Deze opdracht is niet meer beschikbaar. Als hij klaar was, staat het model in de bibliotheek.",
   "forma.confirm_delete": "Wil je ‘{{name}}’ en alle bijbehorende revisies verwijderen?",
   "forma.confirm_restore": "Revisie {{number}} van ‘{{name}}’ herstellen als nieuwe revisie?",
   "forma.name": "Modelnaam",

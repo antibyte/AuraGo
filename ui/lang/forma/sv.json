@@ -62,6 +62,8 @@
   "forma.error.rotate_unsupported": "Den här modellen kan inte roteras som helhet. Be om en ny orientering i stället.",
   "forma.reconnecting": "Återansluter till uppdraget…",
   "forma.latest_request": "Senaste begäran",
+  "forma.findings": "Motorns anmärkningar ({{count}})",
+  "forma.job_missing": "Det här jobbet är inte längre tillgängligt. Om det blev klart finns modellen i biblioteket.",
   "forma.confirm_delete": "Vill du ta bort ”{{name}}” och alla tillhörande revisioner?",
   "forma.confirm_restore": "Vill du återställa revision {{number}} av ”{{name}}” som en ny revision?",
   "forma.name": "Modellnamn",

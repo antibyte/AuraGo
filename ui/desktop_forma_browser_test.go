@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -61,6 +62,11 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`
 		t.Fatalf("build first stage: %v: %+v", err, sketch.Inspection)
 	}
 	const invalidPart = "A part has an open edge near <rim>."
+	const findingText = "Two parts overlap near <rim>."
+	savedInspection := build.Inspection
+	savedInspection.Diagnostics = append(slices.Clone(build.Inspection.Diagnostics),
+		forma.Diagnostic{Severity: "warning", Code: "PART_INTERSECTION", Message: findingText, Part: "shelf<->leg", Line: 3},
+		forma.Diagnostic{Severity: "warning", Code: "PART_INTERSECTION", Message: findingText, Part: "top", Line: 4})
 	var jobStarts atomic.Int32
 	var sequence atomic.Int32
 	var jobCancelled, failWebGL, saved atomic.Bool
@@ -88,7 +94,7 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`
 			w.Header().Set("Content-Type", "application/json")
 			send := func(v any) { _ = json.NewEncoder(w).Encode(v) }
 			model := func(revision int) map[string]any {
-				return map[string]any{"id": "test-table", "revision": revision, "name": name.Load(), "inspection": build.Inspection}
+				return map[string]any{"id": "test-table", "revision": revision, "name": name.Load(), "inspection": savedInspection}
 			}
 			draft := func(sequence int32) forma.BuildResult {
 				if sequence == 1 {
@@ -402,6 +408,42 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`
 	page.MustElement(`[data-forma-action="restore"]`).MustClick()
 	page.MustElement(`.vd-modal [type="submit"]`).MustClick()
 	page.MustWait(`() => document.querySelector('[data-forma-revision]').textContent === 'Revision 3'`)
+	if !page.MustEval(`expected => {
+		const findings = document.querySelector('[data-forma-findings]');
+		const items = [...findings.querySelectorAll('li')].filter(item => item.textContent.includes(expected));
+		return !findings.hidden && !findings.open && findings.querySelector('ul img, ul rim') === null &&
+			items.length === 1 && items[0].querySelector('b').textContent === 'shelf ↔ leg, top' &&
+			findings.querySelector('summary').textContent.includes('Hinweise der Engine');
+	}`, findingText).Bool() {
+		t.Fatal("Forma did not show the engine findings of the saved model as escaped text")
+	}
+	if dir := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR"); dir != "" {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		page.MustEval(`() => { document.querySelector('[data-forma-findings]').open = true; }`)
+		page.MustScreenshot(filepath.Join(dir, "forma-studio-findings.png"))
+		page.MustSetViewport(420, 760, 1, false)
+		page.MustWait(`() => document.querySelector('.forma-studio').clientWidth > 0`)
+		page.MustScreenshot(filepath.Join(dir, "forma-studio-findings-narrow.png"))
+		page.MustSetViewport(1280, 900, 1, false)
+		page.MustEval(`() => { document.querySelector('[data-forma-findings]').open = false; }`)
+	}
+	if !page.MustEval(`() => {
+		const findings = document.querySelector('[data-forma-findings]');
+		const viewport = document.querySelector('.forma-viewport');
+		const before = viewport.getBoundingClientRect().height;
+		findings.open = true;
+		const box = findings.querySelector('ul').getBoundingClientRect();
+		const studio = findings.closest('.forma-studio').getBoundingClientRect();
+		const inside = box.left >= studio.left - 1 && box.right <= studio.right + 1 &&
+			box.top >= studio.top - 1 && box.bottom <= studio.bottom + 1;
+		const same = viewport.getBoundingClientRect().height === before;
+		findings.open = false;
+		return inside && same;
+	}`).Bool() {
+		t.Fatal("the Forma findings list resized the viewport or left the window")
+	}
 	page.MustElement(`[data-forma-action="export"]`).MustClick()
 	page.MustEval(`() => {
 		const format = document.querySelector('[data-forma-format]');
@@ -421,7 +463,7 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`
 	page.MustWait(`() => document.querySelector('[data-forma-request-text]').textContent.includes('Platte')`)
 	page.MustWait(`() => {
 		const draft = document.querySelector('[data-forma-revision]');
-		return draft.textContent === 'Live-Entwurf' &&
+		return draft.textContent === 'Live-Entwurf' && document.querySelector('[data-forma-findings]').hidden &&
 			[...document.querySelectorAll('[data-forma-inspection] dd')].at(-1)?.textContent === '1' &&
 			document.querySelector('[data-forma-fallback]').hidden;
 	}`)

@@ -167,6 +167,10 @@
                     <div class="forma-info">
                         <dl data-forma-inspection hidden></dl>
                         <div class="forma-materials" data-forma-materials hidden></div>
+                        <details class="forma-findings" data-forma-findings hidden>
+                            <summary></summary>
+                            <ul></ul>
+                        </details>
                         ${button('restore', t('forma.restore'))}
                     </div>
                 </div>
@@ -335,6 +339,24 @@
             const dimensions = inspection?.bounds?.length === 2 ? inspection.bounds[1].map((value, index) =>
                 number.format(Math.max(0, (value - inspection.bounds[0][index]) * 1000))) : [];
             info.hidden = !inspection;
+            const findings = find('findings'), groups = new Map();
+            for (const item of draftSequence ? [] : inspection?.diagnostics || []) {
+                const message = String(item?.message || '').trim();
+                if (!message) continue;
+                const group = groups.get(message) || { parts: new Set(), line: 0 };
+                groups.set(message, group);
+                if (item.part) group.parts.add(String(item.part));
+                if (!group.line && item.line > 0) group.line = item.line;
+            }
+            const notes = [...groups].map(([message, { parts, line }]) => {
+                const label = parts.size ? [...parts].map(part => part.split('<->').map(esc).join(' ↔ ')).join(', ')
+                    : line ? 'L' + esc(String(line)) : '';
+                return `<li>${label ? '<b>' + label + '</b> ' : ''}${esc(message)}</li>`;
+            });
+            findings.open = false;
+            findings.hidden = !notes.length;
+            findings.querySelector('summary').textContent = notes.length ? t('forma.findings', { count: notes.length }) : '';
+            findings.querySelector('ul').innerHTML = notes.join('');
             materials.hidden = !inspection?.materials?.length;
             const data = [
                 [t('forma.dimensions'), dimensions.length ? dimensions.join(' × ') + ' mm' : '—'],
@@ -526,8 +548,11 @@
 
         function showPrompt(prompt) {
             if (!prompt) return;
-            find('request-text').textContent = prompt;
-            find('request-summary').textContent = prompt;
+            const text = find('request-text');
+            if (text.textContent !== prompt) {
+                text.textContent = prompt;
+                find('request-summary').textContent = prompt;
+            }
             find('request').hidden = false;
         }
 
@@ -583,7 +608,8 @@
                 if (signal.aborted || jobID !== id) return;
                 if ([401, 403, 404].includes(error.status)) {
                     endJob(id);
-                    say(errorText(error), 'error');
+                    say(error.status === 404 ? t('forma.job_missing') : errorText(error), 'error');
+                    if (error.status === 404) void readLibrary();
                     return;
                 }
                 say(t('forma.reconnecting'), 'error');

@@ -390,6 +390,30 @@ body[data-scheme="light"] :is(.forma-gizmo > g:nth-child(3), .forma-rotate [data
     border: 1px solid #80808075;
     box-shadow: inset 0 1px 2px #ffffff38;
 }
+.forma-info { position: relative; }
+.forma-findings { flex: none; min-width: 0; }
+.forma-findings summary { color: var(--forma-muted); font-size: 12px; white-space: nowrap; cursor: pointer; }
+.forma-findings ul {
+    position: absolute;
+    z-index: 6;
+    inset-inline-end: 12px;
+    inset-block-end: calc(100% + 6px);
+    box-sizing: border-box;
+    width: min(340px, 70cqw, calc(100cqw - 24px));
+    margin: 0;
+    padding: 7px 9px 7px 24px;
+    max-height: min(12em, 32cqh);
+    overflow: auto;
+    border: 1px solid var(--forma-line);
+    border-radius: 6px;
+    background: var(--forma-card);
+    box-shadow: var(--forma-shadow);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+    scrollbar-width: thin;
+}
+.forma-findings li + li { margin-top: 4px; }
+.forma-findings b { color: var(--forma-muted); font-weight: 600; margin-inline-end: 3px; }
 .forma-studio [data-forma-action="restore"] {
     background: var(--forma-wash);
     color: var(--forma-accent);

@@ -77,7 +77,11 @@ Storymaker use the turned revision.
 ## Work with a model
 
 1. Start a new model. Include dimensions, units, materials and the intended
-   use in your request. You can stop a running request.
+   use in your request. You can stop a running request. A request keeps
+   running when the window is closed, and Studio picks it up again when it is
+   reopened in the same browser tab. A request may take up to three minutes,
+   and two can run at once. The record of a finished request can be dropped
+   after an hour, and at most 32 are kept. Saved models stay in the library.
 2. Follow the **Live draft** as the agent builds and checks sections of the model.
    For a car, you may see the body first and the wheels and trim in later stages.
    You can rotate, pan and zoom while the draft changes. A failed stage leaves
@@ -95,6 +99,11 @@ Storymaker use the turned revision.
 The library receives the completed revision. While viewing a live draft, the
 export and Layerling actions become available once the revision is saved. Click
 a library model to return to a saved version during a running request.
+
+**Engine notes** below the preview list findings from the engine, such as
+intersecting parts in a saved revision. Overlapping parts can be intended. For
+print work, check them in the slicer. The notes are shown in English as the
+engine reports them.
 
 | File | When to use it |
 | --- | --- |
@@ -131,10 +140,15 @@ finishes without a valid build, Studio checks a complete source reply or makes
 one repair request using the latest build feedback. It saves only geometry
 that passes validation. If the language model reaches a token limit, Forma
 saves a current validated final build when available. Otherwise it can retry once
-with less context. For an overly
-complex model, reduce repeated details or use fewer curve segments and retry.
+with less context. If the model provider fails, the budget blocks a later step,
+or the time runs out after a successful final build, Forma saves that last
+checked build. Stopping the request or withdrawing permission saves nothing.
+For an overly complex model, reduce repeated details or use fewer curve
+segments and retry.
 The engine accepts up to 64 KiB of self-contained source, 64 parts and
 250,000 triangles per build. A GLB, 3MF or STL artifact is limited to 16 MiB.
+A prompt may be up to 8,000 bytes. API clients are also limited to an HTTP
+request body of about 400 KiB.
 Each isolated WebAssembly instance has a 12-second deadline, up to 128 MiB of
 linear memory and no filesystem or network access.
 Two instances can run at once. A busy engine can be retried after a running

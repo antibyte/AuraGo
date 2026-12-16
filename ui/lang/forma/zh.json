@@ -62,6 +62,8 @@
   "forma.error.rotate_unsupported": "无法整体旋转此模型。请改为请求新的朝向。",
   "forma.reconnecting": "正在重新连接任务…",
   "forma.latest_request": "最近的请求",
+  "forma.findings": "引擎提示（{{count}}）",
+  "forma.job_missing": "此任务已不可用。如果已完成，其模型在库中。",
   "forma.confirm_delete": "要删除“{{name}}”及其所有版本吗？",
   "forma.confirm_restore": "要将“{{name}}”的第 {{number}} 版恢复为新版本吗？",
   "forma.name": "模型名称",

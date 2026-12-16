@@ -62,6 +62,8 @@
   "forma.error.rotate_unsupported": "Tento model nelze otočit jako celek. Požádejte místo toho o novou orientaci.",
   "forma.reconnecting": "Obnovování spojení s úlohou…",
   "forma.latest_request": "Poslední požadavek",
+  "forma.findings": "Poznámky enginu ({{count}})",
+  "forma.job_missing": "Tato úloha už není k dispozici. Pokud byla dokončena, její model je v knihovně.",
   "forma.confirm_delete": "Smazat model „{{name}}“ a všechny jeho revize?",
   "forma.confirm_restore": "Obnovit revizi {{number}} modelu „{{name}}“ jako novou revizi?",
   "forma.name": "Název modelu",
