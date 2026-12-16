@@ -151,7 +151,7 @@ export function revive(g, a) {
     a.assists++;
     g.revived++;
     b.hp = rank(a.xp[1]) >= 3 ? b.base : Math.ceil(b.base / 2);
-    b.down = b.respawn = b.reserved = 0;
+    b.down = b.respawn = b.reserved = b.crawlAt = 0;
     b.fall = b.shock = null;
     b.hitAt = -5;
     b.headshot = false;

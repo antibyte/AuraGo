@@ -3,12 +3,12 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 955273,
-      "sha256": "ecea66fed7cb8889a5fd13821bbb01c80f0ec3c8acc07dcac0d459b515723ca9"
+      "bytes": 961569,
+      "sha256": "c664cd0c6267a2bde52af747a7b847e598eed5511a20614b50cc406868c4c7cd"
     },
     "simulation.js": {
-      "bytes": 191069,
-      "sha256": "c94b323bf23a59c5f4550166d201783b87f45edb48f2ca862170672c8594f496"
+      "bytes": 193673,
+      "sha256": "cf99305e791844f675ee64b8e0001b49402c5cfce48f6af7c0f1a4c0d99a9f09"
     }
   },
   "audio": {

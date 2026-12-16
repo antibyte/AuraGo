@@ -3,6 +3,8 @@ import { sites, random, clamp, arena } from './maps.js';
 import { makeWorld, floorAt, clear } from './world.js';
 import { exposure } from './precipitation.js';
 import { fallMotion } from './fall.js';
+import { crawls, crawlCycle } from './crawl-pace.js';
+import { ease } from './motion.js';
 import { excavation } from './excavation.js';
 import { inscriptions } from './inscriptions.js';
 import { Batch, town, machinery, masonry } from './scenery.js';
@@ -547,8 +549,16 @@ export function createView(canvas, kit, posters, native = null) {
                         : gait.bob * (0.009 + 0.009 * gait.run) * (1 - gait.air) - 0.032 * gait.land;
                 const fall = p.hp && !p.fall?.launch ? null : fallMotion(p, s.time, floor);
                 const descent = fall ? 0.4 * fall.buckle + 0.6 * fall.land : 0;
-                const eyeHeight = T.MathUtils.lerp(p.height * 0.9, 0.43, descent);
-                const tilt = fall && !reduced ? fall.side * (0.22 * descent + 0.05 * fall.bounce) : 0;
+                let eyeHeight = T.MathUtils.lerp(p.height * 0.9, 0.43, descent);
+                let tilt = fall && !reduced ? fall.side * (0.22 * descent + 0.05 * fall.bounce) : 0;
+                const crawl = p.fall?.crawl;
+                if (crawl && !reduced && s.time < crawl.end) {
+                    const load = ease(Math.min(s.time, crawl.stop) - crawl.start, 0, crawls[crawl.style].brace) *
+                        (1 - ease(s.time, crawl.stop, crawl.end));
+                    const phase = 2 * Math.PI * crawlCycle(crawl, s.time);
+                    eyeHeight += load * (0.22 + 0.018 * Math.cos(phase * 2));
+                    tilt = T.MathUtils.lerp(tilt, 0.031 * Math.sin(phase), load);
+                }
                 camera.position.set(
                     p.x,
                     (fall?.y ?? p.y) + eyeHeight + (fall && !reduced ? 0.04 * fall.bounce : bob),

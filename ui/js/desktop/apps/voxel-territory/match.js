@@ -1,4 +1,5 @@
 import { pressureStep } from './pressure.js';
+import { crawlTick } from './crawl.js';
 import { kernel } from './physics.js';
 import { teamSizeOf, missionMinutes, roles, STEP, rank, random, clamp, dist, wrap, spawns, arena, PANZER_SECONDS } from './maps.js';
 import { makeWorld, rebuild, nearest, point, floorAt, sweep, clear, trace, visible, withinReach } from './world.js';
@@ -193,6 +194,7 @@ function spawn(g, a) {
         helmet: true,
         headshot: false,
         fall: null,
+        crawlAt: 0,
         shock: null,
         releaseFire: false,
         ...loadout(a, extra),
@@ -763,6 +765,7 @@ export function step(g, c = {}) {
         g.order = null;
     }
     for (const a of g.actors) {
+        if (!a.hp && a.down && a.crawlAt && g.time >= a.crawlAt) crawlTick(g, a);
         // Even a small impulse displaces the actor without taking over
         // control. Resolve it here, before the next stride is measured.
         const pushed = !!a.shock;

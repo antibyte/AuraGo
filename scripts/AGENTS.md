@@ -128,6 +128,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `test-voxel-territory-scars.mjs` for cut replay and mark support on
   solid faces and moving gates. It also runs `test-voxel-territory-contact.mjs`
   for track motion, local vehicle detours and rendered climbing contacts.
+  `test-voxel-territory-crawl.mjs` checks the four wounded gaits against
+  simulation travel, planted joints, interruptions and casualty deadlines.
   Count trio advances with a stationary
   partner separately in the long run.
   Teamplay runs `test-voxel-territory-perception.mjs` for personal sight,

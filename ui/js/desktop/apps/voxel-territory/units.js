@@ -6,6 +6,7 @@ import { movement, ease } from './motion.js';
 import { heldItem, swingPose } from './equipment.js';
 import { footwork } from './footwork.js';
 import { startRise, woundedMotion } from './recovery.js';
+import { crawlPose } from './crawl-pose.js';
 
 function partGeometry(data, palette) {
     const positions = [],
@@ -338,6 +339,35 @@ function casualty(rig, a, time, ground, clear) {
     poseFall(rig, a, fallMotion(a, time, ground), ground, clear);
 }
 
+function afterCrawl(rig, a, time) {
+    crawlPose(rig, a, Math.min(time, a.fall.crawl.end));
+}
+
+// Sample the exact resting pose once at the start, even for a spectator
+// arriving mid-crawl. At the end release the bent knees and arms into the
+// solver at the new location without replaying the initial fall.
+function crawling(rig, a, time, ground, clear, reduced, world, events) {
+    const c = a.fall.crawl;
+    const saved = rig.crawl;
+    if (!saved || saved.start !== c.start || saved.hit !== a.hit || saved.life !== a.life || saved.quiet !== reduced) {
+        const source = { ...a, x: c.x, y: c.y, z: c.z, fall: { ...a.fall, crawl: null } };
+        if (source.fall.slide?.at >= c.start) source.fall.slide = null;
+        if (reduced) casualty(rig, source, c.start, ground, clear);
+        else {
+            ragdoll(rig, source, c.start, ground, clear, world, casualty);
+            woundedMotion(rig, source, c.start);
+        }
+        rig.crawl = null;
+        crawlPose(rig, a, c.start, reduced);
+        rig.crawl.quiet = reduced;
+        rig.fall = rig.reaction = null;
+    }
+    if (reduced || time < c.end) return crawlPose(rig, a, Math.min(time, c.end), reduced);
+    const resting = { ...a, fall: { from: c.yaw, crawl: c, slide: a.fall.slide } };
+    ragdoll(rig, resting, time, ground, clear, world, afterCrawl, events);
+    woundedMotion(rig, a, time);
+}
+
 // Interpolate between two different joint solutions only at a change of
 // support. Use the outgoing pose for positions and ordinary transitions.
 function transitions(rig) {
@@ -518,9 +548,12 @@ export function armory(kit) {
             helmet.visible = a.helmet !== false;
             let m;
             const fallen = !a.hp || a.fall?.launch;
+            if (!a.fall?.crawl) rig.crawl = null;
             if (!fallen || reduced || !a.fall) rig.reaction = null;
             if (fallen) {
-                if (reduced || !a.fall) {
+                if (a.fall?.crawl && time >= a.fall.crawl.start) {
+                    crawling(rig, a, time, ground, clear, reduced, world, events);
+                } else if (reduced || !a.fall) {
                     rig.fall = null;
                     casualty(rig, a.fall?.launch ? { ...a, height: a.fall.launch.height } : a, time, ground, clear);
                 } else {

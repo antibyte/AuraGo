@@ -1,5 +1,6 @@
 import { rank, clamp, arena } from './maps.js';
 import { profile } from './loadout.js';
+import { crawlDelay, haltCrawl } from './crawl-pace.js';
 
 export const ACCURACY = 5,
     SENSE = 6,
@@ -41,6 +42,7 @@ export function refresh(g, a) {
 export function joinWave(g, a) {
     if (!a.down) return;
     const at = Math.min(a.down, g.time);
+    haltCrawl(a, at);
     a.down = 0;
     a.pain = null;
     a.respawn = g.mode === 'survival' ? 0 : at + RESPAWN_DELAY;
@@ -54,6 +56,8 @@ export function incapacitate(g, b, attacker, head) {
     b.down = g.time + REVIVE_TIME;
     b.respawn = 0;
     b.deaths++;
+    const delay = crawlDelay(b);
+    b.crawlAt = delay ? g.time + delay : 0;
     b.speed = 0;
     b.using = false;
     b.disguise = b.disguiseTime = 0;

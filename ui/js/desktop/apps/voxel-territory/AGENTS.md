@@ -127,6 +127,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   breathing and four help gestures onto resting, revivable bodies. On revival,
   capture the visible pose and use the shared leg solver for four staggered
   rises. Keep these poses out of the physical state and reduced motion.
+  `crawl.js` moves a revivable casualty at most once per injury on a clear,
+  level route away from the impact. Skip the attempt within 18 m of the tank
+  during an escort. Stop for aid, blocked ground or a new impulse without
+  changing casualty deadlines. `crawl-pace.js` shares timing
+  and distance with the camera and `crawl-pose.js`. Plant hands and knees in
+  the four gaits, then return the last visible pose to the joint simulation.
   `playback.js` samples the bots' staggered 30 Hz poses and selects the respawn camera.
   `observer.js` owns the independent free-flight camera and bot selection for Spectate.
   `graphics.js` owns the per-window 60 FPS controller. `lighting.js` projects light
@@ -416,6 +422,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Run `npm run test:voxel-territory` and `node scripts/test-voxel-territory.mjs 100`.
   The contact suite samples both track belts, detours around angled vehicles
   and actual glove positions on ascent, descent and dismount.
+  The crawl suite checks route clearance, interruptions, revival, glove and
+  knee contacts, and pose continuity from either side of a fall.
   Physics checks compare WebAssembly and JavaScript for both navigation
   layers, severed supports and constrained motion. Check intact maps, narrow
   voxel necks, canopy separation, rain through multiple decks, throw distances,

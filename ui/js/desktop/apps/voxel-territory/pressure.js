@@ -1,6 +1,7 @@
 import { clamp, STEP } from './maps.js';
 import { clear, floorAt } from './world.js';
 import { event, suffer } from './rules.js';
+import { haltCrawl } from './crawl-pace.js';
 
 // Horizontal travel on open, level ground at a one-metre separation.
 // Spread and strength are game tuning parameters, independent of the VFX.
@@ -21,6 +22,7 @@ export function slideBody(g, a, p, d) {
     const vx = speed * Math.cos(dir), vz = speed * Math.sin(dir);
     const vy = gravity * hop / 2;
     const slide = { at: g.time, x: a.x, y: a.y, z: a.z, vx, vy, vz };
+    haltCrawl(a, g.time, true);
     a.fall = { ...a.fall, slide };
     a.shock = { slide: true, topple: true, vx, vz, friction };
     a.vy = vy;

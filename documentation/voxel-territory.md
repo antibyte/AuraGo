@@ -85,7 +85,11 @@ These poses leave movement speeds, hit detection and mouse aiming unchanged. A b
 
 A falling character first reacts to the hit. A joint simulation then takes over. Knees and elbows bend in opposite directions as the body rolls. Shoulders, arms, boots and the backpack can catch on cover. Loose equipment can land separately. A falling floor or a nearby impact can move a resting body again. A wall can shield the torso while an exposed arm still moves. **Reduced motion** keeps the original animated fall. Hit detection, the first-person camera and revival use the same rules in both modes.
 
-While a medic can still revive them, wounded characters on the ground breathe, lift their head and shoulders and occasionally raise a hand. After a revival they brace themselves, gather their feet and stand up. Four variations take the character's landing position into account. Moving shortens the transition. You can aim and move immediately. **Reduced motion** skips the gestures and uses a short transition.
+Wounded characters breathe, lift their head and shoulders and occasionally raise a hand. After a few seconds on the ground, some try to get away on hands and knees. They can crawl about one to one and a half metres, using an even rhythm, favouring one arm, taking quick low steps or reaching forward with a pause to look around. They stop if the route becomes unsafe or a medic comes close.
+
+Players and bots do this automatically. During a tank escort, casualties within 18 metres of the tank wait for help in place. Once it parks at the depot, new casualties can crawl there too. The 30-second revival window stays the same.
+
+After a revival, characters brace themselves, gather their feet and stand up from their current position. Four variations take the character's landing position into account. Moving shortens the transition. You can aim and move immediately. **Reduced motion** skips the gestures, repeated crawling motions and camera sway and uses a short transition.
 
 ### Graphics and performance
 

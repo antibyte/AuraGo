@@ -89,7 +89,7 @@ function release(rig, a, stamp, pose, floor, world) {
         v.y -= vertical;
         v.clampLength(0, 3.8);
         v.y += vertical;
-        const push = (i >= 7 ? 0.23 : 0.64) * (a.height < 1 ? 0.3 : 1);
+        const push = a.fall?.crawl ? 0 : (i >= 7 ? 0.23 : 0.64) * (a.height < 1 ? 0.3 : 1);
         v.x += 0.12 * run * Math.cos(a.yaw) - push * Math.cos(dir);
         v.z += 0.12 * run * Math.sin(a.yaw) - push * Math.sin(dir);
         if (launch) {
@@ -176,19 +176,20 @@ function fit({ root, body, head, limbs, prop }, weight) {
 // Events may arrive before the display clock reaches their simulation tick.
 function reactions(rig, a, time, events) {
     let q = rig.reaction;
-    if (!q || q.hit !== a.hit || q.life !== a.life || time < q.time) {
-        q = rig.reaction = { hit: a.hit, life: a.life, pending: [],
-            start: a.fall?.launch?.at ?? a.hit + (a.height < 1 ? 0.12 : a.height < 1.6 ? 0.32 : 0.41) };
+    const rest = a.fall?.crawl?.end;
+    if (!q || q.hit !== a.hit || q.life !== a.life || time < q.time || rest !== q.rest) {
+        q = rig.reaction = { hit: a.hit, life: a.life, pending: [], rest,
+            start: rest ?? a.fall?.launch?.at ?? a.hit + (a.height < 1 ? 0.12 : a.height < 1.6 ? 0.32 : 0.41) };
     }
     q.time = time;
     const slide = a.fall?.slide;
-    if (slide && q.slide !== slide.at) {
+    if (slide && q.slide !== slide.at && (!rest || slide.at >= rest)) {
         q.slide = slide.at;
         q.pending.push({ at: slide.at, slide });
     }
     if (events) for (const e of events) {
         const shock = e.type === 'blast';
-        if ((!shock && e.type !== 'settle') || e.time < a.hit - 0.02) continue;
+        if ((!shock && e.type !== 'settle') || e.time < (rest ?? a.hit - 0.02)) continue;
         // The worker has already accounted for this pressure front.
         if (shock && (e.strikes || (a.fall?.launch && e.time <= a.fall.launch.at + 1e-6))) continue;
         const radius = shock ? e.radius : e.whole ? 4.8 : 2.4;
