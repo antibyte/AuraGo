@@ -1399,9 +1399,11 @@ function p2bBundle(h) {
   let last = -1;
   for (const p of parts) { const i = bundle.indexOf('/* ' + p + ' */'); assert.ok(i > last, 'the bundle holds ' + p + ' in order'); last = i; }
   const loader = rd('ui/js/desktop/core/module-loader.js');
-  assert.ok(loader.includes("'/js/desktop/bundles/synth-studio-tracker.bundle.js', '/js/desktop/apps/synth-studio-sid-abi.js', '/js/desktop/apps/synth-studio-sid-model.js', '/js/desktop/apps/synth-studio-sid-host.js', '/js/desktop/bundles/synth-studio-sid.bundle.js', '/js/desktop/apps/synth-studio.js'"),
+  // Retro Speech (plan 4) loads its scripts between the SID bundle and synth-studio.js, and its stylesheet after SID's.
+  assert.ok(loader.includes("'/js/desktop/bundles/synth-studio-tracker.bundle.js', '/js/desktop/apps/synth-studio-sid-abi.js', '/js/desktop/apps/synth-studio-sid-model.js', '/js/desktop/apps/synth-studio-sid-host.js', '/js/desktop/bundles/synth-studio-sid.bundle.js'")
+    && loader.indexOf("'/js/desktop/bundles/synth-studio-sid.bundle.js'") < loader.indexOf("'/js/desktop/apps/synth-studio.js'"),
     'module-loader loads SID after the Tracker and before synth-studio.js');
-  assert.ok(loader.includes("'/css/desktop-app-synth-studio-tracker.css', '/css/desktop-app-synth-studio-sid.css')"), 'module-loader loads the SID stylesheet');
+  assert.ok(loader.includes("'/css/desktop-app-synth-studio-tracker.css', '/css/desktop-app-synth-studio-sid.css'"), 'module-loader loads the SID stylesheet');
 }
 
 function p2bShell(h) {

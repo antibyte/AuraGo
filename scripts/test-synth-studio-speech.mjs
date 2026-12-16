@@ -2147,6 +2147,24 @@ function p4Editor() {
   p4assert.equal(speechLabel({ name: 'Clip' }), 'Clip', 'an empty text shows the clip name');
 }
 
+// Registration: module-loader loads the eight speech scripts between SID and synth-studio.js, and the stylesheet.
+function p4Registration() {
+  const loader = p4Text('ui/js/desktop/core/module-loader.js');
+  const speech = ['abi', 'lexicon', 'text', 'chips', 'ti99', 'pitch', 'score', 'host'].map((n) => "'/js/desktop/apps/synth-studio-speech-" + n + ".js'");
+  const at = loader.indexOf(speech.join(', '));
+  p4assert.ok(at > 0, 'module-loader lists the eight speech scripts in order');
+  p4assert.ok(loader.indexOf("'/js/desktop/bundles/synth-studio-sid.bundle.js'") < at && at < loader.indexOf("'/js/desktop/apps/synth-studio.js'"), 'the speech scripts load after SID and before synth-studio.js');
+  p4assert.ok(loader.includes("'/css/desktop-app-synth-studio-sid.css', '/css/desktop-app-synth-studio-speech.css'"), 'module-loader loads the speech stylesheet');
+  const css = p4Text('ui/css/desktop-app-synth-studio-speech.css');
+  p4assert.ok(css.startsWith('/* SPDX-License-Identifier: MIT */'), 'the stylesheet has the SPDX header');
+  const section = css.slice(css.indexOf('/* ---- plan 4: Arrange ---- */'));
+  p4assert.ok(section.startsWith('/* ---- plan 4: Arrange ---- */'), 'the plan 4 section marker');
+  for (const sel of ['.ss-clip.ss-clip-speech', '.ss-rs-clipbar', '.ss-rs-cliptext', '.ss-rs-lang', '[data-rs-clipstate="ready"]', '.ss-rs-tag', '.ss-rs-lib-icon']) {
+    p4assert.ok(section.includes(sel), 'plan 4 CSS has ' + sel);
+  }
+  p4assert.ok(!/url\(/.test(css), 'the stylesheet loads nothing');
+}
+
 async function p4Arrange() {
   p4I18n();
   p4Model();
@@ -2154,6 +2172,7 @@ async function p4Arrange() {
   p4Midi();
   await p4Host();
   p4Editor();
+  p4Registration();
   // p4Arrange: later plan 4 tasks add their checks above this line.
 }
 

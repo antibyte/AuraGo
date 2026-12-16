@@ -29,6 +29,7 @@ assert.ok(assets.styles.includes('/css/desktop-app-synth-studio.css'));
 assert.ok(assets.styles.includes('/css/desktop-app-synth-studio-rb338.css'));
 assert.ok(assets.styles.includes('/css/desktop-app-synth-studio-tracker.css'));
 assert.ok(assets.styles.includes('/css/desktop-app-synth-studio-sid.css'));
+assert.ok(assets.styles.includes('/css/desktop-app-synth-studio-speech.css'));
 assert.deepEqual(Array.from(assets.scripts), [
     '/js/desktop/apps/writer-session.js',
     '/js/vendor/synth-studio/gm-data.js',
@@ -47,6 +48,8 @@ assert.deepEqual(Array.from(assets.scripts), [
     '/js/desktop/apps/synth-studio-rb338-model.js', '/js/desktop/apps/synth-studio-rb338-host.js', '/js/desktop/bundles/synth-studio-rb338.bundle.js',
     '/js/desktop/apps/synth-studio-tracker-abi.js', '/js/desktop/apps/synth-studio-tracker-model.js', '/js/desktop/apps/synth-studio-tracker-host.js', '/js/desktop/bundles/synth-studio-tracker.bundle.js',
     '/js/desktop/apps/synth-studio-sid-abi.js', '/js/desktop/apps/synth-studio-sid-model.js', '/js/desktop/apps/synth-studio-sid-host.js', '/js/desktop/bundles/synth-studio-sid.bundle.js',
+    '/js/desktop/apps/synth-studio-speech-abi.js', '/js/desktop/apps/synth-studio-speech-lexicon.js', '/js/desktop/apps/synth-studio-speech-text.js', '/js/desktop/apps/synth-studio-speech-chips.js',
+    '/js/desktop/apps/synth-studio-speech-ti99.js', '/js/desktop/apps/synth-studio-speech-pitch.js', '/js/desktop/apps/synth-studio-speech-score.js', '/js/desktop/apps/synth-studio-speech-host.js',
     '/js/desktop/apps/synth-studio.js'
 ]);
 for (const url of assets.scripts) {

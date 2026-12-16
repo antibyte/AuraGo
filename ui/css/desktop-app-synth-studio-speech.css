@@ -1,0 +1,42 @@
+/* SPDX-License-Identifier: MIT */
+/* Synth Studio Retro Speech. One section per plan; each plan edits only its own section. Classes are ss-rs-* only, plus ss-clip-speech on lane clips. */
+/* Colours come from the Synth Studio theme variables (--ss-*), which the desktop themes set for light and dark. */
+
+/* ---- plan 4: Arrange ---- */
+.ss-app .ss-clip.ss-clip-speech {
+  background: color-mix(in srgb, var(--ss-track-color, var(--ss-accent)) 22%, transparent);
+  border-style: dashed;
+}
+.ss-app .ss-clip.ss-clip-speech > span { font-style: italic; }
+.ss-app .ss-rs-clipbar {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 6px 10px;
+  color: var(--ss-text);
+  border-bottom: 1px solid var(--ss-border);
+}
+.ss-app .ss-rs-cliptext { display: flex; flex: 1 1 260px; align-items: center; gap: 6px; min-width: 0; }
+.ss-app .ss-rs-cliptext > span { color: var(--ss-muted); font-size: 12px; white-space: nowrap; }
+.ss-app .ss-rs-cliptext > input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  font: inherit;
+  color: var(--ss-text);
+  background: color-mix(in srgb, var(--ss-accent) 6%, transparent);
+  border: 1px solid var(--ss-border);
+  border-radius: 6px;
+}
+.ss-app .ss-rs-cliptext > input:focus-visible { outline: 2px solid var(--ss-accent); outline-offset: 1px; }
+.ss-app .ss-rs-lang { display: inline-flex; gap: 2px; }
+.ss-app .ss-rs-lang > button { padding: 3px 8px; font-size: 12px; border-radius: 6px; }
+.ss-app .ss-rs-lang > button[aria-pressed="true"] { background: color-mix(in srgb, var(--ss-accent) 24%, transparent); }
+.ss-app .ss-rs-lang > button:disabled { opacity: .5; }
+.ss-app .ss-rs-clipbar > .ss-audio-state { position: static; font-size: 12px; font-style: normal; color: var(--ss-muted); }
+.ss-app .ss-rs-clipbar > .ss-audio-state[data-rs-clipstate="ready"] { display: none; }
+.ss-app .ss-rs-clipbar > .ss-audio-state:is([data-rs-clipstate="failed"], [data-rs-clipstate="too_long"]) { color: var(--ss-danger); }
+.ss-app .ss-insp-audio-tag.ss-rs-tag { white-space: nowrap; }
+.ss-app .ss-rs-lib-icon { display: inline-grid; place-items: center; flex: 0 0 27px; width: 27px; color: var(--ss-accent); font: 15px monospace; }
