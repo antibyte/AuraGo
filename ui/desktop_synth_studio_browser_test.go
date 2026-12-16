@@ -1024,7 +1024,8 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 		rsWait("New speech track adds a speech clip with the text", `()=>{const p=synthInstance().project(),tk=p.tracks.find(x=>x.instrument==='speech'),c=tk&&tk.clips[0];return (!!c&&!!c.speech&&c.speech.text===document.querySelector('.ss-rs [data-rs-text]').value&&c.notes.length>1&&tk.speech.chip==='sc01'&&document.querySelector('.ss-rs').dataset.rsTarget==='clip')||fixtureErrors.length>0}`)
 		check("the new speech track is in a version 5 project without errors", `()=>fixtureErrors.length===0&&synthInstance().project().version===5`)
 		page.MustElement(`[data-work-tab=notes]`).MustClick()
-		rsWait("the speech clip bar offers Open in Speech tab", `()=>!!document.querySelector('.ss-rs-clipbar [data-rs-clip-open]')`)
+		// The clip renders now and its end redraw replaces the clip bar: click only after the state has settled.
+		rsWait("the speech clip bar offers Open in Speech tab once the clip is rendered", `()=>{const bar=document.querySelector('.ss-rs-clipbar'),st=bar&&bar.querySelector('[data-rs-clipstate]');return !!bar&&!!bar.querySelector('[data-rs-clip-open]')&&!!st&&st.dataset.rsClipstate!=='pending'}`)
 		page.MustElement(`.ss-rs-clipbar [data-rs-clip-open]`).MustClick()
 		rsWait("Open in Speech tab returns to the clip", `()=>document.querySelector('[data-work-tab=speech]').getAttribute('aria-selected')==='true'&&document.querySelector('.ss-rs').dataset.rsTarget==='clip'`)
 		check("the Speech tab round trip leaves no browser errors", `()=>fixtureErrors.length===0`)
