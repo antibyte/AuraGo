@@ -191,7 +191,310 @@
         [String.fromCodePoint(0xc4)]: ['EH1'], [String.fromCodePoint(0xd6)]: ['OE1'], [String.fromCodePoint(0xdc)]: ['UE1'],
     });
 
-    // ---- tokenizer and parse (Task 6) ----
+    // ---- tokenizer -----------------------------------------------------------------------------------------
+    const LETTER = /[\p{L}\p{M}]/u;
+    const RSQUO = String.fromCodePoint(0x2019);
+    const MARKS = ',.!?';
+    const charLen = (s, i) => (s.codePointAt(i) > 0xffff ? 2 : 1);
+    const isLetterAt = (s, i) => i < s.length && LETTER.test(String.fromCodePoint(s.codePointAt(i)));
+
+    function tokenize(text) {
+        const s = String(text == null ? '' : text);
+        const out = [];
+        let i = 0;
+        while (i < s.length) {
+            const ch = s[i];
+            if (ch === '[') {
+                const close = s.indexOf(']', i + 1);
+                const end = close < 0 ? s.length : close + 1;
+                out.push({ kind: 'phones', text: s.slice(i, end), start: i, end });
+                i = end;
+            } else if (ch >= '0' && ch <= '9') {
+                let j = i + 1;
+                while (j < s.length && s[j] >= '0' && s[j] <= '9') j++;
+                out.push({ kind: 'number', text: s.slice(i, j), start: i, end: j });
+                i = j;
+            } else if (isLetterAt(s, i)) {
+                let j = i + charLen(s, i);
+                for (;;) {
+                    if (isLetterAt(s, j)) { j += charLen(s, j); continue; }
+                    if ((s[j] === "'" || s[j] === RSQUO) && isLetterAt(s, j + 1)) { j += 1; continue; }
+                    break;
+                }
+                out.push({ kind: 'word', text: s.slice(i, j), start: i, end: j });
+                i = j;
+            } else {
+                const kind = MARKS.includes(ch) ? 'mark' : ch === '_' ? 'join' : ch === '~' ? 'melisma' : ch === '-' ? 'break' : null;
+                if (kind) out.push({ kind, text: ch, start: i, end: i + 1 });
+                i += 1;
+            }
+        }
+        return out;
+    }
+
+    // ---- parse helpers ---------------------------------------------------------------------------------------
+    function lexicon() {
+        const lex = root.SynthStudioSpeechLexicon;
+        if (!lex || typeof lex.nrlWord !== 'function') throw new Error('SynthStudioSpeechText: SynthStudioSpeechLexicon is not loaded');
+        return lex;
+    }
+    const plain = (s) => String(s).normalize('NFD').replace(/\p{M}/gu, '');
+    const letters = (s) => plain(s).toLowerCase().replace(/[^a-z]/g, '');
+    const vowelRuns = (s) => (letters(s).match(/[aeiouy]+/g) || []).length;
+    const edgeConsonants = (s, atEnd) => (atEnd ? /[^aeiouy]*$/ : /^[^aeiouy]*/).exec(letters(s))[0].length;
+    const copySyl = (s) => ({ onset: s.onset.slice(), nucleus: s.nucleus, coda: s.coda.slice(), stress: s.stress });
+    const plainSyl = copySyl;
+
+    // Several syllables -> one: the last nucleus is held, everything before it is onset.
+    function collapse(group) {
+        if (group.length === 1) return copySyl(group[0]);
+        const last = group[group.length - 1];
+        const onset = [];
+        for (const s of group.slice(0, -1)) {
+            onset.push(...s.onset);
+            if (s.nucleus) onset.push(s.nucleus);
+            onset.push(...s.coda);
+        }
+        onset.push(...last.onset);
+        const stress = group.some((s) => s.stress === 1) ? 1 : group.some((s) => s.stress === 2) ? 2 : 0;
+        return { onset, nucleus: last.nucleus, coda: last.coda.slice(), stress };
+    }
+
+    // The user's '-' breaks: one syllable per segment, consonants at each break placed by the letters.
+    function applyBreaks(syls, parts) {
+        const k = parts.length;
+        const n = syls.length;
+        if (k < 2 || n < k) return null;
+        let counts = parts.map((p) => Math.max(1, vowelRuns(p)));
+        if (counts.reduce((a, b) => a + b, 0) !== n) counts = parts.map((p, i) => (i < k - 1 ? 1 : n - k + 1));
+        const groups = [];
+        let at = 0;
+        for (const c of counts) { groups.push(syls.slice(at, at + c).map(copySyl)); at += c; }
+        for (let i = 0; i + 1 < k; i++) {
+            const left = groups[i][groups[i].length - 1];
+            const right = groups[i + 1][0];
+            let g = 0;
+            while (g < left.coda.length && left.coda[g] === 'RX') g++;
+            const cluster = left.coda.slice(g).concat(right.onset);
+            const lead = edgeConsonants(parts[i + 1], false);
+            const keep = Math.max(0, Math.min(edgeConsonants(parts[i], true), cluster.length - (lead > 0 ? 1 : 0)));
+            left.coda = left.coda.slice(0, g).concat(cluster.slice(0, keep));
+            right.onset = cluster.slice(keep);
+        }
+        return groups.map((grp, i) => {
+            const s = collapse(grp);
+            s.ws = i === 0;
+            s.we = i === k - 1;
+            return s;
+        });
+    }
+
+    // One phone list per spoken word -> syllables with word flags; vowelless words give none.
+    function wordSyllables(words, onsets) {
+        const out = [];
+        for (const phones of words) {
+            const syls = syllabify(phones, onsets).filter((s) => s.nucleus);
+            syls.forEach((s, i) => { s.ws = i === 0; s.we = i === syls.length - 1; out.push(s); });
+        }
+        return out;
+    }
+
+    function englishWord(text, dict) {
+        const key = plain(text).split(RSQUO).join("'").toLowerCase();
+        const hit = dict ? dict.lookup(key) : null;
+        if (hit) return { source: 'dict', phones: hit.slice() };
+        return { source: 'nrl', phones: lexicon().nrlWord(key) };
+    }
+
+    // Spec 4.2 item 4: one capital, or 2-4 capitals with no dictionary entry (German: no dictionary).
+    function spellWord(text, ctx) {
+        const word = text.normalize('NFC');
+        const chars = Array.from(word);
+        if (!chars.length || chars.length > 4 || !/^\p{Lu}+$/u.test(word)) return null;
+        const table = ctx.de ? LETTERS_DE : LETTERS_EN;
+        if (chars.some((c) => !table[c])) return null;
+        if (chars.length > 1 && !ctx.de && ctx.dict && ctx.dict.lookup(plain(word).toLowerCase())) return null;
+        return chars.map((c) => table[c].slice());
+    }
+
+    // Each builder returns [unit, syllables with word flags, melisma count after each syllable].
+    function wordUnit(segs, mel, ctx) {
+        const start = segs[0].start;
+        const end = segs[segs.length - 1].end;
+        const word = segs.map((s) => s.text).join('');
+        const spelled = spellWord(word, ctx);
+        let source;
+        let words;
+        if (spelled) { source = 'spell'; words = spelled; }
+        else if (ctx.de) { source = 'de'; words = [ctx.german.word(word).phones.slice()]; }
+        else { const w = englishWord(word, ctx.dict); source = w.source; words = [w.phones]; }
+        let syls = wordSyllables(words, ctx.onsets);
+        let melAt = syls.map(() => 0);
+        const grouped = words.length === 1 ? applyBreaks(syls, segs.map((s) => s.text)) : null;
+        if (grouped) { syls = grouped; melAt = mel.slice(); }
+        else if (syls.length) melAt[syls.length - 1] = mel.reduce((n, m) => n + m, 0);
+        const unit = { text: ctx.source.slice(start, end), start, end, source, phones: words.flat(), syllables: syls.map(plainSyl), error: null };
+        return [unit, syls, melAt];
+    }
+
+    function numberUnit(t, ctx) {
+        const words = ctx.de
+            ? deNumberParts(t.text).filter((p) => p !== ' ').map((p) => ctx.german.word(p).phones.slice())
+            : enNumber(t.text).split(/[\s-]+/).filter(Boolean).map((w) => englishWord(w, ctx.dict).phones);
+        const syls = wordSyllables(words, ctx.onsets);
+        const unit = { text: t.text, start: t.start, end: t.end, source: 'number', phones: words.flat(), syllables: syls.map(plainSyl), error: null };
+        return [unit, syls, syls.map(() => 0)];
+    }
+
+    function inlineUnit(t, ctx) {
+        const inner = t.text.replace(/^\[/, '').replace(/\]$/, '');
+        const segs = [[]];
+        const bad = [];
+        for (const piece of inner.split(/\s+/)) {
+            for (const part of piece.split(/(-)/)) {
+                if (part === '-') { segs.push([]); continue; }
+                if (!part) continue;
+                const sym = part.toUpperCase();
+                if (isPhone(sym)) segs[segs.length - 1].push(sym); else bad.push(part);
+            }
+        }
+        const groups = segs.filter((g) => g.length);
+        for (const g of groups) {
+            g.forEach((p, i) => {
+                if (VOWEL_SET.has(p) && !(p === 'RX' && i > 0 && isVowel(g[i - 1]))) g[i] = p + '0';
+            });
+        }
+        if (!groups.flat().some((p) => /[12]$/.test(p))) {
+            for (const g of groups) {
+                const i = g.findIndex((p) => /0$/.test(p));
+                if (i >= 0) { g[i] = g[i].slice(0, -1) + '1'; break; }
+            }
+        }
+        const phones = groups.flat();
+        const unit = { text: t.text, start: t.start, end: t.end, source: 'inline', phones, syllables: [], error: null };
+        if (bad.length) { unit.error = { kind: 'phone', bad }; return [unit, [], []]; }
+        let syls;
+        if (groups.length <= 1) syls = syllabify(phones, ctx.onsets).filter((s) => s.nucleus);
+        else {
+            syls = [];
+            let carry = [];
+            for (const g of groups) {
+                const part = syllabify(carry.concat(g), ctx.onsets).filter((s) => s.nucleus);
+                if (!part.length) { carry = carry.concat(g); continue; }
+                carry = [];
+                syls.push(collapse(part));
+            }
+            if (carry.length && syls.length) syls[syls.length - 1].coda.push(...carry);
+        }
+        syls.forEach((s, i) => { s.ws = i === 0; s.we = i === syls.length - 1; });
+        unit.syllables = syls.map(plainSyl);
+        return [unit, syls, syls.map(() => 0)];
+    }
+
+    function markLast(syllables, mark) {
+        for (let j = syllables.length - 1; j >= 0; j--) {
+            const s = syllables[j];
+            if (s.melisma) continue;
+            if (!(mark === ',' && s.mark && s.mark !== ',')) s.mark = mark;
+            return;
+        }
+    }
+
+    // ---- parse -------------------------------------------------------------------------------------------------
+    // res = { dict, german }. German uses res.german; without it German text takes the English path.
+    function parse(text, lang, res) {
+        const source = String(text == null ? '' : text);
+        const L = lang === 'de' ? 'de' : 'en';
+        const r = res || {};
+        const german = L === 'de' && r.german ? r.german : null;
+        const ctx = { dict: r.dict || null, german, de: !!german, onsets: german ? DE_ONSETS : EN_ONSETS, source };
+        const toks = tokenize(source);
+        const units = [];
+        const sylsOf = [];
+        const seq = []; // { unit, k } | { melisma: true, unit? } | { mark }
+        let join = false;
+
+        function merge(a, unit, syls, melAt) {
+            const A = units[a];
+            let melismas = melAt.reduce((n, m) => n + m, 0);
+            while (seq.length && seq[seq.length - 1].unit === a) if (seq.pop().melisma) melismas++;
+            A.end = unit.end;
+            A.text = source.slice(A.start, A.end);
+            A.phones = A.phones.concat(unit.phones);
+            if (unit.error) {
+                A.error = { kind: 'phone', bad: unit.error.bad.slice() };
+                A.syllables = [];
+                sylsOf[a] = [];
+                return;
+            }
+            const one = collapse(sylsOf[a].concat(syls));
+            one.ws = true;
+            one.we = true;
+            sylsOf[a] = [one];
+            A.syllables = [plainSyl(one)];
+            seq.push({ unit: a, k: 0 });
+            for (let m = 0; m < melismas; m++) seq.push({ melisma: true, unit: a });
+        }
+        function add([unit, syls, melAt]) {
+            const a = units.length - 1;
+            const last = seq[seq.length - 1];
+            const joinNow = join && a >= 0 && last && last.unit === a && !last.melisma;
+            join = false;
+            if (joinNow) { merge(a, unit, syls, melAt); return; }
+            const index = units.length;
+            units.push(unit);
+            sylsOf.push(syls);
+            syls.forEach((s, k) => {
+                seq.push({ unit: index, k });
+                for (let m = 0; m < (melAt[k] || 0); m++) seq.push({ melisma: true, unit: index });
+            });
+        }
+
+        for (let i = 0; i < toks.length;) {
+            const t = toks[i];
+            if (t.kind === 'word') {
+                const segs = [t];
+                const mel = [0];
+                let j = i;
+                for (;;) {
+                    let k = j + 1;
+                    let m = 0;
+                    while (k < toks.length && (toks[k].kind === 'break' || toks[k].kind === 'melisma') && toks[k].start === toks[k - 1].end) {
+                        if (toks[k].kind === 'melisma') m++;
+                        k++;
+                    }
+                    if (k === j + 1 || k >= toks.length || toks[k].kind !== 'word' || toks[k].start !== toks[k - 1].end) break;
+                    mel[mel.length - 1] += m;
+                    segs.push(toks[k]);
+                    mel.push(0);
+                    j = k;
+                }
+                add(wordUnit(segs, mel, ctx));
+                i = j + 1;
+            } else if (t.kind === 'number') { add(numberUnit(t, ctx)); i++; }
+            else if (t.kind === 'phones') { add(inlineUnit(t, ctx)); i++; }
+            else if (t.kind === 'join') { join = true; i++; }
+            else if (t.kind === 'mark') { seq.push({ mark: t.text }); join = false; i++; }
+            else if (t.kind === 'melisma') { seq.push({ melisma: true }); join = false; i++; }
+            else i++;
+        }
+
+        const syllables = [];
+        for (const e of seq) {
+            if (e.mark) { markLast(syllables, e.mark); continue; }
+            if (e.melisma) {
+                if (syllables.length) syllables.push({ unit: syllables[syllables.length - 1].unit, melisma: true });
+                continue;
+            }
+            const s = sylsOf[e.unit][e.k];
+            syllables.push({ unit: e.unit, onset: s.onset.slice(), nucleus: s.nucleus, coda: s.coda.slice(), stress: s.stress,
+                melisma: false, wordStart: !!s.ws, wordEnd: !!s.we, mark: null });
+        }
+        if (!syllables.length) {
+            syllables.push({ unit: -1, onset: [], nucleus: 'AA', coda: [], stress: 1, melisma: false, wordStart: true, wordEnd: true, mark: null });
+        }
+        return { lang: L, units, syllables };
+    }
 
     return Object.freeze({
         VERSION,
@@ -208,5 +511,7 @@
         isDeYear,
         LETTERS_EN,
         LETTERS_DE,
+        tokenize,
+        parse,
     });
 });

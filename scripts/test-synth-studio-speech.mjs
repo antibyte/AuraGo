@@ -811,6 +811,86 @@ async function p2Numbers() {
     p2assert.deepEqual([T.isDeYear('2026'), T.isDeYear('1100')], [false, true]);
 }
 
+async function p2Tokenize() {
+    const T = p2TextMod();
+    const rows = (s) => T.tokenize(s).map((t) => [t.kind, t.text, t.start, t.end]);
+    p2assert.deepEqual(rows("Hel-lo, [HH AY1] you_2~ don't!?"), [
+        ['word', 'Hel', 0, 3], ['break', '-', 3, 4], ['word', 'lo', 4, 6], ['mark', ',', 6, 7],
+        ['phones', '[HH AY1]', 8, 16], ['word', 'you', 17, 20], ['join', '_', 20, 21], ['number', '2', 21, 22],
+        ['melisma', '~', 22, 23], ['word', "don't", 24, 29], ['mark', '!', 29, 30], ['mark', '?', 30, 31],
+    ]);
+    p2assert.deepEqual(rows('[AA'), [['phones', '[AA', 0, 3]]);
+    p2assert.deepEqual(rows('a "b" @'), [['word', 'a', 0, 1], ['word', 'b', 3, 4]]);
+}
+
+async function p2Parse() {
+    const T = p2TextMod();
+    const Lex = p2Lex();
+    const dict = await p2Dict();
+    const german = p2De();
+    const en = (s) => T.parse(s, 'en', { dict, german: null });
+    const deP = (s) => T.parse(s, 'de', { dict: null, german });
+    const FALLBACK = { unit: -1, onset: [], nucleus: 'AA', coda: [], stress: 1, melisma: false, wordStart: true, wordEnd: true, mark: null };
+    // words, units and flat syllables
+    const hw = en('hello world');
+    p2assert.equal(hw.lang, 'en');
+    p2assert.deepEqual(hw.units.map((u) => [u.text, u.start, u.end, u.source, u.error]), [['hello', 0, 5, 'dict', null], ['world', 6, 11, 'dict', null]]);
+    p2assert.deepEqual(hw.units[0].syllables, [{ onset: ['HH'], nucleus: 'AH', coda: [], stress: 0 }, { onset: ['L'], nucleus: 'OW', coda: [], stress: 1 }]);
+    p2assert.deepEqual(hw.syllables[0], { unit: 0, onset: ['HH'], nucleus: 'AH', coda: [], stress: 0, melisma: false, wordStart: true, wordEnd: false, mark: null });
+    p2assert.deepEqual(hw.syllables.map((s) => [s.unit, s.wordStart, s.wordEnd]), [[0, true, false], [0, false, true], [1, true, true]]);
+    // '-' overrides the split; between two '-' the phones form one syllable
+    const mister = en('mis-ter');
+    p2assert.deepEqual([mister.units[0].text, mister.units[0].end], ['mis-ter', 7]);
+    p2assert.deepEqual(mister.units[0].syllables, [{ onset: ['M'], nucleus: 'IH', coda: ['S'], stress: 1 }, { onset: ['T'], nucleus: 'ER', coda: [], stress: 0 }]);
+    p2assert.deepEqual(en('beau-tiful').units[0].syllables, [{ onset: ['B', 'Y'], nucleus: 'UW', coda: [], stress: 1 }, { onset: ['T', 'AH', 'F'], nucleus: 'AH', coda: ['L'], stress: 0 }]);
+    // '_' joins words into one sung unit
+    const joined = en('hello_world');
+    p2assert.equal(joined.units.length, 1);
+    p2assert.deepEqual([joined.units[0].text, joined.units[0].source], ['hello_world', 'dict']);
+    p2assert.deepEqual(joined.units[0].phones, ['HH', 'AH0', 'L', 'OW1', 'W', 'ER1', 'L', 'D']);
+    p2assert.deepEqual(joined.syllables, [{ unit: 0, onset: ['HH', 'AH', 'L', 'OW', 'W'], nucleus: 'ER', coda: ['L', 'D'], stress: 1, melisma: false, wordStart: true, wordEnd: true, mark: null }]);
+    // '~' adds a melisma entry
+    p2assert.deepEqual(en('la~ la').syllables.map((s) => [s.unit, s.melisma]), [[0, false], [0, true], [1, false]]);
+    const love = en('lo~ve');
+    p2assert.deepEqual([love.units[0].text, love.syllables.map((s) => s.melisma)], ['lo~ve', [false, true]]);
+    // phrase marks
+    p2assert.deepEqual(en('hello, world?').syllables.map((s) => s.mark), [null, ',', '?']);
+    // inline phonemes, RX rules and errors
+    p2assert.deepEqual(en('[F IY RX]').units[0].syllables, [{ onset: ['F'], nucleus: 'IY', coda: ['RX'], stress: 1 }]);
+    const bauer = en('[B AW RX0]');
+    p2assert.deepEqual([bauer.units[0].source, bauer.units[0].phones], ['inline', ['B', 'AW1', 'RX0']]);
+    p2assert.equal(bauer.syllables.length, 2);
+    p2assert.deepEqual(en('[hh ah0 - l ow1]').units[0].syllables, [{ onset: ['HH'], nucleus: 'AH', coda: [], stress: 0 }, { onset: ['L'], nucleus: 'OW', coda: [], stress: 1 }]);
+    const err = en('[HH QQ AH1]');
+    p2assert.deepEqual(err.units[0].error, { kind: 'phone', bad: ['QQ'] });
+    p2assert.deepEqual(err.syllables, [FALLBACK]);
+    p2assert.deepEqual(en('').syllables, [FALLBACK]);
+    p2assert.deepEqual(en(' ... ').syllables, [FALLBACK]);
+    // numbers
+    const y = en('1984');
+    p2assert.deepEqual([y.units[0].source, y.syllables.length], ['number', 5]);
+    p2assert.deepEqual(y.syllables.map((s) => s.wordStart), [true, false, true, false, true]);
+    const dy = deP('1984');
+    p2assert.equal(dy.units[0].phones.join(' '), 'N OY1 N T S EY2 N HH UH1 N D RX0 T F IY1 RX UH1 N T AA1 XX T S IH0 XX');
+    p2assert.deepEqual(dy.syllables.map((s) => s.wordStart), [true, false, true, false, true, true, true, false]);
+    // spelling, dictionary, apostrophes, NRL fallback
+    const qxz = en('QXZ');
+    p2assert.deepEqual([qxz.units[0].source, qxz.units[0].phones.join(' '), qxz.syllables.length], ['spell', 'K Y UW1 EH1 K S Z IY1', 3]);
+    p2assert.deepEqual([en('I').units[0].source, en('ABC').units[0].source], ['spell', 'dict']);
+    p2assert.deepEqual(en("don't").units[0].phones, ['D', 'OW1', 'N', 'T']);
+    p2assert.deepEqual(en('don' + String.fromCodePoint(0x2019) + 't').units[0].phones, ['D', 'OW1', 'N', 'T']);
+    const nrl = en('blorptastic');
+    p2assert.deepEqual([nrl.units[0].source, nrl.units[0].phones], ['nrl', Lex.nrlWord('blorptastic')]);
+    p2assert.deepEqual(T.parse('hello', 'en', { dict: null, german: null }).units[0].phones, Lex.nrlWord('hello'));
+    // German path, and German text through the English path when german is null
+    const wasser = deP('Wasser');
+    p2assert.deepEqual([wasser.lang, wasser.units[0].source, wasser.units[0].phones.join(' '), wasser.syllables.length], ['de', 'de', 'V AA1 S RX0', 2]);
+    const zdf = deP('ZDF');
+    p2assert.deepEqual([zdf.units[0].source, zdf.syllables.length], ['spell', 3]);
+    const deNull = T.parse('hello', 'de', { dict, german: null });
+    p2assert.deepEqual([deNull.lang, deNull.units[0].source], ['de', 'dict']);
+}
+
 async function p2Text() {
     await p2BuildUnits();
     await p2Content();
@@ -821,6 +901,8 @@ async function p2Text() {
     await p2Phones();
     await p2Syllables();
     await p2Numbers();
+    await p2Tokenize();
+    await p2Parse();
     // ---- p2Text calls end ----
     console.log('p2Text: ok');
 }
