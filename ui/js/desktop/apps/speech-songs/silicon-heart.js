@@ -115,6 +115,16 @@
     const counter = melody('e5/4 g5/4 a5/4 g5/4 | d5/8 b4/4 d5/4 | c5/4 e5/4 a5/4 e5/4 | f5/8 c5/4 a4/4 | '
         + 'e5/4 g5/4 a5/4 g5/4 | g5/8 d5/4 b4/4 | a5/4 f5/4 c5/4 f5/4 | d5/4 b4/4 g5/8', 8, { vel: 0.7 });
 
+    // The hook riff: five bright notes (a g e g a over Am), re-pitched to the chord. Written pitches, shifted by DOWN like everything else.
+    const RIFF = { Am: [81, 79, 76, 79, 81], C: [79, 76, 72, 76, 79], F: [84, 81, 77, 81, 84], G: [83, 79, 74, 79, 83], Dm: [81, 77, 74, 77, 81] };
+    const riffFull = (c, name) => RIFF[name].map((p, i) => [p, [0, 2, 4, 8, 10][i], [2, 2, 4, 2, 6][i], i === 4 ? 1 : 0.92]);
+    const riffTag = (c, name) => [[RIFF[name][3], 12, 2, 0.92], [RIFF[name][4], 14, 2, 1]];
+    const riffHook = (c, name) => [[RIFF[name][0], 8, 2, 0.9], [RIFF[name][1], 10, 2, 0.9], ...riffTag(c, name)];
+    // plan: bars (relative to the clip) -> 'full' (five notes), 'hook' (four) or 'tag' (two)
+    const riffNotes = (chords, plan) => perBar(chords, (c, bar, name) => (plan[bar] === 'full' ? riffFull(c, name) : plan[bar] === 'hook' ? riffHook(c, name) : plan[bar] === 'tag' ? riffTag(c, name) : []));
+    const riffVerse = (chords) => riffNotes(chords, { 1: 'tag', 3: 'tag', 5: 'tag', 7: 'tag' });
+    const riffChorus = (chords) => riffNotes(chords, { 1: 'hook', 3: 'hook', 5: 'hook', 7: 'hook' });
+    const softKick = (notes) => notes.map(([p, t, d, v]) => (p === 36 ? [p, t, d, v * 0.62] : [p, t, d, v]));
     const speech = (chip, extra) => Object.assign({ chip, speed: 1, glide: 0.03, vibratoDepth: 0.14, vibratoRate: 5.5, clock: 0 }, extra);
     const one = (at, bars, name, v) => ({ at, bars, name, notes: v.notes, text: v.text });
 
@@ -123,11 +133,11 @@
         master: { volume: 0.7, low: 1, mid: -0.5, high: 0.5, threshold: -14, ratio: 4, width: 1.05, plateSize: 0.5, plateDecay: 0.6, echoFeedback: 0.25, echoSync: '1/8' },
         tracks: [
             { name: 'Drums', instrument: 'drums-kit', volume: 0.5, params: { tone: 0.8, drive: 0.15, release: 0.12, reverb: 0.05 }, inserts: [{ type: 'softclip', mix: 0.3, drive: 0.25 }], clips: [
-                { at: 0, bars: 4, name: 'intro', notes: drumsIntro }, { at: 4, bars: 8, name: 'verse 1', notes: drumsVerse1 },
-                { at: [12, 28], bars: 8, name: 'chorus', notes: drumsChorus }, { at: 20, bars: 8, name: 'verse 2', notes: drumsVerse2 },
-                { at: 36, bars: 4, name: 'bridge', notes: drumsBridge }, { at: 40, bars: 8, name: 'last chorus', notes: drumsFinal },
-                { at: 48, bars: 2, name: 'outro', notes: drumsOutro }] },
-            { name: 'Bass', instrument: 'bass-saw', volume: 0.24, pan: -0.05, params: { tone: 0.5, resonance: 0.25, drive: 0.4, release: 0.12, reverb: 0.02 }, clips: [
+                { at: 0, bars: 4, name: 'intro', notes: softKick(drumsIntro) }, { at: 4, bars: 8, name: 'verse 1', notes: softKick(drumsVerse1) },
+                { at: [12, 28], bars: 8, name: 'chorus', notes: softKick(drumsChorus) }, { at: 20, bars: 8, name: 'verse 2', notes: softKick(drumsVerse2) },
+                { at: 36, bars: 4, name: 'bridge', notes: softKick(drumsBridge) }, { at: 40, bars: 8, name: 'last chorus', notes: softKick(drumsFinal) },
+                { at: 48, bars: 2, name: 'outro', notes: softKick(drumsOutro) }] },
+            { name: 'Bass', instrument: 'bass-saw', volume: 0.17, pan: -0.05, params: { tone: 0.5, resonance: 0.25, drive: 0.4, release: 0.12, reverb: 0.02 }, clips: [
                 { at: 2, bars: 2, name: 'intro', notes: perBar(INTRO.slice(2), bassHold) }, { at: 4, bars: 8, name: 'verse 1', notes: perBar(VERSE, bassSparse) },
                 { at: [12, 28, 40], bars: 8, name: 'chorus', notes: perBar(CHORUS, bassPulse) }, { at: 20, bars: 8, name: 'verse 2', notes: perBar(VERSE, bassPulse) },
                 { at: 36, bars: 4, name: 'bridge', notes: perBar(BRIDGE, bassHold) }, { at: 48, bars: 2, name: 'outro', notes: perBar(OUTRO, bassHold) }] },
@@ -143,6 +153,10 @@
                 { at: 4, bars: 8, name: 'verse 1', notes: perBar(VERSE, stabFn(0.26)) }, { at: 20, bars: 8, name: 'verse 2', notes: perBar(VERSE, stabFn(0.3)) }, { at: [12, 28, 40], bars: 8, name: 'chorus', notes: perBar(CHORUS, stabFn(0.32)) }] },
             { name: 'Lead', instrument: 'lead-pwm', volume: 0.42, pan: 0.2, params: { tone: 0.6, attack: 0.02, release: 0.3, reverb: 0.3, delay: 0.2 }, inserts: [{ type: 'delay', mix: 0.2, time: 0.402, feedback: 0.3 }], clips: [
                 { at: 40, bars: 8, name: 'counter-melody', notes: counter }] },
+            { name: 'Riff', instrument: 'lead-chiptune', volume: 1, pan: 0.25, params: { tone: 0.75, attack: 0.005, release: 0.15, reverb: 0.15, delay: 0.2 }, inserts: [{ type: 'delay', mix: 0.18, time: 0.402, feedback: 0.25 }], clips: [
+                { at: 1, bars: 3, name: 'intro riff', notes: riffNotes(['F', 'C', 'G'], { 0: 'full', 1: 'full', 2: 'full' }) },
+                { at: [4, 20], bars: 8, name: 'verse tags', notes: riffVerse(VERSE) }, { at: [12, 28, 40], bars: 8, name: 'chorus tags', notes: riffChorus(CHORUS) },
+                { at: 48, bars: 2, name: 'outro riff', notes: riffNotes(OUTRO, { 0: 'full', 1: 'full' }) }] },
             { name: 'TI-99', speech: speech('ti99', { vibratoRate: 5.1 }), volume: 0.95, pan: -0.12, params: { reverb: 0.18 }, clips: [
                 one(0, 1, 'count-in', countIn), one([12, 28, 40], 8, 'chorus mid', chorus(1)), one(36, 4, 'bridge solo', bridge), one(48, 2, 'outro', outro(1))] },
             { name: 'SC-01', speech: speech('sc01', { vibratoRate: 5.9 }), volume: 0.95, pan: 0.12, params: { reverb: 0.18 }, clips: [

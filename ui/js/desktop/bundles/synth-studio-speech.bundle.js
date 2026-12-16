@@ -464,6 +464,16 @@
     const counter = melody('e5/4 g5/4 a5/4 g5/4 | d5/8 b4/4 d5/4 | c5/4 e5/4 a5/4 e5/4 | f5/8 c5/4 a4/4 | '
         + 'e5/4 g5/4 a5/4 g5/4 | g5/8 d5/4 b4/4 | a5/4 f5/4 c5/4 f5/4 | d5/4 b4/4 g5/8', 8, { vel: 0.7 });
 
+    // The hook riff: five bright notes (a g e g a over Am), re-pitched to the chord. Written pitches, shifted by DOWN like everything else.
+    const RIFF = { Am: [81, 79, 76, 79, 81], C: [79, 76, 72, 76, 79], F: [84, 81, 77, 81, 84], G: [83, 79, 74, 79, 83], Dm: [81, 77, 74, 77, 81] };
+    const riffFull = (c, name) => RIFF[name].map((p, i) => [p, [0, 2, 4, 8, 10][i], [2, 2, 4, 2, 6][i], i === 4 ? 1 : 0.92]);
+    const riffTag = (c, name) => [[RIFF[name][3], 12, 2, 0.92], [RIFF[name][4], 14, 2, 1]];
+    const riffHook = (c, name) => [[RIFF[name][0], 8, 2, 0.9], [RIFF[name][1], 10, 2, 0.9], ...riffTag(c, name)];
+    // plan: bars (relative to the clip) -> 'full' (five notes), 'hook' (four) or 'tag' (two)
+    const riffNotes = (chords, plan) => perBar(chords, (c, bar, name) => (plan[bar] === 'full' ? riffFull(c, name) : plan[bar] === 'hook' ? riffHook(c, name) : plan[bar] === 'tag' ? riffTag(c, name) : []));
+    const riffVerse = (chords) => riffNotes(chords, { 1: 'tag', 3: 'tag', 5: 'tag', 7: 'tag' });
+    const riffChorus = (chords) => riffNotes(chords, { 1: 'hook', 3: 'hook', 5: 'hook', 7: 'hook' });
+    const softKick = (notes) => notes.map(([p, t, d, v]) => (p === 36 ? [p, t, d, v * 0.62] : [p, t, d, v]));
     const speech = (chip, extra) => Object.assign({ chip, speed: 1, glide: 0.03, vibratoDepth: 0.14, vibratoRate: 5.5, clock: 0 }, extra);
     const one = (at, bars, name, v) => ({ at, bars, name, notes: v.notes, text: v.text });
 
@@ -472,11 +482,11 @@
         master: { volume: 0.7, low: 1, mid: -0.5, high: 0.5, threshold: -14, ratio: 4, width: 1.05, plateSize: 0.5, plateDecay: 0.6, echoFeedback: 0.25, echoSync: '1/8' },
         tracks: [
             { name: 'Drums', instrument: 'drums-kit', volume: 0.5, params: { tone: 0.8, drive: 0.15, release: 0.12, reverb: 0.05 }, inserts: [{ type: 'softclip', mix: 0.3, drive: 0.25 }], clips: [
-                { at: 0, bars: 4, name: 'intro', notes: drumsIntro }, { at: 4, bars: 8, name: 'verse 1', notes: drumsVerse1 },
-                { at: [12, 28], bars: 8, name: 'chorus', notes: drumsChorus }, { at: 20, bars: 8, name: 'verse 2', notes: drumsVerse2 },
-                { at: 36, bars: 4, name: 'bridge', notes: drumsBridge }, { at: 40, bars: 8, name: 'last chorus', notes: drumsFinal },
-                { at: 48, bars: 2, name: 'outro', notes: drumsOutro }] },
-            { name: 'Bass', instrument: 'bass-saw', volume: 0.24, pan: -0.05, params: { tone: 0.5, resonance: 0.25, drive: 0.4, release: 0.12, reverb: 0.02 }, clips: [
+                { at: 0, bars: 4, name: 'intro', notes: softKick(drumsIntro) }, { at: 4, bars: 8, name: 'verse 1', notes: softKick(drumsVerse1) },
+                { at: [12, 28], bars: 8, name: 'chorus', notes: softKick(drumsChorus) }, { at: 20, bars: 8, name: 'verse 2', notes: softKick(drumsVerse2) },
+                { at: 36, bars: 4, name: 'bridge', notes: softKick(drumsBridge) }, { at: 40, bars: 8, name: 'last chorus', notes: softKick(drumsFinal) },
+                { at: 48, bars: 2, name: 'outro', notes: softKick(drumsOutro) }] },
+            { name: 'Bass', instrument: 'bass-saw', volume: 0.17, pan: -0.05, params: { tone: 0.5, resonance: 0.25, drive: 0.4, release: 0.12, reverb: 0.02 }, clips: [
                 { at: 2, bars: 2, name: 'intro', notes: perBar(INTRO.slice(2), bassHold) }, { at: 4, bars: 8, name: 'verse 1', notes: perBar(VERSE, bassSparse) },
                 { at: [12, 28, 40], bars: 8, name: 'chorus', notes: perBar(CHORUS, bassPulse) }, { at: 20, bars: 8, name: 'verse 2', notes: perBar(VERSE, bassPulse) },
                 { at: 36, bars: 4, name: 'bridge', notes: perBar(BRIDGE, bassHold) }, { at: 48, bars: 2, name: 'outro', notes: perBar(OUTRO, bassHold) }] },
@@ -492,6 +502,10 @@
                 { at: 4, bars: 8, name: 'verse 1', notes: perBar(VERSE, stabFn(0.26)) }, { at: 20, bars: 8, name: 'verse 2', notes: perBar(VERSE, stabFn(0.3)) }, { at: [12, 28, 40], bars: 8, name: 'chorus', notes: perBar(CHORUS, stabFn(0.32)) }] },
             { name: 'Lead', instrument: 'lead-pwm', volume: 0.42, pan: 0.2, params: { tone: 0.6, attack: 0.02, release: 0.3, reverb: 0.3, delay: 0.2 }, inserts: [{ type: 'delay', mix: 0.2, time: 0.402, feedback: 0.3 }], clips: [
                 { at: 40, bars: 8, name: 'counter-melody', notes: counter }] },
+            { name: 'Riff', instrument: 'lead-chiptune', volume: 1, pan: 0.25, params: { tone: 0.75, attack: 0.005, release: 0.15, reverb: 0.15, delay: 0.2 }, inserts: [{ type: 'delay', mix: 0.18, time: 0.402, feedback: 0.25 }], clips: [
+                { at: 1, bars: 3, name: 'intro riff', notes: riffNotes(['F', 'C', 'G'], { 0: 'full', 1: 'full', 2: 'full' }) },
+                { at: [4, 20], bars: 8, name: 'verse tags', notes: riffVerse(VERSE) }, { at: [12, 28, 40], bars: 8, name: 'chorus tags', notes: riffChorus(CHORUS) },
+                { at: 48, bars: 2, name: 'outro riff', notes: riffNotes(OUTRO, { 0: 'full', 1: 'full' }) }] },
             { name: 'TI-99', speech: speech('ti99', { vibratoRate: 5.1 }), volume: 0.95, pan: -0.12, params: { reverb: 0.18 }, clips: [
                 one(0, 1, 'count-in', countIn), one([12, 28, 40], 8, 'chorus mid', chorus(1)), one(36, 4, 'bridge solo', bridge), one(48, 2, 'outro', outro(1))] },
             { name: 'SC-01', speech: speech('sc01', { vibratoRate: 5.9 }), volume: 0.95, pan: 0.12, params: { reverb: 0.18 }, clips: [
@@ -504,19 +518,20 @@
 
 ;
 /* ui/js/desktop/apps/speech-songs/nachtstrom.js */
-// Nachtstrom - dry electro for three speech chips. A minor, 122 BPM, 44 bars (about 86 s), loops.
-// The city sleeps, the machines work on and rather enjoy it. The Votrax sings the lead, the AL2 doubles the hook an octave up,
-// the TI-99 speaks single words as percussion, a glass lead answers between the lines.
+// Nachtstrom - dry electro as a keyword song for three speech chips. A minor, 122 BPM, 44 bars (about 86 s), loops.
+// At night the machines make music. German sentences are not understood by these chips, single strong words alone are, so the
+// song is a call and response: the AL2 (the clearest on words, low around A2-E3) says a word, Votrax and TI-99 answer with the
+// same word, and on the hook they stack up. Words: Nacht, Strom, Kontakt, Computer, Laser, Musik. The hook is "Nacht - Strom".
 //
 // Form (bars from 0):
-//   0-3    intro      bass, "an", count-in "eins zwei drei vier", ticks and kick from bar 2
-//   4-11   verse 1    Votrax, sparse words from the TI-99, glass answers (chords Am F Dm E)
-//   12-15  hook       Votrax + AL2 octave, tresillo words (chords Am G F E)
-//   16-23  verse 2    other words, busier hats, four-on-the-floor kick, other answers
-//   24-27  hook       with the full beat
-//   28-31  breakdown  only Votrax and bass
-//   32-39  hook x2    biggest: all layers, counter melody, crash
-//   40-43  outro      layers leave, countdown "vier drei zwei eins aus", then "an" again
+//   0-3    intro      bass, glass arpeggio, ticks and kick from bar 2, first call "Nacht" / echo "Strom" in bar 3
+//   4-11   verse 1    one word per bar: AL2 calls, Votrax (even bars) and TI-99 (odd bars) echo; glass answers (Am F Dm E)
+//   12-15  hook       "Nacht - Strom" (AL2) / "Nacht - Strom" (Votrax) / again / "Kontakt" with the Votrax stacked (Am G F E)
+//   16-23  verse 2    other order of words, pushed calls, echoes on the off-beat with the chips swapped, busier beat
+//   24-27  hook       + AL2 an octave up, TI-99 stacks on "Kontakt"
+//   28-31  breakdown  only voices and bass: Nacht, Strom, Computer, Musik
+//   32-39  hook x2    biggest: AL2 octave, Votrax and TI-99 both echo, arpeggio and counter melody, crash
+//   40-43  outro      layers leave: Computer, Laser, Strom, Nacht, then the loop starts again with "Nacht"
 (function (root) {
     const K = root.SynthStudioSpeechSongs;
     const { line, drums, shift, times } = K;
@@ -546,8 +561,9 @@
     const ansF2 = line('a5/3 f5/3 c5/2 a4/2 c5/2 f5/4', { vel: 1 });
     const ansE2 = line('g#5/3 e5/3 b4/2 e5/2 g#5/2 b5/4', { vel: 1 });
     const introGlass = [...line('a4/2 c5/2 e5/2 c5/2 a4/2 c5/2 e5/2 c5/2', { at: 2, vel: 0.95 }), ...line('e5/2 g#5/2 b5/2 g#5/2 e5/2 g#5/2 b5/2 g#5/2', { at: 3, vel: 0.95 })];
-    const verse1Glass = [...shift(ansF1, 1), ...shift(ansE1, 3), ...shift(ansF1, 5), ...shift(ansE1, 7)];
-    const verse2Glass = [...shift(ansF2, 1), ...shift(ansE2, 3), ...shift(ansF2, 5), ...shift(ansE2, 7)];
+    const soft = (notes) => notes.map(([p, t, d, v]) => [p, t, d, v * 0.7]);   // between the sung lines the glass stays below the voice
+    const verse1Glass = soft([...shift(ansF1, 1), ...shift(ansE1, 3), ...shift(ansF1, 5), ...shift(ansE1, 7)]);
+    const verse2Glass = soft([...shift(ansF2, 1), ...shift(ansE2, 3), ...shift(ansF2, 5), ...shift(ansE2, 7)]);
     const hookAnswer = [...line('r/8 d6/2 b5/2 g5/2 b5/2', { at: 1 }), ...line('r/8 e6/2 b5/2 g#5/2 e5/2', { at: 3 })];
     // big hook: the arpeggio runs under the voice, answers stay in the gaps
     const arpAm = 'e5/1 a5/1 c6/1 a5/1 '.repeat(4), arpG = 'd5/1 g5/1 b5/1 g5/1 '.repeat(4), arpF = 'c5/1 f5/1 a5/1 f5/1 '.repeat(4), arpE = 'b4/1 e5/1 g#5/1 e5/1 '.repeat(4);
@@ -556,49 +572,49 @@
     const outroGlass = [...line('a4/2 c5/2 e5/2 c5/2 a4/2 c5/2 e5/2 c5/2', { at: 0, vel: 0.95 }), ...shift(ansF1, 1),
         ...line('d5/2 f5/2 a5/2 f5/2 d5/2 f5/2 a5/2 f5/2', { at: 2, vel: 0.95 }), ...shift(ansE1, 3)];
 
-    // ---- voices (text and notes in the same order). Short lines, long notes on the words that matter, pushes before the beat.
-    // The recogniser understood the Votrax best an octave down and in short lines, so it sings at written pitch minus 12;
-    // the AL2 doubles the hook at written pitch (an octave above the Votrax) and a TI-99 sings a third below. ----
-    const down = (notes) => notes.map(([p, t, d, v]) => [p - 12, t, d, v]);
-    const HOOK_TEXT = 'Wir sind noch an, wir sind noch an.';
-    const hookNotes = [...line('e3/4 a3/4 c4/4 b3/12 r/8', { at: 0 }), ...line('a3/4 c4/4 a3/4 g#3/12 r/8', { at: 2 })];
-    const hookTwice = [...hookNotes, ...shift(hookNotes, 4)];
-    // third voice for the repeats: the TI-99 a third below, in chord tones
-    const hookLow = [...line('c3/4 e3/4 a3/4 g3/12 r/8', { at: 0 }), ...line('f3/4 a3/4 f3/4 e3/12 r/8', { at: 2 })];
-    const hookLowTwice = [...hookLow, ...shift(hookLow, 4)];
-
-    const VERSE1_TEXT = 'Die Stadt schläft ein, kein Mensch ist wach, wir sind noch an, das macht uns Spaß.';
-    const verse1 = [
-        ...line('r/2 e3/2 a3/4 c4/4 a3/4', { at: 0 }),
-        ...line('r/2 f3/2 a3/4 f3/2 d3/6', { at: 2 }),
-        ...line('r/1 e3/3 a3/3 c4/3 a3/6', { at: 4 }),
-        ...line('r/2 a3/2 g3/3 f3/3 d3/6', { at: 6 }),
-    ];
-    const VERSE2_TEXT = 'Die Uhr geht still, wir laufen mit, wir lieben das, wir sind zu Haus.';
-    const verse2 = [
-        ...line('r/1 e3/3 a3/4 c4/2 a3/6', { at: 0 }),
-        ...line('r/2 a3/2 f3/4 a3/3 d3/5', { at: 2 }),
-        ...line('r/2 e3/3 a3/3 c4/2 a3/6', { at: 4 }),
-        ...line('r/1 a3/3 f3/3 a3/2 d3/7', { at: 6 }),
-    ];
-    const BREAK_TEXT = 'Es ist drei Uhr, kein Mensch sieht zu, wir sind ganz froh, und haben Ruh.';
-    const breakNotes = [
-        ...line('r/2 e3/2 a3/4 c4/4 a3/4', { at: 0 }),
-        ...line('r/1 c4/3 a3/4 a3/3 f3/5', { at: 1 }),
-        ...line('r/2 f3/2 a3/4 f3/4 d3/4', { at: 2 }),
-        ...line('r/2 g#3/2 b3/4 g#3/2 e3/6', { at: 3 }),
-    ];
-
-    // ---- TI-99 words as percussion ----
-    // tresillo "Strom Licht an" (3+3+2) on the chord root and fifth, in the second half of a bar
-    const tiVerse1 = [...line('a2/4', { at: 1.5 }), ...line('e3/4', { at: 3.5 }), ...line('a2/4', { at: 5.5 }), ...line('e3/4', { at: 7.5 })];
-    const tresilloBar = (at) => line('a2/3 e3/3 a2/2 a2/3 e3/3 e3/2', { at });
-    const tiVerse2Notes = [...tresilloBar(1), ...tresilloBar(3), ...tresilloBar(5), ...tresilloBar(7)];
-    const tiHook1 = [...line('r/8 g3/3 d3/3 g3/2', { at: 1 }), ...line('r/8 e3/3 b2/3 e3/2', { at: 3 })];
-    const tiHookBig = [...line('r/8 g3/3 d3/3 g3/2', { at: 1 }), ...line('r/8 e3/3 b2/3 e3/2', { at: 3 }),
-        ...line('r/8 g3/3 d3/3 g3/2', { at: 5 }), ...line('r/8 e3/3 b2/3 e3/2', { at: 7 })];
-    const tiCountIn = line('a2/4 c3/4 e3/4 a3/4');
-    const tiCountDown = line('e3/4 d3/4 c3/4 a2/4');
+    // ---- keywords: German sentences are not understood by the chips, single strong words alone are. So the song is written as a
+    // call and response in the style of a spoken-word electro: the AL2 says a word first (it is the clearest on words, around
+    // A2-E3), Votrax or TI-99 answer with the same word. Words that were understood alone: Nacht, Strom, Kontakt, Computer, Musik, Laser.
+    const TONES = {   // low / middle / high chord tone, kept near A2-E2 where the AL2 was understood
+        Am: { l: 'e2', m: 'a2', h: 'c3' }, F: { l: 'f2', m: 'a2', h: 'c3' }, Dm: { l: 'f2', m: 'a2', h: 'd3' },
+        E: { l: 'e2', m: 'g#2', h: 'b2' }, G: { l: 'g2', m: 'b2', h: 'd3' },
+    };
+    const SHAPE = { Nacht: 'm/6', Strom: 'h/6', Kontakt: 'm/3 l/5', Computer: 'm/3 h/2 l/3', Laser: 'h/3 m/5', Musik: 'm/3 h/5' };
+    // one word on a chord; at = bar position, shape overrides the standard rhythm (l, m, h are chord tones)
+    const say = (word, chord, at, shape, up) => ({
+        word, notes: line((shape || SHAPE[word]).replace(/[lmh]/g, (c) => TONES[chord][c]), { at, up: up || 0 }),
+    });
+    const sing = (items) => {
+        const sorted = items.slice().sort((a, b) => a.notes[0][1] - b.notes[0][1]);
+        return { text: sorted.map((i) => i.word).join(', '), notes: sorted.flatMap((i) => i.notes) };
+    };
+    const VERSE_CHORDS = ['Am', 'F', 'Dm', 'E', 'Am', 'F', 'Dm', 'E'];
+    // eight bars, one word per bar: the AL2 calls in the first half of the bar, the echo answers in the second half
+    const verseCalls = (words, push) => words.map((w, i) => say(w, VERSE_CHORDS[i], i, push ? 'r/2 ' + SHAPE[w] : null));
+    const verseEchoes = (words, who, offset) => words.map((w, i) => (who(i) ? say(w, VERSE_CHORDS[i], i + offset) : null)).filter(Boolean);
+    const VERSE1 = ['Nacht', 'Strom', 'Kontakt', 'Computer', 'Laser', 'Musik', 'Musik', 'Nacht'];
+    const VERSE2 = ['Strom', 'Nacht', 'Laser', 'Kontakt', 'Strom', 'Musik', 'Laser', 'Nacht'];
+    const BREAK = ['Nacht', 'Strom', 'Computer', 'Musik'];
+    const even = (i) => i % 2 === 0, odd = (i) => i % 2 === 1;
+    const v1AL2 = sing(verseCalls(VERSE1)), v1Votrax = sing(verseEchoes(VERSE1, even, 0.5)), v1TI = sing(verseEchoes(VERSE1, odd, 0.5));
+    // verse 2 is pushed: the calls start an eighth late and the echoes sit on the off-beat, with the chips swapped
+    const v2AL2 = sing(verseCalls(VERSE2, true)), v2Votrax = sing(verseEchoes(VERSE2, odd, 0.625)), v2TI = sing(verseEchoes(VERSE2, even, 0.625));
+    const brAL2 = sing(BREAK.map((w, i) => say(w, VERSE_CHORDS[i], i)));
+    const brVotrax = sing(BREAK.map((w, i) => say(w, VERSE_CHORDS[i], i + 0.5)));
+    // the hook, four bars on Am G F E: "Nacht - Strom" (AL2), answered by "Nacht - Strom" (Votrax), again, then "Kontakt" with the stack
+    const callHook = (up) => [say('Nacht', 'Am', 0, 'l/6', up), say('Strom', 'Am', 0.5, 'h/6', up), say('Nacht', 'F', 2, 'l/6', up), say('Strom', 'F', 2.5, 'h/6', up), say('Kontakt', 'E', 3, null, up)];
+    const echoHook = () => [say('Nacht', 'G', 1, 'l/6'), say('Strom', 'G', 1.5, 'h/6')];
+    const stackHook = () => [say('Kontakt', 'E', 3.5)];
+    const twice = (items) => items.map((i) => ({ word: i.word, notes: [...i.notes] })).concat(items.map((i) => ({ word: i.word, notes: shift(i.notes, 4) })));
+    const hookAL2 = sing(callHook()), hookAL2x2 = sing(twice(callHook()));
+    const hookUp = sing(callHook(12).filter((i) => i.word !== 'Kontakt')), hookUpx2 = sing(twice(callHook(12).filter((i) => i.word !== 'Kontakt')));
+    const hookVotrax = sing([...echoHook(), ...stackHook()]), hookVotraxx2 = sing(twice([...echoHook(), ...stackHook()]));
+    const hookTI = sing(stackHook()), hookTIx2 = sing(twice([...echoHook(), ...stackHook()]));
+    const intro = { al2: sing([say('Nacht', 'E', 3)]), votrax: sing([say('Strom', 'E', 3.5)]) };
+    const outro = {
+        al2: sing([say('Computer', 'Am', 0), say('Laser', 'F', 1), say('Strom', 'Dm', 2), say('Nacht', 'E', 3, 'm/12')]),
+        votrax: sing([say('Computer', 'Am', 0.5), say('Strom', 'Dm', 2.5)]), ti: sing([say('Laser', 'F', 1.5)]),
+    };
 
     const bassClips = [
         { at: 0, bars: 4, name: 'intro', notes: bassSoft },
@@ -611,7 +627,7 @@
         id: 'nachtstrom', title: 'Nachtstrom', style: 'electro', tempo: 122, bars: 44,
         master: { volume: 0.7, low: 1, mid: -0.5, high: 0.5, threshold: -14, ratio: 5, width: 1.05, plateSize: 0.45, plateDecay: 0.55, echoFeedback: 0.2, echoSync: '1/8' },
         tracks: [
-            { name: 'Drums', instrument: 'drums-kit', volume: 0.3, params: { tone: 0.7, resonance: 0.1, drive: 0.22, attack: 0.002, release: 0.1, reverb: 0.04, delay: 0 },
+            { name: 'Drums', instrument: 'drums-kit', volume: 0.22, params: { tone: 0.7, resonance: 0.1, drive: 0.22, attack: 0.002, release: 0.1, reverb: 0.04, delay: 0 },
                 inserts: [{ type: 'softclip', mix: 0.3, drive: 0.3 }],
                 clips: [
                     { at: 2, bars: 2, name: 'ticks', notes: [...ticks, ...drums({ kick: 'X.......X.......' }, 2, 0.8)] },
@@ -640,39 +656,42 @@
                     { at: [32, 36], bars: 4, name: 'hook big', notes: hookBig },
                     { at: 40, bars: 4, name: 'outro', notes: outroGlass },
                 ] },
-            { name: 'Votrax', speech: { chip: 'sc01', speed: 1, glide: 0.02, vibratoDepth: 0, vibratoRate: 5.5, clock: 0 }, volume: 1, pan: -0.1,
-                params: { reverb: 0.1, delay: 0.06 },
-                clips: [
-                    { at: 4, bars: 8, name: 'verse 1', lang: 'de', text: VERSE1_TEXT, notes: down(verse1) },
-                    { at: [12, 24], bars: 4, name: 'hook', lang: 'de', text: HOOK_TEXT, notes: down(hookNotes) },
-                    { at: 16, bars: 8, name: 'verse 2', lang: 'de', text: VERSE2_TEXT, notes: down(verse2) },
-                    { at: 28, bars: 4, name: 'breakdown', lang: 'de', text: BREAK_TEXT, notes: down(breakNotes) },
-                    { at: 32, bars: 8, name: 'hook twice', lang: 'de', text: HOOK_TEXT + ' ' + HOOK_TEXT, notes: down(hookTwice) },
-                ] },
-            { name: 'TI-99 third', speech: { chip: 'ti99', speed: 1, glide: 0.02, vibratoDepth: 0.1, vibratoRate: 5.1, clock: 0 }, volume: 0.85, pan: -0.3,
+            { name: 'AL2 lead', speech: { chip: 'al2', speed: 1, glide: 0.02, vibratoDepth: 0.1, vibratoRate: 5.5, clock: 0 }, volume: 1, pan: 0.1,
                 params: { reverb: 0.12, delay: 0.06 },
                 clips: [
-                    { at: 24, bars: 4, name: 'hook third', lang: 'de', text: HOOK_TEXT, notes: hookLow },
-                    { at: 32, bars: 8, name: 'hook third twice', lang: 'de', text: HOOK_TEXT + ' ' + HOOK_TEXT, notes: hookLowTwice },
+                    { at: 0, bars: 4, name: 'intro call', lang: 'de', ...intro.al2 },
+                    { at: 4, bars: 8, name: 'verse 1', lang: 'de', ...v1AL2 },
+                    { at: [12, 24], bars: 4, name: 'hook call', lang: 'de', ...hookAL2 },
+                    { at: 16, bars: 8, name: 'verse 2', lang: 'de', ...v2AL2 },
+                    { at: 28, bars: 4, name: 'breakdown', lang: 'de', ...brAL2 },
+                    { at: 32, bars: 8, name: 'hook call twice', lang: 'de', ...hookAL2x2 },
+                    { at: 40, bars: 4, name: 'outro', lang: 'de', ...outro.al2 },
                 ] },
-            { name: 'AL2 octave', speech: { chip: 'al2', speed: 1, glide: 0.02, vibratoDepth: 0.15, vibratoRate: 5.5, clock: 0 }, volume: 0.8, pan: 0.16,
+            { name: 'AL2 octave', speech: { chip: 'al2', speed: 1, glide: 0.02, vibratoDepth: 0.15, vibratoRate: 5.7, clock: 0 }, volume: 0.8, pan: 0.4,
                 params: { reverb: 0.14, delay: 0.08 },
                 clips: [
-                    { at: [12, 24], bars: 4, name: 'hook up', lang: 'de', text: HOOK_TEXT, notes: hookNotes },
-                    { at: 32, bars: 8, name: 'hook up twice', lang: 'de', text: HOOK_TEXT + ' ' + HOOK_TEXT, notes: hookTwice },
+                    { at: 24, bars: 4, name: 'hook call up', lang: 'de', ...hookUp },
+                    { at: 32, bars: 8, name: 'hook call up twice', lang: 'de', ...hookUpx2 },
                 ] },
-            { name: 'TI-99 words', speech: { chip: 'ti99', speed: 1, glide: 0, vibratoDepth: 0, vibratoRate: 5.5, clock: 0 }, volume: 0.95, pan: 0.04,
-                params: { reverb: 0.04, delay: 0.1 },
+            { name: 'Votrax', speech: { chip: 'sc01', speed: 1, glide: 0.02, vibratoDepth: 0, vibratoRate: 5.5, clock: 0 }, volume: 1, pan: -0.2,
+                params: { reverb: 0.1, delay: 0.06 },
                 clips: [
-                    { at: 0, bars: 1, name: 'an', lang: 'de', text: 'an', notes: line('a2/6') },
-                    { at: 3, bars: 1, name: 'count in', lang: 'de', text: 'eins zwei drei vier', notes: tiCountIn },
-                    { at: 4, bars: 8, name: 'verse 1 words', lang: 'de', text: 'Strom Licht an aus', notes: tiVerse1 },
-                    { at: 12, bars: 4, name: 'hook words', lang: 'de', text: 'Strom Licht an Strom Licht an', notes: tiHook1 },
-                    { at: 16, bars: 8, name: 'verse 2 words', lang: 'de', text: ('Strom Licht an Strom Licht aus ').repeat(4).trim(), notes: tiVerse2Notes },
-                    { at: 24, bars: 4, name: 'hook words', lang: 'de', text: 'Strom Licht an Strom Licht an', notes: tiHook1 },
-                    { at: 32, bars: 8, name: 'big hook words', lang: 'de', text: 'Strom Licht an Strom Licht an Strom Licht an Strom Licht an', notes: tiHookBig },
-                    { at: 41, bars: 1, name: 'outro words', lang: 'de', text: 'Strom Licht an', notes: line('r/8 a2/3 e3/3 a2/2') },
-                    { at: 42, bars: 2, name: 'countdown', lang: 'de', text: 'vier drei zwei eins aus', notes: [...tiCountDown, ...line('a2/8', { at: 1 })] },
+                    { at: 0, bars: 4, name: 'intro echo', lang: 'de', ...intro.votrax },
+                    { at: 4, bars: 8, name: 'verse 1 echoes', lang: 'de', ...v1Votrax },
+                    { at: [12, 24], bars: 4, name: 'hook echo', lang: 'de', ...hookVotrax },
+                    { at: 16, bars: 8, name: 'verse 2 echoes', lang: 'de', ...v2Votrax },
+                    { at: 28, bars: 4, name: 'breakdown echoes', lang: 'de', ...brVotrax },
+                    { at: 32, bars: 8, name: 'hook echo twice', lang: 'de', ...hookVotraxx2 },
+                    { at: 40, bars: 4, name: 'outro echoes', lang: 'de', ...outro.votrax },
+                ] },
+            { name: 'TI-99', speech: { chip: 'ti99', speed: 1, glide: 0.02, vibratoDepth: 0.05, vibratoRate: 5.1, clock: 0 }, volume: 0.95, pan: 0.0,
+                params: { reverb: 0.1, delay: 0.1 },
+                clips: [
+                    { at: 4, bars: 8, name: 'verse 1 echoes', lang: 'de', ...v1TI },
+                    { at: 16, bars: 8, name: 'verse 2 echoes', lang: 'de', ...v2TI },
+                    { at: 24, bars: 4, name: 'hook stack', lang: 'de', ...hookTI },
+                    { at: 32, bars: 8, name: 'hook echo and stack', lang: 'de', ...hookTIx2 },
+                    { at: 40, bars: 4, name: 'outro echo', lang: 'de', ...outro.ti },
                 ] },
         ],
     };
@@ -684,8 +703,8 @@
 ;
 /* ui/js/desktop/apps/speech-songs/satellite-lullaby.js */
 // Lullaby for a Lost Satellite - a quiet ballad for Retro Speech (own composition, own lyrics).
-// Key D major (written in G, sounding a fourth lower) with borrowed minor chords (Cm, Eb), 72 BPM, 4/4 with a swaying triplet feel in the band, 29 bars (97 s).
-// A ground station sings its old satellite to sleep, far out where no signal comes back. The TI-99 carries the song
+// Key F major (written in G, sounding a whole tone lower) with borrowed minor chords (Cm, Eb), 72 BPM, 4/4 with a swaying triplet feel in the band, 29 bars (97 s).
+// A ground station sings its old satellite to sleep, far out where no signal comes back. The SC-01 carries the song
 // (slow vibrato, glide, long open vowels); in the last verse the AL2 joins as a soft second voice, a third below.
 // Form (bars, 0-based): 0-1 intro (music box)  | 2-8 verse 1 (2 + 2 + 3-bar refrain)  | 9-15 verse 2 (celesta, shaker)
 //   16-19 bridge "Are you there?" over Em Eb Cm D  | 20-26 verse 3 (second voice)  | 27-28 outro "good night".
@@ -693,7 +712,7 @@
 (function (root) {
     const K = root.SynthStudioSpeechSongs;
     const { BAR, STEP } = K;
-    const DOWN = -5; // everything sits a fourth lower than the chord names say (G major is D major): the TI-99 is clearest low
+    const DOWN = -2; // everything sits a whole tone lower than the chord names say (G major sounds as F major): the SC-01 is clearest at E3 to C4
     const TRIP = 4 / 3; // a triplet eighth in sixteenths
 
     // ---- small local helpers ----
@@ -777,29 +796,29 @@
 
     K.add({
         id: 'satellite-lullaby', title: 'Lullaby for a Lost Satellite', style: 'ballad', tempo: 72, bars: 29,
-        master: { volume: 0.7, low: 1, mid: -0.5, high: -0.5, threshold: -16, ratio: 3, width: 1.1, plateSize: 0.72, plateDecay: 0.74, echoFeedback: 0.3, echoSync: '1/4' },
+        master: { volume: 0.88, low: 1, mid: -0.5, high: -0.5, threshold: -16, ratio: 3, width: 1.1, plateSize: 0.72, plateDecay: 0.74, echoFeedback: 0.3, echoSync: '1/4' },
         tracks: [
-            { name: 'Heartbeat', instrument: 'drums-kit', volume: 0.45, params: { tone: 0.35, release: 0.2, reverb: 0.1 }, clips: [
+            { name: 'Heartbeat', instrument: 'drums-kit', volume: 0.23, params: { tone: 0.35, release: 0.2, reverb: 0.1 }, clips: [
                 { at: 1, bars: 1, name: 'intro', notes: drumsIntro }, { at: 2, bars: 7, name: 'verse 1', notes: drumsV1 }, { at: 9, bars: 7, name: 'verse 2', notes: drumsV2 },
                 { at: 16, bars: 4, name: 'bridge', notes: drumsBridge }, { at: 20, bars: 7, name: 'verse 3', notes: drumsV3 }, { at: 27, bars: 2, name: 'outro', notes: drumsOutro }] },
-            { name: 'Bass', instrument: 'bass-round', volume: 0.42, pan: -0.05, params: { tone: 0.45, drive: 0.3, attack: 0.02, release: 0.4, reverb: 0.05 }, clips: [
+            { name: 'Bass', instrument: 'bass-round', volume: 0.21, pan: -0.05, params: { tone: 0.45, drive: 0.3, attack: 0.02, release: 0.4, reverb: 0.05 }, clips: [
                 { at: 2, bars: 7, name: 'verse 1', notes: perBar(VERSE, bassFn(0.55)) }, { at: [9], bars: 7, name: 'verse 2', notes: perBar(VERSE, bassFn(0.6)) },
                 { at: 16, bars: 4, name: 'bridge', notes: perBar(BRIDGE, bassFn(0.5)) }, { at: 20, bars: 7, name: 'verse 3', notes: perBar(VERSE, bassFn(0.62)) },
                 { at: 27, bars: 2, name: 'outro', notes: perBar(OUTRO, (c) => [[c.bass, 0, 15, 0.5]]) }] },
-            { name: 'Music box', instrument: 'key-music-box', volume: 0.5, pan: 0.2, params: { tone: 0.6, release: 0.6, reverb: 0.4, delay: 0.25 }, inserts: [{ type: 'delay', mix: 0.2, time: 0.625, feedback: 0.3 }], clips: [
-                { at: 0, bars: 2, name: 'intro', notes: perBar(INTRO, boxFn(0.36)) }, { at: 2, bars: 7, name: 'verse 1', notes: perBar(VERSE, boxFn(0.28)) },
-                { at: 9, bars: 7, name: 'verse 2', notes: perBar(VERSE, boxFn(0.3)) }, { at: 16, bars: 4, name: 'bridge', notes: perBar(BRIDGE, boxSparse(0.3)) },
-                { at: 20, bars: 7, name: 'verse 3', notes: perBar(VERSE, boxFn(0.3)) },
+            { name: 'Music box', instrument: 'key-music-box', volume: 0.9, pan: 0.2, params: { tone: 0.6, release: 0.6, reverb: 0.4, delay: 0.25 }, inserts: [{ type: 'delay', mix: 0.2, time: 0.625, feedback: 0.3 }], clips: [
+                { at: 0, bars: 2, name: 'intro', notes: perBar(INTRO, boxFn(0.57)) }, { at: 2, bars: 7, name: 'verse 1', notes: perBar(VERSE, boxFn(0.5)) },
+                { at: 9, bars: 7, name: 'verse 2', notes: perBar(VERSE, boxFn(0.5)) }, { at: 16, bars: 4, name: 'bridge', notes: perBar(BRIDGE, boxSparse(0.53)) },
+                { at: 20, bars: 7, name: 'verse 3', notes: perBar(VERSE, boxFn(0.5)) },
                 { at: 27, bars: 2, name: 'outro', notes: perBar(['Cm'], boxSparse(0.26)).concat([[86 + DOWN, BAR, 1500, 0.3], [83 + DOWN, BAR + 6 * STEP, 1200, 0.25], [79 + DOWN, BAR + 12 * STEP, 400, 0.2]]) }] },
-            { name: 'Celesta', instrument: 'key-celesta', volume: 0.42, pan: -0.2, params: { tone: 0.55, release: 0.8, reverb: 0.5 }, clips: [
+            { name: 'Celesta', instrument: 'key-celesta', volume: 1, pan: -0.2, params: { tone: 0.55, release: 0.8, reverb: 0.5 }, clips: [
                 { at: 9, bars: 7, name: 'verse 2', notes: perBar(VERSE, celesta(0.3)) }, { at: 16, bars: 4, name: 'bridge', notes: perBar(BRIDGE, (c) => [[c.box[3], 0, 15, 0.38]]) },
                 { at: 20, bars: 7, name: 'verse 3', notes: perBar(VERSE, celesta(0.32)) }] },
-            { name: 'Pad', instrument: 'pad-warm-swell', volume: 0.42, pan: 0.1, params: { tone: 0.45, attack: 0.6, release: 1, reverb: 0.5 }, inserts: [{ type: 'chorus', mix: 0.4, rate: 0.35, depth: 0.45 }], clips: [
+            { name: 'Pad', instrument: 'pad-warm-swell', volume: 0.7, pan: 0.1, params: { tone: 0.45, attack: 0.6, release: 1, reverb: 0.5 }, inserts: [{ type: 'chorus', mix: 0.4, rate: 0.35, depth: 0.45 }], clips: [
                 { at: 0, bars: 2, name: 'intro', notes: perBar(INTRO, padFn(0.28)) }, { at: [2, 9, 20], bars: 7, name: 'verse', notes: perBar(VERSE, padFn(0.34)) },
                 { at: 16, bars: 4, name: 'bridge', notes: perBar(BRIDGE, padFn(0.45)) }, { at: 27, bars: 2, name: 'outro', notes: perBar(OUTRO, padFn(0.36)) }] },
-            { name: 'TI-99', speech: speech('ti99'), volume: 0.85, pan: -0.05, params: { reverb: 0.3, delay: 0.15 }, clips: [
+            { name: 'SC-01', speech: speech('sc01'), volume: 1, pan: -0.05, params: { reverb: 0.3, delay: 0.15 }, clips: [
                 one(2, 7, 'verse 1', verse1), one(9, 7, 'verse 2', verse2), one(16, 4, 'bridge', bridge), one(20, 7, 'verse 3', verse3), one(27, 2, 'outro', outroTi)] },
-            { name: 'AL2', speech: speech('al2', { glide: 0.12, vibratoDepth: 0.2, vibratoRate: 4.2 }), volume: 0.6, pan: 0.15, params: { reverb: 0.45, delay: 0.3 }, clips: [
+            { name: 'AL2', speech: speech('al2', { glide: 0.12, vibratoDepth: 0.2, vibratoRate: 4.2 }), volume: 0.75, pan: 0.15, params: { reverb: 0.45, delay: 0.3 }, clips: [
                 one(20, 7, 'second voice', second), one(27, 2, 'outro', outroSc)] },
         ],
     });

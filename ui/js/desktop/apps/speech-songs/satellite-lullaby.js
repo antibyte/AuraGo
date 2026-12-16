@@ -1,6 +1,6 @@
 // Lullaby for a Lost Satellite - a quiet ballad for Retro Speech (own composition, own lyrics).
-// Key D major (written in G, sounding a fourth lower) with borrowed minor chords (Cm, Eb), 72 BPM, 4/4 with a swaying triplet feel in the band, 29 bars (97 s).
-// A ground station sings its old satellite to sleep, far out where no signal comes back. The TI-99 carries the song
+// Key F major (written in G, sounding a whole tone lower) with borrowed minor chords (Cm, Eb), 72 BPM, 4/4 with a swaying triplet feel in the band, 29 bars (97 s).
+// A ground station sings its old satellite to sleep, far out where no signal comes back. The SC-01 carries the song
 // (slow vibrato, glide, long open vowels); in the last verse the AL2 joins as a soft second voice, a third below.
 // Form (bars, 0-based): 0-1 intro (music box)  | 2-8 verse 1 (2 + 2 + 3-bar refrain)  | 9-15 verse 2 (celesta, shaker)
 //   16-19 bridge "Are you there?" over Em Eb Cm D  | 20-26 verse 3 (second voice)  | 27-28 outro "good night".
@@ -8,7 +8,7 @@
 (function (root) {
     const K = root.SynthStudioSpeechSongs;
     const { BAR, STEP } = K;
-    const DOWN = -5; // everything sits a fourth lower than the chord names say (G major is D major): the TI-99 is clearest low
+    const DOWN = -2; // everything sits a whole tone lower than the chord names say (G major sounds as F major): the SC-01 is clearest at E3 to C4
     const TRIP = 4 / 3; // a triplet eighth in sixteenths
 
     // ---- small local helpers ----
@@ -92,29 +92,29 @@
 
     K.add({
         id: 'satellite-lullaby', title: 'Lullaby for a Lost Satellite', style: 'ballad', tempo: 72, bars: 29,
-        master: { volume: 0.7, low: 1, mid: -0.5, high: -0.5, threshold: -16, ratio: 3, width: 1.1, plateSize: 0.72, plateDecay: 0.74, echoFeedback: 0.3, echoSync: '1/4' },
+        master: { volume: 0.88, low: 1, mid: -0.5, high: -0.5, threshold: -16, ratio: 3, width: 1.1, plateSize: 0.72, plateDecay: 0.74, echoFeedback: 0.3, echoSync: '1/4' },
         tracks: [
-            { name: 'Heartbeat', instrument: 'drums-kit', volume: 0.45, params: { tone: 0.35, release: 0.2, reverb: 0.1 }, clips: [
+            { name: 'Heartbeat', instrument: 'drums-kit', volume: 0.23, params: { tone: 0.35, release: 0.2, reverb: 0.1 }, clips: [
                 { at: 1, bars: 1, name: 'intro', notes: drumsIntro }, { at: 2, bars: 7, name: 'verse 1', notes: drumsV1 }, { at: 9, bars: 7, name: 'verse 2', notes: drumsV2 },
                 { at: 16, bars: 4, name: 'bridge', notes: drumsBridge }, { at: 20, bars: 7, name: 'verse 3', notes: drumsV3 }, { at: 27, bars: 2, name: 'outro', notes: drumsOutro }] },
-            { name: 'Bass', instrument: 'bass-round', volume: 0.42, pan: -0.05, params: { tone: 0.45, drive: 0.3, attack: 0.02, release: 0.4, reverb: 0.05 }, clips: [
+            { name: 'Bass', instrument: 'bass-round', volume: 0.21, pan: -0.05, params: { tone: 0.45, drive: 0.3, attack: 0.02, release: 0.4, reverb: 0.05 }, clips: [
                 { at: 2, bars: 7, name: 'verse 1', notes: perBar(VERSE, bassFn(0.55)) }, { at: [9], bars: 7, name: 'verse 2', notes: perBar(VERSE, bassFn(0.6)) },
                 { at: 16, bars: 4, name: 'bridge', notes: perBar(BRIDGE, bassFn(0.5)) }, { at: 20, bars: 7, name: 'verse 3', notes: perBar(VERSE, bassFn(0.62)) },
                 { at: 27, bars: 2, name: 'outro', notes: perBar(OUTRO, (c) => [[c.bass, 0, 15, 0.5]]) }] },
-            { name: 'Music box', instrument: 'key-music-box', volume: 0.5, pan: 0.2, params: { tone: 0.6, release: 0.6, reverb: 0.4, delay: 0.25 }, inserts: [{ type: 'delay', mix: 0.2, time: 0.625, feedback: 0.3 }], clips: [
-                { at: 0, bars: 2, name: 'intro', notes: perBar(INTRO, boxFn(0.36)) }, { at: 2, bars: 7, name: 'verse 1', notes: perBar(VERSE, boxFn(0.28)) },
-                { at: 9, bars: 7, name: 'verse 2', notes: perBar(VERSE, boxFn(0.3)) }, { at: 16, bars: 4, name: 'bridge', notes: perBar(BRIDGE, boxSparse(0.3)) },
-                { at: 20, bars: 7, name: 'verse 3', notes: perBar(VERSE, boxFn(0.3)) },
+            { name: 'Music box', instrument: 'key-music-box', volume: 0.9, pan: 0.2, params: { tone: 0.6, release: 0.6, reverb: 0.4, delay: 0.25 }, inserts: [{ type: 'delay', mix: 0.2, time: 0.625, feedback: 0.3 }], clips: [
+                { at: 0, bars: 2, name: 'intro', notes: perBar(INTRO, boxFn(0.57)) }, { at: 2, bars: 7, name: 'verse 1', notes: perBar(VERSE, boxFn(0.5)) },
+                { at: 9, bars: 7, name: 'verse 2', notes: perBar(VERSE, boxFn(0.5)) }, { at: 16, bars: 4, name: 'bridge', notes: perBar(BRIDGE, boxSparse(0.53)) },
+                { at: 20, bars: 7, name: 'verse 3', notes: perBar(VERSE, boxFn(0.5)) },
                 { at: 27, bars: 2, name: 'outro', notes: perBar(['Cm'], boxSparse(0.26)).concat([[86 + DOWN, BAR, 1500, 0.3], [83 + DOWN, BAR + 6 * STEP, 1200, 0.25], [79 + DOWN, BAR + 12 * STEP, 400, 0.2]]) }] },
-            { name: 'Celesta', instrument: 'key-celesta', volume: 0.42, pan: -0.2, params: { tone: 0.55, release: 0.8, reverb: 0.5 }, clips: [
+            { name: 'Celesta', instrument: 'key-celesta', volume: 1, pan: -0.2, params: { tone: 0.55, release: 0.8, reverb: 0.5 }, clips: [
                 { at: 9, bars: 7, name: 'verse 2', notes: perBar(VERSE, celesta(0.3)) }, { at: 16, bars: 4, name: 'bridge', notes: perBar(BRIDGE, (c) => [[c.box[3], 0, 15, 0.38]]) },
                 { at: 20, bars: 7, name: 'verse 3', notes: perBar(VERSE, celesta(0.32)) }] },
-            { name: 'Pad', instrument: 'pad-warm-swell', volume: 0.42, pan: 0.1, params: { tone: 0.45, attack: 0.6, release: 1, reverb: 0.5 }, inserts: [{ type: 'chorus', mix: 0.4, rate: 0.35, depth: 0.45 }], clips: [
+            { name: 'Pad', instrument: 'pad-warm-swell', volume: 0.7, pan: 0.1, params: { tone: 0.45, attack: 0.6, release: 1, reverb: 0.5 }, inserts: [{ type: 'chorus', mix: 0.4, rate: 0.35, depth: 0.45 }], clips: [
                 { at: 0, bars: 2, name: 'intro', notes: perBar(INTRO, padFn(0.28)) }, { at: [2, 9, 20], bars: 7, name: 'verse', notes: perBar(VERSE, padFn(0.34)) },
                 { at: 16, bars: 4, name: 'bridge', notes: perBar(BRIDGE, padFn(0.45)) }, { at: 27, bars: 2, name: 'outro', notes: perBar(OUTRO, padFn(0.36)) }] },
-            { name: 'TI-99', speech: speech('ti99'), volume: 0.85, pan: -0.05, params: { reverb: 0.3, delay: 0.15 }, clips: [
+            { name: 'SC-01', speech: speech('sc01'), volume: 1, pan: -0.05, params: { reverb: 0.3, delay: 0.15 }, clips: [
                 one(2, 7, 'verse 1', verse1), one(9, 7, 'verse 2', verse2), one(16, 4, 'bridge', bridge), one(20, 7, 'verse 3', verse3), one(27, 2, 'outro', outroTi)] },
-            { name: 'AL2', speech: speech('al2', { glide: 0.12, vibratoDepth: 0.2, vibratoRate: 4.2 }), volume: 0.6, pan: 0.15, params: { reverb: 0.45, delay: 0.3 }, clips: [
+            { name: 'AL2', speech: speech('al2', { glide: 0.12, vibratoDepth: 0.2, vibratoRate: 4.2 }), volume: 0.75, pan: 0.15, params: { reverb: 0.45, delay: 0.3 }, clips: [
                 one(20, 7, 'second voice', second), one(27, 2, 'outro', outroSc)] },
         ],
     });
