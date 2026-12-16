@@ -479,11 +479,37 @@
             clearTimeout(timer);
             if (!disposed && epoch === generation) notice('');
         }
+        // Progress of clip renders (speech, rb338, tracker, sid): a finished clip must not redraw the whole window (about 28 per song,
+        // 300 ms each). The first redraw comes 1000 ms after the first progress, then at most one per 1000 ms. When the last running
+        // prepareClips ends it draws the end state once (and not again when nothing changed since the previous end draw).
+        // clip-progress:begin
+        function clipProgressTracker(redraw, later, now, interval) {
+            let runs = 0, changed = false, last = 0, waiting = false, endDrawn = false, cost = 0;
+            // The next progress redraw waits at least four times as long as the last one took (a busy machine redraws less often).
+            const draw = () => { changed = false; const t0 = now(); redraw(); last = now(); cost = last - t0; };
+            return {
+                begin() { runs++; },
+                progress() {
+                    changed = true; endDrawn = false;
+                    if (waiting) return;
+                    waiting = true;
+                    const since = now() - last, gap = Math.max(interval, 4 * cost);
+                    later(() => { waiting = false; if (changed && runs > 0) draw(); }, last && since < gap ? gap - since : interval);
+                },
+                end() {
+                    runs = Math.max(0, runs - 1);
+                    if (runs) return;
+                    if (changed || !endDrawn) { endDrawn = true; draw(); }
+                }
+            };
+        }
+        // clip-progress:end
+        const clipProgress = clipProgressTracker(() => { if (!disposed) refresh(); }, (fn, ms) => { later(() => { if (!disposed) fn(); }, ms); }, () => performance.now(), 1000);
         function prepareSpeech(p) {
             const H = spHost();
             if (!H) { speechNotice('rs_engine_failed'); return Promise.resolve(); }
             if (!spRelease) spRelease = H.clips.retain?.(id) || null;
-            return H.clips.prepare(p, () => { if (!disposed) refresh(); }, id).then(() => speechNotices(H), () => {});
+            return H.clips.prepare(p, () => clipProgress.progress(), id).then(() => speechNotices(H), () => {});
         }
         // Debounced: every edit of a project with speech tracks asks for the renders it now needs.
         function scheduleSpeechPrepare() {
@@ -498,13 +524,14 @@
             const runs = [];
             if (spRelease || p.tracks.some(isSpeechTrack)) runs.push(prepareSpeech(p));
             if (!kinds.size && !runs.length) return Promise.resolve();
+            clipProgress.begin();
             for (const kind of kinds) {
                 const k = clipKind(kind), H = k?.host();
                 if (!H) { if (k && !clipMissing.has(kind)) { clipMissing.add(kind); notice(tr(k.failed)); } continue; }
                 retainClips(kind);
-                runs.push(H.clips.prepare(p, () => { if (!disposed) refresh(); }, id));
+                runs.push(H.clips.prepare(p, () => clipProgress.progress(), id));
             }
-            return Promise.all(runs).then(() => { if (!disposed) refresh(); }, () => {});
+            return Promise.all(runs).then(() => clipProgress.end(), () => clipProgress.end());
         }
         function bytesOfBase64(b64) { const s = atob(String(b64 || '')), out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out; }
         function base64OfBytes(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }

@@ -362,7 +362,7 @@ async function clipsSection() {
     // the app names each window as the owner of its clips and re-prepares after undo/redo
     const app = readLf('ui/js/desktop/apps/synth-studio.js');
     assert.ok(app.includes('clips?.retain?.(id)'), 'a window retains the clip cache as owner');
-    assert.ok(app.includes('H.clips.prepare(p, () => { if (!disposed) refresh(); }, id)'), 'prepare names the window');
+    assert.ok(app.includes('H.clips.prepare(p, () => clipProgress.progress(), id)'), 'prepare names the window');
     assert.ok(app.includes('H.clips.put(committed, payload.buffer, id)'), 'Send to Arrange names the window');
     assert.ok(app.includes('const kinds = new Set(clipRetained);'), 'kinds without clips left still prune');
     assert.ok(/function updatedHistory\(direction\) \{[^\n]*prepareClips\(currentProject\); \}/.test(app), 'undo/redo prepares again');

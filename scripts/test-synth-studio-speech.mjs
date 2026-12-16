@@ -2257,7 +2257,7 @@ function p4App() {
   ]) p4assert.ok(app.includes(s), 'synth-studio.js has: ' + s);
   p4assert.ok(app.includes('const state = speechState(t, c, timing), message = speechMessage(t, c, timing, state);'), 'the clip bar takes its message from speechMessage');
   for (const s of ['const kinds = new Set(clipRetained);', 'let rbRelease = null, tkRelease = null, sdRelease = null;', 'sdRelease?.(); sdRelease = null;',
-    'H.clips.prepare(p, () => { if (!disposed) refresh(); }, id)']) p4assert.ok(app.includes(s), 'still intact: ' + s);
+    'H.clips.prepare(p, () => clipProgress.progress(), id)']) p4assert.ok(app.includes(s), 'still intact: ' + s);
   const en = JSON.parse(p4Text('ui/lang/desktop/en.json'));
   const used = new Set([...app.matchAll(/'(rs_[a-z0-9_]*[a-z0-9])'/g)].map((m) => m[1]));
   for (const k of used) p4assert.equal(typeof en['synthStudio.' + k], 'string', 'en has synthStudio.' + k);
@@ -3622,6 +3622,64 @@ async function p5I18n(d) {
   console.log('    p5I18n ok');
 }
 
+// C1: progress of clip renders is coalesced (the tracker is cut out of synth-studio.js between its markers).
+async function p5Progress(d) {
+  const { assert, read } = d;
+  const app = read('ui/js/desktop/apps/synth-studio.js');
+  const body = app.slice(app.indexOf('// clip-progress:begin'), app.indexOf('// clip-progress:end'));
+  assert.ok(body.includes('function clipProgressTracker'), 'the tracker is in synth-studio.js');
+  const make = new Function(body + '\nreturn clipProgressTracker;')();
+  const rig = () => {
+    const r = { t: 0, draws: [], timers: [] };
+    r.now = () => r.t;
+    r.later = (fn, ms) => r.timers.push({ at: r.t + ms, fn });
+    r.advance = ms => { const end = r.t + ms; for (;;) { const due = r.timers.filter(x => x.at <= end).sort((a, b) => a.at - b.at)[0]; if (!due) break; r.timers.splice(r.timers.indexOf(due), 1); r.t = due.at; due.fn(); } r.t = end; };
+    r.tracker = make(() => r.draws.push(r.t), r.later, r.now, 1000);
+    return r;
+  };
+  // 30 progress calls in 500 ms: nothing is drawn before 1000 ms, then one draw; the end draws once more
+  let r = rig();
+  r.tracker.begin();
+  for (let i = 0; i < 30; i++) { r.tracker.progress(); r.advance(500 / 30); }
+  assert.equal(r.draws.length, 0, 'no redraw in the first second');
+  r.advance(600);
+  assert.deepEqual(r.draws.slice(), [1000], 'one redraw 1000 ms after the first progress');
+  r.tracker.end();
+  assert.equal(r.draws.length, 2, 'the end draws the end state once: one redraw more than a run without progress');
+  // the end drops a pending redraw
+  r = rig();
+  r.tracker.begin();
+  r.tracker.progress();
+  r.advance(200);
+  r.tracker.end();
+  assert.deepEqual(r.draws.slice(), [200], 'the end draws the end state at once');
+  r.advance(2000);
+  assert.equal(r.draws.length, 1, 'the pending redraw was dropped');
+  // a long run: at most one redraw per second
+  r = rig();
+  r.tracker.begin();
+  for (let i = 0; i < 100; i++) { r.tracker.progress(); r.advance(100); }
+  assert.ok(r.draws.length <= 10 && r.draws.length >= 8, 'about one per second over 10 s: ' + r.draws.length);
+  r.draws.forEach((t, i) => { if (i) assert.ok(t - r.draws[i - 1] >= 999, 'draws are a second apart'); });
+  r.tracker.end();
+  // two overlapping runs draw once at the end; a later run without news does not draw again
+  r = rig();
+  r.tracker.begin();
+  r.tracker.begin();
+  r.tracker.progress();
+  r.tracker.end();
+  assert.equal(r.draws.length, 0, 'the first of two overlapping runs does not draw');
+  r.tracker.end();
+  assert.equal(r.draws.length, 1);
+  r.tracker.begin();
+  r.tracker.end();
+  assert.equal(r.draws.length, 1, 'a run without progress after an end draw does not draw again');
+  // every kind uses the tracker
+  assert.equal((app.match(/H\.clips\.prepare\(p, \(\) => clipProgress\.progress\(\), id\)/g) || []).length, 2, 'speech and the other kinds share the callback');
+  assert.ok(!/H\.clips\.prepare\(p, \(\) => \{ if \(!disposed\) refresh\(\); \}/.test(app), 'no per-clip refresh is left');
+  console.log('    p5Progress ok');
+}
+
 // ---- p5Songs: the demo songs (speech-songs/*.js and synth-studio-speech-songs.js) ----
 async function p5Songs(d) {
   const { assert, vm, fs, path, root, read } = d;
@@ -3741,6 +3799,7 @@ async function p5Panel() {
   await p5Bundle(d);
   await p5I18n(d);
   await p5Songs(d);
+  await p5Progress(d);
   await p5Fixes(d);
   console.log('  p5Panel ok');
 }
