@@ -1261,11 +1261,222 @@ async function p3PitchCheck() {
     A.ok(s[1] > s[0] * (1 - 0.2 * 0.5) * 1.1, 'stress rises 12%');
     near(s[0], 110, 1e-9, 'al2 speak base 110 Hz');
 }
+function p3Load3() {
+    p3Global('SynthStudioSpeechChips', 'ui/js/desktop/apps/synth-studio-speech-chips.js');
+    p3Global('SynthStudioSpeechPitch', 'ui/js/desktop/apps/synth-studio-speech-pitch.js');
+    return p3Global('SynthStudioSpeechScore', 'ui/js/desktop/apps/synth-studio-speech-score.js');
+}
+const P3_TIMING = { tempo: 120, ppq: 480 };   // 960 ticks per second, 45.9375 samples per tick
+const p3Voice = (chip) => ({ chip, speed: 1, glide: 0, vibratoDepth: 0, vibratoRate: 5.5, clock: 0 });
+const p3Pitch = (hz) => 69 + 12 * Math.log2(hz / 440);
+async function p3LayoutCheck() {
+    const { assert: A } = await p3Mods();
+    const { Abi, model } = await p3Stack();
+    const Score = p3Load3();
+    const Lexicon = p3Global('SynthStudioSpeechLexicon', 'ui/js/desktop/apps/synth-studio-speech-lexicon.js');
+    const Text = p3Global('SynthStudioSpeechText', 'ui/js/desktop/apps/synth-studio-speech-text.js');
+    A.ok(Lexicon);
+    A.deepEqual(Score.EV, Abi.EV, 'score event kinds equal the ABI');
+    const syl = (onset, nucleus, coda, extra) => Object.assign({ unit: 0, onset, nucleus, coda, stress: 1, melisma: false, wordStart: true, wordEnd: true, mark: null }, extra || {});
+    const notes = (list) => list.map(([start, duration, pitch]) => ({ start, duration, pitch, velocity: 0.8 }));
+    const lay = (syllables, list, extra) => Score.layout(Object.assign({ chip: 'al2', syllables, notes: notes(list), controllers: [], voice: p3Voice('al2'), timing: P3_TIMING, length: 7680, ti99: null }, extra || {}));
+    const A1 = syl(['B'], 'AA', []), B1 = syl(['D'], 'IY', []), C1 = syl(['M'], 'OW', []);
+    // one syllable per note, wrap
+    let v = lay([A1, B1, C1], [[0, 480, 60], [480, 480, 62], [960, 480, 64], [1440, 480, 65]]).voices[0];
+    A.deepEqual(v.map((n) => n.syl), [A1, B1, C1, A1]);
+    // '~' continues the previous vowel; a leading '~' and an empty text sing "ah"
+    v = lay([A1, { unit: 0, melisma: true }, B1], [[0, 480, 60], [480, 480, 62], [960, 480, 64]]).voices[0];
+    A.deepEqual(v.map((n) => n.part), ['head', 'tail', 'full']); A.equal(v[1].syl, A1); A.equal(v[2].syl, B1);
+    v = lay([{ unit: 0, melisma: true }, B1], [[0, 480, 60], [480, 480, 62]]).voices[0];
+    A.equal(v[0].syl.nucleus, 'AA'); A.equal(v[0].part, 'full'); A.equal(v[1].syl, B1);
+    v = lay([], [[0, 480, 60]]).voices[0];
+    A.equal(v[0].syl.nucleus, 'AA'); A.equal(v[0].syl.stress, 1);
+    const parsedEmpty = Text.parse('', 'en', { dict: null, german: null });
+    A.equal(lay(parsedEmpty.syllables, [[0, 480, 60]]).voices[0][0].syl.nucleus, 'AA');
+    // '-' (from the text front end) gives one syllable per note
+    const parsed = Text.parse('hel-lo', 'en', { dict: null, german: null });
+    const plain = parsed.syllables.filter((s) => !s.melisma);
+    A.equal(plain.length, 2);
+    v = lay(parsed.syllables, [[0, 480, 60], [480, 480, 62]], { units: parsed.units }).voices[0];
+    A.deepEqual(v.map((n) => n.syl), plain);
+    // '_' joins a unit onto one note (units[].text holds '_')
+    // The trailing syllable has its own unit, so slotsOf cannot merge it into the joined slot.
+    const G1 = syl(['G'], 'UH', ['D'], { wordEnd: true }), N1 = syl(['N'], 'AY', ['T'], { wordStart: true });
+    const A2 = syl(['B'], 'AA', [], { unit: 1 });
+    v = lay([G1, N1, A2], [[0, 960, 60], [960, 480, 62]], { units: [{ text: 'good_night' }, { text: 'ah' }] }).voices[0];
+    A.equal(v.length, 3, 'two sub-notes on the joined note, then the next syllable');
+    A.equal(v[0].syl, G1); A.equal(v[1].syl, N1); A.equal(v[0].t1, v[1].t0); A.equal(v[1].t1, Math.round(960 * 45.9375)); A.equal(v[2].syl, A2);
+    // Plan 2's real shape: one collapsed syllable per '_' unit (earlier vowels sit in the onset). It sings on one note, and the next unit gets the next note.
+    const GN = syl(['G', 'UH', 'D', 'N'], 'AY', ['T']), B2 = syl(['D'], 'IY', [], { unit: 1 });
+    v = lay([GN, B2], [[0, 960, 60], [960, 480, 62]], { units: [{ text: 'good_night' }, { text: 'dee' }] }).voices[0];
+    A.equal(v.length, 2, 'a collapsed joined unit is one note'); A.equal(v[0].syl, GN); A.equal(v[1].syl, B2);
+    // chords: up to 4 voices, the highest kept, one syllable for the chord
+    const ch = lay([A1, B1], [[0, 480, 60], [0, 480, 64], [0, 480, 67], [0, 480, 72], [0, 480, 76], [480, 480, 60]]);
+    A.equal(ch.voices.length, 4); A.equal(ch.voices[0][0].pitch, 76); A.equal(ch.voices[3][0].pitch, 64);
+    A.ok(ch.voices.every((vv) => vv[0].syl === A1)); A.equal(ch.voices[0][1].syl, B1); A.equal(ch.voices[1].length, 1);
+    // legato: overlap ends the old note at the new note-on
+    v = lay([A1, B1], [[0, 600, 60], [480, 480, 62]]).voices[0];
+    A.equal(v[0].legatoOut, true); A.equal(v[1].legatoIn, true); A.equal(v[0].t1, v[1].t0);
+    // shrinking: a 60 ms note keeps >= 25 ms of vowel and ends at the note end; a long note keeps native lengths
+    const street = syl(['S', 'T', 'R'], 'IY', ['T', 'S']);
+    const short = lay([street], [[0, 58, 60]]).voices[0][0];
+    const nuc = short.segs.filter((x) => x.role === 'nucleus');
+    A.ok(nuc.reduce((a, x) => a + x.len, 0) >= 44.1 * 25 - 1, 'vowel keeps 25 ms');
+    const last = short.segs[short.segs.length - 1];
+    A.ok(Math.abs(last.at + last.len - short.t1) <= 1, 'segments end at the note end');
+    const long = lay([street], [[0, 1920, 60]]).voices[0][0];
+    long.segs.filter((x) => x.role === 'onset').forEach((x) => A.ok(Math.abs(x.len - x.g.ms * 44.1) <= 1, 'native onset length'));
+    // ti99 layout needs the model
+    A.throws(() => Score.layout({ chip: 'ti99', syllables: [A1], notes: notes([[0, 480, 60]]), controllers: [], voice: p3Voice('ti99'), timing: P3_TIMING, length: 480, ti99: null }), /ti99/);
+    A.ok(Score.layout({ chip: 'ti99', syllables: [A1], notes: notes([[0, 480, 60]]), controllers: [], voice: p3Voice('ti99'), timing: P3_TIMING, length: 480, ti99: model }).voices[0][0].segs.length > 0);
+}
+async function p3EngineCheck() {
+    const { assert: A, fs, path, root } = await p3Mods();
+    const { Abi, engine, model } = await p3Stack();
+    const Score = p3Load3();
+    const Chips = globalThis.SynthStudioSpeechChips;
+    const Pitch = globalThis.SynthStudioSpeechPitch;
+    const roms = { sc01: fs.readFileSync(path.join(root, 'ui/js/vendor/speech/roms/sc01a.bin')), al2: fs.readFileSync(path.join(root, 'ui/js/vendor/speech/roms/sp0256a-al2.bin')) };
+    // (amended 2026-12-16) Every render goes through the Worker's renderRequest (DC block, trim, mix), as the user hears it.
+    const wk = p1WorkerScope(Abi);
+    wk.send({ type: 'init', abiUrl: '/js/desktop/apps/synth-studio-speech-abi.js' });
+    const romSet = { sc01: new Uint8Array(roms.sc01), al2: new Uint8Array(roms.al2) };
+    const renderWith = (out, trim, frames) => wk.self.SynthStudioSpeechWorker.renderRequest(engine, romSet,
+        { chip: out.chip, clock: out.clock || 0, voices: out.voices.map((list) => Abi.packEvents(list)), frames, trim, limit: false }).pcm;
+    const render = (out) => renderWith(out, out.trim, out.frames);
+    // Onset checks render untrimmed (trim 0, frames = trim + frames): the real onset can lie a few hundred samples before the cut.
+    const renderU = (out) => renderWith(out, 0, out.trim + out.frames);
+    // Onset: first sample whose centred 2 ms RMS reaches -20 dB of the sustained RMS (200-700 ms after t0).
+    const onsetOf = (pcm, from, t0) => {
+        const cum = new Float64Array(pcm.length + 1);
+        for (let i = 0; i < pcm.length; i++) cum[i + 1] = cum[i] + pcm[i] * pcm[i];
+        const rms = (a, b) => Math.sqrt((cum[b] - cum[a]) / Math.max(1, b - a));
+        const ref = rms(t0 + 8820, t0 + 30870);
+        for (let i = Math.max(44, from); i < pcm.length - 44; i++) if (rms(i - 44, i + 44) >= ref * 0.1) return i;
+        return -1;
+    };
+    const SPT = 45.9375;
+    const sing = (chip, list, length, syllables) => Score.sing({ chip, syllables: syllables || [], notes: list.map(([start, duration, hz]) => ({ start, duration, pitch: p3Pitch(hz), velocity: 1 })),
+        controllers: [], voice: p3Voice(chip), timing: P3_TIMING, length, ti99: model });
+    const onsetErr = {}, d6Worst = {}, d6Single = {};
+    for (const chip of Chips.IDS) {
+        onsetErr[chip] = { start: 0, inUtt: 0, clock: 0 };
+        // D4: utterance starts (tick 0 and after a 1 s rest) within +-5 ms, through the real engine
+        for (const hz of [50, 110, 220, 440, 800]) {
+            const out = sing(chip, [[0, 1440, hz], [2400, 1440, hz]], 4320);
+            A.equal(out.trim, Math.max(0, Chips.lead(chip, 0)));
+            out.voices.forEach((list) => A.equal(list[list.length - 1].kind, Abi.EV.STOP, 'every voice ends with STOP'));
+            const pcm = renderU(out);
+            for (const t0 of [0, Math.round(2400 * SPT)]) {
+                const want = out.trim + t0;
+                const on = onsetOf(pcm, Math.max(0, want - 882), want);
+                onsetErr[chip].start = Math.max(onsetErr[chip].start, Math.abs(on - want));
+                A.ok(Math.abs(on - want) <= 220.5, chip + ' ' + hz + ' Hz: onset ' + on + ' vs ' + want);
+            }
+        }
+        // P29: the clock scales the lead; the trim equals Chips.lead(chip, clock) and the utterance start stays within +-5 ms at every clock step
+        for (let c = -12; c <= 12; c++) {
+            const outc = Score.sing({ chip, syllables: [], notes: [{ start: 0, duration: 1440, pitch: p3Pitch(110), velocity: 1 }], controllers: [],
+                voice: Object.assign(p3Voice(chip), { clock: c }), timing: P3_TIMING, length: 1440, ti99: model });
+            A.equal(outc.trim, Math.max(0, Chips.lead(chip, c)), chip + ' trim at clock ' + c);
+            const onc = onsetOf(renderU(outc), Math.max(0, outc.trim - 882), outc.trim) - outc.trim;
+            onsetErr[chip].clock = Math.max(onsetErr[chip].clock, Math.abs(onc));
+            A.ok(Math.abs(onc) <= 220.5, chip + ' clock ' + c + ': onset error ' + onc);
+        }
+        // in-utterance onset after a 100 ms gap: al2 +-5 ms (cut), sc01 +-20 ms (commit grain), ti99 +-17.5 ms (frame grain)
+        // (amended 2026-12-15) The measured sc01 lag is 1885 samples with a spread of 487 over f0; the 882-sample tolerance stays.
+        const tol = { al2: 220.5, sc01: 882, ti99: 771.75 }[chip];
+        const out = sing(chip, [[192, 480, 110], [768, 960, 110]], 1920);
+        const t1 = Math.round(192 * SPT), t2 = Math.round(768 * SPT);
+        const pcm = renderU(out);
+        const w1 = out.trim + t1, w2 = out.trim + t2;
+        A.ok(Math.abs(onsetOf(pcm, Math.max(0, w1 - 882), w1) - w1) <= 220.5, chip + ' first note onset');
+        const on2 = onsetOf(pcm, w2 - 1323, w2);
+        onsetErr[chip].inUtt = Math.abs(on2 - w2);
+        A.ok(Math.abs(on2 - w2) <= tol, chip + ' in-utterance onset ' + on2 + ' vs ' + w2);
+        // schedule: al2 cut at raw t - lead; sc01 PHONE at raw t - lag; ti99 frame on the grid within half a frame
+        const ev = out.voices[0];
+        if (chip === 'al2') A.ok(ev.some((e) => e.kind === Abi.EV.PHONE && e.p[0] === Abi.PHONE_CUT && e.time === Math.round(t2 + out.trim - Chips.lead('al2', 0))));
+        if (chip === 'sc01') A.ok(ev.some((e) => e.kind === Abi.EV.PHONE && e.time === Math.round(t2 + out.trim - Chips.lag('sc01', 0))));
+        if (chip === 'ti99') {
+            const fr = ev.filter((e) => e.kind === Abi.EV.FRAME);
+            const k = fr.findIndex((e, i) => i > 0 && e.p[0] > 0 && fr[i - 1].p[0] === 0);
+            A.ok(k > 0 && Math.abs(k * 1102.5 - (t2 - t1)) <= 551.25, 'ti99 note frame ' + k);
+        }
+        // F0 events after the first of each note sit on the 5 ms grid
+        ev.filter((e) => e.kind === Abi.EV.F0).forEach((e, i, all) => {
+            if (i > 0 && all[i - 1].time !== e.time) A.ok(Math.abs(e.time / Pitch.STEP - Math.round(e.time / Pitch.STEP)) < 0.01 || ev.some((x) => x.kind !== Abi.EV.F0 && x.time === e.time), 'F0 grid');
+        });
+        // D6 (amended 2026-12-15/16, gain decision block after Task 2): the mean level over eight vowels, through the real score,
+        // stays within +-3 dB of the mean at 110 Hz. Notes at both ends of the range, 80/160/320/640 Hz and two off-grid frequencies.
+        const VOWELS = ['IY', 'EH', 'AE', 'AA', 'AO', 'UW', 'AH', 'ER'];
+        const vsyl = (n) => ({ unit: 0, onset: [], nucleus: n, coda: [], stress: 1, melisma: false, wordStart: true, wordEnd: true, mark: null });
+        const levels = (hz) => VOWELS.map((n) => {
+            const p = render(sing(chip, [[0, 1000, hz]], 1000, [vsyl(n)]));
+            let s = 0;
+            for (let i = 8820; i < 30870; i++) s += p[i] * p[i];
+            return 10 * Math.log10(s / 22050 + 1e-20);
+        });
+        const mean = (l) => l.reduce((a, b) => a + b, 0) / l.length;
+        const refL = levels(110), ref = mean(refL);
+        const r = Chips.CHIPS[chip].range;
+        d6Worst[chip] = 0; d6Single[chip] = 0;
+        for (const hz of [r[0], 80, 160, 320, 640, r[1], 133.7, 457.3]) {
+            const l = levels(hz);
+            const d = mean(l) - ref;
+            d6Worst[chip] = Math.max(d6Worst[chip], Math.abs(d));
+            l.forEach((x, i) => { d6Single[chip] = Math.max(d6Single[chip], Math.abs(x - refL[i])); });
+            A.ok(Math.abs(d) <= 3, chip + ' mean level at ' + hz + ' Hz differs by ' + d.toFixed(2) + ' dB');
+        }
+    }
+    console.log('p3 D4 worst onset error (samples; 220.5 = 5 ms): ' + JSON.stringify(onsetErr));
+    console.log('p3 D6 worst mean deviation dB: ' + JSON.stringify(d6Worst) + ', worst single vowel dB: ' + JSON.stringify(d6Single));
+    // speak, liveHead, liveTail: shapes and lengths
+    const ah = { unit: 0, onset: ['HH'], nucleus: 'AY', coda: ['T'], stress: 1, melisma: false, wordStart: true, wordEnd: true, mark: '.' };
+    for (const chip of Chips.IDS) {
+        const sp = Score.speak({ chip, syllables: [ah], voice: p3Voice(chip), ti99: model });
+        A.equal(sp.voices.length, 1); A.ok(sp.frames > 44100 * 0.2);
+        const head = Score.liveHead({ chip, syllable: ah, pitch: 57, velocity: 0.8, voice: p3Voice(chip), ti99: model });
+        A.equal(head.frames, 4 * 44100);
+        const tail = Score.liveTail({ chip, syllable: ah, pitch: 57, velocity: 0.8, voice: p3Voice(chip), ti99: model });
+        A.ok(tail.frames < 44100, 'tail is short');
+        const peak = render(sp).reduce((a, x) => Math.max(a, Math.abs(x)), 0);
+        A.ok(peak > 0.01, chip + ' speak is audible');
+    }
+    // Real parse output, sung and spoken, on all chips: no exception, sorted events, audible, expected note count.
+    const Lex = p2Lex(), dict = await p2Dict(), german = p2De();
+    const Text = p3Global('SynthStudioSpeechText', 'ui/js/desktop/apps/synth-studio-speech-text.js');
+    A.ok(Lex);
+    const lines = [['Ich bin ein Roboter', 'de'], ['Sing-ing in the rain~', 'en']];
+    for (const [text, lang] of lines) {
+        const parsed = Text.parse(text, lang, { dict, german });
+        const nSyl = parsed.syllables.length;
+        A.ok(nSyl >= 4, text + ': ' + nSyl + ' syllables');
+        for (const chip of Chips.IDS) {
+            const list = parsed.syllables.map((_, i) => [i * 480, 420, 57 + (i % 4)]).map(([s, d, p]) => ({ start: s, duration: d, pitch: p, velocity: 0.8 }));
+            const input = { chip, syllables: parsed.syllables, units: parsed.units, notes: list, controllers: [], voice: p3Voice(chip), timing: P3_TIMING, length: nSyl * 480 + 480, ti99: model };
+            const lay = Score.layout(input);
+            A.equal(lay.voices.length, 1); A.equal(lay.voices[0].length, nSyl, chip + ' ' + text + ': one note per syllable entry');
+            const sung = Score.sing(input);
+            const spoken = Score.speak({ chip, syllables: parsed.syllables, voice: p3Voice(chip), ti99: model });
+            for (const [kind, o] of [['sing', sung], ['speak', spoken]]) {
+                A.equal(o.voices.length, 1, chip + ' ' + kind + ' voices');
+                const e = o.voices[0];
+                A.ok(e.length > 2 && e[e.length - 1].kind === Abi.EV.STOP, chip + ' ' + kind + ' ends with STOP');
+                e.forEach((x, i) => { if (i) A.ok(e[i - 1].time <= x.time, chip + ' ' + kind + ' ' + text + ' events sorted at ' + i); });
+                const pk = render(o).reduce((a, x) => Math.max(a, Math.abs(x)), 0);
+                A.ok(pk > 0.01, chip + ' ' + kind + ' ' + text + ' audible, peak ' + pk);
+            }
+        }
+    }
+}
 async function p3Score() {
     await p3Ti99Data();
     await p3ChipsCheck();
     await p3Ti99Golden();
     await p3PitchCheck();
+    await p3LayoutCheck();
+    await p3EngineCheck();
     console.log('p3Score: ok');
 }
 
