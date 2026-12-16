@@ -8,7 +8,7 @@ import { event, suffer } from './rules.js';
 export const fallRate = 5.6;
 export function fallingBlocks(world, e, pieces, limit = Infinity) {
     const blocks = [];
-    const size = e.whole ? 1.81 : 0.85;
+    const size = e.pitch || (e.whole ? 1.81 : 0.85);
     for (const [x0, y0, z0, x1, y1, z1, color] of pieces) {
         const nx = Math.ceil((x1 - x0) / size), ny = Math.ceil((y1 - y0) / size), nz = Math.ceil((z1 - z0) / size);
         const w = (x1 - x0) / nx, h = (y1 - y0) / ny, d = (z1 - z0) / nz;
@@ -64,7 +64,7 @@ export function startFall(g, f, pieces) {
     const blocks = fallingBlocks(g.world, f, pieces);
     // Only structural material can injure an actor. A decorative chip, dust
     // or a stationary piece is harmless. No particle data goes over the wire.
-    f.blocks = blocks.filter(b => b.impact > 0.23 && b.w * b.h * b.d >= 0.004);
+    f.blocks = blocks.filter(b => b.impact > 0.23 && b.w * b.h * b.d >= (f.pitch ? 0.001 : 0.004));
     f.impacts = floorImpacts(f.blocks);
     f.contacts = new Set();
     f.started = f.checked = g.time;

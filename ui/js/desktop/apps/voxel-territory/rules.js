@@ -48,7 +48,7 @@ export function joinWave(g, a) {
 
 export function incapacitate(g, b, attacker, head) {
     b.hp = 0;
-    b.fall = { from: b.hitYaw, speed: b.speed, vy: b.vy, using: b.using };
+    if (!b.shock?.topple) b.fall = { from: b.hitYaw, speed: b.speed, vy: b.vy, using: b.using };
     b.down = g.time + REVIVE_TIME;
     b.respawn = 0;
     b.deaths++;

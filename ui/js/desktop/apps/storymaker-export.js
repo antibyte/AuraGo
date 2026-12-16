@@ -53,11 +53,15 @@
         let lastJob = null;   // the newest render that left a result, also one from before this panel
         let refused = null;   // the last gate answer of a start: {code, data}
         let disposed = false;   // a panel that is gone takes up no job and polls nothing
+        let viewKey = '';   // the structure of the view that is in the panel now, so progress repaints keep its nodes
+        let refs = null;   // the nodes an in-place update patches, set by the builder of the current view
 
         const buttonLabel = el('span', { class: 'stm-export-label', text: t('storymaker.export.button') });
         const button = el('button', { type: 'button', class: 'stm-btn stm-btn-primary stm-export-btn', dataset: { stm: 'export', state: 'idle' }, ariaHaspopup: 'dialog', ariaExpanded: 'false', onClick: () => toggle() }, icon('export'), buttonLabel);
         const panel = el('div', { class: 'stm-export-panel', role: 'dialog', ariaLabel: t('storymaker.export.title'), hidden: true, dataset: { stm: 'export-panel' } });
         const root = el('div', { class: 'stm-export' }, button, panel);
+        // A live line that takes the focus while a start is in flight, so no repaint can drop it on body.
+        const statusLine = el('p', { class: 'stm-hint', role: 'status', tabindex: '-1', hidden: true, dataset: { stm: 'export-status' } });
 
         // Created on first use. It lives inside root, so the popover's outside-click rule leaves it alone.
         let dialog = null;
@@ -134,17 +138,36 @@
             }
         }
 
+        // The running view is built once; progress events only patch its nodes, so the progress element keeps its value readers and
+        // the panel keeps its scroll position.
         function progressView() {
+            const phase = el('strong', { text: job && job.status === 'queued' ? t('storymaker.export.queued') : t('storymaker.export.phase_starting') });
+            const percent = el('span', { class: 'stm-muted', text: S.format.percent(0) });
+            const bar = el('progress', { class: 'stm-progress', max: '1', value: '0', ariaLabel: t('storymaker.export.title') });
+            const frames = el('p', { class: 'stm-hint', role: 'status' });
+            const cancelLabel = el('span', { text: cancelling ? t('storymaker.export.cancelling') : t('storymaker.export.cancel') });
+            const cancelButton = el('button', { type: 'button', class: 'stm-btn', dataset: { stm: 'export-cancel' }, disabled: cancelling || null, onClick: () => cancel() }, icon('stop'), cancelLabel);
+            const node = el('div', { class: 'stm-job', dataset: { stm: 'export-progress', status: job ? job.status : '' } },
+                el('div', { class: 'stm-job-line', role: 'status' }, phase, percent),
+                bar,
+                frames,
+                el('div', { class: 'stm-actions' }, cancelButton));
+            return { kind: 'running', node, phase, percent, bar, frames, cancel: cancelButton, cancelLabel };
+        }
+
+        // Patch the running view in place from the current job: phase, frames, percent, bar value and the cancel button.
+        function updateProgress() {
             const fraction = job && Number.isFinite(job.progress) ? S.clamp(job.progress, 0, 1) : 0;
-            const phase = job && PHASES.indexOf(job.phase) >= 0 ? t('storymaker.export.phase_' + job.phase) : t('storymaker.export.phase_starting');
-            const frames = job && job.frames_total > 0 ? t('storymaker.export.frames', { done: job.frames_done || 0, total: job.frames_total }) : '';
             const waiting = job && job.status === 'queued';
-            return el('div', { class: 'stm-job', dataset: { stm: 'export-progress', status: job ? job.status : '' } },
-                el('div', { class: 'stm-job-line' }, el('strong', { text: waiting ? t('storymaker.export.queued') : phase }), el('span', { class: 'stm-muted', text: S.format.percent(fraction) })),
-                el('progress', { class: 'stm-progress', max: '1', value: String(fraction), ariaLabel: t('storymaker.export.title') }),
-                frames ? el('p', { class: 'stm-hint', text: frames }) : null,
-                el('div', { class: 'stm-actions' },
-                    el('button', { type: 'button', class: 'stm-btn', dataset: { stm: 'export-cancel' }, disabled: cancelling || null, onClick: () => cancel() }, icon('stop'), el('span', { text: cancelling ? t('storymaker.export.cancelling') : t('storymaker.export.cancel') }))));
+            const phase = job && PHASES.indexOf(job.phase) >= 0 ? t('storymaker.export.phase_' + job.phase) : t('storymaker.export.phase_starting');
+            refs.node.dataset.status = job ? job.status : '';
+            refs.phase.textContent = waiting ? t('storymaker.export.queued') : phase;
+            refs.percent.textContent = S.format.percent(fraction);
+            refs.bar.setAttribute('value', String(fraction));
+            refs.frames.textContent = job && job.frames_total > 0 ? t('storymaker.export.frames', { done: job.frames_done || 0, total: job.frames_total }) : '';
+            setDisabled(refs.cancel, cancelling);
+            refs.cancelLabel.textContent = cancelling ? t('storymaker.export.cancelling') : t('storymaker.export.cancel');
+            if (cancelling && document.activeElement === refs.cancel) focusFallback();
         }
 
         // The extra files of a finished job, each with its own way to Files: stems and subtitles sit in the folder next to the
@@ -187,7 +210,9 @@
         function resultView() {
             const output = job.output || {};
             const dir = dirOf(output.path);
-            return el('div', { class: 'stm-job', dataset: { stm: 'export-done', status: 'succeeded' } },
+            const out = { kind: 'done' };
+            out.copyLabel = el('span', { text: copied && Date.now() - copied < 2500 ? t('storymaker.export.copied') : t('storymaker.export.copy_path') });
+            const node = el('div', { class: 'stm-job', dataset: { stm: 'export-done', status: 'succeeded' } },
                 el('p', { class: 'stm-job-title' }, icon('check'), el('strong', { text: t('storymaker.export.done') })),
                 el('p', { class: 'stm-muted', text: t('storymaker.export.output') }),
                 el('code', { class: 'stm-path', dataset: { stm: 'export-path' }, text: String(output.path || '') }),
@@ -197,9 +222,20 @@
                 handoffUnavailable(),
                 el('div', { class: 'stm-actions' },
                     el('button', { type: 'button', class: 'stm-btn stm-btn-primary', dataset: { stm: 'export-show' }, disabled: !dir || typeof inst.ctx.openApp !== 'function' || null, onClick: () => { if (dir) inst.ctx.openApp('files', { path: dir }); } }, icon('folder'), el('span', { text: t('storymaker.export.show_in_files') })),
-                    el('button', { type: 'button', class: 'stm-btn', dataset: { stm: 'export-copy' }, onClick: () => copyPath(output.path) }, icon('copy'), el('span', { text: copied && Date.now() - copied < 2500 ? t('storymaker.export.copied') : t('storymaker.export.copy_path') })),
-                    handoffAction(),
+                    el('button', { type: 'button', class: 'stm-btn', dataset: { stm: 'export-copy' }, onClick: () => copyPath(output.path) }, icon('copy'), out.copyLabel),
+                    handoffAction(out),
                     el('button', { type: 'button', class: 'stm-btn stm-btn-quiet', dataset: { stm: 'export-again' }, onClick: () => { job = null; paint(); } }, el('span', { text: t('storymaker.export.again') }))));
+            out.node = node;
+            return out;
+        }
+
+        // Patch the finished view in place when the copy label or the handoff button changes without a new structure.
+        function updateDone() {
+            if (refs.copyLabel) refs.copyLabel.textContent = copied && Date.now() - copied < 2500 ? t('storymaker.export.copied') : t('storymaker.export.copy_path');
+            if (refs.handoff) {
+                setDisabled(refs.handoff, handingOff || typeof inst.ctx.openApp !== 'function');
+                refs.handoffLabel.textContent = handingOff ? t('storymaker.handoff.opening') : t('storymaker.handoff.open');
+            }
         }
 
         // A stem that failed would leave that sound out of the Video Studio project, so canOffer refuses and the panel says why.
@@ -207,12 +243,20 @@
             return S.handoff.stemFailed(job) ? el('p', { class: 'stm-hint', dataset: { stm: 'export-handoff-unavailable' }, text: t('storymaker.handoff.unavailable') }) : null;
         }
 
-        // The Video Studio action of a finished job, shown only when S.handoff.canOffer agrees. el() takes the array and skips the null.
-        function handoffAction() {
+        // Whether the finished job shows the Video Studio action; also part of the structure key so the button appears with its answer.
+        function handoffAllowed() {
             const retry = vsReadFailed && job.status === 'succeeded' && !!(job.output && job.output.stems) && !S.handoff.stemFailed(job);
-            if (!retry && !S.handoff.canOffer(job, vsStatus)) return null;
+            return retry || S.handoff.canOffer(job, vsStatus);
+        }
+
+        // The Video Studio action of a finished job, shown only when S.handoff.canOffer agrees. el() takes the array and skips the null.
+        function handoffAction(out) {
+            if (!handoffAllowed()) return null;
+            const label = el('span', { text: handingOff ? t('storymaker.handoff.opening') : t('storymaker.handoff.open') });
+            const action = el('button', { type: 'button', class: 'stm-btn', dataset: { stm: 'export-handoff' }, disabled: handingOff || typeof inst.ctx.openApp !== 'function' || null, onClick: () => openInStudio() }, icon('film'), label);
+            if (out) { out.handoff = action; out.handoffLabel = label; }
             return [
-                el('button', { type: 'button', class: 'stm-btn', dataset: { stm: 'export-handoff' }, disabled: handingOff || typeof inst.ctx.openApp !== 'function' || null, onClick: () => openInStudio() }, icon('film'), el('span', { text: handingOff ? t('storymaker.handoff.opening') : t('storymaker.handoff.open') })),
+                action,
                 handoffError ? el('code', { class: 'stm-cap-issue', dataset: { stm: 'export-handoff-error' }, text: handoffError }) : null
             ];
         }
@@ -291,10 +335,77 @@
                 if (seconds > 0 && isSilentFilm(inst.audioInfo, inst.report)) view.appendChild(el('p', { class: 'stm-hint', dataset: { stm: 'export-silent' }, text: t('storymaker.export.silent_film') }));
             }
             if (refused) view.appendChild(refusedView());
-            view.appendChild(el('div', { class: 'stm-actions' },
-                el('button', { type: 'button', class: 'stm-btn stm-btn-primary', dataset: { stm: 'export-start' }, ariaHaspopup: 'dialog', disabled: blocked || starting || null, onClick: () => optionsDialog().open() }, icon('film'), el('span', { text: starting ? t('storymaker.export.starting') : t('storymaker.export.open_options') }))));
+            const startLabel = el('span', { text: starting ? t('storymaker.export.starting') : t('storymaker.export.open_options') });
+            const startButton = el('button', { type: 'button', class: 'stm-btn stm-btn-primary', dataset: { stm: 'export-start' }, ariaHaspopup: 'dialog', disabled: blocked || starting || null, onClick: () => optionsDialog().open() }, icon('film'), startLabel);
+            view.appendChild(el('div', { class: 'stm-actions' }, startButton));
             if (lastJob) view.appendChild(el('button', { type: 'button', class: 'stm-btn stm-btn-quiet', dataset: { stm: 'export-last' }, onClick: () => apply(lastJob, true) }, icon('film'), el('span', { text: t('storymaker.export.last_export') })));
-            return view;
+            return { kind: 'idle', node: view, start: startButton, startLabel };
+        }
+
+        // Patch the idle view in place while a start is in flight: the start button label and state, nothing is rebuilt.
+        function updateStart() {
+            setDisabled(refs.start, blockers().length > 0 || starting);
+            refs.startLabel.textContent = starting ? t('storymaker.export.starting') : t('storymaker.export.open_options');
+        }
+
+        function setDisabled(node, disabled) {
+            if (!node) return;
+            node.disabled = !!disabled;
+            if (disabled) node.setAttribute('disabled', '');
+            else node.removeAttribute('disabled');
+        }
+
+        // The structure of the view: a changing state rebuilds the panel, a progress or label change patches it.
+        function capabilitiesKey() {
+            const status = inst.status || {};
+            const ffmpeg = status.ffmpeg || {};
+            const browser = status.browser || {};
+            return [!!ffmpeg.ready, String(ffmpeg.version || ''), String(ffmpeg.issue || ''), S.model.browserState(status), String(browser.source || ''), String(browser.issue || '')].join('|');
+        }
+
+        function idleKey() {
+            const reasons = blockers();
+            const report = inst.report || {};
+            const format = inst.story && inst.story.format ? inst.story.format.aspect : '';
+            const silent = report.frame_count > 0 && report.duration_ms / 1000 > 0 && isSilentFilm(inst.audioInfo, report);
+            return [
+                reasons.map(reason => reason + ':' + blockerText(reason)).join(','),
+                refused ? refused.code + (refused.story ? ':story' : '') + ':' + JSON.stringify(refused.data || {}) : '',
+                lastJob ? lastJob.id : '',
+                capabilitiesKey(),
+                report.frame_count || 0, report.fps || '', report.duration_ms || 0, format, silent ? '1' : '0'
+            ].join('|');
+        }
+
+        function structureKey() {
+            if (isActive()) return 'running';
+            if (job) {
+                if (job.status === 'succeeded') return 'done|' + (handoffAllowed() ? '1' : '0') + '|' + (handoffError ? 'e' + handoffError.length : '');
+                return 'failed|' + job.status;
+            }
+            return 'idle|' + idleKey();
+        }
+
+        // Builds the panel for a new structure, with the head, capabilities and the view of the current state.
+        function buildPanel() {
+            S.clear(panel);
+            panel.appendChild(el('div', { class: 'stm-export-head' }, el('h3', { text: t('storymaker.export.title') }),
+                el('button', { type: 'button', class: 'stm-btn stm-btn-quiet stm-btn-icon', ariaLabel: t('storymaker.close'), title: t('storymaker.close'), dataset: { stm: 'export-close' }, onClick: () => close() }, icon('close'))));
+            panel.appendChild(capabilities());
+            if (isActive()) refs = progressView();
+            else if (job && job.status === 'succeeded') refs = resultView();
+            else if (job) refs = { kind: 'failed', node: failedView() };
+            else refs = startView();
+            panel.appendChild(refs.node);
+            panel.appendChild(statusLine);
+        }
+
+        // Applies the values of the current job to the existing view without replacing its nodes.
+        function updateView() {
+            if (!refs) return;
+            if (refs.kind === 'running') updateProgress();
+            else if (refs.kind === 'done') updateDone();
+            else if (refs.kind === 'idle') updateStart();
         }
 
         function paint() {
@@ -306,20 +417,24 @@
             buttonLabel.textContent = isActive() ? t('storymaker.export.button_running', { percent: Math.round(fraction * 100) }) : t('storymaker.export.button');
             button.setAttribute('aria-expanded', String(open));
             panel.hidden = !open;
-            if (!open) return;
-            // Every repaint replaces the panel's buttons, so the focus moves on to the new button of the same name.
             const active = document.activeElement;
-            const focused = active && panel.contains(active) ? active.dataset.stm : '';
-            S.clear(panel);
-            panel.appendChild(el('div', { class: 'stm-export-head' }, el('h3', { text: t('storymaker.export.title') }),
-                el('button', { type: 'button', class: 'stm-btn stm-btn-quiet stm-btn-icon', ariaLabel: t('storymaker.close'), title: t('storymaker.close'), dataset: { stm: 'export-close' }, onClick: () => close() }, icon('close'))));
-            panel.appendChild(capabilities());
-            if (isActive()) panel.appendChild(progressView());
-            else if (job && job.status === 'succeeded') panel.appendChild(resultView());
-            else if (job) panel.appendChild(failedView());
-            else panel.appendChild(startView());
-            // While a start runs its button is off. The end of the start moves the focus, see inst.startExport.
-            if (focused && !starting) focusAction(focused);
+            const wasStatus = active === statusLine;
+            statusLine.hidden = !starting;
+            statusLine.textContent = starting ? t('storymaker.export.starting') : '';
+            if (!open) return;
+            const key = structureKey();
+            const focused = active && active !== statusLine && panel.contains(active) && active.dataset ? active.dataset.stm : '';
+            if (!refs || key !== viewKey) {
+                viewKey = key;
+                buildPanel();
+                updateView();
+            } else {
+                updateView();
+            }
+            // A rebuilt panel loses its focused button; a start in flight has a disabled button, so focus goes to a stable line.
+            if (starting) focusStable();
+            else if (focused) focusAction(focused);
+            else if (wasStatus) focusAction('');
         }
 
         // ---- job tracking ------------------------------------------------------------------------------------------------
@@ -488,6 +603,20 @@
             const pick = stm => panel.querySelector('[data-stm="' + stm + '"]:not([disabled])');
             const next = (name && pick(name)) || pick('export-cancel') || pick('export-start') || panel.querySelector('button:not([disabled])');
             if (next) next.focus();
+        }
+
+        // The stable target while a start is in flight: the cancel button once the job is there, else the status line.
+        function focusStable() {
+            if (!open || (dialog && dialog.el.open)) return;
+            const cancel = panel.querySelector('[data-stm="export-cancel"]:not([disabled])');
+            if (cancel) { cancel.focus(); return; }
+            if (statusLine && typeof statusLine.focus === 'function') statusLine.focus();
+        }
+
+        // A disabled button must not hold the focus; the close button of the head takes it over.
+        function focusFallback() {
+            const next = panel.querySelector('[data-stm="export-close"]') || panel.querySelector('button:not([disabled])');
+            if (next && typeof next.focus === 'function') next.focus();
         }
 
         function toggle() { if (open) close(true); else openPanel(); }

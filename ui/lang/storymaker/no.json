@@ -440,5 +440,17 @@
   "storymaker.agent.unchanged_scenes": "Uendret: {scenes}",
   "storymaker.agent.removed_scenes": "Fjernet: {scenes}",
   "storymaker.agent.restore_confirm": "Gjenopprette tale? Endringer i historien siden talen ble fjernet, går tapt.",
-  "storymaker.agent.narration_faults": "Deler av den syntetiserte talen har avbrudd eller forvrengning. Generer fortellingen på nytt for å prøve dem igjen."
+  "storymaker.agent.narration_faults": "Deler av den syntetiserte talen har avbrudd eller forvrengning. Generer fortellingen på nytt for å prøve dem igjen.",
+  "storymaker.undo": "Angre",
+  "storymaker.redo": "Gjør om",
+  "storymaker.side_panels": "Paneler",
+  "storymaker.projects.creating": "Oppretter…",
+  "storymaker.projects.deleting": "Sletter…",
+  "storymaker.agent.starting": "Starter…",
+  "storymaker.code.reload_title": "Forkast endringer som ikke er lagret?",
+  "storymaker.code.reload_text": "Denne kodefilen har endringer som ikke er lagret. Innlasting på nytt erstatter dem med den lagrede versjonen.",
+  "storymaker.stage.audio_error": "Lyden til forhåndsvisningen kunne ikke lastes inn.",
+  "storymaker.voice.sample_stop": "Stopp eksempelet",
+  "storymaker.music.tracks_failed": "Sporene kunne ikke lastes inn.",
+  "storymaker.music.volume_zero": "Sett volumet over 0 for å generere musikk."
 }

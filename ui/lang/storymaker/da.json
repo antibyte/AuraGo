@@ -440,5 +440,17 @@
   "storymaker.agent.unchanged_scenes": "Uændret: {scenes}",
   "storymaker.agent.removed_scenes": "Fjernet: {scenes}",
   "storymaker.agent.restore_confirm": "Gendan tale? Ændringer i historien siden talen blev fjernet, går tabt.",
-  "storymaker.agent.narration_faults": "Dele af den syntetiserede tale har udfald eller forvrængning. Generer fortællingen igen for at prøve dem på ny."
+  "storymaker.agent.narration_faults": "Dele af den syntetiserede tale har udfald eller forvrængning. Generer fortællingen igen for at prøve dem på ny.",
+  "storymaker.undo": "Fortryd",
+  "storymaker.redo": "Gentag",
+  "storymaker.side_panels": "Paneler",
+  "storymaker.projects.creating": "Opretter…",
+  "storymaker.projects.deleting": "Sletter…",
+  "storymaker.agent.starting": "Starter…",
+  "storymaker.code.reload_title": "Kassér ændringer, der ikke er gemt?",
+  "storymaker.code.reload_text": "Denne kodefil har ændringer, der ikke er gemt. Genindlæsning erstatter dem med den gemte version.",
+  "storymaker.stage.audio_error": "Forhåndsvisningens lyd kunne ikke indlæses.",
+  "storymaker.voice.sample_stop": "Stop eksemplet",
+  "storymaker.music.tracks_failed": "Sporene kunne ikke indlæses.",
+  "storymaker.music.volume_zero": "Sæt lydstyrken over 0 for at generere musik."
 }

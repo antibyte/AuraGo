@@ -94,6 +94,7 @@ struct voice
 	std::deque<out_event> gains;
 	float gain = 1.0f;
 	float f0 = 0;
+	uint8_t inflection = 0;             // sc01: the requested 2-bit inflection; the chip only gets it while f0 is native
 	bool sc_idle = true;                // sc01: no utterance running (P5)
 	bool sc_stop_pending = false;       // sc01: a STOP was written and is still playing
 
@@ -141,7 +142,11 @@ uint32_t phase_inc(double f0, double rate)
 void apply_f0(voice *v)
 {
 	if (v->chip == RS_CHIP_SC01)
+	{
 		v->sc01->set_pitch_inc(phase_inc(v->f0, v->clock / 36.0));      // D2: per 20 kHz chip tick
+		// R3: the inflection pins stay at 0 while the f0 override is active; the requested value comes back with f0 = 0
+		v->sc01->inflection_w(v->f0 > 0 ? 0 : v->inflection);
+	}
 	else if (v->chip == RS_CHIP_AL2)
 		v->al2->set_pitch_override(phase_inc(v->f0, v->rate));          // D3: per native sample
 	else
@@ -236,7 +241,11 @@ void apply_event(voice *v, const rs_event &e, uint64_t at)
 			v->phones.push_back({ SC01_STOP, true, true });
 		break;
 	case RS_EV_INFLECTION:
-		if (v->chip == RS_CHIP_SC01) v->sc01->inflection_w(uint8_t(e.code & 3));
+		if (v->chip == RS_CHIP_SC01)
+		{
+			v->inflection = uint8_t(e.code & 3);
+			apply_f0(v);
+		}
 		break;
 	default:
 		break;
@@ -428,6 +437,8 @@ int32_t rs_load_rom(int32_t h, const uint8_t *ptr, int32_t len)
 	if (v->chip == RS_CHIP_SC01)
 	{
 		if (len != 512) return RS_E_ARG;
+		delete[] v->rom;                        // R7: a ROM left by an earlier failed start
+		v->rom = nullptr;
 		v->rom = new (std::nothrow) uint8_t[512];
 		if (!v->rom) return RS_E_NOMEM;
 		memcpy(v->rom, ptr, 512);
@@ -435,6 +446,8 @@ int32_t rs_load_rom(int32_t h, const uint8_t *ptr, int32_t len)
 	else
 	{
 		if (len != 2048) return RS_E_ARG;
+		delete[] v->rom;                        // R7: a ROM left by an earlier failed start
+		v->rom = nullptr;
 		v->rom = new (std::nothrow) uint8_t[65536];
 		if (!v->rom) return RS_E_NOMEM;
 		memset(v->rom, 0, 65536);
@@ -465,7 +478,7 @@ int32_t rs_play(int32_t h, const rs_event *events, int32_t count)
 	uint32_t last = v->last_time;
 	for (int32_t i = 0; i < count; i++)
 	{
-		if (events[i].time < last) return RS_E_RANGE;
+		if (events[i].time < last || events[i].time > RS_MAX_EVENT_TIME) return RS_E_RANGE;   // R1
 		last = events[i].time;
 	}
 	v->last_time = last;

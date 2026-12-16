@@ -1,4 +1,5 @@
 import './build-voxel-territory-physics.mjs';
+import { painTakes } from '../ui/js/desktop/apps/voxel-territory/wounded-voices.js';
 import { build } from 'esbuild';
 import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -36,6 +37,9 @@ if (music['theme.ogg'].title !== title.request.title ||
     Math.round(music['theme.ogg'].duration_seconds * title.master.sample_rate) !== loopFrames)
     throw Error('Menu track must contain the complete title and its ending');
 const effects = JSON.parse(await fs.readFile(root + 'foley/manifest.json', 'utf8')).files;
+const pain = JSON.parse(await fs.readFile('assets/voxel-territory/pain/manifest.json', 'utf8'));
+if (pain.length !== painTakes || pain.some((clip, i) => clip.file !== (i + 1) + '.ogg'))
+    throw Error('Expected all ten wounded voices in take order');
 const calls = 'start medic supply here help yes no done lost revived thanks win defeat last contact'.split(' ');
 const tracks = {
     radio: ['de', 'en'].flatMap((lang) => calls.map((code) => lang + '-' + code)),
@@ -43,6 +47,7 @@ const tracks = {
         ' ',
     ),
     music: ['theme', 'win', 'defeat'],
+    pain: pain.map(clip => clip.file.slice(0, -4)),
 };
 const durations = {};
 manifest.audio = {};
@@ -60,14 +65,15 @@ for (const [area, names] of Object.entries(tracks)) {
         const path = area + '/' + file;
         const bytes = await fs.readFile(root + path),
             sha256 = digest(bytes);
-        if (bytes.toString('ascii', 0, 4) !== 'OggS' || !bytes.includes(Buffer.from('vorbis')))
-            throw Error('Invalid Vorbis file ' + path);
+        const header = area === 'pain' ? 'OpusHead' : 'vorbis';
+        if (bytes.toString('ascii', 0, 4) !== 'OggS' || !bytes.includes(Buffer.from(header)))
+            throw Error('Invalid Ogg file ' + path);
         const info =
             area === 'radio'
                 ? radio.find((r) => r.file === root + path)
                 : area === 'foley'
                   ? effects.find((r) => r.id + '.ogg' === file)
-                  : music[file];
+                  : area === 'pain' ? pain.find(r => r.file === file) : music[file];
         if (info?.sha256 !== sha256) throw Error('Source manifest mismatch: ' + path);
         if (area === 'radio') durations[file.slice(0, -4)] = info.duration_seconds;
         manifest.audio[path] = { bytes: bytes.length, sha256 };

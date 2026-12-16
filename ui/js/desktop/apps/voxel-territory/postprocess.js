@@ -120,6 +120,7 @@ const grade =
     `
  vec3 pyramid(vec2 uv,float lod){ return textureLod(col,uv,lod).rgb;}
  uniform float wet,wind,quay,tide;
+ uniform sampler2D coverMap;
  float puddle(vec2 p){
     vec2 i=floor(p),f=fract(p);
     f=f*f*(3.-2.*f);
@@ -145,9 +146,20 @@ const grade =
     vec3 surface=eye+toWorld*p;
     bool water=surface.z>=quay&&abs(surface.y-tide)<.035;
     float plane=min(abs(surface.y-.006),abs(surface.y-${roofFinish.toFixed(3)}));
-    if((!water&&(plane>.019||wet==0.))||ray.y>-.044)return base;
+    bool crater=surface.y<-.012&&surface.y>=-.28;
+    if((!water&&((plane>.019&&!crater)||wet==0.))||ray.y>-.044)return base;
+    float packedGround=floor(texture(coverMap,surface.xz/vec2(120.,80.)+.5).a*255.+.5);
+    if(!water && floor(packedGround*.25)*.4>surface.y+.24)return base;
+    float soil=surface.y<.021?mod(packedGround,4.):0.;
     vec2 tile=floor(surface.xz*15.)/15.;
     float pool=.6*puddle(tile*.57)+.27*puddle(tile*1.72)+.13*hash(tile*15.);
+    if(!water&&(soil>0.||crater)){
+        bool clay=soil==1.||crater;
+        float film=wet*(.45+.35*pool+.2*hash(tile*15.));
+        float grazing=pow(1.-min(1.,-ray.y),2.);
+        vec3 tint=clay?vec3(.59,.57,.62):vec3(.72,.76,.71);
+        return base*mix(vec3(1.),tint,film)+vec3(.046,.041,.035)*film*grazing*(clay?1.:.38);
+    }
     float coat=water?1.:wet*smoothstep(.53-.285*wet,.68-.1*wet,pool);
     if(coat<.014)return base;
     base*=1.-.23*coat;
@@ -297,6 +309,7 @@ export function lens(renderer) {
         night: { value: 0 },
         haze: { value: new T.Color() },
         humidity: { value: 0 },
+        coverMap: { value: null },
         wet: { value: 0 },
         quay: { value: 1000 },
         tide: { value: 0 },

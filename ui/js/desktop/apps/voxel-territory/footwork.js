@@ -16,12 +16,11 @@ const joint = new T.Vector3(),
 // Solve in pelvis space. The bend plane passes through the ankle and a
 // forward, slightly outward knee pole. Undo both joints at the boot so a
 // planted sole retains its own world heading, even in a turn.
-function solve({ sign, thigh, leg, boot, foot: f }, m, height, sway, depth) {
-    thigh.position.set(sign * 0.111 + sway, height, depth);
+export function plantLeg({ sign, thigh, leg }, f, outward, lift) {
     along.set(f.rx, f.ry, f.rz).sub(thigh.position);
     const d = clamp(along.length(), 0.075, reachLimit);
     along.normalize();
-    normal.set(sign * (0.13 + 0.25 * m.crouch + 1.5 * m.prone), -0.15 * m.prone, -1);
+    normal.set(sign * outward, lift, -1);
     axis.crossVectors(along, normal).normalize();
     normal.crossVectors(axis, along).normalize();
     const span = (0.4 ** 2 - shin ** 2 + d * d) / (2 * d);
@@ -32,7 +31,10 @@ function solve({ sign, thigh, leg, boot, foot: f }, m, height, sway, depth) {
     normal.crossVectors(axis, knee);
     thigh.quaternion.setFromRotationMatrix(basis.makeBasis(axis, knee, normal));
     leg.rotation.set(-Math.acos(clamp((d * d - 0.4 ** 2 - shin ** 2) / (2 * 0.4 * shin), -1, 1)), 0, 0);
-    boot.quaternion.multiplyQuaternions(thigh.quaternion, leg.quaternion).invert().multiply(f.sole);
+}
+
+export function orientBoot({ thigh, leg, boot }, sole) {
+    boot.quaternion.multiplyQuaternions(thigh.quaternion, leg.quaternion).invert().multiply(sole);
     boot.position.set(0, -0.079, 0).applyQuaternion(boot.quaternion);
     boot.position.y -= shin;
 }
@@ -184,5 +186,9 @@ export function footwork(rig, m, floor) {
     m.hip = height;
     m.sway = sway;
     m.depth = depth;
-    for (const limb of limbs) solve(limb, m, height, sway, depth);
+    for (const limb of limbs) {
+        limb.thigh.position.set(limb.sign * 0.111 + sway, height, depth);
+        plantLeg(limb, limb.foot, 0.13 + 0.25 * m.crouch + 1.5 * m.prone, -0.15 * m.prone);
+        orientBoot(limb, limb.foot.sole);
+    }
 }

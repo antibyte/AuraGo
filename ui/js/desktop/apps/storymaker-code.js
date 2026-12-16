@@ -184,9 +184,11 @@
         const { el, icon } = S;
         const t = inst.t;
         const files = new Map();       // key -> {key, label, kind, sceneId, text, base, etag, loaded, loading, isNew, errors}
+        const fileButtons = new Map(); // key -> button, kept across repaints while the file set is unchanged
         let current = 'story';
         let editor = null;
         let busy = false;
+        let savingFile = null;
         let staleMarks = false;
         let disposed = false;
         let editRevision = 0;
@@ -218,33 +220,80 @@
             return S.model.scenesOf(inst.story).filter(scene => scene && scene.kind === 'code').map(scene => scene.id);
         }
 
+        // Whether a code file's bundle failed or carried errors, for the nav dot and the button name.
+        function fileFailed(file) {
+            const status = file.sceneId ? (inst.codeStatus || []).find(item => item.scene_id === file.sceneId) : null;
+            return !!file.errors.length || !!(status && status.ok === false);
+        }
+
+        // The accessible name of a file button: the file name plus its unsaved, failed or saved state.
+        function fileButtonLabel(file, dirty, failed) {
+            const states = [];
+            if (dirty) states.push(t('storymaker.code.unsaved'));
+            if (failed) states.push(t('storymaker.code.bundle_failed'));
+            if (!states.length) states.push(t('storymaker.code.saved'));
+            return file.label + ', ' + states.join(', ');
+        }
+
+        // Update one file button in place so focus survives state repaints (no element is replaced).
+        function paintFileButton(button, file, failed) {
+            const dirty = isDirty(file);
+            const currentFile = file.key === current;
+            button.dataset.current = String(currentFile);
+            button.dataset.failed = String(!!failed);
+            button.dataset.dirty = String(dirty);
+            if (currentFile) button.setAttribute('aria-current', 'true');
+            else button.removeAttribute('aria-current');
+            button.setAttribute('aria-label', fileButtonLabel(file, dirty, failed));
+            S.clear(button);
+            button.appendChild(icon(file.kind === 'story' ? 'film' : 'code'));
+            button.appendChild(el('span', { class: 'stm-code-file-name', text: file.label }));
+            if (dirty) button.appendChild(el('span', { class: 'stm-dot', title: t('storymaker.code.unsaved') }));
+            if (failed) button.appendChild(el('span', { class: 'stm-dot stm-dot-bad', title: t('storymaker.code.bundle_failed') }));
+        }
+
+        // Keep the same button elements while the file set is unchanged; rebuild only on a new scene and put focus back by key.
         function paintFiles() {
-            S.clear(fileList);
             const keys = ['story'].concat(codeSceneIds().map(id => 'scene:' + id));
+            const sameKeys = keys.length === fileButtons.size && keys.every(key => fileButtons.has(key));
+            if (sameKeys) {
+                keys.forEach(key => {
+                    const file = fileFor(key);
+                    paintFileButton(fileButtons.get(key), file, fileFailed(file));
+                });
+                return;
+            }
+            const active = document.activeElement;
+            const focusedKey = active && active.dataset && active.dataset.stm === 'code-file-btn' ? active.dataset.key : null;
+            S.clear(fileList);
+            fileButtons.clear();
             keys.forEach(key => {
                 const file = fileFor(key);
-                const status = file.sceneId ? (inst.codeStatus || []).find(item => item.scene_id === file.sceneId) : null;
-                const failed = !!file.errors.length || (status && status.ok === false);
-                fileList.appendChild(el('li', {}, el('button', {
-                    type: 'button', class: 'stm-code-file-btn', dataset: { stm: 'code-file-btn', key, current: String(key === current), failed: String(!!failed), dirty: String(isDirty(file)) },
-                    ariaCurrent: key === current ? 'true' : null,
-                    onClick: () => show(key)
-                }, icon(file.kind === 'story' ? 'film' : 'code'), el('span', { class: 'stm-code-file-name', text: file.label }), isDirty(file) ? el('span', { class: 'stm-dot', title: t('storymaker.code.unsaved') }) : null, failed ? el('span', { class: 'stm-dot stm-dot-bad', title: t('storymaker.code.bundle_failed') }) : null)));
+                const button = el('button', { type: 'button', class: 'stm-code-file-btn', dataset: { stm: 'code-file-btn', key }, onClick: () => show(key) });
+                paintFileButton(button, file, fileFailed(file));
+                fileButtons.set(key, button);
+                fileList.appendChild(el('li', {}, button));
             });
+            if (focusedKey) {
+                const target = fileButtons.get(focusedKey) || fileButtons.get(current) || fileList.querySelector('[data-stm="code-file-btn"]');
+                if (target) target.focus();
+            }
         }
 
         function paintState() {
             const file = fileFor(current);
             fileLabel.textContent = file.label;
             const dirty = isDirty(file);
+            const saving = savingFile === file;
             let text = '';
             if (file.loading) text = t('storymaker.loading');
+            else if (saving) text = t('storymaker.save_saving');
             else if (staleMarks) text = t('storymaker.code.stale');
             else if (dirty) text = t('storymaker.code.unsaved');
             else if (file.isNew) text = t('storymaker.code.new_file');
             else if (file.loaded) text = t('storymaker.code.saved');
             stateLabel.textContent = text;
-            stateLabel.dataset.state = file.loading ? 'loading' : dirty ? 'dirty' : 'saved';
+            stateLabel.dataset.state = file.loading ? 'loading' : saving ? 'saving' : dirty ? 'dirty' : 'saved';
             saveButton.disabled = inst.readonly || busy || !file.loaded || (!dirty && !file.isNew);
             reloadButton.disabled = busy || file.loading;
             if (editor) editor.setReadOnly(inst.readonly || file.loading);
@@ -397,8 +446,13 @@
             paintProblems();
         }
 
+        // Reloading drops the draft: ask first when the current file has unsaved changes.
         async function reloadFile() {
             const file = fileFor(current);
+            if (isDirty(file)) {
+                const discard = await inst.confirm(t('storymaker.code.reload_title'), t('storymaker.code.reload_text'));
+                if (!discard || disposed) return;
+            }
             file.loaded = false;
             file.errors = [];
             await show(file.key);
@@ -408,6 +462,7 @@
             const file = fileFor(current);
             if (busy || inst.readonly || !file.loaded) return false;
             busy = true;
+            savingFile = file;
             paintState();
             const sent = file.text;
             let saved = false;
@@ -441,6 +496,7 @@
                 inst.notify(S.errors.describe(t, err), 'error');
             } finally {
                 busy = false;
+                savingFile = null;
                 paintState();
                 paintProblems();
             }

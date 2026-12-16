@@ -54,7 +54,7 @@ fn filteredLight(uv:vec2f,dist:f32)->vec3f{
     let dist=distance(p,f.eye.xyz);
     let direct=textureLoad(base,pixel,0);
     var rgb=direct.rgb;
-    if(z>=1.){
+    if(z<=0.){
         rgb=atmosphere(dir)+direct.rgb;
     }else{
         if(f.counts.y>=2. && dist<80.){rgb+=filteredLight(uv,dist);}

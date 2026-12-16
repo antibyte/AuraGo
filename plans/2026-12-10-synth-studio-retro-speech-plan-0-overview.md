@@ -51,16 +51,16 @@ Binding for plans 1–6. Wins over the spec where more specific.
 
 | Id | Decision |
 |---|---|
-| D1 | **AL2 ROM is bundled.**<ul><li>Bytes: the first 2048 bytes of the C array in GmEsoft/SP0256_CTS256A-AL2 at `7d10f77af79be549429b3371b9945b91bc1d5b49`, file `SP0256/sp0256_al2.cpp`, offset 0, not bit-reversed.</li><li>Checks: SHA-1 `e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc`, SHA-256 `98c280fd082169c54081e503dfe7d7d9a6fd46d4ffcc973e199ea0e1d9bc1ac9`.</li><li>The content script downloads that file pinned by SHA-256 `fe47ade0dda380b983e4c37334c0b6d00475f2adaaf0ef9ba87ad62663e23959` (12,419 bytes). It converts it with the probe's rule (`scripts\al2-from-carray.mjs`: parse the `mask[` array, take the hex bytes).</li><li>Only the ROM bytes ship. No GmEsoft code is shipped or compiled.</li><li>The notice says "© Microchip Technology Inc." and quotes Microchip's permission: "non-exclusive worldwide right to distribute this ROM as long as I acknowledge this copyright."</li></ul> |
+| D1 | **AL2 ROM is bundled.**<ul><li>Bytes: the first 2048 bytes of the C array in GmEsoft/SP0256_CTS256A-AL2 at `7d10f77af79be549429b3371b9945b91bc1d5b49`, file `SP0256/sp0256_al2.cpp`, offset 0, not bit-reversed.</li><li>Checks: SHA-1 `e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc`, SHA-256 `98c280fd082169c54081e503dfe7d7d9a6fd46d4ffcc973e199ea0e1d9bc1ac9`.</li><li>The content script downloads that file pinned by SHA-256 `fe47ade0dda380b983e4c37334c0b6d00475f2adaaf0ef9ba87ad62663e23959` (12,419 bytes). It converts it with the probe's rule (`scripts\al2-from-carray.mjs`: parse the `mask[` array, take the hex bytes).</li><li>Only the ROM bytes ship. No GmEsoft code is shipped or compiled.</li><li>The notice says that Microchip Technology Inc. holds the copyright and quotes the email of 9 August 2007 in which Microchip's legal department told Joe Zbiciak: "Yes, you may distribute the ROM data specified below so long as you acknowledge Microchip's ownership of the algorithms." The email is addressed to him alone (amended 2026-12-15). The owner decided on 2026-12-16, knowing this, to keep both ROMs.</li></ul> |
 | D2 | **sc01 pitch** uses probe options 1 and 2:<ul><li>a phase accumulator decides the pitch period reset;</li><li>the filter commit and the noise gate read a shadow counter that runs at the native period.</li></ul>This supersedes the sc01 bullet in spec 3.1. |
 | D3 | **al2 and ti99 pitch paths:**<ul><li>al2: fractional impulse (option 2), deferred coefficients (trap 1) and a shadow `rpt` counter;</li><li>ti99: fractional pitch accumulator plus fractional chirp read (option 2).</li></ul>These paths are always active while F0 ≠ 0. The probe's OPTION event kind is removed. |
-| D4 | **Onset latency.**<ul><li>ti99 resets the chip at each utterance start, so its latency is constant.</li><li>Every chip gets a measured, constant lead time (plan 1).</li><li>The score places syllables so the sound lands on the note. Renders begin `lead` samples early and that head is trimmed, so a note at tick 0 works.</li><li>Test: vowel onset within ±5 ms of the note time on every chip.</li><li>Live notes accept the lead as latency. Section 1.2 P16 removes even that.</li></ul> |
+| D4 | **Onset latency.**<ul><li>ti99 resets the chip at each utterance start, so its latency is constant.</li><li>Every chip gets a measured, constant lead time (plan 1). (amended 2026-12-15) sc01's lead is the midpoint of its measured range over f0 (1673..1897 samples, lead 1785), because its onset moves with the glottal pulse grid. The ±5 ms rule is unchanged; the measured worst error at clock 0 is 112 samples on the semitone grid and 116 on a quarter-semitone grid.</li><li>The score places syllables so the sound lands on the note. Renders begin `lead` samples early and that head is trimmed, so a note at tick 0 works.</li><li>Test: vowel onset within ±5 ms of the note time on every chip.</li><li>Live notes accept the lead as latency. Section 1.2 P16 removes even that.</li></ul> |
 | D5 | **Pitch ranges, with octave folding outside them:** ti99 40–800 Hz, sc01 50–800 Hz, al2 40–1000 Hz. |
 | D6 | **Level compensation.**<ul><li>Plan 1 measures a gain table per chip over f0, on a sustained vowel at half-octave steps from 40 to 1000 Hz.</li><li>It is committed as data in `synth-studio-speech-chips.js`.</li><li>The score applies it through GAIN events, so a sustained vowel stays within ±3 dB of its 110 Hz level.</li></ul> |
 | D7 | **Goldens.** No MAME binary exists, so this build's render hashes are pinned as goldens. Native-pitch behaviour is tested by measurement, using the probe 9.2 values. |
 | D8 | **Build.**<ul><li>C++20, one wasm holding all three cores.</li><li>The only import is `env.emscripten_notify_memory_growth`; the loader supplies a no-op, so there is no WASI shim.</li><li>Memory: 2 MiB initial, 64 MiB maximum, 256 KiB stack.</li><li>`rs_get` stays, for tests. `rs_render_native` is dropped.</li><li>The 40-byte LE `rs_event` layout is kept.</li></ul> |
 | D9 | **CMUdict.**<ul><li>Format: "CMUD v1", shipped as `ui/js/vendor/speech/cmudict.bin`. The file is gzip inside; `.gz` is not an allowed web-asset extension.</li><li>Loading: decompress with `DecompressionStream('gzip')`, then look words up through a sparse index (every 32nd word).</li><li>`--check` compares the SHA-256 of the decompressed payload.</li></ul> |
-| D10 | **German.**<ul><li>The probe's `de-g2p.mjs` with patches P1–P11 and the prefix split, shipped as `de-rules.json`.</li><li>Exactly one primary stress per word; the other long vowels get stress 2.</li><li>`RX0` is the syllabic ɐ; `RX` with no digit after a vowel is the glide.</li><li>Plan 2 pins and reads Epitran `rules.py` at the pinned commit, for verification only; it is not shipped. The licence file is `LICENSE.txt`.</li></ul> |
+| D10 | **German.**<ul><li>The probe's `de-g2p.mjs` with patches P1–P11 and the prefix split, shipped as `de-rules.json`.</li><li>(amended 2026-12-16) More rule patches P12–P21 (final z is ts, no schwa for every be-/ge-, schwa before -n/-l/-m after more consonants, unstressed -er, ch-/tsch-/dsch-/ck/tz/gn), a suffix split like the prefix split (-heit, -keit, -schaft, -lich, -ling, -nis, -sam, -bar, -los, -tum, -lein, -chen with fixed phones), stressed endings (-tion, -ität, -ier take the primary stress, long vowels before them get 0), and a word list of at most 110 common words (amended 2026-12-16: chs before a vowel keeps a voiceless s, patch P5a; nächste and höchste use the ich sound through the word list) with fixed phones (`"words"` in `de-patches.json`, shipped in `de-rules.json`, looked up first). The prefix split only splits before a possible German onset.</li><li>Exactly one primary stress per word; the other long vowels get stress 2.</li><li>`RX0` is the syllabic ɐ; `RX` with no digit after a vowel is the glide.</li><li>Plan 2 pins and reads Epitran `rules.py` at the pinned commit, for verification only; it is not shipped. The licence file is `LICENSE.txt`.</li></ul> |
 | D11 | **NRL:** the probe's `nrl.mjs` port, with Wasser's left-context bug fixed (the default, `wasserBug: false`). |
 | D12 | **i18n.**<ul><li>The Go i18n guards do not check `synthStudio.*`; `scripts/test-synth-studio-registration.mjs` is the parity guard.</li><li>Plan 6 adds an i18n audit for `rs_*` keys, like SID plan 6 Task 9.</li><li>"Alt+1–8" becomes "Alt+1–9" in all 16 language files.</li></ul> |
 | D13 | No per-instrument icon. Speech tracks show the label "Retro Speech · <chip>". The spec's "own icon" is dropped. |
@@ -75,7 +75,7 @@ Binding for plans 1–6. Wins over the spec where more specific.
 | P2 | **Two Workers, both started lazily and stopped after 30 s idle:**<ul><li>`renderer()` for clips and Speak;</li><li>`liveRenderer()` for live notes.</li></ul>This supersedes spec 3.4's "one Worker serves all windows". | A 3-minute sc01 clip renders for about 1.4 s per voice. Live notes must not wait behind it. |
 | P3 | **Fresh chip handles for every request,** at most 4 voices per request, destroyed afterwards. This replaces spec 3.4's "pool of up to 4 handles per chip". | `rs_set_clock` and event times only move forward. A fresh handle is the only deterministic reset. |
 | P4 | **Timeline convention.**<ul><li>A request carries `trim = lead(chip, clock)`.</li><li>The Worker renders `trim + frames` samples and drops the first `trim`.</li><li>The score writes each event at `target output time + trim − latency(event)`; section 4g defines `latency`.</li></ul>This is D4's "start at −maxLead", per request; one request is always one chip. | Lets a note at tick 0 sound at sample 0. |
-| P5 | **Utterance-start phase reset, on every chip,** so the lead is constant:<ul><li>al2: a phone latched while the chip is halted, or any cut phone (P6), first resets the sequencer and the impulse phase;</li><li>sc01: the first PHONE after `rs_create` or after a STOP has finished resets the pitch accumulator, the shadow counter and the pitch counter to 0;</li><li>ti99: the first FRAME after idle or after a STOP resets the chip, then sends Speak External (D4).</li></ul> | The probe's spread came from free-running pitch counters (up to one period). Without the reset, ±5 ms is impossible at 50 Hz. |
+| P5 | **Utterance-start phase reset, on every chip,** so the lead is constant:<ul><li>al2: a phone latched while the chip is halted, or any cut phone (P6), first resets the sequencer and the impulse phase;</li><li>sc01: the first PHONE after `rs_create` or after a STOP has finished resets the pitch accumulator, the shadow counter and the pitch counter to 0. (amended 2026-12-15) The reset also settles the interpolated formants on the STOP phone's targets, and the glottal pulse starts at the first voiced filter commit;</li><li>ti99: the first FRAME after idle or after a STOP resets the chip, then sends Speak External (D4).</li></ul> | The probe's spread came from free-running pitch counters (up to one period). Without the reset, ±5 ms is impossible at 50 Hz. (amended 2026-12-15) The commit cadence depends on F1, so a first phone within about 50 ms of the start came about 500 samples late without the formant settle. |
 | P6 | **AL2 cut flag:** `RS_EV_PHONE` on al2 with `p[0] & RS_PHONE_CUT` resets the sequencer at the event time and latches the phone at once (the chip's reset pin, then ALD). Without the flag, the phone is queued (probe behaviour). | Queued allophones quantise note timing to whole allophones (50–250 ms). The cut lets plan 3 end a held vowel at the right sample. The layout is unchanged. |
 | P7 | `RS_EV_OPTION` is removed (D3). F0 = 0 means MAME's native behaviour, including sc01 inflection. F0 ≠ 0 means the D2/D3 paths. | D3 |
 | P8 | `rs_render_native` is removed. `rs_get` keeps all 7 keys, including `RS_GET_NATIVE_PERIOD` for tests. | D8 |
@@ -259,6 +259,7 @@ extern "C" {
 #define RS_ENGINE_VERSION  1        /* rs_version(): bump when a core, the host logic or the resampler changes output */
 #define RS_OUT_RATE        44100
 #define RS_MAX_HANDLES     64
+#define RS_MAX_EVENT_TIME  8820000u /* 200 s * 44100 (amended 2026-12-15): the longest event time; the Worker renders at most 180 s */
 
 /* chip ids for rs_create */
 #define RS_CHIP_TI99  1             /* CD2501E (TMS5200 tables), 640 kHz, 8 kHz native */
@@ -270,7 +271,8 @@ extern "C" {
 #define RS_E_ARG     -1
 #define RS_E_STATE   -2
 #define RS_E_RANGE   -3
-#define RS_E_NOMEM   -4
+#define RS_E_NOMEM   -4              /* handle, core and ROM allocation (rs_create, rs_load_rom, rs_set_clock). Running out of memory in
+                                 the event queues aborts the module instead (a trap); the Worker reports that as code 21. (amended 2026-12-15) */
 
 /* event kinds */
 #define RS_EV_PHONE       1   /* code = phone 0..63.
@@ -281,8 +283,12 @@ extern "C" {
 #define RS_EV_FRAME       3   /* ti99: p[0] energy idx 0..15, p[1] repeat 0/1, p[2] pitch idx 0..63, p[3..12] k1..k10 idx, p[13] 0 */
 #define RS_EV_F0          4   /* value = target f0 in Hz; 0 = native pitch (MAME behaviour) */
 #define RS_EV_GAIN        5   /* value = linear output gain from this output sample on */
-#define RS_EV_STOP        6   /* ti99: stop frame (energy 15) ends the utterance; sc01: STOP phone 0x3F once A/R is high; al2: no-op */
-#define RS_EV_INFLECTION  7   /* sc01: code = 2-bit inflection (used only while f0 is native) */
+#define RS_EV_STOP        6   /* ti99: stop frame (energy 15) ends the utterance; sc01: STOP phone 0x3F once A/R is high; al2: no-op.
+                                 sc01 (amended 2026-12-15): a later RS_EV_PHONE at its time drops every phone still waiting, a waiting
+                                 STOP included, so the utterance then goes on without the P5 reset. A caller that wants a new
+                                 utterance must leave time for the STOP to play before the next RS_EV_PHONE. */
+#define RS_EV_INFLECTION  7   /* sc01: code = 2-bit inflection. Used only while f0 is native: the chip pins stay at 0 while an f0 override
+                                 is set, and the requested value is applied again when f0 returns to 0 (amended 2026-12-15) */
 
 #define RS_PHONE_CUT      1   /* p[0] flag of RS_EV_PHONE on al2 */
 
@@ -492,7 +498,7 @@ The `phoneCount` field of the header is the P value from the probe (235). The he
 | `ONSETS_EN`, `ONSETS_DE_EXTRA`, `makeOnsets(...lists)` | From the probe's `syllables.mjs` |
 | `syllabify(phones, onsets)` | `[{ onset, nucleus, coda, stress }]`, using maximal onset |
 | `enNumber(digits, { year })`, `deNumber(digits)`, `isEnYear(n)`, `isDeYear(n)` | From the probe's `numbers.mjs`. Range 0–999,999,999. A leading zero or more than 9 digits is read digit by digit. English year form: 1100–1999 and 2010–2099. German year form: 1100–1999 |
-| `LETTERS_EN`, `LETTERS_DE` | Letter-name phones, for spelling out (spec 4.2.4) |
+| `LETTERS_EN`, `LETTERS_DE` | Letter-name phones, for spelling out (spec 4.2.4; amended 2026-12-16: German words in capitals are spelled only without a vowel letter or from the abbreviation list) |
 | `tokenize(text)` | `[{ kind: 'word' \| 'phones' \| 'number' \| 'mark' \| 'join' \| 'melisma' \| 'break', text, start, end }]`. `start`/`end` are character offsets |
 | `parse(text, lang, res)` | `res = { dict: dict\|null, german: g2p\|null }`. Returns `{ lang, units, syllables }` (below) |
 
@@ -507,7 +513,7 @@ syllables: [{ unit, onset: string[], nucleus: string, coda: string[], stress: 0|
 - `nucleus` is one vowel symbol without a digit. Diphthongs (AY AW OY EY OW) stay one symbol.
 - Units with an error are left out of `syllables`.
 - An empty text, or a text whose units all have errors, gives `syllables = [AA, stress 1]` ("ah").
-- `_` joins words into one sung unit. `-` overrides the automatic split. `~` adds a melisma entry. Phrase marks set `mark` on the last syllable before them.
+- `_` joins words into one sung unit. `-` overrides the automatic split. `~` adds a melisma entry. Phrase marks set `mark` on the last syllable before them. (amended 2026-12-16) A line break ends a phrase: `,` on the last syllable before it unless that syllable has a mark; several line breaks count once; none at the start or end of the text; CRLF is LF; a line break also ends `_` and `-`. `mark` stays within `,` `.` `!` `?`. Spelling: a single capital is spelled, except English `A` before a word on the same line (the article); 2-4 capitals are spelled when they have no dictionary entry (English) or no vowel letter / are on the abbreviation list ABC, ADAC, AEG, AOK, ARD, CDU, CSU, EDV, EM, EU, ICE, KI, LED, ORF, SOS, UKW, USA (German).
 - German uses `german`. When `german` is null, German text goes through the English path.
 - English uses `dict`, then NRL. When `dict` is null, NRL is used.
 
@@ -1061,8 +1067,11 @@ The build fills in `bytes`, `sha256`, `sourceTreeSha256` and the two flag arrays
 ```
 { "schema": 1, "engineVersion": 1,
   "leadSamples": { "ti99": n, "sc01": n, "al2": n }, "leadSpreadSamples": { "ti99": n, "sc01": n, "al2": n },
-  "lagSamples": { "sc01": n },
-  "leadByClock": { "ti99": { "-12": n, "12": n }, "sc01": { "-12": n, "12": n }, "al2": { "-12": n, "12": n } },
+  "lagSamples": { "sc01": n }, "lagSpreadSamples": { "sc01": n },
+  "leadByClock": { "ti99": { "-12": n, …, "12": n }, "sc01": { "-12": n, …, "12": n }, "al2": { "-12": n, …, "12": n } },
+  "leadErrorSamples": { "ti99": n, "sc01": n, "al2": n },
+  "leadErrorByClockSamples": { "sc01": { "-12": n, …, "12": n } },
+  "leadRestSamples": { "o": [12 numbers], "eh1": [12 numbers] },
   "gain": { "f0": [40, 56.5685, 80, 113.137, 160, 226.274, 320, 452.548, 640, 905.097, 1000],
             "ti99": [dB x11], "sc01": [dB x11], "al2": [dB x11] },
   "durMs": { "al2": [64 numbers], "sc01": [64 numbers] },
@@ -1070,13 +1079,14 @@ The build fills in `bytes`, `sha256`, `sourceTreeSha256` and the two flag arrays
   "vowel": { "al2": <code of AA>, "sc01": <code of AH1>, "ti99": [energy, 0, pitchIdx, k1..k10] } }
 ```
 
-`leadByClock` holds one lead per chip for each clock step from −12 to 12, keyed by the step as a string (the schema shows the two end points). Plan 1 measures every step. Plan 3 uses it only in its clock test (P29).
+`leadByClock` holds one lead per chip for each clock step from −12 to 12, keyed by the step as a string (the schema shows the two end points). Plan 1 measures every step. Plan 3 uses it only in its clock test (P29). (amended 2026-12-15) The file holds all 25 steps. The new keys are: `leadErrorSamples`, the largest distance of a chip's leads from its lead (for sc01, over the event-time and rest leads too); `leadErrorByClockSamples`, the sc01 distance from each clock's midpoint; `leadRestSamples`, the sc01 leads after a rest, for the first phones `o` and `eh1`, ordered f0 55/110/440 Hz by rest 60/100/200/400 ms; and `lagSpreadSamples`, the sc01 lag's range over f0. Plan 3 may ignore them.
 
 **Measurement definitions:**
 - **Lead:**
   - Render a vowel-only utterance with F0 at 55, 110 and 440 Hz, at 8 event times `4410 + k·1379`.
   - Onset = the first output sample whose 2 ms RMS reaches −20 dB of the sustained RMS (200–700 ms after the event).
   - `lead` = round(median(onset − event time)); `spread` = max − min.
+  - (amended 2026-12-15) sc01: `lead` = the midpoint of the range of leads over 47 semitones from 55 to 784 Hz (440 · 2^(n/12), n = −36..10), at event time 0 and at the 8 event times; `spread` = max − min over the same leads.
 - **sc01 lag:** the same measure for a vowel written while PA0 plays inside a running utterance.
 - **Gain:** dB = L(110 Hz) − L(f), where L is the RMS level in dBFS of the sustained vowel from 200 to 700 ms, at clock 0.
 - **durMs:** busy time per allophone at native pitch and clock 0, from `RS_GET_BUSY_SAMPLES`.
@@ -1086,22 +1096,26 @@ The build fills in `bytes`, `sha256`, `sourceTreeSha256` and the two flag arrays
 - The SHA-256 is over the Float32 LE bytes of `rs_render`.
 - `node scripts/test-synth-studio-speech.mjs --pin-goldens` rewrites the file; it is used only by plan 1, or when `RS_ENGINE_VERSION` is bumped.
 
-**`ui/js/vendor/speech/roms/NOTICE.txt`** (plan 1, exact text):
+**`ui/js/vendor/speech/roms/NOTICE.txt`** (plan 1, exact text, amended 2026-12-15):
 
 ```
 ROM images for Synth Studio Retro Speech
 
 sp0256a-al2.bin (2048 bytes, SHA-1 e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc)
-  SP0256-AL2 ROM image (c) Microchip Technology Inc.
-  Distributed under Microchip's permission, which grants a "non-exclusive worldwide right to
-  distribute this ROM as long as I acknowledge this copyright."
+  ROM contents of the General Instrument SP0256-AL2 speech chip. Microchip Technology Inc. holds the
+  copyright and owns the algorithms and data in it.
+  In an email of 9 August 2007 Microchip's legal department told Joe Zbiciak: "Yes, you may distribute
+  the ROM data specified below so long as you acknowledge Microchip's ownership of the algorithms."
+  The email is addressed to him. It does not say that the permission covers other distributors. Included by decision of the AuraGo project owner.
+  The email is quoted at https://k1.spdns.de/Vintage/Sinclair/82/Peripherals/Currah%20uSpeech/Technical%20Information/SP0256-AL2%20ROM%20Image%20COPY.html
   The bytes were taken from the data array in https://github.com/GmEsoft/SP0256_CTS256A-AL2 at
   7d10f77af79be549429b3371b9945b91bc1d5b49 (SP0256/sp0256_al2.cpp, offset 0, not bit-reversed).
   Only the ROM bytes are used. No code from that repository is shipped or compiled.
 
 sc01a.bin (512 bytes, SHA-1 1d6da90b1807a01b5e186ef08476119a862b5e6d)
-  Votrax SC-01A internal ROM, copyright Federal Screw Works (Votrax).
-  Shipped at the AuraGo user's request. The source carries no licence statement for the ROM.
+  ROM contents of the Votrax SC-01-A speech chip. Votrax was a division of Federal Screw Works.
+  Neither the source repository nor the file states a copyright holder or a licence for the ROM
+  contents; the licence status is unknown. Included by decision of the AuraGo project owner.
   Source: https://github.com/badvision/jace at 935697d0ee9d6972be5356be38fbc904bc4a0c6a
   (src/main/resources/jace/data/sc01a.bin).
 ```
@@ -1248,7 +1262,7 @@ ui/js/vendor/speech/roms/*.bin binary
 
   | Section | Must test |
   |---|---|
-  | `p1Engine` | Determinism; goldens; native pitch (al2 108.70 Hz ±0.5%, ti99 index 40 at 98.77 Hz ±0.5%, the sc01 formula); A3 measures 220 Hz ±3% on each chip; al2 "hello" lasts 4999 native samples with and without an override; lead spread ≤ 88 samples; the sc01 fricative level above 312 Hz; ROM sizes and SHA-1; ABI errors (ARG, STATE, RANGE); Worker `renderRequest` and limiter |
+  | `p1Engine` | Determinism; goldens; native pitch (al2 108.70 Hz ±0.5%, ti99 index 40 at 98.77 Hz ±0.5%, the sc01 formula); A3 measures 220 Hz ±3% on each chip; al2 "hello" lasts 4999 native samples with and without an override; lead spread ≤ 88 samples on ti99 and al2, and on sc01 the largest error from the midpoint ≤ 176 · 2^(−clock/12) samples (amended 2026-12-15); the sc01 fricative level above 312 Hz; ROM sizes and SHA-1; ABI errors (ARG, STATE, RANGE); Worker `renderRequest` and limiter |
   | `p2Text` | Dictionary lookup and the NRL fallback; English and German numbers; German rules on the probe's fixed word list; inline phonemes and errors; `-`, `_` and `~`; one primary stress per German word; RX rules |
   | `p3Score` | Every phone maps on every chip; AL2 variant rules on fixed cases; syllable assignment, chords, wrap, legato and shrinking; glide and vibrato curves; D4 (vowel onset ±5 ms of the note at 50, 110, 220, 440, 800 Hz on every chip, through the real engine); D6 (±3 dB); measured data equals `measurements.json` |
   | `p4Arrange` | Model v5 fields, ranges and errors; v4 round trip; `addTrack('audio')` on a v5 project; cache keys change exactly when a render input changes; prune, retain, retry, `too_long`, `empty` |
@@ -1376,7 +1390,7 @@ ui/js/vendor/speech/roms/*.bin binary
 6. Render speed is at least 100× real time.
 
 **Later gate in plan 1 (after the sc01 and ti99 tasks):**
-- The lead spread is ≤ 88 samples (2 ms) on every chip at f0 ∈ {55, 110, 440}.
+- The lead spread is ≤ 88 samples (2 ms) on ti99 and al2 at f0 ∈ {55, 110, 440}. (amended 2026-12-15) For sc01, the largest error from the midpoint is ≤ 176 · 2^(−clock/12) samples, including a first phone at sample 0 and a start after a rest.
 - The lead at clock ±12 matches the scaling rule within ±2 ms.
 
 **No-go:** the plan stops and the controller reports to the user. There is no AL2 fallback in the spec. If only the lead gate fails, the controller decides whether D4's ±5 ms is relaxed for that chip.

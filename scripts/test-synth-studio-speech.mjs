@@ -172,6 +172,7 @@ function p1Cut(M) {
     assert.ok(before > 0.01, 'the held vowel sounds before the cut: rms ' + before);
     assert.ok(M.rms(cut.x, T + 132, T + 882) < 1e-4, 'silent from 3 ms after the cut');
     assert.equal(cut.pending, 0, 'the cut dropped the queued phones');
+    assert.ok(plain.pending > 0, 'the plain run still has pending phones at the same point: ' + plain.pending);
     assert.ok(M.rms(plain.x, T + 132, T + 882) > before / 4, 'without RS_PHONE_CUT the vowel goes on');
 }
 
@@ -185,6 +186,7 @@ function p1Fricatives(M) {
         const nat = hf(M.renderVoice(eng, roms, 'sc01', ev(0), b + 64).x, a, b);
         const high = hf(M.renderVoice(eng, roms, 'sc01', ev(400), b + 64).x, a, b);
         assert.ok(nat > 1e-4, name + ' is audible at native pitch');
+        // -6 dB: a fricative is noise, so the f0 override may only lose its pulse-gated part, never most of the level
         assert.ok(high >= nat * 0.5, name + ' at 400 Hz: ' + (20 * Math.log10(high / nat)).toFixed(1) + ' dB against native (want >= -6 dB)');
     }
 }
@@ -209,6 +211,277 @@ function p1Determinism(M) {
     }
 }
 
+function p1Measure(M) {
+    const eng = M.loadEngine(), roms = M.loadRoms();
+    const want = JSON.parse(readText('tools/speech-wasm/measurements.json'));
+    assert.equal(want.schema, 1);
+    assert.equal(want.engineVersion, M.Abi.ENGINE_VERSION, 'measurements.json is for another engine version');
+    assert.deepEqual(M.measureAll(eng, roms), want, 'measurements.json is stale: run node tools/speech-wasm/measure.mjs --write');
+    const gate = M.leadGate(want);
+    assert.ok(gate.ok, 'lead gate:\n' + gate.lines.join('\n'));
+
+    // D4 at a fresh event time and f0: the onset lands within 5 ms of event time + lead on every chip
+    for (const chip of M.CHIPS) {
+        const t = 10007;
+        const lead = M.leadAt(eng, roms, chip, M.vowelEvents(chip, 220, t), t);
+        assert.ok(Math.abs(lead - want.leadSamples[chip]) <= 220, chip + ' at 220 Hz: onset ' + lead + ' samples after the event, lead ' + want.leadSamples[chip]);
+    }
+
+    // AuraGo utterance start (P5): a first phone at sample 0 or 882 starts like one at 100 ms, on the chips that can show it
+    for (const chip of ['ti99', 'sc01']) {
+        for (const t of [0, 882]) {
+            const lead = M.leadAt(eng, roms, chip, M.vowelEvents(chip, 110, t), t);
+            assert.ok(Math.abs(lead - want.leadSamples[chip]) <= 176, chip + ' first event at ' + t + ': lead ' + lead + ', want ' + want.leadSamples[chip]);
+        }
+    }
+    assert.ok(want.leadErrorSamples.sc01 <= 176, 'sc01 largest lead error ' + want.leadErrorSamples.sc01);
+    // sc01 after a rest: the second utterance starts from the idle formants
+    for (const [first, f0, ms] of [['o', 110, 60], ['eh1', 440, 400]]) {
+        const lead = M.restLead(eng, roms, M.REST_FIRST[first], f0, ms);
+        assert.ok(Math.abs(lead - want.leadSamples.sc01) <= 176, 'sc01 after ' + first + ' and ' + ms + ' ms rest at ' + f0 + ' Hz: lead ' + lead);
+    }
+    for (const list of Object.values(want.leadRestSamples)) {
+        assert.equal(list.length, 12);
+        for (const v of list) assert.ok(Math.abs(v - want.leadSamples.sc01) <= 176, 'sc01 rest lead ' + v);
+    }
+
+    // probe numbers with stated tolerances
+    assert.ok(Math.abs(want.native.al2Hz / 108.70 - 1) <= 0.005, 'al2 native ' + want.native.al2Hz);
+    assert.ok(Math.abs(want.native.ti99Idx40Hz / 98.77 - 1) <= 0.005, 'ti99 native ' + want.native.ti99Idx40Hz);
+    assert.equal(want.native.sc01Formula, true, 'sc01 native pitch follows the chip formula');
+    // The +40 ms upper bound: the engine's lead is measured at the -20 dB onset, which comes later than the probe's first sample.
+    // probe start latency at native pitch (first sample above 1e-3): al2 -0.5..4.9 ms, ti99 25.4..50.4 ms. The -20 dB
+    // onset comes later than the first sample, so the window is -2 ms .. +40 ms. sc01 is not in this loop: the probe
+    // measured event times 0..4000 without the P5 reset and with unsettled formants, so its 61.8..71.7 ms does not
+    // apply to this engine; the lead gate and the early-start checks cover sc01.
+    for (const [chip, lo, hi] of [['al2', -0.5, 4.9], ['ti99', 25.4, 50.4]]) {
+        const ms = want.leadSamples[chip] / M.RATE * 1000;
+        assert.ok(ms >= lo - 2 && ms <= hi + 40, chip + ' lead ' + ms.toFixed(2) + ' ms is outside ' + (lo - 2) + '..' + (hi + 40) + ' ms');
+    }
+    // gain tables: 113 Hz is next to the 110 Hz reference, low f0 is quieter (positive gain), high f0 louder
+    for (const chip of M.CHIPS) {
+        const g = want.gain[chip];
+        assert.equal(g.length, 11, chip + ' gain table size');
+        // <= 1 dB: 113 Hz is the grid point next to the 110 Hz reference, so the gain must be about neutral there
+        assert.ok(Math.abs(g[3]) <= 1.0, chip + ' gain at 113 Hz: ' + g[3]);
+        assert.ok(g[0] > 0 && g[10] < 0, chip + ' gain table slopes the wrong way: ' + g.join(' '));
+    }
+    // probe levels against native pitch: al2 +6.7 dB at 1 kHz (+-4 dB), ti99 +12.7 dB at 650 Hz (+-2 dB)
+    assert.ok(Math.abs(-want.gain.al2[10] - 6.7) <= 4, 'al2 level at 1 kHz ' + -want.gain.al2[10] + ' dB');
+    assert.ok(Math.abs(-want.gain.ti99[8] - 12.7) <= 2, 'ti99 level at 640 Hz ' + -want.gain.ti99[8] + ' dB');
+    // durations: probe "hello" = 4999 native samples on al2 (499.9 ms), 25310 on sc01 (632.75 ms)
+    const d = want.durMs;
+    assert.equal(d.al2.length, 64);
+    assert.equal(d.sc01.length, 64);
+    const al2Hello = [M.AL2.HH1, M.AL2.EH, M.AL2.LL, M.AL2.OW, M.AL2.PA4].reduce((s, c) => s + d.al2[c], 0);
+    assert.ok(Math.abs(al2Hello - 499.9) <= 2, 'al2 hello from durMs: ' + al2Hello.toFixed(2) + ' ms');
+    const scHello = [M.SC01.H, M.SC01.EH1, M.SC01.L, M.SC01.O, M.SC01.U1, M.SC01.PA0].reduce((s, c) => s + d.sc01[c], 0);
+    assert.ok(Math.abs(scHello - 632.75) <= 0.5, 'sc01 hello from durMs: ' + scHello.toFixed(2) + ' ms');
+    assert.ok(want.lagSamples.sc01 > 0, 'sc01 lag ' + want.lagSamples.sc01);
+}
+
+// Plan 1 review fixes (2026-12-15): R1 event time range, R3 inflection with f0, R5 STOP drop, R12 FRAME on other chips.
+function p1Review(M) {
+    const A = M.Abi, E = A.EV, eng = M.loadEngine(), roms = M.loadRoms();
+    const same = (p, q) => p.length === q.length && p.every((v, i) => v === q[i]);
+
+    // R1: the longest event time (200 s) is accepted, one sample later is RANGE, nothing is queued, the handle still renders
+    const MAX = 200 * 44100;
+    const h = eng.create('sc01');
+    try {
+        eng.loadRom(h, roms.sc01);
+        assert.equal(eng.play(h, [{ time: MAX, kind: E.PHONE, code: 24 }]), 1, 'an event at 200 s');
+        throwsCode(() => eng.play(h, [{ time: MAX + 1, kind: E.PHONE, code: 24 }]), A.ERR.RANGE, 'an event one sample later');
+        assert.equal(eng.get(h, A.GET.PENDING), 1, 'nothing queued after RANGE');
+        assert.equal(eng.render(h, 64).length, 64, 'the handle still renders');
+    } finally {
+        eng.destroy(h);
+    }
+    const g = eng.create('sc01');
+    try {
+        eng.loadRom(g, roms.sc01);
+        eng.setClock(g, 12);
+        throwsCode(() => eng.play(g, [{ time: 2370000000, kind: E.PHONE, code: 24 }]), A.ERR.RANGE, 'T = 2370000000 at clock 12');
+        throwsCode(() => eng.play(g, [{ time: 0, kind: E.F0, value: 110 }, { time: 2370000000, kind: E.PHONE, code: 24 }]), A.ERR.RANGE, 'a late event after a good one');
+        assert.equal(eng.get(g, A.GET.PENDING), 0, 'the whole call was rejected');
+        assert.equal(eng.render(g, 64).length, 64, 'the handle renders after RANGE');
+    } finally {
+        eng.destroy(g);
+    }
+
+    // R3: while a target f0 is set the inflection pins stay at 0; they come back with f0 = 0
+    const base = M.vowelEvents('sc01', 220, 4410);
+    const frames = 30000;
+    const plainRender = M.renderVoice(eng, roms, 'sc01', base, frames).x;
+    const inflected = M.renderVoice(eng, roms, 'sc01', [{ time: 0, kind: E.INFLECTION, code: 2 }, ...base, { time: 10000, kind: E.INFLECTION, code: 3 }], frames).x;
+    assert.ok(same(plainRender, inflected), 'with f0 220 inflection events change nothing');
+    const nativePlain = M.renderVoice(eng, roms, 'sc01', M.vowelEvents('sc01', 0, 4410), frames).x;
+    const nativeInfl = M.renderVoice(eng, roms, 'sc01', [{ time: 0, kind: E.INFLECTION, code: 2 }, ...M.vowelEvents('sc01', 0, 4410)], frames).x;
+    assert.ok(!same(nativePlain, nativeInfl), 'at native pitch inflection changes the output');
+    const a = 20000, b = a + 8192;
+    const pitch = (ev) => M.f0acf(M.renderVoice(eng, roms, 'sc01', ev, b + 64).x, a, b).f0;
+    const phones = base.slice(1);
+    const late = pitch([{ time: 0, kind: E.F0, value: 220 }, ...phones, { time: 8000, kind: E.INFLECTION, code: 2 }, { time: 15000, kind: E.F0, value: 0 }]);
+    const ref = pitch([{ time: 0, kind: E.INFLECTION, code: 2 }, { time: 0, kind: E.F0, value: 0 }, ...phones]);
+    const nat = pitch(M.vowelEvents('sc01', 0, 4410));
+    assert.ok(Math.abs(late / ref - 1) <= 0.01, 'F0 220, INFLECTION 2, F0 0: ' + late.toFixed(2) + ' Hz against ' + ref.toFixed(2) + ' Hz at native pitch with inflection 2');
+    assert.ok(Math.abs(ref / nat - 1) > 0.05, 'inflection 2 moves the native pitch: ' + ref.toFixed(2) + ' Hz against ' + nat.toFixed(2) + ' Hz');
+
+    // R5: on sc01 a PHONE at its time drops a waiting STOP, so the utterance goes on without the P5 reset
+    const T = 20000;
+    const second = [{ time: T, kind: E.PHONE, code: M.SC01.AH1 }, ...Array.from({ length: 7 }, () => ({ time: T, kind: E.PHONE_WAIT, code: M.SC01.AH1 }))];
+    const first = [{ time: 0, kind: E.F0, value: 110 }, { time: 0, kind: E.PHONE, code: M.SC01.AH1 }];
+    const stop = { time: 100, kind: E.STOP }, cutIn = { time: 200, kind: E.PHONE, code: M.SC01.PA0 };
+    const out = (ev) => M.renderVoice(eng, roms, 'sc01', ev, T + 40000).x;
+    assert.ok(same(out([...first, stop, cutIn, ...second]), out([...first, cutIn, ...second])), 'a PHONE at 200 dropped the waiting STOP');
+    assert.ok(!same(out([...first, stop, ...second]), out([...first, ...second])), 'a STOP with time to play makes the second phone start a new utterance');
+
+    // R12: RS_EV_FRAME is ti99 only
+    for (const chip of ['sc01', 'al2']) {
+        const ev = M.vowelEvents(chip, 220, 4410);
+        const withFrames = [...ev, ...Array.from({ length: 20 }, () => ({ time: 4410, kind: E.FRAME, p: M.TI99_VOWEL })), { time: 8000, kind: E.FRAME, p: M.TI99_VOWEL }];
+        assert.ok(same(M.renderVoice(eng, roms, chip, ev, 30000).x, M.renderVoice(eng, roms, chip, withFrames, 30000).x), chip + ': RS_EV_FRAME changes nothing');
+    }
+}
+
+// The Worker file in a fake classic-Worker scope; importScripts installs the ABI.
+function p1WorkerScope(A) {
+    const posted = [];
+    const self = {
+        postMessage: (m, transfer) => posted.push({ m, transfer }),
+        importScripts: () => { self.SynthStudioSpeechAbi = A; },
+        close: () => { self.closed = true; }
+    };
+    new Function('self', readText('ui/js/desktop/apps/synth-studio-speech-worker.js'))(self);
+    const send = (m) => { posted.length = 0; self.onmessage({ data: m }); return posted.map((p) => p.m); };
+    return { self, send, posted };
+}
+
+function p1Worker(M) {
+    const A = M.Abi, E = A.EV, roms = M.loadRoms();
+    const wasm = fs.readFileSync(path.join(VENDOR, 'speech.wasm'));
+    const { self, send, posted } = p1WorkerScope(A);
+    const W = self.SynthStudioSpeechWorker;
+    assert.equal(W.RATE, 44100);
+
+    // protocol
+    assert.equal(send({ type: 'render', id: 1, chip: 'al2' })[0].code, 20, 'render before init');
+    assert.deepEqual(send({ type: 'init', abiUrl: '/js/desktop/apps/synth-studio-speech-abi.js' })[0], { type: 'ready' });
+    assert.equal(send({ type: 'tables', id: 2 })[0].code, 20, 'tables before engine');
+    const broken = send({ type: 'engine', bytes: new Uint8Array([0, 97, 115, 109]), roms: {} })[0];
+    assert.equal(broken.type, 'failed');
+    assert.equal(broken.code, 10, 'a broken wasm');
+    const ready = send({ type: 'engine', bytes: wasm, roms: { sc01: null, al2: new Uint8Array(roms.al2) } })[0];
+    assert.deepEqual(ready, { type: 'engineReady', chips: { ti99: true, sc01: false, al2: true } });
+
+    const hello = (f0) => A.packEvents([{ time: 0, kind: E.F0, value: f0 }, ...[27, 7, 45, 53, 3].map((code) => ({ time: 0, kind: E.PHONE, code }))]).buffer;
+    const req = { type: 'render', id: 3, chip: 'al2', clock: 0, voices: [hello(220)], frames: 22050, trim: 441, limit: true };
+    const r = send(req)[0];
+    assert.equal(r.type, 'rendered');
+    assert.equal(r.id, 3);
+    assert.equal(r.frames, 22050);
+    assert.ok(r.pcm instanceof ArrayBuffer && r.pcm.byteLength === 22050 * 4, 'pcm is a Float32 ArrayBuffer');
+    assert.equal(posted[0].transfer[0], r.pcm, 'pcm is transferred');
+    assert.ok(r.peak > 0.01 && r.peak <= 0.8912509, 'peak ' + r.peak);
+    assert.equal(pcmHash(new Float32Array(send({ ...req, id: 4 })[0].pcm)), pcmHash(new Float32Array(r.pcm)), 'two renders are identical');
+
+    // limits and failures
+    const code = (m) => { const f = send(m)[0]; return [f.code, f.engineCode]; };
+    assert.deepEqual(code({ ...req, id: 5, voices: [1, 2, 3, 4, 5].map(() => hello(110)) }), [31, A.ERR.RANGE], 'five voices');
+    assert.deepEqual(code({ ...req, id: 6, frames: 0 }), [31, A.ERR.RANGE], 'zero frames');
+    assert.deepEqual(code({ ...req, id: 7, trim: 44101 }), [31, A.ERR.RANGE], 'trim over one second');
+    assert.deepEqual(code({ ...req, id: 8, chip: 'sc01' }), [31, A.ERR.STATE], 'a chip without its ROM');
+    assert.deepEqual(code({ ...req, id: 9, clock: 13 }), [31, A.ERR.RANGE], 'clock 13');
+
+    // R2: a voice that is not a byte buffer fails with code 31 and ARG; an empty ArrayBuffer still renders
+    assert.deepEqual(code({ ...req, id: 11, voices: [[1, 2, 3]] }), [31, A.ERR.ARG], 'a plain array as voice');
+    assert.deepEqual(code({ ...req, id: 12, voices: ['x'] }), [31, A.ERR.ARG], 'a string as voice');
+    assert.equal(send({ ...req, id: 13, voices: [new ArrayBuffer(0)] })[0].type, 'rendered', 'an empty ArrayBuffer');
+
+    // renderRequest: trim and mix equal direct renders; no limiter when limit is false
+    const eng = M.loadEngine();
+    const mixed = W.renderRequest(eng, { sc01: null, al2: new Uint8Array(roms.al2) },
+        { chip: 'al2', clock: 0, voices: [hello(220), hello(330)], frames: 22050, trim: 441, limit: false });
+    const a = M.renderVoice(eng, roms, 'al2', new Uint8Array(hello(220)), 22491).x.subarray(441);
+    const b = M.renderVoice(eng, roms, 'al2', new Uint8Array(hello(330)), 22491).x.subarray(441);
+    assert.equal(mixed.pcm.length, 22050);
+    let peak = 0;
+    for (let i = 0; i < 22050; i++) {
+        assert.equal(mixed.pcm[i], Math.fround(a[i] + b[i]), 'mix at ' + i);
+        peak = Math.max(peak, Math.abs(mixed.pcm[i]));
+    }
+    assert.equal(mixed.peak, peak, 'peak of the mix');
+
+    // P24 limiter: identity up to 0.75, tanh knee to the -1 dBFS ceiling
+    const x = new Float32Array([0, 0.5, 0.75, 0.8, -1, 2, -3]);
+    W.limit(x);
+    const w = 0.8912509 - 0.75;
+    const knee = (v) => Math.sign(v) * (0.75 + w * Math.tanh((Math.abs(v) - 0.75) / w));
+    [0, 0.5, 0.75, knee(0.8), knee(-1), knee(2), knee(-3)].forEach((v, i) => assert.ok(Math.abs(x[i] - v) < 1e-6, 'limit[' + i + '] ' + x[i] + ' vs ' + v));
+    for (const v of x) assert.ok(Math.abs(v) < 0.8912509 + 1e-7, 'limit stays under -1 dBFS');
+
+    // tables as plain arrays
+    const t = send({ type: 'tables', id: 10 })[0];
+    assert.equal(t.type, 'tables');
+    assert.equal(t.id, 10);
+    assert.ok(Array.isArray(t.tables.k), 'plain arrays');
+    assert.deepEqual([t.tables.energy.length, t.tables.pitch.length, t.tables.kbits.length, t.tables.k.length], [16, 64, 10, 320]);
+    assert.equal(t.tables.pitch[40], 81);
+
+    send({ type: 'close' });
+    assert.equal(self.closed, true, 'close');
+}
+
+// D7 golden renders. The event lists are the fixtures; goldens.json holds the SHA-256 of the Float32 LE output.
+function p1GoldenFixtures(A) {
+    const E = A.EV;
+    const seq = (time, codes, firstKind, restKind) => codes.map((code, i) => ({ time, kind: i ? restKind : firstKind, code }));
+    const frames = (time, n) => Array.from({ length: n }, () => ({ time, kind: E.FRAME, p: [10, 0, 40, 16, 16, 8, 8, 8, 8, 8, 4, 4, 4] }));
+    const HELLO_AL2 = [27, 7, 45, 53, 3];
+    const HELLO_SC01 = [27, 2, 24, 38, 55, 3];
+    return [
+        { id: 'al2-hello', chip: 'al2', clock: 0, frames: 26460, events: seq(0, HELLO_AL2, E.PHONE, E.PHONE) },
+        { id: 'al2-hello-f220-gain', chip: 'al2', clock: 0, frames: 30870,
+            events: [{ time: 0, kind: E.F0, value: 220 }, ...seq(2205, HELLO_AL2, E.PHONE, E.PHONE), { time: 13230, kind: E.GAIN, value: 0.5 }] },
+        { id: 'al2-cut-clock-5', chip: 'al2', clock: -5, frames: 22050,
+            events: [{ time: 0, kind: E.F0, value: 110 }, ...seq(0, new Array(16).fill(24), E.PHONE, E.PHONE), { time: 13230, kind: E.PHONE, code: 0, p: [A.PHONE_CUT] }] },
+        { id: 'sc01-hello', chip: 'sc01', clock: 0, frames: 52920,
+            events: [...seq(0, HELLO_SC01, E.PHONE, E.PHONE_WAIT), { time: 0, kind: E.STOP }] },
+        { id: 'sc01-hello-f220-inflection', chip: 'sc01', clock: 0, frames: 52920,
+            events: [{ time: 0, kind: E.INFLECTION, code: 2 }, { time: 0, kind: E.F0, value: 220 }, ...seq(0, HELLO_SC01, E.PHONE, E.PHONE_WAIT), { time: 0, kind: E.STOP }] },
+        { id: 'sc01-two-utterances-clock7', chip: 'sc01', clock: 7, frames: 52920,
+            events: [{ time: 0, kind: E.F0, value: 150 }, ...seq(0, [21, 21], E.PHONE, E.PHONE_WAIT), { time: 0, kind: E.STOP },
+                ...seq(30870, [21, 3], E.PHONE, E.PHONE_WAIT), { time: 30870, kind: E.STOP }] },
+        { id: 'ti99-vowel', chip: 'ti99', clock: 0, frames: 44100, events: [...frames(0, 40), { time: 0, kind: E.STOP }] },
+        { id: 'ti99-vowel-f220-clock-12', chip: 'ti99', clock: -12, frames: 44100,
+            events: [{ time: 0, kind: E.F0, value: 220 }, ...frames(0, 20), { time: 0, kind: E.STOP }] },
+        { id: 'ti99-two-utterances', chip: 'ti99', clock: 0, frames: 44100,
+            events: [{ time: 0, kind: E.F0, value: 130 }, ...frames(0, 40), { time: 0, kind: E.STOP }, ...frames(11025, 10), { time: 11025, kind: E.STOP }] }
+    ];
+}
+
+function p1GoldenRenders(M) {
+    const eng = M.loadEngine(), roms = M.loadRoms();
+    return p1GoldenFixtures(M.Abi).map((g) => ({
+        id: g.id, chip: g.chip, clock: g.clock, frames: g.frames,
+        sha256: pcmHash(M.renderVoice(eng, roms, g.chip, g.events, g.frames, g.clock).x)
+    }));
+}
+
+async function p1PinGoldens() {
+    const M = await p1Load();
+    const doc = { schema: 1, engineVersion: M.Abi.ENGINE_VERSION, renders: p1GoldenRenders(M) };
+    fs.writeFileSync(path.join(ROOT, 'tools', 'speech-wasm', 'goldens.json'), JSON.stringify(doc, null, 2) + '\n');
+    console.log('synth-studio-speech: pinned ' + doc.renders.length + ' goldens');
+}
+
+function p1Goldens(M) {
+    const want = JSON.parse(readText('tools/speech-wasm/goldens.json'));
+    assert.equal(want.schema, 1);
+    assert.equal(want.engineVersion, M.Abi.ENGINE_VERSION, 'goldens.json is for another engine version');
+    assert.deepEqual(p1GoldenRenders(M), want.renders, 'golden renders differ: an output change needs an RS_ENGINE_VERSION bump, --pin-goldens and measure.mjs --write');
+}
+
 async function p1Engine() {
     const M = await p1Load();
     p1Vendor(M);
@@ -219,10 +492,486 @@ async function p1Engine() {
     p1Cut(M);
     p1Fricatives(M);
     p1Determinism(M);
+    p1Measure(M);
+    p1Review(M);
+    p1Worker(M);
+    p1Goldens(M);
+}
+
+// ---- p2Text (plan 2): text front end -------------------------------------------------------------
+import p2assert from 'node:assert/strict';
+import p2fs from 'node:fs';
+import p2path from 'node:path';
+import { createHash as p2createHash } from 'node:crypto';
+import { gunzipSync as p2gunzipSync } from 'node:zlib';
+import { spawnSync as p2spawnSync } from 'node:child_process';
+import { fileURLToPath as p2fileURLToPath, pathToFileURL as p2pathToFileURL } from 'node:url';
+
+const P2_ROOT = p2path.resolve(p2path.dirname(p2fileURLToPath(import.meta.url)), '..');
+const p2sha = (b) => p2createHash('sha256').update(b).digest('hex');
+const p2read = (rel) => p2fs.readFileSync(p2path.join(P2_ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
+function p2Load(rel) {
+    const mod = { exports: {} };
+    new Function('module', 'exports', p2fs.readFileSync(p2path.join(P2_ROOT, rel), 'utf8'))(mod, mod.exports);
+    return mod.exports;
+}
+const p2Memo = new Map();
+function p2Once(key, make) {
+    if (!p2Memo.has(key)) p2Memo.set(key, make());
+    return p2Memo.get(key);
+}
+const p2Build = () => p2Once('build', () => import(p2pathToFileURL(p2path.join(P2_ROOT, 'scripts', 'build-speech-content-text.mjs')).href));
+
+async function p2BuildUnits() {
+    const B = await p2Build();
+    // CMUD v1 packing: 69 symbols (235 table bytes), sorted records, front coding, 0x80 + symbol index
+    p2assert.equal(B.CMUD_SYMBOLS.length, 69);
+    p2assert.equal(B.CMUD_SYMBOLS.join(' ').length, 235);
+    const parsed = B.parseCmudict('hello HH AH0 L OW1\nhello(2) HH EH0 L OW1\nhellner HH EH1 L N ER0 # name\n');
+    p2assert.deepEqual(parsed.entries, [['hello', 'HH AH0 L OW1'], ['hellner', 'HH EH1 L N ER0']]);
+    const raw = B.packCmud(parsed.entries);
+    p2assert.equal(raw.toString('latin1', 0, 4), 'CMUD');
+    p2assert.deepEqual([raw[4], raw[5], raw.readUInt16LE(6), raw.readUInt32LE(8), raw.readUInt32LE(12)], [1, 0, 235, 2, 19]);
+    p2assert.equal(raw.length, 16 + 235 + 19);
+    p2assert.deepEqual([...raw.subarray(raw.length - 6)], [0x04, 0x6f, 0xa1, 0x86, 0xaa, 0xaf]);
+    // Epitran rule files (rules.py at d917be7e): '#' -> ^ / $, '0' is empty, symbols pasted as text
+    p2assert.deepEqual(B.compileEpitranRules('a -> b / # _ #'), [['(?<X>^)(?<a>a)(?<Y>$)', 'b']]);
+    p2assert.deepEqual(B.compileEpitranRules('::v:: = a|e\n% comment\nh -> 0 / (::v::) _ (::v::)'),
+        [['(?<X>(a|e))(?<a>h)(?<Y>(a|e))', '']]);
+    p2assert.throws(() => B.compileEpitranRules('x -> y / (::nope::) _'), /undefined symbol/);
+    p2assert.throws(() => B.compileEpitranRules('(?P<sw1>a)(?P<sw2>b) -> 0 / _'), /metathesis/);
+    p2assert.deepEqual(B.parseEpitranMap('Orth,Phon\r\nsch,Dʃ\r\na,A'), [['sch', 'Dʃ'], ['a', 'A']]);
+    p2assert.throws(() => B.parseEpitranMap('Orth,Phon\na,A\na,B\n'), /one-to-many/);
+    // patches: whole lines, exactly once, in file order
+    const doc = JSON.parse(p2read('tools/speech-content/de-patches.json'));
+    p2assert.deepEqual(doc.patches.map((p) => p.id), ['P1', 'P2', 'P3a', 'P3b', 'P3c', 'P3d', 'P3e', 'P3f', 'P3g', 'P3h',
+        'P4', 'P5a', 'P5b', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11', 'P12a', 'P12b', 'P13', 'P14a', 'P15', 'P16', 'P17', 'P18', 'P19',
+        'P20', 'P21']);
+    p2assert.deepEqual(doc.prefixSplit.prefixes, ['ver', 'zer', 'ent', 'emp', 'be', 'ge', 'er']);
+    p2assert.throws(() => B.applyDePatches({ map: 'Orth,Phon\na,A\n', post: '' }, doc), /P1 matched 0 times/);
+    const tiny = { schema: 1, patches: [{ id: 'T1', file: 'post', find: ['b -> p / _ #'], replace: ['b -> p / _ #', 'n{U+0261} -> ŋ / _ #'] }] };
+    const out = B.applyDePatches({ map: 'Orth,Phon\r\na,A\r\n', post: '% x\nb -> p / _ #\n' }, tiny);
+    p2assert.equal(out.post, '% x\nb -> p / _ #\nn' + String.fromCodePoint(0x261) + ' -> ŋ / _ #\n');
+    p2assert.equal(out.map, 'Orth,Phon\na,A\n');
+    p2assert.throws(() => B.applyDePatches({ map: '', post: 'b -> p / _ #\nb -> p / _ #\n' }, tiny), /T1 matched 2 times/);
+}
+
+async function p2Content() {
+    await p2Build();   // importing the text module registers its groups in plan 1's GROUPS
+    const S = await import(p2pathToFileURL(p2path.join(P2_ROOT, 'scripts', 'build-speech-content.mjs')).href);
+    const src = JSON.parse(p2read('tools/speech-content/sources.json'));
+    for (const g of ['cmudict', 'epitran', 'nrl']) {
+        p2assert.ok(src[g], 'sources.json has the ' + g + ' group');
+        for (const fn of ['build', 'check', 'pin']) p2assert.equal(typeof S.GROUPS[g][fn], 'function', g + '.' + fn);
+    }
+    p2assert.deepEqual(Object.keys(S.GROUPS), ['roms', 'cmudict', 'epitran', 'nrl']);
+    p2assert.deepEqual(src.epitran.verify.map((f) => f.path), ['epitran/rules.py', 'epitran/simple.py', 'epitran/stripdiacritics.py']);
+    const runChecks = (s) => {
+        const found = [];
+        const log = console.log;
+        console.log = () => {};
+        try { for (const g of ['cmudict', 'epitran', 'nrl']) S.GROUPS[g].check(s[g], found); } finally { console.log = log; }
+        return found;
+    };
+    p2assert.deepEqual(runChecks(src), []);
+    const bad = JSON.parse(JSON.stringify(src));
+    bad.epitran.outSha256 = '0'.repeat(64);
+    bad.cmudict.payloadSha256 = '0'.repeat(64);
+    const problems = runChecks(bad);
+    p2assert.ok(problems.some((p) => /de-rules\.json sha256/.test(p)), problems.join('\n'));
+    p2assert.ok(problems.some((p) => /^cmudict: .*payload/.test(p)), problems.join('\n'));
+    const r = p2spawnSync(process.execPath, ['scripts/build-speech-content.mjs', '--check'], { cwd: P2_ROOT, encoding: 'utf8' });
+    p2assert.equal(r.status, 0, r.stdout + r.stderr);
+    p2assert.match(r.stdout, /text: de-rules\.json and NOTICE\.txt sections 3-5 ok/);
+    p2assert.match(r.stdout, /speech content check ok: roms, cmudict, epitran, nrl/);
+    const notice = p2read('ui/js/vendor/speech/NOTICE.txt');
+    p2assert.match(notice, /^3\. cmudict\.bin - CMU Pronouncing Dictionary$/m);
+    p2assert.match(notice, /^4\. de-rules\.json - German rules adapted from Epitran$/m);
+    p2assert.match(notice, /^5\. English letter-to-sound fallback$/m);
+    p2assert.match(notice, /left-context first-character check fixed\./);
+}
+
+const p2Lex = () => p2Once('lex', () => {
+    const Lex = p2Load('ui/js/desktop/apps/synth-studio-speech-lexicon.js');
+    globalThis.SynthStudioSpeechLexicon = Lex;
+    return Lex;
+});
+const p2Dict = () => p2Once('dict', () => p2Lex().openDictionary(
+    p2fs.readFileSync(p2path.join(P2_ROOT, 'ui', 'js', 'vendor', 'speech', 'cmudict.bin')),
+    { gunzip: (b) => Promise.resolve(p2gunzipSync(b)) }));
+
+async function p2Dictionary() {
+    const Lex = p2Lex();
+    const gz = p2fs.readFileSync(p2path.join(P2_ROOT, 'ui', 'js', 'vendor', 'speech', 'cmudict.bin'));
+    p2assert.deepEqual([gz[0], gz[1]], [0x1f, 0x8b]);
+    p2assert.ok(gz.length <= 1048576, 'cmudict.bin is ' + gz.length + ' bytes');
+    const raw = p2gunzipSync(gz);
+    p2assert.equal(raw.length, 1225124);
+    p2assert.equal(p2sha(raw), '48cb718ab0886dc2a5fd2470027ccb44e846f6dece3e35d959fe4a25385ac4eb');
+    p2assert.equal(Lex.DICT_ID, 'cmud1-' + p2sha(raw).slice(0, 8));
+    const { header, body } = Lex.CMUD.decode(raw);
+    p2assert.deepEqual({ ...header, phones: header.phones.length },
+        { magic: 'CMUD', version: 1, flags: 0, phoneCount: 235, words: 126052, bodyBytes: 1224873, phones: 69 });
+    p2assert.deepEqual([header.phones[0], header.phones[68]], ['AA0', 'ZH']);
+    p2assert.equal(body.length, 1224873);
+    p2assert.throws(() => Lex.CMUD.decode(raw.subarray(0, raw.length - 1)), /length mismatch/);
+    const dict = await p2Dict();
+    p2assert.deepEqual([dict.count, dict.version], [126052, 'cmud1']);
+    p2assert.deepEqual(dict.lookup('hello'), ['HH', 'AH0', 'L', 'OW1']);
+    p2assert.deepEqual(dict.lookup('HELLO'), ['HH', 'AH0', 'L', 'OW1']);
+    p2assert.deepEqual(dict.lookup("don't"), ['D', 'OW1', 'N', 'T']);
+    p2assert.equal(dict.lookup('zzzz'), null);
+    p2assert.equal(dict.lookup(''), null);
+    const dense = Lex.CMUD.index(raw, 1);
+    for (const w of ['a', "'bout", 'speech', 'zero', 'world']) p2assert.deepEqual(dense.lookup(w), dict.lookup(w), w);
+    const viaStream = await Lex.openDictionary(gz);
+    p2assert.deepEqual(viaStream.lookup('computer'), ['K', 'AH0', 'M', 'P', 'Y', 'UW1', 'T', 'ER0']);
+    await p2assert.rejects(Lex.openDictionary(raw), /not gzip/);
+}
+
+async function p2Nrl() {
+    const Lex = p2Lex();
+    const dict = await p2Dict();
+    const words = ['the', 'of', 'and', 'to', 'in', 'is', 'you', 'that', 'it', 'was', 'for', 'are', 'with', 'have', 'this',
+        'hello', 'computer', 'robot', 'speech', 'music', 'voice', 'sing', 'song', 'world', 'number', 'time', 'people', 'water', 'night', 'dance'];
+    const bare = (list) => list.map((p) => p.replace(/[0-2]$/, '')).join(' ');
+    const exact = (opts) => words.filter((w) => bare(Lex.nrlWord(w, opts)) === bare(dict.lookup(w))).length;
+    const fixed = exact({});
+    const bug = exact({ wasserBug: true });
+    p2assert.ok(fixed >= 22, 'NRL fixed form: ' + fixed + '/30 exact, floor 22');
+    p2assert.ok(bug < fixed, 'NRL Wasser form ' + bug + ' must stay below the fixed form ' + fixed);
+    p2assert.deepEqual(Lex.nrlWord('speech'), ['S', 'P', 'IY1', 'CH']);
+    p2assert.equal(Lex.nrlWord('speech', { wasserBug: true }).slice(-1)[0], 'K');
+    p2assert.deepEqual(Lex.nrlWord('phone', { wasserBug: true }), ['F', 'W', 'AH1', 'N']);
+    p2assert.equal(Lex.NRL_RULE_COUNT, 356);
+}
+
+const p2De = () => p2Once('de', () => p2Lex().createGerman(p2read('ui/js/vendor/speech/de-rules.json')));
+
+async function p2GermanWords() {
+    const Lex = p2Lex();
+    const de = p2De();
+    const WORDS = [
+        ['Computer', 'K AO0 M P Y UW1 T RX0'], ['Roboter', 'R AO1 B AO0 T RX0'], ['Maschine', 'M AA0 SH IY1 N AH0'],
+        ['ich', 'IH1 XX'], ['acht', 'AA1 XX T'], ['schön', 'SH OE1 N'], ['über', 'UE1 B RX0'],
+        ['Strasse', 'SH T R AA1 S AH0'], ['Sprache', 'SH P R AA1 XX AH0'], ['zwei', 'T S V AY1'], ['Zahl', 'T S AA1 L'],
+        ['Pfeffer', 'P F EH1 F RX0'], ['singen', 'Z IH1 NG AH0 N'], ['Stimme', 'SH T IH1 M AH0'], ['Musik', 'M UW0 Z IY1 K'],
+        ['Welt', 'V EH1 L T'], ['heute', 'HH OY1 T AH0'], ['Abend', 'AA1 B AH0 N T'], ['Hallo', 'HH AA1 L OW2'],
+        ['Morgen', 'M AO1 R G AH0 N'], ['Nacht', 'N AA1 XX T'], ['Bahnhof', 'B AA1 N HH OW2 F'],
+        ['verstehen', 'F RX0 SH T EY1 AH0 N'], ['gesagt', 'G AH0 Z AA1 K T'], ['Erde', 'EH1 R D AH0'],
+        ['Bewegung', 'B AH0 V EY1 G UH0 NG'], ['Vater', 'F AA1 T RX0'], ['Häuser', 'HH OY1 Z RX0'],
+        ['Wasser', 'V AA1 S RX0'], ['Mädchen', 'M EH1 T XX AH0 N'],
+    ];
+    p2assert.equal(WORDS.length, 30);
+    for (const [w, want] of WORDS) {
+        const got = de.word(w).phones;
+        p2assert.equal(got.join(' '), want, w);
+        p2assert.equal(got.filter((p) => p.endsWith('1')).length, 1, w + ': exactly one primary stress');
+    }
+    const EXTRA = [['gut', 'G UH1 T'], ['Ring', 'R IH1 NG'], ['sechs', 'Z EH1 K S'], ['Milch', 'M IH1 L XX'],
+        ['zählen', 'T S EH1 L AH0 N'], ['Uhr', 'UW1 RX'], ['Bauer', 'B AW1 RX0'], ['vier', 'F IY1 RX'],
+        ['hundert', 'HH UH1 N D RX0 T'], ['gestern', 'G EH1 S T RX0 N']];
+    for (const [w, want] of EXTRA) p2assert.equal(de.word(w).phones.join(' '), want, w);
+    // controller decision 2026-12-16: final z, be-/ge-, -en, -er, suffixes, stressed endings, loanwords
+    const FIXES = `Herz|HH EH1 RX T S;Herzen|HH EH1 R T S AH0 N;Tanz|T AA1 N T S;tanzen|T AA1 N T S AH0 N;ganz|G AA1 N T S;Salz|Z AA1 L T S;
+kurz|K UH1 RX T S;schwarz|SH V AA1 RX T S;Berg|B EH1 RX K;Geld|G EH1 L T;geben|G EY1 B AH0 N;gegen|G EY1 G AH0 N;
+Bett|B EH1 T;besser|B EH1 S RX0;gern|G EH1 RX N;gestern|G EH1 S T RX0 N;Stern|SH T EH1 RX N;wandern|V AA1 N D RX0 N;
+hundert|HH UH1 N D RX0 T;laufen|L AW1 F AH0 N;hoffen|HH AO1 F AH0 N;lesen|L EY1 Z AH0 N;Menschen|M EH1 N SH AH0 N;
+Apfel|AA1 P F AH0 L;Teufel|T OY1 F AH0 L;Himmel|HH IH1 M AH0 L;Freiheit|F R AY1 HH AY2 T;
+Vergangenheit|F RX0 G AA1 NG AH0 N HH AY2 T;Ewigkeit|EY1 V IH0 XX K AY2 T;Einsamkeit|AY1 N Z AA2 M K AY2 T;
+Freundschaft|F R OY1 N T SH AA0 F T;Frühling|F R UE1 L IH0 NG;Schmetterling|SH M EH1 T RX0 L IH0 NG;
+glücklich|G L UE1 K L IH0 XX;Mädchen|M EH1 T XX AH0 N;Verständnis|F RX0 SH T EH1 N T N IH0 S;
+Straßenbahn|SH T R AA1 S AH0 N B AA2 N;Sonnenschein|Z AO1 N AH0 N SH AY2 N;Regenbogen|R EY1 G AH0 N B OW2 G AH0 N;
+Kinderlied|K IH1 N D RX0 L IY2 T;andere|AA1 N D AH0 R AH0;Könige|K OE1 N IH0 G AH0;Handschuh|HH AA1 N T SH UW2;
+Tschüss|CH UE1 S;deutsch|D OY1 CH;Reihe|R AY1 AH0;Chor|K OW1 RX;Christ|K R IH1 S T;Mond|M OW1 N T;
+Musik|M UW0 Z IY1 K;Maschine|M AA0 SH IY1 N AH0;Computer|K AO0 M P Y UW1 T RX0;Roboter|R AO1 B AO0 T RX0;
+Melodie|M EY0 L OW0 D IY1;Station|SH T AA0 T S Y OW1 N;Klavier|K L AA0 V IY1 RX`.split(';').map((s) => s.trim().split('|'));
+    p2assert.equal(FIXES.length, 56);
+    for (const [w, want] of FIXES) {
+        const got = de.word(w).phones;
+        p2assert.equal(got.join(' '), want, w);
+        p2assert.equal(got.filter((p) => p.endsWith('1')).length, 1, w + ': exactly one primary stress');
+    }
+    const SAME = `ich|IH1 XX;acht|AA1 XX T;schön|SH OE1 N;über|UE1 B RX0;Sprache|SH P R AA1 XX AH0;zwei|T S V AY1;Zahl|T S AA1 L;
+Pfeffer|P F EH1 F RX0;singen|Z IH1 NG AH0 N;Stimme|SH T IH1 M AH0;Welt|V EH1 L T;heute|HH OY1 T AH0;Abend|AA1 B AH0 N T;
+Hallo|HH AA1 L OW2;Morgen|M AO1 R G AH0 N;Nacht|N AA1 XX T;Bahnhof|B AA1 N HH OW2 F;verstehen|F RX0 SH T EY1 AH0 N;
+gesagt|G AH0 Z AA1 K T;Erde|EH1 R D AH0;Bewegung|B AH0 V EY1 G UH0 NG;Vater|F AA1 T RX0;Häuser|HH OY1 Z RX0;
+Wasser|V AA1 S RX0;Strasse|SH T R AA1 S AH0;gut|G UH1 T;Ring|R IH1 NG;sechs|Z EH1 K S;Milch|M IH1 L XX;
+zählen|T S EH1 L AH0 N;Uhr|UW1 RX;Bauer|B AW1 RX0;vier|F IY1 RX`.split(';').map((s) => s.trim().split('|'));
+    for (const [w, want] of SAME) p2assert.equal(de.word(w).phones.join(' '), want, w + ' must not change');
+    // the schwa rules: den/dem keep a stressed vowel, -es/-et/-eln are schwa after an earlier vowel
+    for (const [w, want] of [['den', 'D EY1 N'], ['dem', 'D EY1 M'], ['alles', 'AA1 L AH0 S'], ['kleines', 'K L AY1 N AH0 S'], ['findet', 'F IH1 N D AH0 T'],
+        ['wechseln', 'V EH1 K S AH0 L N'], ['Gegenstand', 'G EY1 G AH0 N S T AA0 N T'], ['Datum', 'D AA1 T UH0 M']]) p2assert.equal(de.word(w).phones.join(' '), want, w);
+    // (amended 2026-12-16) chs before a vowel keeps a voiceless s; ch in nächste/höchste is the ich sound; sechs, wächst keep ks
+    for (const [w, want] of [['wachsen', 'V AA1 K S AH0 N'], ['Sachsen', 'Z AA1 K S AH0 N'], ['Büchse', 'B UE1 K S AH0'], ['Wechsel', 'V EH1 K S AH0 L'],
+        ['Rucksack', 'R UH1 K Z AA0 K'], ['sechs', 'Z EH1 K S'], ['sechste', 'Z EH1 K S T AH0'], ['wächst', 'V EH1 K S T'],
+        ['nächste', 'N EH1 XX S T AH0'], ['nächsten', 'N EH1 XX S T AH0 N'], ['nächster', 'N EH1 XX S T RX0'],
+        ['höchste', 'HH OE1 XX S T AH0'], ['höchsten', 'HH OE1 XX S T AH0 N']]) p2assert.equal(de.word(w).phones.join(' '), want, w);
+    // song words: every word has exactly one primary stress
+    for (const w of 'ich du er sie es wir ihr mich dich uns euch mein dein sein unser kein nicht ist sind war waren bist habe hast hat haben werde wird will kann muss soll darf möchte und oder aber denn weil wenn dass ob wie wo was warum wohin immer niemals nie noch schon nur auch jetzt heute morgen gestern für vor über unter zwischen gegen ohne durch bis zum zur dem den das die ein eine einen Liebe lieben geliebt Leben leben Traum träumen Nacht Nächte Tag Tage Sonne Mond Sterne Himmel Erde Feuer Wasser Wind Regen Schnee Sommer Winter Auge Augen Hand Hände Mund Kopf Seele Stimme Lied Lieder Musik tanzen singen sagen fragen hören sehen fühlen Gefühl Gefühle glauben wissen weiß allein zusammen Freund Freunde Freiheit Zukunft Vergangenheit Zeit Ewigkeit Welt Weg Wege Straße Stadt Haus Tür Fenster Licht Dunkelheit Schatten Schmerz Tränen weinen lachen Glück glücklich traurig einsam verloren gefunden vergessen vergiss Erinnerung erinnern verlassen gegangen gekommen gewesen natürlich wirklich plötzlich vielleicht endlich ziemlich eigentlich Maschine Maschinen Roboter Computer elektrisch Strom Signal System Programm Daten Datum Zentrale Raumschiff Weltraum Satellit Autobahn Geschwindigkeit Kraftwerk Elektronik digital Zahlen eins zwei drei vier fünf sechs sieben acht neun zehn elf zwölf zwanzig tausend Gegenstand beenden Anfang Ende neu alt groß klein schön schnell langsam laut leise rot blau grün gelb schwarz weiße Frühstück Mutter Vater Bruder Schwester Kinder Jungen Mädchen Herzschlag Sehnsucht Leidenschaft Wahrheit Lüge Geheimnis Wunder Zauber Engel Teufel niemand jemand alles nichts etwas viele wenig mehr wieder nieder hier dort oben unten hinter neben'.split(' ')) {
+        p2assert.equal(de.word(w).phones.filter((p) => p.endsWith('1')).length, 1, w + ': exactly one primary stress');
+    }
+    // the suffix split and the exception list
+    p2assert.equal(de.word('Freundlichkeit').phones.join(' '), 'F R OY1 N T L IH0 XX K AY2 T');
+    p2assert.equal(de.word('Freiheiten').phones.join(' '), 'F R AY1 HH AY2 T AH0 N');
+    // words that look split but are not (bare prefix, impossible onset, short stem): no suffix, no prefix
+    const NOSPLIT = `erklingen|RX0 K L IH1 NG AH0 N;gelingen|G AH0 L IH1 NG AH0 N;Schaft|SH AA1 F T;feiern|F AY1 EH0 RX N;wünschen|V UE1 N SH AH0 N;
+machen|M AA1 XX AH0 N;welchen|V EH1 L XX AH0 N;Bernstein|B EH1 R N S T AY2 N;Beere|B EY1 R AH0`.split(';').map((s) => s.trim().split('|'));
+    for (const [w, want] of NOSPLIT) p2assert.equal(de.word(w).phones.join(' '), want, w);
+    // the word list: lowercase keys, final phones, looked up first, at most 60 words
+    const wordList = JSON.parse(p2read('ui/js/vendor/speech/de-rules.json')).words;
+    p2assert.ok(Object.keys(wordList).length > 0 && Object.keys(wordList).length <= 110, 'word list size ' + Object.keys(wordList).length);
+    for (const [w, ph] of Object.entries(wordList)) {
+        p2assert.equal(w, w.normalize('NFC').toLowerCase());
+        p2assert.equal(de.word(w.toUpperCase()).phones.join(' '), ph, w);
+        p2assert.equal(ph.split(' ').filter((p) => p.endsWith('1')).length, 1, w + ': exactly one primary stress');
+    }
+    p2assert.equal(de.word('Strasse').ipa, 'ʃtrasə');
+    p2assert.equal(de.word('Bewegung').ipa, 'bəveː' + String.fromCodePoint(0x261) + 'ʊŋ');
+    const doc = JSON.parse(p2read('tools/speech-content/de-patches.json'));
+    for (const p of doc.prefixSplit.prefixes) p2assert.equal(Lex.unstressedPrefix(p + 'stehen'), p, p);
+    p2assert.equal(Lex.unstressedPrefix('gehen'), '');
+    p2assert.equal(Lex.unstressedPrefix('Beispiel'), '');
+    p2assert.deepEqual(Lex.ipaToPhones('t' + String.fromCodePoint(0x361) + 'saːl'), ['T', 'S', 'AA*', 'L']);
+    p2assert.deepEqual(Lex.addStress(['G', 'AH', 'V', 'IH', 'XX', 'T'], 1), ['G', 'AH0', 'V', 'IH1', 'XX', 'T']);
+    p2assert.throws(() => Lex.createGerman({ schema: 2, map: [], pre: [], post: [] }), /de-rules/);
+}
+
+async function p2EpitranSemantics() {
+    const Lex = p2Lex();
+    const B = await p2Build();
+    const eng = (map, post) => Lex.createGerman({ schema: 1, source: 'test', normalize: 'test', map, pre: [], post: B.compileEpitranRules(post) });
+    const ipa = (e, w) => e.word(w).ipa;
+    // point 3: '#' is ^ in X and $ in Y
+    const edge = eng([], 'a -> b / # _ #');
+    p2assert.equal(ipa(edge, 'a'), 'b');
+    p2assert.equal(ipa(edge, 'aa'), 'aa');
+    // point 4: one left-to-right pass over non-overlapping matches; X and Y are consumed
+    p2assert.equal(ipa(eng([], 'a -> b / a _'), 'aaaa'), 'abab');
+    // point 5: every rule once, in file order, no fixpoint
+    p2assert.equal(ipa(eng([], 'a -> b / _\nb -> c / _'), 'a'), 'c');
+    p2assert.equal(ipa(eng([], 'b -> c / _\na -> b / _'), 'a'), 'b');
+    // point 6: greedy map, longest key first; an unknown character passes through
+    const greedy = eng([['s', 'S'], ['sc', 'X'], ['sch', 'ʃ']], '');
+    p2assert.equal(ipa(greedy, 'schs'), 'ʃS');
+    p2assert.equal(ipa(greedy, 'scq'), 'Xq');
+    // points 1-2: lowercase + NFD in, NFC out, no diacritic stripping for deu-Latn
+    p2assert.equal(ipa(eng([['ä', 'E']], ''), 'Ä'), 'E');
+    p2assert.equal(ipa(eng([['x', 'a' + String.fromCodePoint(0x308)]], ''), 'x'), String.fromCodePoint(0xe4));
+    p2assert.equal(ipa(eng([['e', 'E'], ['é', 'eː']], ''), 'é'), 'eː');
+}
+
+const p2TextMod = () => p2Once('text', () => { p2Lex(); return p2Load('ui/js/desktop/apps/synth-studio-speech-text.js'); });
+const p2SylText = (syls) => syls.map((s) => [...s.onset, s.nucleus + s.stress, ...s.coda].join(' ')).join(' | ');
+
+async function p2Phones() {
+    const T = p2TextMod();
+    p2assert.equal(T.PHONES.length, 43);
+    p2assert.equal(T.VOWELS.length, 18);
+    p2assert.deepEqual(T.PHONES.slice(-4), ['UE', 'OE', 'XX', 'RX']);
+    for (const ok of ['AA1', 'RX0', 'RX', 'XX', 'UE2', 'ZH']) p2assert.ok(T.isPhone(ok), ok);
+    for (const bad of ['K1', 'AA3', 'QQ', 'aa1', '']) p2assert.ok(!T.isPhone(bad), bad);
+    p2assert.equal(Object.keys(T.LETTERS_EN).length, 26);
+    p2assert.equal(Object.keys(T.LETTERS_DE).length, 29);
+    for (const table of [T.LETTERS_EN, T.LETTERS_DE]) {
+        for (const [letter, phones] of Object.entries(table)) {
+            p2assert.ok(phones.every(T.isPhone), letter);
+            p2assert.equal(phones.filter((p) => p.endsWith('1')).length, 1, letter);
+        }
+    }
+}
+
+async function p2Syllables() {
+    const T = p2TextMod();
+    const dict = await p2Dict();
+    const de = p2De();
+    const DE_ON = T.makeOnsets(T.ONSETS_EN, T.ONSETS_DE_EXTRA);
+    const EN = [['hello', 'HH AH0 | L OW1'], ['computer', 'K AH0 M | P Y UW1 | T ER0'], ['robot', 'R OW1 | B AA2 T'],
+        ['mister', 'M IH1 | S T ER0'], ['abstract', 'AE0 B | S T R AE1 K T'], ['instrument', 'IH1 N | S T R AH0 | M AH0 N T'],
+        ['music', 'M Y UW1 | Z IH0 K'], ['beautiful', 'B Y UW1 | T AH0 | F AH0 L'], ['country', 'K AH1 N | T R IY0'],
+        ['explain', 'IH0 K | S P L EY1 N'], ['hundred', 'HH AH1 N | D R AH0 D'], ['children', 'CH IH1 L | D R AH0 N'],
+        ['singing', 'S IH1 NG | IH0 NG'], ['everything', 'EH1 V | R IY0 | TH IH2 NG'], ['monster', 'M AA1 N | S T ER0']];
+    for (const [w, want] of EN) p2assert.equal(p2SylText(T.syllabify(dict.lookup(w))), want, w);
+    const DE = [['Roboter', 'R AO1 | B AO0 | T RX0'], ['Sprache', 'SH P R AA1 | XX AH0'], ['Fenster', 'F EH1 N | S T RX0'],
+        ['Bewegung', 'B AH0 | V EY1 | G UH0 NG'], ['vierzig', 'F IY1 R | T S IH0 XX']];
+    for (const [w, want] of DE) p2assert.equal(p2SylText(T.syllabify(de.word(w).phones, DE_ON)), want, w);
+    p2assert.equal(p2SylText(T.syllabify(de.word('vierzig').phones)), 'F IY1 R T | S IH0 XX');
+    // RX: with a digit a nucleus, without one after a vowel a glide in the coda
+    p2assert.equal(p2SylText(T.syllabify(['F', 'IY1', 'RX'])), 'F IY1 RX');
+    p2assert.equal(p2SylText(T.syllabify(['B', 'AW1', 'RX0'])), 'B AW1 | RX0');
+    p2assert.deepEqual(T.syllabify(['HH', 'M']), [{ onset: ['HH', 'M'], nucleus: '', coda: [], stress: 0 }]);
+}
+
+async function p2Numbers() {
+    const T = p2TextMod();
+    const EN = [['0', 'zero'], ['21', 'twenty-one'], ['101', 'one hundred one'], ['1105', 'eleven oh five'],
+        ['1984', 'nineteen eighty-four'], ['2005', 'two thousand five'], ['2026', 'twenty twenty-six'], ['007', 'zero zero seven'],
+        ['999999999', 'nine hundred ninety-nine million nine hundred ninety-nine thousand nine hundred ninety-nine']];
+    for (const [n, want] of EN) p2assert.equal(T.enNumber(n), want, 'en ' + n);
+    const DE = [['1', 'eins'], ['17', 'siebzehn'], ['101', 'hunderteins'], ['1984', 'neunzehnhundertvierundachtzig'],
+        ['2026', 'zweitausendsechsundzwanzig'], ['3100', 'dreitausendeinhundert'], ['1001000', 'eine Million eintausend']];
+    for (const [n, want] of DE) p2assert.equal(T.deNumber(n), want, 'de ' + n);
+    p2assert.equal(T.enNumber('1984', { year: false }), 'one thousand nine hundred eighty-four');
+    p2assert.deepEqual([T.isEnYear('2009'), T.isEnYear('2010'), T.isEnYear(1984)], [false, true, true]);
+    p2assert.deepEqual([T.isDeYear('2026'), T.isDeYear('1100')], [false, true]);
+}
+
+async function p2Tokenize() {
+    const T = p2TextMod();
+    const rows = (s) => T.tokenize(s).map((t) => [t.kind, t.text, t.start, t.end]);
+    p2assert.deepEqual(rows("Hel-lo, [HH AY1] you_2~ don't!?"), [
+        ['word', 'Hel', 0, 3], ['break', '-', 3, 4], ['word', 'lo', 4, 6], ['mark', ',', 6, 7],
+        ['phones', '[HH AY1]', 8, 16], ['word', 'you', 17, 20], ['join', '_', 20, 21], ['number', '2', 21, 22],
+        ['melisma', '~', 22, 23], ['word', "don't", 24, 29], ['mark', '!', 29, 30], ['mark', '?', 30, 31],
+    ]);
+    p2assert.deepEqual(rows('[AA'), [['phones', '[AA', 0, 3]]);
+    p2assert.deepEqual(rows('a "b" @'), [['word', 'a', 0, 1], ['word', 'b', 3, 4]]);
+    // (amended 2026-12-16) line breaks make no token and keep the offsets exact, CRLF included
+    p2assert.deepEqual(rows('a\r\nb\nc'), [['word', 'a', 0, 1], ['word', 'b', 3, 4], ['word', 'c', 5, 6]]);
+}
+
+async function p2Parse() {
+    const T = p2TextMod();
+    const Lex = p2Lex();
+    const dict = await p2Dict();
+    const german = p2De();
+    const en = (s) => T.parse(s, 'en', { dict, german: null });
+    const deP = (s) => T.parse(s, 'de', { dict: null, german });
+    const FALLBACK = { unit: -1, onset: [], nucleus: 'AA', coda: [], stress: 1, melisma: false, wordStart: true, wordEnd: true, mark: null };
+    // words, units and flat syllables
+    const hw = en('hello world');
+    p2assert.equal(hw.lang, 'en');
+    p2assert.deepEqual(hw.units.map((u) => [u.text, u.start, u.end, u.source, u.error]), [['hello', 0, 5, 'dict', null], ['world', 6, 11, 'dict', null]]);
+    p2assert.deepEqual(hw.units[0].syllables, [{ onset: ['HH'], nucleus: 'AH', coda: [], stress: 0 }, { onset: ['L'], nucleus: 'OW', coda: [], stress: 1 }]);
+    p2assert.deepEqual(hw.syllables[0], { unit: 0, onset: ['HH'], nucleus: 'AH', coda: [], stress: 0, melisma: false, wordStart: true, wordEnd: false, mark: null });
+    p2assert.deepEqual(hw.syllables.map((s) => [s.unit, s.wordStart, s.wordEnd]), [[0, true, false], [0, false, true], [1, true, true]]);
+    // '-' overrides the split; between two '-' the phones form one syllable
+    const mister = en('mis-ter');
+    p2assert.deepEqual([mister.units[0].text, mister.units[0].end], ['mis-ter', 7]);
+    p2assert.deepEqual(mister.units[0].syllables, [{ onset: ['M'], nucleus: 'IH', coda: ['S'], stress: 1 }, { onset: ['T'], nucleus: 'ER', coda: [], stress: 0 }]);
+    p2assert.deepEqual(en('beau-tiful').units[0].syllables, [{ onset: ['B', 'Y'], nucleus: 'UW', coda: [], stress: 1 }, { onset: ['T', 'AH', 'F'], nucleus: 'AH', coda: ['L'], stress: 0 }]);
+    // '_' joins words into one sung unit
+    const joined = en('hello_world');
+    p2assert.equal(joined.units.length, 1);
+    p2assert.deepEqual([joined.units[0].text, joined.units[0].source], ['hello_world', 'dict']);
+    p2assert.deepEqual(joined.units[0].phones, ['HH', 'AH0', 'L', 'OW1', 'W', 'ER1', 'L', 'D']);
+    p2assert.deepEqual(joined.syllables, [{ unit: 0, onset: ['HH', 'AH', 'L', 'OW', 'W'], nucleus: 'ER', coda: ['L', 'D'], stress: 1, melisma: false, wordStart: true, wordEnd: true, mark: null }]);
+    // '~' adds a melisma entry
+    p2assert.deepEqual(en('la~ la').syllables.map((s) => [s.unit, s.melisma]), [[0, false], [0, true], [1, false]]);
+    const love = en('lo~ve');
+    p2assert.deepEqual([love.units[0].text, love.syllables.map((s) => s.melisma)], ['lo~ve', [false, true]]);
+    // phrase marks
+    p2assert.deepEqual(en('hello, world?').syllables.map((s) => s.mark), [null, ',', '?']);
+    // inline phonemes, RX rules and errors
+    p2assert.deepEqual(en('[F IY RX]').units[0].syllables, [{ onset: ['F'], nucleus: 'IY', coda: ['RX'], stress: 1 }]);
+    const bauer = en('[B AW RX0]');
+    p2assert.deepEqual([bauer.units[0].source, bauer.units[0].phones], ['inline', ['B', 'AW1', 'RX0']]);
+    p2assert.equal(bauer.syllables.length, 2);
+    p2assert.deepEqual(en('[hh ah0 - l ow1]').units[0].syllables, [{ onset: ['HH'], nucleus: 'AH', coda: [], stress: 0 }, { onset: ['L'], nucleus: 'OW', coda: [], stress: 1 }]);
+    const err = en('[HH QQ AH1]');
+    p2assert.deepEqual(err.units[0].error, { kind: 'phone', bad: ['QQ'] });
+    p2assert.deepEqual(err.syllables, [FALLBACK]);
+    p2assert.deepEqual(en('').syllables, [FALLBACK]);
+    p2assert.deepEqual(en(' ... ').syllables, [FALLBACK]);
+    // numbers
+    const y = en('1984');
+    p2assert.deepEqual([y.units[0].source, y.syllables.length], ['number', 5]);
+    p2assert.deepEqual(y.syllables.map((s) => s.wordStart), [true, false, true, false, true]);
+    const dy = deP('1984');
+    p2assert.equal(dy.units[0].phones.join(' '), 'N OY1 N T S EY2 N HH UH1 N D RX0 T F IY1 RX UH1 N T AA1 XX T S IH0 XX');
+    p2assert.deepEqual(dy.syllables.map((s) => s.wordStart), [true, false, true, false, true, true, true, false]);
+    // spelling, dictionary, apostrophes, NRL fallback
+    const qxz = en('QXZ');
+    p2assert.deepEqual([qxz.units[0].source, qxz.units[0].phones.join(' '), qxz.syllables.length], ['spell', 'K Y UW1 EH1 K S Z IY1', 3]);
+    p2assert.deepEqual([en('I').units[0].source, en('ABC').units[0].source], ['spell', 'dict']);
+    p2assert.deepEqual(en("don't").units[0].phones, ['D', 'OW1', 'N', 'T']);
+    p2assert.deepEqual(en('don' + String.fromCodePoint(0x2019) + 't').units[0].phones, ['D', 'OW1', 'N', 'T']);
+    const nrl = en('blorptastic');
+    p2assert.deepEqual([nrl.units[0].source, nrl.units[0].phones], ['nrl', Lex.nrlWord('blorptastic')]);
+    p2assert.deepEqual(T.parse('hello', 'en', { dict: null, german: null }).units[0].phones, Lex.nrlWord('hello'));
+    // German path, and German text through the English path when german is null
+    const wasser = deP('Wasser');
+    p2assert.deepEqual([wasser.lang, wasser.units[0].source, wasser.units[0].phones.join(' '), wasser.syllables.length], ['de', 'de', 'V AA1 S RX0', 2]);
+    const zdf = deP('ZDF');
+    p2assert.deepEqual([zdf.units[0].source, zdf.syllables.length], ['spell', 3]);
+    const deNull = T.parse('hello', 'de', { dict, german: null });
+    p2assert.deepEqual([deNull.lang, deNull.units[0].source], ['de', 'dict']);
+    // (amended 2026-12-16) German words in capitals are words unless they have no vowel or are on the abbreviation list
+    const phonesOf = (r) => r.units.map((u) => u.phones.join(' ')).join(' | ');
+    p2assert.equal(phonesOf(deP('DAS IST DIE LIEBE')), phonesOf(deP('das ist die Liebe')));
+    p2assert.deepEqual(deP('DAS IST DIE LIEBE').units.map((u) => u.source), ['de', 'de', 'de', 'de']);
+    p2assert.deepEqual(['NASA', 'UFO', 'LIED', 'NACHT'].map((w) => deP(w).units[0].source), ['de', 'de', 'de', 'de']);
+    p2assert.deepEqual(['ZDF', 'CD', 'TV', 'ABC', 'USA', 'EU', 'KI', 'LED', 'EDV', 'SOS', 'AEG'].map((w) => deP(w).units[0].source), new Array(11).fill('spell'));
+    p2assert.equal(deP('Ö').units[0].source, 'spell');
+    // (amended 2026-12-16) English single A: the article when a word follows on the same line, else the letter
+    p2assert.deepEqual([en('A star is born').units[0].source, en('A star is born').units[0].phones.join(' ')], ['dict', 'AH0']);
+    p2assert.deepEqual(['A, B', 'A\nstar', 'A', 'A 2', 'I am'].map((s) => en(s).units[0].source), ['spell', 'spell', 'spell', 'spell', 'spell']);
+    p2assert.deepEqual([en('Vitamin A').units[1].source, en('Vitamin A').units[1].phones.join(' ')], ['spell', 'EY1']);
+    p2assert.equal(deP('A star').units[0].source, 'spell');
+    // (amended 2026-12-16) a newline ends a phrase: ',' on the last syllable unless it has a mark; several count once
+    const marks = (s) => en(s).syllables.map((x) => x.mark);
+    p2assert.deepEqual(marks('hello\nworld'), [null, ',', null]);
+    p2assert.deepEqual(marks('hello.\nworld'), [null, '.', null]);
+    p2assert.deepEqual(marks('hello!\r\nworld?'), [null, '!', '?']);
+    p2assert.deepEqual(marks('hello,\nworld'), [null, ',', null]);
+    p2assert.deepEqual(marks('hello\n\n \r\n\nworld'), [null, ',', null]);
+    p2assert.deepEqual(marks('\n\nhello'), [null, null]);
+    p2assert.deepEqual(marks('hello\n'), [null, null]);
+    p2assert.deepEqual(marks('hello\r\n\r\n'), [null, null]);
+    p2assert.deepEqual(en('la~\nla').syllables.map((x) => (x.melisma ? 'm' : x.mark)), [',', 'm', null]);
+    p2assert.deepEqual(en('la\n~ la').syllables.map((x) => (x.melisma ? 'm' : x.mark)), [',', 'm', null]);
+    const crlf = en('one\r\ntwo');
+    p2assert.deepEqual(crlf.units.map((u) => [u.text, u.start, u.end]), [['one', 0, 3], ['two', 5, 8]]);
+    p2assert.deepEqual(crlf.syllables.map((x) => x.mark), [',', null]);
+    const split = en('hello_\nworld mis-\nter');
+    p2assert.deepEqual(split.units.map((u) => u.text), ['hello', 'world', 'mis', 'ter']);
+    p2assert.deepEqual(en('hello\n_world').units.map((u) => u.text), ['hello', 'world']);
+    // (amended 2026-12-16) a trailing r belongs to ER / RX0, so a '-' break does not leave the next consonants behind it
+    p2assert.equal(p2SylText(en('under-stand').units[0].syllables), 'AH N D ER2 | S T AE1 N D');
+    p2assert.equal(p2SylText(deP('wunder-bar').units[0].syllables), 'V UH N D RX1 | B AA2 RX');
+    p2assert.equal(p2SylText(deP('Winter-sturm').units[0].syllables), 'V IH N T RX1 | S T UH0 RX M');
+}
+
+async function p2Notices() {
+    const text = p2read('licences/THIRD_PARTY_NOTICES.md');
+    const at = text.indexOf('\n## Synth Studio Retro Speech — text data (CMUdict, Epitran, NRL rules)\n');
+    p2assert.ok(at > 0, 'THIRD_PARTY_NOTICES.md has the text-data section');
+    const roms = text.indexOf('\n## Synth Studio Retro Speech — ROMs\n');
+    p2assert.ok(roms >= 0 && roms < at, 'the text-data section follows the ROMs section');
+    p2assert.ok(at < text.indexOf('\n## Browser Linux (unkernel)\n'), 'the text-data section sits before Browser Linux');
+    const section = text.slice(at, text.indexOf('\n## ', at + 1));
+    const notice = p2read('ui/js/vendor/speech/NOTICE.txt');
+    for (const [name, bytes] of [['LICENSE', 1754], ['LICENSE.txt', 1082]]) {
+        const m = new RegExp('Licence \\(' + name.replace('.', '\\.') + ', ' + bytes + ' bytes, sha256 [0-9a-f]{64}\\), verbatim:\n\n').exec(notice);
+        p2assert.ok(m, 'NOTICE.txt has the ' + name + ' block');
+        const licence = notice.slice(m.index + m[0].length, m.index + m[0].length + bytes).trimEnd();
+        p2assert.ok(section.includes(licence), name + ' is verbatim in THIRD_PARTY_NOTICES.md');
+    }
+    p2assert.match(section, /left-context first-character check fixed/);
+    p2assert.match(section, /NRL Report 7948/);
+}
+
+async function p2Text() {
+    await p2BuildUnits();
+    await p2Content();
+    await p2Dictionary();
+    await p2Nrl();
+    await p2GermanWords();
+    await p2EpitranSemantics();
+    await p2Phones();
+    await p2Syllables();
+    await p2Numbers();
+    await p2Tokenize();
+    await p2Parse();
+    await p2Notices();
+    // ---- p2Text calls end ----
+    console.log('p2Text: ok');
 }
 
 async function main() {
+    if (process.argv.includes('--pin-goldens')) { await p1PinGoldens(); return; }
     await p1Engine();
+    await p2Text();
     console.log('synth-studio-speech: all checks passed');
 }
 

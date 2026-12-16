@@ -19,6 +19,7 @@
             windowId, host, ctx: c,
             t: (key, vars) => (typeof c.t === 'function' ? c.t(key, vars) : key),
             bus: S.createBus(),
+            history: S.createHistory(),
             bag: S.bag(),
             api: S.createApi(),
             status: null,
@@ -61,6 +62,7 @@
         if (!live) return;
         live.textContent = text;
         live.dataset.kind = kind || 'info';
+        live.setAttribute('role', kind === 'error' ? 'alert' : 'status');
         clearTimeout(inst.liveTimer);
         inst.liveTimer = setTimeout(() => { live.textContent = ''; }, LIVE_CLEAR_MS);
     }
@@ -228,6 +230,7 @@
         inst.agentLocked = false;
         inst.silentBackup = false;
         inst.bus.clear();
+        inst.history.clear();
     }
 
     // true when the project is open; a failure is shown on the start screen (or as a state card) and answers false
@@ -330,41 +333,43 @@
         const title = el('h2', { class: 'stm-title', dataset: { stm: 'project-title' }, text: inst.project.title || inst.projectId });
         const format = el('span', { class: 'stm-badge', dataset: { stm: 'format' }, text: aspect + ' · ' + ((inst.story.format && inst.story.format.fps) || 30) + ' fps' });
         const saveLabel = el('span', { class: 'stm-save', role: 'status', dataset: { stm: 'save-state' } });
-        const tabButtons = [['stage', 'storymaker.tab_stage', 'film'], ['code', 'storymaker.tab_code', 'code']].map(([name, key, glyph]) => el('button', {
-            type: 'button', class: 'stm-tab', role: 'tab', dataset: { stm: 'tab', tab: name }, ariaSelected: String(name === inst.tab),
-            onClick: () => setTab(inst, name)
-        }, icon(glyph), el('span', { text: t(key) })));
+        const undoButton = el('button', { type: 'button', class: 'stm-btn stm-btn-quiet stm-btn-icon', dataset: { stm: 'undo' }, ariaLabel: t('storymaker.undo'), title: t('storymaker.undo') + ' (Ctrl+Z)', onClick: () => undo(inst) }, icon('undo'));
+        const redoButton = el('button', { type: 'button', class: 'stm-btn stm-btn-quiet stm-btn-icon', dataset: { stm: 'redo' }, ariaLabel: t('storymaker.redo'), title: t('storymaker.redo') + ' (Ctrl+Y)', onClick: () => redo(inst) }, icon('redo'));
+        const stageWrap = el('div', { class: 'stm-stage-wrap', dataset: { stm: 'stage-wrap' } }, stage, transport.el);
+        // One helper for both tab rows: hook, label, extra class, the tab that starts selected, and the rows (name, key, glyph, panel).
+        const tablist = (hook, label, className, current, rows, onSelect) => S.createTabs(inst.domId, { hook, label, className, current, tabs: rows.map(([name, key, glyph, panel]) => ({ name, label: t(key), glyph, panel })) }, onSelect);
+        const tabs = tablist('tab', t('storymaker.title'), '', inst.tab, [['stage', 'storymaker.tab_stage', 'film', stageWrap], ['code', 'storymaker.tab_code', 'code', code.el]], name => setTab(inst, name));
         const issuesButton = el('button', { type: 'button', class: 'stm-btn stm-btn-quiet stm-issues-btn', dataset: { stm: 'issues-toggle' }, ariaExpanded: 'false', onClick: () => toggleIssues(inst) }, icon('alert'), el('span', { class: 'stm-issues-count', dataset: { stm: 'issues-count' } }));
-        const bar = el('header', { class: 'stm-bar' }, backButton, el('div', { class: 'stm-title-group' }, title, format), saveLabel,
-            el('div', { class: 'stm-tabs', role: 'tablist', ariaLabel: t('storymaker.title') }, tabButtons),
-            el('span', { class: 'stm-spacer' }, ''), issuesButton, exporter.el);
+        const bar = el('header', { class: 'stm-bar' }, backButton, el('div', { class: 'stm-title-group' }, title, format), saveLabel, el('div', { class: 'stm-history' }, undoButton, redoButton),
+            tabs.el, el('span', { class: 'stm-spacer' }, ''), issuesButton, exporter.el);
 
         const issuesPanel = el('section', { class: 'stm-issues', hidden: true, ariaLabel: t('storymaker.issues.title'), dataset: { stm: 'issues' } });
-        const sideTabs = [['scene', 'storymaker.side_scene', 'sliders'], ['library', 'storymaker.side_library', 'box'], ['voice', 'storymaker.side_voice', 'user']].map(([name, key, glyph]) => el('button', {
-            type: 'button', class: 'stm-tab', role: 'tab', dataset: { stm: 'side-tab', tab: name }, ariaSelected: String(name === inst.sideTab),
-            onClick: () => setSideTab(inst, name)
-        }, icon(glyph), el('span', { text: t(key) })));
-        sideTabs.push(el('button', {
-            type: 'button', class: 'stm-tab', role: 'tab', dataset: { stm: 'side-tab', tab: 'music' }, ariaSelected: String(inst.sideTab === 'music'),
-            onClick: () => setSideTab(inst, 'music')
-        }, icon('sparkle'), el('span', { text: t('storymaker.side_music') })));
-        sideTabs.push(el('button', {
-            type: 'button', class: 'stm-tab', role: 'tab', dataset: { stm: 'side-tab', tab: 'agent' }, ariaSelected: String(inst.sideTab === 'agent'),
-            onClick: () => setSideTab(inst, 'agent')
-        }, icon('film'), el('span', { text: t('storymaker.side_agent') })));
-        const side = el('aside', { class: 'stm-side', dataset: { stm: 'side' } }, el('div', { class: 'stm-tabs stm-tabs-small', role: 'tablist', ariaLabel: t('storymaker.inspector.title') }, sideTabs), inspector.el, library.el, voice.el);
-        side.appendChild(music.el);
-        side.appendChild(agent.el);
-        const center = el('main', { class: 'stm-center' }, el('div', { class: 'stm-stage-wrap', dataset: { stm: 'stage-wrap' } }, stage, transport.el), code.el, issuesPanel);
+        const sideTabs = tablist('side-tab', t('storymaker.side_panels'), 'stm-tabs-small', inst.sideTab, [['scene', 'storymaker.side_scene', 'sliders', inspector.el], ['library', 'storymaker.side_library', 'box', library.el], ['voice', 'storymaker.side_voice', 'user', voice.el], ['music', 'storymaker.side_music', 'sparkle', music.el], ['agent', 'storymaker.side_agent', 'film', agent.el]], name => setSideTab(inst, name));
+        const side = el('aside', { class: 'stm-side', dataset: { stm: 'side' } }, sideTabs.el, inspector.el, library.el, voice.el, music.el, agent.el);
+        const center = el('main', { class: 'stm-center' }, stageWrap, code.el, issuesPanel);
         const body = el('div', { class: 'stm-body' }, strip.el, center, side);
         const bannerArea = el('div', { class: 'stm-banners', dataset: { stm: 'banners' } });
-        const app = el('div', { class: 'stm-editor-app', dataset: { tab: inst.tab, sidetab: inst.sideTab } }, bar, bannerArea, body);
-        Object.assign(inst.parts, { app, bannerArea, issuesPanel, issuesButton, saveLabel, tabButtons, sideTabs, stageNote, title, format });
+        // tabindex -1: a click on the stage or an empty area gives the app the focus instead of the page, so Space and the
+        // shortcuts reach it. Not in the tab order.
+        const app = el('div', { class: 'stm-editor-app', tabindex: '-1', dataset: { tab: inst.tab, sidetab: inst.sideTab } }, bar, bannerArea, body);
+        Object.assign(inst.parts, { app, bannerArea, issuesPanel, issuesButton, saveLabel, tabs, sideTabs, stageNote, title, format, undoButton, redoButton });
         showRoot(inst, app);
         app.addEventListener('keydown', event => {
-            if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 's' && !app.querySelector('[data-stm="code"]:not([hidden])')) {
+            const mod = event.ctrlKey || event.metaKey;
+            const key = event.key.toLowerCase();
+            const target = event.target;
+            const near = selector => !!(target && target.closest && target.closest(selector));
+            if (mod && !event.altKey && !event.shiftKey && key === 's' && !app.querySelector('[data-stm="code"]:not([hidden])')) { event.preventDefault(); flushEdits(inst); return; }
+            // Undo and redo belong to the story while the storyboard is open; a text field outside the inspector keeps its own.
+            if (mod && !event.altKey && (key === 'z' || key === 'y') && inst.tab !== 'code' && (!near('input, textarea, select, [contenteditable="true"], .cm-editor') || near('[data-stm="inspector"]'))) {
                 event.preventDefault();
-                flushEdits(inst);
+                if (key === 'y' || event.shiftKey) redo(inst); else undo(inst);
+                return;
+            }
+            // Space plays and pauses wherever nothing else would take it (a button, the scrubber, a text field).
+            if (event.key === ' ' && !mod && !event.altKey && inst.tab === 'stage' && !near('input, textarea, select, [contenteditable="true"], button, [role="slider"], [role="tab"], a')) {
+                event.preventDefault();
+                if (inst.playing) inst.pause(); else inst.play();
             }
         });
 
@@ -635,7 +640,7 @@
         inst.tab = name;
         const app = inst.parts.app;
         app.dataset.tab = name;
-        inst.parts.tabButtons.forEach(button => button.setAttribute('aria-selected', String(button.dataset.tab === name)));
+        inst.parts.tabs.mark(name);
         app.querySelector('[data-stm="stage-wrap"]').hidden = name === 'code';
         inst.parts.code.el.hidden = name !== 'code';
         if (name === 'code') await inst.parts.code.show(inst.codeFile || 'story'); else inst.parts.code.hide();
@@ -650,7 +655,9 @@
     function setSideTab(inst, name) {
         inst.sideTab = name;
         inst.parts.app.dataset.sidetab = name;
-        inst.parts.sideTabs.forEach(button => button.setAttribute('aria-selected', String(button.dataset.tab === name)));
+        inst.parts.sideTabs.mark(name);
+        // Every tab starts at the top: the side panel keeps the scroll position of the tab it leaves.
+        inst.parts.app.querySelector('[data-stm="side"]').scrollTop = 0;
     }
 
     // An action elsewhere (the export refusals) opens a side panel: the storyboard tab, then the side tab of that name (voice from E1e, music from this task).
@@ -775,6 +782,7 @@
         else if (inst.readonly) { key = 'storymaker.save_readonly'; state = 'readonly'; }
         inst.parts.saveLabel.textContent = t(key);
         inst.parts.saveLabel.dataset.state = state;
+        if (inst.parts.undoButton) { inst.parts.undoButton.disabled = inst.readonly || !inst.history.canUndo(); inst.parts.redoButton.disabled = inst.readonly || !inst.history.canRedo(); }
     }
 
     // ---- saving ---------------------------------------------------------------------------------------------------------------
@@ -785,7 +793,7 @@
         const scene = S.model.scenesOf(draft).find(candidate => candidate && candidate.id === sceneId);
         if (!scene) return false;
         fn(scene, draft);
-        commit(inst, draft, !!(options && options.immediate));
+        commit(inst, draft, !!(options && options.immediate), options && options.immediate ? '' : 'typing:' + sceneId);
         return true;
     }
 
@@ -794,11 +802,15 @@
         if (inst.readonly || !inst.story) return false;
         const draft = S.model.cloneStory(inst.story);
         fn(draft);
-        commit(inst, draft, !!(options && options.immediate));
+        commit(inst, draft, !!(options && options.immediate), options && options.immediate ? '' : 'typing:story');
         return true;
     }
 
-    function commit(inst, draft, immediate) {
+    function commit(inst, draft, immediate, key, quiet) {
+        // An edit that leaves the text as it was is no edit; a restore (undo, redo) goes in without a step of its own.
+        const before = JSON.stringify(inst.story);
+        if (before === JSON.stringify(draft)) return;
+        if (!quiet) inst.history.record(before, key);
         inst.story = draft;
         inst.dirty = true;
         inst.editRevision++;
@@ -808,6 +820,19 @@
         if (immediate) saveNow(inst);
         else inst.saveTimer = setTimeout(() => saveNow(inst), SAVE_DELAY_MS);
     }
+
+    // Undo and redo move the document to a snapshot; the scene that was selected stays selected when it still exists.
+    function restore(inst, text) {
+        const id = currentScene(inst) ? currentScene(inst).id : '';
+        const story = JSON.parse(text);
+        const index = S.model.scenesOf(story).findIndex(scene => scene && scene.id === id);
+        inst.selected = index >= 0 ? index : S.clamp(inst.selected, 0, Math.max(0, S.model.scenesOf(story).length - 1));
+        commit(inst, story, false, '', true);
+        inst.bus.emit('history');
+        inst.bus.emit('selection');
+    }
+    function undo(inst) { const text = inst.readonly ? '' : inst.history.undo(JSON.stringify(inst.story)); if (text) restore(inst, text); }
+    function redo(inst) { const text = inst.readonly ? '' : inst.history.redo(JSON.stringify(inst.story)); if (text) restore(inst, text); }
 
     function saveNow(inst) {
         clearTimeout(inst.saveTimer);
@@ -886,6 +911,7 @@
             const result = await inst.api.saveStory(inst.projectId, text, inst.etag);
             inst.etag = result.etag || inst.etag;
             inst.story = result.story || inst.story;
+            inst.history.clear();
             inst.issues = Array.isArray(result.issues) ? result.issues : [];
             inst.draftIssues = [];
             inst.dirty = false;
@@ -932,6 +958,7 @@
             const data = await inst.api.getProject(inst.projectId);
             if (inst.disposed) return;
             inst.story = data.story;
+            inst.history.clear();
             inst.etag = data.etag || '';
             inst.editRevision++;
             inst.issues = Array.isArray(data.issues) ? data.issues : [];

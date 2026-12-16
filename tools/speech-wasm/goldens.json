@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "engineVersion": 1,
+  "renders": [
+    {
+      "id": "al2-hello",
+      "chip": "al2",
+      "clock": 0,
+      "frames": 26460,
+      "sha256": "01df9ce4075bdddbc83f52e572926d37c492bfb97f6f3c264fb83e3b7f09adf0"
+    },
+    {
+      "id": "al2-hello-f220-gain",
+      "chip": "al2",
+      "clock": 0,
+      "frames": 30870,
+      "sha256": "125d24b0633b98c27815f93578655aaeee4e41336649cf5d1eb5ae63f764c25f"
+    },
+    {
+      "id": "al2-cut-clock-5",
+      "chip": "al2",
+      "clock": -5,
+      "frames": 22050,
+      "sha256": "83be846022efed1591e046d5cdaea413a1df7c5f2c6f8f07d6848e85fc4953cf"
+    },
+    {
+      "id": "sc01-hello",
+      "chip": "sc01",
+      "clock": 0,
+      "frames": 52920,
+      "sha256": "f2decb558670012634d53a2f244e4f219b96c975bbf16c7b2a58c50b43a941c8"
+    },
+    {
+      "id": "sc01-hello-f220-inflection",
+      "chip": "sc01",
+      "clock": 0,
+      "frames": 52920,
+      "sha256": "edc4ed98826e0eeae9f04ac4d697e821ebc826ad7ffcdaa5e40ff6cb4b376427"
+    },
+    {
+      "id": "sc01-two-utterances-clock7",
+      "chip": "sc01",
+      "clock": 7,
+      "frames": 52920,
+      "sha256": "8a715d00120e69b6bfe1127b3e11bfcd1f32dde73675c8d77323d84dab9b63e3"
+    },
+    {
+      "id": "ti99-vowel",
+      "chip": "ti99",
+      "clock": 0,
+      "frames": 44100,
+      "sha256": "0c181ac306c9fce2f361d646ed25c033052a65ae1c9a5d7650cad2b535b4a876"
+    },
+    {
+      "id": "ti99-vowel-f220-clock-12",
+      "chip": "ti99",
+      "clock": -12,
+      "frames": 44100,
+      "sha256": "2ebed7fc7d0fde8ff9f228ebf1bcb6d71bd0c25ce02fbc60def2f14f930b0990"
+    },
+    {
+      "id": "ti99-two-utterances",
+      "chip": "ti99",
+      "clock": 0,
+      "frames": 44100,
+      "sha256": "fcf3f2cbf205015df68c1d9b381b287f7bf357a6d8547cc951745d987d0b5809"
+    }
+  ]
+}

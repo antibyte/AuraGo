@@ -440,5 +440,17 @@
   "storymaker.agent.unchanged_scenes": "Beze změny: {scenes}",
   "storymaker.agent.removed_scenes": "Odebráno: {scenes}",
   "storymaker.agent.restore_confirm": "Obnovit řeč? Změny příběhu od chvíle, kdy se řeč odebrala, se ztratí.",
-  "storymaker.agent.narration_faults": "Některé části syntetizované řeči mají výpadky nebo zkreslení. Vytvořte vyprávění znovu a zkuste je nahradit."
+  "storymaker.agent.narration_faults": "Některé části syntetizované řeči mají výpadky nebo zkreslení. Vytvořte vyprávění znovu a zkuste je nahradit.",
+  "storymaker.undo": "Zpět",
+  "storymaker.redo": "Znovu",
+  "storymaker.side_panels": "Panely",
+  "storymaker.projects.creating": "Vytváření…",
+  "storymaker.projects.deleting": "Mazání…",
+  "storymaker.agent.starting": "Spouštění…",
+  "storymaker.code.reload_title": "Zahodit neuložené změny?",
+  "storymaker.code.reload_text": "Tento soubor s kódem má neuložené změny. Opětovným načtením se nahradí uloženou verzí.",
+  "storymaker.stage.audio_error": "Zvuk náhledu se nepodařilo načíst.",
+  "storymaker.voice.sample_stop": "Zastavit ukázku",
+  "storymaker.music.tracks_failed": "Skladby se nepodařilo načíst.",
+  "storymaker.music.volume_zero": "Nastavte hlasitost nad 0, abyste mohli generovat hudbu."
 }

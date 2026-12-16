@@ -1,3 +1,4 @@
+import { pressure, pressureRadius, slideBody } from './pressure.js';
 import { ignite, blastCloud } from './heat.js';
 import { atDepot, fuseSeconds, objectiveImpact } from './escort.js';
 import { exposedProps, fractureProp } from './object-damage.js';
@@ -6,7 +7,7 @@ import { damageLadders } from './ladder-damage.js';
 import { fell } from './timber.js';
 import { applyCut, chipAt, breach, streetHeight } from './erosion.js';
 import { rank, clamp, dist } from './maps.js';
-import { event, points, suffer, SENSE } from './rules.js';
+import { event, points, SENSE } from './rules.js';
 import { gear, LAUNCH_INTERVAL } from './loadout.js';
 import { softGround } from './verges.js';
 import { floorAt, rebuild, visible, trace, clear, withinReach } from './world.js';
@@ -62,13 +63,18 @@ export function blast(g, p) {
     event(g, 'blast', owner, p.kind, { ...source, masonry, strikes });
     w.blasts.push(blastCloud(source, 0, { source, born: g.time, until: g.time + 2.35 }));
     for (const b of g.actors) {
-        if (!b.hp || b.shield > g.time || (b !== owner && !g.friendly && b.team === p.team)) continue;
-        const y = b.y + b.height * 0.48;
-        const d = Math.hypot(b.x - p.x, b.z - p.z, y - p.y);
-        if (d > range || !endpoint(w, p, b.x, y, b.z)) continue;
-        const loss = power * clamp((range - d) / (range - 1), 0, 1);
+        if (b.hp ? b.shield > g.time || (b !== owner && !g.friendly && b.team === p.team) : !b.fall) continue;
+        const height = b.hp ? b.height : 0.39;
+        const y = b.y + height * 0.48;
+        const dy = clamp(p.y, b.y, b.y + height) - p.y;
+        const d = Math.hypot(b.x - p.x, b.z - p.z, dy);
+        if (d >= pressureRadius || !endpoint(w, p, b.x, y, b.z)) continue;
+        if (!b.hp) {
+            slideBody(g, b, p, d);
+            continue;
+        }
         const before = b.hp;
-        suffer(g, b, owner, loss, false, p);
+        pressure(g, b, owner, p, range, power, d);
         if (b.hp < before) strikes.push({ x: b.x, y, z: b.z, id: b.id });
     }
     const destroyed = [],

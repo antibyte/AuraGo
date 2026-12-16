@@ -7,7 +7,7 @@ import { bed, vaultBottom } from '../ui/js/desktop/apps/voxel-territory/passages
 import { highGround } from '../ui/js/desktop/apps/voxel-territory/landview.js';
 import { lightField } from '../ui/js/desktop/apps/voxel-territory/lighting.js';
 import { meshCache } from '../ui/js/desktop/apps/voxel-territory/gpu-batches.js';
-import { gpuLight, prepareWebGPU } from '../ui/js/desktop/apps/voxel-territory/webgpu.js';
+import { gpuLight, prepareWebGPU, reverseCameraDepth } from '../ui/js/desktop/apps/voxel-territory/webgpu.js';
 import { lens } from '../ui/js/desktop/apps/voxel-territory/postprocess.js';
 import { cutBounce } from '../ui/js/desktop/apps/voxel-territory/radiance.js';
 import { damagedFront, fracture } from '../ui/js/desktop/apps/voxel-territory/ruins.js';
@@ -35,7 +35,34 @@ import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 import { createAudio } from '../ui/js/desktop/apps/voxel-territory/audio.js';
 import { createMatch, fire, snapshot, ability } from '../ui/js/desktop/apps/voxel-territory/match.js';
 
+function cameraDepth() {
+    // Match the world and first-person cameras, including a rotated, off-centre view.
+    for (const [fov, near, far] of [[70, 0.04, 250], [48, 0.03, 10]]) {
+        const camera = new PerspectiveCamera(fov, 16 / 9, near, far);
+        camera.position.set(44, 8, -27);
+        camera.lookAt(-5, 2, 19);
+        camera.updateMatrixWorld();
+        const vp = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+        const reversed = reverseCameraDepth(vp.clone());
+        const inverse = reversed.clone().invert();
+        const gpu = new Matrix4().fromArray(reversed.elements.map(Math.fround));
+        for (const distance of [near, far * 0.2, far * 0.64, far]) {
+            const point = new Vector3(0.13 * distance, -0.07 * distance, -distance).applyMatrix4(camera.matrixWorld);
+            const gl = point.clone().applyMatrix4(vp);
+            const clip = point.clone().applyMatrix4(reversed);
+            assert.ok(Math.abs(clip.x - gl.x) + Math.abs(clip.y - gl.y) < 1e-10);
+            assert.ok(Math.abs(clip.z - (1 - gl.z) / 2) < 1e-10);
+            assert.ok(clip.applyMatrix4(inverse).distanceTo(point) < 1e-8, 'depth unprojection changed the surface');
+            // A millimetre of relief must survive the 32-bit upload and depth buffer.
+            const front = new Vector3(0, 0, -distance).applyMatrix4(camera.matrixWorld);
+            const back = new Vector3(0, 0, -distance - 0.001).applyMatrix4(camera.matrixWorld);
+            assert.ok(Math.fround(front.applyMatrix4(gpu).z) > Math.fround(back.applyMatrix4(gpu).z));
+        }
+    }
+}
+
 async function adapters() {
+    cameraDepth();
     const controller = new AbortController();
     const { signal } = controller;
     assert.equal(await prepareWebGPU(signal, null), null);
@@ -314,7 +341,8 @@ function falls() {
         assert.ok(before.head.y > middle.head.y && middle.head.y > end.head.y + 0.3);
         assert.ok(Math.abs(before.knee - middle.knee) > 0.25, 'knees must articulate');
         assert.ok(end.box.max.y < 0.85 && end.box.min.y > -0.035);
-        assert.ok(end.head.distanceTo(sample(a, 7).head) < 1e-6, 'resting body moves');
+        const dead = { ...a, down: 0 };
+        assert.ok(sample(dead, 1.4).head.distanceTo(sample(dead, 7).head) < 1e-6, 'resting body moves');
         assert.ok(middle.head.distanceTo(sample(a, 0.36).head) < 1e-6, 'pose depends on frame history');
     }
     for (const height of [0.68, 1.18, 1.75]) {
@@ -331,6 +359,102 @@ function falls() {
     assert.ok(sample(revived, 2).head.y > 1.35);
     assert.equal(root.rotation.x, 0);
     rig.dispose();
+}
+
+// Sample the rendered joints in both orientations. Revive mid-reach so the
+// very first frame must retain the exact pose the viewer saw on the ground.
+function recoveries() {
+    const kit = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
+    const actor = snapshot(createMatch({ index: 1 })).actors[1];
+    const pose = { ...actor, life: 8, deaths: 1, x: 0, y: 0, z: 0, pitch: 0, yaw: -Math.PI / 2, speed: 0, pace: 0 };
+    const plane = () => 0;
+    const styles = new Set(), gestures = new Set();
+    for (const id of [0, 1, 2, 3]) for (const side of [0, Math.PI]) {
+        const { root, prop, update } = kit.soldier(0, 1, 1);
+        const live = { ...pose, id };
+        const down = { ...live, hp: 0, hit: 0, down: 30, fall: { speed: 0, from: live.yaw + side } };
+        const [body, left, right] = root.children;
+        const joints = [
+            body, body.children[2], ...body.children.slice(3, 5).map(a => a.children[0].children[0]),
+            ...[left, right].flatMap(a => [a.children[0], a.children[0].children[0]]), prop,
+        ];
+        const sample = (a, t, reduced = false) => {
+            update(a, t, false, plane, undefined, reduced);
+            root.updateMatrixWorld(true);
+            return joints.map(j => j.getWorldPosition(new Vector3()));
+        };
+        const same = (a, b, label) => a.forEach((v, i) => assert.ok(v.distanceTo(b[i]) < 1e-6, label + ' joint ' + i));
+        const dead = { ...down, down: 0 };
+        same(sample(down, 0.47), sample(dead, 0.47), 'gesture during fall');
+        same(sample(dead, 2), sample(dead, 7), 'dead actor gestured');
+        same(sample(down, 2, true), sample(down, 4, true), 'reduced motion');
+        const rest = sample(down, 1.8);
+        let peak = 0, time = 0, reached, last = rest;
+        for (let frame = 55; frame <= 174; frame++) {
+            const t = frame / 30;
+            const points = sample(down, t);
+            for (const j of [1, 2, 3]) assert.ok(points[j].distanceTo(last[j]) < 0.17, 'gesture jumped');
+            last = points;
+            const hand = Math.max(points[2].y, points[3].y);
+            if (peak < hand) {
+                peak = hand;
+                time = t;
+                reached = points;
+            }
+            assert.ok(Math.min(points[2].y, points[3].y) < 0.32, 'both hands raised');
+            same(points.slice(4), rest.slice(4), 'gesture displaced knees, boots or equipment');
+        }
+        assert.ok(peak > 0.46 && time > 2);
+        const atRest = sample(down, 5.9);
+        assert.ok(Math.max(atRest[2].y, atRest[3].y) < 0.22, 'hand never lowered');
+        let previous = sample(down, time);
+        same(previous, reached, 'gesture changed on replay');
+        assert.ok(previous[1].y > rest[1].y + 0.045, 'head stayed down');
+        same(sample(down, time), previous, 'held gesture');
+        if (!side) gestures.add([time, peak.toFixed(2), previous[2].y > previous[3].y].join('/'));
+        for (let frame = 0; frame <= 114; frame++) {
+            const now = time + (1 + frame) / 60;
+            const points = sample(live, now);
+            if (frame === 0) same(points, previous, 'revival snapped');
+            points.forEach((v, j) => {
+                assert.ok(v.distanceTo(previous[j]) < 0.18, 'discontinuity ' + [id, side, frame, j]);
+                assert.ok(v.y > -0.02, 'joint under the floor');
+            });
+            if (frame === 25) {
+                assert.ok(points[0].y < 0.55 && points[1].y > rest[1].y + 0.22, 'skipped bracing phase');
+                same(sample(live, now), points, 'held recovery');
+            }
+            if (frame === 47 && !side) {
+                styles.add(Math.round(points[0].y * 100) + '/' + Math.round(points[4].y * 100));
+            }
+            previous = points;
+        }
+        assert.ok(previous[0].y > 0.8 && previous[1].y > 1.32, 'never regained stance');
+        sample(down, 8);
+        sample(live, 8.016);
+        const fresh = sample({ ...live, life: 9, x: 12 }, 8.032);
+        assert.ok(fresh[0].y > 0.8 && Math.abs(fresh[0].x - 12) < 0.08, 'rise leaked across lives');
+    }
+    // On a slope a folding shin can pass straight down. A change in the
+    // horizontal projection must not throw the heel across the planted knee.
+    const slope = (x, z) => Math.min(0.2, Math.max(-0.2, 0.09 * x + 0.062 * z));
+    const live = { ...pose, id: 2, height: 1.75 };
+    const fallen = { ...live, hp: 0, down: 30, hit: 0, height: 1.18, fall: { from: live.yaw, speed: 0.96 } };
+    for (const hz of [30, 60, 144]) {
+        const { root, update } = kit.soldier(0, 1, 1);
+        const boot = root.children[1].children[0].children[0];
+        let last;
+        for (let frame = -1; frame < 2 * hz; frame++) {
+            update(frame < 0 ? fallen : live, 3.4 + frame / hz, false, slope);
+            const p = boot.getWorldPosition(new Vector3());
+            if (!frame) assert.ok(p.distanceTo(last) < 1e-6);
+            if (last) assert.ok(p.distanceTo(last) < 11 / hz, 'heel flipped at ' + hz + ' Hz');
+            last = p;
+        }
+    }
+    assert.equal(styles.size, 4);
+    assert.equal(gestures.size, 4);
+    kit.dispose();
 }
 
 function sampleSoot(field, x, y, z) {
@@ -724,6 +848,8 @@ function locomotion() {
     sample(14.132, { life: 8, poseTime: 14.11 - 1e-12 });
     assert.ok(Math.abs(position(body).y - prone) < 0.04, 'instant recovery from a held frame');
     for (let i = 1; i <= 30; i++) sample(14.132 + i / 60, { life: 8 });
+    assert.ok(position(body).y > prone && position(body).y < 0.62, 'skipped gathering the feet');
+    for (let i = 31; i <= 110; i++) sample(14.132 + i / 60, { life: 8 });
     assert.ok(position(body).y > 0.8);
     sample(16, { height: 0.68 });
     const start = position(feet[0]);
@@ -786,6 +912,117 @@ function climbing() {
     kit.dispose();
 }
 
+async function checkWoundedAudio(played) {
+    const settings = { volume: 0.7 };
+    let audio = createAudio(path => path, settings);
+    const world = { site: { blocks: [] } };
+    const actors = [0, 1, 2].map(id => ({ id, x: 0, y: 0, z: id * 3, yaw: 0, hp: 100, down: 0 }));
+    const [self, bot, other] = actors;
+    const frame = { actors, player: 0, index: 0, leg: 0 };
+    const voices = () => played.filter(n => n.buffer.path?.startsWith('pain/'));
+    const tick = time => audio.consume([], { ...frame, time }, world);
+    const listen = async time => {
+        tick(time);
+        await new Promise(resolve => setImmediate(resolve));
+        tick(time);
+    };
+    const down = (a, time) => Object.assign(a, { hp: 0, hit: time, down: time + 30 });
+    audio.start(0);
+    self.height = 0.56;
+    self.fall = { launch: { at: 0 } }; // Temporary knockdown while alive.
+    bot.hp = 0; // Waiting to respawn.
+    down(other, 0);
+    other.z = 25;
+    tick(0);
+    await listen(7);
+    assert.equal(voices().length, 0, 'healthy, dead or distant actors made a sound');
+
+    down(bot, 8);
+    tick(8);
+    await listen(10);
+    assert.equal(voices().length, 0, 'voice during the initial fall');
+    bot.fall = { slide: { at: 14 } };
+    await listen(14);
+    assert.equal(voices().length, 0, 'voice during a new impact');
+    await listen(16);
+    const first = voices()[0];
+    assert.ok(first && first.next.pan.value > 0 && first.next.next.gain.value > 0);
+    frame.camera = { x: 0, z: 12, y: 0, yaw: 0 };
+    tick(16.1);
+    assert.ok(first.next.pan.target < 0 && first.next.next.gain.target < first.next.next.gain.value);
+    other.z = 10;
+    await listen(16.2);
+    assert.equal(voices().length, 1, 'overlapping voices');
+    Object.assign(bot, { hp: 50, down: 0 });
+    tick(16.3);
+    assert.ok(first.stopped && first.next.next.gain.target === 0, 'revive did not fade out the voice');
+    await listen(17);
+    assert.equal(voices().length, 1, 'no quiet interval between casualties');
+
+    delete frame.camera;
+    other.down = 0;
+    down(self, 18);
+    tick(18);
+    await listen(25);
+    const second = voices()[1];
+    assert.ok(second && second.buffer.path !== first.buffer.path);
+    assert.equal(second.next.pan.value, 0);
+    self.down = 0;
+    tick(26);
+    assert.ok(second.stopped, 'voice continued after death');
+    down(self, 28);
+    tick(28);
+    tick(35);
+    self.down = 0;
+    await listen(35.1);
+    assert.equal(voices().length, 2, 'late decode started after the casualty left');
+
+    // A real source can finish between two snapshots. Exercise a full shuffle,
+    // a second call for the same casualty, and a reset with the same outdoor loop.
+    down(self, 40);
+    tick(40);
+    await listen(47);
+    const third = voices().at(-1);
+    third.onended();
+    await listen(53);
+    assert.equal(voices().length, 3);
+    await listen(67);
+    assert.equal(voices().length, 4);
+    assert.ok(!voices().at(-1).stopped);
+    tick(70);
+    assert.ok(voices().at(-1).stopped, 'revive deadline ignored');
+    audio.dispose();
+    audio = createAudio(path => path, settings);
+    audio.start(0);
+    for (let i = 0; i < 11; i++) {
+        const time = 80 + i * 31;
+        down(self, time);
+        tick(time);
+        await listen(time + 7);
+        const current = voices().at(-1);
+        assert.equal(voices().length, 5 + i);
+        if (i === 0) {
+            audio.start(0);
+            assert.ok(current.stopped);
+        } else if (i === 1) {
+            settings.volume = 0;
+            audio.volume();
+            assert.ok(current.stopped);
+            settings.volume = 0.7;
+            audio.volume();
+        } else if (i === 2) {
+            frame.leg++;
+            tick(time + 8);
+            assert.ok(current.stopped);
+        } else if (i < 10) current.onended();
+    }
+    const names = voices().map(n => n.buffer.path);
+    assert.equal(new Set(names.slice(4, 14)).size, 10);
+    assert.ok(names.slice(4).every((file, i, run) => file !== run[i - 1]));
+    audio.dispose();
+    assert.ok(voices().at(-1).stopped);
+}
+
 // Exercise the real async buffer queue with silent nodes. The game must retain
 // personal playback slots even if bot events arrive first in a worker snapshot.
 async function sound() {
@@ -794,6 +1031,7 @@ async function sound() {
     const node = () => ({
         gain: param(), delayTime: {}, frequency: {}, pan: param(), playbackRate: param(), threshold: {}, ratio: {},
         connect(n) { this.next = n; return n; },
+        disconnect() {},
         start() { played.push(this); },
         stop() { this.stopped = true; },
     });
@@ -806,6 +1044,7 @@ async function sound() {
         createDynamicsCompressor: node, createBufferSource: node, createStereoPanner: node,
         currentTime: 0, destination: {}, state: 'running', async close() {},
         decodeAudioData(data) {
+            if (data.startsWith('pain/')) return { path: data, duration: 3 };
             if (!/^foley\/(stone|sand|wood|snow)/.test(data)) return data;
             const buffer = context.createBuffer(1, 24000, 48000);
             buffer.getChannelData(0).fill(data.endsWith('1.ogg') ? 0.18 : 0.045);
@@ -906,6 +1145,7 @@ async function sound() {
         assert.ok(motor.stopped);
         audio.dispose();
         assert.ok(played.every((n) => n.stopped));
+        await checkWoundedAudio(played);
     } finally {
         if (previousWindow === undefined) delete globalThis.window;
         else globalThis.window = previousWindow;
@@ -1444,6 +1684,7 @@ export async function checkPresentation() {
     architecture();
     districtFires();
     falls();
+    recoveries();
     locomotion();
     climbing();
     effects();

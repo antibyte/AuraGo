@@ -1,9 +1,10 @@
+import { wakeVoxels, fractureTick } from './voxel-failure.js';
 import { failedCourse, punchedFloor } from './storeys.js';
 import { detached, stability } from './stability.js';
 import { startFall, fallingContacts } from './falling-blocks.js';
 import { fell, logPieces } from './timber.js';
 import { ignite } from './heat.js';
-import { applyCut, bounds, FALL, FRAME, TREE, RUBBLE, solidEntry, windowBay, windowRows } from './erosion.js';
+import { applyCut, bounds, FALL, FRAME, FRACTURE, TREE, RUBBLE, solidEntry, windowBay, windowRows } from './erosion.js';
 import { damagedFront } from './ruins.js';
 import { damageLadders } from './ladder-damage.js';
 import { event } from './rules.js';
@@ -294,6 +295,7 @@ function shed(g, frame) {
 function releaseSections(g, frame, loose, course, first = g.world.cuts.length) {
     const w = g.world;
     if (!loose.length) return false;
+    const voxel = !!loose[0].voxel;
     let mass = 0, x = 0, z = 0, top = 0;
     for (const { a, b } of loose) {
         const volume = (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]);
@@ -305,22 +307,22 @@ function releaseSections(g, frame, loose, course, first = g.world.cuts.length) {
             continue;
         }
         const c = b.slice();
-        if (a.kind === 'roof') c[4] = frame.height;
-        if (a.kind === 'landing' || a.kind === 'loft') {
+        if (!voxel && a.kind === 'roof') c[4] = frame.height;
+        if (!voxel && (a.kind === 'landing' || a.kind === 'loft')) {
             c[1] -= 0.02;
             c[4] += 0.16;
         }
         top = Math.max(top, c[4]);
-        applyCut(w, [...c, a.serial, 2]);
+        applyCut(w, [...c, a.serial, a.assembly ? FRACTURE : 2]);
     }
     damageLadders(g, first);
-    if (mass > 0.03) {
+    if (mass > (voxel ? 0.00006 : 0.03)) {
         const duration = Math.sqrt(top / 5.6);
         const f = { id: -1, team: -1, released: true, x: x / mass, y: top, z: z / mass,
             serial: frame.serial, n: course?.n ?? 0, side: course?.side ?? (x > mass * frame.x ? 1 : -1),
-            fragment: mass, land: g.time + duration };
+            fragment: mass, pitch: voxel ? (mass < 0.52 ? 0.125 : mass < 4 ? 0.25 : 0.5) : 0, land: g.time + duration };
         startFall(g, f, loose.map(p => p.b));
-        event(g, 'collapse', f, '', { n: f.n, side: f.side, duration, panes: [],
+        event(g, mass > 0.03 ? 'collapse' : 'spall', f, '', { n: f.n, side: f.side, duration, pitch: f.pitch, panes: [],
             masonry: { first, end: w.cuts.length } });
         w.falling.push(f);
     }
@@ -351,7 +353,7 @@ function deposit(g, f) {
         if (r > 0.28 && vacant(g, x, z, r, r, r))
             applyCut(g.world, [x - r, 0, z - r, x + r, r, z + r, f.serial, RUBBLE]);
     }
-    event(g, 'settle', f, '', { y: bottom + 0.1 });
+    if (f.fragment > 0.03) event(g, 'settle', f, '', { y: bottom + 0.1 });
 }
 
 function checkExits(g, frame) {
@@ -391,6 +393,7 @@ export function structureTick(g) {
         }
     }
     if (w.checkedCuts < w.cuts.length) {
+        const begin = w.checkedCuts;
         const touched = new Map(), frames = new Set();
         for (; w.checkedCuts < w.cuts.length; w.checkedCuts++) {
             const c = w.cuts[w.checkedCuts], a = w.walls[c[6]];
@@ -415,7 +418,9 @@ export function structureTick(g) {
             const gap = unsupported(a, rows);
             if (gap) schedule(g, a, gap);
         }
+        wakeVoxels(w, begin);
     }
+    if (fractureTick(g, releaseSections)) changed = true;
     for (let i = w.falling.length - 1; i >= 0; i--) {
         const f = w.falling[i];
         if (!f.released && g.time >= f.release) {

@@ -245,6 +245,9 @@
         let eventsJob = '';
         let lastSeq = -1;
         let retrying = false;
+        let lastAnnounced = '';
+        let focusOutcome = false;
+        let outcomeHeading = null;
 
         const fields = createFields(inst, 'agent', agentBlock(inst));
         const offLine = el('p', { class: 'stm-hint', dataset: { stm: 'agent-off' }, text: t('storymaker.agent.off') });
@@ -261,6 +264,7 @@
         const errorLine = el('p', { class: 'stm-form-error', role: 'alert', hidden: true, dataset: { stm: 'agent-error' } });
         const routeLine = el('p', { class: 'stm-hint', hidden: true, dataset: { stm: 'agent-route' } });
         const stateLine = el('p', { class: 'stm-hint', role: 'status', hidden: true, dataset: { stm: 'agent-state', state: 'idle' } });
+        const announceLine = el('p', { class: 'stm-sr-only', role: 'status', ariaLive: 'polite', ariaAtomic: 'true', dataset: { stm: 'agent-announce' } });
         const busyFill = el('span', { dataset: { stm: 'agent-busy-fill' } });
         const busyBar = el('div', { class: 'stm-agent-progress', role: 'progressbar', hidden: true, ariaLabel: t('storymaker.agent.working'), dataset: { stm: 'agent-busy' } }, busyFill);
         const steps = el('ol', { class: 'stm-agent-steps', hidden: true, dataset: { stm: 'agent-progress' } });
@@ -271,7 +275,7 @@
         const silentButton = el('button', { type: 'button', class: 'stm-btn', hidden: true, dataset: { stm: 'agent-make-silent' }, onClick: () => makeSilent() }, el('span', { text: t('storymaker.agent.make_silent') }));
         const restoreButton = el('button', { type: 'button', class: 'stm-btn', hidden: true, dataset: { stm: 'agent-restore-speech' }, onClick: () => restoreSpeech() }, el('span', { text: t('storymaker.agent.restore_speech') }));
         const root = el('section', { class: 'stm-agent', ariaLabel: t('storymaker.side_agent'), dataset: { stm: 'agent' } },
-            offLine, unavailableLine, modeChip, form, errorLine, routeLine, stateLine, busyBar, steps, scenesLine, retryLine, cancelButton, outcomeCard,
+            offLine, unavailableLine, modeChip, form, errorLine, routeLine, stateLine, announceLine, busyBar, steps, scenesLine, retryLine, cancelButton, outcomeCard,
             el('div', { class: 'stm-actions' }, silentButton, restoreButton));
 
         function setError(text) {
@@ -405,6 +409,10 @@
             if (same && Date.parse(next.updated_at) < Date.parse(job.updated_at)) return;
             if (!same && job && !mine && (isActive(job) || Date.parse(next.created_at) < Date.parse(job.created_at))) return;
             const was = same ? job.status : '';
+            // A job that just ended while focus was in this panel: the Cancel button goes, so focus moves to the outcome.
+            const finished = ACTIVE.indexOf(was) >= 0 && ACTIVE.indexOf(next.status) < 0 && (next.status === 'succeeded' || next.status === 'failed');
+            const active = document.activeElement;
+            if (finished && active && typeof root.contains === 'function' && root.contains(active)) focusOutcome = true;
             job = next;
             syncLock();
             if (isActive(job)) maybeReload();
@@ -527,16 +535,20 @@
             }).join(', ');
         }
 
+        // The outcome card: its heading takes focus after a completion and the live region speaks the title once.
         function paintOutcome() {
             const finished = !!job && (job.status === 'succeeded' || job.status === 'failed');
             const outcome = !finished ? '' : (job.agent && job.agent.outcome) || (job.status === 'failed' ? 'failed' : '');
             outcomeCard.hidden = !outcome;
+            const keepFocus = !!outcomeHeading && document.activeElement === outcomeHeading;
             S.clear(outcomeCard);
-            if (!outcome) return;
+            outcomeHeading = null;
+            if (!outcome) { focusOutcome = false; return; }
             const checks = checksOf();
             const keys = OUTCOME_KEYS[outcome] || OUTCOME_KEYS.incomplete;
             outcomeCard.dataset.outcome = outcome;
-            outcomeCard.appendChild(el('h3', { text: t(keys.title) }));
+            outcomeHeading = el('h3', { tabindex: '-1', text: t(keys.title) });
+            outcomeCard.appendChild(outcomeHeading);
             outcomeCard.appendChild(el('p', { text: outcomeText(outcome, checks) }));
             if (job.agent && job.agent.summary) outcomeCard.appendChild(el('p', { dataset: { stm: 'agent-summary' }, text: String(job.agent.summary) }));
             [['changed_scenes', 'storymaker.agent.changed_scenes'], ['unchanged_scenes', 'storymaker.agent.unchanged_scenes'], ['removed_scenes', 'storymaker.agent.removed_scenes']].forEach(([field, key]) => {
@@ -553,6 +565,13 @@
                 }));
             }
             if (checks.length) outcomeCard.appendChild(el('ul', { class: 'stm-agent-checks' }, checks.map(checkLine)));
+            const announceKey = job.id + ' ' + outcome;
+            if (announceKey !== lastAnnounced) {
+                lastAnnounced = announceKey;
+                announceLine.textContent = t(keys.title);
+            }
+            if (keepFocus || focusOutcome) outcomeHeading.focus();
+            focusOutcome = false;
         }
 
         function paintVoiceActions() {
@@ -577,9 +596,11 @@
             fields.silentField.hidden = revise;
             promptLabel.textContent = t(revise ? 'storymaker.agent.prompt_revise' : 'storymaker.agent.prompt_start');
             promptBox.placeholder = revise ? '' : t('storymaker.projects.new_title_placeholder');
-            promptBox.disabled = inst.readonly;
-            fields.setDisabled(inst.readonly);
-            startLabel.textContent = t(revise ? 'storymaker.agent.revise' : 'storymaker.agent.start');
+            const lockFields = inst.readonly || starting;
+            promptBox.disabled = lockFields;
+            fields.setDisabled(lockFields);
+            startLabel.textContent = t(starting ? 'storymaker.agent.starting' : (revise ? 'storymaker.agent.revise' : 'storymaker.agent.start'));
+            form.setAttribute('aria-busy', starting ? 'true' : 'false');
             startButton.dataset.mode = revise ? 'revise' : 'start';
             startButton.disabled = inst.readonly || starting || isActive(job) || !usable;
             errorLine.textContent = errorText;
@@ -628,7 +649,8 @@
             el('option', { value: '16:9', text: t('storymaker.aspect_16_9') }),
             el('option', { value: '9:16', text: t('storymaker.aspect_9_16') }),
             el('option', { value: '1:1', text: t('storymaker.aspect_1_1') }));
-        const startButton = el('button', { type: 'submit', class: 'stm-btn stm-btn-primary', dataset: { stm: 'agent-new-start' } }, icon('sparkle'), el('span', { text: t('storymaker.agent.start') }));
+        const startLabel = el('span', { text: t('storymaker.agent.start') });
+        const startButton = el('button', { type: 'submit', class: 'stm-btn stm-btn-primary', dataset: { stm: 'agent-new-start' } }, icon('sparkle'), startLabel);
         const note = el('p', { class: 'stm-hint stm-agent-start-wide', hidden: true, dataset: { stm: 'agent-new-note' }, text: t('storymaker.agent.unavailable') });
         const errorLine = el('p', { class: 'stm-form-error', role: 'alert', hidden: true, dataset: { stm: 'agent-new-error' } });
         const root = el('form', { class: 'stm-new stm-agent-start', hidden: true, onSubmit: event => { event.preventDefault(); submit(); } },
@@ -646,15 +668,19 @@
             errorLine.hidden = !text;
         }
 
+        // The start form stays locked while the request runs, with the Starting… label and aria-busy on the form.
         function refresh() {
             const info = inst.agentStatus || {};
             const usable = info.enabled === true && info.available !== false;
             root.hidden = info.enabled !== true;
             note.hidden = info.enabled !== true || usable;
-            topic.disabled = inst.readonly;
-            aspect.disabled = inst.readonly;
-            fields.setDisabled(inst.readonly);
-            startButton.disabled = inst.readonly || busy || !usable;
+            const off = inst.readonly || busy;
+            topic.disabled = off;
+            aspect.disabled = off;
+            fields.setDisabled(off);
+            startLabel.textContent = t(busy ? 'storymaker.agent.starting' : 'storymaker.agent.start');
+            startButton.disabled = off || !usable;
+            root.setAttribute('aria-busy', busy ? 'true' : 'false');
         }
 
         async function submit() {

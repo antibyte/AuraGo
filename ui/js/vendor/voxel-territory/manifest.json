@@ -3,12 +3,12 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 922607,
-      "sha256": "cbe762297650db99bb0e7c5b19a5142acf8a70af23d935fed927f0e70466b758"
+      "bytes": 942671,
+      "sha256": "c860377818ff060e327d831fe0de12a83cf6abeabb43bdab5eaced4a0e7b9f89"
     },
     "simulation.js": {
-      "bytes": 169249,
-      "sha256": "b0f9b73754645efb34c67c67b226286091fbb344fb3f0164c5a634f391dfaa17"
+      "bytes": 180663,
+      "sha256": "0f76d5bbf087db97b2d31cb2e9f0f7454359ac710049fb30f91db39f49724f33"
     }
   },
   "audio": {
@@ -219,6 +219,46 @@
     "music/win.ogg": {
       "bytes": 102021,
       "sha256": "d8d49dc857ca175fd0838c00d3c7370e7e131af96765d815a2ff2b27f0991f0c"
+    },
+    "pain/1.ogg": {
+      "bytes": 19064,
+      "sha256": "2056912327eb7baba704a8bce542f64bf088b45d0fd6fc9119fc19bbdc5855cb"
+    },
+    "pain/10.ogg": {
+      "bytes": 33364,
+      "sha256": "8fd1378c3a22ee204031196e0d1b615f1e16829fc9f7bcd114b31f9f364bc294"
+    },
+    "pain/2.ogg": {
+      "bytes": 16630,
+      "sha256": "30f9c4e663f4a864bbfe55be8ddc186f10c813b02ec1bd7453115efec7935464"
+    },
+    "pain/3.ogg": {
+      "bytes": 21345,
+      "sha256": "3eee070e574afb702aab0f9f489b5f9ebcee9e1b3f22f3431cd12872ad04a1cb"
+    },
+    "pain/4.ogg": {
+      "bytes": 18495,
+      "sha256": "ccc902e28cea39b6989c1872c4253cf513d8024a35e6d64426ada7726d1a981c"
+    },
+    "pain/5.ogg": {
+      "bytes": 14595,
+      "sha256": "a0729a3bc174bccae7bf52c7ff6bd4c62333cd667ef2e18284f33debdb48b297"
+    },
+    "pain/6.ogg": {
+      "bytes": 22029,
+      "sha256": "d02b4d995b5547983ba8ff0042dbd1e3703be01beed641e33736d75044bf9ea6"
+    },
+    "pain/7.ogg": {
+      "bytes": 16175,
+      "sha256": "f546570257fe13ff8ad3a15a9b217329a0f3465f79fc826c8bfe6a7430861730"
+    },
+    "pain/8.ogg": {
+      "bytes": 10602,
+      "sha256": "108afc762a4ec0c97ad05a7c4f511c3d684f0dbe937ac8f676d832c955d073f2"
+    },
+    "pain/9.ogg": {
+      "bytes": 14839,
+      "sha256": "64a732c1d710adb7085f79f6185b5877d26f3fa66eff26a91f9f4600789181fb"
     }
   },
   "kit": "cd4e7d359bea2739a9efceff53bc8b41524f80d6c7bd38d82f3466a4f3eb7a64",

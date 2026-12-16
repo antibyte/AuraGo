@@ -440,5 +440,17 @@
   "storymaker.agent.unchanged_scenes": "Ongewijzigd: {scenes}",
   "storymaker.agent.removed_scenes": "Verwijderd: {scenes}",
   "storymaker.agent.restore_confirm": "Spraak herstellen? Wijzigingen in het verhaal sinds het stil is gemaakt, gaan verloren.",
-  "storymaker.agent.narration_faults": "Delen van de gesynthetiseerde spraak hebben haperingen of vervorming. Genereer de vertelling opnieuw om ze opnieuw te proberen."
+  "storymaker.agent.narration_faults": "Delen van de gesynthetiseerde spraak hebben haperingen of vervorming. Genereer de vertelling opnieuw om ze opnieuw te proberen.",
+  "storymaker.undo": "Ongedaan maken",
+  "storymaker.redo": "Opnieuw",
+  "storymaker.side_panels": "Panelen",
+  "storymaker.projects.creating": "Bezig met aanmaken…",
+  "storymaker.projects.deleting": "Bezig met verwijderen…",
+  "storymaker.agent.starting": "Bezig met starten…",
+  "storymaker.code.reload_title": "Niet-opgeslagen wijzigingen verwerpen?",
+  "storymaker.code.reload_text": "Dit codebestand heeft niet-opgeslagen wijzigingen. Bij opnieuw laden worden ze vervangen door de opgeslagen versie.",
+  "storymaker.stage.audio_error": "De audio van het voorbeeld kon niet worden geladen.",
+  "storymaker.voice.sample_stop": "Voorbeeld stoppen",
+  "storymaker.music.tracks_failed": "De nummers konden niet worden geladen.",
+  "storymaker.music.volume_zero": "Zet het volume boven 0 om muziek te genereren."
 }

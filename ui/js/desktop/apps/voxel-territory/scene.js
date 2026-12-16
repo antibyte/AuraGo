@@ -1,8 +1,7 @@
 import * as T from 'three';
 import { sites, random, clamp, arena } from './maps.js';
 import { makeWorld, floorAt, clear } from './world.js';
-import { FRAME, FALL } from './erosion.js';
-import { storey } from './landscape.js';
+import { exposure } from './precipitation.js';
 import { fallMotion } from './fall.js';
 import { excavation } from './excavation.js';
 import { inscriptions } from './inscriptions.js';
@@ -118,33 +117,6 @@ function atmosphere(w, scene, post) {
         seeds[i + 1] = rnd() * 21;
         seeds[i + 2] = rnd() * 50;
     }
-    // A half-metre roof mask keeps weather out of the walkable interiors.
-    const roofs = new Float32Array(256 * 192);
-    if (w.pass) for (const b of w.pass.stone) {
-        for (let z = b.z0 * 2 + 96; z < b.z1 * 2 + 96; z++)
-            roofs.fill(8, z * 256 + 128 + b.x0 * 2, z * 256 + 128 + b.x1 * 2);
-    }
-    if (rain || snow)
-        for (const [i, [x, z, wid, dep, h]] of s.blocks.entries()) {
-            const roof = w.homes.includes(i) ? storey * 4 : h;
-            for (let j = 2 * z - dep + 96; j < 2 * z + dep + 96; j++) {
-                roofs.fill(roof, j * 256 + 128 + 2 * x - wid, j * 256 + 128 + 2 * x + wid);
-            }
-        }
-    let checked = 0;
-    function openSky() {
-        for (; checked < w.cuts.length; checked++) {
-            const c = w.cuts[checked];
-            if (c[7] !== FRAME && c[7] !== FALL && c[7] !== 2) continue;
-            const x1 = Math.min(256, Math.round(c[3] * 2 + 128));
-            const z1 = Math.min(192, Math.round(c[5] * 2 + 96));
-            for (let z = Math.max(0, Math.round(c[2] * 2 + 96)); z < z1; z++)
-                for (let x = Math.max(0, Math.round(c[0] * 2 + 128)); x < x1; x++) {
-                    const i = z * 256 + x;
-                    if (roofs[i] >= c[1] && roofs[i] <= c[4]) roofs[i] = 0;
-                }
-        }
-    }
     const points = new Float32Array(seeds.length * (rain ? 2 : 1));
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.BufferAttribute(points, 3).setUsage(T.DynamicDrawUsage));
@@ -202,7 +174,6 @@ function atmosphere(w, scene, post) {
         item = new T.Object3D(),
         color = new T.Color();
     return (time, dt, camera, events, reduced, stage) => {
-        if (rain || snow) openSky();
         weather.visible = !reduced && camera.position.y >= 0;
         // Wrap around the observer, but keep the wind and drops fixed in world space.
         if (!reduced) {
@@ -215,15 +186,7 @@ function atmosphere(w, scene, post) {
                 const x = left + ((seeds[i] + dx - left + 100) % 50);
                 const z = near + ((seeds[i + 2] - near + 100) % 50);
                 const y = (seeds[i + 1] + (dy % 21) + 21) % 21;
-                if (
-                    (rain || snow) &&
-                    x >= -64 &&
-                    x < 64 &&
-                    z >= -48 &&
-                    z < 48 &&
-                    y < roofs[Math.floor(z * 2 + 96) * 256 + Math.floor(x * 2 + 128)]
-                )
-                    continue;
+                if ((rain || snow) && y < w.exposure.ceiling(x, z)) continue;
                 points[next++] = x;
                 points[next++] = y;
                 points[next++] = z;
@@ -400,7 +363,9 @@ export function createView(canvas, kit, posters, native = null) {
             : [0.019, 0.014, 0.017, 0.024, 0.021, 0.022, 0.016];
         scene.fog = new T.FogExp2(site.fog, density[index]);
         sky = skyDome(site, scene, ultra);
-        mat = masonry(ultra, index);
+        world.exposure = exposure(world);
+        mat = masonry(ultra, index, world.exposure.texture);
+        if (post?.uniforms.coverMap) post.uniforms.coverMap.value = world.exposure.texture;
         const light = new T.MeshBasicMaterial({ vertexColors: true });
         if (ultra) light.color.setRGB(2.55, 2.38, 1.9);
         world.carving = excavation(world, Batch, scene, mat);
@@ -503,6 +468,7 @@ export function createView(canvas, kit, posters, native = null) {
             world.prints(s.cuts, world.cuts.length);
             if (post) cutBounce(post.uniforms.bounce.value, s.cuts, world.cuts.length, world);
             world.carving.sync(s.cuts, options.reduced ? [] : events);
+            world.exposure.sync();
         }
         const free = !menu && !!s.camera;
         const climbing = !menu && !free && s.actors[s.player].climbing;
@@ -571,10 +537,10 @@ export function createView(canvas, kit, posters, native = null) {
                 const gait = arms.update(p, s.time, zoom, floor, room, reduced);
                 footfall(p, gait);
                 const bob =
-                    reduced || zoom || climbing || !p.hp
+                    reduced || zoom || climbing || !p.hp || p.fall?.launch
                         ? 0
                         : gait.bob * (0.009 + 0.009 * gait.run) * (1 - gait.air) - 0.032 * gait.land;
-                const fall = p.hp ? null : fallMotion(p, s.time, floor);
+                const fall = p.hp && !p.fall?.launch ? null : fallMotion(p, s.time, floor);
                 const descent = fall ? 0.4 * fall.buckle + 0.6 * fall.land : 0;
                 const eyeHeight = T.MathUtils.lerp(p.height * 0.9, 0.43, descent);
                 const tilt = fall && !reduced ? fall.side * (0.22 * descent + 0.05 * fall.bounce) : 0;
@@ -613,8 +579,8 @@ export function createView(canvas, kit, posters, native = null) {
                     reduced ? 0 : tilt - p.lean * 0.32 + recoil * 0.57,
                     'YXZ',
                 );
-                const held = tools(climbing ? null : p, s.time, bob, reduced);
-                arms.root.visible = !held && !!p.hp && !binoculars && !scoped;
+                const held = tools(climbing || fall ? null : p, s.time, bob, reduced);
+                arms.root.visible = !fall && !held && !!p.hp && !binoculars && !scoped;
                 lamp.position.set(0.23, 0.05, -0.8);
                 lamp.intensity = lightFlash;
                 flashes.draw(p, held || arms.prop, camera, lamp, scoped);

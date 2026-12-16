@@ -29,7 +29,7 @@ Status: design approved by the user on 2026-12-10 ("Write the spec"). An overvie
 | Toolchain | emsdk 7.0.1 at `C:\dev\emsdk`, the same as Tracker and SID, pinned in `tools/speech-wasm/emsdk-version.txt` |
 | Wasm ABI | Standalone wasm with a raw C ABI (`rs_*` exports), no emscripten JS glue, the WASI shim from the Tracker |
 | Testing | Lean: Node tests, vendor and content checks, one browser test block, i18n guards, an earshot listening check at acceptance |
-| Licensing | MAME cores BSD-3-Clause, CMUdict BSD-2-style, Epitran MIT, NRL rules public domain, AL2 ROM under Microchip's distribution permission, SC-01A ROM at the user's risk. No GPL code, so no `sources.zip` |
+| Licensing | MAME cores BSD-3-Clause, CMUdict BSD-2-style, Epitran MIT, NRL rules public domain, AL2 ROM under Microchip's distribution permission, SC-01A ROM at the user's risk. No GPL code, so no `sources.zip` (corrected 2026-12-15: the permission was given to Joe Zbiciak only, see roms/NOTICE.txt) |
 
 ---
 
@@ -113,7 +113,7 @@ Side effects of overriding pitch:
 | `sc01a.bin` | 0x200 | `fc416227` | `1d6da90b1807a01b5e186ef08476119a862b5e6d` | badvision/jace, commit `935697d0ee9d6972be5356be38fbc904bc4a0c6a`, `src/main/resources/jace/data/sc01a.bin` (git blob `da13e04d0d79bfeae439c97a9a3dbbb1405d815b`). The repo is Apache-2.0, with no ROM-specific statement |
 | `sp0256a-al2.bin` | 0x800 | `b504ac15` | `e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc` | Chosen in plan 2's probe; see 11.1 |
 
-Microchip's statement on the AL2 ROM (via a mirror of the original page): Microchip holds the copyright and grants a "non-exclusive worldwide right to distribute this ROM as long as I acknowledge this copyright." Some AL2 dumps are bit-reversed. The SHA-1 check catches that.
+Microchip's statement on the AL2 ROM (via a mirror of the original page): Microchip holds the copyright and grants a "non-exclusive worldwide right to distribute this ROM as long as I acknowledge this copyright." Some AL2 dumps are bit-reversed. The SHA-1 check catches that. (corrected 2026-12-15: the permission was given to Joe Zbiciak only, see roms/NOTICE.txt)
 
 **Text sources**
 
@@ -267,7 +267,7 @@ Errors use the SID codes (ARG, STATE, RANGE, crash). A handle that traps is disc
    - Loaded on first speech use with `fetch` and `DecompressionStream('gzip')`, then held per page.
 2. **Fallback.** Words not in the dictionary go through the NRL rules. They are ported to JS from Wasser's 1985 public-domain C files, `ENGLISH.C` and `PHONEME.C`.
 3. **Numbers.** Digits are spoken as English number words, for example 1984 → "nineteen eighty-four" and 2026 → "twenty twenty-six".
-4. **Spelling.** A single capital letter, or a word in capitals of up to 4 letters with no dictionary entry, is spelled out.
+4. **Spelling.** A single capital letter, or a word in capitals of up to 4 letters with no dictionary entry, is spelled out. (amended 2026-12-16) In English a single `A` is the article, from the dictionary, when a word follows it on the same line. In German a word in capitals is spelled only if it has no vowel letter (a e i o u ä ö ü y) or is on a short list of abbreviations read as letters (ABC, ADAC, AEG, AOK, ARD, CDU, CSU, EDV, EM, EU, ICE, KI, LED, ORF, SOS, UKW, USA); every other word in capitals goes through the German rules, so NASA and DAS are words and ZDF is spelled.
 
 ### 4.3 German
 
@@ -294,11 +294,12 @@ Errors use the SID codes (ARG, STATE, RANGE, crash). A handle that traps is disc
 - `~` is a melisma: that note continues the previous syllable's vowel at the new pitch.
 - `[ ... ]` is an inline phoneme group and counts as one word.
 - `.` `!` `?` `,` are kept as phrase marks for Speak mode (section 5.3). They create no note.
+- (amended 2026-12-16) A line break ends a phrase: the last syllable before it gets the mark `,` if it has no mark yet. A stronger mark stays, several line breaks in a row count once, and a line break before the first syllable or at the end of the text changes nothing. CRLF is the same as LF. A line break also ends a `_` join and a `-` break.
 
 **Syllables**
 - Each word's phones split into syllables at vowel nuclei, using maximal onset with an English onset list.
 - A syllable is onset consonants + nucleus + coda consonants.
-- The user's `-` breaks override the automatic split; between two `-` marks, the phones go to one syllable.
+- The user's `-` breaks override the automatic split; between two `-` marks, the phones go to one syllable. (amended 2026-12-16) A trailing letter r before a break belongs to an ER or RX0 nucleus, so the consonants after it go to the next syllable (under-stand, Winter-sturm).
 
 **Validation and output**
 - Unknown characters are skipped.
@@ -546,7 +547,7 @@ The tab uses Synth Studio's hardware skin: graphite panels, LEDs, and the panel 
 |---|---|---|
 | `roms/sc01a.bin` | badvision/jace at the pinned commit (1.4) | SHA-1 must equal MAME's |
 | `roms/sp0256a-al2.bin` | Picked by plan 2's probe (rule below) | SHA-1 must equal MAME's |
-| `roms/NOTICE.txt` | Own | The SC-01A ROM is Votrax / Federal Screw Works copyright, shipped at the user's request. The AL2 ROM is © Microchip Technology Inc., distributed under Microchip's permission, with the quoted statement |
+| `roms/NOTICE.txt` | Own | The SC-01A ROM is Votrax / Federal Screw Works copyright, shipped at the user's request. The AL2 ROM is © Microchip Technology Inc., distributed under Microchip's permission, with the quoted statement (corrected 2026-12-15: the permission was given to Joe Zbiciak only, see roms/NOTICE.txt) |
 | `cmudict.bin` | Built from the pinned CMUdict | Size ≤ 1 MiB; decodes to the source's first pronunciations |
 | `de-rules.json` | Adapted from Epitran at the pinned commit | Schema check |
 | `ti99-phones.json`, `ti99-golden.json` | Own | `build-speech-ti99.mjs --check` |
@@ -555,7 +556,7 @@ The tab uses Synth Studio's hardware skin: graphite panels, LEDs, and the panel 
 
 **AL2 source rule**
 - Plan 2's probe picks a public source that ships the raw 2048-byte file, pinned by commit and checked against MAME's SHA-1.
-- If none exists, the bytes come from the C array in GmEsoft/SP0256_CTS256A-AL2 at `7d10f77af79be549429b3371b9945b91bc1d5b49` (`SP0256/sp0256_al2.cpp`), converted to binary. Only the ROM bytes are used, which are Microchip's under its permission. No GmEsoft code is used.
+- If none exists, the bytes come from the C array in GmEsoft/SP0256_CTS256A-AL2 at `7d10f77af79be549429b3371b9945b91bc1d5b49` (`SP0256/sp0256_al2.cpp`), converted to binary. Only the ROM bytes are used, which are Microchip's under its permission. No GmEsoft code is used. (corrected 2026-12-15: the permission was given to Joe Zbiciak only, see roms/NOTICE.txt)
 - Either way, a SHA-1 mismatch fails the build.
 
 **`scripts/build-speech-content.mjs`** follows `build-sid-content.mjs`:
@@ -609,7 +610,7 @@ Entries in `licences/THIRD_PARTY_NOTICES.md`:
 - CMUdict (BSD-2-style);
 - Epitran (MIT);
 - the NRL rules (public domain, from Wasser's port);
-- the AL2 ROM (Microchip permission);
+- the AL2 ROM (Microchip permission); (corrected 2026-12-15: the permission was given to Joe Zbiciak only, see roms/NOTICE.txt)
 - the SC-01A ROM (copyright note, shipped at the user's request).
 
 No GPL or LGPL code is compiled or shipped. eSpeak-NG, GmEsoft code and MAME's LGPL `speechsyn.cpp` stay out.

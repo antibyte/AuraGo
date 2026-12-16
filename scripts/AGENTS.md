@@ -76,12 +76,18 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   The normal build needs no Rust installation. Hash the poster atlas
   with the figure kit and embed both in the offline preview. Keep the lossless
   YuE2 master and title request hashes aligned with the full menu loop in
-  `assets/voxel-territory/music/` and `ui/3d/voxel-territory/music/`. The offline
+  `assets/voxel-territory/music/` and `ui/3d/voxel-territory/music/`. Check the
+  ten Opus voices against `assets/voxel-territory/pain/manifest.json` separately
+  from Vorbis assets. Embed their credit in the offline preview. Exercise voice
+  selection, panning, interruption and delayed decoding in the presentation suite.
+  The offline
   `test-voxel-territory.mjs` accepts a positive integer of rounds per map.
   `test-voxel-territory-physics.mjs` verifies JavaScript parity, load transfer,
   upper-storey failure and replay, impact timing, continuous contacts,
-  signed bends and articulated falls with secondary impulses. Run it with
-  `--bench-physics` for paired CPU timings outside the pass/fail checks.
+  signed bends and articulated falls with secondary impulses. It runs
+  `test-voxel-territory-voxels.mjs` for material failure, thin props, shelter,
+  pressure, recovery and casualty slides. Use `--bench-physics` for paired
+  CPU timings outside the pass/fail checks.
   The offline suite also runs `test-voxel-territory-presentation.mjs`, `test-voxel-territory-rules.mjs`,
   `test-voxel-territory-specialists.mjs`, `test-voxel-territory-teamplay.mjs` and
   `test-voxel-territory-frostpass.mjs` once before the match workers for presentation,
@@ -91,10 +97,13 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   Check drum chains, staged crate openings, soot persistence, volumetric
   fire and the recovery of bot sight after a blast.
   Check planted feet, step sounds, changes of direction, slope travel and
-  landings on the rendered joints in the presentation suite. Check the room layouts,
+  landings on the rendered joints in the presentation suite. Sample all four
+  rises from both back and front, including a held frame and interrupted
+  help gestures. Keep dead and reduced-motion poses still. Check the room layouts,
   frames and event-driven flashes in both camera views there as well. Verify
   both renderers' light volume updates and disposal, GPU cancellation, changed index
-  uploads and display-limited quality there. Check both exterior ladder orientations
+  uploads and display-limited quality there. Check depth reconstruction and
+  millimetre separation under both camera projections. Check both exterior ladder orientations
   for players and bots in the specialist suite. Check both directions through
   wells and stairs, including physical sight separation between floors.
   Compare the rendered tunnel cuts with simulation rays on both sites.

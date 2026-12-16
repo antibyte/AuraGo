@@ -80,7 +80,7 @@ fn screenHit(p: vec3f,dir: vec3f,rough: f32) -> vec4f {
         if(vp.w<0.05 || !inside(uv)){break;}
         let pixel=vec2i(uv*f.size.xy);
         let z=textureLoad(depth,pixel,0);
-        if(z>=1. || z>vp.z/vp.w*0.5+0.5){continue;}
+        if(z<=0. || z<vp.z/vp.w){continue;}
         let hit=world(uv,z);
         let gap=distance(hit,p+dir*along);
         if(gap>0.14+stepSize*1.95){continue;}
@@ -89,7 +89,7 @@ fn screenHit(p: vec3f,dir: vec3f,rough: f32) -> vec4f {
             let mid=(a+b)*0.5;
             let v=f.vp*vec4f(p+dir*mid,1);
             let surfaceZ=textureLoad(depth,vec2i(screen(v)*f.size.xy),0);
-            if(surfaceZ>v.z/v.w*0.5+0.5){a=mid;}else{b=mid;}
+            if(surfaceZ<v.z/v.w){a=mid;}else{b=mid;}
         }
         let coords=screen(f.vp*vec4f(p+dir*b,1));
         let ix=vec2i(coords*f.size.xy);
@@ -113,7 +113,7 @@ fn transport(@builtin(global_invocation_id) id: vec3u){
     let px=vec2i((vec2f(id.xy)+0.5)/vec2f(size)*f.size.xy);
     let uv=(vec2f(px)+0.5)/f.size.xy;
     let z=textureLoad(depth,px,0);
-    if(z>=1. || f.counts.y<2.){
+    if(z<=0. || f.counts.y<2.){
         textureStore(result,dst,vec4f(0.));return;
     }
     let p=world(uv,z);

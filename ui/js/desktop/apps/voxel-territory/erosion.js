@@ -195,7 +195,8 @@ export function applyCut(w, c, released) {
             }
         } else if (a) {
             indexHole(a, c);
-            if ((c[7] === 2 || c[7] === 3 || (c[7] === 0 && a.frame !== undefined)) && a.lining?.axis !== 1)
+            if ((c[7] === 2 || c[7] === 3 || (c[7] === 0 &&
+                (a.member !== undefined || a.assembly || a.kind === 'crate' || a.kind === 'rubble'))) && a.lining?.axis !== 1)
                 a.solids = subtract(a.solids || [bounds(a)], c);
         }
     }

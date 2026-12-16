@@ -22,5 +22,72 @@
       "outSha1": "e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc",
       "outSha256": "98c280fd082169c54081e503dfe7d7d9a6fd46d4ffcc973e199ea0e1d9bc1ac9"
     }
+  },
+  "cmudict": {
+    "url": "https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict",
+    "bytes": 3618488,
+    "sha256": "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22",
+    "license": {
+      "url": "https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/LICENSE",
+      "bytes": 1754,
+      "sha256": "bd4ce8e44170a5f9f481310ca85c51de3c4f851a65e679b40e603b143bd3542a"
+    },
+    "out": "cmudict.bin",
+    "format": "CMUD1",
+    "maxBytes": 1048576,
+    "payloadBytes": 1225124,
+    "payloadSha256": "48cb718ab0886dc2a5fd2470027ccb44e846f6dece3e35d959fe4a25385ac4eb"
+  },
+  "epitran": {
+    "commit": "d917be7eebbc40a113a55c927103650a8e3f2e2d",
+    "raw": "https://raw.githubusercontent.com/dmort27/epitran/d917be7eebbc40a113a55c927103650a8e3f2e2d/",
+    "files": [
+      {
+        "path": "epitran/data/map/deu-Latn.csv",
+        "bytes": 782,
+        "sha256": "8199d1f7d59cda84d14bbd3f2d91dfe2763c58028a7a7e22b6e8fae06bba4603"
+      },
+      {
+        "path": "epitran/data/pre/deu-Latn.txt",
+        "bytes": 113,
+        "sha256": "a3bc4ac8746e74f539b88b25c93fbbdb2b6a688bf4a499d0fba7f074464d9e18"
+      },
+      {
+        "path": "epitran/data/post/deu-Latn.txt",
+        "bytes": 2690,
+        "sha256": "45b53f020c1bc21da02007d97a5c2bf480795ad1bcb9ca1fc9c0fdfce00f4bca"
+      },
+      {
+        "path": "LICENSE.txt",
+        "bytes": 1082,
+        "sha256": "bd46b34e5bc6a0b5042a7fb115058213b7ffa112a864124b0a67ecb92cf040d5"
+      }
+    ],
+    "verify": [
+      {
+        "path": "epitran/rules.py",
+        "bytes": 4954,
+        "sha256": "bcbec50e0497009da69651557e585bf6131bac59d47b65bb722a5e309f004518"
+      },
+      {
+        "path": "epitran/simple.py",
+        "bytes": 17472,
+        "sha256": "3a97954b3637987e0354fc913dc85e4c94e2b2061d909378478e98921ef7f216"
+      },
+      {
+        "path": "epitran/stripdiacritics.py",
+        "bytes": 1648,
+        "sha256": "c736e136a3a734ab9156b148f40e80c615d3d6f873aef371a4ec2aaeb973626c"
+      }
+    ],
+    "patches": "tools/speech-content/de-patches.json",
+    "out": "de-rules.json",
+    "outSha256": "f325a0ab6911f7e0a69ad0235137aec91dcdab7d4e20fc869d3ed5dba5714b87"
+  },
+  "nrl": {
+    "url": "https://www.tuhs.org/Usenet/comp.sources.unix/1985-March/004962.html",
+    "bytes": 39798,
+    "sha256": "39c797755636d9138e9b44d438ffa91722ad569f191b9e9a1754d43e4804007b",
+    "use": "provenance"
   }
 }

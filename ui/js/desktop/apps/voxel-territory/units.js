@@ -5,6 +5,7 @@ import { fallMotion, poseFall } from './fall.js';
 import { movement, ease } from './motion.js';
 import { heldItem, swingPose } from './equipment.js';
 import { footwork } from './footwork.js';
+import { startRise, woundedMotion } from './recovery.js';
 
 function partGeometry(data, palette) {
     const positions = [],
@@ -328,14 +329,19 @@ function transitions(rig) {
         start,
         dismount,
         rising,
+        rise,
+        wounded,
         duration = 0;
-    return (a, time) => {
-        const mode = a.hp === 0 ? 'down' : a.climbing ? 'ladder' : 'ground';
-        if (life !== a.life || time < previous - 1e-6 || time - previous > 0.18) duration = 0;
-        else if (mode !== state && state) {
+    return (a, time, reduced) => {
+        const mode = a.hp === 0 || a.fall?.launch ? 'down' : a.climbing ? 'ladder' : 'ground';
+        if (life !== a.life || time < previous - 1e-6 || time - previous > 0.18) {
+            duration = 0;
+            rise = null;
+        } else if (mode !== state && state) {
             dismount = state === 'ladder' && mode === 'ground';
             rising = state === 'down' && mode === 'ground';
-            duration = mode === 'down' ? 0.105 : rising ? 0.38 : dismount ? 0.275 : 0.16;
+            rise = rising && wounded && !reduced && a.height >= 1 ? startRise(rig, a, time) : null;
+            duration = rise ? 0 : mode === 'down' ? 0.105 : rising ? 0.38 : dismount ? 0.275 : 0.16;
             start = time;
             for (const { node, p, q } of joints) {
                 p.copy(node.position);
@@ -346,6 +352,11 @@ function transitions(rig) {
         state = mode;
         life = a.life;
         previous = time;
+        wounded = !a.hp && a.down > time;
+        if (reduced) rise = null;
+        if (rise) return () => {
+            if (!rise(a, time)) rise = null;
+        };
         if (!duration || time - start >= duration) return null;
         return () => {
             const previousT = (last - start) / duration;
@@ -476,15 +487,19 @@ export function armory(kit) {
                 cache.set(item, mesh.geometry.scale(0.8, 0.8, 0.8).translate(0, -0.04, -0.055));
             }
             prop.geometry = item ? cache.get(item) : regular;
-            const finish = transition(a, time);
+            const finish = transition(a, time, reduced);
             helmet.visible = a.helmet !== false;
             let m;
-            if (a.hp || reduced || !a.fall) rig.reaction = null;
-            if (a.hp === 0) {
+            const fallen = !a.hp || a.fall?.launch;
+            if (!fallen || reduced || !a.fall) rig.reaction = null;
+            if (fallen) {
                 if (reduced || !a.fall) {
                     rig.fall = null;
-                    casualty(rig, a, time, ground, clear);
-                } else ragdoll(rig, a, time, ground, clear, world, casualty, events);
+                    casualty(rig, a.fall?.launch ? { ...a, height: a.fall.launch.height } : a, time, ground, clear);
+                } else {
+                    ragdoll(rig, a, time, ground, clear, world, casualty, events);
+                    woundedMotion(rig, a, time);
+                }
             } else {
                 rig.fall = null;
                 m = sample(a, time, ground, reduced, aim);

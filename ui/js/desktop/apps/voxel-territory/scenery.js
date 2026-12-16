@@ -16,9 +16,9 @@ import { passScenery, passMachinery, depotDoor } from './frostview.js';
 
 // Bake static, colour-graded architecture into spatially culled, indexed batches.
 // The shader adds stone, grain and plaster detail on a fixed world-space grid.
-export function masonry(ultra = false, index = 0) {
+export function masonry(ultra = false, index = 0, atlas) {
     const { pixels, width, height } = groundMap(index);
-    const surface = new T.DataTexture(pixels, width, height);
+    const surface = atlas || new T.DataTexture(pixels, width, height);
     surface.colorSpace = T.SRGBColorSpace;
     surface.needsUpdate = true;
     const m = new T.MeshLambertMaterial({ vertexColors: true });
@@ -51,7 +51,7 @@ export function masonry(ultra = false, index = 0) {
             if(vtPoint.y>0.02&&vtPoint.y<1.38)patina*=.85+.15*step(.048,min(fract(tile.x),fract(tile.y)));
             if(vtPoint.y>=-.01&&vtPoint.y<.021) {
                 vec4 surface=texture(vtGround,vtPoint.xz/vec2(120.,80.)+.5);
-                if (surface.a>0.) {
+                if (mod(floor(255.*surface.a+.5),4.)>0.) {
                     diffuseColor.rgb=surface.rgb*(.85+.22*b+.18*(a-.5));
                 } else {
                 #ifdef VT_PASS

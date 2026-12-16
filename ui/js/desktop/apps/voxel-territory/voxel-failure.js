@@ -1,0 +1,162 @@
+import { bounds, overlaps, FALL, FRACTURE } from './erosion.js';
+import { materialGrid, solveGrid } from './lattice.js';
+
+// Active bodies use the same 1/8 m pitch as the ray cutter. Intact spans
+// sleep as analytic boxes. Separating at authored joints lets a very large
+// building reuse one small grid for every floor, wall and furnishing.
+const pitch = 0.125;
+const wood = new Set(['crate', 'furniture', 'trim', 'rail', 'stairs', 'support']);
+const exempt = new Set(['gate', 'raisedGate', 'hill', 'tree', 'rock', 'reservoir', 'tunnel']);
+const eligible = a => a && !a.gone && !a.parent?.gone && !a.lining && !exempt.has(a.kind) &&
+    (a.member !== undefined || a.assembly || a.kind === 'crate' || a.kind === 'rubble');
+
+const stone = [790, 6500], timber = [620, 4800], metal = [990, 8800], core = [2520, 20800];
+
+function contact(a, b) {
+    return a[0] <= b[3] + 0.021 && a[3] >= b[0] - 0.021 &&
+        a[1] <= b[4] + 0.021 && a[4] >= b[1] - 0.021 &&
+        a[2] <= b[5] + 0.021 && a[5] >= b[2] - 0.021;
+}
+
+// A lattice never holds a double-counted overlap. Scope a vehicle or
+// market stall as one body, including separate roof and post colliders.
+function body(w, a) {
+    const parts = a.assembly ? a.assembly.sections.map(i => w.walls[i]) : [a];
+    const box = bounds(a), solid = [];
+    for (const p of parts) {
+        if (p.gone) continue;
+        const b = bounds(p);
+        for (let i = 0; i < 3; i++) {
+            box[i] = Math.min(box[i], b[i]);
+            box[i + 3] = Math.max(box[i + 3], b[i + 3]);
+        }
+        solid.push(...(p.solids || [b]));
+    }
+    return { box, solid };
+}
+
+// Coalesce only adjacent failed cells. Preserve the exact outside faces,
+// including cuts which cross a fraction of a cell, in the collision log.
+function fragments(cells, row, layer, box, solid, a, raster) {
+    const loose = [];
+    // Preserve unsnapped edges of fully detached pieces. A 9 cm post, for
+    // example, must not leave a 3 cm strip along the side of its last cell.
+    solid = solid.filter(b => {
+        const [x, y, z, right, top, far] = raster(b);
+        for (let j = y; j < top; j++) for (let k = z; k < far; k++) {
+            const i = layer * (j + 1) + row * (k + 1) + x + 1;
+            for (let at = i; at < i + right - x; at++) if (cells[at] !== 3) return true;
+        }
+        loose.push({ a, b, voxel: true });
+        return false;
+    });
+    if (!solid.length) return loose;
+    for (let i = layer; i < cells.length - layer; i++) {
+        if (cells[i] !== 3) continue;
+        const x = i % row - 1, y = Math.floor(i / layer) - 1, z = Math.floor(i % layer / row) - 1;
+        let width = 1, depth = 1, height = 1;
+        while (cells[i + width] === 3) width++;
+        outer: for (;; depth++) {
+            for (let u = 0; u < width; u++) if (cells[i + depth * row + u] !== 3) break outer;
+        }
+        outer: for (;; height++) {
+            for (let v = 0; v < depth; v++)
+                for (let u = 0; u < width; u++) if (cells[i + height * layer + v * row + u] !== 3) break outer;
+        }
+        for (let k = 0; k < height; k++) for (let v = 0; v < depth; v++) {
+            const j = i + k * layer + v * row;
+            cells.fill(0, j, j + width);
+        }
+        const cut = [box[0] + x * pitch, box[1] + y * pitch, box[2] + z * pitch,
+            box[0] + (x + width) * pitch, box[1] + (y + height) * pitch, box[2] + (z + depth) * pitch];
+        for (const s of solid) {
+            if (!overlaps(s, cut)) continue;
+            const b = [Math.max(s[0], cut[0]), Math.max(s[1], cut[1]), Math.max(s[2], cut[2]),
+                Math.min(s[3], cut[3]), Math.min(s[4], cut[4]), Math.min(s[5], cut[5])];
+            if (b[3] - b[0] > 1e-5 && b[4] - b[1] > 1e-5 && b[5] - b[2] > 1e-5)
+                loose.push({ a, b, voxel: true });
+        }
+    }
+    return loose;
+}
+
+export function voxelFailure(w, a, backend) {
+    const { box, solid } = body(w, a);
+    if (!solid.length) return [];
+    const size = [0, 1, 2].map(k => Math.ceil((box[k + 3] - box[k]) / pitch - 1e-7));
+    const row = size[0] + 2, layer = (size[2] + 2) * row;
+    const cells = materialGrid((size[1] + 2) * layer, backend);
+    const coord = (value, axis) => Math.round((value - box[axis]) / pitch);
+    function raster(b) {
+        // A thin post still occupies one cell. A contact, however, can
+        // anchor existing material only. Never fill a hole with a support.
+        const x = Math.max(0, Math.min(size[0] - 1, coord(b[0], 0)));
+        const y = Math.max(0, Math.min(size[1] - 1, coord(b[1], 1)));
+        const z = Math.max(0, Math.min(size[2] - 1, coord(b[2], 2)));
+        const right = Math.min(size[0], Math.max(x + 1, coord(b[3], 0)));
+        const top = Math.min(size[1], Math.max(y + 1, coord(b[4], 1)));
+        const far = Math.min(size[2], Math.max(z + 1, coord(b[5], 2)));
+        return [x, y, z, right, top, far];
+    }
+    function paint(b, pad) {
+        const [x, y, z, right, top, far] = raster(b);
+        for (let j = y; j < top; j++) for (let k = z; k < far; k++) {
+            const i = layer * (j + 1) + row * (k + 1) + x + 1;
+            if (pad) {
+                for (let at = i; at < i + right - x; at++) if (cells[at]) cells[at] = 2;
+            } else cells.fill(1, i, i + right - x);
+        }
+    }
+    for (const b of solid) paint(b, false);
+    if (box[1] < 0.021) {
+        for (let i = layer; i < 2 * layer; i++) if (cells[i]) cells[i] = 2;
+    }
+    const frame = w.frames[a.member];
+    if (frame) for (const p of frame.parts) {
+        if (p === a || !eligible(p) || (p.kind === 'furniture' && a.kind !== 'furniture')) continue;
+        for (const b of p.solids || [bounds(p)]) {
+            if (b[1] >= box[4] - 0.02 || !contact(b, box)) continue;
+            if (a.kind === 'furniture' && b[1] >= box[1]) continue;
+            paint(b, true);
+        }
+    }
+    const [compression, bending] = a.assembly ? (a.assembly.wood ? timber : metal) :
+        a.kind === 'spire' ? core : a.kind === 'arch' || a.kind === 'roof' ? [1580, 13000] : wood.has(a.kind) ? timber : stone;
+    const failed = solveGrid(cells, row, layer, compression * 16, bending * 16, backend);
+    return failed ? fragments(cells, row, layer, box, solid, a, raster) : [];
+}
+
+// A cut through a bearing also wakes every piece resting on that contact.
+// Set insertion order is deterministic across worker, replay and fallback.
+export function wakeVoxels(w, first) {
+    const pending = w.voxelQueue ??= new Set();
+    for (let i = first; i < w.cuts.length; i++) {
+        const c = w.cuts[i], kind = c[7], a = w.walls[c[6]];
+        if (kind !== 0 && kind !== 2 && kind !== 3 && kind !== FALL && kind !== FRACTURE) continue;
+        if (eligible(a)) pending.add(a.assembly ? w.walls[a.assembly.owner] : a);
+        if (!a || a.member === undefined) continue;
+        const frame = w.frames[a.member];
+        if (frame.gone || frame.failing) continue;
+        for (const p of frame.parts) if (eligible(p) && contact(bounds(p), c)) pending.add(p);
+    }
+}
+
+export function fractureTick(g, release) {
+    const w = g.world, pending = w.voxelQueue;
+    if (!pending?.size) return false;
+    let budget = 65000, changed = false;
+    for (const a of pending) {
+        pending.delete(a);
+        const frame = w.frames[a.member];
+        if (!eligible(a) || frame?.gone || frame?.failing) continue;
+        if (w.falling.some(f => !f.released && f.serial === a.serial)) continue;
+        const loose = voxelFailure(w, a);
+        budget -= Math.max(2500, Math.ceil(a.w * 8) * Math.ceil(a.h * 8) * Math.ceil(a.d * 8));
+        if (loose.length) {
+            release(g, frame || a, loose);
+            changed = true;
+        }
+        if (budget <= 0 || changed) break;
+    }
+    return changed;
+}

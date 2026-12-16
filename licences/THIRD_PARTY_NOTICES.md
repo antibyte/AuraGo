@@ -293,15 +293,108 @@ is in `ui/js/vendor/speech/NOTICE.txt`. AuraGo's own glue in `tools/speech-wasm/
 
 ## Synth Studio Retro Speech — ROMs
 
-`ui/js/vendor/speech/roms/` holds two ROM images. `sp0256a-al2.bin` (2048 bytes) is the SP0256-AL2
-ROM, (c) Microchip Technology Inc., distributed under Microchip's permission, which grants a
-"non-exclusive worldwide right to distribute this ROM as long as I acknowledge this copyright". Its
-bytes were taken from the data array in https://github.com/GmEsoft/SP0256_CTS256A-AL2 at commit
+`ui/js/vendor/speech/roms/` holds two ROM images. `sp0256a-al2.bin` (2048 bytes) holds the ROM
+contents of the General Instrument SP0256-AL2 speech chip. Microchip Technology Inc. holds the
+copyright and owns the algorithms and data in it. In an email of 9 August 2007 Microchip's legal
+department told Joe Zbiciak: "Yes, you may distribute the ROM data specified below so long as you
+acknowledge Microchip's ownership of the algorithms." The email is addressed to him; it does not say
+that the permission covers other distributors. It is included by decision of the AuraGo project
+owner. It is quoted at
+https://k1.spdns.de/Vintage/Sinclair/82/Peripherals/Currah%20uSpeech/Technical%20Information/SP0256-AL2%20ROM%20Image%20COPY.html
+Its bytes were taken from the data array in https://github.com/GmEsoft/SP0256_CTS256A-AL2 at commit
 7d10f77af79be549429b3371b9945b91bc1d5b49; no code from that repository is shipped or compiled.
-`sc01a.bin` (512 bytes) is the Votrax SC-01A internal ROM, copyright Federal Screw Works (Votrax),
-from https://github.com/badvision/jace at commit 935697d0ee9d6972be5356be38fbc904bc4a0c6a. The source
-carries no licence statement for it; it is shipped at the project owner's request. URLs, sizes and
-hashes are pinned in `tools/speech-content/sources.json`, and `roms/NOTICE.txt` repeats this notice.
+`sc01a.bin` (512 bytes) holds the ROM contents of the Votrax SC-01-A speech chip (Votrax was a
+division of Federal Screw Works), from https://github.com/badvision/jace at commit
+935697d0ee9d6972be5356be38fbc904bc4a0c6a. Neither the source repository nor the file states a
+copyright holder or a licence for the ROM contents; the licence status is unknown. It is included by
+decision of the AuraGo project owner. URLs, sizes and hashes are pinned in
+`tools/speech-content/sources.json`, and `roms/NOTICE.txt` repeats this notice.
+
+## Synth Studio Retro Speech — text data (CMUdict, Epitran, NRL rules)
+
+**CMU Pronouncing Dictionary.** `ui/js/vendor/speech/cmudict.bin` is the CMU Pronouncing Dictionary
+(https://github.com/cmusphinx/cmudict at commit 74790861f652b15e4ac49015a90074ad62a27690, file
+`cmudict.dict`), repacked by `scripts/build-speech-content.mjs` into AuraGo's CMUD v1 format with the
+first pronunciation of each headword only. Its licence (BSD-2-Clause style), verbatim:
+
+```
+Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+   The contents of this file are deemed to be source code.
+
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in
+   the documentation and/or other materials provided with the
+   distribution.
+
+This work was supported in part by funding from the Defense Advanced
+Research Projects Agency, the Office of Naval Research and the National
+Science Foundation of the United States of America, and by member
+companies of the Carnegie Mellon Sphinx Speech Consortium. We acknowledge
+the contributions of many volunteers to the expansion and improvement of
+this dictionary.
+
+THIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY ``AS IS'' AND
+ANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY
+NOR ITS EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+**Epitran German rules.** `ui/js/vendor/speech/de-rules.json` is compiled from Epitran's `deu-Latn`
+map and rule files (https://github.com/dmort27/epitran at commit
+d917be7eebbc40a113a55c927103650a8e3f2e2d), with AuraGo's patches P1-P21, the unstressed-prefix
+split, the suffix split with stressed endings and a list of common words with fixed pronunciations,
+all listed in `tools/speech-content/de-patches.json`. The rule engine in
+`ui/js/desktop/apps/synth-studio-speech-lexicon.js` follows Epitran's `rules.py` and `simple.py` at
+that commit. Its licence (MIT), verbatim:
+
+```
+The MIT License (MIT)
+
+Copyright (c) 2016 David Mortensen
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+**NRL letter-to-sound rules.** The English fallback in `synth-studio-speech-lexicon.js` uses the rules
+of NRL Report 7948 (Elovitz, Johnson, McHugh and Shore, Naval Research Laboratory, 1976), ported to
+JavaScript from John A. Wasser's 1985 C program (comp.sources.unix, March 1985,
+https://www.tuhs.org/Usenet/comp.sources.unix/1985-March/004962.html);
+left-context first-character check fixed. Wasser wrote: "The translation rules are from a government
+study and are probably in the public domain. The rest of the code was written by me and is now in the
+public domain."
+
+URLs, sizes and SHA-256 hashes are pinned in `tools/speech-content/sources.json`;
+`ui/js/vendor/speech/NOTICE.txt` sections 3-5 repeat these notices.
 
 ## Browser Linux (unkernel)
 

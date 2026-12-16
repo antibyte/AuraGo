@@ -440,5 +440,17 @@
   "storymaker.agent.unchanged_scenes": "Unchanged: {scenes}",
   "storymaker.agent.removed_scenes": "Removed: {scenes}",
   "storymaker.agent.restore_confirm": "Restore the speech? Changes made to the story since it was made silent are lost.",
-  "storymaker.agent.narration_faults": "Parts of the synthesized speech have dropouts or distortion. Generate the narration again to retry them."
+  "storymaker.agent.narration_faults": "Parts of the synthesized speech have dropouts or distortion. Generate the narration again to retry them.",
+  "storymaker.undo": "Undo",
+  "storymaker.redo": "Redo",
+  "storymaker.side_panels": "Panels",
+  "storymaker.projects.creating": "Creating…",
+  "storymaker.projects.deleting": "Deleting…",
+  "storymaker.agent.starting": "Starting…",
+  "storymaker.code.reload_title": "Discard unsaved changes?",
+  "storymaker.code.reload_text": "This code file has unsaved changes. Reloading replaces them with the saved version.",
+  "storymaker.stage.audio_error": "The preview's audio could not be loaded.",
+  "storymaker.voice.sample_stop": "Stop the sample",
+  "storymaker.music.tracks_failed": "The tracks could not be loaded.",
+  "storymaker.music.volume_zero": "Set the volume above 0 to generate music."
 }

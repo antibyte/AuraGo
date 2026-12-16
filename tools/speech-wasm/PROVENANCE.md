@@ -61,6 +61,10 @@ SHA-256 of the twelve probe files this plan started from (probe `adapted/`, LF c
   keeps driving rpt, so allophone lengths stay native. `utterance_reset()` restarts the sequencer (P5, P6).
 - votrax: pitch override (D2). A 32-bit phase accumulator restarts a 16-bit pitch counter; the filter
   commit and the noise gate read an 8-bit shadow counter at the native period. `utterance_reset()` (P5).
+  Voicing start (P5): the glottis stays silent after the reset and the glottal cycle starts at the first
+  filter commit with voice, so the vowel onset no longer depends on where the target f0 grid puts the pulses.
+  Utterance start (P5): `utterance_reset()` first settles the formants on the idle STOP targets, so the commit cadence
+  and the onset do not depend on how far the previous phone or the power-on state had moved them.
 - tms5220: pitch override (D3). A phase accumulator replaces the pitch counter compare, and the chirp is
   read at the fractional position. `utterance_reset()` (P5). `aurago_cd2501e_coeffs()` exposes the tables.
 - tms5110r.hxx: unchanged apart from line 3.

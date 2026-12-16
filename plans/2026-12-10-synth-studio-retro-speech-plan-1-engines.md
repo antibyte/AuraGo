@@ -3591,9 +3591,11 @@ function p1Measure(M) {
     assert.ok(Math.abs(want.native.al2Hz / 108.70 - 1) <= 0.005, 'al2 native ' + want.native.al2Hz);
     assert.ok(Math.abs(want.native.ti99Idx40Hz / 98.77 - 1) <= 0.005, 'ti99 native ' + want.native.ti99Idx40Hz);
     assert.equal(want.native.sc01Formula, true, 'sc01 native pitch follows the chip formula');
-    // probe start latency at native pitch (first sample above 1e-3): al2 -0.5..4.9 ms, sc01 61.8..71.7 ms,
-    // ti99 25.4..50.4 ms. The -20 dB onset comes later than the first sample, so the window is -2 ms .. +40 ms.
-    for (const [chip, lo, hi] of [['al2', -0.5, 4.9], ['sc01', 61.8, 71.7], ['ti99', 25.4, 50.4]]) {
+    // (amended 2026-12-15) probe start latency at native pitch (first sample above 1e-3): al2 -0.5..4.9 ms, ti99 25.4..50.4 ms.
+    // The -20 dB onset comes later than the first sample, so the window is -2 ms .. +40 ms. sc01 is not in this loop: the
+    // probe measured event times 0..4000 without the P5 reset and with unsettled formants, so its 61.8..71.7 ms does not
+    // apply to this engine; the lead gate and the early-start checks cover sc01.
+    for (const [chip, lo, hi] of [['al2', -0.5, 4.9], ['ti99', 25.4, 50.4]]) {
         const ms = want.leadSamples[chip] / M.RATE * 1000;
         assert.ok(ms >= lo - 2 && ms <= hi + 40, chip + ' lead ' + ms.toFixed(2) + ' ms is outside ' + (lo - 2) + '..' + (hi + 40) + ' ms');
     }
@@ -3604,9 +3606,10 @@ function p1Measure(M) {
         assert.ok(Math.abs(g[3]) <= 1.0, chip + ' gain at 113 Hz: ' + g[3]);
         assert.ok(g[0] > 0 && g[10] < 0, chip + ' gain table slopes the wrong way: ' + g.join(' '));
     }
-    // probe levels at 1 kHz against native pitch: al2 +6.7 dB, ti99 +12.7 dB (+-4 dB)
+    // (amended 2026-12-15) probe levels against native pitch: al2 +6.7 dB at 1 kHz (+-4 dB); ti99 +12.7 dB, measured at 650 Hz
+    // by the probe, checked at index 8 (640 Hz) (+-2 dB)
     assert.ok(Math.abs(-want.gain.al2[10] - 6.7) <= 4, 'al2 level at 1 kHz ' + -want.gain.al2[10] + ' dB');
-    assert.ok(Math.abs(-want.gain.ti99[10] - 12.7) <= 4, 'ti99 level at 1 kHz ' + -want.gain.ti99[10] + ' dB');
+    assert.ok(Math.abs(-want.gain.ti99[8] - 12.7) <= 2, 'ti99 level at 640 Hz ' + -want.gain.ti99[8] + ' dB');
     // durations: probe "hello" = 4999 native samples on al2 (499.9 ms), 25310 on sc01 (632.75 ms)
     const d = want.durMs;
     assert.equal(d.al2.length, 64);
@@ -4228,11 +4231,12 @@ After this commit the controller dispatches the one combined reader-agent review
 11. **`roms/NOTICE.txt` is written by `build-speech-content.mjs`** from a constant holding plan 0's exact text; `--check` compares it.
 12. **Manifest flags record the source folder as `<src>`**, so the manifest does not depend on the checkout path.
 13. **`RS_ENGINE_VERSION` stays 1** through plan 1. The goldens and measurements are pinned once, from the final build. Later output changes follow plan 0's bump rule.
-14. **Test tolerances for probe numbers** (stated in `p1Measure`): native f0 ±0.5%; al2 "hello" from `durMs` 499.9 ms ±2 ms; sc01 "hello" 632.75 ms ±0.5 ms; lead within the probe start-latency range −2 ms … +40 ms (the −20 dB onset rule comes later than the probe's first-sample rule); 1 kHz level al2 +6.7 dB and ti99 +12.7 dB, ±4 dB; gain slope signs. If one of these fails while the engine is otherwise correct, the tolerance is the likely culprit; the controller decides.
+14. **Test tolerances for probe numbers** (stated in `p1Measure`): native f0 ±0.5%; al2 "hello" from `durMs` 499.9 ms ±2 ms; sc01 "hello" 632.75 ms ±0.5 ms; lead within the probe start-latency range −2 ms … +40 ms for al2 and ti99 (the −20 dB onset rule comes later than the probe's first-sample rule; sc01 is not in this check, amended 2026-12-15); level al2 +6.7 dB at 1 kHz ±4 dB and ti99 +12.7 dB at 640 Hz ±2 dB (the probe measured 650 Hz; amended 2026-12-15); gain slope signs. If one of these fails while the engine is otherwise correct, the tolerance is the likely culprit; the controller decides.
+15. **Task 3 as executed (amended 2026-12-15).** Commits b5986aac3 and 5c2c44f71. The sc01 reset now also settles the interpolated formants on the STOP phone's targets, and the glottal pulse starts at the first voiced filter commit (`filters_commit`). The commit cadence depends on F1, so a first phone within about 50 ms of the start came about 500 samples late before this fix. `LEAD_CLOCKS` covers all 25 steps (−12..12), and the sc01 lead is the midpoint over 47 semitones. The code blocks of Task 3 above show the plan before execution; where they differ, the committed `measure.mjs`, `votrax.cpp` and `p1Measure` are the reference. The same holds for the ROM notices in the Task 1 code blocks: their claim of a general Microchip permission is wrong. The permission of 2007 was given to Joe Zbiciak only; the committed `roms/NOTICE.txt` is the reference (corrected 2026-12-15).
 
 **Contracts added (new in plan 1):**
 - `tools/speech-wasm/measure.mjs` and its exports (`Abi`, `loadEngine`, `loadRoms`, `renderVoice`, `vowelEvents`, `lagEvents`, `rms`, `levelDb`, `median`, `f0acf`, `onset`, `leadAt`, `pitchOf`, `sc01Native`, `measureAll`, `leadGate`, `formatJson`, constants). Plan 3 can reuse `onset`, `leadAt` and `vowelEvents` for its D4 test.
-- `measurements.json` key `leadByClock: { ti99: { "-12": n, "12": n }, sc01: …, al2: … }` (the clock ±12 leads of the gate).
+- `measurements.json` key `leadByClock: { ti99: { "-12": n, "12": n }, sc01: …, al2: … }` (all 25 clock steps from −12 to 12, amended 2026-12-15).
 - `utterance_reset()` on `sp0256_device`, `votrax_sc01_device` and `tms5220_device`.
 - Worker helper signatures: `mixVoices(list)` (equal-length Float32Arrays), `tablesRequest(engine)`.
 - `build-speech-content.mjs` exports `GROUPS` (`{ roms: { build, check, pin } }`) plus `download`, `fetchVerified`, `writeAtomic`, `cachePath`, `readSources`, `writeSources`, `sha1`, `sha256`, `fail`. Plan 2 adds its groups to `GROUPS` and its notice checks.

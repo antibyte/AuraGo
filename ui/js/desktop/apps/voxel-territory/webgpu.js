@@ -46,11 +46,22 @@ export async function prepareWebGPU(signal, api = globalThis.navigator?.gpu) {
 }
 
 const colour = view => ({ view, loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 0] });
-const depth = view => ({ view, depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 1 });
+const depth = (view, depthClearValue = 0) => ({ view, depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue });
 
+// Three.js uses [-w, w]. Convert the camera to [w, 0] while the matrix
+// coefficients are still doubles. Subtracting projected z from w in the
+// vertex shader would already have lost the separation of distant faces.
+export function reverseCameraDepth(matrix) {
+    const m = matrix.elements;
+    for (let i = 2; i < 16; i += 4) m[i] = (m[i + 1] - m[i]) * 0.5;
+    return matrix;
+}
+
+const hudInverseOffset = 124 + 16 * 8;
+const frameFloats = hudInverseOffset + 16;
 function frameBuffers(device, layout) {
     const create = (size, usage) => device.createBuffer({ size, usage: usage | GPUBufferUsage.COPY_DST });
-    const frame = create(256 * 4, GPUBufferUsage.UNIFORM);
+    const frame = create(frameFloats * 4, GPUBufferUsage.UNIFORM);
     let transforms, volumes, group;
     let clouds = new Float32Array(12 * 256);
     return (settings, items) => {
@@ -102,7 +113,7 @@ export function nativeRenderer(canvas, { device, format, pipes, adapter, error }
     context.configure({ device, format, alphaMode: 'opaque' });
     const geometry = meshCache(device), gather = drawLists(geometry);
     const upload = frameBuffers(device, pipes.frame);
-    const frame = new Float32Array(256);
+    const frame = new Float32Array(frameFloats);
     const vp = new Matrix4(), inverse = new Matrix4(), previous = new Matrix4(), sunVP = new Matrix4();
     const last = new Vector3(), direction = new Vector3();
     let map, textures, buffer, groups, history = false, edits = 0, serial = 0, volumeCount = 0;
@@ -116,7 +127,7 @@ export function nativeRenderer(canvas, { device, format, pipes, adapter, error }
         if (map !== world) {
             textures?.dispose();
             map = world;
-            textures = mapTextures(device, world.index, post, soot, pipes);
+            textures = mapTextures(device, world.exposure.texture, post, soot, pipes);
             groups = null;
         }
         if (!buffer || buffer.w !== w || buffer.h !== h || buffer.quality !== quality) {
@@ -144,11 +155,13 @@ export function nativeRenderer(canvas, { device, format, pipes, adapter, error }
         for (const i of [12, 13]) sunVP.elements[i] = Math.round(sunVP.elements[i] * resolution * 0.5) * 2 / resolution;
         const items = gather(scene, overlay, world, mat, vp, sunVP, eye, time);
         const count = Math.min(16, items.lamps.length);
-        vp.toArray(frame);
+        // Frustum culling above needs the original Three.js convention.
+        reverseCameraDepth(vp).toArray(frame);
         inverse.copy(vp).invert().toArray(frame, 16);
         sunVP.toArray(frame, 32);
         previous.toArray(frame, 48);
-        inverse.multiplyMatrices(hud.projectionMatrix, hud.matrixWorldInverse).toArray(frame, 64);
+        reverseCameraDepth(inverse.multiplyMatrices(hud.projectionMatrix, hud.matrixWorldInverse)).toArray(frame, 64);
+        inverse.invert().toArray(frame, hudInverseOffset);
         eye.toArray(frame, 80); frame[83] = time;
         last.toArray(frame, 84);
         frame[87] = +(history && edits === world.cuts.length && last.distanceToSquared(eye) < 6.25);
@@ -177,7 +190,7 @@ export function nativeRenderer(canvas, { device, format, pipes, adapter, error }
             return pass;
         }
         if (quality) {
-            const shadows = begin([], depth(buffer.shadow));
+            const shadows = begin([], depth(buffer.shadow, 1));
             submitMeshes(shadows, items.shade, pipes.shadow);
             shadows.end();
         }

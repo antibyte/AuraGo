@@ -1,4 +1,3 @@
-import { groundMap } from './verges.js';
 import { turbulenceTexture } from './smoke.js';
 import { bindings } from './gpu-pipelines.js';
 
@@ -31,7 +30,7 @@ export function targets(device, w, h, quality, scale) {
     };
 }
 
-export function mapTextures(device, index, post, soot, pipes) {
+export function mapTextures(device, atlas, post, soot, pipes) {
     const uploads = [], prints = new Map(), groups = new Map();
     const linear = device.createSampler({ minFilter: 'linear', magFilter: 'linear' });
     const repeat = device.createSampler({ minFilter: 'linear', magFilter: 'linear',
@@ -62,9 +61,14 @@ export function mapTextures(device, index, post, soot, pipes) {
     const bounce = volume('Voxel radiance', post?.bounce.value, 'rgba8unorm', 4);
     const char = volume('Surface soot', soot, 'r8unorm', 1);
     const turbulence = volume('Turbulence', noise, 'r8unorm', 1);
-    const { width, height, pixels } = groundMap(index);
+    const { width, height, data: pixels } = atlas.image;
     const ground = store('Ground', [width, height], 'rgba8unorm-srgb');
-    device.queue.writeTexture({ texture: ground.texture }, pixels, { bytesPerRow: width * 4 }, [width, height]);
+    let uploaded = -1;
+    function uploadGround() {
+        if (uploaded === atlas.version) return;
+        device.queue.writeTexture({ texture: ground.texture }, pixels, { bytesPerRow: width * 4 }, [width, height]);
+        uploaded = atlas.version;
+    }
     function print(map) {
         if (!map) return ground.view;
         if (!prints.has(map)) {
@@ -77,7 +81,7 @@ export function mapTextures(device, index, post, soot, pipes) {
         return prints.get(map);
     }
     return {
-        sync() { bounce.sync(); char.sync(); },
+        sync() { bounce.sync(); char.sync(); uploadGround(); },
         bind(target) {
             groups.clear();
             const groupsFor = [0, 1].map(i => {

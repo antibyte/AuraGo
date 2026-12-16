@@ -50,6 +50,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   constraint passes to the embedded Rust module in `physics-data.js`. Keep a
   JavaScript equivalent for blocked WebAssembly or oversized inputs. Cache
   the graph by `w.links` identity and copy results out of shared work areas.
+  `voxel-failure.js` wakes cut solids and adjoining supports in edit order.
+  Keep intact geometry asleep. Rasterize one member or street assembly at a
+  time at 1/8 m pitch. `lattice.js` and the WASM kernel share six face bonds,
+  integer load splitting, compression and bending limits, and a second
+  connectivity pass. Preserve exact outside faces of detached thin solids.
+  Coalesce failed cells into replayable solid or assembly cuts. Small chips
+  use a quiet spall event. Group large moving sections to bound contact work.
   `bearing-load.js` integrates remaining material mass and compression at the
   weakest sections of buildings and landmarks. Furniture adds weight but
   cannot hold a floor up. Recheck the load after structural edits.
@@ -106,7 +113,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `motion.js` derives gait, weight transfer, breathing and contact timing from
   each interpolated pose. `footwork.js` plants the boots in world space and
   solves the legs against the local floor. `units.js` blends support changes
-  and drives third-person joints and first-person hands.
+  and drives third-person joints and first-person hands. `recovery.js` layers
+  breathing and four help gestures onto resting, revivable bodies. On revival,
+  capture the visible pose and use the shared leg solver for four staggered
+  rises. Keep these poses out of the physical state and reduced motion.
   `playback.js` samples the bots' staggered 30 Hz poses and selects the respawn camera.
   `observer.js` owns the independent free-flight camera and bot selection for Spectate.
   `graphics.js` owns the per-window 60 FPS controller. `lighting.js` projects light
@@ -122,6 +132,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Keep WGSL in `gpu-common.js`, `gpu-surfaces.js`, `gpu-mist.js`, `gpu-rays.js` and
   `gpu-compose.js`. Share scene data, event clocks, cuts and the light bake across
   backends. Keep the WebGPU path independent of a WebGL context.
+  Cull with Three.js matrices. Convert camera and hand depth to reverse Z
+  before the float32 upload. Both clear to zero and use greater-or-equal.
+  The orthographic sun map retains forward depth. Match depth reconstruction,
+  ray comparisons, sprites and sky tests to their respective projection.
+  Use a shared plane equation on flat voxel faces and keep grain in part space.
   `vegetation.js` supplies Ultra foliage. `plumes.js` integrates fire, smoke
   and dust through 3D volumes on every tier, including the overhead spectator view.
   `smoke.js` draws depth-tested grenade volumes and shares its turbulence texture.
@@ -132,7 +147,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   exposed roof framing and breach edges. `fires.js` draws window and debris fires,
   smoke, sparks and nearby firelight.
   `fall.js` samples the hit time and last movement from the match snapshot for
-  articulated falls and camera descent. `ragdoll.js` continues the initial pose
+  articulated falls and camera descent. `pressure.js` moves the actor at
+  120 Hz for throws, recovery and slides. Resolve cover before the blast
+  changes geometry. A heavy effect carries a standing actor about 2 m at
+  1 m separation, a grenade gives a short knockdown. End pressure at 10 m.
+  Slide grounded casualties less and preserve kill, revival and respawn state.
+  `ragdoll.js` consumes launch or slide once and continues the initial pose
   with 17 weighted points plus loose equipment. The solver constrains knee
   and elbow bends relative to the moving torso. Queue impulses by match time,
   test occlusion per joint and discard the queue and body on revival or reduced
@@ -149,8 +169,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `audio.js` owns gesture-gated playback, mixing and cleanup. `footsteps.js`
   aligns recorded boot contacts, matches their energy and varies the sound
   independently of left and right. Keep the original buffers for other effects.
-  Crossfade the
-  street loop and generated tunnel ambience for the current listener. Keep
+  `wounded-voices.js` schedules a single positional voice from the ten shuffled
+  takes for nearby, settled actors at zero health with an active revive deadline.
+  Use presentation time and local randomness. Recheck eligibility after decoding,
+  attenuate across floors, duck under radio, and fade on revival or death.
+  Crossfade street and tunnel ambience for the current listener. Keep
   radio calls clear across floors and stop both loops on a map change.
 
 ## Local Contracts
@@ -329,6 +352,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   with distance, height and solid occlusion checks. Use only the strongest
   source per pulse. Steam and smoke never cause heat damage. Freeze flame
   and smoke motion and suppress embers and weather under reduced motion.
+  `precipitation.js` keeps material in the two low bits of the local paving
+  alpha channel and the highest remaining cover in the upper six. Update
+  affected areas after cuts. Use this same mask for rain and both renderers.
+  Keep sheltered floors dry and wet soil rough with a faint grazing sheen.
   Keep depth-based reflections on wet paving, flat roofs and water in Ultra. Blend into
   world-space radiance and sky where the depth buffer has no reliable hit.
   On WebGPU High and Ultra, integrate depth-clipped smoke before tracing.
@@ -352,7 +379,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 
 - Run `npm run test:voxel-territory` and `node scripts/test-voxel-territory.mjs 100`.
   Physics checks compare WebAssembly and JavaScript for both navigation
-  layers, severed supports and constrained motion. Exercise asymmetric loads,
+  layers, severed supports and constrained motion. Check intact maps, narrow
+  voxel necks, canopy separation, rain through multiple decks, throw distances,
+  cover, grounded impulses and unchanged casualty timers in the voxel tests.
+  Exercise asymmetric loads,
   overloaded storeys, impact timing, trim replay, thin surfaces, hinge direction,
   occluded impulses, equipment, moving and resting bodies losing floors and
   pose consistency at 30 and 144 Hz. Chrome checks `wasm.view` and `wasm.simulation`.
@@ -386,7 +416,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   damaged exterior rungs and their surviving segments, reachable bot
   cover, rubble damage and edit replay,
   mesh subtraction, camera cycling, pose interpolation, planted feet, ramps,
-  rapid reversals, stepping off ledges, turning during recovery, synchronized step sounds, district
+  rapid reversals, stepping off ledges, mid-gesture revival from either side,
+  turning during recovery, motionless dead actors, synchronized step sounds, district
   geometry, motion settings, fire lifetimes, climbing, falling, revival, removal of stains with their supporting floor,
   audio priority, automatic startup, pool placement, fragment lifetimes and effects across switches.
   Browser checks exercise launcher-only play, knife and mortar selection,
@@ -394,8 +425,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   a smoke screen. Check map and radio orders on a fresh deployment before
   casualties can remove eligible bots. With `AURAGO_VT_BENCHMARK=1`, inspect both the
   standard sample and the separate frame rate inside smoke. Add `AURAGO_VT_WEBGPU=1`
-  on hardware to require WebGPU, verify tracing, volumes and live device-loss
-  recovery. Check the backend again on standalone launch with `AURAGO_VT_PREVIEW=1`.
+  on hardware to check moving views of coincident and millimetre-spaced faces,
+  tracing, volumes and live device-loss recovery. Check the backend again on
+  standalone launch with `AURAGO_VT_PREVIEW=1`.
   Default software checks disable WebGPU to exercise WebGL 2.
   Check observer input isolation, free flight, both teams and save continuity.
   At 100+ rounds per map the attack win fraction must be 35–65% on every map.
@@ -411,7 +443,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   it back to the full viewport, leaving the HUD at native size. Start a fresh
   match after the smoke views so gameplay cannot advance past the input checks.
   Surveys, benchmarks and native pointer checks keep their full graphics settings.
-  Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`.
+  Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
+  decoding all 62 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

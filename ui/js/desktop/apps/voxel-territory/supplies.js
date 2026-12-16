@@ -122,7 +122,7 @@ export function reviveTarget(g, a) {
     let best,
         reach = 2.25;
     for (const b of g.actors) {
-        if (b.team !== a.team || b.hp || b.down <= g.time || Math.abs(a.y - b.y) > 1) continue;
+        if (b.team !== a.team || b.hp || b.shock?.topple || b.down <= g.time || Math.abs(a.y - b.y) > 1) continue;
         const d = dist(a, b);
         if (d < reach && visible(g.world, a, { ...b, height: 0.45 })) {
             best = b;
@@ -143,7 +143,7 @@ export function revive(g, a) {
     g.revived++;
     b.hp = rank(a.xp[1]) >= 3 ? b.base : Math.ceil(b.base / 2);
     b.down = b.respawn = b.reserved = 0;
-    b.fall = null;
+    b.fall = b.shock = null;
     b.hitAt = -5;
     b.headshot = false;
     b.shield = g.time + 2;

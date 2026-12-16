@@ -28,8 +28,114 @@ pub extern "C" fn area(slot: u32) -> usize {
         4 => addr_of_mut!(JOINTS) as usize,
         5 => addr_of_mut!(BONDS) as usize,
         6 => addr_of_mut!(BENDS) as usize,
+        7 => addr_of_mut!(MATERIAL) as usize,
         _ => 0,
     }
+}
+
+// Face-bonded voxels. 0 empty, 1 material, 2 bearing contact, 3 released.
+// The host supplies a one-cell empty border, also checked here. The queue
+// holds a distance-ordered load path, then doubles as the fracture flood.
+const VOXELS: usize = 327680;
+static mut MATERIAL: [u8; VOXELS] = [0; VOXELS];
+static mut DEPTH: [u16; VOXELS] = [0; VOXELS];
+static mut FORCE: [u32; VOXELS] = [0; VOXELS];
+static mut MOMENT: [u32; VOXELS] = [0; VOXELS];
+static mut ORDER: [u32; VOXELS] = [0; VOXELS];
+
+#[no_mangle]
+pub unsafe extern "C" fn lattice(
+    n: usize,
+    row: usize,
+    layer: usize,
+    compression: u32,
+    bending: u32,
+) -> u32 {
+    if n > VOXELS || layer > n / 3 || row < 3 || row > layer / 3 {
+        return 0;
+    }
+    let cells = &mut (&mut *addr_of_mut!(MATERIAL))[..n];
+    let depth = &mut (&mut *addr_of_mut!(DEPTH))[..n];
+    let force = &mut *addr_of_mut!(FORCE);
+    let moments = &mut *addr_of_mut!(MOMENT);
+    let order = &mut *addr_of_mut!(ORDER);
+    let adjacent = |i: usize| [i - layer, i - 1, i + 1, i - row, i + row, i + layer];
+    let mut broken = 0;
+    for pass in 0..2 {
+        depth.fill(0);
+        let mut count = 0;
+        for i in layer..n - layer {
+            if cells[i] == 2 {
+                depth[i] = 1;
+                order[count] = i as u32;
+                count += 1;
+            }
+        }
+        let mut next = 0;
+        while next < count {
+            let i = order[next] as usize;
+            next += 1;
+            for j in adjacent(i) {
+                if cells[j] == 1 && depth[j] == 0 && j >= layer && j < n - layer {
+                    depth[j] = depth[i].saturating_add(1);
+                    force[j] = 16;
+                    moments[j] = 0;
+                    order[count] = j as u32;
+                    count += 1;
+                }
+            }
+        }
+        if pass == 1 {
+            break;
+        }
+        for k in (0..count).rev() {
+            let i = order[k] as usize;
+            if depth[i] == 1 {
+                break;
+            }
+            let step = depth[i] - 1;
+            let load = force[i];
+            let direct = depth[i - layer] == step;
+            let torque = if direct { 0 } else { moments[i] + load };
+            // Sever the first overloaded bond on a path. Released material
+            // no longer loads its parent. A second flood finds new islands.
+            if load > compression || torque > bending {
+                cells[i] = 3;
+                broken += 1;
+                continue;
+            }
+            if step == 1 {
+                continue;
+            }
+            if direct {
+                force[i - layer] += load;
+            } else {
+                let neighbours = adjacent(i);
+                let ways = neighbours.iter().filter(|&&j| depth[j] == step).count() as u32;
+                if ways == 0 {
+                    continue;
+                }
+                let mut rank = 0;
+                for j in neighbours {
+                    if depth[j] == step {
+                        force[j] += (load + rank) / ways;
+                        moments[j] += (torque + rank) / ways;
+                        rank += 1;
+                    }
+                }
+            }
+        }
+        if broken == 0 {
+            break;
+        }
+    }
+    for i in layer..n - layer {
+        if cells[i] == 1 && depth[i] == 0 {
+            cells[i] = 3;
+            broken += 1;
+        }
+    }
+    broken
 }
 
 // One cost map is shared by all agents travelling to the same destination.

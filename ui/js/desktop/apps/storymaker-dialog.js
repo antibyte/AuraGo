@@ -29,6 +29,8 @@
         const t = inst.t;
         const node = el('dialog', { class: 'stm-export-dialog', ariaLabel: t('storymaker.export.dialog_title'), dataset: { stm: 'export-dialog' } });
         let disposed = false;
+        let lastValues = null;   // the last submitted form, reused when the dialog opens again
+        let buildToken = 0;   // tells the status answer of an old build from the current one
 
         function checkbox(name, labelKey, checked, onChange) {
             const input = el('input', { type: 'checkbox', dataset: { stm: 'export-opt-' + name }, checked: checked || null, onChange: onChange || null });
@@ -40,12 +42,14 @@
         }
 
         async function submit(values) {
+            lastValues = { quality: values.quality, burnIn: values.burnIn, srt: values.srt, vtt: values.vtt, stems: values.stems, handoff: values.handoff };
             close();
             const job = await inst.startExport(renderOptions(values));
             if (values.handoff && job && job.id) inst.handoffWish.add(job.id);
         }
 
         function build(values) {
+            const token = ++buildToken;
             const quality = el('select', { class: 'stm-select', id: inst.domId('export-quality'), dataset: { stm: 'export-opt-quality' } },
                 el('option', { value: 'standard', selected: values.quality === 'standard' || null, text: t('storymaker.export.quality_standard') }),
                 el('option', { value: 'high', selected: values.quality === 'high' || null, text: t('storymaker.export.quality_high') }));
@@ -64,11 +68,13 @@
                 note.hidden = !forced;
             };
             const handoff = checkbox('handoff', 'storymaker.export.open_in_studio', values.handoff, syncStems);
+            syncStems();
             // Asked each time the form opens, so nobody waits for a whole render to learn that Video Studio cannot take the film. A failed
             // read counts as unavailable. The option stays usable until the answer, because the first status read tests the server's
             // encoders and can take seconds; a tick made meanwhile goes back with its forced stems. checkHandoff in storymaker-export.js
             // checks again when the render ends, for a status that changed.
             S.handoff.status().then(S.handoff.studioReady, () => false).then(ready => {
+                if (disposed || token !== buildToken) return;
                 if (ready) return;
                 handoff.input.disabled = true;
                 unavailable.hidden = false;
@@ -79,7 +85,7 @@
             node.appendChild(el('h3', { text: t('storymaker.export.dialog_title') }));
             node.appendChild(el('div', { class: 'stm-field' }, el('label', { class: 'stm-label', for: inst.domId('export-quality'), text: t('storymaker.export.quality') }), quality));
             node.appendChild(burnIn.row);
-            node.appendChild(el('div', { class: 'stm-field' }, el('span', { class: 'stm-label', text: t('storymaker.export.subtitles') }), srt.row, vtt.row));
+            node.appendChild(el('fieldset', { class: 'stm-field' }, el('legend', { class: 'stm-label', text: t('storymaker.export.subtitles') }), srt.row, vtt.row));
             node.appendChild(stems.row);
             node.appendChild(handoff.row);
             node.appendChild(note);
@@ -93,7 +99,8 @@
             el: node,
             open() {
                 if (disposed || node.open) return;
-                build(presetValues(inst.story));
+                const values = lastValues ? Object.assign({}, lastValues) : presetValues(inst.story);
+                build(values);
                 node.showModal();
             },
             close,
