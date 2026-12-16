@@ -356,7 +356,7 @@
                         const size0 = designOf(b, 'headingSize') ?? (heading === 'h1' ? 66 : heading === 'h2' ? 44 : 30);
                         out += heading ? slide(t, 'd:headingSize', 'headingSize', B.limits.headingSize, size0) : slide(t, 'k:size', 'size', [10, 112], 17);
                     }
-                    out += slide(t, 'd:lineHeight', 'lineHeight', B.limits.lineHeight, heading ? 104 : 160, { unit: '%' }) + slide(t, 'd:tracking', 'tracking', B.limits.tracking, 0);
+                    out += slide(t, 'd:lineHeight', 'lineHeight', B.limits.lineHeight, heading ? 104 : 160, { unit: '%' }) + slide(t, 'd:tracking', 'tracking', B.limits.tracking, designOf(b, 'trackEm') != null ? Math.round(designOf(b, 'trackEm') * (b.size || 17) / 100) : 0);
                     if ('href' in b && !['nav', 'footer'].includes(b.type) && t.can('cta')) {
                         const names = { outline: L('outlineStyle'), plain: L('text') };
                         out += choose(t, 'd:cta', 'button', B.choices.cta.map(v => [v, names[v] || L(v)]), 'solid');

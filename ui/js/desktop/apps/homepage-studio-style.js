@@ -10,7 +10,7 @@
 (function () {
     'use strict';
 
-    const limits = { weight: [300, 900], opacity: [10, 100], angle: [0, 360], minH: [0, 1200] };
+    const limits = { weight: [300, 900], opacity: [10, 100], angle: [0, 360], minH: [0, 1200], trackEm: [-10, 60] };
     const choices = {
         elevation: ['none', 'soft', 'medium', 'strong'],
         hover: ['none', 'lift', 'grow', 'glow', 'dim'],
@@ -27,7 +27,7 @@
     const itemTypes = ['heading', 'text', 'quote', 'list', 'steps', 'button', 'divider', 'image', 'gallery',
         'feature', 'price', 'stat', 'faq', 'contact', 'banner', 'shape', 'icon'];
     const pictureTypes = ['hero', 'split', 'image', 'gallery'];
-    const textual = ['font', 'weight', 'caps'];
+    const textual = ['font', 'weight', 'caps', 'trackEm'];
     const effects = ['opacity', 'elevation', 'fill2', 'angle', 'glass', 'hover', 'enter'];
 
     // Which new keys may appear where. context: 'section' (top level), 'item' (free section item), 'column'.
@@ -49,6 +49,12 @@
         return set;
     }
 
+    // Hundredths of an em as a fixed literal: 15 gives .15em, 150 gives 1.5em.
+    const em = v => {
+        const a = Math.abs(v), whole = Math.floor(a / 100), part = a % 100;
+        const frac = part ? '.' + (part < 10 ? '0' + part : String(part)).replace(/0$/, '') : '';
+        return (v < 0 ? '-' : '') + (whole || part ? (whole || '') : '0') + frac + 'em';
+    };
     const encode = text => encodeURIComponent(text).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
     const svgURL = (viewBox, body, ratio) => 'url("data:image/svg+xml,' + encode("<svg xmlns='http://www.w3.org/2000/svg' viewBox='" + viewBox + "'" +
         (ratio ? " preserveAspectRatio='none'" : '') + ">" + body + '</svg>') + '")';
@@ -149,7 +155,8 @@
 
         if (d.font != null && fonts[d.font]) css += part + ',' + part + ' :is(h1,h2,h3,.cta,.eyebrow,summary,blockquote,cite,.number){font-family:' + fonts[d.font] + '}';
         if (d.weight) css += text + '{font-weight:' + int(d.weight, 400) + '}';
-        if (d.caps) css += text + '{text-transform:uppercase' + (d.tracking == null ? ';letter-spacing:.06em' : '') + '}';
+        if (d.caps) css += text + '{text-transform:uppercase' + (d.tracking == null && d.trackEm == null ? ';letter-spacing:.06em' : '') + '}';
+        if (d.trackEm != null && d.tracking == null) css += text + '{letter-spacing:' + em(int(d.trackEm, 0)) + '}';
         if (d.minH) css += part + '{min-height:' + int(d.minH, 0) + 'px;display:flex;flex-direction:column;justify-content:center}' + inner + '{width:100%}';
         if (d.opacity != null && d.opacity < 100) css += part + '{opacity:' + factor(int(d.opacity, 100)) + '}';
 

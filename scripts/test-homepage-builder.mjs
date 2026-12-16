@@ -128,6 +128,8 @@ const appsDir = fileURLToPath(new URL('../ui/js/desktop/apps/', import.meta.url)
         assert.ok(a1.includes(':is(img,.art){filter:') && a1.includes('mask:url("data:image/svg+xml,'));
         assert.ok(!/\d\.\d{6}|NaN|undefined/.test(a1));
         assert.equal(St.blockCSS({ type: 'text', design: { heading: 'h2' } }, part, c), '', 'old keys produce no new CSS');
+        assert.ok(St.blockCSS({ type: 'text', design: { caps: true, trackEm: 15 } }, part, c).includes('letter-spacing:.15em}'));
+        assert.ok(!St.blockCSS({ type: 'text', design: { caps: true, trackEm: 15, tracking: 2 } }, part, c).includes('letter-spacing'), 'the px tracking wins');
     });
     ok('edit mode drops hover, enter and sticky but keeps looks', () => {
         const b = { type: 'nav', design: { sticky: true, hover: 'grow', enter: 'fade', elevation: 'soft', menu: 'burger' } };
@@ -419,10 +421,10 @@ const appsDir = fileURLToPath(new URL('../ui/js/desktop/apps/', import.meta.url)
         assert.deepEqual(J(image.f.m), [0, 340, 350, 420]);
         assert.equal(image.radius, 8);
         assert.equal(image.design.focal, 30);
-        assert.deepEqual(J(eyebrow.design), { font: 0, caps: true, weight: 600, tracking: 2 });
+        assert.deepEqual(J(eyebrow.design), { font: 0, caps: true, weight: 600, lineHeight: 140, trackEm: 15 });
         assert.equal(eyebrow.size, 12);
         assert.deepEqual(J(head.design), { heading: 'h1', lineHeight: 110, headingSize: 64, tabletSize: 36, mobileSize: 30 });
-        assert.deepEqual(J(head.f.d), [0, 130, 501, 161]);
+        assert.deepEqual(J(head.f.d), [0, 130, 512, 161]);
         assert.deepEqual(J(head.marks), { title: [[0, 2, 1, '', '']] });
         assert.equal(text.size, 17);
         assert.equal(button.label, 'Go');
@@ -480,8 +482,8 @@ const appsDir = fileURLToPath(new URL('../ui/js/desktop/apps/', import.meta.url)
             text: { rect: [82, 200, 420, 38.4], fontSize: 17 }, cta: { rect: [80, 260, 150, 48.4], fontSize: 15 }, image: { rect: [700, 60, 400, 400] } };
         const s = F.toFree(hero, page, { d: measure(1280, 500, roles) }, { systemFont: 3 });
         const [, eyebrow, head, text, button] = s.cols[0];
-        assert.deepEqual(J(eyebrow.design), { font: 3, caps: true, weight: 600, tracking: 2 });
-        assert.deepEqual([eyebrow.f.d[0], eyebrow.f.d[2], head.f.d[2], text.f.d[2]], [0, 481, 481, 481]);
+        assert.deepEqual(J(eyebrow.design), { font: 3, caps: true, weight: 600, lineHeight: 140, trackEm: 15 });
+        assert.deepEqual([eyebrow.f.d[0], eyebrow.f.d[2], head.f.d[2], text.f.d[2]], [0, 492, 492, 492]);
         assert.equal(text.f.d[0], 2);
         assert.equal(head.f.d[3], 60);
         assert.equal(text.f.d[3], 39);
@@ -490,7 +492,7 @@ const appsDir = fileURLToPath(new URL('../ui/js/desktop/apps/', import.meta.url)
             title: { rect: [400, 130, 480, 60], fontSize: 64 }, text: { rect: [440, 200, 400, 40], fontSize: 17 } }) });
         assert.deepEqual(J(centred.cols[0].map(i => i.f.d[0] + i.f.d[2] / 2)), [480, 480, 480].map((v, k) => centred.cols[0][k].f.d[0] + centred.cols[0][k].f.d[2] / 2));
         const [e2, h2] = centred.cols[0];
-        assert.equal(e2.f.d[2], 481);
+        assert.equal(e2.f.d[2], 492);
         assert.ok(Math.abs((e2.f.d[0] + e2.f.d[2] / 2) - 560.5) <= 1 && Math.abs((h2.f.d[0] + h2.f.d[2] / 2) - 560.5) <= 1);
         const auto = section([item('text', [0, 0, 300, 100]), item('button', [0, 200, 100, 50])]);
         F.materialize(auto, 'm', [[0, 0, 300, 38.4], [0, 50, 100, 52.4]]);
@@ -581,6 +583,31 @@ const appsDir = fileURLToPath(new URL('../ui/js/desktop/apps/', import.meta.url)
         const roles = { inner: { rect: [80, -5, 1120, 0] }, main: { rect: [80, 0, 1, 1], fontSize: NaN } };
         const free = F.toFree({ type: 'text', pad: 18, align: 'left', radius: 0, text: 'x' }, page, { d: measure(1280, 999999, roles), t: measure(30, NaN, roles) });
         assert.ok(valid(free) && free.h.t === undefined, JSON.stringify(free.h));
+    });
+
+    test('conversion fidelity: picture containment, caption size, empty caption trim, narrow column pad', () => {
+        assert.ok(F.baseCSS().includes('.sheet .field>.image{contain:size}'));
+        const css = F.sectionCSS(section([item('image', [0, 0, 400, 300], { caption: 'x' })]), 0);
+        assert.ok(css.includes('figcaption{font-size:max(calc(14.45*var(--u)),14px)}'));
+        const img = { type: 'image', pad: 0, align: 'left', radius: 0, src: '', alt: '', caption: '' };
+        const s = F.toFree(img, page, { d: measure(1280, 331.5, { inner: { rect: [80, 0, 1120, 331.5] }, caption: { rect: [80, 300, 1120, 31.5] } }) });
+        assert.equal(s.cols[0][0].f.d[3], 300);
+        const col = w => ({ type: 'columns', pad: 0, align: 'left', radius: 0, cols: [[{ type: 'heading', pad: 40, align: 'left', radius: 0, title: 'A' }], []] });
+        const roles = w => ({ '0.0:inner': { rect: [80, 30, w, 104] }, '0.0:main': { rect: [80, 70, w, 28], fontSize: 27 }, '0.0:part': { rect: [80, 0, w, 140] } });
+        assert.deepEqual(J(F.toFree(col(), page, { d: measure(1280, 200, roles(468)) }).cols[0][0].f.d), [0, 68, 468, 28]);
+        assert.deepEqual(J(F.toFree(col(), page, { d: measure(1280, 200, roles(700)) }).cols[0][0].f.d), [0, 70, 700, 24]);
+        const btn = F.toFree({ type: 'button', pad: 0, align: 'left', radius: 0, label: 'Go', href: '' }, page, { d: measure(1280, 60, { cta: { rect: [80, 4, 100.2, 48] } }) });
+        assert.equal(btn.cols[0][0].f.d[2], 101);
+    });
+
+    test('eyebrow moving to a pre-wrap text collapses blanks and shifts marks', () => {
+        const hero = { type: 'hero', pad: 48, align: 'left', radius: 0, eyebrow: 'A   b\nc  \u00a0d', title: 'T', text: '', label: 'Go', href: '#a', src: '', alt: '',
+            marks: { eyebrow: [[0, 1, 1, '', ''], [4, 7, 2, '', ''], [7, 9, 1, '', '']] } };
+        const one = { eyebrow: { rect: [80, 100, 300, 20], fontSize: 12 }, title: { rect: [80, 130, 500, 60], fontSize: 64 }, text: { rect: [80, 200, 500, 40], fontSize: 17 }, cta: { rect: [80, 260, 150, 48], fontSize: 15 } };
+        const s = F.toFree(hero, page, { d: measure(1280, 400, one), t: measure(768, 400, one), m: measure(390, 400, one) });
+        const eb = s.cols[0].find(i => i.size === 12);
+        assert.equal(eb.text, 'A b c \u00a0d');
+        assert.deepEqual(J(eb.marks), { text: [[0, 1, 1, '', ''], [2, 5, 2, '', ''], [5, 6, 1, '', '']] });
     });
 
     console.log(count + ' T2 tests passed');

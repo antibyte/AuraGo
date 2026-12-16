@@ -61,7 +61,7 @@
         return p.length === 3 && page.blocks[+p[0]]?.type === 'free';
     };
     const newKeys = ['font', 'weight', 'caps', 'opacity', 'elevation', 'fill2', 'angle', 'glass', 'hover', 'enter', 'filter', 'mask',
-        'edgeShape', 'minH', 'sticky', 'menu'];
+        'edgeShape', 'minH', 'sticky', 'menu', 'trackEm'];
     const freeRejects = ['inset', 'gap', 'ratio', 'valign', 'stack', 'layout', 'crop', 'shadow', 'tabletPad', 'mobilePad'];
 
     function locate(page, path) {

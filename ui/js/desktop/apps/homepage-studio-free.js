@@ -452,6 +452,7 @@
             '.sheet .field>.part{min-width:0;padding:0}',
             '.sheet .field>.part>.inner{max-width:none;margin:0;padding:0;height:100%}',
             '.sheet .field p{max-width:none}',
+            '.sheet .field>.image{contain:size}',
             '.sheet .field>.image figure{display:flex;flex-direction:column;height:100%}',
             '.sheet .field>.image :is(img,.art){flex:1;min-height:0;height:auto;aspect-ratio:auto}',
             '.sheet .field>.button .cta{display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0 .6em;text-align:center}',
@@ -485,6 +486,7 @@
                 // therefore gets the small button and the number size of its own width, as inside a column.
                 const own = fr.rects[j][2], tight = own <= 640;
                 for (const r of roles(it.type)) {
+                    if (r.role === 'caption') { out += I(j) + '>.inner ' + r.sel + '{font-size:max(calc(14.45*var(--u)),14px)}'; continue; }
                     let n = fontSize(it, bp, r.role);
                     if (r.role === 'cta') n = tight ? 14 : n;
                     else if (r.role === 'number') n = clamp(round(.06 * (tight ? own : width)), 36, 72);
@@ -648,17 +650,20 @@
             for (const k of list) { const e = g && g.m.roles && g.m.roles[k]; if (e) return e; }
             return null;
         };
-        const padAt = (bp, b) => {
-            const pad = b.pad || 0, d = b.design || {};
-            return bp === 'd' ? pad : bp === 't' ? (d.tabletPad != null ? d.tabletPad : pad) : (d.mobilePad != null ? d.mobilePad : Math.min(pad, 38));
+        // A card inside a column (a query container of at most 640 px) uses min(pad, 38) there, as on a phone.
+        const padAt = (bp, b, narrow) => {
+            const pad = b.pad || 0, d = b.design || {}, small = narrow ? Math.min(pad, 38) : pad;
+            return bp === 'd' ? small : bp === 't' ? (d.tabletPad != null ? d.tabletPad : small) : (d.mobilePad != null ? d.mobilePad : Math.min(pad, 38));
         };
-        const framesOf = (key, padded, auto, b) => {
+        // ceilW: a button label that fits on one line must not lose its room to rounding, so its width rounds up.
+        const framesOf = (key, padded, auto, b, trim, partKey, ceilW) => {
             const f = {};
             for (const bp of BPS) {
                 const e = entry(key, bp);
                 if (!e || !e.rect) continue;
-                const g = geo[bp], r = e.rect, p = padded ? padAt(bp, b || block) : 0;
-f[bp] = rectN([(r[0] - g.x0) / g.u, (r[1] + p) / g.u, r[2] / g.u, Math.ceil((r[3] - 2 * p) / g.u - (auto ? .05 : .01))]);
+                const g = geo[bp], r = e.rect, pe = partKey && entry(partKey, bp), p = padded ? padAt(bp, b || block, !!(pe && pe.rect && pe.rect[2] <= 640)) : 0;
+                const cut = trim && entry(trim, bp) && entry(trim, bp).rect ? entry(trim, bp).rect[3] : 0;
+f[bp] = rectN([(r[0] - g.x0) / g.u, (r[1] + p) / g.u, ceilW ? Math.ceil(r[2] / g.u - .01) : r[2] / g.u, Math.ceil((r[3] - 2 * p - cut) / g.u - (auto ? .05 : .01))]);
             }
             return f.d ? f : null;
         };
@@ -730,7 +735,32 @@ f[bp] = rectN([(r[0] - g.x0) / g.u, (r[1] + p) / g.u, r[2] / g.u, Math.ceil((r[3
             if (d.cta) (item.design || (item.design = {})).cta = d.cta;
             sizing(item, key, false);
             if (item.size === 15) delete item.size;
-            return push(item, framesOf(key, false));
+            return push(item, framesOf(key, false, false, null, null, null, true));
+        };
+
+        // A collapsing element (eyebrow) becomes a pre-wrap paragraph: runs of blanks, tabs and breaks (not no-break
+        // spaces) shrink to one space and the ends are trimmed, and mark ranges move with their letters.
+        const collapse = (text, runs) => {
+            const map = [];
+            let out = '', i = 0;
+            const blank = ch => ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === '\f';
+            while (i < text.length) {
+                if (blank(text[i])) {
+                    let j = i;
+                    while (j < text.length && blank(text[j])) j++;
+                    const keep = out.length > 0 && j < text.length;
+                    for (let k = i; k < j; k++) map[k] = out.length;
+                    if (keep) out += ' ';
+                    i = j;
+                } else { map[i] = out.length; out += text[i]; i++; }
+            }
+            map[text.length] = out.length;
+            const marks = [];
+            for (const r of runs || []) {
+                const a = map[r[0]], z = map[r[1]];
+                if (z > a) marks.push([a, z].concat(r.slice(2)));
+            }
+            return { text: out, marks };
         };
 
         const leafItem = (b, pre, boxed) => {
@@ -749,7 +779,7 @@ f[bp] = rectN([(r[0] - g.x0) / g.u, (r[1] + p) / g.u, r[2] / g.u, Math.ceil((r[3
                 sizing(item, K('main'), true);
                 if (entry(K('body'), 'd') && entry(K('body'), 'd').fontSize && ROLES[b.type].some(r => r[0] === 'body')) item.size = clamp(sizeOf(K('body'), 'd'), 10, 112);
             } else if (TEXT_LED.includes(b.type)) sizing(item, b.type === 'button' ? K(['main', 'cta']) : K('main'), false);
-            return push(item, framesOf(b.type === 'button' ? K(['cta', 'inner']) : K('inner'), b.type !== 'button', isAuto(b.type), b));
+            return push(item, framesOf(b.type === 'button' ? K(['cta', 'inner']) : K('inner'), b.type !== 'button', isAuto(b.type), b, b.type === 'image' && !b.caption ? K('caption') : null, pre ? K('part') : null, b.type === 'button'));
         };
 
         if (type === 'hero' || type === 'split') {
@@ -762,9 +792,10 @@ f[bp] = rectN([(r[0] - g.x0) / g.u, (r[1] + p) / g.u, r[2] / g.u, Math.ceil((r[3
             }
             if (type === 'hero' && block.eyebrow) {
                 const item = base('text', block.align, 0);
-                item.text = block.eyebrow; item.size = 12;
-                item.design = { font: hp.systemFont || 0, caps: true, weight: 600, tracking: 2 };
-                if (block.marks && block.marks.eyebrow) item.marks = { text: copy(block.marks.eyebrow) };
+                const flat = collapse(block.eyebrow, block.marks && block.marks.eyebrow);
+                item.text = flat.text; item.size = 12;
+                item.design = { font: hp.systemFont || 0, caps: true, weight: 600, lineHeight: 140, trackEm: 15 };
+                if (flat.marks.length) item.marks = { text: flat.marks };
                 if (white) item.fg = '#ffffff';
                 fit(push(item, framesOf('eyebrow', false, true)));
             }
@@ -812,7 +843,7 @@ f[bp] = rectN([(r[0] - g.x0) / g.u, (r[1] + p) / g.u, r[2] / g.u, Math.ceil((r[3
             const its = shrink.filter(it => it.f && it.f[bp]);
             const pos = r => block.align === 'center' ? r[0] + r[2] / 2 : block.align === 'right' ? r[0] + r[2] : r[0];
             const next = its.map(it => {
-                const r = it.f[bp], w = Math.max(...its.filter(o => Math.abs(pos(o.f[bp]) - pos(r)) <= 2).map(o => o.f[bp][2])) + 1;
+                const r = it.f[bp], wide = Math.max(...its.filter(o => Math.abs(pos(o.f[bp]) - pos(r)) <= 2).map(o => o.f[bp][2])), w = wide + Math.ceil(wide * .02) + 2;
                 return [block.align === 'center' ? round(pos(r) - w / 2) : block.align === 'right' ? r[0] + r[2] - w : r[0], r[1], w, r[3]];
             });
             its.forEach((it, k) => { it.f[bp] = rectN(next[k]); });
