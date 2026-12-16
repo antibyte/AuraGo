@@ -49,6 +49,9 @@
     };
     // END MEASURED
 
+    // Levels so that the chips sound equally loud (about -20.5 LUFS at velocity 0.8).
+    const LEVEL_DB = Object.freeze({ ti99: 1, sc01: 0, al2: 11 });
+
     const DUR = MEASURED.durMs;
     const LEAD = MEASURED.leadSamples;
     const LAG = MEASURED.lagSamples;
@@ -280,6 +283,6 @@
         throw new Error('speech chips: unknown chip ' + chip);
     }
 
-    return Object.freeze({ VERSION, CHIPS, IDS, AL2_CODES, SC01_CODES, DUR, LEAD, LAG, GAIN_TABLE, AL2_RULES,
+    return Object.freeze({ VERSION, CHIPS, IDS, AL2_CODES, SC01_CODES, DUR, LEAD, LAG, GAIN_TABLE, LEVEL_DB, AL2_RULES,
         lead, lag, foldF0, gainDb, map });
 });

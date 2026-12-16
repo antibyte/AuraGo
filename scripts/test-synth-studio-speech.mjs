@@ -1043,6 +1043,45 @@ async function p2Text() {
     console.log('p2Text: ok');
 }
 
+// L1 (review of plan 4): the three chips sound equally loud; LEVEL_DB is part of the score gain.
+async function p3LevelCheck() {
+    const { assert: A } = await p3Mods();
+    const { Abi, engine, model } = await p3Stack();
+    const Score = p3Load3();
+    const Chips = globalThis.SynthStudioSpeechChips;
+    const Pitch = globalThis.SynthStudioSpeechPitch;
+    const Text = p3Global('SynthStudioSpeechText', 'ui/js/desktop/apps/synth-studio-speech-text.js');
+    const dict = await p2Dict(), german = p2De();
+    A.deepEqual({ ...Chips.LEVEL_DB }, { ti99: 1, sc01: 0, al2: 11 }, 'LEVEL_DB per chip');
+    A.ok(Object.isFrozen(Chips.LEVEL_DB), 'LEVEL_DB is frozen');
+    const syl = { unit: 0, onset: ['M'], nucleus: 'AA', coda: [], stress: 1, melisma: false, wordStart: true, wordEnd: true, mark: null };
+    for (const chip of Chips.IDS) {
+        const out = Score.sing({ chip, syllables: [syl], notes: [{ start: 0, duration: 960, pitch: p3Pitch(110), velocity: 0.8 }], controllers: [], voice: p3Voice(chip), timing: P3_TIMING, length: 960, ti99: model });
+        const gain = out.voices[0].find((e) => e.kind === Abi.EV.GAIN);
+        A.ok(gain, chip + ': a GAIN event');
+        const want = Pitch.velocityGain(0.8) * Pitch.voiceGain(1) * Math.pow(10, Chips.gainDb(chip, 110) / 20) * Math.pow(10, Chips.LEVEL_DB[chip] / 20);
+        A.ok(Math.abs(gain.value / want - 1) < 1e-9, chip + ': GAIN ' + gain.value + ' vs ' + want);
+    }
+    const fs = (await p3Mods()).fs, path = (await p3Mods()).path, root = (await p3Mods()).root;
+    const roms = { sc01: new Uint8Array(fs.readFileSync(path.join(root, 'ui/js/vendor/speech/roms/sc01a.bin'))), al2: new Uint8Array(fs.readFileSync(path.join(root, 'ui/js/vendor/speech/roms/sp0256a-al2.bin'))) };
+    const wk = p1WorkerScope(Abi);
+    wk.send({ type: 'init', abiUrl: '/js/desktop/apps/synth-studio-speech-abi.js' });
+    const parsed = Text.parse('Hello world, I can sing a silly song for you', 'en', { dict, german });
+    const n = parsed.syllables.filter((x) => !x.melisma).length;
+    A.ok(n >= 8, 'eight or more syllables: ' + n);
+    const mel = [0, 2, 4, 5, 7, 7, 9, 7, 5, 4, 2, 0];
+    const notes = Array.from({ length: n }, (_, i) => ({ start: i * 240, duration: 230, pitch: 57 + mel[i % 12], velocity: 0.8 }));
+    const rmsDb = {};
+    for (const chip of Chips.IDS) {
+        const o = Score.sing({ chip, syllables: parsed.syllables, units: parsed.units, notes, controllers: [], voice: p3Voice(chip), timing: P3_TIMING, length: n * 240, ti99: model });
+        const pcm = wk.self.SynthStudioSpeechWorker.renderRequest(engine, roms, { chip, clock: 0, voices: o.voices.map((v) => Abi.packEvents(v)), frames: o.frames, trim: o.trim, limit: false }).pcm;
+        let sum = 0; for (let i = 0; i < pcm.length; i++) sum += pcm[i] * pcm[i];
+        rmsDb[chip] = 10 * Math.log10(sum / pcm.length + 1e-20);
+    }
+    console.log('p3 L1 rms dBFS: ' + JSON.stringify(rmsDb));
+    A.ok(Math.abs(rmsDb.ti99 - rmsDb.sc01) <= 4, 'ti99 and sc01 within 4 dB: ' + (rmsDb.ti99 - rmsDb.sc01).toFixed(1));
+    A.ok(rmsDb.sc01 - rmsDb.al2 <= 5 && rmsDb.al2 <= rmsDb.sc01 + 1e-9 + 5, 'al2 at most 5 dB below sc01: ' + (rmsDb.sc01 - rmsDb.al2).toFixed(1));
+}
 // ---- p3Score (plan 3) ----
 const p3 = {};
 async function p3Mods() {
@@ -1598,6 +1637,7 @@ async function p3Score() {
     await p3LayoutCheck();
     await p3EngineCheck();
     await p3FixesCheck();
+    await p3LevelCheck();
     console.log('p3Score: ok');
 }
 

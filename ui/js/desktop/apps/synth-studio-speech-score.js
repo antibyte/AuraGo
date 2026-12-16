@@ -359,7 +359,7 @@
             const nextFrom = j + 1 < notes.length && Number.isFinite(notes[j + 1].firstRaw) ? notes[j + 1].firstRaw : j + 1 < notes.length ? Math.round(notes[j + 1].t0 + S.trim) : Infinity;
             const to = Math.min(Math.round(note.t1 + S.trim), nextFrom);
             const base = S.P.velocityGain(note.velocity) * S.P.voiceGain(note.n);
-            const gainOf = (hz) => base * Math.pow(10, S.C.gainDb(S.chip, hz) / 20);
+            const gainOf = (hz) => base * Math.pow(10, (S.C.gainDb(S.chip, hz) + (S.C.LEVEL_DB[S.chip] || 0)) / 20);
             let hz = hzAt(S, note, Math.max(from - S.trim, note.t0));
             let g = gainOf(hz);
             ev.push({ time: from, kind: EV.F0, code: 0, value: hz, p: [] });
