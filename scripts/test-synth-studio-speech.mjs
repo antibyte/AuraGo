@@ -1022,10 +1022,82 @@ async function p2Text() {
     console.log('p2Text: ok');
 }
 
+// ---- p3Score (plan 3) ----
+const p3 = {};
+async function p3Mods() {
+    if (p3.fs) return p3;
+    p3.fs = await import('node:fs');
+    p3.path = (await import('node:path')).default;
+    p3.url = await import('node:url');
+    p3.assert = (await import('node:assert/strict')).default;
+    p3.root = p3.path.resolve(p3.path.dirname(p3.url.fileURLToPath(import.meta.url)), '..');
+    return p3;
+}
+function p3Load(rel) {
+    const src = p3.fs.readFileSync(p3.path.join(p3.root, rel), 'utf8');
+    const mod = { exports: {} };
+    new Function('module', 'exports', src)(mod, mod.exports);
+    return mod.exports;
+}
+function p3Global(name, rel) {
+    if (!globalThis[name]) globalThis[name] = p3Load(rel);
+    return globalThis[name];
+}
+async function p3Stack() {
+    await p3Mods();
+    if (p3.stack) return p3.stack;
+    const Abi = p3Load('ui/js/desktop/apps/synth-studio-speech-abi.js');
+    const engine = await Abi.instantiate(p3.fs.readFileSync(p3.path.join(p3.root, 'ui/js/vendor/speech/speech.wasm')));
+    const Ti99 = p3Global('SynthStudioSpeechTi99', 'ui/js/desktop/apps/synth-studio-speech-ti99.js');
+    const tables = engine.tables();
+    const json = JSON.parse(p3.fs.readFileSync(p3.path.join(p3.root, 'ui/js/vendor/speech/ti99-phones.json'), 'utf8'));
+    const model = Ti99.prepare(json, tables);
+    p3.stack = { Abi, engine, Ti99, tables, json, model };
+    return p3.stack;
+}
+async function p3Ti99Data() {
+    const { assert: A } = await p3Mods();
+    const { Ti99, tables, json, model } = await p3Stack();
+    A.equal(Object.keys(json.phones).length, 44, '43 phones plus SIL');
+    A.throws(() => Ti99.validate(Object.assign({}, json, { phones: Object.assign({}, json.phones, { AA: undefined }) })), /AA/);
+    A.throws(() => Ti99.validate(Object.assign({}, json, { schema: 2 })), /schema/);
+    A.equal(tables.kbits.length, 10);
+    for (const [name, t] of Object.entries(model.phones)) {
+        const count = t.voiced ? 10 : 4;
+        t.kq.forEach((j, i) => A.ok(j >= 0 && j < (i < count ? (1 << tables.kbits[i]) : 1), name + ' k' + (i + 1)));
+        A.ok(t.eq >= 0 && t.eq <= 14, name + ' energy index');
+        if (name !== 'SIL') A.ok(t.eq >= 1, name + ' must be audible');
+    }
+    const fr = Ti99.frames(model, [
+        { phone: 'SIL', ms: 50, voiced: false, hz: 110 },
+        { phone: 'AA', ms: 100, voiced: true, hz: 110 },
+        { phone: 'IY', ms: 100, voiced: true, hz: 110 },
+        { phone: 'S', ms: 50, voiced: false, hz: 110 }], { clock: 0 });
+    A.equal(fr.length, 2 + 4 + 4 + 2, 'frame count = round(ms / 25 ms)');
+    fr.forEach((f) => A.equal(f.length, 13));
+    A.deepEqual(fr[0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    A.ok(fr[2][2] > 0, 'voiced frame has a pitch index');
+    A.deepEqual(fr[2].slice(3), model.phones.AA.kq, 'no transition frame after silence');
+    A.notDeepEqual(fr[6].slice(3), model.phones.IY.kq, 'one transition frame between AA and IY');
+    A.deepEqual(fr[7].slice(3), model.phones.IY.kq);
+    A.equal(fr[11][2], 0, 'unvoiced frame has pitch 0');
+    A.deepEqual(fr[11].slice(7), [0, 0, 0, 0, 0, 0], 'unvoiced frames carry K1-K4 only');
+    A.equal(Ti99.frames(model, [{ phone: 'AA', ms: 100, voiced: true, hz: 110 }], { clock: 12 }).length, 8, 'clock +12 halves the frame period');
+    const seg = Ti99.syllableSegments(model, { onset: ['T'], nucleus: 'AY', coda: [], stress: 1 });
+    A.deepEqual(seg.onset.map((g) => g.phone), ['SIL', 'T'], 'a stop is closure + burst');
+    A.equal(seg.offglide[0].phone, 'IH');
+    A.ok(Math.abs(seg.nucleus[0].ms + seg.offglide[0].ms - json.phones.AY.ms) < 1e-9);
+}
+async function p3Score() {
+    await p3Ti99Data();
+    console.log('p3Score: ok');
+}
+
 async function main() {
     if (process.argv.includes('--pin-goldens')) { await p1PinGoldens(); return; }
     await p1Engine();
     await p2Text();
+    await p3Score();
     console.log('synth-studio-speech: all checks passed');
 }
 
