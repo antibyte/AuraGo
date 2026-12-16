@@ -41,7 +41,7 @@ Binding for plans 1–6. Wins over the spec where more specific.
   - gzip 663,660 bytes;
   - sparse index built in 5 ms, 3.45 µs per lookup.
 - NRL port: 356 rules, 22 of 30 test words exact.
-- German: Epitran `deu-Latn` plus patches P1–P11 produces `de-rules.json` (6,310 bytes).
+- German: Epitran `deu-Latn` plus patches P1–P22 and the word list produces `de-rules.json` (14,289 bytes) (amended 2026-12-16).
 
 ---
 
@@ -167,7 +167,7 @@ Binding for plans 1–6. Wins over the spec where more specific.
 | `scripts/build-speech-vendor.mjs` | Builds `speech.wasm` and writes `manifest.json`; `--check`, `--verify` | 1 | — |
 | `scripts/build-speech-content.mjs` | Pinned downloads and conversions; `--check`, `--pin` | 1 | 2 |
 | `tools/speech-content/sources.json` | Pins (4m) | 1 | 2 |
-| `tools/speech-content/de-patches.json` | P1–P11 and the prefix split, as exact-once literal substitutions | 2 | — |
+| `tools/speech-content/de-patches.json` | P1–P22 as exact-once literal substitutions, the prefix split and the word list (amended 2026-12-16) | 2 | — |
 | `ui/js/vendor/speech/speech.wasm` | Engine | 1 | — |
 | `ui/js/vendor/speech/manifest.json` | Engine manifest (4m) | 1 | — |
 | `ui/js/vendor/speech/roms/sc01a.bin`, `roms/sp0256a-al2.bin` | ROMs | 1 | — |
@@ -481,7 +481,7 @@ AA AE AH AO AW AY B CH D DH EH ER EY F G HH IH IY JH K L M N NG OW OY P R S SH T
 | `nrlWord(word, { wasserBug = false })` | `string[]`, ARPAbet with stress. The first vowel gets 1 and the rest 0. Wasser codes map as AX → AH0, h → HH, j → JH, YUw → Y UW, WH → W |
 | `NRL_RULE_COUNT` | `356` |
 | `createGerman(rulesJson)` | `{ word(w) → { ipa, phones: string[] } }`. Input is normalised to NFD, rules are stored NFC. Implements Epitran semantics: greedy map, pre/post rules as single-pass `sub`, `#` → `^`/`$` |
-| `IPA_TABLE`, `ipaToPhones(ipa)`, `unstressedPrefix(word)`, `addStress(phones, prefixLen)` | As in the probe's `de-g2p.mjs`. The prefixes are `ver zer ent emp be ge er` |
+| `IPA_TABLE`, `ipaToPhones(ipa)`, `unstressedPrefix(word)`, `addStress(phones, prefixLen, tailLen)` | As in the probe's `de-g2p.mjs`. The prefixes are `ver zer ent emp be ge er` |
 
 The `phoneCount` field of the header is the P value from the probe (235). The header layout is the probe's CMUD v1:
 - magic `CMUD`, version byte 1, flags byte 0;
@@ -1128,7 +1128,7 @@ sc01a.bin (512 bytes, SHA-1 1d6da90b1807a01b5e186ef08476119a862b5e6d)
 | `1. speech.wasm - speech chip emulation adapted from MAME` | 1 | <ul><li>The repository URL and commit `ff00703ad65a44f4f4a5762bf5495f78423fdf56`.</li><li>The four BSD-3-Clause file groups with their copyright holders (spec 1.4): tms5220.cpp/.h (Frank Palazzolo, Aaron Giles, Jonathan Gevaryahu, Raphael Nabet, Couriersud, Michael Zapf); tms5110r.hxx (Frank Palazzolo, Couriersud, Jonathan Gevaryahu); votrax.cpp/.h (Olivier Galibert); sp0256.cpp/.h (Joseph Zbiciak, Tim Lindner).</li><li>One sentence on the AuraGo changes: framework replaced by a shim, pitch override paths, utterance resets, AL2 cut. The adapted sources are in `tools/speech-wasm/`.</li><li>The full standard BSD-3-Clause text.</li></ul> |
 | `2. ROM images` | 1 | "See roms/NOTICE.txt." |
 | `3. cmudict.bin - CMU Pronouncing Dictionary` | 2 | <ul><li>Source URL and commit.</li><li>"Repacked into the CMUD v1 format; first pronunciation of each headword only."</li><li>The verbatim pinned `LICENSE` (SHA-256 `bd4ce8e4…3542a`).</li></ul> |
-| `4. de-rules.json - German rules adapted from Epitran` | 2 | <ul><li>Source URL and commit.</li><li>The verbatim `LICENSE.txt` (MIT, "Copyright (c) 2016 David Mortensen").</li><li>"AuraGo modifications: patches P1-P11 and the unstressed-prefix split, listed in tools/speech-content/de-patches.json."</li></ul> |
+| `4. de-rules.json - German rules adapted from Epitran` | 2 | <ul><li>Source URL and commit.</li><li>The verbatim `LICENSE.txt` (MIT, "Copyright (c) 2016 David Mortensen").</li><li>"AuraGo modifications: patches P1-P22 (amended 2026-12-16) and the unstressed-prefix split, listed in tools/speech-content/de-patches.json."</li></ul> |
 | `5. English letter-to-sound fallback` | 2 | <ul><li>NRL Report 7948 (Elovitz, Johnson, McHugh, Shore, 1976), from John A. Wasser's 1985 C port; Wasser's public-domain statement quoted.</li><li>"Ported to JavaScript in synth-studio-speech-lexicon.js; left-context first-character check fixed."</li></ul> |
 | `6. ti99-phones.json, ti99-golden.json` | 3 | "Own data (MIT). Values typed from published acoustic-phonetics averages (Peterson and Barney 1952; Klatt 1980); no tables copied." |
 
