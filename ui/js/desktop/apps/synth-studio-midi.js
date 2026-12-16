@@ -150,6 +150,7 @@
     }
 
     function approximateGM(instrument) {
+        if (instrument === 'speech') return 54; // Retro Speech: GM 54, Synth Voice
         const match = /^gm-(\d{1,3})$/.exec(instrument);
         if (match) return Math.min(127, Number(match[1]));
         return { bass: 38, leads: 81, pads: 89, keys: 4, drums: 0 }[categoryFor(instrument)];

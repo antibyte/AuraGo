@@ -1864,10 +1864,42 @@ async function p4Audio() {
   p4assert.equal(opts[0].speechBuffer, speechBuffer, 'the speech resolver reaches renderWav');
 }
 
+// MIDI export: a speech track exports its notes on GM program 54 (Synth Voice).
+function p4Midi() {
+  const M = p4Load('ui/js/desktop/apps/synth-studio-model.js');
+  class FakeTrack {
+    constructor() { this.instrument = { number: -1 }; this.notes = []; }
+    addNote(n) { this.notes.push(n); }
+    addPitchBend() {}
+    addCC() {}
+  }
+  class FakeMidi {
+    constructor() { this.header = { setTempo() {}, update() {} }; this.tracks = []; }
+    addTrack() { const t = new FakeTrack(); this.tracks.push(t); return t; }
+    toArray() { return this; }
+  }
+  const restore = p4Swap({ SynthStudioModel: M, SynthStudioMidiLib: { Midi: FakeMidi } });
+  try {
+    const MIDI = p4Load('ui/js/desktop/apps/synth-studio-midi.js');
+    const p = M.create('Midi');
+    M.addTrack(p, 'user-test');
+    const s = M.addTrack(p, 'speech');
+    const c = M.createClip('speech', 0);
+    c.notes = [{ id: M.newID('note'), pitch: 64, start: 0, duration: 240, velocity: 0.7 }];
+    s.clips.push(c);
+    const out = MIDI.exportFile(p);
+    p4assert.deepEqual(out.tracks.map((t) => t.instrument.number), [4, 54], 'speech exports as GM 54 (Synth Voice)');
+    p4assert.equal(out.tracks[1].notes.length, 1, 'the speech notes are exported');
+  } finally {
+    restore();
+  }
+}
+
 async function p4Arrange() {
   p4I18n();
   p4Model();
   await p4Audio();
+  p4Midi();
   // p4Arrange: later plan 4 tasks add their checks above this line.
 }
 
