@@ -143,5 +143,5 @@ Ported to JavaScript in synth-studio-speech-lexicon.js; left-context first-chara
 
 6. ti99-phones.json, ti99-golden.json
 
-Own data (MIT). Values typed from published acoustic-phonetics averages (Peterson and Barney 1952; Klatt 1980); no tables copied.
+Own data (MIT). Values typed or rounded from published acoustic-phonetics averages, no tables copied: vowel formants (Peterson and Barney 1952; Hillenbrand et al. 1995), consonant loci and transitions (Klatt 1980; Sussman et al. 1991), stop bursts and voice onset times (Stevens and Blumstein 1978; Lisker and Abramson 1964), fricative spectra and loudness (Fletcher 1953), vowel length before consonants (Klatt 1976; Peterson and Lehiste 1960). The pulse and resampler spectra in ti99-phones.json are own measurements of the speech.wasm engine. No TI data and no GPL data.
 Path shipped: formant data (Task 1 GO).

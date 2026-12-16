@@ -251,7 +251,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
 - Tests live in `test-synth-studio-sid.mjs`, one `p<plan>` section per plan, and run with `npm run test:synth-studio`.
 - `build-speech-vendor.mjs` owns `speech.wasm` and `manifest.json` in `ui/js/vendor/speech/`, built from the three adapted MAME cores in `tools/speech-wasm/` with the emsdk version in `tools/speech-wasm/emsdk-version.txt`: `--check` is fast, `--verify` rebuilds and compares.
 - `build-speech-content.mjs` owns the pinned downloads in `tools/speech-content/sources.json`: the SC-01A and AL2 ROMs, `cmudict.bin` and `de-rules.json`. `--check` is offline, `--pin` records new hashes, and `AURAGO_SPEECH_CACHE` sets the download cache.
-- `build-speech-ti99.mjs` validates `ti99-phones.json` and re-derives `ti99-golden.json` (`--check`); `--audition` renders test words for listening.
+- `build-speech-ti99.mjs` validates `ti99-phones.json` and re-derives `ti99-golden.json` (`--check`); `--audition` renders test words for listening; `--pin` renews the golden frames after a deliberate change of the model.
 - Retro Speech tests live in `test-synth-studio-speech.mjs`, one `p<plan>` section per plan; `p6Acceptance` checks the presets and audits the `rs_*` strings in 16 languages. They run with `npm run test:synth-studio`.
 - System World: `node scripts/build-system-world.js --check` verifies the pinned
   Three.js 0.187.0 renderer bundle; `node scripts/build-system-world-spot.mjs --check`

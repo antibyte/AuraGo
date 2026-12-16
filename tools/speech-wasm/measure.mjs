@@ -97,7 +97,7 @@ export function vowelEvents(chip, f0, t) {
 }
 
 // A sustained single vowel for the gain grid: AL2 and SC-01 by allophone code, ti99 by the allophone's own table frame
-// (pitch index from 110 Hz; the F0 event overrides it).
+// (built for f0, the folded pitch that the score passes at clock 0; the F0 event sets the pitch itself).
 export function gainEvents(chip, vowel, f0, t, model) {
   const ev = [{ time: 0, kind: EV.F0, value: f0 }];
   if (chip === 'al2') {
@@ -106,7 +106,7 @@ export function gainEvents(chip, vowel, f0, t, model) {
     ev.push({ time: t, kind: EV.PHONE, code: GAIN_VOWELS.sc01[vowel] });
     for (let i = 0; i < 7; i++) ev.push({ time: t, kind: EV.PHONE_WAIT, code: GAIN_VOWELS.sc01[vowel] });
   } else {
-    const frame = Ti99.frames(model, [{ phone: vowel, ms: 25, voiced: true, hz: 110 }], { clock: 0 })[0];
+    const frame = Ti99.frames(model, [{ phone: vowel, ms: 25, voiced: true, hz: f0 }], { clock: 0 })[0];
     for (let i = 0; i < 96; i++) ev.push({ time: t, kind: EV.FRAME, p: frame });
     ev.push({ time: t, kind: EV.STOP });
   }
@@ -340,7 +340,7 @@ export function measureAll(eng, roms, extra) {
 // each single vowel against its own 110 Hz level, and the mean at semitones between grid points (linear in log f0).
 const CHIP_RANGE = { ti99: [40, 800], sc01: [50, 800], al2: [40, 1000] };
 // Regression guard (controller decision 2026-12-16): a single vowel stays within this many dB of its own 110 Hz level over the chip's range.
-export const GAIN_VOWEL_LIMIT = Object.freeze({ al2: 3, ti99: 21, sc01: 19 });   // (amended 2026-12-16) measured on the DC-blocked output: ti99 20.6, sc01 18.3 dB
+export const GAIN_VOWEL_LIMIT = Object.freeze({ al2: 3, ti99: 8, sc01: 19 });   // measured on the DC-blocked output: ti99 7.2 (with the pitch-dependent energy of the TI-99 model, 2026-12-17), sc01 18.3 dB
 export function gainReport(levels, gain) {
   const refAt = GAIN_F0.indexOf(110);
   const lines = [];

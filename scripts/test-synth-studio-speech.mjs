@@ -273,8 +273,10 @@ function p1Measure(M) {
         // the 110 Hz reference is a grid point and neutral
         assert.equal(g[gi(110)], 0, chip + ' gain at 110 Hz');
         // low f0 is quieter (positive gain), 440 Hz louder
-        // (amended 2026-12-16) measured on the DC-blocked output the ti99 level no longer rises at 440 Hz (+2.11 dB), so the check is relative
-        assert.ok(g[gi(55)] > 0 && g[gi(440)] < g[gi(55)] && (chip === 'ti99' || g[gi(440)] < 0), chip + ' gain table slopes the wrong way: 55 Hz ' + g[gi(55)] + ', 440 Hz ' + g[gi(440)]);
+        if (chip === 'ti99') {
+            // the TI-99 model corrects the energy for the sung pitch itself, so its table is flat: every grid point 55..784 Hz within 2 dB of 110 Hz
+            gf.forEach((f, i) => { if (f >= 54 && f <= 790) assert.ok(Math.abs(g[i]) <= 2, 'ti99 gain table is not flat: ' + g[i] + ' dB at ' + f.toFixed(1) + ' Hz'); });
+        } else assert.ok(g[gi(55)] > 0 && g[gi(440)] < g[gi(55)] && g[gi(440)] < 0, chip + ' gain table slopes the wrong way: 55 Hz ' + g[gi(55)] + ', 440 Hz ' + g[gi(440)]);
     }
     // probe level against native pitch: al2 +6.7 dB at 1 kHz (+-4 dB), at the grid point 987.8 Hz. The ti99 probe level
     // (+12.7 dB at 650 Hz) belonged to the one probe vowel; the table is now the mean of eight vowels, so it no longer applies.
@@ -1062,7 +1064,7 @@ async function p3LevelCheck() {
     const Pitch = globalThis.SynthStudioSpeechPitch;
     const Text = p3Global('SynthStudioSpeechText', 'ui/js/desktop/apps/synth-studio-speech-text.js');
     const dict = await p2Dict(), german = p2De();
-    A.deepEqual({ ...Chips.LEVEL_DB }, { ti99: 1, sc01: 0, al2: 11 }, 'LEVEL_DB per chip');
+    A.deepEqual({ ...Chips.LEVEL_DB }, { ti99: 1.5, sc01: 0, al2: 11 }, 'LEVEL_DB per chip');
     A.ok(Object.isFrozen(Chips.LEVEL_DB), 'LEVEL_DB is frozen');
     const syl = { unit: 0, onset: ['M'], nucleus: 'AA', coda: [], stress: 1, melisma: false, wordStart: true, wordEnd: true, mark: null };
     for (const chip of Chips.IDS) {
@@ -1128,16 +1130,12 @@ async function p3Stack() {
 async function p3Ti99Data() {
     const { assert: A } = await p3Mods();
     const { Ti99, tables, json, model } = await p3Stack();
-    A.equal(Object.keys(json.phones).length, 44, '43 phones plus SIL');
+    A.equal(Object.keys(json.phones).length, 46, '43 phones, SIL and the dark L and R');
     A.throws(() => Ti99.validate(Object.assign({}, json, { phones: Object.assign({}, json.phones, { AA: undefined }) })), /AA/);
-    A.throws(() => Ti99.validate(Object.assign({}, json, { schema: 2 })), /schema/);
+    A.throws(() => Ti99.validate(Object.assign({}, json, { schema: 1 })), /schema/);
+    A.throws(() => Ti99.validate(Object.assign({}, json, { asp: { db: -16 } })), /asp/);
+    A.throws(() => Ti99.validate(Object.assign({}, json, { phones: Object.assign({}, json.phones, { AA: { class: 'vowel', ms: 100, ms0: 50 } }) })), /AA/);
     A.equal(tables.kbits.length, 10);
-    for (const [name, t] of Object.entries(model.phones)) {
-        const count = t.voiced ? 10 : 4;
-        t.kq.forEach((j, i) => A.ok(j >= 0 && j < (i < count ? (1 << tables.kbits[i]) : 1), name + ' k' + (i + 1)));
-        A.ok(t.eq >= 0 && t.eq <= 14, name + ' energy index');
-        if (name !== 'SIL') A.ok(t.eq >= 1, name + ' must be audible');
-    }
     const fr = Ti99.frames(model, [
         { phone: 'SIL', ms: 50, voiced: false, hz: 110 },
         { phone: 'AA', ms: 100, voiced: true, hz: 110 },
@@ -1147,16 +1145,67 @@ async function p3Ti99Data() {
     fr.forEach((f) => A.equal(f.length, 13));
     A.deepEqual(fr[0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     A.ok(fr[2][2] > 0, 'voiced frame has a pitch index');
-    A.deepEqual(fr[2].slice(3), model.phones.AA.kq, 'no transition frame after silence');
-    A.notDeepEqual(fr[6].slice(3), model.phones.IY.kq, 'one transition frame between AA and IY');
-    A.deepEqual(fr[7].slice(3), model.phones.IY.kq);
+    A.deepEqual(fr[2].slice(3), fr[3].slice(3), 'no transition after silence: the first vowel frame is steady');
+    A.notDeepEqual(fr[5].slice(3), fr[3].slice(3), 'the last AA frame moves towards IY');
+    const iy = Ti99.frames(model, [{ phone: 'IY', ms: 100, voiced: true, hz: 110 }], { clock: 0 });
+    const aiy = Ti99.frames(model, [{ phone: 'AA', ms: 100, voiced: true, hz: 110 }, { phone: 'IY', ms: 100, voiced: true, hz: 110 }, { phone: 'SIL', ms: 25, voiced: false, hz: 110 }], { clock: 0 });
+    A.notDeepEqual(aiy[4].slice(3), iy[2].slice(3), 'the first IY frame still carries the transition');
+    A.deepEqual(aiy[6].slice(3), iy[2].slice(3), 'IY is steady after the transition');
     A.equal(fr[11][2], 0, 'unvoiced frame has pitch 0');
     A.deepEqual(fr[11].slice(7), [0, 0, 0, 0, 0, 0], 'unvoiced frames carry K1-K4 only');
     A.equal(Ti99.frames(model, [{ phone: 'AA', ms: 100, voiced: true, hz: 110 }], { clock: 12 }).length, 8, 'clock +12 halves the frame period');
     const seg = Ti99.syllableSegments(model, { onset: ['T'], nucleus: 'AY', coda: [], stress: 1 });
-    A.deepEqual(seg.onset.map((g) => g.phone), ['SIL', 'T'], 'a stop is closure + burst');
-    A.equal(seg.offglide[0].phone, 'IH');
-    A.ok(Math.abs(seg.nucleus[0].ms + seg.offglide[0].ms - json.phones.AY.ms) < 1e-9);
+    A.deepEqual(seg.onset.map((g) => g.phone), ['T.c', 'T'], 'a stop is closure + burst');
+    A.deepEqual(seg.onset.map((g) => g.kind), ['closure', 'phone']);
+    A.equal(seg.offglide[0].phone, 'AY.g');
+    const total = seg.nucleus[0].ms + seg.offglide[0].ms;
+    A.ok(total % 25 === 0 && Math.abs(total - json.phones.AY.ms * json.tune.durVowel) <= 12.5, 'the glide halves share the frame grid: ' + total + ' ms');
+}
+// New in the second TI-99 model: what a stop does to the frames around it.
+async function p3Ti99Stops() {
+    const { assert: A } = await p3Mods();
+    const { Ti99, model } = await p3Stack();
+    const run = (segs) => Ti99.frames(model, segs.map(([phone, ms]) => ({ phone, ms, voiced: !/\.c$/.test(phone) && !/^(P|T|K|B|D|G)$/.test(phone), hz: 110 })), { clock: 0 });
+    // closure after a vowel: voiced stop = voice bar (voiced frames), voiceless = silence
+    for (const [stop, voiced] of [['B', true], ['D', true], ['G', true], ['P', false], ['T', false], ['K', false]]) {
+        const f = run([['AA', 100], [stop + '.c', 50], [stop, 25], ['AA', 100]]);
+        const closure = f.slice(4, 6);
+        if (voiced) closure.forEach((x) => A.ok(x[0] > 0 && x[2] > 0, stop + ' closure carries voice'));
+        else closure.forEach((x) => A.deepEqual(x, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], stop + ' closure is silent'));
+        // the vowel after the burst: aspiration noise (unvoiced, energy) after P T K, voiced at once after B D G
+        const v = f[7];
+        A.ok(v[0] > 0, stop + ': the frame after the burst sounds');
+        if (voiced) A.ok(v[2] > 0, stop + ': a vowel after a voiced stop starts voiced');
+        else A.equal(v[2], 0, stop + ': a vowel after a voiceless stop starts with aspiration noise');
+    }
+    // the vowel after a stop starts away from its steady formants and reaches them
+    const stopped = run([['B.c', 50], ['B', 25], ['AE', 200]]).slice(3), alone = run([['AE', 200]]);
+    A.notDeepEqual(stopped[0].slice(3), alone[0].slice(3), 'first vowel frame after B is off the steady formants');
+    A.deepEqual(stopped[stopped.length - 1].slice(3), alone[alone.length - 1].slice(3), 'the vowel reaches its steady formants');
+}
+// Every phone in onset and coda, three vowels, three clocks: valid chip indices and the frame count the score expects.
+async function p3Ti99Indices() {
+    const { assert: A } = await p3Mods();
+    const { Ti99, tables, model } = await p3Stack();
+    let frames = 0;
+    for (const p of P3_PHONES) for (const where of ['onset', 'coda']) for (const v of ['AA', 'IY', 'UW']) for (const clock of [-12, 0, 12]) {
+        const syl = { onset: where === 'onset' ? [p] : [], nucleus: v, coda: where === 'coda' ? [p] : [], stress: 1 };
+        const s = Ti99.syllableSegments(model, syl), segs = [...s.onset, ...s.nucleus, ...s.offglide, ...s.coda].map((g) => ({ phone: g.phone, ms: g.ms, voiced: g.voiced, hz: 110 }));
+        const f = Ti99.frames(model, segs, { clock });
+        const want = segs.reduce((a, g) => a + Math.max(1, Math.round(g.ms / (25 * Math.pow(2, -clock / 12)))), 0);
+        const tag = p + ' ' + where + ' ' + v + ' clock ' + clock;
+        A.equal(f.length, want, tag + ': frame count');
+        for (const x of f) {
+            A.equal(x.length, 13, tag);
+            if (x[0] === 0) { A.deepEqual(x, new Array(13).fill(0), tag + ': silent frame'); continue; }
+            const voiced = x[2] > 0, count = voiced ? 10 : 4;
+            A.ok(x[0] >= 1 && x[0] <= 14, tag + ': energy ' + x[0]);
+            A.ok(x[1] === 0 && x[2] >= 0 && x[2] <= 63, tag + ': repeat and pitch');
+            for (let i = 0; i < 10; i++) A.ok(x[3 + i] >= 0 && x[3 + i] < (i < count ? 1 << tables.kbits[i] : 1), tag + ': k' + (i + 1) + ' ' + x[3 + i]);
+        }
+        frames += f.length;
+    }
+    console.log('p3 ti99 indices: ' + frames + ' frames valid');
 }
 const P3_VOWELS = new Set(['AA', 'AE', 'AH', 'AO', 'AW', 'AY', 'EH', 'ER', 'EY', 'IH', 'IY', 'OW', 'OY', 'UH', 'UW', 'UE', 'OE', 'RX']);
 const P3_PHONES = 'AA AE AH AO AW AY B CH D DH EH ER EY F G HH IH IY JH K L M N NG OW OY P R S SH T TH UH UW V W Y Z ZH UE OE XX RX'.split(' ');
@@ -1220,7 +1269,7 @@ async function p3ChipsCheck() {
                 const segs = [...m.onset, ...m.nucleus, ...m.offglide, ...m.coda];
                 A.ok(segs.length > 0, chip + ' ' + spec);
                 for (const g of segs) {
-                    if (chip === 'ti99') A.ok(model.phones[g.phone] && g.ms > 0, chip + ' ' + spec);
+                    if (chip === 'ti99') A.ok(/^[A-Z]+(\.[a-z])?$/.test(g.phone) && model.phones[g.phone.split('.')[0]] && g.ms > 0, chip + ' ' + spec);
                     else A.ok(Number.isInteger(g.code) && g.code >= 0 && g.code < 64 && g.ms > 0, chip + ' ' + spec + ' ' + g.name);
                 }
             }
@@ -1248,7 +1297,7 @@ async function p3ChipsCheck() {
     A.equal(spell('sc01', 'UE1'), 'IU'); A.equal(spell('sc01', 'XX AA1').split(' ')[0], 'SH');
     A.equal(spell('sc01', 'AA1 RX').split(' ').pop(), 'UH3'); A.equal(spell('sc01', 'DH AA1').split(' ')[0], 'THV');
     // ti99: stops become closure + burst, diphthongs split
-    A.equal(spell('ti99', 'T AY1'), 'SIL T AY IH');
+    A.equal(spell('ti99', 'T AY1'), 'T.c T AY AY.g');
     // Plan 2 collapses several vowels into one syllable (beau-tiful, hello_world): vowel symbols sit in the onset. No chip throws;
     // each onset vowel becomes one vowel segment at native length (no glide, no offglide), in the right place.
     const COLLAPSED = [
@@ -1268,7 +1317,7 @@ async function p3ChipsCheck() {
                 A.ok(at >= 0, chip + ' onset vowel ' + p + ' present');
                 const g = m.onset[at];
                 A.ok(g.ms > 0 && g.voiced !== false, chip + ' onset vowel ' + p + ' is a voiced segment of native length');
-                if (chip === 'ti99') A.equal(g.ms, model.phones[p].ms, 'ti99 onset vowel ' + p + ' keeps its table ms (no glide split)');
+                if (chip === 'ti99') A.equal(g.ms, Math.max(25, Math.round(model.phones[p].ms / 25) * 25), 'ti99 onset vowel ' + p + ' keeps its table ms on the frame grid (no glide split)');
             });
         }
         // {onset:[AH, L, OW]}: vowel, then the L segment, then a vowel
@@ -1641,6 +1690,8 @@ async function p3FixesCheck() {
 }
 async function p3Score() {
     await p3Ti99Data();
+    await p3Ti99Stops();
+    await p3Ti99Indices();
     await p3ChipsCheck();
     await p3Ti99Golden();
     await p3PitchCheck();
