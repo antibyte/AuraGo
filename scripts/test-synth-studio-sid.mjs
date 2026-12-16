@@ -1442,9 +1442,9 @@ function p2bI18n(h) {
     const dict = JSON.parse(rd('ui/lang/desktop/' + lang + '.json'));
     for (const k of used) assert.ok(typeof dict['synthStudio.' + k] === 'string' && dict['synthStudio.' + k].trim(), lang + ' translates synthStudio.' + k);
     for (const k of ['shortcuts_mix', 'shortcuts_perform', 'shortcuts_sound', 'shortcuts_strudel', 'shortcuts_tracker', 'shortcuts_sid']) {
-      assert.ok(dict['synthStudio.' + k].includes('Alt+1' + DASH + '8'), lang + ' ' + k + ' names Alt+1-8');
+      assert.ok(dict['synthStudio.' + k].includes('Alt+1' + DASH + '9'), lang + ' ' + k + ' names Alt+1-9');
     }
-    assert.ok(!Object.keys(dict).some(k => k.startsWith('synthStudio.') && dict[k].includes('Alt+1' + DASH + '7')), lang + ' has no Alt+1-7 left');
+    assert.ok(!Object.keys(dict).some(k => k.startsWith('synthStudio.') && dict[k].includes('Alt+1' + DASH + '8')), lang + ' has no Alt+1-8 left');
   }
 }
 

@@ -2260,7 +2260,7 @@ function p4App() {
     'H.clips.prepare(p, () => { if (!disposed) refresh(); }, id)']) p4assert.ok(app.includes(s), 'still intact: ' + s);
   const en = JSON.parse(p4Text('ui/lang/desktop/en.json'));
   const used = new Set([...app.matchAll(/'(rs_[a-z0-9_]*[a-z0-9])'/g)].map((m) => m[1]));
-  for (const k of used) if (k !== 'rs_clip_open') p4assert.equal(typeof en['synthStudio.' + k], 'string', 'en has synthStudio.' + k); // PLAN5-T7: rs_clip_open arrives with the strings task
+  for (const k of used) p4assert.equal(typeof en['synthStudio.' + k], 'string', 'en has synthStudio.' + k);
   for (const k of ['rs_instrument', 'rs_track_label', 'rs_clip_text', 'rs_clip_placeholder', 'rs_lang', 'rs_clip_rendering', 'rs_clip_failed',
     'rs_clip_too_long', 'rs_clip_empty', 'rs_engine_failed', 'rs_dict_failed', 'rs_de_failed', 'rs_chip_unavailable']) p4assert.ok(used.has(k), 'the app uses ' + k);
   const cleanLine = app.split('\n').find((l) => l.trim().startsWith('function cleanSpeechText(value)'));
@@ -3451,6 +3451,34 @@ async function p5Bundle(d) {
   console.log('    p5Bundle ok');
 }
 
+async function p5I18n(d) {
+  const { assert, read } = d;
+  const KEYS = ['mode_speech', 'shortcuts_speech', 'rs_target_free', 'rs_target_clip', 'rs_new_track', 'rs_chip_pick', 'rs_text', 'rs_text_placeholder', 'rs_presets', 'rs_preset_greeting', 'rs_strip', 'rs_strip_edit', 'rs_phones_save', 'rs_phones_cancel', 'rs_phone_error', 'rs_speed', 'rs_glide', 'rs_vibrato_depth', 'rs_vibrato_rate', 'rs_clock', 'rs_speak', 'rs_stop', 'rs_export_wav', 'rs_exported', 'rs_keys', 'rs_clip_open', 'rs_loading', 'rs_speaking', 'rs_speak_failed'];
+  assert.equal(KEYS.length, 29);
+  const DASH = String.fromCodePoint(0x2013);
+  const alt = n => new RegExp('Alt\\s*\\+\\s*1\\s*[' + DASH + '-]\\s*' + n);
+  const SHORTCUTS = ['shortcuts_mix', 'shortcuts_perform', 'shortcuts_sound', 'shortcuts_strudel', 'shortcuts_tracker', 'shortcuts_sid', 'shortcuts_speech'];
+  const locales = ['cs', 'da', 'de', 'el', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'nl', 'no', 'pl', 'pt', 'sv', 'zh'];
+  const en = JSON.parse(read('ui/lang/desktop/en.json'));
+  for (const loc of locales) {
+    const dict = JSON.parse(read('ui/lang/desktop/' + loc + '.json'));
+    for (const k of KEYS) {
+      const v = dict['synthStudio.' + k];
+      assert.equal(typeof v, 'string', loc + ' has synthStudio.' + k);
+      assert.ok(v.trim().length > 0, loc + ' synthStudio.' + k + ' is not empty');
+      for (const ph of ['{track}', '{clip}', '{word}', '{phone}']) {
+        if (en['synthStudio.' + k].includes(ph)) assert.ok(v.includes(ph), loc + ' keeps ' + ph + ' in ' + k);
+      }
+      if (loc !== 'en') assert.notEqual(v, en['synthStudio.' + k], loc + ' translates ' + k);
+    }
+    for (const k of SHORTCUTS) assert.match(dict['synthStudio.' + k], alt(9), loc + ' ' + k + ' says Alt+1-9');
+    for (const [k, v] of Object.entries(dict)) {
+      if (k.startsWith('synthStudio.')) assert.ok(!alt(8).test(v), loc + ' ' + k + ' still says Alt+1-8');
+    }
+  }
+  console.log('    p5I18n ok');
+}
+
 async function p5Panel() {
   const d = await p5Deps();
   await p5PlayBuffer(d);
@@ -3464,6 +3492,7 @@ async function p5Panel() {
   await p5PanelDom(d);
   await p5Wiring(d);
   await p5Bundle(d);
+  await p5I18n(d);
   console.log('  p5Panel ok');
 }
 
