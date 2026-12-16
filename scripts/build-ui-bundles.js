@@ -180,6 +180,15 @@ const jsBundles = [
       'ui/js/desktop/apps/synth-studio-sid.js'
     ]
   },
+  {
+    out: 'ui/js/desktop/bundles/synth-studio-speech.bundle.js',
+    parts: [
+      'ui/js/desktop/apps/synth-studio-speech-voice.js',
+      'ui/js/desktop/apps/synth-studio-speech-strip.js',
+      'ui/js/desktop/apps/synth-studio-speech-keys.js',
+      'ui/js/desktop/apps/synth-studio-speech.js'
+    ]
+  },
   { out: 'ui/js/desktop/aura-desktop-sdk.js', parts: ['ui/js/desktop/icon-theme-resolver.js', 'ui/js/desktop/sdk-runtime.js'] },
   {
     out: 'ui/js/desktop/bundles/main.bundle.js',
