@@ -25,7 +25,7 @@ func loadHomepageStudioEditor(t *testing.T, page *rod.Page) {
 			t.Fatal(err)
 		}
 	}
-	for _, name := range []string{"", "-builder"} {
+	for _, name := range []string{"", "-builder", "-editor", "-panels", "-library", "-media"} {
 		if err := page.AddStyleTag("", normalizeAssetText(mustReadUIFile(t, "css/desktop-app-homepage-studio"+name+".css"))); err != nil {
 			t.Fatal(err)
 		}
@@ -202,7 +202,7 @@ func TestHomepageStudioTemplatesBrowser(t *testing.T) {
 			page.MustEval(`()=>{tpl('apply');tpl('apply')}`)
 		}
 		html := page.MustEval(`async id=>{
-            assert(block('h1 [contenteditable]'),'editable title '+id);
+            assert(block('.sheet.editing h1 [data-field=title]'),'editable title '+id);
             for(const view of ['desktop','tablet','mobile']){
                 q('[data-device='+view+']').click();
                 const sheet=block('.sheet');
@@ -211,14 +211,14 @@ func TestHomepageStudioTemplatesBrowser(t *testing.T) {
                 assert(ctas.length>=2&&[...ctas].every(a=>sheet.querySelector(a.getAttribute('href'))),'local links '+id);
             }
             const heading=block('h1').innerText;
-            block('h1 [contenteditable]').click();field('title','Edited');
+            block('h1 [data-field=title]').click();field('title','Edited');
             assert(block('h1').textContent==='Edited','edit '+id);
             op('undo');assert(block('h1').innerText===heading,'undo '+id);
             if(id==='fjord'){
                 const focal=()=>getComputedStyle(block('.hero img')).objectPosition;
-                block('h1 [contenteditable]').click();
+                block('h1 [data-field=title]').click();
                 assert(focal()==='79% 50%','template focal point');
-                const slider=q('[data-design=focalX]');
+                const slider=q('[data-design=focalX],[data-ctl="d:focalX"]');
                 slider.value='25';slider.dispatchEvent(new Event('input',{bubbles:true}));
                 assert(focal()==='25% 50%','horizontal focal control');
                 op('undo');assert(focal()==='79% 50%','undo crop');

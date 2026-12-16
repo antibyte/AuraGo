@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"aurago/internal/tools"
+	"github.com/go-rod/rod/lib/proto"
 )
 
 func TestHomepageStudioDesignModel(t *testing.T) {
@@ -142,10 +143,17 @@ func TestHomepageStudioSitesBrowser(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			page.MustEval(homepageStudioSitesHome)
+			title := page.MustEval(homepageStudioSitesHome).Arr()
+			// A real double click opens the headline for editing; the toolbar follows the selected word.
+			page.Mouse.MustMoveTo(title[0].Num(), title[1].Num())
+			if err := page.Mouse.Click(proto.InputMouseButtonLeft, 2); err != nil {
+				t.Fatal(err)
+			}
+			page.MustEval(homepageStudioSitesSelect)
 			page.MustWait(`()=>!!q('[data-mark=italic]')&&!q('.hpb-format').hidden`)
-			page.MustEval(`()=>{
+			drag := page.MustEval(`async()=>{
 				q('[data-mark=italic]').click();
+				await new Promise(r=>setTimeout(r,200));
 				assert(block('.hero h1 [style*="italic"]'),'range styling');
 				q('[data-mark=link]').click();
 				const link=q('.hpb-format [type=text]');
@@ -160,10 +168,17 @@ func TestHomepageStudioSitesBrowser(t *testing.T) {
 				q('.hpb-list [data-file]').click();
 				assert(block('.nav.selected'),'jump to nav');
 				tab('outline'); q('[data-jump="1"]').click();
-				const source=q('[data-jump="1"]'), dest=q('[data-jump="2"]'), dt=new DataTransfer();
-				const y=dest.getBoundingClientRect().bottom-1;
-				source.dispatchEvent(new DragEvent('dragstart',{bubbles:true,dataTransfer:dt}));
-				for(const event of ['dragover','drop'])dest.dispatchEvent(new DragEvent(event,{clientY:y,bubbles:true,dataTransfer:dt}));
+				const source=q('[data-jump="1"]').getBoundingClientRect(), dest=q('[data-jump="3"]').getBoundingClientRect();
+				return [source.x+source.width/2,source.y+source.height/2,dest.x+dest.width/2,dest.y+2];
+			}`).Arr()
+			// The layers list reorders by pointer: press the second row, pass the threshold, release at the upper edge of the footer row (the row below an open container would drop into it).
+			page.Mouse.MustMoveTo(drag[0].Num(), drag[1].Num()).MustDown(proto.InputMouseButtonLeft)
+			if err := page.Mouse.MoveLinear(proto.Point{X: drag[2].Num(), Y: drag[3].Num()}, 10); err != nil {
+				t.Fatal(err)
+			}
+			page.Mouse.MustUp(proto.InputMouseButtonLeft)
+			page.MustEval(`async()=>{
+				await new Promise(r=>setTimeout(r,120));
 				assert(block('[data-block="2"]').classList.contains('hero'),'outline reorder');
 				op('undo');
 				assert(block('[data-block="1"]').classList.contains('hero'),'outline undo');
@@ -173,7 +188,7 @@ func TestHomepageStudioSitesBrowser(t *testing.T) {
 				assert(getComputedStyle(block('.hero h1')).fontSize=== (night?'78px':'50px'),'tablet type');
 				q('[data-device=desktop]').click();
 				q('details[data-section=responsive]').open=true;
-				design('visible','noDesktop');
+				q('[data-tog="v:d"]').click();
 				assert(getComputedStyle(block('.hero')).display==='none','hide at desktop');
 				op('undo'); assert(block('.hero').offsetHeight,'restore visibility');
 				assert(q('.hpb-library').offsetWidth>0&&q('.hpb-settings').offsetWidth>0,'editor panels');
@@ -312,13 +327,14 @@ const homepageStudioSitesSetup = `(dict,slug,photos)=>{
 		el.value=v;
 		assert(el.value===String(v),'invalid field value '+v);
 		el.dispatchEvent(new Event('input',{bubbles:true}));
+		if(el.type==='range'||el.type==='color')el.dispatchEvent(new Event('change',{bubbles:true}));
 	}
 	const add=type=>q('[data-type="'+type+'"]').click();
 	const op=key=>q('[data-do="'+key+'"]').click();
 	const tab=key=>q('[data-tab="'+key+'"]').click();
 	const block=sel=>board.querySelector(sel);
-	const field=(k,v)=>set(q('.hpb-props [data-key="'+k+'"]'),v);
-	const design=(k,v)=>set(q('.hpb-props [data-design="'+k+'"]'),v);
+	const field=(k,v)=>set(q('.hpb-props [data-key="'+k+'"],.hpb-props [data-ctl="k:'+k+'"]'),v);
+	const design=(k,v)=>set(q('.hpb-props [data-design="'+k+'"],.hpb-props [data-ctl="d:'+k+'"]'),v);
 	const fill=values=>Object.entries(values).forEach(([k,v])=>field(k,v));
 	const style=values=>Object.entries(values).forEach(([k,v])=>design(k,v));
 	const align=key=>q('[data-align="'+key+'"]').click();
@@ -408,7 +424,8 @@ const homepageStudioSitesHome = `async()=>{
 		text:'Krüge, Schalen und kleine Becher aus Steinzeug. In unserer offenen Werkstatt kannst Du selbst an die Scheibe.',
 		label:'Kurs finden ↗',href:'kurse.html',pad:32
 	});
-	style(night?{layout:'cover',headingSize:134,tracking:-4,mobileSize:54,tabletSize:78,cta:'pill',shade:24,mobilePad:44,gap:26}:
+	if(night){style({layout:'cover'});await new Promise(r=>setTimeout(r,250))}
+	style(night?{headingSize:134,tracking:-4,mobileSize:54,tabletSize:78,cta:'pill',shade:24,mobilePad:44,gap:26}:
 		{headingSize:91,mobileSize:44,tabletSize:50,cta:'pill',ratio:47,gap:28,crop:'square',mobilePad:20});
 	await photo('clay',night?'Violette und türkisfarbene Lichtspuren':'Krug und Schalen aus Steinzeug im Sonnenlicht');
 	if(night){
@@ -419,13 +436,19 @@ const homepageStudioSitesHome = `async()=>{
 		block('.columns').click();
 	}else{
 		add('split');fill({anchor:'info',title:'Am Anfang steht ein Klumpen Ton.',text:'Mittwochs öffnen wir die Werkstatt. Schau von 14 bis 18 Uhr beim Drehen zu oder such Dir ein Stück aus dem letzten Brand aus.',pad:60,bg:'#efe8d8'});
-		style({crop:'landscape',focal:62,gap:48,mobileSize:31,tabletSize:36});
 		await photo('wheel','Hände formen eine Schale auf der Töpferscheibe');
+		style({crop:'landscape',focal:62,gap:48,mobileSize:31,tabletSize:36});
 	}
 	add('footer');
 	fill({text:night?'© 2027 Nachtform  /  Leipzig':'© Ton & Licht · Leipzig, Plagwitz',label:mail,href:'mailto:'+mail,pad:24});
+	const at=block('.hero [data-field=title]').getBoundingClientRect();
+	return [at.x+at.width/2,at.y+at.height/2];
+}`
+
+// homepageStudioSitesSelect marks a word of the headline that is open for editing.
+const homepageStudioSitesSelect = `()=>{
 	const el=block('.hero [data-field=title]');
-	el.focus();
+	assert(el.isContentEditable,'headline is not open for editing');
 	const r=document.createRange(), start=night?5:7;
 	r.setStart(el.firstChild,start);
 	r.setEnd(el.firstChild,night?9:12);
@@ -441,9 +464,9 @@ const homepageStudioSitesSecond = `async()=>{
 	fill({label:'← Startseite',href:'index.html',label0:night?'Einlass':'Fragen',href0:'#info'});
 	add('heading');
 	fill({title:night?'Programm':'Zeit für Ton',pad:38,fg:night?'#c6ff45':'#9e4226'});
-	style({heading:'h1',headingSize:night?102:88,mobileSize:46,tabletSize:72});
+	style({heading:'h1'});
 	add('text');
-	fill({text:night?'Samstag, 12. Juni 2027   /   Halle 3   /   Ein Abendticket für alle drei Sets.':'Unsere Wochenendkurse sind für vier Personen. Ton, Glasur und beide Brände sind im Preis enthalten.',size:21,pad:16});
+	fill({text:night?'Samstag, 12. Juni 2027   /   Halle 3   /   Ein Abendticket für alle drei Sets.':'Unsere Wochenendkurse sind für vier Personen. Ton, Glasur und beide Brände sind im Preis enthalten.',pad:16});
 	add(night?'thirds':'columns');style({gap:18,valign:'stretch'});field('pad',38);
 	const tickets=night?[
 		['20.00','Iris Feld','Ein modularer Synthesizer lässt die Schatten der Halle wandern.'],
@@ -454,19 +477,19 @@ const homepageStudioSitesSecond = `async()=>{
 		['180 €','Becher & Henkel','8. und 9. Mai · 10–14 Uhr\nFür alle mit etwas Übung. Wir ziehen Wände hoch und setzen Henkel an.']
 	];
 	for(const [i,[value,title,text]] of tickets.entries()){
-		block(night?'.thirds':'.columns').click();q('[data-column="3.'+i+'"]').click();add('price');
+		block(night?'.thirds':'.columns').click();q('[data-column="2.'+i+'"]').click();add('price');
 		fill({value,title,text,href:'mailto:'+mail,label:night?'Abendticket anfragen ↗':'Platz anfragen ↗'});
 		if(!i){
 			fill({pad:32,bg:night?'#1a182b':'#efe8d8',radius:8});
-			style({border:1,edge:night?'#49456a':'#d4c7b3',cta:'outline',inset:23,mobilePad:24,tabletSize:21});op('copy');
+			style({border:1});await new Promise(r=>setTimeout(r,250));style({edge:night?'#49456a':'#d4c7b3',cta:'outline',inset:23,mobilePad:24,tabletSize:21});op('copy');
 		}else op('pasteStyle');
-		assert(q('[data-design=border]').value==='1'&&parseFloat(getComputedStyle(block('.selected')).borderTopWidth)>0,'style pasted '+i);
+		assert(q('[data-design=border],[data-ctl="d:border"]').value==='1'&&parseFloat(getComputedStyle(block('.selected')).borderTopWidth)>0,'style pasted '+i);
 	}
 	block(night?'.thirds':'.columns').click();
 	add('faq');
 	fill({title:night?'Wann öffnen die Türen?':'Wann kann ich meine Keramik abholen?',text:night?'Der Einlass beginnt um 19 Uhr. Mit Deinem Abendticket kannst Du die Halle verlassen und wiederkommen.':'Nach etwa vier Wochen sind die Stücke gebrannt. Wir schreiben Dir, sobald alles abholbereit ist.',anchor:'info',pad:28});
 	add('banner');align('center');
 	fill({title:night?'Der ganze Abend für 24 €':'Lieber erst mal reinschauen?',href:'mailto:'+mail,label:night?'Ticket anfragen ↗':'Schreib uns ↗',pad:42});
-	style({cta:'pill',mobileSize:29});
+	style({cta:'pill'});
 	inspect();
 }`

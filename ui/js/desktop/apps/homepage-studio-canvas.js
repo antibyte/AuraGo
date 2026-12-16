@@ -16,7 +16,7 @@
 .part:focus,.part:focus-visible{outline:none}
 [data-field]{cursor:text;outline:none}
 [data-field][contenteditable],[data-field][contenteditable] *{-webkit-user-select:text;user-select:text}
-[data-field][contenteditable]{box-shadow:0 1px 0 var(--mark,#1862d4)}
+[data-field][contenteditable]{background:color-mix(in srgb,var(--mark,#1862d4) 8%,transparent);border-radius:2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 [data-field]:empty{position:relative;display:inline-block;min-width:1em;min-height:1.2em;vertical-align:top}
 [data-field]:empty::before{content:'…';position:absolute;left:0;top:0;opacity:.5;white-space:nowrap}
 .col{min-height:68px;outline:1px dashed color-mix(in srgb,var(--mark,#1862d4) 55%,transparent)}
@@ -254,6 +254,20 @@
             return out;
         }
 
+        // The picture (img or .art) under the pointer that belongs to the block part `path`, with its paper box.
+        function pictureAt(cx, cy, path) {
+            const g = geo();
+            for (const e of shadow.elementsFromPoint(cx, cy)) {
+                const im = e.closest('img,.art'), part = im && im.closest('[data-block]');
+                if (!im || !part || part.dataset.block !== path) continue;
+                const all = Array.from(part.querySelectorAll('img,.art')).filter(n => n.closest('[data-block]') === part);
+                return { path, index: Math.max(0, all.indexOf(im)), box: rectOf(im.getBoundingClientRect(), g) };
+            }
+            return null;
+        }
+        // Lets the next draw rewrite the children of the open text field (format bar commits).
+        function refreshOpen() { if (edit) edit.refresh = true; }
+
         // ---- keyed morph (C16) -----------------------------------------------------------------------
         function syncClass(a, b) {
             const want = b.getAttribute('class') || '';
@@ -282,7 +296,11 @@
             if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { a.replaceWith(b); return; }
             if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
             syncAttrs(a, b);
-            if (edit && a === edit.field) return;
+            if (edit && a === edit.field) {
+                // The open field stays untouched while typing; after a format commit its children follow the model.
+                if (!edit.refresh) return;
+                edit.refresh = false;
+            }
             const pool = new Map();
             for (let c = a.firstChild; c; c = c.nextSibling) { const key = keyOf(c); if (key) pool.set(key, c); }
             let ai = a.firstChild;
@@ -361,6 +379,7 @@
             while (sheet.children.length > html.length) sheet.lastElementChild.remove();
             lastHTML = html;
             invalid.clear();
+            if (edit) edit.refresh = false;
             if (edit && !edit.field.isConnected) endEdit(false);
             stage.classList.toggle('is-empty', isEdit && !p.blocks.length);
             highlight();
@@ -796,7 +815,7 @@
 
         return {
             draw, invalidate, highlight, device, zoom, scale: () => scale, paperWidth: () => cw, bp: () => curBp,
-            k, toPaper, toOverlay, sectionBox, field, itemBox, blockBox, measureItems, el: elAt, sectionEl, hit,
+            k, toPaper, toOverlay, pictureAt, refreshOpen, sectionBox, field, itemBox, blockBox, measureItems, el: elAt, sectionEl, hit,
             measureOffscreen, preview, lift, translate, place, rotate, ghost, startEdit, endEdit, editing: editingNow,
             imageURL, reveal, focus, dispose
         };

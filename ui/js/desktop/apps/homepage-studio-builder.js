@@ -348,6 +348,7 @@
                 const index = Number(String(canvas.editing?.()?.path || state.path).split('.')[0]);
                 if (Number.isInteger(index)) canvas.invalidate(index);
             }
+            if (mode === 'format') canvas.refreshOpen?.();
             const changed = mode === 'inline' ? [] : canvas.draw({ scroll }) || [];
             if (mode !== 'control' && !(mode === 'settle' && settling === 'control')) ed.inspector.refresh();
             ed.layers?.refresh();

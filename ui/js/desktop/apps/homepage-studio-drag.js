@@ -589,12 +589,9 @@
             if (x.hitAt && Math.hypot(last.cx - x.hitAt.cx, last.cy - x.hitAt.cy) < 2) return x.hitAt.target;
             let target = null;
             const h = c.hit(last.cx, last.cy);
-            const im = h && h.el && h.el.closest ? h.el.closest('img,.art') : null;
-            const part = im && im.closest('[data-block]');
-            if (im && part) {
-                const all = Array.from(part.querySelectorAll('img,.art')), pos = all.indexOf(im);
-                target = { kind: 'replace', path: part.dataset.block, suffix: ['', '2', '3'][Math.min(Math.max(pos, 0), 2)], key: 'r' + part.dataset.block + pos };
-            }
+            // the picture under the pointer inside the hit block (the hit element is the whole part, not the leaf)
+            const pic = h && h.path && c.pictureAt ? c.pictureAt(last.cx, last.cy, h.path) : null;
+            if (pic) target = { kind: 'replace', path: pic.path, suffix: ['', '2', '3'][Math.min(pic.index, 2)], key: 'r' + pic.path + ':' + pic.index, box: pic.box };
             x.hitAt = { cx: last.cx, cy: last.cy, target };
             return target;
         }
@@ -608,7 +605,7 @@
                 if (x.hover) { o.hover(null); x.hover = false; }
                 if (x.kguides) { o.guides(null); o.gaps(null); x.kguides = ''; }
                 if (!t) { o.target(null); return; }
-                if (t.kind === 'replace') { o.target(null); o.hover(t.path); x.hover = true; return; }
+                if (t.kind === 'replace') { o.target(null); o.ghostBox(t.box, ''); return; }
                 o.target(t.kind === 'gap' || t.kind === 'list' || t.section === x.srcSec ? null : t.section, t.kind);
                 if (t.kind === 'gap') o.insertion({ x: 0, y: x.geo.bounds[t.index], w: x.geo.cw, kind: 'gap' });
                 if (t.kind === 'list') {
@@ -672,7 +669,8 @@
             let inside = last.cx >= sr.left && last.cx <= sr.right && last.cy >= sr.top && last.cy <= sr.bottom;
             if (pay.from === 'new' || x.source === 'file') {   // new things need the pointer on (or just beside) the paper
                 const m = 16 / geo.k, n = geo.secs.length;
-                inside = inside && p.x >= -m && p.x <= geo.cw + m && p.y >= geo.bounds[0] - m && p.y <= geo.bounds[n] + m;
+                // an empty page takes a drop anywhere on the stage; below the last section the drop appends
+                if (n) inside = inside && (p.y > geo.bounds[n] || (p.x >= -m && p.x <= geo.cw + m && p.y >= geo.bounds[0] - m));
             }
             let dpx = p.x - x.p0.x, dpy = p.y - x.p0.y, lock = '';
             if (last.shift) { lock = axisLock(dpx, dpy); if (lock === 'x') dpx = 0; else dpy = 0; } else x.lockAxis = '';
