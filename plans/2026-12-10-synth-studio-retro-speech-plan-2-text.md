@@ -2680,6 +2680,34 @@ Expected: only the fixed paths; detect-changes partial; `0`.
 
 ---
 
+## Execution notes (2026-12-16)
+
+- **Status.** Tasks 1 to 7 are executed. Commits: 4d8012c7f (Task 1), 9b5e9894a (Task 2), affe25926 (Task 3), f53f40fb3 (Task 4), 55bfb70ed (Task 5), 5a6428ce6 (Task 6), 33c1a8a5d (Task 7). Corrections: c5c10e0e5 and 3596c80b6 (German rules and word list), 490a6764d (parser, lyric capitals, chs), and a last commit with the review fixes.
+- **Code is the reference.** The code blocks and pinned phones in the tasks show the plan before execution. Where they differ, the committed files are the reference: `scripts/build-speech-content-text.mjs`, `tools/speech-content/de-patches.json`, `ui/js/desktop/apps/synth-studio-speech-lexicon.js`, `ui/js/desktop/apps/synth-studio-speech-text.js`.
+- **German engine, as built.**
+  - Patches run P1 to P21. P5a differs (`s -> ß / X _`, then `X -> k / _ (ß)`). P12a to P21 are new: final z, schwa and unstressed -er, ch/tsch/ck/tz/gn, dsch, syllabic nd.
+  - Suffix split after the prefix split: -heit, -keit, -schaft, -lich, -ling, -nis, -sam, -bar, -los, -tum, -lein, -chen, -tion, -ität, -ier, with fixed phones (`SUFFIXES`).
+  - Stressed endings: -tion, -ität and -ier take the primary stress; long vowels before them get 0.
+  - Prefix split only before a possible onset (`ONSET`); exceptions in `NO_PREFIX`.
+  - Word list `words` (de-patches.json): 105 entries (limit 110), looked up first; their `ipa` is empty.
+  - `addStress(phones, prefixLen, tailLen)`: the third argument counts the suffix nuclei, which take the primary stress only when marked '!'.
+  - The "no suffix list" note under Notes for the controller no longer holds.
+- **Parser, as built.**
+  - German words in capitals are spoken. Only vowelless words and the abbreviations in `DE_LETTER_WORDS` are spelled.
+  - English `A` before a word on the same line is the article, not a spelled letter.
+  - A line break sets the mark ',' on the syllable before it (unless that syllable has a mark). It also ends `_` joins and `-` breaks.
+  - A final r after ER or RX does not count as a consonant at a `-` break.
+- **For plans 3 to 5.**
+  - The exports and shapes of plan 0 4d are unchanged. The one addition is the optional third argument of `addStress`.
+  - The onset of a collapsed syllable (from `_` or a multi-vowel `-` segment) may hold vowel symbols without digits. Speak them at native length.
+  - Melisma entries are `{ unit, melisma: true }` with no `mark` property (checked in `parse`).
+  - `parse` needs `SynthStudioSpeechLexicon` loaded first; English words call `nrlWord` and throw otherwise.
+- **Versions.** The lexicon `VERSION` stays 1 until the first release. After that, every change of the output needs a bump, because the clip cache key depends on it.
+- **Known limits.**
+  - English words in a German text follow German rules.
+  - A `-` inside a German compound is not a word seam: "Winter-sturm" keeps `S T`.
+  - Inline phonemes fix single words.
+
 ## Self-review
 
 **Spec and plan 0 coverage**
@@ -2711,7 +2739,7 @@ Expected: only the fixed paths; detect-changes partial; `0`.
 - **`--check` and the verify-only pins:** `--check` stays offline (plan 0 4m). The default build downloads and checks `rules.py`, `simple.py`, `stripdiacritics.py` and the NRL page. `--check` re-checks them only when they are in the cache. It also re-derives `de-rules.json` from the cached Epitran files when they are present. refs.md says "checked by `--check`"; plan 0's "offline" wins.
 - **`epitran.verify` has three entries** (`rules.py`, `simple.py`, `stripdiacritics.py`) with the values from refs.md section 3, written directly; plan 0 4m listed two and expected `--pin` to fill them.
 - **`--pin` for text** only re-pins `epitran.outSha256` (`pinEpitran`; the `cmudict` and `nrl` pin functions do nothing). The cmudict payload pins stay fixed (a drift there is a failure, not a re-pin). Plan 1 writes `sources.json` after the pin calls, so group order in the file no longer matters.
-- **German loanword stress (probe-text.md section 7 item 3): no suffix list.** Words like Musik, Maschine and Computer keep first-syllable stress; users fix single words with inline phonemes (spec 4.3 "Inline phonemes fix single words"). A suffix list is not in the spec and would add guesswork.
+- **German loanword stress (probe-text.md section 7 item 3): no suffix list.** (superseded 2026-12-16, see Execution notes) Words like Musik, Maschine and Computer keep first-syllable stress; users fix single words with inline phonemes (spec 4.3 "Inline phonemes fix single words"). A suffix list is not in the spec and would add guesswork.
 - **`addStress(phones, prefixLen)`** follows plan 0's signature; `prefixLen` is the number of unstressed prefix syllables (0 or 1), not a character count.
 - **`unit: -1` (new in plan 2)** marks the fallback syllable `AA1` of a text without any syllable. `units` is empty only for an empty text. An all-error text keeps its error units, plus the fallback syllable with `unit: -1`. The spec says "one unit [AA1]"; plan 0 4d only fixes `syllables`, and a synthetic unit would have no text offsets for plan 5's strip.
 - **Collapsed syllables (for plan 3):** `_` joins and `-` segments with several vowels give one syllable whose `onset` may hold vowel symbols without digits (the held nucleus is the last vowel). Plan 3's `map(chip, syllable)` must accept vowels in the onset and speak them at native length.

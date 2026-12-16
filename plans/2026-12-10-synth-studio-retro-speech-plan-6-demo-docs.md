@@ -990,7 +990,7 @@ Record the `p6 demo:` line for Task 8.
 
 There is one contingency, for maker-agent. It applies only if the single failing assertion is `<track>/<clip>: one syllable per note start (…)`. The message lists the syllables that plan 2's parser produced. Compare them with the comment above that clip's text, and fix the text only, never the notes:
 - if the parser merged two sung syllables, add the missing `-` inside that word;
-- if it split a one-syllable word into two (for example a German final `RX0`), write that word as inline phonemes with one vowel, for example `[D EH1 RX]`;
+- if it split a one-syllable word into two (for example a German final `RX0`), write that word as inline phonemes with one vowel, for example `[D EY1 RX]` (amended 2026-12-16: was `[D EH1 RX]`; the engine now reads "der" as `D EY1 RX`, one syllable from its word list, so the example shows the form and no longer describes a split that happens for "der");
 - update the syllable comment to match.
 
 Re-run, then report the change in the commit message body. If an audibility or peak assertion fails, do not tune the demo: stop and report. Those checks test plans 1–3.
@@ -1378,7 +1378,8 @@ speech clips show that they could not be rendered, and the rest of Synth Studio 
 - English uses the CMU Pronouncing Dictionary (`cmudict.bin`, the first pronunciation of each word,
   loaded on first use) and the NRL letter-to-sound rules for unknown words.
 - German uses letter-to-sound rules adapted from Epitran (`de-rules.json`), with one primary stress
-  per word. Loanwords with late stress (Computer, Maschine, Musik) need inline phonemes.
+  per word. Common loanwords (Computer, Maschine, Musik) are built in. Rare ones may be stressed on the first syllable,
+  and English words in a German text are read by German rules; write those as inline phonemes.
 - Digits are read as number words: 1984 becomes "nineteen eighty-four" or
   "neunzehnhundertvierundachtzig".
 - A single capital letter, or a word of up to four capitals that is not in the dictionary, is
@@ -1683,8 +1684,9 @@ Clip und seine Spur, und jede Änderung lässt sich rückgängig machen.
 - Phoneme in eckigen Klammern ersetzen ein Wort, zum Beispiel `[HH AH0 L OW1]`. Ein unbekanntes Phonem färbt das Wort
   rot, und es wird übersprungen.
 - `.` `!` `?` und `,` formen die Sprechmelodie und setzen Pausen; sie brauchen keine Noten.
-- Fremdwörter wie „Computer“ oder „Maschine“ betonen die deutschen Regeln auf der ersten Silbe. Schreibe sie bei
-  Bedarf in Phonemen.
+- Häufige Fremdwörter wie „Computer“ oder „Maschine“ werden richtig betont. Seltenere landen oft auf der ersten Silbe,
+  und englische Wörter in einem deutschen Text werden nach deutschen Regeln gelesen. Schreibe solche Wörter bei Bedarf in
+  Phonemen.
 
 **Singen in Arrange.** Füge aus der Bibliothek eine Sprachspur hinzu (**Retro Speech**, ein Eintrag je Chip) und
 schreibe Noten in ihren Clip. Tippe den Liedtext in das Textfeld über dem Piano-Roll und wähle die Sprache. Jeder
@@ -2063,7 +2065,7 @@ Start a local scratch instance or use the deployed test server. Open Synth Studi
 2. **German phrases.**
    - "Ich bin ein Computer" and "Robot (German)" sound German, not English.
    - The demo's German line "Hallo Welt, ich bin ein Roboter" is understandable.
-   - Loanword stress (Computer, Maschine) can be fixed with inline phonemes in brackets, and the syllable strip shows the change.
+   - "Computer" and "Maschine" are stressed correctly without help. A wrong word (for example the English "Games" in a German text) can be fixed with inline phonemes in brackets, and the syllable strip shows the change.
 3. **Live keyboard latency.**
    - Play the test keyboard with the computer keys, then with a MIDI keyboard. Each note starts its syllable without a noticeable delay.
    - A chord of up to four notes sings one syllable.
@@ -2125,7 +2127,7 @@ Deviations from plan 0 or the spec, with reasons:
 - **The copy rule of the i18n audit follows SID.** Only English values with two or more words of three or more letters are checked, besides plan 0's five exceptions. Strictly, plan 0's wording would also flag single words that equal the English, such as German and French "Alphabet" or German "Countdown". These are correct translations. The merge script uses the same rule.
 - **Acceptance item 7 also runs the two `./ui` i18n guards** (`TestDesktopUsedI18nKeysExistInAllLanguages`, `TestDesktopAuditedI18nKeysAndPlaceholders`). They are cheap and prove that the 16 files still parse.
 - **`synth-studio.md` "Modes and controls"** said "five modes". Task 6 makes it nine and adds the four missing bullets.
-- **Demo lyrics.** The German verse is on the SC-01A. The finale is English on all three chips in harmony, so the syllable counts are fixed for the render check. The spec's example line "ich bin der Ro-bo-ter" became "ich bin ein Ro-bo-ter": "der" risks a syllabic `RX0` in the German rules, which would add a syllable.
+- **Demo lyrics.** The German verse is on the SC-01A. The finale is English on all three chips in harmony, so the syllable counts are fixed for the render check. The spec's example line "ich bin der Ro-bo-ter" became "ich bin ein Ro-bo-ter": "der" risks a syllabic `RX0` in the German rules, which would add a syllable. (amended 2026-12-16: this no longer holds for "der". The word list reads it as one syllable, `D EY1 RX`, so "ich bin der Ro-bo-ter" would keep the same count as "ich bin ein Ro-bo-ter". The text stays as it is.)
 - **Size gate.** "speech.wasm < 250 KB" is checked as below 256,000 bytes (250 KiB). Task 8 reports the exact size, so the controller can apply plan 1's own reading if it differs.
 - **Review fixes applied (2026-12-10).**
   - The Worker's IIFE-scoped ABI is set only by `handlers.init`, so `p6Realm` and `render-phrases.mjs` call `handlers.init({ type: 'init', abiUrl: '' })` after loading the files and assert the reply `ready` (precedent: SID plan 6). `postMessage` in the realm records replies.
