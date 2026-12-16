@@ -55,14 +55,17 @@ function release(rig, a, stamp, pose, floor, world) {
         const k = 7 + side * 4;
         bind(side, k, 0.4);
         bind(k, k + 1, 0.43);
-        bind(side, k + 1, 0.255, 0.828);
+        bind(side, k + 1, 0.305, 0.828);
+        bind(1 - side, k, 0.393, 0.581);
+        bind(1 - side, k + 1, 0.35, 0.99);
         bind(side + 2, k, 0.54, 0.895);
         bind(side + 2, k + 2, 0.28);
         bind(k + 2, k + 3, 0.332);
-        bind(side + 2, k + 3, 0.17, 0.607);
+        bind(side + 2, k + 3, 0.19, 0.607);
         bind(5, k + 2, 0.275, 0.69);
         bind(6, k + 3, 0.29, 1.03);
-        bind(6, side + 2, 0.25, 0.39);
+        bind(6, side + 2, 0.257, 0.373);
+        bind(side, 6, 0.626, 0.717);
         bind(5, k + 3, 0.255, 0.91);
     }
     // Repel hands and forearms from the chest, hips, thighs and pack.
@@ -78,6 +81,11 @@ function release(rig, a, stamp, pose, floor, world) {
         bind(i, 6, 0.39, Infinity);
         bind(i, i === 8 ? 11 : 7, 0.23, Infinity);
     }
+    body.joints = points.length - 1;
+    body.frames = rig.limbs.flatMap(({ thigh, upper }) => [thigh, upper].map(node => {
+        const q = node.getWorldQuaternion(new Quaternion());
+        return { q, last: q.clone() };
+    }));
     body.hinges = hinges;
     bind(7, 11, 0.226, 0.79);
     bind(8, 12, 0.24, 1.25);
@@ -132,16 +140,42 @@ const basis = new Matrix4(), right = vector(), up = vector(), forward = vector()
 const axis = vector(), goal = vector(), current = vector(), propPoint = vector();
 const inverse = new Quaternion(), desired = new Quaternion(), twist = new Quaternion(), propRotation = new Quaternion();
 
-// Preserve axial twist, including boot and cuff orientation, when fitting
-// the rigid voxel segments to the simulated joint positions.
-function aim(node, a, b, parent, weight, head = false) {
-    goal.subVectors(b, a).normalize().applyQuaternion(inverse.copy(parent).invert());
-    axis.set(0, head ? 1 : -1, 0).applyQuaternion(node.quaternion);
-    desired.setFromUnitVectors(axis, goal).multiply(node.quaternion);
-    node.quaternion.slerp(desired, weight);
+// Transport the bone's local frame along the joint trajectory. A fresh
+// shortest rotation from the authored pose can reverse by half a turn
+// when a limb passes its antipode. Track twist at the physics rate, even
+// for a late observer. A straight joint retains its previous bend plane.
+const down = new Vector3(0, -1, 0), localY = new Vector3(0, 1, 0);
+const first = vector(), middle = vector(), last = vector();
+function advanceFrames({ frames, p }) {
+    for (let i = 0; i < frames.length; i++) {
+        const side = i >> 1, arm = i & 1, k = 7 + side * 4 + arm * 2;
+        const frame = frames[i], q = frame.q;
+        frame.last.copy(q);
+        first.fromArray(p, (side + arm * 2) * 10);
+        middle.fromArray(p, k * 10);
+        last.fromArray(p, (k + 1) * 10);
+        goal.subVectors(middle, first).normalize();
+        axis.copy(down).applyQuaternion(q);
+        q.premultiply(desired.setFromUnitVectors(axis, goal)).normalize();
+        // In the upper link's frame a knee folds toward +Z, an elbow
+        // toward -Z. Rotate about the link without moving its endpoint.
+        goal.subVectors(last, middle).normalize().applyQuaternion(inverse.copy(q).invert());
+        const roll = arm ? Math.atan2(-goal.x, -goal.z) : Math.atan2(goal.x, goal.z);
+        const limit = Math.min(0.19, Math.hypot(goal.x, goal.z) * 0.6);
+        q.multiply(twist.setFromAxisAngle(localY, clamp(roll, -limit, limit)));
+    }
 }
 
-function fit({ root, body, head, limbs, prop }, weight) {
+function aim(node, child, a, b, parent, frame, alpha, weight) {
+    desired.slerpQuaternions(frame.last, frame.q, alpha).premultiply(twist);
+    goal.subVectors(b, a).normalize().applyQuaternion(inverse.copy(desired).invert());
+    if (parent) desired.premultiply(inverse.copy(parent).invert());
+    node.quaternion.slerp(desired, weight);
+    desired.setFromUnitVectors(down, goal);
+    child.quaternion.slerp(desired, weight);
+}
+
+function fit({ root, body, head, limbs, prop, fall }, weight, alpha) {
     inverse.copy(root.quaternion).invert();
     for (const p of sample) p.sub(root.position).applyQuaternion(inverse);
     hips.lerpVectors(sample[0], sample[1], 0.5);
@@ -157,20 +191,23 @@ function fit({ root, body, head, limbs, prop }, weight) {
     inverse.copy(body.quaternion).invert();
     prop.position.copy(propPoint).sub(body.position).applyQuaternion(inverse);
     prop.quaternion.copy(inverse).multiply(propRotation);
-    aim(head, sample[4], sample[6], body.quaternion, weight * 0.72, true);
+    goal.subVectors(sample[6], sample[4]).normalize().applyQuaternion(inverse);
+    axis.copy(localY).applyQuaternion(head.quaternion);
+    desired.setFromUnitVectors(axis, goal).multiply(head.quaternion);
+    head.quaternion.slerp(desired, weight * 0.72);
+    const neck = head.quaternion.angleTo(twist.identity());
+    if (neck > 1.04) head.quaternion.slerp(twist, 1 - 1.04 / neck);
     for (let s = 0; s < 2; s++) {
         const { thigh, leg, arm, upper, boot } = limbs[s], k = 7 + 4 * s;
         thigh.position.lerp(sample[s], weight);
-        twist.identity();
-        aim(thigh, sample[s], sample[k], twist, weight);
-        aim(leg, sample[k], sample[k + 1], thigh.quaternion, weight);
-        aim(upper, sample[2 + s], sample[k + 2], body.quaternion, weight);
-        twist.copy(body.quaternion).multiply(upper.quaternion);
-        aim(arm, sample[k + 2], sample[k + 3], twist, weight);
-        // Keep the sole from pitching through the ground on a sliding ankle.
-        twist.copy(thigh.quaternion).multiply(leg.quaternion).multiply(boot.quaternion);
-        current.set(0, 0, -1).applyQuaternion(twist).applyQuaternion(root.quaternion);
-        if (current.y < -0.28) boot.rotation.x += weight * 0.45 * (-0.28 - current.y);
+        twist.copy(root.quaternion).invert();
+        aim(thigh, leg, sample[k], sample[k + 1], null, fall.frames[s * 2], alpha, weight);
+        aim(upper, arm, sample[k + 2], sample[k + 3], body.quaternion, fall.frames[s * 2 + 1], alpha, weight);
+        // Keep the foot in the plane of its shin while it relaxes.
+        twist.multiplyQuaternions(thigh.quaternion, leg.quaternion).premultiply(root.quaternion);
+        current.copy(localY).applyQuaternion(twist.invert());
+        const pitch = clamp(-0.23 - current.z * clamp(1.05 - 1.65 * current.y, -0.55, 0.69), -0.88, 0.42);
+        boot.quaternion.slerp(desired.setFromAxisAngle(axis.set(1, 0, 0), pitch), weight);
     }
 }
 
@@ -239,10 +276,25 @@ function impulse(b, e, map) {
 }
 
 function wake(b, time) {
-    if (b.sleeping) b.start = time - b.tick * dt;
+    if (b.sleeping) {
+        b.lastRest = b.start + b.tick * dt;
+        b.wakeTime = time;
+        b.start = time - b.tick * dt;
+    }
     b.sleeping = false;
     b.woke = b.tick;
     b.still = 0;
+}
+
+// A hand resting against a step cannot sweep sideways through the lip.
+// Check the available room once on settling, including after a new cut.
+function armRoom(p, i, floor) {
+    for (let j = i; j <= i + 10; j += 10) {
+        const x = p[j], y = p[j + 1], z = p[j + 2];
+        for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++)
+            if (floor(x + 0.31 * u, z + 0.31 * v, y) > y - 0.05) return false;
+    }
+    return true;
 }
 
 function advanceBody(b, until, floor, map) {
@@ -250,9 +302,11 @@ function advanceBody(b, until, floor, map) {
     while (!b.sleeping && b.tick < frame) {
         if (b.pivot) pivot(b, b.start + (b.tick + 1) * dt);
         simulate(b, floor, map, 9, 0.13);
+        advanceFrames(b);
         const steps = b.tick - b.woke;
         b.still = steps >= 45 && atRest(b) ? b.still + 1 : 0;
         b.sleeping = b.still >= 9 || steps >= 240;
+        if (b.sleeping) b.room = [armRoom(b.p, 90, floor), armRoom(b.p, 130, floor)];
     }
     return b.sleeping ? 1 : clamp(1 + frame - b.tick, 0, 1);
 }
@@ -272,6 +326,7 @@ export function ragdoll(rig, a, time, ground, clear, map, pose, events) {
         const edge = b.pivot.edge = a.fall.ledge;
         if (b.sleeping && edge.drop && time >= edge.drop) wake(b, edge.drop);
     }
+    b.terrain = map?.paving ? floor : null;
     if (b.cuts !== map?.cuts.length) {
         b.cuts = map?.cuts.length;
         if (b.sleeping && contactsChanged(b, floor, map)) {
@@ -285,11 +340,12 @@ export function ragdoll(rig, a, time, ground, clear, map, pose, events) {
         if (impulse(b, e, map)) wake(b, at);
     }
     b.time = time;
-    sampleBody(b, sample, advanceBody(b, time, floor, map));
+    const alpha = advanceBody(b, time, floor, map);
+    sampleBody(b, sample, alpha);
     pose(rig, a.fall?.launch ? { ...a, height: a.fall.launch.height } : a,
         a.fall?.ledge ? start : time, ground, clear);
     const t = clamp((time - start) / (start < a.hit + 0.12 ? 0.12 : 0.22), 0, 1);
-    fit(rig, t * t * (3 - 2 * t));
+    fit(rig, t * t * (3 - 2 * t), alpha);
 }
 
 const flat = () => 0;

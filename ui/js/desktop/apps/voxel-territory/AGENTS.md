@@ -200,9 +200,14 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   point while caught, release on support loss and score landing damage once.
   `ragdoll.js` consumes launch or slide once and continues the initial pose
   with 17 weighted points plus loose equipment. The solver constrains knee
-  and elbow bends relative to the moving torso. Queue impulses by match time,
+  and elbow bends relative to the moving torso. Transport limb orientation
+  at the solver rate and distinguish twist from flexion during recovery.
+  Choose a free hand for help gestures and fade the gesture on support loss.
+  Queue impulses by match time,
   test occlusion per joint and discard the queue and body on revival or reduced
-  motion. `dynamics.js` sweeps contact radii at 60 Hz. Wake resting bodies on
+  motion. `dynamics.js` sweeps contact radii at 60 Hz. Respect street risers,
+  bound passive joint motion and keep overlap corrections from adding energy.
+  Keep loose gear outside the joint energy calculation. Wake resting bodies on
   support loss or exposed impacts. Preserve the authored fall in reduced motion.
   `tumbling.js` applies the same solver to at most 32 large fragments in the
   view after the initial impact. Keep crush damage, permanent rubble,
@@ -499,7 +504,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Run `npm run test:voxel-territory` and `node scripts/test-voxel-territory.mjs 100`.
   Check the Frostpass contact strips, single casualty event, preserved deadlines,
   audio priority and movement at a window and a tower, including support loss
-  after the solver sleeps and a late first frame.
+  after the solver sleeps and a late first frame. Check visible joint travel,
+  flexion, rest and revival on level ground and across shallow, deep and
+  tunnel-capped craters. Compare 30, 60 and 144 Hz with late observation.
   The contact suite samples both track belts, detours around angled vehicles,
   converging actors, mill clearance before and after collapse, and actual
   glove positions on ascent, descent and dismount.

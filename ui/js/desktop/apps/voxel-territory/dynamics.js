@@ -1,3 +1,4 @@
+import { streetHeight } from './erosion.js';
 import { cell } from './world.js';
 import { relax } from './physics.js';
 
@@ -25,7 +26,7 @@ export function contactsChanged(body, floorAt, world) {
     for (let i = 0; i < p.length; i += 10) {
         const x = p[i], y = p[i + 1], z = p[i + 2];
         const lower = p[i + 4];
-        contacts(world, p, i, radii[i / 10], floorAt(x, z, y));
+        contacts(world, p, i, radii[i / 10], floorAt(x, z, y), null, body.joints);
         if (Math.abs(lower - p[i + 4]) > 0.02 || x < p[i + 5] || x > p[i + 6] ||
             z < p[i + 7] || z > p[i + 8] || y > p[i + 9]) return true;
     }
@@ -91,7 +92,34 @@ function clip(p, i, r, x0, y0, z0, x1, y1, z1, old) {
     }
 }
 
-function contacts(w, p, i, r, floor, old) {
+// The street is cut in 1/8 m columns. A limb below a lip hits the
+// riser sideways. Sampling only the height under the predicted centre
+// would lift it by a whole course in a single step, then let it drop back.
+function pavingContact(w, p, i, r, old) {
+    const x = p[i], z = p[i + 2], ox = old[i], oz = old[i + 2];
+    const bottom = old[i + 1] - r;
+    let support = -Infinity;
+    for (let u = Math.floor((x - r) * 8) / 8; u < x + r; u += 0.125) {
+        for (let v = Math.floor((z - r) * 8) / 8; v < z + r; v += 0.125) {
+            const h = streetHeight(w, u + 0.0625, v + 0.0625);
+            // Points initially embedded in the street have no entry face.
+            const dx = Math.abs(ox - u - 0.0625) - 0.0625;
+            const dz = Math.abs(oz - v - 0.0625) - 0.0625;
+            if (h <= bottom + 0.005 || Math.max(dx, dz) <= 0) {
+                support = Math.max(support, h);
+            } else if (dx > dz) {
+                if (ox < u) p[i + 6] = Math.min(p[i + 6], Math.max(ox, u - r));
+                else p[i + 5] = Math.max(p[i + 5], Math.min(ox, u + 0.125 + r));
+            } else {
+                if (oz < v) p[i + 8] = Math.min(p[i + 8], Math.max(oz, v - r));
+                else p[i + 7] = Math.max(p[i + 7], Math.min(oz, v + 0.125 + r));
+            }
+        }
+    }
+    p[i + 4] = (support === -Infinity ? streetHeight(w, ox, oz) : support) + r;
+}
+
+function contacts(w, p, i, r, floor, old, joints) {
     p[i + 4] = floor + r;
     p[i + 5] = -59;
     p[i + 6] = 59;
@@ -99,6 +127,9 @@ function contacts(w, p, i, r, floor, old) {
     p[i + 8] = 39;
     p[i + 9] = 100;
     if (!w) return;
+    if (joints && w.paving && (floor < 0 || (old || p)[i + 1] < r - 0.005) &&
+        floor === streetHeight(w, p[i], p[i + 2]))
+        pavingContact(w, p, i, r, old || p);
     for (const a of w.bins[cell(p[i], p[i + 2])] || []) {
         if (a.gone || a.parent?.gone || a.kind === 'stairs' || a.kind === 'hill' ||
             (a.kind === 'gate' && w.open) || (a.kind === 'raisedGate' && !w.open)) continue;
@@ -110,8 +141,29 @@ function contacts(w, p, i, r, floor, old) {
     p[i + 9] = Math.max(p[i + 4], p[i + 9]);
 }
 
+// A tightly folded limb can have two valid hinge solutions. Keep the
+// solve near the previous one, with room for incoming motion plus a small
+// correction. These temporary bounds are not physical contact planes.
+function localSolve(p, last, v, bounds, linked) {
+    bounds.set(p);
+    for (let i = 0; i < linked; i += 10) {
+        if (!p[i + 3]) continue;
+        const step = dt * (0.95 + Math.sqrt(v[i] ** 2 + v[i + 1] ** 2 + v[i + 2] ** 2));
+        p[i + 4] = Math.min(last[i + 1] + step, Math.max(p[i + 4], last[i + 1] - step));
+        p[i + 5] = Math.min(last[i] + step, Math.max(p[i + 5], last[i] - step));
+        p[i + 6] = Math.max(last[i] - step, Math.min(p[i + 6], last[i] + step));
+        p[i + 7] = Math.min(last[i + 2] + step, Math.max(p[i + 7], last[i + 2] - step));
+        p[i + 8] = Math.max(last[i + 2] - step, Math.min(p[i + 8], last[i + 2] + step));
+        p[i + 9] = Math.max(last[i + 1] - step, Math.min(p[i + 9], last[i + 1] + step));
+    }
+}
+
 export function simulate(body, floorAt, world, iterations, restitution, backend) {
     const { p, last, velocity: v, radii, bonds } = body;
+    // Only the linked joints share momentum. Loose items and debris
+    // must not feed energy back into the skeleton on contact.
+    const linked = (body.joints || 0) * 10;
+    let available = 0, incoming = 0, outgoing = 0;
     last.set(p);
     for (let i = 0; i < p.length; i += 10) {
         // Zero inverse mass marks a fixed joint in either solver.
@@ -121,13 +173,20 @@ export function simulate(body, floorAt, world, iterations, restitution, backend)
             p[i + 7] = p[i + 8] = p[i + 2];
             continue;
         }
+        if (i < linked) available += (v[i] ** 2 + v[i + 1] ** 2 + v[i + 2] ** 2) / p[i + 3];
         v[i + 1] -= 18 * dt;
+        if (i < linked) incoming += (v[i] ** 2 + v[i + 1] ** 2 + v[i + 2] ** 2) / p[i + 3];
         for (let a = i; a < i + 3; a++) p[a] += v[a] * dt;
         const floor = floorAt(p[i], p[i + 2], last[i + 1]);
-        contacts(world, p, i, radii[i / 10], floor, last);
+        contacts(world, p, i, radii[i / 10], floor, last, body.joints);
     }
+    // A prescribed pivot moves the sockets independently of their
+    // velocities. Allow the rest of the body to follow the support.
+    const passive = linked && !body.pivot;
+    if (passive) localSolve(p, last, v, body.bounds ??= p.slice(), linked);
     relax(p, bonds, iterations, backend, body.hinges);
     for (let i = 0; i < p.length; i += 10) {
+        if (passive && i < linked) for (let j = i + 4; j < i + 10; j++) p[j] = body.bounds[j];
         if (p[i + 3] === 0) continue;
         const grounded = p[i + 1] <= p[i + 4] + 0.00001;
         // Coulomb friction removes momentum in proportion to the support
@@ -148,6 +207,18 @@ export function simulate(body, floorAt, world, iterations, restitution, backend)
             const scale = 25 / Math.sqrt(speed2);
             for (let a = i; a < i + 3; a++) v[a] *= scale;
         }
+        if (i < linked) {
+            available += 36 * (last[i + 1] - p[i + 1]) / p[i + 3];
+            outgoing += Math.min(speed2, 625) / p[i + 3];
+        }
+    }
+    // Positional corrections resolve overlaps but must never launch a
+    // resting body. Allow work by gravity and impulses already in v.
+    available = Math.min(available, incoming);
+    if (outgoing > 0 && outgoing > available) {
+        const scale = Math.sqrt(Math.max(0, available) / outgoing);
+        for (let i = 0; i < linked; i += 10)
+            for (let a = i; a < i + 3; a++) v[a] *= scale;
     }
     body.tick++;
 }

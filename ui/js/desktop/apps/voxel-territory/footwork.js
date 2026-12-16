@@ -117,7 +117,19 @@ function place(m, limb, floor, busy, c, s) {
     // for the opposite shin rather than crossing legs at the midline.
     f.rx = sign * Math.max(0.092, sign * (-s * dx + c * dz));
     f.rz = -c * dx - s * dz;
-    const ground = floor ? floor(f.x, f.z, m.y) : m.y;
+    let ground = floor ? floor(f.x, f.z, m.y) : m.y;
+    // A recovering actor can stand just inside a crater, with the
+    // preferred heel position inside a taller riser. Keep that foot on
+    // the near tread instead of treating the solid lip as a drop.
+    if (!walking && m.air < 0.1 && m.y < 0 && ground > m.y + 0.34) {
+        for (const step of [0.14, -0.14, 0.24, -0.24]) {
+            const h = floor(m.x - s * f.rx - c * step, m.z + c * f.rx - s * step, m.y);
+            if (Math.abs(h - m.y) > 0.26) continue;
+            f.rz = step;
+            ground = h;
+            break;
+        }
+    }
     // A boot crossing the edge of a ramp can sample two unrelated levels
     // on adjacent frames. Follow the tread, but release support over a drop.
     const delta = ground - m.y;

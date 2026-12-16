@@ -88,7 +88,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   limits, the moving aircraft and drops, pressure travel, glass and crater depth.
   `test-voxel-territory-physics.mjs` verifies JavaScript parity, load transfer,
   upper-storey failure and replay, impact timing, continuous contacts,
-  signed bends and articulated falls with secondary impulses and edge release. It runs
+  signed bends and articulated falls with secondary impulses and edge release.
+  It runs `test-voxel-territory-joints.mjs` for rendered limb motion, crater
+  contacts, recovery and replay across frame rates, and
   `test-voxel-territory-voxels.mjs` for material failure, thin props, shelter,
   pressure, recovery and casualty slides. Use `--bench-physics` for paired
   CPU timings outside the pass/fail checks.

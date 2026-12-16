@@ -112,8 +112,9 @@ function foldLeg(body, limb, m) {
     const sway = sign * ((lead ? 0.25 : 0.11) + 0.012 * m.variation);
     thigh.position.set(body.position.x + sign * 0.108, body.position.y - 0.015, body.position.z);
     thigh.rotation.set(mix(thigh.rotation.x, hip, blend), (back ? -1 : 1) * sway * drop, sway * (buckle - drop), 'YXZ');
-    leg.rotation.x = mix(leg.rotation.x, knee, blend);
-    boot.rotation.set(-thigh.rotation.x - leg.rotation.x + (back ? 1.36 : -0.46) * release, sway * release, 0);
+    leg.rotation.x = Math.max(-2.51, mix(leg.rotation.x, knee, blend));
+    const foot = -thigh.rotation.x - leg.rotation.x + (back ? 1.36 : -0.46) * release;
+    boot.rotation.set(clamp(foot, -0.84, 0.59), sway * release, 0);
 }
 
 function releaseProp({ body, prop }, { t, prone, side, back }) {
@@ -140,14 +141,19 @@ export function poseFall(rig, a, motion, ground, clear) {
     root.position.y = motion.y;
     if (prone) {
         // Keep a prone character on the floor, rotating about the hips.
-        root.rotation.x = 0;
+        // A prone figure already spans several steps before release.
+        // Set the initial incline from the shoulders and feet together.
+        const support = ground && !a.fall?.launch
+            ? ground(a.x + 1.42 * Math.cos(a.yaw), a.z + 1.42 * Math.sin(a.yaw), motion.floor) : motion.floor;
+        const grade = support - motion.floor;
+        root.rotation.x = Math.abs(grade) <= 1 ? Math.atan2(grade, 1.42) : 0;
         body.position.set(side * flinch * 0.045, 0.24 - 0.028 * buckle, -0.9);
         body.rotation.set(-Math.PI / 2 + 0.08 * flinch, side * 0.16 * buckle, side * 0.18 * flinch, 'YXZ');
         for (const { thigh, leg, boot, sign } of limbs) {
             thigh.position.set(body.position.x + sign * 0.108, 0.21, -0.89);
             thigh.rotation.set(-1.51 + 0.2 * flinch, sign * 0.25 * buckle, 0, 'YXZ');
             leg.rotation.x = -0.12 - 0.64 * flinch;
-            boot.rotation.x = 1.15;
+            boot.rotation.x = -0.82;
         }
     } else {
         const dir = back ? 1 : -1;

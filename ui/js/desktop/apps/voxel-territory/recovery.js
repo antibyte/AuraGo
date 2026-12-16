@@ -1,9 +1,10 @@
-import { Euler, Quaternion, Vector3 } from 'three';
+import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { clamp, wrap } from './maps.js';
 import { dt } from './dynamics.js';
 import { ease } from './motion.js';
 import { orientBoot, plantLeg } from './footwork.js';
 
+const plane = new Matrix4(), normal = new Vector3(), lateral = new Vector3(), neutral = new Quaternion();
 const mix = (x, y, t) => x + (y - x) * t;
 const pulse = (t, a, b, c, d) => ease(t, a, b) * (1 - ease(t, c, d));
 const up = new Vector3(0, 1, 0), down = new Vector3(0, -1, 0);
@@ -30,46 +31,56 @@ function reach(body, limb, goal, weight, tilt = body.quaternion) {
     const { upper, arm, sign } = limb;
     shoulder.copy(upper.position).applyQuaternion(tilt).add(body.position);
     along.subVectors(goal, shoulder);
-    const d = clamp(along.length(), 0.145, 0.596);
+    const d = clamp(along.length(), 0.19, 0.596);
     along.normalize();
     pole.set(sign * 0.94, -0.37, 0.68);
     pole.addScaledVector(along, -pole.dot(along)).normalize();
     const l = (0.28 ** 2 - 0.32 ** 2 + d * d) / (2 * d);
     pole.multiplyScalar(Math.sqrt(Math.max(0, 0.28 ** 2 - l * l))).addScaledVector(along, l);
-    inverse.copy(tilt).invert();
-    rotation.setFromUnitVectors(down, axis.copy(pole).normalize().applyQuaternion(inverse));
+    // Set the upper arm's roll from the bend plane. This keeps the
+    // forearm folding about the elbow even for a hand above the shoulder.
+    lateral.crossVectors(pole, along);
+    if (lateral.lengthSq() < 1e-10) return;
+    lateral.normalize();
+    axis.copy(pole).normalize().negate();
+    normal.crossVectors(lateral, axis);
+    rotation.setFromRotationMatrix(plane.makeBasis(lateral, axis, normal)).premultiply(inverse.copy(tilt).invert());
     upper.quaternion.slerp(rotation, weight);
-    inverse.premultiply(rotation.invert());
-    rotation.setFromUnitVectors(down, along.multiplyScalar(d).sub(pole).normalize().applyQuaternion(inverse));
-    arm.quaternion.slerp(rotation, weight);
+    const bend = Math.acos(clamp((d * d - 0.28 ** 2 - 0.32 ** 2) / (2 * 0.28 * 0.32), -1, 1));
+    arm.quaternion.slerp(rotation.setFromAxisAngle(axis.set(1, 0, 0), bend), weight);
 }
 
 const vertical = new Vector3(), spine = new Vector3(), side = new Vector3();
 const forward = new Vector3(), lift = new Quaternion();
 export function woundedMotion(rig, a, time) {
     const { fall, root, body, head, limbs } = rig;
-    if (a.hp || !(a.down > time) || !fall?.sleeping) return;
+    if (a.hp || !(a.down > time) || !fall) return;
+    // Keep an unfinished help gesture continuous on a secondary impact
+    // or a support cut. Fade the overlay without feeding it into physics.
+    const blend = fall.sleeping ? 1 : fall.wakeTime === undefined ? 0 : 1 - ease(time - fall.wakeTime, 0, 0.19);
+    if (!blend) return;
     // Use the physical rest tick, including after a second impact. No render
     // history, random calls or audio callbacks are needed to reproduce a pose.
-    const age = time - (fall.start + fall.tick * dt);
+    const age = time - (fall.sleeping ? fall.start + fall.tick * dt : fall.lastRest);
     if (age <= 0) return;
     const seed = variant(a);
     const period = 5.2 + 0.36 * seed;
     const cycle = Math.floor(age / period);
     const style = (seed + cycle) & 3;
     const t = (age - cycle * period - 0.38 - 0.25 * seed) / (1 + style * 0.09);
-    const fade = ease(age, 0, 0.64) * ease(a.down - time, 0, 0.6);
+    const fade = blend * ease(age, 0, 0.64) * ease(a.down - time, 0, 0.6);
     const breath = (0.53 - 0.47 * Math.cos(3.2 * age + 0.3 * Math.sin(age))) * fade;
     const brace = pulse(t, 0.04, 0.79, 1.33, 2.45) * fade;
     const look = pulse(t, 0, 0.52, 1.48, 2.36) * fade;
     const wave = pulse(t, 0.37, 1.04, 1.32, 2.11) * fade;
     vertical.copy(up).applyQuaternion(inverse.copy(root.quaternion).invert());
     spine.copy(up).applyQuaternion(body.quaternion);
-    if (spine.dot(vertical) > 0.82) return;
+    if (Math.abs(spine.dot(vertical)) > 0.82) return;
     side.set(1, 0, 0).applyQuaternion(body.quaternion);
     const bank = side.dot(vertical);
     // Favour the free arm when resting on a shoulder.
-    const hand = Math.abs(bank) > 0.36 ? Math.sign(bank) : style & 1 ? 1 : -1;
+    const hand = Math.abs(bank) > 0.36 ? Math.sign(bank) :
+        fall.room[0] !== fall.room[1] ? (fall.room[1] ? 1 : -1) : style & 1 ? 1 : -1;
     const angle = style === 2 ? 0.155 : 0.245;
     const hinge = spine.cross(vertical).normalize();
     if (brace > 0) {
@@ -80,12 +91,12 @@ export function woundedMotion(rig, a, time) {
         wrist.set(0, -0.32, 0).applyQuaternion(support.arm.quaternion).add(support.arm.position)
             .applyQuaternion(support.upper.quaternion).add(support.upper.position)
             .applyQuaternion(body.quaternion).add(body.position);
-        reach(body, support, wrist, brace, raised);
-        if (wave > 0) {
+        if (fall.room[hand > 0 ? 0 : 1]) reach(body, support, wrist, brace, raised);
+        if (wave > 0 && fall.room[hand > 0 ? 1 : 0]) {
             const second = style === 1 ? pulse(t, 1, 1.24, 1.28, 1.57) : 0;
             forward.crossVectors(side, vertical).normalize();
             wrist.copy(free.upper.position).applyQuaternion(raised).add(body.position)
-                .addScaledVector(vertical, style === 2 ? 0.19 : style === 3 ? 0.32 : 0.39)
+                .addScaledVector(vertical, style === 2 ? 0.245 : style === 3 ? 0.32 : 0.39)
                 .addScaledVector(side, hand * (style === 3 ? 0.27 : 0.105))
                 .addScaledVector(forward, style === 2 ? -0.35 : -0.21);
             reach(body, free, wrist, wave * (1 - 0.14 * second), raised);
@@ -97,6 +108,8 @@ export function woundedMotion(rig, a, time) {
     hinge.applyQuaternion(inverse.copy(body.quaternion).invert());
     head.quaternion.premultiply(rotation.setFromAxisAngle(hinge, 0.24 * look + 0.011 * breath));
     head.rotateY(-hand * look * (style === 3 ? 0.39 : 0.18));
+    const angleToRest = head.quaternion.angleTo(neutral);
+    if (angleToRest > 1.16) head.quaternion.slerp(neutral, 1 - 1.16 / angleToRest);
     attachItem(rig);
 }
 
@@ -145,6 +158,21 @@ function aboveFloor(node, parent, length, minRise, track, delta) {
     node.quaternion.premultiply(rotation.setFromUnitVectors(along, axis));
 }
 
+// Interpolating two valid world orientations independently can still
+// close the joint too far. Limit flexion without counting axial roll.
+function limitBend(q, max, last, delta) {
+    // Approach the edge of the cone from the previous bend. Otherwise
+    // a fully folded solution could jump across the pole in one frame.
+    q.copy(last.rotateTowards(q, delta * 16));
+    axis.copy(down).applyQuaternion(q);
+    const bend = Math.acos(clamp(-axis.y, -1, 1));
+    if (bend <= max) return;
+    axis.cross(down);
+    if (axis.lengthSq() < 1e-10) axis.set(1, 0, 0);
+    q.premultiply(rotation.setFromAxisAngle(axis.normalize(), bend - max)).normalize();
+    last.copy(q);
+}
+
 function foldedLeg(limb, saved, profile, back, t, weight, ground, delta) {
     const { sign, thigh, leg, boot, foot } = limb;
     const lead = sign === profile.lead;
@@ -168,6 +196,14 @@ function foldedLeg(limb, saved, profile, back, t, weight, ground, delta) {
     ankle.rx = goal.x + sign * arc * (back ? 0.11 : 0.21);
     ankle.ry = goal.y + arc * 0.055;
     ankle.rz = goal.z;
+    if (saved.tread && weight > 0) {
+        // The turning heel can pass several cut columns during one
+        // stride. Step onto each tread without snapping the whole chain.
+        const target = Math.max(0, saved.tread(ankle.rx, ankle.rz) - ground);
+        saved.step = clamp(target, saved.step - 2.4 * delta, saved.step + 3.2 * delta);
+        ground += saved.step * weight;
+        ankle.ry = Math.max(ankle.ry, ground + 0.099);
+    }
     thigh.position.lerp(hip, weight);
     plantLeg(limb, ankle, 0.13 + 0.25 * weight + arc, (1 - fold) * 0.91);
     twist.multiplyQuaternions(thigh.quaternion, leg.quaternion);
@@ -177,15 +213,27 @@ function foldedLeg(limb, saved, profile, back, t, weight, ground, delta) {
     saved.fold = fold;
     sole.copy(saved.sole).slerp(ankle.sole, fold);
     const margin = weight * ease(t, 0, 0.19);
-    aboveFloor(thigh, null, 0.4, ground + 0.112 * margin - thigh.position.y);
+    aboveFloor(thigh, null, 0.4, ground + 0.112 * margin - thigh.position.y,
+        saved.kneeTrack, delta * (1 + 4 * ease(t, 0.44, 0.8)));
+    const follow = delta * (10.4 + 9.6 * ease(t, 0.46, 0.94));
+    saved.femur.rotateTowards(thigh.quaternion, follow);
+    thigh.quaternion.copy(saved.femur);
     const kneeY = thigh.position.y + 0.4 * axis.copy(down).applyQuaternion(thigh.quaternion).y;
     const localUp = axis.copy(up).applyQuaternion(inverse.copy(sole).invert());
     const clearance = 0.08 * Math.abs(localUp.x) + Math.max(0.099 * localUp.y, -0.021 * localUp.y)
         + Math.max(0.20 * localUp.z, -0.10 * localUp.z);
     // Release the turn limit as the regular stride takes over.
-    const stride = delta * (1 + 8 * ease(t, 0.46, 0.8));
+    const stride = delta * (1 + 2 * ease(t, 0.5, 0.9));
     aboveFloor(leg, thigh.quaternion, 0.38, ground + clearance * margin - kneeY, saved, stride);
+    twist.multiplyQuaternions(thigh.quaternion, leg.quaternion);
+    saved.shin.rotateTowards(twist, follow);
+    leg.quaternion.copy(thigh.quaternion).invert().multiply(saved.shin);
+    limitBend(leg.quaternion, 2.53, saved.knee, stride);
     orientBoot(limb, sole);
+    const turn = boot.quaternion.angleTo(neutral);
+    if (turn > 0.93) boot.quaternion.slerp(neutral, weight * (1 - 0.93 / turn));
+    saved.heel.rotateTowards(boot.quaternion, delta * (9 + 45 * (1 - weight)));
+    boot.quaternion.copy(saved.heel);
     boot.position.lerp(saved.boot, 1 - fold);
 }
 
@@ -199,13 +247,19 @@ function captureLimb({ thigh, leg, boot, upper, arm }, base, start) {
     const forearm = humerus.clone().multiply(arm.quaternion);
     const ankle = new Vector3(0, -0.38, 0).applyQuaternion(shin)
         .add(axis.copy(leg.position).applyQuaternion(femur)).add(hip);
+    const elbow = arm.position.clone().applyQuaternion(humerus)
+        .add(axis.copy(upper.position).applyQuaternion(start.tilt)).add(start.body);
     const palm = new Vector3(0, -0.32, 0).applyQuaternion(forearm)
         .add(axis.copy(arm.position).applyQuaternion(humerus))
         .add(axis.copy(upper.position).applyQuaternion(start.tilt)).add(start.body);
     return {
-        hip, ankle, thigh: femur, leg: shin, fold: 0,
+        hip, ankle, thigh: femur, leg: shin, fold: 0, step: 0, tread: start.tread,
         boot: boot.position.clone(), sole: shin.clone().multiply(boot.quaternion),
         palm, shoulder: upper.position.clone(), upper: humerus, arm: forearm, plant: 0,
+        low: Math.min(-0.25, ankle.y - 0.06, hip.y, elbow.y, palm.y),
+        shoulderTrack: {}, kneeTrack: {}, swing: humerus.clone(), brace: 0,
+        femur: femur.clone(), shin: shin.clone(), heel: boot.quaternion.clone(),
+        knee: leg.quaternion.clone(), elbow: arm.quaternion.clone(),
     };
 }
 
@@ -231,6 +285,12 @@ function braceArm(body, limb, saved, start, t, delta, ground, settle) {
     }
     wrist.lerp(saved.palm, 1 - plant);
     wrist.y += Math.sin(Math.PI * plant) * (back && support ? 0.025 : 0.09);
+    if (start.tread && release < 1) {
+        const target = Math.max(0, start.tread(wrist.x, wrist.z) - ground);
+        saved.brace = clamp(target, saved.brace - 2.4 * delta, saved.brace + 3.2 * delta);
+        ground += saved.brace * (1 - release);
+        wrist.y = Math.max(wrist.y, ground + 0.08);
+    }
     reach(body, limb, wrist, 1 - release);
     rotation.multiplyQuaternions(body.quaternion, upper.quaternion);
     twist.multiplyQuaternions(rotation, arm.quaternion);
@@ -240,8 +300,12 @@ function braceArm(body, limb, saved, start, t, delta, ground, settle) {
     arm.quaternion.copy(rotation).invert().multiply(twist);
     saved.plant = plant;
     const margin = ease(t, 0, 0.1);
-    aboveFloor(upper, body.quaternion, 0.28, ground + 0.083 * margin - shoulder.y);
+    aboveFloor(upper, body.quaternion, 0.28, ground + 0.083 * margin - shoulder.y,
+        saved.shoulderTrack, delta * (0.7 + 4 * release));
     twist.multiplyQuaternions(body.quaternion, upper.quaternion);
+    saved.swing.rotateTowards(twist, delta * (12 + 48 * release));
+    upper.quaternion.copy(body.quaternion).invert().multiply(saved.swing);
+    twist.copy(saved.swing);
     const elbowY = shoulder.y + 0.28 * axis.copy(down).applyQuaternion(twist).y;
     aboveFloor(arm, twist, 0.32, ground + 0.075 * margin - elbowY);
     // At a nearly vertical forearm the horizontal correction can
@@ -250,6 +314,7 @@ function braceArm(body, limb, saved, start, t, delta, ground, settle) {
     saved.arm.rotateTowards(rotation, delta * (12 + 60 * release));
     arm.quaternion.copy(twist).invert().multiply(saved.arm);
     aboveFloor(arm, twist, 0.32, ground + 0.055 * margin - elbowY);
+    limitBend(arm.quaternion, 2.58, saved.elbow, delta * (1 + 4 * release));
 }
 
 export function startRise(rig, actor, time, launch) {
@@ -259,11 +324,18 @@ export function startRise(rig, actor, time, launch) {
     const world = twist.multiplyQuaternions(root.quaternion, body.quaternion);
     const back = axis.set(0, 0, -1).applyQuaternion(world).y > 0;
     spine.copy(up).applyQuaternion(world);
-    if (spine.y > 0.8 || Math.abs(root.position.y - actor.y) > 0.65) return null;
+    if ((spine.y > 0.8 && body.position.y > 0.62) || Math.abs(root.position.y - actor.y) > 0.65) return null;
     const yaw = Math.atan2(spine.x, spine.z) + (back ? 0 : Math.PI);
     const base = new Quaternion().setFromAxisAngle(up, -yaw).multiply(root.quaternion);
+    const terrain = rig.fall?.terrain;
     const start = {
         root: root.position.clone(),
+        // Recovery rotates from the fallen heading back to the new stance.
+        // Query each moving contact in the same frame as the rendered body.
+        tread: terrain && ((x, z) => {
+            position.set(x, 0, z).applyQuaternion(root.quaternion).add(root.position);
+            return clamp(terrain(position.x, position.z, position.y) - position.y, -0.6, 0.5);
+        }),
         body: body.position.clone().applyQuaternion(base),
         tilt: body.quaternion.clone().premultiply(base),
         head: head.quaternion.clone(),
@@ -306,7 +378,7 @@ export function startRise(rig, actor, time, launch) {
         root.position.lerp(start.root, anchor);
         const b = body.position;
         const y = mix(start.body.y, squat ? 0.393 : 0.468, ease(t, back ? 0.135 : 0.09, gather + 0.1))
-            - (back ? 0.057 : 0) * pulse(t, 0.02, 0.2, 0.28, 0.43)
+            - (back && !heave ? 0.057 : 0) * pulse(t, 0.02, 0.2, 0.28, 0.43)
             - 0.046 * settle + 0.023 * pulse(t, 0.75, 0.89, 0.9, 1);
         const depth = mix(start.body.z, squat ? 0.105 : 0.026, brace) + (back ? 0.075 : -0.07) * rock;
         b.set(
@@ -340,7 +412,7 @@ export function startRise(rig, actor, time, launch) {
             const limb = limbs[i], saved = start.limbs[i];
             const support = clamp(limb.foot.ground - a.y, -0.23, 0.23);
             // The new stance can straddle a higher tread than the fallen limb.
-            const ground = mix(-0.25, support, ease(t, 0, 0.105));
+            const ground = mix(saved.low, support, ease(t, 0, 0.105 + Math.min(0.165, -0.25 - saved.low)));
             braceArm(body, limb, saved, start, t, age - previous, ground, settle);
             foldedLeg(limb, saved, profile, back, t, 1 - returnToGait, ground, age - previous);
         }
