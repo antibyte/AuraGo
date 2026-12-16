@@ -20,6 +20,18 @@
   // The printed part numbers of the three chips: proper names, never translated.
   const PARTS = { ti99: 'CD2501E', sc01: 'SC-01A', al2: 'SP0256A-AL2' };
 
+  // The text presets of the Speech tab (the panel re-exports them). The label key is 'rs_preset_' + id with '-' replaced by '_'.
+  const PRESETS = [
+    { id: 'greeting', lang: 'en', text: 'Hello! I am a retro speech chip. Nice to meet you.' },
+    { id: 'countdown', lang: 'en', text: 'Ten, nine, eight, seven, six, five, four, three, two, one. Lift off!' },
+    { id: 'alphabet', lang: 'en', text: 'A B C D E F G H I J K L M N O P Q R S T U V W X Y Z' },
+    { id: 'weather', lang: 'en', text: 'Good evening. Here is the weather report. Tomorrow will be sunny and warm, with a high of 24 degrees. At night, light rain from the west.' },
+    { id: 'computer-de', lang: 'de', text: 'Ich bin ein Computer. Ich rechne schnell und spreche langsam. Mein Speicher hat 64 Kilobyte.' },
+    { id: 'robot-de', lang: 'de', text: 'Hallo Mensch! Ich bin ein Roboter. Meine Stimme ist aus Strom gemacht. Ich singe für dich.' },
+    { id: 'numbers', lang: 'en', text: '1, 2, 3, 4, 5. 12 and 42. 100. 1984 and 2026.' },
+    { id: 'goodbye', lang: 'en', text: 'That is all for today. Thank you for listening. Goodbye, and see you soon!' }
+  ];
+
   function num(value, min, max, fallback) {
     return typeof value === 'number' && Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
   }
@@ -67,5 +79,5 @@
       + '<output class="ss-rs-knob-value" data-rs-knob-value="' + k.key + '">' + esc(format(k.key, v[k.key])) + '</output></label>').join('');
   }
 
-  return { CHIPS, DEFAULTS, KNOBS, PARTS, normalizeVoice, format, chipCards, knobsMarkup };
+  return { CHIPS, DEFAULTS, KNOBS, PARTS, PRESETS, normalizeVoice, format, chipCards, knobsMarkup };
 });

@@ -4083,8 +4083,38 @@ function p6Keys() {
   p6assert.equal(de['synthStudio.rs_clip_open'], 'Im Speech-Tab öffnen');
 }
 
+// The eight text presets: ids in order, each with a language and a text that parses without a unit error into at
+// least four syllables; the German ones go through the German rules. The list lives in the voice part (E1); the
+// panel re-exports it, in Node (require) and in the page (the bundle runs the voice part first).
+async function p6Presets(d) {
+  const ids = ['greeting', 'countdown', 'alphabet', 'weather', 'computer-de', 'robot-de', 'numbers', 'goodbye'];
+  const V = d.umd('ui/js/desktop/apps/synth-studio-speech-voice.js');
+  const P = d.umd('ui/js/desktop/apps/synth-studio-speech.js');
+  p6assert.deepEqual(V.PRESETS.map((p) => p.id), ids, 'preset ids and order');
+  p6assert.deepEqual(P.PRESETS, V.PRESETS, 'the panel re-exports the voice part list (Node)');
+  const sb = { console };
+  sb.window = sb;
+  d.vm.createContext(sb);
+  for (const rel of ['ui/js/desktop/apps/synth-studio-speech-voice.js', 'ui/js/desktop/apps/synth-studio-speech.js']) {
+    d.vm.runInContext(d.read(rel), sb, { filename: rel });
+  }
+  p6assert.equal(sb.SynthStudioSpeech.PRESETS, sb.SynthStudioSpeechVoice.PRESETS, 'the panel re-exports the voice part list (page)');
+  const Text = p3Global('SynthStudioSpeechText', 'ui/js/desktop/apps/synth-studio-speech-text.js');
+  const dict = await p2Dict(), german = p2De();
+  for (const p of V.PRESETS) {
+    p6assert.ok(p.lang === 'en' || p.lang === 'de', p.id + ' has a language');
+    p6assert.ok(typeof p.text === 'string' && p.text.trim() !== '' && p.text.length <= 2000, p.id + ' has a text');
+    const parsed = Text.parse(p.text, p.lang, { dict, german });
+    p6assert.deepEqual(parsed.units.filter((u) => u.error).map((u) => u.text), [], p.id + ' parses without errors');
+    p6assert.ok(parsed.syllables.length >= 4, p.id + ' gives syllables (' + parsed.syllables.length + ')');
+    if (p.lang === 'de') p6assert.ok(parsed.units.some((u) => u.source === 'de'), p.id + ' uses the German rules');
+  }
+}
+
 async function p6Acceptance() {
+  const d = await p5Deps();
   p6Keys();
+  await p6Presets(d);
 }
 
 async function main() {

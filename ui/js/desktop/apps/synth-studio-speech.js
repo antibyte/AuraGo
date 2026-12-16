@@ -14,10 +14,8 @@
   const COMMIT_MS = 500;
   const PARSE_MS = 150;
   const TAP_MS = 300;
-  // Plan 6 adds the other presets. The label key is 'rs_preset_' + id with '-' replaced by '_'.
-  const PRESETS = [
-    { id: 'greeting', lang: 'en', text: 'Hello! I am a retro speech chip. Nice to meet you.' }
-  ];
+  // The preset list lives in synth-studio-speech-voice.js (the bundle part before this one); Node loads it with require.
+  const PRESETS = (root.SynthStudioSpeechVoice || require('./synth-studio-speech-voice.js')).PRESETS;
   const FALLBACK_VOICE = { chip: 'al2', speed: 1, glide: 0.03, vibratoDepth: 0.15, vibratoRate: 5.5, clock: 0 };
 
   // The model's text rules (plan 0 4i): no code point 0x00-0x09, 0x0B-0x1F or 0x7F, at most 2000 UTF-16 units.
