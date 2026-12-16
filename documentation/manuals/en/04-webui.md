@@ -306,6 +306,10 @@ Noisemaker has AI helpers. **Suggest a song** fills in idea, style, title and ly
 
 Deep dives for the newer apps: [FindIt](../../findit.md), [Kaggle](../../kaggle.md), [Local Wikipedia](../../local-wikipedia.md), [Synth Studio](../../synth-studio.md), [AuraGolf](../../minigolf.md), [Retro Games](../../retro-games.md), [TubeWatch](../../tubewatch.md), [Runenpfad](../../runenpfad.md), [AuraPinball](../../pinball.md), [Chibi Sensei](../../chibi-sensei.md), [Beyond](../../beyond.md), [WasBas](../../wasbas.md), [SystemGuard](../../systemguard.md), [TurboFlash](../../turboflash.md), [Disk Management](../../desktop-disk-management.md), [Forma Studio](../../forma-studio.md), [SVG Magic](../../svg-generator.md), [Newspaper](../../newspaper.md), [Detective](../../detective.md), [Personal Radio](../../personal-radio.md), [RTL-SDR](../../rtl-sdr.md) and [Bluetooth](../../bluetooth.md); the setup switches for FindIt, Kaggle and the local Wikipedia are in [chapter 7](07-configuration.md).
 
+#### Homepage Studio: page builder
+
+Open **Page builder** in the Homepage Studio toolbar to edit a site visually, without an agent. Free sections place their elements anywhere on the canvas, with snapping guides and distance labels. The **Blocks** panel holds the elements and a library of 23 ready-made sections. Phone and tablet layouts are automatic until you change them on that device. Unsaved work is kept as a local draft in the browser and offered again after a reload. The complete guide, with the keyboard shortcuts, is in [Managed websites](../../homepage-ledger.md#build-a-website-without-the-agent).
+
 #### Homepage Studio: marking changes in the preview
 
 Select **Annotate page** (pen icon) in the preview toolbar. The button is disabled when no preview is available. AuraGo captures the page at the width of the selected device (1280, 768 or 390 px) and shows it as a still image. Click an element or drag over an area, type what should change and press Enter. An empty comment cancels the mark. Each mark gets a number and appears as a chip above the chat input. You can add up to 20 marks.

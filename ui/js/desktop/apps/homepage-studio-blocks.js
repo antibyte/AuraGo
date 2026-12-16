@@ -6,12 +6,23 @@
     const groups = {
         layout: ['nav', 'hero', 'split', 'columns', 'thirds', 'banner', 'footer'],
         text: ['heading', 'text', 'quote', 'list', 'steps', 'button', 'divider', 'space'],
-        media: ['image', 'gallery', 'feature', 'price', 'stat', 'faq', 'contact']
+        media: ['image', 'gallery', 'feature', 'price', 'stat', 'faq', 'contact'],
+        shapes: ['free', 'shape', 'icon']
     };
     const types = Object.values(groups).flat();
+    const sectionTypes = ['nav', 'hero', 'split', 'columns', 'thirds', 'footer', 'space', 'free'];
+    const itemTypes = ['heading', 'text', 'quote', 'list', 'steps', 'button', 'divider', 'image', 'gallery',
+        'feature', 'price', 'stat', 'faq', 'contact', 'banner', 'shape', 'icon'];
+    const itemOnly = ['shape', 'icon'];
+    const shapeKinds = ['rect', 'ellipse', 'triangle', 'diamond', 'star', 'arrow', 'line', 'blob', 'wave'];
+    // Fonts are only ever appended: saved pages store the index.
     const fonts = ['system-ui, sans-serif', 'Georgia, serif', 'Verdana, sans-serif', 'monospace',
         'Arial, Helvetica, sans-serif', 'Palatino, Palatino Linotype, serif', 'Trebuchet MS, sans-serif',
-        'Impact, Arial Narrow, sans-serif'];
+        'Impact, Arial Narrow, sans-serif', 'ui-serif, Georgia, Cambria, Times New Roman, serif',
+        'ui-rounded, Nunito, Segoe UI, Arial Rounded MT Bold, sans-serif', 'Optima, Candara, Segoe UI, sans-serif',
+        'Garamond, Baskerville, Times New Roman, serif', 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+        'Futura, Century Gothic, Avenir Next, sans-serif', 'Rockwell, Roboto Slab, Georgia, serif',
+        'Didot, Bodoni MT, Playfair Display, Georgia, serif'];
     const palettes = [
         ['#faf8f2', '#1d352f', '#b74528'],
         ['#f3f5ff', '#162350', '#3e50c4'],
@@ -26,8 +37,32 @@
     const validLink = href => !href || filename.test(href) || /^#[a-zA-Z][\w-]*$/.test(href) ||
         /^(?:https?:\/\/[^\s\\]+|mailto:[^\s<>]+@[^\s<>]+|tel:\+?[0-9(). -]+)$/.test(href);
     const safeAnchor = value => !value || /^[a-zA-Z][\w-]*$/.test(value);
-    const columns = type => type === 'columns' ? 2 : type === 'thirds' ? 3 : 0;
+    const columns = type => type === 'columns' ? 2 : type === 'thirds' ? 3 : type === 'free' ? 1 : 0;
     const keyOf = (path, index) => path ? path + '.' + index : String(index);
+
+    // The free layout modules are read at call time: the plain renderer needs them only for free sections,
+    // the new block types and the new design keys.
+    const need = name => window['HomepageStudio' + name] || (() => { throw new Error('invalid'); })();
+    const token = /^@(?:paper|ink|accent)$/;
+    const colorValue = c => typeof c === 'string' && (color.test(c) || token.test(c));
+    const cssColor = c => token.test(c) ? 'var(--' + c.slice(1) + ')' : color.test(c) ? c : 'currentColor';
+    const resolve = (page, c) => token.test(c) ? page[c.slice(1)] : c;
+    const whole = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
+    const clone = v => Array.isArray(v) ? v.map(clone) : v && typeof v === 'object' ?
+        Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clone(x)])) : v;
+    function equal(a, b) {
+        if (a === b) return true;
+        if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+        const ka = Object.keys(a);
+        return ka.length === Object.keys(b).length && ka.every(k => Object.hasOwn(b, k) && equal(a[k], b[k]));
+    }
+    const inFree = (page, path) => {
+        const p = String(path).split('.');
+        return p.length === 3 && page.blocks[+p[0]]?.type === 'free';
+    };
+    const newKeys = ['font', 'weight', 'caps', 'opacity', 'elevation', 'fill2', 'angle', 'glass', 'hover', 'enter', 'filter', 'mask',
+        'edgeShape', 'minH', 'sticky', 'menu', 'trackEm'];
+    const freeRejects = ['inset', 'gap', 'ratio', 'valign', 'stack', 'layout', 'crop', 'shadow', 'tabletPad', 'mobilePad'];
 
     function locate(page, path) {
         const parts = path.split('.').map(Number);
@@ -64,7 +99,10 @@
             price: { title: items[1], value: '38 €', text, ...cta, pad: 30, radius: 14, tint: true },
             stat: { value: '24', text: head, align: 'center', pad: 24 },
             faq: { title: label('sampleQuestion'), text: label('sampleAnswer') },
-            contact: { title: label('contact'), text: studio, label: 'studio@example.org', href: cta.href, pad: 36 }
+            contact: { title: label('contact'), text: studio, label: 'studio@example.org', href: cta.href, pad: 36 },
+            free: { pad: 0, w: 1120, h: { d: 520 } },
+            shape: { pad: 0, kind: 'rect', bg: '@accent' },
+            icon: { pad: 0, align: 'center', icon: 'star', href: '', label: '' }
         };
         if (columns(type)) block.cols = Array.from({ length: columns(type) }, () => []);
         return Object.assign(block, preset[type]);
@@ -165,6 +203,8 @@
         b[key] = value;
     }
 
+    // Longest accepted text per kind; the inspector reads the same table for maxlength and cutting.
+    const textLimits = { text: 64000, menuLabel: 40, name: 80, iconLabel: 120, items: 50, links: 8 };
     const limits = {
         gap: [0, 96], ratio: [20, 80], inset: [0, 160], border: [0, 12], focal: [0, 100], focalX: [0, 100],
         shade: [10, 90], headingSize: [12, 144], lineHeight: [100, 220], tracking: [-6, 16],
@@ -176,11 +216,23 @@
         visible: ['all','desktop','mobile','tablet','noMobile','noDesktop','noTablet'],
         layout: ['normal','cover'], stack: ['normal','reverse','keep']
     };
-    function validDesign(b) {
+    // The new design keys are read against the Style module's tables. context: section | column | item.
+    function validNewKey(b, k, v, context) {
+        const St = need('Style');
+        if (!St.allowed(b.type, context).has(k)) return false;
+        if (k === 'font') return whole(v, 0, fonts.length - 1);
+        if (Object.hasOwn(St.limits, k)) return whole(v, ...St.limits[k]) && (k !== 'weight' || v % 100 === 0);
+        if (Object.hasOwn(St.choices, k)) return St.choices[k].includes(v);
+        if (St.bools.includes(k)) return typeof v === 'boolean';
+        return St.colors.includes(k) && colorValue(v);
+    }
+    function validDesign(b, context = 'section') {
         const d = b.design;
         if (d != null) {
             if (typeof d !== 'object' || Array.isArray(d)) return false;
             for (const [k,v] of Object.entries(d)) {
+                if (b.type === 'free' && k !== 'visible' && !newKeys.includes(k)) return false;
+                if (context === 'item' && freeRejects.includes(k)) return false;
                 if (Object.hasOwn(limits, k)) {
                     const [lo, hi] = limits[k];
                     if (!Number.isInteger(v) || v < lo || v > hi) return false;
@@ -188,7 +240,9 @@
                     if (!choices[k].includes(v)) return false;
                 } else if (k === 'shadow') {
                     if (typeof v !== 'boolean') return false;
-                } else if (k !== 'edge' || typeof v !== 'string' || !color.test(v)) return false;
+                } else if (newKeys.includes(k)) {
+                    if (!validNewKey(b, k, v, context)) return false;
+                } else if (k !== 'edge' || !colorValue(v)) return false;
             }
         }
         if (b.marks != null) {
@@ -212,7 +266,7 @@
     // Reject malformed imports instead of silently dropping unsupported data.
     function check(page) {
         const fail = () => { throw new Error('invalid'); };
-        const string = s => typeof s === 'string' && s.length <= 64000;
+        const string = s => typeof s === 'string' && s.length <= textLimits.text;
         const number = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
         if (!page || !string(page.title) || !string(page.description) || !string(page.lang) || !/^[a-z]{2}$/.test(page.lang) ||
             (page.autoInk != null && typeof page.autoInk !== 'boolean') ||
@@ -220,18 +274,21 @@
             !number(page.width, 480, 1600) || (page.headingFont != null && !number(page.headingFont, 0, fonts.length - 1))) fail();
         const anchors = new Set();
         let count = 0;
-        function visit(blocks, nested) {
+        // parent: '' for top-level sections, otherwise the type of the containing block.
+        function visit(blocks, parent) {
             if (!Array.isArray(blocks)) fail();
+            const nested = !!parent, context = !parent ? 'section' : parent === 'free' ? 'item' : 'column';
             for (const b of blocks) {
-                if (++count > 300 || !b || !types.includes(b.type) || !number(b.pad, 0, 160) ||
+                if (++count > 800 || !b || !types.includes(b.type) || !number(b.pad, 0, 160) ||
                     !number(b.radius, 0, 80) || !['left', 'center', 'right'].includes(b.align) ||
-                    (b.size != null && !number(b.size, 10, 112)) || (b.bg && (!string(b.bg) || !color.test(b.bg))) ||
-                    (b.fg && (!string(b.fg) || !color.test(b.fg))) || (b.anchor && !string(b.anchor)) ||
+                    (b.size != null && !number(b.size, 10, 112)) || (b.bg && (!string(b.bg) || !colorValue(b.bg))) ||
+                    (b.fg && (!string(b.fg) || !colorValue(b.fg))) || (b.anchor && !string(b.anchor)) ||
                     !safeAnchor(b.anchor) || (b.anchor && anchors.has(b.anchor)) ||
-                    !validLink(b.href) || !validDesign(b) || (b.links != null && b.type !== 'nav') ||
-                    (b.cols != null && !columns(b.type)) || (b.items != null && !['list','steps'].includes(b.type))) fail();
+                    !validLink(b.href) || !validDesign(b, context) || (b.links != null && b.type !== 'nav') ||
+                    (b.cols != null && !columns(b.type)) || (b.items != null && !['list','steps'].includes(b.type)) ||
+                    !validPlacement(b, parent)) fail();
                 if (b.anchor) anchors.add(b.anchor);
-                if (b.type === 'nav' && (!Array.isArray(b.links) || b.links.length > 8 ||
+                if (b.type === 'nav' && (!Array.isArray(b.links) || b.links.length > textLimits.links ||
                     !b.links.every(link => link && string(link.label) && string(link.href) && validLink(link.href)))) fail();
                 const schema = makeBlock(b.type, key => key);
                 for (const k of ['src','src2','src3','title','text','value','label','caption','by','eyebrow','href']) {
@@ -241,14 +298,56 @@
                     if (typeof def === 'string' && (k.startsWith('src') ?
                         typeof b[k] !== 'string' || (b[k] && !imagePattern.test(b[k])) : !string(b[k]))) fail();
                 }
-                if (schema.items && (!Array.isArray(b.items) || b.items.length > 50 || !b.items.every(string))) fail();
+                if (schema.items && (!Array.isArray(b.items) || b.items.length > textLimits.items || !b.items.every(string))) fail();
                 if (columns(b.type)) {
                     if (nested || !Array.isArray(b.cols) || b.cols.length !== columns(b.type)) fail();
-                    b.cols.forEach(list => visit(list, true));
+                    b.cols.forEach(list => visit(list, b.type));
+                    if (b.type === 'free' && b.cols[0].length > 200) fail();
                 }
             }
         }
-        visit(page.blocks, false);
+        visit(page.blocks, '');
+    }
+
+    // Fields that exist only on free sections and their items, strictly typed. parent: '' | type of the containing block.
+    // Besides the fields of its schema (makeBlock), a block may carry these. Free sections and the items inside them are strict.
+    const itemKeys = ['f', 'rot', 'name', 'lock', 'group', 'bleed'];
+    const optionalKeys = ['bg', 'fg', 'anchor', 'design', 'marks', 'size', 'bold', 'italic', 'tint', 'accent', 'stacked', 'reverse', 'art'];
+    function validPlacement(b, parent) {
+        const free = parent === 'free', own = Object.hasOwn.bind(null, b);
+        if (b.type === 'free' && parent) return false;
+        if (itemOnly.includes(b.type) && !free) return false;
+        if (free && !itemTypes.includes(b.type)) return false;
+        if (!free && itemKeys.some(own)) return false;
+        // art: the built-in picture of an empty image place (1 = default scene, 4 to 6 = the gallery scenes).
+        if (own('art') && (b.type !== 'image' || !whole(b.art, 1, 6))) return false;
+        if (own('menuLabel') && (b.type !== 'nav' || typeof b.menuLabel !== 'string' || b.menuLabel.length > textLimits.menuLabel)) return false;
+        if (free || b.type === 'free') {
+            const schema = makeBlock(b.type, k => k), optional = b.type === 'free' ? optionalKeys.slice(0, 4) : optionalKeys;
+            if (!Object.keys(b).every(k => Object.hasOwn(schema, k) || optional.includes(k) || (free && itemKeys.includes(k)))) return false;
+        }
+        if (free) {
+            const f = b.f;
+            if (!f || typeof f !== 'object' || Array.isArray(f) || !Array.isArray(f.d)) return false;
+            for (const [k, r] of Object.entries(f)) {
+                if (!['d', 't', 'm'].includes(k) || !Array.isArray(r) || r.length !== 4 || !whole(r[0], -4000, 5600) ||
+                    !whole(r[1], 0, 12000) || !whole(r[2], 1, 6000) || !whole(r[3], 1, 6000)) return false;
+            }
+            if (own('rot') && !whole(b.rot, -180, 180)) return false;
+            if (own('name') && (typeof b.name !== 'string' || b.name.length > textLimits.name)) return false;
+            if (own('lock') && b.lock !== true) return false;
+            if (own('group') && !whole(b.group, 1, 999)) return false;
+            if (own('bleed') && (!['x', 'all'].includes(b.bleed) || !['shape', 'image'].includes(b.type))) return false;
+        }
+        if (b.type === 'shape') return shapeKinds.includes(b.kind);
+        if (b.type === 'icon') return typeof b.icon === 'string' && /^[a-z0-9-]{1,48}$/.test(b.icon) && need('Icons').has(b.icon) &&
+            typeof b.label === 'string' && b.label.length <= textLimits.iconLabel;
+        if (b.type === 'free') {
+            const h = b.h;
+            return b.pad === 0 && whole(b.w, 480, 1600) && !!h && typeof h === 'object' && !Array.isArray(h) && whole(h.d, 40, 6000) &&
+                Object.entries(h).every(([k, v]) => ['d', 't', 'm'].includes(k) && whole(v, 40, 6000));
+        }
+        return true;
     }
 
     const styles = `
@@ -352,6 +451,18 @@
         list(page.blocks, '');
     }
 
+    // The same walk in render order: a free section lists its items in reading order.
+    function walkRender(page, visit) {
+        function list(blocks, root, order) {
+            (order || blocks.map((_, i) => i)).forEach(i => {
+                const b = blocks[i], path = keyOf(root, i);
+                visit(b, path);
+                if (columns(b.type)) b.cols.forEach((col, j) => list(col, keyOf(path, j), b.type === 'free' ? need('Free').order(b) : null));
+            });
+        }
+        list(page.blocks, '', null);
+    }
+
     function heading(b) {
         const level = { hero: 'h1', heading: 'h2', split: 'h2', banner: 'h2', contact: 'h3', feature: 'h3', price: 'h3' }[b.type];
         return level && (b.design?.heading || level);
@@ -359,14 +470,43 @@
 
     // Keep the original v1 stylesheet stable. Optional overrides use the page
     // container (not the desktop window or the width of a nested column).
-    function designCSS(page) {
+    // Scenes of empty image places. 4 to 6 reuse the gallery rules of the stylesheet under another selector; 2 (night) and 3 (sage morning) are drawn here.
+    const ridge = (k, part, pts, bg) => '.art.s' + k + part + '{clip-path:polygon(' + pts + ');background:' + bg + '}';
+    const scenery = {
+        2: '.art.s2{background:radial-gradient(circle at 72% 26%,#f3efd8 0 8%,transparent 8.4%),linear-gradient(180deg,#0d1b3d,#2c2f78)}' +
+            ridge(2, '::before', '0 58%,24% 30%,52% 62%,100% 36%,100% 100%,0 100%', '#3d4f7c') +
+            ridge(2, ' span', '0 80%,45% 52%,70% 66%,100% 50%,100% 100%,0 100%', '#28375f') +
+            ridge(2, '::after', '0 74%,30% 84%,64% 92%,100% 78%,100% 100%,0 100%', '#121c3a'),
+        3: '.art.s3{background:radial-gradient(circle at 30% 30%,#fbefb8 0 10%,transparent 10.4%),linear-gradient(180deg,#e9efdc,#f6f1de)}' +
+            ridge(3, '::before', '0 55%,30% 38%,62% 58%,100% 42%,100% 100%,0 100%', '#b7c79d') +
+            ridge(3, ' span', '0 75%,40% 58%,70% 70%,100% 60%,100% 100%,0 100%', '#8fa27a') +
+            ridge(3, '::after', '0 85%,35% 90%,70% 82%,100% 92%,100% 100%,0 100%', '#4f5f45')
+    };
+    function artCSS(page) {
+        const used = new Set();
+        walk(page, b => { if (b.type === 'image' && b.art > 1) used.add(b.art); });
+        if (!used.size) return '';
+        const rules = styles.split('\n').filter(l => /^\.gallery \.(?:art|v[23])[{ :]/.test(l));
+        const scene = (k, from) => rules.filter(l => l.startsWith(from)).map(l => '.art.s' + k + l.slice(from.length)).join('');
+        let css = '';
+        for (const k of [2, 3, 4, 5, 6]) {
+            if (!used.has(k)) continue;
+            css += k < 4 ? scenery[k] : scene(k, '.gallery .art') + (k > 4 ? scene(k, '.gallery .v' + (k - 3)) : '');
+        }
+        return css;
+    }
+
+    // edit: no hover, entrance or sticky rules (they would move boxes while measuring and dragging).
+    function designCSS(page, edit = false) {
         let css = '';
         if (page.headingFont != null) css += '.sheet :is(h1,h2,h3){font-family:' + fonts[page.headingFont] + '}';
         const queries = { desktop: '(width > 960px)', tablet: '(640px < width <= 960px)', mobile: '(width <= 640px)' };
         const rules = { desktop: '', tablet: '', mobile: '' };
-        walk(page, (b, path) => {
+        const flags = { burger: false, enter: false };
+        const legacy = (b, path) => {
             const d = b.design;
             if (!d) return;
+            const free = inFree(page, path);
             const part = '.sheet .part.b' + path.replaceAll('.', '-');
             const inner = part + '>.inner';
             const grid = inner + '>.grid';
@@ -375,9 +515,9 @@
             const type = heading(b) ? head : inner;
             const picture = inner + ' :is(img,.art)';
             if (d.inset != null) css += part + '{padding-inline:min(' + d.inset + 'px,22cqw)}';
-            if (d.border) css += part + '{border:' + d.border + 'px solid ' + (d.edge || 'currentColor') + '}';
+            if (d.border) css += part + '{border:' + d.border + 'px solid ' + (d.edge ? cssColor(d.edge) : 'currentColor') + '}';
             if (d.shadow) css += part + '{box-shadow:0 10px 32px #0002;z-index:1}';
-            if (d.headingSize) css += head + '{font-size:' + d.headingSize + 'px}';
+            if (d.headingSize && !free) css += head + '{font-size:' + d.headingSize + 'px}';
             if (d.lineHeight) css += type + '{line-height:' + d.lineHeight / 100 + '}';
             if (d.tracking != null) css += type + '{letter-spacing:max(-.065em,' + d.tracking + 'px)}';
             if (d.gap != null) css += grid + ',' + inner + '>.line,' + inner + '>.stack,' + stack + '{gap:' + d.gap + 'px}';
@@ -414,59 +554,89 @@
             for (const device of Object.keys(queries)) {
                 const pad = d[device + 'Pad'], size = d[device + 'Size'];
                 if (pad != null) rules[device] += inner + '{padding-block:' + pad + 'px}';
-                if (size) {
+                if (size && !free) {
                     const target = heading(b) ? head : inner + ',' + inner + ' :is(p,strong,blockquote,a,summary)';
                     rules[device] += target + '{font-size:' + size + 'px}';
                 }
                 if ((Object.hasOwn(queries, d.visible) && d.visible !== device) ||
                     d.visible?.toLowerCase() === 'no' + device) rules[device] += part + '{display:none!important}';
             }
-        });
+        };
+        // Rules of the new design keys and shapes follow each block's legacy rules.
+        const extra = (b, path) => {
+            const d = b.design;
+            if (!d && b.type !== 'shape') return '';
+            if (d && b.type === 'nav' && d.menu === 'burger') flags.burger = true;
+            if (d && !edit && d.enter && d.enter !== 'none') flags.enter = true;
+            if (b.type !== 'shape' && !(d && newKeys.some(k => Object.hasOwn(d, k)))) return '';
+            const part = '.sheet .part.b' + path.replaceAll('.', '-');
+            return need('Style').blockCSS(b, { part, inner: part + '>.inner' }, { edit, fonts, cssColor, path });
+        };
+        walk(page, (b, path) => { legacy(b, path); css += extra(b, path); });
         for (const [device, rule] of Object.entries(rules)) {
             if (rule) css += '@container website ' + queries[device] + '{' + rule + '}';
+        }
+        css += artCSS(page);
+        if (flags.burger || flags.enter) css += need('Style').globalCSS(flags, { edit, fonts, cssColor });
+        const frees = page.blocks.map((b, i) => b.type === 'free' ? i : -1).filter(i => i >= 0);
+        if (frees.length) {
+            const F = need('Free');
+            css += F.baseCSS() + frees.map(i => F.sectionCSS(page.blocks[i], String(i))).join('');
         }
         return css ? '.sheet{container-name:website}' + css : '';
     }
 
-    function render(page, edit = false) {
+    function render(page, edit = false, opts = {}) {
+        return `<main class="sheet${edit ? ' editing' : ''}" style="${pageVars(page)}">${page.blocks.map((_, i) => renderSection(page, i, edit, opts)).join('')}</main>`;
+    }
+
+    const pageVars = page => `--paper:${page.paper};--ink:${page.ink};--accent:${page.accent};--button:${accentInk(page)};--font:${fonts[page.font]};--width:${page.width}px`;
+
+    function renderSection(page, index, edit = false, opts = {}) {
         function list(blocks, path) {
             return blocks.map((block, i) => part(block, keyOf(path, i))).join('');
         }
 
-        function part(b, path) {
+        // free: the block is an item of a free section.
+        function part(b, path, free = false) {
             const field = (key, value = b[key]) => {
                 const text = formatted(b, key, value);
-                return edit ? `<span data-field="${key}" contenteditable="plaintext-only" spellcheck="true">${text}</span>` : text;
+                return edit ? `<span data-field="${key}">${text}</span>` : text;
             };
+            const own = free && b.type === 'button';
+            const cta = own ? (colorValue(b.bg) ? 'background:' + cssColor(b.bg) + ';' : '') + (colorValue(b.fg) ? 'color:' + cssColor(b.fg) + ';' : '') : '';
             const text = () => `<p>${field('text')}</p>`;
             const title = () => `<${heading(b)}>${field('title')}</${heading(b)}>`;
             const action = (cls = 'cta') => {
                 const href = b.href && validLink(b.href) ? ` href="${esc(b.href)}"` : '';
-                return `<a class="${cls}"${href}>${field('label')}</a>`;
+                return `<a class="${cls}"${cta && cls === 'cta' ? ` style="${cta}"` : ''}${href}>${field('label')}</a>`;
             };
             function navigation() {
-                const links = b.links.map((link, i) => {
+                const links = (plain, text) => b.links.map((link, i) => {
                     const href = link.href && validLink(link.href) ? ` href="${esc(link.href)}"` : '';
-                    return `<a${href}>${field('link' + i, link.label)}</a>`;
+                    return `<a${href}>${plain ? formatted(b, 'link' + i, link.label) : field('link' + i, link.label)}</a>`;
                 });
-                return `<div class="line"><strong>${field('title')}</strong><div class="links">${links.join('')}${action('link')}</div></div>`;
+                // The burger copy of the links is static: its fields would repeat the keys of the visible ones.
+                const menu = b.design?.menu === 'burger' ? `<details class="burger"><summary aria-label="${esc(b.menuLabel || 'Menu')}"><span class="glyph" aria-hidden="true"></span></summary><div class="links">${links(true).join('')}${b.href && validLink(b.href) ? `<a class="link" href="${esc(b.href)}">${formatted(b, 'label', b.label)}</a>` : `<a class="link">${formatted(b, 'label', b.label)}</a>`}</div></details>` : '';
+                return `<div class="line"><strong>${field('title')}</strong><div class="links">${links(false).join('')}${action('link')}</div>${menu}</div>`;
             }
             function image(suffix = '') {
                 const src = b['src' + suffix];
-                if (src && imagePattern.test(src)) return `<img src="${src}" alt="${esc(b['alt' + suffix])}">`;
-                return `<div class="art v${suffix || 1}" aria-hidden="true"><span></span></div>`;
+                if (src && imagePattern.test(src)) return `<img src="${opts.image ? esc(opts.image(src)) : src}" alt="${esc(b['alt' + suffix])}">`;
+                return `<div class="art v${suffix || 1}${b.type === 'image' && b.art > 1 ? ' s' + b.art : ''}" aria-hidden="true"><span></span></div>`;
             }
             const tone = b.tint ? ' tone' : '';
             const accent = b.accent ? 'background:var(--accent);color:var(--button);' : '';
-            const bg = color.test(b.bg) ? 'background:' + b.bg + ';' : '';
-            const fg = color.test(b.fg) ? 'color:' + b.fg + ';' : '';
-            const corner = b.radius ? `border-radius:${b.radius}px;--corner:${b.radius}px;` : '';
+            const bg = !own && colorValue(b.bg) ? 'background:' + cssColor(b.bg) + ';' : '';
+            const fg = !own && colorValue(b.fg) ? 'color:' + cssColor(b.fg) + ';' : '';
+            // A shape takes its outline from the Style module, which reads --corner.
+            const corner = b.radius ? (b.type === 'shape' ? '' : `border-radius:${b.radius}px;`) + `--corner:${b.radius}px;` : '';
             const align = { left: 'flex-start', center: 'center', right: 'flex-end' }[b.align];
             const style = `${accent}${bg}${fg}${corner}--pad:${b.pad}px;text-align:${b.align};--align:${align};`;
             const font = (b.size ? '--size:' + b.size + 'px;' : '') + (b.bold ? 'font-weight:750;' : '') + (b.italic ? 'font-style:italic;' : '');
             const id = b.anchor && safeAnchor(b.anchor) ? ` id="${esc(b.anchor)}"` : '';
             let body = '';
-            const tag = ({ nav: 'nav', footer: 'footer', hero: 'header' })[b.type] || 'section';
+            const tag = ({ nav: 'nav', footer: 'footer', hero: 'header', shape: 'div', icon: 'div' })[b.type] || 'section';
             switch (b.type) {
                 case 'nav':
                     body = navigation();
@@ -479,7 +649,19 @@
                     break;
                 case 'heading': body = title(); break;
                 case 'text': body = text(); break;
-                case 'image': body = `<figure>${image()}<figcaption>${field('caption')}</figcaption></figure>`; break;
+                case 'image': body = `<figure>${image()}${free && b.caption === '' ? '' : `<figcaption>${field('caption')}</figcaption>`}</figure>`; break;
+                case 'shape': break;
+                case 'icon': {
+                    const mask = ` style="--m:${esc(need('Icons').url(b.icon))}"`;
+                    body = b.href && validLink(b.href) ? `<a class="glyph" href="${esc(b.href)}" aria-label="${esc(b.label)}"${mask}></a>` :
+                        `<span class="glyph" aria-hidden="true"${mask}></span>`;
+                    break;
+                }
+                case 'free': {
+                    const items = b.cols[0];
+                    body = `<div class="field">${need('Free').order(b).map(j => part(items[j], keyOf(keyOf(path, 0), j), true)).join('')}</div>`;
+                    break;
+                }
                 case 'gallery': body = `<div class="grid" style="--cols:3">${image()}${image('2')}${image('3')}</div>`; break;
                 case 'quote': body = `<blockquote>${field('text')}</blockquote><cite>${field('by')}</cite>`; break;
                 case 'stat': body = `<strong class="number">${field('value')}</strong>${text()}`; break;
@@ -517,13 +699,12 @@
                 case 'space': break;
             }
             const data = edit ? ` data-block="${path}" tabindex="0"` : '';
-            const grip = edit ? `<button type="button" class="grip" data-grip="${path}" draggable="true">⠿</button>` : '';
             const modifiers = (b.reverse ? ' flip' : '') + (b.size ? ' sized' : '') + (b.bold ? ' heavy' : '') + (b.italic ? ' slant' : '') +
-                (b.design ? ' b' + path.replaceAll('.', '-') : '');
-            return `<${tag} class="part ${b.type}${tone}${modifiers}"${id}${data} style="${style}${font}">${grip}<div class="inner">${body}</div></${tag}>`;
+                (b.design || free || b.type === 'free' ? ' b' + path.replaceAll('.', '-') : '');
+            const hidden = b.type === 'shape' ? ' aria-hidden="true"' : '';
+            return `<${tag} class="part ${b.type}${tone}${modifiers}"${id}${data}${hidden} style="${style}${font}"><div class="inner">${body}</div></${tag}>`;
         }
-        const vars = `--paper:${page.paper};--ink:${page.ink};--accent:${page.accent};--button:${accentInk(page)};--font:${fonts[page.font]};--width:${page.width}px`;
-        return `<main class="sheet" style="${vars}">${list(page.blocks, '')}</main>`;
+        return part(page.blocks[index], String(index));
     }
 
     // Raster data appears once, in the image itself. The model refers to it
@@ -532,8 +713,13 @@
     const end = '</template>\n</body></html>';
     function serialize(page) {
         check(page);
+        // Images are numbered in render order, which is not array order inside a free section.
+        const numbers = new Map();
         let index = 0;
-        const model = JSON.stringify(page, (k, v) => /^src[23]?$/.test(k) && v ? ++index : v)
+        walkRender(page, b => {
+            for (const k of ['src', 'src2', 'src3']) if (b[k]) (numbers.get(b) || numbers.set(b, {}).get(b))[k] = ++index;
+        });
+        const model = JSON.stringify(page, function (k, v) { return /^src[23]?$/.test(k) && v ? numbers.get(this)[k] : v; })
             .replace(/</g, '\\u003c').replace(/&/g, '\\u0026').replace(/>/g, '\\u003e');
         return `<!doctype html>
 <!-- AuraGo Builder v1 -->
@@ -558,6 +744,7 @@ ${marker}${model}${end}`;
     }
 
     window.HomepageStudioBlocks = { groups, types, palettes, fonts, filename, validLink, safeAnchor, columns, keyOf,
-        esc, locate, makeBlock, newPage, buttonInk, styles, render, serialize, parse,
-        walk, heading, designCSS, mark, editText, markFields, choices, limits, luminance, accentInk };
+        esc, textLimits, locate, makeBlock, newPage, buttonInk, styles, render, serialize, parse,
+        walk, heading, designCSS, mark, editText, markFields, choices, limits, luminance, accentInk,
+        sectionTypes, itemTypes, itemOnly, shapeKinds, cssColor, colorValue, resolve, clone, equal, inFree, renderSection, walkRender };
 })();

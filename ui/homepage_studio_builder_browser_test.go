@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-rod/rod/lib/input"
 	"github.com/go-rod/rod/lib/proto"
 )
 
@@ -40,15 +41,17 @@ func TestHomepageStudioBuilderLocales(t *testing.T) {
 	}
 	source := readDesktopAssetText(t, "js/desktop/core/module-loader.js")
 	last := -1
-	for _, file := range []string{"homepage-studio-blocks.js", "homepage-studio-canvas.js", "homepage-studio-inspector.js", "homepage-studio-workspace.js", "homepage-studio-templates.js", "homepage-studio-gallery.js", "homepage-studio-publish.js", "homepage-studio-builder.js", "homepage-studio.js"} {
+	for _, file := range []string{"homepage-studio-icons.js", "homepage-studio-free.js", "homepage-studio-snap.js", "homepage-studio-style.js", "homepage-studio-blocks.js", "homepage-studio-canvas.js", "homepage-studio-overlay.js", "homepage-studio-drag.js", "homepage-studio-arrange.js", "homepage-studio-inspector.js", "homepage-studio-controls.js", "homepage-studio-workspace.js", "homepage-studio-layers.js", "homepage-studio-presets.js", "homepage-studio-sections.js", "homepage-studio-media.js", "homepage-studio-drafts.js", "homepage-studio-templates.js", "homepage-studio-gallery.js", "homepage-studio-publish.js", "homepage-studio-palette.js", "homepage-studio-builder.js", "homepage-studio.js"} {
 		i := strings.Index(source, "/js/desktop/apps/"+file)
 		if i <= last {
 			t.Fatalf("missing or misplaced %s", file)
 		}
 		last = i
 	}
-	if !strings.Contains(source, "desktop-app-homepage-studio-builder.css") {
-		t.Fatal("missing editor style")
+	for _, css := range []string{"builder", "editor", "panels", "library", "media"} {
+		if !strings.Contains(source, "desktop-app-homepage-studio-"+css+".css") {
+			t.Fatalf("missing %s style", css)
+		}
 	}
 }
 
@@ -58,12 +61,12 @@ func TestHomepageStudioBuilderBrowser(t *testing.T) {
 	defer page.MustClose()
 	page.MustSetViewport(1240, 760, 1, false)
 	page.MustSetDocumentContent(`<!doctype html><html lang="de"><head><meta charset="utf-8"></head><body style="margin:0"><div id="hp-host"></div></body></html>`)
-	for _, suffix := range []string{"-preview", "-sites", "-history", "-newpage", "-blocks", "-canvas", "-inspector", "-workspace", "-templates", "-gallery", "-publish", "-builder", ""} {
+	for _, suffix := range []string{"-preview", "-sites", "-history", "-newpage", "-icons", "-free", "-snap", "-style", "-blocks", "-canvas", "-overlay", "-drag", "-arrange", "-inspector", "-controls", "-workspace", "-layers", "-sections", "-media", "-drafts", "-templates", "-gallery", "-publish", "-palette", "-builder", ""} {
 		if err := page.AddScriptTag("", readDesktopAssetText(t, "js/desktop/apps/homepage-studio"+suffix+".js")); err != nil {
 			t.Fatal(err)
 		}
 	}
-	for _, suffix := range []string{"", "-newpage", "-builder"} {
+	for _, suffix := range []string{"", "-newpage", "-builder", "-editor", "-panels", "-library", "-media"} {
 		if err := page.AddStyleTag("", normalizeAssetText(mustReadUIFile(t, "css/desktop-app-homepage-studio"+suffix+".css"))); err != nil {
 			t.Fatal(err)
 		}
@@ -121,7 +124,7 @@ func TestHomepageStudioBuilderBrowser(t *testing.T) {
         tile('thirds');q('[data-column="0.0"]').click();tile('banner');
         board.querySelector('.thirds').click();q('[data-column="0.1"]').click();tile('quote');
         board.querySelector('.banner').click();
-        const radius=q('[data-key=radius]');
+        const radius=q('[data-key=radius],[data-ctl="k:radius"]');
         radius.value='32';radius.dispatchEvent(new Event('input',{bubbles:true}));
     }`)
 	if !page.MustHas(".hpb [data-align=center]") {
@@ -166,36 +169,63 @@ func TestHomepageStudioBuilderBrowser(t *testing.T) {
         window.board=q('.hpb-paper').shadowRoot;
         window.block=s=>board.querySelector(s);
         window.op=k=>q('[data-do="'+k+'"]').click();
-        const rect=q('[data-type=hero]').getBoundingClientRect(), zone=q('.hpb-stage').getBoundingClientRect();
-        return [rect.x+rect.width/2,rect.y+rect.height/2,zone.x+zone.width/2,zone.y+100]
+        const rect=q('[data-type=hero]').getBoundingClientRect(), zone=q('.hpb-paper').getBoundingClientRect();
+        return [rect.x+rect.width/2,rect.y+rect.height/2,zone.x+zone.width/2,zone.y+2]
     }`).Arr()
 	x, y := coords[0].Num(), coords[1].Num()
 	dx, dy := coords[2].Num(), coords[3].Num()
-	page.Mouse.MustMoveTo(x, y).MustDown(proto.InputMouseButtonLeft).MustMoveTo(x+15, y+2).MustMoveTo(dx-20, dy).MustMoveTo(dx, dy).MustUp(proto.InputMouseButtonLeft)
-	if !page.MustEval(`()=>!!block('.hero')`).Bool() {
-		t.Fatalf("native drag failed: %s", page.MustEval(`()=>events.concat(errors).join(',')`))
+	page.Mouse.MustMoveTo(x, y).MustDown(proto.InputMouseButtonLeft)
+	if err := page.Mouse.MoveLinear(proto.Point{X: dx, Y: dy}, 12); err != nil {
+		t.Fatal(err)
 	}
-	result := page.MustEval(`async()=>{
+	page.Mouse.MustUp(proto.InputMouseButtonLeft)
+	page.MustEval(`()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))`)
+	if !page.MustEval(`()=>!!block('.hero')`).Bool() {
+		t.Fatalf("palette pointer drag failed: %s", page.MustEval(`()=>errors.join(',')`))
+	}
+	title := page.MustEval(`async()=>{
         const assert=(test,msg)=>{if(!test)throw new Error(msg+' '+errors.join(','))};
         const tile=k=>q('[data-type="'+k+'"]').click();
         const set=(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}))};
         assert(!q('[data-ai]:not([hidden])')&&q('[data-image]'),'upload without image provider');
-        const text=block('h1 [data-field]');
-        text.focus();text.textContent="Mein Atelier";text.dispatchEvent(new InputEvent('input',{bubbles:true,composed:true}));
+        const at=block('h1 [data-field]').getBoundingClientRect();
+        return [at.x+at.width/2,at.y+at.height/2];
+    }`).Arr()
+	// Inline text editing: a real double click opens the field, select all and typing replace the headline.
+	page.Mouse.MustMoveTo(title[0].Num(), title[1].Num())
+	if err := page.Mouse.Click(proto.InputMouseButtonLeft, 2); err != nil {
+		t.Fatal(err)
+	}
+	if err := page.KeyActions().Press(input.ControlLeft).Type('a').Release(input.ControlLeft).Do(); err != nil {
+		t.Fatal(err)
+	}
+	page.MustInsertText("Mein Atelier")
+	move := page.MustEval(`async()=>{
+        const assert=(test,msg)=>{if(!test)throw new Error(msg+' '+errors.join(','))};
+        const tile=k=>q('[data-type="'+k+'"]').click();
+        const set=(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}))};
         assert(q('[data-key=title]').value==='Mein Atelier','inline');
-        set(q('[data-key=bg]'),'#e5e0d3');
+        set(q('[data-key=bg],[data-ctl="k:bg"]'),'#e5e0d3');
         assert(block('.hero').style.background.includes('229'),'color');
         tile('columns');q('[data-column="1.0"]').click();tile('quote');
         assert(block('[data-slot="1.0"] .quote'),'column insertion');
         op('duplicate');assert(board.querySelectorAll('.quote').length===2,'duplicate');
         op('undo');assert(board.querySelectorAll('.quote').length===1,'undo');
         op('redo');op('delete');
-        const drag = new DataTransfer(), handle=block('.quote .grip');
-        const box=block('[data-slot="1.1"]').getBoundingClientRect();
-        const opts={bubbles:true,composed:true,cancelable:true,dataTransfer:drag,clientX:box.left+20,clientY:box.top+18};
-        handle.dispatchEvent(new DragEvent('dragstart',opts));
-        q('.hpb-stage').dispatchEvent(new DragEvent('dragover',opts));
-        q('.hpb-stage').dispatchEvent(new DragEvent('drop',opts));
+        const from=block('.quote').getBoundingClientRect(), to=block('[data-slot="1.1"]').getBoundingClientRect();
+        return [from.left+from.width/2,from.top+from.height/2,to.left+to.width/2,to.top+to.height/2];
+    }`).Arr()
+	// Column children move with a real pointer drag: press on the body, pass the threshold, release in the other column.
+	page.Mouse.MustMoveTo(move[0].Num(), move[1].Num()).MustDown(proto.InputMouseButtonLeft)
+	if err := page.Mouse.MoveLinear(proto.Point{X: move[2].Num(), Y: move[3].Num()}, 14); err != nil {
+		t.Fatal(err)
+	}
+	page.Mouse.MustUp(proto.InputMouseButtonLeft)
+	result := page.MustEval(`async()=>{
+        const assert=(test,msg)=>{if(!test)throw new Error(msg+' '+errors.join(','))};
+        const tile=k=>q('[data-type="'+k+'"]').click();
+        const set=(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}))};
+        await new Promise(r=>setTimeout(r,120));
         assert(block('[data-slot="1.1"] .quote')&&!block('[data-slot="1.0"] .quote'),'move between columns');
         op('undo');op('page');
         set(q('[data-key=title]'),'Unterwegs');

@@ -1,0 +1,84 @@
+/* Image tools of the Homepage Studio builder: picker dialog and focal point mode. */
+.hpb-photo { background: var(--vd-mat-panel, transparent); }
+
+/* ---- picker dialog ---- */
+.hpb-pick { position: absolute; inset: 0; z-index: 5; display: flex; padding: 14px; background: rgba(10, 15, 24, .55); }
+.hpb-pick section {
+    margin: auto; width: min(680px, 100%); max-height: 100%; overflow: auto; overscroll-behavior: contain;
+    display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 14px;
+    background: var(--hp-surface-strong, #22262e); border: 1px solid var(--hpb-line); box-shadow: var(--hp-shadow);
+}
+.hpb-pick section > * { flex: none; }
+.hpb-pick h3, .hpb-pick h4 { margin: 0; }
+.hpb-pick h4 { font-size: 13px; color: var(--hp-muted); font-weight: 600; }
+.hpb-pick button { padding: 8px 14px; }
+.hpb-pick button:focus-visible, .hpb-pick input:focus-visible { outline: 2px solid var(--hp-accent); outline-offset: 2px; }
+.hpb-pick-ways { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.hpb-pick-drop {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; border-radius: 10px;
+    border: 1.5px dashed var(--hpb-line); color: var(--hp-muted); font-size: 12px;
+    transition: border-color .15s, background-color .15s;
+}
+.hpb-pick-drop.is-over { border-color: var(--hp-accent); background: var(--hp-accent-soft); }
+.hpb-pick-drop button { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; border-color: var(--hp-accent-ring); background: var(--hp-accent-soft); }
+.hpb-pick-ai { color: var(--hp-accent); font-weight: 600; }
+.hpb-pick-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.hpb-pick-head input { flex: 1 1 160px; max-width: 260px; }
+.hpb-pick-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px;
+    min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 3px;
+}
+.hpb-pick-grid:empty { display: none; }
+.hpb-pick-grid > button {
+    padding: 0; aspect-ratio: 1; border-radius: 8px; overflow: hidden; cursor: pointer;
+    border: 1px solid var(--hpb-line); background: var(--vd-mat-panel, transparent);
+}
+.hpb-pick-grid > button:is(:hover, :focus-visible) { border-color: var(--hp-accent); }
+.hpb-pick-grid img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hpb-pick-state { min-height: 1.2em; color: var(--hp-muted); font-size: 12px; }
+.hpb-pick-state[hidden] { display: none; }
+.hpb-pick .hpb-row { justify-content: flex-end; gap: 8px; }
+.hpb-pick .hpb-row button { flex: 0 1 auto; }
+@media (max-width: 480px) {
+    .hpb-pick { padding: 8px; }
+    .hpb-pick section { padding: 14px; }
+    .hpb-pick-ways { grid-template-columns: minmax(0, 1fr); }
+    .hpb-pick-grid { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); }
+}
+
+/* ---- focal point mode (lives in the overlay, which is not scaled) ---- */
+.hpb-overlay .hpb-focal {
+    position: absolute; z-index: 9; pointer-events: auto; cursor: crosshair; touch-action: none;
+    outline: 2px solid var(--hp-accent, #1862d4); outline-offset: -2px;
+    background: linear-gradient(rgba(255, 255, 255, .25), rgba(255, 255, 255, .25)) center / 1px 100% no-repeat,
+        linear-gradient(rgba(255, 255, 255, .25), rgba(255, 255, 255, .25)) center / 100% 1px no-repeat;
+}
+.hpb-focal-handle {
+    position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; padding: 0; border-radius: 50%;
+    border: 2px solid #fff; background: var(--hp-accent, #1862d4); cursor: grab;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .45), 0 2px 8px rgba(0, 0, 0, .4);
+}
+.hpb-focal-handle:focus-visible { outline: 2px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 5px var(--hp-accent, #1862d4); }
+.hpb-focal-hint {
+    position: absolute; left: 0; top: calc(100% + 6px); max-width: min(360px, 90vw); padding: 4px 9px; border-radius: 6px;
+    pointer-events: none; background: rgba(10, 15, 24, .88); color: #fff; font-size: 12px; line-height: 1.3;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .hpb-focal-handle { transition: transform .12s; }
+    .hpb-focal-handle:active { transform: scale(1.12); }
+}
+
+/* Focal mode hides the selection tools so the hint stays readable. */
+.hpb-overlay.is-focal :is(.hpb-quick, .hpb-h, .hpb-secbar, .hpb-plus, .hpb-convert) { display: none !important; }
+.hpb-overlay .hpb-focal .hpb-focal-handle {
+    width: 26px; height: 26px; min-width: 0; min-height: 0; padding: 0; border-radius: 50%; box-sizing: border-box;
+}
+.hpb-overlay .hpb-focal .hpb-focal-handle::after {
+    content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff;
+}
+
+/* Gallery tiles whose file is missing. */
+.hpb-pick-grid > button.is-broken { display: grid; place-items: center; padding: 6px; }
+.hpb-pick-grid > button.is-broken span {
+    max-height: 100%; overflow: hidden; color: var(--hp-muted); font-size: 11px; line-height: 1.25; text-align: center; overflow-wrap: anywhere;
+}
