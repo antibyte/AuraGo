@@ -185,8 +185,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   the shared mission preview, command map and minimap. Styles live in
   `ui/css/desktop-app-voxel-territory.css`. `store.js` owns the local profile.
   `equipment.js` renders held tools, racks and drops from the same supply layouts.
-  `collapse-sound.js` synthesizes mono stress, timber, collapse and impact cues
-  for the positional mix alongside the existing stone and wood recordings.
+  `collapse-sound.js` maps strain, timber, collapse and landing phases to separate
+  recordings. `ambience.js` positions fire, aircraft and motor beds, and fades in
+  underground sound. `receiver.js` schedules a shared ducking envelope, separate
+  static and switch transients over the male German and English radio lines.
   `audio.js` owns gesture-gated playback, mixing and cleanup. `footsteps.js`
   aligns recorded boot contacts, matches their energy and varies the sound
   independently of left and right. Keep the original buffers for other effects.
@@ -425,6 +427,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   vehicles, fade the motor on parking and stop it on mission changes.
 - Start the title after user activation. The menu music button controls only the
   theme. Keep one loop across selection changes and fade it out on deployment.
+  Use the actual round winner for the orchestral ending, including in spectator
+  mode. Team 0 gets Dawn, team 1 gets Iron, draws stay silent. Only participants
+  get the personal radio result. Invalidate queued decodes on scene changes.
 - After changing `scripts/voxel-territory-physics.rs`, regenerate the embedded
   module with `node scripts/build-voxel-territory-physics.mjs --compile-physics`.
   Normal builds check the source and module hashes without invoking Rust.
@@ -518,7 +523,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   match after the smoke views so gameplay cannot advance past the input checks.
   Surveys, benchmarks and native pointer checks keep their full graphics settings.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 62 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 90 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

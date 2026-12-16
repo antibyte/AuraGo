@@ -650,16 +650,16 @@ function flightAndSound() {
         mesh.material.dispose();
         mesh.dispose();
     }
-    const audio = { createBuffer: (_, n) => {
-        const data = new Float32Array(n);
-        return { getChannelData: () => data };
-    } };
-    for (const cue of ['strain', 'timber', 'branches', 'fall', 'impact']) {
-        const pcm = structureSound(audio, cue).getChannelData(0);
-        assert.ok(pcm[0] === 0 && pcm.at(-1) === 0);
-        assert.ok(pcm.every(x => Number.isFinite(x) && Math.abs(x) < 0.9));
-        assert.ok(Math.sqrt(pcm.reduce((e, x) => e + x * x, 0) / pcm.length) > 0.03);
-    }
+    const sounds = [];
+    const play = (id, gain, delay, rate) => {
+        sounds.push(id);
+        assert.ok(gain > 0 && delay >= 0 && rate > 0 && rate < 2);
+    };
+    for (const type of ['strain', 'timber', 'collapse', 'settle'])
+        structureSound({ type, z: 3, whole: true, duration: 1.8, panes: [{}] }, 6, play);
+    structureSound({ type: 'settle', z: 2, code: 'timber' }, 12, play);
+    structureSound({ type: 'settle', z: 0, whole: false }, 50, play);
+    assert.deepEqual(sounds, ['strain', 'timber', 'fall', 'glass', 'rubble', 'impact', 'rubble', 'branches']);
 }
 
 export function checkCollapse() {

@@ -1,4 +1,7 @@
-# Voxel Territory score sources
+# Archived Voxel Territory score sources
+
+These notes describe the former YuE2 score. The current score uses
+[`master.py`](../master.py). Legacy renders default to `disposable/_vt_legacy_audio/music/`.
 
 “Die letzte Wache” is the 64-bar D-minor menu theme. `title.json` records the ABC score,
 local model and exact `song_create` request for YuE2 Studio over MCP. The 315-second

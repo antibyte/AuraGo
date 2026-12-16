@@ -139,7 +139,7 @@ export async function mountGame(host, ctx) {
         mode = 'result';
         hudRoot.hidden = true;
         const won = state.winner === state.team;
-        sound.end(observer || state.winner === 2 ? null : won, state.team);
+        sound.end(state.winner, observer ? null : state.team);
         if (observer) {
             panels.result(state, false);
             return;

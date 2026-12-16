@@ -21,8 +21,7 @@ from piper_tts import PiperVoice, SynthesisConfig
 
 ROOT = Path(__file__).resolve().parents[3]
 ASSET_DIR = Path(__file__).resolve().parent
-OUTPUT_DIR = ROOT / "ui" / "3d" / "voxel-territory" / "radio"
-MANIFEST_PATH = ASSET_DIR / "manifest.json"
+OUTPUT_DIR = ROOT / "disposable" / "_vt_legacy_audio" / "radio"
 
 HF_REPO = "rhasspy/piper-voices"
 HF_REVISION = "787e2bde51f316fdd6727dbe37b765f37c766413"
@@ -303,6 +302,7 @@ def main() -> int:
     model_dir = args.model_dir.resolve()
     work_dir = args.work_dir.resolve()
     output_dir = args.output_dir.resolve()
+    manifest_file_path = output_dir / "manifest.json"
     verify_or_download_models(model_dir, args.download)
     work_dir.mkdir(parents=True, exist_ok=True)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -432,10 +432,10 @@ def main() -> int:
         },
         "clips": clips,
     }
-    with MANIFEST_PATH.open("w", encoding="utf-8", newline="\n") as manifest_file:
+    with manifest_file_path.open("w", encoding="utf-8", newline="\n") as manifest_file:
         manifest_file.write(json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
     print(f"Rendered {len(clips)} clips to {output_dir}")
-    print(f"Manifest: {MANIFEST_PATH}")
+    print(f"Manifest: {manifest_file_path}")
     return 0
 
 

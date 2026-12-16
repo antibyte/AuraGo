@@ -21,34 +21,22 @@ async function emit(path, contents) {
     }
 }
 const root = 'ui/3d/voxel-territory/';
-const radio = JSON.parse(await fs.readFile('assets/voxel-territory/radio/manifest.json', 'utf8')).clips;
-const score = JSON.parse(await fs.readFile(root + 'music/manifest.json', 'utf8'));
-const music = score.outputs;
-for (const name of ['composition', 'source_manifest', 'title']) {
-    const data = await fs.readFile('assets/voxel-territory/music/' + name + '.json');
-    if (digest(data) !== score.sources[name + '_sha256']) throw Error('Stale music metadata: ' + name);
-}
-const title = JSON.parse(await fs.readFile('assets/voxel-territory/music/title.json', 'utf8'));
-const master = await fs.readFile('assets/voxel-territory/music/die-letzte-wache.flac');
-const loopFrames = title.master.frames + title.menu.silence_after_frames;
-if (digest(master) !== title.master.sha256 || score.sources.master_sha256 !== title.master.sha256)
-    throw Error('Stale YuE2 title master');
-if (music['theme.ogg'].title !== title.request.title ||
-    Math.round(music['theme.ogg'].duration_seconds * title.master.sample_rate) !== loopFrames)
-    throw Error('Menu track must contain the complete title and its ending');
-const effects = JSON.parse(await fs.readFile(root + 'foley/manifest.json', 'utf8')).files;
-const pain = JSON.parse(await fs.readFile('assets/voxel-territory/pain/manifest.json', 'utf8'));
-if (pain.length !== painTakes || pain.some((clip, i) => clip.file !== (i + 1) + '.ogg'))
-    throw Error('Expected all ten wounded voices in take order');
+const library = 'assets/voxel-territory/';
+const mixes = JSON.parse(await fs.readFile(library + 'soundtrack.json', 'utf8'));
 const calls = 'start medic supply here help yes no done lost revived thanks win defeat last contact'.split(' ');
 const tracks = {
-    radio: ['de', 'en'].flatMap((lang) => calls.map((code) => lang + '-' + code)),
-    foley: 'shot1 shot2 shot3 hit stone1 stone2 sand1 sand2 wood1 wood2 snow1 snow2 metal crack click splash wind sea rain'.split(
-        ' ',
-    ),
-    music: ['theme', 'win', 'defeat'],
-    pain: pain.map(clip => clip.file.slice(0, -4)),
+    radio: ['de', 'en'].flatMap(lang => calls.map(code => lang + '-' + code)),
+    foley: [
+        'click crack hit metal shot1 shot2 shot3 splash sand1 sand2 stone1 stone2',
+        'snow1 snow2 wood1 wood2 glass smash whip launch lob rubble burst blast',
+        'inferno shock thunder airfall switch strain timber fall branches impact static sea',
+        'wind ridge rain works rail frost crypt passage motor prop fire',
+    ].join(' ').split(' '),
+    music: ['theme', 'dawn', 'iron'],
+    pain: Array.from({ length: painTakes }, (_, i) => String(i + 1)),
 };
+if (Object.keys(mixes).length !== Object.values(tracks).flat().length)
+    throw Error('Unexpected Voxel Territory audio catalog size');
 const durations = {};
 manifest.audio = {};
 for (const [area, names] of Object.entries(tracks)) {
@@ -68,13 +56,15 @@ for (const [area, names] of Object.entries(tracks)) {
         const header = area === 'pain' ? 'OpusHead' : 'vorbis';
         if (bytes.toString('ascii', 0, 4) !== 'OggS' || !bytes.includes(Buffer.from(header)))
             throw Error('Invalid Ogg file ' + path);
-        const info =
-            area === 'radio'
-                ? radio.find((r) => r.file === root + path)
-                : area === 'foley'
-                  ? effects.find((r) => r.id + '.ogg' === file)
-                  : area === 'pain' ? pain.find(r => r.file === file) : music[file];
-        if (info?.sha256 !== sha256) throw Error('Source manifest mismatch: ' + path);
+        const id = path.slice(0, -4), info = mixes[id];
+        if (info?.sha256 !== sha256 || !(info.duration_seconds > 0) || !(info.peak_4x > 0 && info.peak_4x <= 0.9) ||
+            info.master_sha256 !== digest(await fs.readFile(library + 'masters/' + id + '.mp3')))
+            throw Error('Source manifest mismatch: ' + path);
+        if ((area === 'pain' || area === 'radio') && (!info.voice_id || info.gender !== 'male'))
+            throw Error('Missing male performance: ' + path);
+        if (area === 'music' && (!info.instrumental || info.channels !== 2 ||
+            info.duration_seconds < (id === 'music/theme' ? 200 : 14)))
+            throw Error('Incomplete stereo score: ' + path);
         if (area === 'radio') durations[file.slice(0, -4)] = info.duration_seconds;
         manifest.audio[path] = { bytes: bytes.length, sha256 };
     }

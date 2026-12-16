@@ -12,34 +12,34 @@ Maintain offline source material and reproducible preparation for the original g
   [Powers of Persuasion](https://www.archives.gov/exhibits/powers-of-persuasion) exhibit.
   The illustrations and printed wear were created for this game.
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
-- `foley/`, `radio/` and `music/` own effect sources, synthetic voice preparation,
-  the YuE2 title master and sample-based result cues. Keep their source records and credits
-  with their preparation scripts. Payloads live under `ui/3d/voxel-territory/`.
+- `masters/` contains the 90 selected ElevenLabs MP3 deliveries. `soundtrack.json`
+  records prompts, models, generation and voice IDs, source and encoded hashes,
+  channel counts, peaks and exact durations. `master.py` prepares the local Ogg pack.
+- `foley/`, `radio/`, `pain/` and `music/` preserve earlier sources, recipes and
+  credits for archival use only. Their default renders go to `disposable/_vt_legacy_audio/`.
 
 ## Local Contracts
 
 - Author in centimetres, +Y up, −Z forward. Keep one-centimetre faces and gloves,
   two-centimetre clothing and indexed palette slots in sync with `units.js`.
-- `pain/` owns ten original, creator-supplied vocal takes separately from CC0
-  effects. Keep the WAVs external. Record their hashes, individual gain trims,
-  durations and encoded hashes in `pain/manifest.json`.
-- Use original visual designs and CC0 Foley recordings. Preserve the licenses of
-  recorded instruments, room response and voice sources. Never package voice models,
-  authoring environments or game data from another title.
-- Keep the complete local YuE2 Studio take for the menu. `music/title.json` records
-  the ABC score, request and master hash. Allow time beyond the written ending
-  and verify the full coda before looping. Ship only the mastered Ogg in the UI.
+- Keep original artwork and the complete instrumental menu performance. Use
+  only male voices. Preserve both languages, ten nonverbal takes and two
+  distinct orchestral endings. Keep signed URLs and credentials out of the tree.
+- The active sources are generated with ElevenLabs MCP. Keep approved takes,
+  not alternative renders, in `masters/`. A normal build needs no model access.
 
 ## Work Guidance
 
-Run `node assets/voxel-territory/pain/prepare.mjs <wav-folder>` with FFmpeg
-and FFprobe 8.1.1 for `pain_1.wav` through `pain_10.wav`. Append `--check`
-for a read-only comparison. Keep complete takes, short edge fades and the
-level difference between breaths and louder cries.
+Regenerate with `python assets/voxel-territory/master.py` or append `--check`
+for a read-only comparison. The reference render uses Python 3.12, SoundFile 0.14.0,
+NumPy 2.5.4, SciPy 1.18.1, pyloudnorm 0.2.0 and FFmpeg 8.1.1 with libvorbis and
+libopus. Preserve stereo ambience, speech consonants, the music release and
+single-contact boot sounds. Check the decoded fourfold oversampled peak before
+publishing. The runtime overlays carrier noise and switch clicks.
 
 Run Blender in background mode with `--factory-startup --python-exit-code 1 --python assets/voxel-territory/figures.py`.
 Use `-- --review` only with an existing ignored `disposable/_vt` directory. Run the
-audio preparation and verification described in each source area when changing audio.
+mastering check above when changing audio.
 
 Keep the original paper texture and tile order. Encode the runtime poster atlas with
 `ffmpeg -i assets/voxel-territory/posters.png -c:v libwebp -quality 91 -compression_level 6 ui/3d/voxel-territory/posters.webp`.

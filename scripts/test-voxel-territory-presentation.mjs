@@ -1052,13 +1052,18 @@ async function checkWoundedAudio(played) {
 // personal playback slots even if bot events arrive first in a worker snapshot.
 async function sound() {
     const played = [];
-    const param = () => ({ setTargetAtTime(value) { this.target = value; } });
+    const param = () => ({
+        setTargetAtTime(value, at) { this.target = value; (this.moves ??= []).push([value, at]); },
+        setValueAtTime(value) { this.value = value; },
+        linearRampToValueAtTime(value) { this.value = value; },
+        cancelScheduledValues() { this.moves = []; },
+    });
     const node = () => ({
         gain: param(), delayTime: {}, frequency: {}, pan: param(), playbackRate: param(), threshold: {}, ratio: {},
         connect(n) { this.next = n; return n; },
         disconnect() {},
-        start() { played.push(this); },
-        stop() { this.stopped = true; },
+        start(at = 0, offset = 0) { this.at = at; this.offset = offset; played.push(this); },
+        stop(at) { this.stopped = true; this.until = at; },
     });
     const context = {
         createBuffer: (_, length, sampleRate) => {
@@ -1070,6 +1075,7 @@ async function sound() {
         currentTime: 0, destination: {}, state: 'running', async close() {},
         decodeAudioData(data) {
             if (data.startsWith('pain/')) return { path: data, duration: 3 };
+            if (data.startsWith('radio/') || data === 'foley/static.ogg') return { path: data, duration: 1.5 };
             if (!/^foley\/(stone|sand|wood|snow)/.test(data)) return data;
             const buffer = context.createBuffer(1, 24000, 48000);
             buffer.getChannelData(0).fill(data.endsWith('1.ogg') ? 0.18 : 0.045);
@@ -1113,8 +1119,12 @@ async function sound() {
         audio.consume(debris, { actors, player: 1 }, world);
         await new Promise((resolve) => setImmediate(resolve));
         const label = n => n.buffer.path ?? n.buffer;
-        const cues = played.filter((n) => /wood|metal/.test(label(n)));
-        assert.deepEqual(cues.map(label).sort(), ['foley/metal.ogg', 'foley/wood2.ogg']);
+        const cues = played.filter(n => /smash|metal/.test(label(n)));
+        assert.deepEqual(cues.map(label).sort(), ['foley/metal.ogg', 'foley/smash.ogg']);
+        const boom = played.find(n => label(n) === 'foley/inferno.ogg');
+        const shock = played.find(n => label(n) === 'foley/shock.ogg');
+        const far = played.find(n => label(n) === 'foley/thunder.ogg');
+        assert.ok(boom.at < shock.at && shock.at < far.at && Math.abs(shock.next.pan.value) < Math.abs(boom.next.pan.value));
         assert.ok(cues.every((n) => n.playbackRate.value > 0 && n.playbackRate.value < 1));
         const shot = (id) => ({ type: 'shot', id, x: 0, z: 0.42, tx: 20, tz: 2 });
         const events = [...Array.from({ length: 60 }, () => shot(0)), shot(1)];
@@ -1133,11 +1143,12 @@ async function sound() {
         const frame = { actors, player: 1, index: 0 };
         actors[1].y = -4.8;
         audio.consume([], frame, world);
+        await new Promise(resolve => setImmediate(resolve));
         const ambience = played.at(-1);
-        assert.ok(ambience.loop && ambience.next.gain.target === 1);
-        const samples = ambience.buffer.getChannelData(0);
-        assert.ok(samples.every((v) => Number.isFinite(v) && Math.abs(v) < 0.2));
-        assert.ok(samples.some((v) => Math.abs(v) > 0.04));
+        assert.equal(label(ambience), 'foley/crypt.ogg');
+        assert.ok(ambience.loop && ambience.next.gain.target > 0);
+        const air = played.find(n => label(n) === 'foley/sea.ogg');
+        assert.ok(air.next.gain.target < 0.1);
         actors[1].y = 0;
         audio.consume([], frame, world);
         assert.equal(ambience.next.gain.target, 0);
@@ -1149,10 +1160,9 @@ async function sound() {
         frame.index = 6;
         frame.objective = { tank: true, x: -1, z: -4 };
         audio.consume([], frame, world);
+        await new Promise(resolve => setImmediate(resolve));
         const motor = played.at(-1), idle = motor.playbackRate.target;
-        const cycle = motor.buffer.getChannelData(0);
-        assert.ok(motor.loop && cycle.every(v => Number.isFinite(v) && Math.abs(v) < 1));
-        assert.ok(cycle.some(v => Math.abs(v) > 0.1) && Math.abs(cycle[0] - cycle.at(-1)) < 0.03);
+        assert.ok(motor.loop && label(motor) === 'foley/motor.ogg');
         assert.ok(motor.next.next.pan.target < 0);
         frame.objective.moving = true;
         frame.objective.z = 2;
@@ -1168,6 +1178,62 @@ async function sound() {
         assert.equal(motor.next.gain.target, 0);
         audio.start(5);
         assert.ok(motor.stopped);
+        const flush = () => new Promise(resolve => setImmediate(resolve));
+        world.burning = [{ x: -45, y: 1, z: 2 }];
+        frame.index = 5;
+        frame.time = 17;
+        frame.flights = [{ arrival: 17, x: -39, z: -6, dx: 1, dz: 0, bombs: [{ tx: -45, tz: 2, drop: 17 }] }];
+        audio.consume([], frame, world);
+        audio.consume([], frame, world);
+        await flush();
+        const fire = played.find(n => label(n) === 'foley/fire.ogg');
+        assert.ok(fire.loop && fire.next.next.pan.target > 0);
+        assert.equal(played.filter(n => label(n) === 'foley/prop.ogg').length, 1);
+        assert.equal(played.filter(n => label(n) === 'foley/airfall.ogg').length, 1);
+        world.burning = [];
+        audio.consume([], frame, world);
+        assert.equal(fire.next.gain.target, 0);
+        const beds = ['sea', 'wind', 'ridge', 'rain', 'works', 'rail', 'frost'];
+        for (const [index, name] of beds.entries()) {
+            audio.start(index);
+            await flush();
+            assert.equal(label(played.at(-1)), 'foley/' + name + '.ogg');
+        }
+        // Force a late tunnel decode and a stale radio while changing maps.
+        world.pass = false;
+        world.tunnel = true;
+        actors[1].y = -3;
+        frame.index = 4;
+        const before = played.length;
+        audio.consume([], frame, world);
+        audio.end(0, 0);
+        audio.start(2);
+        await flush();
+        assert.deepEqual(played.slice(before).map(label), ['foley/ridge.ogg']);
+        for (const winner of [0, 1, 2]) for (const team of [0, 1, null]) {
+            const start = played.length;
+            audio.end(winner, team);
+            await flush();
+            const notes = played.slice(start);
+            if (winner === 2) {
+                assert.equal(notes.length, 0);
+                continue;
+            }
+            const anthem = winner ? 'music/iron.ogg' : 'music/dawn.ogg';
+            assert.equal(notes.filter(n => label(n) === anthem && !n.loop).length, 1);
+            if (team == null) {
+                assert.equal(notes.length, 1);
+                continue;
+            }
+            const clip = 'radio/' + (team ? 'de-' : 'en-') + (team === winner ? 'win' : 'defeat') + '.ogg';
+            const voice = notes.find(n => label(n) === clip);
+            const carrier = notes.find(n => label(n) === 'foley/static.ogg');
+            assert.ok(carrier.loop && carrier.offset > 0 && carrier.at < voice.at);
+            assert.ok(carrier.until > voice.at + voice.buffer.duration);
+            assert.equal(notes.filter(n => label(n) === 'foley/switch.ogg').length, 2);
+            const duck = notes.find(n => label(n) === anthem).next.next.gain.moves;
+            assert.deepEqual(duck.slice(-2).map(([v]) => v), [0.54, 1]);
+        }
         audio.dispose();
         assert.ok(played.every((n) => n.stopped));
         await checkWoundedAudio(played);

@@ -1,12 +1,13 @@
 // The ten original WAVs stay with their creator. Pass their directory explicitly.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const input = process.argv[2], check = process.argv.includes('--check');
 if (!input || input.startsWith('--')) throw Error('Expected the folder containing pain_1.wav through pain_10.wav');
-const out = new URL('../../../ui/3d/voxel-territory/pain/', import.meta.url);
+const out = new URL('../../../disposable/_vt_legacy_audio/pain/', import.meta.url);
+if (!check) mkdirSync(out, { recursive: true });
 const digest = data => createHash('sha256').update(data).digest('hex');
 // Static trims preserve the dynamics within a take and leave breathing quieter than cries.
 const trims = [-6, -6, 5.5, 4, -9.5, -5.5, 9.5, -11, -6, -3.5];
@@ -34,5 +35,5 @@ const clips = files.map(({ bytes, ...record }) => {
     emit(new URL(record.file, out), bytes);
     return record;
 });
-emit(new URL('manifest.json', import.meta.url), Buffer.from(JSON.stringify(clips, null, 2) + '\n'));
+emit(new URL('manifest.json', out), Buffer.from(JSON.stringify(clips, null, 2) + '\n'));
 console.log(check ? 'Verified' : 'Encoded', files.length, 'takes,', files.reduce((n, f) => n + f.bytes.length, 0), 'bytes');

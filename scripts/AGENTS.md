@@ -74,12 +74,11 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `node scripts/build-voxel-territory-physics.mjs --compile-physics` from the root
   with Rust 1.96.0 and the `wasm32-unknown-unknown` target, then re-bundle.
   The normal build needs no Rust installation. Hash the poster atlas
-  with the figure kit and embed both in the offline preview. Keep the lossless
-  YuE2 master and title request hashes aligned with the full menu loop in
-  `assets/voxel-territory/music/` and `ui/3d/voxel-territory/music/`. Check the
-  ten Opus voices against `assets/voxel-territory/pain/manifest.json` separately
-  from Vorbis assets. Embed their credit in the offline preview. Exercise voice
-  selection, panning, interruption and delayed decoding in the presentation suite.
+  with the figure kit and embed both in the offline preview. Verify the 90
+  ElevenLabs masters and outputs against `assets/voxel-territory/soundtrack.json`.
+  Preserve mono Opus for ten wounded voices and Vorbis elsewhere. Embed the
+  four active audio credits. Exercise radio priority, winner selection, panning,
+  interruption and delayed decoding in the presentation suite.
   The offline
   `test-voxel-territory.mjs` accepts a positive integer of rounds per map
   and an optional team size, 8 by default or 16 for 32-actor self-play.

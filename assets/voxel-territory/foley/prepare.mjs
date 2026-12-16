@@ -10,7 +10,7 @@ const repo = resolve(here, "../../..");
 const recipePath = join(here, "sources.json");
 const recipe = JSON.parse(readFileSync(recipePath, "utf8"));
 const sourceRoot = here;
-const outputRoot = join(repo, "ui/3d/voxel-territory/foley");
+const outputRoot = join(repo, "disposable/_vt_legacy_audio/foley");
 const tempRoot = join(repo, "disposable/_vtfoley/prep");
 const expectedIds = ["shot1", "shot2", "shot3", "hit", "stone1", "stone2", "sand1", "sand2", "wood1", "wood2", "snow1", "snow2", "metal", "crack", "click", "splash", "wind", "sea", "rain"];
 

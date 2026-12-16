@@ -38,7 +38,7 @@ from prepare_sources import (
 
 SCORE_PATH = ROOT / "composition.json"
 TITLE_PATH = ROOT / "title.json"
-OUTPUT_DIR = ROOT.parents[2] / "ui" / "3d" / "voxel-territory" / "music"
+OUTPUT_DIR = ROOT.parents[2] / "disposable" / "_vt_legacy_audio" / "music"
 SCRATCH_DIR = ROOT.parents[2] / "disposable" / "_vtmusic" / "rendered"
 SAMPLE_RATE = 48_000
 WET_GAIN = 0.18

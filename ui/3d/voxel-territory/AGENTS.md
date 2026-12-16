@@ -8,7 +8,7 @@ Ship the same-origin figure kit, printed artwork, effects, faction and wounded v
 
 `kit.json` contains the indexed voxel parts. `foley/`, `music/` and `radio/`
 contain Vorbis assets and their applicable credits. `pain/` ships ten mono
-Ogg Opus takes (32 kbit/s VBR) and their credit. Source records and preparation
+Ogg Opus takes (40 kbit/s VBR) and their credit. Source records and preparation
 live in `assets/voxel-territory/`.
 
 ## Local Contracts
@@ -21,8 +21,10 @@ live in `assets/voxel-territory/`.
 - Keep audio filenames aligned with `audio.js` and the radio event identifiers.
   Both factions have the same call set. Keep `pain/1.ogg` through `pain/10.ogg`
   available on demand to both teams. Ship the necessary credits with the files.
-- The 201-second `music/theme.ogg` includes the entire YuE2 Studio performance
-  and a short pause. Verify the last accent, quiet tail and repeat in the browser.
+- Ship 90 ElevenLabs clips. Keep the 201-second `music/theme.ogg`, 15-second
+  `music/dawn.ogg` and `music/iron.ogg`, seven outdoor and two indoor beds in
+  stereo. Verify the coda and quiet loop boundary. Keep positional effects
+  and voices mono. `foley/static.ogg` and `foley/switch.ogg` accompany radio only.
 - Keep outputs local and lazily loaded. Do not add a per-app size limit.
 
 ## Work Guidance

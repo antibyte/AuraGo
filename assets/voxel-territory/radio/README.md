@@ -1,4 +1,7 @@
-# Voxel Territory radio calls
+# Archived Voxel Territory radio calls
+
+These notes refer to the former Piper performances. See [the active catalog](../soundtrack.json)
+for the current mix. Legacy renders default to `disposable/_vt_legacy_audio/radio/`.
 
 This folder owns the original call text, offline authoring script, source-model pins, output manifest, and voice attribution. The game loads the pre-rendered mono Ogg Vorbis files from `ui/3d/voxel-territory/radio/` and does not need Piper or network access at runtime.
 

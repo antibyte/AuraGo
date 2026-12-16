@@ -1,4 +1,7 @@
-# Voxel Territory Foley
+# Archived Voxel Territory Foley
+
+These credits apply to the former effects. See [the active catalog](../soundtrack.json)
+for the current mix. The legacy script writes to `disposable/_vt_legacy_audio/foley/`.
 
 This CC0 sound pack provides generic, mono gameplay effects for Voxel Territory.
 The shipped Ogg files are in `ui/3d/voxel-territory/foley/`; each audio name

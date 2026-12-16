@@ -247,7 +247,7 @@ await start();window.loaded=true;
         if(Math.abs(b.duration-201)>.02||b.numberOfChannels!==2)return false;
         const samples=b.getChannelData(0);
         const peak=(a,z)=>samples.subarray(a*b.sampleRate,z*b.sampleRate).reduce((v,x)=>Math.max(v,Math.abs(x)),0);
-        return peak(198,199)>.01&&peak(200.5,201)<.001;
+        return peak(178,188)>.02&&peak(190,197)>.0005&&peak(200.5,201)<.001;
     }`).Bool() {
 		t.Fatal("menu theme is missing its final accent or quiet ending")
 	}
@@ -261,19 +261,33 @@ await start();window.loaded=true;
             const ctx=new OfflineAudioContext(2,1,48000);
             const {audio}=await(await fetch('/js/vendor/voxel-territory/manifest.json')).json();
             const files=Object.keys(audio);
+            const beds=new Set('sea wind ridge rain works rail frost crypt passage'.split(' ').map(id=>'foley/'+id+'.ogg'));
+            const endings=['music/dawn.ogg','music/iron.ogg'];
+            if(!endings.every(path=>audio[path])||audio[endings[0]].sha256===audio[endings[1]].sha256)
+                throw Error('missing distinct victory cues');
             for(let i=1;i<=10;i++)if(!audio['pain/'+i+'.ogg'])throw Error('missing wounded voice '+i);
             for(const path of files){
                 const response=await fetch('/3d/voxel-territory/'+path);
                 if(!response.ok)throw Error(path);
                 const clip=await ctx.decodeAudioData(await response.arrayBuffer());
-                if(path.startsWith('pain/')&&(clip.duration<2.8||clip.duration>9||
-                    !clip.getChannelData(0).some(v=>Math.abs(v)>.04)))throw Error('empty or invalid voice '+path);
-                if(clip.duration<.01||clip.numberOfChannels!==(path.startsWith('music/')?2:1))throw Error('audio format '+path);
+                if(path.startsWith('pain/')&&(clip.duration<1.2||clip.duration>9))throw Error('invalid voice '+path);
+                const stereo=path.startsWith('music/')||beds.has(path);
+                if(clip.duration<.01||clip.numberOfChannels!==(stereo?2:1))throw Error('audio format '+path);
+                for(let ch=0;ch<clip.numberOfChannels;ch++){
+                    const samples=clip.getChannelData(ch);
+                    if(!samples.every(v=>Number.isFinite(v)&&Math.abs(v)<1)||!samples.some(v=>Math.abs(v)>.035))
+                        throw Error('silent or clipped channel '+path);
+                    if(beds.has(path)&&(clip.duration<15||Math.abs(samples[0]-samples.at(-1))>.065))
+                        throw Error('broken ambience seam '+path);
+                    if(endings.includes(path)&&(Math.abs(clip.duration-15)>.02||
+                        samples.subarray(-4800).some(v=>Math.abs(v)>.002)))
+                        throw Error('missing orchestral release '+path);
+                }
             }
             return files.length;
         }`).Int()
-		if decoded != 62 {
-			t.Fatalf("expected 62 audio clips, got %d", decoded)
+		if decoded != 90 {
+			t.Fatalf("expected 90 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}

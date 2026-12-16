@@ -1,0 +1,101 @@
+import { aircraft } from './airstrike.js';
+import { intensity } from './heat.js';
+
+// Moving beds live for a single scene. Keep one node per emitter kind even
+// while decoding, so a busy render loop never starts a chorus of engines.
+export function ambience(context, output, buffer) {
+    const beds = new Map(), drops = new Set();
+    function bed(id, amount, side = 0, speed = 1, ease = 0.13) {
+        let entry = beds.get(id);
+        const now = context.currentTime;
+        if (!entry) {
+            if (!amount) return;
+            const source = context.createBufferSource(), gain = context.createGain(), pan = context.createStereoPanner();
+            source.connect(gain).connect(pan).connect(output);
+            source.loop = true;
+            gain.gain.value = 0;
+            entry = { source, gain: gain.gain, side: pan.pan };
+            beds.set(id, entry);
+            buffer('foley/' + id).then(data => {
+                if (!data || beds.get(id) !== entry) return;
+                source.buffer = data;
+                source.start();
+                entry.started = true;
+            });
+        }
+        // Avoid piling automation commands onto the audio thread every frame.
+        if (Math.abs(entry.level - amount) > 0.001 || entry.level === undefined || (!amount && entry.level)) {
+            entry.gain.setTargetAtTime(amount, now, ease);
+            entry.level = amount;
+        }
+        if (!amount) return;
+        if (entry.pan === undefined || Math.abs(entry.pan - side) > 0.006) {
+            entry.side.setTargetAtTime(side, now, 0.085);
+            entry.pan = side;
+        }
+        if (entry.rate === undefined || Math.abs(entry.rate - speed) > 0.004) {
+            entry.source.playbackRate.setTargetAtTime(speed, now, 0.18);
+            entry.rate = speed;
+        }
+    }
+
+    function update(s, p, world, inside, play) {
+        const { time, objective: tank } = s;
+        const cos = Math.cos(p.yaw), sin = Math.sin(p.yaw);
+        const pan = (dx, dz, d) => (dz * cos - dx * sin) / (d + 0.1);
+        if (world.pass || world.tunnel) bed(s.index === 0 ? 'crypt' : 'passage', inside ? 0.56 : 0, 0, 1, 0.23);
+        if (world.pass && tank?.tank && !tank.broken) {
+            const dx = tank.x - p.x, dz = tank.z - p.z, d = Math.hypot(dx, dz, p.y - 1);
+            const level = (tank.moving ? 0.77 : 0.43) * (inside ? 1.15 : 1);
+            bed('motor', level / (1 + d * d * 0.017), pan(dx, dz, d), tank.moving ? 1.21 : 0.88);
+        } else bed('motor', 0);
+
+        let loudest = 0, firePan = 0;
+        for (const fires of [world.burning, world.debris]) {
+            if (!fires) continue;
+            for (const f of fires) {
+                const dx = f.x - p.x, dz = f.z - p.z;
+                const d = Math.hypot(dx, dz, p.y - f.y);
+                if (d >= 18) continue;
+                const floor = world.tunnel && (f.y < -1) !== inside;
+                const amount = intensity(f, time) * (floor ? 0.12 : 1) * (1 - d / 18) / (1 + d * 0.18);
+                if (amount <= loudest) continue;
+                loudest = amount;
+                firePan = pan(dx, dz, d);
+            }
+        }
+        bed('fire', loudest * 0.58, firePan);
+
+        let closest, distance = Infinity;
+        for (const f of s.flights || []) {
+            if (time < f.arrival - 5) continue;
+            const at = aircraft(f, time), dx = at.x - p.x, dz = at.z - p.z;
+            const d = Math.hypot(dx, dz, at.y - p.y);
+            if (d < distance) {
+                closest = { side: pan(dx, dz, d), radial: (dx * f.dx + dz * f.dz) / (d + 0.1) };
+                distance = d;
+            }
+            // One coherent descending tone per formation, following the first visible release.
+            if (f.bombs.length && !drops.has(f.arrival)) {
+                drops.add(f.arrival);
+                const b = f.bombs[0], x = b.tx - p.x, z = b.tz - p.z;
+                const r = Math.hypot(x, z);
+                if (r < 58 && time - b.drop < 0.45)
+                    play('foley/airfall', (inside ? 0.13 : 0.56) / (1 + r * 0.04), pan(x, z, r));
+            }
+        }
+        if (closest) bed('prop', (inside ? 0.19 : 0.83) / (1 + (distance / 38) ** 2),
+            closest.side, 1.03 - 0.15 * closest.radial, 0.18);
+        else bed('prop', 0);
+    }
+
+    function clear() {
+        for (const { source, started } of beds.values()) {
+            if (started) source.stop();
+            source.disconnect();
+        }
+        beds.clear();
+        drops.clear();
+    }
+    return { update, clear };
+}

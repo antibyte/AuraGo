@@ -39,7 +39,7 @@ const notices = [
     await read(base + 'music/LICENSE.md'),
     await read(base + 'radio/LICENSE.md'),
     await read(base + 'pain/CREDITS.md'),
-    await fs.readFile('assets/voxel-territory/foley/README.md', 'utf8'),
+    await read(base + 'foley/CREDITS.md'),
     'Special Elite by Astigmatic. https://fonts.google.com/specimen/Special+Elite',
     await read('/fonts/BarlowCondensed-LICENSE.txt'),
     await fs.readFile('licences/texts/Apache-2.0.txt', 'utf8'),

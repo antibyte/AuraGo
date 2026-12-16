@@ -241,14 +241,21 @@ The browser stores settings, total rounds, wins, eliminations, revives, medals a
 The **Die letzte Wache** button beside Settings switches menu music on and off.
 In a new browser tab, click the button to start playback. The full 3-minute,
 21-second theme repeats after a short pause and fades out on deployment. Changing
-maps or classes keeps the same playback position. The title was composed for the
-game and rendered locally in YuE2 Studio. The result cues use recorded instruments.
+maps or classes keeps the same playback position. At the end of a match, everyone
+hears the winning team's 15-second orchestral theme. **Break of Dawn** plays for
+the Allies and **Iron and Snow** for the Axis. A draw ends in silence. Spectators
+hear the same music without a personal radio result.
 
-While waiting for a medic, you and nearby bots may occasionally gasp or cry out. Ten original recordings play in shuffled order. Only one voice plays at a time within 18 metres of the listener. It follows the character as you move or switch cameras and fades on revival or death. The volume drops slightly at distances under three metres.
+Each map has a stereo soundscape. Listen for harbour water, the distant railway
+or the wind in the pass. Fire, aircraft and vehicle engines follow the camera.
+Close explosions have a separate low impact and a delayed distant echo. A
+building's final impact follows the actual landing of its rubble.
+
+While waiting for a medic, you and nearby bots may occasionally gasp or cry out. Ten male vocal takes play in shuffled order. Only one voice plays at a time within 18 metres of the listener. It follows the character as you move or switch cameras and fades on revival or death. The volume drops slightly at distances under three metres.
 
 An available opposing bot within five metres can hear a cry and turn towards it. Only one bot responds. It needs a clear view and walks up before using a randomly chosen knife or pistol. A successful action ends the revive window without adding another kill. Smoke, displacement or a timely revival can interrupt the approach. Local audio settings and the spectator camera have no effect on these decisions.
 
-The Allies speak English and the Axis speak German, with localized captions. Radio calls are original synthetic performances prepared offline. Effects, voices and music have separate source records in `assets/voxel-territory/`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
+The Allies speak English and the Axis speak German, with localized captions. Radio calls use male voices, light handset filtering and a little static. The rest of the mix drops briefly during a call. All 90 sounds, voices and instrumental pieces were generated with ElevenLabs and play locally. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
 
 ## Build and verification
 

@@ -1,33 +1,26 @@
-// Milliseconds into the two CC0 takes at which to start, then tail length.
-// Align the heel transients and lose the late scuffs that sound like an
-// extra step at running speed. The unedited takes still serve other effects.
-const cuts = {
-    stone: [0, 11, 345],
-    wood: [28, 17, 246],
-    sand: [15, 5, 394],
-    snow: [0, 11, 480],
-};
+// Both takes are onset-aligned at mastering. Keep just the contact and its
+// material-specific release when running, without a second heel strike.
+const tails = { stone: 345, wood: 285, sand: 394, snow: 480 };
 
 // Keep the same boot on both sides. A little more of the second recording
 // changes the sole texture without changing the heel sound every other step.
 export function stepBuffer(context, surface, take, first, second, sole) {
     if (!first || !second) return first || second;
-    const [start, other, duration] = cuts[surface];
+    const duration = tails[surface];
     const rate = first.sampleRate;
     const out = context.createBuffer(1, Math.round(duration * rate / 1000), rate);
     const samples = out.getChannelData(0), a = first.getChannelData(0), b = second.getChannelData(0);
-    const i0 = Math.round(start * rate / 1000), j0 = Math.round(other * rate / 1000);
     const blend = [0.06, 0.94, 0.21, 0.73][take];
     // Low frequencies from one recorded heel give the boot a consistent weight.
-    const heel = sole?.getChannelData(0), offset = Math.round(0.031 * rate);
+    const heel = sole?.getChannelData(0);
     const body = 1 - Math.exp(-2 * Math.PI * 610 / rate);
     const lowpass = 1 - Math.exp(-2 * Math.PI * 6800 / rate);
     let energy = 0, peak = 0, low = 0, base = 0;
     for (let i = 0; i < samples.length; i++) {
-        const x = (a[i + i0] || 0) * (1 - blend) + (b[i + j0] || 0) * blend;
+        const x = (a[i] || 0) * (1 - blend) + (b[i] || 0) * blend;
         low += (x - low) * lowpass;
         const fade = Math.min(1, i / (rate * 0.002), (samples.length - i - 1) / (samples.length * 0.14));
-        base += ((heel?.[i + offset] || 0) - base) * body;
+        base += ((heel?.[i] || 0) - base) * body;
         const y = (low + 0.28 * base) * fade * fade;
         samples[i] = y;
         energy += y * y;
