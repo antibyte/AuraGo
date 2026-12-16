@@ -1039,6 +1039,18 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 		check("the demo song is a speech project and plays without browser errors", `()=>fixtureErrors.length===0&&synthInstance().project().tracks.some(t=>t.instrument==='speech')&&document.querySelector('[data-action=play]').classList.contains('is-active')`)
 		page.MustElement("[data-action=stop]").MustClick()
 	}
+	// Presets: the menu lists all eight in order and a German one speaks. The demo song above may leave a clip selected,
+	// so the block clears the selection first: the tab then edits the free text.
+	page.MustEval(`()=>{synthInstance().editor.select('','')}`)
+	page.MustElement("[data-work-tab=speech]").MustClick()
+	rsWait("speech presets: the tab edits free text", `document.querySelector('[data-work-tab=speech]').getAttribute('aria-selected')==='true'&&document.querySelector('.ss-rs').dataset.rsTarget==='free'`, 10)
+	check("speech presets: the presets menu lists the eight presets in order", `()=>[...document.querySelectorAll('.ss-rs [data-rs-presets] option')].map(o=>o.value).filter(Boolean).join(',')==='greeting,countdown,alphabet,weather,computer-de,robot-de,numbers,goodbye'`)
+	page.MustEval(`()=>{const s=document.querySelector('.ss-rs [data-rs-presets]');s.value='computer-de';s.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('.ss-rs').dataset.rsPeak='0'}`)
+	rsWait("speech presets: the German preset fills the text and selects German", `/Computer/.test(document.querySelector('.ss-rs [data-rs-text]').value)&&document.querySelector('.ss-rs [data-rs-lang="de"]').getAttribute('aria-pressed')==='true'`, 10)
+	page.MustElement(".ss-rs [data-rs-speak]").MustClick()
+	rsWait("speech presets: the German preset is audible", `Number(document.querySelector('.ss-rs').dataset.rsPeak)>0.01`, 30)
+	rsWait("speech presets: speaking ends", `document.querySelector('.ss-rs').dataset.rsState==='idle'`, 30)
+	check("speech presets: no browser errors", `()=>fixtureErrors.length===0`)
 	// ---- SPEECH end ----
 	page.MustElement("[data-work-tab=notes]").MustClick()
 	page.MustEval(`()=>{const w=document.querySelector('[data-app-id="synth-studio"]');w.classList.remove('maximized');w.style.width='420px';w.style.height='800px';w.style.left='8px';w.style.top='8px';}`)
