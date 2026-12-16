@@ -2,11 +2,12 @@
 // build-speech-ti99.mjs - validates the own TI-99 allophone table, renders the audition set, checks the golden frames (plan 3).
 // Usage: node scripts/build-speech-ti99.mjs [--audition | --check | --pin]
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const AUDITION_DIR = 'C:/disposable/speech/ti99-audition';
+const AUDITION_DIR = path.join(os.tmpdir(), 'aurago-ti99-audition');
 const PHONES_FILE = 'ui/js/vendor/speech/ti99-phones.json';
 const GOLDEN_FILE = 'ui/js/vendor/speech/ti99-golden.json';
 export const GOLDEN = { phrase: 'hello world', spec: 'HH AH0 | L OW1 / W ER1 L D', hz: 100 };
@@ -128,7 +129,7 @@ async function main() {
             writeFileSync(file, wav16(pcm.map((x) => x * g), 44100));
             console.log(word + ': ' + (pcm.length / 44100).toFixed(2) + ' s, raw peak ' + peak.toFixed(4) + ' -> ' + file);
         }
-        console.log('build-speech-ti99: audition ok (10 words)');
+        console.log('build-speech-ti99: audition ok (10 words) in ' + AUDITION_DIR);
         return;
     }
     console.log('build-speech-ti99: ' + Object.keys(ctx.model.phones).length + ' entries valid, model ok');

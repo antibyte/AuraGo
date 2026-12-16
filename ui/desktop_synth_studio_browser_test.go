@@ -1048,8 +1048,9 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	check("speech presets: the presets menu lists the eight presets in order", `()=>[...document.querySelectorAll('.ss-rs [data-rs-presets] option')].map(o=>o.value).filter(Boolean).join(',')==='greeting,countdown,alphabet,weather,computer-de,robot-de,numbers,goodbye'`)
 	page.MustEval(`()=>{const s=document.querySelector('.ss-rs [data-rs-presets]');s.value='computer-de';s.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('.ss-rs').dataset.rsPeak='0'}`)
 	rsWait("speech presets: the German preset fills the text and selects German", `/Computer/.test(document.querySelector('.ss-rs [data-rs-text]').value)&&document.querySelector('.ss-rs [data-rs-lang="de"]').getAttribute('aria-pressed')==='true'`, 10)
+	rsWait("speech presets: the engine is ready and Speak is enabled", `!!document.querySelector('.ss-rs[data-rs-ready]')&&!document.querySelector('.ss-rs [data-rs-speak]').disabled`, 30)
 	page.MustElement(".ss-rs [data-rs-speak]").MustClick()
-	rsWait("speech presets: the German preset is audible", `Number(document.querySelector('.ss-rs').dataset.rsPeak)>0.01`, 30)
+	rsWait("speech presets: the German preset renders audible speech", `Number(document.querySelector('.ss-rs').dataset.rsPeak)>0.01`, 30)
 	rsWait("speech presets: speaking ends", `document.querySelector('.ss-rs').dataset.rsState==='idle'`, 30)
 	check("speech presets: no browser errors", `()=>fixtureErrors.length===0`)
 	// ---- SPEECH end ----

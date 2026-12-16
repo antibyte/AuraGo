@@ -4169,8 +4169,8 @@ async function p6Presets(d) {
   }
 }
 
-// Values that may equal the English text (chip names, the German preset title).
-const P6_SAME_OK = new Set(['rs_chip_ti99', 'rs_chip_sc01', 'rs_chip_al2', 'rs_preset_computer_de']);
+// Values that may equal the English text (the German preset title; the chip names have one word each, which the audit skips).
+const P6_SAME_OK = new Set(['rs_preset_computer_de']);
 
 // i18n audit: every rs_* key the speech UI code and synth-studio.js use exists in all 16 languages, keeps its
 // placeholders and is translated; no synthStudio string still names Alt+1-8 (the tab bar has nine modes).
