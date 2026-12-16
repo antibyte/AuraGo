@@ -15918,6 +15918,8 @@
   "synthStudio.rs_loading": "Φόρτωση της μηχανής ομιλίας…",
   "synthStudio.rs_speaking": "Εκφώνηση σε εξέλιξη…",
   "synthStudio.rs_speak_failed": "Δεν ήταν δυνατή η εκφώνηση του κειμένου.",
+  "synthStudio.rs_demos": "Δείγματα τραγουδιών",
+  "synthStudio.rs_demo_failed": "Το δείγμα τραγουδιού δεν μπόρεσε να φορτωθεί.",
   "pixel.delete_object": "Διαγραφή αντικειμένου",
   "pixel.delete_target": "Διαγραφή επιλογής ή αντικειμένου",
   "aura_drift.hud.spider_web": "Στον ιστό!",

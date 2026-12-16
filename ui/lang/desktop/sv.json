@@ -15918,6 +15918,8 @@
   "synthStudio.rs_loading": "Läser in talmotorn…",
   "synthStudio.rs_speaking": "Talar…",
   "synthStudio.rs_speak_failed": "Texten kunde inte talas.",
+  "synthStudio.rs_demos": "Demolåtar",
+  "synthStudio.rs_demo_failed": "Demolåten kunde inte laddas.",
   "pixel.delete_object": "Ta bort objekt",
   "pixel.delete_target": "Ta bort markering eller objekt",
   "aura_drift.hud.spider_web": "Fast i nät!",

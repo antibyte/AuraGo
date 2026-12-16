@@ -15918,6 +15918,8 @@
   "synthStudio.rs_loading": "Laster talemotoren…",
   "synthStudio.rs_speaking": "Snakker…",
   "synthStudio.rs_speak_failed": "Teksten kunne ikke leses opp.",
+  "synthStudio.rs_demos": "Demosanger",
+  "synthStudio.rs_demo_failed": "Demosangen kunne ikke lastes inn.",
   "pixel.delete_object": "Slett objekt",
   "pixel.delete_target": "Slett markering eller objekt",
   "aura_drift.hud.spider_web": "Fanget i spinn!",

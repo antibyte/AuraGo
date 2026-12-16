@@ -247,11 +247,869 @@
 });
 
 ;
+/* ui/js/desktop/apps/synth-studio-speech-songs.js */
+// SPDX-License-Identifier: MIT
+// Retro Speech demo songs: the notation helpers, the song registry and build(), which turns a song into a validated
+// v5 project. The songs are own compositions with own lyrics. Song files call SynthStudioSpeechSongs.add(...).
+(function (root, factory) {
+    const api = factory(root);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    else root.SynthStudioSpeechSongs = api;
+})(typeof globalThis !== 'undefined' ? globalThis : window, function (root) {
+    'use strict';
+
+    const BAR = 1920, STEP = 120; // ticks of a 4/4 bar and of a sixteenth note (480 ppq)
+    const SEMI = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+    const DRUM = { kick: 36, snare: 38, clap: 39, rim: 37, hat: 42, open: 46, crash: 49, ride: 51, tomL: 41, tomM: 45, tomH: 50, cow: 56 };
+    const LEVEL = { o: 0.35, x: 0.6, X: 0.85 };
+    const songs = [];
+
+    // 'c4' -> 60, 'f#3', 'bb2'
+    function pitch(name) {
+        const m = /^([a-g])([#b]?)(-?\d)$/.exec(String(name).toLowerCase());
+        if (!m) throw new Error('Bad note name: ' + name);
+        return SEMI[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (Number(m[3]) + 1) * 12;
+    }
+
+    // Melody text: 'a4/4 c5/2 r/2 c4+e4+g4/8 | e4/4!' = note/length in sixteenths, r = rest, + = chord, | is ignored,
+    // ! louder, ? softer. opt: { vel, gap (ticks cut from every note), at (start in bars), up (semitones) }.
+    function line(text, opt) {
+        const o = Object.assign({ vel: 0.82, gap: 24, at: 0, up: 0 }, opt);
+        const out = [];
+        let t = Math.round(o.at * BAR);
+        for (const token of String(text).split(/[\s|]+/).filter(Boolean)) {
+            const m = /^([^/]+)\/(\d+(?:\.\d+)?)([!?]?)$/.exec(token);
+            if (!m) throw new Error('Bad token: ' + token);
+            const len = Math.round(Number(m[2]) * STEP);
+            const vel = Math.min(1, Math.max(0.05, o.vel + (m[3] === '!' ? 0.1 : m[3] === '?' ? -0.14 : 0)));
+            if (m[1] !== 'r') for (const n of m[1].split('+')) out.push([pitch(n) + o.up, t, Math.max(30, len - o.gap), vel]);
+            t += len;
+        }
+        return out;
+    }
+
+    // Drum rows, one character per sixteenth: { kick: 'X...x...', hat: 'x.o.' }. Short rows repeat up to `bars` bars.
+    function drums(rows, bars, vel) {
+        const out = [];
+        for (const [name, row] of Object.entries(rows)) {
+            const steps = row.replace(/[\s|]/g, '');
+            for (let i = 0; i < bars * 16; i++) {
+                const v = LEVEL[steps[i % steps.length]];
+                if (v) out.push([DRUM[name], i * STEP, 90, Math.min(1, v * (vel || 1))]);
+            }
+        }
+        return out.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+    }
+
+    // Shifts notes by whole bars; repeats them.
+    const shift = (notes, bars) => notes.map(([p, t, d, v]) => [p, t + Math.round(bars * BAR), d, v]);
+    const times = (notes, count, bars) => Array.from({ length: count }, (_, i) => shift(notes, i * bars)).flat();
+
+    // song: { id, title, style, tempo, bars, master, tracks: [{ name, instrument | speech, volume, pan, params, inserts,
+    //         automation, clips: [{ at | at: [bars], bars, name, notes, text, lang, controllers }] }] }
+    function add(song) { songs.push(song); return song; }
+    function list() {
+        return songs.map((s) => ({ id: s.id, title: s.title, style: s.style, tempo: s.tempo, seconds: Math.round(s.bars * 4 * 60 / s.tempo) }));
+    }
+
+    function build(id, options) {
+        const song = songs.find((s) => s.id === id);
+        const M = (options && options.model) || root.SynthStudioModel;
+        if (!song) throw new Error('Unknown demo song: ' + id);
+        const project = M.create(song.title);
+        project.tempo = song.tempo;
+        for (const entry of song.tracks) {
+            const track = M.addTrack(project, entry.speech ? 'speech' : entry.instrument);
+            track.name = entry.name;
+            if (entry.volume != null) track.volume = entry.volume;
+            if (entry.pan != null) track.pan = entry.pan;
+            track.params = Object.assign({}, track.params, entry.params);
+            if (entry.inserts) track.fx = { inserts: entry.inserts.map((spec) => M.insertSpec(spec.type, spec)) };
+            if (entry.speech) track.speech = Object.assign({}, track.speech, entry.speech);
+            if (entry.automation) track.automation = entry.automation.map(([bar, parameter, value]) => ({ tick: Math.round(bar * BAR), parameter, value }));
+            for (const part of entry.clips) for (const at of [].concat(part.at)) {
+                const clip = M.createClip(track.instrument, Math.round(at * BAR));
+                clip.name = part.name;
+                clip.length = Math.round(part.bars * BAR);
+                clip.notes = part.notes.map(([p, start, duration, velocity]) => ({ id: M.newID('note'), pitch: p, start, duration, velocity }));
+                if (entry.speech) clip.speech = { text: part.text, lang: part.lang || 'en' };
+                if (part.controllers) clip.controllers = part.controllers;
+                track.clips.push(clip);
+            }
+        }
+        project.loop = { enabled: true, start: 0, end: song.bars * BAR };
+        if (song.master) project.master = Object.assign({}, project.master, song.master);
+        return M.validate(project);
+    }
+
+    return { add, list, build, line, drums, shift, times, pitch, BAR, STEP };
+});
+
+;
+/* ui/js/desktop/apps/speech-songs/silicon-heart.js */
+// Silicon Heart - synth-pop anthem for Retro Speech (own composition, own lyrics).
+// Key C major / A minor, 112 BPM, 4/4, 50 bars (107 s). A machine from 1981 is switched on after forty years in the attic.
+// Form (bar numbers, 0-based):  0-3 intro (TI-99 counts in at bar 0)  | 4-11 verse 1 (AL2, SC-01 answers)
+//   12-19 chorus (AL2 + TI-99 + SC-01 in three parts)  | 20-27 verse 2 (new words, fuller band)  | 28-35 chorus
+//   36-39 half-time bridge (TI-99 alone over a pad)  | 40-47 last chorus (counter-melody, bigger drums)  | 48-49 outro.
+// Chords: verse Am F C G Am Dm F G; chorus C G Am F C G F G; bridge Am F Dm G; outro F C.
+(function (root) {
+    const K = root.SynthStudioSpeechSongs;
+    const { BAR, STEP } = K;
+    const DOWN = -5; // everything sits a fourth lower than the chord names say (A minor is E minor): the chips are clearest low
+
+    // ---- small local helpers ----
+    // A melody string, one bar or phrase per '|', checked to fill whole bars.
+    function melody(text, bars, opt) {
+        const total = String(text).split(/[\s|]+/).filter(Boolean).reduce((a, t) => a + Number(t.split('/')[1].replace(/[!?]/, '')), 0);
+        if (total !== bars * 16) throw new Error('silicon-heart: melody has ' + total + ' sixteenths, expected ' + bars * 16 + ': ' + text.slice(0, 40));
+        return K.line(text, Object.assign({ vel: 0.9, up: DOWN }, opt));
+    }
+    // One part of a harmony table: rows are [top, mid, low, length] or ['r', length].
+    function part(rows, k, bars) {
+        return melody(rows.map((r) => (r[0] === 'r' ? 'r/' + r[1] : r[k] + '/' + r[3])).join(' '), bars);
+    }
+    // Band notes from [pitch, position (sixteenths), length (sixteenths), velocity] per bar.
+    const hit = (n, bar, pos, vel) => [n, bar * BAR + Math.round(pos * STEP), 90, vel];
+    function perBar(chords, fn) {
+        const out = [];
+        chords.forEach((name, bar) => fn(CH[name], bar, name).forEach(([p, pos, len, vel]) => out.push([p + DOWN, bar * BAR + Math.round(pos * STEP), Math.max(30, Math.round(len * STEP) - 16), vel])));
+        return out;
+    }
+    const CH = {
+        Am: { bass: 45, pad: [45, 52, 57, 60], arp: [72, 76, 81], stab: [52, 57, 60] },
+        F: { bass: 41, pad: [41, 48, 53, 57], arp: [72, 77, 81], stab: [48, 53, 57] },
+        C: { bass: 48, pad: [48, 52, 55, 60], arp: [72, 76, 79], stab: [52, 55, 60] },
+        G: { bass: 43, pad: [43, 50, 55, 59], arp: [74, 79, 83], stab: [50, 55, 59] },
+        Dm: { bass: 50, pad: [50, 53, 57, 60], arp: [74, 77, 81], stab: [53, 57, 62] },
+    };
+    const INTRO = ['Am', 'F', 'C', 'G'], VERSE = ['Am', 'F', 'C', 'G', 'Am', 'Dm', 'F', 'G'];
+    const CHORUS = ['C', 'G', 'Am', 'F', 'C', 'G', 'F', 'G'], BRIDGE = ['Am', 'F', 'Dm', 'G'], OUTRO = ['F', 'C'];
+
+    // ---- voices ----
+    const verse1 = {
+        text: 'For-ty years in a box up there, dust on my keys, ice in the air, then a hand and a click, a hum, some-thing in me starts to run.',
+        notes: melody('e4/2 e4/2 e4/4 d4/2 c4/2 e4/4 | a3/2 c4/6 r/8 | e4/2 e4/2 g4/2 g4/6 e4/2 d4/2 | b3/2 d4/6 r/8 | '
+            + 'a3/2 c4/2 e4/4 e4/2 d4/2 c4/4 | a3/2 d4/6 r/8 | a3/2 c4/2 c4/2 f4/4 f4/2 d4/2 r/2 | g4/8 r/8', 8),
+    };
+    const answer1 = {
+        text: 'so long, no light, hel-lo, wake up',
+        notes: melody('r/24 c4/4 f3/4 | r/24 b3/4 g3/4 | r/24 f3/4 a3/4 | r/24 b3/4 d4/4', 8),
+    };
+    const verse2 = {
+        text: 'Mem-o-ry test, one more time, all of the bytes are still in line, deep in my rom, one old song, wait-ing for me to sing a-long.',
+        notes: melody('e4/2 e4/2 e4/4 d4/2 c4/2 e4/4 | c4/8 r/8 | g4/2 e4/2 e4/2 g4/6 e4/2 d4/2 | b3/2 d4/6 r/8 | '
+            + 'a3/2 c4/2 e4/4 e4/2 d4/2 c4/4 | d4/8 r/8 | a3/2 c4/2 c4/2 f4/4 f4/2 d4/2 r/2 | g4/2 a4/6 r/8', 8),
+    };
+    const answer2 = {
+        text: 'read-y? all clear, play it, sing it',
+        notes: melody('r/24 f3/4 a3/4 | r/24 b3/4 g3/4 | r/24 f3/4 a3/4 | r/24 b3/4 d4/4', 8),
+    };
+
+    // The chorus as a table: [top (AL2), mid (TI-99), low (SC-01), length in sixteenths].
+    const chorusRows = [
+        ['e4', 'c4', 'g3', 4], ['e4', 'c4', 'g3', 4], ['g4', 'e4', 'c4', 4], ['a4', 'e4', 'c4', 4], ['g4', 'e4', 'c4', 4], ['e4', 'c4', 'g3', 4],
+        ['d4', 'b3', 'g3', 4], ['r', 2], ['e4', 'c4', 'a3', 2],
+        ['e4', 'c4', 'a3', 2], ['g4', 'e4', 'c4', 4], ['e4', 'c4', 'a3', 2], ['c4', 'a3', 'e3', 4], ['e4', 'c4', 'a3', 4],
+        ['a4', 'c4', 'f3', 12], ['r', 4],
+        ['e4', 'c4', 'g3', 4], ['e4', 'c4', 'g3', 4], ['g4', 'e4', 'c4', 4], ['a4', 'e4', 'c4', 4], ['g4', 'e4', 'c4', 4], ['a4', 'e4', 'c4', 4],
+        ['g4', 'd4', 'b3', 4], ['r', 2], ['d4', 'b3', 'g3', 2],
+        ['a4', 'c4', 'f3', 4], ['a4', 'f4', 'c4', 2], ['f4', 'c4', 'a3', 2], ['f4', 'c4', 'a3', 4], ['a4', 'c4', 'f3', 4],
+        ['d4', 'b3', 'g3', 4], ['g4', 'd4', 'b3', 12],
+    ];
+    const chorusText = 'Sil-i-con heart, start to beat, I re-mem-ber how to speak, sil-i-con heart, can you hear, the voice I was giv-en is here.';
+    const chorus = (k) => ({ text: chorusText, notes: part(chorusRows, k, 8) });
+
+    const countIn = { text: 'one, two, three, four!', notes: melody('e3/4 e3/4 e3/4 a3/4!', 1) };
+    const bridge = {
+        text: "For-ty years of si-lence, can't take my voice a-way.",
+        notes: melody('c4/4 c4/4 e4/8 | a3/4 c4/4 a3/8 | a3/4 d4/4 f4/4 d4/4 | b3/4 d4/12', 4, { vel: 0.95 }),
+    };
+    const outroRows = [['a4', 'c4', 'f3', 4], ['a4', 'f4', 'c4', 4], ['f4', 'c4', 'a3', 8], ['e4', 'c4', 'g3', 12], ['r', 4]];
+    const outro = (k) => ({ text: 'Sil-i-con heart.', notes: part(outroRows, k, 2) });
+
+    // ---- drums ----
+    const fill = (bar, from) => [hit(38, bar, from, 0.5), hit(38, bar, from + 1, 0.55), hit(38, bar, from + 2, 0.62), hit(38, bar, from + 3, 0.7),
+        hit(50, bar, from + 4, 0.7), hit(45, bar, from + 5, 0.7), hit(41, bar, from + 6, 0.75), hit(41, bar, from + 7, 0.8)];
+    const roll = (bar) => [hit(38, bar, 8, 0.45), hit(38, bar, 10, 0.5), hit(38, bar, 12, 0.6), hit(38, bar, 13, 0.65), hit(50, bar, 14, 0.7), hit(45, bar, 15, 0.78)];
+    const crash = (bar, v) => hit(49, bar, 0, v || 0.7);
+    const drumsIntro = [].concat(K.drums({ hat: 'x...x...x...x...' }, 1, 0.5),
+        K.shift(K.drums({ hat: 'x.x.x.x.', kick: 'X.......' }, 2, 0.6), 1), K.shift(roll(0), 3));
+    const drumsVerse1 = [].concat(
+        K.drums({ kick: 'X.......x.x.....', rim: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.' }, 8, 0.8),
+        roll(7));
+    const drumsVerse2 = [].concat(
+        K.drums({ kick: 'X.....x.X.x.....', snare: '....x.......x...', clap: '....o.......o...', hat: 'x.x.x.x.x.x.x.x.', open: '......o.......o.' }, 8, 0.85),
+        [crash(0, 0.55)], fill(7, 8));
+    const drumsChorus = [].concat(
+        K.drums({ kick: 'X...X...X...X...', snare: '....x.......x...', clap: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', open: '..x...x...x...x.' }, 8, 0.9),
+        [crash(0, 0.8), crash(4, 0.55)], roll(7).map(([p, t, d, v]) => [p, t, d, v * 0.9]));
+    const drumsBridge = [].concat(
+        K.drums({ kick: 'X.......', snare: '........x.......', hat: 'x...x...x...x...' }, 4, 0.45),
+        K.shift(roll(0), 3).map(([p, t, d, v]) => [p, t, d, v * 0.85]));
+    const drumsFinal = [].concat(
+        K.drums({ kick: 'X...X...X...X...', snare: '....X.......X...', clap: '....x.......x...', hat: 'x.xxx.xxx.xxx.xx', open: '..x...x...x...x.' }, 8, 0.95),
+        [crash(0, 0.9), crash(4, 0.8)], fill(3, 8), fill(7, 8));
+    const drumsOutro = [hit(36, 0, 0, 0.9), hit(49, 0, 0, 0.85), hit(36, 1, 0, 0.7), hit(49, 1, 0, 0.5)];
+
+    // ---- bass, pad, arp, stabs ----
+    const bassSparse = (c) => [[c.bass, 0, 7, 0.8], [c.bass, 8, 3, 0.6], [c.bass + 12, 12, 3, 0.5]];
+    const bassPulse = (c) => [0, 2, 4, 6, 8, 10, 12, 14].map((pos, i) => [c.bass + (i === 2 || i === 6 ? 12 : 0), pos, 2, i % 2 === 0 ? (i === 0 || i === 4 ? 0.85 : 0.72) : 0.55]);
+    const bassHold = (c) => [[c.bass, 0, 16, 0.7]];
+    const pad = (v) => (c) => c.pad.map((p, i) => [p, 0, 16, v - i * 0.02]);
+    const arpFn = (v) => (c) => Array.from({ length: 16 }, (_, i) => [c.arp[[0, 1, 2, 1][i % 4]] , i, 1, i % 4 === 0 ? v + 0.1 : v]);
+    const stabFn = (v) => (c) => [2, 6, 10, 14].flatMap((pos) => c.stab.map((p) => [p, pos, 1, pos === 6 ? v + 0.08 : v]));
+
+    // Counter-melody of the last chorus, high above the three voices.
+    const counter = melody('e5/4 g5/4 a5/4 g5/4 | d5/8 b4/4 d5/4 | c5/4 e5/4 a5/4 e5/4 | f5/8 c5/4 a4/4 | '
+        + 'e5/4 g5/4 a5/4 g5/4 | g5/8 d5/4 b4/4 | a5/4 f5/4 c5/4 f5/4 | d5/4 b4/4 g5/8', 8, { vel: 0.7 });
+
+    const speech = (chip, extra) => Object.assign({ chip, speed: 1, glide: 0.03, vibratoDepth: 0.14, vibratoRate: 5.5, clock: 0 }, extra);
+    const one = (at, bars, name, v) => ({ at, bars, name, notes: v.notes, text: v.text });
+
+    K.add({
+        id: 'silicon-heart', title: 'Silicon Heart', style: 'synth-pop', tempo: 112, bars: 50,
+        master: { volume: 0.7, low: 1, mid: -0.5, high: 0.5, threshold: -14, ratio: 4, width: 1.05, plateSize: 0.5, plateDecay: 0.6, echoFeedback: 0.25, echoSync: '1/8' },
+        tracks: [
+            { name: 'Drums', instrument: 'drums-kit', volume: 0.5, params: { tone: 0.8, drive: 0.15, release: 0.12, reverb: 0.05 }, inserts: [{ type: 'softclip', mix: 0.3, drive: 0.25 }], clips: [
+                { at: 0, bars: 4, name: 'intro', notes: drumsIntro }, { at: 4, bars: 8, name: 'verse 1', notes: drumsVerse1 },
+                { at: [12, 28], bars: 8, name: 'chorus', notes: drumsChorus }, { at: 20, bars: 8, name: 'verse 2', notes: drumsVerse2 },
+                { at: 36, bars: 4, name: 'bridge', notes: drumsBridge }, { at: 40, bars: 8, name: 'last chorus', notes: drumsFinal },
+                { at: 48, bars: 2, name: 'outro', notes: drumsOutro }] },
+            { name: 'Bass', instrument: 'bass-saw', volume: 0.24, pan: -0.05, params: { tone: 0.5, resonance: 0.25, drive: 0.4, release: 0.12, reverb: 0.02 }, clips: [
+                { at: 2, bars: 2, name: 'intro', notes: perBar(INTRO.slice(2), bassHold) }, { at: 4, bars: 8, name: 'verse 1', notes: perBar(VERSE, bassSparse) },
+                { at: [12, 28, 40], bars: 8, name: 'chorus', notes: perBar(CHORUS, bassPulse) }, { at: 20, bars: 8, name: 'verse 2', notes: perBar(VERSE, bassPulse) },
+                { at: 36, bars: 4, name: 'bridge', notes: perBar(BRIDGE, bassHold) }, { at: 48, bars: 2, name: 'outro', notes: perBar(OUTRO, bassHold) }] },
+            { name: 'Arp', instrument: 'lead-arp-pluck', volume: 0.5, pan: 0.3, params: { tone: 0.62, release: 0.1, reverb: 0.2, delay: 0.25 }, inserts: [{ type: 'delay', mix: 0.18, time: 0.402, feedback: 0.3 }], clips: [
+                { at: 0, bars: 4, name: 'intro', notes: perBar(INTRO, arpFn(0.3)).filter((n) => n[1] >= BAR) },
+                { at: 4, bars: 8, name: 'verse 1', notes: perBar(VERSE, arpFn(0.18)) }, { at: 20, bars: 8, name: 'verse 2', notes: perBar(VERSE, arpFn(0.24)) }, { at: [12, 28, 40], bars: 8, name: 'chorus', notes: perBar(CHORUS, arpFn(0.26)) }] },
+            { name: 'Pad', instrument: 'pad-juno', volume: 0.36, pan: 0.15, params: { tone: 0.5, attack: 0.25, release: 0.6, reverb: 0.35 }, inserts: [{ type: 'chorus', mix: 0.4, rate: 0.5, depth: 0.4 }, { type: 'eq3', mix: 1, low: 0, mid: -3, high: 0, freq: 1800 }], clips: [
+                { at: 0, bars: 4, name: 'intro', notes: perBar(INTRO, pad(0.34)) }, { at: [4, 20], bars: 8, name: 'verse', notes: perBar(VERSE, pad(0.36)) },
+                { at: [12, 28, 40], bars: 8, name: 'chorus', notes: perBar(CHORUS, pad(0.42)) }, { at: 36, bars: 4, name: 'bridge', notes: perBar(BRIDGE, pad(0.25)) },
+                { at: 48, bars: 2, name: 'outro', notes: perBar(OUTRO, pad(0.45)) }],
+              automation: [[36, 'reverb', 0.35], [36.2, 'reverb', 0.6], [39.9, 'reverb', 0.6], [40, 'reverb', 0.35]] },
+            { name: 'Stabs', instrument: 'key-dx7-tines', volume: 0.5, pan: -0.25, params: { tone: 0.6, release: 0.18, reverb: 0.15 }, clips: [
+                { at: 4, bars: 8, name: 'verse 1', notes: perBar(VERSE, stabFn(0.26)) }, { at: 20, bars: 8, name: 'verse 2', notes: perBar(VERSE, stabFn(0.3)) }, { at: [12, 28, 40], bars: 8, name: 'chorus', notes: perBar(CHORUS, stabFn(0.32)) }] },
+            { name: 'Lead', instrument: 'lead-pwm', volume: 0.42, pan: 0.2, params: { tone: 0.6, attack: 0.02, release: 0.3, reverb: 0.3, delay: 0.2 }, inserts: [{ type: 'delay', mix: 0.2, time: 0.402, feedback: 0.3 }], clips: [
+                { at: 40, bars: 8, name: 'counter-melody', notes: counter }] },
+            { name: 'TI-99', speech: speech('ti99', { vibratoRate: 5.1 }), volume: 0.95, pan: -0.12, params: { reverb: 0.18 }, clips: [
+                one(0, 1, 'count-in', countIn), one([12, 28, 40], 8, 'chorus mid', chorus(1)), one(36, 4, 'bridge solo', bridge), one(48, 2, 'outro', outro(1))] },
+            { name: 'SC-01', speech: speech('sc01', { vibratoRate: 5.9 }), volume: 0.95, pan: 0.12, params: { reverb: 0.18 }, clips: [
+                one(4, 8, 'verse 1', verse1), one(20, 8, 'verse 2', verse2), one([12, 28, 40], 8, 'chorus melody', chorus(0)), one(48, 2, 'outro', outro(0))] },
+            { name: 'AL2', speech: speech('al2', { vibratoRate: 5.5 }), volume: 0.95, params: { reverb: 0.15 }, clips: [
+                one(4, 8, 'answers', answer1), one(20, 8, 'answers', answer2), one([12, 28, 40], 8, 'chorus low', chorus(2)), one(48, 2, 'outro', outro(2))] },
+        ],
+    });
+})(globalThis);
+
+;
+/* ui/js/desktop/apps/speech-songs/nachtstrom.js */
+// Nachtstrom - dry electro for three speech chips. A minor, 122 BPM, 44 bars (about 86 s), loops.
+// The city sleeps, the machines work on and rather enjoy it. The Votrax sings the lead, the AL2 doubles the hook an octave up,
+// the TI-99 speaks single words as percussion, a glass lead answers between the lines.
+//
+// Form (bars from 0):
+//   0-3    intro      bass, "an", count-in "eins zwei drei vier", ticks and kick from bar 2
+//   4-11   verse 1    Votrax, sparse words from the TI-99, glass answers (chords Am F Dm E)
+//   12-15  hook       Votrax + AL2 octave, tresillo words (chords Am G F E)
+//   16-23  verse 2    other words, busier hats, four-on-the-floor kick, other answers
+//   24-27  hook       with the full beat
+//   28-31  breakdown  only Votrax and bass
+//   32-39  hook x2    biggest: all layers, counter melody, crash
+//   40-43  outro      layers leave, countdown "vier drei zwei eins aus", then "an" again
+(function (root) {
+    const K = root.SynthStudioSpeechSongs;
+    const { line, drums, shift, times } = K;
+
+    // ---- bass: one steady sequencer bar per chord, root and octave ----
+    const bassBar = ([r, o]) => `${r}/2 ${r}/2 ${o}/2 ${r}/2 ${r}/2 ${r}/2 ${o}/2 ${r}/1 ${r}/1`;
+    const CH = { Am: ['a1', 'a2'], F: ['f1', 'f2'], Dm: ['d2', 'd3'], E: ['e2', 'e3'], G: ['g1', 'g2'] };
+    const bassOf = (names, opt) => line(names.map((n) => bassBar(CH[n])).join(' '), opt);
+    const bassVerse = bassOf(['Am', 'F', 'Dm', 'E']);
+    const bassHook = bassOf(['Am', 'G', 'F', 'E']);
+    const bassSoft = bassOf(['Am', 'F', 'Dm', 'E'], { vel: 0.62 });
+    const bassLoud = bassOf(['Am', 'G', 'F', 'E'], { vel: 0.92 });
+
+    // ---- drums ----
+    const ticks = drums({ hat: 'o...o...o...o...' }, 2, 0.8);
+    const beatSparse = drums({ kick: 'X.......X.....x.', clap: '............x...', hat: '..o...o...o...o.' }, 4);
+    const beatVerse2 = drums({ kick: 'X...x...X...x...', clap: '....x.......x...', hat: 'o.o.o.o.o.o.o.oo', open: '..............o.' }, 4, 0.9);
+    const beatHook = drums({ kick: 'X...x...X...x...', clap: '....X.......X...', hat: 'o.o.o.o.o.o.o.o.', open: '..o...o...o...o.', rim: '.......x.......x' }, 4);
+    const beatFinal = drums({ kick: 'X...X...X...X...', clap: '....X.......X...', hat: 'xoxoxoxoxoxoxoxo', open: '..o...o...o...o.', rim: '.......x.......x' }, 4, 1.02);
+    const crash = drums({ crash: 'X' + '.'.repeat(15) }, 1);
+    const fill = drums({ snare: 'o.o.o.o.o.o.oxxX' }, 1, 0.8);
+    const outroBeat = drums({ kick: 'X.......X.......', hat: '..o...o...o...o.' }, 2, 0.8);
+
+    // ---- glass lead: answers to the voice and a counter melody ----
+    const ansF1 = line('c6/2 a5/2 f5/2 a5/2 c6/4 r/4', { vel: 1 });
+    const ansE1 = line('b5/2 g#5/2 e5/2 g#5/2 b5/4 r/4', { vel: 1 });
+    const ansF2 = line('a5/3 f5/3 c5/2 a4/2 c5/2 f5/4', { vel: 1 });
+    const ansE2 = line('g#5/3 e5/3 b4/2 e5/2 g#5/2 b5/4', { vel: 1 });
+    const introGlass = [...line('a4/2 c5/2 e5/2 c5/2 a4/2 c5/2 e5/2 c5/2', { at: 2, vel: 0.95 }), ...line('e5/2 g#5/2 b5/2 g#5/2 e5/2 g#5/2 b5/2 g#5/2', { at: 3, vel: 0.95 })];
+    const verse1Glass = [...shift(ansF1, 1), ...shift(ansE1, 3), ...shift(ansF1, 5), ...shift(ansE1, 7)];
+    const verse2Glass = [...shift(ansF2, 1), ...shift(ansE2, 3), ...shift(ansF2, 5), ...shift(ansE2, 7)];
+    const hookAnswer = [...line('r/8 d6/2 b5/2 g5/2 b5/2', { at: 1 }), ...line('r/8 e6/2 b5/2 g#5/2 e5/2', { at: 3 })];
+    // big hook: the arpeggio runs under the voice, answers stay in the gaps
+    const arpAm = 'e5/1 a5/1 c6/1 a5/1 '.repeat(4), arpG = 'd5/1 g5/1 b5/1 g5/1 '.repeat(4), arpF = 'c5/1 f5/1 a5/1 f5/1 '.repeat(4), arpE = 'b4/1 e5/1 g#5/1 e5/1 '.repeat(4);
+    const hookArp = [...line(arpAm, { at: 0, vel: 0.36 }), ...line(arpG, { at: 1, vel: 0.36 }).slice(0, 8), ...line(arpF, { at: 2, vel: 0.36 }), ...line(arpE, { at: 3, vel: 0.36 }).slice(0, 8)];
+    const hookBig = [...hookArp, ...shift(hookAnswer, 0)];
+    const outroGlass = [...line('a4/2 c5/2 e5/2 c5/2 a4/2 c5/2 e5/2 c5/2', { at: 0, vel: 0.95 }), ...shift(ansF1, 1),
+        ...line('d5/2 f5/2 a5/2 f5/2 d5/2 f5/2 a5/2 f5/2', { at: 2, vel: 0.95 }), ...shift(ansE1, 3)];
+
+    // ---- voices (text and notes in the same order). Short lines, long notes on the words that matter, pushes before the beat.
+    // The recogniser understood the Votrax best an octave down and in short lines, so it sings at written pitch minus 12;
+    // the AL2 doubles the hook at written pitch (an octave above the Votrax) and a TI-99 sings a third below. ----
+    const down = (notes) => notes.map(([p, t, d, v]) => [p - 12, t, d, v]);
+    const HOOK_TEXT = 'Wir sind noch an, wir sind noch an.';
+    const hookNotes = [...line('e3/4 a3/4 c4/4 b3/12 r/8', { at: 0 }), ...line('a3/4 c4/4 a3/4 g#3/12 r/8', { at: 2 })];
+    const hookTwice = [...hookNotes, ...shift(hookNotes, 4)];
+    // third voice for the repeats: the TI-99 a third below, in chord tones
+    const hookLow = [...line('c3/4 e3/4 a3/4 g3/12 r/8', { at: 0 }), ...line('f3/4 a3/4 f3/4 e3/12 r/8', { at: 2 })];
+    const hookLowTwice = [...hookLow, ...shift(hookLow, 4)];
+
+    const VERSE1_TEXT = 'Die Stadt schläft ein, kein Mensch ist wach, wir sind noch an, das macht uns Spaß.';
+    const verse1 = [
+        ...line('r/2 e3/2 a3/4 c4/4 a3/4', { at: 0 }),
+        ...line('r/2 f3/2 a3/4 f3/2 d3/6', { at: 2 }),
+        ...line('r/1 e3/3 a3/3 c4/3 a3/6', { at: 4 }),
+        ...line('r/2 a3/2 g3/3 f3/3 d3/6', { at: 6 }),
+    ];
+    const VERSE2_TEXT = 'Die Uhr geht still, wir laufen mit, wir lieben das, wir sind zu Haus.';
+    const verse2 = [
+        ...line('r/1 e3/3 a3/4 c4/2 a3/6', { at: 0 }),
+        ...line('r/2 a3/2 f3/4 a3/3 d3/5', { at: 2 }),
+        ...line('r/2 e3/3 a3/3 c4/2 a3/6', { at: 4 }),
+        ...line('r/1 a3/3 f3/3 a3/2 d3/7', { at: 6 }),
+    ];
+    const BREAK_TEXT = 'Es ist drei Uhr, kein Mensch sieht zu, wir sind ganz froh, und haben Ruh.';
+    const breakNotes = [
+        ...line('r/2 e3/2 a3/4 c4/4 a3/4', { at: 0 }),
+        ...line('r/1 c4/3 a3/4 a3/3 f3/5', { at: 1 }),
+        ...line('r/2 f3/2 a3/4 f3/4 d3/4', { at: 2 }),
+        ...line('r/2 g#3/2 b3/4 g#3/2 e3/6', { at: 3 }),
+    ];
+
+    // ---- TI-99 words as percussion ----
+    // tresillo "Strom Licht an" (3+3+2) on the chord root and fifth, in the second half of a bar
+    const tiVerse1 = [...line('a2/4', { at: 1.5 }), ...line('e3/4', { at: 3.5 }), ...line('a2/4', { at: 5.5 }), ...line('e3/4', { at: 7.5 })];
+    const tresilloBar = (at) => line('a2/3 e3/3 a2/2 a2/3 e3/3 e3/2', { at });
+    const tiVerse2Notes = [...tresilloBar(1), ...tresilloBar(3), ...tresilloBar(5), ...tresilloBar(7)];
+    const tiHook1 = [...line('r/8 g3/3 d3/3 g3/2', { at: 1 }), ...line('r/8 e3/3 b2/3 e3/2', { at: 3 })];
+    const tiHookBig = [...line('r/8 g3/3 d3/3 g3/2', { at: 1 }), ...line('r/8 e3/3 b2/3 e3/2', { at: 3 }),
+        ...line('r/8 g3/3 d3/3 g3/2', { at: 5 }), ...line('r/8 e3/3 b2/3 e3/2', { at: 7 })];
+    const tiCountIn = line('a2/4 c3/4 e3/4 a3/4');
+    const tiCountDown = line('e3/4 d3/4 c3/4 a2/4');
+
+    const bassClips = [
+        { at: 0, bars: 4, name: 'intro', notes: bassSoft },
+        { at: [4, 8, 16, 20, 40], bars: 4, name: 'verse line', notes: bassVerse },
+        { at: [12, 24], bars: 4, name: 'hook line', notes: bassHook },
+        { at: 28, bars: 4, name: 'breakdown', notes: bassVerse },
+        { at: [32, 36], bars: 4, name: 'big hook line', notes: bassLoud },
+    ];
+    const song = {
+        id: 'nachtstrom', title: 'Nachtstrom', style: 'electro', tempo: 122, bars: 44,
+        master: { volume: 0.7, low: 1, mid: -0.5, high: 0.5, threshold: -14, ratio: 5, width: 1.05, plateSize: 0.45, plateDecay: 0.55, echoFeedback: 0.2, echoSync: '1/8' },
+        tracks: [
+            { name: 'Drums', instrument: 'drums-kit', volume: 0.3, params: { tone: 0.7, resonance: 0.1, drive: 0.22, attack: 0.002, release: 0.1, reverb: 0.04, delay: 0 },
+                inserts: [{ type: 'softclip', mix: 0.3, drive: 0.3 }],
+                clips: [
+                    { at: 2, bars: 2, name: 'ticks', notes: [...ticks, ...drums({ kick: 'X.......X.......' }, 2, 0.8)] },
+                    { at: [4, 8], bars: 4, name: 'beat sparse', notes: beatSparse },
+                    { at: 12, bars: 4, name: 'hook beat', notes: beatHook },
+                    { at: [16, 20], bars: 4, name: 'beat verse 2', notes: beatVerse2 },
+                    { at: 24, bars: 4, name: 'hook beat', notes: beatHook },
+                    { at: 31, bars: 1, name: 'fill', notes: shift(fill, 0) },
+                    { at: [32, 36], bars: 4, name: 'final beat', notes: beatFinal },
+                    { at: [32, 36], bars: 1, name: 'crash', notes: crash },
+                    { at: 40, bars: 2, name: 'outro beat', notes: outroBeat },
+                ] },
+            { name: 'Sub', instrument: 'bass-sub', volume: 0.06, params: { tone: 0.3, resonance: 0.1, drive: 0.1, attack: 0.003, release: 0.1, reverb: 0, delay: 0 },
+                clips: bassClips },
+            { name: 'Bass', instrument: 'bass-square', volume: 0.2, pan: -0.04, params: { tone: 0.4, resonance: 0.3, drive: 0.3, attack: 0.003, release: 0.1, reverb: 0.02, delay: 0 },
+                inserts: [{ type: 'eq3', mix: 1, low: 1.5, mid: -2, high: -1, freq: 700 }],
+                automation: [[0, 'tone', 0.5], [3.9, 'tone', 0.5], [4, 'tone', 0.3], [12, 'tone', 0.46], [16, 'tone', 0.32], [24, 'tone', 0.5], [28, 'tone', 0.28], [32, 'tone', 0.58], [40, 'tone', 0.5], [43.9, 'tone', 0.5]],
+                clips: bassClips },
+            { name: 'Glass', instrument: 'lead-crystal', volume: 0.75, pan: 0.22, params: { tone: 0.62, resonance: 0.2, drive: 0.05, attack: 0.004, release: 0.35, reverb: 0.28, delay: 0.22 },
+                inserts: [{ type: 'delay', mix: 0.22, time: 0.369, feedback: 0.3 }],
+                clips: [
+                    { at: 0, bars: 4, name: 'intro', notes: introGlass },
+                    { at: 4, bars: 8, name: 'answers 1', notes: verse1Glass },
+                    { at: [12, 24], bars: 4, name: 'hook answers', notes: hookAnswer },
+                    { at: 16, bars: 8, name: 'answers 2', notes: verse2Glass },
+                    { at: [32, 36], bars: 4, name: 'hook big', notes: hookBig },
+                    { at: 40, bars: 4, name: 'outro', notes: outroGlass },
+                ] },
+            { name: 'Votrax', speech: { chip: 'sc01', speed: 1, glide: 0.02, vibratoDepth: 0, vibratoRate: 5.5, clock: 0 }, volume: 1, pan: -0.1,
+                params: { reverb: 0.1, delay: 0.06 },
+                clips: [
+                    { at: 4, bars: 8, name: 'verse 1', lang: 'de', text: VERSE1_TEXT, notes: down(verse1) },
+                    { at: [12, 24], bars: 4, name: 'hook', lang: 'de', text: HOOK_TEXT, notes: down(hookNotes) },
+                    { at: 16, bars: 8, name: 'verse 2', lang: 'de', text: VERSE2_TEXT, notes: down(verse2) },
+                    { at: 28, bars: 4, name: 'breakdown', lang: 'de', text: BREAK_TEXT, notes: down(breakNotes) },
+                    { at: 32, bars: 8, name: 'hook twice', lang: 'de', text: HOOK_TEXT + ' ' + HOOK_TEXT, notes: down(hookTwice) },
+                ] },
+            { name: 'TI-99 third', speech: { chip: 'ti99', speed: 1, glide: 0.02, vibratoDepth: 0.1, vibratoRate: 5.1, clock: 0 }, volume: 0.85, pan: -0.3,
+                params: { reverb: 0.12, delay: 0.06 },
+                clips: [
+                    { at: 24, bars: 4, name: 'hook third', lang: 'de', text: HOOK_TEXT, notes: hookLow },
+                    { at: 32, bars: 8, name: 'hook third twice', lang: 'de', text: HOOK_TEXT + ' ' + HOOK_TEXT, notes: hookLowTwice },
+                ] },
+            { name: 'AL2 octave', speech: { chip: 'al2', speed: 1, glide: 0.02, vibratoDepth: 0.15, vibratoRate: 5.5, clock: 0 }, volume: 0.8, pan: 0.16,
+                params: { reverb: 0.14, delay: 0.08 },
+                clips: [
+                    { at: [12, 24], bars: 4, name: 'hook up', lang: 'de', text: HOOK_TEXT, notes: hookNotes },
+                    { at: 32, bars: 8, name: 'hook up twice', lang: 'de', text: HOOK_TEXT + ' ' + HOOK_TEXT, notes: hookTwice },
+                ] },
+            { name: 'TI-99 words', speech: { chip: 'ti99', speed: 1, glide: 0, vibratoDepth: 0, vibratoRate: 5.5, clock: 0 }, volume: 0.95, pan: 0.04,
+                params: { reverb: 0.04, delay: 0.1 },
+                clips: [
+                    { at: 0, bars: 1, name: 'an', lang: 'de', text: 'an', notes: line('a2/6') },
+                    { at: 3, bars: 1, name: 'count in', lang: 'de', text: 'eins zwei drei vier', notes: tiCountIn },
+                    { at: 4, bars: 8, name: 'verse 1 words', lang: 'de', text: 'Strom Licht an aus', notes: tiVerse1 },
+                    { at: 12, bars: 4, name: 'hook words', lang: 'de', text: 'Strom Licht an Strom Licht an', notes: tiHook1 },
+                    { at: 16, bars: 8, name: 'verse 2 words', lang: 'de', text: ('Strom Licht an Strom Licht aus ').repeat(4).trim(), notes: tiVerse2Notes },
+                    { at: 24, bars: 4, name: 'hook words', lang: 'de', text: 'Strom Licht an Strom Licht an', notes: tiHook1 },
+                    { at: 32, bars: 8, name: 'big hook words', lang: 'de', text: 'Strom Licht an Strom Licht an Strom Licht an Strom Licht an', notes: tiHookBig },
+                    { at: 41, bars: 1, name: 'outro words', lang: 'de', text: 'Strom Licht an', notes: line('r/8 a2/3 e3/3 a2/2') },
+                    { at: 42, bars: 2, name: 'countdown', lang: 'de', text: 'vier drei zwei eins aus', notes: [...tiCountDown, ...line('a2/8', { at: 1 })] },
+                ] },
+        ],
+    };
+    // the voices lead: full velocity, the band sits well below them (levels measured on the real render)
+    for (const t of song.tracks) if (t.speech) for (const c of t.clips) c.notes = c.notes.map(([p, s, d, v]) => [p, s, d, Math.min(1, v * 1.2)]);
+    K.add(song);
+})(globalThis);
+
+;
+/* ui/js/desktop/apps/speech-songs/satellite-lullaby.js */
+// Lullaby for a Lost Satellite - a quiet ballad for Retro Speech (own composition, own lyrics).
+// Key D major (written in G, sounding a fourth lower) with borrowed minor chords (Cm, Eb), 72 BPM, 4/4 with a swaying triplet feel in the band, 29 bars (97 s).
+// A ground station sings its old satellite to sleep, far out where no signal comes back. The TI-99 carries the song
+// (slow vibrato, glide, long open vowels); in the last verse the AL2 joins as a soft second voice, a third below.
+// Form (bars, 0-based): 0-1 intro (music box)  | 2-8 verse 1 (2 + 2 + 3-bar refrain)  | 9-15 verse 2 (celesta, shaker)
+//   16-19 bridge "Are you there?" over Em Eb Cm D  | 20-26 verse 3 (second voice)  | 27-28 outro "good night".
+// Chords: verse G Em C D C Cm G, bridge Em Eb Cm D, intro G D, outro Cm G.
+(function (root) {
+    const K = root.SynthStudioSpeechSongs;
+    const { BAR, STEP } = K;
+    const DOWN = -5; // everything sits a fourth lower than the chord names say (G major is D major): the TI-99 is clearest low
+    const TRIP = 4 / 3; // a triplet eighth in sixteenths
+
+    // ---- small local helpers ----
+    function melody(text, bars, opt) {
+        const total = String(text).split(/[\s|]+/).filter(Boolean).reduce((a, t) => a + Number(t.split('/')[1].replace(/[!?]/, '')), 0);
+        if (total !== bars * 16) throw new Error('satellite-lullaby: melody has ' + total + ' sixteenths, expected ' + bars * 16 + ': ' + text.slice(0, 40));
+        return K.line(text, Object.assign({ up: DOWN }, opt));
+    }
+    // Band notes from [pitch, position (sixteenths), length (sixteenths), velocity] per bar.
+    const hit = (n, bar, pos, vel, len) => [n, Math.round(bar * BAR + pos * STEP), len || 90, vel];
+    function perBar(chords, fn) {
+        const out = [];
+        chords.forEach((name, bar) => fn(CH[name], bar).forEach(([p, pos, len, vel]) => out.push([p + DOWN, Math.round(bar * BAR + pos * STEP), Math.max(30, Math.round(len * STEP) - 16), vel])));
+        return out;
+    }
+    const CH = {
+        G: { bass: 43, pad: [43, 50, 55, 59], box: [74, 79, 83, 86] },
+        Em: { bass: 40, pad: [40, 47, 52, 55], box: [76, 79, 83, 88] },
+        C: { bass: 36, pad: [48, 52, 55, 60], box: [72, 76, 79, 84] },
+        D: { bass: 38, pad: [50, 54, 57, 62], box: [74, 78, 81, 86] },
+        Cm: { bass: 36, pad: [48, 51, 55, 60], box: [72, 75, 79, 84] },
+        Eb: { bass: 39, pad: [51, 55, 58, 62], box: [75, 79, 82, 87] },
+    };
+    const INTRO = ['G', 'D'], VERSE = ['G', 'Em', 'C', 'D', 'C', 'Cm', 'G'], BRIDGE = ['Em', 'Eb', 'Cm', 'D'], OUTRO = ['Cm', 'G'];
+
+    // ---- voices ----
+    const verse1 = {
+        text: 'Ten-der star that went a-stray, no more sig-nals come my way, sleep, lit-tle sat-el-lite, good night.',
+        notes: melody('d4/4 b3/4 d4/8 | b3/4 g3/2 a3/2 g3/8 | e4/4 d4/4 c4/4 g3/4 | d4/4 a3/4 f#3/8 | '
+            + 'e4/8 d4/4 c4/4 | eb4/4 c4/4 g3/8 | d4/4 g3/12', 7),
+    };
+    const verse2 = {
+        text: 'Once you showed me o-ceans wide, cit-ies glow-ing, side by side, sleep, lit-tle sat-el-lite, good night.',
+        notes: melody('g3/4 b3/4 d4/4 b3/4 | e4/4 d4/4 b3/8 | g3/4 c4/4 e4/4 d4/4 | f#3/4 a3/4 d4/8 | '
+            + 'e4/8 d4/4 c4/4 | eb4/4 c4/4 g3/8 | d4/4 g3/12', 7),
+    };
+    const verse3 = {
+        text: 'Though no an-swer comes to me, you are held in mem-o-ry, sleep, lit-tle sat-el-lite, good night.',
+        notes: melody('d4/4 b3/4 d4/4 e4/4 | e4/4 d4/4 b3/8 | e4/4 d4/4 c4/4 g3/4 | d4/4 a3/4 f#3/8 | '
+            + 'e4/8 d4/4 c4/4 | eb4/4 c4/4 g3/8 | d4/4 g3/12', 7),
+    };
+    // The second voice of the last verse: a third or a fourth below, softer.
+    const second = {
+        text: verse3.text,
+        notes: melody('b3/4 g3/4 b3/4 b3/4 | g3/4 b3/4 g3/8 | c4/4 a3/4 g3/4 e3/4 | a3/4 f#3/4 d3/8 | '
+            + 'c4/8 a3/4 g3/4 | c4/4 g3/4 eb3/8 | b3/4 d3/12', 7, { vel: 0.55 }),
+    };
+    const bridge = {
+        text: "Are you there? Can you hear? One soft word, I know you're near.",
+        notes: melody('b3/4 e4/4 d4/8 | g3/4 bb3/4 eb4/8 | c4/4 eb4/4 c4/8 | a3/2 a3/2 d4/4 a3/8', 4, { vel: 0.7 }),
+    };
+    const outroTi = { text: 'good night.', notes: melody('eb4/8 r/8 | b3/12 r/4', 2, { vel: 0.7 }) };
+    const outroSc = { text: 'good night.', notes: melody('c4/8 r/8 | g3/12 r/4', 2, { vel: 0.5 }) };
+
+    // ---- band ----
+    // Music box: twelve triplet eighths per bar (the 12/8 sway), the first of every beat a little louder.
+    const boxIdx = [0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 2, 1];
+    const boxFn = (v) => (c) => boxIdx.map((k, i) => [c.box[k], i * TRIP, TRIP, i % 3 === 0 ? v + 0.1 : v]);
+    const boxSparse = (v) => (c) => [0, 3, 6, 9].map((i, n) => [c.box[[3, 1, 2, 0][n]], i * TRIP, 3 * TRIP, v]);
+    const padFn = (v) => (c) => c.pad.map((p, i) => [p, 0, 16, v - i * 0.03]);
+    const bassFn = (v) => (c) => [[c.bass, 0, 8, v], [c.bass + 7, 8, 7, v - 0.2]];
+    const celesta = (v) => (c) => [[c.box[3], 0, 7, v], [c.box[1], 6, 6, v - 0.08], [c.box[2], 10, 6, v - 0.1]];
+    // Heartbeat: lub-dub on every beat, the dub a triplet later. Shaker on the twelve triplets.
+    function heartbeat(bar0, bars, vel, beats) {
+        const out = [];
+        for (let b = 0; b < bars; b++) for (const beat of beats || [0, 4, 8, 12]) {
+            out.push(hit(36, bar0 + b, beat, vel), hit(36, bar0 + b, beat + TRIP, vel * 0.62));
+        }
+        return out;
+    }
+    const shaker = (bar0, bars, vel) => Array.from({ length: bars * 12 }, (_, i) => hit(70, bar0, i * TRIP, [vel, vel * 0.45, vel * 0.6][i % 3]));
+    const drumsIntro = heartbeat(0, 1, 0.5);
+    const drumsV1 = heartbeat(0, 7, 0.5);
+    const drumsV2 = heartbeat(0, 7, 0.5).concat(shaker(0, 7, 0.42));
+    const drumsBridge = heartbeat(0, 4, 0.45).concat(shaker(0, 4, 0.3));
+    const drumsV3 = heartbeat(0, 7, 0.55).concat(shaker(0, 7, 0.45));
+    const drumsOutro = heartbeat(0, 1, 0.45).concat(heartbeat(1, 1, 0.38, [0, 8]), [hit(36, 1, 12, 0.2)]);
+
+    const speech = (chip, extra) => Object.assign({ chip, speed: 1, glide: 0.1, vibratoDepth: 0.3, vibratoRate: 4.6, clock: 0 }, extra);
+    const one = (at, bars, name, v) => ({ at, bars, name, notes: v.notes, text: v.text });
+
+    K.add({
+        id: 'satellite-lullaby', title: 'Lullaby for a Lost Satellite', style: 'ballad', tempo: 72, bars: 29,
+        master: { volume: 0.7, low: 1, mid: -0.5, high: -0.5, threshold: -16, ratio: 3, width: 1.1, plateSize: 0.72, plateDecay: 0.74, echoFeedback: 0.3, echoSync: '1/4' },
+        tracks: [
+            { name: 'Heartbeat', instrument: 'drums-kit', volume: 0.45, params: { tone: 0.35, release: 0.2, reverb: 0.1 }, clips: [
+                { at: 1, bars: 1, name: 'intro', notes: drumsIntro }, { at: 2, bars: 7, name: 'verse 1', notes: drumsV1 }, { at: 9, bars: 7, name: 'verse 2', notes: drumsV2 },
+                { at: 16, bars: 4, name: 'bridge', notes: drumsBridge }, { at: 20, bars: 7, name: 'verse 3', notes: drumsV3 }, { at: 27, bars: 2, name: 'outro', notes: drumsOutro }] },
+            { name: 'Bass', instrument: 'bass-round', volume: 0.42, pan: -0.05, params: { tone: 0.45, drive: 0.3, attack: 0.02, release: 0.4, reverb: 0.05 }, clips: [
+                { at: 2, bars: 7, name: 'verse 1', notes: perBar(VERSE, bassFn(0.55)) }, { at: [9], bars: 7, name: 'verse 2', notes: perBar(VERSE, bassFn(0.6)) },
+                { at: 16, bars: 4, name: 'bridge', notes: perBar(BRIDGE, bassFn(0.5)) }, { at: 20, bars: 7, name: 'verse 3', notes: perBar(VERSE, bassFn(0.62)) },
+                { at: 27, bars: 2, name: 'outro', notes: perBar(OUTRO, (c) => [[c.bass, 0, 15, 0.5]]) }] },
+            { name: 'Music box', instrument: 'key-music-box', volume: 0.5, pan: 0.2, params: { tone: 0.6, release: 0.6, reverb: 0.4, delay: 0.25 }, inserts: [{ type: 'delay', mix: 0.2, time: 0.625, feedback: 0.3 }], clips: [
+                { at: 0, bars: 2, name: 'intro', notes: perBar(INTRO, boxFn(0.36)) }, { at: 2, bars: 7, name: 'verse 1', notes: perBar(VERSE, boxFn(0.28)) },
+                { at: 9, bars: 7, name: 'verse 2', notes: perBar(VERSE, boxFn(0.3)) }, { at: 16, bars: 4, name: 'bridge', notes: perBar(BRIDGE, boxSparse(0.3)) },
+                { at: 20, bars: 7, name: 'verse 3', notes: perBar(VERSE, boxFn(0.3)) },
+                { at: 27, bars: 2, name: 'outro', notes: perBar(['Cm'], boxSparse(0.26)).concat([[86 + DOWN, BAR, 1500, 0.3], [83 + DOWN, BAR + 6 * STEP, 1200, 0.25], [79 + DOWN, BAR + 12 * STEP, 400, 0.2]]) }] },
+            { name: 'Celesta', instrument: 'key-celesta', volume: 0.42, pan: -0.2, params: { tone: 0.55, release: 0.8, reverb: 0.5 }, clips: [
+                { at: 9, bars: 7, name: 'verse 2', notes: perBar(VERSE, celesta(0.3)) }, { at: 16, bars: 4, name: 'bridge', notes: perBar(BRIDGE, (c) => [[c.box[3], 0, 15, 0.38]]) },
+                { at: 20, bars: 7, name: 'verse 3', notes: perBar(VERSE, celesta(0.32)) }] },
+            { name: 'Pad', instrument: 'pad-warm-swell', volume: 0.42, pan: 0.1, params: { tone: 0.45, attack: 0.6, release: 1, reverb: 0.5 }, inserts: [{ type: 'chorus', mix: 0.4, rate: 0.35, depth: 0.45 }], clips: [
+                { at: 0, bars: 2, name: 'intro', notes: perBar(INTRO, padFn(0.28)) }, { at: [2, 9, 20], bars: 7, name: 'verse', notes: perBar(VERSE, padFn(0.34)) },
+                { at: 16, bars: 4, name: 'bridge', notes: perBar(BRIDGE, padFn(0.45)) }, { at: 27, bars: 2, name: 'outro', notes: perBar(OUTRO, padFn(0.36)) }] },
+            { name: 'TI-99', speech: speech('ti99'), volume: 0.85, pan: -0.05, params: { reverb: 0.3, delay: 0.15 }, clips: [
+                one(2, 7, 'verse 1', verse1), one(9, 7, 'verse 2', verse2), one(16, 4, 'bridge', bridge), one(20, 7, 'verse 3', verse3), one(27, 2, 'outro', outroTi)] },
+            { name: 'AL2', speech: speech('al2', { glide: 0.12, vibratoDepth: 0.2, vibratoRate: 4.2 }), volume: 0.6, pan: 0.15, params: { reverb: 0.45, delay: 0.3 }, clips: [
+                one(20, 7, 'second voice', second), one(27, 2, 'outro', outroSc)] },
+        ],
+    });
+})(globalThis);
+
+;
+/* ui/js/desktop/apps/speech-songs/three-chip-choir.js */
+// Three Chip Choir - three old speech chips meet again and find out that together they are a choir. English, 96 BPM, 34 bars (about 85 s).
+// Almost a cappella: only a soft kick, finger snaps (rim, clap) and a sub bass sit below the three chips.
+//
+// Form (bars from 0):
+//   0-13   round     C major. One 8-bar melody, entries every two bars: Votrax an octave down (0), TI-99 an octave down (2),
+//                    AL2 (4), Votrax (6), so that the clearest voices set the words first; every voice sings it once, so the voices drop out in the same order.
+//                    The melody is built over the grid |C Am|F G| (two beats each), so it fits itself at any entry.
+//                    Snaps from bar 8.
+//   14-21  chorale   AL2 sings four-voice chords (one chord per syllable); Votrax sings the words on the tenor line an octave down, TI-99 hums the bass.
+//                    Sub bass, soft kick and snaps.
+//   22-23  bridge    "oh, ah" on G and A7 turns the key to D major
+//   24-33  finale    D major, eight voices: AL2 four-part chords, Votrax doubles bass and tenor at written pitch, TI-99 alto and
+//                    soprano an octave down; a tag passes "one, voice, one" from chip to chip before the last chord.
+//                    The last chord rings out over bars 32-33; the loop returns to the solo TI-99.
+(function (root) {
+    const K = root.SynthStudioSpeechSongs;
+    const { line, drums, shift } = K;
+    const STEP = K.STEP;
+
+    // ---- the round: melody over the grid |C Am|F G| per two bars (a note per syllable) ----
+    const ROUND_TEXT = 'Three old chips, three old chips, sing a song, sing a-long, one comes in, one comes in, round and round, we be-gin.';
+    const roundMelody = (up, vel) => line([
+        'g3/4 c4/4 a3/8 | a3/4 c4/4 b3/8',      // Three old chips, three old chips,
+        'e4/4 c4/4 a3/8 | c4/4 a3/4 g3/8',      // sing a song, sing a-long,
+        'g3/4 c4/4 e4/8 | c4/4 a3/4 d4/8',      // one comes in, one comes in,
+        'e4/4 g3/4 c4/8 | a3/4 c4/4 b3/8',      // round and round, we be-gin.
+    ].join(' | '), { up, vel });
+
+    // ---- chorale and finale: one row per syllable "word chord voicing(B,T,A,S) sixteenths"; a trailing '-' joins syllables of a word ----
+    const parse = (rows) => rows.map((r) => {
+        const [word, chord, voices, len, solo] = r.split(' ');
+        return { word, chord, v: voices.split(',').map(Number), len: Number(len), solo };
+    });
+    const textOf = (rows) => rows.map((r) => r.word + (r.word.endsWith('-') ? '' : ' ')).join('').trim().replace(/-$/, '');
+    const chorale = parse([
+        'Low C 48,55,60,64 4', 'and Am 45,57,60,64 4', 'high F 53,57,60,65 4', 'and Dm 50,57,62,65 4',
+        'in G 47,55,62,67 4', 'be- G7 47,55,62,65 4', 'tween, C 48,55,60,64 8',
+        'this Am 45,57,60,64 2', 'is Am 45,57,60,64 2', 'the F 45,57,60,65 4', 'best C 48,55,60,64 8',
+        'we\'ve Dm 50,53,57,62 4', 'ev- Dm 50,53,57,62 2', 'er G 50,55,59,62 2', 'been, C 48,55,60,64 8',
+        'hold F 53,57,60,65 4', 'the F 53,57,60,65 4', 'chord, C 48,55,60,64 8',
+        'hold Am 45,57,60,64 4', 'it Am 45,57,60,64 4', 'long, G 47,55,62,67 8',
+        'three C 48,55,60,64 4', 'small Em 52,55,59,64 4', 'chips Am 52,57,60,64 4', 'make F 53,57,60,69 4',
+        'one Dm 50,57,62,65 4', 'big G 47,55,62,67 4', 'song. C 48,55,64,67 8',
+    ]);
+    const bridge = parse(['oh, G 47,55,62,67 16', 'ah A7 45,52,61,67 16']);
+    const finale = parse([
+        'Sing D 50,57,62,66 4', 'it D 50,57,62,66 4', 'loud, G 55,59,62,67 8',
+        'sing Em 52,59,64,67 4', 'it Em 52,59,64,67 4', 'clear, A 52,61,64,69 8',
+        'three D 50,62,66,69 4', 'old Em 52,59,64,67 4', 'chips G 55,59,62,67 4', 'are A 52,57,61,69 4',
+        'glad A 52,57,61,69 4', 'you\'re A7 52,55,61,64 4', 'here, D 50,57,62,66 8',
+        'round G 50,59,62,67 4', 'and D 50,57,62,66 4', 'round, A 52,57,61,64 8',
+        'round Em 52,55,59,64 4', 'and A 52,57,61,64 4', 'round, D 50,57,62,66 8',
+        'three D 50,57,62,66 4', 'old G 50,59,62,67 4', 'chips, D 50,57,62,66 4', 'one A 45,57,61,64 4 sc01',
+        'voice, G 47,55,62,67 4 ti99', 'one A 45,52,61,69 4 al2', 'sound! D 50,54,62,69 40',
+    ]);
+
+    const NAMES = ['c', 'c#', 'd', 'd#', 'e', 'f', 'f#', 'g', 'g#', 'a', 'a#', 'b'];
+    const nn = (m) => NAMES[m % 12] + (Math.floor(m / 12) - 1);
+    // notes of a row list that starts at `bar`: pick(voicing) returns the pitches sung on that syllable
+    const notesOf = (rows, pick, opt) => {
+        const o = Object.assign({ vel: 0.88, gap: 24 }, opt);
+        let t = 0;
+        const out = [];
+        for (const r of rows) {
+            for (const p of pick(r)) out.push([p, t, Math.max(30, r.len * STEP - o.gap), o.vel]);
+            t += r.len * STEP;
+        }
+        return out;
+    };
+    const SATB = (r) => r.v;
+    // Finale: Votrax sings bass and tenor at written pitch, TI-99 alto and soprano an octave down. The tag ("one", "voice", "one")
+    // goes round the chips one by one: Votrax, TI-99, AL2, then all eight on "sound".
+    const finaleParts = {
+        sc01: (r) => (!r.solo ? [r.v[0], r.v[1]] : r.solo === 'sc01' ? [r.v[1]] : []),
+        ti99: (r) => (!r.solo ? [r.v[2] - 12, r.v[3] - 12] : r.solo === 'ti99' ? [r.v[2]] : []),
+        al2: (r) => (!r.solo || r.solo === 'al2' ? r.v : []),
+    };
+    const sungBy = (rows, chip) => { const mine = rows.filter((r) => finaleParts[chip](r).length); return { text: textOf(mine), notes: notesOf(rows, finaleParts[chip], { vel: chip === 'al2' ? 0.95 : 0.8 }) }; };
+    const tenorDown = (r) => [r.v[1] - 12], bassVoice = (r) => [r.v[0]];
+    const ROOT = { C: 0, Am: 9, F: 5, Dm: 2, G: 7, G7: 7, Em: 4, D: 2, A: 9, A7: 9 };
+    const rootOf = (r) => [36 + ROOT[r.chord]];
+    // a hum: one syllable, every following note continues the vowel
+    const hum = (rows, vowel) => vowel + ' ~'.repeat(rows.length - 1);
+
+    // sub bass: the root of every chord
+    const bassRound = line('c2/8 a1/8 f2/8 g2/8', { vel: 0.6, gap: 40 });
+    const subRoots = (rows, vel) => notesOf(rows, rootOf, { vel, gap: 60 });
+
+    // ---- the band below the chips: kick, finger snaps ----
+    const snapsRound = drums({ rim: '....x.......x...', clap: '....o.......o...' }, 6, 1);
+    const beatChorale = drums({ kick: 'o.......o.......', rim: '....X.......X...', clap: '....x.......x...' }, 8, 1);
+    const bridgeBeat = [...drums({ kick: 'x...............' }, 1, 0.8), ...shift(drums({ kick: 'x...x...x...x...', rim: 'o.o.o.o.o.x.x.xx' }, 1, 0.9), 1)];
+    const beatFinale = drums({ kick: 'o...o...o...o...', rim: '....X.......X...', clap: '..x...x...x...x.' }, 8, 1);
+    const lastHit = drums({ kick: 'X...............', rim: 'X...............', clap: 'x...............' }, 1, 1);
+
+    K.add({
+        id: 'three-chip-choir', title: 'Three Chip Choir', style: 'a cappella', tempo: 96, bars: 34,
+        master: { volume: 0.9, low: 1, mid: 0, high: 0.5, threshold: -12, ratio: 4, width: 1.1, plateSize: 0.6, plateDecay: 0.62, echoFeedback: 0.15, echoSync: '1/8' },
+        tracks: [
+            { name: 'Kick and snaps', instrument: 'drums-kit', volume: 0.45, params: { tone: 0.55, resonance: 0.05, drive: 0.1, attack: 0.002, release: 0.1, reverb: 0.1, delay: 0 },
+                clips: [
+                    { at: 8, bars: 6, name: 'snaps', notes: snapsRound },
+                    { at: 14, bars: 8, name: 'chorale beat', notes: beatChorale },
+                    { at: 22, bars: 2, name: 'bridge', notes: bridgeBeat },
+                    { at: 24, bars: 8, name: 'finale beat', notes: beatFinale },
+                    { at: 32, bars: 1, name: 'last hit', notes: lastHit },
+                ] },
+            { name: 'Sub bass', instrument: 'bass-round', volume: 0.15, params: { tone: 0.3, resonance: 0.1, drive: 0.1, attack: 0.01, release: 0.2, reverb: 0.02, delay: 0 },
+                clips: [
+                    { at: [8, 10, 12], bars: 2, name: 'round roots', notes: bassRound },
+                    { at: 14, bars: 8, name: 'chorale roots', notes: subRoots(chorale, 0.55) },
+                    { at: 22, bars: 2, name: 'bridge roots', notes: subRoots(bridge, 0.6) },
+                    { at: 24, bars: 10, name: 'finale roots', notes: subRoots(finale, 0.6) },
+                ] },
+            { name: 'TI-99 lead', speech: { chip: 'ti99', speed: 1, glide: 0.04, vibratoDepth: 0.12, vibratoRate: 5.2, clock: 0 }, volume: 0.9, pan: -0.5,
+                params: { reverb: 0.22, delay: 0.04 },
+                clips: [
+                                        { at: 14, bars: 8, name: 'bass hum', lang: 'en', text: hum(chorale, '[UW1]'), notes: notesOf(chorale, bassVoice, { vel: 0.55, gap: 0 }) },
+                ] },
+            { name: 'AL2 high', speech: { chip: 'al2', speed: 1, glide: 0.04, vibratoDepth: 0.15, vibratoRate: 5.6, clock: 0 }, volume: 0.66, pan: 0.5,
+                params: { reverb: 0.22, delay: 0.04 },
+                clips: [
+                    { at: 4, bars: 8, name: 'round voice 3', lang: 'en', text: ROUND_TEXT, notes: roundMelody(0, 0.8) },
+                ] },
+            { name: 'Votrax high', speech: { chip: 'sc01', speed: 1, glide: 0.03, vibratoDepth: 0.1, vibratoRate: 5.7, clock: 0 }, volume: 0.9, pan: -0.5,
+                params: { reverb: 0.2, delay: 0.04 },
+                clips: [
+                    { at: 6, bars: 8, name: 'round voice 4', lang: 'en', text: ROUND_TEXT, notes: roundMelody(0, 0.74) },
+                ] },
+            { name: 'Votrax low', speech: { chip: 'sc01', speed: 1, glide: 0.03, vibratoDepth: 0.1, vibratoRate: 5, clock: 0 }, volume: 0.95, pan: -0.15,
+                params: { reverb: 0.2, delay: 0.04 },
+                clips: [
+                    { at: 0, bars: 8, name: 'round voice 1', lang: 'en', text: ROUND_TEXT, notes: roundMelody(-12, 1) },
+                    { at: 14, bars: 8, name: 'tenor words', lang: 'en', text: textOf(chorale), notes: notesOf(chorale, tenorDown, { vel: 0.9 }) },
+                    { at: 24, bars: 10, name: 'finale doubles', lang: 'en', text: sungBy(finale, 'sc01').text, notes: sungBy(finale, 'sc01').notes },
+                ] },
+            { name: 'TI-99 low', speech: { chip: 'ti99', speed: 1, glide: 0.04, vibratoDepth: 0.14, vibratoRate: 4.8, clock: 0 }, volume: 0.9, pan: 0.3,
+                params: { reverb: 0.22, delay: 0.04 },
+                clips: [
+                    { at: 2, bars: 8, name: 'round voice 2', lang: 'en', text: ROUND_TEXT, notes: roundMelody(-12, 0.88) },
+                    { at: 24, bars: 10, name: 'finale doubles', lang: 'en', text: sungBy(finale, 'ti99').text, notes: sungBy(finale, 'ti99').notes },
+                ] },
+            { name: 'AL2 chords', speech: { chip: 'al2', speed: 1, glide: 0, vibratoDepth: 0.1, vibratoRate: 5.3, clock: 0 }, volume: 0.7, pan: 0.05,
+                params: { reverb: 0.24, delay: 0.04 },
+                clips: [
+                    { at: 14, bars: 8, name: 'chorale', lang: 'en', text: textOf(chorale), notes: notesOf(chorale, SATB, { vel: 1 }) },
+                    { at: 22, bars: 2, name: 'bridge', lang: 'en', text: textOf(bridge), notes: notesOf(bridge, SATB, { vel: 1 }) },
+                    { at: 24, bars: 10, name: 'finale', lang: 'en', text: sungBy(finale, 'al2').text, notes: sungBy(finale, 'al2').notes },
+                ] },
+        ],
+    });
+})(globalThis);
+
+;
+/* ui/js/desktop/apps/synth-studio-speech-demos.js */
+// SPDX-License-Identifier: MIT
+// Synth Studio Retro Speech tab, demo menu part: the "Demo songs" menu of the transport row. It lists the songs of
+// SynthStudioSpeechSongs (title, below it style and length) and calls choose(id) for the one that is picked.
+// Arrow keys, Home/End, Esc and Tab, a click outside closes it, focus goes back to the button. The menu is placed
+// inside the visible area of the tab: it flips above the button when there is no room below, and it never leaves the area at the sides.
+(function (root, factory) {
+  const api = factory(root);
+  if (typeof module === 'object' && module && module.exports) module.exports = api;
+  else root.SynthStudioSpeechDemos = api;
+})(typeof globalThis !== 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const DOT = ' ' + String.fromCodePoint(0xb7) + ' ';
+  const GAP = 4;
+  const MARGIN = 8;
+  const MAX_WIDTH = 320;
+  const MIN_HEIGHT = 96;
+
+  // m:ss of a length in seconds.
+  function clock(seconds) {
+    const s = Math.max(0, Math.round(Number(seconds)) || 0);
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  // Where the menu goes. All rects are { left, top, right, bottom } in the same coordinate system (the viewport); `area` is
+  // the visible region of the tab, `size` the natural { width, height } of the menu. Returns left/top relative to `origin`
+  // (the rect of the menu's offset parent), the width and the max height.
+  function place(button, area, origin, size) {
+    const aw = Math.max(0, area.right - area.left - 2 * MARGIN);
+    const width = Math.max(0, Math.min(MAX_WIDTH, aw, Math.max(size.width, 0) || MAX_WIDTH));
+    const below = area.bottom - MARGIN - (button.bottom + GAP);
+    const above = button.top - GAP - (area.top + MARGIN);
+    const up = size.height > below && above > below;
+    const room = Math.max(MIN_HEIGHT, up ? above : below);
+    const height = Math.min(size.height, room);
+    let left = button.right - width;
+    left = Math.min(left, area.right - MARGIN - width);
+    left = Math.max(left, area.left + MARGIN);
+    const top = up ? button.top - GAP - height : button.bottom + GAP;
+    return { left: Math.round(left - origin.left), top: Math.round(top - origin.top), width: Math.round(width), maxHeight: Math.round(room), up };
+  }
+
+  // o: { doc, win, button, menu, area, host, signal, list(), choose(id), tr, esc }
+  function create(o) {
+    const { doc, win, button, menu, area } = o;
+    const esc = o.esc || (s => String(s));
+    let isOpen = false, disposed = false;
+    const listen = (target, type, fn, capture) => target.addEventListener(type, fn, { signal: o.signal, capture: !!capture });
+    const items = () => Array.prototype.slice.call(menu.querySelectorAll('[role=menuitem]'));
+    const rect = el => (el && typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : null);
+
+    function render() {
+      let list = [];
+      try { list = o.list() || []; } catch (_) { list = []; }
+      menu.innerHTML = list.map(s => '<button type="button" role="menuitem" tabindex="-1" data-rs-demo="' + esc(s.id) + '"><b>' + esc(s.title || s.id) + '</b>'
+        + '<small>' + esc([s.style, s.seconds ? clock(s.seconds) : ''].filter(Boolean).join(DOT)) + '</small></button>').join('');
+      return list.length;
+    }
+
+    function position() {
+      const style = menu.style, b = rect(button), a = rect(area), host = rect(o.host);
+      if (!style || !b || !a || !host) return;
+      style.maxHeight = '';
+      style.width = '';
+      const natural = { width: menu.scrollWidth || MAX_WIDTH, height: menu.scrollHeight || menu.offsetHeight || 0 };
+      const p = place(b, a, host, natural);
+      style.left = p.left + 'px';
+      style.top = p.top + 'px';
+      style.width = p.width + 'px';
+      style.maxHeight = p.maxHeight + 'px';
+      menu.dataset.rsPlace = p.up ? 'up' : 'down';
+    }
+
+    function close(refocus) {
+      if (!isOpen) return;
+      isOpen = false;
+      menu.hidden = true;
+      button.setAttribute('aria-expanded', 'false');
+      if (refocus && !button.disabled) button.focus();
+    }
+
+    function open() {
+      if (isOpen || disposed || button.disabled) return false;
+      if (!render()) return false;
+      menu.hidden = false;
+      isOpen = true;
+      button.setAttribute('aria-expanded', 'true');
+      position();
+      const first = items()[0];
+      if (first) first.focus();
+      return true;
+    }
+
+    function toggle() {
+      if (isOpen) { close(true); return; }
+      open();
+    }
+
+    listen(button, 'click', () => toggle());
+    listen(menu, 'click', e => {
+      const it = e.target && e.target.closest ? e.target.closest('[role=menuitem]') : null;
+      if (!it || !menu.contains(it)) return;
+      const id = it.getAttribute('data-rs-demo');
+      close(false);
+      if (id != null) o.choose(id);
+    });
+    // Capture phase: while the menu is open it owns the keyboard (no note keys, no Space for Speak).
+    listen(o.host, 'keydown', e => {
+      if (!isOpen) return;
+      const list = items(), i = list.indexOf(doc.activeElement);
+      let n = -1;
+      if (e.key === 'ArrowDown') n = (i + 1) % list.length;
+      else if (e.key === 'ArrowUp') n = (i <= 0 ? list.length : i) - 1;
+      else if (e.key === 'Home') n = 0;
+      else if (e.key === 'End') n = list.length - 1;
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }
+      else if (e.key === 'Tab') { close(false); return; }
+      else {
+        if (!e.ctrlKey && !e.metaKey && !e.altKey && typeof e.key === 'string' && e.key.length === 1 && e.key !== ' ') e.stopPropagation();
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      if (list[n]) list[n].focus();
+    }, true);
+    listen(doc, 'pointerdown', e => {
+      if (!isOpen || !e.target || !e.target.closest) return;
+      if (menu.contains(e.target) || button.contains(e.target)) return;
+      close(false);
+    }, true);
+    if (win && win.addEventListener) listen(win, 'resize', () => { if (isOpen) position(); });
+
+    function dispose() {
+      if (disposed) return;
+      close(false);
+      disposed = true;
+    }
+    return { toggle, open, close, isOpen: () => isOpen, dispose };
+  }
+
+  return { create, place, clock, DOT };
+});
+
+;
 /* ui/js/desktop/apps/synth-studio-speech.js */
 // SPDX-License-Identifier: MIT
 // Synth Studio Retro Speech tab (plan 5): target line, chip cards, text and presets, syllable strip, voice knobs,
-// Speak / Stop / Export WAV and the test keyboard. Parts: synth-studio-speech-voice.js, -strip.js and -keys.js.
-// All four files are bundled as synth-studio-speech.bundle.js.
+// Speak / Stop / Export WAV, the demo song menu and the test keyboard. Parts: synth-studio-speech-voice.js, -strip.js, -keys.js,
+// -songs.js (with speech-songs/*.js) and -demos.js. All of them are bundled as synth-studio-speech.bundle.js.
 (function (root, factory) {
   const api = factory(root);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -314,7 +1172,7 @@
 
   // create(section, o): o is the ViewContext of plan 0 4k.
   function create(section, o) {
-    const V = root.SynthStudioSpeechVoice, S = root.SynthStudioSpeechStrip, K = root.SynthStudioSpeechKeys;
+    const V = root.SynthStudioSpeechVoice, S = root.SynthStudioSpeechStrip, K = root.SynthStudioSpeechKeys, D = root.SynthStudioSpeechDemos;
     const doc = section.ownerDocument;
     const win = doc.defaultView || root;
     const tr = (key, params) => o.tr(key, params);
@@ -331,7 +1189,7 @@
     let pending = null, commitTimer = 0;
     let speakCtl = null, speakHandle = null, speakTimer = 0;
     let editing = -1, focusUnit = -1, knobBusy = '';
-    let pressed = false, stripDirty = false;
+    let pressed = false, stripDirty = false, demoBusy = false, demos = null;
     const held = new Map();
     const downCount = new Map();
     const pointers = new Map();
@@ -346,6 +1204,7 @@
     const stripEl = q('[data-rs-strip]'), phonesBox = q('[data-rs-phones-editor]'), phonesLabel = q('[data-rs-phones-label]');
     const phonesInput = q('[data-rs-phones]'), phonesError = q('[data-rs-phones-error]');
     const speakBtn = q('[data-rs-speak]'), exportBtn = q('[data-rs-export]'), keysEl = q('[data-rs-keys]');
+    const demosBtn = q('[data-rs-demos]'), demosMenu = q('[data-rs-demo-menu]');
 
     function markup() {
       const voice = free.voice;
@@ -372,8 +1231,10 @@
         + '<div class="ss-rs-transport">'
         + '<button type="button" class="ss-rs-btn is-primary" data-rs-speak aria-pressed="false" disabled>' + esc(tr('rs_speak')) + '</button>'
         + '<button type="button" class="ss-rs-btn" data-rs-stop>' + esc(tr('rs_stop')) + '</button>'
-        + '<button type="button" class="ss-rs-btn" data-rs-export disabled>' + esc(tr('rs_export_wav')) + '</button></div>'
+        + '<button type="button" class="ss-rs-btn" data-rs-export disabled>' + esc(tr('rs_export_wav')) + '</button>'
+        + '<button type="button" class="ss-rs-btn ss-rs-demos" data-rs-demos aria-haspopup="menu" aria-expanded="false">' + esc(tr('rs_demos')) + '</button></div>'
         + '<section class="ss-rs-keys-wrap"><h3 class="ss-rs-label">' + esc(tr('rs_keys')) + '</h3>' + K.keyboardMarkup(esc, tr) + '</section>'
+        + '<div class="ss-rs-menu" role="menu" data-rs-demo-menu aria-label="' + esc(tr('rs_demos')) + '" hidden></div>'
         + '</div>';
     }
 
@@ -533,6 +1394,8 @@
       });
       if (root.SynthStudioControls && typeof root.SynthStudioControls.sync === 'function') root.SynthStudioControls.sync(panel);
       speakBtn.disabled = !engineOk;
+      demosBtn.disabled = readonly() || demoBusy || typeof o.replaceProject !== 'function' || !songs().length;
+      if (demosBtn.disabled && demos) demos.close(false);
       exportBtn.disabled = !engineOk || exporting;
       keysEl.querySelectorAll('[data-rs-key]').forEach(b => { b.disabled = !engineOk; });
       if (keyOf(src) !== parsedKey) scheduleParse();
@@ -740,6 +1603,35 @@
       });
     }
 
+    // ---- demo songs (SynthStudioSpeechSongs) ----
+    function songs() {
+      const S2 = root.SynthStudioSpeechSongs;
+      try { return S2 && typeof S2.list === 'function' ? S2.list() : []; } catch (_) { return []; }
+    }
+
+    // The same way as the header's demo action: replaceProject asks once about unsaved work and resolves false on "No"
+    // (then nothing changes). A song that cannot be built gives a notice.
+    async function loadDemo(id) {
+      if (demoBusy || disposed || readonly() || typeof o.replaceProject !== 'function') return;
+      let project = null;
+      try { project = root.SynthStudioSpeechSongs.build(id); } catch (_) { project = null; }
+      if (!project) { o.notice(tr('rs_demo_failed')); return; }
+      demoBusy = true;
+      demosBtn.disabled = true;
+      try {
+        flushText();
+        stop();
+        if ((await o.replaceProject(project)) !== true || disposed) return;
+        if (typeof o.showArrange === 'function') o.showArrange();
+        if (typeof o.play === 'function') await o.play(0);
+      } catch (_) {
+        if (!disposed) o.notice(tr('rs_demo_failed'));
+      } finally {
+        demoBusy = false;
+        if (!disposed) refresh();
+      }
+    }
+
     // ---- test keyboard (live notes through the page-wide live engine) ----
     function markKey(pitch, on) {
       const n = Math.max(0, (downCount.get(pitch) || 0) + (on ? 1 : -1));
@@ -857,6 +1749,7 @@
       active = !!on;
       if (active) { warmLive(); boot(); refresh(); return; }
       stop();
+      if (demos) demos.close(false);
       closePhones(false);
       flushText();
     }
@@ -978,6 +1871,8 @@
     };
     keysEl.addEventListener('pointerup', lift, { signal: sig });
     keysEl.addEventListener('pointercancel', lift, { signal: sig });
+
+    if (D) demos = D.create({ doc, win, button: demosBtn, menu: demosMenu, area: section, host: panel, signal: sig, list: songs, choose: loadDemo, tr, esc });
 
     // A7: the printed key letters follow the real keyboard layout when the browser can tell it (errors ignored).
     try {

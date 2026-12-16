@@ -15920,6 +15920,8 @@
   "synthStudio.rs_loading": "Sprach-Engine wird geladen…",
   "synthStudio.rs_speaking": "Spricht…",
   "synthStudio.rs_speak_failed": "Der Text konnte nicht gesprochen werden.",
+  "synthStudio.rs_demos": "Demo-Songs",
+  "synthStudio.rs_demo_failed": "Der Demo-Song konnte nicht geladen werden.",
   "aura_drift.hud.spider_web": "Im Spinnennetz!",
   "aura_drift.hud.spider_web_snap": "Faden gerissen!",
   "aura_drift.hud.webbed": "Eingesponnen",

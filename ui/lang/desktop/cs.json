@@ -15918,6 +15918,8 @@
   "synthStudio.rs_loading": "Načítání řečového enginu…",
   "synthStudio.rs_speaking": "Mluví…",
   "synthStudio.rs_speak_failed": "Text se nepodařilo vyslovit.",
+  "synthStudio.rs_demos": "Ukázkové písně",
+  "synthStudio.rs_demo_failed": "Ukázkovou píseň se nepodařilo načíst.",
   "pixel.delete_object": "Smazat objekt",
   "pixel.delete_target": "Smazat výběr nebo objekt",
   "aura_drift.hud.spider_web": "V pavučině!",

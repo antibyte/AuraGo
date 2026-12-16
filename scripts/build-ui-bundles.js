@@ -186,6 +186,12 @@ const jsBundles = [
       'ui/js/desktop/apps/synth-studio-speech-voice.js',
       'ui/js/desktop/apps/synth-studio-speech-strip.js',
       'ui/js/desktop/apps/synth-studio-speech-keys.js',
+      'ui/js/desktop/apps/synth-studio-speech-songs.js',
+      'ui/js/desktop/apps/speech-songs/silicon-heart.js',
+      'ui/js/desktop/apps/speech-songs/nachtstrom.js',
+      'ui/js/desktop/apps/speech-songs/satellite-lullaby.js',
+      'ui/js/desktop/apps/speech-songs/three-chip-choir.js',
+      'ui/js/desktop/apps/synth-studio-speech-demos.js',
       'ui/js/desktop/apps/synth-studio-speech.js'
     ]
   },

@@ -15918,6 +15918,8 @@
   "synthStudio.rs_loading": "वाणी इंजन लोड हो रहा है…",
   "synthStudio.rs_speaking": "बोल रहा है…",
   "synthStudio.rs_speak_failed": "पाठ बोला नहीं जा सका।",
+  "synthStudio.rs_demos": "डेमो गाने",
+  "synthStudio.rs_demo_failed": "डेमो गाना लोड नहीं हो सका।",
   "pixel.delete_object": "वस्तु हटाएँ",
   "pixel.delete_target": "चयन या वस्तु हटाएँ",
   "aura_drift.hud.spider_web": "जाले में फंस गए!",

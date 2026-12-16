@@ -15918,6 +15918,8 @@
   "synthStudio.rs_loading": "Chargement du moteur vocal…",
   "synthStudio.rs_speaking": "Parole en cours…",
   "synthStudio.rs_speak_failed": "Le texte n'a pas pu être prononcé.",
+  "synthStudio.rs_demos": "Morceaux de démo",
+  "synthStudio.rs_demo_failed": "Le morceau de démo n'a pas pu être chargé.",
   "pixel.delete_object": "Supprimer l'objet",
   "pixel.delete_target": "Supprimer la sélection ou l'objet",
   "aura_drift.hud.spider_web": "Pris dans la toile !",

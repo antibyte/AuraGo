@@ -254,7 +254,9 @@
                     project, selection: () => editor.selection(), mutate, select: (t, c) => editor.select(t, c),
                     // Ctrl/Cmd+S in the tab (D5): the typed text is committed first, then the project is saved (as = Save as).
                     save: as => { flushSpeechText(); return storage.save(!!as).catch(fail); },
-                    newSpeechTrack, replaceProject
+                    newSpeechTrack, replaceProject,
+                    // Demo songs of the Speech tab: show Arrange and play from the start.
+                    showArrange: () => workspace.panel('notes'), play: at => play(at ?? 0)
                 });
             }
             return speech;
@@ -1341,7 +1343,7 @@
             }
             refresh();
         }
-        async function replaceProject(p) { flushSpeechText(); stop(); await storage.newDocument(p, { dirty: true }); }
+        async function replaceProject(p) { flushSpeechText(); stop(); return storage.newDocument(p, { dirty: true }); }
         async function exportFile(type, asFile = false) {
             if (busy || recording || stage.active()) return;
             flushSpeechText();

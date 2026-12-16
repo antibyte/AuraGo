@@ -15920,6 +15920,8 @@
   "synthStudio.rs_loading": "Loading the speech engine…",
   "synthStudio.rs_speaking": "Speaking…",
   "synthStudio.rs_speak_failed": "The text could not be spoken.",
+  "synthStudio.rs_demos": "Demo songs",
+  "synthStudio.rs_demo_failed": "The demo song could not be loaded.",
   "aura_drift.hud.spider_web": "Caught in web!",
   "aura_drift.hud.spider_web_snap": "Web snapped!",
   "aura_drift.hud.webbed": "Webbed",

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Synth Studio Retro Speech tab (plan 5): target line, chip cards, text and presets, syllable strip, voice knobs,
-// Speak / Stop / Export WAV and the test keyboard. Parts: synth-studio-speech-voice.js, -strip.js and -keys.js.
-// All four files are bundled as synth-studio-speech.bundle.js.
+// Speak / Stop / Export WAV, the demo song menu and the test keyboard. Parts: synth-studio-speech-voice.js, -strip.js, -keys.js,
+// -songs.js (with speech-songs/*.js) and -demos.js. All of them are bundled as synth-studio-speech.bundle.js.
 (function (root, factory) {
   const api = factory(root);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -64,7 +64,7 @@
 
   // create(section, o): o is the ViewContext of plan 0 4k.
   function create(section, o) {
-    const V = root.SynthStudioSpeechVoice, S = root.SynthStudioSpeechStrip, K = root.SynthStudioSpeechKeys;
+    const V = root.SynthStudioSpeechVoice, S = root.SynthStudioSpeechStrip, K = root.SynthStudioSpeechKeys, D = root.SynthStudioSpeechDemos;
     const doc = section.ownerDocument;
     const win = doc.defaultView || root;
     const tr = (key, params) => o.tr(key, params);
@@ -81,7 +81,7 @@
     let pending = null, commitTimer = 0;
     let speakCtl = null, speakHandle = null, speakTimer = 0;
     let editing = -1, focusUnit = -1, knobBusy = '';
-    let pressed = false, stripDirty = false;
+    let pressed = false, stripDirty = false, demoBusy = false, demos = null;
     const held = new Map();
     const downCount = new Map();
     const pointers = new Map();
@@ -96,6 +96,7 @@
     const stripEl = q('[data-rs-strip]'), phonesBox = q('[data-rs-phones-editor]'), phonesLabel = q('[data-rs-phones-label]');
     const phonesInput = q('[data-rs-phones]'), phonesError = q('[data-rs-phones-error]');
     const speakBtn = q('[data-rs-speak]'), exportBtn = q('[data-rs-export]'), keysEl = q('[data-rs-keys]');
+    const demosBtn = q('[data-rs-demos]'), demosMenu = q('[data-rs-demo-menu]');
 
     function markup() {
       const voice = free.voice;
@@ -122,8 +123,10 @@
         + '<div class="ss-rs-transport">'
         + '<button type="button" class="ss-rs-btn is-primary" data-rs-speak aria-pressed="false" disabled>' + esc(tr('rs_speak')) + '</button>'
         + '<button type="button" class="ss-rs-btn" data-rs-stop>' + esc(tr('rs_stop')) + '</button>'
-        + '<button type="button" class="ss-rs-btn" data-rs-export disabled>' + esc(tr('rs_export_wav')) + '</button></div>'
+        + '<button type="button" class="ss-rs-btn" data-rs-export disabled>' + esc(tr('rs_export_wav')) + '</button>'
+        + '<button type="button" class="ss-rs-btn ss-rs-demos" data-rs-demos aria-haspopup="menu" aria-expanded="false">' + esc(tr('rs_demos')) + '</button></div>'
         + '<section class="ss-rs-keys-wrap"><h3 class="ss-rs-label">' + esc(tr('rs_keys')) + '</h3>' + K.keyboardMarkup(esc, tr) + '</section>'
+        + '<div class="ss-rs-menu" role="menu" data-rs-demo-menu aria-label="' + esc(tr('rs_demos')) + '" hidden></div>'
         + '</div>';
     }
 
@@ -283,6 +286,8 @@
       });
       if (root.SynthStudioControls && typeof root.SynthStudioControls.sync === 'function') root.SynthStudioControls.sync(panel);
       speakBtn.disabled = !engineOk;
+      demosBtn.disabled = readonly() || demoBusy || typeof o.replaceProject !== 'function' || !songs().length;
+      if (demosBtn.disabled && demos) demos.close(false);
       exportBtn.disabled = !engineOk || exporting;
       keysEl.querySelectorAll('[data-rs-key]').forEach(b => { b.disabled = !engineOk; });
       if (keyOf(src) !== parsedKey) scheduleParse();
@@ -490,6 +495,35 @@
       });
     }
 
+    // ---- demo songs (SynthStudioSpeechSongs) ----
+    function songs() {
+      const S2 = root.SynthStudioSpeechSongs;
+      try { return S2 && typeof S2.list === 'function' ? S2.list() : []; } catch (_) { return []; }
+    }
+
+    // The same way as the header's demo action: replaceProject asks once about unsaved work and resolves false on "No"
+    // (then nothing changes). A song that cannot be built gives a notice.
+    async function loadDemo(id) {
+      if (demoBusy || disposed || readonly() || typeof o.replaceProject !== 'function') return;
+      let project = null;
+      try { project = root.SynthStudioSpeechSongs.build(id); } catch (_) { project = null; }
+      if (!project) { o.notice(tr('rs_demo_failed')); return; }
+      demoBusy = true;
+      demosBtn.disabled = true;
+      try {
+        flushText();
+        stop();
+        if ((await o.replaceProject(project)) !== true || disposed) return;
+        if (typeof o.showArrange === 'function') o.showArrange();
+        if (typeof o.play === 'function') await o.play(0);
+      } catch (_) {
+        if (!disposed) o.notice(tr('rs_demo_failed'));
+      } finally {
+        demoBusy = false;
+        if (!disposed) refresh();
+      }
+    }
+
     // ---- test keyboard (live notes through the page-wide live engine) ----
     function markKey(pitch, on) {
       const n = Math.max(0, (downCount.get(pitch) || 0) + (on ? 1 : -1));
@@ -607,6 +641,7 @@
       active = !!on;
       if (active) { warmLive(); boot(); refresh(); return; }
       stop();
+      if (demos) demos.close(false);
       closePhones(false);
       flushText();
     }
@@ -728,6 +763,8 @@
     };
     keysEl.addEventListener('pointerup', lift, { signal: sig });
     keysEl.addEventListener('pointercancel', lift, { signal: sig });
+
+    if (D) demos = D.create({ doc, win, button: demosBtn, menu: demosMenu, area: section, host: panel, signal: sig, list: songs, choose: loadDemo, tr, esc });
 
     // A7: the printed key letters follow the real keyboard layout when the browser can tell it (errors ignored).
     try {

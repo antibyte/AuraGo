@@ -1028,6 +1028,16 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 		page.MustElement(`.ss-rs-clipbar [data-rs-clip-open]`).MustClick()
 		rsWait("Open in Speech tab returns to the clip", `()=>document.querySelector('[data-work-tab=speech]').getAttribute('aria-selected')==='true'&&document.querySelector('.ss-rs').dataset.rsTarget==='clip'`)
 		check("the Speech tab round trip leaves no browser errors", `()=>fixtureErrors.length===0`)
+		// Demo songs: the menu lists the songs, the first one loads, Arrange is shown and playback runs.
+		page.MustElement(`[data-work-tab=speech]`).MustClick()
+		rsWait("the Speech tab is back before the demo menu", `()=>document.querySelector('[data-work-tab=speech]').getAttribute('aria-selected')==='true'&&!document.querySelector('.ss-rs [data-rs-demos]').disabled`)
+		page.MustElement(`.ss-rs [data-rs-demos]`).MustClick()
+		rsWait("the demo menu lists the songs", `()=>document.querySelector('.ss-rs [data-rs-demos]').getAttribute('aria-expanded')==='true'&&document.querySelectorAll('.ss-rs [data-rs-demo-menu] [role=menuitem]').length>=4`)
+		page.MustEval(`()=>{window.__rsDemo=document.querySelector('.ss-rs [data-rs-demo-menu] [role=menuitem] b').textContent;return true}`)
+		page.MustElement(`.ss-rs [data-rs-demo-menu] [role=menuitem]`).MustClick()
+		rsWait("the first demo song is loaded, Arrange is shown and playback runs", `()=>(synthInstance().project().name===window.__rsDemo&&document.querySelector('[data-work-tab=notes]').getAttribute('aria-selected')==='true'&&synthInstance().audio.running())||fixtureErrors.length>0`)
+		check("the demo song is a speech project and plays without browser errors", `()=>fixtureErrors.length===0&&synthInstance().project().tracks.some(t=>t.instrument==='speech')&&document.querySelector('[data-action=play]').classList.contains('is-active')`)
+		page.MustElement("[data-action=stop]").MustClick()
 	}
 	// ---- SPEECH end ----
 	page.MustElement("[data-work-tab=notes]").MustClick()

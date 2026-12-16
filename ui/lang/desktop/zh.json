@@ -15918,6 +15918,8 @@
   "synthStudio.rs_loading": "正在加载语音引擎…",
   "synthStudio.rs_speaking": "正在朗读…",
   "synthStudio.rs_speak_failed": "无法朗读该文本。",
+  "synthStudio.rs_demos": "演示歌曲",
+  "synthStudio.rs_demo_failed": "无法加载演示歌曲。",
   "pixel.delete_object": "删除对象",
   "pixel.delete_target": "删除选区或对象",
   "aura_drift.hud.spider_web": "被蛛网缠住了！",

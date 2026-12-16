@@ -15918,6 +15918,8 @@
   "synthStudio.rs_loading": "Spraakengine wordt geladen…",
   "synthStudio.rs_speaking": "Spreekt…",
   "synthStudio.rs_speak_failed": "De tekst kon niet worden uitgesproken.",
+  "synthStudio.rs_demos": "Demonummers",
+  "synthStudio.rs_demo_failed": "Het demonummer kon niet worden geladen.",
   "pixel.delete_object": "Object verwijderen",
   "pixel.delete_target": "Selectie of object verwijderen",
   "aura_drift.hud.spider_web": "Gevangen in web!",

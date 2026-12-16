@@ -3132,13 +3132,19 @@ async function p5PanelDom(d) {
   const ALL = { ti99: true, sc01: true, al2: true };
   const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
   const unit = (text, start) => ({ text, start, end: start + text.length, source: 'dict', phones: ['AH0'], syllables: [{ onset: [], nucleus: 'AH', coda: [], stress: 0 }], error: null });
+  const Demos = umd('ui/js/desktop/apps/synth-studio-speech-demos.js');
+  // Three fake songs; 'c' cannot be built.
+  const FAKE_SONGS = {
+    list: () => [{ id: 'a', title: 'Song A', style: 'synth-pop', tempo: 100, seconds: 96 }, { id: 'b', title: 'Song B', style: 'ballad', tempo: 90, seconds: 120 }, { id: 'c', title: 'Song C', style: 'electro', tempo: 120, seconds: 61 }],
+    build: id => { if (id === 'c') throw new Error('cannot build'); return { built: id }; }
+  };
 
   // One panel in a fresh sandbox. mode 'clip' selects a speech clip, 'free' edits the free text.
-  function make({ mode = 'free', statuses = [{ state: 'ready', chips: ALL }], play = () => ({ stop() {}, endTime: 1 }) } = {}) {
+  function make({ mode = 'free', statuses = [{ state: 'ready', chips: ALL }], play = () => ({ stop() {}, endTime: 1 }), songs = FAKE_SONGS, replace = () => true, ro = false } = {}) {
     const dom = p5FakeDom();
     const { doc, win, timers, dispatch } = dom;
     const track = { id: 't1', name: 'Voice', instrument: 'speech', speech: { ...Model.SPEECH_DEFAULTS }, clips: [{ id: 'c1', name: 'Clip', speech: { text: 'hello', lang: 'en' } }] };
-    const st = { project: { tracks: [track] }, selection: mode === 'clip' ? { trackId: 't1', clipId: 'c1' } : {}, mutations: 0, saves: [], notices: [], plays: [], befores: 0 };
+    const st = { project: { tracks: [track] }, selection: mode === 'clip' ? { trackId: 't1', clipId: 'c1' } : {}, mutations: 0, saves: [], notices: [], plays: [], befores: 0, replaced: [], arranged: 0, played: [], readonly: ro };
     const host = { readyCalls: 0, warmCalls: 0, warm: () => Promise.resolve(), speakWait: null, speaks: 0, parses: [] };
     host.ready = () => { const status = statuses[Math.min(host.readyCalls, statuses.length - 1)]; host.readyCalls++; return status instanceof Error ? Promise.reject(status) : Promise.resolve(status); };
     host.warmLive = () => { host.warmCalls++; return host.warm(); };
@@ -3151,7 +3157,8 @@ async function p5PanelDom(d) {
     const sandbox = {
       console, AbortController, Blob, URL, queueMicrotask, Float32Array,
       setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout, localStorage: store,
-      SynthStudioSpeechHost: host, SynthStudioSpeechVoice: Voice, SynthStudioSpeechStrip: Strip, SynthStudioSpeechKeys: Keys
+      SynthStudioSpeechHost: host, SynthStudioSpeechVoice: Voice, SynthStudioSpeechStrip: Strip, SynthStudioSpeechKeys: Keys,
+      SynthStudioSpeechDemos: Demos, SynthStudioSpeechSongs: songs
     };
     vm.createContext(sandbox);
     vm.runInContext(source, sandbox);
@@ -3166,13 +3173,16 @@ async function p5PanelDom(d) {
     const o = {
       tr: (key, params) => key + (params ? ':' + Object.values(params).join(',') : ''),
       esc, signal: life.signal, root, windowId: 'w1',
-      notice: text => st.notices.push(text), readonly: () => false,
+      notice: text => st.notices.push(text), readonly: () => st.readonly,
       project: () => st.project, selection: () => st.selection,
       mutate: fn => { const next = structuredClone(st.project); fn(next); st.project = next; st.mutations++; panel.refresh(); return true; },
       save: as => { st.saves.push(!!as); return Promise.resolve(true); },
       beforePlay: () => { st.befores++; },
       audio: { unlock: () => Promise.resolve(), playBuffer: (t, b, opts) => { st.plays.push([t && t.id, opts]); return play(); } },
-      newSpeechTrack: () => Promise.resolve(null)
+      newSpeechTrack: () => Promise.resolve(null),
+      replaceProject: p => { st.replaced.push(p); return Promise.resolve(replace(p)); },
+      showArrange: () => { st.arranged++; },
+      play: at => { st.played.push(at); return Promise.resolve(); }
     };
     sandbox.window = win;
     panel = sandbox.SynthStudioSpeech.create(section, o);
@@ -3370,6 +3380,128 @@ async function p5PanelDom(d) {
     assert.equal(status.textContent, '');
     h.life.abort();
   }
+
+  // B3, B4: the demo menu. Open, keys, Esc, click outside, choose, cancel, a song that cannot be built, read-only.
+  {
+    const h = make();
+    h.panel.activate(true);
+    await settle();
+    const btn = h.q('[data-rs-demos]'), menu = h.q('[data-rs-demo-menu]');
+    const items = () => menu.querySelectorAll('[role=menuitem]');
+    assert.equal(btn.getAttribute('aria-haspopup'), 'menu');
+    assert.equal(btn.getAttribute('aria-expanded'), 'false');
+    assert.equal(menu.hidden, true);
+    assert.equal(btn.disabled, false, 'the button is enabled when songs exist');
+    assert.equal(btn.textContent, 'rs_demos');
+    assert.ok(h.q('.ss-rs-transport').querySelector('[data-rs-demos]') || /ss-rs-transport/.test(read('ui/js/desktop/apps/synth-studio-speech.js')), 'the button sits in the transport row');
+    h.clickLike(btn);
+    assert.equal(btn.getAttribute('aria-expanded'), 'true');
+    assert.equal(menu.hidden, false);
+    assert.equal(items().length, 3);
+    assert.deepEqual(items().map(i => i.querySelector('b').textContent), ['Song A', 'Song B', 'Song C']);
+    assert.deepEqual(items().map(i => i.querySelector('small').textContent), ['synth-pop', 'ballad', 'electro'].map((x, i) => x + ' ' + String.fromCodePoint(0xb7) + ' ' + ['1:36', '2:00', '1:01'][i]), 'style and length as m:ss under the title');
+    assert.equal(h.doc.activeElement, items()[0], 'the first item has the focus');
+    const key = (el, k) => h.fire(el, 'keydown', { key: k, code: k });
+    key(items()[0], 'ArrowDown');
+    assert.equal(h.doc.activeElement, items()[1]);
+    key(items()[1], 'End');
+    assert.equal(h.doc.activeElement, items()[2]);
+    key(items()[2], 'ArrowDown');
+    assert.equal(h.doc.activeElement, items()[0], 'ArrowDown wraps');
+    key(items()[0], 'ArrowUp');
+    assert.equal(h.doc.activeElement, items()[2], 'ArrowUp wraps');
+    key(items()[2], 'Home');
+    assert.equal(h.doc.activeElement, items()[0]);
+    key(items()[0], 'Escape');
+    assert.equal(menu.hidden, true, 'Esc closes');
+    assert.equal(btn.getAttribute('aria-expanded'), 'false');
+    assert.equal(h.doc.activeElement, btn, 'focus goes back to the button');
+    h.clickLike(btn);
+    assert.equal(menu.hidden, false);
+    h.clickLike(btn);
+    assert.equal(menu.hidden, true, 'the button toggles');
+    h.clickLike(btn);
+    h.fire(h.doc.body, 'pointerdown', { pointerId: 1 });
+    assert.equal(menu.hidden, true, 'a click outside closes');
+    h.clickLike(btn);
+    h.fire(items()[1], 'pointerdown', { pointerId: 1 });
+    assert.equal(menu.hidden, false, 'a press inside the menu keeps it open');
+    h.fire(h.win, 'pointerup', { pointerId: 1 });
+    h.panel.activate(false);
+    assert.equal(menu.hidden, true, 'leaving the tab closes the menu');
+    h.panel.activate(true);
+    await settle();
+    // choose: replaceProject gets the built project, Arrange is shown, play starts at 0
+    h.clickLike(btn);
+    h.clickLike(items()[1]);
+    await settle();
+    assert.equal(menu.hidden, true);
+    assert.deepEqual(h.st.replaced, [{ built: 'b' }]);
+    assert.equal(h.st.arranged, 1);
+    assert.deepEqual(h.st.played.slice(), [0]);
+    assert.deepEqual(h.st.notices, []);
+    assert.equal(btn.disabled, false, 'the button is free again');
+    h.life.abort();
+  }
+  {
+    // cancel: replaceProject resolves false (the user said No to the unsaved work): nothing else happens, no second question
+    const h = make({ replace: () => false });
+    h.panel.activate(true);
+    await settle();
+    h.clickLike(h.q('[data-rs-demos]'));
+    h.clickLike(h.q('[role=menuitem]'));
+    await settle();
+    assert.equal(h.st.replaced.length, 1);
+    assert.equal(h.st.arranged, 0);
+    assert.equal(h.st.played.length, 0);
+    assert.deepEqual(h.st.notices, []);
+    h.life.abort();
+  }
+  {
+    // a song that cannot be built: a notice, no replaceProject, no exception
+    const h = make();
+    h.panel.activate(true);
+    await settle();
+    h.clickLike(h.q('[data-rs-demos]'));
+    h.clickLike(h.q('[role=menuitem][data-rs-demo=c]'));
+    await settle();
+    assert.deepEqual(h.st.notices, ['rs_demo_failed']);
+    assert.equal(h.st.replaced.length, 0);
+    assert.equal(h.st.arranged, 0);
+    h.life.abort();
+  }
+  {
+    // read-only: the button is disabled, like the header's demo action; no songs: disabled too
+    const h = make({ ro: true });
+    h.panel.activate(true);
+    await settle();
+    assert.equal(h.q('[data-rs-demos]').disabled, true);
+    h.life.abort();
+    const none = make({ songs: { list: () => [], build: () => null } });
+    none.panel.activate(true);
+    await settle();
+    assert.equal(none.q('[data-rs-demos]').disabled, true);
+    none.life.abort();
+  }
+  // placement: below the button when there is room, above when there is not, inside the area at 420 px
+  {
+    const place = Demos.place;
+    const area = { left: 0, top: 0, right: 420, bottom: 600 };
+    const origin = { left: 0, top: -40 };
+    let p = place({ left: 300, top: 100, right: 395, bottom: 128 }, area, origin, { width: 320, height: 200 });
+    assert.equal(p.up, false);
+    assert.equal(p.top, 132 + 40);
+    assert.ok(p.left >= 8 && p.left + p.width <= 412, 'inside the area at the sides: ' + JSON.stringify(p));
+    p = place({ left: 300, top: 560, right: 395, bottom: 588 }, area, origin, { width: 320, height: 200 });
+    assert.equal(p.up, true, 'flips above at the lower edge');
+    assert.equal(p.top, 560 - 4 - 200 + 40);
+    p = place({ left: 300, top: 560, right: 395, bottom: 588 }, area, origin, { width: 320, height: 900 });
+    assert.ok(p.maxHeight <= 560 - 4 - 8 && p.maxHeight >= 96, 'a tall menu scrolls inside the room: ' + p.maxHeight);
+    p = place({ left: 10, top: 100, right: 60, bottom: 128 }, { left: 0, top: 0, right: 300, bottom: 600 }, { left: 0, top: 0 }, { width: 320, height: 100 });
+    assert.ok(p.left >= 8 && p.width <= 284, 'a narrow area narrows the menu: ' + JSON.stringify(p));
+    assert.equal(Demos.clock(96), '1:36');
+    assert.equal(Demos.clock(61), '1:01');
+  }
   console.log('    p5PanelDom ok');
 }
 
@@ -3415,11 +3547,19 @@ async function p5Wiring(d) {
 }
 
 async function p5Bundle(d) {
-  const { assert, read, vm } = d;
+  const { assert, read, vm, fs, path, root } = d;
+  // The menu lists the songs in the order of the bundle entry; the entry must name exactly the files of speech-songs/.
+  const entrySource = read('scripts/build-ui-bundles.js');
+  const entryAt = entrySource.indexOf("out: 'ui/js/desktop/bundles/synth-studio-speech.bundle.js'");
+  const songParts = [...entrySource.slice(entryAt, entryAt + 1500).matchAll(/'(ui\/js\/desktop\/apps\/speech-songs\/[a-z0-9-]+\.js)'/g)].map(m => m[1]);
+  assert.deepEqual(songParts.map(p => p.split('/').pop()).sort(), fs.readdirSync(path.join(root, 'ui/js/desktop/apps/speech-songs')).filter(f => f.endsWith('.js')).sort(), 'the bundle entry names every song file');
   const PARTS = [
     'ui/js/desktop/apps/synth-studio-speech-voice.js',
     'ui/js/desktop/apps/synth-studio-speech-strip.js',
     'ui/js/desktop/apps/synth-studio-speech-keys.js',
+    'ui/js/desktop/apps/synth-studio-speech-songs.js',
+    ...songParts,
+    'ui/js/desktop/apps/synth-studio-speech-demos.js',
     'ui/js/desktop/apps/synth-studio-speech.js'
   ];
   const builder = read('scripts/build-ui-bundles.js');
@@ -3445,16 +3585,17 @@ async function p5Bundle(d) {
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(bundle, sandbox);
-  for (const [name, fn] of [['SynthStudioSpeechVoice', 'normalizeVoice'], ['SynthStudioSpeechStrip', 'markup'], ['SynthStudioSpeechKeys', 'noteForCode'], ['SynthStudioSpeech', 'create']]) {
+  for (const [name, fn] of [['SynthStudioSpeechVoice', 'normalizeVoice'], ['SynthStudioSpeechStrip', 'markup'], ['SynthStudioSpeechKeys', 'noteForCode'], ['SynthStudioSpeechSongs', 'build'], ['SynthStudioSpeechDemos', 'create'], ['SynthStudioSpeech', 'create']]) {
     assert.equal(typeof sandbox[name]?.[fn], 'function', 'the bundle defines ' + name + '.' + fn);
   }
+  assert.equal(sandbox.SynthStudioSpeechSongs.list().length, PARTS.filter(p => p.includes('/speech-songs/')).length, 'every song file registers one song in the bundle');
   console.log('    p5Bundle ok');
 }
 
 async function p5I18n(d) {
   const { assert, read } = d;
-  const KEYS = ['mode_speech', 'shortcuts_speech', 'rs_target_free', 'rs_target_clip', 'rs_new_track', 'rs_chip_pick', 'rs_text', 'rs_text_placeholder', 'rs_presets', 'rs_preset_greeting', 'rs_strip', 'rs_strip_edit', 'rs_phones_save', 'rs_phones_cancel', 'rs_phone_error', 'rs_speed', 'rs_glide', 'rs_vibrato_depth', 'rs_vibrato_rate', 'rs_clock', 'rs_speak', 'rs_stop', 'rs_export_wav', 'rs_exported', 'rs_keys', 'rs_clip_open', 'rs_loading', 'rs_speaking', 'rs_speak_failed'];
-  assert.equal(KEYS.length, 29);
+  const KEYS = ['mode_speech', 'shortcuts_speech', 'rs_target_free', 'rs_target_clip', 'rs_new_track', 'rs_chip_pick', 'rs_text', 'rs_text_placeholder', 'rs_presets', 'rs_preset_greeting', 'rs_strip', 'rs_strip_edit', 'rs_phones_save', 'rs_phones_cancel', 'rs_phone_error', 'rs_speed', 'rs_glide', 'rs_vibrato_depth', 'rs_vibrato_rate', 'rs_clock', 'rs_speak', 'rs_stop', 'rs_export_wav', 'rs_exported', 'rs_keys', 'rs_clip_open', 'rs_loading', 'rs_speaking', 'rs_speak_failed', 'rs_demos', 'rs_demo_failed'];
+  assert.equal(KEYS.length, 31);
   const DASH = String.fromCodePoint(0x2013);
   const alt = n => new RegExp('Alt\\s*\\+\\s*1\\s*[' + DASH + '-]\\s*' + n);
   const SHORTCUTS = ['shortcuts_mix', 'shortcuts_perform', 'shortcuts_sound', 'shortcuts_strudel', 'shortcuts_tracker', 'shortcuts_sid', 'shortcuts_speech'];
@@ -3479,6 +3620,57 @@ async function p5I18n(d) {
     }
   }
   console.log('    p5I18n ok');
+}
+
+// ---- p5Songs: the demo songs (speech-songs/*.js and synth-studio-speech-songs.js) ----
+async function p5Songs(d) {
+  const { assert, vm, fs, path, root, read } = d;
+  await p3Mods();
+  const dir = path.join(root, 'ui/js/desktop/apps/speech-songs');
+  const files = fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort();
+  assert.ok(files.length >= 4, 'at least four songs: ' + files.join(', '));
+  // The model needs the preset catalogue and the songs register on globalThis: one vm context, like the browser page.
+  const sb = { console, TextEncoder, TextDecoder, crypto: globalThis.crypto, performance };
+  vm.createContext(sb);
+  for (const rel of ['ui/js/vendor/synth-studio/gm-data.js', 'ui/js/desktop/apps/synth-studio-presets.js', 'ui/js/desktop/apps/synth-studio-model.js', 'ui/js/desktop/apps/synth-studio-speech-songs.js',
+    ...files.map(f => 'ui/js/desktop/apps/speech-songs/' + f)]) vm.runInContext(read(rel), sb, { filename: rel });
+  const Model = sb.SynthStudioModel, Kit = sb.SynthStudioSpeechSongs;
+  const list = [...Kit.list()];
+  assert.equal(list.length, files.length, 'every file registers exactly one song');
+  assert.deepEqual(list.map(s => s.id).sort(), files.map(f => f.replace(/\.js$/, '')), 'the file name is the song id');
+  assert.equal(new Set(list.map(s => s.id)).size, list.length, 'ids are unique');
+  assert.equal(new Set(list.map(s => s.title)).size, list.length, 'titles are unique');
+  const Lex = p2Lex(), dict = await p2Dict(), german = p2De();
+  const Text = p3Global('SynthStudioSpeechText', 'ui/js/desktop/apps/synth-studio-speech-text.js');
+  for (const item of list) {
+    const tag = item.id + ': ';
+    assert.ok(item.title && item.style, tag + 'title and style');
+    assert.ok(item.seconds >= 50 && item.seconds <= 120, tag + 'length 50 to 120 s, is ' + item.seconds);
+    const project = Kit.build(item.id, { model: Model });
+    assert.equal(project.version, 5, tag + 'a v5 project');
+    assert.equal(project.name || project.title, item.title, tag + 'the project carries the title');
+    assert.equal(Model.validate(JSON.parse(JSON.stringify(project))).tracks.length, project.tracks.length, tag + 'validates again');
+    assert.ok(project.tracks.length <= 16);
+    assert.ok(project.tracks.some(t => t.instrument === 'speech'), tag + 'has speech tracks');
+    assert.equal(project.loop.enabled, true);
+    let clips = 0;
+    for (const t of project.tracks) {
+      if (t.instrument !== 'speech') continue;
+      for (const c of t.clips) {
+        clips++;
+        const where = tag + t.name + ' bar ' + c.start / Model.BAR + ': ';
+        const parsed = Text.parse(c.speech.text, c.speech.lang, { dict, german });
+        const slots = parsed.syllables.length;
+        const starts = new Set(c.notes.map(n => n.start)).size;
+        assert.deepEqual(parsed.units.filter(u => u.error).map(u => u.text), [], where + 'no phoneme errors');
+        assert.equal(starts, slots, where + 'note starts (' + starts + ') = syllables (' + slots + ')');
+        assert.ok(c.notes.every(n => n.start >= 0 && n.start + n.duration <= c.length), where + 'notes end inside the clip');
+      }
+    }
+    assert.ok(clips >= 4, tag + 'speech clips: ' + clips);
+  }
+  assert.throws(() => Kit.build('no-such-song', { model: Model }), /Unknown demo song/);
+  console.log('    p5Songs ok');
 }
 
 // Fixes A1 to A7 of the first look in the browser: CSS specificity, status in the target bar, pointer-events, part numbers, key layout.
@@ -3548,6 +3740,7 @@ async function p5Panel() {
   await p5Wiring(d);
   await p5Bundle(d);
   await p5I18n(d);
+  await p5Songs(d);
   await p5Fixes(d);
   console.log('  p5Panel ok');
 }

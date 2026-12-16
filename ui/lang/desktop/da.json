@@ -15918,6 +15918,8 @@
   "synthStudio.rs_loading": "Indlæser talemotoren…",
   "synthStudio.rs_speaking": "Taler…",
   "synthStudio.rs_speak_failed": "Teksten kunne ikke udtales.",
+  "synthStudio.rs_demos": "Demosange",
+  "synthStudio.rs_demo_failed": "Demosangen kunne ikke indlæses.",
   "pixel.delete_object": "Slet objekt",
   "pixel.delete_target": "Slet markering eller objekt",
   "aura_drift.hud.spider_web": "Fanget i spind!",

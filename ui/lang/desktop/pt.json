@@ -15918,6 +15918,8 @@
   "synthStudio.rs_loading": "A carregar o motor de voz…",
   "synthStudio.rs_speaking": "A falar…",
   "synthStudio.rs_speak_failed": "Não foi possível falar o texto.",
+  "synthStudio.rs_demos": "Músicas de demonstração",
+  "synthStudio.rs_demo_failed": "Não foi possível carregar a música de demonstração.",
   "pixel.delete_object": "Excluir objeto",
   "pixel.delete_target": "Excluir seleção ou objeto",
   "aura_drift.hud.spider_web": "Preso na teia!",

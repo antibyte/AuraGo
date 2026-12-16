@@ -15918,6 +15918,8 @@
   "synthStudio.rs_loading": "Cargando el motor de voz…",
   "synthStudio.rs_speaking": "Hablando…",
   "synthStudio.rs_speak_failed": "No se pudo pronunciar el texto.",
+  "synthStudio.rs_demos": "Canciones de demostración",
+  "synthStudio.rs_demo_failed": "No se pudo cargar la canción de demostración.",
   "pixel.delete_object": "Eliminar objeto",
   "pixel.delete_target": "Eliminar selección u objeto",
   "aura_drift.hud.spider_web": "¡Atrapado en la telaraña!",

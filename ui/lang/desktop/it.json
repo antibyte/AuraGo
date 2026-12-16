@@ -15918,6 +15918,8 @@
   "synthStudio.rs_loading": "Caricamento del motore vocale…",
   "synthStudio.rs_speaking": "Sta parlando…",
   "synthStudio.rs_speak_failed": "Impossibile pronunciare il testo.",
+  "synthStudio.rs_demos": "Brani demo",
+  "synthStudio.rs_demo_failed": "Impossibile caricare il brano demo.",
   "pixel.delete_object": "Elimina oggetto",
   "pixel.delete_target": "Elimina selezione o oggetto",
   "aura_drift.hud.spider_web": "Intrappolato nella ragnatela!",

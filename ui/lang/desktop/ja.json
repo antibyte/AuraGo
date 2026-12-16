@@ -15918,6 +15918,8 @@
   "synthStudio.rs_loading": "音声エンジンを読み込み中…",
   "synthStudio.rs_speaking": "話しています…",
   "synthStudio.rs_speak_failed": "テキストを読み上げられませんでした。",
+  "synthStudio.rs_demos": "デモ曲",
+  "synthStudio.rs_demo_failed": "デモ曲を読み込めませんでした。",
   "pixel.delete_object": "オブジェクトを削除",
   "pixel.delete_target": "選択またはオブジェクトを削除",
   "aura_drift.hud.spider_web": "クモの糸に絡まった！",

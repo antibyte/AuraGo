@@ -15918,6 +15918,8 @@
   "synthStudio.rs_loading": "Wczytywanie silnika mowy…",
   "synthStudio.rs_speaking": "Mówi…",
   "synthStudio.rs_speak_failed": "Nie udało się wypowiedzieć tekstu.",
+  "synthStudio.rs_demos": "Utwory demo",
+  "synthStudio.rs_demo_failed": "Nie udało się wczytać utworu demo.",
   "pixel.delete_object": "Usuń obiekt",
   "pixel.delete_target": "Usuń zaznaczenie lub obiekt",
   "aura_drift.hud.spider_web": "W pajęczynie!",
