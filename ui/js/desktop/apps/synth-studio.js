@@ -20,7 +20,7 @@
         const icon = (name, fallback) => ctx.iconMarkup?.(name, fallback, 'ss-icon', 16, 'action') || fallback;
         const button = (action, key, symbol, extra = '') => '<button type="button" data-action="' + action + '" title="' + esc(tr(key)) + '" aria-label="' + esc(tr(key)) + '" ' + extra + '>' + symbol + '</button>';
 
-        let history = M.history(M.create(tr('untitled'))), currentProject = history.current(), audio = window.SynthStudioAudio.create({ audioBuffer: clipBuffer }), storage, editor, disposed = false, busy = false, playing = false, recording = null, cursor = 0;
+        let history = M.history(M.create(tr('untitled'))), currentProject = history.current(), audio = window.SynthStudioAudio.create({ audioBuffer: clipBuffer, speechBuffer: speechClipBuffer }), storage, editor, disposed = false, busy = false, playing = false, recording = null, cursor = 0;
         let category = 'all', libraryMode = 'instruments', revoked = false, selectedInstrument = 'bass-sub', countIn = true, quantize = 120, latency = 0, metronome = false;
         let activeTag = '', tourIndex = -1, designer = null, designerEditor = null, soundOctave = 4;
 
@@ -61,6 +61,9 @@
         const project = () => currentProject, track = () => project().tracks.find(t => t.id === editor?.selection().trackId);
         const isDrumTrack = t => !!t && (t.instrument === 'drums-kit' || t.instrument === 'gm-drums' || t.instrument.startsWith('drum-'));
         const isAudioTrack = t => !!t && t.instrument === 'audio';
+        const isSpeechTrack = t => !!t && t.instrument === 'speech';
+        const speechChipLabel = t => tr('rs_track_label', { chip: tr('rs_chip_' + (t.speech?.chip || 'al2')) });
+        const instLabel = t => isAudioTrack(t) ? 'RB-338' : isSpeechTrack(t) ? speechChipLabel(t) : (P.get(t.instrument)?.name || t.instrument);
         const isDrumInstrumentId = inst => inst === 'drums-kit' || inst === 'gm-drums' || String(inst || '').startsWith('drum-');
 
         window.AuraDesktopEmail?.attach(id, '.ss-file-actions', () => ({
@@ -157,6 +160,7 @@
                 }
             },
             onAudioClip: renderAudioClip,
+            onSpeechClip: renderSpeechClip,
             onSelect: () => {
                 workspace?.setClip(!!editor?.selection().clipId);
                 renderInspector();
@@ -339,7 +343,7 @@
                 globalWrap.classList.toggle('is-empty', p.tracks.length === 0);
                 if (p.tracks.length) {
                     const opts = p.tracks.map(trItem => {
-                        const instName = P.get(trItem.instrument)?.name || trItem.instrument;
+                        const instName = instLabel(trItem);
                         return '<option value="' + esc(trItem.id) + '"' + (trItem.id === t?.id ? ' selected' : '') + '>' + esc(trItem.name + ' · ' + instName) + '</option>';
                     }).join('');
                     if (globalSelect.innerHTML !== opts) globalSelect.innerHTML = opts;
@@ -369,7 +373,7 @@
 
         function refresh() {
             const active = document.activeElement;
-            const attrs = ['data-param', 'data-quick-param', 'data-mix-param', 'data-mix-volume', 'data-track-name', 'data-instrument', 'data-quick-instrument', 'data-track-volume', 'data-velocity', 'data-master-param', 'data-designer-param', 'data-designer-name'];
+            const attrs = ['data-param', 'data-quick-param', 'data-mix-param', 'data-mix-volume', 'data-track-name', 'data-instrument', 'data-quick-instrument', 'data-track-volume', 'data-velocity', 'data-master-param', 'data-designer-param', 'data-designer-name', 'data-rs-cliptext'];
             const attr = attrs.find(a => active?.hasAttribute(a)), value = attr ? active.getAttribute(attr) : '';
             editor.render();
             renderSoundRail();
@@ -407,13 +411,38 @@
             if (kind === 'tracker') tkRelease = release; else if (kind === 'sid') sdRelease = release; else rbRelease = release;
         }
         function clipBuffer(clip) { return clipKind(clip?.audio?.kind)?.host()?.clips.buffer(clip) || null; }
+        // Retro Speech clips (plan 4): rendered by SynthStudioSpeechHost.clips, keyed by voice, text, notes and timing.
+        const spHost = () => window.SynthStudioSpeechHost?.clips ? window.SynthStudioSpeechHost : null;
+        let spRelease = null;
+        let spPrepareSeq = 0;
+        const spShown = new Set();
+        function speechClipBuffer(track, clip, timing) { return spHost()?.clips.buffer(track, clip, timing) || null; }
+        function speechNotice(key) { if (spShown.has(key)) return; spShown.add(key); notice(tr(key)); }
+        function speechNotices(H) {
+            const s = H.status?.() || {};
+            if (s.state === 'failed') speechNotice('rs_engine_failed');
+            if (s.dict === 'failed') speechNotice('rs_dict_failed');
+            if (s.german === 'failed') speechNotice('rs_de_failed');
+        }
+        function prepareSpeech(p) {
+            const H = spHost();
+            if (!H) { speechNotice('rs_engine_failed'); return Promise.resolve(); }
+            if (!spRelease) spRelease = H.clips.retain?.(id) || null;
+            return H.clips.prepare(p, () => { if (!disposed) refresh(); }, id).then(() => speechNotices(H), () => {});
+        }
+        // Debounced: every edit of a project with speech tracks asks for the renders it now needs.
+        function scheduleSpeechPrepare() {
+            const seq = ++spPrepareSeq;
+            later(() => { if (!disposed && seq === spPrepareSeq) prepareClips(currentProject); }, window.SynthStudioSpeechHost?.LIMITS?.debounceMs || 150);
+        }
         // Renders missing clips of `p` and tells each host which clips this window uses, so the hosts
         // can drop deleted ones; kinds retained earlier are asked too, even when no clip of theirs is left.
         function prepareClips(p) {
             const kinds = new Set(clipRetained);
             for (const t of p.tracks) for (const c of t.clips) if (c.audio) kinds.add(c.audio.kind);
-            if (!kinds.size) return Promise.resolve();
             const runs = [];
+            if (spRelease || p.tracks.some(isSpeechTrack)) runs.push(prepareSpeech(p));
+            if (!kinds.size && !runs.length) return Promise.resolve();
             for (const kind of kinds) {
                 const k = clipKind(kind), H = k?.host();
                 if (!H) { if (k && !clipMissing.has(kind)) { clipMissing.add(kind); notice(tr(k.failed)); } continue; }
@@ -492,6 +521,51 @@
             }, { signal });
         }
 
+        // Retro Speech clip bar (plan 4): the text and language of the selected speech clip and its render state.
+        // Typing stays a draft (spDraft) until change commits it (P12); a re-render restores the draft.
+        let spDraft = null;
+        function cleanSpeechText(value) { let out = ''; const s = String(value || ''); for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); out += (c < 0x20 && c !== 0x0a) || c === 0x7f ? ' ' : s[i]; } return out.slice(0, M.SPEECH_TEXT_MAX || 2000); }
+        function commitSpeechClip(trackId, clipId, text, lang) {
+            spDraft = null;
+            mutate(p => {
+                const c = p.tracks.find(x => x.id === trackId && isSpeechTrack(x))?.clips.find(x => x.id === clipId);
+                if (c) c.speech = { text: cleanSpeechText(text), lang: lang === 'de' ? 'de' : 'en' };
+            });
+        }
+        function renderSpeechClip(info) {
+            const h = info.host, t = info.track, c = info.clip; if (!h || !t || !c) return;
+            const H = spHost(), p = project(), timing = { tempo: p.tempo, ppq: p.ppq };
+            const committed = c.speech?.text || '', lang = c.speech?.lang === 'de' ? 'de' : 'en', chip = t.speech?.chip || 'al2';
+            const raw = !c.notes.length ? 'empty' : !H ? 'failed' : H.clips.state(t, c, timing);
+            const state = raw === 'none' ? 'pending' : raw;
+            const st = H?.status?.() || {};
+            const unavailable = state === 'failed' && st.state === 'ready' && st.chips?.[chip] === false;
+            const message = state === 'empty' ? tr('rs_clip_empty') : state === 'too_long' ? tr('rs_clip_too_long') : state === 'pending' ? tr('rs_clip_rendering')
+                : state === 'failed' ? (unavailable ? tr('rs_chip_unavailable', { chip: tr('rs_chip_' + chip) }) : tr('rs_clip_failed')) : '';
+            const draft = spDraft && spDraft.trackId === t.id && spDraft.clipId === c.id && spDraft.base === committed ? spDraft : null;
+            if (spDraft && !draft) spDraft = null;
+            const off = blocked() ? ' disabled' : '';
+            h.innerHTML = '<label class="ss-rs-cliptext"><span>' + esc(tr('rs_clip_text')) + '</span><input type="text" maxlength="' + (M.SPEECH_TEXT_MAX || 2000) + '" data-rs-cliptext value="' + esc(draft ? draft.text : committed) + '" placeholder="' + esc(tr('rs_clip_placeholder')) + '" spellcheck="false" autocomplete="off"' + off + '></label>' +
+                '<div class="ss-rs-lang" role="group" aria-label="' + esc(tr('rs_lang')) + '">' + ['en', 'de'].map(l => '<button type="button" data-rs-cliplang="' + l + '" aria-pressed="' + (l === lang) + '"' + off + '>' + esc(tr('rs_lang_' + l)) + '</button>').join('') + '</div>' +
+                '<em class="ss-audio-state" data-rs-clipstate="' + state + '" role="status">' + esc(message) + '</em>';
+            const input = h.querySelector('[data-rs-cliptext]');
+            const keep = () => { spDraft = { trackId: t.id, clipId: c.id, base: committed, text: input.value, start: input.selectionStart, end: input.selectionEnd, focused: document.activeElement === input }; };
+            for (const type of ['input', 'keyup', 'select', 'focus']) input.addEventListener(type, keep, { signal });
+            input.addEventListener('change', () => commitSpeechClip(t.id, c.id, input.value, lang), { signal });
+            input.addEventListener('blur', () => {
+                if (input.isConnected && input.value !== committed) commitSpeechClip(t.id, c.id, input.value, lang);
+                else if (spDraft && spDraft.clipId === c.id) spDraft.focused = false;
+            }, { signal });
+            h.querySelectorAll('[data-rs-cliplang]').forEach(b => b.addEventListener('click', () => {
+                if (b.dataset.rsCliplang === lang && input.value === committed) return;
+                commitSpeechClip(t.id, c.id, input.value, b.dataset.rsCliplang);
+            }, { signal }));
+            if (draft?.focused && (!document.activeElement || document.activeElement === document.body)) {
+                input.focus({ preventScroll: true });
+                try { input.setSelectionRange(draft.start ?? input.value.length, draft.end ?? input.value.length); } catch (_) { /* no text selection */ }
+            }
+        }
+
         function loadProject(p) {
             stop(); designer = null;
             history = M.history(M.upgrade(p)); currentProject = history.current(); cursor = 0;
@@ -519,6 +593,7 @@
                 currentProject = history.current();
                 storage.changed();
                 refresh();
+                if (currentProject.tracks.some(isSpeechTrack)) scheduleSpeechPrepare();
                 return true;
             } catch (error) { fail(error); return false; }
         }
@@ -530,10 +605,19 @@
             if (blocked()) return;
             let cid = '', chosen = tid;
             mutate(p => {
+                if (data.type !== 'pattern' && String(data.id).startsWith('speech-')) {
+                    const chip = data.id.slice(7);
+                    if (!M.SPEECH_CHIPS.includes(chip)) throw Error('invalid_project');
+                    let t = p.tracks.find(x => x.id === tid && isSpeechTrack(x));
+                    if (!t) { t = M.addTrack(p, 'speech'); t.name = tr('rs_instrument'); t.speech.chip = chip; }
+                    const c = M.createClip('speech', tick); c.name = tr('clip'); t.clips.push(c); chosen = t.id; cid = c.id; return;
+                }
                 const pattern = data.type === 'pattern' ? M.patterns.find(x => x.id === data.id) : null, inst = pattern?.instrument || data.id;
                 if (!pattern && !P.get(inst) && !['drums-kit', 'gm-drums'].includes(inst)) throw Error('invalid_project');
                 const drum = isDrumInstrumentId(inst);
-                let t = p.tracks.find(t => t.id === tid);
+                // P14: a speech lane takes a melodic pattern (the speech sings its melody); anything else makes a new track.
+                const laneId = isSpeechTrack(p.tracks.find(x => x.id === tid)) && (!pattern || drum) ? '' : tid;
+                let t = p.tracks.find(t => t.id === laneId);
                 if (!t) {
                     t = drum ? p.tracks.find(t => isDrumTrack(t)) : null;
                     if (!t) { t = M.addTrack(p, drum ? 'drums-kit' : inst); t.name = drum ? tr('drums') : P.get(inst)?.name || tr('track'); }
@@ -574,6 +658,7 @@
                 copy.params = { ...(src.params || {}) };
                 if (src.fx) copy.fx = JSON.parse(JSON.stringify(src.fx));
                 if (src.automation) copy.automation = JSON.parse(JSON.stringify(src.automation));
+                if (src.speech) copy.speech = { ...src.speech };
                 copy.clips = src.clips.map(c => M.cloneClip(c, c.start));
                 created = copy.id;
             });
@@ -584,10 +669,10 @@
         function markRecent(id) { const list = libraryPrefs.recent.filter(x => x !== id); list.unshift(id); libraryPrefs.recent = list.slice(0, 12); saveLibraryPrefs(); }
 
         function renderLibrary() {
-            const rail = [{ id: 'all', name: tr('all') }, { id: 'favourites', name: tr('lib_favourites') }, { id: 'recent', name: tr('lib_recent') }, { id: 'user', name: tr('user') }, ...P.categories.map(c => ({ id: c.id, name: tr(c.id) })), { id: 'gm', name: 'General MIDI' }];
+            const rail = [{ id: 'all', name: tr('all') }, { id: 'favourites', name: tr('lib_favourites') }, { id: 'recent', name: tr('lib_recent') }, { id: 'user', name: tr('user') }, ...P.categories.map(c => ({ id: c.id, name: tr(c.id) })), { id: 'speech', name: tr('rs_instrument') }, { id: 'gm', name: 'General MIDI' }];
             find('[data-categories]').innerHTML = rail.map(c => '<button type="button" data-category="' + esc(c.id) + '" aria-pressed="' + (c.id === category) + '">' + esc(c.name) + '</button>').join('');
             const query = find('[data-search]').value.toLowerCase();
-            const base = libraryMode === 'patterns' ? M.patterns : [...P.presets, ...P.gm.map(p => ({ ...p, category: 'gm' })), { id: 'gm-drums', name: tr('gm_drums'), category: 'gm' }];
+            const base = libraryMode === 'patterns' ? M.patterns : [...P.presets, ...P.gm.map(p => ({ ...p, category: 'gm' })), { id: 'gm-drums', name: tr('gm_drums'), category: 'gm' }, ...(M.SPEECH_CHIPS || []).map(chip => ({ id: 'speech-' + chip, name: tr('rs_track_label', { chip: tr('rs_chip_' + chip) }), category: 'speech', tags: [] }))];
             const items = base.map(x => libraryMode === 'patterns' ? { ...x, name: patternName(x), tags: [] } : { ...x, tags: Array.isArray(x.tags) ? x.tags : [] })
                 .filter(x => category === 'favourites' ? libraryPrefs.favourites.includes(x.id) : category === 'recent' ? libraryPrefs.recent.includes(x.id) : category === 'all' || x.category === category)
                 .filter(x => !query || x.name.toLowerCase().includes(query) || x.tags.some(t => t.includes(query)))
@@ -596,14 +681,14 @@
             find('[data-library-tags]').innerHTML = vocabulary.map(t => '<button type="button" data-tag="' + esc(t) + '" aria-pressed="' + String(activeTag === t) + '">' + esc(tr('tag_' + t)) + '</button>').join('');
 
             const activeTrack = track();
-            const canAssignToTrack = instId => !!activeTrack && !isAudioTrack(activeTrack) && (isDrumTrack(activeTrack) === isDrumInstrumentId(instId));
+            const canAssignToTrack = instId => !!activeTrack && !isAudioTrack(activeTrack) && !isSpeechTrack(activeTrack) && !String(instId).startsWith('speech-') && (isDrumTrack(activeTrack) === isDrumInstrumentId(instId));
 
             find('[data-library-list]').innerHTML = items.map(x => {
                 const favourite = libraryPrefs.favourites.includes(x.id);
                 const chips = x.tags.slice(0, 2).map(t => '<em class="ss-tag" data-tag="' + esc(t) + '">' + esc(tr('tag_' + t)) + '</em>').join('');
                 const editPatch = libraryMode === 'instruments' && x.category === 'user' ? '<button type="button" class="ss-edit" data-edit-patch="' + esc(x.id) + '" aria-label="' + esc(tr('designer_edit')) + '">✎</button>' : '';
                 const applyBtn = libraryMode === 'instruments' && canAssignToTrack(x.id) ? '<button type="button" class="ss-apply-inst" data-apply-instrument="' + esc(x.id) + '" title="' + esc(tr('apply_to_track')) + '" aria-label="' + esc(tr('apply_to_track') + ': ' + x.name) + '">→</button>' : '';
-                return '<div class="ss-library-item ' + (x.id === selectedInstrument ? 'is-selected' : '') + '" draggable="' + !readonly() + '" data-library-id="' + esc(x.id) + '" data-library-type="' + (libraryMode === 'patterns' ? 'pattern' : 'instrument') + '"><button type="button" data-preview="' + esc(x.id) + '" aria-label="' + esc(tr('preview') + ' ' + x.name) + '">' + (libraryMode === 'patterns' ? '▥' : '♪') + '</button><button type="button" class="ss-library-name" data-choose="' + esc(x.id) + '"><span>' + esc(x.name) + '</span><small>' + (libraryMode === 'patterns' ? esc(tr('pattern')) : chips) + '</small></button>' + (libraryMode === 'patterns' ? '' : '<button type="button" class="ss-favourite" data-favourite="' + esc(x.id) + '" aria-pressed="' + String(favourite) + '" aria-label="' + esc(tr('lib_favourites')) + '">' + (favourite ? '★' : '☆') + '</button>') + editPatch + applyBtn + '<button type="button" class="ss-insert" data-insert="' + esc(x.id) + '" aria-label="' + esc(tr('add')) + '">＋</button></div>';
+                return '<div class="ss-library-item ' + (x.id === selectedInstrument ? 'is-selected' : '') + '" draggable="' + !readonly() + '" data-library-id="' + esc(x.id) + '" data-library-type="' + (libraryMode === 'patterns' ? 'pattern' : 'instrument') + '">' + (String(x.id).startsWith('speech-') ? '<span class="ss-rs-lib-icon" aria-hidden="true">♪</span>' : '<button type="button" data-preview="' + esc(x.id) + '" aria-label="' + esc(tr('preview') + ' ' + x.name) + '">' + (libraryMode === 'patterns' ? '▥' : '♪') + '</button>') + '<button type="button" class="ss-library-name" data-choose="' + esc(x.id) + '"><span>' + esc(x.name) + '</span><small>' + (libraryMode === 'patterns' ? esc(tr('pattern')) : chips) + '</small></button>' + (libraryMode === 'patterns' ? '' : '<button type="button" class="ss-favourite" data-favourite="' + esc(x.id) + '" aria-pressed="' + String(favourite) + '" aria-label="' + esc(tr('lib_favourites')) + '">' + (favourite ? '★' : '☆') + '</button>') + editPatch + applyBtn + '<button type="button" class="ss-insert" data-insert="' + esc(x.id) + '" aria-label="' + esc(tr('add')) + '">＋</button></div>';
             }).join('') || '<p class="ss-muted">' + esc(category === 'user' && (libraryMode === 'instruments') ? tr('designer_empty') : tr('no_results')) + '</p>';
             root.querySelectorAll('[data-insert],[data-apply-instrument]').forEach(el => el.disabled = blocked());
             root.querySelectorAll('[data-library-mode]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.libraryMode === libraryMode)));
@@ -616,7 +701,7 @@
             rail.innerHTML = '<header class="ss-sound-rail-head"><strong>' + esc(tr('tracks')) + '</strong><button type="button" data-rail-add title="' + esc(tr('add_track')) + '" aria-label="' + esc(tr('add_track')) + '"' + (blocked() ? ' disabled' : '') + '>＋</button></header>' +
                 '<div class="ss-sound-rail-list">' +
                 (p.tracks.length ? p.tracks.map((t, i) => {
-                    const instName = t.instrument === 'audio' ? 'RB-338' : (P.get(t.instrument)?.name || t.instrument);
+                    const instName = instLabel(t);
                     return '<div class="ss-rail-item' + (t.id === selected ? ' is-selected' : '') + '" style="--ss-track-color:var(--ss-color-' + (i % 6) + ')">' +
                         '<button type="button" class="ss-rail-select" data-rail-track="' + esc(t.id) + '"><strong>' + esc(t.name) + '</strong><small>' + esc(instName) + '</small></button>' +
                         '<div class="ss-rail-actions"><button type="button" data-rail-mute="' + esc(t.id) + '" aria-pressed="' + !!t.mute + '" aria-label="' + esc(tr('mute')) + '" title="' + esc(tr('mute')) + '"' + (blocked() ? ' disabled' : '') + '>M</button><button type="button" data-rail-solo="' + esc(t.id) + '" aria-pressed="' + !!t.solo + '" aria-label="' + esc(tr('solo')) + '" title="' + esc(tr('solo')) + '"' + (blocked() ? ' disabled' : '') + '>S</button></div>' +
@@ -645,9 +730,9 @@
                 pane.innerHTML = '<div class="ss-inspector-empty"><span>♫</span><strong>' + esc(tr('your_sound')) + '</strong><p>' + esc(tr('inspector_hint')) + '</p></div>';
                 return;
             }
-            const drum = isDrumTrack(t), audioTrack = isAudioTrack(t), items = instrumentOptionsFor(t);
+            const drum = isDrumTrack(t), audioTrack = isAudioTrack(t), speechTrack = isSpeechTrack(t), noSynth = audioTrack || speechTrack, items = instrumentOptionsFor(t);
             const slider = (key, min, max, step, value) => '<label class="ss-parameter"><span>' + esc(tr(key)) + '</span><input data-param="' + key + '" type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + value + '" aria-label="' + esc(tr(key)) + '"><output>' + Number(value).toFixed(2) + '</output><button type="button" data-reset-param="' + key + '" title="' + esc(tr('reset')) + '">' + esc(tr('reset')) + '</button></label>';
-            const sound = [['pan', -1, 1, 0.01, t.pan], ...(audioTrack ? [] : [['tone', 0, 1, 0.01, t.params.tone], ['resonance', 0, 1, 0.01, t.params.resonance ?? 0], ['drive', 0, 1, 0.01, t.params.drive ?? 0], ['attack', 0, 2, 0.01, t.params.attack], ['release', 0.02, 3, 0.01, t.params.release]])];
+            const sound = [['pan', -1, 1, 0.01, t.pan], ...(noSynth ? [] : [['tone', 0, 1, 0.01, t.params.tone], ['resonance', 0, 1, 0.01, t.params.resonance ?? 0], ['drive', 0, 1, 0.01, t.params.drive ?? 0], ['attack', 0, 2, 0.01, t.params.attack], ['release', 0.02, 3, 0.01, t.params.release]])];
             const sends = [['reverb', 0, 1, 0.01, t.params.reverb], ['delay', 0, 1, 0.01, t.params.delay]];
             const inserts = Array.isArray(t.fx?.inserts) ? t.fx.inserts : [];
             const rack = inserts.map((ins, index) => {
@@ -663,8 +748,8 @@
             pane.innerHTML = '<div class="ss-insp-shell">' +
                 '<header class="ss-insp-head">' +
                 '<input data-track-name type="text" inputmode="text" enterkeyhint="done" maxlength="80" value="' + esc(t.name) + '" aria-label="' + esc(tr('name')) + '">' +
-                (audioTrack ? '<span class="ss-insp-audio-tag">RB-338 Audio</span>' : '<select data-instrument aria-label="' + esc(tr('instrument')) + '">' + items.map(i => '<option value="' + esc(i.id) + '"' + (i.id === t.instrument ? ' selected' : '') + '>' + esc(i.name) + '</option>').join('') + '</select>') +
-                (!drum && !audioTrack ? '<button type="button" data-action="design" class="ss-design-open">✦ ' + esc(tr('designer_open')) + '</button>' : '') +
+                (audioTrack ? '<span class="ss-insp-audio-tag">RB-338 Audio</span>' : speechTrack ? '<span class="ss-insp-audio-tag ss-rs-tag">' + esc(speechChipLabel(t)) + '</span>' : '<select data-instrument aria-label="' + esc(tr('instrument')) + '">' + items.map(i => '<option value="' + esc(i.id) + '"' + (i.id === t.instrument ? ' selected' : '') + '>' + esc(i.name) + '</option>').join('') + '</select>') +
+                (!drum && !noSynth ? '<button type="button" data-action="design" class="ss-design-open">✦ ' + esc(tr('designer_open')) + '</button>' : '') +
                 '<select data-fx-preset class="ss-fx-preset" aria-label="' + esc(tr('fx_presets')) + '"><option value="">' + esc(tr('fx_presets')) + '</option>' + fxPresetOpts + '</select>' +
                 (inserts.length < M.MAX_INSERTS ? '<button type="button" data-fx-add class="ss-fx-add">＋ ' + esc(tr('fx_add')) + '</button>' : '') +
                 '<button type="button" data-action="deleteTrack" class="ss-delete-track" title="' + esc(tr('delete_track')) + '" aria-label="' + esc(tr('delete_track')) + '">🗑</button>' +
@@ -676,7 +761,7 @@
                 '</div>' +
                 '<section class="ss-insp-card ss-insp-fx"><h4>' + esc(tr('fx_chain')) + ' (' + inserts.length + '/' + M.MAX_INSERTS + ')</h4><div class="ss-fx-rack">' + (rack || '<div class="ss-fx-empty"><p class="ss-muted">' + esc(tr('fx_empty')) + '</p></div>') + '</div></section>' +
                 '</div>' +
-                (audioTrack ? '' : auditionDockMarkup(drum)) +
+                (noSynth ? '' : auditionDockMarkup(drum)) +
                 '</div>';
 
             pane.querySelectorAll('input,select,[data-reset-param],[data-action="deleteTrack"],[data-action="design"],[data-fx-add],[data-fx-remove]').forEach(el => el.disabled = blocked() && !(stage?.active() && ['tone', 'reverb'].includes(el.dataset.param)));
@@ -691,15 +776,15 @@
                 strip.innerHTML = '<div class="ss-quick-empty"><p class="ss-muted">' + esc(tr('inspector_hint')) + '</p></div>';
                 return;
             }
-            const drum = isDrumTrack(t), audioTrack = isAudioTrack(t), items = instrumentOptionsFor(t);
+            const drum = isDrumTrack(t), audioTrack = isAudioTrack(t), speechTrack = isSpeechTrack(t), noSynth = audioTrack || speechTrack, items = instrumentOptionsFor(t);
             const knob = (key, min, max, step, value) => '<label class="ss-parameter ss-quick-knob"><span>' + esc(tr(key)) + '</span><input data-quick-param="' + key + '" data-ss-kind="knob" type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + value + '" aria-label="' + esc(tr(key)) + '"><output>' + Number(value).toFixed(2) + '</output></label>';
-            const knobs = [['pan', -1, 1, 0.01, t.pan], ...(audioTrack ? [] : [['tone', 0, 1, 0.01, t.params.tone], ['resonance', 0, 1, 0.01, t.params.resonance ?? 0], ['drive', 0, 1, 0.01, t.params.drive ?? 0]]), ['reverb', 0, 1, 0.01, t.params.reverb], ['delay', 0, 1, 0.01, t.params.delay]];
+            const knobs = [['pan', -1, 1, 0.01, t.pan], ...(noSynth ? [] : [['tone', 0, 1, 0.01, t.params.tone], ['resonance', 0, 1, 0.01, t.params.resonance ?? 0], ['drive', 0, 1, 0.01, t.params.drive ?? 0]]), ['reverb', 0, 1, 0.01, t.params.reverb], ['delay', 0, 1, 0.01, t.params.delay]];
             const fxCount = Array.isArray(t.fx?.inserts) ? t.fx.inserts.length : 0;
             strip.innerHTML = '<header class="ss-quick-head"><strong>' + esc(t.name) + '</strong><button type="button" data-action="quickStrip" aria-label="' + esc(tr('close_editor')) + '">✕</button></header>' +
-                (audioTrack ? '' : '<label class="ss-quick-inst"><span>' + esc(tr('instrument')) + '</span><select data-quick-instrument aria-label="' + esc(tr('instrument')) + '">' + items.map(i => '<option value="' + esc(i.id) + '"' + (i.id === t.instrument ? ' selected' : '') + '>' + esc(i.name) + '</option>').join('') + '</select></label>') +
+                (audioTrack ? '' : speechTrack ? '<span class="ss-insp-audio-tag ss-rs-tag">' + esc(speechChipLabel(t)) + '</span>' : '<label class="ss-quick-inst"><span>' + esc(tr('instrument')) + '</span><select data-quick-instrument aria-label="' + esc(tr('instrument')) + '">' + items.map(i => '<option value="' + esc(i.id) + '"' + (i.id === t.instrument ? ' selected' : '') + '>' + esc(i.name) + '</option>').join('') + '</select></label>') +
                 '<div class="ss-quick-grid">' + knobs.map(k => knob(...k)).join('') + '</div>' +
                 '<div class="ss-quick-actions"><button type="button" data-action="inspector">' + esc(tr('fx_chain')) + ' (' + fxCount + ')</button>' +
-                (!drum && !audioTrack ? '<button type="button" data-action="design">✦ ' + esc(tr('designer_open')) + '</button>' : '') +
+                (!drum && !noSynth ? '<button type="button" data-action="design">✦ ' + esc(tr('designer_open')) + '</button>' : '') +
                 '</div>';
             strip.querySelectorAll('input,select,button[data-action="design"]').forEach(el => el.disabled = blocked());
         }
@@ -716,7 +801,7 @@
                 '<header class="ss-mix-head"><strong>' + esc(tr('mixer_channels')) + ' (' + p.tracks.length + ')</strong><button type="button" data-rail-add' + (blocked() ? ' disabled' : '') + '>＋ ' + esc(tr('add_track')) + '</button></header>' +
                 '<div class="ss-mix-channels">' +
                 p.tracks.map((t, i) => {
-                    const instName = isAudioTrack(t) ? 'RB-338' : (P.get(t.instrument)?.name || t.instrument);
+                    const instName = instLabel(t);
                     const fxCount = Array.isArray(t.fx?.inserts) ? t.fx.inserts.length : 0;
                     const miniKnob = (paramKey, labelKey, min, max, step, val) => '<label class="ss-mix-knob"><span>' + esc(tr(labelKey)) + '</span><input data-mix-param="' + esc(t.id + ':' + paramKey) + '" data-ss-kind="knob" type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" aria-label="' + esc(t.name + ' ' + tr(labelKey)) + '"><output>' + Number(val).toFixed(2) + '</output></label>';
                     return '<div class="ss-mix-strip' + (t.id === selectedId ? ' is-selected' : '') + '" style="--ss-track-color:var(--ss-color-' + (i % 6) + ')">' +
@@ -936,6 +1021,8 @@
         function seek(tick) { const resume = playing; stop(); position(tick); if (resume) play(tick); }
         async function audition(pitch = 60, instrument) {
             if (stage?.active()) return;
+            // Retro Speech has no synth voice to audition until plan 5 routes it through the live renderer.
+            if (String(instrument || '').startsWith('speech-') || (!instrument && (isSpeechTrack(track()) || (!track() && String(selectedInstrument).startsWith('speech-'))))) return;
             const epoch = generation;
             try {
                 await audio.unlock();
@@ -975,7 +1062,7 @@
             try {
                 await audio.unlock();
                 if (disposed || epoch !== generation || live.get(key) !== note) return;
-                note.release = audio.noteOn(t, pitch, velocity);
+                note.release = t.instrument === 'speech' ? null : audio.noteOn(t, pitch, velocity);
                 if (typeof root !== 'undefined') root.querySelectorAll('[data-midi-led]').forEach(el => el.classList.add('is-on'));
                 else find('[data-midi-led]').classList.add('is-on');
             } catch (error) {
@@ -1096,11 +1183,11 @@
                 let blob, extension;
                 if (type === 'stems') {
                     await prepareClips(snapshot);
-                    blob = await window.SynthStudioExport.exportStems(snapshot, { audioBuffer: clipBuffer, onProgress: (done, total, trackName) => notice(tr('export') + ' ' + tr('stems') + ' ' + done + '/' + total + ' · ' + trackName) });
+                    blob = await window.SynthStudioExport.exportStems(snapshot, { audioBuffer: clipBuffer, speechBuffer: speechClipBuffer, onProgress: (done, total, trackName) => notice(tr('export') + ' ' + tr('stems') + ' ' + done + '/' + total + ' · ' + trackName) });
                     extension = '-stems.zip';
                 } else if (type === 'wav') {
                     await prepareClips(snapshot);
-                    blob = await window.SynthStudioAudio.renderWav(snapshot, { audioBuffer: clipBuffer });
+                    blob = await window.SynthStudioAudio.renderWav(snapshot, { audioBuffer: clipBuffer, speechBuffer: speechClipBuffer });
                     extension = '.wav';
                 } else {
                     blob = new Blob([window.SynthStudioMIDI.exportFile(snapshot)], { type: 'audio/midi' });
@@ -1297,7 +1384,7 @@
             if (target.dataset.inspOct) { soundOctave = Math.max(1, Math.min(6, soundOctave + Number(target.dataset.inspOct))); renderInspector(); window.SynthStudioControls?.upgradeAll?.(root); window.SynthStudioControls?.sync?.(root); return; }
             if (target.dataset.railTrack) {
                 const tid = target.dataset.railTrack, t = project().tracks.find(x => x.id === tid);
-                if (t) { if (designer && (isDrumTrack(t) || isAudioTrack(t))) { designer = null; D.setPreview(null); } editor.select(t.id, t.clips[0]?.id || ''); }
+                if (t) { if (designer && (isDrumTrack(t) || isAudioTrack(t) || isSpeechTrack(t))) { designer = null; D.setPreview(null); } editor.select(t.id, t.clips[0]?.id || ''); }
                 return;
             }
             if (target.dataset.railMute) { const tid = target.dataset.railMute; mutate(p => { const t = p.tracks.find(x => x.id === tid); if (t) t.mute = !t.mute; }, 'mix'); return; }
@@ -1314,7 +1401,7 @@
             if (target.hasAttribute('data-global-solo')) { const t = track(); if (t) mutate(p => { p.tracks.find(x => x.id === t.id).solo = !t.solo; }, 'mix'); return; }
             if (target.dataset.applyInstrument) {
                 const instId = target.dataset.applyInstrument, t = track();
-                if (t && !isAudioTrack(t) && isDrumTrack(t) === isDrumInstrumentId(instId)) {
+                if (t && !isAudioTrack(t) && !isSpeechTrack(t) && !instId.startsWith('speech-') && isDrumTrack(t) === isDrumInstrumentId(instId)) {
                     selectedInstrument = instId; markRecent(instId);
                     mutate(p => { const targetTrack = p.tracks.find(x => x.id === t.id); targetTrack.instrument = instId; if (M.defaultParamsFor) targetTrack.params = M.defaultParamsFor(instId); });
                 }
@@ -1374,11 +1461,11 @@
             if (el.hasAttribute('data-snap')) { quantize = Number(el.value); editor.setSnap(quantize); }
             if (el.hasAttribute('data-global-track')) {
                 const t = project().tracks.find(x => x.id === el.value);
-                if (t) { if (designer && (isDrumTrack(t) || isAudioTrack(t))) { designer = null; D.setPreview(null); } editor.select(t.id, t.clips[0]?.id || ''); }
+                if (t) { if (designer && (isDrumTrack(t) || isAudioTrack(t) || isSpeechTrack(t))) { designer = null; D.setPreview(null); } editor.select(t.id, t.clips[0]?.id || ''); }
                 return;
             }
             if (el.hasAttribute('data-track-name')) mutate(p => { p.tracks.find(t => t.id === track().id).name = el.value; });
-            if (el.hasAttribute('data-instrument') || el.hasAttribute('data-quick-instrument')) mutate(p => { const t = p.tracks.find(t => t.id === track().id); t.instrument = el.value; if (M.defaultParamsFor) t.params = M.defaultParamsFor(el.value); });
+            if ((el.hasAttribute('data-instrument') || el.hasAttribute('data-quick-instrument')) && !isSpeechTrack(track()) && !String(el.value).startsWith('speech-')) mutate(p => { const t = p.tracks.find(t => t.id === track().id); t.instrument = el.value; if (M.defaultParamsFor) t.params = M.defaultParamsFor(el.value); });
             if (el.hasAttribute('data-fx-type')) { const index = Number(el.dataset.fxType), type = el.value; mutate(p => { const t = p.tracks.find(t => t.id === track()?.id); if (t?.fx?.inserts?.[index]) t.fx.inserts[index] = M.insertSpec(type, {}); }, 'mix'); }
             if (el.hasAttribute('data-fx-preset')) {
                 const presetId = el.value; el.value = '';
@@ -1466,7 +1553,7 @@
             dispose() {
                 if (disposed) return;
                 stage?.stop(); disposed = true; generation++;
-                cancelAnimationFrame(analyserFrame); audio.stop(); composer?.stop(); rb338?.dispose?.(); tracker?.dispose?.(); rbRelease?.(); rbRelease = null; tkRelease?.(); tkRelease = null; sid?.dispose?.(); sdRelease?.(); sdRelease = null;
+                cancelAnimationFrame(analyserFrame); audio.stop(); composer?.stop(); rb338?.dispose?.(); tracker?.dispose?.(); rbRelease?.(); rbRelease = null; tkRelease?.(); tkRelease = null; sid?.dispose?.(); sdRelease?.(); sdRelease = null; spRelease?.(); spRelease = null;
                 panic(); timers.forEach(clearTimeout); timers.clear(); life.abort(); midi.dispose(); audio.dispose(); storage.dispose(); editor.dispose();
             },
             project: () => M.clone(project()),

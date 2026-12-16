@@ -2165,6 +2165,45 @@ function p4Registration() {
   p4assert.ok(!/url\(/.test(css), 'the stylesheet loads nothing');
 }
 
+// synth-studio.js wiring (static; the browser test runs the flow). The RB-338, Tracker and SID strings stay.
+function p4App() {
+  const app = p4Text('ui/js/desktop/apps/synth-studio.js');
+  for (const s of [
+    "const isSpeechTrack = t => !!t && t.instrument === 'speech';",
+    "const speechChipLabel = t => tr('rs_track_label', { chip: tr('rs_chip_' + (t.speech?.chip || 'al2')) });",
+    "const instLabel = t => isAudioTrack(t) ? 'RB-338' : isSpeechTrack(t) ? speechChipLabel(t) : (P.get(t.instrument)?.name || t.instrument);",
+    'window.SynthStudioAudio.create({ audioBuffer: clipBuffer, speechBuffer: speechClipBuffer })',
+    'onSpeechClip: renderSpeechClip,',
+    "'data-rs-cliptext'",
+    'const spHost = () => window.SynthStudioSpeechHost?.clips ? window.SynthStudioSpeechHost : null;',
+    'function speechClipBuffer(track, clip, timing) { return spHost()?.clips.buffer(track, clip, timing) || null; }',
+    'if (spRelease || p.tracks.some(isSpeechTrack)) runs.push(prepareSpeech(p));',
+    'if (!kinds.size && !runs.length) return Promise.resolve();',
+    'if (currentProject.tracks.some(isSpeechTrack)) scheduleSpeechPrepare();',
+    "if (data.type !== 'pattern' && String(data.id).startsWith('speech-')) {",
+    "{ id: 'speech', name: tr('rs_instrument') }, { id: 'gm', name: 'General MIDI' }",
+    "if (src.speech) copy.speech = { ...src.speech };",
+    "note.release = t.instrument === 'speech' ? null : audio.noteOn(t, pitch, velocity);",
+    '{ audioBuffer: clipBuffer, speechBuffer: speechClipBuffer, onProgress:',
+    'renderWav(snapshot, { audioBuffer: clipBuffer, speechBuffer: speechClipBuffer })',
+    "'<span class=\"ss-insp-audio-tag ss-rs-tag\">' + esc(speechChipLabel(t)) + '</span>'",
+    'spRelease?.(); spRelease = null;'
+  ]) p4assert.ok(app.includes(s), 'synth-studio.js has: ' + s);
+  p4assert.equal((app.match(/\blet\b[^;\n]*\bspRelease\b/g) || []).length, 1, 'spRelease is declared once');
+  for (const s of ['const kinds = new Set(clipRetained);', 'let rbRelease = null, tkRelease = null, sdRelease = null;', 'sdRelease?.(); sdRelease = null;',
+    'H.clips.prepare(p, () => { if (!disposed) refresh(); }, id)']) p4assert.ok(app.includes(s), 'still intact: ' + s);
+  const en = JSON.parse(p4Text('ui/lang/desktop/en.json'));
+  const used = new Set([...app.matchAll(/'(rs_[a-z0-9_]*[a-z0-9])'/g)].map((m) => m[1]));
+  for (const k of used) p4assert.equal(typeof en['synthStudio.' + k], 'string', 'en has synthStudio.' + k);
+  for (const k of ['rs_instrument', 'rs_track_label', 'rs_clip_text', 'rs_clip_placeholder', 'rs_lang', 'rs_clip_rendering', 'rs_clip_failed',
+    'rs_clip_too_long', 'rs_clip_empty', 'rs_engine_failed', 'rs_dict_failed', 'rs_de_failed', 'rs_chip_unavailable']) p4assert.ok(used.has(k), 'the app uses ' + k);
+  const cleanLine = app.split('\n').find((l) => l.trim().startsWith('function cleanSpeechText(value)'));
+  p4assert.ok(cleanLine, 'cleanSpeechText is a one-line function');
+  const clean = new Function('M', cleanLine.trim() + ' return cleanSpeechText;')({ SPEECH_TEXT_MAX: 2000 });
+  p4assert.equal(clean('a' + String.fromCharCode(9) + 'b' + String.fromCharCode(0x7f)), 'a b ', 'control characters become spaces');
+  p4assert.equal(clean('x'.repeat(2100)).length, 2000, 'the text is cut at SPEECH_TEXT_MAX');
+}
+
 async function p4Arrange() {
   p4I18n();
   p4Model();
@@ -2173,6 +2212,7 @@ async function p4Arrange() {
   await p4Host();
   p4Editor();
   p4Registration();
+  p4App();
   // p4Arrange: later plan 4 tasks add their checks above this line.
 }
 
