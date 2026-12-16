@@ -15890,7 +15890,7 @@
   "synthStudio.rs_de_failed": "Nie udało się wczytać reguł niemieckich. Tekst niemiecki korzysta zamiast tego z reguł angielskich.",
   "synthStudio.rs_chip_unavailable": "{chip} jest niedostępny, ponieważ nie udało się wczytać jego pamięci ROM.",
   "synthStudio.mode_speech": "Mowa",
-  "synthStudio.shortcuts_speech": "Esc: zatrzymaj · Z–M / Q–P: śpiewaj · Spacja: mów/zatrzymaj · Alt+1–9: widoki",
+  "synthStudio.shortcuts_speech": "Esc: zatrzymaj · klawisze liter: śpiewaj · Spacja: mów/zatrzymaj · Alt+1–9: widoki",
   "synthStudio.rs_target_free": "Wolny tekst",
   "synthStudio.rs_target_clip": "Edycja: {track} · {clip}",
   "synthStudio.rs_new_track": "Nowa ścieżka mowy",

@@ -15890,7 +15890,7 @@
   "synthStudio.rs_de_failed": "Německá pravidla se nepodařilo načíst. Německý text místo toho používá anglická pravidla.",
   "synthStudio.rs_chip_unavailable": "{chip} není k dispozici, protože se nepodařilo načíst jeho ROM.",
   "synthStudio.mode_speech": "Řeč",
-  "synthStudio.shortcuts_speech": "Esc: zastavit · Z–M / Q–P: zpívat · Mezerník: vyslovit/zastavit · Alt+1–9: zobrazení",
+  "synthStudio.shortcuts_speech": "Esc: zastavit · klávesy s písmeny: zpívat · Mezerník: vyslovit/zastavit · Alt+1–9: zobrazení",
   "synthStudio.rs_target_free": "Volný text",
   "synthStudio.rs_target_clip": "Úpravy: {track} · {clip}",
   "synthStudio.rs_new_track": "Nová řečová stopa",

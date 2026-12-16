@@ -2946,6 +2946,8 @@ async function p5PanelModule(d) {
   const ch = n => String.fromCodePoint(n);
   assert.equal(P.sanitizeText('a' + ch(9) + 'b' + ch(13) + ch(10) + 'c' + ch(7) + 'd' + ch(127)), 'a b' + ch(10) + 'cd', 'tab to space, CR and control characters dropped, LF kept');
   assert.equal(P.sanitizeText('x'.repeat(2100)).length, 2000);
+  assert.equal(P.sanitizeText('a'.repeat(1999) + ch(0x1f600)).length, 1999, 'C12: no half of a surrogate pair at the end');
+  assert.equal(P.sanitizeText('a'.repeat(1998) + ch(0x1f600)).length, 2000, 'C12: a whole pair stays');
   const store = value => ({ data: value, getItem() { return this.data; }, setItem(_key, v) { this.data = v; } });
   assert.deepEqual(P.readFree(store(null)), { text: P.PRESETS[0].text, lang: 'en', voice: Model.SPEECH_DEFAULTS }, 'defaults: the greeting, English, the model voice');
   assert.deepEqual(P.readFree(store('{not json')), P.readFree(store(null)), 'a corrupt entry falls back to the defaults');
@@ -3144,7 +3146,7 @@ async function p5PanelDom(d) {
     const dom = p5FakeDom();
     const { doc, win, timers, dispatch } = dom;
     const track = { id: 't1', name: 'Voice', instrument: 'speech', speech: { ...Model.SPEECH_DEFAULTS }, clips: [{ id: 'c1', name: 'Clip', speech: { text: 'hello', lang: 'en' } }] };
-    const st = { project: { tracks: [track] }, selection: mode === 'clip' ? { trackId: 't1', clipId: 'c1' } : {}, mutations: 0, saves: [], notices: [], plays: [], befores: 0, replaced: [], arranged: 0, played: [], readonly: ro };
+    const st = { project: { tracks: [track] }, selection: mode === 'clip' ? { trackId: 't1', clipId: 'c1' } : {}, mutations: 0, saves: [], notices: [], plays: [], befores: 0, replaced: [], arranged: 0, played: [], readonly: ro, blocked: false, refuse: false, playWait: null };
     const host = { readyCalls: 0, warmCalls: 0, warm: () => Promise.resolve(), speakWait: null, speaks: 0, parses: [] };
     host.ready = () => { const status = statuses[Math.min(host.readyCalls, statuses.length - 1)]; host.readyCalls++; return status instanceof Error ? Promise.reject(status) : Promise.resolve(status); };
     host.warmLive = () => { host.warmCalls++; return host.warm(); };
@@ -3152,7 +3154,9 @@ async function p5PanelDom(d) {
     host.speak = () => { host.speaks++; return (host.speakWait || Promise.resolve()).then(() => ({ samples: new Float32Array(8), rate: 44100, peak: 0.5, syllables: 1 })); };
     host.audioBufferOf = () => ({ duration: 0.5 });
     host.encodeWavMono = () => new Uint8Array(4);
-    host.live = () => ({ noteOn: () => () => {}, allOff() {} });
+    host.noteOns = [];
+    host.releases = 0;
+    host.live = () => ({ noteOn: args => { host.noteOns.push(args); return () => { host.releases++; }; }, allOff() {} });
     const store = { data: null, getItem() { return this.data; }, setItem(_k, v) { this.data = v; } };
     const sandbox = {
       console, AbortController, Blob, URL, queueMicrotask, Float32Array,
@@ -3173,16 +3177,16 @@ async function p5PanelDom(d) {
     const o = {
       tr: (key, params) => key + (params ? ':' + Object.values(params).join(',') : ''),
       esc, signal: life.signal, root, windowId: 'w1',
-      notice: text => st.notices.push(text), readonly: () => st.readonly,
+      notice: text => st.notices.push(text), readonly: () => st.readonly, blocked: () => st.blocked,
       project: () => st.project, selection: () => st.selection,
-      mutate: fn => { const next = structuredClone(st.project); fn(next); st.project = next; st.mutations++; panel.refresh(); return true; },
+      mutate: fn => { if (st.refuse) return false; const next = structuredClone(st.project); fn(next); st.project = next; st.mutations++; panel.refresh(); return true; },
       save: as => { st.saves.push(!!as); return Promise.resolve(true); },
       beforePlay: () => { st.befores++; },
-      audio: { unlock: () => Promise.resolve(), playBuffer: (t, b, opts) => { st.plays.push([t && t.id, opts]); return play(); } },
+      audio: { unlock: () => Promise.resolve(), playBuffer: (t, b, opts) => { st.plays.push([t && t.id, opts, t]); return play(); } },
       newSpeechTrack: () => Promise.resolve(null),
       replaceProject: p => { st.replaced.push(p); return Promise.resolve(replace(p)); },
       showArrange: () => { st.arranged++; },
-      play: at => { st.played.push(at); return Promise.resolve(); }
+      play: at => { st.played.push(at); return st.playWait || Promise.resolve(); }
     };
     sandbox.window = win;
     panel = sandbox.SynthStudioSpeech.create(section, o);
@@ -3393,7 +3397,7 @@ async function p5PanelDom(d) {
     assert.equal(menu.hidden, true);
     assert.equal(btn.disabled, false, 'the button is enabled when songs exist');
     assert.equal(btn.textContent, 'rs_demos');
-    assert.ok(h.q('.ss-rs-transport').querySelector('[data-rs-demos]') || /ss-rs-transport/.test(read('ui/js/desktop/apps/synth-studio-speech.js')), 'the button sits in the transport row');
+    assert.ok(h.q('.ss-rs-transport').querySelector('[data-rs-demos]'), 'the button sits in the transport row');
     h.clickLike(btn);
     assert.equal(btn.getAttribute('aria-expanded'), 'true');
     assert.equal(menu.hidden, false);
@@ -3483,6 +3487,242 @@ async function p5PanelDom(d) {
     assert.equal(none.q('[data-rs-demos]').disabled, true);
     none.life.abort();
   }
+  // C2: free text and voice are written field by field on top of what another window stored; activate(true) re-reads it.
+  {
+    const h = make();
+    h.panel.activate(true);
+    await settle();
+    h.store.data = JSON.stringify({ text: 'from the other window', lang: 'de', voice: { chip: 'ti99', speed: 1.5 } });
+    h.clickLike(h.q('[data-rs-chip-card=sc01]'));
+    let saved = JSON.parse(h.store.data);
+    assert.deepEqual([saved.text, saved.lang, saved.voice.chip, saved.voice.speed], ['from the other window', 'de', 'sc01', 1.5], 'C2: a chip click changes only the chip');
+    h.store.data = JSON.stringify({ text: 'x', lang: 'en', voice: { chip: 'al2', speed: 0.8 } });
+    h.type('typed');
+    saved = JSON.parse(h.store.data);
+    assert.deepEqual([saved.text, saved.lang, saved.voice.chip, saved.voice.speed], ['typed', 'en', 'al2', 0.8], 'C2: typing changes only the text');
+    h.store.data = JSON.stringify({ text: 'keep this', lang: 'en', voice: { chip: 'ti99', speed: 1 } });
+    h.clickLike(h.q('[data-rs-lang=de]'));
+    saved = JSON.parse(h.store.data);
+    assert.deepEqual([saved.text, saved.lang, saved.voice.chip], ['keep this', 'de', 'ti99'], 'C2: the language button changes only the language');
+    assert.equal(h.q('[data-rs-text]').value, 'keep this');
+    h.panel.activate(false);
+    h.store.data = JSON.stringify({ text: 'another one', lang: 'en', voice: { chip: 'sc01' } });
+    h.panel.activate(true);
+    assert.equal(h.q('[data-rs-text]').value, 'another one', 'C2: activate(true) reads the free text again');
+    assert.equal(h.q('.ss-rs').dataset.rsChip, 'sc01');
+    h.life.abort();
+  }
+
+  // C3: typed text survives a refusing project (recording, export, take, loading); the tab follows blocked().
+  {
+    const h = make({ mode: 'clip' });
+    h.panel.activate(true);
+    await settle();
+    h.st.refuse = true;
+    h.type('typed while blocked');
+    h.timers.advance(600);
+    assert.equal(h.st.project.tracks[0].clips[0].speech.text, 'hello', 'C3: the project refused, nothing changed');
+    assert.equal(h.q('[data-rs-text]').value, 'typed while blocked', 'C3: the typed text is still there');
+    assert.equal(h.panel.flush(), false, 'C3: flush says that nothing was committed');
+    assert.ok(h.timers.pending() > 0, 'C3: a retry is scheduled');
+    h.st.refuse = false;
+    h.timers.advance(600);
+    assert.equal(h.st.project.tracks[0].clips[0].speech.text, 'typed while blocked', 'C3: the retry commits the text');
+    // the clip is gone: the draft is dropped and no retry stays behind
+    h.st.refuse = true;
+    h.type('draft of a deleted clip');
+    h.st.project = { tracks: [{ ...h.st.project.tracks[0], clips: [] }] };
+    h.timers.advance(600);
+    h.st.refuse = false;
+    assert.equal(h.timers.pending(), 0, 'C3: no retry for a clip that no longer exists');
+    h.life.abort();
+    // blocked(): the controls are locked in clip mode and unlock again
+    const b = make({ mode: 'clip' });
+    b.panel.activate(true);
+    await settle();
+    assert.equal(b.q('[data-rs-lang=de]').disabled, false);
+    b.st.blocked = true;
+    b.panel.refresh();
+    assert.equal(b.q('[data-rs-lang=de]').disabled, true, 'C3: blocked locks the language buttons');
+    assert.equal(b.q('[data-rs-chip-card=sc01]').disabled, true, 'C3: blocked locks the chip cards');
+    assert.equal(b.q('[data-rs-text]').readOnly, true, 'C3: blocked locks the text area');
+    assert.equal(b.q('[data-rs-new-track]').disabled, true);
+    assert.equal(b.q('[data-rs-knob=speed]').disabled, true);
+    b.st.blocked = false;
+    b.panel.refresh();
+    assert.equal(b.q('[data-rs-lang=de]').disabled, false, 'C3: the lock ends with the blocked state');
+    b.life.abort();
+    // the phonemes editor stays open when the project refuses the edit
+    const p = make({ mode: 'clip' });
+    p.panel.activate(true);
+    await settle();
+    p.timers.advance(300);
+    await settle();
+    p.clickLike(p.q('[data-rs-unit="0"]'));
+    p.q('[data-rs-phones]').value = 'AH0';
+    p.st.refuse = true;
+    p.clickLike(p.q('[data-rs-phones-save]'));
+    assert.equal(p.q('[data-rs-phones-editor]').hidden, false, 'C3: the editor stays open after a refused save');
+    p.st.refuse = false;
+    p.clickLike(p.q('[data-rs-phones-save]'));
+    assert.equal(p.q('[data-rs-phones-editor]').hidden, true, 'C3: the editor closes after the save');
+    p.life.abort();
+  }
+
+  // C10: a draft belongs to its clip; the phonemes editor to its target.
+  {
+    const h = make({ mode: 'clip' });
+    h.st.project.tracks[0].clips.push({ id: 'c2', name: 'B', speech: { text: 'second one', lang: 'en' } });
+    h.panel.activate(true);
+    await settle();
+    h.timers.advance(300);
+    await settle();
+    h.clickLike(h.q('[data-rs-unit="0"]'));
+    assert.equal(h.q('[data-rs-phones-editor]').hidden, false);
+    h.q('[data-rs-text]').focus();
+    h.type('draft of clip one');
+    h.st.selection = { trackId: 't1', clipId: 'c2' };
+    h.panel.refresh();
+    assert.equal(h.q('[data-rs-text]').value, 'second one', 'C10: the focused text area shows the new clip');
+    assert.equal(h.q('[data-rs-phones-editor]').hidden, true, 'C10: the phonemes editor closes when the target changes');
+    await settle();
+    assert.equal(h.st.project.tracks[0].clips[0].speech.text, 'draft of clip one', 'C10: the draft is committed to its own clip');
+    h.life.abort();
+  }
+
+  // C5, C11: the song is not awaited; cancel and failure give the focus back to the button.
+  {
+    let release;
+    const h = make();
+    h.st.playWait = new Promise(resolve => { release = resolve; });
+    h.panel.activate(true);
+    await settle();
+    h.clickLike(h.q('[data-rs-demos]'));
+    h.clickLike(h.q('[role=menuitem][data-rs-demo=a]'));
+    await settle();
+    assert.deepEqual(h.st.played.slice(), [0]);
+    assert.equal(h.q('[data-rs-demos]').disabled, false, 'C5: the button is free while the song plays');
+    release();
+    h.life.abort();
+    const c = make({ replace: () => false });
+    c.panel.activate(true);
+    await settle();
+    c.clickLike(c.q('[data-rs-demos]'));
+    c.clickLike(c.q('[role=menuitem][data-rs-demo=a]'));
+    await settle();
+    assert.equal(c.doc.activeElement, c.q('[data-rs-demos]'), 'C11: cancelling puts the focus back on the button');
+    c.q('[data-rs-speak]').focus();
+    c.clickLike(c.q('[data-rs-demos]'));
+    c.clickLike(c.q('[role=menuitem][data-rs-demo=c]'));
+    await settle();
+    assert.equal(c.doc.activeElement, c.q('[data-rs-demos]'), 'C11: a failed song puts the focus back on the button');
+    c.life.abort();
+  }
+
+  // C6: a failed retry keeps the engine that worked.
+  for (const second of [{ state: 'failed', chips: {} }, new Error('boot failed')]) {
+    const h = make({ statuses: [{ state: 'ready', chips: { ti99: true, sc01: false, al2: true } }, second] });
+    h.panel.activate(true);
+    await settle();
+    assert.equal(h.q('[data-rs-speak]').disabled, false);
+    h.panel.activate(false);
+    h.panel.activate(true);
+    await settle();
+    assert.equal(h.host.readyCalls, 2, 'C6: the missing chip boots again');
+    assert.equal(h.q('[data-rs-speak]').disabled, false, 'C6: Speak stays enabled after a failed retry');
+    assert.equal(state(h), 'idle', 'C6: the state stays idle');
+    assert.ok(h.q('.ss-rs').hasAttribute('data-rs-ready'), 'C6: still ready');
+    assert.equal(h.q('[data-rs-chip-card=sc01]').disabled, true, 'C6: the missing chip stays missing');
+    h.life.abort();
+  }
+
+  // C7, C8, C12: the track is looked up when the sound starts; nothing to say, no chip; the status while rendering.
+  {
+    const h = make({ mode: 'clip' });
+    h.panel.activate(true);
+    await settle();
+    let go;
+    h.host.speakWait = new Promise(resolve => { go = resolve; });
+    h.clickLike(h.q('[data-rs-speak]'));
+    assert.equal(h.q('[data-rs-status]').textContent, 'rs_clip_rendering', 'C12: the status says rendering while Speak renders');
+    h.st.project = structuredClone(h.st.project);
+    h.st.project.tracks[0].mute = true;
+    go();
+    await settle();
+    assert.equal(h.st.plays[0][2].mute, true, 'C7: playBuffer gets the track as it is now');
+    h.life.abort();
+    const e = make();
+    e.panel.activate(true);
+    await settle();
+    e.type('...  !?');
+    assert.equal(e.q('[data-rs-speak]').disabled, true, 'C8: no letters, no Speak');
+    assert.equal(e.q('[data-rs-export]').disabled, true, 'C8: no letters, no Export');
+    e.fire(e.q('.ss-rs'), 'keydown', { key: ' ', code: 'Space' });
+    await settle();
+    assert.equal(e.host.speaks, 0, 'C8: Space does nothing');
+    e.type('hello');
+    assert.equal(e.q('[data-rs-speak]').disabled, false);
+    e.life.abort();
+    const c = make({ statuses: [{ state: 'ready', chips: { ti99: true, sc01: true, al2: false } }] });
+    c.panel.activate(true);
+    await settle();
+    assert.equal(c.q('[data-rs-speak]').disabled, true, 'C8: the chip is unavailable, no Speak');
+    assert.equal(c.q('[data-rs-speak]').title, 'rs_chip_unavailable:rs_chip_al2', 'C8: the title says why');
+    assert.equal(c.q('[data-rs-key="60"]').disabled, true, 'C8: the test keyboard is locked too');
+    assert.equal(typeof c.panel.isPlaying, 'undefined', 'C12: the unused isPlaying is gone');
+    c.life.abort();
+  }
+
+  // C4: liveSource(trackId) answers only for the clip shown in the tab on that track, with typed text.
+  {
+    const h = make({ mode: 'clip' });
+    h.panel.activate(true);
+    await settle();
+    h.type('typed but not committed');
+    assert.deepEqual({ ...h.panel.liveSource('t1') }, { text: 'typed but not committed', lang: 'en' });
+    assert.equal(h.panel.liveSource('other'), null, 'C4: another track is the app\'s business');
+    assert.deepEqual({ ...h.panel.liveSource() }, { text: 'typed but not committed', lang: 'en' });
+    h.life.abort();
+    const f = make();
+    f.panel.activate(true);
+    await settle();
+    assert.equal(f.panel.liveSource('t1'), null, 'C4: the free text does not answer for a track');
+    f.life.abort();
+  }
+
+  // C13: the keyboard: letter keys sing and release, not in text fields or selects; Space; Esc; blur.
+  {
+    const h = make();
+    h.panel.activate(true);
+    await settle();
+    const btn = h.q('[data-rs-stop]');
+    h.fire(btn, 'keydown', { key: 'z', code: 'KeyZ' });
+    assert.equal(h.host.noteOns.length, 1, 'a letter key sounds');
+    assert.equal(h.host.noteOns[0].pitch, 48);
+    assert.ok(h.q('[data-rs-key="48"]').classList.contains('is-down'), 'the key is drawn down');
+    h.fire(btn, 'keydown', { key: 'z', code: 'KeyZ', repeat: true });
+    assert.equal(h.host.noteOns.length, 1, 'auto-repeat does not sound again');
+    h.fire(h.win, 'keyup', { key: 'z', code: 'KeyZ' });
+    assert.equal(h.host.releases, 1, 'the key releases');
+    assert.ok(!h.q('[data-rs-key="48"]').classList.contains('is-down'));
+    h.fire(h.q('[data-rs-text]'), 'keydown', { key: 'z', code: 'KeyZ' });
+    h.fire(h.q('[data-rs-presets]'), 'keydown', { key: 'z', code: 'KeyZ' });
+    assert.equal(h.host.noteOns.length, 1, 'no note in the text area or a select');
+    h.fire(btn, 'keydown', { key: 'x', code: 'KeyX' });
+    h.fire(h.win, 'blur');
+    assert.equal(h.host.releases, 2, 'blur releases the held key');
+    h.fire(btn, 'keydown', { key: 'c', code: 'KeyC' });
+    h.fire(btn, 'keydown', { key: 'Escape', code: 'Escape' });
+    assert.equal(h.host.releases, 3, 'Esc releases the held key');
+    h.fire(h.q('.ss-rs'), 'keydown', { key: ' ', code: 'Space' });
+    await settle();
+    assert.equal(h.host.speaks, 1, 'Space on the tab speaks');
+    h.fire(btn, 'keydown', { key: ' ', code: 'Space' });
+    await settle();
+    assert.equal(h.host.speaks, 1, 'Space on a button is the button\'s own');
+    h.life.abort();
+  }
+
   // placement: below the button when there is room, above when there is not, inside the area at 420 px
   {
     const place = Demos.place;
@@ -3758,6 +3998,11 @@ async function p5Fixes(d) {
   assert.ok(header.includes('data-rs-status') && header.includes('role="status"'), 'the status is a role=status element in the target bar');
   assert.ok(header.indexOf('data-rs-target-text') < header.indexOf('data-rs-status') && header.indexOf('data-rs-status') < header.indexOf('data-rs-new-track'), 'status between the text and the button');
   assert.ok(!/<p class="ss-rs-status"/.test(source), 'no status row of its own');
+  assert.ok(source.includes('class="ss-rs-chips" role="group"') && !source.includes('radiogroup'), 'C12: the chip cards are a group, not a radio group');
+  assert.ok(!/audio: \{[^}]*meter/.test(read('ui/js/desktop/apps/synth-studio.js')), 'C12: the unused meter is gone from the ViewContext');
+  const Strip = umd('ui/js/desktop/apps/synth-studio-speech-strip.js');
+  const stripHtml = Strip.markup({ units: [{ text: 'Robot', start: 0, end: 5, phones: ['R', 'AO1'], syllables: [{ onset: ['R'], nucleus: 'AO', coda: [], stress: 1 }, { onset: ['B'], nucleus: 'AH', coda: [], stress: 0 }], error: null }] }, esc, k => k);
+  assert.match(stripHtml, /aria-label="Robot: [^"]*,/, 'C12: the strip button name says the syllables');
   assert.match(css, /\.ss-rs-target \{[^}]*min-height: \d+px/, 'the target bar has a fixed minimum height');
   // A5: the printed part numbers.
   const Voice = umd('ui/js/desktop/apps/synth-studio-speech-voice.js');

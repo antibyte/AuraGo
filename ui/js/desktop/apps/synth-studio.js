@@ -250,7 +250,7 @@
                     tr, esc, signal, root, windowId: sessionKey(), notice, blocked, readonly, ctx,
                     confirm: (title, text) => ctx.confirmDialog?.(title, text),
                     beforePlay: () => { generation++; strudel?.stop(); composer?.stop(); rb338?.stop?.(); tracker?.stop?.(); sid?.stop?.(); if (playing) stop(); else { audio.stop(); panic(); } },
-                    audio: { unlock: () => audio.unlock(), playBuffer: (t, b, opts) => audio.playBuffer(t, b, opts), meter: () => audio.meter() },
+                    audio: { unlock: () => audio.unlock(), playBuffer: (t, b, opts) => audio.playBuffer(t, b, opts) },
                     project, selection: () => editor.selection(), mutate, select: (t, c) => editor.select(t, c),
                     // Ctrl/Cmd+S in the tab (D5): the typed text is committed first, then the project is saved (as = Save as).
                     save: as => { flushSpeechText(); return storage.save(!!as).catch(fail); },
@@ -710,9 +710,21 @@
             const H = window.SynthStudioSpeechHost;
             if (!H?.live || !voice) return null;
             spLive = spLive || H.live();
-            const src = speech?.liveSource?.() || selectedClipText(t);
+            const src = liveText(t);
             const target = isSpeechTrack(t) ? t : null;
-            return spLive.noteOn({ key: sessionKey() + '|' + key, voice, pitch, velocity, text: src.text, lang: src.lang, play: (b, opts) => audio.playBuffer(target, b, opts) });
+            // The track is looked up when the sound starts, so that mute, solo and volume are current.
+            return spLive.noteOn({ key: sessionKey() + '|' + key, voice, pitch, velocity, text: src.text, lang: src.lang, play: (b, opts) => audio.playBuffer((target && project().tracks.find(x => x.id === target.id)) || target, b, opts) });
+        }
+        // C4: a live note of a speech track sings the words of that track: the clip shown in the Speech tab (with typed text), the selected
+        // clip, the clip under the playhead, the first clip with text; the free text only when the track has none (or is no speech track).
+        function liveText(t) {
+            const own = isSpeechTrack(t) ? speech?.liveSource?.(t.id) : null;
+            if (own) return own;
+            const cur = t && project().tracks.find(x => x.id === t.id);
+            if (!isSpeechTrack(cur)) return selectedClipText(t);
+            const sel = editor.selection(), tick = playing ? audio.currentTick() : cursor, has = x => !!x.speech && String(x.speech.text || '') !== '';
+            const c = cur.clips.find(x => x.id === sel.clipId && sel.trackId === cur.id && x.speech) || cur.clips.find(x => has(x) && tick >= x.start && tick < x.start + x.length) || cur.clips.find(has);
+            return c ? { text: String(c.speech.text || ''), lang: c.speech.lang === 'de' ? 'de' : 'en' } : selectedClipText(t);
         }
 
         // Plan 5 (P13): "New speech track" adds a speech track and a 4-bar clip holding the text,

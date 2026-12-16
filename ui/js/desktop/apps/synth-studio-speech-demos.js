@@ -137,5 +137,26 @@
     return { toggle, open, close, isOpen: () => isOpen, dispose };
   }
 
-  return { create, place, clock, DOT };
+  // Builds a song and loads it the way the header's demo action does: replaceProject asks once about unsaved work and resolves
+  // false on "No" (then nothing changes); a song that cannot be built gives a notice. The song is shown in Arrange and played from
+  // the start; play() resolves when the song ENDS, so it is not awaited (C5), a failure is a notice. Resolves true when it was loaded.
+  // x: { id, songs, before(), replaceProject, showArrange, play, notice, tr, alive() }
+  async function load(x) {
+    let project = null;
+    try { project = x.songs.build(x.id); } catch (_) { project = null; }
+    if (!project) { x.notice(x.tr('rs_demo_failed')); return false; }
+    try {
+      x.before();
+      if ((await x.replaceProject(project)) !== true) return false;
+      if (!x.alive()) return true;
+      if (typeof x.showArrange === 'function') x.showArrange();
+      if (typeof x.play === 'function') Promise.resolve(x.play(0)).catch(() => { if (x.alive()) x.notice(x.tr('rs_demo_failed')); });
+      return true;
+    } catch (_) {
+      if (x.alive()) x.notice(x.tr('rs_demo_failed'));
+      return false;
+    }
+  }
+
+  return { create, load, place, clock, DOT };
 });

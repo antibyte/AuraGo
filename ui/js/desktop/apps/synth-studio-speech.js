@@ -30,7 +30,8 @@
       if (c === 9) out += ' ';
       else if (c === 10 || (c >= 32 && c !== 127)) out += s[i];
     }
-    return out;
+    const last = out.charCodeAt(out.length - 1);
+    return last >= 0xd800 && last <= 0xdbff ? out.slice(0, -1) : out;
   }
 
   function storage() {
@@ -80,13 +81,22 @@
     let parsed = null, parsedKey = '', parseSeq = 0, parseTimer = 0;
     let pending = null, commitTimer = 0;
     let speakCtl = null, speakHandle = null, speakTimer = 0;
-    let editing = -1, focusUnit = -1, knobBusy = '';
+    let editing = -1, focusUnit = -1, knobBusy = '', editTarget = '';
     let pressed = false, stripDirty = false, demoBusy = false, demos = null;
     const held = new Map();
     const downCount = new Map();
     const pointers = new Map();
     const taps = new Set();
     const keyOf = src => JSON.stringify([src.text, src.lang]);
+    const blocked = () => typeof o.blocked === 'function' && !!o.blocked();
+    // C2: two Synth Studio windows share one page and no storage event reaches them: re-read, change one field, write.
+    function saveFree(patch) {
+      free = Object.assign(readFree(), patch);
+      writeFree(free);
+    }
+    // C7: mute, solo and volume are those of the moment the sound starts, not those of the moment the text was read.
+    const trackNow = t => ((t && typeof o.project === 'function' && o.project().tracks.find(x => x.id === t.id)) || t);
+    const speakable = text => /[\p{L}\p{N}]/u.test(String(text || ''));
 
     section.innerHTML = markup();
     const panel = section.querySelector('.ss-rs');
@@ -105,7 +115,7 @@
         + '<header class="ss-rs-target"><span class="ss-rs-target-text" data-rs-target-text></span>'
         + '<span class="ss-rs-status" data-rs-status role="status" aria-live="polite"></span>'
         + '<button type="button" class="ss-rs-btn" data-rs-new-track>' + esc(tr('rs_new_track')) + '</button></header>'
-        + '<div class="ss-rs-chips" role="radiogroup" aria-label="' + esc(tr('rs_chip_pick')) + '" data-rs-chips>' + V.chipCards(esc, tr, voice.chip, null) + '</div>'
+        + '<div class="ss-rs-chips" role="group" aria-label="' + esc(tr('rs_chip_pick')) + '" data-rs-chips>' + V.chipCards(esc, tr, voice.chip, null) + '</div>'
         + '<div class="ss-rs-text"><h3 class="ss-rs-label">' + esc(tr('rs_text')) + '</h3>'
         + '<textarea data-rs-text maxlength="' + TEXT_MAX + '" rows="3" spellcheck="false" aria-label="' + esc(tr('rs_text')) + '" placeholder="' + esc(tr('rs_text_placeholder')) + '"></textarea>'
         + '<div class="ss-rs-text-side"><div class="ss-rs-lang" role="group" aria-label="' + esc(tr('rs_lang')) + '">'
@@ -157,14 +167,19 @@
       speakBtn.setAttribute('aria-pressed', String(state === 'speaking' || state === 'rendering'));
       statusEl.textContent = state === 'loading' ? tr('rs_loading')
         : state === 'error' ? tr('rs_engine_failed')
-          : state === 'speaking' ? tr('rs_speaking') : '';
+          : state === 'rendering' ? tr('rs_clip_rendering')
+            : state === 'speaking' ? tr('rs_speaking') : '';
     }
 
     // ---- project edits ----
-    function commitClip(trackId, clipId, edit) {
+    function clipExists(trackId, clipId) {
       const p = typeof o.project === 'function' ? o.project() : null;
       const t = p && p.tracks.find(x => x.id === trackId);
-      if (!t || !t.clips.some(c => c.id === clipId)) return false;
+      return !!t && t.clips.some(c => c.id === clipId);
+    }
+
+    function commitClip(trackId, clipId, edit) {
+      if (!clipExists(trackId, clipId)) return false;
       return o.mutate(next => {
         const nt = next.tracks.find(x => x.id === trackId);
         const nc = nt && nt.clips.find(x => x.id === clipId);
@@ -181,7 +196,10 @@
       const p = pending;
       pending = null;
       if (!p) return false;
-      return commitClip(p.trackId, p.clipId, c => { c.speech = { text: p.text, lang: c.speech && c.speech.lang === 'de' ? 'de' : 'en' }; });
+      if (commitClip(p.trackId, p.clipId, c => { c.speech = { text: p.text, lang: c.speech && c.speech.lang === 'de' ? 'de' : 'en' }; })) return true;
+      // C3: the app refused (recording, export, stage take, loading) but the clip is still there: the typed text stays and is tried again.
+      if (!disposed && clipExists(p.trackId, p.clipId)) { pending = p; commitTimer = setTimeout(flushText, COMMIT_MS); }
+      return false;
     }
 
     function onText(raw) {
@@ -198,29 +216,32 @@
         clearTimeout(commitTimer);
         commitTimer = setTimeout(flushText, COMMIT_MS);
       } else {
-        free.text = value;
-        writeFree(free);
+        saveFree({ text: value });
       }
       scheduleParse();
+      if (speakable(value) === speakBtn.disabled) refresh(); // C8: Speak and Export follow "has letters"
     }
 
-    // Presets, the en/de switch and the phonemes editor commit at once.
+    // Presets, the en/de switch and the phonemes editor commit at once. Returns false when the project refused the edit.
     function setTextLang(text, lang) {
-      const value = sanitizeText(text), language = lang === 'de' ? 'de' : 'en';
-      const tg = target();
+      const tg = target(), language = lang === 'de' ? 'de' : 'en';
+      const value = text === undefined ? (tg.mode === 'clip' ? textOf(tg).text : undefined) : sanitizeText(text);
       if (tg.mode === 'clip') {
+        const keep = pending;
         clearTimeout(commitTimer);
         commitTimer = 0;
         pending = null;
-        commitClip(tg.track.id, tg.clip.id, c => { c.speech = { text: value, lang: language }; });
+        if (!commitClip(tg.track.id, tg.clip.id, c => { c.speech = { text: value, lang: language }; })) {
+          if (keep && clipExists(keep.trackId, keep.clipId)) { pending = keep; commitTimer = setTimeout(flushText, COMMIT_MS); }
+          return false;
+        }
       } else {
-        free.text = value;
-        free.lang = language;
-        writeFree(free);
+        saveFree(value === undefined ? { lang: language } : { text: value, lang: language });
       }
       textEl.value = textOf(target()).text;
       refresh();
       runParse();
+      return true;
     }
 
     // The chip and the knobs: track.speech in clip mode, the free voice otherwise.
@@ -230,8 +251,7 @@
         const next = V.normalizeVoice(Object.assign({}, tg.track.speech, patch)), trackId = tg.track.id;
         o.mutate(p => { const t = p.tracks.find(x => x.id === trackId); if (t && t.instrument === 'speech') t.speech = next; });
       } else {
-        free.voice = V.normalizeVoice(Object.assign({}, free.voice, patch));
-        writeFree(free);
+        saveFree({ voice: V.normalizeVoice(Object.assign({}, readFree().voice, patch)) });
       }
       refresh();
     }
@@ -255,12 +275,15 @@
     function refresh() {
       if (disposed || !active) return;
       const tg = target();
-      if (pending && (tg.mode !== 'clip' || tg.clip.id !== pending.clipId)) queueMicrotask(() => { if (!disposed) flushText(); });
-      const src = textOf(tg), voice = voiceFor(tg), locked = tg.mode === 'clip' && readonly();
+      const own = !!pending && tg.mode === 'clip' && tg.clip.id === pending.clipId;
+      if (pending && !own) queueMicrotask(() => { if (!disposed) flushText(); });
+      if (editing >= 0 && editTarget !== (tg.mode === 'clip' ? tg.track.id + '/' + tg.clip.id : 'free')) closePhones(false);
+      const src = textOf(tg), voice = voiceFor(tg), locked = tg.mode === 'clip' && (readonly() || blocked());
+      const chipOff = !!chipsAvail && chipsAvail[voice.chip] === false, ready = engineOk && !chipOff;
       panel.dataset.rsTarget = tg.mode;
       panel.dataset.rsChip = voice.chip;
       targetText.textContent = tg.mode === 'clip' ? tr('rs_target_clip', { track: tg.track.name, clip: tg.clip.name }) : tr('rs_target_free');
-      newBtn.disabled = typeof o.newSpeechTrack !== 'function' || readonly();
+      newBtn.disabled = typeof o.newSpeechTrack !== 'function' || readonly() || blocked();
       chipsEl.querySelectorAll('[data-rs-chip-card]').forEach(b => {
         const id = b.dataset.rsChipCard, on = id === voice.chip, ok = !chipsAvail || chipsAvail[id] !== false;
         b.setAttribute('aria-pressed', String(on));
@@ -270,7 +293,7 @@
         else b.title = tr('rs_chip_unavailable', { chip: tr('rs_chip_' + id) });
       });
       // A focused text area keeps what is being typed (pending); otherwise it follows the project, also after an undo.
-      if (textEl.value !== src.text && (doc.activeElement !== textEl || !pending)) textEl.value = src.text;
+      if (textEl.value !== src.text && (doc.activeElement !== textEl || !own)) textEl.value = src.text;
       textEl.readOnly = locked;
       panel.querySelectorAll('[data-rs-lang]').forEach(b => {
         b.setAttribute('aria-pressed', String(b.dataset.rsLang === src.lang));
@@ -285,11 +308,13 @@
         if (out) out.textContent = V.format(key, voice[key]);
       });
       if (root.SynthStudioControls && typeof root.SynthStudioControls.sync === 'function') root.SynthStudioControls.sync(panel);
-      speakBtn.disabled = !engineOk;
+      speakBtn.disabled = !ready || !speakable(src.text);
+      if (chipOff) speakBtn.title = tr('rs_chip_unavailable', { chip: tr('rs_chip_' + voice.chip) });
+      else speakBtn.removeAttribute('title');
       demosBtn.disabled = readonly() || demoBusy || typeof o.replaceProject !== 'function' || !songs().length;
       if (demosBtn.disabled && demos) demos.close(false);
-      exportBtn.disabled = !engineOk || exporting;
-      keysEl.querySelectorAll('[data-rs-key]').forEach(b => { b.disabled = !engineOk; });
+      exportBtn.disabled = !ready || exporting || !speakable(src.text);
+      keysEl.querySelectorAll('[data-rs-key]').forEach(b => { b.disabled = !ready; });
       if (keyOf(src) !== parsedKey) scheduleParse();
       else markCaret();
     }
@@ -361,8 +386,9 @@
       const u = currentUnit(i);
       if (!u) { runParse(); return; }
       if (target().mode === 'clip' && readonly()) return;
-      const src = textOf(target());
+      const src = textOf(target()), tg = target();
       editing = i;
+      editTarget = tg.mode === 'clip' ? tg.track.id + '/' + tg.clip.id : 'free';
       const label = tr('rs_strip_edit', { word: u.text });
       phonesLabel.textContent = label;
       phonesInput.setAttribute('aria-label', label);
@@ -405,8 +431,8 @@
       const next = S.replaceUnit(src.text, u, check.phones);
       if (next == null) { phonesInput.setAttribute('aria-invalid', 'true'); return; }
       focusUnit = editing;
+      if (!setTextLang(next, src.lang)) { focusUnit = -1; return; }
       closePhones(false);
-      setTextLang(next, src.lang);
     }
 
     // ---- Speak, Stop and Export ----
@@ -430,7 +456,7 @@
         if (engineOk) setState('idle');
         return;
       }
-      speakNow();
+      if (!speakBtn.disabled || !engineOk) speakNow();
     }
 
     async function speakNow() {
@@ -450,7 +476,7 @@
         speakCtl = null;
         panel.dataset.rsPeak = (Number(out.peak) || 0).toFixed(3);
         const buffer = H.audioBufferOf(out.samples);
-        const handle = o.audio.playBuffer(track, buffer);
+        const handle = o.audio.playBuffer(trackNow(track), buffer);
         // No handle: the track is muted or not soloed. Nothing plays, so the tab does not say "speaking".
         if (!handle) { setState('idle'); return; }
         speakHandle = handle;
@@ -472,7 +498,7 @@
     // Export WAV: the spoken text as 44.1 kHz 16-bit mono (spec 10, item 6).
     function exportWav() {
       const H = host();
-      if (!engineOk || !H || typeof H.speak !== 'function' || exporting) return;
+      if (exportBtn.disabled || !engineOk || !H || typeof H.speak !== 'function' || exporting) return;
       flushText();
       const tg = target(), src = textOf(tg), voice = voiceFor(tg);
       exporting = true;
@@ -491,7 +517,7 @@
         o.notice(tr(err && err.code === 'too_long' ? 'rs_clip_too_long' : 'rs_speak_failed'));
       }).finally(() => {
         exporting = false;
-        if (!disposed) exportBtn.disabled = !engineOk;
+        if (!disposed) refresh();
       });
     }
 
@@ -501,26 +527,17 @@
       try { return S2 && typeof S2.list === 'function' ? S2.list() : []; } catch (_) { return []; }
     }
 
-    // The same way as the header's demo action: replaceProject asks once about unsaved work and resolves false on "No"
-    // (then nothing changes). A song that cannot be built gives a notice.
+    // Loading is done by the demos part (the same way as the header's demo action); cancelling or a failed song puts the focus back (C11).
     async function loadDemo(id) {
-      if (demoBusy || disposed || readonly() || typeof o.replaceProject !== 'function') return;
-      let project = null;
-      try { project = root.SynthStudioSpeechSongs.build(id); } catch (_) { project = null; }
-      if (!project) { o.notice(tr('rs_demo_failed')); return; }
+      if (demoBusy || disposed || readonly() || !D || typeof o.replaceProject !== 'function') return;
       demoBusy = true;
       demosBtn.disabled = true;
+      let loaded = false;
       try {
-        flushText();
-        stop();
-        if ((await o.replaceProject(project)) !== true || disposed) return;
-        if (typeof o.showArrange === 'function') o.showArrange();
-        if (typeof o.play === 'function') await o.play(0);
-      } catch (_) {
-        if (!disposed) o.notice(tr('rs_demo_failed'));
+        loaded = await D.load({ id, songs: root.SynthStudioSpeechSongs, before: () => { flushText(); stop(); }, replaceProject: o.replaceProject, showArrange: o.showArrange, play: o.play, notice: o.notice, tr, alive: () => !disposed });
       } finally {
         demoBusy = false;
-        if (!disposed) refresh();
+        if (!disposed) { refresh(); if (!loaded) demosBtn.focus(); }
       }
     }
 
@@ -535,13 +552,13 @@
 
     function keyOn(id, pitch) {
       const H = host();
-      if (!active || disposed || !engineOk || !H || typeof H.live !== 'function' || held.has(id)) return;
+      if (!active || disposed || !engineOk || !H || typeof H.live !== 'function' || held.has(id) || (chipsAvail && chipsAvail[voiceFor(target()).chip] === false)) return;
       claim();
       Promise.resolve(o.audio.unlock()).catch(() => {});
       const tg = target(), src = textOf(tg), voice = voiceFor(tg), track = tg.mode === 'clip' ? tg.track : null;
       let release = null;
       try {
-        release = H.live().noteOn({ key: livePrefix + id, voice, pitch, velocity: 0.8, text: src.text, lang: src.lang, play: (buffer, opts) => o.audio.playBuffer(track, buffer, opts) });
+        release = H.live().noteOn({ key: livePrefix + id, voice, pitch, velocity: 0.8, text: src.text, lang: src.lang, play: (buffer, opts) => o.audio.playBuffer(trackNow(track), buffer, opts) });
       } catch (_) { release = null; }
       held.set(id, { release, pitch });
       markKey(pitch, true);
@@ -590,13 +607,12 @@
       if (engineOk && !disposed) setState('idle');
     }
 
-    function isPlaying() {
-      return !!(speakCtl || speakHandle || held.size);
-    }
-
-    // The text live notes walk through: the selected speech clip's text, or the free text (spec 9.3).
-    function liveSource() {
-      return textOf(target());
+    // The text live notes walk through (spec 9.3). With a track id (C4: a live note of that speech track) only the clip shown in
+    // this tab on that track counts, with its typed text; null otherwise, so that the app looks at the clips of the track.
+    function liveSource(trackId) {
+      const tg = target();
+      if (trackId === undefined) return textOf(tg);
+      return tg.mode === 'clip' && tg.track.id === trackId ? textOf(tg) : null;
     }
 
     function chipMissing() {
@@ -613,6 +629,8 @@
       if (!engineOk) setState('loading');
       const settled = ok => {
         booting = false;
+        // C6: a failed retry keeps an engine that worked before; only the missing chip stays missing.
+        if (!ok && engineOk) { refresh(); return; }
         engineOk = ok;
         if (ok) panel.setAttribute('data-rs-ready', '');
         else panel.removeAttribute('data-rs-ready');
@@ -622,8 +640,9 @@
       };
       Promise.resolve().then(() => H.ready()).then(status => {
         if (disposed) { booting = false; return; }
-        chipsAvail = status && status.chips ? status.chips : null;
-        settled(!!status && status.state === 'ready');
+        const ok = !!status && status.state === 'ready';
+        if (ok || !engineOk) chipsAvail = status && status.chips ? status.chips : null;
+        settled(ok);
       }, () => {
         if (disposed) { booting = false; return; }
         settled(false);
@@ -639,7 +658,7 @@
     function activate(on) {
       if (disposed) return;
       active = !!on;
-      if (active) { warmLive(); boot(); refresh(); return; }
+      if (active) { free = readFree(); warmLive(); boot(); refresh(); return; }
       stop();
       if (demos) demos.close(false);
       closePhones(false);
@@ -674,7 +693,7 @@
       if (b.dataset.rsChipCard) { setVoice({ chip: b.dataset.rsChipCard }); return; }
       if (b.dataset.rsLang) {
         const src = textOf(target());
-        if (src.lang !== b.dataset.rsLang) setTextLang(src.text, b.dataset.rsLang);
+        if (src.lang !== b.dataset.rsLang) setTextLang(undefined, b.dataset.rsLang);
         return;
       }
       if (b.dataset.rsUnit !== undefined) { openPhones(Number(b.dataset.rsUnit)); return; }
@@ -773,7 +792,7 @@
     } catch (_) { /* no layout map */ }
 
     if (o.signal && typeof o.signal.addEventListener === 'function') o.signal.addEventListener('abort', dispose, { once: true });
-    return { activate, stop, isPlaying, refresh, liveSource, flush: flushText, dispose };
+    return { activate, stop, refresh, liveSource, flush: flushText, dispose };
   }
 
   return { create, PRESETS, FREE_KEY, readFree, sanitizeText };

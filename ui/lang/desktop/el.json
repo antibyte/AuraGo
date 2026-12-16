@@ -15890,7 +15890,7 @@
   "synthStudio.rs_de_failed": "Δεν ήταν δυνατή η φόρτωση των γερμανικών κανόνων. Το γερμανικό κείμενο χρησιμοποιεί αντί γι' αυτό τους αγγλικούς κανόνες.",
   "synthStudio.rs_chip_unavailable": "Το {chip} δεν είναι διαθέσιμο, επειδή δεν ήταν δυνατή η φόρτωση της ROM του.",
   "synthStudio.mode_speech": "Ομιλία",
-  "synthStudio.shortcuts_speech": "Esc: διακοπή · Z–M / Q–P: τραγούδι · Space: εκφώνηση/διακοπή · Alt+1–9: προβολές",
+  "synthStudio.shortcuts_speech": "Esc: διακοπή · πλήκτρα γραμμάτων: τραγούδι · Space: εκφώνηση/διακοπή · Alt+1–9: προβολές",
   "synthStudio.rs_target_free": "Ελεύθερο κείμενο",
   "synthStudio.rs_target_clip": "Επεξεργασία: {track} · {clip}",
   "synthStudio.rs_new_track": "Νέο κομμάτι ομιλίας",

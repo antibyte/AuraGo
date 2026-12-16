@@ -15890,7 +15890,7 @@
   "synthStudio.rs_de_failed": "Les règles allemandes n'ont pas pu être chargées. Le texte allemand utilise à la place les règles anglaises.",
   "synthStudio.rs_chip_unavailable": "{chip} n'est pas disponible, car sa ROM n'a pas pu être chargée.",
   "synthStudio.mode_speech": "Parole",
-  "synthStudio.shortcuts_speech": "Esc : arrêt · Z–M / Q–P : chanter · Espace : parler/arrêter · Alt+1–9 : vues",
+  "synthStudio.shortcuts_speech": "Esc : arrêt · touches lettres : chanter · Espace : parler/arrêter · Alt+1–9 : vues",
   "synthStudio.rs_target_free": "Texte libre",
   "synthStudio.rs_target_clip": "Édition : {track} · {clip}",
   "synthStudio.rs_new_track": "Nouvelle piste vocale",

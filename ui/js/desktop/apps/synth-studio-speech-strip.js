@@ -34,7 +34,7 @@
         ? u.syllables.map(syllableText)
         : [(Array.isArray(u.phones) ? u.phones : []).join(' ')];
       const title = error ? label('rs_phone_error', { phone: (u.error.bad || []).join(' ') }) : label('rs_strip_edit', { word: u.text });
-      return '<button type="button" class="ss-rs-unit' + (error ? ' is-error' : '') + '" data-rs-unit="' + i + '" title="' + esc(title) + '" aria-label="' + esc(u.text) + '">'
+      return '<button type="button" class="ss-rs-unit' + (error ? ' is-error' : '') + '" data-rs-unit="' + i + '" title="' + esc(title) + '" aria-label="' + esc(u.text + ': ' + syllables.join(', ')) + '">'
         + '<span class="ss-rs-word">' + esc(u.text) + '</span><span class="ss-rs-syls">'
         + syllables.map(s => '<span class="ss-rs-syl">' + esc(s) + '</span>').join('') + '</span></button>';
     }).join('');

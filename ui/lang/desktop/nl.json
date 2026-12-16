@@ -15890,7 +15890,7 @@
   "synthStudio.rs_de_failed": "De Duitse regels konden niet worden geladen. Duitse tekst gebruikt in plaats daarvan de Engelse regels.",
   "synthStudio.rs_chip_unavailable": "{chip} is niet beschikbaar omdat de ROM niet kon worden geladen.",
   "synthStudio.mode_speech": "Spraak",
-  "synthStudio.shortcuts_speech": "Esc: stoppen · Z–M / Q–P: zingen · Spatie: uitspreken/stoppen · Alt+1–9: weergaven",
+  "synthStudio.shortcuts_speech": "Esc: stoppen · lettertoetsen: zingen · Spatie: uitspreken/stoppen · Alt+1–9: weergaven",
   "synthStudio.rs_target_free": "Vrije tekst",
   "synthStudio.rs_target_clip": "Bewerken: {track} · {clip}",
   "synthStudio.rs_new_track": "Nieuw spraakspoor",

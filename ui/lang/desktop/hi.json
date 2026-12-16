@@ -15890,7 +15890,7 @@
   "synthStudio.rs_de_failed": "जर्मन नियम लोड नहीं हो सके। जर्मन पाठ इसके बजाय अंग्रेज़ी नियमों का उपयोग करता है।",
   "synthStudio.rs_chip_unavailable": "{chip} उपलब्ध नहीं है, क्योंकि इसका ROM लोड नहीं हो सका।",
   "synthStudio.mode_speech": "वाणी",
-  "synthStudio.shortcuts_speech": "Esc: रोकें · Z–M / Q–P: गाएँ · Space: बोलें/रोकें · Alt+1–9: दृश्य",
+  "synthStudio.shortcuts_speech": "Esc: रोकें · अक्षर कुंजियाँ: गाएँ · Space: बोलें/रोकें · Alt+1–9: दृश्य",
   "synthStudio.rs_target_free": "मुक्त पाठ",
   "synthStudio.rs_target_clip": "संपादन: {track} · {clip}",
   "synthStudio.rs_new_track": "नया वाणी ट्रैक",

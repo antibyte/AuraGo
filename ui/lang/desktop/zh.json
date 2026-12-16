@@ -15890,7 +15890,7 @@
   "synthStudio.rs_de_failed": "无法加载德语规则。德语文本将改用英语规则。",
   "synthStudio.rs_chip_unavailable": "{chip} 不可用，因为无法加载其 ROM。",
   "synthStudio.mode_speech": "语音",
-  "synthStudio.shortcuts_speech": "Esc: 停止 · Z–M / Q–P: 演唱 · 空格: 朗读/停止 · Alt+1–9: 视图",
+  "synthStudio.shortcuts_speech": "Esc: 停止 · 字母键: 演唱 · 空格: 朗读/停止 · Alt+1–9: 视图",
   "synthStudio.rs_target_free": "自由文本",
   "synthStudio.rs_target_clip": "正在编辑: {track} · {clip}",
   "synthStudio.rs_new_track": "新建语音轨道",

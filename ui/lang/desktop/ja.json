@@ -15890,7 +15890,7 @@
   "synthStudio.rs_de_failed": "ドイツ語の規則を読み込めませんでした。ドイツ語のテキストは代わりに英語の規則を使います。",
   "synthStudio.rs_chip_unavailable": "ROM を読み込めなかったため、{chip} は使用できません。",
   "synthStudio.mode_speech": "音声",
-  "synthStudio.shortcuts_speech": "Esc: 停止 · Z–M / Q–P: 歌う · Space: 話す/停止 · Alt+1–9: ビュー",
+  "synthStudio.shortcuts_speech": "Esc: 停止 · 文字キー: 歌う · Space: 話す/停止 · Alt+1–9: ビュー",
   "synthStudio.rs_target_free": "フリーテキスト",
   "synthStudio.rs_target_clip": "編集中: {track} · {clip}",
   "synthStudio.rs_new_track": "新しい音声トラック",

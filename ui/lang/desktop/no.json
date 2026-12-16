@@ -15890,7 +15890,7 @@
   "synthStudio.rs_de_failed": "De tyske reglene kunne ikke lastes. Tysk tekst bruker i stedet de engelske reglene.",
   "synthStudio.rs_chip_unavailable": "{chip} er ikke tilgjengelig fordi ROM-en ikke kunne lastes.",
   "synthStudio.mode_speech": "Tale",
-  "synthStudio.shortcuts_speech": "Esc: stopp · Z–M / Q–P: syng · Mellomrom: snakk/stopp · Alt+1–9: visninger",
+  "synthStudio.shortcuts_speech": "Esc: stopp · bokstavtaster: syng · Mellomrom: snakk/stopp · Alt+1–9: visninger",
   "synthStudio.rs_target_free": "Fritekst",
   "synthStudio.rs_target_clip": "Redigerer: {track} · {clip}",
   "synthStudio.rs_new_track": "Nytt talespor",

@@ -15890,7 +15890,7 @@
   "synthStudio.rs_de_failed": "De tyska reglerna kunde inte läsas in. Tysk text använder de engelska reglerna i stället.",
   "synthStudio.rs_chip_unavailable": "{chip} är inte tillgänglig eftersom dess ROM inte kunde läsas in.",
   "synthStudio.mode_speech": "Tal",
-  "synthStudio.shortcuts_speech": "Esc: stoppa · Z–M / Q–P: sjung · Mellanslag: tala/stoppa · Alt+1–9: vyer",
+  "synthStudio.shortcuts_speech": "Esc: stoppa · bokstavstangenter: sjung · Mellanslag: tala/stoppa · Alt+1–9: vyer",
   "synthStudio.rs_target_free": "Fri text",
   "synthStudio.rs_target_clip": "Redigerar: {track} · {clip}",
   "synthStudio.rs_new_track": "Nytt talspår",

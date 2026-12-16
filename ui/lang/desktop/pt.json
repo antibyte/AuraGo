@@ -15890,7 +15890,7 @@
   "synthStudio.rs_de_failed": "Não foi possível carregar as regras do alemão. O texto em alemão usa as regras do inglês.",
   "synthStudio.rs_chip_unavailable": "{chip} não está disponível porque não foi possível carregar a sua ROM.",
   "synthStudio.mode_speech": "Voz",
-  "synthStudio.shortcuts_speech": "Esc: parar · Z–M / Q–P: cantar · Espaço: falar/parar · Alt+1–9: vistas",
+  "synthStudio.shortcuts_speech": "Esc: parar · teclas de letras: cantar · Espaço: falar/parar · Alt+1–9: vistas",
   "synthStudio.rs_target_free": "Texto livre",
   "synthStudio.rs_target_clip": "A editar: {track} · {clip}",
   "synthStudio.rs_new_track": "Nova faixa de voz",
