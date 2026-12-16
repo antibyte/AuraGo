@@ -102,7 +102,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 Source: https://github.com/dmort27/epitran at d917be7eebbc40a113a55c927103650a8e3f2e2d
 (epitran/data/map/deu-Latn.csv, epitran/data/pre/deu-Latn.txt, epitran/data/post/deu-Latn.txt).
-AuraGo modifications: patches P1-P11 and the unstressed-prefix split, listed in tools/speech-content/de-patches.json.
+AuraGo modifications: patches P1-P21, the unstressed-prefix split, the suffix split with stressed endings, and a list of
+common words with fixed pronunciations, listed in tools/speech-content/de-patches.json.
 Licence (LICENSE.txt, 1082 bytes, sha256 bd46b34e5bc6a0b5042a7fb115058213b7ffa112a864124b0a67ecb92cf040d5), verbatim:
 
 The MIT License (MIT)

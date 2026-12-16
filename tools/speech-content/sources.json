@@ -82,7 +82,7 @@
     ],
     "patches": "tools/speech-content/de-patches.json",
     "out": "de-rules.json",
-    "outSha256": "ec28f758bfdd1c0fbf2912620fca54e5502ef127db1547f1beeef2aa4378acc9"
+    "outSha256": "2589baf88469c7e7e425905497cefc55b7a376c304868f36849465511a9c983c"
   },
   "nrl": {
     "url": "https://www.tuhs.org/Usenet/comp.sources.unix/1985-March/004962.html",

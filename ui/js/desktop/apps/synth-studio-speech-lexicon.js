@@ -3,7 +3,8 @@
 // Synth Studio Retro Speech: pronunciation sources (plan 0 section 4d), for the main thread, Workers and Node.
 //   CMUD: the CMUD v1 dictionary (cmudict.bin) with a sparse index;
 //   nrlWord: the NRL Report 7948 letter-to-sound rules, the English fallback;
-//   createGerman: the Epitran deu-Latn rule engine over de-rules.json, IPA to internal phones, stress.
+//   createGerman: the Epitran deu-Latn rule engine over de-rules.json, IPA to internal phones, stress; the unstressed-prefix
+//   split, the suffix split with stressed endings and the word list (amended 2026-12-16).
 (function (root, factory) {
     const api = factory(root);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -386,11 +387,18 @@
     const SYL = String.fromCodePoint(0x329); // combining vertical line below (syllabic)
     const TIE = String.fromCodePoint(0x361); // combining double inverted breve (tie bar)
     const SCRIPT_G = String.fromCodePoint(0x261);
+    const SCHWA = String.fromCodePoint(0x259);
     const LONG = String.fromCodePoint(0x2d0);
     const C_CEDILLA = String.fromCodePoint(0xe7);
     const UMLAUTS = String.fromCodePoint(0xe4, 0xf6, 0xfc);
     const PREFIXES = Object.freeze(['ver', 'zer', 'ent', 'emp', 'be', 'ge', 'er']);
-    const SCHWA_ENDING = new RegExp('e[^aeiouy' + UMLAUTS + ']*$');
+    // a final -e, -en, -er, -el, -em, -es (and -ern, -ers, -ens, -eln, -els): the part of the rest that is no stem vowel
+    const SCHWA_ENDING = /e(?:rn|rs|ns|ln|ls|[lmnrs])?$/;
+    // Words that only look prefixed.
+    const NO_PREFIX = new Set(['gestern', 'ergo', 'beta', 'erika', 'genie']);
+    // Initial consonant clusters of German words; a prefix is split off only before one of these (be|rlin does not split).
+    const ONSET = /^(?:sch[lmnrw]?|sp[lr]?|st[r]?|[bdfgkp][lr]|pf[lr]?|kn|gn|ph[lr]?|th[r]?|tr|zw|qu|ch[lr]?|ps|sk|sl|sm|sn|sw|tw)$/;
+    const VOWEL_LETTER = new RegExp('[aeiouy' + UMLAUTS + ']');
     const FULL_VOWEL = new RegExp('[aeiouy' + UMLAUTS + ']');
     const VOWEL_BASE = new Set(['AA', 'AE', 'AH', 'AO', 'AW', 'AY', 'EH', 'ER', 'EY', 'IH', 'IY', 'OW', 'OY', 'UH', 'UW', 'UE', 'OE', 'RX']);
 
@@ -430,38 +438,91 @@
         return out;
     }
 
-    // The unstressed prefix of a German word, or ''. Not be/ge + i (bei-, gei-); the rest must hold a
+    // The unstressed prefix of a German word, or ''. Not be/ge + i or e (bei-, gei-, Beere); the rest must hold a
     // full vowel once a final -e/-en/-er/-el-type ending is removed (gehen, Erde, besser: no prefix).
     function unstressedPrefix(word) {
         const w = String(word).normalize('NFC').toLowerCase();
+        if (NO_PREFIX.has(w)) return '';
         for (const p of PREFIXES) {
             if (!w.startsWith(p)) continue;
             const rest = w.slice(p.length);
-            if (p.endsWith('e') && rest.startsWith('i')) return '';
+            if (p.endsWith('e') && /^[ie]/.test(rest)) return ''; // bei-, gei-, Beere, Beet
+            const at = rest.search(VOWEL_LETTER);
+            const lead = at < 0 ? rest : rest.slice(0, at);
+            if (lead.length > 1 && !ONSET.test(lead)) return '';
             return FULL_VOWEL.test(rest.replace(SCHWA_ENDING, '')) ? p : '';
         }
         return '';
     }
 
-    // phones from ipaToPhones(); prefixLen = number of unstressed prefix syllables (0 or 1).
+    // ---- suffixes (amended 2026-12-16) ----------------------------------------------------------------
+    // A final suffix, with an optional inflection, is transcribed apart from its stem so the stem's end meets the '#'
+    // rules (Freiheit, Mädchen, Verständnis). Suffix phones are fixed, in the notation of ipaToPhones(): '*' marks a long
+    // vowel, 'RX-' the glide, '!' a primary stress. A suffix takes the primary stress only when it carries a '!'.
+    const phoneList = (s) => (s ? s.split(' ') : []);
+    const INFL = { '': '', e: 'AH', en: 'AH N', er: 'RX', es: 'AH S', em: 'AH M', s: 'S' };
+    const INFL_NIS = Object.assign({ se: 'AH', ses: 'AH S' }, INFL);
+    const INFL_BAR = { '': 'RX-', e: 'R AH', en: 'R AH N', er: 'R RX', es: 'R AH S', em: 'R AH M', s: 'RX- S' };
+    const INFL_IER = { '': 'RX-', e: 'R AH', en: 'R AH N', t: 'R T', te: 'R T AH', ten: 'R T AH N', st: 'R S T' };
+    // [ending, phones, inflections, stem must not end in, stem must hold a vowel]
+    const SUFFIXES = [
+        ['heit', 'HH AY* T', INFL], ['keit', 'K AY* T', INFL], ['schaft', 'SH AA F T', INFL], ['lich', 'L IH XX', INFL],
+        ['ling', 'L IH NG', INFL], ['nis', 'N IH S', INFL_NIS], ['sam', 'Z AA* M', INFL], ['bar', 'B AA*', INFL_BAR],
+        ['los', 'L OW* S', INFL], ['tum', 'T UW* M', INFL], ['lein', 'L AY* N', INFL], ['chen', 'XX AH N', INFL],
+        ['tion', 'T S Y !OW* N', { '': '', en: 'AH N', s: 'S' }],
+        ['ität', 'IH T !EH* T', { '': '', en: 'AH N' }],
+        ['ier', '!IY*', INFL_IER],
+    ];
+    // Suffixes that start with a vowel: the stem's last consonant is not final (Klavier keeps its v).
+    const OPEN = new Set(['ier', 'ität']);
+    const CHEN_AFTER = /[bdfgkpt]$/;
+    const IER_NOT_AFTER = /[ae]$/;
+    const SUFFIX_FORMS = [];
+    for (const [key, phones, infl] of SUFFIXES) {
+        for (const [ending, extra] of Object.entries(infl)) {
+            SUFFIX_FORMS.push({ key, text: key + ending, ending, phones: phoneList(phones).concat(phoneList(extra)), open: OPEN.has(key) });
+        }
+    }
+    SUFFIX_FORMS.sort((a, b) => b.text.length - a.text.length);
+    const isPrefixText = (t) => PREFIXES.indexOf(t) >= 0;
+
+    // The last suffix of w (a stem with a vowel that is not a bare prefix), or null.
+    function lastSuffix(w) {
+        for (const f of SUFFIX_FORMS) {
+            if (!w.endsWith(f.text) || w.length === f.text.length) continue;
+            const stem = w.slice(0, w.length - f.text.length);
+            if (!VOWEL_LETTER.test(stem) || isPrefixText(stem)) continue;
+            if (stem.endsWith(f.key.charAt(0)) && f.key !== 'tion') continue; // zwil|ling, ten|nis: the doubled letter belongs to the stem
+            if (f.key === 'chen' && !CHEN_AFTER.test(stem)) continue;
+            if (f.key === 'ier' && (IER_NOT_AFTER.test(stem) || (f.ending === '' && stem.endsWith('t')))) continue; // feiern; Haustier
+            return { stem, phones: f.phones, open: f.open };
+        }
+        return null;
+    }
+
+    const isNucleus = (p) => p !== 'RX-' && VOWEL_BASE.has(p.replace(/^!/, '').replace(/[*-]$/, ''));
+
+    // phones from ipaToPhones() plus fixed suffix phones; prefixLen = number of unstressed prefix syllables (0 or 1);
+    // tailLen = number of nuclei in the suffixes (they never take the primary stress unless marked '!').
     // Primary 1 on the first nucleus after the prefix, moving past a schwa; other long vowels and
-    // diphthongs 2; the rest 0. The glide RX- becomes RX with no digit (plan 0 D10).
-    function addStress(phones, prefixLen) {
+    // diphthongs 2; the rest 0. The glide RX- becomes RX with no digit (plan 0 D10). Before a '!' stress the
+    // long vowels are 0 (Station, Klavier).
+    function addStress(phones, prefixLen, tailLen) {
         const nuclei = [];
-        phones.forEach((p, i) => {
-            if (p === 'RX-' || !VOWEL_BASE.has(p.replace(/[*-]$/, ''))) return;
-            nuclei.push(i);
-        });
-        let t = Math.max(0, Math.min(prefixLen || 0, nuclei.length - 1));
-        while (t + 1 < nuclei.length && phones[nuclei[t]] === 'AH') t++;
-        const target = nuclei.length ? nuclei[t] : -1;
-        const res = phones.map((p, i) => {
+        phones.forEach((p, i) => { if (isNucleus(p)) nuclei.push(i); });
+        const forced = phones.findIndex((p) => p.charAt(0) === '!');
+        const room = Math.max(1, nuclei.length - (tailLen || 0));
+        let t = Math.max(0, Math.min(prefixLen || 0, room - 1));
+        while (t + 1 < room && phones[nuclei[t]] === 'AH') t++;
+        const target = forced >= 0 ? forced : (nuclei.length ? nuclei[t] : -1);
+        const res = phones.map((raw, i) => {
+            const p = raw.replace(/^!/, '');
             const base = p.replace(/[*-]$/, '');
             if (!VOWEL_BASE.has(base)) return base;
             if (p === 'RX-') return 'RX';
             if (base === 'AH' && !p.endsWith('*')) return 'AH0';
             if (i === target) return base + '1';
-            return base + (p.endsWith('*') ? '2' : '0');
+            return base + (p.endsWith('*') && !(forced >= 0 && i < forced) ? '2' : '0');
         });
         if (phones.unknown) res.unknown = phones.unknown.slice();
         return res;
@@ -479,6 +540,7 @@
         const compile = (list) => list.map(([re, b]) => ({ rx: new RegExp(String(re).normalize('NFD'), 'g'), b: String(b).normalize('NFD') }));
         const pre = compile(data.pre);
         const post = compile(data.post);
+        const fixed = new Map(Object.entries(data.words || {}).map(([k, v]) => [String(k).normalize('NFC').toLowerCase(), String(v).split(' ')]));
         const apply = (rules, s) => {
             for (const r of rules) {
                 s = s.replace(r.rx, (...args) => {
@@ -498,12 +560,32 @@
             }
             return apply(post, out).normalize('NFC');
         }
-        // An unstressed prefix and its stem are transcribed as two words, so '#' rules see the stem start.
+        // The word list first (final phones). Otherwise: an unstressed prefix, the stem and its suffixes are transcribed as
+        // separate words, so '#' rules see the stem start and end. result.ipa shows fixed suffix phones in brackets.
         function word(w) {
             const lw = String(w).normalize('NFC').toLowerCase();
+            if (fixed.has(lw)) return { ipa: '', phones: fixed.get(lw).slice() };
             const p = unstressedPrefix(lw);
-            const text = p ? ipa(p) + ipa(lw.slice(p.length)) : ipa(lw);
-            return { ipa: text, phones: addStress(ipaToPhones(text), p ? 1 : 0) };
+            let stem = lw.slice(p.length);
+            const tails = [];
+            let open = false;
+            // after an open suffix (-ier, -ität) the stem is a verb or noun stem: no further split (modernis|ier)
+            for (let hit = lastSuffix(stem); hit; hit = open ? null : lastSuffix(stem)) { tails.unshift(hit.phones); stem = hit.stem; open = !!hit.open; }
+            let sIpa = open ? ipa(stem + 'e') : ipa(stem);
+            if (open && sIpa.endsWith(SCHWA)) sIpa = sIpa.slice(0, -1);
+            const parts = (p ? [ipa(p)] : []).concat(sIpa);
+            const text = parts.join('') + tails.map((t) => '[' + t.join(' ') + ']').join('');
+            const phones = [];
+            const unknown = [];
+            for (const part of parts) {
+                const ph = ipaToPhones(part);
+                phones.push(...ph);
+                if (ph.unknown) unknown.push(...ph.unknown);
+            }
+            if (unknown.length) phones.unknown = unknown;
+            const tailLen = tails.reduce((n, t) => n + t.filter(isNucleus).length, 0);
+            for (const t of tails) phones.push(...t);
+            return { ipa: text, phones: addStress(phones, p ? 1 : 0, tailLen) };
         }
         return Object.freeze({ word });
     }

@@ -195,6 +195,19 @@ export function applyDePatches(texts, patchDoc) {
   return { map: out.map.slice(1, -1), post: out.post.slice(1, -1) };
 }
 
+// patchDoc.words: { word: 'PH PH1 ...' } -> the same object, keys lowercase NFC, sorted, phones checked.
+const WORD_PHONE = /^(?:[A-Z]+[0-2]?)(?: [A-Z]+[0-2]?)*$/;
+export function normaliseWords(words) {
+  const out = {};
+  for (const k of Object.keys(words || {}).map((w) => w.normalize('NFC').toLowerCase()).sort()) {
+    const src = Object.keys(words).find((w) => w.normalize('NFC').toLowerCase() === k);
+    if (!WORD_PHONE.test(words[src])) fail('de-patches.json: word ' + k + ' has bad phones');
+    if (k in out) fail('de-patches.json: word ' + k + ' is listed twice');
+    out[k] = words[src];
+  }
+  return out;
+}
+
 // files: { mapCsv, preTxt, postTxt } -> the de-rules.json object (strings stored NFC).
 export function buildDeRules(files, patchDoc, commit) {
   const patched = applyDePatches({ map: files.mapCsv, post: files.postTxt }, patchDoc);
@@ -202,11 +215,12 @@ export function buildDeRules(files, patchDoc, commit) {
   return {
     schema: 1,
     source: 'Epitran deu-Latn (https://github.com/dmort27/epitran at ' + commit + '), MIT, Copyright (c) 2016 David Mortensen;'
-      + ' AuraGo patches P1-P11 and the unstressed-prefix split (tools/speech-content/de-patches.json)',
+      + ' AuraGo patches P1-P21, the unstressed-prefix split, the suffix split with stressed endings and a word list (tools/speech-content/de-patches.json)',
     normalize: 'lowercase + NFD in; NFC out',
     map: parseEpitranMap(patched.map).map(nfc),
     pre: compileEpitranRules(files.preTxt).map(nfc),
     post: compileEpitranRules(patched.post).map(nfc),
+    words: normaliseWords(patchDoc.words),
   };
 }
 
@@ -218,7 +232,8 @@ export function deRulesText(rules) {
     + '  "normalize": ' + JSON.stringify(rules.normalize) + ',\n'
     + '  "map": ' + arr(rules.map) + ',\n'
     + '  "pre": ' + arr(rules.pre) + ',\n'
-    + '  "post": ' + arr(rules.post) + '\n'
+    + '  "post": ' + arr(rules.post) + ',\n'
+    + '  "words": ' + (Object.keys(rules.words).length ? '{\n' + Object.entries(rules.words).map(([k, v]) => '    ' + JSON.stringify(k) + ': ' + JSON.stringify(v)).join(',\n') + '\n  }' : '{}') + '\n'
     + '}\n';
 }
 
@@ -238,7 +253,8 @@ export function textNotice(src, licences) {
     + '4. de-rules.json - German rules adapted from Epitran\n\n'
     + 'Source: https://github.com/dmort27/epitran at ' + e.commit + '\n'
     + '(' + [EPI_MAP, EPI_PRE, EPI_POST].join(', ') + ').\n'
-    + 'AuraGo modifications: patches P1-P11 and the unstressed-prefix split, listed in tools/speech-content/de-patches.json.\n'
+    + 'AuraGo modifications: patches P1-P21, the unstressed-prefix split, the suffix split with stressed endings, and a list of\n'
+    + 'common words with fixed pronunciations, listed in tools/speech-content/de-patches.json.\n'
     + licenceMarker('LICENSE.txt', epitranLicencePin(e)) + lic(licences.epitran)
     + '\n'
     + '5. English letter-to-sound fallback\n\n'

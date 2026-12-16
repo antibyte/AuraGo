@@ -545,7 +545,8 @@ async function p2BuildUnits() {
     // patches: whole lines, exactly once, in file order
     const doc = JSON.parse(p2read('tools/speech-content/de-patches.json'));
     p2assert.deepEqual(doc.patches.map((p) => p.id), ['P1', 'P2', 'P3a', 'P3b', 'P3c', 'P3d', 'P3e', 'P3f', 'P3g', 'P3h',
-        'P4', 'P5a', 'P5b', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11']);
+        'P4', 'P5a', 'P5b', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11', 'P12a', 'P12b', 'P13', 'P14a', 'P15', 'P16', 'P17', 'P18', 'P19',
+        'P20', 'P21']);
     p2assert.deepEqual(doc.prefixSplit.prefixes, ['ver', 'zer', 'ent', 'emp', 'be', 'ge', 'er']);
     p2assert.throws(() => B.applyDePatches({ map: 'Orth,Phon\na,A\n', post: '' }, doc), /P1 matched 0 times/);
     const tiny = { schema: 1, patches: [{ id: 'T1', file: 'post', find: ['b -> p / _ #'], replace: ['b -> p / _ #', 'n{U+0261} -> ŋ / _ #'] }] };
@@ -651,15 +652,15 @@ async function p2GermanWords() {
     const Lex = p2Lex();
     const de = p2De();
     const WORDS = [
-        ['Computer', 'K AO1 M P UW2 T RX0'], ['Roboter', 'R OW1 B OW2 T RX0'], ['Maschine', 'M AA1 SH IY2 N AH0'],
+        ['Computer', 'K AO0 M P Y UW1 T RX0'], ['Roboter', 'R AO1 B AO0 T RX0'], ['Maschine', 'M AA0 SH IY1 N AH0'],
         ['ich', 'IH1 XX'], ['acht', 'AA1 XX T'], ['schön', 'SH OE1 N'], ['über', 'UE1 B RX0'],
         ['Strasse', 'SH T R AA1 S AH0'], ['Sprache', 'SH P R AA1 XX AH0'], ['zwei', 'T S V AY1'], ['Zahl', 'T S AA1 L'],
-        ['Pfeffer', 'P F EH1 F RX0'], ['singen', 'Z IH1 NG AH0 N'], ['Stimme', 'SH T IH1 M AH0'], ['Musik', 'M UW1 Z IY2 K'],
+        ['Pfeffer', 'P F EH1 F RX0'], ['singen', 'Z IH1 NG AH0 N'], ['Stimme', 'SH T IH1 M AH0'], ['Musik', 'M UW0 Z IY1 K'],
         ['Welt', 'V EH1 L T'], ['heute', 'HH OY1 T AH0'], ['Abend', 'AA1 B AH0 N T'], ['Hallo', 'HH AA1 L OW2'],
         ['Morgen', 'M AO1 R G AH0 N'], ['Nacht', 'N AA1 XX T'], ['Bahnhof', 'B AA1 N HH OW2 F'],
         ['verstehen', 'F RX0 SH T EY1 AH0 N'], ['gesagt', 'G AH0 Z AA1 K T'], ['Erde', 'EH1 R D AH0'],
         ['Bewegung', 'B AH0 V EY1 G UH0 NG'], ['Vater', 'F AA1 T RX0'], ['Häuser', 'HH OY1 Z RX0'],
-        ['Wasser', 'V AA1 S RX0'], ['Mädchen', 'M EH1 D XX AH0 N'],
+        ['Wasser', 'V AA1 S RX0'], ['Mädchen', 'M EH1 T XX AH0 N'],
     ];
     p2assert.equal(WORDS.length, 30);
     for (const [w, want] of WORDS) {
@@ -669,8 +670,50 @@ async function p2GermanWords() {
     }
     const EXTRA = [['gut', 'G UH1 T'], ['Ring', 'R IH1 NG'], ['sechs', 'Z EH1 K S'], ['Milch', 'M IH1 L XX'],
         ['zählen', 'T S EH1 L AH0 N'], ['Uhr', 'UW1 RX'], ['Bauer', 'B AW1 RX0'], ['vier', 'F IY1 RX'],
-        ['hundert', 'HH UH1 N D EH0 RX T'], ['gestern', 'G AH0 S T EH1 RX N']];
+        ['hundert', 'HH UH1 N D RX0 T'], ['gestern', 'G EH1 S T RX0 N']];
     for (const [w, want] of EXTRA) p2assert.equal(de.word(w).phones.join(' '), want, w);
+    // controller decision 2026-12-16: final z, be-/ge-, -en, -er, suffixes, stressed endings, loanwords
+    const FIXES = `Herz|HH EH1 RX T S;Herzen|HH EH1 R T S AH0 N;Tanz|T AA1 N T S;tanzen|T AA1 N T S AH0 N;ganz|G AA1 N T S;Salz|Z AA1 L T S;
+kurz|K UH1 RX T S;schwarz|SH V AA1 RX T S;Berg|B EH1 RX K;Geld|G EH1 L T;geben|G EY1 B AH0 N;gegen|G EY1 G AH0 N;
+Bett|B EH1 T;besser|B EH1 S RX0;gern|G EH1 RX N;gestern|G EH1 S T RX0 N;Stern|SH T EH1 RX N;wandern|V AA1 N D RX0 N;
+hundert|HH UH1 N D RX0 T;laufen|L AW1 F AH0 N;hoffen|HH AO1 F AH0 N;lesen|L EY1 Z AH0 N;Menschen|M EH1 N SH AH0 N;
+Apfel|AA1 P F AH0 L;Teufel|T OY1 F AH0 L;Himmel|HH IH1 M AH0 L;Freiheit|F R AY1 HH AY2 T;
+Vergangenheit|F RX0 G AA1 NG AH0 N HH AY2 T;Ewigkeit|EY1 V IH0 XX K AY2 T;Einsamkeit|AY1 N Z AA2 M K AY2 T;
+Freundschaft|F R OY1 N T SH AA0 F T;Frühling|F R UE1 L IH0 NG;Schmetterling|SH M EH1 T RX0 L IH0 NG;
+glücklich|G L UE1 K L IH0 XX;Mädchen|M EH1 T XX AH0 N;Verständnis|F RX0 SH T EH1 N T N IH0 S;
+Straßenbahn|SH T R AA1 S AH0 N B AA2 N;Sonnenschein|Z AO1 N AH0 N SH AY2 N;Regenbogen|R EY1 G AH0 N B OW2 G AH0 N;
+Kinderlied|K IH1 N D RX0 L IY2 T;andere|AA1 N D AH0 R AH0;Könige|K OE1 N IH0 G AH0;Handschuh|HH AA1 N T SH UW2;
+Tschüss|CH UE1 S;deutsch|D OY1 CH;Reihe|R AY1 AH0;Chor|K OW1 RX;Christ|K R IH1 S T;Mond|M OW1 N T;
+Musik|M UW0 Z IY1 K;Maschine|M AA0 SH IY1 N AH0;Computer|K AO0 M P Y UW1 T RX0;Roboter|R AO1 B AO0 T RX0;
+Melodie|M EY0 L OW0 D IY1;Station|SH T AA0 T S Y OW1 N;Klavier|K L AA0 V IY1 RX`.split(';').map((s) => s.trim().split('|'));
+    p2assert.equal(FIXES.length, 56);
+    for (const [w, want] of FIXES) {
+        const got = de.word(w).phones;
+        p2assert.equal(got.join(' '), want, w);
+        p2assert.equal(got.filter((p) => p.endsWith('1')).length, 1, w + ': exactly one primary stress');
+    }
+    const SAME = `ich|IH1 XX;acht|AA1 XX T;schön|SH OE1 N;über|UE1 B RX0;Sprache|SH P R AA1 XX AH0;zwei|T S V AY1;Zahl|T S AA1 L;
+Pfeffer|P F EH1 F RX0;singen|Z IH1 NG AH0 N;Stimme|SH T IH1 M AH0;Welt|V EH1 L T;heute|HH OY1 T AH0;Abend|AA1 B AH0 N T;
+Hallo|HH AA1 L OW2;Morgen|M AO1 R G AH0 N;Nacht|N AA1 XX T;Bahnhof|B AA1 N HH OW2 F;verstehen|F RX0 SH T EY1 AH0 N;
+gesagt|G AH0 Z AA1 K T;Erde|EH1 R D AH0;Bewegung|B AH0 V EY1 G UH0 NG;Vater|F AA1 T RX0;Häuser|HH OY1 Z RX0;
+Wasser|V AA1 S RX0;Strasse|SH T R AA1 S AH0;gut|G UH1 T;Ring|R IH1 NG;sechs|Z EH1 K S;Milch|M IH1 L XX;
+zählen|T S EH1 L AH0 N;Uhr|UW1 RX;Bauer|B AW1 RX0;vier|F IY1 RX`.split(';').map((s) => s.trim().split('|'));
+    for (const [w, want] of SAME) p2assert.equal(de.word(w).phones.join(' '), want, w + ' must not change');
+    // the suffix split and the exception list
+    p2assert.equal(de.word('Freundlichkeit').phones.join(' '), 'F R OY1 N T L IH0 XX K AY2 T');
+    p2assert.equal(de.word('Freiheiten').phones.join(' '), 'F R AY1 HH AY2 T AH0 N');
+    // words that look split but are not (bare prefix, impossible onset, short stem): no suffix, no prefix
+    const NOSPLIT = `erklingen|RX0 K L IH1 NG AH0 N;gelingen|G AH0 L IH1 NG AH0 N;Schaft|SH AA1 F T;feiern|F AY1 EH0 RX N;wünschen|V UE1 N SH AH0 N;
+machen|M AA1 XX AH0 N;welchen|V EH1 L XX AH0 N;Bernstein|B EH1 R N S T AY2 N;Beere|B EY1 R AH0`.split(';').map((s) => s.trim().split('|'));
+    for (const [w, want] of NOSPLIT) p2assert.equal(de.word(w).phones.join(' '), want, w);
+    // the word list: lowercase keys, final phones, looked up first, at most 60 words
+    const wordList = JSON.parse(p2read('ui/js/vendor/speech/de-rules.json')).words;
+    p2assert.ok(Object.keys(wordList).length > 0 && Object.keys(wordList).length <= 60, 'word list size ' + Object.keys(wordList).length);
+    for (const [w, ph] of Object.entries(wordList)) {
+        p2assert.equal(w, w.normalize('NFC').toLowerCase());
+        p2assert.equal(de.word(w.toUpperCase()).phones.join(' '), ph, w);
+        p2assert.equal(ph.split(' ').filter((p) => p.endsWith('1')).length, 1, w + ': exactly one primary stress');
+    }
     p2assert.equal(de.word('Strasse').ipa, 'ʃtrasə');
     p2assert.equal(de.word('Bewegung').ipa, 'bəveː' + String.fromCodePoint(0x261) + 'ʊŋ');
     const doc = JSON.parse(p2read('tools/speech-content/de-patches.json'));
