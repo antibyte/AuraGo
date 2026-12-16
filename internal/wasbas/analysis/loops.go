@@ -58,8 +58,9 @@ type Forest struct {
 
 // Loops builds the forest from the current terminators.
 func Loops(f *ir.Func) *Forest {
-	rpo := f.RPO()
-	fo := &Forest{Dom: f.Dominators(), inner: map[*ir.Block]*Loop{}, preds: termPreds(rpo)}
+	dom := f.Dominators()
+	rpo := dom.ReversePostorder()
+	fo := &Forest{Dom: dom, inner: map[*ir.Block]*Loop{}, preds: termPreds(rpo)}
 	if len(rpo) == 0 {
 		return fo
 	}

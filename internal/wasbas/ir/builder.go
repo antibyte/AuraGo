@@ -1,5 +1,7 @@
 package ir
 
+import "slices"
+
 // Entry returns the entry block (Blocks[0]).
 func (f *Func) Entry() *Block {
 	if len(f.Blocks) == 0 {
@@ -52,7 +54,7 @@ func (b *Block) InsertValue(i int, op Op, t Type, args ...*Value) *Value {
 func (b *Block) removePred(p *Block) {
 	for i, q := range b.Preds {
 		if q == p {
-			b.Preds = append(b.Preds[:i], b.Preds[i+1:]...)
+			b.Preds = slices.Delete(b.Preds, i, i+1)
 			return
 		}
 	}
@@ -127,7 +129,8 @@ func (b *Block) Succs() []*Block {
 // ComputePreds rebuilds every block's Preds (one entry per edge).
 func (f *Func) ComputePreds() {
 	for _, b := range f.Blocks {
-		b.Preds = nil
+		clear(b.Preds)
+		b.Preds = b.Preds[:0]
 	}
 	for _, b := range f.Blocks {
 		for _, e := range b.Term.Succs {

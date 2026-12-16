@@ -18,6 +18,7 @@ Compile BASIC projects to validated WebAssembly with a scalar interpreter as the
 - The worker serializes verified L1 only. Bump the image version on incompatible IR changes and check both decode and execution through `../wbapp`. The ten application demos in `../server/wasbas_apps/` have separate IDs from the 46 compiler examples. `backend` belongs to `../wbapp` and is valid manifest metadata. Test both profiles with `TestWasBasApplicationProjects`.
 
 - Keep L0 executable before optimization and L1/L2 independently verifiable. Preserve checked errors, evaluation order, UTF-16 semantics, statement locations and Debug/IDE fuel and resume behavior.
+- Lower verifies L0 and Resume verifies L2 before returning. Report IR failures as WB9002 with the producing stage. Keep the optimizer's pass checks and validate the encoded Wasm. Reuse reverse postorder only while the graph is unchanged.
 - Optimize array traversals only for proven, independent Release loops. Keep scalar tails in bounds and preserve live counters. Use fixed-width SIMD only in function bodies with local vector registers. Keep signatures, storage and the runtime ABI scalar. The server requires an explicit client capability. The CLI can opt out with `--passes default,-simd`.
 - Treat offline call profiles as profitability hints for the matching project. Preserve recursion, exception, fuel and caller growth limits. Keep profiling local and opt-in.
 - Keep compiler options, the CLI pass table, the server build route, `wasbas-run.js` and documentation consistent. Validate every generated module.
@@ -40,6 +41,7 @@ Compile BASIC projects to validated WebAssembly with a scalar interpreter as the
 
 - `go test ./internal/wasbas/... ./cmd/wasbas-dev` and `npm run test:wasbas` cover compiler, interpreter, runtime, gallery and Wasm execution.
 - `npm run bench:wasbas -- --go --runs 5` checks benchmark outputs and reports execution times and compiler throughput.
+- Use `BenchmarkBuildIDE10k`, `BenchmarkCompilerAdmission`, `BenchmarkCompilerStages` and `BenchmarkWasBasService` with `-benchmem` to separate admission, pipeline work and JSON encoding. Compare stage output with the public compiler on both gen10k and PULSE.
 - `TestPulseRelease` checks both builds of the real gallery project. Run `node scripts/wasbas/bench-pulse.mjs` to compare its field calculation with scalar Wasm and a Float32 JavaScript loop. Run `npm run test:wasbas-manual` after rebuilding the handbook.
 - For browser or service changes run `go test ./internal/server ./ui -run WasBas` with `AURAGO_RUN_BROWSER_SMOKE=1` and Chrome.
 - Gallery entry 46, Phase Rift, loads self-contained skies, the Starling mesh and the 96-second Periapsis MOD. See `../../scripts/AGENTS.md` for regeneration. Check both phases, all three camera projections and the moving title model in Chrome. The interpreter checks commands only and cannot catch obscured controls, invalid normals or audio clipping.

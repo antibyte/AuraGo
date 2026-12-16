@@ -2,6 +2,8 @@
 
 ## WasBas
 
+- `wasbas/wasbas-run.js` aborts pending build requests on Stop, replacement and disposal. Keep the sequence guard for late responses and start each run with fresh execution state. Send a random per-window `X-WasBas-Client` for build reuse when login is disabled. It grants no permissions. Verify with `node scripts/wasbas/test-runner-unit.mjs`.
+
 - **Desktop or Android app** in `wasbas/wasbas-export.js` sends the offline page and encoded app name to the native export route. Keep the six desktop targets and the universal Android APK separate from backend choices. Do not send project sources or enable a backend. Check platform switching, extension changes, unsaved edits, asset exclusion and narrow viewports with `TestWasBasNativeExportBrowser`.
 
 - `wasbas/wasbas-agent.js` owns Create with agent in the welcome view, library and command palette. Submit the description alone on Generate, without a separate cost checkbox. Show the compiler-checked source as text and require acknowledgement for flagged imports. Opening it uses the IDE discard guard and creates a dirty, unsaved preview. Keep Run and named Save explicit. Cancel requests on dismissal and disposal. Verify `TestWasBasGenerateBrowser`.

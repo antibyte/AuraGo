@@ -23,7 +23,7 @@ func internalf(format string, args ...any) internalError {
 }
 
 // Program lowers a checked program (res.HasErrors() must be false) to verified L0.
-// The rtlib functions it uses are included. Diagnostics are WB9001 only.
+// The rtlib functions it uses are included. Verifier failures report WB9002.
 func Program(res *sema.Result) (*ir.Module, []diag.Diagnostic) {
 	return ProgramContext(context.Background(), res)
 }
@@ -64,10 +64,14 @@ func ProgramWith(ctx context.Context, res *sema.Result, o Options) (m *ir.Module
 		return nil, []diag.Diagnostic{diag.New("WB5006", (&ast.BadExpr{}).Span(), "limit", strconv.FormatInt(time.Since(start).Milliseconds(), 10))}
 	}
 	l.m.QBFlush = l.qbFlushFunc()
-	if err := ir.Verify(l.m); err != nil {
-		return nil, []diag.Diagnostic{wb9001("IR verification failed: " + err.Error())}
+	return verifiedProgram(l.m)
+}
+
+func verifiedProgram(m *ir.Module) (*ir.Module, []diag.Diagnostic) {
+	if err := ir.Verify(m); err != nil {
+		return nil, []diag.Diagnostic{diag.New("WB9002", (&ast.BadExpr{}).Span(), "pass", "lower", "detail", err.Error())}
 	}
-	return l.m, nil
+	return m, nil
 }
 
 func wb9001(detail string) diag.Diagnostic {

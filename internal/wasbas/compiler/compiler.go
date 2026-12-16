@@ -140,7 +140,8 @@ type Options struct {
 func toggleOn(b *bool) bool { return b == nil || *b }
 
 // IR: L0 = lower; L1 = lower+opt; L2 = lower(+opt unless profile == ProfileDebug)+resume(profile).
-// profile is ignored below L2; ProfileNone at L2 means ProfileIDERun.
+// L0 ignores profile. L1 selects the Release pass set only for Release.
+// ProfileNone at L2 means ProfileIDERun.
 // Verifier errors → WB9002; panics → WB9001; deadline → WB5006.
 func IR(ctx context.Context, p *project.Project, level ir.Level, profile ir.Profile) *IRResult {
 	return IRWith(ctx, p, level, profile, Options{})
@@ -238,9 +239,7 @@ func runStages(ctx context.Context, p *project.Project, level ir.Level, profile 
 	if m == nil {
 		return st.fail(internalDiag("lower returned no module"))
 	}
-	if err := ir.Verify(m); err != nil {
-		return st.fail(verifyDiag("lower", err.Error()))
-	}
+	// ProgramWith returns verified L0, and LowerContext below returns verified L2.
 	if level == ir.L0 {
 		st.mod = m
 		return st
@@ -274,9 +273,6 @@ func runStages(ctx context.Context, p *project.Project, level ir.Level, profile 
 		if isContextErr(err) {
 			return st.fail(deadlineDiag())
 		}
-		return st.fail(verifyDiag("resume", err.Error()))
-	}
-	if err := ir.Verify(m); err != nil {
 		return st.fail(verifyDiag("resume", err.Error()))
 	}
 	st.mod = m

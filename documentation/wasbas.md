@@ -98,12 +98,17 @@ The compiler emits host rows 245–264. The runner loads only the required modul
   - `Check` runs the frontend and returns the diagnostics and the symbol index.
   - `IR(level, profile)` stops at L0 (lowered SSA), L1 (optimized) or L2 (resumable).
   - `Build(profile)` runs L2, emits the module, validates it with `internal/wasbas/wasm` and checks its size.
+  - Lower verifies L0 before returning, the optimizer checks L1 during its passes, and Resume verifies L2 before emission.
 - Limits and internal errors:
   - every call is bounded by `compiler.Deadline` (5 s, WB5006);
   - a module larger than `compiler.MaxWasmBytes` (32 MiB) is WB5007;
   - a call that waits for a free compile slot and whose context ends first is WB5008 (the compiler is busy);
   - a panic in any stage is WB9001, an IR verifier failure WB9002, a module the validator rejects WB9003. Callers never see a panic.
 - `internal/wasbas/interp` is the Go reference interpreter. It runs every IR level with the semantics of the wasm module and is the oracle of the tests.
+
+Stopping a build, starting a replacement or closing the IDE cancels the pending build request. Identical concurrent requests can share work until the last caller disconnects. Each run starts with fresh execution state.
+
+After checking permissions and validating the request, the build route can reuse a successful JSON response for up to two minutes. It matches all paths and contents including the manifest, entry, profile and effective SIMD setting. The server separates sessions and bearer credentials. With login disabled, the IDE sends a random window ID in `X-WasBas-Client`. Clients without a usable partition compile normally. The in-memory cache holds up to 32 responses and 16 MiB in total. Responses retain `Cache-Control: no-store`.
 
 ### Developer CLI
 
@@ -634,9 +639,18 @@ The first command writes a version, source digest and user function call counts 
 
 ### Historical baseline
 
-WasBas measures its speed with a benchmark suite that runs in Node and with two Go compile benchmarks. The numbers are measurements, not CI gates: no test fails on a time or a ratio. This section shows the state after P5. P5a added the optimizer passes `promote`, `sccp`, `gvn`, `licm`, `range`, `strbuild`, `inline` and `unroll`, the fuel counter in a local and fuel-check thinning. P5b added the pass `sra`, packed arrays (`packed`), resumable loops that stay reducible (`resumeloops`), two wasm peepholes (`peephole`), the `Mid$` fusions of `strbuild` and the WebGL2 graphics device. `wasbas-dev passes` lists every pass and toggle.
+WasBas measures execution in Node and compilation, service and HTTP costs in Go. Timing and ratios are informational. The historical measurements below show the state after P5. P5a added the optimizer passes `promote`, `sccp`, `gvn`, `licm`, `range`, `strbuild`, `inline` and `unroll`, the fuel counter in a local and fuel-check thinning. P5b added the pass `sra`, packed arrays (`packed`), resumable loops that stay reducible (`resumeloops`), two wasm peepholes (`peephole`), the `Mid$` fusions of `strbuild` and the WebGL2 graphics device. `wasbas-dev passes` lists every pass and toggle.
 
 ### Benchmarks
+
+Run these commands from the repository root with the same Go version and CPU settings for each comparison.
+
+```sh
+go test -p 1 -run '^$' -bench '^(BenchmarkCheck10k|BenchmarkBuildIDE10k|BenchmarkBuildRelease10k|BenchmarkCompilerStages|BenchmarkWasBasService|BenchmarkWasBasBuildHTTP)$' -benchmem -benchtime=5x -count=3 ./internal/wasbas/compiler ./internal/wasbas/service ./internal/server
+go test -run '^$' -bench '^BenchmarkCompilerAdmission$' -benchmem -benchtime=2s '-cpu=1,4,8' ./internal/wasbas/compiler
+```
+
+The stage benchmark checks Wasm and debug maps against the compiler for gen10k and PULSE. It reports milliseconds per stage within a single pipeline. Admission measures a guarded call with an empty callback. Its separate queue test reports mean wait time with at least two workers per slot and a single scheduler yield per holder. The service benchmark separates PULSE builds from JSON encoding. The in-process HTTP benchmark compares a new IDE build with an unchanged restart and checks identical response bytes. It excludes transport and browser startup.
 
 `npm run bench:wasbas -- --go` runs `scripts/wasbas/bench.mjs`:
 - It builds every program in `internal/wasbas/testdata/bench` with `wasbas-dev build` in the Release, IDE-Run and Debug profiles.

@@ -1,7 +1,7 @@
 package server
 
-// The WasBas HTTP API (Part 0 section 5). check, build and format compute on the request body
-// and store nothing; reference and examples serve data embedded in the binary; the runner page
+// The WasBas HTTP API (Part 0 section 5). check, build and format compute on the request body.
+// Builds can reuse a short-lived in-memory response. Reference and examples serve embedded data. The runner page
 // is the document of the sandboxed iframe (wasbas_runner.go). Every route is gated like the other
 // desktop app routes. A read-only desktop can still check, build and run programs. Saving
 // requires write permission. Agent generation, host calls and backend export have separate
@@ -16,6 +16,7 @@ import (
 	"unicode/utf8"
 
 	"aurago/internal/wasbas/examples"
+	"aurago/internal/wasbas/ir"
 	"aurago/internal/wasbas/reference"
 	"aurago/internal/wasbas/service"
 )
@@ -111,6 +112,10 @@ func handleWasBasCheck(s *Server) http.HandlerFunc {
 // capability for Release. The answer is service.BuildResponse. A
 // program with errors is a 200 answer with ok false and its diagnostics.
 func handleWasBasBuild(s *Server) http.HandlerFunc {
+	return newWasBasBuildCache().handler(s)
+}
+
+func (c *wasbasBuildCache) handler(s *Server) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !wasbasAllow(s, w, r, http.MethodPost) {
 			return
@@ -129,7 +134,21 @@ func handleWasBasBuild(s *Server) http.HandlerFunc {
 			writeWasBasRequestError(w, err)
 			return
 		}
-		writeWasBasJSON(w, http.StatusOK, service.BuildTarget(r.Context(), p, profile, req.SIMD))
+		simd := req.SIMD && profile == ir.ProfileRelease
+		scope, ok := wasbasBuildScope(s, r)
+		if !ok {
+			writeWasBasJSON(w, http.StatusOK, c.build(r.Context(), p, profile, simd))
+			return
+		}
+		body := c.response(r.Context(), scope, p, profile, simd)
+		if r.Context().Err() != nil {
+			return
+		}
+		if body == nil {
+			writeWasBasError(w, http.StatusInternalServerError, "internal", "")
+			return
+		}
+		writeWasBasBody(w, http.StatusOK, body)
 	}
 }
 

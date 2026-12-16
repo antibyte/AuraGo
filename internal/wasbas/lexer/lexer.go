@@ -2,6 +2,7 @@ package lexer
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -15,7 +16,8 @@ import (
 // open parentheses or braces; a block comment that spans lines yields one
 // zero-width NEWLINE.
 func Tokenize(f *source.File) ([]Token, []diag.Diagnostic) {
-	lx := &lexer{f: f, src: f.Text, lineStart: true, qb: f.Dialect == source.DialectQB}
+	lx := &lexer{f: f, src: f.Text, lineStart: true, qb: f.Dialect == source.DialectQB,
+		toks: make([]Token, 0, min(64, len(f.Text)/4+1))}
 	lx.run()
 	lx.promote()
 	return lx.toks, lx.diags
@@ -70,6 +72,15 @@ func (lx *lexer) at(i int) byte {
 }
 
 func (lx *lexer) emit(k Kind, start, end int, text string, suffix byte) {
+	// Sample token density once. Long comments and literals alone should never
+	// reserve a source-sized token array. Allow 12.5% headroom for denser lines.
+	const sample = 256
+	if len(lx.toks) == sample && end > 0 {
+		estimate := min(128<<10, len(lx.src)*(sample+sample/8)/end)
+		if estimate > cap(lx.toks) {
+			lx.toks = slices.Grow(lx.toks, estimate-sample)
+		}
+	}
 	lx.toks = append(lx.toks, Token{Kind: k, Span: lx.f.SpanAt(start, end), Text: text, Suffix: suffix})
 	if k != NEWLINE {
 		lx.lineStart = false

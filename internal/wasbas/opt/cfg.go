@@ -9,6 +9,7 @@ func simplifyCFG(f *ir.Func) bool {
 	n := len(f.Blocks)
 	f.RemoveUnreachable()
 	changed := len(f.Blocks) != n
+	// RemoveUnreachable rebuilds Preds before each iteration, including the first.
 	for foldSameEdges(f) || threadEmpty(f) || mergeChain(f) {
 		changed = true
 		f.RemoveUnreachable()
@@ -70,7 +71,6 @@ func threadEmpty(f *ir.Func) bool {
 			}
 		}
 		if moved {
-			f.ComputePreds()
 			return true
 		}
 	}
@@ -79,7 +79,6 @@ func threadEmpty(f *ir.Func) bool {
 
 // mergeChain appends one block to its only predecessor when that predecessor jumps to it.
 func mergeChain(f *ir.Func) bool {
-	f.ComputePreds()
 	entry := f.Entry()
 	for _, p := range f.Blocks {
 		if p.Term.Kind != ir.TermJump {

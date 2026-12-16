@@ -47,6 +47,29 @@ func TestKindNames(t *testing.T) {
 	}
 }
 
+func TestTokenizeDensitySample(t *testing.T) {
+	// Sparse files should not preallocate tokens for the contents of a comment.
+	comment := "'" + strings.Repeat("x", 256<<10) + "\n"
+	toks, ds := lex(comment)
+	if len(ds) != 0 || kinds(toks) != "NEWLINE EOF" || cap(toks) > 256 {
+		t.Fatalf("sparse input: %d tokens, capacity %d, diagnostics %s", len(toks), cap(toks), codes(ds))
+	}
+	// Cross the sampling boundary with dense input and with a sparse prefix.
+	for _, prefix := range []string{"", comment} {
+		lines := strings.Count(prefix, "\n")
+		toks, ds = lex(prefix + strings.Repeat("Print 7\n", 512))
+		if len(ds) != 0 || len(toks) != 512*3+1+lines || toks[len(toks)-1].Kind != EOF {
+			t.Fatalf("density change: %d tokens, diagnostics %s", len(toks), codes(ds))
+		}
+		for i := range 512 {
+			tok := toks[lines+i*3]
+			if tok.Kind != PRINT || tok.Span.Start.Line != i+1+lines {
+				t.Fatalf("statement %d moved at sample boundary", i)
+			}
+		}
+	}
+}
+
 func TestTokenizeBasic(t *testing.T) {
 	toks, ds := lex("Dim x As Integer = &HFF\nPrint x; \"a\"\"b\"\n")
 	if len(ds) != 0 {

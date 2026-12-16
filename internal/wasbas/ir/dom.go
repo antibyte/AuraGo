@@ -12,11 +12,33 @@ type DomTree struct {
 	post     []int
 }
 
+// ReversePostorder returns the read-only traversal used to build this tree.
+func (d *DomTree) ReversePostorder() []*Block { return d.order }
+
+// edgeRows reserves one contiguous buffer for all adjacency lists. A full
+// slice expression prevents an append in one row from touching another row.
+func edgeRows[T any](counts []int) [][]T {
+	total := 0
+	for _, n := range counts {
+		total += n
+	}
+	data := make([]T, total)
+	rows := make([][]T, len(counts))
+	for i, n := range counts {
+		if n > 0 {
+			rows[i] = data[:0:n]
+			data = data[n:]
+		}
+	}
+	return rows
+}
+
 // Dominators computes the dominator tree from the current terminators.
 func (f *Func) Dominators() *DomTree {
 	rpo := f.RPO()
 	n := len(rpo)
-	d := &DomTree{order: rpo, slots: make([]int32, f.nextBlock), idom: make([]int, n), children: make([][]*Block, n), pre: make([]int, n), post: make([]int, n)}
+	indices := make([]int, 3*n)
+	d := &DomTree{order: rpo, slots: make([]int32, f.nextBlock), idom: indices[:n:n], pre: indices[n : 2*n : 2*n], post: indices[2*n:]}
 	for i, b := range rpo {
 		d.set(b, i)
 		d.idom[i] = -1
@@ -24,7 +46,16 @@ func (f *Func) Dominators() *DomTree {
 	if n == 0 {
 		return d
 	}
-	preds := make([][]int, n)
+	// Reuse the traversal numbers as scratch until the tree is complete.
+	counts := d.pre
+	for _, b := range rpo {
+		for _, e := range b.Term.Succs {
+			if j, ok := d.lookup(e.To); ok {
+				counts[j]++
+			}
+		}
+	}
+	preds := edgeRows[int](counts)
 	for i, b := range rpo {
 		for _, e := range b.Term.Succs {
 			if j, ok := d.lookup(e.To); ok {
@@ -53,6 +84,13 @@ func (f *Func) Dominators() *DomTree {
 			}
 		}
 	}
+	clear(counts)
+	for i := 1; i < n; i++ {
+		if p := d.idom[i]; p >= 0 {
+			counts[p]++
+		}
+	}
+	d.children = edgeRows[*Block](counts)
 	for i := 1; i < n; i++ {
 		if p := d.idom[i]; p >= 0 {
 			d.children[p] = append(d.children[p], rpo[i])

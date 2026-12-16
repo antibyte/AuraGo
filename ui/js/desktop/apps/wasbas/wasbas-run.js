@@ -421,6 +421,10 @@
         let lastRunId = '';
         let running = false;
         let building = false;
+        let buildController = null;
+        // A per-window cache partition for deployments without login. It grants no permissions.
+        const clientBytes = globalThis.crypto?.getRandomValues?.(new Uint8Array(16));
+        const buildClient = clientBytes && Array.from(clientBytes, b => b.toString(16).padStart(2, '0')).join('');
         let lastRequest = null;
         let stopping = null;
         let network = null;
@@ -726,6 +730,7 @@
             if (running) await stop();
             if (disposed) return;
             const mine = ++seq;
+            buildController?.abort();
             building = true;
             emit('onStatus', 'building');
             const payload = { files: req.files.filter(file => !file.path?.startsWith('server/')), profile: req.profile };
@@ -740,7 +745,15 @@
                     const build = payload.simd && o.embedded.simd || o.embedded.scalar;
                     resp = { ok: true, profile: 'release', imports: build.imports, wasm_b64: build.wasm_b64 };
                 } else {
-                    resp = await api(BUILD_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                    const ctl = new AbortController();
+                    buildController = ctl;
+                    const headers = { 'Content-Type': 'application/json' };
+                    if (buildClient) headers['X-WasBas-Client'] = buildClient;
+                    try {
+                        resp = await api(BUILD_URL, { method: 'POST', headers, body: JSON.stringify(payload), signal: ctl.signal });
+                    } finally {
+                        if (buildController === ctl) buildController = null;
+                    }
                 }
             } catch (err) {
                 if (mine !== seq) return;
@@ -806,7 +819,7 @@
         }
 
         // stop asks the runner to stop and resolves on its wb:exit, or after STOP_FALLBACK_MS by replacing the
-        // iframe. During a build it drops the build answer.
+        // iframe. During a build it aborts the request and ignores late answers.
         function stop() {
             closeNetwork();
             if (disposed) return Promise.resolve();
@@ -815,6 +828,7 @@
             if (!running) {
                 if (building) {
                     seq++;
+                    buildController?.abort();
                     endRun({ status: 'stopped' });
                 }
                 return Promise.resolve();
@@ -865,6 +879,7 @@
             if (running) post({ type: 'wb:stop', runId: currentRunId });
             disposed = true;
             seq++;
+            buildController?.abort();
             running = false;
             building = false;
             currentRunId = '';

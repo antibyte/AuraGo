@@ -8,7 +8,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { loadRuntime, REPO_ROOT, RUNTIME_DIR, RUNTIME_FILES } from './node-host.mjs';
 import { checkLiveAudio } from './test-live-audio.mjs';
-
+import { checkBuildLifecycle } from './test-build-lifecycle.mjs';
 // The browser-only runtime files, loaded after core.js and console.js like the runner page does.
 const BROWSER_FILES = ['screen-view.js', 'runner.js'];
 const LINE_BUDGET = 1100;
@@ -670,6 +670,7 @@ check('createRunner keeps the project a run started in when it changes during th
   }
 });
 
+check('createRunner aborts a pending build on replacement, stop and disposal', () => checkBuildLifecycle(useFakeDom, BUILD_OK));
 check('createRunner reports build failures, server and network errors, and stop() cancels a build', async () => {
   const dom = useFakeDom();
   const statuses = [];
