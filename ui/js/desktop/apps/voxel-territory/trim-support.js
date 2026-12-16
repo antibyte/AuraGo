@@ -3,24 +3,26 @@
 // furniture and light fixtures. A disconnected cluster cannot support itself.
 export function looseTrim(frame, entries) {
     const loose = new Map();
-    if (!entries || frame.gone) return loose;
+    if (!entries || frame?.gone) return loose;
     const grid = new Map(), queue = [], pieces = [];
     // Allow the small seams between adjacent planks. The tolerance stays
     // below half the width of one missing voxel.
-    const gap = 0.045;
+    // Loose rubble is rooted only at ground level. It has no separate
+    // frame to anchor it, and mortar gaps must not bridge a missing layer.
+    const gap = frame ? 0.045 : 0.003;
     function cells(b, pad, visit) {
         for (let x = Math.floor((b[0] - pad) / 2); x <= (b[3] + pad) / 2; x++)
             for (let y = Math.floor((b[1] - pad) / 2); y <= (b[4] + pad) / 2; y++)
                 for (let z = Math.floor((b[2] - pad) / 2); z <= (b[5] + pad) / 2; z++)
                     visit(x + z * 128 + y * 16384);
     }
-    for (const a of frame.parts) {
+    for (const a of frame?.parts || []) {
         if (a.gone || a.kind === 'gate' || a.kind === 'raisedGate') continue;
         if (a.solids) for (const b of a.solids) queue.push(b);
         else queue.push([a.x0, a.y, a.z0, a.x1, a.y + a.h, a.z1]);
     }
     for (const e of entries) {
-        if (e.box[8] !== undefined || e.box.cable) continue; // Separate ladder and cable anchors.
+        if (frame && (e.box[8] !== undefined || e.box.cable)) continue; // Separate ladder and cable anchors.
         for (const b of e.group.changed.get(e) || [e.box]) {
             if (b[1] <= gap) {
                 queue.push(b);

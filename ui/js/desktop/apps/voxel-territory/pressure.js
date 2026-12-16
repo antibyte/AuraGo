@@ -1,6 +1,6 @@
 import { clamp, random, STEP } from './maps.js';
 import { clear, floorAt } from './world.js';
-import { event, suffer } from './rules.js';
+import { event, suffer, joinWave } from './rules.js';
 import { haltCrawl } from './crawl-pace.js';
 
 // Horizontal travel on open, level ground at a one-metre separation.
@@ -52,6 +52,16 @@ export function pressure(g, a, owner, p, range, power, d) {
     if (!topple) return;
     const launch = { at: g.time, x: a.x, y: a.y, z: a.z, vx, vy, vz, height: a.height };
     a.fall = { from: a.hitYaw, speed: a.speed, using: a.using, launch };
+    // Only an already lethal, close, high-energy throw can end a life
+    // outright. Keep the outcome stable across renderers and observers.
+    if (!a.hp && power >= 115 && d <= 2.2 && dist >= 1.25 && p.kind !== 'mine') {
+        const roll = random(g.seed ^ Math.imul(g.tick + 1, 0x85ebca6b) ^ Math.imul(a.id + 1, 0x7f4a7c15));
+        if (roll() < 0.3) {
+            joinWave(g, a);
+            a.fall.fragment = 1 + Math.floor(roll() * 5);
+            a.crawlAt = 0;
+        }
+    }
     a.apex = Math.max(a.apex ?? a.y, a.y);
     a.vy = vy;
     a.climbing = a.using = a.zoom = a.prone = false;

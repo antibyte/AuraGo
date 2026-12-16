@@ -189,6 +189,51 @@ function recovery() {
     assert.ok(!victim.a.shock && !victim.a.fall.slide);
 }
 
+function lethalThrow() {
+    const { g, a } = fixture();
+    const parts = new Map(), original = { ...a };
+    const source = { kind: 'bomb', x: a.x - 1, z: a.z };
+    let count = 0;
+    for (let tick = 0; tick < 160; tick++) {
+        g.tick = tick;
+        Object.assign(a, original);
+        pressure(g, a, a, source, 7, 155, 1);
+        assert.equal(a.hp, 0);
+        if (!a.fall.fragment) {
+            assert.ok(a.down);
+            continue;
+        }
+        count++;
+        assert.ok(!a.down && a.respawn && a.fall.launch);
+        if (!parts.has(a.fall.fragment)) parts.set(a.fall.fragment, snapshot(g).actors[0]);
+        for (const [kind, d, hp] of [['grenade', 1, 1], ['bomb', 3, 1], ['bomb', 1, 200]]) {
+            Object.assign(a, original, { hp });
+            pressure(g, a, a, { ...source, kind }, 7, 155, d);
+            assert.ok(!a.fall?.fragment);
+        }
+    }
+    assert.ok(count > 20 && count < 78 && parts.size === 5);
+    const kit = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
+    for (const actor of parts.values()) {
+        const unit = kit.soldier(0, 0, 0);
+        const render = (actor, t, reduced) => {
+            unit.update(actor, t, false, () => 0, undefined, reduced, g.world, []);
+            return unit.root.getObjectByName('Detached voxel part');
+        };
+        const piece = render(actor, 0.21, false);
+        const start = piece.getWorldPosition(new Vector3());
+        const end = render(actor, 2, false).getWorldPosition(new Vector3());
+        assert.ok(end.distanceTo(start) > 0.4 && end.y >= 0 && end.y < 0.36);
+        assert.ok(!render(actor, 2.1, true));
+        assert.ok(render(actor, 2.2, false));
+        assert.ok(!render({ ...actor, life: actor.life + 1, hp: 100, fall: null }, 10, false));
+        const body = unit.root.children[0];
+        assert.ok(body.children.filter(c => !c.isMesh || c.children.length).every(n => n.visible));
+        assert.ok(unit.root.children.every(n => n.visible));
+    }
+    kit.dispose();
+}
+
 function knockdownTiming() {
     const kit = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
     const pauses = new Set();
@@ -270,6 +315,7 @@ export function checkVoxels() {
     bonds();
     shelter();
     trajectories();
+    lethalThrow();
     recovery();
     knockdownTiming();
     bodies();

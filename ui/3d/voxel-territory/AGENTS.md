@@ -18,6 +18,8 @@ live in `assets/voxel-territory/`.
 - `posters.webp` is the 1536 × 1024 sRGB poster atlas from the authoring area.
   Preserve its 3 × 2 layout for the UVs in `inscriptions.js` and its digest in
   the runtime manifest. The same module paints site-specific enamel plates.
+- `newspapers.webp` holds four 768 × 512 px front pages in a 2 × 2 atlas.
+  Keep the ordering, manifest digest and offline preview in sync.
 - Keep audio filenames aligned with `audio.js` and the radio event identifiers.
   Each faction has 15 calls with four performances each. Keep the base name and
   suffixes `-2`, `-3` and `-4`. Keep `pain/1.ogg` through `pain/14.ogg`

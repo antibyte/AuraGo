@@ -1,3 +1,4 @@
+import { mechanicalBuffer, mechanicalCues } from './mechanical.js';
 import { maxActors } from './maps.js';
 import { ambience } from './ambience.js';
 import { radioClips, radioPadding, radioRotation, receiver } from './receiver.js';
@@ -37,6 +38,7 @@ export function createAudio(asset, options) {
         dead = false,
         radioUntil = 0,
         leg;
+    const mechanics = mechanicalCues();
     const chooseRadio = radioRotation();
     const steps = new Uint32Array(maxActors);
     const cache = new Map(),
@@ -85,6 +87,7 @@ export function createAudio(asset, options) {
     function volume() {
         if (!bus) return;
         if (!options.volume) {
+            mechanics.reset();
             wounded.reset();
             radio.clear();
             radioUntil = 0;
@@ -93,6 +96,11 @@ export function createAudio(asset, options) {
         if (options.volume && selected && !loop) select(selected);
     }
     function buffer(path) {
+        if (path.startsWith('mechanical/') && !cache.has(path)) {
+            const name = path.slice(11);
+            const layers = name === 'tick' || name === 'tock' ? [] : [buffer('foley/metal'), buffer('foley/switch')];
+            cache.set(path, Promise.all(layers).then(clips => dead ? null : mechanicalBuffer(context, name, ...clips)));
+        }
         if (path.startsWith('steps/') && !cache.has(path)) {
             const surface = path.slice(6, -1), take = Number(path.at(-1));
             const clips = [surface + '1', surface + '2', 'wood1'].map(id => buffer('foley/' + id));
@@ -167,6 +175,7 @@ export function createAudio(asset, options) {
         }
     }
     function stopAll(fade = false) {
+        mechanics.reset();
         wounded?.reset();
         radio?.clear();
         beds?.clear();
@@ -204,11 +213,13 @@ export function createAudio(asset, options) {
         if (!context || !options.volume) return;
         for (const path of originalFoley) buffer(path);
         for (const id of ['hit', 'static', 'switch']) buffer('foley/' + id);
+        for (const id of ['tick', 'tock', 'release', 'seat', 'slide']) buffer('mechanical/' + id);
         for (const lang of ['en', 'de']) for (const clip of radioClips(lang + '-start')) buffer('radio/' + clip);
     }
     function consume(events, s, world, subtitle) {
         if (leg !== s.leg) {
             leg = s.leg;
+            mechanics.reset();
             radioUntil = 0;
             radio?.clear();
         }
@@ -221,6 +232,7 @@ export function createAudio(asset, options) {
                 outsideLevel?.setTargetAtTime(inside ? 0.044 : outdoorGain, context.currentTime, 0.23);
             }
             beds.update(s, p, world, inside, play);
+            mechanics.update(s, p, play);
         }
         const indoor =
             inside || world.site.blocks.some(([x, z, w, d]) => Math.abs(p.x - x) < w / 2 && Math.abs(p.z - z) < d / 2);

@@ -11,6 +11,9 @@ Maintain offline source material and reproducible preparation for the original g
   work, discretion and civilian service draw on the US National Archives
   [Powers of Persuasion](https://www.archives.gov/exhibits/powers-of-persuasion) exhibit.
   The illustrations and printed wear were created for this game.
+- `newspapers.png` is the OpenAI ImageGen master for four fictional period
+  front pages in German and French. Keep the 2 × 2 order of the 768 × 512 px
+  sheets when encoding `newspapers.webp` with the same settings as the posters.
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
 - `masters/` contains the 172 selected ElevenLabs MP3 deliveries. `soundtrack.json`
   records prompts, models, generation and voice IDs, source and encoded hashes,

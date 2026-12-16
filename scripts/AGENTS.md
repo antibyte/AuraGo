@@ -73,8 +73,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `voxel-territory-physics.rs`, run
   `node scripts/build-voxel-territory-physics.mjs --compile-physics` from the root
   with Rust 1.96.0 and the `wasm32-unknown-unknown` target, then re-bundle.
-  The normal build needs no Rust installation. Hash the poster atlas
-  with the figure kit and embed both in the offline preview. Verify the 180
+  The normal build needs no Rust installation. Hash both print atlases
+  and the figure kit and embed all three in the offline preview. Verify the 180
   outputs against `assets/voxel-territory/soundtrack.json`. Check the 172
   ElevenLabs masters and eight CC0 inputs from the original Foley recipe.
   Check four distinct mono takes per radio message and language. Preserve
@@ -130,7 +130,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   slots, group handoff, route choice and stale goals. Presentation runs
   `test-voxel-territory-scars.mjs` for cut replay and mark support on
   solid faces and moving gates. It also runs `test-voxel-territory-contact.mjs`
-  for track motion, local vehicle detours and rendered climbing contacts.
+  for track motion, vehicle detours, mill and crowd contact and rendered
+  climbing contacts.
   `test-voxel-territory-crawl.mjs` checks the four wounded gaits against
   simulation travel, planted joints, interruptions and casualty deadlines.
   Count trio advances with a stationary

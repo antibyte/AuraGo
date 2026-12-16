@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { clamp } from './maps.js';
+import { detachedPart } from './fragment.js';
 import { ragdoll } from './ragdoll.js';
 import { fallMotion, poseFall } from './fall.js';
 import { movement, ease } from './motion.js';
@@ -522,6 +523,7 @@ export function armory(kit) {
         const rig = { root, body, limbs, head, prop, pack, sleeves };
         const sample = movement();
         const transition = first ? null : transitions(rig);
+        const fragment = first ? null : detachedPart(rig);
         const update = (a, time, aim, ground, clear, reduced = false, world = null, events) => {
             if (first) {
                 const m = sample(a, time, ground, reduced, aim);
@@ -585,6 +587,7 @@ export function armory(kit) {
                 } else alive(rig, a, m, ground, reduced);
             }
             finish?.();
+            fragment(a, time, ground, reduced, world);
             return finish ? null : m;
         };
         return { root, prop, update, team, role };

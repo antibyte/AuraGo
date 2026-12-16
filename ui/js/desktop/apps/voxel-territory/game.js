@@ -14,8 +14,9 @@ export async function mountGame(host, ctx) {
     const tr = (k) => ctx.t(prefix + k);
     const asset = (path) => ctx.assetURL('/3d/voxel-territory/' + path);
     const { signal } = ctx;
-    const posters = new Image();
+    const posters = new Image(), newspapers = new Image();
     posters.src = asset('posters.webp');
+    newspapers.src = asset('newspapers.webp');
     const [kit, store] = await Promise.all([
         fetch(asset('kit.json'), { signal }).then((r) => {
             if (!r.ok) throw Error('Missing figure kit');
@@ -23,6 +24,7 @@ export async function mountGame(host, ctx) {
         }),
         profile(),
         posters.decode(),
+        newspapers.decode(),
     ]);
     const native = await prepareWebGPU(signal);
     if (signal.aborted) {
@@ -42,7 +44,7 @@ export async function mountGame(host, ctx) {
         sound = createAudio(asset, opts);
     let view;
     try {
-        view = createView(canvas, kit, posters, native);
+        view = createView(canvas, kit, posters, native, newspapers);
     } catch (error) {
         native?.device.destroy();
         store.close();

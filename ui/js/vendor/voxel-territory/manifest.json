@@ -3,12 +3,12 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 980771,
-      "sha256": "58ab61885632561f1710e1ed1f1dadcf73e8013a5f5619fee556278e1e7245a8"
+      "bytes": 986397,
+      "sha256": "722ff1cab0ddc12f3883a286ff3824d920c741ec4c22af09d35029393f25f686"
     },
     "simulation.js": {
-      "bytes": 202243,
-      "sha256": "4ff7250d3702857f96349dfe98a0cce932457113ab6f2fba7fc5da544d5d6828"
+      "bytes": 204435,
+      "sha256": "2bf8afd23abd55ec498e44457f65300772eb9c8bfaa5fa620f2b55e610f32b0e"
     }
   },
   "audio": {
@@ -734,5 +734,6 @@
     }
   },
   "kit": "cd4e7d359bea2739a9efceff53bc8b41524f80d6c7bd38d82f3466a4f3eb7a64",
-  "posters": "17b3c938060781a619ed5a6cbf0b609e3789be14430fadb2c2ddd7e7cdc8b89b"
+  "posters": "17b3c938060781a619ed5a6cbf0b609e3789be14430fadb2c2ddd7e7cdc8b89b",
+  "newspapers": "4680a076df6238291c8ef7adf87745bede309a15342eabdb54ce71ba21d29e92"
 }

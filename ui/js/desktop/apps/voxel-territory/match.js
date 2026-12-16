@@ -1,3 +1,4 @@
+import { spaceStep, waitForRungs } from './spacing.js';
 import { pressureStep } from './pressure.js';
 import { crawlTick } from './crawl.js';
 import { kernel } from './physics.js';
@@ -148,11 +149,12 @@ function deploymentCell(g, a, x, z, sign) {
     const row = a.id % g.teamSize;
     const jitter = g.random() * 4 - 2;
     const lateral = ((row % roster.length) - 3.5) * 1.5;
-    if (g.teamSize === 8) return point(nearest(g.world, x + sign * jitter, z + lateral));
+    const single = g.teamSize === 8;
     // Deploy in two staggered rows. Search connected cells if a wall or
     // teammate would compress several arrivals into the same doorway.
     const back = row >= roster.length;
-    const start = nearest(g.world, x + sign * ((back ? -1.6 : 1.6) + jitter * 0.45), z + lateral + (back ? 0.5 : 0));
+    const start = nearest(g.world, x + sign * (single ? jitter : (back ? -1.6 : 1.6) + jitter * 0.45),
+        z + lateral + (back ? 0.5 : 0));
     const cells = new Set([start]);
     for (const cell of cells) {
         const p = point(cell);
@@ -185,6 +187,7 @@ function spawn(g, a) {
         headingZ: 0,
         movingUntil: 0,
         detour: null,
+        yieldTo: null,
         fireDetour: null,
         climbing: false,
         detached: false,
@@ -509,6 +512,10 @@ export function move(g, a, dx, dz, dt, climb = 0) {
         z = a.z;
     // Track actual displacement from the apex. A short ground snap in sweep()
     // can zero vertical velocity before a hard landing reaches this function.
+    if (climb && waitForRungs(g, a, climb)) {
+        a.speed = 0;
+        return;
+    }
     const climbing = climbAccess(g.world, a, climb, dt);
     a.climbing = !!a.rungs;
     if (climbing) {
@@ -518,6 +525,7 @@ export function move(g, a, dx, dz, dt, climb = 0) {
     }
     a.apex = Math.max(a.apex ?? a.y, a.y);
     sweep(g.world, a, dx * dt, dz * dt);
+    spaceStep(g, a, x, z, dt);
     const floor = floorAt(g.world, a.x, a.z, a.y, false, 0.34);
     a.vy -= 19 * dt;
     a.y += a.vy * dt;

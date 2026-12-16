@@ -270,8 +270,13 @@ export function indexWindows(w, wall) {
         for (let j = 0; j < count; j++) {
             const pane = facadePane(w, wall, axis, row, j, damage);
             if (!pane || pane.mid + 0.565 <= low || pane.mid - 0.565 >= high) continue;
-            (wall.windows ??= []).push({ mid: pane.mid, y: row.y, half: row.half - 0.125 });
-            (w.facadeGlass ??= new Map()).set(pane.id, { ...pane, axis, wall });
+            // The same layout drives the two-sided paper and both teams'
+            // sight lines. Leave the transom clear on most pasted windows.
+            const seed = wall.block * 37 + w.index * 31 + (axis ? 13 : 0) + j * 7 + (pane.normal > 0 ? 17 : 0);
+            const paper = row.y < 3 && seed % 5 === 0 ? { id: seed % 4, full: seed % 3 === 0 } : null;
+            const opening = { mid: pane.mid, y: row.y, half: row.half - 0.125, paper };
+            (wall.windows ??= []).push(opening);
+            (w.facadeGlass ??= new Map()).set(pane.id, { ...pane, ...opening, axis, wall });
         }
     }
 }
@@ -283,6 +288,7 @@ export function throughWindow(a, lo, hi, x, y, z, dx, dy, dz) {
         const y0 = y + lo * dy - pane.y, y1 = y + hi * dy - pane.y;
         if (Math.max(Math.abs(x0), Math.abs(x1)) > 0.565 || Math.max(Math.abs(y0), Math.abs(y1)) > pane.half) continue;
         const bar = pane.half * 0.26;
+        if (pane.paper && (pane.paper.full || Math.min(y0, y1) < bar)) continue;
         if ((Math.min(x0, x1) > 0.0375 || Math.max(x0, x1) < -0.0375) &&
             (Math.min(y0, y1) > bar + 0.0425 || Math.max(y0, y1) < bar - 0.0425)) return true;
     }

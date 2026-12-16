@@ -161,6 +161,9 @@ function undercover() {
 function kits() {
     for (let i = 0; i < 5; i++) {
         const { g, p } = setup(i);
+        // Keep this solo kit test independent of the other fifteen actors
+        // sharing the dummy spawn and reacting to contact during the wait.
+        for (const other of g.actors.slice(1)) other.hp = 0;
         const clip = profile(p).clip;
         assert.equal(gear(p), ['heavy', 'compact', 'carbine', 'compact', 'scope'][i]);
         assert.equal(p.ammo, clip);

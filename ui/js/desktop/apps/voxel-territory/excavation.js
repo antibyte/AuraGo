@@ -8,7 +8,7 @@ import { looseTrim } from './trim-support.js';
 // from its index and remesh just its surviving pieces in a small local batch.
 // This also updates shadow casters. No render-target mask is needed.
 export function excavation(world, Batch, scene, material) {
-    const cracks = new Map();
+    const cracks = new Map(), piles = new Map(), disturbed = new Map();
     const members = new Map(), wires = new Map(), inspect = new Map();
     function attach(map, key, entry) {
         if (!map.has(key)) map.set(key, []);
@@ -33,6 +33,8 @@ export function excavation(world, Batch, scene, material) {
             }
             const entry = { box, group, i };
             if (box.frame) attach(members, box.frame, entry);
+            const pile = world.walls[box[8]];
+            if (pile?.kind === 'rubble' && !pile.timber) attach(piles, pile.serial, entry);
             if (box.cable) attach(wires, box.cable, entry);
             visit(box, (id) => {
                 if (!tiles.has(id)) tiles.set(id, []);
@@ -137,6 +139,7 @@ export function excavation(world, Batch, scene, material) {
                     }
                 }
                 replace(e, subtract(pieces, cut));
+                if (loose && piles.has(owner)) disturbed.set(owner, masonry);
             }
         });
     }
@@ -249,6 +252,13 @@ export function excavation(world, Batch, scene, material) {
             for (const [e, loose] of looseTrim(frame, members.get(frame))) discard(e, hit, loose);
         }
         inspect.clear();
+        // Recheck only heaps touched by this batch of cuts. Detached pieces
+        // feed the same falling debris pool as the initial impact.
+        for (const [serial, hit] of disturbed) {
+            for (const [e, loose] of looseTrim(null, piles.get(serial))) discard(e, hit, loose);
+            if (!world.walls[serial].solids?.length) piles.delete(serial);
+        }
+        disturbed.clear();
         for (const group of dirty) refresh(group);
         dirty.clear();
     }

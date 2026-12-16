@@ -9,7 +9,7 @@ import { activate, blast, equipmentTick, impactCover } from '../ui/js/desktop/ap
 import { applyCut, chipAt, FALL, FRAME, TREE, RUBBLE, LADDER, PAVING } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
 import { excavation } from '../ui/js/desktop/apps/voxel-territory/excavation.js';
 import { bounceGrid, cutBounce } from '../ui/js/desktop/apps/voxel-territory/radiance.js';
-import { fallingMasonry } from '../ui/js/desktop/apps/voxel-territory/collapse-view.js';
+import { fallingMasonry, rubbleMesh } from '../ui/js/desktop/apps/voxel-territory/collapse-view.js';
 import { createMatch, move, snapshot } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { Batch, machinery, town } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { highGround } from '../ui/js/desktop/apps/voxel-territory/landview.js';
@@ -698,7 +698,35 @@ function flightAndSound() {
     assert.deepEqual(sounds, ['strain', 'timber', 'fall', 'glass', 'rubble', 'impact', 'rubble', 'branches']);
 }
 
+function groundedRubble() {
+    const w = makeWorld(0), scene = new Scene();
+    const log = [[-1.1, 0, -0.85, 1.1, 1.2, 0.85, -1, RUBBLE]];
+    w.carving = excavation(w, Batch, scene, new MeshLambertMaterial());
+    w.carving.sync(log);
+    const pile = w.rubble[0];
+    for (const h of [0.23, 0.68, 0.87, 1.2, 1.65]) {
+        const stones = [];
+        rubbleMesh({ box(x, y, z, w, h, d) {
+            assert.ok(h > 0);
+            if (y - h / 2 > 0.003) assert.ok(stones.some(b =>
+                Math.abs(b.x - x) < (b.w + w) / 2 && Math.abs(b.z - z) < (b.d + d) / 2 &&
+                b.top >= y - h / 2 - 0.001), 'stone generated without support');
+            stones.push({ x, z, w, d, top: y + h / 2 });
+        } }, { ...pile, h }, w.site);
+    }
+    const hit = { first: 1, end: 2 };
+    log.push([-3, 0.24, -3, 3, 0.39, 3, pile.serial, 2]);
+    w.carving.sync(log, [{ masonry: hit }]);
+    assert.ok(hit.pieces.some(b => b[1] > 0.4), 'upper stones did not drop');
+    for (const mesh of scene.children) {
+        const g = mesh.geometry;
+        for (const i of g.index.array) if (i) assert.ok(g.attributes.position.getY(i) <= 0.241, 'floating remnant');
+        g.dispose();
+    }
+}
+
 export function checkCollapse() {
+    groundedRubble();
     gantries();
     fallingDamage();
     throughCeiling();

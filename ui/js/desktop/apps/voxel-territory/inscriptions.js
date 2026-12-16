@@ -150,7 +150,26 @@ function sheets(scene, texture, cols, rows, metal, coat, luminous = false) {
     return { add, refresh, sync };
 }
 
-export function inscriptions(w, scene, image, coat) {
+// Paste inside the glazing. Keep a single batch for all four editions,
+// with separate faces so the inside and outside share damage and soot.
+export function newspaperSheets(w, scene, image, coat) {
+    const news = sheets(scene, new T.Texture(image), 2, 2, false, coat);
+    for (const { axis, wall, mid, normal, y, half, paper } of w.facadeGlass.values()) {
+        if (!paper) continue;
+        const x = axis ? mid : wall.x + normal * 0.255;
+        const z = axis ? wall.z + normal * 0.255 : mid;
+        for (const face of [-1, 1]) {
+            news.add(paper.id, !axis, face, x, y - half * 0.37, z, 1.126, half * 1.26 - 0.02);
+            if (paper.full)
+                news.add((paper.id + 1) % 4, !axis, face, x, y + half * 0.63, z, 1.126, half * 0.74 - 0.02);
+        }
+    }
+    news.refresh();
+    return news;
+}
+
+export function inscriptions(w, scene, image, coat, newspapers) {
+    const news = newspapers && w.facadeGlass ? newspaperSheets(w, scene, newspapers, coat) : null;
     const posters = sheets(scene, new T.Texture(image), 3, 2, false, coat);
     const signs = sheets(scene, enamel(w.index), 1, 3, true, coat);
     const gallery = sheets(scene, paintings(), 3, 2, false, coat);
@@ -223,6 +242,7 @@ export function inscriptions(w, scene, image, coat) {
         posters.sync(log, offset);
         signs.sync(log, offset);
         gallery.sync(log, offset);
+        news?.sync(log, offset);
         glass?.sync(log, offset);
     };
 }

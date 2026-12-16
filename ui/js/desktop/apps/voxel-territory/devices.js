@@ -77,7 +77,7 @@ export function blast(g, p) {
         }
         const before = b.hp;
         pressure(g, b, owner, p, range, power, d);
-        if (b.hp < before) strikes.push({ x: b.x, y, z: b.z, id: b.id });
+        if (b.hp < before) strikes.push({ x: b.x, y, z: b.z, id: b.id, fragment: b.fall?.fragment });
     }
     const destroyed = [],
         crates = [];

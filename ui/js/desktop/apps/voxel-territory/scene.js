@@ -266,7 +266,7 @@ const tours = [
     [-44, 2.1, 0, -35, 3.8, -5],
     [-51, 3.1, 2, -40, 2.1, 6],
 ];
-export function createView(canvas, kit, posters, native = null) {
+export function createView(canvas, kit, posters, native = null, newspapers = null) {
     let output = canvas, renderer, gpu, graphics, mat, rebuildView = false;
     let post = null, history;
     function webgl(error) {
@@ -376,7 +376,7 @@ export function createView(canvas, kit, posters, native = null) {
         const sources = (world.openings = []);
         soot = sootField(world, mat, history);
         const lights = town(world, scene, mat, light, field, sources);
-        world.prints = inscriptions(world, scene, posters, soot.coat);
+        world.prints = inscriptions(world, scene, posters, soot.coat, newspapers);
         fires = conflagration(scene, world, sources, ultra);
         land = highGround(world, scene, mat, light, lights, field, history);
         if (field) {
@@ -622,7 +622,12 @@ export function createView(canvas, kit, posters, native = null) {
                     units[a.id] = model = rig.soldier(uniform, outfit, a.id % 3);
                     unitRoot.add(model.root);
                 }
-                model.root.visible = a.hp > 0 || !!a.fall || a.down > s.time;
+                // The observer can lean into a neighbour or enter a model in
+                // free flight even between two valid simulation samples.
+                const eye = camera.position;
+                const inside = eye.y > a.y - 0.09 && eye.y < a.y + a.height + 0.17 &&
+                    (eye.x - a.x) ** 2 + (eye.z - a.z) ** 2 < 0.36 ** 2;
+                model.root.visible = !inside && (a.hp > 0 || !!a.fall || a.down > s.time);
                 if (model.root.visible) {
                     footfall(a, model.update(a, s.time, false, floor, room, reduced, world, events));
                     flashes.draw(a, model.prop, camera);

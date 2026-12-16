@@ -54,6 +54,17 @@ export function rubbleMesh(batch, a, site, gate = false) {
         }
         return;
     }
+    // Record the actual top of every course. Scatter used to assign an
+    // independent height even to bricks completely outside the mound.
+    const beds = [];
+    function settle(x, z, w, h, d, color) {
+        let base = 0;
+        for (const b of beds) {
+            if (b.top > base && Math.abs(x - b.x) < b.w / 2 && Math.abs(z - b.z) < b.d / 2)
+                base = b.top;
+        }
+        block(x, base + h * 0.49, z, w, h, d, color);
+    }
     const rows = Math.ceil(a.h / 0.24);
     for (let j = 0; j < rows; j++) {
         const height = a.h / rows;
@@ -64,9 +75,10 @@ export function rubbleMesh(batch, a, site, gate = false) {
             for (let k = 0; k < nz; k++) {
                 const x = a.x0 + (i + 0.5) * w, z = a.z0 + (k + 0.5) * d;
                 const edge = Math.hypot((x - a.x) / a.w, (z - a.z) / a.d);
-                const h = height * (j === rows - 1 ? 1.34 - edge * (0.65 + rnd() * 1.38) : 1);
+                const h = height * (j === rows - 1 ? Math.max(0.18, 1.34 - edge * (0.65 + rnd() * 1.38)) : 1);
                 const spread = 0.34 * (1 - j / rows) ** 2 + rnd() * 0.1;
                 const drift = j / rows * 0.16 - 0.08;
+                beds.push({ x: x + drift, z: z - drift, w: w + spread, d: d + spread, top: j * height + h });
                 block(x + drift, j * height + h / 2, z - drift, w + spread, h, d + spread, stone());
             }
     }
@@ -76,8 +88,7 @@ export function rubbleMesh(batch, a, site, gate = false) {
         const x = a.x + Math.cos(angle) * (a.w * 0.56 + r * 0.34);
         const z = a.z + Math.sin(angle) * (a.d * 0.56 + r * 0.34);
         const size = 0.13 + rnd() * 0.13;
-        const y = Math.max(size * 0.49, a.h * (1 - r) ** 2 * (0.48 + rnd() * 0.32));
-        block(x, y, z, size * 1.57, size, size * 1.31, stone());
+        settle(x, z, size * 1.57, size, size * 1.31, stone());
     }
     for (let j = 0; j < 46; j++) {
         const angle = j * 2.4, r = rnd();
@@ -91,9 +102,9 @@ export function rubbleMesh(batch, a, site, gate = false) {
         for (let j = 0; j < 12; j++) {
             const x = a.x + (j - 5.5) * 0.136;
             const z = a.z + sign * (a.d * 0.56 - 0.02 * j);
-            block(x, a.h * (0.42 + j * 0.058), z, 0.138, 0.19, 0.164, 0x9c663e);
+            settle(x, z, 0.138, 0.19, 0.164, 0x9c663e);
         }
-        block(a.x + 0.16, a.h + 0.058, a.z - 0.08, 0.31, 0.13, 0.37, stone());
+        settle(a.x + 0.16, a.z - 0.08, 0.31, 0.13, 0.37, stone());
     }
 }
 

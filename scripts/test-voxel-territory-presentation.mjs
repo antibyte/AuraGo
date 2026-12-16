@@ -31,12 +31,14 @@ import { sootField } from '../ui/js/desktop/apps/voxel-territory/soot.js';
 import { Batch, machinery, masonry, windowRows } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { clear, trace } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { cathedralView } from '../ui/js/desktop/apps/voxel-territory/cathedral-view.js';
-import { chipAt } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
+import { newspaperSheets } from '../ui/js/desktop/apps/voxel-territory/inscriptions.js';
+import { chipAt, throughWindow } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
 import { civilian } from '../ui/js/desktop/apps/voxel-territory/civilian.js';
 import { furnishings } from '../ui/js/desktop/apps/voxel-territory/furnishings.js';
 import { muzzleEffects } from '../ui/js/desktop/apps/voxel-territory/muzzle.js';
 import { handTools } from '../ui/js/desktop/apps/voxel-territory/equipment.js';
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
+import { mechanicalCues } from '../ui/js/desktop/apps/voxel-territory/mechanical.js';
 import { createAudio } from '../ui/js/desktop/apps/voxel-territory/audio.js';
 import { radioClips, radioPadding } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
 import { painTakes } from '../ui/js/desktop/apps/voxel-territory/wounded-voices.js';
@@ -302,6 +304,33 @@ function districtFires() {
         tick(38);
         assert.equal(world.debris.length,0);
     }
+}
+
+function newsprint() {
+    const editions = new Set();
+    for (const index of sites.keys()) {
+        const { world: w } = createMatch({ index });
+        const scene = new Scene(), sheets = newspaperSheets(w, scene, {}, () => {});
+        const mesh = scene.children[0], log = [];
+        for (const p of w.facadeGlass.values()) {
+            if (!p.paper) continue;
+            const x = p.axis ? p.mid + 0.25 : p.wall.x;
+            const z = p.axis ? p.wall.z : p.mid + 0.25;
+            const see = y => throughWindow(p.wall, 0, 0, x, y, z, 0, 0, 0);
+            assert.ok(!see(p.y));
+            assert.equal(see(p.y + p.half * 0.66), !p.paper.full);
+            editions.add(p.paper.id);
+            log.push([...p.bounds, p.wall.serial, 1]);
+        }
+        assert.ok(log.length && log.length < w.facadeGlass.size / 2);
+        assert.ok(mesh.geometry.index.count >= log.length * 12);
+        sheets.sync(log, 0);
+        assert.equal(mesh.geometry.index.count, 0, 'paper survived shattered panes');
+        mesh.geometry.dispose();
+        mesh.material.map.dispose();
+        mesh.material.dispose();
+    }
+    assert.equal(editions.size, 4);
 }
 
 function facades() {
@@ -924,6 +953,28 @@ function climbing() {
     kit.dispose();
 }
 
+function checkMechanical() {
+    const cues = mechanicalCues(), heard = [];
+    const ear = { id: 0, life: 1, hp: 100, x: 0, y: 0, z: 0, yaw: 0, reload: 0 };
+    const near = { x: 0, y: 0, z: -2, kind: 'bomb', until: 10 };
+    const far = { ...near, z: 6 };
+    const tick = (time, devices = []) => cues.update({ time, devices, actors: [ear] }, ear, (...args) => heard.push(args));
+    tick(0, [far, near]);
+    tick(0.1, [near]);
+    tick(0.51, [near]);
+    tick(1.02, [{ ...near, kind: 'mine' }]);
+    tick(1.52);
+    assert.deepEqual(heard.map(a => a[0]), ['mechanical/tick', 'mechanical/tock']);
+    assert.ok(heard.every(a => a[1] > 0 && a[1] < 0.1 && a[2] < 0));
+    heard.length = 0;
+    for (const [i, t] of [1.5, 1.4, 0.6, 0.25, 0.01, 0, 1.5, 0, 0].entries()) {
+        ear.reload = t;
+        tick(2 + i * 0.2);
+    }
+    assert.deepEqual(heard.map(a => a[0]),
+        ['mechanical/release', 'mechanical/seat', 'mechanical/slide', 'mechanical/release']);
+}
+
 async function checkWoundedAudio(played) {
     const settings = { volume: 0.7 };
     let audio = createAudio(path => path, settings);
@@ -1326,6 +1377,7 @@ async function sound() {
         }
         audio.dispose();
         assert.ok(played.every((n) => n.stopped));
+        checkMechanical();
         await checkWoundedAudio(played);
     } finally {
         if (previousWindow === undefined) delete globalThis.window;
@@ -1605,6 +1657,11 @@ function impacts() {
     assert.equal(drops.count, 0);
     render(s, 1, [], false);
     const early = pools.count;
+    render(s, 1.07, [{ type: 'blast', time: 1.04, x: a.x - 1, y: 0, z: a.z,
+        strikes: [{ id: a.id, x: a.x, y: 1, z: a.z, fragment: 3 }] }], false);
+    assert.ok(drops.count > 60);
+    render(s, 1.09, [], false, true);
+    assert.equal(drops.count, 0);
     render(s, 4, [], false);
     assert.ok(early > 0 && pools.count > early);
     for (let i = 0; i < pools.count; i++) {
@@ -1905,6 +1962,7 @@ export async function checkPresentation() {
     tunnelDamage();
     graphics();
     facades();
+    newsprint();
     architecture();
     districtFires();
     falls();

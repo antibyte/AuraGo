@@ -26,6 +26,7 @@ for (const [file, entry] of Object.entries(manifest.files)) await embed(vendor +
 for (const [file, entry] of Object.entries(manifest.audio)) await embed(base + file, 'audio/ogg', entry.sha256);
 await embed(base + 'kit.json', 'application/json', manifest.kit);
 await embed(base + 'posters.webp', 'image/webp', manifest.posters);
+await embed(base + 'newspapers.webp', 'image/webp', manifest.newspapers);
 let css = await read('/css/desktop-app-voxel-territory.css');
 for (const [path, type] of [
     ['/fonts/BarlowCondensed-SemiBold.ttf', 'font/ttf'],

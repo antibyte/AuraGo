@@ -165,6 +165,15 @@ export function makeWorld(index) {
             if (a.kind === 'lowerWall' || a.kind === 'sill') a.bearing = i;
     for (const a of cathedral?.stone || []) if (a.kind === 'wall' && !a.y) a.bearing = site.cathedral;
     frames(world);
+    if (site.landmark[2] === 'mill') {
+        // The rim and paddles sweep a drum, including the metal straps.
+        // Keep this hull out of the building's bearing/load calculation.
+        const [x, z] = site.landmark;
+        const wheel = world.wheel = box(x, z - 3, 6.56, 1.48, 6.56, 'wheel', 0.12);
+        wheel.hub = wheel.y + wheel.h / 2;
+        wheel.radius = wheel.w / 2;
+        wheel.parent = world.landmark;
+    }
     rebuild(world);
     return world;
 }
@@ -205,6 +214,11 @@ export function clear(w, x, z, y = 0, r = 0.38, h = 1.77) {
             continue;
         if (a.kind === 'stairs' && y + 0.37 >= ceiling * clamp((x - a.x0) / 6, 0, 1)) continue;
         if (x > a.x0 - r && x < a.x1 + r && z > a.z0 - r && z < a.z1 + r) {
+            if (a.kind === 'wheel') {
+                const dx = Math.max(0, Math.abs(x - a.x) - r);
+                const dy = Math.max(0, a.hub - (y + h), y + 0.06 - a.hub);
+                if (dx * dx + dy * dy >= a.radius * a.radius) continue;
+            }
             if (
                 !a.solids ||
                 a.solids.some(
@@ -271,6 +285,18 @@ export function trace(w, x, y, z, dx, dy, dz, limit, impact = null, sight = fals
             f = (a.y + a.h - y) * ay;
         lo = Math.max(lo, Math.min(e, f));
         hi = Math.min(hi, Math.max(e, f));
+        if (lo <= hi && a.kind === 'wheel') {
+            const u = x - a.x, v = y - a.hub, speed2 = dx * dx + dy * dy;
+            const outside = u * u + v * v - a.radius * a.radius;
+            if (speed2 < 1e-14) {
+                if (outside > 0) return;
+            } else {
+                const at = -(u * dx + v * dy), disc = at * at - speed2 * outside;
+                if (disc < 0) return;
+                lo = Math.max(lo, (at - Math.sqrt(disc)) / speed2);
+                hi = Math.min(hi, (at + Math.sqrt(disc)) / speed2);
+            }
+        }
         if (sight && lo <= hi && a.windows && throughWindow(a, lo, hi, x, y, z, dx, dy, dz)) return;
         if (lo <= hi && a.holes) {
             if (impact) impact.innerAxis = undefined;
@@ -279,7 +305,7 @@ export function trace(w, x, y, z, dx, dy, dz, limit, impact = null, sight = fals
         if (lo <= hi) {
             reach = lo;
             if (impact) {
-                impact.box = a.parent || a;
+                impact.box = a.kind === 'wheel' ? a : a.parent || a;
                 impact.part = a.serial;
                 impact.distance = lo;
                 impact.axis =

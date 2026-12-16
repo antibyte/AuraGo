@@ -252,8 +252,8 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
                     for (let k = -len / 2 + 2; k < len / 2; k += 2)
                         wall(k, (h + 3.3) / 2, 0.22, 0.11, h - 3.3, 0.16, trim);
                 frontage(face, w.index, i, axis, side, len, h, scarred, !!field);
-                for (const { u, y, half, hit, poster } of bays) {
-                    const warm = rnd() < (site.mood === 'night' ? 0.63 : 0.26);
+                for (const { u, y, half, hit, poster, id } of bays) {
+                    const warm = rnd() < (site.mood === 'night' ? 0.63 : 0.26) && !w.facadeGlass?.get(id)?.paper?.full;
                     if (poster) continue;
                     if (hit) {
                         burnedWindow(face, damage, 3917 + i * 47 + w.index, !!field);
@@ -791,7 +791,9 @@ export function machinery(w, root, mat, lightMat) {
         fan.finish(rotor, mat);
     }
     if (type === 'mill') {
-        engine.position.set(x, 3.4, z - 3);
+        const wheel = w.wheel;
+        engine.name = 'Mill wheel';
+        engine.position.set(wheel.x, wheel.hub, wheel.z);
         for (let j = 0; j < 40; j++) {
             const u = Math.cos(j * 0.15708),
                 v = Math.sin(j * 0.15708);

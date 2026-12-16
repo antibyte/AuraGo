@@ -82,8 +82,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Keep first-person parallax local to the view and preserve the worker trajectory.
   `collapse-view.js` animates the removed pieces and builds cuttable rubble.
   `excavation.js` rebuilds affected mesh pieces. `trim-support.js` checks
-  attachments to surviving solids after partial cuts. `inscriptions.js` places paper
-  posters, paintings and enamel signs. `paintings.js` generates the six landscape studies.
+  attachments to surviving solids after partial cuts. Place loose stones on
+  a real course or the ground. Recheck ground connectivity on each cut pile.
+  `inscriptions.js` places posters, newspapers, paintings and enamel signs. `paintings.js` generates the six landscape studies.
   `rooms.js` places furniture, solid volumes and wall art. Use the actual window
   bays for wall fittings. `interior.js` adds household details. `civilian.js`
   places two static civilian casualties per site in the room batches, outside
@@ -182,6 +183,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Draw a survivor's 700–1500 ms rest at ground contact followed by a
   1.65–2.05 s rise. Synchronize control, clearance, pose and camera to that
   clock. Slide grounded casualties less and preserve kill, revival and respawn state.
+  For an already lethal throw within 2.2 m with power ≥115 and travel ≥1.25 m,
+  select immediate death and one separated part on a deterministic 30% roll.
+  `fragment.js` animates a shared-kit copy outside the pose solver. Restore
+  the joint on respawn or reduced motion and skip the additional spray.
   `ragdoll.js` consumes launch or slide once and continues the initial pose
   with 17 weighted points plus loose equipment. The solver constrains knee
   and elbow bends relative to the moving torso. Queue impulses by match time,
@@ -210,6 +215,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `audio.js` owns gesture-gated playback, mixing and cleanup. `footsteps.js`
   aligns recorded boot contacts, matches their energy and varies the sound
   independently of left and right. Keep the original buffers for other effects.
+  `mechanical.js` follows armed and reload clocks in snapshots. Alternate
+  local ticks below 5.5 m. Mix three reload cues with cached metal and
+  switch recordings and discard pending phases on interruption.
   `wounded-voices.js` consumes each `painAt` cue at most once and plays a
   single positional voice from fourteen locally shuffled takes. Only play recent
   cues from settled, revivable actors. Recheck eligibility after decoding,
@@ -278,6 +286,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Deliver alternating foot cues from the rendered gait to the mixer once
   per frame. Keep the worker independent of presentation and frame rate.
   Reduced motion suppresses idle drift, hand sway and camera bob.
+- Keep the mill's rotating envelope in `world.js` aligned with `machinery`.
+  Block movement, routes and rays until the landmark falls. `spacing.js`
+  projects strides against occupied bodies and queues climbers. Respect
+  floor height and stationary guards. Hide a model enclosing the camera.
 - Every map has three ordered tasks, a secondary flag and two raised walkways.
   Keep two open houses with three upper floors each, two towers and three walkable hills
   on every map. Preserve ladder access and window openings in collision and rendering.
@@ -378,7 +390,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   glass, printed surfaces and bot routes. A normal hit removes a 0.125 m cell.
   `glazing.js` cuts the ordinary pane apertures out of the facade. Use a light
   tint, grazing reflections and no depth writes in WebGL and WebGPU. Sight
-  passes through clear glass between the bars. Physical contact stops at
+  passes through clear glass between the bars. Share pasted lower lights
+  and transoms between `indexWindows`, visibility and cuttable print faces.
+  Physical contact stops at
   intact panes. A second glass hit or a blast catching even an edge opens the
   full pane across wall seams. Clear every light cell stamped by the pane.
   Keep walking clearance tied to the masonry cuts. Preserve the stepped masonry
@@ -469,8 +483,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 ## Verification
 
 - Run `npm run test:voxel-territory` and `node scripts/test-voxel-territory.mjs 100`.
-  The contact suite samples both track belts, detours around angled vehicles
-  and actual glove positions on ascent, descent and dismount.
+  The contact suite samples both track belts, detours around angled vehicles,
+  converging actors, mill clearance before and after collapse, and actual
+  glove positions on ascent, descent and dismount.
   The crawl suite checks route clearance, interruptions, revival, glove and
   knee contacts, and pose continuity from either side of a fall.
   Physics checks compare WebAssembly and JavaScript for both navigation

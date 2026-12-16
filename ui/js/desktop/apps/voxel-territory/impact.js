@@ -4,19 +4,19 @@ import { fallMotion, heading } from './fall.js';
 
 // All randomness is cosmetic. Derive trajectories once from world coordinates,
 // then sample on the match clock so pauses and graphics switches preserve motion.
-function spray(world, target, time, x, y, z, fromX, fromZ) {
+function spray(world, target, time, x, y, z, fromX, fromZ, fragment = 0) {
     const rnd = random(Math.floor(x * 307 + z * 557 + time * 120));
     const direction = Math.atan2(fromZ - z, fromX - x);
     const floor = floorAt(world, x, z, y);
     const drops = [];
-    for (let i = 0; i < 15; i++) {
-        const angle = direction + (rnd() - 0.5) * 3.3;
-        const speed = 0.45 + rnd() * 2.2;
+    for (let i = 0; i < (fragment ? 76 : 15); i++) {
+        const angle = direction + (rnd() - 0.5) * (fragment ? 6.28 : 3.3);
+        const speed = 0.45 + rnd() * (fragment ? 4.8 : 2.2);
         drops.push({
             vx: Math.cos(angle) * speed,
             vz: Math.sin(angle) * speed,
-            vy: rnd() * 2.6 - 0.42,
-            size: 0.022 + rnd() * 0.029,
+            vy: rnd() * (fragment ? 5.2 : 2.6) - 0.42,
+            size: 0.022 + rnd() * (fragment ? 0.05 : 0.029),
             color: [0x8a090f, 0xcb171b, 0x990711, 0xed3630][i % 4],
         });
     }
@@ -154,7 +154,7 @@ function stain(world, a, motion, ground) {
 }
 
 export function impactEffects(world, pool, voxel, history) {
-    const drops = pool(16 * 15),
+    const drops = pool(16 * 76),
         stains = pool(16 * 225),
         rubble = pool(4 * 236);
     drops.name = 'Blood droplets';
@@ -226,7 +226,7 @@ export function impactEffects(world, pool, voxel, history) {
                     sprays.push(spray(world, e.victim, e.time, e.tx, e.ty, e.tz, e.x, e.z));
                 if (e.type === 'crush') sprays.push(spray(world, e.id, e.time, e.tx, e.ty, e.tz, e.x, e.z));
                 if (e.type !== 'blast') continue;
-                for (const b of e.strikes || []) sprays.push(spray(world, b.id, e.time, b.x, b.y, b.z, e.x, e.z));
+                for (const b of e.strikes || []) sprays.push(spray(world, b.id, e.time, b.x, b.y, b.z, e.x, e.z, b.fragment));
                 if (e.masonry) {
                     const stones = scatter(world, e);
                     if (stones.length) showers.push({ time: e.time, stones });

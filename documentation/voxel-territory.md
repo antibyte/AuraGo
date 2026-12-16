@@ -79,6 +79,8 @@ The map, radio, scores and class screens pause the local match. Use the same key
 
 ### Character movement
 
+Bots give each other room at a shared destination and wait their turn on ladders. The rotating mill wheel blocks movement until the mill collapses. If the spectator camera enters a character, the view temporarily hides that model.
+
 Watch a teammate in free flight to see each boot stay in place during the supporting part of a step. A turn starts with the gaze and shoulders, followed by a shift of weight and small pivot steps. Running, changing direction, ducking, crawling, jumping and landing use the figure's actual motion and the ground under each foot. The same stride drives the first-person hands and the alternating footstep sounds.
 
 These poses leave movement speeds, hit detection and mouse aiming unchanged. A brief muzzle flash lights the hands and nearby surfaces, followed by a wisp of smoke. The flash follows the animated model in first person and while watching bots. **Reduced motion** disables the flash, its light and smoke, idle glances, breathing sway, hand drift and camera bob.
@@ -177,7 +179,7 @@ Hits chip the tunnel walls, floors, steps and vaulted ceilings. Blasts tear away
 
 Above ground, blasts can punch holes in floors, roofs and raised walkways. A section cut off from its supports falls away. A wide gap in a load-bearing wall can bring down the rooms above it. Windows along the broken edge shatter. If too little support remains or the load shifts too far to one side, the whole structure can collapse. Watchtowers and landmarks can fall too. Losing a gatepost or severing the crossbeam brings the gate down, even when raised. The mission objectives stay active.
 
-Buildings and landmarks account for the weight and position of remaining material. One-sided damage can leave enough wall area but concentrate too much pressure on one side. The game also checks how much weight the remaining walls support between storeys. Upper floors can break away above an intact ground floor. Heavy debris can punch through the next floor on impact. Only fragments that reach the street contribute to new ground cover after a partial floor collapse. When a wall, floor, piece of furniture or street object takes damage, the game checks its remaining material in 12.5 cm cells. Adjacent cells share loads through their faces. Thin connections can break under the weight of an overhang and cause further failures. Intact parts sleep and larger falling sections travel in groups to keep the simulation responsive. Up to 32 large fragments can roll and bounce against the surroundings after impact. Smaller debris follows simpler paths. Settled rubble provides the same cover at every graphics setting.
+Buildings and landmarks account for the weight and position of remaining material. One-sided damage can leave enough wall area but concentrate too much pressure on one side. The game also checks how much weight the remaining walls support between storeys. Upper floors can break away above an intact ground floor. Heavy debris can punch through the next floor on impact. Only fragments that reach the street contribute to new ground cover after a partial floor collapse. When a wall, floor, piece of furniture or street object takes damage, the game checks its remaining material in 12.5 cm cells. Adjacent cells share loads through their faces. Thin connections can break under the weight of an overhang and cause further failures. Intact parts sleep and larger falling sections travel in groups to keep the simulation responsive. Up to 32 large fragments can roll and bounce against the surroundings after impact. Smaller debris follows simpler paths. Settled rubble provides the same cover at every graphics setting. Loose stones rest on the underlying layers and fall away when further damage cuts their connection to the ground.
 
 Within 10 metres an unobstructed explosion can push you or the bots off balance. At a distance of one metre, a launcher, mortar or bomb blast throws a standing character about two metres over level ground. A nearby grenade knocks you over with a much shorter shove. After a knockdown you lie still for 0.7 to 1.5 seconds from landing. Getting back up takes another 1.65 to 2.05 seconds. Under low cover you can finish in a crouch. Walls interrupt the flight and falling from a ledge can cause extra damage. Bodies on the ground slide a shorter distance. The revival and respawn timers keep running.
 
@@ -192,6 +194,8 @@ The cathedral has two rows of pews, a side altar and a pipe organ. The rose wind
 All seven districts have furnished ground floors and upstairs rooms. Look for sewing machines, typewriters, medicine bottles, pendulum clocks, folded linens and luggage. A few homes contain the bodies of civilians. They are part of the scenery. The furniture leaves the doorways and ladder landings open. Larger pieces can block movement and sight, and take damage.
 
 Each district has two timber sheds and two wooden outhouses. You can step inside, look out of the side openings and damage the walls and roofs. Look for workbenches with tools and paint tins in the sheds and a small heart by each outhouse door.
+
+Four fictional German and French newspapers cover some ground-floor panes. Both sides see the paper. It blocks sight until the glass breaks. Look for an uncovered transom above it.
 
 Six original framed landscapes hang alongside weathered posters. Painted enamel signs identify local buildings. All three follow holes in their supporting walls and pick up the same uneven soot deposits as the surrounding masonry.
 
@@ -211,7 +215,7 @@ The health and stamina bars are separate. Sprinting and jumping spend stamina. C
 
 Each medic adds ten team health points, up to 125 before skill bonuses. Damage depends on the selected item, range and hit zone. Leg hits do less damage. Head hits apply double damage with a minimum of 50 points. The first hit on a helmet reduces that value by 20% before temporary protection. A medic regenerates three points per second below regular health and two per second up to 112% of it. Other classes need a pack.
 
-At zero health, you and the bots have 30 seconds for a medic to revive you. Use **V** to call for help. A red cross marks a teammate who can be revived. Further damage can finish a casualty sooner. To give up, press the jump key (**Space** by default).
+At zero health, you and the bots normally have 30 seconds for a medic to revive you. A lethal throw very close to a powerful explosion can cause immediate death. A separated voxel limb or head and the additional blood spray appear only with reduced motion off. Use **V** to call for help. A red cross marks a teammate who can be revived. Further damage can finish a casualty sooner. To give up, press the jump key (**Space** by default).
 
 Death or giving up starts a personal ten-second countdown. Watch a living teammate during the wait. Left and right clicks switch to the next or previous teammate. The view switches automatically when that teammate falls. Last team standing keeps the single-life rule, so there is no surrender or respawn.
 
@@ -247,6 +251,8 @@ maps or classes keeps the same playback position. At the end of a match, everyon
 hears the winning team's 15-second orchestral theme. **Break of Dawn** plays for
 the Allies and **Iron and Snow** for the Axis. A draw ends in silence. Spectators
 hear the same music without a personal radio result.
+
+An armed charge ticks quietly within 5.5 metres. The three sounds of a reload follow the actual action and stop on interruption. Both effects follow the listener in spectator mode.
 
 Each map has a stereo soundscape. Listen for harbour water, the distant railway
 or the wind in the pass. Fire, aircraft and vehicle engines follow the camera.

@@ -639,9 +639,30 @@ export function steer(g, a, dt) {
     }
     // Neighbours yield within doorways; no actor can permanently block a path.
     for (const b of g.actors) {
-        if (a.prone || b === a || !b.hp || Math.abs(b.y - a.y) > 1.65 || Math.abs(b.x - a.x) > 1 || Math.abs(b.z - a.z) > 1)
+        if (a.prone || b === a || !b.hp || Math.abs(b.x - a.x) > 1.25 || Math.abs(b.z - a.z) > 1.25 ||
+            a.y + a.height <= b.y + 0.08 || b.y + b.height <= a.y + 0.08)
             continue;
         const d = dist(a, b);
+        // Leave passing room before contact. On a head-on approach each
+        // walker keeps to its own right. Don't circle a shared destination.
+        if (d > 0.01 && d < 1.24 && dist(a, goal) > 1.16) {
+            const x = (b.x - a.x) / d, z = (b.z - a.z) / d;
+            const ahead = (goal.x - a.x) * x + (goal.z - a.z) * z;
+            const closing = dx * x + dz * z;
+            const passing = a.yieldTo === b.id && g.time < a.yieldUntil;
+            if (ahead > d && (passing || (closing > 0.7 && Math.abs(dx * z - dz * x) < closing * 0.7))) {
+                if (!passing) {
+                    const tangent = (goal.z - a.z) * x - (goal.x - a.x) * z;
+                    a.yieldSide = tangent < -0.16 ? -1 : 1;
+                    a.yieldTo = b.id;
+                    a.yieldUntil = g.time + 0.65;
+                }
+                const change = (a.yieldSide * 3.25 + dx * z - dz * x) * Math.min(1, (1.24 - d) * 2.7);
+                dx -= z * change;
+                dz += x * change;
+                a.way = null;
+            }
+        }
         if (d < 0.82 && d > 0.001) {
             dx += ((a.x - b.x) * (0.82 - d) * 4) / d;
             dz += ((a.z - b.z) * (0.82 - d) * 4) / d;

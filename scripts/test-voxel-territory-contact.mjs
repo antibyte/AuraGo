@@ -7,7 +7,8 @@ import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 import { machinery } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { placeConvoy, insideConvoy, separateConvoy } from '../ui/js/desktop/apps/voxel-territory/convoy.js';
-import { clear, sweep } from '../ui/js/desktop/apps/voxel-territory/world.js';
+import { retireFrame } from '../ui/js/desktop/apps/voxel-territory/stability.js';
+import { cell, clear, sweep, trace } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
 import { bed } from '../ui/js/desktop/apps/voxel-territory/passages.js';
 
@@ -75,6 +76,66 @@ function walkAround() {
         assert.equal(links, w.links);
         placeConvoy(w, null);
         assert.ok(!insideConvoy(w.convoy, x, z, 0));
+    }
+}
+
+function millContact() {
+    for (const index of [3, 6]) {
+        const g = createMatch({ index, botsOnly: true }), w = g.world;
+        const { x, z, hub } = w.wheel;
+        assert.ok(!w.walk[cell(x + 2, z)] && !clear(w, x + 2, z - 0.49));
+        const hit = {};
+        assert.ok(Math.abs(trace(w, x, hub, z - 2, 0, 0, 1, 2, hit) - 1.26) < 0.001);
+        assert.equal(hit.box, w.wheel);
+        for (const sign of [-1, 1]) for (const steps of [1, 80]) {
+            const p = { x: x + sign * 4.2, z: z - 0.49, y: 0, height: 1.75, vy: 0 };
+            assert.ok(clear(w, p.x, p.z));
+            for (let i = 0; i < steps; i++) sweep(w, p, -sign * 8.4 / steps, 0);
+            assert.ok((p.x - x) * sign > 2.8 && (p.x - x) * sign < 4, 'walked through the wheel');
+        }
+        // Two bots heading to one position on the far side must both
+        // navigate around the paddles, without stacking at the destination.
+        const pair = g.actors.slice(0, 2);
+        for (const b of g.actors.slice(2)) b.hp = b.down = 0;
+        for (const sign of [-1, 1]) {
+            const goal = { x: x + sign * 5, z: z - 0.55, y: 0 };
+            for (const a of pair) Object.assign(a, { x: x - sign * 5, z: goal.z - a.id, y: 0, vy: 0,
+                goal, job: 'work', way: null, target: null, plan: null, strideX: 0, strideZ: 0 });
+            for (let tick = 0; tick < 270; tick++) {
+                g.time += 1 / 30;
+                for (const a of pair) {
+                    steer(g, a, 1 / 30);
+                    assert.ok(clear(w, a.x, a.z, a.y, 0.34, a.height), 'bot entered mill geometry');
+                }
+                assert.ok(Math.hypot(pair[0].x - pair[1].x, pair[0].z - pair[1].z) > 0.67);
+            }
+            for (const a of pair) assert.ok(Math.hypot(goal.x - a.x, goal.z - a.z) < 1, 'mill detour stalled');
+        }
+        const scene = new Scene();
+        const draw = machinery(w, scene, new MeshLambertMaterial(), new MeshBasicMaterial());
+        retireFrame(w, w.landmark);
+        draw(snapshot(g), 1, false);
+        assert.ok(!scene.getObjectByName('Mill wheel').visible);
+        assert.ok(clear(w, x + 2, z - 0.49));
+        assert.equal(trace(w, x, hub, z - 2, 0, 0, 1, 2), 2);
+    }
+}
+
+function crowdContact() {
+    for (const teamSize of [8, 16]) {
+        const g = createMatch({ index: 0, botsOnly: true, teamSize });
+        const group = g.actors.slice(0, 4);
+        for (const b of g.actors.slice(4)) b.hp = b.down = 0;
+        for (const a of group) Object.assign(a, { x: -40, z: -34, y: 0, vy: 0, height: 1.75 });
+        for (let tick = 0; tick < 180; tick++) {
+            for (const a of group) {
+                const dx = -40 - a.x, dz = -34 - a.z;
+                const f = tick < 30 ? 0 : 3 / Math.max(0.1, Math.hypot(dx, dz));
+                move(g, a, dx * f, dz * f, 1 / 30);
+            }
+            if (tick >= 29) for (const a of group) for (const b of group)
+                if (b.id > a.id) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 0.67, 'stacked actors');
+        }
     }
 }
 
@@ -166,9 +227,11 @@ function climbingContact() {
 }
 
 export function checkContact() {
+    millContact();
+    crowdContact();
     trackTravel();
     walkAround();
     stationaryContact();
     climbingContact();
-    console.log('Track direction, vehicle detours and rendered climbing contacts passed');
+    console.log('Track direction, vehicle and mill detours, shared goals and rendered climbing contacts passed');
 }
