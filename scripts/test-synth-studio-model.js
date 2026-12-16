@@ -31,6 +31,14 @@ function loadClassicModule(file, target = runtime) {
 }
 
 const Model = loadClassicModule('ui/js/desktop/apps/synth-studio-model.js');
+// The demo songs live in their own file (plan 4 Task 0). The model looks them up on the same global at call time.
+{
+    const songs = loadClassicModule('ui/js/desktop/apps/synth-studio-demo-songs.js');
+    assert.equal(typeof songs.createDemoSongs, 'function', 'the demo songs module exports createDemoSongs');
+    assert.throws(() => Model.demo(), error => error && error.code === 'E_DEMO_SONGS', 'demo() reports a missing demo songs module');
+    assert.throws(() => Model.template('chill'), error => error && error.code === 'E_DEMO_SONGS', 'template() reports a missing demo songs module');
+    runtime.SynthStudioDemoSongs = songs;
+}
 
 runtime.self = runtime;
 vm.runInNewContext(fs.readFileSync('ui/js/vendor/synth-studio/tone-midi-2.0.28.bundle.js', 'utf8'), runtime);

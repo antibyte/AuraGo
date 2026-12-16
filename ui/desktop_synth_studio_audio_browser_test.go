@@ -42,6 +42,7 @@ func TestDesktopSynthStudioAudioBrowser(t *testing.T) {
 <script src="/js/vendor/synth-studio/gm-data.js"></script>
 <script src="/js/desktop/apps/synth-studio-presets.js"></script>
 <script src="/js/desktop/apps/synth-studio-model.js"></script>
+<script src="/js/desktop/apps/synth-studio-demo-songs.js"></script>
 <script src="/js/desktop/apps/synth-studio-fx.js"></script>
 <script src="/js/desktop/apps/synth-studio-voices.js"></script>
 <script src="/js/desktop/apps/synth-studio-audio.js"></script>
