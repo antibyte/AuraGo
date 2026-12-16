@@ -124,7 +124,7 @@
                         <div class="vd-hp-chat-announce visually-hidden" id="hp-announce-${windowId}" role="status" aria-live="polite" aria-atomic="true"></div>
                         ${readonly ? `<div class="vd-hp-readonly-hint" id="hp-readonly-hint-${windowId}" role="note">${esc(t('homepage_studio.readonly_hint'))}</div>` : ''}
                         <form class="vd-hp-chat-form" id="hp-form-${windowId}">
-                            <textarea class="vd-hp-chat-input" id="hp-input-${windowId}" rows="1" placeholder="${esc(t(readonly ? 'homepage_studio.readonly_placeholder' : 'homepage_studio.chat_placeholder'))}" autocomplete="off" enterkeyhint="send" aria-label="${esc(t('homepage_studio.chat_placeholder'))}"${readonly ? ' disabled' : ''}></textarea>
+                            <textarea class="vd-hp-chat-input" id="hp-input-${windowId}" rows="1" placeholder="${esc(t(readonly ? 'homepage_studio.readonly_placeholder' : 'homepage_studio.chat_placeholder'))}" autocomplete="off" enterkeyhint="send" aria-label="${esc(t('homepage_studio.chat_placeholder'))}"${readonly ? ' disabled' : ''}></textarea>${window.AuraDictation ? window.AuraDictation.buttonMarkup({ target: '.vd-hp-chat-input', scope: '.vd-hp-chat-form', className: 'vd-hp-dictate', disabled: readonly }) : ''}
                             <button type="submit" class="vd-hp-send-btn" id="hp-send-${windowId}"${readonly ? ' disabled' : ''}>${iconMarkup('chat', 'S', 'vd-hp-send-icon', 15)}<span id="hp-send-label-${windowId}">${esc(t('desktop.send'))}</span></button>
                         </form>
                         <div class="vd-hp-agent-row" id="hp-agent-row-${windowId}">
@@ -1026,10 +1026,10 @@
 
         function setBusy(busy) {
             chatInput.disabled = !!busy || readonly;
+            chatForm.querySelector('[data-vd-dictate]')?.toggleAttribute('disabled', !!busy || readonly);
             sendBtn.classList.toggle('is-stop', !!busy);
             chatLog.setAttribute('aria-busy', busy ? 'true' : 'false');
-            const sendText = t('desktop.send');
-            const stopText = t('desktop.chat_stop');
+            const sendText = t('desktop.send'), stopText = t('desktop.chat_stop');
             sendLabel.textContent = busy ? stopText : sendText;
             sendBtn.title = busy ? stopText : sendText;
             if (agentPill) {

@@ -443,7 +443,10 @@ model();`;
                         <div class="oscad-transcript" data-oscad-transcript></div>
                         <div class="oscad-composer">
                             <textarea class="oscad-chat" data-oscad-prompt rows="3" placeholder="${esc(t(ctx, 'desktop.openscad.prompt_placeholder', 'Describe the model you want...'))}"></textarea>
+                            <div class="oscad-composer-actions">
+                            ${window.AuraDictation ? window.AuraDictation.buttonMarkup({ target: '[data-oscad-prompt]', scope: '.oscad-composer', disabled: isOpenSCADReadOnly(ctx) }) : ''}
                             <button type="button" class="oscad-btn oscad-primary oscad-send-btn" data-oscad-agent-send title="${esc(t(ctx, 'desktop.openscad.ask_agent', 'Ask agent'))}">${icon(ctx, 'agent-chat', 'A', 'oscad-btn-icon', 15)}<span>${esc(t(ctx, 'desktop.openscad.ask_agent', 'Ask agent'))}</span></button>
+                            </div>
                         </div>
                     </aside>
                 </div>
@@ -480,6 +483,8 @@ model();`;
         if (promptEl) {
             if (document.activeElement !== promptEl) promptEl.value = state.prompt;
             promptEl.readOnly = ro;
+            const dictateBtn = host.querySelector('.oscad-composer [data-vd-dictate]');
+            if (dictateBtn) dictateBtn.disabled = ro;
         }
         mountDefinesPanel(state);
         host.querySelectorAll('[data-oscad-mode]').forEach(btn => {

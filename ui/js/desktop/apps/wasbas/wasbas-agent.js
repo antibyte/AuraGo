@@ -14,7 +14,8 @@
             '<h2>' + esc(text('create')) + '</h2>' +
             '<div class="wb-agent-step" data-agent="setup">' +
             '<label class="wb-export-name">' + esc(text('description')) +
-            '<textarea rows="5" data-agent="prompt" maxlength="4000" required placeholder="' + esc(text('example')) + '"></textarea></label></div>' +
+            '<textarea rows="5" data-agent="prompt" maxlength="4000" required placeholder="' + esc(text('example')) + '"></textarea></label>' +
+            (window.AuraDictation ? '<div style="justify-self:end">' + window.AuraDictation.buttonMarkup({ target: '[data-agent="prompt"]', scope: 'form' }) + '</div>' : '') + '</div>' +
             '<div class="wb-agent-step" data-agent="result" hidden>' +
             '<label class="wb-export-name">src/main.bas<textarea data-agent="source" rows="14" readonly spellcheck="false" dir="ltr"></textarea></label>' +
             '<label class="wb-agent-consent" data-agent="risk" hidden><input type="checkbox" data-agent="review"><span>' +
@@ -40,6 +41,8 @@
             part('setup').hidden = !!draft;
             part('result').hidden = part('back').hidden = !draft;
             prompt.disabled = !!draft || pending;
+            const mic = dialog.querySelector('.vd-dictate');
+            if (mic) mic.disabled = prompt.disabled;
             submit.textContent = text(draft ? 'open' : 'generate');
             submit.disabled = pending || !ready || (draft
                 ? draft.review.length > 0 && !review.checked

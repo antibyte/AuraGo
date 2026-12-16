@@ -341,7 +341,7 @@
             ]
         },
         'agent-chat': {
-            styles: appStyles('/css/desktop-app-chat.css', '/css/chat-modules.css', '/css/stt-overlay.css', '/css/hljs-github-dark.min.css', '/css/theme-optics.css'),
+            styles: appStyles('/css/desktop-app-chat.css', '/css/chat-modules.css', '/css/hljs-github-dark.min.css', '/css/theme-optics.css'),
             scripts: [
                 '/js/vendor/markdown-it.min.js',
                 '/js/vendor/highlight.min.js',
@@ -349,8 +349,6 @@
                 '/js/shared/chat-core.js',
                 '/js/shared/chat-stream-parser.js',
                 '/js/chat/ui-icons.js',
-                '/js/chat/modules/voice-recorder.js',
-                '/js/chat/modules/speech-to-text.js',
                 '/js/chat/modules/mermaid-loader.js',
                 '/js/desktop/chat-renderer.js',
                 '/js/shared/theme-optics-core.js',

@@ -258,9 +258,10 @@
         const promptBox = el('textarea', { class: 'stm-textarea', id: promptId, rows: '4', maxlength: MAX_TEXT, dataset: { stm: 'agent-prompt' } });
         const startLabel = el('span');
         const startButton = el('button', { type: 'submit', class: 'stm-btn stm-btn-primary', dataset: { stm: 'agent-start', mode: 'start' } }, icon('sparkle'), startLabel);
+        const micButton = window.AuraDictation ? window.AuraDictation.createButton({ target: '[data-stm="agent-prompt"]', scope: '.stm-agent-form' }) : null;
         const row = el('div', { class: 'stm-agent-row' }, fields.lengthField, fields.languageField);
         const form = el('form', { class: 'stm-agent-form', onSubmit: event => { event.preventDefault(); start(); } },
-            el('div', { class: 'stm-field' }, promptLabel, promptBox), row, fields.silentField, fields.modelField, el('div', { class: 'stm-actions' }, startButton));
+            el('div', { class: 'stm-field' }, promptLabel, promptBox), row, fields.silentField, fields.modelField, el('div', { class: 'stm-actions' }, micButton, startButton));
         const errorLine = el('p', { class: 'stm-form-error', role: 'alert', hidden: true, dataset: { stm: 'agent-error' } });
         const routeLine = el('p', { class: 'stm-hint', hidden: true, dataset: { stm: 'agent-route' } });
         const stateLine = el('p', { class: 'stm-hint', role: 'status', hidden: true, dataset: { stm: 'agent-state', state: 'idle' } });
@@ -603,6 +604,7 @@
             form.setAttribute('aria-busy', starting ? 'true' : 'false');
             startButton.dataset.mode = revise ? 'revise' : 'start';
             startButton.disabled = inst.readonly || starting || isActive(job) || !usable;
+            if (micButton) micButton.disabled = promptBox.disabled;
             errorLine.textContent = errorText;
             errorLine.hidden = !errorText;
             paintRoute();
@@ -660,7 +662,7 @@
             fields.lengthField, fields.languageField,
             el('div', { class: 'stm-field' }, el('label', { class: 'stm-label', for: aspectId, text: t('storymaker.projects.new_format') }), aspect),
             fields.silentField,
-            el('div', { class: 'stm-actions' }, startButton),
+            el('div', { class: 'stm-actions' }, window.AuraDictation ? window.AuraDictation.createButton({ target: '[data-stm="agent-new-topic"]', scope: '.stm-agent-start', disabled: inst.readonly }) : null, startButton),
             note, errorLine);
 
         function setError(text) {

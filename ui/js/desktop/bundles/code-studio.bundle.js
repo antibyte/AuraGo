@@ -6039,7 +6039,8 @@
         <div class="cs-agent-log">${messages}${typingIndicator}</div>
         ${suggestion}
         <form class="cs-agent-form" data-agent-form>
-            <input name="message" autocomplete="off" spellcheck="false" inputmode="text" enterkeyhint="send" placeholder="${esc(tr('desktop.chat_placeholder', 'Ask the agent...'))}">
+            <input name="message" autocomplete="off" spellcheck="false" inputmode="text" enterkeyhint="send" placeholder="${esc(tr('desktop.chat_placeholder', 'Ask the agent...'))}" value="${esc(state.agentDraft || '')}">
+            ${window.AuraDictation ? window.AuraDictation.buttonMarkup({ target: 'input[name="message"]', scope: '[data-agent-form]' }) : ''}
             ${state.agentBusy
                 ? `<button type="button" class="cs-agent-stop" data-agent-stop>${esc(tr('codeStudio.stop', 'Stop'))}</button>`
                 : `<button type="submit" class="cs-button primary">${buttonIcon('chat', 'S')}<span>${esc(tr('desktop.send', 'Send'))}</span></button>`
@@ -6050,12 +6051,17 @@
         panel.querySelectorAll('[data-code-action]').forEach(btn => {
             btn.addEventListener('click', bind(() => runCodeAction(btn.dataset.codeAction)));
         });
+        // The panel is rebuilt on every message; keep typed and dictated text across re-renders.
+        panel.querySelector('input[name="message"]').addEventListener('input', bind(event => {
+            state.agentDraft = event.target.value;
+        }));
         panel.querySelector('[data-agent-form]').addEventListener('submit', bind(event => {
             event.preventDefault();
             const input = event.currentTarget.elements.message;
             const message = input.value.trim();
             if (!message) return;
             input.value = '';
+            state.agentDraft = '';
             sendAgentMessage(message);
         }));
         const stopBtn = panel.querySelector('[data-agent-stop]');

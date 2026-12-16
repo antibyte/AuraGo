@@ -1117,6 +1117,7 @@
     white-space: pre-wrap;
 }
 .vd-mailer-assist-actions > span { flex: 1; color: var(--mail-muted); }
+.vd-mailer-assist-actions > [data-assist-instruction-mic] { flex: none; }
 .vd-mailer-assist-preview { display: block; padding-top: 11px; border-top: 1px solid var(--mail-border); }
 .vd-mailer-assist-preview > div { max-height: 180px; margin: 8px 0; overflow: auto; white-space: pre-wrap; }
 .vd-mailer-assist-preview > button { margin-right: 8px; }

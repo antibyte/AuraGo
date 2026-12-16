@@ -101,7 +101,6 @@ func TestDesktopChatSpriteIconClassesAreRenderable(t *testing.T) {
 		".vd-chat-sidebar-icon",
 		".vd-chat-toolbar-icon",
 		".vd-chat-scroll-icon",
-		".vd-chat-voice-icon",
 		".vd-chat-send-icon",
 		".vd-chat-context-icon",
 		".vd-qc-btn-icon",

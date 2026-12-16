@@ -5808,7 +5808,6 @@
 .vd-chat-sidebar-icon,
 .vd-chat-toolbar-icon,
 .vd-chat-scroll-icon,
-.vd-chat-voice-icon,
 .vd-chat-send-icon,
 .vd-chat-context-icon,
 .vd-qc-btn-icon {
@@ -6435,6 +6434,135 @@
 
 .vd-quickchat-send-icon {
     display: block;
+}
+
+.vd-quickchat-form .vd-dictate {
+    --vd-dictate-size: 28px;
+    border-radius: 6px;
+}
+
+/* Shared dictation button (js/desktop/core/dictation-runtime.js) */
+.vd-dictate.vd-dictate {
+    box-sizing: border-box;
+    min-width: var(--vd-dictate-size, 34px);
+    max-width: var(--vd-dictate-size, 34px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: var(--vd-dictate-size, 34px);
+    height: var(--vd-dictate-size, 34px);
+    padding: 0;
+    border: 1px solid var(--vd-mat-btn-border, var(--ds-color-border-subtle));
+    border-radius: var(--vd-mat-btn-radius, var(--ds-radius-md, 8px));
+    background: var(--vd-mat-btn, rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.1));
+    box-shadow: var(--vd-mat-btn-shadow, none);
+    color: var(--vd-mat-btn-text, var(--ds-color-fg-primary));
+    cursor: pointer;
+    transition: background 150ms, border-color 150ms, box-shadow 150ms;
+}
+
+.vd-dictate:hover:not(:disabled) {
+    background: var(--vd-mat-btn-hover, rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.22));
+}
+
+.vd-dictate:focus-visible {
+    outline: 2px solid var(--vd-accent, currentColor);
+    outline-offset: 2px;
+}
+
+.vd-dictate-icon {
+    display: block;
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    color: inherit;
+    opacity: 1;
+}
+
+.vd-dictate:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.vd-dictate.is-unavailable {
+    opacity: 0.55;
+}
+
+.vd-dictate.vd-dictate[aria-pressed="true"],
+.vd-dictate.vd-dictate[aria-pressed="true"]:hover:not(:disabled) {
+    border-color: #e5484d;
+    background: var(--vd-mat-selected, rgba(229, 72, 77, 0.18));
+    color: var(--vd-mat-selected-text, var(--ds-color-fg-primary));
+    box-shadow: 0 0 0 2px #e5484d;
+    animation: vd-dictate-pulse 1.6s ease-in-out infinite;
+}
+
+.vd-dictate[data-state="transcribing"] {
+    border-style: dashed;
+    opacity: 0.8;
+}
+
+@keyframes vd-dictate-pulse {
+    0%, 100% { box-shadow: 0 0 0 2px #e5484d, 0 0 0 5px rgba(229, 72, 77, 0.2); }
+    50% { box-shadow: 0 0 0 2px #e5484d, 0 0 0 9px rgba(229, 72, 77, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vd-dictate.vd-dictate[aria-pressed="true"] {
+        animation: none;
+    }
+}
+
+.vd-dictate-pill {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    overflow: visible;
+    z-index: calc(var(--vd-z-toast, 1000) + 10);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: min(360px, calc(100vw - 16px));
+    padding: 6px 12px;
+    border: 1px solid var(--ds-color-border-subtle);
+    border-radius: 999px;
+    background: var(--vd-theme-panel-bg, #1b1f27);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    color: var(--vd-text, var(--ds-color-fg-primary));
+    font-size: 0.78rem;
+    line-height: 1.3;
+    pointer-events: none;
+}
+
+.vd-dictate-pill-dot {
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #e5484d;
+}
+
+.vd-dictate-pill-state,
+.vd-dictate-pill-interim {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vd-dictate-pill.has-interim .vd-dictate-pill-state {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.vd-dictate-pill-time {
+    flex: 0 0 auto;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
 }
 
 .vd-widget-manager-backdrop {

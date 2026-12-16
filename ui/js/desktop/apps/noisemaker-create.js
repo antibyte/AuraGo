@@ -114,6 +114,12 @@
                 '<span class="nm-ai-glyph" aria-hidden="true">' + (glyph || '✨') + '</span>' + esc(t('desktop.noisemaker_' + key)) + '</button>';
         }
 
+        function dictateMarkup(target, scope) {
+            return window.AuraDictation
+                ? window.AuraDictation.buttonMarkup({ target, scope, className: 'nm-dictate', disabled: readonly })
+                : '';
+        }
+
         function aiAvailable() {
             return !!(caps && caps.llm_available !== false);
         }
@@ -142,6 +148,7 @@
         function instructionMarkup() {
             return '<div class="nm-instruction" data-nm-instruction hidden>' +
                 '<input class="nm-input" data-nm-instruction-input maxlength="500" placeholder="' + esc(t('desktop.noisemaker_revise_custom_placeholder')) + '" aria-label="' + esc(t('desktop.noisemaker_revise_custom')) + '">' +
+                dictateMarkup('[data-nm-instruction-input]', '[data-nm-instruction]') +
                 '<button type="button" class="nm-btn nm-btn--primary" data-nm-instruction-apply>' + esc(t('desktop.noisemaker_revise_apply')) + '</button>' +
                 '<button type="button" class="nm-icon-btn nm-icon-btn--small" data-nm-instruction-close aria-label="' + esc(t('desktop.noisemaker_panel_close')) + '" title="' + esc(t('desktop.noisemaker_panel_close')) + '">×</button>' +
             '</div>';
@@ -152,7 +159,7 @@
                 '<div class="nm-field-head"><label for="nm-idea-' + esc(windowId) + '">' + esc(t('desktop.noisemaker_idea_label')) + '</label>' +
                     aiButton('idea', 'idea_enhance') + aiButton('random', 'idea_random', '🎲') + '</div>' +
                 '<textarea id="nm-idea-' + esc(windowId) + '" class="nm-textarea nm-textarea--idea" data-nm-field="idea" maxlength="' + IDEA_MAX + '" placeholder="' + esc(t('desktop.noisemaker_idea_placeholder')) + '"></textarea>' +
-                '<div class="nm-field-foot"><span class="nm-counter" data-nm-counter="idea"></span></div>' +
+                '<div class="nm-field-foot">' + dictateMarkup('[data-nm-field="idea"]', '.nm-field') + '<span class="nm-counter" data-nm-counter="idea"></span></div>' +
             '</div>';
         }
 

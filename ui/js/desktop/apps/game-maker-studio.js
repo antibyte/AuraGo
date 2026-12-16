@@ -204,6 +204,7 @@
                                     <textarea id="gm-change-${esc(state.windowId)}" rows="2" maxlength="12000" disabled
                                         aria-describedby="gm-change-hint-${esc(state.windowId)}"
                                         placeholder="${esc(t('game_maker.change_placeholder'))}"></textarea>
+                                    ${window.AuraDictation ? window.AuraDictation.buttonMarkup({ target: 'textarea', scope: '[data-gm-change-form]', disabled: true }) : ''}
                                     <button type="submit" class="gm-primary" disabled>${esc(t('game_maker.apply_change'))}</button>
                                 </div>
                                 <p class="gm-busy-hint" id="gm-change-hint-${esc(state.windowId)}" data-gm-form-hint hidden></p>
@@ -1480,6 +1481,7 @@
                 <label>${esc(t('game_maker.description'))}<textarea name="description" rows="5" maxlength="12000" required
                     placeholder="${esc(t('game_maker.description_placeholder'))}"></textarea></label>
                 <small class="gm-field-help">${esc(t('game_maker.description_help'))}</small>
+                ${window.AuraDictation ? `<div class="gm-dictate-row">${window.AuraDictation.buttonMarkup({ target: 'textarea[name="description"]', scope: '[data-gm-create]' })}</div>` : ''}
                 <div class="gm-idea-examples" role="group" aria-label="${esc(t('game_maker.example_ideas_label'))}">
                     <span class="gm-field-help">${esc(t('game_maker.example_ideas_label'))}</span>${chips}
                 </div>
@@ -1644,6 +1646,8 @@
         state.jobActive = true;
         state.container.querySelector('[data-gm-outcome]')?.remove();
         input.disabled = true;
+        const dictateBtn = form.querySelector('button[data-vd-dictate]');
+        if (dictateBtn) dictateBtn.disabled = true;
         form.querySelector('button[type="submit"]').disabled = true;
         if (typeof syncDiagnosticsControls === 'function') syncDiagnosticsControls(state);
         if (!resume) {
@@ -1695,6 +1699,7 @@
             }
             state.jobActive = false;
             input.disabled = false;
+            if (dictateBtn) dictateBtn.disabled = false;
             form.querySelector('button[type="submit"]').disabled = false;
             if (typeof syncDiagnosticsControls === 'function') syncDiagnosticsControls(state);
             fail(state, error);
@@ -1933,7 +1938,9 @@
             state.capabilities && state.capabilities.allow_edit && !otherBusy);
         const textarea = form.querySelector('textarea');
         textarea.disabled = !editable;
-        form.querySelector('button').disabled = !editable;
+        const dictate = form.querySelector('button[data-vd-dictate]');
+        if (dictate) dictate.disabled = !editable;
+        form.querySelector('button[type="submit"]').disabled = !editable;
         if (typeof syncDiagnosticsControls === 'function') syncDiagnosticsControls(state);
         renderProjectContext(state);
         if (window.GameMakerStudioPreview && window.GameMakerStudioPreview.updateStaleBadge) {

@@ -248,7 +248,7 @@
 .hpb-ai :is(textarea,input) { width:100%; display:block; margin-top:6px; font-weight:400; }
 .hpb-ai img { width:100%; height:auto; max-height:230px; object-fit:contain; border-radius:6px; }
 .hpb-ai .hpb-row { margin-top:4px; justify-content:flex-end; gap:8px; }
-.hpb-ai button { flex:0 1 auto; padding:8px 14px; }
+.hpb-ai button:not(.vd-dictate) { flex:0 1 auto; padding:8px 14px; }
 .hpb-ai :is([data-generate],[data-insert]) { border-color:var(--hp-accent-ring); background:var(--hp-accent-soft); font-weight:650; }
 .hpb-link { display:grid; gap:8px; padding-block:8px; border-block-start:1px solid var(--hpb-line); }
 .hpb-link select { flex:1; }

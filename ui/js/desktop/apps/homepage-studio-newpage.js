@@ -160,7 +160,10 @@
                         <div class="vd-hp-np-designs" data-hp-np-designs role="radiogroup" aria-label="${esc(tr('homepage_studio.newpage_design', 'Design set'))}"></div>
                     </fieldset>
                     <div class="vd-hp-np-field">
-                        <label class="vd-hp-np-label" for="${id}-prompt">${esc(tr('homepage_studio.newpage_prompt', 'What should the page be?'))}</label>
+                        <div class="vd-hp-np-labelrow">
+                            <label class="vd-hp-np-label" for="${id}-prompt">${esc(tr('homepage_studio.newpage_prompt', 'What should the page be?'))}</label>
+                            ${window.AuraDictation ? window.AuraDictation.buttonMarkup({ target: '[data-hp-np-prompt]', scope: '.vd-hp-np-field' }) : ''}
+                        </div>
                         <textarea class="vd-hp-np-prompt" id="${id}-prompt" data-hp-np-prompt rows="4" placeholder="${esc(tr('homepage_studio.newpage_prompt_placeholder', 'e.g. A one-page site for my bakery with opening hours, menu and contact form'))}"></textarea>
                         <p class="vd-hp-np-error" data-hp-np-error role="alert" hidden></p>
                     </div>

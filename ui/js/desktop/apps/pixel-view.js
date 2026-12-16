@@ -10,6 +10,12 @@
 
     const hexColor = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
+    function dictateButton(target) {
+        return window.AuraDictation
+            ? window.AuraDictation.buttonMarkup({ target, scope: '.pixel-ai-panel', className: 'pixel-dictate' })
+            : '';
+    }
+
     function clampNumber(v, lo, hi) {
         return v < lo ? lo : (v > hi ? hi : v);
     }
@@ -251,7 +257,7 @@
                             <label class="pixel-label">${this.esc(this.t('pixel.ai_style'))}</label>
                             <select class="pixel-select" data-ai-style><option value="vivid">${this.esc(this.t('pixel.style_vivid'))}</option><option value="natural">${this.esc(this.t('pixel.style_natural'))}</option></select>
                         </div>
-                        <button class="pixel-btn pixel-btn-primary pixel-btn-full" type="button" data-action="ai-generate">${this.esc(this.t('pixel.generate'))}</button>
+                        <div class="pixel-ai-actions"><button class="pixel-btn pixel-btn-primary pixel-btn-full" type="button" data-action="ai-generate">${this.esc(this.t('pixel.generate'))}</button>${dictateButton('[data-ai-prompt]')}</div>
                     </div>
                     <hr class="pixel-divider">
                     <div class="pixel-ai-panel">
@@ -259,7 +265,7 @@
                         <textarea class="pixel-ai-prompt" data-enhance-prompt rows="2" placeholder="${this.esc(this.t('pixel.prompt_placeholder'))}"></textarea>
                         <label class="pixel-label">${this.esc(this.t('pixel.ai_strength'))} <span data-strength-val>0.7</span></label>
                         <input type="range" class="pixel-slider" data-enhance-strength min="0.1" max="1" step="0.05" value="0.7">
-                        <button class="pixel-btn pixel-btn-full" type="button" data-action="ai-enhance">${this.esc(this.t('pixel.enhance'))}</button>
+                        <div class="pixel-ai-actions"><button class="pixel-btn pixel-btn-full" type="button" data-action="ai-enhance">${this.esc(this.t('pixel.enhance'))}</button>${dictateButton('[data-enhance-prompt]')}</div>
                     </div>
                     <hr class="pixel-divider">
                     <div class="pixel-ai-panel">

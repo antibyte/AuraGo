@@ -597,7 +597,8 @@
             showDialog(changing ? t('forma.change') : t('forma.new_model'), `
                 ${target ? '<p>' + esc(target.name) + '</p>' : `<label>${esc(t('forma.name'))}<input name="name" maxlength="120"></label>`}
                 <label>${esc(t('forma.prompt'))}<textarea name="prompt" rows="5" maxlength="8000" required autofocus
-                    placeholder="${esc(t('forma.prompt_example'))}">${esc(drafts.get(key) || '')}</textarea></label>`,
+                    placeholder="${esc(t('forma.prompt_example'))}">${esc(drafts.get(key) || '')}</textarea></label>
+                ${window.AuraDictation ? '<div style="justify-self:end">' + window.AuraDictation.buttonMarkup({ target: 'textarea[name="prompt"]', scope: 'form' }) + '</div>' : ''}`,
                 t('forma.start'), async data => {
                     if (!writable()) return false;
                     const prompt = String(data.get('prompt')).trim();

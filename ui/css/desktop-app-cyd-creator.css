@@ -594,6 +594,7 @@
 .cydc-app .cydc-agent-composer { display: grid; gap: 6px; padding: 8px 10px 10px; border-top: 1px solid var(--cc-mat-divider); background: var(--cc-mat-bar-color); }
 .cydc-app .cydc-attachments { display: flex; gap: 6px; }
 .cydc-app .cydc-composer-actions { display: flex; align-items: center; gap: 6px; }
+.cydc-dictate-row { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
 
 /* revisions */
 /* The dialog is capped at the window (max-height: 100%); its body row shrinks to what is left

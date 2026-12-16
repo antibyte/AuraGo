@@ -127,7 +127,7 @@
                     <label data-assist-language-wrap hidden><span>${esc(t(ctx, 'language'))}</span><input data-assist-language maxlength="80" autocomplete="language"></label>
                     <label class="vd-mailer-assist-context"><span>${esc(t(ctx, 'assist_context'))}</span><textarea data-assist-context rows="2" maxlength="6000"></textarea></label></div>
                     <details class="vd-mailer-assist-transfer" open><summary>${esc(t(ctx, 'assist_transfer_review'))}</summary><p>${esc(t(ctx, 'assist_transfer_note'))}</p><b>${esc(t(ctx, 'assist_body_sent'))}</b><pre data-assist-body-review></pre><b>${esc(t(ctx, 'assist_context_sent'))}</b><pre data-assist-context-review></pre><p data-assist-provider-review></p></details>
-                    <div class="vd-mailer-assist-actions"><span data-assist-status role="status" aria-live="polite"></span><button type="button" class="vd-mailer-button" data-assist-cancel>${esc(t(ctx, 'cancel'))}</button><button type="button" class="vd-mailer-button vd-mailer-primary" data-assist-run>${esc(t(ctx, 'assist_preview'))}</button></div>
+                    <div class="vd-mailer-assist-actions"><span data-assist-status role="status" aria-live="polite"></span>${window.AuraDictation ? `<span data-assist-instruction-mic>${window.AuraDictation.buttonMarkup({ target: '[data-assist-instruction]', scope: '[data-assist-panel]', className: 'vd-mailer-dictate', disabled: !!inst.readonly })}</span>` : ''}<button type="button" class="vd-mailer-button" data-assist-cancel>${esc(t(ctx, 'cancel'))}</button><button type="button" class="vd-mailer-button vd-mailer-primary" data-assist-run>${esc(t(ctx, 'assist_preview'))}</button></div>
                     <div class="vd-mailer-assist-preview" data-assist-preview hidden><div data-assist-preview-content></div><button type="button" class="vd-mailer-button" data-assist-discard>${esc(t(ctx, 'discard'))}</button><button type="button" class="vd-mailer-button vd-mailer-primary" data-assist-apply>${esc(t(ctx, 'apply_preview'))}</button></div>
                 </section>
                 <footer class="vd-mailer-compose-foot"><div><button type="button" class="vd-mailer-button" data-save-now ${inst.readonly ? 'disabled' : ''}>${esc(t(ctx, 'save_draft'))}</button><button type="button" class="vd-mailer-button vd-mailer-danger" data-discard-draft ${inst.readonly || !draft.id ? 'disabled' : ''}>${esc(t(ctx, 'discard_draft'))}</button></div>
@@ -973,6 +973,8 @@
         const translate = inst.host.querySelector('[data-assist-action]').value === 'translate';
         inst.host.querySelector('[data-assist-language-wrap]').hidden = !translate;
         inst.host.querySelector('[data-assist-instruction-wrap]').hidden = translate;
+        const mic = inst.host.querySelector('[data-assist-instruction-mic]');
+        if (mic) mic.hidden = translate; // the instruction field is hidden for translate
     }
 
     function syncAssistReview(inst) {

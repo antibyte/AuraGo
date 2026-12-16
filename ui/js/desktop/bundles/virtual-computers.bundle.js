@@ -910,7 +910,8 @@
     function assignAgentModal(state, modal) {
         const c = state.context;
         const body = `<p>${esc(tx(c, 'desktop.virtual_computers_assign_desc'))}</p><strong class="vc-confirm-target">${esc(modal.label || '')}</strong>
-            <label><span>${esc(tx(c, 'desktop.virtual_computers_assign_task'))}</span><textarea data-role="assign-text" rows="5" maxlength="4000" data-autofocus></textarea></label>`;
+            <label><span>${esc(tx(c, 'desktop.virtual_computers_assign_task'))}</span><textarea data-role="assign-text" rows="5" maxlength="4000" data-autofocus></textarea></label>
+            ${window.AuraDictation ? '<div style="display:flex;justify-content:flex-end">' + window.AuraDictation.buttonMarkup({ target: '[data-role="assign-text"]', scope: '.vc-modal' }) + '</div>' : ''}`;
         return modalShell(state, tx(c, 'desktop.virtual_computers_assign_title'), body, modalButtons(state, 'confirm-assign-agent', 'desktop.virtual_computers_assign_submit'));
     }
 

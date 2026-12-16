@@ -57,6 +57,8 @@
         const promptBox = el('textarea', { class: 'stm-textarea', id: inst.domId('music-prompt'), rows: '3', dataset: { stm: 'music-prompt' }, placeholder: t('storymaker.music.prompt_placeholder') });
         const moodField = field('storymaker.music.mood', inst.domId('music-mood'), moodSelect);
         const promptField = field('storymaker.music.prompt', inst.domId('music-prompt'), promptBox);
+        const promptMic = window.AuraDictation ? window.AuraDictation.createButton({ target: '[data-stm="music-prompt"]', scope: '.stm-field' }) : null;
+        if (promptMic) promptField.append(el('div', { class: 'stm-dictate-row' }, promptMic));
         const notConfigured = el('p', { class: 'stm-hint', dataset: { stm: 'music-not-configured' }, text: t('storymaker.music.not_configured') });
         const summary = el('p', { class: 'stm-hint', dataset: { stm: 'music-summary' } });
         const tooLong = el('p', { class: 'stm-hint stm-music-bad', hidden: true, dataset: { stm: 'music-too-long' } });
@@ -330,6 +332,7 @@
             moodSelect.disabled = inst.readonly;
             if (document.activeElement !== promptBox) promptBox.value = m.prompt || '';
             promptBox.disabled = inst.readonly;
+            if (promptMic) promptMic.disabled = inst.readonly;
             if (document.activeElement !== volumeInput) volumeInput.value = String(volumeOf(m));
             volumeInput.disabled = inst.readonly;
             setText(volumeValue, S.format.percent(volumeInput.value));

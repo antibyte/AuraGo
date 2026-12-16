@@ -56,7 +56,7 @@
             const current = () => !disposed && dialog && (home ? home.mayCreate() : !ed.runView && !ed.readonly && ed.model === model && model.version === version && Number(ed.saver ? ed.saver.revision : ed.flow.draft_revision) === Number(revision));
             dialog = core.modal(home ? home.root.closest('.ed-app') || home.root : ed.root, {
                 title: t('easydrag.ui.authoring_title'), closeLabel: t('easydrag.ui.close'), className: 'ed-modal--authoring',
-                body: '<p class="ed-callout">' + esc(t('easydrag.ui.authoring_notice')) + '</p><label class="ed-label">' + esc(t('easydrag.ui.authoring_goal')) + '<textarea class="ed-input" rows="5" data-ed-authoring-goal></textarea></label><p class="ed-error" role="alert" hidden></p><section data-ed-authoring-preview hidden></section>',
+                body: '<p class="ed-callout">' + esc(t('easydrag.ui.authoring_notice')) + '</p><label class="ed-label">' + esc(t('easydrag.ui.authoring_goal')) + '<textarea class="ed-input" rows="5" data-ed-authoring-goal></textarea></label>' + (window.AuraDictation ? '<div class="ed-dictate-row">' + window.AuraDictation.buttonMarkup({ target: '[data-ed-authoring-goal]', scope: '.ed-modal-body', className: 'ed-dictate' }) + '</div>' : '') + '<p class="ed-error" role="alert" hidden></p><section data-ed-authoring-preview hidden></section>',
                 actions: [{ id: 'cancel', label: t('easydrag.ui.cancel') }, { id: 'generate', label: t('easydrag.ui.authoring_generate'), primary: true, icon: 'sparkles' }, { id: 'apply', label: t('easydrag.ui.authoring_apply'), primary: true }],
                 onAction: (action, view) => {
                     if (action !== 'cancel') { if (busy) return false; busy = true; }

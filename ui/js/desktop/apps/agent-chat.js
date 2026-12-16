@@ -233,7 +233,7 @@
                         <span class="vd-chat-input-counter" data-chat-input-counter></span>
                     </div>
                     <div class="vd-chat-form-buttons">
-                        <button class="vd-chat-voice" type="button" data-i18n-title="desktop.chat_voice_input" data-i18n-aria-label="desktop.chat_voice_input">${iconMarkup('microphone', 'M', 'vd-chat-voice-icon', 15)}</button>
+                        ${window.AuraDictation ? window.AuraDictation.buttonMarkup({ target: '.vd-chat-input', scope: '.vd-chat-form', className: 'vd-chat-voice' }) : ''}
                         <button class="vd-chat-live-speech" type="button" data-chat-live-speech data-realtime-speech-launcher data-i18n-title="desktop.live_speech_open" data-i18n-aria-label="desktop.live_speech_open" aria-pressed="false">
                             <span class="vd-live-speech-button-wave" aria-hidden="true"><i></i><i></i><i></i></span>
                         </button>
@@ -244,11 +244,9 @@
         </div>`;
 
         const input = host.querySelector('.vd-chat-input');
-        const voiceBtn = host.querySelector('.vd-chat-voice');
         const liveSpeechBtn = host.querySelector('[data-chat-live-speech]');
 
         initTextarea(host, input);
-        initDesktopChatVoice(host, input, voiceBtn);
         if (liveSpeechBtn) {
             liveSpeechBtn.addEventListener('click', () => {
                 const runtime = useDesktopChatRuntime();
@@ -823,8 +821,7 @@
         const send = desktopText('desktop.send');
         if (input) input.disabled = !!busy;
         if (voiceBtn) {
-            const disabled = !!busy || voiceBtn.dataset.voiceAvailable === 'false';
-            voiceBtn.disabled = disabled; voiceBtn.classList.toggle('is-disabled', disabled);
+            voiceBtn.disabled = !!busy; voiceBtn.classList.toggle('is-disabled', !!busy);
         }
         if (sendBtn) { sendBtn.classList.toggle('is-stop', !!busy); sendBtn.title = busy ? stop : send; }
         if (label) label.textContent = busy ? stop : send;
@@ -850,79 +847,6 @@
         if (renderer && chatLog) renderer.appendRichBubble(chatLog, 'agent', message, lastRole);
         else if (host) appendChat(host, 'agent', message);
         lastRole = 'agent';
-    }
-
-    function initDesktopChatVoice(host, input, voiceBtn) {
-        if (!input || !voiceBtn) return;
-        const isSecure = window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-        const useBrowserSTT = !!(window.SpeechToText && window.SpeechToText.isSupported);
-        const useRecorderFallback = !!(window.VoiceRecorder && navigator.mediaDevices && window.MediaRecorder);
-        const unavailable = !isSecure || (!useBrowserSTT && !useRecorderFallback);
-        const unavailableText = desktopText('desktop.chat_voice_unavailable');
-
-        voiceBtn.title = desktopText('desktop.chat_voice_input');
-        voiceBtn.setAttribute('aria-label', desktopText('desktop.chat_voice_input'));
-        voiceBtn.dataset.voiceAvailable = unavailable ? 'false' : 'true';
-        if (unavailable) {
-            voiceBtn.disabled = true;
-            voiceBtn.classList.add('is-disabled');
-            voiceBtn.title = unavailableText;
-            return;
-        }
-
-        const populateInput = (text) => {
-            const value = String(text || '').trim();
-            if (!value) return;
-            input.value = value;
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-            input.focus();
-        };
-        const showVoiceError = (message) => {
-            voiceBtn.classList.remove('is-active');
-            if (typeof showDesktopNotification === 'function') showDesktopNotification({ message: message || unavailableText });
-        };
-
-        if (useBrowserSTT) {
-            const sttOptions = { onInterimResult: () => {}, onFinalResult: () => {}, onEnd: (text) => { voiceBtn.classList.remove('is-active'); populateInput(text); }, onError: showVoiceError };
-            if (!window.SpeechToText._overlay) window.SpeechToText.init(sttOptions);
-            else Object.assign(window.SpeechToText, sttOptions);
-        }
-        if (useRecorderFallback) {
-            const recorderOptions = { onTranscription: (text) => { voiceBtn.classList.remove('is-active'); populateInput(text); }, onError: showVoiceError };
-            if (!window.VoiceRecorder.overlay) window.VoiceRecorder.init(recorderOptions);
-            else Object.assign(window.VoiceRecorder, recorderOptions);
-        }
-
-        voiceBtn.addEventListener('click', async () => {
-            if (voiceBtn.disabled) return;
-            if (useBrowserSTT && window.SpeechToText.isActive) {
-                window.SpeechToText.stop();
-                voiceBtn.classList.remove('is-active');
-                return;
-            }
-            voiceBtn.disabled = true;
-            try {
-                if (useRecorderFallback && window.VoiceRecorder.isRecording) {
-                    await window.VoiceRecorder.send();
-                    voiceBtn.classList.remove('is-active');
-                    return;
-                }
-                const mode = await window.VoiceRecorder.inputMode();
-                if (mode === 'cohere_nano' || !useBrowserSTT) {
-                    if (!useRecorderFallback) { showVoiceError(unavailableText); return; }
-                    window.VoiceRecorder.nextMode = mode;
-                    await window.VoiceRecorder.start();
-                    voiceBtn.classList.toggle('is-active', window.VoiceRecorder.isRecording);
-                } else {
-                    window.SpeechToText.start();
-                    voiceBtn.classList.add('is-active');
-                }
-            } catch (_) {
-                showVoiceError(unavailableText);
-            } finally {
-                voiceBtn.disabled = false;
-            }
-        });
     }
 
     function normalizeChatLaunchFiles(context) {

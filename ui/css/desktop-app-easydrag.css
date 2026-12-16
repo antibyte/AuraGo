@@ -489,6 +489,7 @@ textarea.ed-input { resize: vertical; line-height: 1.45; }
 .ed-callout-disc { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: var(--ed-radius-pill); background: var(--ed-info); color: var(--ed-kit-ink); }
 .ed-callout-disc svg { width: 12px; height: 12px; }
 .ed-callout-action { flex: none; min-height: 32px; padding: 0 var(--ed-space-2); border: 0; border-radius: var(--ed-radius-md); background: transparent; color: var(--ed-info-ink); font: inherit; font-weight: 600; cursor: pointer; }
+.ed-dictate-row { display: flex; justify-content: flex-end; margin-top: var(--ed-space-2); }
 .ed-callout-action:focus-visible { outline: 2px solid var(--ed-focus); outline-offset: 2px; }
 
 .ed-check { display: flex; align-items: center; gap: 8px; margin-top: 10px; cursor: pointer; }

@@ -1381,6 +1381,13 @@
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--oscad-accent) 18%, transparent);
 }
 
+.oscad-composer-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
 .oscad-send-btn {
     justify-self: end;
     min-width: 132px;

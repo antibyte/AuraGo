@@ -46,6 +46,7 @@
 .stm-input-narrow { width: 84px; }
 .stm-textarea { min-height: 120px; padding: 6px 8px; line-height: 1.45; resize: vertical; }
 .stm-row { display: flex; align-items: center; gap: var(--ds-space-2); }
+.stm-dictate-row { display: flex; justify-content: flex-end; }
 .stm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2); }
 .stm-spacer { flex: 1 1 auto; }
 .stm-badge { display: inline-block; padding: 0 8px; border: 1px solid var(--stm-line); border-radius: var(--ds-radius-full); color: var(--vd-theme-muted); font-size: 12px; white-space: nowrap; }

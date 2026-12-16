@@ -23,6 +23,7 @@ const desktopMainParts = [
   'ui/js/desktop/core/custom-wallpaper-runtime.js',
   'ui/js/desktop/core/window-overview-runtime.js',
   'ui/js/desktop/core/desktop-foundation.js',
+  'ui/js/desktop/core/dictation-runtime.js',
   'ui/js/desktop/core/icon-theme-runtime.js',
   'ui/js/desktop/core/theme-runtime.js',
   'ui/js/desktop/core/window-effects-runtime.js',

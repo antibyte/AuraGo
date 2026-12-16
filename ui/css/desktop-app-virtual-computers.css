@@ -193,6 +193,7 @@
 .vc-agent-request { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; width: 100%; margin-bottom: 14px; padding: 14px; border: 1px solid var(--vd-mat-card-border, var(--vd-theme-border)); border-radius: var(--vd-mat-card-radius, 12px); background: var(--vd-mat-card, var(--vd-theme-panel-bg)); box-shadow: var(--vd-mat-card-shadow, none); text-align: left; }
 .vc-agent-request label { display: grid; gap: 6px; min-width: 0; color: var(--ds-color-fg-primary); font-size: 12px; font-weight: 600; }
 .vc-agent-request textarea { min-height: 72px; padding: 10px; resize: vertical; }
+.vc-agent-actions { display: flex; align-items: center; gap: 6px; }
 .vc-agent-field { display: grid; gap: 4px; min-width: 0; }
 .vc-agent-count { justify-self: end; color: var(--vd-theme-muted, var(--ds-color-fg-muted)); font-size: 11px; font-variant-numeric: tabular-nums; }
 .vc-agent-request .vc-btn { min-height: 44px; }

@@ -8,6 +8,7 @@
         const collapsed=new Set(), resultsPerPage=25;
         const arrow=(id,label,symbol)=>'<button type="button" data-panel-command="'+id+'" title="'+esc(label)+'" aria-label="'+esc(label)+'">'+symbol+'</button>';
         let aiRequest, suggestion, printFrame;
+        const dictate=target=>window.AuraDictation?window.AuraDictation.buttonMarkup({target,scope:'.writer-panel-content',className:'writer-ai-dictate',disabled:app.readonly}):'';
         const textButton=(id,label=id)=>'<button type="button" data-panel-command="'+id+'">'+esc(tr(label))+'</button>';
         const commandButton=(command,label)=>'<button type="button" data-command="'+esc(JSON.stringify(command))+'">'+esc(tr(label))+'</button>';
         const field=(label,input)=>'<label class="writer-field"><span>'+esc(tr(label))+'</span>'+input+'</label>';
@@ -93,7 +94,7 @@
                     field('ai_action',select('aiAction',['rewrite','shorten','expand','correct','translate','custom'].map(x=>[x,x])))+
                     field('language',input('aiLanguage','','text','placeholder="Deutsch"'))+
                     field('instruction','<textarea data-field="aiInstruction" rows="3" maxlength="2048"></textarea>')+
-                    '<div class="writer-buttonrow">'+textButton('ai_generate','generate')+textButton('ai_cancel','cancel')+'</div><div data-suggestion aria-live="polite"></div>';
+                    '<div class="writer-buttonrow">'+textButton('ai_generate','generate')+textButton('ai_cancel','cancel')+dictate('[data-field="aiInstruction"]')+'</div><div data-suggestion aria-live="polite"></div>';
             }
             return '';
         }
@@ -230,7 +231,7 @@
                 if(signature!==reviewSignature){reviewSignature=signature;renderReview(items);}
             }
             if(right==='assist' && suggestion && suggestion.revision!==app.revision)renderSuggestion();
-            for(const el of root.querySelectorAll('[data-panel-command="comment_add"],[data-panel-command="accept_all"],[data-panel-command="reject_all"],[data-field="tracking"],[data-panel-command="ai_generate"]'))el.disabled=app.readonly;
+            for(const el of root.querySelectorAll('[data-panel-command="comment_add"],[data-panel-command="accept_all"],[data-panel-command="reject_all"],[data-field="tracking"],[data-panel-command="ai_generate"],.writer-ai-dictate'))el.disabled=app.readonly;
         }
         function focusSearch(replace) {
             const query=find('[data-field="query"]'), details=find('[data-replace]');

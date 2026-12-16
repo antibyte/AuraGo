@@ -101,6 +101,7 @@
             <div class="vd-quickchat-response"></div>
             <form class="vd-quickchat-form">
                 <input class="vd-quickchat-input" autocomplete="off" aria-label="${esc(t('desktop.chat_placeholder'))}" placeholder="${esc(t('desktop.chat_placeholder'))}">
+                ${window.AuraDictation ? window.AuraDictation.buttonMarkup({ target: '.vd-quickchat-input', scope: '.vd-quickchat-form', className: 'vd-quickchat-dictate' }) : ''}
                 <button class="vd-quickchat-send" type="submit" aria-label="${esc(t('desktop.send'))}">${iconMarkup('chat', 'S', 'vd-quickchat-send-icon', 14)}</button>
             </form>
         </div>`;

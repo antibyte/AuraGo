@@ -255,9 +255,11 @@
             }
             boardGroup.addEventListener('change', syncOrientation);
             syncOrientation();
+            const descField = mode === 'agent' ? field('cyd_creator.home.description', descInput, 'cyd_creator.home.description_help') : null;
+            if (descField && window.AuraDictation) descInput.insertAdjacentElement('afterend', el('div', { class: 'cydc-dictate-row' }, window.AuraDictation.createButton({ target: '[data-cc-field="description"]', scope: '.cydc-form-field' })));
             const body = [
                 field('cyd_creator.home.name', nameInput),
-                mode === 'agent' ? field('cyd_creator.home.description', descInput, 'cyd_creator.home.description_help') : null,
+                descField,
                 el('fieldset', { class: 'cydc-form-group' }, el('legend', { text: t('cyd_creator.home.board') }), boardGroup,
                     el('p', { class: 'cydc-form-help', text: t('cyd_creator.home.board_help') })),
                 el('fieldset', { class: 'cydc-form-group' }, el('legend', { text: t('cyd_creator.home.theme') }), themeGroup),

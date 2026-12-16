@@ -609,6 +609,11 @@
     box-sizing: border-box;
 }
 
+.vd-hp-dictate {
+    flex-shrink: 0;
+    margin-bottom: 3px;
+}
+
 .vd-hp-chat-input:hover {
     border-color: color-mix(in srgb, var(--hp-accent) 35%, transparent);
 }

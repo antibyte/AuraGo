@@ -208,7 +208,7 @@
             '<label class="vd-looper-setting">' + esc(t('desktop.looper_model')) +
             '<select id="looper-model-' + windowId + '"' + dis + '></select></label>' +
             '</div>' +
-            fieldCard(esc, t, windowId, '1', 'goal', true) +
+            fieldCard(esc, t, windowId, '1', 'goal', true, isReadonly) +
             fieldCard(esc, t, windowId, '2', 'work', true) +
             fieldCard(esc, t, windowId, '3', 'evaluate', true) +
             '<details class="vd-looper-disclosure" id="looper-finish-wrap-' + windowId + '">' +
@@ -685,6 +685,8 @@
                 const el = $(`looper-${key}-${windowId}`);
                 if (el) el.disabled = isReadonly || running;
             });
+            const goalMic = container.querySelector('.vd-looper-card-head .vd-dictate');
+            if (goalMic) goalMic.disabled = isReadonly || running;
 
             if (state.runView) state.runView.update(data);
             renderBrief();
@@ -944,10 +946,12 @@
             '<summary>' + esc(t('desktop.looper_' + key)) + '</summary><p></p></details>';
     }
 
-    function fieldCard(esc, t, windowId, num, key, required) {
+    function fieldCard(esc, t, windowId, num, key, required, isReadonly) {
         return '<div class="vd-looper-card">' +
             '<div class="vd-looper-card-head"><span class="vd-looper-card-num">' + num + '</span>' +
-            '<label for="looper-' + key + '-' + windowId + '">' + esc(t('desktop.looper_' + key)) + '</label></div>' +
+            '<label for="looper-' + key + '-' + windowId + '">' + esc(t('desktop.looper_' + key)) + '</label>' +
+            (key === 'goal' && window.AuraDictation ? '<span style="margin-left:auto">' + window.AuraDictation.buttonMarkup({ target: '#looper-goal-' + windowId, scope: '.vd-looper-card', disabled: !!isReadonly }) + '</span>' : '') +
+            '</div>' +
             '<p class="vd-looper-help">' + esc(t('desktop.looper_' + key + '_help')) + '</p>' +
             '<textarea id="looper-' + key + '-' + windowId + '" rows="' + (key === 'goal' ? '4' : '3') + '" placeholder="' + esc(t('desktop.looper_' + key + '_placeholder')) + '"' + (required ? ' required' : '') + '></textarea>' +
             '</div>';

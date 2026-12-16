@@ -772,6 +772,15 @@
     box-shadow: var(--vd-mat-field-shadow, none);
 }
 
+.gm-change-form > div > .vd-dictate {
+    align-self: flex-start;
+}
+
+.gm-dictate-row {
+    display: flex;
+    justify-content: flex-end;
+}
+
 .gm-change-form textarea {
     resize: none;
     padding: 9px 10px;

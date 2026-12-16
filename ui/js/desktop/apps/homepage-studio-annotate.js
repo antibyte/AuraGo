@@ -245,7 +245,8 @@
         const popDelete = actionButton('vd-hp-annotate-action is-danger', t('homepage_studio.annotate_delete'));
         const popCancel = actionButton('vd-hp-annotate-action', t('homepage_studio.annotate_cancel'));
         const popSave = actionButton('vd-hp-annotate-action is-primary', t('homepage_studio.annotate_save'));
-        popActions.append(popDelete, popCancel, popSave);
+        const popMic = window.AuraDictation ? window.AuraDictation.createButton({ target: '.vd-hp-mark-popover-input', scope: '.vd-hp-mark-popover' }) : null;
+        popActions.append(popDelete, ...(popMic ? [popMic] : []), popCancel, popSave);
         popover.append(popTitle, popInput, popActions);
         if (panel) panel.append(hoverLabel, bar, popover);
 

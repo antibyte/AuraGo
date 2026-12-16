@@ -1788,6 +1788,7 @@
 }
 
 .vd-chat .vd-chat-voice {
+    --vd-dictate-size: 46px;
     border-color: var(--vd-mat-btn-border, var(--ds-color-border-subtle));
     border-radius: var(--vd-mat-btn-radius, var(--ds-radius-md));
     background: var(--vd-mat-btn, rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.1));
@@ -1798,12 +1799,6 @@
 .vd-chat .vd-chat-voice:hover:not(:disabled) {
     border-color: var(--vd-mat-btn-border, rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.45));
     background: var(--vd-mat-btn-hover, rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.22));
-}
-
-.vd-chat .vd-chat-voice.is-active:not(:disabled) {
-    background: var(--vd-mat-selected, rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.22));
-    box-shadow: var(--vd-mat-glow, 0 0 0 3px rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.16));
-    color: var(--vd-mat-selected-text, var(--ds-color-fg-primary));
 }
 
 .vd-chat .vd-qc-btn {

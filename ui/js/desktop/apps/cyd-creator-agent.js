@@ -83,9 +83,10 @@
         const input = el('textarea', { class: 'cydc-input cydc-agent-input', rows: '3', placeholder: t('cyd_creator.agent.placeholder'), 'aria-label': t('cyd_creator.agent.placeholder'), dataset: { ccAgentInput: '' } });
         const generateBtn = el('button', { type: 'button', class: 'cydc-btn cydc-btn--ghost', dataset: { ccAgentAction: 'generate' }, text: t('cyd_creator.agent.generate_code'), title: t('cyd_creator.agent.generate_code_hint') });
         const sendBtn = el('button', { type: 'submit', class: 'cydc-btn cydc-btn--primary', dataset: { ccAgentAction: 'send' }, text: t('cyd_creator.agent.send'), title: t('cyd_creator.agent.send') + ' (Ctrl+Enter)' });
+        const micBtn = window.AuraDictation ? window.AuraDictation.createButton({ target: '[data-cc-agent-input]', scope: '[data-cc-composer]' }) : null;
         const composerHint = el('p', { class: 'cydc-form-help', dataset: { ccComposerHint: '' }, hidden: true });
         const composer = el('form', { class: 'cydc-agent-composer', dataset: { ccComposer: '' } },
-            attachmentsRow, input, composerHint, el('div', { class: 'cydc-composer-actions' }, generateBtn, el('span', { class: 'cydc-dock-spacer' }), sendBtn));
+            attachmentsRow, input, composerHint, el('div', { class: 'cydc-composer-actions' }, generateBtn, el('span', { class: 'cydc-dock-spacer' }), micBtn, sendBtn));
         // History and job card scroll together (one scroller): the plan card grows with its facts
         // and keeps its actions in view (sticky), the composer stays below.
         const scroller = el('div', { class: 'cydc-agent-scroll', dataset: { ccAgentScroll: '' } }, emptyNote, log, jobCard);
@@ -247,7 +248,8 @@
             const disabled = inst.readonly || state.confirming;
             const replanBox = el('div', { class: 'cydc-replan', hidden: !state.replanOpen },
                 el('label', { class: 'cydc-form-field' }, el('span', { text: t('cyd_creator.agent.replan_label') }), replanInput),
-                el('button', { type: 'button', class: 'cydc-btn cydc-btn--primary', dataset: { ccAgentAction: 'replan-send' }, disabled, text: t('cyd_creator.agent.replan_send'), onClick: () => replan(replanInput) }));
+                el('div', { class: 'cydc-composer-actions cydc-dictate-row' }, window.AuraDictation ? window.AuraDictation.createButton({ target: '[data-cc-replan-input]', scope: '.cydc-replan', disabled }) : null,
+                    el('button', { type: 'button', class: 'cydc-btn cydc-btn--primary', dataset: { ccAgentAction: 'replan-send' }, disabled, text: t('cyd_creator.agent.replan_send'), onClick: () => replan(replanInput) })));
             return el('article', { class: 'cydc-plan-card', dataset: { ccPlan: job.id } },
                 el('h3', { text: t('cyd_creator.agent.plan_title') }),
                 plan.summary ? el('p', { class: 'cydc-plan-summary', text: plan.summary }) : null,
@@ -385,6 +387,7 @@
             const active = isActive(state.job);
             const blocked = inst.readonly || active || state.sending;
             input.disabled = inst.readonly;
+            if (micBtn) micBtn.disabled = inst.readonly;
             sendBtn.disabled = blocked;
             generateBtn.disabled = blocked;
             let hintText = '';

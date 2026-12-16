@@ -640,6 +640,22 @@
     gap: 6px;
 }
 
+.pixel-ai-actions {
+    display: flex;
+    gap: 6px;
+    align-items: stretch;
+}
+
+.pixel-ai-actions .pixel-btn-full {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+}
+
+.pixel-ai-actions .pixel-dictate {
+    flex: 0 0 auto;
+}
+
 .pixel-ai-prompt {
     width: 100%;
     padding: 6px 8px;
