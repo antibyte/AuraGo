@@ -527,13 +527,13 @@
   },
   "foley/crack": {
     "model": "eleven_text_to_sound_v3",
-    "generation_id": "0iR55fOeTWfowadSfJUY",
-    "prompt": "Single sharp supersonic crack passing overhead followed by a short ripping air snap, outdoor, dry.",
-    "master_sha256": "f0fa5f87b6cb0fcb1549c82648b3e08b789dffcabdbad19953be690c93c1008c",
-    "sha256": "ecbd400a5e288a927f5f173eaf929b05bad9aa4853ec9e40544953071dde0a6c",
-    "duration_seconds": 0.84,
+    "generation_id": "dNQnOYO0AGiPqjx3Ydd0",
+    "prompt": "Single isolated handgun shot outdoors in deep snow. A sudden dry, compact hard pop with a crisp splitting edge and a short warm chesty thump. Direct close mic field recording, sharp dynamic attack, clean silence around it, only one shot.",
+    "master_sha256": "32be38ee830de08a4c67e84ab37d26405aed9f4220fca5cbf5c4e94d90c3798c",
+    "sha256": "e7568f7cfae989f78df264c1fd2977f0587c2efef4a66a77c03544372b358951",
+    "duration_seconds": 0.083,
     "channels": 1,
-    "peak_4x": 0.8496
+    "peak_4x": 0.80092
   },
   "foley/hit": {
     "model": "eleven_text_to_sound_v3",
@@ -557,33 +557,33 @@
   },
   "foley/shot1": {
     "model": "eleven_text_to_sound_v3",
-    "generation_id": "QWXXFP7vOm23qVAqnXuO",
-    "prompt": "One deep heavy single gunshot, close and punchy, wide outdoor slapback trailing to silence.",
-    "master_sha256": "61e802325b2e68d53a0b32846ad69471c7c672edb8a1da339170ac4f2b549fc9",
-    "sha256": "d377fa312c6dedc96a1b950eb61b2bb6858db28690fcbe4809c0025087946c66",
-    "duration_seconds": 1.32,
+    "generation_id": "ax16hw1QYWxEBoTATpgw",
+    "prompt": "One single loud gunshot, heavy machine gun report, raw documentary field recording. Immediate dry sharp crack with a thick rough chesty punch underneath, fast papery air tear, cut straight back to quiet. Close microphone outdoors in an open snowfield. One clean transient.",
+    "master_sha256": "eccd6e2d40814aff9b4be4d57d39dbe96d63535be437ef313476ba69e6903f9b",
+    "sha256": "0a5d31732807e2793564ca36fb70233f85fe91d4165bdd0f513135da1547392e",
+    "duration_seconds": 0.198,
     "channels": 1,
-    "peak_4x": 0.76647
+    "peak_4x": 0.76028
   },
   "foley/shot2": {
     "model": "eleven_text_to_sound_v3",
-    "generation_id": "9HYfZBTo3v4QBIiZjWy8",
-    "prompt": "One isolated compact pistol shot, instant dry biting crack, chunky low midrange, small slapback outside.",
-    "master_sha256": "8900d530222e48855d35cdf4f2f7e0fa9b8a99ebe966c7d04eb0a33ab5530fc6",
-    "sha256": "e26d4122d51b0e686982fcb384c8c8a15f9cf2e4c5cef5b92f53ea2cf00e298f",
-    "duration_seconds": 0.72,
+    "generation_id": "7leCMTnAztSkaSSPsWAS",
+    "prompt": "A single short gunshot from a compact submachine gun. Crisp ripping snap with a warm chunky midrange pop in the same instant, very brief uneven air puff, then silence. Close isolated production sound, dry outdoor grass field, natural dynamic range, one shot.",
+    "master_sha256": "162ad5f60752c23a300453bacac1ca7915bd7dd17b96157136773a82c248ee90",
+    "sha256": "dce377d46e73ed917277f175ce511d0ebf4aab4cb241dabc8b1b6c7fa536f685",
+    "duration_seconds": 0.168,
     "channels": 1,
-    "peak_4x": 0.84328
+    "peak_4x": 0.79434
   },
   "foley/shot3": {
     "model": "eleven_text_to_sound_v3",
-    "generation_id": "hGaI2ApVTXV3riobW3fE",
-    "prompt": "One deep heavy single gunshot, close and punchy, wide outdoor slapback trailing to silence.",
-    "master_sha256": "ba26d6245d01f0c146eee8bd65bdc2cecd51e945c66af018e363188ef5a53a22",
-    "sha256": "07356a12c250bc263806c09328bbf2537b1647de4512f0e76f91a8f209c1fcb5",
-    "duration_seconds": 1.32,
+    "generation_id": "44fV8nwdoaKDVN8AOTBu",
+    "prompt": "One rifle gunshot, an abrupt handclap-like crack on the very first frame over a dense woody low-mid knock, tiny ragged tail dying immediately. Dry close field microphone on open prairie, raw unprocessed sound library recording. Single isolated report.",
+    "master_sha256": "c3b3259a80d0f25a7a6ec8dd26af0425cd3ee174b69571b02a284a6e189977f7",
+    "sha256": "865b49c202a9f4bf8b55e6daee6941ffb3059c52bbcc4ace043131885913e574",
+    "duration_seconds": 0.214,
     "channels": 1,
-    "peak_4x": 0.83888
+    "peak_4x": 0.79743
   },
   "foley/splash": {
     "model": "eleven_text_to_sound_v3",
@@ -707,23 +707,23 @@
   },
   "foley/launch": {
     "model": "eleven_text_to_sound_v3",
-    "generation_id": "UXWbd9nHXf6odOoKo1NB",
-    "prompt": "Sudden forceful ignition whoosh blasting past, gritty roar sweeping away to a hiss, isolated.",
-    "master_sha256": "418668e14014f954d703cf3e53e66bf4f91b4a765254dd7f305846ec57d253dc",
-    "sha256": "0ecc7de863a68c716d1e036f2273a1bdc2d720c628f9c86e0fa9161b95d362d0",
-    "duration_seconds": 1.4202,
+    "generation_id": "TJ1u0cZ0Ef6yp1BeTXLl",
+    "prompt": "Short airborne rush rapidly descending past an outdoor field microphone. Irregular turbulent whooshing wind swells, develops a faint gritty falling whistle buried in the air rush, cuts away sharply. Realistic close aerodynamic flyby, clean raw production sound.",
+    "master_sha256": "44eed6686c09a99a4179c829edcb59eedd64f637018fabbffc4138f4921e1fc3",
+    "sha256": "81648366482743fdd39eaf9c1a23d40e261b62e44d05dd5fffbbc45de23d92f3",
+    "duration_seconds": 0.58,
     "channels": 1,
-    "peak_4x": 0.67305
+    "peak_4x": 0.83906
   },
   "foley/lob": {
     "model": "eleven_text_to_sound_v3",
-    "generation_id": "33jKZBZehWUvx2BQX7MT",
-    "prompt": "One powerful hollow tube thoomp, short pressure hiss and punchy bass resonance in open air.",
-    "master_sha256": "53acdb3b17680a7ae1ec9a62ed2367366155de21e1443d4ed2971f3b77589738",
-    "sha256": "fa78e3bbe1a7c78429fbcbc444c8756ce7366237218a2d11ed8cc28914c58046",
-    "duration_seconds": 1.32,
+    "generation_id": "1ESeqYPa1Qke11l3rtM8",
+    "prompt": "A single hand grenade explosion in dirt, close outdoor documentary sound. An instant tearing bang, very dense dry chest impact, rough powdery puff and a few scattered grains of grit raining down. Short natural decay on an open field, clean recording of one isolated detonation.",
+    "master_sha256": "e68f3b5fd028258fc28f93583efec269531bfa983c34434ef30cc50485a8d94b",
+    "sha256": "20b0e8efddca11074ee402fe798e9a932996d0dde82a9709dbcdea5b767f94f8",
+    "duration_seconds": 0.3,
     "channels": 1,
-    "peak_4x": 0.78795
+    "peak_4x": 0.84499
   },
   "foley/rubble": {
     "model": "eleven_text_to_sound_v3",
@@ -737,63 +737,53 @@
   },
   "foley/burst": {
     "model": "eleven_text_to_sound_v3",
-    "generation_id": "saRzs8EMZGWJzDjFOb5u",
-    "prompt": "One concussive outdoor explosion, sharp ripping transient immediately followed by a punchy deep boom, rapid gravel patter, tight decay.",
-    "master_sha256": "43afa482248e733520756d06d7e5306499be83986780068e749e701e66e86865",
-    "sha256": "f587204834a6d1c6530816ebcb446499e9cf69f2170ec91b1f39c6c31b221bb1",
-    "duration_seconds": 1.7783,
+    "generation_id": "QxyhXvpdk1HZabiVC7wc",
+    "prompt": "A single hand grenade explosion in dirt, close outdoor documentary sound. An instant tearing bang, very dense dry chest impact, rough powdery puff and a few scattered grains of grit raining down. Short natural decay on an open field, clean recording of one isolated detonation.",
+    "master_sha256": "5d468d01e21497bb0c42e1f489fa11f6c28bf394db3d1d2f9bd8abd77d98c9d1",
+    "sha256": "f59e670c7070f22e16bc8b2fc57644b5630ced56eec40c98c3355016881941f9",
+    "duration_seconds": 0.58,
     "channels": 1,
-    "peak_4x": 0.87455
+    "peak_4x": 0.84613
   },
   "foley/blast": {
     "model": "eleven_text_to_sound_v3",
-    "generation_id": "ThIAbQiZCAMOCypNQCto",
-    "prompt": "Massive detonation, instantaneous visceral crack with a deep bass pressure slam rolling into a long roaring outdoor echo, powerful clean low end.",
-    "master_sha256": "f96a5d270b2786607367deccc7f46dca604d656f93873202c35db59eedaae085",
-    "sha256": "7c2197b60dae597e8fbff0a1e8efb6202d679cab380d3ba98cc7c4acadcceee2",
-    "duration_seconds": 3.76,
+    "generation_id": "oPgcO1ZhBQtUyb0Bvb1g",
+    "prompt": "Single huge demolition explosion, natural location recording in open countryside. A violent wide crack at the first instant, thick chaotic rolling air pressure, coarse earthy roar and uneven fragments of stone landing and skittering. Full dynamic range, direct sound, fast dry decay.",
+    "master_sha256": "e57662fb87c87eb73f1ded72fb6303085b035fc15a4b9b26857337051a328920",
+    "sha256": "79b72a5f6555107ff3953eb793690dbe06c60b9c8df40c92900512dd7fc2685f",
+    "duration_seconds": 2.3701,
     "channels": 1,
-    "peak_4x": 0.81409
+    "peak_4x": 0.85938
   },
   "foley/inferno": {
     "model": "eleven_text_to_sound_v3",
-    "generation_id": "B8mpdEdKcX5ulxvu0wF0",
-    "prompt": "Huge fuel fireball explosion, sharp percussive onset swelling into a billowing incandescent roar, long rolling bass tail.",
-    "master_sha256": "02a6f7de7a401b01ce0da6c66670d054899cafc4e0a7233c776c95bb341b34a9",
-    "sha256": "3492cff9aa75e244c39852d14eeb7bb558c9d83ce31ea8734ce3d6a159ef6898",
-    "duration_seconds": 4.4,
+    "generation_id": "5k8PxI7JMCOVfqDZAEiU",
+    "prompt": "Single large fuel explosion outside. Sudden jagged splitting bang with a powerful low whoomph of turbulent air and short gritty rolling flame roar. A spray of tiny sparks crackles irregularly behind it. Dry direct documentary recording on open ground, clean finish.",
+    "master_sha256": "da2c39307dce18327a28914f2288db73917f1adc9f60444c38aaacfdf08ccab2",
+    "sha256": "f37a255ef3bdbd649d7bf3eb4e8bfef48c343c1c7caf7a5da0b6fffda517715b",
+    "duration_seconds": 2.4941,
     "channels": 1,
-    "peak_4x": 0.85166
-  },
-  "foley/shock": {
-    "model": "eleven_text_to_sound_v3",
-    "generation_id": "TjomDkGc4lAFTsubonL6",
-    "prompt": "A single colossal sub bass impact, huge deep octave drop at the start, weighty air moving pressure wave decaying smoothly to silence.",
-    "master_sha256": "12093cb6c5931f7a06b948e1cf63e77a12d2c203aca0a38c5d6d10994b4f6ba4",
-    "sha256": "b568168e1893aafbf66bec5537a0e1bd7393b84150c9890fa8061f5917400a09",
-    "duration_seconds": 2.4161,
-    "channels": 1,
-    "peak_4x": 0.71344
+    "peak_4x": 0.8634
   },
   "foley/thunder": {
     "model": "eleven_text_to_sound_v3",
-    "generation_id": "MehsCjZmHXhnaLx9kCiy",
-    "prompt": "A distant massive explosion miles away, muted double thunder boom rolling between hills, long dark reverberant tail.",
-    "master_sha256": "462c9b4bb5a401eb12cbae52fb07a3e12171f5dfabb066f6f9c70c2b9d6eb99b",
-    "sha256": "7d78d086b2db2025bace9401f9e0f2be9b16b814d9762836a5e94eb433028e34",
-    "duration_seconds": 5.56,
+    "generation_id": "gSEeW34JVGVufzSHwbpw",
+    "prompt": "Single huge demolition explosion, natural location recording in open countryside. A violent wide crack at the first instant, thick chaotic rolling air pressure, coarse earthy roar and uneven fragments of stone landing and skittering. Full dynamic range, direct sound, fast dry decay.",
+    "master_sha256": "79413be0165ca7afc84d794f045cfb79eefe75ae671a1a39a2dba5bd60e8c1cf",
+    "sha256": "e234a901d64ca4d4df434278790789f4c576da39390601924f5b8929328935ae",
+    "duration_seconds": 2.3701,
     "channels": 1,
-    "peak_4x": 0.82728
+    "peak_4x": 0.79675
   },
   "foley/airfall": {
     "model": "eleven_text_to_sound_v3",
-    "generation_id": "gaxxrdwAiwbDKzh10qyN",
-    "prompt": "Fast descending air whistle growing to an intense pitched shriek, rushing air, no impact.",
-    "master_sha256": "ba60bf249a98ed716a6721706774d1ef147a3f99e8fa62410851111b578b577e",
-    "sha256": "ff01ffa41dfec7372da9ea50f142478cc3250d7dc412e7e0bb2cd92b5dab1e4e",
+    "generation_id": "etjlFwRuNjKPC7clrNyT",
+    "prompt": "Short airborne rush rapidly descending past an outdoor field microphone. Irregular turbulent whooshing wind swells, develops a faint gritty falling whistle buried in the air rush, cuts away sharply. Realistic close aerodynamic flyby, clean raw production sound.",
+    "master_sha256": "57aa3ead8ec04823a698085edc671215e11c49d0bec55c98ace9425b6241fb52",
+    "sha256": "2319baebf6a49f9a84861fcbcce836d979053baa5a2063dd190f9d483f4aed3d",
     "duration_seconds": 1.6,
     "channels": 1,
-    "peak_4x": 0.33289
+    "peak_4x": 0.75742
   },
   "foley/switch": {
     "model": "eleven_text_to_sound_v3",
@@ -997,5 +987,115 @@
     "duration_seconds": 10.69,
     "channels": 1,
     "peak_4x": 0.85421
+  },
+  "foley/shot1b": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "BJgoW59Z3CW4P73PVcX5",
+    "prompt": "One single loud gunshot, heavy machine gun report, raw documentary field recording. Immediate dry sharp crack with a thick rough chesty punch underneath, fast papery air tear, cut straight back to quiet. Close microphone outdoors in an open snowfield. One clean transient.",
+    "master_sha256": "52b864b3899a57386c21ee05bef4729160fb9b02c6b9303981693ba5919d254f",
+    "sha256": "f94d2bca22e4c8b6d7c71d842d5decc26e38411d83fa078207e8320bf35662c2",
+    "duration_seconds": 0.198,
+    "channels": 1,
+    "peak_4x": 0.77839
+  },
+  "foley/shot2b": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "fYe2p5qO0QPZgyDSC3Qw",
+    "prompt": "A single short gunshot from a compact submachine gun. Crisp ripping snap with a warm chunky midrange pop in the same instant, very brief uneven air puff, then silence. Close isolated production sound, dry outdoor grass field, natural dynamic range, one shot.",
+    "master_sha256": "71d20c8818fb61cc51e199bc4e448e973a91d8f242b5d2fa2d64f8539afe9631",
+    "sha256": "a87077b277bf9c9f0b164fc611cbaaf6e617206a2f8539ddb3c147278fda2359",
+    "duration_seconds": 0.168,
+    "channels": 1,
+    "peak_4x": 0.77679
+  },
+  "foley/shot3b": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "78Q2elZDHati81cqixNo",
+    "prompt": "One rifle gunshot, an abrupt handclap-like crack on the very first frame over a dense woody low-mid knock, tiny ragged tail dying immediately. Dry close field microphone on open prairie, raw unprocessed sound library recording. Single isolated report.",
+    "master_sha256": "d55c5e42b5d5c7c0aea98a5f884e77a604614e71f04e1e23b1fffae43b06f9ca",
+    "sha256": "6d6840fe6509fee3087c125251b7d6403dd8f1ab935f63209c99348729629c3d",
+    "duration_seconds": 0.214,
+    "channels": 1,
+    "peak_4x": 0.75046
+  },
+  "foley/scope": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "6asvgm3pjqEYCqUMFyRR",
+    "prompt": "Single loud full-bodied rifle shot, explosive snap with a heavy jagged bark and a little frayed air after it. Dry close perspective on a grassy plain, original location sound with fast natural decay. Silence immediately after this one impulse.",
+    "master_sha256": "0faf287363d7e0c5b16ade029b8e54b0e813ae57f91ce325f1618e14e77b29ef",
+    "sha256": "05708f81731a58e2b3976943aae0c790ea0dd9a52f935a42bb51ebb79c3092ca",
+    "duration_seconds": 0.254,
+    "channels": 1,
+    "peak_4x": 0.87154
+  },
+  "foley/scopeb": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "hIhzbLs9hSuBnhuU8G0D",
+    "prompt": "Single loud full-bodied rifle shot, explosive snap with a heavy jagged bark and a little frayed air after it. Dry close perspective on a grassy plain, original location sound with fast natural decay. Silence immediately after this one impulse.",
+    "master_sha256": "568e2a55603f61facdd0ce1583230f0ace962ae01bdcd3bfc28afdd33e640eeb",
+    "sha256": "4880021f5be148d0f23fe5ab5714dbd54ff2d7abf10b5c1770619ee9c31c5375",
+    "duration_seconds": 0.254,
+    "channels": 1,
+    "peak_4x": 0.74529
+  },
+  "foley/pistol": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "8CYPUwyKOeLeThhxsxvS",
+    "prompt": "A single short gunshot from a compact submachine gun. Crisp ripping snap with a warm chunky midrange pop in the same instant, very brief uneven air puff, then silence. Close isolated production sound, dry outdoor grass field, natural dynamic range, one shot.",
+    "master_sha256": "b5c3266e279b7581d4d9f4241b5601d027edd892cb313aa9033dea81bc831654",
+    "sha256": "3d3d57ce06da4f2c147939dfe15e46f8de147e0dc622f6c017685dcf67b6a512",
+    "duration_seconds": 0.148,
+    "channels": 1,
+    "peak_4x": 0.75518
+  },
+  "foley/pistolb": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "D2VsElzbMo4x8HEncyT4",
+    "prompt": "A single short gunshot from a compact submachine gun. Crisp ripping snap with a warm chunky midrange pop in the same instant, very brief uneven air puff, then silence. Close isolated production sound, dry outdoor grass field, natural dynamic range, one shot.",
+    "master_sha256": "fcf40739dbdb415d924c926a62142f1c772816a0d10550502e56bd63d22d6950",
+    "sha256": "5c2f971dc3d6305d2c6a3c48c9ae7b079168a695d244d22f045cdb70654a11ec",
+    "duration_seconds": 0.148,
+    "channels": 1,
+    "peak_4x": 0.79745
+  },
+  "foley/tank": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "GMjOPihPThQe1c8LuHwS",
+    "prompt": "One massive cannon report. Dry abrupt explosive crack, wide jagged pressure burst and a fast airy churn of dust. Physical heavy punch and irregular crackle, captured at close range over soft terrain in open countryside. Authentic unprocessed location audio.",
+    "master_sha256": "36a43c21f5f1ce86cbcb41a071faf6b1efdcbfc4f193053ce216e3caf9a0e3b2",
+    "sha256": "a5c0f8a30da12259cb8747afff000ef84bd5773631756a078998a04bbc9afd1f",
+    "duration_seconds": 0.188,
+    "channels": 1,
+    "peak_4x": 0.82088
+  },
+  "foley/demolition": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "V4t3BuAwt0npkTRNhP9s",
+    "prompt": "Single huge demolition explosion, natural location recording in open countryside. A violent wide crack at the first instant, thick chaotic rolling air pressure, coarse earthy roar and uneven fragments of stone landing and skittering. Full dynamic range, direct sound, fast dry decay.",
+    "master_sha256": "4afbd430db36adf5f1ee67c7dbd51a0844f2cbc4614887f1e06b2b02414b434f",
+    "sha256": "dedbef21cc845527fd22fa1162511dc81bbce8033d473b874f1025b0d300010c",
+    "duration_seconds": 2.2962,
+    "channels": 1,
+    "peak_4x": 0.87094
+  },
+  "foley/mine": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "dRbGzEfEEH9vRY79JfJo",
+    "prompt": "A single hand grenade explosion in dirt, close outdoor documentary sound. An instant tearing bang, very dense dry chest impact, rough powdery puff and a few scattered grains of grit raining down. Short natural decay on an open field, clean recording of one isolated detonation.",
+    "master_sha256": "03f8763ab09b946de17ab6a03db53be77fe2ddbc45552dc719216857582c1682",
+    "sha256": "67e92310b182f48eb23c392957b450732a45210de63c444bee9d1ad98101af04",
+    "duration_seconds": 0.55,
+    "channels": 1,
+    "peak_4x": 0.88363
+  },
+  "foley/dirt": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "BOoDSmcwnU9J7ahaBUxm",
+    "prompt": "One heavy ground explosion outdoors on open soil. At once a sharp ripping crack and a deep ragged blast of turbulent air, gravel and loose clods pattering on dirt just afterwards. Very fast attack, short irregular rumble dying into silence. Unprocessed close field microphone recording.",
+    "master_sha256": "d2c4bdb5726bfe7b88abe319cea2665250c9907bb224a8bd51c5865946fd8c0c",
+    "sha256": "84b11064828b9d492d66de26fd490a0adbff28772c81cdc727cee51ee34366f0",
+    "duration_seconds": 1.4951,
+    "channels": 1,
+    "peak_4x": 0.81713
   }
 }

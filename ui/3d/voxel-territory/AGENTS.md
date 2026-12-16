@@ -21,10 +21,11 @@ live in `assets/voxel-territory/`.
 - Keep audio filenames aligned with `audio.js` and the radio event identifiers.
   Both factions have the same call set. Keep `pain/1.ogg` through `pain/10.ogg`
   available on demand to both teams. Ship the necessary credits with the files.
-- Ship 90 ElevenLabs clips. Keep the 201-second `music/theme.ogg`, 15-second
+- Ship 100 ElevenLabs clips. Keep the 201-second `music/theme.ogg`, 15-second
   `music/dawn.ogg` and `music/iron.ogg`, seven outdoor and two indoor beds in
   stereo. Verify the coda and quiet loop boundary. Keep positional effects
-  and voices mono. `foley/static.ogg` and `foley/switch.ogg` accompany radio only.
+  and voices mono. Each shot family has a second take with suffix `b`.
+  `foley/static.ogg` and `foley/switch.ogg` accompany radio only.
 - Keep outputs local and lazily loaded. Do not add a per-app size limit.
 
 ## Work Guidance

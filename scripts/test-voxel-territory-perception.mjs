@@ -251,7 +251,32 @@ function escapeTogether() {
     }
 }
 
+function contactCalls() {
+    const { g, a, b, mate } = pair();
+    for (const actor of [a, b, mate]) {
+        Object.assign(actor, { role: 4, hp: 100, yaw: actor === b ? 0 : Math.PI });
+    }
+    Object.assign(mate, { x: a.x, z: a.z, y: a.y });
+    const report = (actor, time) => {
+        g.time = time;
+        actor.charge = 1;
+        assert.ok(ability(g, actor));
+        assert.equal((actor === b ? a : b).mark, time + 4, 'quiet reports still renew marks');
+    };
+    const calls = team => g.events.filter(e => e.team === team && e.code === 'contact').map(e => e.time);
+    report(a, 3);
+    report(mate, 3);
+    report(b, 3);
+    report(a, 18);
+    for (let t = 20; t <= 52; t += 2) report(t % 4 ? a : mate, t);
+    assert.deepEqual(calls(a.team), [3], 'sustained sightings repeated over radio');
+    assert.deepEqual(calls(b.team), [3], 'other team lost its own first call');
+    report(mate, 64);
+    assert.deepEqual(calls(a.team), [3, 64], 'fresh contact after a quiet interval');
+}
+
 export function checkPerception() {
+    contactCalls();
     eyes();
     ears();
     callsForHelp();

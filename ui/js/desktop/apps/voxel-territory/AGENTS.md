@@ -189,6 +189,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   recordings. `ambience.js` positions fire, aircraft and motor beds, and fades in
   underground sound. `receiver.js` schedules a shared ducking envelope, separate
   static and switch transients over the male German and English radio lines.
+  Choose a shot from the event slot and primary profile. Alternate direct takes
+  per actor and use a single filtered sound path. Play one close or distant
+  detonation with optional material debris. Avoid delayed copies and tonal bass.
   `audio.js` owns gesture-gated playback, mixing and cleanup. `footsteps.js`
   aligns recorded boot contacts, matches their energy and varies the sound
   independently of left and right. Keep the original buffers for other effects.
@@ -350,6 +353,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   pieces. Move marks with the gate and retire them on frame loss or depot opening.
   Keep at most 512 marks and update routes on a breach. Respect reduced motion for flashes, debris and shake.
   Keep bot-to-bot revivals off the radio. Share a 35-second cooldown for personal revivals.
+  Gate contact calls in `match.js` per team and leg. Require 35 seconds between
+  announcements and 12 seconds without another successful scan. Keep marks and
+  points independent of speech. Discard busy-channel contact calls and captions.
 - Transfer only new cuts per snapshot. Replay the local log after a quality change
   and reset it for a new leg or match. Keep physical cuts in sync with collisions,
   glass, printed surfaces and bot routes. A normal hit removes a 0.125 m cell.
@@ -523,7 +529,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   match after the smoke views so gameplay cannot advance past the input checks.
   Surveys, benchmarks and native pointer checks keep their full graphics settings.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 90 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 100 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

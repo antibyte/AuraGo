@@ -1,4 +1,5 @@
 import { maxActors } from './maps.js';
+import { primary } from './loadout.js';
 import { ambience } from './ambience.js';
 import { receiver } from './receiver.js';
 import { west, east } from './frostpass.js';
@@ -11,6 +12,8 @@ const headroom = 3;
 const theme = 'music/theme';
 const outdoors = ['sea', 'wind', 'ridge', 'rain', 'works', 'rail', 'frost'];
 const outdoorGain = 0.41;
+const reports = { heavy: 'shot1', compact: 'shot2', carbine: 'shot3', scope: 'scope', pistol: 'pistol' };
+const variations = [1, 0.984, 1.012, 0.997, 1.018];
 
 export function createAudio(asset, options) {
     let context,
@@ -29,8 +32,9 @@ export function createAudio(asset, options) {
         selected = '',
         generation = 0,
         dead = false,
-        radioUntil = 0;
-    const steps = new Uint32Array(maxActors);
+        radioUntil = 0,
+        leg;
+    const steps = new Uint32Array(maxActors), shots = new Uint16Array(maxActors * 2);
     const cache = new Map(),
         active = new Set(),
         personal = new Set(),
@@ -62,11 +66,12 @@ export function createAudio(asset, options) {
             ceiling.oversample = '2x';
             bus.connect(filter).connect(compressor).connect(ceiling).connect(context.destination);
             close = context.createWaveShaper();
-            // Transparent at low levels, round the first few milliseconds of
-            // overlapping transients before the master compressor responds.
+            // Keep the dry attack linear. Round only overlapping peaks.
             close.curve = Float32Array.from({ length: 2049 }, (_, i) => {
                 const x = i / 1024 - 1;
-                return 0.94 * Math.tanh((headroom * x) / 0.94);
+                const level = Math.abs(headroom * x);
+                if (level <= 0.66) return headroom * x;
+                return Math.sign(x) * (0.66 + 0.28 * Math.tanh((level - 0.66) / 0.28));
             });
             close.oversample = '2x';
             close.connect(effects);
@@ -107,7 +112,7 @@ export function createAudio(asset, options) {
         return cache.get(path);
     }
     const cancel = new AbortController();
-    async function play(path, amount, pan = 0, repeat = false, delay = 0, rate = 1, room = false, own = false, heavy = false) {
+    async function play(path, amount, pan = 0, repeat = false, delay = 0, rate = 1, room = false, own = false, heavy = false, distance = 0) {
         // Keep priority for local feedback, distant reports, impacts and the
         // score even when 32 actors produce events in the same worker tick.
         const voices = repeat || path.startsWith('music/') ? score : own ? personal : heavy ? impacts : active;
@@ -125,18 +130,20 @@ export function createAudio(asset, options) {
         source.buffer = data;
         source.loop = repeat;
         source.playbackRate.value = rate;
-        // Keep the full stereo field of the landscape and orchestral recordings.
+        // Use one direct path. A delayed copy of each transient builds a
+        // metallic comb filter and another audible beat during rapid fire.
         if (voices === score) source.connect(gain).connect(output);
-        else source.connect(panner).connect(gain).connect(output);
-        if (room) {
-            const echo = context.createDelay(0.3),
-                decay = context.createGain();
-            const wall = context.createBiquadFilter();
-            wall.type = 'lowpass';
-            wall.frequency.value = below ? 2550 : 4050;
-            echo.delayTime.value = below ? 0.118 : 0.049;
-            decay.gain.value = below ? 0.29 : 0.16;
-            gain.connect(echo).connect(wall).connect(decay).connect(output);
+        else {
+            let input = source;
+            if (!own && (room || distance > 10)) {
+                const air = context.createBiquadFilter();
+                air.type = 'lowpass';
+                air.frequency.value = Math.min(room ? (below ? 5200 : 9300) : 18000,
+                    18000 / (1 + (distance / 24) ** 2));
+                source.connect(air);
+                input = air;
+            }
+            input.connect(panner).connect(gain).connect(output);
         }
         voices.add(source);
         source.onended = () => {
@@ -183,16 +190,27 @@ export function createAudio(asset, options) {
     function start(index) {
         unlock();
         steps.fill(0);
+        shots.fill(0);
+        leg = undefined;
         wounded?.reset();
         if (context) for (const surface of [groundSurface(index), 'wood'])
             for (let take = 0; take < 4; take++) buffer('steps/' + surface + take);
         select('foley/' + outdoors[index], true);
         if (!context || !options.volume) return;
-        for (const id of ['shot1', 'shot2', 'shot3', 'hit', 'crack', 'static', 'switch', 'blast', 'burst', 'shock'])
+        for (const name of Object.values(reports)) {
+            buffer('foley/' + name);
+            buffer('foley/' + name + 'b');
+        }
+        for (const id of ['hit', 'crack', 'static', 'switch', 'blast', 'burst', 'demolition'])
             buffer('foley/' + id);
         for (const lang of ['en', 'de']) buffer('radio/' + lang + '-start');
     }
     function consume(events, s, world, subtitle) {
+        if (leg !== s.leg) {
+            leg = s.leg;
+            radioUntil = 0;
+            radio?.clear();
+        }
         const p = s.camera ?? s.actors[s.player];
         const inside = (!!world.tunnel && p.y < -1) ||
             (!!world.pass && p.x > west && p.x < east && p.y < 5.3);
@@ -213,7 +231,8 @@ export function createAudio(asset, options) {
             const acrossFloor = world.tunnel && e.y < -1 !== inside;
             const gain = (acrossFloor ? 0.16 : 1) / (1 + dist * 0.17);
             if (e.type === 'radio') {
-                if (e.team !== p.team || (e.time + 1 < radioUntil && e.code === 'contact')) continue;
+                // Time-sensitive contact calls never queue behind another report.
+                if (e.team !== p.team || (e.code === 'contact' && e.time < radioUntil)) continue;
                 const wait = Math.max(e.delay || 0, radioUntil - e.time, 0);
                 if (wait > 3) continue;
                 const clip = (e.team ? 'de-' : 'en-') + e.code;
@@ -222,29 +241,25 @@ export function createAudio(asset, options) {
                 if (options.volume) radio?.call(clip, wait);
             } else if (e.type === 'launch' && dist < 62) {
                 const own = e.id === p.id;
-                play(e.code === 'mortar' ? 'foley/lob' : 'foley/launch', own ? 0.98 : gain,
-                    own ? 0 : pan, false, 0, 1, indoor, own);
+                const id = e.code === 'mortar' ? 'lob' : e.code === 'tank' ? 'tank' : 'launch';
+                play('foley/' + id, own ? 1 : gain, own ? 0 : pan, false, 0, 1, indoor, own, false, dist);
             } else if (e.type === 'blast' && dist < 115) {
                 const small = e.code === 'grenade' || e.code === 'mine';
-                const fuel = e.code === 'fuel';
-                const size = small ? 0.78 : e.code === 'support' || fuel ? 1.16 : 1;
+                const large = e.code === 'bomb' || e.code === 'support' || e.code === 'satchel';
+                const size = small ? 0.83 : large || e.code === 'fuel' ? 1.14 : 1;
                 const force = size * (acrossFloor ? 0.19 : 1) / (1 + dist * 0.069);
-                const travel = dist / 343, pitch = 0.95 + Math.abs(e.x % 8) * 0.013;
-                // The initial crack travels with the visual source. Its broader
-                // low end and the far reflection arrive separately.
-                if (dist < 49) {
-                    const id = small ? 'burst' : fuel ? 'inferno' : 'blast';
-                    play('foley/' + id, force * 1.17, pan, false, travel, pitch, indoor, false, true);
+                const travel = dist / 343, pitch = 0.965 + Math.abs(e.x % 8) * 0.009;
+                // One broadband detonation per event. The far perspective
+                // replaces the close recording so the two attacks cannot echo.
+                const near = small ? (e.code === 'mine' ? 'mine' : 'burst')
+                    : e.code === 'fuel' ? 'inferno' : large ? 'demolition' : 'blast';
+                const id = dist > 48 ? 'thunder' : near;
+                play('foley/' + id, force * 1.11, pan, false, travel, pitch, indoor, false, true, dist);
+                if (dist < 26 && (small || e.masonry)) {
+                    const debris = small ? 'dirt' : 'rubble';
+                    play('foley/' + debris, force * (small ? 0.21 : 0.25), pan, false,
+                        travel + (small ? 0.115 : 0.26), pitch);
                 }
-                if (dist < 24)
-                    play('foley/shock', force * (1 - dist / 24) * 0.78, pan * 0.41, false,
-                        travel + 0.031, small ? 1.17 : 0.93, false, false, true);
-                if (dist > 16 || !small)
-                    play('foley/thunder', force * Math.min(1.42, 0.28 + dist / 35), pan * 0.71,
-                        false, travel + (dist < 49 ? 0.125 : 0), pitch, false, false, true);
-                if (e.masonry && dist < 30)
-                    play('foley/rubble', force * 0.35, pan, false, travel + 0.26, pitch);
-                if (fuel && dist < 30) play('foley/metal', gain * 0.51, pan, false, 0.21, 0.63, indoor);
             } else if (e.type === 'strain' || e.type === 'timber' || e.type === 'collapse' || e.type === 'settle') {
                 structureSound(e, dist, (id, level, delay, rate) =>
                     play('foley/' + id, gain * level, pan, false, delay, rate, indoor, false, true));
@@ -271,24 +286,20 @@ export function createAudio(asset, options) {
                 if (e.hit) play('foley/hit', gain * 0.48, pan, false, 0.065, 0.83);
             } else if (e.type === 'shot' && dist < 53) {
                 const own = e.id === s.player;
-                const clip = s.actors[e.id].role % 3;
-                play(
-                    'foley/shot' + (1 + clip),
-                    own ? 1.14 : gain * 0.49,
-                    own ? 0 : pan,
-                    false,
-                    0,
-                    0.98 + (e.id % 5) * 0.011,
-                    indoor,
-                    own,
-                );
+                // The event records the slot in use. The actor may already
+                // have switched when an interpolated frame reaches the mixer.
+                const pistol = e.slot === 2;
+                const key = pistol ? 'pistol' : primary[s.actors[e.id].role].key;
+                const n = shots[2 * e.id + Number(pistol)]++;
+                const clip = reports[key] + (n % 2 ? 'b' : '');
+                const rate = variations[(n + e.id) % variations.length] * (pistol ? 1.075 : 1);
+                play('foley/' + clip, own ? 1.14 : gain * 0.49, own ? 0 : pan,
+                    false, 0, rate, indoor, own, false, dist);
                 if (e.hit && e.id === p.id) play('foley/hit', 0.42);
-                if (Math.hypot(e.tx - p.x, e.tz - p.z) < 4) play('foley/crack', 0.29, -pan);
+                if (!own && Math.hypot(e.tx - p.x, e.tz - p.z) < 4) play('foley/crack', 0.23, -pan);
                 if (world.site.water && e.tz >= world.site.water && e.ty < 0.5) play('foley/splash', 0.18, pan);
             } else if (e.type === 'foot' && dist < 10) {
                 const cue = stepCue(s.actors[e.id], s.index, steps[e.id]++, e.y);
-                // One impact per planted foot. The room slap used by loud
-                // events would add a second click 92 ms after every contact.
                 play(cue.path, gain * cue.level, pan, false, 0, cue.rate);
             } else if (e.type === 'pickup' && e.id === s.player) {
                 play(e.code === 'health' ? 'foley/click' : 'foley/metal', 0.38, 0);

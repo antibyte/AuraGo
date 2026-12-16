@@ -12,7 +12,7 @@ Maintain offline source material and reproducible preparation for the original g
   [Powers of Persuasion](https://www.archives.gov/exhibits/powers-of-persuasion) exhibit.
   The illustrations and printed wear were created for this game.
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
-- `masters/` contains the 90 selected ElevenLabs MP3 deliveries. `soundtrack.json`
+- `masters/` contains the 100 selected ElevenLabs MP3 deliveries. `soundtrack.json`
   records prompts, models, generation and voice IDs, source and encoded hashes,
   channel counts, peaks and exact durations. `master.py` prepares the local Ogg pack.
 - `foley/`, `radio/`, `pain/` and `music/` preserve earlier sources, recipes and
@@ -36,6 +36,9 @@ NumPy 2.5.4, SciPy 1.18.1, pyloudnorm 0.2.0 and FFmpeg 8.1.1 with libvorbis and
 libopus. Preserve stereo ambience, speech consonants, the music release and
 single-contact boot sounds. Check the decoded fourfold oversampled peak before
 publishing. The runtime overlays carrier noise and switch clicks.
+Audition the five pairs at game cadence, including rapid bursts. Keep the
+attack dry and release short, with no second report, metallic ring or pitched
+bass layer under the explosions.
 
 Run Blender in background mode with `--factory-startup --python-exit-code 1 --python assets/voxel-territory/figures.py`.
 Use `-- --review` only with an existing ignored `disposable/_vt` directory. Run the

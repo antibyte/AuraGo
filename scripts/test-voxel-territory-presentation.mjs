@@ -1070,7 +1070,8 @@ async function sound() {
             const samples = new Float32Array(length);
             return { getChannelData: () => samples, sampleRate };
         },
-        createGain: node, createDelay: node, createWaveShaper: node, createBiquadFilter: node,
+        createGain: node, createWaveShaper: node, createBiquadFilter: node,
+        createDelay() { assert.fail('unexpected delayed copy in the direct mix'); },
         createDynamicsCompressor: node, createBufferSource: node, createStereoPanner: node,
         currentTime: 0, destination: {}, state: 'running', async close() {},
         decodeAudioData(data) {
@@ -1120,17 +1121,17 @@ async function sound() {
         await new Promise((resolve) => setImmediate(resolve));
         const label = n => n.buffer.path ?? n.buffer;
         const cues = played.filter(n => /smash|metal/.test(label(n)));
-        assert.deepEqual(cues.map(label).sort(), ['foley/metal.ogg', 'foley/smash.ogg']);
+        assert.deepEqual(cues.map(label), ['foley/smash.ogg']);
         const boom = played.find(n => label(n) === 'foley/inferno.ogg');
-        const shock = played.find(n => label(n) === 'foley/shock.ogg');
-        const far = played.find(n => label(n) === 'foley/thunder.ogg');
-        assert.ok(boom.at < shock.at && shock.at < far.at && Math.abs(shock.next.pan.value) < Math.abs(boom.next.pan.value));
+        assert.ok(boom && boom.at > 0 && boom.next.pan.value > 0);
+        assert.ok(!played.some(n => /shock|thunder/.test(label(n))), 'near blast got a second boom');
         assert.ok(cues.every((n) => n.playbackRate.value > 0 && n.playbackRate.value < 1));
         const shot = (id) => ({ type: 'shot', id, x: 0, z: 0.42, tx: 20, tz: 2 });
         const events = [...Array.from({ length: 60 }, () => shot(0)), shot(1)];
         audio.consume(events, { actors, player: 1 }, world);
         await new Promise((resolve) => setImmediate(resolve));
-        const shots = played.filter((n) => n.buffer === 'foley/shot1.ogg');
+        const shots = played.filter(n => /foley\/shot1b?\.ogg/.test(label(n)));
+        assert.equal(new Set(shots.map(label)).size, 2);
         assert.ok(shots.length > 2);
         const own = shots.at(-1).next;
         assert.equal(own.pan.value, 0);
@@ -1139,6 +1140,33 @@ async function sound() {
         const middle = (curve.length - 1) / 2;
         const localGain = own.next.gain.value * curve[middle + 1] * middle;
         assert.ok(localGain > 2 * shots[0].next.next.gain.value);
+
+        // Clear the deliberate 60-source overload before checking quiet debris.
+        audio.start(0);
+        await new Promise(resolve => setImmediate(resolve));
+        // A late slot change cannot turn a sidearm report into the primary.
+        const scene = { actors, player: 1, index: 0 };
+        const hear = async events => {
+            const start = played.length;
+            audio.consume(events, scene, world);
+            await new Promise(resolve => setImmediate(resolve));
+            return played.slice(start).map(label);
+        };
+        actors[1].role = 4;
+        actors[1].slot = 3;
+        assert.deepEqual(await hear([{ ...shot(1), slot: 2 }, { ...shot(1), slot: 2 }]),
+            ['foley/pistol.ogg', 'foley/pistolb.ogg']);
+        actors[1].slot = 2;
+        const pair = await hear([{ ...shot(1), slot: 3 }, { ...shot(1), slot: 3 }]);
+        assert.deepEqual(pair.sort(), ['foley/scope.ogg', 'foley/scopeb.ogg']);
+        const boomAt = (code, x) => ({ type: 'blast', code, x, y: 0, z: 0 });
+        const tails = await hear([boomAt('grenade', 3), boomAt('mine', 4), boomAt('mortar', 5),
+            boomAt('bomb', 6), boomAt('support', 52)]);
+        assert.deepEqual(tails.sort(), ['blast', 'burst', 'demolition', 'dirt', 'dirt', 'mine', 'thunder']
+            .map(name => 'foley/' + name + '.ogg'));
+        const out = await hear(['launcher', 'mortar', 'tank'].map(code =>
+            ({ type: 'launch', code, id: 1, x: 0, y: 0, z: 0 })));
+        assert.deepEqual(out.sort(), ['foley/launch.ogg', 'foley/lob.ogg', 'foley/tank.ogg']);
         world.tunnel = true;
         const frame = { actors, player: 1, index: 0 };
         actors[1].y = -4.8;
@@ -1147,7 +1175,7 @@ async function sound() {
         const ambience = played.at(-1);
         assert.equal(label(ambience), 'foley/crypt.ogg');
         assert.ok(ambience.loop && ambience.next.gain.target > 0);
-        const air = played.find(n => label(n) === 'foley/sea.ogg');
+        const air = played.findLast(n => label(n) === 'foley/sea.ogg');
         assert.ok(air.next.gain.target < 0.1);
         actors[1].y = 0;
         audio.consume([], frame, world);
@@ -1178,6 +1206,20 @@ async function sound() {
         assert.equal(motor.next.gain.target, 0);
         audio.start(5);
         assert.ok(motor.stopped);
+        const previousDurations = globalThis.VT_RADIO_SECONDS;
+        try {
+            globalThis.VT_RADIO_SECONDS = { 'en-medic': 1.5, 'en-contact': 1.5 };
+            const captions = [];
+            const message = (code, time) => ({ type: 'radio', code, time });
+            const listen = leg => audio.consume([message('medic', 1), message('contact', 2.5)],
+                { ...scene, leg }, world, e => captions.push(e.code));
+            listen(0);
+            listen(1);
+            assert.deepEqual(captions, ['medic', 'medic'], 'stale contact delayed a fresh-leg request');
+        } finally {
+            if (previousDurations === undefined) delete globalThis.VT_RADIO_SECONDS;
+            else globalThis.VT_RADIO_SECONDS = previousDurations;
+        }
         const flush = () => new Promise(resolve => setImmediate(resolve));
         world.burning = [{ x: -45, y: 1, z: 2 }];
         frame.index = 5;

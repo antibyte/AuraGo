@@ -29,7 +29,8 @@ const tracks = {
     foley: [
         'click crack hit metal shot1 shot2 shot3 splash sand1 sand2 stone1 stone2',
         'snow1 snow2 wood1 wood2 glass smash whip launch lob rubble burst blast',
-        'inferno shock thunder airfall switch strain timber fall branches impact static sea',
+        'inferno thunder airfall switch strain timber fall branches impact static sea',
+        'shot1b shot2b shot3b scope scopeb pistol pistolb dirt mine tank demolition',
         'wind ridge rain works rail frost crypt passage motor prop fire',
     ].join(' ').split(' '),
     music: ['theme', 'dawn', 'iron'],

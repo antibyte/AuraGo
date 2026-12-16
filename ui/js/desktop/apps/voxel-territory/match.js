@@ -92,6 +92,7 @@ export function createMatch({
         spot: null,
         teamSize,
         reports: [],
+        contactRadio: [{ next: 0, last: -Infinity }, { next: 0, last: -Infinity }],
         flanks: [],
         player: team * teamSize,
         xp: arena(mode) ? emptySkills() : Object.assign(emptySkills(), xp),
@@ -489,7 +490,14 @@ export function ability(g, a) {
             }
         if (!any) return false;
         points(g, a, 3);
-        event(g, 'radio', a, 'contact');
+        // A whole team shares one channel. Renewing a mark during an ongoing
+        // encounter must not keep announcing it, even when scouts alternate.
+        const channel = g.contactRadio[a.team];
+        if (g.time >= channel.next && g.time - channel.last >= 12) {
+            event(g, 'radio', a, 'contact');
+            channel.next = g.time + 35;
+        }
+        channel.last = g.time;
     }
     a.charge -= cost;
     a.skillAt = g.time + 1.4;

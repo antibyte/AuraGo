@@ -74,7 +74,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `node scripts/build-voxel-territory-physics.mjs --compile-physics` from the root
   with Rust 1.96.0 and the `wasm32-unknown-unknown` target, then re-bundle.
   The normal build needs no Rust installation. Hash the poster atlas
-  with the figure kit and embed both in the offline preview. Verify the 90
+  with the figure kit and embed both in the offline preview. Verify the 100
   ElevenLabs masters and outputs against `assets/voxel-territory/soundtrack.json`.
   Preserve mono Opus for ten wounded voices and Vorbis elsewhere. Embed the
   four active audio credits. Exercise radio priority, winner selection, panning,
