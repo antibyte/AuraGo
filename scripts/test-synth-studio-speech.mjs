@@ -1403,10 +1403,10 @@ async function p3EngineCheck() {
             const k = fr.findIndex((e, i) => i > 0 && e.p[0] > 0 && fr[i - 1].p[0] === 0);
             A.ok(k > 0 && Math.abs(k * 1102.5 - (t2 - t1)) <= 551.25, 'ti99 note frame ' + k);
         }
-        // F0 events after the first of each note sit on the 5 ms grid
-        ev.filter((e) => e.kind === Abi.EV.F0).forEach((e, i, all) => {
-            if (i > 0 && all[i - 1].time !== e.time) A.ok(Math.abs(e.time / Pitch.STEP - Math.round(e.time / Pitch.STEP)) < 0.01 || ev.some((x) => x.kind !== Abi.EV.F0 && x.time === e.time), 'F0 grid');
-        });
+        // Every F0 event lies on the 5 ms grid or is the first F0 event of a note (within 2000 samples of that note's start).
+        const offGrid = ev.filter((e) => e.kind === Abi.EV.F0 && Math.abs(e.time / Pitch.STEP - Math.round(e.time / Pitch.STEP)) >= 0.01);
+        offGrid.forEach((e) => A.ok([t1, t2].some((t) => Math.abs(e.time - (t + out.trim)) <= 2000), chip + ' F0 event ' + e.time + ' is off the grid and not at a note start'));
+        A.ok(offGrid.length <= 2, chip + ' at most one off-grid F0 event per note');
         // D6 (amended 2026-12-15/16, gain decision block after Task 2): the mean level over eight vowels, through the real score,
         // stays within +-3 dB of the mean at 110 Hz. Notes at both ends of the range, 80/160/320/640 Hz and two off-grid frequencies.
         const VOWELS = ['IY', 'EH', 'AE', 'AA', 'AO', 'UW', 'AH', 'ER'];
@@ -1470,6 +1470,126 @@ async function p3EngineCheck() {
         }
     }
 }
+async function p3FixesCheck() {
+    const { assert: A, fs, path, root } = await p3Mods();
+    const { Abi, engine, model } = await p3Stack();
+    const Score = p3Load3();
+    const Chips = globalThis.SynthStudioSpeechChips;
+    const Pitch = globalThis.SynthStudioSpeechPitch;
+    const Text = p3Global('SynthStudioSpeechText', 'ui/js/desktop/apps/synth-studio-speech-text.js');
+    const Lex = p2Lex(), dict = await p2Dict(), german = p2De();
+    A.ok(Lex);
+    const SPT = 45.9375;
+    const roms = { sc01: new Uint8Array(fs.readFileSync(path.join(root, 'ui/js/vendor/speech/roms/sc01a.bin'))), al2: new Uint8Array(fs.readFileSync(path.join(root, 'ui/js/vendor/speech/roms/sp0256a-al2.bin'))) };
+    const wk = p1WorkerScope(Abi);
+    wk.send({ type: 'init', abiUrl: '/js/desktop/apps/synth-studio-speech-abi.js' });
+    const renderOf = (out, extra) => wk.self.SynthStudioSpeechWorker.renderRequest(engine, roms,
+        { chip: out.chip, clock: out.clock || 0, voices: out.voices.map((list) => Abi.packEvents(list)), frames: out.frames + (extra || 0), trim: out.trim, limit: false }).pcm;
+    const dbfs = (pcm, a, b) => { let s = 0; for (let i = a; i < b; i++) s += pcm[i] * pcm[i]; return 10 * Math.log10(s / Math.max(1, b - a) + 1e-20); };
+    const voiceAt = (chip, c) => Object.assign(p3Voice(chip), { clock: c });
+    // F1: AL2 must not hum after the last phone (speak end, and the second half of a rest).
+    let worstTail = -200, worstRest = -200;
+    for (const text of ['Hallo, ich bin ein Roboter.', 'Hello world strengths']) {
+        const parsed = Text.parse(text, text.startsWith('Hallo') ? 'de' : 'en', { dict, german });
+        for (const c of [-12, 0, 6, 12]) {
+            const out = Score.speak({ chip: 'al2', syllables: parsed.syllables, voice: voiceAt('al2', c), ti99: model });
+            const pcm = renderOf(out, 44100);
+            const d = dbfs(pcm, pcm.length - 44100, pcm.length);
+            worstTail = Math.max(worstTail, d);
+            A.ok(d < -80, 'al2 speak "' + text + '" clock ' + c + ': tail ' + d.toFixed(1) + ' dBFS');
+        }
+        for (const c of [-12, 0, 12]) {
+            const n = parsed.syllables.filter((x) => !x.melisma).length;
+            const list = []; for (let i = 0; i < n; i++) list.push({ start: i * 960, duration: 480, pitch: 57 + (i % 3), velocity: 1 });
+            const out = Score.sing({ chip: 'al2', syllables: parsed.syllables, units: parsed.units, notes: list, controllers: [], voice: voiceAt('al2', c), timing: P3_TIMING, length: n * 960, ti99: model });
+            const pcm = renderOf(out, 0);
+            for (let i = 0; i < n - 1; i++) {
+                const a = Math.round((i * 960 + 480) * SPT) + 22050, b = Math.round((i + 1) * 960 * SPT);
+                const d = dbfs(pcm, a, b);
+                worstRest = Math.max(worstRest, d);
+                A.ok(d < -80, 'al2 sing "' + text + '" clock ' + c + ' rest ' + i + ': ' + d.toFixed(1) + ' dBFS');
+            }
+        }
+    }
+    // F2: on joined notes the pitch and gain change at t0 + trim, not one chip lag earlier.
+    const syl = (onset, nucleus, coda) => ({ unit: 0, onset, nucleus, coda, stress: 1, melisma: false, wordStart: true, wordEnd: true, mark: null });
+    const joinSyl = [syl(['M'], 'AA', []), { unit: 0, melisma: true }];
+    const pitchErr = {};
+    for (const chip of Chips.IDS) for (const c of [0, -12]) {
+        const input = { chip, syllables: joinSyl, notes: [{ start: 0, duration: 480, pitch: 57, velocity: 1 }, { start: 480, duration: 480, pitch: 64, velocity: 1 }],
+            controllers: [], voice: voiceAt(chip, c), timing: P3_TIMING, length: 960, ti99: model };
+        const lay = Score.layout(input), out = Score.sing(input);
+        const n2 = lay.voices[0][1], target = n2.t0 + out.trim;
+        const f0 = out.voices[0].find((e) => e.kind === Abi.EV.F0 && Math.abs(e.value / n2.hzBase - 1) < 1e-6);
+        A.ok(f0, chip + ' clock ' + c + ': second note F0 present');
+        const gain = out.voices[0].find((e) => e.kind === Abi.EV.GAIN && e.time === f0.time);
+        A.ok(gain, chip + ' clock ' + c + ': GAIN at the F0 time');
+        pitchErr[chip + c] = f0.time - target;
+        A.ok(Math.abs(f0.time - target) <= 100, chip + ' clock ' + c + ': pitch change ' + (f0.time - target) + ' samples from t0 + trim');
+    }
+    console.log('p3 F2 pitch change minus (t0 + trim), samples: ' + JSON.stringify(pitchErr));
+    // Rendered check on sc01 (information only): the time the heard pitch crosses the midpoint between the two notes, minus (t0 + trim).
+    {
+        const hz = [110, 196], tNote = Math.round(480 * SPT);
+        const out = Score.sing({ chip: 'sc01', syllables: joinSyl, notes: hz.map((h, i) => ({ start: i * 480, duration: 480, pitch: p3Pitch(h), velocity: 1 })),
+            controllers: [], voice: p3Voice('sc01'), timing: P3_TIMING, length: 960, ti99: model });
+        const pcm = renderOf(out, 0);
+        const midLag = 44100 / Math.sqrt(hz[0] * hz[1]);
+        const lagAt = (c) => { let best = 0, bl = 0; for (let L = 150; L <= 500; L++) { let a = 0; for (let k = c - 441; k < c + 441; k++) a += pcm[k] * pcm[k + L]; if (a > best) { best = a; bl = L; } } return bl; };
+        let cross = -1;
+        for (let c = tNote - 4410; c < tNote + 6615; c += 44) if (lagAt(c) < midLag) { cross = c; break; }
+        console.log('p3 F2 sc01 rendered pitch crosses the midpoint ' + (cross < 0 ? 'n/a' : (cross - tNote) + ' samples from t0 (output is trimmed; analysis window centre, window +-441)'));
+    }
+    // F3: TI-99 short notes do not pile up.
+    const strum = Text.parse('Strumpf pfropf trinkt schlecht', 'de', { dict, german });
+    let ti99Over = 0;
+    for (const dur of [30, 1]) {
+        const list = []; for (let i = 0; i < 100; i++) list.push({ start: i * dur, duration: dur, pitch: 57 + (i % 5), velocity: 1 });
+        const out = Score.sing({ chip: 'ti99', syllables: strum.syllables, units: strum.units, notes: list, controllers: [], voice: p3Voice('ti99'), timing: P3_TIMING, length: 100 * dur, ti99: model });
+        const fr = out.voices[0].filter((e) => e.kind === Abi.EV.FRAME);
+        const over = fr.length * 1102.5 - Math.round(100 * dur * SPT);
+        ti99Over = Math.max(ti99Over, over);
+        A.ok(over <= 1102.5 + 1, 'ti99 100 notes of ' + dur + ' ticks: frames end ' + over.toFixed(0) + ' samples after the last note');
+    }
+    console.log('p3 F3 ti99 worst frame overshoot (samples; 1102.5 = one frame): ' + ti99Over);
+    // F4: pitch and start outside the sensible range.
+    for (const chip of Chips.IDS) {
+        A.ok(Number.isFinite(Chips.foldF0(chip, Infinity)) && Number.isFinite(Chips.foldF0(chip, -Infinity)) && Number.isFinite(Chips.foldF0(chip, NaN)), chip + ' foldF0 of non-finite input');
+        const src = [{ start: -100, duration: 480, pitch: 20000, velocity: 1 }, { start: 400, duration: 480, pitch: -20000, velocity: 1 }, { start: 900, duration: 480, pitch: 60, velocity: 1 }];
+        const copy = JSON.stringify(src);
+        const out = Score.sing({ chip, syllables: [], notes: src, controllers: [], voice: p3Voice(chip), timing: P3_TIMING, length: 2000, ti99: model });
+        A.equal(JSON.stringify(src), copy, chip + ' the caller notes stay unchanged');
+        const live = [Score.liveHead({ chip, syllable: null, pitch: 20000, velocity: 1, voice: p3Voice(chip), ti99: model }), Score.liveTail({ chip, syllable: null, pitch: -20000, velocity: 1, voice: p3Voice(chip), ti99: model })];
+        for (const o of [out].concat(live)) o.voices.forEach((list) => list.forEach((e) => {
+            A.ok(e.time >= 0 && Number.isFinite(e.time) && Number.isFinite(e.value) && e.p.every(Number.isFinite), chip + ' event finite and at or after 0');
+        }));
+        // A note too short for any segment (138 samples of "OW" after a vowel) has no firstRaw; the F0 loop must still end.
+        const aeiou = Text.parse('a e i o u', 'en', { dict, german });
+        const tiny = Score.sing({ chip, syllables: aeiou.syllables, units: aeiou.units, timing: { tempo: 60, ppq: 960 }, length: 3840, controllers: [], voice: p3Voice(chip), ti99: model,
+            notes: [[0, 422, 105], [981, 1920, 49], [0, 1920, 70], [720, 1920, 64], [0, 1, 41], [1200, 3, 63], [3168, 1, 53]].map(([start, duration, pitch]) => ({ start, duration, pitch, velocity: 1 })) });
+        tiny.voices.forEach((list) => A.ok(list.length < 5000 && list.every((e, i) => Number.isFinite(e.time) && (!i || list[i - 1].time <= e.time)), chip + ' very short notes end and stay sorted'));
+        const first = out.voices[0].filter((e) => e.time === 0 && e.kind === Abi.EV.PHONE);
+        A.ok(first.length <= 2, chip + ' a negative start does not stack phones at sample 0 (' + first.length + ')');
+    }
+    // F5: controllers are looked up by binary search with the same result as a scan (last equal tick wins, before the first entry 0).
+    {
+        const ctl = [{ type: 'bend', tick: 100, value: 0.25 }, { type: 'bend', tick: 240, value: 0.5 }, { type: 'bend', tick: 240, value: 1 }, { type: 'bend', tick: 480, value: -1 }];
+        const input = { chip: 'al2', syllables: [], notes: [{ start: 0, duration: 960, pitch: 57, velocity: 1 }], controllers: ctl, voice: p3Voice('al2'), timing: P3_TIMING, length: 960, ti99: model };
+        const out = Score.sing(input), lay = Score.layout(input);
+        const fold = lay.voices[0][0].fold, r = Chips.CHIPS.al2.range;
+        const scan = (tick) => { let v = 0; for (const c of ctl) { if (c.tick > tick) break; v = c.value; } return v; };
+        const f0 = out.voices[0].filter((e) => e.kind === Abi.EV.F0 && e.time % 1 === 0);
+        let seen = new Set();
+        f0.forEach((e) => {
+            const bend = scan((e.time - out.trim) / SPT / 1);
+            const want = Math.min(r[1], Math.max(r[0], Pitch.noteHz(57, bend) * fold));
+            A.ok(Math.abs(e.value / want - 1) < 1e-9, 'bend lookup at ' + e.time);
+            seen.add(bend);
+        });
+        A.ok(seen.has(0) && seen.has(1) && seen.has(-1) && seen.has(0.25), 'the bend lookup covers before-first, equal ticks and later entries: ' + [...seen]);
+    }
+    console.log('p3 F1 al2 worst tail / rest level dBFS: ' + worstTail.toFixed(1) + ' / ' + worstRest.toFixed(1));
+}
 async function p3Score() {
     await p3Ti99Data();
     await p3ChipsCheck();
@@ -1477,11 +1597,13 @@ async function p3Score() {
     await p3PitchCheck();
     await p3LayoutCheck();
     await p3EngineCheck();
+    await p3FixesCheck();
     console.log('p3Score: ok');
 }
 
 async function main() {
     if (process.argv.includes('--pin-goldens')) { await p1PinGoldens(); return; }
+    if (process.argv.includes('--fixes-only')) { await p3FixesCheck(); return; }
     await p1Engine();
     await p2Text();
     await p3Score();

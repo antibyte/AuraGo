@@ -59,7 +59,7 @@
     function foldF0(chip, hz) {
         const r = CHIPS[chip].range;
         let f = Number(hz);
-        if (!(f > 0)) return r[0];
+        if (!(f > 0) || !Number.isFinite(f)) return r[0];
         while (f > r[1] * (1 + 1e-9)) f /= 2;
         while (f < r[0] * (1 - 1e-9)) f *= 2;
         return f;

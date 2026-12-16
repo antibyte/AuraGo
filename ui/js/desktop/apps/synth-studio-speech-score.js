@@ -96,9 +96,9 @@
         return (type, tick) => {
             const l = by[type];
             if (!l) return 0;
-            let v = 0;
-            for (const c of l) { if (c.tick > tick) break; v = Number(c.value) || 0; }
-            return v;
+            let lo = 0, hi = l.length;
+            while (lo < hi) { const mid = (lo + hi) >> 1; if (l[mid].tick <= tick) lo = mid + 1; else hi = mid; }
+            return lo ? Number(l[lo - 1].value) || 0 : 0;
         };
     }
 
@@ -120,7 +120,8 @@
     function chordsOf(notes) {
         const list = (Array.isArray(notes) ? notes : [])
             .filter((n) => n && Number.isFinite(n.start) && Number.isFinite(n.duration) && n.duration > 0 && Number.isFinite(n.pitch))
-            .slice().sort((a, b) => a.start - b.start || b.pitch - a.pitch);
+            .map((n) => (n.pitch < 0 || n.pitch > 127 ? Object.assign({}, n, { pitch: Math.max(0, Math.min(127, n.pitch)) }) : n))
+            .sort((a, b) => a.start - b.start || b.pitch - a.pitch);
         const chords = [];
         for (const n of list) {
             const last = chords[chords.length - 1];
@@ -175,7 +176,7 @@
         const voices = [[], [], [], []];
         items.forEach((it, i) => {
             const next = items[i + 1];
-            const t0 = Math.round(it.chord.start * S.spt);
+            const t0 = Math.max(0, Math.round(it.chord.start * S.spt));
             const nextS = next ? Math.round(next.chord.start * S.spt) : Infinity;
             if (t0 >= frames) return;
             it.chord.notes.forEach((note, k) => {
@@ -273,8 +274,9 @@
                 }
             });
             const next = notes[j + 1];
-            if ((!next || next.t0 > note.t1) && pred > note.t1 + CUT_TOL) {
-                ev.push({ time: raw(note.t1), kind: EV.PHONE, code: PA1, value: 0, p: [PHONE_CUT] });
+            if (!next || next.t0 > note.t1) {
+                if (pred > note.t1 + CUT_TOL) ev.push({ time: raw(note.t1), kind: EV.PHONE, code: PA1, value: 0, p: [PHONE_CUT] });
+                else queue(PA1, pred);
             }
         });
     }
@@ -292,7 +294,7 @@
             const start = !open;
             note.segs.forEach((x, i) => {
                 const r = put(x.at, x.g.code, start && i === 0 ? S.lead : S.lag);
-                if (i === 0) note.firstRaw = r;
+                if (i === 0) note.firstRaw = start ? r : Math.round(note.t0 + S.trim);
             });
             open = true;
             const next = notes[j + 1];
@@ -320,11 +322,12 @@
                 const note = notes[i];
                 const startF = Math.round((note.t0 - U) / P);
                 if (startF > fr) { list.push({ phone: 'SIL', n: startF - fr, voiced: false, hz: note.hzBase }); fr = startF; }
-                note.firstFrame = fr;
                 note.firstRaw = i === j ? uRaw : Math.round(U + fr * P + S.trim);
                 note.segs.forEach((x, s) => {
                     const endT = s === note.segs.length - 1 ? note.t1 : x.at + x.len;
-                    const n = Math.max(1, Math.round((endT - U) / P) - fr);
+                    const endF = Math.round((endT - U) / P);
+                    const n = Math.max(fr * P < endT - U ? 1 : 0, endF - fr);
+                    if (!n) return;
                     list.push({ phone: x.g.phone, n, voiced: x.g.voiced, hz: note.hzBase });
                     fr += n;
                 });
@@ -352,8 +355,8 @@
     function emitPitch(S, notes, ev) {
         const db = (g) => 20 * Math.log10(Math.max(g, 1e-9));
         notes.forEach((note, j) => {
-            const from = note.firstRaw;
-            const nextFrom = j + 1 < notes.length ? notes[j + 1].firstRaw : Infinity;
+            const from = Number.isFinite(note.firstRaw) ? note.firstRaw : Math.round(note.t0 + S.trim);   // a note too short for any segment has none
+            const nextFrom = j + 1 < notes.length && Number.isFinite(notes[j + 1].firstRaw) ? notes[j + 1].firstRaw : j + 1 < notes.length ? Math.round(notes[j + 1].t0 + S.trim) : Infinity;
             const to = Math.min(Math.round(note.t1 + S.trim), nextFrom);
             const base = S.P.velocityGain(note.velocity) * S.P.voiceGain(note.n);
             const gainOf = (hz) => base * Math.pow(10, S.C.gainDb(S.chip, hz) / 20);
@@ -425,7 +428,7 @@
         const src = input || {};
         const syl = src.syllable && !src.syllable.melisma ? src.syllable : AH;
         const S = setup(src.chip, src.voice, src.ti99, [syl]);
-        const pitch = Number.isFinite(Number(src.pitch)) ? Number(src.pitch) : 57;
+        const pitch = Number.isFinite(Number(src.pitch)) ? Math.max(0, Math.min(127, Number(src.pitch))) : 57;
         const hz0 = S.P.noteHz(pitch, 0);
         const hzBase = S.C.foldF0(S.chip, hz0);
         const note = { item: 0, t0: 0, t1: 0, legatoIn: false, legatoOut: false, prevHz: 0, pitch, velocity: velocityOf(src.velocity),
