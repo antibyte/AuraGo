@@ -434,6 +434,7 @@ The pattern mirrors `synth-studio-sid-worker.js:121–195`: a `handlers` table, 
    - `render(trim + frames)`;
    - drop the first `trim` samples;
    - destroy the handle.
+   - (amended 2026-12-16) Before the trim is cut off, every voice's whole render goes through `dcBlock`, a one-pole 20 Hz high-pass (`y[n] = x[n] - x[n-1] + r*y[n-1]`, `r = 1 - 2*pi*20/44100`, double precision, from zero), because the chips keep a DC offset after silent frames and the real hardware is AC-coupled; `dcBlock` is exported next to `limit`.
 2. Sum the voices with `mixVoices`. The score has already put 1/√n into the GAIN events.
 3. If `limit` is set, apply the P24 limiter (`limit(samples)`, in place).
 4. Return `{ pcm, peak }`.

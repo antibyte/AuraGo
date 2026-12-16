@@ -411,8 +411,9 @@ function p1Worker(M) {
     const eng = M.loadEngine();
     const mixed = W.renderRequest(eng, { sc01: null, al2: new Uint8Array(roms.al2) },
         { chip: 'al2', clock: 0, voices: [hello(220), hello(330)], frames: 22050, trim: 441, limit: false });
-    const a = M.renderVoice(eng, roms, 'al2', new Uint8Array(hello(220)), 22491).x.subarray(441);
-    const b = M.renderVoice(eng, roms, 'al2', new Uint8Array(hello(330)), 22491).x.subarray(441);
+    // (amended 2026-12-16) every voice goes through the 20 Hz DC block before the trim is cut off
+    const a = W.dcBlock(Float32Array.from(M.renderVoice(eng, roms, 'al2', new Uint8Array(hello(220)), 22491).x)).subarray(441);
+    const b = W.dcBlock(Float32Array.from(M.renderVoice(eng, roms, 'al2', new Uint8Array(hello(330)), 22491).x)).subarray(441);
     assert.equal(mixed.pcm.length, 22050);
     let peak = 0;
     for (let i = 0; i < 22050; i++) {
@@ -420,6 +421,16 @@ function p1Worker(M) {
         peak = Math.max(peak, Math.abs(mixed.pcm[i]));
     }
     assert.equal(mixed.peak, peak, 'peak of the mix');
+
+    // (amended 2026-12-16) DC block: a constant decays below 1 % within 50 ms, a 110 Hz sine keeps its level within 0.2 dB, and it is deterministic
+    const dcIn = new Float32Array(44100).fill(0.5);
+    const dcOut = W.dcBlock(Float32Array.from(dcIn));
+    assert.ok(Math.abs(dcOut[Math.round(0.05 * 44100)]) < 0.005, 'DC decays below 1 % within 50 ms: ' + dcOut[2205]);
+    const sine = Float32Array.from({ length: 44100 }, (_, i) => 0.5 * Math.sin(2 * Math.PI * 110 * i / 44100));
+    const sineOut = W.dcBlock(Float32Array.from(sine));
+    const rmsOf = (v) => { let q = 0; for (let i = 22050; i < 44100; i++) q += v[i] * v[i]; return Math.sqrt(q / 22050); };
+    assert.ok(Math.abs(20 * Math.log10(rmsOf(sineOut) / rmsOf(sine))) <= 0.2, 'sine level kept');
+    assert.equal(pcmHash(W.dcBlock(Float32Array.from(sine))), pcmHash(sineOut), 'two runs are identical');
 
     // P24 limiter: identity up to 0.75, tanh knee to the -1 dBFS ceiling
     const x = new Float32Array([0, 0.5, 0.75, 0.8, -1, 2, -3]);

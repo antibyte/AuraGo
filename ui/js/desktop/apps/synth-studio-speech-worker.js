@@ -15,6 +15,7 @@
     const MAX_TRIM = RATE;
     const KNEE = 0.75;
     const CEILING = 0.8912509;          // -1 dBFS (P24)
+    const DC_HZ = 20;                   // (amended 2026-12-16) the chips are AC-coupled at the output
     let Abi = null;
     let module = null;                  // cached WebAssembly.Module
     let engine = null;                  // live instance; dropped after a trap or an unexpected error
@@ -45,6 +46,20 @@
         for (let i = 0; i < samples.length; i++) {
             const v = samples[i], a = Math.abs(v);
             if (a > KNEE) samples[i] = Math.sign(v) * (KNEE + w * Math.tanh((a - KNEE) / w));
+        }
+        return samples;
+    }
+
+    // (amended 2026-12-16) One-pole high-pass at 20 Hz, y[n] = x[n] - x[n-1] + r * y[n-1], double precision, from zero. In place.
+    // The chips keep a DC offset after zero-energy frames and rests; hardware is AC-coupled, and the steps would thump.
+    function dcBlock(samples) {
+        const r = 1 - 2 * Math.PI * DC_HZ / RATE;
+        let x1 = 0, y1 = 0;
+        for (let i = 0; i < samples.length; i++) {
+            const x = samples[i];
+            y1 = x - x1 + r * y1;
+            x1 = x;
+            samples[i] = y1;
         }
         return samples;
     }
@@ -80,7 +95,7 @@
                 }
                 eng.setClock(h, clock);
                 eng.play(h, u8(bytes));
-                pcms.push(eng.render(h, trim + frames).subarray(trim));
+                pcms.push(dcBlock(eng.render(h, trim + frames)).subarray(trim));
             } finally {
                 if (!eng.dead) { try { eng.destroy(h); } catch (_err) { /* the handle goes with the instance */ } }
             }
@@ -174,7 +189,7 @@
         }
     }
 
-    self.SynthStudioSpeechWorker = { RATE, handlers, renderRequest, tablesRequest, mixVoices, limit };
+    self.SynthStudioSpeechWorker = { RATE, handlers, renderRequest, tablesRequest, mixVoices, limit, dcBlock };
     self.onmessage = (e) => {
         const d = e && e.data;
         if (!d || typeof d.type !== 'string' || !Object.prototype.hasOwnProperty.call(handlers, d.type)) return;
