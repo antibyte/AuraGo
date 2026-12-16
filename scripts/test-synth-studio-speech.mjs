@@ -4111,10 +4111,57 @@ async function p6Presets(d) {
   }
 }
 
+// Values that may equal the English text (chip names, the German preset title).
+const P6_SAME_OK = new Set(['rs_chip_ti99', 'rs_chip_sc01', 'rs_chip_al2', 'rs_preset_computer_de']);
+
+// i18n audit: every rs_* key the speech UI code and synth-studio.js use exists in all 16 languages, keeps its
+// placeholders and is translated; no synthStudio string still names Alt+1-8 (the tab bar has nine modes).
+async function p6I18nAudit() {
+  const apps = 'ui/js/desktop/apps/';
+  const files = ['synth-studio.js', 'synth-studio-editor.js',
+    ...p6fs.readdirSync(p6path.join(P6_ROOT, apps)).filter((f) => /^synth-studio-speech(-[a-z0-9]+)?\.js$/.test(f))].map((f) => apps + f);
+  const Abi = p3Global('SynthStudioSpeechAbi', apps + 'synth-studio-speech-abi.js');
+  const Chips = p3Global('SynthStudioSpeechChips', apps + 'synth-studio-speech-chips.js');
+  const notKeys = new Set(Abi.EXPORT_NAMES);
+  p6assert.equal(notKeys.size, 12, 'the 12 rs_* wasm export names are excluded');
+  const used = new Set();
+  for (const f of files) {
+    for (const m of p6Text(f).matchAll(/['"`](rs_[a-z0-9_]*[a-z0-9])['"`]/g)) if (!notKeys.has(m[1])) used.add(m[1]);
+  }
+  for (const chip of Chips.IDS) used.add('rs_chip_' + chip);
+  const presets = p3Global('SynthStudioSpeechVoice', apps + 'synth-studio-speech-voice.js').PRESETS;
+  for (const p of presets) used.add('rs_preset_' + p.id.replace(/-/g, '_'));
+  for (const k of P6_KEYS) p6assert.ok(used.has(k), 'the code uses ' + k);
+  const tables = Object.fromEntries(P6_LANGS.map((l) => [l, JSON.parse(p6Text('ui/lang/desktop/' + l + '.json'))]));
+  const en = tables.en;
+  const words = (s) => (s.match(/[A-Za-z]{3,}/g) || []).length;
+  const problems = [];
+  for (const k of [...used].sort()) {
+    const name = 'synthStudio.' + k;
+    if (typeof en[name] !== 'string' || !en[name].trim()) { problems.push('en misses ' + name); continue; }
+    const ph = en[name].match(/\{[a-z]+\}/g) || [];
+    for (const l of P6_LANGS) {
+      const v = tables[l][name];
+      if (typeof v !== 'string' || !v.trim()) { problems.push(l + ' misses ' + name); continue; }
+      for (const p of ph) if (!v.includes(p)) problems.push(l + ' ' + name + ' lost ' + p);
+      if (l !== 'en' && v === en[name] && words(en[name]) >= 2 && !P6_SAME_OK.has(k)) problems.push(l + ' copies the English text of ' + name);
+    }
+  }
+  const alt8 = new RegExp('Alt\\s*\\+\\s*1\\s*[' + String.fromCodePoint(0x2013) + '-]\\s*8(?![0-9])');
+  for (const l of P6_LANGS) {
+    for (const [k, v] of Object.entries(tables[l])) {
+      if (k.startsWith('synthStudio.') && typeof v === 'string' && alt8.test(v)) problems.push(l + ' ' + k + ' still names Alt+1-8');
+    }
+  }
+  p6assert.deepEqual(problems, [], 'Retro Speech i18n audit (' + used.size + ' keys)');
+  console.log('p6 i18n audit: ' + used.size + ' rs_* keys in 16 languages');
+}
+
 async function p6Acceptance() {
   const d = await p5Deps();
   p6Keys();
   await p6Presets(d);
+  await p6I18nAudit();
 }
 
 async function main() {
