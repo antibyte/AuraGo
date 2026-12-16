@@ -341,7 +341,8 @@ function falls() {
         assert.ok(before.head.y > middle.head.y && middle.head.y > end.head.y + 0.3);
         assert.ok(Math.abs(before.knee - middle.knee) > 0.25, 'knees must articulate');
         assert.ok(end.box.max.y < 0.85 && end.box.min.y > -0.035);
-        assert.ok(end.head.distanceTo(sample(a, 7).head) < 1e-6, 'resting body moves');
+        const dead = { ...a, down: 0 };
+        assert.ok(sample(dead, 1.4).head.distanceTo(sample(dead, 7).head) < 1e-6, 'resting body moves');
         assert.ok(middle.head.distanceTo(sample(a, 0.36).head) < 1e-6, 'pose depends on frame history');
     }
     for (const height of [0.68, 1.18, 1.75]) {
@@ -358,6 +359,102 @@ function falls() {
     assert.ok(sample(revived, 2).head.y > 1.35);
     assert.equal(root.rotation.x, 0);
     rig.dispose();
+}
+
+// Sample the rendered joints in both orientations. Revive mid-reach so the
+// very first frame must retain the exact pose the viewer saw on the ground.
+function recoveries() {
+    const kit = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
+    const actor = snapshot(createMatch({ index: 1 })).actors[1];
+    const pose = { ...actor, life: 8, deaths: 1, x: 0, y: 0, z: 0, pitch: 0, yaw: -Math.PI / 2, speed: 0, pace: 0 };
+    const plane = () => 0;
+    const styles = new Set(), gestures = new Set();
+    for (const id of [0, 1, 2, 3]) for (const side of [0, Math.PI]) {
+        const { root, prop, update } = kit.soldier(0, 1, 1);
+        const live = { ...pose, id };
+        const down = { ...live, hp: 0, hit: 0, down: 30, fall: { speed: 0, from: live.yaw + side } };
+        const [body, left, right] = root.children;
+        const joints = [
+            body, body.children[2], ...body.children.slice(3, 5).map(a => a.children[0].children[0]),
+            ...[left, right].flatMap(a => [a.children[0], a.children[0].children[0]]), prop,
+        ];
+        const sample = (a, t, reduced = false) => {
+            update(a, t, false, plane, undefined, reduced);
+            root.updateMatrixWorld(true);
+            return joints.map(j => j.getWorldPosition(new Vector3()));
+        };
+        const same = (a, b, label) => a.forEach((v, i) => assert.ok(v.distanceTo(b[i]) < 1e-6, label + ' joint ' + i));
+        const dead = { ...down, down: 0 };
+        same(sample(down, 0.47), sample(dead, 0.47), 'gesture during fall');
+        same(sample(dead, 2), sample(dead, 7), 'dead actor gestured');
+        same(sample(down, 2, true), sample(down, 4, true), 'reduced motion');
+        const rest = sample(down, 1.8);
+        let peak = 0, time = 0, reached, last = rest;
+        for (let frame = 55; frame <= 174; frame++) {
+            const t = frame / 30;
+            const points = sample(down, t);
+            for (const j of [1, 2, 3]) assert.ok(points[j].distanceTo(last[j]) < 0.17, 'gesture jumped');
+            last = points;
+            const hand = Math.max(points[2].y, points[3].y);
+            if (peak < hand) {
+                peak = hand;
+                time = t;
+                reached = points;
+            }
+            assert.ok(Math.min(points[2].y, points[3].y) < 0.32, 'both hands raised');
+            same(points.slice(4), rest.slice(4), 'gesture displaced knees, boots or equipment');
+        }
+        assert.ok(peak > 0.46 && time > 2);
+        const atRest = sample(down, 5.9);
+        assert.ok(Math.max(atRest[2].y, atRest[3].y) < 0.22, 'hand never lowered');
+        let previous = sample(down, time);
+        same(previous, reached, 'gesture changed on replay');
+        assert.ok(previous[1].y > rest[1].y + 0.045, 'head stayed down');
+        same(sample(down, time), previous, 'held gesture');
+        if (!side) gestures.add([time, peak.toFixed(2), previous[2].y > previous[3].y].join('/'));
+        for (let frame = 0; frame <= 114; frame++) {
+            const now = time + (1 + frame) / 60;
+            const points = sample(live, now);
+            if (frame === 0) same(points, previous, 'revival snapped');
+            points.forEach((v, j) => {
+                assert.ok(v.distanceTo(previous[j]) < 0.18, 'discontinuity ' + [id, side, frame, j]);
+                assert.ok(v.y > -0.02, 'joint under the floor');
+            });
+            if (frame === 25) {
+                assert.ok(points[0].y < 0.55 && points[1].y > rest[1].y + 0.22, 'skipped bracing phase');
+                same(sample(live, now), points, 'held recovery');
+            }
+            if (frame === 47 && !side) {
+                styles.add(Math.round(points[0].y * 100) + '/' + Math.round(points[4].y * 100));
+            }
+            previous = points;
+        }
+        assert.ok(previous[0].y > 0.8 && previous[1].y > 1.32, 'never regained stance');
+        sample(down, 8);
+        sample(live, 8.016);
+        const fresh = sample({ ...live, life: 9, x: 12 }, 8.032);
+        assert.ok(fresh[0].y > 0.8 && Math.abs(fresh[0].x - 12) < 0.08, 'rise leaked across lives');
+    }
+    // On a slope a folding shin can pass straight down. A change in the
+    // horizontal projection must not throw the heel across the planted knee.
+    const slope = (x, z) => Math.min(0.2, Math.max(-0.2, 0.09 * x + 0.062 * z));
+    const live = { ...pose, id: 2, height: 1.75 };
+    const fallen = { ...live, hp: 0, down: 30, hit: 0, height: 1.18, fall: { from: live.yaw, speed: 0.96 } };
+    for (const hz of [30, 60, 144]) {
+        const { root, update } = kit.soldier(0, 1, 1);
+        const boot = root.children[1].children[0].children[0];
+        let last;
+        for (let frame = -1; frame < 2 * hz; frame++) {
+            update(frame < 0 ? fallen : live, 3.4 + frame / hz, false, slope);
+            const p = boot.getWorldPosition(new Vector3());
+            if (!frame) assert.ok(p.distanceTo(last) < 1e-6);
+            if (last) assert.ok(p.distanceTo(last) < 11 / hz, 'heel flipped at ' + hz + ' Hz');
+            last = p;
+        }
+    }
+    assert.equal(styles.size, 4);
+    assert.equal(gestures.size, 4);
+    kit.dispose();
 }
 
 function sampleSoot(field, x, y, z) {
@@ -751,6 +848,8 @@ function locomotion() {
     sample(14.132, { life: 8, poseTime: 14.11 - 1e-12 });
     assert.ok(Math.abs(position(body).y - prone) < 0.04, 'instant recovery from a held frame');
     for (let i = 1; i <= 30; i++) sample(14.132 + i / 60, { life: 8 });
+    assert.ok(position(body).y > prone && position(body).y < 0.62, 'skipped gathering the feet');
+    for (let i = 31; i <= 110; i++) sample(14.132 + i / 60, { life: 8 });
     assert.ok(position(body).y > 0.8);
     sample(16, { height: 0.68 });
     const start = position(feet[0]);
@@ -1585,6 +1684,7 @@ export async function checkPresentation() {
     architecture();
     districtFires();
     falls();
+    recoveries();
     locomotion();
     climbing();
     effects();

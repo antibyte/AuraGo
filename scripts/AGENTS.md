@@ -97,7 +97,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   Check drum chains, staged crate openings, soot persistence, volumetric
   fire and the recovery of bot sight after a blast.
   Check planted feet, step sounds, changes of direction, slope travel and
-  landings on the rendered joints in the presentation suite. Check the room layouts,
+  landings on the rendered joints in the presentation suite. Sample all four
+  rises from both back and front, including a held frame and interrupted
+  help gestures. Keep dead and reduced-motion poses still. Check the room layouts,
   frames and event-driven flashes in both camera views there as well. Verify
   both renderers' light volume updates and disposal, GPU cancellation, changed index
   uploads and display-limited quality there. Check depth reconstruction and

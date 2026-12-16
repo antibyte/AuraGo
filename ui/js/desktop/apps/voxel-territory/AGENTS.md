@@ -113,7 +113,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `motion.js` derives gait, weight transfer, breathing and contact timing from
   each interpolated pose. `footwork.js` plants the boots in world space and
   solves the legs against the local floor. `units.js` blends support changes
-  and drives third-person joints and first-person hands.
+  and drives third-person joints and first-person hands. `recovery.js` layers
+  breathing and four help gestures onto resting, revivable bodies. On revival,
+  capture the visible pose and use the shared leg solver for four staggered
+  rises. Keep these poses out of the physical state and reduced motion.
   `playback.js` samples the bots' staggered 30 Hz poses and selects the respawn camera.
   `observer.js` owns the independent free-flight camera and bot selection for Spectate.
   `graphics.js` owns the per-window 60 FPS controller. `lighting.js` projects light
@@ -413,7 +416,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   damaged exterior rungs and their surviving segments, reachable bot
   cover, rubble damage and edit replay,
   mesh subtraction, camera cycling, pose interpolation, planted feet, ramps,
-  rapid reversals, stepping off ledges, turning during recovery, synchronized step sounds, district
+  rapid reversals, stepping off ledges, mid-gesture revival from either side,
+  turning during recovery, motionless dead actors, synchronized step sounds, district
   geometry, motion settings, fire lifetimes, climbing, falling, revival, removal of stains with their supporting floor,
   audio priority, automatic startup, pool placement, fragment lifetimes and effects across switches.
   Browser checks exercise launcher-only play, knife and mortar selection,

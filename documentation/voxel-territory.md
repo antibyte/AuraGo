@@ -81,6 +81,8 @@ These poses leave movement speeds, hit detection and mouse aiming unchanged. A b
 
 A falling character first reacts to the hit. A joint simulation then takes over. Knees and elbows bend in opposite directions as the body rolls. Shoulders, arms, boots and the backpack can catch on cover. Loose equipment can land separately. A falling floor or a nearby impact can move a resting body again. A wall can shield the torso while an exposed arm still moves. **Reduced motion** keeps the original animated fall. Hit detection, the first-person camera and revival use the same rules in both modes.
 
+While a medic can still revive them, wounded characters on the ground breathe, lift their head and shoulders and occasionally raise a hand. After a revival they brace themselves, gather their feet and stand up. Four variations take the character's landing position into account. Moving shortens the transition. You can aim and move immediately. **Reduced motion** skips the gestures and uses a short transition.
+
 ### Graphics and performance
 
 The game uses an embedded WebAssembly module for bot routes, structural connections, loads within damaged parts and the constraints that hold moving bodies together. It works offline. If your browser blocks WebAssembly, the game runs the equivalent JavaScript calculations. The game selects WebGPU when the browser provides a suitable hardware adapter. If initialization fails or the device becomes unavailable mid-match, the game switches to WebGL 2 and keeps the current round running. The active renderer appears under **Settings → Graphics**.
