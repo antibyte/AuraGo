@@ -465,10 +465,13 @@ function effects(scene, w, ultra, history) {
         groups = [solid, lights];
     function voxel(group, x, y, z, w, h, d, c, rotation = 0) {
         if (group.count >= group.instanceMatrix.count) return;
-        dummy.position.set(x, y, z);
-        dummy.scale.set(w, h, d);
-        dummy.rotation.set(rotation, rotation * 2, rotation * 0.32);
-        dummy.updateMatrix();
+        if (rotation === 0) dummy.matrix.makeScale(w, h, d).setPosition(x, y, z);
+        else {
+            dummy.position.set(x, y, z);
+            dummy.scale.set(w, h, d);
+            dummy.rotation.set(rotation, rotation * 2, rotation * 0.32);
+            dummy.updateMatrix();
+        }
         group.setMatrixAt(group.count, dummy.matrix);
         group.setColorAt(group.count++, color.set(c));
     }

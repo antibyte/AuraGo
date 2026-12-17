@@ -1,4 +1,5 @@
 import { DataTexture, SRGBColorSpace } from 'three';
+import { markRegion } from './texture-region.js';
 import { groundMap } from './verges.js';
 import { bounds, FALL, FRAME, FRACTURE } from './erosion.js';
 
@@ -37,7 +38,7 @@ export function exposure(world) {
             if (a.gone || a.parent?.gone) continue;
             for (const b of a.solids || [bounds(a)]) add(b[0], b[2], b[3], b[5], b[4]);
         }
-        texture.needsUpdate = true;
+        markRegion(texture, left, near, 0, right, far, 1);
     }
     refresh(-60, -40, 60, 40);
     function sync() {

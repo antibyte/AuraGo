@@ -586,6 +586,45 @@ export function createPanels(root, tr, actions, profile) {
     };
 }
 
+// Rasterize the masked arc and shadow once, before the first hit. Only the
+// top quarter of the dial plus 1/16 of overscan for the arrow needs pixels.
+function bearingSprite() {
+    const arc = el('canvas'), sprite = el('canvas');
+    arc.width = sprite.width = 1024;
+    arc.height = sprite.height = 320;
+    const c = arc.getContext('2d', { willReadFrequently: true });
+    const sweep = c.createConicGradient(-122 * Math.PI / 180, 512, 576);
+    sweep.addColorStop(0, '#db260100');
+    sweep.addColorStop(22 / 360, '#ff3b18');
+    sweep.addColorStop(32 / 360, '#ff9a67');
+    sweep.addColorStop(42 / 360, '#ff3b18');
+    sweep.addColorStop(64 / 360, '#ff3b1800');
+    c.fillStyle = sweep;
+    c.fillRect(0, 0, arc.width, arc.height);
+    const rim = c.createRadialGradient(512, 576, 0, 512, 576, 512);
+    rim.addColorStop(0.88, '#0000');
+    rim.addColorStop(0.9, '#000');
+    rim.addColorStop(0.97, '#000');
+    rim.addColorStop(0.98, '#0000');
+    c.globalCompositeOperation = 'destination-in';
+    c.fillStyle = rim;
+    c.fillRect(0, 0, arc.width, arc.height);
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = '#ffcf99';
+    c.beginPath();
+    c.moveTo(512, 44);
+    c.lineTo(553, 126);
+    c.lineTo(512, 102);
+    c.lineTo(471, 126);
+    c.fill();
+    const out = sprite.getContext('2d');
+    out.shadowColor = '#340603';
+    out.shadowBlur = 10;
+    out.shadowOffsetY = 6;
+    out.drawImage(arc, 0, 0);
+    return sprite;
+}
+
 export function createHud(root, tr, opts, portraits, kit) {
     const labels = {};
     for (const id of [
@@ -613,6 +652,7 @@ export function createHud(root, tr, opts, portraits, kit) {
         labels[id] = el('div', id);
         root.append(labels[id]);
     }
+    labels.bearing.append(bearingSprite());
     const cues = combatCues(labels, tr);
     const repairs = repairMarkers(root, el, tr);
     const mission = el('section', 'missionStrip');

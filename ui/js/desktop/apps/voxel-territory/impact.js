@@ -23,8 +23,8 @@ function spray(world, target, time, x, y, z, fromX, fromZ, fragment = 0) {
     return { time, target, x, y, z, floor, drops };
 }
 
-// Sample parabolic motion in short chords once per shower. Keep only the
-// contacts so replaying the animation is independent of frame rate.
+// Use fixed chords and store the bounce keyframes in view history. Advance
+// each path just ahead of display time instead of tracing 2.1 s on impact.
 // Width, height, depth, normal restitution and retained tangential speed.
 const fragments = {
     stone: [1, 0.78, 0.93, 0.22, 0.54],
@@ -33,17 +33,22 @@ const fragments = {
     soil: [0.83, 0.57, 0.76, 0.09, 0.31],
 };
 
-function trajectory(world, rock) {
+function trajectory(world, rock, age) {
+    const { path, cursor } = rock;
+    // Stagger the next chord across the shower. Every fragment still has
+    // all its contacts up to the sampled instant, including on a late frame.
+    const until = Math.min(2.1, age + rock.lead);
+    if (!cursor || cursor.t >= until) return;
     const [, height, , rebound, friction] = fragments[rock.material];
     const radius = rock.size * height * 0.5;
-    let { x, y, z, vx, vy, vz, spin } = rock;
-    let at = 0, angle = 0;
-    const path = [{ x, y, z, vx, vy, vz, at, angle, spin }];
-    for (let t = 0; t < 2.1 && path.length < 4;) {
+    let { x, y, z, vx, vy, vz, t } = cursor;
+    let { at, angle, spin } = path.at(-1);
+    const hit = {};
+    while (t < until) {
         const dt = 0.12;
         const dy = vy - 6 * dt;
         const speed = Math.hypot(vx, dy, vz) || 0.001;
-        const hit = {};
+        hit.distance = undefined;
         const distance = trace(world, x, y, z, vx / speed, dy / speed, vz / speed, speed * dt, hit);
         const contact = distance < speed * dt;
         const step = contact ? distance / speed : dt;
@@ -66,9 +71,14 @@ function trajectory(world, rock) {
         vz *= axis === 2 ? -rebound : friction;
         spin *= -friction;
         path.push({ x, y, z, vx, vy, vz, at, angle, spin, resting });
-        if (resting) break;
+        if (resting || path.length === 4) {
+            rock.cursor = null;
+            return;
+        }
     }
-    return path;
+    cursor.x = x; cursor.y = y; cursor.z = z;
+    cursor.vx = vx; cursor.vy = vy; cursor.vz = vz;
+    cursor.t = t;
 }
 
 function scatter(world, e) {
@@ -116,7 +126,9 @@ function scatter(world, e) {
             spin: (rnd() - 0.5) * 18,
             color: b[6],
         };
-        rock.path = trajectory(world, rock);
+        rock.lead = ((i % 16) + 1) * (0.12 / 16);
+        rock.path = [{ x, y, z, vx: rock.vx, vy, vz: rock.vz, at: 0, angle: 0, spin: rock.spin }];
+        rock.cursor = { x, y, z, vx: rock.vx, vy, vz: rock.vz, t: 0 };
         stones.push(rock);
     }
     return stones;
@@ -262,6 +274,7 @@ export function impactEffects(world, pool, voxel, history) {
         for (const p of showers) {
             const age = Math.max(0, t - p.time);
             for (const b of p.stones) {
+                trajectory(world, b, age);
                 let i = b.path.length - 1;
                 while (i && b.path[i].at > age) i--;
                 const leg = b.path[i];

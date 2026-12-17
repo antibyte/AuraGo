@@ -30,6 +30,7 @@ import { blast, equipmentTick } from '../ui/js/desktop/apps/voxel-territory/devi
 import { streetscape } from '../ui/js/desktop/apps/voxel-territory/streetview.js';
 import { breach, overlaps, streetHeight, FRACTURE } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
 import { excavation } from '../ui/js/desktop/apps/voxel-territory/excavation.js';
+import { markRegion, textureUpload } from '../ui/js/desktop/apps/voxel-territory/texture-region.js';
 import { sootField } from '../ui/js/desktop/apps/voxel-territory/soot.js';
 import { Batch, machinery, masonry, town, windowRows } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { clear, trace } from '../ui/js/desktop/apps/voxel-territory/world.js';
@@ -667,6 +668,46 @@ function tunnelDamage() {
     }
 }
 
+function textureTransfers() {
+    // Exercise both the two-dimensional RGBA atlas and the X/Z/Y volumes.
+    for (const [depth, channels] of [[1, 4], [4, 1], [4, 4]]) {
+        const width = 8, height = 6;
+        const data = Uint8Array.from({ length: width * height * depth * channels }, (_, i) => i % 251);
+        const source = { version: 1, image: { width, height, data }, set needsUpdate(value) { if (value) this.version++; } };
+        if (depth > 1) source.image.depth = depth;
+        const writes = [];
+        const queue = { writeTexture({ origin }, bytes, layout, size) {
+            writes.push({ origin, bytes: bytes.slice(), ...layout, size });
+        } };
+        const target = {};
+        const sync = textureUpload(queue, target, source, channels);
+        sync();
+        sync();
+        assert.equal(writes.length, 1);
+        assert.deepEqual(writes[0].bytes, data);
+        const z = depth > 1 ? 1 : 0;
+        markRegion(source, 2, 1, z, 3, 3, z + 1);
+        markRegion(source, 4, 2, depth - 1, 5, 4, depth);
+        sync();
+        sync();
+        assert.equal(writes.length, 2);
+        const expected = [];
+        for (let k = z; k < depth; k++) for (let j = 1; j < 4; j++) {
+            const offset = (2 + width * (j + k * height)) * channels;
+            expected.push(...data.slice(offset, offset + 3 * channels));
+        }
+        assert.deepEqual(writes[1], { origin: [2, 1, z], bytes: Uint8Array.from(expected),
+            bytesPerRow: 3 * channels, rowsPerImage: 3, size: [3, 3, depth - z] });
+        markRegion(source, 1, 1, 0, 3, 3, 1);
+        source.needsUpdate = true;
+        sync();
+        assert.deepEqual(writes[2].bytes, data, 'a full reset lost texels outside the pending patch');
+        markRegion(source, 1, 1, 0, 3, 3, 1);
+        textureUpload(queue, {}, source, channels)();
+        assert.deepEqual(writes[3].bytes, data, 'new device missed unchanged texels');
+    }
+}
+
 function smokeStains() {
     const w = createMatch({ index: 0 }).world;
     const c = w.fragile.find((b) => b.kind === 'crate');
@@ -705,6 +746,18 @@ function smokeStains() {
     assert.ok(data.some(Boolean));
     replay([], true);
     assert.ok(!data.some(Boolean), 'soot survived reset');
+    const blasts = [e, { ...e, x: e.x - 0.3, radius: 4.2, code: 'fuel' }];
+    draw(blasts, false);
+    const expected = data.slice();
+    draw(blasts, true, 0);
+    assert.equal(history.sootJobs.length, 2, 'one row must not finish the whole salvo');
+    for (let i = 0; i < 2500 && history.sootJobs.length; i++) replay([], false, 0);
+    assert.equal(history.sootJobs.length, 0);
+    assert.deepEqual(data, expected, 'deferred stains changed after renderer recreation');
+    replay(blasts, true, 0);
+    replay([], true);
+    replay([], false);
+    assert.ok(!data.some(Boolean) && !history.sootJobs.length, 'old plumes leaked into a new round');
     let freed = false;
     field.addEventListener('dispose', () => {
         freed = true;
@@ -1701,7 +1754,13 @@ async function sound() {
         audio.start(0);
         assert.equal(tones.at(-1).until, 0, 'ringing leaked into the next round');
         await new Promise(resolve => setImmediate(resolve));
+        // Enter with an active tone. Neither a later bomb nor the exit may
+        // reactivate it. The explosion must still reach the world mix.
         world.tunnel = true;
+        await hear([boomAt('support', 5)]);
+        const ringing = tones.at(-1), beforeTunnel = tones.length;
+        assert.equal(ringing.until, 10);
+        context.currentTime = 0.6;
         const frame = { actors, player: 1, index: 0 };
         actors[1].y = -4.8;
         audio.consume([], frame, world);
@@ -1711,9 +1770,29 @@ async function sound() {
         assert.ok(ambience.loop && ambience.next.gain.target > 0);
         const air = played.findLast(n => label(n) === 'foley/sea.ogg');
         assert.ok(air.next.gain.target < 0.1);
+        assert.equal(ringing.until, 0.6);
+        assert.equal(ringing.next.gain.value, 0);
+        assert.equal(worldFilter.frequency.value, 20000);
+        const tunnelBlast = await hear([boomAt('support', 4)]);
+        assert.ok(tunnelBlast.some(n => label(n) === 'foley/blast-heavy.ogg'));
+        assert.equal(tones.length, beforeTunnel);
         actors[1].y = 0;
         audio.consume([], frame, world);
         assert.equal(ambience.next.gain.target, 0);
+        assert.equal(tones.length, beforeTunnel, 'old ringing resumed outside');
+        await hear([boomAt('support', 5)]);
+        assert.equal(tones.length, beforeTunnel + 1, 'new outdoor blast lost');
+        world.tunnel = false;
+        world.pass = true;
+        context.currentTime = 1;
+        for (const z of [-4, 6, 13]) {
+            Object.assign(actors[1], { x: -17, y: 1, z });
+            await hear([boomAt('support', 5)]);
+            assert.equal(tones.length, beforeTunnel + 1, 'ringing inside mountain passage');
+            assert.equal(tones.at(-1).until, 1);
+        }
+        Object.assign(actors[1], { x: 0, y: 0, z: 0 });
+        context.currentTime = 0;
         audio.start(1);
         assert.ok(ambience.stopped);
         audio.start(6);
@@ -2022,6 +2101,10 @@ function meshCuts() {
     b.finish(scene, material);
     const geometry = scene.children[0].geometry;
     const original = geometry.index.array;
+    const reference = geometry.clone();
+    reference.computeVertexNormals();
+    assert.deepEqual(geometry.attributes.normal.array, reference.attributes.normal.array);
+    reference.dispose();
     const writes = [];
     let destroyed = 0;
     const cache = meshCache({
@@ -2222,6 +2305,14 @@ function impacts() {
     render(hit, 16.25, hit.events, false);
     assert.ok(rubble.count > 100 && rubble.count <= 236);
     assert.ok(history.showers[0].stones.every(stone => stone.color === 0x915c35));
+    const rocks = history.showers[0].stones;
+    assert.ok(rocks.some(b => b.cursor && b.cursor.t < 0.5), 'all debris traced to expiry on impact');
+    // Compare the same late sample reached in small steps and in one jump.
+    // The alternate renderer has its own independent contact cursors.
+    const stepped = new Scene(), replayHistory = { showers: structuredClone(history.showers) };
+    const advance = highGround(view, stepped, material, material, [], null, replayHistory);
+    for (let frame = 1; frame <= 45; frame++) advance(hit, 16.25 + frame / 60, [], false);
+    const sampled = stepped.getObjectByName('Masonry fragments');
     const switched = new Scene();
     const update = highGround(view, switched, material, material, [], null, history);
     update(hit, 16.25, [], false);
@@ -2236,6 +2327,18 @@ function impacts() {
     const poses = rubble.instanceMatrix.array.slice();
     render(hit, 16.54, [], false);
     assert.notDeepEqual(poses, rubble.instanceMatrix.array);
+    render(hit, 17, [], false);
+    assert.equal(rubble.count, sampled.count);
+    assert.deepEqual(rubble.instanceMatrix.array.slice(0, rubble.count * 16),
+        sampled.instanceMatrix.array.slice(0, sampled.count * 16));
+    assert.deepEqual(rocks.map(b => b.path), replayHistory.showers[0].stones.map(b => b.path));
+    stepped.traverse(m => {
+        m.geometry?.dispose();
+        if (m.isInstancedMesh) {
+            m.material.dispose();
+            m.dispose();
+        }
+    });
     render(hit, 18.2, [], false);
     assert.equal(rubble.count, 0);
     g.time = 19;
@@ -2545,6 +2648,7 @@ export async function checkPresentation() {
     checkContact();
     effects();
     checkScars();
+    textureTransfers();
     smokeStains();
     smokeScreens();
     await sound();

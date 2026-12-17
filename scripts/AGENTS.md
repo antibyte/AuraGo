@@ -105,7 +105,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `test-voxel-territory-engagements.mjs` checks medic hit volumes, scoped aim,
   burst accuracy, target loss and ladder separation above tunnels.
   `test-voxel-territory-feedback.mjs` checks stance changes, recoil and recovery,
-  charge use, repairs, capture rates, first aid, combat cues and soldier batching.
+  charge use, repairs, capture rates, first aid, combat cues, soldier batching,
+  world-space and transformed effect instances and draw-list retirement.
   `test-voxel-territory-stations.mjs` checks emplacements, heat and repair
   clocks, landing patches, timed film cues and localized radio and dialogue.
   `test-voxel-territory-fieldwork.mjs` checks medic approach, exclusive treatment and handover, timed class actions, round
@@ -124,10 +125,11 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   class actions, formats, casualty clocks, free flight, spectator switching, bot
   interpolation, equipment decisions, heat, material loss, team visibility,
   steady arrivals, bot ladder exits, moving cover and smoke lifetime and rendering.
-  Check drum chains, staged crate openings, soot persistence, volumetric
+  Check drum chains, staged crate openings, soot persistence and row replay,
+  partial 2D and 3D uploads, debris trajectories across frame rates, volumetric
   fire and the recovery of bot sight after a blast. Verify overlapping local
   flashes, airstrike bounce and reduced motion, distant reports, the 60 m
-  hearing boundary, repeated impacts and listener changes.
+  hearing boundary, repeated impacts, listener changes and tunnel entry and exit.
   Check planted feet, step sounds, changes of direction, slope travel and
   landings on the rendered joints in the presentation suite. Sample all four
   rises from both back and front, including a held frame and interrupted

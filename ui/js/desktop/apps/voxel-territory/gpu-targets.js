@@ -1,3 +1,4 @@
+import { textureUpload } from './texture-region.js';
 import { turbulenceTexture } from './smoke.js';
 import { bindings } from './gpu-pipelines.js';
 
@@ -44,16 +45,11 @@ export function mapTextures(device, atlas, post, soot, pipes) {
     }
     const noise = turbulenceTexture();
     function volume(label, source, format, channels) {
-        const { width, height, depth, data } = source?.image ?? { width: 1, height: 1, depth: 1, data: new Uint8Array(4) };
+        source ??= { image: { width: 1, height: 1, depth: 1, data: new Uint8Array(4) }, version: 0 };
+        const { width, height, depth } = source.image;
         const size = [width, height, depth];
         const target = store(label, size, format);
-        let version = -1;
-        const sync = () => {
-            if (version === source?.version) return;
-            version = source?.version;
-            device.queue.writeTexture({ texture: target.texture }, data,
-                { bytesPerRow: width * channels, rowsPerImage: height }, size);
-        };
+        const sync = textureUpload(device.queue, target.texture, source, channels);
         sync();
         return { view: target.view, sync };
     }
@@ -61,14 +57,9 @@ export function mapTextures(device, atlas, post, soot, pipes) {
     const bounce = volume('Voxel radiance', post?.bounce.value, 'rgba8unorm', 4);
     const char = volume('Surface soot', soot, 'r8unorm', 1);
     const turbulence = volume('Turbulence', noise, 'r8unorm', 1);
-    const { width, height, data: pixels } = atlas.image;
+    const { width, height } = atlas.image;
     const ground = store('Ground', [width, height], 'rgba8unorm-srgb');
-    let uploaded = -1;
-    function uploadGround() {
-        if (uploaded === atlas.version) return;
-        device.queue.writeTexture({ texture: ground.texture }, pixels, { bytesPerRow: width * 4 }, [width, height]);
-        uploaded = atlas.version;
-    }
+    const uploadGround = textureUpload(device.queue, ground.texture, atlas, 4);
     function print(map) {
         if (!map) return ground.view;
         if (!prints.has(map)) {

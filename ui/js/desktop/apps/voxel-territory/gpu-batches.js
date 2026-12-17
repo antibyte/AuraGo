@@ -85,9 +85,17 @@ export function meshCache(device, usage = GPUBufferUsage) {
 // their own compact instanced primitives instead of thousands of draw calls.
 export function drawLists(cache) {
     const camera = new Frustum(), shadow = new Frustum(), bounds = new Sphere();
-    const transform = new Matrix4(), point = new Vector3();
+    const identity = new Matrix4(), transform = new Matrix4(), point = new Vector3();
     const lists = { solid: [], shade: [], transparent: [], hands: [], lamps: [], volumes: [] };
-    const sprites = [[], []];
+    // The renderer consumes each list before the next gather. Reuse its
+    // short-lived records even when all 32 kits and the weather are visible.
+    const sprites = [[], []], spriteCounts = [0, 0], clouds = [], items = [];
+    let itemCount = 0;
+    function sprite(layer, size, r, g, b, opacity) {
+        const s = sprites[layer][spriteCounts[layer]++] ??= [];
+        s[0] = point.x; s[1] = point.y; s[2] = point.z; s[3] = size;
+        s[4] = r; s[5] = g; s[6] = b; s[7] = opacity;
+    }
     // Bucket only opaque articulated kit meshes. Their material, topology
     // and draw range are identical. Keep independent pass visibility.
     const batches = new Map(), groups = [];
@@ -126,7 +134,11 @@ export function drawLists(cache) {
         bounds.center.set(x, y, z);
         bounds.radius = Math.max(w, h, d) * 1.2;
         if (!camera.intersectsSphere(bounds)) return;
-        lists.volumes.push([x, y, z, kind, w, h, d, opacity, age, steam, flash]);
+        const v = clouds[lists.volumes.length] ??= [];
+        v[0] = x; v[1] = y; v[2] = z; v[3] = kind;
+        v[4] = w; v[5] = h; v[6] = d; v[7] = opacity;
+        v[8] = age; v[9] = steam; v[10] = flash;
+        lists.volumes.push(v);
     }
     function collect(node, hud, mat) {
         if (node.isPointLight) {
@@ -163,8 +175,8 @@ export function drawLists(cache) {
                 point.fromBufferAttribute(attr, j).applyMatrix4(node.matrixWorld);
                 if (!camera.containsPoint(point)) continue;
                 const c = m.color;
-                sprites[0].push([point.x, point.y, point.z, c ? m.size * 0.39 : 0.92,
-                    c?.r ?? 2.4, c?.g ?? 1.12, c?.b ?? 0.33, c ? m.opacity : 0.32]);
+                sprite(0, c ? m.size * 0.39 : 0.92,
+                    c?.r ?? 2.4, c?.g ?? 1.12, c?.b ?? 0.33, c ? m.opacity : 0.32);
             }
             return;
         }
@@ -173,8 +185,8 @@ export function drawLists(cache) {
             for (let j = 0; j < node.count * 16; j += 16) {
                 const power = matrix[j + 5];
                 point.fromArray(matrix, j + 12).applyMatrix4(node.matrixWorld);
-                sprites[+hud].push([point.x, point.y, point.z, matrix[j] * 0.5,
-                    power > 0 ? 2.8 : 0.38, power > 0 ? 1.34 : 0.36, 0.27, Math.abs(power)]);
+                sprite(+hud, matrix[j] * 0.5,
+                    power > 0 ? 2.8 : 0.38, power > 0 ? 1.34 : 0.36, 0.27, Math.abs(power));
             }
             return;
         }
@@ -208,15 +220,26 @@ export function drawLists(cache) {
             return;
         }
         const instances = node.isInstancedMesh ? node.count : 1;
-        const item = { record: cache.get(g), instances, start: count, map: m.map, lines: node.isLineSegments,
-            offset: g.drawRange.start, length: Math.min((g.index?.count ?? g.attributes.position.count) - g.drawRange.start, g.drawRange.count) };
+        const item = items[itemCount++] ??= {};
+        item.record = cache.get(g);
+        item.instances = instances;
+        item.start = count;
+        item.map = m.map;
+        item.lines = node.isLineSegments;
+        item.offset = g.drawRange.start;
+        item.length = Math.min((g.index?.count ?? g.attributes.position.count) - item.offset, g.drawRange.count);
         if (cast) lists.shade.push(item);
         if (visible) (hud ? lists.hands : m.transparent ? lists.transparent : lists.solid).push(item);
         const kind = m.userData.windowGlass ? 4 : m.map ? 2 : m.isMeshPhongMaterial ? 3 : m === mat || u?.bulbs ? 1 : 0;
         const c = m.color, e = m.emissive, rgb = node.instanceColor?.array;
+        // Street effects already carry world-space matrices. Bypass the
+        // read/multiply/write trip for each chip, puddle tile and particle.
+        const direct = node.isInstancedMesh && node.matrixWorld.equals(identity) && node.instanceMatrix.array;
         for (let j = 0; j < instances; j++) {
             const k = next();
-            if (node.isInstancedMesh) {
+            if (direct) {
+                for (let n = 0; n < 16; n++) data[k + n] = direct[j * 16 + n];
+            } else if (node.isInstancedMesh) {
                 node.getMatrixAt(j, transform);
                 transform.premultiply(node.matrixWorld).toArray(data, k);
             } else node.matrixWorld.toArray(data, k);
@@ -235,7 +258,7 @@ export function drawLists(cache) {
     }
     return (scene, overlay, world, mat, vp, lightVP, eye, t) => {
         for (const list of Object.values(lists)) if (Array.isArray(list)) list.length = 0;
-        sprites[0].length = sprites[1].length = count = 0;
+        spriteCounts[0] = spriteCounts[1] = itemCount = count = 0;
         camera.setFromProjectionMatrix(vp);
         shadow.setFromProjectionMatrix(lightVP);
         batches.clear();
@@ -268,14 +291,16 @@ export function drawLists(cache) {
         lists.lamps.sort((a,b) => Number(!!b.userData.blast) - Number(!!a.userData.blast) ||
             a.position.distanceToSquared(eye) - b.position.distanceToSquared(eye));
         lists.first = count;
-        for (const group of sprites) for (const s of group) {
-            const k = next();
+        // Do not retain retired geometry or print maps in unused draw slots.
+        items.length = itemCount;
+        for (let layer = 0; layer < 2; layer++) for (let i = 0; i < spriteCounts[layer]; i++) {
+            const s = sprites[layer][i], k = next();
             data[k + 12] = s[0]; data[k + 13] = s[1]; data[k + 14] = s[2]; data[k + 15] = 1;
             data[k + 16] = s[4]; data[k + 17] = s[5]; data[k + 18] = s[6]; data[k + 19] = s[7];
-            data[k + 20] = s[3]; data[k + 23] = +(group === sprites[1]);
+            data[k + 20] = s[3]; data[k + 23] = layer;
         }
-        lists.sprites = sprites[0].length;
-        lists.overlay = sprites[1].length;
+        lists.sprites = spriteCounts[0];
+        lists.overlay = spriteCounts[1];
         lists.data = data.subarray(0, count * 28);
         return lists;
     };

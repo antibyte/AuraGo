@@ -305,6 +305,9 @@ export function createAudio(asset, options) {
             asideUntil = 0;
         }
         const inside = (!!world.tunnel && p.y < -1) || (!!world.pass && inTunnel(world, p));
+        // A tunnel shelters the listener even if the previous bomb hit outside.
+        // Cancel the scheduled tail so it cannot return at the far portal.
+        if (inside) ears?.clear();
         if (context && !dead && options.volume) {
             if (inside !== below) {
                 below = inside;
@@ -373,7 +376,7 @@ export function createAudio(asset, options) {
                             airstrikeReport(e, distance, pan, acrossFloor, (name, level, side, delay, rate) =>
                                 play('foley/' + name, level, side, false, delay, rate,
                                     blastFilter(distance, indoor, acrossFloor), false, airstrikes));
-                            if (distance <= 60) ears.deafen();
+                            if (!inside && distance <= 60) ears.deafen();
                         }
                         continue;
                     }

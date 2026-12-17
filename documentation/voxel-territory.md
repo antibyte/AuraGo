@@ -169,7 +169,7 @@ As field support, press **B** or **5** for binoculars. Point at a visible surfac
 
 The aircraft reaches the drop zone ten seconds after marking. Four to six bombs fall across a 30-metre circle. Each impact breaks all remaining window panes within 100 metres. The pressure wave extends 50 metres in the open. On level ground, the maximum throw of ten metres falls to 2.5 metres at 25 metres. Walls can block the wave. Street craters reach 1.5 metres deep, or 0.625 metres above underground passages to preserve the tunnel lining.
 
-You can hear airstrikes anywhere on the map. A bomb within 60 metres muffles the surroundings and leaves a fading ring in your ears. Normal hearing returns ten seconds after the last nearby impact. A wall can protect you from the pressure wave while the blast still affects your hearing.
+You can hear airstrikes anywhere on the map. A bomb within 60 metres muffles the surroundings and leaves a fading ring in your ears. Normal hearing returns ten seconds after the last nearby impact or immediately when you enter a tunnel. Inside, you still hear the bombs without the ringing. A wall can protect you from the pressure wave while the blast still affects your hearing.
 
 Every district has worn tracks, broken stretches of paving with exposed soil and grassy verges. Their colours also appear on the map. With the engineer's **7** selected, look down to see the placement brackets. Green means the position is available. Red means the surface, space or charge prevents placement. Stone, intact paving, stairs and upper storeys stay hard. A rejected click preserves your charge. Each team can have ten active mines.
 

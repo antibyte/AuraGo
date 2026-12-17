@@ -1415,22 +1415,14 @@
     left: 50%;
     width: clamp(140px, 30cqh, 420px);
     aspect-ratio: 1;
-    filter: drop-shadow(0 2px 3px #340603);
+    will-change: transform, opacity;
 }
-.vt-game .vt-bearing::before,
-.vt-game .vt-bearing::after {
-    content: "";
+.vt-game .vt-bearing canvas {
     position: absolute;
-    inset: 0;
-    background: conic-gradient(from -32deg, #db260100, #ff3b18 22deg, #ff9a67 32deg, #ff3b18 42deg, transparent 64deg);
-    mask: radial-gradient(closest-side, transparent 88%, black 90% 97%, transparent 98%);
-}
-.vt-game .vt-bearing::after {
-    inset: -2% 46% auto;
-    height: 8%;
-    mask: none;
-    background: #ffcf99;
-    clip-path: polygon(50% 0, 100% 100%, 50% 71%, 0 100%);
+    top: -6.25%;
+    left: 0;
+    width: 100%;
+    height: auto;
 }
 .vt-game .vt-impact, .vt-game .vt-deployCue {
     left: 50%;

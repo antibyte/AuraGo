@@ -691,7 +691,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         world.smoke = menu ? [] : s.smoke;
         world.refreshLights();
         land(s, t, events, menu, reduced);
-        soot(events, menu || t < (history.sootTime ?? 0));
+        soot(events, menu || t < (history.sootTime ?? 0), 1.2);
         history.sootTime = t;
         world.debris = menu ? [] : s.debris;
         fires(t, eye, menu, reduced);

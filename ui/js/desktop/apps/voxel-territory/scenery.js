@@ -86,6 +86,23 @@ export function masonry(ultra = false, index = 0, atlas) {
     };
     return m;
 }
+// Every box uses the same face order. Keep the 36 indices per box stable
+// for excavation and avoid rebuilding vectors and triangle normals per cut.
+const corners = [], faces = [], normals = new Float32Array(24 * 3);
+for (let axis = 0; axis < 3; axis++) {
+    for (const sign of [-1, 1]) {
+        const base = corners.length / 3;
+        for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+            const j = corners.length;
+            normals[j + axis] = sign;
+            corners[j + axis] = sign;
+            corners[j + (axis + 1) % 3] = u;
+            corners[j + (axis + 2) % 3] = v;
+        }
+        for (const n of sign === 1 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) faces.push(base + n);
+    }
+}
+
 export class Batch {
     constructor(field = null, carving = null) {
         this.carving = carving;
@@ -106,10 +123,9 @@ export class Batch {
             tint = new T.Color(color);
             this.palette.set(color, tint);
         }
-        const p = [x, y, z],
-            s = [w / 2, h / 2, d / 2];
+        const rx = w / 2, ry = h / 2, rz = d / 2;
         if (this.carving) {
-            const box = [x - s[0], y - s[1], z - s[2], x + s[0], y + s[1], z + s[2], color, shade];
+            const box = [x - rx, y - ry, z - rz, x + rx, y + ry, z + rz, color, shade];
             if (solidId !== undefined) box.push(solidId);
             if (mount) box.mount = mount;
             if (this.decor) box[9] = true;
@@ -120,28 +136,15 @@ export class Batch {
             if (this.cable) box.cable = this.cable;
             (b.boxes ??= []).push(box);
         }
-        for (let axis = 0; axis < 3; axis++)
-            for (const sign of [-1, 1]) {
-                const u = (axis + 1) % 3,
-                    v = (axis + 2) % 3,
-                    base = b.p.length / 3,
-                    brightness = shade * (axis === 1 && sign < 0 ? 0.58 : 1);
-                const tmp = [...p];
-                tmp[axis] += s[axis] * sign;
-                for (const [a, f] of [
-                    [-1, -1],
-                    [1, -1],
-                    [1, 1],
-                    [-1, 1],
-                ]) {
-                    tmp[u] = p[u] + a * s[u];
-                    tmp[v] = p[v] + f * s[v];
-                    b.p.push(...tmp);
-                    const ao = brightness * (axis !== 1 && tmp[1] < 0.35 ? 0.65 : 1);
-                    b.c.push(tint.r * ao, tint.g * ao, tint.b * ao);
-                }
-                for (const n of sign === 1 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) b.i.push(base + n);
-            }
+        const base = b.p.length / 3;
+        if (w <= 0 || h <= 0 || d <= 0) b.irregular = true;
+        for (let j = 0; j < corners.length; j += 3) {
+            const py = y + ry * corners[j + 1], ny = normals[j + 1];
+            b.p.push(x + rx * corners[j], py, z + rz * corners[j + 2]);
+            const ao = shade * (ny < 0 ? 0.58 : ny === 0 && py < 0.35 ? 0.65 : 1);
+            b.c.push(tint.r * ao, tint.g * ao, tint.b * ao);
+        }
+        for (let j = 0; j < faces.length; j++) b.i.push(base + faces[j]);
     }
     finish(parent, material, shadow = true) {
         for (const b of this.cells.values()) {
@@ -149,7 +152,12 @@ export class Batch {
             geo.setAttribute('position', new T.Float32BufferAttribute(b.p, 3));
             geo.setAttribute('color', new T.Float32BufferAttribute(b.c, 3));
             geo.setIndex(b.i);
-            geo.computeVertexNormals();
+            if (b.irregular) geo.computeVertexNormals();
+            else {
+                const n = new Float32Array(b.p.length);
+                for (let j = 0; j < n.length; j += normals.length) n.set(normals, j);
+                geo.setAttribute('normal', new T.BufferAttribute(n, 3));
+            }
             geo.computeBoundingSphere();
             const mesh = new T.Mesh(geo, material);
             mesh.castShadow = shadow;

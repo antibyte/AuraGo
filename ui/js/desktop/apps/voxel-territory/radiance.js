@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { markRegion } from './texture-region.js';
 import { FRAME, FALL, LADDER, visibleCut } from './erosion.js';
 
 // One radiance sample per 2x2x2 light cells, in world X/Z/Y order.
@@ -81,7 +82,6 @@ export function bounceGrid() {
 // surface crack leaves the enclosing voxel intact. Replays use this path too.
 export function cutBounce(texture, cuts, first, world) {
     const data = texture.image.data;
-    let dirty = false;
     for (let i = first; i < cuts.length; i++) {
         const c = visibleCut(world, cuts[i]);
         if (c[7] !== 1 && c[7] !== 2 && c[7] !== FALL && c[7] !== FRAME && c[7] !== LADDER) continue;
@@ -95,6 +95,7 @@ export function cutBounce(texture, cuts, first, world) {
             y1 = Math.min(D, high(c[4] * P));
         const z0 = Math.max(0, low(c[2] * P + H / 2)),
             z1 = Math.min(H, high(c[5] * P + H / 2));
+        let dirty = false;
         for (let y = y0; y < y1; y++)
             for (let z = z0; z < z1; z++)
                 for (let x = x0; x < x1; x++) {
@@ -103,6 +104,6 @@ export function cutBounce(texture, cuts, first, world) {
                     data.fill(0, k, k + 4);
                     dirty = true;
                 }
+        if (dirty) markRegion(texture, x0, z0, y0, x1, z1, y1);
     }
-    if (dirty) texture.needsUpdate = true;
 }

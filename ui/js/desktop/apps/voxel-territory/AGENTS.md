@@ -149,14 +149,16 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `aftermath.js` draws shards and sparks. `scars.js` binds dark hit patterns
   to surviving faces in `excavation.js` or to the moving gate's local slats.
   `soot.js` shares a single occlusion-tested stain field with paper and enamel.
-  Masonry owns its texture. Keep stains across cuts and graphics changes,
-  then clear them for a new leg or match.
+  Masonry owns its texture. Share one 1.2 ms soft budget across blast rows per
+  frame. Resume pending rows across graphics changes and clear them with
+  the stains for a new leg or match.
   `wounds.js` binds small blood trails to actual figure quads. Limit them to
   two per actor, follow the posed part, clear on healing or respawn and hide
   the first-person model's marks. With reduced motion omit the moving bead
   and retain the spreading stain.
-  `impact.js` places droplets and blood pools. It precomputes debris contacts
-  from the materials and removed pieces recorded by `excavation.js`.
+  `impact.js` places droplets and blood pools. Trace debris from the materials
+  and pieces recorded by `excavation.js` in fixed 120 ms chords. Stagger
+  lookahead across a shower and retain contact cursors across tier changes.
   `loadout.js` defines inventory and reload rules. `devices.js` owns the match-local effects,
   queued crate breaks and drum chains, team marks and the player-filtered view of equipment. `vantage.js` selects bot observation points.
   `tactics.js` chooses bot equipment and shares medic boosts with player controls.
@@ -227,7 +229,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - `webgpu.js` requests a hardware adapter, validates pipelines and submits frames.
   `gpu-batches.js` packs Three.js geometry, uploads changed indices for both shadow
   and colour passes, and collects lights and volumes. `gpu-targets.js` owns texture
-  lifetimes and history. `gpu-pipelines.js` owns bindings and render/compute layouts.
+  lifetimes and history. `texture-region.js` coalesces half-open texture bounds
+  for native ground, soot and radiance uploads. New devices, resets and missed
+  edits require a full copy. Preserve WebGL texture updates. Reuse draw records
+  only after submission and copy instance matrices directly only for an identity
+  world transform. `gpu-pipelines.js` owns bindings and render/compute layouts.
   Keep WGSL in `gpu-common.js`, `gpu-surfaces.js`, `gpu-mist.js`, `gpu-rays.js` and
   `gpu-compose.js`. Share scene data, event clocks, cuts and the light bake across
   backends. Keep the WebGPU path independent of a WebGL context.
@@ -321,6 +327,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Mark damaged wagons, tanks and visible nearby emplacements with a wrench.
   Show repair progress at the object and remove it when service completes.
   Limit bearing, hit confirmation and the deployment cue to the local player.
+  Rasterize the damage arc with its shadow at HUD construction. Only rotate
+  and fade the sprite during combat.
   Keep toggle crouch (C), held crouch (Ctrl) and prone (physical Z) separately
   rebindable. Label physical keys with the keyboard layout where available.
   Styles live in
@@ -367,7 +375,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   metallic overlays or the 92 ms room return.
   `airstrike-audio.js` reserves a map-wide report under the same master
   volume and limiter. Within 60 m in 3D, refresh one ten-second hearing
-  envelope per listener. Keep this independent of the 50 m pressure test.
+  envelope per outdoor listener. Clear it on entering either underground route
+  or any Frostpass passage. Keep the report audible without starting a new
+  tone inside. Keep this independent of the 50 m pressure test.
   Clear the tone and filters on mute, listener change and scene reset.
   `audio.js` owns gesture-gated playback, mixing and cleanup. `footsteps.js`
   aligns recorded boot contacts, matches their energy and varies the sound
@@ -741,7 +751,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   flag geometry, yard entrances and support, room clearances, wall art against
   glazing, civilian placement, the cathedral crossing, belfry shaft and individual
   glass panel cuts, frame placement, flash alignment and lifetime,
-  shared soot on prints, tunnel impact depths against rendered geometry,
+  deferred and synchronous soot parity, partial texture copies and resets,
+  debris contacts across frame rates, shared soot on prints, tunnel impact depths against rendered geometry,
   intact wall footings and street isolation, indirect colour, window removal, texture lifetime,
   partial and total collapse, both gate poses, attachments across tier changes,
   isolated floor islands, moving and sheltered actors, tree, crown and log replay,

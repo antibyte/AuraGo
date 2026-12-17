@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Matrix4, Scene, Vector3 } from 'three';
+import { BoxGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, Scene, Vector3 } from 'three';
 import { createMatch, snapshot, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { suffer } from '../ui/js/desktop/apps/voxel-territory/rules.js';
@@ -246,6 +246,28 @@ function batching() {
     const batch = draw();
     assert.equal(batch.solid.reduce((sum, item) => sum + item.instances, 0), n * 31 / 32);
     assert.equal(batch.shade.length, batch.solid.length);
+    const chips = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 2);
+    chips.frustumCulled = false;
+    chips.setMatrixAt(0, new Matrix4().makeTranslation(3, 2, 1));
+    chips.setMatrixAt(1, new Matrix4().makeScale(1, 2, 3));
+    scene.add(chips);
+    for (const x of [0, 7, 0]) {
+        chips.position.x = x;
+        const frame = draw();
+        const job = frame.solid.find(r => r.record === chips.geometry);
+        assert.equal(job.instances, 2);
+        for (let j = 0; j < 2; j++) {
+            const m = new Matrix4();
+            chips.getMatrixAt(j, m);
+            const k = (job.start + j) * 28;
+            assert.deepEqual(Array.from(frame.data.subarray(k, k + 16)), m.premultiply(chips.matrixWorld).elements);
+        }
+    }
+    scene.remove(chips);
+    assert.ok(!draw().solid.some(r => r.record === chips.geometry), 'retired objects survived in a reused list');
+    chips.geometry.dispose();
+    chips.material.dispose();
+    chips.dispose();
     const gl = uniformInstances(scene);
     gl.prepare();
     let instances = 0;
