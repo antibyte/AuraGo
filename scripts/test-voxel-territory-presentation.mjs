@@ -1731,6 +1731,11 @@ async function sound() {
         assert.equal(rates[1], 1, 'mortar impact should preserve its recorded pitch');
         assert.ok(rates[0] > rates[2]);
         assert.deepEqual((await hear([boomAt('bomb', 24), boomAt('bomb', 62)])).map(label), nearBlast);
+        const rockets = await hear([boomAt('launcher', 4), boomAt('launcher', 35)]);
+        assert.deepEqual(layers(rockets), [
+            ['foley/rocket-impact.ogg', 0, 1], ['foley/rocket-impact.ogg', 0, 1],
+        ]);
+        assert.ok(rockets[1].next.frequency.value < 6100, 'distant rocket missing air absorption');
         const out = await hear(['launcher', 'mortar', 'tank'].map(code =>
             ({ type: 'launch', code, id: 1, x: 0, y: 0, z: 0 })));
         assert.deepEqual(layers(out), [

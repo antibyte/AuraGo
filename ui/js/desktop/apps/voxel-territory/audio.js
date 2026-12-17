@@ -277,6 +277,7 @@ export function createAudio(asset, options) {
         buffer('foley/mortar-impact');
         buffer('foley/grenade-impact');
         buffer('foley/rocket-launch');
+        buffer('foley/rocket-impact');
         buffer('foley/gas-grenade');
         for (const id of ['hit', 'helmet', 'static', 'switch', 'fall', 'rubble', 'impact']) buffer('foley/' + id);
         for (const id of ['pressure', 'trunk-snap', 'pack-medical', 'pack-ammo']) buffer('foley/' + id);
@@ -391,13 +392,14 @@ export function createAudio(asset, options) {
                             blastFilter(dist, indoor, acrossFloor), false, impacts);
                         continue;
                     }
-                    const small = e.code === 'mine';
-                    const rate = (small ? 1.13 : 1) +
+                    const small = e.code === 'mine', rocket = e.code === 'launcher';
+                    const clip = rocket ? 'foley/rocket-impact' : small ? 'foley/blast-dry' : 'foley/blast-heavy';
+                    const rate = rocket ? 1 : (small ? 1.13 : 1) +
                         0.048 * Math.sin(e.x * 2.71 + e.z * 1.36 + (e.time || 0));
                     const level = reportGain(dist, acrossFloor, small ? 0.83 : 1.04, small ? 13 : 20);
                     // Each field recording contains its own reflections and debris.
                     // A second delayed onset would comb-filter the first.
-                    play(small ? 'foley/blast-dry' : 'foley/blast-heavy', level * (small ? 1.24 : 1.18),
+                    play(clip, level * (small ? 1.24 : 1.18),
                         pan, false, 0, rate, blastFilter(dist, indoor, acrossFloor), false, impacts);
                 }
             } else if (e.type === 'strain' || e.type === 'timber' || e.type === 'collapse' || e.type === 'settle' || e.type === 'spall') {

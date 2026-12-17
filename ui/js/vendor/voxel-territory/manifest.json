@@ -3,8 +3,8 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1082443,
-      "sha256": "1de20e2a9034a8b62bfc3545f3aa0c8d356e12a09c4599a30bdb4c07a72a7345"
+      "bytes": 1082528,
+      "sha256": "27042a410d78b4f9a08e0886ab074c5ddb4821d858c1007c77dd6a9ff8db3914"
     },
     "simulation.js": {
       "bytes": 226168,
@@ -903,6 +903,10 @@
     "foley/ridge.ogg": {
       "bytes": 261153,
       "sha256": "ddd6538b601138fd2e8e2040b9991c3bc2cfee1585e7bd62090da572a5cd02dd"
+    },
+    "foley/rocket-impact.ogg": {
+      "bytes": 34482,
+      "sha256": "4497b83b9c9107d8972fff70f49898f35fdc2fd4b0240fd6c1ca1f8bf7885b5f"
     },
     "foley/rocket-launch.ogg": {
       "bytes": 35036,

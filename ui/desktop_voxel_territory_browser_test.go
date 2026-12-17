@@ -280,9 +280,10 @@ await start();window.loaded=true;
             const files=Object.keys(audio);
             const beds=new Set('sea wind ridge rain works rail frost crypt passage'.split(' ').map(id=>'foley/'+id+'.ogg'));
             const grenades=['','-2','-3','-4'].map(take=>'foley/hand-grenade'+take+'.ogg');
-            const distinct=[...grenades,'foley/grenade-impact.ogg','foley/mortar-impact.ogg','foley/blast-dry.ogg'];
+            const distinct=[...grenades,'foley/grenade-impact.ogg','foley/mortar-impact.ogg','foley/blast-dry.ogg',
+                'foley/rocket-launch.ogg','foley/rocket-impact.ogg','foley/blast-heavy.ogg'];
             if(!distinct.every(path=>audio[path])||new Set(distinct.map(path=>audio[path].sha256)).size!==distinct.length)
-                throw Error('missing or duplicate grenade, contact, mortar or mine sound');
+                throw Error('missing or duplicate launch, impact or explosion sound');
             for(const pair of [['rocket-launch','shot2'],['mortar-impact','blast-heavy'],['gas-grenade','vent']]){
                 const [grenade,other]=pair.map(id=>audio['foley/'+id+'.ogg']);
                 if(!grenade||!other||grenade.sha256===other.sha256)throw Error('missing ordnance recording '+pair[0]);
@@ -324,6 +325,8 @@ await start();window.loaded=true;
                         throw Error('broken repair loop '+path);
                     if(path==='foley/rocket-launch.ogg'&&!samples.subarray(0,2400).some(v=>Math.abs(v)>.15))
                         throw Error('late rocket launch');
+                    if(path==='foley/rocket-impact.ogg'&&(clip.duration<4.74||
+                        !samples.subarray(0,720).some(v=>Math.abs(v)>.15)))throw Error('late or truncated rocket impact');
                     if(grenades.includes(path)&&(clip.duration<5.9||clip.duration>6.001||
                         !samples.subarray(0,960).some(v=>Math.abs(v)>.15)))throw Error('late or truncated grenade '+path);
                     if(path==='foley/helmet.ogg'&&clip.duration>.25)throw Error('long helmet cue');
@@ -336,8 +339,8 @@ await start();window.loaded=true;
             }
             return files.length;
         }`).Int()
-		if decoded != 292 {
-			t.Fatalf("expected 292 audio clips, got %d", decoded)
+		if decoded != 293 {
+			t.Fatalf("expected 293 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}

@@ -358,7 +358,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   radio, fade with distance, stop on death or session change. Never acquire a target from a voice.
   Keep both on the presentation clock, independent of simulation randomness.
   Play `rocket-launch` at its original pitch for Panzerfaust launches only,
-  without a second room echo. Keep CC0 shots, mortar and tank launches. Preserve
+  without a second room echo. Preload `rocket-impact` and play it immediately at
+  normal speed for launcher impacts only. Keep the heavy blast for other ordnance
+  separate. Keep CC0 shots, mortar and tank launches. Preserve
   role-based selection, per-actor pitch, close gain and the 92 ms room return.
   Compensate for the three recordings' loudness differences throughout the
   range. Reserve separate voices for nearby and distant reports. Fade remote
@@ -805,7 +807,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   match after the smoke views so gameplay cannot advance past the input checks.
   Surveys, benchmarks and native pointer checks keep their full graphics settings.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 292 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 293 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

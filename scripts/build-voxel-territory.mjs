@@ -54,7 +54,7 @@ const tracks = {
     ],
     foley: [
         ...fourTakes('hand-grenade'),
-        'projector grenade-impact mortar-impact gas-grenade rocket-launch',
+        'projector grenade-impact mortar-impact gas-grenade rocket-launch rocket-impact',
         ...Object.keys(originals),
         'ratchet handsaw hammer helmet',
         'trunk-snap pressure pack-ammo pack-medical',

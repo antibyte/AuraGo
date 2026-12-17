@@ -3324,6 +3324,16 @@
     "channels": 1,
     "peak_4x": 0.54387
   },
+  "foley/rocket-impact": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "nitSKJW0t6jZDXfJsAZW",
+    "prompt": "Single high explosive rocket impact on thick concrete at close range, violent dry snap and crushing bass-heavy blast, brief spray of crushed stone, crisp unprocessed field recording.",
+    "master_sha256": "12ea759c70a331ea2f11322a9def8aa96751cab13aa22fc1cb57129efeaabf26",
+    "sha256": "4497b83b9c9107d8972fff70f49898f35fdc2fd4b0240fd6c1ca1f8bf7885b5f",
+    "duration_seconds": 4.752,
+    "channels": 1,
+    "peak_4x": 0.87296
+  },
   "foley/rocket-launch": {
     "title": "Shoulder rocket launch",
     "source": "Supplied for Voxel Territory",

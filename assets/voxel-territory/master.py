@@ -131,6 +131,9 @@ def master(path, clips, supplied=None):
     # Only the old Pixabay blast has a silent tail. Preserve the full grenade decay.
     if name == "mortar-impact":
         x = x[:round(RATE * 1.94)]
+    elif name == "rocket-impact":
+        # The first pressure transient of take 5 begins at 53 ms.
+        x = x[round(RATE * 0.048):]
     elif name == "rocket-launch":
         # The shoulder launch starts at 0.647 s. Leave its attack intact
         # and end after the echo recedes into the recording's noise floor.
@@ -185,7 +188,7 @@ def master(path, clips, supplied=None):
     measured = np.pad(x, [(0, pad)] + [(0, 0)] * (x.ndim - 1))
     level = pyln.Meter(RATE).integrated_loudness(measured)
     target = {"music": -17, "pain": -21, "radio": -17}.get(area, -21 if distant or take.get("loop") else -18)
-    if path in GRENADES or name in ("mortar-impact", "rocket-launch"):
+    if path in GRENADES or name in ("mortar-impact", "rocket-launch", "rocket-impact"):
         target = -16
     if name == "gas-grenade":
         target = -21
