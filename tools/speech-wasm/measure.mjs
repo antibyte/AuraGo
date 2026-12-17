@@ -2,8 +2,8 @@
 // measure.mjs - Retro Speech engine measurements (plan 0 contract 4m: D4 leads, sc01 lag, D6/P29 gain tables, P27 native
 // durations) and the render and analysis helpers that scripts/test-synth-studio-speech.mjs shares.
 //   node tools/speech-wasm/measure.mjs            measure and print, with the lead gate of plan 0 section 7.1
-//   node tools/speech-wasm/measure.mjs --write    also write tools/speech-wasm/measurements.json
-//   node tools/speech-wasm/measure.mjs --check    exit 1 unless the measurements equal measurements.json
+//   node tools/speech-wasm/measure.mjs --write    also write tools/speech-wasm/measurements.json and the MEASURED block of synth-studio-speech-chips.js
+//   node tools/speech-wasm/measure.mjs --check    exit 1 unless the measurements equal measurements.json and the MEASURED block
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -411,6 +411,42 @@ export function formatJson(obj) {
   return JSON.stringify(obj, null, 2).replace(/\[\n\s+([^\[\]{}]*?)\n\s+\]/g, (all, inner) => '[' + inner.split(/,\n\s+/).join(', ') + ']') + '\n';
 }
 
+// The MEASURED block of synth-studio-speech-chips.js (between BEGIN MEASURED and END MEASURED) as a copy of the measurements.
+// Long arrays (the semitone gain grid) are wrapped so that no line is longer than about 200 characters.
+const CHIPS_FILE = path.join(ROOT, 'ui', 'js', 'desktop', 'apps', 'synth-studio-speech-chips.js');
+export function renderChips(src, m) {
+  const eol = src.includes('\r\n') ? '\r\n' : '\n';
+  const lines = src.split(eol);
+  const a = lines.findIndex((l) => l.includes('// BEGIN MEASURED'));
+  const b = lines.findIndex((l) => l.includes('// END MEASURED'));
+  if (a < 0 || b <= a) throw new Error('chips.js: BEGIN MEASURED / END MEASURED markers not found');
+  const wrap = (indent, head, list) => {
+    const out = [];
+    let cur = indent + head + '[';
+    list.forEach((v, i) => {
+      const piece = String(v) + (i < list.length - 1 ? ', ' : '');
+      if (cur.length + piece.length > 190) { out.push(cur.trimEnd()); cur = indent + '    '; }
+      cur += piece;
+    });
+    out.push(cur + '],');
+    return out;
+  };
+  const block = [
+    '    const MEASURED = {',
+    '        engineVersion: ' + JSON.stringify(m.engineVersion) + ',',
+    '        leadSamples: ' + JSON.stringify(m.leadSamples) + ',',
+    '        lagSamples: ' + JSON.stringify(m.lagSamples) + ',',
+    '        gain: {',
+    ...Object.keys(m.gain).flatMap((k) => wrap('            ', k + ': ', m.gain[k])),
+    '        },',
+    '        durMs: {',
+    ...Object.keys(m.durMs).flatMap((k) => wrap('            ', k + ': ', m.durMs[k])),
+    '        },',
+    '    };',
+  ];
+  return lines.slice(0, a + 1).concat(block, lines.slice(b)).join(eol);
+}
+
 async function main() {
   const args = process.argv.slice(2);
   for (const a of args) if (a !== '--write' && a !== '--check') throw new Error('unknown argument: ' + a);
@@ -430,6 +466,8 @@ async function main() {
   if (args.includes('--write')) {
     fs.writeFileSync(MEASUREMENTS, formatJson(m));
     console.log('wrote tools/speech-wasm/measurements.json');
+    fs.writeFileSync(CHIPS_FILE, renderChips(fs.readFileSync(CHIPS_FILE, 'utf8'), m));
+    console.log('wrote the MEASURED block of synth-studio-speech-chips.js');
   }
   if (args.includes('--check')) {
     if (!guard.ok) { console.error('single-vowel gain guard failed'); process.exit(1); }
@@ -438,7 +476,12 @@ async function main() {
       console.error('measurements.json is stale: run node tools/speech-wasm/measure.mjs --write');
       process.exit(1);
     }
-    console.log('measurements.json is up to date');
+    const chips = fs.readFileSync(CHIPS_FILE, 'utf8');
+    if (renderChips(chips, m) !== chips) {
+      console.error('the MEASURED block of synth-studio-speech-chips.js is stale: run node tools/speech-wasm/measure.mjs --write');
+      process.exit(1);
+    }
+    console.log('measurements.json and the MEASURED block are up to date');
   }
 }
 

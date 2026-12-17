@@ -18,7 +18,7 @@
     const AL2_CODES = Object.freeze('PA1 PA2 PA3 PA4 PA5 OY AY EH KK3 PP JH NN1 IH TT2 RR1 AX MM TT1 DH1 IY EY DD1 UW1 AO AA YY2 AE HH1 BB1 TH UH UW2 AW DD2 GG3 VV GG1 SH ZH RR2 FF KK2 KK1 ZZ NG LL WW XR WH YY1 CH ER1 ER2 OW DH2 SS NN2 HH2 OR AR YR GG2 EL BB2'.split(' '));
     const SC01_CODES = Object.freeze('EH3 EH2 EH1 PA0 DT A1 A2 ZH AH2 I3 I2 I1 M N B V CH SH Z AW1 NG AH1 OO1 OO L K J H G F D S A AY Y1 UH3 AH P O I U Y T R E W AE AE1 AW2 UH2 UH1 UH O2 O1 IU U1 THV TH ER EH E1 AW PA1 STOP'.split(' '));
 
-    // BEGIN MEASURED (copied from tools/speech-wasm/measurements.json by C:/disposable/speech/gen-measured.mjs; p3Score checks equality)
+    // BEGIN MEASURED (written from tools/speech-wasm/measurements.json by `node tools/speech-wasm/measure.mjs --write`; --check and p3Score check equality)
     const MEASURED = {
         engineVersion: 1,
         leadSamples: {"ti99":2198,"sc01":1785,"al2":-48},
