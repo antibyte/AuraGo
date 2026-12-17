@@ -6,6 +6,7 @@ import { checkInstruments } from './test-voxel-territory-instruments.mjs';
 import { checkCollapse } from './test-voxel-territory-collapse.mjs';
 import { checkContact } from './test-voxel-territory-contact.mjs';
 import { checkCrawling } from './test-voxel-territory-crawl.mjs';
+import { checkCasualties } from './test-voxel-territory-casualties.mjs';
 import { readFileSync } from 'node:fs';
 import { Matrix4, PerspectiveCamera, PointLight, Box3, Raycaster, Vector3, Scene, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { undergroundView } from '../ui/js/desktop/apps/voxel-territory/underground.js';
@@ -2177,6 +2178,7 @@ export async function checkPresentation() {
     architecture();
     districtFires();
     treatmentPose();
+    checkCasualties();
     checkClosingScene();
     falls();
     recoveries();

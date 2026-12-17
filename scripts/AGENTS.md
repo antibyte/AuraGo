@@ -90,7 +90,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   and an optional team size. Keep its eight-per-side balance baseline independent
   of the 16-per-side menu default. Pass 16 for 32-actor self-play. Check each
   briefing flight for clearance, loop continuity and reduced motion.
-  `test-voxel-territory-fieldwork.mjs` checks medic approach, timed class actions, round
+  `test-voxel-territory-fieldwork.mjs` checks medic approach, exclusive treatment and handover, timed class actions, round
   limits, the moving aircraft and drops, pressure travel, glass and crater depth.
   `test-voxel-territory-physics.mjs` verifies JavaScript parity, load transfer,
   upper-storey failure and replay, impact timing, continuous contacts,
@@ -122,6 +122,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   Check floor and ceiling depth, soot isolation and the exposed wall base.
   The presentation suite runs `test-voxel-territory-instruments.mjs` for face states,
   heading, contact expiry, local tunnel dialogue and occasional radio traffic.
+  `test-voxel-territory-casualties.mjs` checks stolen outfits for both teams,
+  stacked poses at three frame rates, reduced motion and support loss.
   It runs `test-voxel-territory-collapse.mjs` to compare
   damaged supports, window edges and rubble with scene rays, player footing,
   bot paths, crouched cover and replay after a graphics change.

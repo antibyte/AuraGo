@@ -30,6 +30,8 @@ Maintain offline source material and reproducible preparation for the original g
 
 - Author in centimetres, +Y up, −Z forward. Keep one-centimetre faces and gloves,
   two-centimetre clothing and indexed palette slots in sync with `units.js`.
+  The six `bare-*` parts share the clothed joint pivots. Use skin slot 6
+  and cotton trim, waist stripe and fabric slots 10–12 for the boxers.
 - Keep original artwork and the complete instrumental menu performance. Use
   only male voices. Preserve both languages, sixteen nonverbal takes and two
   distinct orchestral endings. Keep signed URLs and credentials out of the tree.

@@ -192,10 +192,19 @@ function unitGrain(shader) {
 
 // The gaze leads a turn, the shoulders follow, and the pelvis can keep
 // travelling across the line of sight. Stabilize the head against chest roll.
-function alive(rig, a, m, ground, reduced) {
+function alive(rig, a, m, ground, reduced, clear) {
     const { root, body, pack, head, prop, limbs } = rig;
     root.position.set(a.x, a.y, a.z);
     root.rotation.set(0, -m.pelvis - Math.PI / 2, 0, 'YXZ');
+    // The patient can roll towards the medic after the approach ends.
+    // Set the knees back from the posed chest on a clear, level patch.
+    if (m.aid && !a.prone) {
+        const distance = Math.hypot(m.px - a.x, m.pz - a.z);
+        const step = clamp(0.73 - distance, 0, 0.52) * m.aid;
+        const x = a.x - step * Math.cos(m.facing), z = a.z - step * Math.sin(m.facing);
+        if (step && (!clear || clear(x, z, a.y)) && Math.abs(ground(x, z, a.y) - a.y) < 0.15)
+            root.position.set(x, a.y, z);
+    }
     footwork(rig, m, ground);
     const { move, run, prone, crouch, turn, inhale, loading, work, step, support, air, land, kick, flinch } = m;
     const free = 1 - prone;
@@ -218,7 +227,8 @@ function alive(rig, a, m, ground, reduced) {
     const { aid } = m;
     const press = aid && !reduced ? 0.045 * (1 + Math.cos(still * 5.2)) : 0;
     const stance = -dip + 0.31 * pitch + 0.011 * inhale + 0.045 * kick - 0.11 * flinch;
-    const bow = free * T.MathUtils.lerp(stance, -1.08 + press * 0.32, aid) - prone * 1.46;
+    const high = aid ? clamp(m.py - a.y - 0.3, 0, 0.54) : 0;
+    const bow = free * T.MathUtils.lerp(stance, -1.08 + press * 0.32 + high * 0.75, aid) - prone * 1.46;
     body.position.set(m.sway + shift + 0.4 * lean, m.hip + 0.036 * free + 0.006 * inhale, m.depth);
     body.rotation.set(bow, twist, roll + 0.09 * prone * step, 'YXZ');
     // The straps constrain the pack but it has a little inertia at contact.
@@ -498,6 +508,7 @@ export function armory(kit) {
             0x384043,
             0x91512f,
         ].map((v) => new T.Color(v));
+        const outfit = [];
         const add = (parent, name, x = 0, y = 0, z = 0) => {
             const key = [name, team, role, variation].join('/');
             let geo = cache.get(key);
@@ -514,9 +525,34 @@ export function armory(kit) {
             node.receiveShadow = true;
             node.position.set(x, y, z);
             parent.add(node);
-            if (!first && !/^(prop|pack|helmet)/.test(name)) skin.push(node);
+            if (!first && !/^(prop|pack|helmet)/.test(name)) {
+                skin.push(node);
+                if (!name.startsWith('face')) outfit.push({ node, name, uniform: geo });
+            }
             return node;
         };
+        // Swap only the surfaces. The same bones continue the existing
+        // fall, breathing, crawl, wounds and eventual recovery.
+        let stripped = false;
+        function changeOutfit(taken) {
+            stripped = taken;
+            pack.visible = !taken;
+            const bare = palette.slice();
+            bare[5] = palette[6];
+            bare[10] = new T.Color(0xc3c6b8);
+            bare[11] = new T.Color(0x697f82);
+            bare[12] = new T.Color(0xf3ecd6);
+            for (const { node, name, uniform } of outfit) {
+                if (!taken) {
+                    node.geometry = uniform;
+                    continue;
+                }
+                const part = name === 'hand' ? name : 'bare-' + name;
+                const key = 'bare/' + variation + '/' + name;
+                if (!cache.has(key)) cache.set(key, partGeometry(kit.parts[part], bare));
+                node.geometry = cache.get(key);
+            }
+        }
         const limbs = [],
             sleeves = [],
             skin = [];
@@ -554,13 +590,14 @@ export function armory(kit) {
         const sample = movement();
         const transition = first ? null : transitions(rig);
         const fragment = first ? null : detachedPart(rig);
-        const update = (a, time, aim, ground, clear, reduced = false, world = null, events, patient) => {
+        const update = (a, time, aim, ground, clear, reduced = false, world = null, events, patient, bodies) => {
             if (first) {
                 const m = sample(a, time, ground, reduced, aim, patient);
                 hands(rig, a, m, reduced);
                 return m;
             }
             root.scale.y = 1;
+            rig.support = bodies?.below(a);
             const item =
                 a.slot === 1
                     ? 'knife'
@@ -592,7 +629,9 @@ export function armory(kit) {
                 a = { ...a, height: recovery.stance, fall: null };
             } else rig.risingFrom = undefined;
             const finish = transition(a, time, reduced, recovery);
-            helmet.visible = a.helmet !== false;
+            const taken = !a.hp && !!a.uniformTaken;
+            if (taken !== stripped) changeOutfit(taken);
+            helmet.visible = !taken && a.helmet !== false;
             let m;
             const fallen = !a.hp || a.fall?.launch;
             if (!a.fall?.crawl) rig.crawl = null;
@@ -615,10 +654,12 @@ export function armory(kit) {
                     pack.rotation.set(0, 0, 0);
                     for (const { upper, sign } of limbs) upper.position.set(sign * 0.23, 0.47, 0);
                     climbPose(rig, a);
-                } else alive(rig, a, m, ground, reduced);
+                } else alive(rig, a, m, ground, reduced, clear);
             }
             finish?.();
+            if (taken) prop.visible = false;
             fragment(a, time, ground, reduced, world);
+            if (!a.hp) bodies?.place(rig, a, time);
             if (a.fall?.overrun) {
                 const t = reduced ? 1 : clamp((time - a.fall.overrun.at) / 0.34, 0, 1);
                 root.scale.y = 1 - 0.78 * t * t * (3 - 2 * t);

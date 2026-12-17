@@ -3,17 +3,25 @@ import { insideConvoy } from './convoy.js';
 
 // Actors use a 34 cm horizontal radius. Steering is anticipatory, this
 // contact constraint also applies to a human, a revive or a failed detour.
-const width = 0.68;
+const diameter = 0.68;
 export function spaceStep(g, a, ox, oz, dt) {
-    if (!a.hp || a.rungs || (a.prone && !a.human)) return;
+    const treating = a.task?.kind === 'syringe';
+    if (!a.hp || a.rungs || (a.prone && !a.human && !treating)) return;
     const w = g.world;
     for (let pass = 0; pass < 3; pass++) {
         let changed = false;
         for (const b of g.actors) {
             if (b === a || !b.hp || b.shock?.topple) continue;
-            const x = a.x - b.x;
+            const x = a.x - b.x, z = a.z - b.z;
+            let width = diameter;
+            // Two neighbouring patients can put the medics' heads in the
+            // same space even when their feet are clear. Allow side-by-side work.
+            if (treating && b.task?.kind === 'syringe' && Math.abs(x) < 1.6 && Math.abs(z) < 1.6) {
+                const d = Math.hypot(x, z) || 1;
+                width += 0.44 * (Math.max(0, -x * Math.cos(a.yaw) - z * Math.sin(a.yaw)) +
+                    Math.max(0, x * Math.cos(b.yaw) + z * Math.sin(b.yaw))) / d;
+            }
             if (Math.abs(x) >= width) continue;
-            const z = a.z - b.z;
             if (x * x + z * z >= width * width - 1e-8 ||
                 a.y + a.height <= b.y + 0.08 || b.y + b.height <= a.y + 0.08) continue;
             const oldX = ox - b.x, oldZ = oz - b.z;

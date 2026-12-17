@@ -144,8 +144,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `match.js` owns the match clock, formats, objectives and seeded state.
   `rules.js` owns health, hit zones, casualties, skill tracks and scoring.
   `fieldwork.js` owns class action durations, target locks and progress snapshots.
-  Include the patient ID only during syringe work. Let bot medics approach
-  under normal collision rules. Use the posed chest for the medic's gaze
+  Include the patient ID only during syringe work. Keep one active medic per
+  patient until interruption. A route reservation cannot block immediate aid.
+  Allow room for both bowed torsos when treating adjacent patients.
+  Use the posed chest for the medic's stance, gaze
   and hands, falling back to the casualty position for a hidden rig. Keep
   the turn and forward weight shift on the pose clock. Follow the patient's
   position in the spectator camera only, preserving player aim.
@@ -239,6 +241,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   with 17 weighted points plus loose equipment. The solver constrains knee
   and elbow bends relative to the moving torso. Transport limb orientation
   at the solver rate and distinguish twist from flexion during recovery.
+  `body-contact.js` orders casualties by fall time then ID. Use earlier
+  bodies as support for later joints, even when hidden by the camera.
+  Freeze resting contacts during gestures. Recheck support after movement,
+  theft, removal and revival. Never write these poses into match positions.
   Choose a free hand for help gestures and fade the gesture on support loss.
   Queue impulses by match time,
   test occlusion per joint and discard the queue and body on revival or reduced
@@ -450,6 +456,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - A scout can take one uniform per fallen opponent in 1.8 seconds until revival
   or respawn. Record the source life and copy the name and class. Clear hostile
   targets on completion. Show the disguise to opponents and free observers.
+  While the source remains down, swap its outfit for the bare body and
+  cotton boxers on the same skeleton. Hide gear and release its contacts.
+  Restore the regular meshes on revival or respawn.
   Preserve the true team for scoring, supplies and allied identification.
   A shot, offensive explosive, casualty or visible enemy scout reveal ends it.
   Ordinary bot perception, proximity and previous marks cannot expose a disguise.
@@ -658,6 +667,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   movement and unchanged final snapshots. Verify automatic and manual mission
   changes, retained XP, observer isolation, single maps and the final mission.
   Include wound attachment and cleanup.
+  Check adjacent rescues, handover, outfit changes and loss of support
+  under stacked bodies, including late observers and reduced motion.
   Verify actual use of every weapon category across the self-play sample.
   Verify bot crossings in both underground districts during self-play.
   Inspect the 30 Hz reversal count and longest climb alongside the win rates.

@@ -9,6 +9,7 @@ import { station, platformStep, deckStep, avoid } from './vantage.js';
 import { primary } from './loadout.js';
 import { sidestepFire } from './heat.js';
 import { wants, revive } from './supplies.js';
+import { spaceStep } from './spacing.js';
 import { activate } from './devices.js';
 import { routePreference } from './groups.js';
 import { teamGoal, posture, approachStep } from './teamplay.js';
@@ -524,7 +525,10 @@ export function steer(g, a, dt) {
             if (!a.prone && !b.hp && b.down > g.time && Math.abs(a.y - b.y) < 0.45 && Math.abs(d - 0.64) > 0.05) {
                 const speed = clamp((d - 0.64) * 6, -1.1, 2.7);
                 walk(g, a, Math.cos(yaw) * speed, Math.sin(yaw) * speed, dt);
-            } else a.speed = a.strideX = a.strideZ = 0;
+            } else {
+                a.speed = a.strideX = a.strideZ = 0;
+                spaceStep(g, a, a.x, a.z, dt);
+            }
             revive(g, a);
             return;
         }

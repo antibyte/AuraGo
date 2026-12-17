@@ -9,6 +9,10 @@ import { trace } from './world.js';
 // slide, catch against a wall or hang over the edge of a broken floor.
 const radii = [0.174, 0.174, 0.176, 0.176, 0.177, 0.14, 0.226,
     0.117, 0.155, 0.104, 0.115, 0.117, 0.155, 0.104, 0.115, 0.098, 0.098, 0.072];
+// Keep the torso constraints intact but remove the padding of the helmet,
+// boots and pack when the uniform is taken.
+const bareRadii = [0.124, 0.124, 0.12, 0.12, 0.115, 0, 0.12,
+    0.094, 0.085, 0.071, 0.06, 0.094, 0.085, 0.071, 0.06, 0, 0, 0.072];
 const weights = [6, 6, 5, 5, 4, 7, 4.5, 4, 2.4, 2.3, 1.4, 4, 2.4, 2.3, 1.4, 1.65, 1.65, 1];
 // For each limb, specify the root, hinge, extremity, oriented torso axis
 // and minimum cosine of the bend. The elbows bend opposite the knees.
@@ -327,20 +331,29 @@ export function ragdoll(rig, a, time, ground, clear, map, pose, events) {
         if (b.sleeping && edge.drop && time >= edge.drop) wake(b, edge.drop);
     }
     b.terrain = map?.paving ? floor : null;
-    if (b.cuts !== map?.cuts.length) {
+    if (!a.hp && a.uniformTaken && b.radii !== bareRadii) {
+        b.radii = bareRadii;
+        if (b.sleeping) {
+            b.velocity.fill(0);
+            wake(b, time);
+        }
+    }
+    const contact = rig.support || floor;
+    if (b.cuts !== map?.cuts.length || b.support !== rig.support?.revision) {
         b.cuts = map?.cuts.length;
-        if (b.sleeping && contactsChanged(b, floor, map)) {
+        b.support = rig.support?.revision;
+        if (b.sleeping && contactsChanged(b, contact, map)) {
             b.velocity.fill(0);
             wake(b, time);
         }
     }
     while (pending.length && pending[0].at <= time) {
         const e = pending.shift(), at = Math.max(start, e.at, b.time ?? start);
-        advanceBody(b, at, floor, map);
+        advanceBody(b, at, contact, map);
         if (impulse(b, e, map)) wake(b, at);
     }
     b.time = time;
-    const alpha = advanceBody(b, time, floor, map);
+    const alpha = advanceBody(b, time, contact, map);
     sampleBody(b, sample, alpha);
     pose(rig, a.fall?.launch ? { ...a, height: a.fall.launch.height } : a,
         a.fall?.ledge ? start : time, ground, clear);

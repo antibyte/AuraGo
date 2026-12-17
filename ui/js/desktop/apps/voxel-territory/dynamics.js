@@ -126,6 +126,12 @@ function contacts(w, p, i, r, floor, old, joints) {
     p[i + 7] = -38;
     p[i + 8] = 39;
     p[i + 9] = 100;
+    // A removed piece of equipment can still provide an orientation
+    // constraint. Its hidden anchor must no longer rest on any surface.
+    if (joints && r === 0) {
+        p[i + 4] = -100;
+        return;
+    }
     if (!w) return;
     if (joints && w.paving && (floor < 0 || (old || p)[i + 1] < r - 0.005) &&
         floor === streetHeight(w, p[i], p[i + 2]))

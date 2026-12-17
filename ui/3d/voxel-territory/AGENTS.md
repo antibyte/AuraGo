@@ -15,6 +15,8 @@ live in `assets/voxel-territory/`.
 
 - Figure quads encode axis, normal sign, plane, two offsets, width, height and
   palette index in that order. The runtime converts centimetres into metres.
+  Include the six `bare-*` replacements for uniform theft. Retain the same
+  face and hand geometry across outfits.
 - `posters.webp` is the 1536 × 1024 sRGB poster atlas from the authoring area.
   Preserve its 3 × 2 layout for the UVs in `inscriptions.js` and its digest in
   the runtime manifest. The same module paints site-specific enamel plates.

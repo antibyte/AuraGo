@@ -15,6 +15,7 @@ import { highGround } from './landview.js';
 import { muzzleEffects } from './muzzle.js';
 import { woundEffects } from './wounds.js';
 import { armory } from './units.js';
+import { bodyContacts } from './body-contact.js';
 import { graphicsControl, ULTRA } from './graphics.js';
 import { lightField } from './lighting.js';
 import { cutBounce } from './radiance.js';
@@ -337,6 +338,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         sun,
         spots = [];
     const floor = (x, z, y) => floorAt(world, x, z, y);
+    const bodies = bodyContacts(floor);
     const room = (x, z, y) => clear(world, x, z, y, 0.28, 0.55);
     function load(index, ultra, reset) {
         if (!rebuildView && !reset && world?.index === index && !!post === ultra) return;
@@ -597,10 +599,9 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                 if (post) rim.color.setHex(lightFlash > 0.08 ? 0xffba70 : 0xa8d7fc);
             }
             // Pose casualties first so the medic can follow the chest in this frame.
-            for (const living of [false, true]) for (const actor of s.actors) {
-                if (!!actor.hp !== living) continue;
+            for (const actor of bodies.order(s.actors)) {
                 const a = flashes.present(actor);
-                if (a.id === s.player) {
+                if (a.id === s.player && a.hp) {
                     if (units[a.id]) units[a.id].root.visible = false;
                     continue;
                 }
@@ -618,10 +619,12 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                 const eye = camera.position;
                 const inside = eye.y > a.y - 0.09 && eye.y < a.y + a.height + 0.17 &&
                     (eye.x - a.x) ** 2 + (eye.z - a.z) ** 2 < 0.36 ** 2;
-                model.root.visible = !inside && (a.hp > 0 || !!a.fall || a.down > s.time);
-                if (model.root.visible) {
-                    footfall(a, model.update(a, s.time, false, floor, room, reduced, world, events, patient(s, a)));
-                    flashes.draw(a, model.prop, camera);
+                const fallen = !a.hp && (!!a.fall || a.down > s.time);
+                model.root.visible = a.id !== s.player && !inside && (a.hp > 0 || fallen);
+                // A hidden casualty still supports others during a camera switch.
+                if (model.root.visible || fallen) {
+                    footfall(a, model.update(a, s.time, false, floor, room, reduced, world, events, patient(s, a), bodies));
+                    if (model.root.visible) flashes.draw(a, model.prop, camera);
                 }
             }
         }

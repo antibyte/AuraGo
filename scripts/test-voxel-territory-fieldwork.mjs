@@ -52,6 +52,50 @@ function attend() {
     }
 }
 
+function simultaneousCare() {
+    const [g, first] = fixture(1, 0, 16);
+    const second = g.actors.find(a => a.team === first.team && a.role === 1 && a !== first);
+    Object.assign(first, { x: -56.66, yaw: 0 });
+    Object.assign(second, { x: -55.34, y: 0, z: 0, yaw: Math.PI, hp: 100 });
+    const patient = Object.assign(g.actors[2], { x: -56.06, y: 0, z: 0, down: 30 });
+    revive(g, first);
+    revive(g, second);
+    assert.equal(first.task.target, patient);
+    assert.equal(second.task, null, 'two syringes on one casualty');
+    assert.equal(patient.owner, first.id);
+
+    // Let go and hand over immediately, without inheriting elapsed work.
+    g.time = 0.025;
+    first.task = null;
+    revive(g, second);
+    assert.equal(second.task.target, patient);
+    assert.equal(second.task.until, g.time + 3.5);
+    second.task = null;
+    first.human = false;
+    const other = Object.assign(g.actors[3], { x: -55.94, y: 0, z: 0, down: 30 });
+    revive(g, first);
+    revive(g, second);
+    assert.equal(first.task.target, patient);
+    assert.equal(second.task.target, other);
+    const start = g.time;
+    for (let frame = 0; frame <= 105; frame++) {
+        g.time = start + frame / 30;
+        if (frame === 30) [patient.x, other.x] = [other.x, patient.x];
+        steer(g, first, 1 / 30);
+        steer(g, second, 1 / 30);
+        if (frame >= 12 && frame < 105) {
+            assert.equal(first.task.target, patient);
+            assert.equal(second.task.target, other);
+            assert.ok(Math.hypot(first.x - second.x, first.z - second.z) > 1.4);
+            assert.equal(g.revived, 0);
+        }
+    }
+    assert.ok(patient.hp && other.hp);
+    assert.equal(g.revived, 2);
+    assert.equal(first.syringes, 9);
+    assert.equal(second.syringes, 9);
+}
+
 function work() {
     const [g, a] = fixture(1);
     const b = Object.assign(g.actors[2], { down: 30, x: -55, y: 0, z: 0 });
@@ -197,6 +241,7 @@ function sortie(size) {
 
 export function checkFieldwork() {
     attend();
+    simultaneousCare();
     work();
     windowsAndGround();
     wave();

@@ -123,10 +123,17 @@ function completeOrder(g, a, b, acknowledge = true) {
 export function reviveTarget(g, a) {
     let best,
         reach = 2.25;
+    const current = a.task?.kind === 'syringe' && a.task.target;
     for (const b of g.actors) {
         if (b.team !== a.team || b.hp || b.shock?.topple || b.down <= g.time || Math.abs(a.y - b.y) > 1) continue;
+        // A route reservation alone must not block a nearby rescuer. Only
+        // uninterrupted work on this life has priority, including human input.
+        const owner = g.actors[b.owner];
+        if (owner && owner !== a && owner.hp && !owner.shock?.topple && owner.task?.kind === 'syringe' &&
+            owner.task.target === b && owner.task.life === b.life && g.time - owner.task.last <= 0.051) continue;
         const d = dist(a, b);
-        if (d < reach && visible(g.world, a, { ...b, height: 0.45 })) {
+        if (d < (b === current ? 2.25 : reach) && visible(g.world, a, { ...b, height: 0.45 })) {
+            if (b === current) return b;
             best = b;
             reach = d;
         }
