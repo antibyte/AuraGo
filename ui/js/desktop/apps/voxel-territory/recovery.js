@@ -3,6 +3,7 @@ import { clamp, wrap } from './maps.js';
 import { dt } from './dynamics.js';
 import { ease } from './motion.js';
 import { orientBoot, plantLeg } from './footwork.js';
+import { limitPose, reachShoulder } from './joint-limits.js';
 
 const plane = new Matrix4(), normal = new Vector3(), lateral = new Vector3(), neutral = new Quaternion();
 const mix = (x, y, t) => x + (y - x) * t;
@@ -45,7 +46,8 @@ function reach(body, limb, goal, weight, tilt = body.quaternion) {
     axis.copy(pole).normalize().negate();
     normal.crossVectors(lateral, axis);
     rotation.setFromRotationMatrix(plane.makeBasis(lateral, axis, normal)).premultiply(inverse.copy(tilt).invert());
-    upper.quaternion.slerp(rotation, weight);
+    if (tilt === body.quaternion) upper.quaternion.slerp(rotation, weight);
+    else reachShoulder(upper.quaternion, rotation, sign, weight);
     const bend = Math.acos(clamp((d * d - 0.28 ** 2 - 0.32 ** 2) / (2 * 0.28 * 0.32), -1, 1));
     arm.quaternion.slerp(rotation.setFromAxisAngle(axis.set(1, 0, 0), bend), weight);
 }
@@ -99,7 +101,17 @@ export function woundedMotion(rig, a, time) {
                 .addScaledVector(vertical, style === 2 ? 0.245 : style === 3 ? 0.32 : 0.39)
                 .addScaledVector(side, hand * (style === 3 ? 0.27 : 0.105))
                 .addScaledVector(forward, style === 2 ? -0.35 : -0.21);
-            reach(body, free, wrist, wave * (1 - 0.14 * second), raised);
+            const amount = wave * (1 - 0.14 * second);
+            // Face down, the sky is behind the shoulder. Sweep out to
+            // the side first so the elbow can fold toward the head.
+            if (forward.copy(vertical).applyQuaternion(inverse.copy(raised).invert()).z > 0.52) {
+                axis.set(-0.82, 0, hand * (1.39 + 0.075 * style));
+                const swing = axis.length();
+                rotation.setFromAxisAngle(axis.normalize(), swing)
+                    .multiply(twist.setFromAxisAngle(up, hand * 1.59));
+                reachShoulder(free.upper.quaternion, rotation, hand, amount);
+                free.arm.quaternion.slerp(rotation.setFromAxisAngle(axis.set(1, 0, 0), 1.05 + style * 0.14), amount);
+            } else reach(body, free, wrist, amount, raised);
         }
     }
     itemInRoot(rig);
@@ -111,6 +123,7 @@ export function woundedMotion(rig, a, time) {
     const angleToRest = head.quaternion.angleTo(neutral);
     if (angleToRest > 1.16) head.quaternion.slerp(neutral, 1 - 1.16 / angleToRest);
     attachItem(rig);
+    limitPose(rig, fade);
 }
 
 // Distinct effort curves: a lateral elbow roll, a quick step through, a

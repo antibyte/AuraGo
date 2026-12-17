@@ -110,11 +110,18 @@ fn curl(q:vec3f) -> f32 { return textureSampleLevel(turbulence,repeatNoise,q,0.)
         if(hot){
             let taper=select(0.,max(0.,p.y+0.78)*0.29,fire);
             let shape=length(p.xz)*(1.+taper)+abs(p.y+select(0.05,0.53,fire))*0.63;
-            let heat=clamp(1.03-shape+noise*1.2,0.,1.)*select(1.,1.-smoothstep(0.07,0.87,age),blast);
+            // The first expanding shell transmits light from the core.
+            // Otherwise metres of cold soot hide the flash on large blasts.
+            let flame=select(0.,1.-smoothstep(0.10,0.76,age),blast);
+            let heat=clamp(1.03+0.13*flame-shape+noise*1.2,0.,1.)*select(1.,1.-smoothstep(0.07,0.87,age),blast);
             let ember=vec3f(7.7,1.63,0.12)*heat*heat+vec3f(4.5,4.7,1.8)*pow(heat,5.);
             let flash=select(0.,5.4*exp(-age*10.)*smoothstep(0.02,0.86,heat+noise),blast);
-            colour=colour*vec3f(0.48,0.41,0.35)+(ember+vec3f(1.,0.5,0.12)*flash)*c.params.z;
-            sigma=1.42+heat*2.4;
+            // Cool the surface before the centre. Preserve orange folds
+            // through the bright part of the HDR curve.
+            let core=pow(heat,5.)*(1.-smoothstep(0.03,0.35,age));
+            let shell=mix(vec3f(1.),vec3f(1.,0.24,0.045),flame*(1.-core));
+            colour=(colour*vec3f(0.48,0.41,0.35)+(ember+vec3f(1.,0.5,0.12)*flash)*c.params.z)*shell;
+            sigma=mix(1.42,0.27,flame)+heat*2.4;
             if(fire){density*=1.-smoothstep(0.38,1.08,p.y);}
         }
         let opacity=1.-exp(-density*sigma*strength*ds);

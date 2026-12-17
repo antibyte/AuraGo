@@ -220,7 +220,10 @@ export function drawLists(cache) {
         }
         const distance = c => (c[0] - eye.x) ** 2 + (c[1] - eye.y) ** 2 + (c[2] - eye.z) ** 2;
         lists.volumes.sort((a,b) => distance(b) - distance(a));
-        lists.lamps.sort((a,b) => a.position.distanceToSquared(eye) - b.position.distanceToSquared(eye));
+        // A distant strike still lights the visible skyline in streets
+        // with more lamps than fit in the frame uniform.
+        lists.lamps.sort((a,b) => Number(!!b.userData.blast) - Number(!!a.userData.blast) ||
+            a.position.distanceToSquared(eye) - b.position.distanceToSquared(eye));
         lists.first = count;
         for (const group of sprites) for (const s of group) {
             const k = next();

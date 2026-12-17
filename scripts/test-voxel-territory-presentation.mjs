@@ -783,6 +783,34 @@ function effects() {
     render(s, 10, [], false);
     assert.equal(count(), baseline);
     assert.equal(glow.intensity, 0);
+    const active = () => scene.children.filter(m => m.userData.blast && m.intensity > 0);
+    for (const [i, code] of ['mine', 'grenade', 'launcher', 'satchel', 'mortar', 'bomb', 'fuel'].entries()) {
+        const time = 11 + i * 4;
+        render(s, time, [{ ...blast, time, code }], false);
+        const [lamp] = active();
+        assert.ok(lamp?.distance > 20 && lamp.intensity > 400, 'no flash for ' + code);
+        const firstGreen = lamp.color.g;
+        render(s, time + 0.4, [], false);
+        assert.ok(lamp.color.g < firstGreen && lamp.intensity > 0 && lamp.intensity < 160);
+        assert.equal(scene.userData.blastBounce, 0);
+    }
+    const bombs = [-16, 16].map(x => ({ ...blast, time: 40, code: 'support', x, radius: 10 }));
+    render(s, 40.06, bombs, false);
+    assert.deepEqual(active().map(m => m.position.x).sort((a,b) => a - b), [-16, 16]);
+    assert.ok(active().every(m => m.distance > 100 && m.intensity > 1500));
+    assert.ok(scene.userData.blastBounce > 1 && scene.userData.blastBounce < 3);
+    assert.ok(volume.material.uniforms.flash.value > 2);
+    render(s, 40.06, [], false, true);
+    assert.equal(scene.userData.blastBounce, 0);
+    assert.ok(active().every(m => m.intensity <= 42));
+    render(s, 41.5, [], false);
+    assert.equal(active().length, 0);
+    assert.equal(scene.userData.blastBounce, 0);
+    render(s, 42, Array(16).fill({ ...bombs[0], time: 42 }), false);
+    assert.equal(active().length, 2, 'unbounded light count on low');
+    render(s, 42.1, [], true);
+    assert.equal(active().length, 0);
+    assert.equal(scene.userData.blastBounce, 0);
     scene.traverse((m) => m.geometry?.dispose());
     material.dispose();
     for (const pool of pools()) {
@@ -1421,17 +1449,17 @@ async function filmAudio(context, played) {
 }
 
 async function sound() {
-    const played = [];
+    const played = [], tones = [];
     const param = () => ({
         setTargetAtTime(value, at) { this.target = value; (this.moves ??= []).push([value, at]); },
         setValueAtTime(value) { this.value = value; },
-        linearRampToValueAtTime(value) { this.value = value; },
+        linearRampToValueAtTime(value, at) { this.value = value; (this.ramps ??= []).push([value, at]); },
         cancelScheduledValues() { this.moves = []; },
     });
     const node = () => ({
         gain: param(), delayTime: { setValueCurveAtTime(curve) {
             assert.ok(Math.min(...curve) > 0 && Math.max(...curve) < 0.01);
-        } }, Q: {}, frequency: {}, pan: param(), playbackRate: param(), threshold: {}, ratio: {},
+        } }, Q: {}, frequency: param(), pan: param(), playbackRate: param(), threshold: {}, ratio: {},
         connect(n) { this.next = n; return n; },
         disconnect() {},
         start(at = 0, offset = 0) { this.at = at; this.offset = offset; played.push(this); },
@@ -1445,6 +1473,7 @@ async function sound() {
         createGain: node, createWaveShaper: node, createBiquadFilter: node,
         createDelay: node,
         createDynamicsCompressor: node, createBufferSource: node, createStereoPanner: node,
+        createOscillator: () => ({ ...node(), start(at) { this.at = at; tones.push(this); } }),
         currentTime: 0, destination: {}, state: 'running', async close() {},
         decodeAudioData(data) {
             if (data.startsWith('briefing/')) return { path: data, duration: 15.43 };
@@ -1591,7 +1620,7 @@ async function sound() {
         Object.assign(engineer, { role: 0, z: 0 });
         const boomAt = (code, x) => ({ type: 'blast', code, x, y: 0, z: 0 });
         const nearBlast = layers(blast).filter(([id]) => !id.includes('metal'));
-        for (const code of ['grenade', 'mine', 'mortar', 'bomb', 'support'])
+        for (const code of ['grenade', 'mine', 'mortar', 'bomb'])
             assert.deepEqual(layers(await hear([boomAt(code, 3)])), nearBlast);
         assert.deepEqual(layers(await hear([boomAt('bomb', 24), boomAt('bomb', 62)])), nearBlast.slice(0, 2));
         const out = await hear(['launcher', 'mortar', 'tank'].map(code =>
@@ -1604,7 +1633,31 @@ async function sound() {
             { type: 'settle', x: 3, z: 2 }]);
         for (const name of ['stone2', 'fall', 'rubble', 'impact'])
             assert.ok(busy.some(n => label(n) === 'foley/' + name + '.ogg'), 'silent collapse ' + name);
+        const far = await hear([boomAt('support', 145)]);
+        assert.equal(far.length, 5, 'map-wide report lost under load');
+        assert.ok(far[1].next.next.gain.value > 0.6);
+        await hear([{ ...boomAt('support', 60), y: 1 }]);
+        assert.equal(tones.length, 0, 'hearing effect outside the 3D radius');
+        const strike = await hear([boomAt('support', 60)]);
+        assert.equal(tones.length, 1);
+        assert.equal(tones[0].until, 10);
+        assert.ok(strike[1].next.next.gain.value > far[1].next.next.gain.value);
+        // Panner, per-voice gain, effects, world filter.
+        const worldFilter = shots[0].next.next.next.next;
+        assert.deepEqual(worldFilter.frequency.ramps[0], [640, 0.125]);
+        context.currentTime = 0.35;
+        await hear(Array.from({ length: 5 }, (_, i) => boomAt('support', 3 + i)));
+        assert.equal(tones.length, 1, 'stacked tinnitus tones');
+        assert.equal(tones[0].until, 10.35);
+        assert.deepEqual(tones[0].next.gain.ramps.at(-1), [0, 10.35]);
+        assert.deepEqual(worldFilter.frequency.ramps.at(-1), [20000, 10.35]);
+        assert.deepEqual(worldFilter.next.gain.ramps.at(-1), [1, 10.35]);
+        audio.consume([], { ...scene, player: 0 }, world);
+        assert.equal(tones[0].until, 0.35, 'hearing followed the spectator');
+        context.currentTime = 0;
+        await hear([boomAt('support', 5)]);
         audio.start(0);
+        assert.equal(tones.at(-1).until, 0, 'ringing leaked into the next round');
         await new Promise(resolve => setImmediate(resolve));
         world.tunnel = true;
         const frame = { actors, player: 1, index: 0 };

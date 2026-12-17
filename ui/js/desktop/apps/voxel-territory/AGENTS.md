@@ -228,6 +228,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `smoke.js` draws depth-tested grenade volumes and shares its turbulence texture.
   Keep blast centres and extents aligned with bot visibility via `heat.js`. Preserve
   transmittance in HDR alpha so hidden edges stay hidden after compositing.
+  `aftermath.js` reserves two local blast lights (four at high detail).
+  Prioritize active flashes in the WebGPU lamp list. Share the strongest
+  outdoor airstrike bounce across both renderers, suppress it in reduced
+  motion and reset the pool on replay, expiry or return to the menu.
   `district.js` and `landmarks.js` supply original procedural street furniture,
   trade signs, distant ridges and site models. `ruins.js` owns facade damage,
   exposed roof framing and breach edges. `fires.js` draws window and debris fires,
@@ -251,9 +255,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   above the rim before lowering it unless motion is reduced. Preserve the inside rescue
   point while caught, release on support loss and score landing damage once.
   `ragdoll.js` consumes launch or slide once and continues the initial pose
-  with 17 weighted points plus loose equipment. The solver constrains knee
-  and elbow bends relative to the moving torso. Transport limb orientation
-  at the solver rate and distinguish twist from flexion during recovery.
+  with 17 weighted points plus loose equipment. `joint-limits.js` solves
+  shoulder and hip swing, twist and bend planes in the moving torso frame
+  at 60 Hz. Keep contact impulses independent of angular corrections.
+  Project knees, elbows, boots and neck after blending. Keep the pelvis
+  and legs still through help gestures and constrain the arm reach.
   `body-contact.js` orders casualties by fall time then ID. Use earlier
   bodies as support for later joints, even when hidden by the camera.
   Freeze resting contacts during gestures. Recheck support after movement,
@@ -317,6 +323,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   helmet state. Use quieter hit feedback on a separate channel.
   Mix blasts from the original reports and stone, with metal for nearby fuel.
   Keep those layers independent of the current footsteps and collapse sounds.
+  `airstrike-audio.js` reserves a map-wide report under the same master
+  volume and limiter. Within 60 m in 3D, refresh one ten-second hearing
+  envelope per listener. Keep this independent of the 50 m pressure test.
+  Clear the tone and filters on mute, listener change and scene reset.
   `audio.js` owns gesture-gated playback, mixing and cleanup. `footsteps.js`
   aligns recorded boot contacts, matches their energy and varies the sound
   independently of left and right. Keep the original buffers for other effects.
@@ -626,7 +636,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Check the Frostpass contact strips, single casualty event, preserved deadlines,
   audio priority and movement at a window and a tower, including support loss
   after the solver sleeps and a late first frame. Check visible joint travel,
-  flexion, rest and revival on level ground and across shallow, deep and
+  signed flexion, twist, ankle and neck limits, rest and revival on level ground and across shallow, deep and
   tunnel-capped craters. Compare 30, 60 and 144 Hz with late observation.
   The contact suite samples both track belts, detours around angled vehicles,
   converging actors, mill clearance before and after collapse, and actual

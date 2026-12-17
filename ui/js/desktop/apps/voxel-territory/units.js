@@ -2,6 +2,7 @@ import * as T from 'three';
 import { clamp } from './maps.js';
 import { detachedPart } from './fragment.js';
 import { ragdoll } from './ragdoll.js';
+import { limitPose } from './joint-limits.js';
 import { fallMotion, poseFall } from './fall.js';
 import { movement, ease } from './motion.js';
 import { heldItem, swingPose } from './equipment.js';
@@ -657,6 +658,7 @@ export function armory(kit) {
                 } else alive(rig, a, m, ground, reduced, clear);
             }
             finish?.();
+            if (finish && fallen && rig.fall) limitPose(rig);
             if (taken) prop.visible = false;
             fragment(a, time, ground, reduced, world);
             if (!a.hp) bodies?.place(rig, a, time);

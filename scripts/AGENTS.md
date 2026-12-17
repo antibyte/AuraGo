@@ -103,8 +103,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `test-voxel-territory-physics.mjs` verifies JavaScript parity, load transfer,
   upper-storey failure and replay, impact timing, continuous contacts,
   signed bends and articulated falls with secondary impulses and edge release.
-  It runs `test-voxel-territory-joints.mjs` for rendered limb motion, crater
-  contacts, recovery and replay across frame rates, and
+  It runs `test-voxel-territory-joints.mjs` for rendered hinge axes and bend
+  direction, twist and neck limits, crater contacts, recovery and replay across frame rates, and
   `test-voxel-territory-voxels.mjs` for material failure, thin props, shelter,
   pressure, recovery and casualty slides. Use `--bench-physics` for paired
   CPU timings outside the pass/fail checks.
@@ -115,7 +115,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   interpolation, equipment decisions, heat, material loss, team visibility,
   steady arrivals, bot ladder exits, moving cover and smoke lifetime and rendering.
   Check drum chains, staged crate openings, soot persistence, volumetric
-  fire and the recovery of bot sight after a blast.
+  fire and the recovery of bot sight after a blast. Verify overlapping local
+  flashes, airstrike bounce and reduced motion, distant reports, the 60 m
+  hearing boundary, repeated impacts and listener changes.
   Check planted feet, step sounds, changes of direction, slope travel and
   landings on the rendered joints in the presentation suite. Sample all four
   rises from both back and front, including a held frame and interrupted

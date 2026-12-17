@@ -580,7 +580,8 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                             if (post)
                                 lightFlash = Math.max(
                                     lightFlash,
-                                    1.95 * Math.exp(-Math.max(0, s.time - e.time) * 4.2) * Math.max(0, 1 - d / 13),
+                                    (e.code === 'support' ? 3.4 * Math.max(0, 1 - d / 60) : 1.95 * Math.max(0, 1 - d / 13)) *
+                                        Math.exp(-Math.max(0, s.time - e.time) * 4.2),
                                 );
                             if (!shake) impactShake = Math.max(impactShake, 0.035 * Math.max(0, 1 - d / (e.radius * 3.1)));
                         }

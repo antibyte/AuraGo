@@ -7,6 +7,49 @@ import { fallingPlaster } from './concussion.js';
 import { clamp } from './maps.js';
 import { floorAt } from './world.js';
 
+// Keep the WebGL light count fixed across a salvo. WebGPU reads these
+// same sources, including their colour temperature, from the scene.
+function blastLights(scene, ultra) {
+    const bounce = new T.AmbientLight(0xffbb78, 0);
+    const hot = new T.Color(0xffe6bc), coal = new T.Color(0xff680e);
+    const lamps = Array.from({ length: ultra ? 4 : 2 }, () => {
+        const lamp = new T.PointLight(0xffae51, 0, 1, 1.8);
+        lamp.userData.blast = true;
+        return lamp;
+    });
+    scene.add(bounce, ...lamps);
+    return (bursts, t, eye, reduced) => {
+        bounce.intensity = 0;
+        for (const lamp of lamps) lamp.intensity = lamp.userData.weight = 0;
+        for (const e of bursts) {
+            const air = e.code === 'support', fuel = e.code === 'fuel';
+            const age = Math.max(0, t - e.time), duration = air ? 1.24 : fuel ? 1.4 : 0.83;
+            if (age >= duration) continue;
+            const scale = e.radius / 5.6;
+            const flash = Math.exp(-age * (air ? 8 : 13));
+            const ember = (1 - age / duration) ** 2;
+            const power = (air ? 2180 : 470 * scale * scale) * (0.62 * flash + 0.38 * ember);
+            const intensity = reduced ? Math.min(42, power * 0.06) : power;
+            const y = Math.min(e.ceiling ?? Infinity, e.y + (air ? 3.8 : 1.03 * scale) + age * scale);
+            const d2 = ((eye.x ?? 0) - e.x) ** 2 + ((eye.y ?? 0) - y) ** 2 + ((eye.z ?? 0) - e.z) ** 2;
+            // A broad, short reflection off the sky lights the shaded
+            // sides of buildings. Overlapping bombs cannot stack it.
+            if (air && !reduced && e.ceiling === undefined)
+                bounce.intensity = Math.max(bounce.intensity, 1.67 * flash + 0.23 * ember);
+            const weight = intensity / (d2 + (air ? 225 : 36));
+            let lamp = lamps[0];
+            for (const other of lamps) if (other.userData.weight < lamp.userData.weight) lamp = other;
+            if (weight <= lamp.userData.weight) continue;
+            lamp.userData.weight = weight;
+            lamp.position.set(e.x, y, e.z);
+            lamp.color.copy(coal).lerp(hot, Math.exp(-age * (air ? 5.1 : 7.8)));
+            lamp.intensity = intensity;
+            lamp.distance = (reduced ? 12 : air ? 132 : 29 * scale) * (0.63 + 0.37 * ember);
+        }
+        scene.userData.blastBounce = bounce.intensity;
+    };
+}
+
 // One bounded set of instances per material. Marks are separate from the
 // transient effects so quiet scenes do not upload every old scar every frame.
 export function aftermath(scene, world, pool, voxel, solid, lights, ultra, history, field) {
@@ -15,8 +58,7 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
     const plaster = fallingPlaster(world, history, voxel, solid, ultra);
     const marks = impactMarks(world, pool, voxel, history);
     const impacts = impactEffects(world, pool, voxel, history);
-    const glow = ultra ? new T.PointLight(0xffad52, 0, 17, 1.53) : new T.PointLight(0xff9f4b, 0, 13, 1.64);
-    scene.add(glow);
+    const illuminate = blastLights(scene, ultra);
     // Retain visual events across a quality switch. Geometry is rebuilt on first draw.
     let { bursts = [], shards = [], last = 0 } = history;
     let splinters = [];
@@ -24,26 +66,24 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
         const age = Math.max(0, t - e.time);
         const scale = e.radius / 5.6;
         const fuel = e.code === 'fuel';
-        const heat = Math.max(0, 1 - age / (fuel ? 1.37 : 0.91));
-        const strength = scale * heat ** 3 * (reduced ? 15 : ultra ? 142 : 79);
+        const air = e.code === 'support';
         const ceiling = e.ceiling ?? Infinity;
-        if (strength > glow.intensity) {
-            glow.position.set(e.x, Math.min(ceiling, e.y + 0.64 + age), e.z);
-            glow.intensity = strength;
-        }
         if (reduced || age > 2.45) return;
         // Ejecta travel in solid angle, with a different arc and cooling
         // time for each fragment. Short ember trails follow the same arc.
         const seed = e.x * 4 + e.z * 7;
         const ground = e.y < 0 ? floorAt(world, e.x, e.z, e.y) : 0;
         for (let i = 0; i < (ultra ? 102 : 59); i++) {
-            const angle = i * 2.39996 + seed;
+            // Groups of hot fragments break out along the same jets of
+            // soil. Keep the existing instance budget for a full salvo.
+            const jet = air && i % 4 !== 0;
+            const angle = (jet ? (i % 7) * 2.39996 + 0.12 * Math.sin(i) : i * 2.39996) + seed;
             const variation = ((i * 17) % 43) / 43;
             const spark = i % 3 !== 0;
             const speed = scale * (4.9 + 12.8 * variation) * (spark ? 1 : 0.79);
-            const up = 0.14 + (0.84 * ((i * 7) % 31)) / 31;
+            const up = jet ? 0.56 + 0.42 * ((i * 7) % 31) / 31 : 0.14 + (0.84 * ((i * 7) % 31)) / 31;
             const horizontal = speed * Math.sqrt(1 - up * up);
-            const vy = speed * up * 0.65 + 1.68;
+            const vy = speed * up * (jet ? 0.82 : 0.65) + 1.68;
             const time = age - 0.08 * variation;
             const life = 1.17 + variation * 1.23;
             if (time < 0 || time >= life) continue;
@@ -117,9 +157,9 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
             splinters = [];
         }
         last = t;
-        glow.intensity = 0;
 
         if (menu) {
+            illuminate([], t, null, reduced);
             Object.assign(history, { bursts, shards, last });
             volume([], [], t, reduced);
             return;
@@ -165,6 +205,7 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
         bursts = bursts.filter((e) => t - e.time < 3.65).slice(-12);
         shards = shards.filter((e) => t - e.time < 2.1).slice(-9);
         Object.assign(history, { bursts, shards, last });
+        illuminate(bursts, t, s.camera ?? s.actors?.[s.player] ?? s, reduced);
         volume(bursts, s.debris ?? [], t, reduced, dust);
         if (!reduced) for (const e of shards) splinter(e, t);
         for (const e of bursts) burst(e, t, reduced);

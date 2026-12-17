@@ -171,6 +171,10 @@ export function nativeRenderer(canvas, { device, format, pipes, adapter, error }
         const night = world.index === 0 || world.index === 4;
         new Color(world.site.sky).toArray(frame, 100); frame[103] = +night;
         frame.set(night ? [0.153, 0.212, 0.297] : [0.334, 0.361, 0.397], 104);
+        const bounce = (scene.userData.blastBounce || 0) / Math.PI;
+        frame[104] += bounce;
+        frame[105] += bounce * 0.50;
+        frame[106] += bounce * 0.19;
         frame.set([w, h, camera.projectionMatrix.elements[0], camera.projectionMatrix.elements[5]], 108);
         frame.set([post?.wet.value ?? 0, post?.humidity.value ?? 0, 0, world.index], 112);
         frame.set([count, quality, time === 0 ? 0 : serial % 128, 0], 116);
@@ -179,7 +183,8 @@ export function nativeRenderer(canvas, { device, format, pipes, adapter, error }
             const source = items.lamps[i], k = 124 + i * 8;
             const m = source.matrixWorld.elements;
             frame.set([m[12], m[13], m[14], source.distance || 9], k);
-            const intensity = source.intensity * 0.38;
+            // Match the softer 1.8 falloff of the WebGL flashes at street distances.
+            const intensity = source.intensity * (source.userData.blast ? 0.61 : 0.38);
             frame.set([source.color.r * intensity, source.color.g * intensity, source.color.b * intensity], k + 4);
         }
         const shared = upload(frame, items);

@@ -1,5 +1,6 @@
 import { mechanicalBuffer, mechanicalCues, repairTools } from './mechanical.js';
 import { actionAudio } from './action-audio.js';
+import { airstrikeReport, hearing } from './airstrike-audio.js';
 import { maxActors } from './maps.js';
 import { distantLayers } from './horizon.js';
 import { ambience } from './ambience.js';
@@ -36,7 +37,7 @@ export function createAudio(asset, options) {
     let context,
         bus,
         close,
-        filter,
+        ears,
         compressor,
         loop,
         titleLevel,
@@ -67,20 +68,19 @@ export function createAudio(asset, options) {
     const nearby = pool(24), distant = pool(24);
     const impacts = pool(26), masonry = pool(20), chips = pool(4), score = pool(4);
     const packs = pool(6), fractures = pool(6), pressure = pool(2);
+    const airstrikes = pool(60);
     function unlock() {
         if (dead || !window.AudioContext) return;
         if (!context) {
             context = new AudioContext();
             bus = context.createGain();
+            ears = hearing(context, bus);
             effects = context.createGain();
-            effects.connect(bus);
+            effects.connect(ears.world);
             tools = repairTools(context, effects, buffer);
             beds = ambience(context, effects, buffer);
             horizon = distantLayers(context, effects, buffer);
-            radio = receiver(context, bus, effects, buffer);
-            filter = context.createBiquadFilter();
-            filter.type = 'lowpass';
-            filter.frequency.value = 20000;
+            radio = receiver(context, ears.world, effects, buffer);
             compressor = context.createDynamicsCompressor();
             compressor.threshold.value = -12;
             compressor.ratio.value = 5;
@@ -93,7 +93,7 @@ export function createAudio(asset, options) {
                 return Math.sign(x) * (0.5 + 0.31 * Math.tanh((Math.abs(x) - 0.5) / 0.31));
             });
             ceiling.oversample = '2x';
-            bus.connect(filter).connect(compressor).connect(ceiling).connect(context.destination);
+            bus.connect(compressor).connect(ceiling).connect(context.destination);
             close = context.createWaveShaper();
             // Match the original local mix before radio ducking and the master bus.
             close.curve = Float32Array.from({ length: 2049 }, (_, i) => {
@@ -102,7 +102,7 @@ export function createAudio(asset, options) {
             });
             close.oversample = '2x';
             close.connect(effects);
-            wounded = woundedVoices(context, bus, buffer);
+            wounded = woundedVoices(context, ears.world, buffer);
             volume();
         }
         if (context.state === 'suspended') context.resume().catch(() => {});
@@ -110,6 +110,7 @@ export function createAudio(asset, options) {
     function volume() {
         if (!bus) return;
         if (!options.volume) {
+            ears.clear();
             mechanics.reset();
             actions.reset();
             stopSpeech();
@@ -171,7 +172,7 @@ export function createAudio(asset, options) {
         const source = context.createBufferSource(),
             gain = context.createGain(),
             panner = context.createStereoPanner(),
-            output = own ? close : effects;
+            output = own ? close : voices === airstrikes ? ears.blast : effects;
         gain.gain.value = own ? amount / headroom : amount;
         panner.pan.value = Math.min(1, Math.max(-1, pan));
         source.buffer = data;
@@ -212,6 +213,7 @@ export function createAudio(asset, options) {
         }
     }
     function stopAll(fade = false) {
+        ears?.clear();
         clearTimeout(panelTimer);
         line = null;
         actions.reset();
@@ -222,7 +224,7 @@ export function createAudio(asset, options) {
         beds?.clear();
         horizon?.clear();
         for (const voices of [active, personal, feedback, nearby, distant, impacts, masonry, chips, speech, score,
-            packs, fractures, pressure, details, handling, controls]) {
+            packs, fractures, pressure, airstrikes, details, handling, controls]) {
             for (const source of voices) {
                 if (fade && source === loop && titleLevel) {
                     const now = context.currentTime;
@@ -266,6 +268,7 @@ export function createAudio(asset, options) {
     }
     function consume(events, s, world, subtitle) {
         if (leg !== s.leg) {
+            ears?.clear();
             leg = s.leg;
             actions.reset();
             stopSpeech();
@@ -278,6 +281,7 @@ export function createAudio(asset, options) {
             radio?.clear();
         }
         const p = s.camera ?? s.actors[s.player];
+        ears?.listen(s.camera ? -1 : s.player, p.life);
         if (s.time < asideUntil && p.team !== undefined && p.team !== asideTeam) {
             radio?.clear();
             asideUntil = 0;
@@ -316,20 +320,12 @@ export function createAudio(asset, options) {
                 radioUntil = e.time + wait + VT_RADIO_SECONDS[clip] + radioPadding;
                 subtitle(e, wait);
                 if (options.volume) radio?.call(clip, wait);
-            } else if ((e.type === 'launch' && dist < reportRange) || (e.type === 'blast' && dist < 62)) {
+            } else if ((e.type === 'launch' && dist < reportRange) || (e.type === 'blast' && (dist < 62 || e.code === 'support'))) {
                 const blast = e.type === 'blast';
                 const own = !blast && e.id === p.id;
-                play(
-                    blast ? 'foley/shot3' : 'foley/shot2',
-                    own ? 0.98 : blast ? Math.min(0.96, gain * 1.65) : reportGain(dist, acrossFloor, 0.96, 17),
-                    pan,
-                    false,
-                    0,
-                    blast ? 0.48 : e.code === 'mortar' ? 0.51 : 0.73,
-                    true,
-                    own,
-                    blast ? impacts : dist < 12 && !acrossFloor ? nearby : distant,
-                );
+                if (!blast) play('foley/shot2', own ? 0.98 : reportGain(dist, acrossFloor, 0.96, 17),
+                    pan, false, 0, e.code === 'mortar' ? 0.51 : 0.73, true, own,
+                    dist < 12 && !acrossFloor ? nearby : distant);
                 if (blast) {
                     // A wall may transmit vibration without the pressure wave reaching the listener.
                     const hit = !s.camera && e.strikes?.find(b => b.id === p.id);
@@ -339,6 +335,16 @@ export function createAudio(asset, options) {
                         const weight = e.code === 'grenade' || e.code === 'mine' ? 0.62 : 1;
                         thump = Math.max(thump, weight * Math.max(0, 1 - distance / reach));
                     }
+                    if (e.code === 'support') {
+                        const distance = Math.hypot(dx, dz, (p.y ?? 0) - (e.y ?? 0));
+                        if (options.volume && !dead && ears) {
+                            airstrikeReport(e, distance, pan, acrossFloor, (name, level, side, delay, rate) =>
+                                play('foley/' + name, level, side, false, delay, rate, false, false, airstrikes));
+                            if (distance <= 60) ears.deafen();
+                        }
+                        continue;
+                    }
+                    play('foley/shot3', Math.min(0.96, gain * 1.65), pan, false, 0, 0.48, true, false, impacts);
                     if (e.code === 'fuel' && dist < 30)
                         play('foley/blast-metal', gain * 0.55, pan, false, 0.19, 0.61, indoor, false, impacts);
                     play('foley/blast-stone', gain * 0.83, pan, false, 0.079, 0.69, true, false, impacts);
