@@ -283,7 +283,8 @@ Maintenance:
 The **Speech** mode (`Alt+9`) speaks and sings English and German text with emulations of three
 speech chips from the early 1980s:
 - **TI-99/4A (CD2501E)**: the speech synthesizer of the TI-99/4A. Its sounds come from AuraGo's own
-  allophone data (`ti99-phones.json`), converted to LPC frame parameters in the browser;
+  allophone data (`ti99-phones.json`), converted to LPC frame parameters in the browser, where
+  neighbouring sounds shape each other through formant transitions;
 - **Votrax SC-01A**: the phoneme chip with its 64-phoneme ROM;
 - **SPO256-AL2**: General Instrument's allophone chip with its 64-allophone ROM.
 
@@ -296,12 +297,14 @@ Strudel, RB-338, Tracker or SID Studio stops the playback of the others. If the 
 the tab shows a notice, speech clips show that they could not be rendered, and the rest of Synth
 Studio keeps working.
 
-**What the chips can do.** When speaking English, the Votrax SC-01A is usually easy to understand and
-the SPO256-AL2 often is. The TI-99/4A is the hardest: in our tests a speech recogniser hardly
-understood a whole sentence, and a lower speed helped only a little. When singing, the Votrax is the
-clearest in every register, the TI-99/4A is clear only at low notes (about A2 to G3), and the AL2
-only at very low notes (about E2 to C3). In German, whole sentences are hard to understand on all
-three chips; single words work better. Write difficult words with syllable breaks or as phonemes.
+**What the chips can do.** These results come from a speech recogniser (Whisper base), not from
+listeners. In English, the TI-99/4A is the easiest to understand: the recogniser picked the right one of
+two similar words 82 % of the time (Votrax 67 %, AL2 71 %) and got about two of three words right in
+whole sentences, where the other two chips mostly fail. Its weak points are consonants at word ends
+(robe, rope), F against TH, and very short words at the start of a sentence. When singing, all three
+chips are clearest at low notes, up to about B3, and lose clarity above that. German sentences are hard
+to understand on all three; single words and short phrases work better. Write difficult words with
+syllable breaks or as phonemes.
 
 **Text.** Text becomes phonemes and syllables on the main thread; the Workers only render.
 - English uses the CMU Pronouncing Dictionary (`cmudict.bin`, the first pronunciation of each word)
@@ -377,6 +380,11 @@ Maintenance:
   `de-rules.json` offline. Downloads are pinned by SHA-256 in `tools/speech-content/sources.json`;
   `AURAGO_SPEECH_CACHE` sets the download cache.
 - `node scripts/build-speech-ti99.mjs --check` re-derives the TI-99 golden frames.
+- After a deliberate change of the TI-99 table or model, renew the golden frames with
+  `node scripts/build-speech-ti99.mjs --pin` and the gain table with
+  `node tools/speech-wasm/measure.mjs --write`. The second command also rewrites the MEASURED block of
+  `ui/js/desktop/apps/synth-studio-speech-chips.js`. Then check `LEVEL_DB.ti99` there: the three chips
+  should sound equally loud (`test-synth-studio-speech.mjs` compares them).
 - `npm run test:synth-studio` runs the Node tests (`test-synth-studio-speech.mjs` among them), and
   `TestDesktopSynthStudioBrowser` covers the tab and the demo in a real browser.
 

@@ -286,12 +286,12 @@ und SID Studio blendet der Tab die globale Transportleiste aus. Startest du die 
 RB-338, Tracker, SID Studio oder Speech, stoppt die Wiedergabe in allen anderen. Lässt sich die Engine nicht laden,
 zeigt der Tab einen Hinweis, und der Rest von Synth Studio arbeitet weiter.
 
-**Was die Chips können.** Spricht ein Chip englischen Text, ist der Votrax meist gut zu verstehen und der SPO256-AL2
-oft. Am schwersten zu verstehen ist der TI-99/4A: In unseren Tests erkannte eine Spracherkennung bei ihm kaum einen
-ganzen Satz, und ein langsameres Tempo half nur wenig. Beim Singen ist der Votrax in jeder Lage am deutlichsten. Der
-TI-99/4A ist nur bei tiefen Tönen deutlich (etwa A2 bis G3), der AL2 nur bei sehr tiefen (etwa E2 bis C3). Ganze
-deutsche Sätze sind auf allen drei Chips schwer zu verstehen, einzelne Wörter gelingen besser. **Tipp:** Muss eine
-Zeile verständlich sein, nimm zuerst den Votrax, und schreibe schwierige Wörter mit Silbengrenzen oder in Phonemen.
+**Was die Chips können.** Geprüft haben wir das mit einer Spracherkennung, nicht mit Zuhörern. Auf Englisch ist der
+TI-99/4A am besten zu verstehen, bei einzelnen Wörtern wie bei ganzen Sätzen; dem Votrax und dem SPO256-AL2 gelingen
+kurze, einfache Wendungen am besten. Beim Singen sind alle drei bei tiefen Tönen am deutlichsten, bis etwa B3, darüber
+werden sie undeutlicher. Deutsche Sätze sind auf allen drei Chips schwer zu verstehen, einzelne Wörter und kurze
+Wendungen gelingen besser. **Tipp:** Muss eine Zeile verständlich sein, nimm zuerst den TI-99/4A, lass ihn tief
+singen, und schreibe schwierige Wörter mit Silbengrenzen oder in Phonemen.
 
 **Der Tab, von oben nach unten:**
 - Die Zielzeile zeigt **Freier Text** oder „Bearbeitung: <Spur> · <Clip>“, wenn in Arrange ein Sprach-Clip gewählt ist.

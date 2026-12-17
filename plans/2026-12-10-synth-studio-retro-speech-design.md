@@ -399,7 +399,7 @@ The score produces one event timeline per chip voice, in output samples: phone o
 
 ### 6.3 TI-99 (CD2501E)
 
-Each internal phone maps to one of our own allophones (section 7). There are no context variants. The chip's own frame interpolation handles transitions, and the score inserts one transition frame between adjacent phones, half-way between their targets.
+Each internal phone maps to one of our own allophones (section 7). There are no context variants. The chip's own frame interpolation handles transitions, and the score inserts one transition frame between adjacent phones, half-way between their targets. (Amended 2026-12-17: this single halfway frame is replaced by formant tracks with consonant loci; see plan 6, execution notes.)
 
 ## 7. TI-99 allophones (own data)
 

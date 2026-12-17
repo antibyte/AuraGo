@@ -281,12 +281,12 @@ from MAME and run as WebAssembly in your browser; the Votrax and AL2 ROMs ship w
 Studio, the tab hides the global arrangement transport, and starting playback in any of these modes stops the others.
 If the engine cannot load, the tab shows a notice and the rest of Synth Studio keeps working.
 
-**What the chips can do.** When speaking English, the Votrax is usually easy to understand and the SPO256-AL2 often is.
-The TI-99/4A is the hardest: in our tests a speech recogniser hardly understood a whole sentence, and a lower speed
-helped only a little. When singing, the Votrax is the clearest in every register, the TI-99/4A is clear only at low
-notes (about A2 to G3), and the AL2 only at very low notes (about E2 to C3). In German, whole sentences are hard to
-understand on all three chips; single words work better. **Tip:** if a line must be understood, start with the
-Votrax, and write difficult words with syllable breaks or as phonemes.
+**What the chips can do.** We checked this with a speech recogniser, not with listeners. In English, the TI-99/4A is
+the easiest to understand, for single words and for whole sentences; the Votrax and the SPO256-AL2 do best with short,
+simple phrases. When singing, all three are clearest at low notes, up to about B3, and lose clarity above that. German
+sentences are hard to understand on all three chips; single words and short phrases work better. **Tip:** if a line
+must be understood, start with the TI-99/4A, keep sung lines low, and write difficult words with syllable breaks or as
+phonemes.
 
 **The tab, from top to bottom:**
 - The target line reads **Free text**, or "Editing: <track> · <clip>" when a speech clip is selected in Arrange.
