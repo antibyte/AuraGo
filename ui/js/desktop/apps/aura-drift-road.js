@@ -1,6 +1,6 @@
 /* Aura Drift - 3D road: ribbon, surface zones, tile textures, kerbs, shoulders, barriers, start line.
  *
- * Pure part (node): AD.roadRibbon. The rest needs THREE. The surface under each half of every segment
+ * Pure part (node): AD.roadRibbon. The rest needs THREE. Photographic detail layers: aura-drift-ground.js. The surface under each half of every segment
  * comes from AD.surfaceAt(track, s, +-1), so what you see is what the physics uses. The barrier sits on
  * the corridor edge (hw+0.05) where resolveWall stops the car (decision D8). Sim metres map to
  * three x,z with y up; the road lies at y=0. */
@@ -76,7 +76,8 @@
     function quad(b, a, bb, c, d) { b.idx.push(a, bb, c, a, c, d); }
 
     /* ---- textures ---------------------------------------------------------------------------------- */
-    const N = 512;
+    const NB = 512; /* design size of the macro canvas; the canvas itself is 1024 on high */
+    let N = NB;
     function canvas(n, h) { const c = document.createElement('canvas'); c.width = n; c.height = h || n; return c; }
     function texFrom(T, c, srgb, repeatU) {
         const t = new T.CanvasTexture(c);
@@ -162,7 +163,7 @@
             };
             default: return (u, v, lo, hi, o) => { /* asphalt */
                 const wheel = lanes(u, 0.27, 0.73, 0.075);
-                let m = 0.94 + 0.34 * (lo - 0.5) + 0.42 * (hi - 0.5) - 0.13 * wheel;
+                let m = 0.94 + 0.34 * (lo - 0.5) + 0.42 * (hi - 0.5) - 0.2 * wheel + 0.05 * Math.exp(-Math.pow((u - 0.5) / 0.09, 2));
                 if (hi > 0.82) m += 0.12 + 0.5 * (hi - 0.82);
                 else if (hi < 0.14) m -= 0.1;
                 o.r = base[0] * m; o.g = base[1] * m; o.b = base[2] * m * (1 + 0.03 * (lo - 0.5));
@@ -176,14 +177,15 @@
     function overlay(g, mode, seed, p) {
         const r = AD.rng(seed), rd = a => Math.floor(r() * a);
         const a = mode === 'a', b = mode === 'b';
+        g.save(); g.scale(N / NB, N / NB);
         /* Rubbed rubber: two broken wheel tracks on each side. All three maps use the same
            seed and strokes, so a polished patch has the right response in wet weather. */
         if (p.lines) {
             g.lineCap = 'round';
             for (const centre of [.29, .71]) for (const side of [-1, 1]) {
                 for (let k = 0; k < 32; k++) {
-                    const x = N * (centre + side * .058) + (r() - .5) * 18;
-                    const y = 3 + rd(N - 90), end = Math.min(N - 2, y + 22 + rd(260));
+                    const x = NB * (centre + side * .058) + (r() - .5) * 18;
+                    const y = 3 + rd(NB - 90), end = Math.min(NB - 2, y + 22 + rd(260));
                     const weight = .04 + .075 * r();
                     g.globalAlpha = weight;
                     g.strokeStyle = a ? '#080b11' : b ? '#686868' : '#373737';
@@ -194,7 +196,7 @@
             g.globalAlpha = 1;
         }
         for (let i = 0; i < p.patches; i++) {
-            const x = 20 + rd(N - 100), y = 20 + rd(N - 60), w = 22 + rd(56), h = 12 + rd(30);
+            const x = 20 + rd(NB - 100), y = 20 + rd(NB - 60), w = 22 + rd(56), h = 12 + rd(30);
             const dark = r() < 0.6;
             g.fillStyle = a ? (dark ? 'rgba(0,0,0,0.055)' : 'rgba(255,255,255,0.03)') : b ? 'rgba(155,155,155,0.22)' : 'rgba(215,215,215,0.9)';
             g.fillRect(x, y, w, h);
@@ -204,15 +206,15 @@
         }
         g.lineCap = 'round';
         for (let i = 0; i < p.seams; i++) {
-            const y = 30 + rd(N - 60);
+            const y = 30 + rd(NB - 60);
             g.strokeStyle = a ? 'rgba(8,8,10,0.3)' : b ? 'rgb(25,25,25)' : 'rgb(255,255,255)';
             g.lineWidth = 1;
             g.beginPath(); g.moveTo(0, y);
-            for (let x = 0; x <= N; x += 32) g.lineTo(x, y + (r() - 0.5) * 3);
+            for (let x = 0; x <= NB; x += 32) g.lineTo(x, y + (r() - 0.5) * 3);
             g.stroke();
         }
         for (let i = 0; i < p.cracks; i++) {
-            let x = 30 + rd(N - 60), y = 30 + rd(N - 60), ang = r() * 6.283;
+            let x = 30 + rd(NB - 60), y = 30 + rd(NB - 60), ang = r() * 6.283;
             const len = 3 + rd(7);
             g.strokeStyle = a ? 'rgba(6,6,8,0.34)' : b ? 'rgb(18,18,18)' : 'rgb(255,255,255)';
             g.lineWidth = 0.4 + r() * 0.45;
@@ -225,43 +227,40 @@
             }
             g.stroke();
         }
+        g.restore();
     }
 
-    function makeSurfaceTexture(T, kind, biome, look, lines, dashes) {
-        const tn = W.tileNoise();
+    function makeSurfaceTexture(T, kind, biome, look, lines, dashes, size) {
+        N = size || NB;
+        const tn = W.tileNoise(), tq = (i, j) => ((j * NB / N) | 0) * NB + ((i * NB / N) | 0);
         const roadRgb = W.hexRgb(biome.road), lineRgb = W.hexRgb(biome.line);
         const tint = (c, k) => c.map(v => clamp(v * k, 0, 255));
         const p = { dashes: dashes, lines: lines, line: lineRgb, lineStrength: 1, patches: 0, seams: 0, cracks: 0 };
         const nk = (look.night ? 1.5 : 1) * (look.roadLift || 1);
-        if (kind === 'asphalt') { p.base = tint(roadRgb, 1.5 * nk); p.patches = 6; p.seams = 2; p.cracks = 44; p.grain = 0.24; }
-        else if (kind === 'wet') { p.base = tint(roadRgb, 1.35 * nk); p.patches = 4; p.seams = 2; p.cracks = 24; p.grain = 0.2; }
+        /* By day the road is a neutral mid grey like real asphalt, whatever tint the biome colour has; at night the biome colour stays. */
+        const dayGrey = c => { if (look.night) return c; const g = (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) * 1.55; return c.map((v, i) => clamp(v * 0.3 + (g * [1.02, 1, 0.97][i]) * 0.7, 0, 255)); };
+        if (kind === 'asphalt') { p.base = dayGrey(tint(roadRgb, 2.1 * nk)); p.patches = 6; p.seams = 2; p.cracks = 44; }
+        else if (kind === 'wet') { p.base = tint(roadRgb, 1.35 * nk); p.patches = 4; p.seams = 2; p.cracks = 24; }
         else if (kind === 'gravel') p.base = [150, 141, 128];
         else if (kind === 'sand') p.base = [226, 190, 128];
         else if (kind === 'mud') p.base = [92, 70, 50];
         else if (kind === 'snow') p.base = [242, 247, 253];
         else if (kind === 'ice') { p.base = [158, 208, 238]; p.crack = W.voronoi(N, 9, 31); }
-        else if (kind === 'salt') { p.base = tint(roadRgb, 1.1); p.crack = W.voronoi(N, 46, 5); p.patches = 2; p.cracks = 6; p.grain = 0.12; }
+        else if (kind === 'salt') { p.base = tint(roadRgb, 1.1); p.crack = W.voronoi(N, 46, 5); p.patches = 2; p.cracks = 6; }
         else p.base = tint(roadRgb, 1.4);
         const fn = surfaceFactory(kind, p);
         const ca = canvas(N), cr = canvas(N), cb = canvas(N), ga = ca.getContext('2d'), gr = cr.getContext('2d'), gb = cb.getContext('2d');
         const ia = ga.createImageData(N, N), ir = gr.createImageData(N, N), ib = gb.createImageData(N, N), da = ia.data, dr = ir.data, db = ib.data, o = { r: 0, g: 0, b: 0, k: 0 };
-        /* Fine aggregate: per-pixel grain with a few bright chips, so the surface reads at car scale. */
-        let gs = AD.hashString(biome.road + kind + 'grain') >>> 0;
-        const grain = () => { gs = (Math.imul(gs, 1664525) + 1013904223) >>> 0; return gs / 4294967296; };
+        /* Macro layer only: lines, wheel tracks, patches, seams. The aggregate comes from the photographic
+           detail layer in world space, so the high frequency noise stays soft here. */
         for (let j = 0; j < N; j++) {
             for (let i = 0; i < N; i++) {
-                const q = j * N + i;
-                fn(i / N, j / N, tn.lo[q], tn.hi[q], o);
-                let gVal = 0;
-                if (p.grain) {
-                    const n = grain(), f = 1 + (n - 0.5) * p.grain + (n > 0.985 ? 0.22 : 0);
-                    o.r *= f; o.g *= f; o.b *= f;
-                    gVal = (n - 0.5) * 0.55;
-                }
+                const q = j * N + i, tk = tq(i, j);
+                fn(i / N, j / N, tn.lo[tk], 0.5 + (tn.hi[tk] - 0.5) * 0.35, o);
                 da[q * 4] = o.r; da[q * 4 + 1] = o.g; da[q * 4 + 2] = o.b; da[q * 4 + 3] = 255;
                 const k = clamp(o.k, 0, 1) * 255;
                 dr[q * 4] = dr[q * 4 + 1] = dr[q * 4 + 2] = k; dr[q * 4 + 3] = 255;
-                const bh = clamp(0.45 + (tn.hi[q] - 0.5) * 0.4 + (o.k - 0.5) * 0.3 + gVal, 0, 1) * 255;
+                const bh = clamp(0.45 + (tn.hi[tk] - 0.5) * 0.3 + (o.k - 0.5) * 0.3, 0, 1) * 255;
                 db[q * 4] = db[q * 4 + 1] = db[q * 4 + 2] = bh; db[q * 4 + 3] = 255;
             }
         }
@@ -272,18 +271,17 @@
             overlay(gr, 'r', seed, p);
             overlay(gb, 'b', seed, p);
         }
-        return { map: texFrom(T, ca, true, false), rough: texFrom(T, cr, false, false), bump: texFrom(T, cb, false, false) };
+        const out = { map: texFrom(T, ca, true, false), rough: texFrom(T, cr, false, false), bump: texFrom(T, cb, false, false) };
+        N = NB;
+        return out;
     }
 
     /* Small wall textures: concrete panels with a paint band, a tyre stack. */
     function concreteTexture(T, base, band) {
-        const c = canvas(256), g = c.getContext('2d'), r = AD.rng(77);
+        const c = canvas(1024), g = c.getContext('2d'), r = AD.rng(77);
+        g.scale(4, 4);
         g.fillStyle = base; g.fillRect(0, 0, 256, 256);
-        for (let i = 0; i < 1400; i++) {
-            const v = r();
-            g.fillStyle = v < 0.5 ? 'rgba(0,0,0,0.07)' : 'rgba(255,255,255,0.06)';
-            g.fillRect(r() * 256, r() * 256, 1 + r() * 3, 1 + r() * 3);
-        }
+        /* the grain and the pores come from the photographic layer; stains and joints stay painted */
         for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(30,24,16,0.10)'; g.fillRect(r() * 256, 0, 2 + r() * 8, 256 * r()); }
         g.fillStyle = band; g.fillRect(0, 100, 256, 34);
         g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(0, 98, 256, 3); g.fillRect(0, 133, 256, 3);
@@ -317,24 +315,6 @@
         }
         return texFrom(T, c, true, true);
     }
-    function sandstoneTexture(T) {
-        const c = canvas(256), g = c.getContext('2d'), r = AD.rng(143);
-        const bands = ['#c8834b', '#b56e3a', '#d79b60', '#9f5932', '#c37d46'];
-        for (let y = 0; y < 256; y += 16) {
-            g.fillStyle = bands[(y / 16) % bands.length]; g.fillRect(0, y, 256, 16);
-        }
-        for (let i = 0; i < 1600; i++) {
-            g.fillStyle = r() < 0.5 ? 'rgba(40,18,6,0.09)' : 'rgba(255,220,175,0.08)';
-            g.fillRect(r() * 256, r() * 256, 1 + r() * 4, 1 + r() * 2);
-        }
-        g.fillStyle = 'rgba(48,24,10,0.28)';
-        for (let y = 0; y < 256; y += 64) {
-            g.fillRect(0, y, 256, 3);
-            const off = (y & 64) ? 64 : 0;
-            for (let x = off; x < 256; x += 128) g.fillRect(x, y, 3, 64);
-        }
-        return texFrom(T, c, true, true);
-    }
     function checkerTexture(T, cols) {
         const c = canvas(cols * 8, 16), g = c.getContext('2d');
         for (let j = 0; j < 2; j++) for (let i = 0; i < cols; i++) {
@@ -358,7 +338,7 @@
     };
     PROFILES.hazard = PROFILES.armco;
 
-    function buildWalls(T, R, biomeId, biome, look, own) {
+    function buildWalls(T, R, biomeId, biome, look, own, q) {
         const style = STYLE[biomeId] || 'armco', prof = PROFILES[style] || PROFILES.armco;
         const b = bag(), Nn = R.N, tint = W.hexLin;
         const accent = W.hexLin(biome.accent), rr = AD.rng(AD.hashString(biomeId + '/wall'));
@@ -406,21 +386,25 @@
         }
         const geo = own(makeGeo(T, { pos: b.pos, col: b.col, uv: b.uv, idx: b.idx, normals: true }));
         let mat, tex = null;
+        const details = [], rich = !!(q && q.casters >= 2);
         if (style === 'concrete') {
             tex = own(concreteTexture(T, biomeId === 'harbour' ? '#7d8794' : '#8e8d93', '#' + new T.Color().setRGB(accent[0], accent[1], accent[2]).getHexString()));
             mat = new T.MeshStandardMaterial({ map: tex, roughness: 0.82, metalness: 0, side: T.DoubleSide });
+            details.push(AD.groundDetail(T, mat, { name: 'cliff', bi: true, metres: 2.2, normals: rich, chroma: 0.25, normal: 0.8, fade: [22, 80] }));
         } else if (style === 'tyres') {
             tex = own(tyreTexture(T));
             mat = new T.MeshStandardMaterial({ map: tex, roughness: 0.9, metalness: 0, side: T.DoubleSide });
         } else if (style === 'armco' || style === 'hazard') {
-            mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.65, side: T.DoubleSide });
+            /* galvanised steel: mostly metal, a little brushed, lit by the scene environment */
+            mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.85, envMapIntensity: 1.2, side: T.DoubleSide });
         } else if (style === 'rock') {
-            tex = own(sandstoneTexture(T));
-            mat = new T.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: 0.9, side: T.DoubleSide });
+            mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: T.DoubleSide });
+            details.push(AD.groundDetail(T, mat, { name: 'sandstone', bi: true, metres: 3.2, normals: rich, chroma: 0.6, normal: 1, fade: [26, 100] }));
         } else if (style === 'snow') {
             mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: T.DoubleSide });
         } else mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: T.DoubleSide });
         own(mat);
+        for (const d of details) own(d);
         const mesh = new T.Mesh(geo, mat);
         mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = 'barrier-' + style;
         const out = [mesh];
@@ -504,12 +488,19 @@
             const nm = own(new T.MeshBasicMaterial({ vertexColors: true, color: new T.Color(glowK, glowK, glowK), toneMapped: false, side: T.DoubleSide }));
             out.push(new T.Mesh(ng, nm));
         }
-        return { meshes: out, style: style, triangles: geo.index.count / 3 };
+        return { meshes: out, style: style, triangles: geo.index.count / 3, ready: details.map(d => d.ready()) };
     }
 
     /* ---- the road object ------------------------------------------------------------------------------ */
     const RUNOFF = { gravel: '#7d766a', sand: '#cdb07a', wet: '#1c2430', salt: '#e9e5da', snow: '#e6edf6', mud: '#4a3a2c', ice: '#a8cfe6', asphalt: '#33363c' };
     const LINED = { asphalt: true, wet: true, salt: true };
+    /* The photographic layer under the painted macro layer, per surface kind (names of surfaces-v1). */
+    const DETAIL = {
+        asphalt: { name: 'asphalt', chroma: 0.35, normal: 1, pud: true }, wet: { name: 'asphalt', chroma: 0.3, normal: 0.9, pud: true },
+        gravel: { name: 'gravel', metres: 2.5, chroma: 0.5, normal: 1.1 }, sand: { name: 'sand', chroma: 0.4, normal: 0.8 },
+        mud: { name: 'forest', metres: 3, chroma: 0.4, normal: 0.9, pud: true }, snow: { name: 'snow', chroma: 0.3, normal: 0.6 },
+        ice: { name: 'snow', metres: 6, chroma: 0.2, normal: 0.35 }, salt: { name: 'salt', chroma: 0.35, normal: 0.9 }
+    };
     const WET_MAT = {
         asphalt: { a: 1, b: 0.24, coat: 0.7, dark: 0.82 }, wet: { a: 0.8, b: 0.2, coat: 0.5, dark: 0.92 }, mud: { a: 1, b: 0.5, coat: 0, dark: 0.82 },
         gravel: { a: 1, b: 0.8, coat: 0, dark: 0.8 }, sand: { a: 1, b: 0.85, coat: 0, dark: 0.82 }, snow: { a: 1, b: 0.9, coat: 0, dark: 0.97 },
@@ -536,6 +527,16 @@
         mat.customProgramCacheKey = () => reflections.enabled ? 'agdrift-horizon' : 'agdrift-matte';
     }
 
+    /* Thins out the fringe quads of a surface by world space noise so a surface change has a ragged border. */
+    function fringePatch(mat) {
+        mat.onBeforeCompile = shader => {
+            shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float aFr; varying float vFr;')
+                .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFr = aFr;');
+            shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFr;')
+                .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vFr * 1.15 < agN(vAgW.xz * 2.1) * .62 + agN(vAgW.xz * 6.3 + 4.) * .38) discard;');
+        };
+    }
+
     AD.createRoad = function (T, track, look, q, horizon) {
         const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
         const biomeId = track.biomeId, biome = track.biome, R = ringTable(track), Nn = R.N, L = R.L, S = track.samples;
@@ -554,12 +555,26 @@
         const COLS = [-1, -0.5, 0, 0.5, 1];
         const turn = new Float32Array(Nn);
         for (let k = 0; k < Nn; k++) { const a = S[(k - 3 + Nn) % Nn], b = S[(k + 3) % Nn]; turn[k] = a.tx * b.ty - a.ty * b.tx; }
+        /* The racing line: signed curvature smoothed over ~22 m and read 6 samples ahead gives the side of the
+           next corner's inside, so the rubber follows outside - apex - outside. Before tight corners the
+           braking zone is darkened with skid streaks. */
+        const ds = L / Nn, win = Math.max(2, Math.round(22 / ds)), look6 = 6;
+        const ts = new Float32Array(Nn), ideal = new Float32Array(Nn), brake = new Float32Array(Nn);
+        for (let k = 0; k < Nn; k++) { let a = 0; for (let j = -win; j <= win; j++) a += turn[(k + j + Nn * 4) % Nn]; ts[k] = a / (2 * win + 1); }
+        const braking = Math.max(3, Math.round(24 / ds));
+        for (let k = 0; k < Nn; k++) {
+            ideal[k] = 0.62 * clamp(ts[(k + look6) % Nn] / 0.045, -1, 1);
+            let ahead = 0;
+            for (let j = 2; j <= braking; j += 2) ahead = Math.max(ahead, Math.abs(ts[(k + j) % Nn]));
+            brake[k] = sstep(0.03, 0.07, ahead) * (1 - sstep(0.025, 0.05, Math.abs(ts[k])));
+        }
         function wear(k, f) {
-            const kk = k % Nn, tr = turn[kk], mag = sstep(0.01, 0.06, Math.abs(tr));
-            const line = Math.exp(-Math.pow((f - 0.55 * Math.sign(tr)) / 0.3, 2)) * mag * 0.26;
+            const kk = k % Nn, mag = sstep(0.008, 0.05, Math.abs(ts[(kk + look6) % Nn])), fi = ideal[kk];
+            const line = Math.exp(-Math.pow((f - fi) / 0.3, 2)) * (0.07 + 0.19 * mag);
+            const skid = brake[kk] * Math.exp(-Math.pow((f - fi * 0.6) / 0.62, 2)) * 0.15 * (0.55 + 0.9 * W.noise2(R.s[kk] / 3, f * 5 + 2));
             const edge = 0.08 * sstep(0.7, 1, Math.abs(f));
             const n = 0.045 * (W.noise2(R.s[k] / 8, f * 2.6 + 4) - 0.5) * 2;
-            return clamp(1 - line - edge + n, 0.5, 1.08);
+            return clamp(1 - line - skid - edge + n, 0.5, 1.08);
         }
 
         /* surface meshes grouped by what AD.surfaceAt says for each half of each segment */
@@ -567,15 +582,34 @@
         const g = type => groups[type] || (groups[type] = bag());
         const colV = [];
         for (let k = 0; k <= Nn; k++) { const row = []; for (const f of COLS) row.push(wear(k, f)); colV.push(row); }
+        /* Surface changes (a snow half beside an asphalt half, gravel after asphalt) must not end on a ruler:
+           each neighbouring surface also gets a fringe of the quads next to the border whose fragments are
+           thinned out by world space noise (attribute aFr = 1 at the border, 0 at the far edge). */
+        const fringes = {};
+        const fb = type => fringes[type] || (fringes[type] = bag());
+        const typeAt = (k, h) => AD.surfaceAt(track, (R.s[(k + Nn) % Nn] + R.s[(k + Nn) % Nn + 1]) / 2, h).type;
         const emit = (b, k, ci) => {
             const f = COLS[ci], w = colV[k][ci], hw = R.hw[k];
             return vert(b, R.x[k] + R.nx[k] * f * hw, R.y[k], R.z[k] + R.nz[k] * f * hw, [w, w, w], (f + 1) / 2, ringV(k));
+        };
+        const emitFringe = (b, k, cs, wRing, wCol) => {
+            b.fr = b.fr || [];
+            for (let c = 0; c < 2; c++) {
+                const ids = [[k, cs[c], wRing[0] * wCol[c]], [k + 1, cs[c], wRing[1] * wCol[c]], [k + 1, cs[c + 1], wRing[1] * wCol[c + 1]], [k, cs[c + 1], wRing[0] * wCol[c + 1]]].map(v => {
+                    const i = emit(b, v[0], v[1]); b.fr[i] = v[2]; return i;
+                });
+                quad(b, ids[0], ids[1], ids[2], ids[3]);
+            }
         };
         for (let k = 0; k < Nn; k++) {
             const mid = (R.s[k] + R.s[k + 1]) / 2;
             for (let h = -1; h <= 1; h += 2) {
                 const type = AD.surfaceAt(track, mid, h).type, b = g(type);
                 const cs = h > 0 ? [2, 3, 4] : [2, 1, 0];
+                const across = AD.surfaceAt(track, mid, -h).type, prevT = typeAt(k - 1, h), nextT = typeAt(k + 1, h);
+                if (across !== type) emitFringe(fb(across), k, cs, [1, 1], [1, 0.45, 0]);
+                if (prevT !== type && k > 0) emitFringe(fb(prevT), k, cs, [1, 0], [1, 1, 1]);
+                if (nextT !== type && k < Nn - 1) emitFringe(fb(nextT), k, cs, [0, 1], [1, 1, 1]);
                 for (let c = 0; c < 2; c++) {
                     const a = emit(b, k, cs[c]), bb = emit(b, k + 1, cs[c]), cc = emit(b, k + 1, cs[c + 1]), d = emit(b, k, cs[c + 1]);
                     if (h > 0) quad(b, a, d, cc, bb); else quad(b, a, bb, cc, d);
@@ -583,24 +617,40 @@
             }
         }
         const wetMats = [];
+        let shoulderMat = null;
         const roadWet = { value: 0 };
         const reflections = { enabled: !!q?.clearcoat };
-        for (const type of Object.keys(groups)) {
+        const rich = !!(q && q.casters >= 2), ready = [];
+        const texByKind = {};
+        const surfaceMesh = (type, fringe, bg) => {
             const kind = WET_MAT[type] ? type : 'asphalt';
-            const tex = makeSurfaceTexture(T, kind, biome, look, !!LINED[kind], dashes);
-            own(tex.map); own(tex.rough); own(tex.bump);
+            if (!texByKind[kind]) {
+                const t = texByKind[kind] = makeSurfaceTexture(T, kind, biome, look, !!LINED[kind], dashes, rich ? 1024 : 512);
+                own(t.map); own(t.rough); own(t.bump);
+            }
+            const tex = texByKind[kind];
             const phys = WET_MAT[kind].coat > 0;
             const bScale = kind === 'ice' ? 0.04 : (kind === 'asphalt' || kind === 'wet' ? 0.065 : 0.11);
-            const opts = { map: tex.map, roughnessMap: tex.rough, bumpMap: tex.bump, bumpScale: bScale, vertexColors: true, roughness: 1, metalness: 0 };
+            const opts = { map: tex.map, roughnessMap: tex.rough, bumpMap: tex.bump, bumpScale: bScale * 0.7, vertexColors: true, roughness: 1, metalness: 0 };
+            if (fringe) Object.assign(opts, { polygonOffset: true, polygonOffsetFactor: -1 - Object.keys(WET_MAT).indexOf(kind) * 0.25, polygonOffsetUnits: -1 });
             const mat = own(phys ? new T.MeshPhysicalMaterial(Object.assign(opts, { clearcoat: 0.001, clearcoatRoughness: 0.08 })) : new T.MeshStandardMaterial(opts));
             if (phys && horizon) reflectHorizon(mat, horizon, roadWet, reflections);
-            const geo = own(makeGeo(T, { pos: groups[type].pos, col: groups[type].col, uv: groups[type].uv, idx: groups[type].idx, normals: true }));
+            if (fringe) fringePatch(mat);
+            const dt = DETAIL[kind];
+            const det = own(AD.groundDetail(T, mat, { name: dt.name, metres: dt.metres, normals: rich, chroma: dt.chroma, normal: dt.normal, puddles: !!dt.pud, wet: roadWet, lineWear: LINED[kind] ? 1 : 0, fade: [26, 110] }));
+            ready.push(det.ready());
+            if (fringe) { const k0 = mat.customProgramCacheKey; mat.customProgramCacheKey = () => k0.call(mat) + '|fringe'; }
+            const geo = makeGeo(T, { pos: bg.pos, col: bg.col, uv: bg.uv, idx: bg.idx, normals: true });
+            if (fringe) geo.setAttribute('aFr', new T.BufferAttribute(Float32Array.from({ length: bg.n }, (_, n) => bg.fr[n] || 0), 1));
+            own(geo);
             const mesh = new T.Mesh(geo, mat);
-            mesh.receiveShadow = true; mesh.name = 'road-' + type;
+            mesh.receiveShadow = true; mesh.name = 'road-' + type + (fringe ? '-fringe' : '');
             group.add(mesh);
             wetMats.push({ mat: mat, kind: kind });
             stats.triangles += geo.index.count / 3; stats.meshes++;
-        }
+        };
+        for (const type of Object.keys(groups)) surfaceMesh(type, false, groups[type]);
+        for (const type of Object.keys(fringes)) surfaceMesh(type, true, fringes[type]);
 
         /* Contrasting bevels with a different enamel pair for each racing venue. */
         {
@@ -673,7 +723,7 @@
         /* shoulders: runoff colour at the barrier fading into the terrain colour, sloping down to -0.36 */
         {
             const pal = typeof AD.terrainPalette === 'function' ? AD.terrainPalette(biomeId, look) : null;
-            const sb = bag(), inner = W.hexLin(RUNOFF[biome.runoff] || RUNOFF.gravel), tc = [0, 0, 0];
+            const sb = bag(), inner = W.hexLin(RUNOFF[biome.runoff] || RUNOFF.gravel), tc = [0, 0, 0], sedge = [];
             for (let side = -1; side <= 1; side += 2) {
                 const base = sb.n;
                 for (let k = 0; k <= Nn; k++) {
@@ -690,22 +740,26 @@
                             c = [lerp(inner[0], tc[0], t) * nj, lerp(inner[1], tc[1], t) * nj, lerp(inner[2], tc[2], t) * nj];
                         }
                         vert(sb, x, ry + cols[ci][1], z, c, x / 32, z / 32);
+                        sedge.push(cols[ci][0], 1);
                     }
                 }
                 for (let k = 0; k < Nn; k++) for (let ci = 0; ci < 2; ci++) quad(sb, base + k * 3 + ci, base + (k + 1) * 3 + ci, base + (k + 1) * 3 + ci + 1, base + k * 3 + ci + 1);
             }
             const sg = own(makeGeo(T, { pos: sb.pos, col: sb.col, uv: sb.uv, idx: sb.idx, normals: true }));
-            const dtex = own(typeof AD.makeTerrainDetail === 'function' ? AD.makeTerrainDetail(T, biomeId, look) : new T.Texture());
-            const sm = own(new T.MeshStandardMaterial({ vertexColors: true, map: dtex, roughness: 0.95, metalness: 0, side: T.DoubleSide }));
+            sg.setAttribute('aGround', new T.BufferAttribute(new Float32Array(sedge), 2));
+            shoulderMat = own(AD.groundMaterial(T, biomeId, look, q));
+            const sm = shoulderMat.mat;
+            sm.polygonOffset = false; /* the strip lies above the terrain; the same material means no seam */
+            ready.push(shoulderMat.ready());
             const smesh = new T.Mesh(sg, sm);
             smesh.receiveShadow = true; smesh.name = 'shoulder';
             group.add(smesh);
-            wetMats.push({ mat: sm, kind: 'gravel' });
             stats.triangles += sg.index.count / 3; stats.meshes++;
         }
 
         /* barriers on the corridor edge */
-        const walls = buildWalls(T, R, biomeId, biome, look, own);
+        const walls = buildWalls(T, R, biomeId, biome, look, own, q);
+        ready.push(...walls.ready);
         for (const m of walls.meshes) group.add(m);
         stats.triangles += walls.triangles; stats.meshes += walls.meshes.length; stats.barrier = walls.style;
 
@@ -812,6 +866,8 @@
         let applied = -1;
         const api = {
             group: group,
+            /* resolves when the photographic layers have arrived (never rejects) */
+            ready: Promise.all(ready),
             updateSurfacePrints(race, reduced) {
                 if (!surfacePrints) return;
                 surfacePrints.update(race, reduced);
@@ -841,6 +897,7 @@
                 const wet = clamp(Math.max(w, nightBase), 0, 1);
                 if (Math.abs(wet - applied) < 0.001) return;
                 applied = wet;
+                if (shoulderMat) shoulderMat.setWetness(wet);
                 roadWet.value = wet;
                 for (const e of wetMats) {
                     const spec = WET_MAT[e.kind];

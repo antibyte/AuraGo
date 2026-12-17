@@ -428,6 +428,7 @@
             if (!terrain && !sky) fallback = makeFallback();
             actors = AD.createActors(T, scene, glq);
             actors.setRace(race);
+            AD.fxExhausts = slot => (actors ? actors.carExhausts(slot) : null);
             if (typeof AD.createCarLights === 'function') carLights = AD.createCarLights(T, scene, glq, camera, look);
             if (typeof AD.createFx === 'function') fx = AD.createFx(T, scene, glq);
             const mine = ++gen;
@@ -764,6 +765,7 @@
                 setEnv(look, track ? track.biomeId : 'alpine');
                 if (actors) actors.setQuality(glq);
                 road?.setQuality?.(glq);
+                terrain?.setQuality?.(glq);
                 if (fx && fx.setQuality) fx.setQuality(glq);
                 if (props && props.setQuality) props.setQuality(glq);
                 if (envFx && envFx.setQuality) envFx.setQuality(glq);
@@ -802,8 +804,9 @@
             /* Resolves when the models of the scene have arrived. The detailed plants are fetched
                in the background; until they are there the roadside stands empty. */
             sceneReady() {
-                if (!floraPack || !floraPack.ready) return null;
-                return floraPack.ready;
+                /* the photographic ground layers and the detailed plants; bounded by the caller's deadline */
+                const parts = [floraPack && floraPack.ready, terrain && terrain.ready, road && road.ready].filter(Boolean);
+                return parts.length ? Promise.all(parts) : null;
             },
             setShowcase(cfg) {
                 showCfg = Object.assign({}, showCfg, cfg || {});

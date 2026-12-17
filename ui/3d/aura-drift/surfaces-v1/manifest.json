@@ -1,0 +1,241 @@
+{
+  "version": 1,
+  "surfaces": {
+    "grass": {
+      "map": "grass.webp",
+      "nr": "grass-n.webp",
+      "metres": 4,
+      "mean": [
+        0.1416,
+        0.1789,
+        0.0469
+      ]
+    },
+    "forest": {
+      "map": "forest.webp",
+      "nr": "forest-n.webp",
+      "metres": 4,
+      "mean": [
+        0.1071,
+        0.0952,
+        0.0409
+      ]
+    },
+    "gravel": {
+      "map": "gravel.webp",
+      "nr": "gravel-n.webp",
+      "metres": 3,
+      "mean": [
+        0.364,
+        0.2923,
+        0.2377
+      ]
+    },
+    "sand": {
+      "map": "sand.webp",
+      "nr": "sand-n.webp",
+      "metres": 4,
+      "mean": [
+        0.5772,
+        0.3266,
+        0.1234
+      ]
+    },
+    "sandstone": {
+      "map": "sandstone.webp",
+      "nr": "sandstone-n.webp",
+      "metres": 12,
+      "mean": [
+        0.4372,
+        0.1758,
+        0.1016
+      ]
+    },
+    "cliff": {
+      "map": "cliff.webp",
+      "nr": "cliff-n.webp",
+      "metres": 10,
+      "mean": [
+        0.2274,
+        0.2224,
+        0.2102
+      ]
+    },
+    "snow": {
+      "map": "snow.webp",
+      "nr": "snow-n.webp",
+      "metres": 4,
+      "mean": [
+        0.6553,
+        0.6983,
+        0.787
+      ]
+    },
+    "salt": {
+      "map": "salt.webp",
+      "nr": "salt-n.webp",
+      "metres": 8,
+      "mean": [
+        0.626,
+        0.5859,
+        0.5463
+      ]
+    },
+    "asphalt": {
+      "map": "asphalt.webp",
+      "nr": "asphalt-n.webp",
+      "metres": 2,
+      "mean": [
+        0.2057,
+        0.2002,
+        0.1936
+      ]
+    },
+    "paving": {
+      "map": "paving.webp",
+      "nr": "paving-n.webp",
+      "metres": 4,
+      "mean": [
+        0.2598,
+        0.2489,
+        0.2289
+      ]
+    },
+    "cinder": {
+      "map": "cinder.webp",
+      "nr": "cinder-n.webp",
+      "metres": 4,
+      "mean": [
+        0.1186,
+        0.0967,
+        0.0802
+      ]
+    }
+  },
+  "facades": {
+    "office": {
+      "bays": 8,
+      "floors": 7
+    },
+    "deco": {
+      "bays": 6,
+      "floors": 6
+    },
+    "shops": {
+      "bays": 6,
+      "floors": 2
+    }
+  },
+  "atlases": {
+    "plants": {
+      "map": "plants.webp",
+      "width": 2048,
+      "height": 1024,
+      "cells": [
+        {
+          "name": "meadow",
+          "x": 10,
+          "y": 145,
+          "w": 492,
+          "h": 367,
+          "aspect": 1.341
+        },
+        {
+          "name": "seedheads",
+          "x": 522,
+          "y": 36,
+          "w": 492,
+          "h": 476,
+          "aspect": 1.033
+        },
+        {
+          "name": "daisies",
+          "x": 1034,
+          "y": 83,
+          "w": 492,
+          "h": 429,
+          "aspect": 1.147
+        },
+        {
+          "name": "gentian",
+          "x": 1546,
+          "y": 65,
+          "w": 492,
+          "h": 447,
+          "aspect": 1.101
+        },
+        {
+          "name": "fern",
+          "x": 10,
+          "y": 645,
+          "w": 492,
+          "h": 379,
+          "aspect": 1.298
+        },
+        {
+          "name": "blueberry",
+          "x": 522,
+          "y": 592,
+          "w": 492,
+          "h": 432,
+          "aspect": 1.14
+        },
+        {
+          "name": "golden",
+          "x": 1034,
+          "y": 558,
+          "w": 492,
+          "h": 466,
+          "aspect": 1.056
+        },
+        {
+          "name": "shrub",
+          "x": 1546,
+          "y": 634,
+          "w": 492,
+          "h": 390,
+          "aspect": 1.262
+        }
+      ]
+    },
+    "branches": {
+      "map": "branches.webp",
+      "width": 1024,
+      "height": 1024,
+      "cells": [
+        {
+          "name": "spruce",
+          "x": 12,
+          "y": 10,
+          "w": 488,
+          "h": 492,
+          "aspect": 0.992
+        },
+        {
+          "name": "spruce_snow",
+          "x": 529,
+          "y": 10,
+          "w": 477,
+          "h": 492,
+          "aspect": 0.97
+        },
+        {
+          "name": "broadleaf",
+          "x": 10,
+          "y": 523,
+          "w": 492,
+          "h": 490,
+          "aspect": 1.003
+        },
+        {
+          "name": "autumn",
+          "x": 522,
+          "y": 527,
+          "w": 492,
+          "h": 482,
+          "aspect": 1.021
+        }
+      ]
+    }
+  }
+}

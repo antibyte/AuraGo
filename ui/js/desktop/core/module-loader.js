@@ -106,6 +106,8 @@
                 '/js/desktop/apps/aura-drift-camera.js',
                 '/js/desktop/apps/aura-drift-look.js',
                 '/js/desktop/apps/aura-drift-assets.js',
+                '/js/desktop/apps/aura-drift-surfaces.js',
+                '/js/desktop/apps/aura-drift-ground.js',
                 '/js/desktop/apps/aura-drift-cars.js',
                 '/js/desktop/apps/aura-drift-scenery.js',
                 '/js/desktop/apps/aura-drift-render.js',

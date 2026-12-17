@@ -30,6 +30,8 @@ var auraDriftModules = []string{
 	"aura-drift-camera.js",
 	"aura-drift-look.js",
 	"aura-drift-assets.js",
+	"aura-drift-surfaces.js",
+	"aura-drift-ground.js",
 	"aura-drift-cars.js",
 	"aura-drift-scenery.js",
 	"aura-drift-render.js",
@@ -423,6 +425,8 @@ func TestAuraDriftShipsNoExternalResources(t *testing.T) {
 		source := readDesktopAssetText(t, filepath.Join("js", "desktop", "apps", name))
 		for _, forbidden := range []string{"https://", "http://", "fetch(", "XMLHttpRequest", "import("} {
 			if forbidden == "fetch(" && name == "aura-drift-assets.js" {
+			if forbidden == "fetch(" && name == "aura-drift-surfaces.js" {
+			if forbidden == "fetch(" && name == "aura-drift-ground.js" {
 				// The asset loader may fetch only versioned same-origin URLs.
 				if strings.Count(source, "fetch(") != strings.Count(source, "fetch(AD.assetURL(") {
 					t.Fatalf("%s calls fetch( without AD.assetURL(", name)
@@ -588,6 +592,8 @@ func TestAuraDriftReloadsWhenTheAssetSetChanged(t *testing.T) {
 	t.Parallel()
 
 	assets := readDesktopAssetText(t, "js/desktop/apps/aura-drift-assets.js")
+	assets := readDesktopAssetText(t, "js/desktop/apps/aura-drift-surfaces.js")
+	assets := readDesktopAssetText(t, "js/desktop/apps/aura-drift-ground.js")
 	conflict := strings.Index(assets, "409")
 	if conflict < 0 {
 		t.Fatal("the Aura Drift asset loader must know the version conflict of the server")

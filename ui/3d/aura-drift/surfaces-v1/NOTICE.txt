@@ -1,0 +1,11 @@
+AuraGo Aura Drift photographic surface sets (surfaces-v1)
+
+Generated for this project with ElevenLabs image generation (gpt-image-2.5), processed with numpy/PIL.
+
+Contents: seamless 1024 px ground, road and rock sets (albedo <name>.webp, tangent normal xy plus roughness
+<name>-n.webp), three building facade sheets with emissive window masks and two plant atlases, all described in
+manifest.json. The processing scripts (tiling by minimum error cuts, normal and roughness derivation, atlas packing)
+are kept in assets/aura-drift/surfaces/ (tex.py, facade.py, atlas.py, README.md). The source images are not shipped.
+
+These images are NOT covered by the MIT license that applies to the Aura Drift model kit in ui/3d/aura-drift/v1/
+(see ../v1/LICENSE.txt). Rights follow the terms of the ElevenLabs service used to generate them.

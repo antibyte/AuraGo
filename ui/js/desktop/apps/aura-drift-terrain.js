@@ -1,7 +1,7 @@
 /* Aura Drift - 3D terrain: value noise, distance field, height rules, vertex colours, chunked mesh.
  *
  * Pure part (no THREE, runs in node): AD.world (noise helpers), AD.buildDistanceField, AD.terrainHeight,
- * AD.terrainPalette, AD.terrainColor. Presentation part: AD.createTerrain, AD.makeTerrainDetail.
+ * AD.terrainPalette, AD.terrainColor. Presentation part: AD.createTerrain (material: aura-drift-ground.js).
  * Sim metres map to three x,z with y up. The corridor floor is below the road (-0.4), the hills
  * rise from hw+10 m outwards. AD.TERRAIN (look.js) holds the per-biome rules. */
 (function () {
@@ -338,49 +338,6 @@
         return out;
     };
 
-    /* ---- detail & bump textures (neutral grey, multiplies vertex colours + surface relief) ------ */
-    function terrainSurfaceData(biomeId, look) {
-        const tn = tileNoise(), N = tn.N, h = new Float32Array(N * N);
-        const dark = look.night;
-        const voro = biomeId === 'salt' ? voronoi(N, 18, 7) : null;
-        const rgba = new Uint8Array(N * N * 4), nrm = new Uint8Array(N * N * 4);
-        for (let j = 0; j < N; j++) {
-            for (let i = 0; i < N; i++) {
-                const o = j * N + i, lo = tn.lo[o], hi = tn.hi[o];
-                let v = 0.84 + 0.42 * (lo - 0.5) + 0.22 * (hi - 0.5);
-                if (biomeId === 'desert') v += 0.045 * Math.sin((i / N * 24 + lo * 9) * 6.283);
-                else if (biomeId === 'salt') v += voro[o];
-                else if (biomeId === 'metro' || biomeId === 'harbour') {
-                    const seam = (i % 64) < 2 || (j % 64) < 2, block = (floor(i / 64) * 13 + floor(j / 64) * 7) % 5;
-                    v *= 0.92 + block * 0.03;
-                    if (seam) v *= 0.68;
-                } else if (biomeId === 'glacier') v += 0.06 * Math.sin((i / N * 12 + j / N * 6 + lo * 5) * 6.283) + 0.1 * (lo - 0.5);
-                h[o] = clamp(v, 0, 1.2);
-                const k = round(clamp(h[o] * (dark ? 1 : 1.05), 0, 1) * 255);
-                const tint = (tn.lo[(o + 197123) % (N * N)] - 0.5) * 0.1;
-                rgba[o * 4] = clamp(k * (1 + tint), 0, 255); rgba[o * 4 + 1] = k; rgba[o * 4 + 2] = clamp(k * (1 - tint), 0, 255); rgba[o * 4 + 3] = 255;
-                const bVal = round(clamp(h[o], 0, 1) * 255);
-                nrm[o * 4] = nrm[o * 4 + 1] = nrm[o * 4 + 2] = bVal; nrm[o * 4 + 3] = 255;
-            }
-        }
-        return { N, rgba, nrm };
-    }
-    AD.makeTerrainDetail = function (T, biomeId, look) {
-        const s = terrainSurfaceData(biomeId, look);
-        const tex = new T.DataTexture(s.rgba, s.N, s.N, T.RGBAFormat);
-        tex.colorSpace = T.SRGBColorSpace; tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.anisotropy = 8;
-        tex.generateMipmaps = true; tex.magFilter = T.LinearFilter; tex.minFilter = T.LinearMipmapLinearFilter;
-        tex.needsUpdate = true;
-        return tex;
-    };
-    AD.makeTerrainBump = function (T, biomeId, look) {
-        const s = terrainSurfaceData(biomeId, look);
-        const tex = new T.DataTexture(s.nrm, s.N, s.N, T.RGBAFormat);
-        tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.anisotropy = 4;
-        tex.generateMipmaps = true; tex.magFilter = T.LinearFilter; tex.minFilter = T.LinearMipmapLinearFilter;
-        tex.needsUpdate = true;
-        return tex;
-    };
     /* Cracked crust: darker lines where two jittered cell centres are equally near. Periodic. */
     function voronoi(N, cells, seed) {
         const r = AD.rng(seed), px = new Float32Array(cells * cells), py = new Float32Array(cells * cells);
@@ -406,6 +363,7 @@
     /* A distant treeline rooted in the visible slope. Keep the lattice independent of the tile
        size, so switching quality never moves a grove to a different hill. */
     function treeline(ctx, x0, z0, size, cell, hs, pm, foliage) {
+        if (AD.foliage && AD.foliage.TREELINE && AD.foliage.TREELINE[ctx.biomeId]) return; /* the foliage module draws this treeline */
         const forest = ctx.biomeId === 'forest', snow = ctx.biomeId === 'glacier';
         if (!forest && !snow && ctx.biomeId !== 'alpine') return;
         const colours = (snow ? ['#214164', '#436793', '#bae5ff'] :
@@ -451,14 +409,14 @@
             hs[j * pm + i] = AD.terrainHeight(ctx.biomeId, dist, x, z, smp);
             es[j * pm + i] = dist - smp.halfWidth;
         }
-        const vp = new Float32Array(m * m * 3), vc = new Float32Array(m * m * 3), vn = new Float32Array(m * m * 3), c3 = [0, 0, 0];
+        const vp = new Float32Array(m * m * 3), vc = new Float32Array(m * m * 3), vn = new Float32Array(m * m * 3), ve = new Float32Array(m * m), c3 = [0, 0, 0];
         for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) {
             const o = j * m + i, po = (j + 1) * pm + i + 1;
             const x = x0 + i * cell, z = z0 + j * cell, h = hs[po];
             const hx = (hs[po + 1] - hs[po - 1]) / (2 * cell), hz = (hs[po + pm] - hs[po - pm]) / (2 * cell);
             const nLen = sqrt(hx * hx + 1 + hz * hz) || 1;
             AD.terrainColor(ctx.pal, h, sqrt(hx * hx + hz * hz), x, z, es[po], c3);
-            vp[o * 3] = x; vp[o * 3 + 1] = h; vp[o * 3 + 2] = z;
+            vp[o * 3] = x; vp[o * 3 + 1] = h; vp[o * 3 + 2] = z; ve[o] = es[po];
             vc[o * 3] = c3[0]; vc[o * 3 + 1] = c3[1]; vc[o * 3 + 2] = c3[2];
             vn[o * 3] = -hx / nLen; vn[o * 3 + 1] = 1 / nLen; vn[o * 3 + 2] = -hz / nLen;
         }
@@ -476,13 +434,14 @@
         }
         treeline(ctx, x0, z0, size, cell, hs, pm, foliage);
         const tris = n * n * 2 + n * 4 * 2 + foliage.length, total = tris * 3;
-        const pos = new Float32Array(total * 3), col = new Float32Array(total * 3), nrm = new Float32Array(total * 3), uv = new Float32Array(total * 2);
+        const pos = new Float32Array(total * 3), col = new Float32Array(total * 3), nrm = new Float32Array(total * 3), uv = new Float32Array(total * 2), gnd = new Float32Array(total * 2);
         let w = 0;
         function put(v, dark) {
             pos[w * 3] = vp[v * 3]; pos[w * 3 + 1] = vp[v * 3 + 1]; pos[w * 3 + 2] = vp[v * 3 + 2];
             col[w * 3] = vc[v * 3] * dark; col[w * 3 + 1] = vc[v * 3 + 1] * dark; col[w * 3 + 2] = vc[v * 3 + 2] * dark;
             nrm[w * 3] = vn[v * 3]; nrm[w * 3 + 1] = vn[v * 3 + 1]; nrm[w * 3 + 2] = vn[v * 3 + 2];
             uv[w * 2] = vp[v * 3] / 32; uv[w * 2 + 1] = vp[v * 3 + 2] / 32;
+            gnd[w * 2] = ve[v]; gnd[w * 2 + 1] = 1;
             w++;
         }
         function putLow(v, dark) {
@@ -528,6 +487,7 @@
         geo.setAttribute('color', new T.BufferAttribute(col, 3));
         geo.setAttribute('normal', new T.BufferAttribute(nrm, 3));
         geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
+        geo.setAttribute('aGround', new T.BufferAttribute(gnd, 2)); /* x: metres from the road edge, y: 0 marks foliage */
         geo.computeBoundingSphere();
         return geo;
     }
@@ -540,7 +500,7 @@
         const mx = nx + 1, mz = nz + 1, pm = mx + 2;
         const hs = new Float32Array(mx * mz), es = new Float32Array(mx * mz);
         const smp = {}, c3 = [0, 0, 0];
-        const pos = new Float32Array(mx * mz * 3), col = new Float32Array(mx * mz * 3), uv = new Float32Array(mx * mz * 2);
+        const pos = new Float32Array(mx * mz * 3), col = new Float32Array(mx * mz * 3), uv = new Float32Array(mx * mz * 2), gnd = new Float32Array(mx * mz * 2);
         for (let j = 0; j < mz; j++) for (let i = 0; i < mx; i++) {
             const x = x0 + i * cell, z = z0 + j * cell, dist = ctx.field.at(x, z);
             ctx.field.info(x, z, smp);
@@ -556,6 +516,7 @@
             pos[o * 3] = x; pos[o * 3 + 1] = h; pos[o * 3 + 2] = z;
             col[o * 3] = c3[0]; col[o * 3 + 1] = c3[1]; col[o * 3 + 2] = c3[2];
             uv[o * 2] = x / 32; uv[o * 2 + 1] = z / 32;
+            gnd[o * 2] = es[o]; gnd[o * 2 + 1] = 1;
         }
         const idx = [];
         for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
@@ -568,6 +529,7 @@
         geo.setAttribute('position', new T.BufferAttribute(pos, 3));
         geo.setAttribute('color', new T.BufferAttribute(col, 3));
         geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
+        geo.setAttribute('aGround', new T.BufferAttribute(gnd, 2));
         geo.setIndex(new T.BufferAttribute(new Uint32Array(idx), 1));
         geo.computeVertexNormals();
         geo.computeBoundingSphere();
@@ -640,29 +602,9 @@
         const biomeId = track.biomeId;
         const field = AD.trackField(track, 8);
         const ctx = { track, field, biomeId, pal: AD.terrainPalette(biomeId, look), plants: AD.vergePlants?.(track) || [] };
-        const detail = AD.makeTerrainDetail(T, biomeId, look);
-        const bump = AD.makeTerrainBump(T, biomeId, look);
         const rule = AD.TERRAIN[biomeId] || {};
-        const BASE_ROUGH = { glacier: 0.64, salt: 0.70, harbour: 0.80, forest: 0.84 };
-        const baseRough = BASE_ROUGH[biomeId] || 0.90;
-        const mat = new T.MeshStandardMaterial({
-            vertexColors: true, map: detail, bumpMap: bump,
-            bumpScale: rule.kind === 'flat' && !rule.water ? 0.14 : (biomeId === 'harbour' ? 0.18 : 0.34),
-            roughness: baseRough, metalness: 0, side: T.DoubleSide,
-            polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2
-        });
-        /* Second rotated macro sample eliminates visible 32 m UV tiling across broad slopes. */
-        mat.onBeforeCompile = shader => {
-            shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', [
-                '#ifdef USE_MAP',
-                '  vec2 agMacroUv = mat2(0.866, -0.5, 0.5, 0.866) * vMapUv * 0.23;',
-                '  vec4 agD = texture2D(map, vMapUv);',
-                '  vec4 agM = texture2D(map, agMacroUv);',
-                '  diffuseColor *= mix(agD, agM, 0.38);',
-                '#endif'
-            ].join('\n'));
-        };
-        mat.customProgramCacheKey = () => 'agterrain-macro:' + biomeId;
+        const ground = AD.groundMaterial(T, biomeId, look, q);
+        const mat = ground.mat;
         const group = new T.Group();
         group.name = 'terrain';
         const geos = [];
@@ -708,14 +650,14 @@
 
         return {
             group: group, field: field,
-            setWetness(w) {
-                mat.roughness = lerp(baseRough, 0.48, w);
-                mat.color.setScalar(lerp(1, 0.78, w));
-            },
+            /* resolves when the photographic layers have arrived (bounded, never rejects) */
+            ready: ground.ready(),
+            setWetness: ground.setWetness,
+            setQuality: ground.setQuality,
             stats() { return stats; },
             dispose() {
                 for (const g of geos) g.dispose();
-                mat.dispose(); detail.dispose(); bump.dispose();
+                ground.dispose();
                 group.removeFromParent();
                 geos.length = 0;
             }
