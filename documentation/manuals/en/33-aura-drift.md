@@ -3,16 +3,16 @@
 Aura Drift is a racing game that lives on the Virtual Desktop. It runs entirely in your
 browser: no account, no provider, no network call. Race five AI opponents, chase a personal
 best in time trial, drift for points in Drift Attack, or try to survive Elimination and Hot
-Potato. The cars and tracks are built for AuraGo, the sounds are partly synthesised and partly public-domain recordings that ship with the game, so nothing is downloaded.
+Potato. The cars and tracks were made for the game, the sounds are partly synthesised and partly public-domain recordings that ship with the game, so nothing is downloaded.
 
 The 3D view is the default. If your browser or graphics card cannot do 3D, the game switches
 to a flat 2D view. The driving is the same either way.
 
 ## Opening and starting
 
-Launch **Aura Drift** from the start menu under **Games**. The garage has five tabs: mode,
-car, track, setup and keys. Pick a mode, a car and a track, then start. Selecting a track sets
-its recommended lap count, usually two laps (about three minutes).
+Launch **Aura Drift** from the start menu under **Games**. The garage has six tabs: career,
+mode, car, track, setup and keys. Pick a mode, a car and a track, then start. Selecting a track
+sets its recommended lap count: two laps. The Daily route always has three.
 
 ## Controls
 
@@ -41,7 +41,7 @@ boost. Losing window focus pauses the race and releases every held key.
 | Time trial | none | no | Your time, against your ghost (your best run, replayed). No marshal. |
 | Cup | 5 AI | yes | Points across all eight tracks in a row: 25, 18, 15, 12, 10, 8 for the top six. |
 | Daily route | 5 AI | yes | A new three-lap route each day, the same for everyone. |
-| Drift Attack | none | no | Style points in 90 seconds. Medals: bronze at 10,000, silver at 22,000, gold at 40,000. |
+| Drift Attack | none | no | Style points in 90 seconds. Medal thresholds depend on the track and are shown on the score bar during the run. |
 | Elimination | 5 AI | yes | Last place goes home at 45 seconds, then every 30 seconds. You get a five-second warning. |
 | Hot Potato | 5 AI | air horn, shield, overdrive only | Pass the bomb on by bumping into a rival. When the fuse runs out, the holder is out and cars nearby get a shove. Each hand-over shortens the fuse, down to 10 seconds. |
 
@@ -52,6 +52,25 @@ In time trial the HUD shows the gap to the reference lap in seconds under the se
 green while you are ahead, red while you are behind. The reference is your ghost when one is
 on track, otherwise your fastest completed lap of the race, so lap one has no gap yet. The
 result panel also lists the fastest speed of the race.
+
+## Career
+
+The career has 24 events in four chapters of six, with three star goals per event: 72 stars in
+all. The career is the first tab in the garage. Free play is unchanged: every car, track and mode
+stays open, and the career only adds stars, chapters and ranks.
+
+- **Chapters:** Rookie Series is open from the start. Night Shift opens at 8 stars, Survival
+  Season at 22 and Grand Prix at 38. The stars of all earlier chapters count. A locked chapter
+  shows how many more stars it needs.
+- **Ranks** by total stars: Rookie (0), Club Driver (6), Challenger (14), Contender (24), Pro (36),
+  Veteran (48), Champion (60), Legend (72).
+- **Goals:** finish, finish in the top places, win, be the last car standing after a number of
+  seconds, finish a time trial under a time, score style points, keep wall contacts low, link
+  drift chains, reach a multiplier, or score cup points. Time trial goals depend on the track. The
+  event card shows the goals before the start, Drift Attack included.
+- A star that one run misses can still be earned in a later run. The cup counts after its last of
+  its eight races.
+- Progress is saved in this browser. A read-only Desktop saves nothing.
 
 ## Cars
 
@@ -95,12 +114,12 @@ Your rivals have names, and they have opinions.
 | Neon-Hafen | Night, rain and reflective asphalt |
 | Salzsee | Wide, white and fast. Leaving the track takes real effort |
 | Wald-Rallye | Narrow, muddy, dusk |
-| Industrie-Ring | Oval core with factory shortcuts |
+| Industrie-Ring | Tight and technical between the halls: short straights, quick direction changes and a U-turn before the finish |
 | Gletscherpass | Ice and snow. Who forgot to grit the road? |
 | Metropolis-Ring | Skyscrapers, rain and taxis. Everyone honks, nobody knows why |
 
-Every track has its own look: alpine, desert, neon harbour, salt flats, forest, industrial
-zone, glacier and big city. Cows, llamas, crabs, sheep and penguins sometimes cross the road.
+A lap is about 3.1 to 3.8 km. Every track has its own look: alpine, desert, neon harbour, salt
+flats, forest, industrial zone, glacier and big city. Cows, llamas, crabs, sheep and penguins sometimes cross the road.
 You can hit them, or jump over them for a cow vault.
 
 ## Weapons

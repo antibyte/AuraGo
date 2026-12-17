@@ -80,6 +80,7 @@ Own the Blender 5.2 generator of the Aura Drift model pack and its pure-Python k
 | Reviewed reconstructions | `reviewed/AGENTS.md` | Retained geometry, provenance and offline replacements of scenery and props. |
 | Tripo cars | `cars/AGENTS.md` | Car sources, roster, build scripts, provenance; models are not MIT. |
 | Car pack | `../../ui/3d/aura-drift/cars-v2/AGENTS.md` | Built car GLBs, manifest, NOTICE; never edited by hand. |
+| Surface pack | `../../ui/3d/aura-drift/surfaces-v1/AGENTS.md` | Built photographic surface sets, facade and plant atlases, NOTICE; sources in `surfaces/` (`tex.py`, `facade.py`, `atlas.py`). |
 | Mascot motions | `../../ui/3d/aura-drift/pets/AGENTS.md` | Shared Desktop models, stationary clips, clearance and GPU budgets. |
 | Landmarks and giant spider kit | `landmarks/AGENTS.md` | VARCO landmark and spider sources, roster, spider rig, provenance; models are not MIT. |
 | Landmark pack | `../../ui/3d/aura-drift/landmarks-v1/AGENTS.md` | Built landmark and spider GLBs, manifest, NOTICE; never edited by hand. |

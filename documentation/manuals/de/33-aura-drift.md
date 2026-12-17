@@ -4,7 +4,7 @@ Aura Drift ist ein Rennspiel direkt auf dem Virtuellen Desktop. Es läuft komple
 kein Konto, kein Provider, keine Netzwerkverbindung. Im Schnellrennen fährst du gegen fünf
 KI-Gegner, im Zeitfahren jagst du deine Bestzeit, in der Drift-Attacke sammelst du Punkte
 für Stil, und in Ausscheidung oder Heiße Kartoffel musst du dich einfach nur länger halten
-als die anderen. Autos und Strecken sind eigens für AuraGo gebaut, die Sounds teils synthetisiert und teils
+als die anderen. Autos und Strecken sind eigens für das Spiel erstellt, die Sounds teils synthetisiert und teils
 gemeinfreie Aufnahmen, die mit dem Spiel ausgeliefert werden; es wird nichts heruntergeladen.
 
 Die 3D-Ansicht ist der Standard. Kann dein Browser oder deine Grafikkarte kein 3D, schaltet
@@ -12,10 +12,10 @@ das Spiel auf eine flache 2D-Ansicht um. Das Fahrverhalten bleibt dabei gleich.
 
 ## Öffnen und starten
 
-Starte **Aura Drift** über das Startmenü in der Kategorie **Spiele**. Die Garage hat fünf
-Reiter: Modus, Auto, Strecke, Einstellungen und Tasten. Wähle Modus, Auto und Strecke und
-starte. Beim Wechsel der Strecke wird die empfohlene Rundenzahl gesetzt, meist zwei Runden
-(etwa drei Minuten).
+Starte **Aura Drift** über das Startmenü in der Kategorie **Spiele**. Die Garage hat sechs
+Reiter: Karriere, Modus, Auto, Strecke, Setup und Tasten. Wähle Modus, Auto und Strecke und
+starte. Beim Wechsel der Strecke wird die empfohlene Rundenzahl gesetzt: zwei Runden. Die
+Tagesroute hat immer drei Runden.
 
 ## Steuerung
 
@@ -45,11 +45,11 @@ losgelassen.
 | Zeitfahren | keine | nein | Deine Zeit gegen deinen Geist, also deine beste Runde, nachgefahren. Keine Streckenposten. |
 | Cup | 5 KI | ja | Punkte über alle acht Strecken am Stück: 25, 18, 15, 12, 10, 8 für die ersten sechs. |
 | Tagesroute | 5 KI | ja | Jeden Tag eine neue Strecke mit drei Runden, für alle gleich. |
-| Drift-Attacke | keine | nein | Style-Punkte in 90 Sekunden. Medaillen: Bronze ab 10.000, Silber ab 22.000, Gold ab 40.000. |
+| Drift-Attacke | keine | nein | Style-Punkte in 90 Sekunden. Die Medaillenschwellen (Bronze, Silber, Gold) hängen von der Strecke ab und stehen während des Laufs in der Punkteleiste. |
 | Ausscheidung | 5 KI | ja | Der Letzte fliegt raus, nach 45 Sekunden und dann alle 30 Sekunden. Fünf Sekunden vorher gibt es eine Warnung. |
 | Heiße Kartoffel | 5 KI | nur Lufthupe, Schutzblase, Überdrehmodus | Die Bombe wird weitergereicht, indem du einen Gegner berührst. Wenn die Zündschnur abbrennt, fliegt der Halter raus, und Autos in der Nähe bekommen einen Stoß. Jede Übergabe verkürzt die Zündschnur, bis auf mindestens zehn Sekunden. |
 
-Im Reiter Einstellungen schaltest du Waffen aus, wenn du ein sauberes Rennen willst. Im
+Im Reiter Setup schaltest du Waffen aus, wenn du ein sauberes Rennen willst. Im
 Zeitfahren und in der Drift-Attacke gibt es ohnehin keine Waffen.
 
 Im Zeitfahren zeigt das HUD unter den Sektoren die Differenz zur Referenzrunde in Sekunden:
@@ -57,6 +57,28 @@ grün, solange du davor liegst, rot, solange du dahinter liegst. Referenz ist de
 gerade einer mitfährt, sonst deine schnellste abgeschlossene Runde dieses Rennens. In Runde
 eins gibt es also noch keine Differenz. Im Ergebnis steht außerdem die Höchstgeschwindigkeit
 des Rennens.
+
+## Karriere
+
+Die Karriere hat 24 Ereignisse in vier Kapiteln zu je sechs. Jedes Ereignis hat drei Sternziele,
+insgesamt sind 72 Sterne zu holen. Die Karriere ist der erste Reiter in der Garage. Im freien
+Spiel bleibt alles offen: alle Autos, Strecken und Modi sind verfügbar. Die Karriere fügt nur
+Sterne, Kapitel und Ränge hinzu.
+
+- **Kapitel:** Die Einsteigerserie ist von Anfang an offen. Die Nachtschicht öffnet sich ab 8 Sternen,
+  die Überlebenssaison ab 22 Sternen und der Große Preis ab 38 Sternen. Gezählt werden die Sterne
+  aller vorherigen Kapitel. Ein gesperrtes Kapitel zeigt, wie viele Sterne noch fehlen.
+- **Ränge** nach Sternen: Neuling (0), Clubfahrer (6), Herausforderer (14), Anwärter (24), Profi (36),
+  Veteran (48), Champion (60), Legende (72).
+- **Ziele:** Rennen beenden, unter die ersten Plätze kommen, gewinnen, als letztes Auto übrig bleiben,
+  ein Ziel in einer bestimmten Zeit erreichen, Stilpunkte sammeln, Wandberührungen begrenzen,
+  Driftketten schaffen, einen Multiplikator erreichen oder Cup-Punkte sammeln. Die Zeitziele im
+  Zeitfahren richten sich nach der Strecke. Die Ereigniskarte zeigt die Sternziele schon vor dem
+  Start, auch bei der Drift-Attacke.
+- Ein Stern, den ein Lauf verpasst, kann ein späterer Lauf noch holen. Der Cup zählt erst nach
+  seinem achten Rennen.
+- Der Fortschritt wird in diesem Browser gespeichert. In einem schreibgeschützten Desktop wird nichts
+  gespeichert.
 
 ## Autos
 
@@ -101,11 +123,11 @@ Deine Konkurrenten haben Namen, und sie haben Meinungen.
 | Neon-Hafen | Nacht, Regen und spiegelnder Asphalt |
 | Salzsee | Weit, weiß und schnell. Wer hier von der Strecke abkommt, muss sich schon anstrengen |
 | Wald-Rallye | Schmal, matschig, Dämmerung |
-| Industrie-Ring | Oval mit Abkürzungen durch das Werksgelände |
+| Industrie-Ring | Eng und technisch zwischen den Hallen: kurze Geraden, schnelle Richtungswechsel und eine Wende vor dem Ziel |
 | Gletscherpass | Eis und Schnee. Wer hat vergessen, die Straße zu streuen? |
 | Metropolis-Ring | Wolkenkratzer, Regen und Taxis. Alle hupen, niemand weiß, warum |
 
-Jede Strecke sieht anders aus: Alpen, Wüste, Neon-Hafen, Salzsee, Wald, Industriegebiet,
+Eine Runde ist etwa 3,1 bis 3,8 Kilometer lang. Jede Strecke sieht anders aus: Alpen, Wüste, Neon-Hafen, Salzsee, Wald, Industriegebiet,
 Gletscher und Großstadt. Manchmal laufen Kühe, Lamas, Krabben, Schafe oder Pinguine über die
 Piste. Du kannst sie treffen oder für einen Kuh-Sprung überfliegen.
 

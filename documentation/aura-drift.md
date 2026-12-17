@@ -1,8 +1,9 @@
 # Aura Drift
 
 Aura Drift (`aura-drift`, category `games`) is a first-party, offline single-player racing
-game for the Virtual Desktop. The default view is true 3D: Blender-built models, a three.js
-r186 runtime and golden-hour diorama lighting. A Canvas 2D view remains as the fallback. The
+game for the Virtual Desktop. The default view is true 3D: a Blender-built model kit, a pack of
+AI-generated car models, photographic surface sets, a three.js r187 runtime and golden-hour
+diorama lighting. A Canvas 2D view remains as the fallback. The
 game needs no provider, account, cloud service or external resource at runtime.
 The 3D overhaul is specified in `plans/2026-11-06-aura-drift-3d-overhaul.md`; it supersedes
 the earlier top-down plan `plans/2026-11-04-aura-drift-racing-plan.md`, which is kept as history.
@@ -18,6 +19,10 @@ the earlier top-down plan `plans/2026-11-04-aura-drift-racing-plan.md`, which is
   Sound mix, visual taste and the rest of the driving feel are still unverified by a person, and
   nobody has listened to the pack yet. The tests below check contracts and numbers, not enjoyment;
   further tuning waits for more play feedback.
+- **The latest overhaul has not been played by a person:** the eight new track layouts, the career
+  goals and star times, the car pack, the photographic surfaces, the new light and the racing-line
+  AI have passed only the automated checks. The Drift Attack medal thresholds are being recalibrated
+  per track.
 - **Frame cost is measured on one GPU only:** an Intel Arc B580 at the High tier, 1536×1152,
   during the countdown only: about 13 ms median per frame (about 4 ms JavaScript, 9 ms GPU).
   Nothing has been measured on an integrated GPU, and nothing during a full race.
@@ -30,11 +35,12 @@ the earlier top-down plan `plans/2026-11-04-aura-drift-racing-plan.md`, which is
 
 ## Playing
 
-Open **Aura Drift** from the Desktop start menu (Games). The garage has five tabs: mode, car,
-track, setup and keys (with a scrollable Weapon Arsenal guide for all 27 gadgets). Pick a mode,
-a car and a track, then start; drag the 3D garage showcase car to inspect it from any angle or
-click it to honk and wiggle. Selecting a track applies its recommended lap count (two laps, about
-three minutes); the Daily route always runs three laps. The track tab has a **Laps** selector (one
+Open **Aura Drift** from the Desktop start menu (Games). The garage has six tabs: career, mode, car,
+track, setup and keys (with a scrollable Weapon Arsenal guide for all 27 gadgets). Career comes
+first (see Career below). Pick a mode, a car and a track, then start; drag the 3D garage showcase
+car to inspect it from any angle or click it to honk and wiggle. Selecting a track applies its
+recommended lap count (two laps; every authored layout is about 3.1 to 3.8 km per lap); the Daily
+route always runs three laps. The track tab has a **Laps** selector (one
 to six) that is active in quick race only, because records are kept per track.
 
 | Input | Action |
@@ -83,7 +89,7 @@ interrupts the applause. Each audience reacts independently on the race clock.
 | Time trial (`time_trial`) | none | never | time | Ghost of your best recorded tape; rescue is refused |
 | Cup (`cup`) | 5 AI | setting | points | All eight tracks in sequence; points 25-18-15-12-10-8 for positions 1 to 6; same sweeper as quick race |
 | Daily route (`daily`) | 5 AI | setting | finish | Seeded from the UTC date, three laps, same sweeper as quick race |
-| Drift Attack (`drift_attack`) | none | never | score | 90 s clock, only style counts; medals bronze 10 000, silver 22 000, gold 40 000 |
+| Drift Attack (`drift_attack`) | none | never | score | 90 s clock, only style counts; medal thresholds depend on the track (see below) |
 | Elimination (`elimination`) | 5 AI | setting | survival | Last place is out at 45 s, then every 30 s; a 5 s warning before each exit |
 | Hot Potato (`hot_potato`) | 5 AI | air horn, shield, overdrive only | survival | A bomb is handed on by contact. Starts after 5 s with a 3 s gap; the fuse runs 15 s, shrinking per hand-over to a 10 s minimum; the holder is out on blast; cars within 16 m are shoved; the car that just passed it is immune for 1.5 s |
 
@@ -93,6 +99,11 @@ trial and Drift Attack never use weapons.
 The **Rivals** selector on the mode tab sets the field size from one to five opponents in every
 mode that fields opponents (quick race, cup, daily route, elimination and hot potato); it is
 hidden in time trial and Drift Attack, which run alone.
+
+Drift Attack medals (bronze, silver, gold) are set per track and are not fixed numbers: the
+thresholds are recalibrated as the layouts are tuned. The HUD score bar marks all three during the
+run (`race.rules.medals` in `aura-drift-modes.js`); the career event card lists its star goals
+before the start.
 
 Time trial shows a live **delta** under the sector boxes: the gap in seconds against a
 reference lap, green while ahead and red while behind, with a bar that grows from the centre.
@@ -104,6 +115,28 @@ lap becomes the reference only when it has samples and beats the stored time.
 
 Every result panel also carries the fastest forward speed of the race (`tally.topSpeed`,
 shown in km/h).
+
+### Career
+
+The career is 24 events in four chapters of six, with three star goals per event: 72 stars in
+all. Free play is unchanged. Every car, track and mode stays open; the career only adds stars,
+chapter marks and ranks. The rules are pure code in `aura-drift-career.js` (no DOM, no
+`Math.random`, no `Date`); the chapter map, the event card and the results podium are in
+`aura-drift-ui-career.js`.
+
+- **Chapters:** 1 Rookie Series (open), 2 Night Shift (from 8 stars), 3 Survival Season (from 22
+  stars), 4 Grand Prix (from 38 stars). The gate counts the stars of all earlier chapters.
+- **Ranks** by total stars: Rookie (0), Club (6), Challenger (14), Contender (24), Pro (36),
+  Veteran (48), Champion (60), Legend (72).
+- **Goals** per event: finish, a place (top 2, 3, 4 or the winner), last car standing after a
+  number of seconds, a score (Drift Attack and points), wall contacts, drift chains, a style
+  multiplier, cup points, and a time for the time trials. Time-trial goals are derived from
+  reference lap times measured on each track (`REF`).
+- **Progress:** stars are kept per goal, so a later run can add a star that an earlier run missed.
+  The Cup counts only after its last race. Progress is saved in this browser under
+  `aurago.desktop.aura-drift.career.v1`; a read-only Desktop saves nothing.
+- Track cards (`aura-drift-ui-cards.js`) show a photo of the track with an outline map as the
+  fallback. Starting a track card sets its lap count.
 
 ### Cars
 
@@ -146,7 +179,7 @@ The opponents are fixed personalities (proper names are not translated):
 | Neon-Hafen | `neon-hafen` | Neon Harbour | Night, rain, reflective asphalt |
 | Salzsee | `salzsee` | Salt Flats | Wide white flats, very high grip |
 | Wald-Rallye | `wald-rallye` | Forest | Narrow, muddy, dusk |
-| Industrie-Ring | `industrie-ring` | Industrial Zone | Oval core with factory shortcuts |
+| Industrie-Ring | `industrie-ring` | Industrial Zone | Tight and technical between the halls: short straights, quick direction changes, a U-turn before the finish |
 | Gletscherpass | `gletscherpass` | Glacier | Ice, snow, low grip |
 | Metropolis-Ring | `metropolis` | Big City | City at night, neon, taxis, rain |
 
@@ -267,7 +300,7 @@ its outer legs reach over the sea wall when it walks the water-side half):
   free-running animation.
 
 Landmarks are 3D only. If a model cannot load, it is left out; a missing spider model is replaced
-by a simple stand-in shape. The stand-in and the Canvas 2D top-down view place the eight feet with
+by a simple stand-in shape. The stand-in and the Canvas 2D view place the eight feet with
 `AD.spiderFeet` (a foot that is up is drawn pulled in); the model is posed at the same gait phase
 and at the same point of its rear clip, so the legs that stop a car are the legs on screen.
 
@@ -405,16 +438,11 @@ so the move does not stutter. It is skipped under reduced motion.
 - Each venue has its own kerb colours and skyline. Harbour water and salt flats reflect the
   horizon. High and Ultra also project the panorama onto wet asphalt. The same fog softens
   the skyline and its reflection. The starting lights and countdown sit above the racing line.
-- Models: 20 GLB files, about 13.5 MiB in total (exact sizes in the manifest), under `ui/3d/aura-drift/v1`: eight cars, `items`,
+- Models: 12 GLB files, about 8.1 MiB in total (exact sizes in the manifest), under `ui/3d/aura-drift/v1`: `items`,
   `track`, `animals`, `shared` props and eight biome scenery kits. `manifest.json` records
-  per-file size, hash and car measurements; `LICENSE.txt` lists the licence. The models are made
+  per-file size and hash; `LICENSE.txt` lists the licence. The models are made
   by `assets/aura-drift/generate.py` (Blender 5.2, deterministic output): chunky toy shapes with
-  glossy paint. All eight reviewed vehicles preserve UV artwork in one compact embedded WebP atlas;
-  its alpha channel masks livery paint without changing opacity. Wheels and movable parts have capped
-  cuts and native pivots. Props retain vertex colours. Vehicles
-  preserve measured front/rear wheel sizes and tracks; shared wheel meshes use node scale and
-  the matching rolling radius. Wheel openings extend downward to remove the old reconstructed
-  tyres completely; enlarged steering/spin views live in `assets/aura-drift/reviewed/wheel-review.js`.
+  glossy paint. Props retain vertex colours. The cars are not in this pack; see Car pack below.
   The polish round added six props from `assets/aura-drift/kit/polish_props.py`: a balloon bunch and a camera tower
   beside the stands on every track, plus an alpine waymark, a desert parasol, a harbour signal
   mast and a metro holo arrow in their biomes. The weather round added six more from
@@ -501,13 +529,43 @@ so the move does not stutter. It is skipped under reduced motion.
   `assets/desktop-pets/zombert/varco-motions/`. `aura-drift-zombie.js` owns the position, schedule,
   collision and sequence, and `aura-drift-zombie-view.js` only follows them. The pack contract is in
   `ui/3d/aura-drift/zombie/AGENTS.md`.
-- Reviewed models: all eight vehicles use original ImageGen concepts reconstructed through the
-  NC AI VARCO API. Softeis retains its earlier reviewed source; the other seven cars and twenty
-  prominent scenery/shared objects are retained under `assets/aura-drift/reviewed/` with hashes
-  and request IDs. The Blender build is offline and preserves native wheel steering/spin,
-  rigid accessory joints, audience animation and placement bounds. Colours are baked into
-  vertices; car budgets are 30000 triangles/1.25 MiB each, within the unchanged 18 MiB pack cap.
+- Car pack (`ui/3d/aura-drift/cars-v2/`; loaded by `aura-drift-assets.js`, rigged in
+  `aura-drift-actors.js`, lit by `aura-drift-carlight.js`): the eight playable cars as textured PBR
+  GLBs, about 10.9 MiB in total. Each car has a budget of 36 000 triangles and 1.75 MiB, and the
+  pack a 14 MiB cap. They are image-to-3D meshes from Tripo Studio, made from ElevenLabs concept
+  images, so they are **not MIT**: `cars-v2/NOTICE.txt` states the terms, and the terms of the
+  generating services apply. Each car has a body, four wheel nodes that share one mesh (node scale
+  carries the radius and the width), anchors for the exhaust, the lights and the weapon, and moving
+  parts for the softeis cone, the Mähkönig gnome and the couch lamp. The paint is a base colour
+  texture whose alpha is the livery mask. Body height and length come from `cars-v2/manifest.json`;
+  `AD.CAR_VIEW` in `aura-drift-camera.js` mirrors them and a contract test compares the two. The
+  build is in `assets/aura-drift/cars/` (`build_geometry.py`, `build_textures.py`, the roster
+  `cars.json`, one `generation.json` per car). The built files are never edited by hand.
+- Reviewed scenery: the scenery kits and shared objects of `v1` keep their reviewed sources under
+  `assets/aura-drift/reviewed/` (`sources.json`, with hashes and request IDs). The Blender build is
+  offline and preserves audience animation and placement bounds. Colours are baked into vertices.
   The complete selection and reproduction checks are in `assets/aura-drift/README.md`.
+- Photographic surfaces (`ui/3d/aura-drift/surfaces-v1/`, `aura-drift-surfaces.js`): eleven seamless
+  1024 px sets (grass, forest, gravel, sand, sandstone, cliff, snow, salt, asphalt, paving, cinder)
+  with albedo and normal/roughness maps, three facade sheets with emissive window masks (office,
+  deco, shops) and two plant atlases. `AD.surfaces.get` returns a 1x1 stand-in at once (the set's
+  mean colour) and swaps the image in when it arrives, so a missing file costs the look, not the
+  race. These images are not MIT: `surfaces-v1/NOTICE.txt` states the terms. Sources and scripts:
+  `assets/aura-drift/surfaces/`.
+- Light (`aura-drift-look.js`, `aura-drift-render3d.js`, `aura-drift-post.js`, `aura-drift-sky.js`,
+  `aura-drift-road.js`, `aura-drift-carlight.js`): filmic tone mapping (ACES, AgX or Neutral, set per
+  biome); height fog that is thicker in the valleys than on the ridges and turns toward the sun on
+  the sun side; half-resolution ambient occlusion from the depth buffer where the tier enables it,
+  with GTAO on Ultra; screen-space sun shafts from the visible sun, switched off in rain, snow and
+  fog, plus a lamp streak at night; and a screen-space reflection of the wet road, which runs only
+  where the road can be wet (night biomes, rain, the icy glacier road). The light is still changing,
+  so no values are given here.
+- Trees and city (`aura-drift-foliage.js`, `aura-drift-city.js`): the far-scenery pine, oak, birch
+  and snow pine of `AD.BACKDROP` are drawn as card trees, a tapered bark trunk with 40 to 90 branch
+  cards cut from `surfaces-v1/branches.webp`. Alpine, glacier and forest also get a far treeline of
+  the same trees. Big City has three skyscraper types on photographic facades (lit windows, neon,
+  aviation lights) and a street level. `aura-drift-props.js` wires both into the prop streamer and
+  the treeline and street hooks.
 - Look: biome-aware PMREM reflections and golden-hour/nocturnal diorama lighting (`sun`/`hemi`/IBL react dynamically to weather dimming, glare and lightning), a dual-layer cumulus + cirrus sky shader with biome palette, tinted twinkling stars and harbour wave-crest glints, shadow maps by tier, macro-blended hillside textures (eliminating 32 m tiling repetition), road micro-relief `bumpMap`s, 3D beveled kerbs, instanced outer-corner apex chevrons, reflective `MeshPhysicalMaterial` puddles, weather (rain, snow, fog, haze) drawn in the sky, terrain and props, start-gantry lamps sorted left-to-right in sync with the HUD countdown, twin front projector headlight beams, ruby rear brake-light road bounce, reverse lights, softeis roof beacon, road underglow pools, exhaust backfire pops and sleek off-car wind ribbons + wingtip aero streaks. When motion effects are enabled, the chase camera adds subtle corner banking, boost surge and landing suspension dip alongside horizon-aligned post radial blur, car idle/upshift chassis response and outer-rim HUD speed lines. The radial blur grows with the distance from the focus point, so the car and the road ahead stay readable while the scenery at the sides streaks. A quiet camera-relative mote layer gives each biome its own air (pollen, sand, sea spray, fireflies, embers, ice crystals, neon bokeh); it is scaled by the quality tier and switched off by reduced motion. Near misses, style banks, sector splits, cloak changes, bomb ticks and high-speed driving also have their own particle feedback. The weather round ties the effects to the conditions state: the sky shader crossfades between the two scheduled kinds, leans its precipitation with the gust, whitens the dome on a strike and briefly lifts the hemisphere light; the mote layer and the rain in the Canvas 2D view lean the same way, wet roads throw headlamp-lit spray and splash sounds, and a strike adds a full-screen flash plus a ground ring. Three further layers answer the player's own driving: rain leaves short-lived ripple rings, but only where `AD.sampleTrack` still finds tarmac around the camera; a drifting car carries a teal-to-turbo sigil on the road (radius follows the yaw rate, the palette the drift level, OVER_CORE the overdrive); a gust sweeps a broad wave of biome motes with leaves past the camera and hard braking above 30 units leaves glowing brake dust at the rear wheels.
 - Ground cover: `aura-drift-flora.js` grows a dense layer of grass beside the road, separate from the prop scatter.
   Cells of 16 m are filled deterministically from their coordinates, cached per track and streamed around the
@@ -711,9 +769,15 @@ complaints without giving the rivals a different solver:
   to the tyres, and `scripts/test-aura-drift-physics.mjs` pins both ends of the contract: more than
   one g on dry asphalt, and a slide that only passes the drift threshold with the lever pulled.
   `scripts/test-aura-drift-balance.mjs` keeps the drift economy calibrated against the medal table.
-- **Tracks:** eight authored radial-harmonic layouts with different widths, grip profiles,
-  weather, lighting and checkpoint orders, plus a seeded daily generator. Closed Catmull-Rom
-  splines are arc-length parameterised into roughly 4 m samples with a 64 m spatial grid.
+- **Tracks:** eight authored layouts with different widths, grip profiles, weather, lighting and
+  checkpoint orders, plus a seeded daily generator. Each layout is a closed polygon of corner
+  vertices `path.v = [x, y, radius]` in metres (`AD.layoutPath` in `aura-drift-track.js`). Every
+  corner is rounded with a clothoid entry, a circular arc of the given radius and a clothoid exit,
+  so the centre line is C2 smooth and each corner radius is exact; a U-turn is two 90 degree
+  corners. `path.start` moves the start line along the edge that closes the loop. The layouts run
+  about 3.1 to 3.8 km per lap, sampled roughly every 4 m on a 64 m spatial grid. The daily route is
+  a seeded random star-shaped polygon of 8 to 12 corners, rounded the same way and accepted only
+  with real corners. Manifests without `path` fall back to radial harmonics (`AD.trackPoints`).
   `alpenpass`, `wuesten-canyon`, `wald-rallye`, `gletscherpass`, `industrie-ring` and hilly
   Daily routes include smooth raised-cosine hill sections (`hills` with steep crests and
   scenic rollers, keeping start/finish straights flat); fast cars driving over steep convex
@@ -746,11 +810,13 @@ complaints without giving the rivals a different solver:
   (post-step `resolveWall` with impact-scaled deceleration and continuous scrape drag), so their
   straight-line ceiling is the car's full-throttle force-balance speed (`AD.aiTerminalSpeed`),
   exactly what a player in the same car reaches; weather, surface rolling resistance, damage,
-  toast, hot-potato thrust, boost pads, overdrive and nitro are included. A short fixed-window
-  pure-pursuit aim keeps them on the racing line with subtle deterministic line/pace variation,
-  smoothed steering and a brief recovery pause after barrier impacts, while a braking envelope
-  over the track radius (rad/m) at fixed metre distances sets corner speeds from grip, car
-  handling and driver skill. Grip never reduces straight-line speed.
+  toast, hot-potato thrust, boost pads, overdrive and nitro are included. The racing line
+  (`AD.racingLine`, computed once per track in `aura-drift-ai.js`) takes each corner wide in,
+  through the apex and wide out, and stays off gravel, sand and ice strips. A short fixed-window
+  pure-pursuit aim follows that line with subtle deterministic line/pace variation,
+  smoothed steering and a brief recovery pause after barrier impacts. The corner speeds come from the
+  curvature of the racing line, a braking envelope at fixed metre distances, grip, car handling and
+  driver skill. Grip never reduces straight-line speed.
   Over-estimating a corner is seeded per driver and lap (`AD.aiHubris`): on about one lap in five
   (one in two for a weak driver) one corner of the lap is misjudged, by 40 to 70 %. For that corner
   the whole braking envelope is scaled up and the corridor cap dropped, the wheel stays almost still
@@ -956,7 +1022,8 @@ spider have not been checked by a person in a race yet (how the spider reads at 
 the landmarks look right from the road); the landmark models are VARCO output and their licence
 terms are recorded in `NOTICE.txt` but have not been reviewed beyond that. The zombie is new as
 well: its walk, the fling, the groan levels and the braking feel have not been checked by a person
-in a race yet.
+in a race yet. The eight new layouts, the career's goals and star times, the car pack, the photographic
+surfaces and the new light have not been checked in a race by a person either.
 
 ## Verification
 
@@ -975,6 +1042,9 @@ node scripts/test-aura-drift-camera.mjs
 node scripts/test-aura-drift-world.mjs
 node scripts/test-aura-drift-props.mjs
 node scripts/test-aura-drift-flora.mjs
+node scripts/test-aura-drift-career.mjs
+node scripts/test-aura-drift-surfaces.mjs
+node scripts/test-aura-drift-foliage.mjs
 node scripts/build-aura-drift-pets.mjs --check
 node scripts/test-aura-drift-pets.mjs
 node scripts/test-aura-drift-weather.mjs
@@ -1029,8 +1099,8 @@ What each group checks:
 - **Camera** runs every track, the daily seed and every camera mode, holds steer left and right,
   and checks the aim point on screen in 3D and in 2D (`screenRotation(pi/2)` maps car-left to
   smaller screen x).
-- **Assets** checks the 20 GLBs, the manifest and budgets; `AURAGO_AURA_DRIFT_ASSETS_PARTIAL=1`
-  skips the exact file-set check for partial packs.
+- **Assets** checks the 12 GLBs of `v1` and the eight car GLBs of `cars-v2`, their manifests and
+  budgets; `AURAGO_AURA_DRIFT_ASSETS_PARTIAL=1` skips the exact file-set check for partial packs.
 - **Landmarks and spider** (`scripts/test-aura-drift-landmarks.mjs`) checks the landmark pack: the
   manifest against the files (bytes, SHA-256, triangles), the budgets, the six-landmark roster with
   no decor, the spider's three clips and skin, and a `generation.json` for each model. It then checks
