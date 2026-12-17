@@ -1679,7 +1679,7 @@ async function sound() {
         const [launch] = await hear([{ ...shot(0), type: 'launch', z: 50 }]);
         assert.ok(launch.next.next.gain.value > 0.29);
         const landing = await hear([{ type: 'blast', code: 'grenade', x: 0, y: 0, z: 5, groundImpact: true }]);
-        assert.deepEqual(layers(landing), [['foley/grenade-impact.ogg', 0, 1], ['foley/hand-grenade.ogg', 0.095, 1]]);
+        assert.deepEqual(layers(landing), [['foley/grenade-impact.ogg', 0, 1], ['foley/hand-grenade.ogg', 0, 2]]);
         assert.ok(landing[0].next.pan.value > 0);
         const engineer = actors[0];
         Object.assign(engineer, { role: 2, hp: 100, life: 4, y: 0, z: 2, work: { kind: 'repair', left: 3 } });
@@ -1712,7 +1712,7 @@ async function sound() {
             assert.deepEqual(report.map(label), expected);
             rates.push(report[0].playbackRate.value);
         }
-        assert.equal(rates[0], 1, 'hand grenade should preserve the recorded pitch');
+        assert.equal(rates[0], 2, 'air bursts should use the same double speed as ground bursts');
         assert.equal(rates[2], 1, 'mortar impact should preserve the previous grenade recording');
         assert.ok(rates[1] > rates[3]);
         assert.deepEqual((await hear([boomAt('bomb', 24), boomAt('bomb', 62)])).map(label), nearBlast);

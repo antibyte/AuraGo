@@ -78,6 +78,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   outputs against `assets/voxel-territory/soundtrack.json`. Check the 274
   ElevenLabs masters, eight original CC0 effects, two rendered outdoor blast mixes
   and five supplied mono clips for hand grenade, landing, launcher, mortar impact and smoke.
+  Check immediate 2× grenade playback and normal-speed landing and mortar playback in the presentation tests.
   Verify cloud position, elapsed playback and
   teardown separately from MG overheating.
   Embed actual film, tunnel and radio durations for cue timing.

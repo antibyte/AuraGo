@@ -365,11 +365,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   shots and launches from 60 to 90 m and preserve tunnel attenuation.
   Select the brief metal cue from the pre-damage
   helmet state. Use quieter hit feedback on a separate channel.
-  Use the complete eight-second hand grenade and the 1.94-second Pixabay
-  mortar impact at their original pitch. Keep the launcher report separate. Reserve
+  Start the hand grenade report immediately at 2× speed from the first sample.
+  Keep the 1.94-second Pixabay mortar impact at its original pitch and the launcher report separate. Reserve
   the short CC0 blast for mines. Play the supplied landing rattle once on a
   downward hand or smoke grenade contact, never for trajectory previews or
-  air bursts. Give the nearby contact 95 ms before the grenade report. Track the gas hiss once per smoke cloud in
+  air bursts. Keep the landing at normal speed. Track the gas hiss once per smoke cloud in
   `ambience.js`, seeking by cloud age for late listeners. Keep the existing
   vent for MG overheating. Filter distant or obstructed blasts without a second onset,
   metallic overlays or the 92 ms room return.

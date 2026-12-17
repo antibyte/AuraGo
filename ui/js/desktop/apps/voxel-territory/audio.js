@@ -383,8 +383,7 @@ export function createAudio(asset, options) {
                     if (e.code === 'grenade' || e.code === 'mortar') {
                         const mortar = e.code === 'mortar';
                         const level = reportGain(dist, acrossFloor, mortar ? 1.04 : 0.94, mortar ? 20 : 13);
-                        // Leave the first metal contact audible before the report.
-                        play(mortar ? 'foley/mortar-impact' : 'foley/hand-grenade', level, pan, false, clink ? 0.095 : 0, 1,
+                        play(mortar ? 'foley/mortar-impact' : 'foley/hand-grenade', level, pan, false, 0, mortar ? 1 : 2,
                             blastFilter(dist, indoor, acrossFloor), false, impacts);
                         continue;
                     }
