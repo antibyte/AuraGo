@@ -75,6 +75,8 @@
         const labels = AD.shellLabels(t);
         const settings = AD.loadSettings();
         const bests = AD.loadBests(readonly);
+        /* The career is optional: a stale loader without its module keeps the plain garage. */
+        const career = AD.career ? AD.career.load(readonly) : null;
 
         /* Renderer: three.js when the vendor bundle and render3d are present and WebGL2
            works, else the Canvas 2D fallback (created only then). */
@@ -108,7 +110,7 @@
         const pressed = new Set();
         let rawSteer = 0;
         const wordingHistory = new Map();
-        let finishes = 0, sidelines = [];
+        let finishes = 0, sidelines = [], lapTimes = [];
         let race = null, banter = null, cupIndex = 0, currentConfig = null, ui = null;
         let cupScores = [0, 0, 0, 0, 0, 0];
         let view = 'menu';             /* menu -> loading -> play -> results (the results panel overlays 'play') */
@@ -222,6 +224,7 @@
 
         ui = AD.createUI(root, labels, {
             readonly: readonly,
+            career: career,
             onStart(config) {
                 audio.unlock();
                 cupIndex = 0;
@@ -299,6 +302,7 @@
 
         function beginRace(track, config, opts, token) {
             rawSteer = 0;
+            lapTimes = [];
             ui.trackCamera?.reset();
             const best = bests[track.id];
             const mode = config.mode || 'quick';
@@ -525,6 +529,7 @@
         function drainEvents() {
             if (!reducedMotion) AD.watchRoadside?.(race, sidelines, renderer.grandstands);
             for (const evt of race.events) {
+                if (evt.type === 'lap') lapTimes.push(evt.time);
                 renderer.event(evt, race);
                 hud.event(evt, race);
                 audio.event(evt, race);
@@ -573,6 +578,13 @@
                 });
                 cupTotal = cupScores[0];
             }
+            /* Career: a cup counts after its last race, every other event right away. */
+            const hasNext = race.mode === 'cup' && cupIndex < AD.TRACKS.length - 1;
+            let careerOutcome = null;
+            if (career && currentConfig && currentConfig.career) {
+                careerOutcome = AD.career.complete(career, currentConfig.career, result, { cupTotal: cupTotal, cupFinal: !hasNext });
+                AD.career.save(career, readonly);
+            }
             /* The panel waits a beat so the finish call-out and the orbit camera get their moment. */
             pendingResults = {
                 wait: reducedMotion ? 0.4 : 1.8,
@@ -583,7 +595,10 @@
                     photo: ui.trackCamera?.print,
                     record: record,
                     cupTotal: cupTotal,
-                    hasNext: race.mode === 'cup' && cupIndex < AD.TRACKS.length - 1
+                    hasNext: hasNext,
+                    career: careerOutcome,
+                    laps: lapTimes.slice(),
+                    standings: AD.career ? AD.career.standings(race, t('aura_drift.career.you')) : null
                 }
             };
         }
@@ -884,10 +899,16 @@
                     tally: { airTime: 23.4, animalHits: 5, smashed: 7 }
                 }, spec || {});
                 showcaseNow({ carId: result.carId, livery: settings.livery, biomeId: track.biome });
-                ui.showResults(result, {
+                ui.showResults(result, Object.assign({
                     field: result.field, track: AD.trackName(track, t), record: result.mode === 'time_trial',
                     hasNext: result.mode === 'cup', cupTotal: result.mode === 'cup' ? 61 : undefined
-                });
+                }, spec && spec.info));
+            },
+            /* Career progress for harnesses: { eventId: mask } merges in, no argument reads it. */
+            career(patch) {
+                if (!career) return null;
+                if (patch) { Object.assign(career.ev, patch); AD.career.save(career, readonly); showMenu(); }
+                return JSON.parse(JSON.stringify(career));
             }
         };
 
@@ -1044,7 +1065,8 @@
             view() { const d = currentDebug(); return d ? d.view() : null; },
             freeze(value) { const d = currentDebug(); if (d) d.freeze(value); },
             showcase(config) { const d = currentDebug(); if (d) d.showcase(config); },
-            results(spec) { const d = currentDebug(); if (d) d.results(spec); }
+            results(spec) { const d = currentDebug(); if (d) d.results(spec); },
+            career(patch) { const d = currentDebug(); return d ? d.career(patch) : null; }
         }
     };
 })();

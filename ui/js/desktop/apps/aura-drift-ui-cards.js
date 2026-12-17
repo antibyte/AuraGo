@@ -1,6 +1,6 @@
-/* Aura Drift - menu cards: mode, car, track (map thumbnail), livery swatches, stat bars
-   and the arrow-key group helper. Pure DOM builders; the menu shell lives in aura-drift-ui.js,
-   which loads first and provides AD.uiKit (el, button, humanize, tr). */
+/* Aura Drift - menu cards: mode, car (list card and detail with stat bars), track (photo with an
+   outline map as fallback), livery swatches and the arrow-key group helper. Pure DOM builders; the
+   menu shell lives in aura-drift-ui.js, which loads first and provides AD.uiKit (el, button, humanize, tr). */
 (function () {
     'use strict';
     const AD = window.AuraDriftCore;
@@ -53,6 +53,8 @@
     };
 
     /* ---- car ----------------------------------------------------------- */
+    /* The list card is short (colour, name, one character line); the five bars, the quirk and the
+       liveries belong to the detail block under the list, which follows the selected car. */
     cards.carCard = function (car, ctx) {
         const b = el('button', 'agdrift-card agdrift-car-card');
         b.type = 'button';
@@ -62,22 +64,31 @@
         b.appendChild(el('span', 'agdrift-card-name', car.name));
         const tag = ctx.L('aura_drift.car.' + car.id + '.tag', '');
         if (tag) b.appendChild(el('span', 'agdrift-card-tag', tag));
-        const stats = el('span', 'agdrift-stats');
-        STATS.forEach((stat, i) => {
-            const row = el('span', 'agdrift-stat');
-            row.appendChild(el('span', 'agdrift-stat-label', ctx.L('aura_drift.stat.' + stat[0])));
+        return b;
+    };
+
+    cards.carDetail = function (ctx) {
+        const node = el('div', 'agdrift-stats');
+        const rows = STATS.map(stat => {
+            const row = el('div', 'agdrift-stat');
             const bar = el('span', 'agdrift-stat-bar');
             const fill = el('i');
-            fill.style.setProperty('--fill', cards.statFill(i, car).toFixed(3));
             bar.appendChild(fill);
-            row.appendChild(bar);
-            row.appendChild(el('span', 'agdrift-stat-value', String(stat[2](car))));
-            stats.appendChild(row);
+            const value = el('span', 'agdrift-stat-value');
+            row.append(el('span', 'agdrift-stat-label', ctx.L('aura_drift.stat.' + stat[0])), bar, value);
+            node.appendChild(row);
+            return { fill: fill, value: value };
         });
-        b.appendChild(stats);
-        const quirk = ctx.L('aura_drift.car.' + car.id + '.quirk', '');
-        if (quirk) b.appendChild(el('span', 'agdrift-card-quirk', quirk));
-        return b;
+        return {
+            node: node,
+            update(car) {
+                node.style.setProperty('--car', car.colour);
+                STATS.forEach((stat, i) => {
+                    rows[i].fill.style.setProperty('--fill', cards.statFill(i, car).toFixed(3));
+                    rows[i].value.textContent = String(stat[2](car));
+                });
+            }
+        };
     };
 
     cards.liverySwatch = function (car, index, label) {
@@ -96,7 +107,7 @@
         return 'rgb(' + ch(16) + ',' + ch(8) + ',' + ch(0) + ')';
     }
 
-    const MAP_W = 176, MAP_H = 84, MAP_DPR = 2;
+    const MAP_W = 192, MAP_H = 108, MAP_DPR = 2;
     cards.drawMap = function (canvas, manifest, biome) {
         canvas.width = MAP_W * MAP_DPR;
         canvas.height = MAP_H * MAP_DPR;
@@ -106,7 +117,7 @@
         const pts = AD.trackPoints(manifest);
         let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
         for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
-        const pad = 12;
+        const pad = 16;
         const k = Math.min((MAP_W - pad * 2) / (x1 - x0 || 1), (MAP_H - pad * 2) / (y1 - y0 || 1));
         const ox = (MAP_W - (x1 - x0) * k) / 2 - x0 * k, oy = (MAP_H - (y1 - y0) * k) / 2 - y0 * k;
         const q = pts.map(p => [p[0] * k + ox, p[1] * k + oy]);
@@ -122,13 +133,13 @@
         c.lineJoin = 'round';
         c.lineCap = 'round';
         c.strokeStyle = 'rgba(0,0,0,0.6)';
-        c.lineWidth = 9;
+        c.lineWidth = 10;
         c.stroke(path);
         c.strokeStyle = mix(biome.road, '#ffffff', 0.38);
-        c.lineWidth = 6;
+        c.lineWidth = 6.5;
         c.stroke(path);
         c.strokeStyle = biome.accent;
-        c.lineWidth = 1.4;
+        c.lineWidth = 1.5;
         c.setLineDash([3, 4]);
         c.stroke(path);
         c.setLineDash([]);
@@ -136,9 +147,34 @@
         c.strokeStyle = '#05080f';
         c.lineWidth = 2;
         c.beginPath();
-        c.arc(start[0], start[1], 3.6, 0, Math.PI * 2);
+        c.arc(start[0], start[1], 4, 0, Math.PI * 2);
         c.stroke();
         c.fill();
+    };
+
+    /* A 16:9 picture of a track. The photo is ui/3d/aura-drift/previews/<id>.webp (480x270); while it is
+       missing or still loading, the outline map fills the frame, and with the photo it shrinks to a small
+       overlay in the corner. A missing file is remembered, so the menu asks for it only once. */
+    const photoState = {};
+    cards.previewURL = id => (typeof AD.assetURL === 'function' ? AD.assetURL('/3d/aura-drift/previews/' + id + '.webp') : '');
+    cards.trackPicture = function (track, biome) {
+        const pic = el('span', 'agdrift-pic');
+        pic.style.setProperty('--ground', biome.ground);
+        pic.setAttribute('aria-hidden', 'true');
+        const map = el('canvas', 'agdrift-map');
+        try { cards.drawMap(map, track, biome); } catch (_) { /* a missing 2D context leaves an empty thumbnail */ }
+        const state = photoState[track.id];
+        if (state !== 'missing' && cards.previewURL(track.id)) {
+            const img = el('img', 'agdrift-photo-img');
+            img.alt = '';
+            img.decoding = 'async';
+            img.draggable = false;
+            img.addEventListener('load', () => { photoState[track.id] = 'ok'; pic.classList.add('has-photo'); });
+            img.addEventListener('error', () => { photoState[track.id] = 'missing'; img.remove(); });
+            img.src = cards.previewURL(track.id);
+            pic.append(img, map);
+        } else pic.appendChild(map);
+        return pic;
     };
 
     cards.trackCard = function (track, ctx) {
@@ -148,16 +184,13 @@
         b.dataset.track = track.id;
         b.style.setProperty('--acc', biome.accent);
         b.style.setProperty('--ground', biome.ground);
-        const map = el('canvas', 'agdrift-map');
-        map.setAttribute('aria-hidden', 'true');
-        try { cards.drawMap(map, track, biome); } catch (_) { /* a missing 2D context leaves an empty thumbnail */ }
-        b.appendChild(map);
+        b.appendChild(cards.trackPicture(track, biome));
         b.appendChild(el('span', 'agdrift-card-name', track.name));
-        b.appendChild(el('span', 'agdrift-card-tag', ctx.L('aura_drift.biome.' + track.biome)));
-        const blurb = ctx.L('aura_drift.track.' + track.id + '.blurb', '');
-        if (blurb) b.appendChild(el('span', 'agdrift-card-desc', blurb));
+        const meta = el('span', 'agdrift-track-meta');
+        meta.appendChild(el('span', 'agdrift-card-tag', ctx.L('aura_drift.biome.' + track.biome)));
         const best = el('span', 'agdrift-track-best');
-        b.appendChild(best);
+        meta.appendChild(best);
+        b.appendChild(meta);
         b._best = best;
         return b;
     };

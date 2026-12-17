@@ -1,5 +1,6 @@
-/* Aura Drift - menu shell: garage rail with tabs (mode, car, track, settings, controls),
-   loading view, pause, results and touch controls. The cards live in aura-drift-ui-cards.js.
+/* Aura Drift - menu shell: garage rail with tabs (career, mode, car, track, settings, controls), event card,
+   loading view, pause, results and touch controls. The cards live in aura-drift-ui-cards.js, the career map,
+   event card and results page in aura-drift-ui-career.js.
    Every visible string goes through the translator; a missing key falls back to a readable
    word instead of the raw key. */
 (function () {
@@ -39,7 +40,7 @@
 
     AD.uiKit = { el: el, button: button, humanize: humanize, tr: tr };
 
-    const TABS = ['mode', 'car', 'track', 'settings', 'controls'];
+    const ALL_TABS = ['career', 'mode', 'car', 'track', 'settings', 'controls'];
     const CAMERAS = ['chase', 'high', 'drone', 'bumper'];
     /* Key caps are universal; "+" and "/" are separators between caps. */
     const CONTROLS = [
@@ -60,13 +61,17 @@
             roving: () => () => {}
         };
         const sound = kind => { if (typeof callbacks.onUi === 'function') callbacks.onUi(kind); };
+        /* The career needs its own module and the progress object the shell owns. */
+        const U = AD.uiCareer;
+        const hasCareer = !!(U && AD.career && callbacks.career);
+        const TABS = hasCareer ? ALL_TABS : ALL_TABS.slice(1);
         const modeNames = { quick: labels.quickRace, time_trial: labels.timeTrial, cup: labels.cup, daily: labels.daily };
         const modeName = id => modeNames[id] || L('aura_drift.mode.' + id + '.name');
         const ctx = { L: L, modeName: modeName };
         const trackCamera = C.createTrackCamera?.(root, L);
         const car0 = AD.carById(settings.car);
         const state = {
-            tab: 'mode', mode: 'quick', car: car0.id, livery: Math.max(0, Math.min(3, settings.livery | 0)),
+            tab: hasCareer ? 'career' : 'mode', mode: 'quick', car: car0.id, livery: Math.max(0, Math.min(3, settings.livery | 0)),
             track: AD.TRACKS[0].id, laps: AD.TRACKS[0].laps, rivals: 5
         };
         let bests = {};
@@ -132,6 +137,29 @@
             return r;
         }
 
+        /* career page: the chapter map; the event card opens over the menu */
+        function line(key, value) {
+            const text = t(key);
+            return typeof text === 'string' && text && text !== key ? AD.fmt(text, { value: value, n: value }) : humanize(key) + ': ' + value;
+        }
+        const reduced = () => root.classList.contains('is-reduced-motion') ||
+            !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        function startEvent(event) {
+            const config = AD.career.config(event);
+            config.carId = state.car;
+            config.livery = state.livery;
+            settings.car = state.car;
+            settings.livery = state.livery;
+            callbacks.onStart(config);
+        }
+        const kit = {
+            L: L, t: t, labels: labels, callbacks: callbacks, modeName: modeName, sound: sound, line: line, reduced: reduced,
+            career: () => callbacks.career, startEvent: startEvent, openEvent: event => eventCard.open(event)
+        };
+        const careerPage = hasCareer ? U.createPage(kit) : null;
+        const eventCard = hasCareer ? U.createEventCard(kit) : { node: null, open() {}, close() {} };
+        if (careerPage) pages.career.appendChild(careerPage.node);
+
         /* mode page */
         const modeGrid = group('agdrift-grid agdrift-modes', L('aura_drift.settings.tab_mode'));
         const modeCards = AD.MODES.map((m, i) => {
@@ -154,7 +182,7 @@
         rivalsRow.appendChild(rivalsGroup);
         pages.mode.appendChild(rivalsRow);
 
-        /* car page */
+        /* car page: a short list, the five bars of the selected car and its liveries */
         const carGrid = group('agdrift-grid agdrift-cars', L('aura_drift.settings.tab_car'));
         const carCards = AD.CARS.map(car => {
             const card = C.carCard(car, ctx);
@@ -164,6 +192,8 @@
         });
         syncs.push(C.roving(carGrid, '.agdrift-car-card', true));
         pages.car.appendChild(carGrid);
+        const carStats = C.carDetail ? C.carDetail(ctx) : null;
+        if (carStats) pages.car.appendChild(carStats.node);
         const liveryRow = el('div', 'agdrift-row agdrift-liveries');
         liveryRow.appendChild(el('span', 'agdrift-row-label', L('aura_drift.settings.livery')));
         const liveryGroup = group('agdrift-seg agdrift-swatches', L('aura_drift.settings.livery'));
@@ -358,6 +388,7 @@
             callbacks.onStart(config);
         });
         foot.appendChild(startBtn);
+        foot.appendChild(el('p', 'agdrift-hint agdrift-nav-hint', L('aura_drift.nav_hint')));
         foot.appendChild(el('p', 'agdrift-hint agdrift-disclosure', labels.catchup));
         rail.appendChild(foot);
 
@@ -430,6 +461,7 @@
             rivalButtons.forEach((b, i) => press(b, i + 1 === state.rivals));
             carCards.forEach(card => press(card, card.dataset.car === state.car));
             const car = carOf();
+            if (carStats) carStats.update(car);
             swatches.forEach((b, i) => { b.style.setProperty('--sw', car.liveries[i] || car.colour); press(b, i === state.livery); });
             trackCards.forEach(card => {
                 card.disabled = !freeTrack;
@@ -446,6 +478,8 @@
                 b.classList.toggle('is-active', on);
             });
             TABS.forEach(id => { pages[id].hidden = id !== state.tab; });
+            menu.dataset.tab = state.tab;
+            if (careerPage) careerPage.refresh();
             summary.textContent = [modeName(state.mode), car.name, state.mode === 'daily' ? labels.daily : trackOf().name].join('  ·  ');
             menu.style.setProperty('--acc', biomeOf().accent);
             menu.style.setProperty('--car', car.colour);
@@ -512,93 +546,13 @@
         const resultBody = el('div', 'agdrift-result-body');
         const resultButtons = el('div', 'agdrift-result-buttons');
         results.append(resultBody, resultButtons);
-
-        function line(key, value) {
-            const text = t(key);
-            return typeof text === 'string' && text && text !== key ? AD.fmt(text, { value: value, n: value }) : humanize(key) + ': ' + value;
-        }
-
-        function medalClass(position) { return position === 1 ? 'is-gold' : (position === 2 ? 'is-silver' : (position === 3 ? 'is-bronze' : '')); }
+        let stopReveal = () => {};
 
         function buildResults(result, info) {
-            resultBody.replaceChildren();
-            resultButtons.replaceChildren();
+            stopReveal();
             results.querySelector('.agdrift-photo')?.remove();
+            if (U && typeof U.buildResults === 'function') stopReveal = U.buildResults(kit, resultBody, resultButtons, result, info);
             if (info.photo) resultButtons.before(info.photo);
-            const mode = result.mode || 'quick';
-            const tally = result.tally || {};
-            const hero = el('div', 'agdrift-res-hero');
-            hero.appendChild(el('div', 'agdrift-res-kicker', modeName(mode) + '  ·  ' + (info.track || '')));
-            const big = el('div', 'agdrift-res-big');
-            if (mode === 'drift_attack') {
-                big.classList.add('is-score');
-                big.appendChild(el('span', 'agdrift-res-pos', Math.round(result.score || 0).toLocaleString()));
-                const medal = result.medal || 'none';
-                big.appendChild(el('span', 'agdrift-res-medal is-' + medal, L('aura_drift.medal.' + medal)));
-            } else if (mode === 'time_trial') {
-                big.classList.add('is-score');
-                big.appendChild(el('span', 'agdrift-res-pos', AD.formatTime(result.time)));
-            } else {
-                const medalCls = medalClass(result.position);
-                if (medalCls) big.classList.add(medalCls);
-                big.appendChild(el('span', 'agdrift-res-pos', String(result.position || '-')));
-                big.appendChild(el('span', 'agdrift-res-of', '/' + (result.field || info.field || '')));
-            }
-            hero.appendChild(big);
-            const titleText = result.title ? L('aura_drift.title.' + result.title) : '';
-            if (titleText) hero.appendChild(el('h2', 'agdrift-res-title', titleText));
-            if (info.record) hero.appendChild(el('p', 'agdrift-record', result.mode === 'drift_attack' && labels.newRecordScore ? labels.newRecordScore : labels.newRecord));
-            resultBody.appendChild(hero);
-
-            const rows = [];
-            if (mode !== 'drift_attack') rows.push([labels.finish, AD.formatTime(result.time)]);
-            if (isFinite(result.bestLap) && AD.modeRules(mode).laps !== 99) rows.push([labels.bestLap, AD.formatTime(result.bestLap)]);
-            if (tally.topSpeed > 1) rows.push([L('aura_drift.result.top_speed'), Math.round(tally.topSpeed * 3.6) + ' km/h']);
-            if (result.style) {
-                if (mode !== 'drift_attack') rows.push([L('aura_drift.result.score'), Math.round(result.score || 0).toLocaleString()]);
-                rows.push([labels.bestCombo, 'x' + (result.style.maxMultiplier || 1) + ' · ' + (result.style.drifts || 0) + ' ' + labels.combo]);
-            }
-            if (mode === 'cup' && info.cupTotal !== undefined) rows.push([L('aura_drift.result.cup_total'), String(info.cupTotal) + (result.points ? '  (+' + result.points + ')' : '')]);
-            if ((mode === 'elimination' || mode === 'hot_potato')) {
-                if (result.eliminatedAt !== null && result.eliminatedAt !== undefined) {
-                    rows.push([line('aura_drift.result.eliminated_at', AD.formatTime(result.eliminatedAt).slice(0, 8)), '']);
-                } else {
-                    rows.push([L('aura_drift.result.survived'), '']);
-                }
-            }
-            const grid = el('div', 'agdrift-res-grid');
-            for (const [label, value] of rows) {
-                const r = el('div', 'agdrift-result-row');
-                r.appendChild(el('span', null, label));
-                if (value) r.appendChild(el('strong', null, value));
-                grid.appendChild(r);
-            }
-            resultBody.appendChild(grid);
-
-            const counts = result.tricks && result.tricks.counts ? result.tricks.counts : {};
-            const ids = Object.keys(counts).filter(id => counts[id] > 0).sort((a, b) => counts[b] - counts[a]).slice(0, 6);
-            if (ids.length) {
-                const chips = el('div', 'agdrift-chips');
-                chips.setAttribute('aria-label', L('aura_drift.result.tricks'));
-                ids.forEach(id => chips.appendChild(el('span', 'agdrift-chip', L('aura_drift.trick.' + id) + ' ×' + counts[id])));
-                resultBody.appendChild(chips);
-            }
-            const tallyLines = [];
-            if (tally.airTime >= 1) tallyLines.push(line('aura_drift.result.air_time', Math.round(tally.airTime)));
-            if (tally.animalHits > 0) tallyLines.push(line('aura_drift.result.animals', tally.animalHits));
-            if (tally.smashed > 0) tallyLines.push(line('aura_drift.result.smashed', tally.smashed));
-            if (tally.spiderHits > 0) tallyLines.push(line('aura_drift.result.spider', tally.spiderHits));
-            if (tally.zombieHits > 0) tallyLines.push(line('aura_drift.result.zombie', tally.zombieHits));
-            if (tallyLines.length) {
-                const list = el('ul', 'agdrift-tally');
-                tallyLines.forEach(text => list.appendChild(el('li', null, text)));
-                resultBody.appendChild(list);
-            }
-
-            const again = button(labels.restart, 'agdrift-primary', () => { sound('confirm'); callbacks.onRestart(); });
-            resultButtons.appendChild(info.hasNext ? button(labels.nextTrack, 'agdrift-primary', () => { sound('confirm'); callbacks.onNext(); }) : again);
-            if (info.hasNext) resultButtons.appendChild(button(labels.restart, 'agdrift-secondary', () => { sound('confirm'); callbacks.onRestart(); }));
-            resultButtons.appendChild(button(labels.menu, 'agdrift-secondary', () => { sound('back'); callbacks.onQuit(); }));
         }
 
         /* ---- touch (8 buttons, 56 px) --------------------------------- */
@@ -630,6 +584,7 @@
         touch.append(leftPad, rightPad);
 
         overlay.append(menu, loading, pause, results);
+        if (eventCard.node) overlay.appendChild(eventCard.node);
         root.appendChild(touch);
         root.appendChild(overlay);
 
@@ -639,6 +594,7 @@
             loading.hidden = node !== loading;
             pause.hidden = node !== pause;
             results.hidden = node !== results;
+            if (node !== menu) eventCard.close(false);
             overlay.hidden = false;
             touch.hidden = true;
             /* The rail views push the 3D scene to the right so the car stays visible. */
@@ -648,6 +604,25 @@
         function focusFirst(node) {
             window.setTimeout(() => { try { node.focus({ preventScroll: true }); } catch (_) { /* detached */ } }, 30);
         }
+
+        /* Gamepad: the menus answer D-pad, stick, A, B and the shoulder buttons. */
+        const pad = U && typeof U.attachGamepad === 'function' ? U.attachGamepad(root, {
+            active: () => !overlay.hidden && (!menu.hidden || !results.hidden),
+            focusFirst() {
+                const target = !results.hidden ? resultButtons.firstChild
+                    : (eventCard.node && !eventCard.node.hidden ? eventCard.node.querySelector('button') : (tabsEl.querySelector('.agdrift-tab.is-active') || tabsEl.firstChild));
+                try { target && target.focus({ preventScroll: true }); } catch (_) { /* gone */ }
+            },
+            back() {
+                if (eventCard.node && !eventCard.node.hidden) eventCard.close(true);
+                else if (!results.hidden) { sound('back'); callbacks.onQuit(); }
+                else if (state.tab !== TABS[0]) showTab(TABS[0]);
+            },
+            tab(dir) {
+                if (menu.hidden || (eventCard.node && !eventCard.node.hidden)) return;
+                showTab(TABS[(TABS.indexOf(state.tab) + dir + TABS.length) % TABS.length]);
+            }
+        }) : null;
 
         refresh();
 
@@ -678,7 +653,7 @@
             hide() { overlay.hidden = true; touch.hidden = false; root.classList.remove('is-rail'); root.dataset.view = 'play'; },
             setFallback(on) { fallbackNote.hidden = !on; },
             setBests(next) { bests = next || {}; refresh(); },
-            destroy() { trackCamera?.reset(); disarm(); overlay.remove(); touch.remove(); root.classList.remove('is-rail'); }
+            destroy() { stopReveal(); if (pad) pad.stop(); trackCamera?.reset(); disarm(); overlay.remove(); touch.remove(); root.classList.remove('is-rail'); }
         };
     };
 })();

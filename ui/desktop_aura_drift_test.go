@@ -59,8 +59,10 @@ var auraDriftModules = []string{
 	"aura-drift-engine.js",
 	"aura-drift-audio.js",
 	"aura-drift-music.js",
+	"aura-drift-career.js",
 	"aura-drift-ui.js",
 	"aura-drift-ui-cards.js",
+	"aura-drift-ui-career.js",
 	"aura-drift-woof-lines.js",
 	"aura-drift-woof.js",
 	"aura-drift-shell-support.js",
@@ -275,6 +277,22 @@ func TestAuraDriftLocaleKeysCoverAllLanguages(t *testing.T) {
 	for n := 1; n <= 30; n++ {
 		required = append(required, "aura_drift.marshal."+strconv.Itoa(n))
 	}
+	// The career: ranks, chapters, goal texts, event card and results page.
+	required = append(required,
+		"aura_drift.settings.tab_career", "aura_drift.nav_hint",
+		"aura_drift.career.continue", "aura_drift.career.begin", "aura_drift.career.chapter", "aura_drift.career.locked",
+		"aura_drift.career.stars_of", "aura_drift.career.rank", "aura_drift.career.next_rank", "aura_drift.career.event",
+		"aura_drift.career.goals", "aura_drift.career.start_event", "aura_drift.career.back", "aura_drift.career.retry",
+		"aura_drift.career.next_event", "aura_drift.career.next_up", "aura_drift.career.no_star", "aura_drift.career.new_stars",
+		"aura_drift.career.chapter_open", "aura_drift.career.rank_up", "aura_drift.career.complete", "aura_drift.career.night",
+		"aura_drift.career.day", "aura_drift.career.laps", "aura_drift.career.rivals", "aura_drift.career.you",
+		"aura_drift.career.cup_note", "aura_drift.career.all_tracks", "aura_drift.career.star_on", "aura_drift.career.star_off",
+		"aura_drift.result.standings", "aura_drift.result.sectors", "aura_drift.result.laps", "aura_drift.result.out",
+		"aura_drift.result.winner")
+	ids("career.chapter.", ".name", "1", "2", "3", "4")
+	ids("career.chapter.", ".desc", "1", "2", "3", "4")
+	ids("career.rank.", "", "rookie", "club", "challenger", "contender", "pro", "veteran", "champion", "legend")
+	ids("career.goal.", "", "finish", "pos", "win", "won", "time", "score", "clean", "clean0", "drifts", "combo", "survive", "cup")
 
 	placeholder := regexp.MustCompile(`\{\w+\}`)
 	english := readMergedLangMap(t, "en")
@@ -429,6 +447,8 @@ func TestAuraDriftAvoidsAdBlockerClassPrefix(t *testing.T) {
 		"js/desktop/apps/aura-drift.js",
 		"js/desktop/apps/aura-drift-ui.js",
 		"js/desktop/apps/aura-drift-ui-cards.js",
+		"js/desktop/apps/aura-drift-ui-career.js",
+		"js/desktop/apps/aura-drift-career.js",
 	}
 	for _, path := range paths {
 		content := readDesktopAssetText(t, path)

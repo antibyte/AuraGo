@@ -15,9 +15,10 @@ export const SIM_MODULES = [
     'features', 'spider-ai', 'zombie', 'weapons', 'projectiles', 'modes', 'ai', 'race'
 ].map(name => 'ui/js/desktop/apps/aura-drift-' + name + '.js');
 
-/* extra: more module names (for example 'camera') loaded after the simulation. */
-export function loadSim(extra) {
-    const sandbox = { window: {}, console };
+/* extra: more module names (for example 'camera') loaded after the simulation.
+ * windowProps: optional members of the context's window (for example a localStorage stub). */
+export function loadSim(extra, windowProps) {
+    const sandbox = { window: Object.assign({}, windowProps || {}), console };
     vm.createContext(sandbox);
     const more = (extra || []).map(name => 'ui/js/desktop/apps/aura-drift-' + name + '.js');
     for (const file of SIM_MODULES.concat(more)) {
