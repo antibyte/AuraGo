@@ -116,7 +116,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   after paving cuts. Resolve new pile heights identically on live and replayed cuts.
   `projectile-view.js` draws world-space launcher bodies and short exhaust trails.
   Keep first-person parallax local to the view and preserve the worker trajectory.
-  `collapse-view.js` animates the removed pieces and builds cuttable rubble.
+  `falling-blocks.js` shares the load offset, release wave and landing paths
+  between worker and view. Group ground contacts by mass for cuttable cover.
+  `collapse-view.js` draws the falling material, impact dust and rubble.
+  Prioritize heavy sections before the capture limit and share the draw pool
+  across concurrent failures so small details never displace whole facades.
   `excavation.js` rebuilds affected mesh pieces. `trim-support.js` checks
   attachments to surviving solids after partial cuts. Keep the hardware, fabric
   and trim of each wall fitting on one masonry pin. Replay panel loss from the
@@ -274,14 +278,20 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `tumbling.js` applies the same solver to at most 32 large fragments in the
   view after the initial impact. Keep crush damage, permanent rubble,
   hit detection and revival authoritative in the simulation.
-  `panels.js` owns menus, radio captions and HUD. `insignia.js` draws the stencil
+  `panels.js` owns menus and HUD. `captions.js` selects the same translated
+  take as the mixer. Keep up to three recent team radio calls with speaker names.
+  Give nearby speech a separate centred subtitle and cancel it with the voice.
+  Keep captions available with muted audio. `insignia.js` draws the stencil
   title and class badges. `newsreel.js` supplies the film grain and one looping
   aerial path per site. `briefing.js` times five shots per map and language
   against the narration. `film-squad.js` stages actors without advancing
   the match. `film-print.js` draws localized titles and objective marks.
+  Only subtitle a film when the selected base language differs from the voice.
+  Time translated `filmLine` cues against narration pauses adjusted for playback
+  speed. Use the actual recording duration for the last cue.
   `film-sound.js` clocks the 20.35-second sequence. Mix speech, orchestra
   and staged effects through one mono optical track with gentle speed drift.
-  Keep the quiet projector loop separate. Release every source on skip or exit.
+  Keep the clearly audible projector loop separate. Release every source on skip or exit.
   `command-map.js` draws
   the shared mission preview, command map and minimap. `compass.js` rotates
   the round map to face forward. Both maps show allies and the last position
@@ -314,7 +324,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   and English taunts from living participants, six per side. Stop on death,
   exit or radio priority. Never acquire a target from a voice.
   Keep both on the presentation clock, independent of simulation randomness.
-  Use the original CC0 effects for shots, launches and explosions. Preserve
+  Keep the original CC0 shots and launches. Layer the two additional CC0
+  blast effects for attack and low rumble, including airstrikes. Preserve
   role-based selection, per-actor pitch, close gain and the 92 ms room return.
   Compensate for the three recordings' loudness differences throughout the
   range. Reserve separate voices for nearby and distant reports. Fade remote
@@ -490,7 +501,15 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Hold a revive for 3.5 seconds, arming and charge defusal for seven seconds
   and mine defusal for 2.5 seconds. Only engineers repair and defuse. Keep
   six seconds of work per wagon and eight per tank, independent of boosts.
-  Preserve partial repair work. Start a 12-second fuse after arming.
+  Preserve partial vehicle repair work. Start a 12-second fuse after arming.
+  `placement.js` owns fixed guns on Hafenfeuer, Salzpfanne and Regental.
+  The Use binding toggles a single gunner. Keep the pedestal solid, limit
+  traverse and preserve personal stores. Launcher-only mode removes the gun.
+  Five seconds of sustained fire locks the weapon for five seconds across
+  gunner changes. Signal heat and venting in the HUD and positional mix.
+  Only exposed launcher, mortar and airstrike hits disable a gun. Require
+  twelve uninterrupted seconds of engineer work. `heavy-mg-view.js` keeps
+  the sights, hot barrel and muzzle aligned with the simulated pivot.
 - Only field support can mark a visible open-air surface through binoculars.
   Share two calls across both teams per round. Use simulation time for the
   ten-second approach and four to six drops in a 30 m diameter. Each impact

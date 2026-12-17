@@ -1,3 +1,4 @@
+import { emplacement, gunTick, gunView, leaveGun, operate } from './placement.js';
 import { tryLedgeFall, ledgeStep } from './ledge.js';
 import { trackContact } from './overrun.js';
 import { spaceStep, waitForRungs } from './spacing.js';
@@ -58,11 +59,12 @@ export function createMatch({
 } = {}) {
     const teamSize = teamSizeOf(requestedSize);
     const launcherOnly = mode === 'panzerfaust';
-    const world = makeWorld(index),
+    const world = makeWorld(index, launcherOnly),
         site = world.site;
     const g = {
         index,
         world,
+        gun: emplacement(world),
         tick: 0,
         time: 0,
         duration: missionMinutes(site, teamSize) * 60,
@@ -416,11 +418,12 @@ function swing(g, a, intended) {
 }
 
 export function fire(g, a, spread = 0, intended) {
-    if (a.climbing || a.next > g.time || a.reload > 0 || a.hp <= 0 || a.lean || (a.prone && a.speed > 0)) return;
+    if (a.climbing || a.next > g.time + (a.mounted ? 1e-8 : 0) || a.reload > 0 || a.hp <= 0 || a.lean || (a.prone && a.speed > 0)) return;
     if (a.launcherOnly) return activate(g, a, 'launcher');
     if (a.slot === 1) return swing(g, a, intended);
     if (a.slot !== 2 && a.slot !== 3) return;
-    if (!(a.slot === 2 ? a.pistol : a.ammo)) {
+    if (a.mounted && (g.gun.user !== a.id || g.tick < g.gun.unlock)) return;
+    if (!a.mounted && !(a.slot === 2 ? a.pistol : a.ammo)) {
         reload(a);
         if (a.human && !a.reload && !(a.dryAt > g.time)) {
             a.dryAt = g.time + 0.4;
@@ -452,7 +455,7 @@ export function fire(g, a, spread = 0, intended) {
     // A bot answering a sound must wait if another actor crosses its path.
     if (intended && victim !== intended) return;
     if (a.slot === 2) a.pistol--;
-    else a.ammo--;
+    else if (!a.mounted) a.ammo--;
     a.lastShot = g.time;
     a.next = g.time + gun.delay;
     a.shield = 0;
@@ -463,7 +466,7 @@ export function fire(g, a, spread = 0, intended) {
         impactCover(g, impact, contact, dx, dy, dz, gun.power, a);
     }
     const canHit = victim && (g.friendly || victim.team !== a.team);
-    event(g, 'shot', a, zone, { ...contact, slot: a.slot, hit: !!canHit,
+    event(g, 'shot', a, zone, { ...contact, slot: a.slot, mounted: !!a.mounted, hit: !!canHit,
         helmetHit: !!(canHit && zone === 'head' && victim.helmet), victim: canHit ? victim.id : undefined });
     if (!canHit) return;
     if (victim.hp) {
@@ -575,6 +578,7 @@ function control(g, p, c) {
     p.yaw = wrap(p.yaw + (c.lookX || 0));
     p.pitch = clamp(p.pitch + (c.lookY || 0), -1.42, 1.42);
     c.lookX = c.lookY = 0;
+    if (operate(g, p, c, fire)) return;
     if (c.prone) {
         p.prone = !p.prone;
         c.prone = false;
@@ -788,6 +792,7 @@ export function step(g, c = {}) {
     if (g.winner !== -1) return;
     g.tick++;
     g.time = g.tick * STEP;
+    gunTick(g);
     if (g.tick === (g.duration - 60) * 120) event(g, 'radio', g.actors[g.player], 'last');
     if (g.time >= g.duration) {
         if (g.mode === 'panzerfaust') {
@@ -814,7 +819,9 @@ export function step(g, c = {}) {
         const knocked = tipping || (pushed && pressureStep(g, a));
         if (pushed && g.world.convoy) separateConvoy(g.world, a, clear);
         if (!a.hp || knocked) {
+            leaveGun(g, a);
             if (a.human) {
+                c.usePressed = false;
                 if (c.jump && a.down && g.mode !== 'survival') joinWave(g, a);
                 c.jump = c.reload = c.skill = c.prone = false;
                 c.lookX = c.lookY = c.slot = 0;
@@ -890,6 +897,7 @@ export function snapshot(g, cutOffset = 0) {
         hp: a.hp,
         max: a.max,
         base: a.base,
+        mounted: !!a.mounted,
         slot: !a.human && a.hp && a.showUntil > g.time ? a.showSlot : a.slot,
         pistol: a.pistol,
         spare: a.spare,
@@ -949,6 +957,7 @@ export function snapshot(g, cutOffset = 0) {
     }));
     return {
         tick: g.tick,
+        gun: gunView(g, player),
         ...equipmentView(g, player),
         wasm: !!kernel,
         debris: g.world.debris.map((f) => ({ ...f })),

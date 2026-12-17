@@ -80,7 +80,15 @@ export function excavation(world, Batch, scene, material) {
             // Cornices, rigging and suspended fittings can project well past
             // the collision hull. Retire the entire owner across all batches.
             if (masonry && frame === world.gate.frame) world.gate.release?.(masonry);
-            for (const e of members.get(frame) || []) discard(e, masonry);
+            const entries = members.get(frame) || [];
+            // Interior fittings and roof tiles often register before the walls.
+            // Keep the structural silhouette at both debris budgets (capture
+            // and subdivision), independent of the order the map was built in.
+            if (masonry) {
+                const volume = b => (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]);
+                entries.sort((a, b) => volume(b.box) - volume(a.box));
+            }
+            for (const e of entries) discard(e, masonry);
             for (const cable of wires.keys()) if (cable.includes(frame)) sever(cable);
             members.delete(frame);
             inspect.delete(frame);

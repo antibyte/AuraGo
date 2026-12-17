@@ -1,3 +1,4 @@
+import { captions, speechKey } from './captions.js';
 import { primary, items, gear } from './loadout.js';
 import { repairRadius, plantRadius } from './escort.js';
 import { mineLimit, costFor } from './devices.js';
@@ -504,7 +505,7 @@ export function createPanels(root, tr, actions, profile) {
         root.replaceChildren(panel);
         root.className = 'vt-layer vt-modal';
     }
-    function result(s, next, seconds) {
+    function result(s, next, seconds, report) {
         const p = s.actors[s.player], panzer = s.mode === 'panzerfaust';
         const won = s.winner === s.team, draw = s.winner === 2;
         const team = draw ? '' : tr(teams[s.winner]);
@@ -533,6 +534,11 @@ export function createPanels(root, tr, actions, profile) {
             );
             const personal = arena(s.mode) ? p.kills + ' / ' + p.deaths : p.points + ' XP';
             record.append(label(tr('you'), el('strong', '', personal)));
+        }
+        if (report) {
+            const row = el('div', 'lastCall', tr(speechKey(report)));
+            row.setAttribute('role', 'status');
+            panel.append(row);
         }
         panel.append(header, record);
         if (s.first) panel.append(label(tr('stopwatch'), el('strong', '', clockText(s.first.time) + '  /  ' + clockText(s.time))));
@@ -563,6 +569,7 @@ export function createPanels(root, tr, actions, profile) {
         },
     };
 }
+
 export function createHud(root, tr, opts, portraits) {
     const labels = {};
     for (const id of [
@@ -574,6 +581,7 @@ export function createHud(root, tr, opts, portraits) {
         'vitals',
         'count',
         'radioText',
+        'dialogue',
         'ability',
         'marker',
         'reticle',
@@ -586,6 +594,9 @@ export function createHud(root, tr, opts, portraits) {
         labels[id] = el('div', id);
         root.append(labels[id]);
     }
+    const comms = el('div', 'comms');
+    comms.append(labels.radioText, labels.gain, labels.aid);
+    root.append(comms);
     const updateObserver = observerStrip(root, el, tr);
     const map = el('canvas', 'mini');
     const updateMap = compass(map);
@@ -597,13 +608,9 @@ export function createHud(root, tr, opts, portraits) {
         tag.hidden = true;
         return tag;
     });
+    const speech = captions(labels.radioText, labels.dialogue, el, tr);
     let next = 0,
-        queue = [],
         lastEvent = -1;
-    function caption(e, delay) {
-        if (!e.clip) queue = queue.filter(q => !q.clip);
-        queue.push({ ...e, from: e.time + delay, until: e.time + delay + (e.duration || 2.35) });
-    }
     function update(s, view, zoom = false) {
         root.classList.toggle('vt-observing', !!s.botsOnly);
         const write = (id, t) => {
@@ -641,13 +648,13 @@ export function createHud(root, tr, opts, portraits) {
         write('timer', clockText(Math.ceil(s.remaining)));
         const key = (name) => keyName(opts.keys[name], tr);
         const subject = s.watching >= 0 ? s.watching : s.player;
+        speech.draw(s, subject);
         updateMap(subject === s.player ? s : { ...s, player: subject });
         updateInstruments(s.actors[subject], s.time, opts.reduced, survival || panzer);
         if (s.botsOnly) {
             root.classList.remove('vt-watching', 'vt-optics', 'vt-scope');
             updateObserver(s, key, s.time >= next ? alive : null);
             if (s.time >= next) next = s.time + 0.15;
-            queue = [];
             return;
         }
         const self = s.actors[s.player],
@@ -677,7 +684,7 @@ export function createHud(root, tr, opts, portraits) {
         labels.guide.hidden = labels.vitals.hidden = watching && !following;
         const medic = a.role === 1;
         root.classList.toggle('vt-optics', a.hp > 0 && !a.climbing && a.slot === 7);
-        root.classList.toggle('vt-scope', a.hp > 0 && !a.climbing && a.slot === 3 && a.role === 4 && zoom);
+        root.classList.toggle('vt-scope', a.hp > 0 && !a.mounted && !a.climbing && a.slot === 3 && a.role === 4 && zoom);
         const item = gear(a);
         const tool = [2, 3].includes(a.slot)
             ? ''
@@ -875,6 +882,19 @@ export function createHud(root, tr, opts, portraits) {
         const flight = s.flights?.find(f => f.owner === a.id && f.arrival > s.time);
         if (flight) action = '✈  ' + tr('support') + '   ' + Math.ceil(flight.arrival - s.time) + ' s';
         if (a.work) action = tr(a.work.kind) + '   ' + (Math.ceil(a.work.left * 10) / 10).toFixed(1) + ' s';
+        const m = s.gun, use = key('use');
+        if (m && self.mounted) {
+            const temp = Math.ceil(100 * m.heat) + '%';
+            write('count', tr('heavyMG') + '  ∞');
+            write('ability', m.cool > 0 ? tr('mgCool') + '  ' + m.cool.toFixed(1) + ' s' : tr('mgHeat') + '  ' + temp);
+            labels.count.style.setProperty('--charge', temp);
+            action = tr('mgLeave').replace('{key}', use);
+        } else if (m?.near && (!a.work || a.work.kind === 'repair')) {
+            if (m.broken) action = a.role !== 2 ? tr('mgBroken') :
+                (a.work ? tr('mgRepair') + '  ' + a.work.left.toFixed(1) + ' s' : use + '  ' + tr('mgRepair'));
+            else action = tr('mgMount').replace('{key}', use) + (m.cool > 0 ? '  ·  ' + m.cool.toFixed(1) + ' s' : '');
+        }
+        labels.count.classList.toggle('vt-hotBar', !!self.mounted && m?.heat > 0.7);
         write('notice', self.hp ? action : '');
         if (watching) write('guide', survival || panzer ? '' : key('classes') + '  ' + tr('classes'));
         // Cull tags in screen space before ray tests. Leave the objective,
@@ -921,16 +941,6 @@ export function createHud(root, tr, opts, portraits) {
         const pulse = watching || age < 0 ? 0 : 1 - clamp((age - 0.05) / 0.25, 0, 1);
         labels.flash.style.opacity = String(pulse * pulse * (3 - 2 * pulse) * (opts.reduced ? 0.32 : 1));
         labels.reticle.classList.toggle('vt-hit', s.time - lastEvent < 0.18);
-        queue = queue.filter((q) => q.until > s.time);
-        const call = queue.filter((q) => q.from <= s.time).at(-1);
-        write(
-            'radioText',
-            call
-                ? (s.actors[call.id].id === s.player ? tr('you') : s.actors[call.id].name) +
-                      '   /   ' +
-                      tr('call_' + call.code)
-                : '',
-        );
         if (s.time >= next) {
             next = s.time + 0.15;
             write(
@@ -944,12 +954,12 @@ export function createHud(root, tr, opts, portraits) {
     }
     return {
         update,
-        caption,
+        caption: speech.add,
         hit: (t) => (lastEvent = t),
         reset() {
             for (const tag of tags) tag.hidden = true;
             next = 0;
-            queue = [];
+            speech.reset();
             lastEvent = -1;
         },
     };

@@ -76,8 +76,8 @@ export function scoreFilm(reel, context, bus, buffer, score, current) {
             const [speech, music, projector, tracks, cannon] = clips;
             const { lead, rate, edits } = reel;
             const end = speech ? Math.min(19.2, lead + speech.duration / rate) : lead;
-            track(projector, 0, 1, true, [[0, 0], [0.12, 0.27], [lead, 0.151],
-                [end, 0.151], [19.96, 0.22], [20.32, 0]], bus);
+            track(projector, 0, 1, true, [[0, 0], [0.12, 0.75], [lead, 0.48],
+                [end, 0.48], [19.96, 0.68], [20.32, 0]], bus);
             track(music, 0, 1, false, [[0, 0.68], [0.78, 0.62], [lead, 0.135],
                 [end - 0.08, 0.12], [end + 0.48, 0.57], [19.8, 0.54], [20.3, 0]]);
             track(speech, lead, rate, false, [[0, 1.04]]);

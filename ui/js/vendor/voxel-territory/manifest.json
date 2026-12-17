@@ -3,12 +3,12 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1055708,
-      "sha256": "621f0f9bbba06ba57a35aca12663e8bc6c54f34c433e8d604a863f8d4aa6d453"
+      "bytes": 1065016,
+      "sha256": "696e773b0847477422ff6180359ac50d88b5bb66f05861f84217b97820c50b2a"
     },
     "simulation.js": {
-      "bytes": 216142,
-      "sha256": "5f01b36fdec2bd682f9f5fdf5a7bc0588b94d1b6c88f9e1c5735577c6ba7ce5b"
+      "bytes": 220915,
+      "sha256": "3107239d964fe4632828691bb7a7c11e96b290d7fa6c38ae9af481a95e4a83fd"
     }
   },
   "audio": {
@@ -679,6 +679,14 @@
     "foley/airfall.ogg": {
       "bytes": 15852,
       "sha256": "2319baebf6a49f9a84861fcbcce836d979053baa5a2063dd190f9d483f4aed3d"
+    },
+    "foley/blast-dry.ogg": {
+      "bytes": 17684,
+      "sha256": "97fe34952a7162232adf09b32cc88c3ea2071342b13342ec78123fd9fc6d3820"
+    },
+    "foley/blast-heavy.ogg": {
+      "bytes": 31860,
+      "sha256": "fbe2691f5c96b0342223ba4d2774c63b8edd5d6ccd406eae4814614a78ec575d"
     },
     "foley/blast-metal.ogg": {
       "bytes": 7271,

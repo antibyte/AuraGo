@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { clamp, random } from './maps.js';
 import { chooseChunks, tumble } from './tumbling.js';
-import { fallingBlocks, fallRate } from './falling-blocks.js';
+import { fallingBlocks, fallRate, landingPatches } from './falling-blocks.js';
 
 // Fill the physical footprint with broken courses. The small chips beyond
 // its edge stay ankle-low. A later cut can remove the rubble by solid ID.
@@ -126,26 +126,49 @@ export function fallingMasonry(pool, history, world) {
                 const chunks = fallingBlocks(world, e, e.masonry.pieces || [], e.whole ? 3800 : 560);
                 const budget = 32 - falls.reduce((n, f) => n + f.rigid, 0);
                 const rigid = chooseChunks(chunks, Math.min(e.whole ? 20 : 8, Math.max(0, budget)));
-                falls.push({ time: e.time, duration: e.duration, whole: e.whole, chunks, rigid });
-                if (e.type === 'collapse') dust.push({ ...e, y: e.y + 0.6, scale: e.whole ? 1.14 : 0.41 });
+                const duration = chunks.reduce((end, b) => Math.max(end, b.delay + b.impact), e.duration);
+                const impacts = e.type === 'collapse' ? landingPatches(chunks, 3.2)
+                    .filter(p => p.energy > 0.035).slice(0, e.whole ? 6 : 2) : [];
+                falls.push({ time: e.time, duration, whole: e.whole, chunks, rigid, impacts });
+                if (e.type === 'collapse') dust.push({ x: e.x, y: e.y + 0.6, z: e.z, time: e.time,
+                    scale: e.whole ? 0.72 : 0.41 });
             }
-            if (e.type === 'settle') dust.push({ ...e, scale: e.whole ? 1.66 : e.code === 'timber' ? 0.43 : 0.84 });
+            if (e.type === 'settle') dust.push({ ...e, scale: e.whole ? 1.07 : e.code === 'timber' ? 0.43 : 0.84 });
+        }
+        for (const fall of falls) for (const p of fall.impacts) {
+            if (p.emitted || t < fall.time + p.at) continue;
+            p.emitted = true;
+            dust.push({ x: p.x, y: p.y + 0.12, z: p.z, time: fall.time + p.at,
+                scale: Math.min(1.16, 0.31 + Math.cbrt(p.energy) * 0.32) });
         }
         while (dust.length && (dust.length > 8 || t - dust[0].time > 1.74)) dust.shift();
         while (falls.length && (falls.length > 6 || t - falls[0].time > falls[0].duration + 1.15)) falls.shift();
-        for (const fall of falls) {
-            for (const b of fall.chunks) {
-                if (mesh.count === mesh.instanceMatrix.count) break;
+        // Interleave the heaviest pieces from concurrent failures so one
+        // building cannot consume the entire pool during an airstrike.
+        const longest = falls.reduce((n, f) => Math.max(n, f.chunks.length), 0);
+        draw: for (let i = 0; i < longest; i++) {
+            for (const fall of falls) {
+                if (mesh.count === mesh.instanceMatrix.count) break draw;
+                const b = fall.chunks[i];
+                if (!b) continue;
                 const age = Math.max(0, t - fall.time - b.delay);
                 const bounce = Math.max(0, age - b.impact);
-                const scale = 1 - clamp((bounce - (b.rigid ? 0.51 : 0.18)) * 3.4, 0, 1);
+                // Keep heavy courses on the ground until their rubble is visible.
+                // Fine debris sheds energy and disappears under the impact dust first.
+                const rest = b.rigid ? 0.62 : Math.min(0.52, 0.12 + Math.cbrt(b.w * b.h * b.d) * 0.42);
+                const bury = fall.whole && !b.rigid && b.floor - b.h / 2 < 0.02
+                    ? Math.max(rest, fall.duration - b.delay - b.impact + 0.06) : rest;
+                const scale = 1 - clamp((bounce - bury) * 3.4, 0, 1);
                 if (!scale) continue;
-                const y = bounce ? b.floor + Math.max(0, bounce * (1.55 - fallRate * bounce)) : b.y - fallRate * age ** 2;
-                const drift = Math.min(age, b.impact) + bounce * 0.32;
-                const tip = drift ** 2 * (fall.whole ? 0.15 + 0.42 * Math.min(1, age / Math.max(0.01, b.impact)) ** 4 : 1);
+                const rebound = Math.min(2.15, b.impact * (1.46 + 0.54 * Math.abs(b.spin)));
+                const y = bounce ? b.floor + Math.max(0, bounce * (rebound - fallRate * bounce)) : b.y - fallRate * age ** 2;
+                const drift = Math.min(age, b.impact) + 0.088 * (1 - Math.exp(-5 * bounce));
+                const tip = drift ** 2 * (fall.whole ? 0.24 + 0.33 * Math.min(1, age / Math.max(0.01, b.impact)) ** 3 : 1);
                 dummy.position.set(b.x + drift * b.vx, y, b.z + drift * b.vz);
                 dummy.rotation.set(tip * b.vz, tip * b.spin, -tip * b.vx);
                 if (b.rigid && bounce > 0) tumble(b, dummy, bounce, fall.whole, world);
+                // Sink into the settled mass instead of shrinking blocks in mid-air.
+                if (bounce && scale < 1) dummy.position.y -= (1 - scale) * b.h * 0.5;
                 dummy.scale.set(b.w * scale, b.h * scale, b.d * scale);
                 dummy.updateMatrix();
                 mesh.setMatrixAt(mesh.count, dummy.matrix);

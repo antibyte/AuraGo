@@ -1,7 +1,7 @@
 import { wakeVoxels, fractureTick } from './voxel-failure.js';
 import { failedCourse, punchedFloor } from './storeys.js';
 import { detached, stability } from './stability.js';
-import { startFall, fallingContacts } from './falling-blocks.js';
+import { startFall, fallingContacts, landingPatches } from './falling-blocks.js';
 import { logPieces } from './timber.js';
 import { ignite } from './heat.js';
 import { applyCut, bounds, FALL, FRAME, FRACTURE, TREE, LADDER, PAVING, RUBBLE,
@@ -201,10 +201,14 @@ function failFrame(g, frame) {
         frame.block === undefined);
     const n = Math.abs(state.x) > Math.abs(state.z) ? 0 : 2;
     const side = Math.sign(n ? state.z : state.x) || (frame.serial % 2 ? 1 : -1);
+    const moment = Math.hypot(state.x, state.z);
+    const ux = moment ? state.x / moment : n ? 0 : side;
+    const uz = moment ? state.z / moment : n ? side : 0;
+    const lean = moment ? Math.min(1, 0.22 + state.capacity * 1.65 + moment / (frame.width * frame.depth)) : 0;
     const release = g.time + 0.18 + Math.min(0.26, state.capacity * 0.5);
     const duration = Math.sqrt((frame.height - 0.3) / 5.6) + 0.12;
     const f = { id: -1, team: -1, serial: frame.serial, x: frame.x, y: 0.15, z: frame.z,
-        n, side, frame, release, duration, land: release + duration };
+        n, side, ux, uz, lean, frame, release, duration, land: release + duration };
     w.falling.push(f);
     event(g, 'strain', f, frame.kind);
 }
@@ -242,30 +246,24 @@ function dropFrame(g, f) {
     Object.assign(f, { whole: true, height, width, depth });
     startFall(g, f, lost);
     event(g, 'collapse', f, kind, { n, side, duration, panes: [], whole: true,
-        height, width, depth, masonry: { first, end: w.cuts.length, raised: kind === 'gate' && w.open } });
+        height, width, depth, ux: f.ux, uz: f.uz, lean: f.lean,
+        masonry: { first, end: w.cuts.length, raised: kind === 'gate' && w.open } });
 }
 
 function settleFrame(g, f) {
-    const { width, depth, height, kind } = f.frame;
+    const { kind } = f.frame;
     const w = g.world, first = w.rubble.length;
-    // Large heavy sections pile up near their former footprint. Lighter
-    // fragments scatter on the side that lost support first.
-    const nx = Math.min(8, Math.max(3, Math.round(width / 1.76)));
-    const nz = Math.min(8, Math.max(2, Math.round(depth / 1.76)));
-    const cores = [];
-    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
-        const r = (i * 13 + j * 7 + f.serial * 17) % 11;
-        if (r === 0 || r === 6 || (i === nx >> 1 && kind === 'building')) continue;
-        const u = (i + 0.5) / nx - 0.5, v = (j + 0.5) / nz - 0.5;
-        const bias = f.side * (0.25 + r * 0.073);
-        const x = f.x + u * width + (f.n ? 0 : bias);
-        const z = f.z + v * depth + (f.n ? bias : 0);
-        const h = Math.min(1.84, (0.3 + height * 0.083) * (0.47 + r * 0.077));
-        const rx = Math.min(0.86, width / nx * 0.45), rz = Math.min(0.81, depth / nz * 0.44);
-        if (!vacant(g, x, z, rx, rz, h)) continue;
-        cores.push([x - rx, 0, z - rz, x + rx, h, z + rz, f.serial, RUBBLE]);
+    // Compact the fallen walls into uneven heaps where the material hit.
+    // Leave room around survivors and at interaction and access points.
+    for (const p of landingPatches(f.blocks).slice(0, 32)) {
+        if (p.mass < 0.12) break;
+        const r = Math.min(0.93, Math.cbrt(p.mass) * 0.49);
+        const rx = r * (f.n ? 0.91 : 1), rz = r * (f.n ? 1 : 0.91);
+        const h = Math.min(1.86, 0.37 + 0.68 * Math.sqrt(p.mass / (1 + p.energy / p.mass)));
+        const { x, z } = p;
+        if (vacant(g, x, z, rx, rz, h))
+            applyCut(w, [x - rx, 0, z - rz, x + rx, h, z + rz, f.serial, RUBBLE]);
     }
-    for (const c of cores) applyCut(w, c);
     if (kind === 'building' || kind === 'landmark') {
         // The hottest pocket is at the top of a real, surviving pile.
         const piles = w.rubble.slice(first).sort((a, b) => b.h - a.h);
@@ -334,24 +332,10 @@ function releaseSections(g, frame, loose, course, first = g.world.cuts.length) {
 function deposit(g, f) {
     // Debris caught by an intermediate floor cannot produce cover in the
     // room underneath. Use actual ground impacts, including horizontal drift.
-    const patches = new Map();
     let bottom = f.y;
-    for (const b of f.blocks) {
-        const y = b.floor - b.h / 2;
-        bottom = Math.min(bottom, y);
-        if (y > 0.01) continue;
-        const x = b.x + b.vx * b.impact, z = b.z + b.vz * b.impact;
-        const key = Math.floor(x / 2.4) + '/' + Math.floor(z / 2.4);
-        const p = patches.get(key) || { x: 0, z: 0, mass: 0 };
-        const mass = b.w * b.h * b.d;
-        p.x += x * mass;
-        p.z += z * mass;
-        p.mass += mass;
-        patches.set(key, p);
-    }
-    for (const p of [...patches.values()].sort((a, b) => b.mass - a.mass).slice(0, 4)) {
-        const r = Math.min(0.94, Math.cbrt(p.mass) * 0.45);
-        const x = p.x / p.mass, z = p.z / p.mass;
+    for (const b of f.blocks) bottom = Math.min(bottom, b.floor - b.h / 2);
+    for (const { x, z, mass } of landingPatches(f.blocks, 2.4).slice(0, 4)) {
+        const r = Math.min(0.94, Math.cbrt(mass) * 0.45);
         if (r > 0.28 && vacant(g, x, z, r, r, r))
             applyCut(g.world, [x - r, 0, z - r, x + r, r, z + r, f.serial, RUBBLE]);
     }

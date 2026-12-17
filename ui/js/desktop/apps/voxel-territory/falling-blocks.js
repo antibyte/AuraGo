@@ -1,4 +1,5 @@
 import { clamp } from './maps.js';
+import { streetHeight } from './erosion.js';
 import { floorImpacts } from './storeys.js';
 import { trace } from './world.js';
 import { event, suffer } from './rules.js';
@@ -8,6 +9,12 @@ import { event, suffer } from './rules.js';
 export const fallRate = 5.6;
 export function fallingBlocks(world, e, pieces, limit = Infinity) {
     const blocks = [];
+    // The overturning moment picks the leading edge. A frame losing all
+    // feet together pancakes inward, a one-sided failure topples outwards.
+    const ux = e.ux ?? (e.n ? 0 : e.side), uz = e.uz ?? (e.n ? e.side : 0);
+    const lean = e.lean ?? 0.6;
+    const span = Math.max(1, Math.abs(ux) * e.width + Math.abs(uz) * e.depth);
+    const rise = Math.max(1, e.height || e.y || 1);
     const size = e.pitch || (e.whole ? 1.81 : 0.85);
     for (const [x0, y0, z0, x1, y1, z1, color] of pieces) {
         const nx = Math.ceil((x1 - x0) / size), ny = Math.ceil((y1 - y0) / size), nz = Math.ceil((z1 - z0) / size);
@@ -19,14 +26,24 @@ export function fallingBlocks(world, e, pieces, limit = Infinity) {
                     if (blocks.length === limit) return blocks;
                     const x = x0 + (i + 0.5) * w, y = y0 + (j + 0.5) * h, z = z0 + (k + 0.5) * d;
                     const phase = x * 1.37 + z * 1.73 + y * 0.94;
-                    const offset = e.whole ? clamp(e.n ? (z - e.z) / e.depth : (x - e.x) / e.width, -0.5, 0.5) : 0;
-                    const lag = e.whole ? y / e.height * 0.095 + 0.08 * (0.5 - e.side * offset) : 0;
-                    const speed = e.side * ((e.whole ? 0.52 + y * 0.037 : 1.12) + Math.sin(phase) * (e.whole ? 0.19 : 0.62));
-                    const lateral = Math.cos(phase) * (e.whole ? 0.28 : 0.81);
+                    const along = (x - e.x) * ux + (z - e.z) * uz;
+                    const cross = (z - e.z) * ux - (x - e.x) * uz;
+                    const tier = Math.floor(y / 3.2);
+                    const bay = Math.sin(Math.floor(cross / 2.8) * 4.7 + tier * 0.74 + e.x);
+                    const stress = e.whole ? clamp(0.5 - along / span, 0, 1) : 0;
+                    const wave = e.whole ? stress * (0.18 + 0.28 * lean) + y / rise * 0.125 +
+                        0.04 * (1 + bay) : Math.min(0.13, Math.abs(cross) * 0.023 + y * 0.004);
+                    // Neighbouring courses share the same shear. Upper courses
+                    // travel further from the hinge. Mortar joints separate late.
+                    const speed = e.whole ? lean * (0.32 + y * 0.16) - (1 - lean) * along * 0.12 +
+                        bay * 0.15 + Math.sin(phase) * 0.11 : 1.12 + Math.sin(phase) * 0.62;
+                    const lateral = e.whole ? bay * 0.3 - cross * (1 - lean) * 0.09 +
+                        Math.cos(phase) * 0.12 : Math.cos(phase) * 0.81;
                     const block = {
-                        x, y, z, w, h, d, color, delay: lag + 0.03 * (1 + Math.cos(phase * 2)),
-                        spin: Math.sin(phase * 3) * (e.whole ? 0.39 : 1.8),
-                        vx: e.n ? lateral : speed, vz: e.n ? speed : lateral,
+                        x, y, z, w, h, d, color, delay: wave + 0.013 * (1 + Math.cos(phase * 2)),
+                        spin: Math.sin(phase * 3) * (e.whole ? 0.54 : 1.8),
+                        vx: e.whole ? ux * speed - uz * lateral : e.n ? lateral : speed,
+                        vz: e.whole ? uz * speed + ux * lateral : e.n ? speed : lateral,
                     };
                     block.impact = landing(world, block);
                     block.floor = y - fallRate * block.impact ** 2;
@@ -40,8 +57,10 @@ export function fallingBlocks(world, e, pieces, limit = Infinity) {
 // storey, wall or beam stops the fragment before it can hit someone below.
 function landing(world, b) {
     const bottom = b.y - b.h / 2;
-    const end = Math.sqrt(Math.max(0, bottom) / fallRate);
+    let end = Math.sqrt(Math.max(0, bottom) / fallRate);
     if (!world) return end;
+    const street = streetHeight(world, b.x + b.vx * end, b.z + b.vz * end);
+    if (street < 0) end = Math.sqrt(Math.max(0, bottom - street) / fallRate);
     const contact = {};
     for (let t = 0; t < end;) {
         const next = Math.min(end, t + 0.18);
@@ -58,6 +77,34 @@ function landing(world, b) {
         t = next;
     }
     return end;
+}
+
+// Accumulate the mass, centroid and arrival time of each landing patch.
+// The worker uses this for cover and the renderer for impact plumes.
+export function landingPatches(blocks, pitch = 2.15) {
+    const patches = new Map();
+    for (const b of blocks) {
+        const y = b.floor - b.h / 2;
+        if (b.impact < 0.2 || y > 0.02) continue;
+        const x = b.x + b.vx * b.impact, z = b.z + b.vz * b.impact;
+        const key = Math.floor(x / pitch) * 512 + Math.floor(z / pitch);
+        const p = patches.get(key) || { x: 0, y: 0, z: 0, at: 0, mass: 0, energy: 0 };
+        const mass = b.w * b.h * b.d;
+        p.x += x * mass;
+        p.y += y * mass;
+        p.z += z * mass;
+        p.at += (b.impact + b.delay) * mass;
+        p.mass += mass;
+        p.energy += mass * b.impact ** 2;
+        patches.set(key, p);
+    }
+    for (const p of patches.values()) {
+        p.x /= p.mass;
+        p.y /= p.mass;
+        p.z /= p.mass;
+        p.at /= p.mass;
+    }
+    return [...patches.values()].sort((a, b) => b.mass - a.mass);
 }
 
 export function startFall(g, f, pieces) {

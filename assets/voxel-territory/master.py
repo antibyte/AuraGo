@@ -55,7 +55,9 @@ def trim(x, speech):
 def original_effect(take):
     # Reproduce the original short CC0 clips at 48 kHz, without the 44.1 kHz
     # speech and ambience mastering chain. Pin the encoded bytes as well.
-    recipe = json.loads((HERE / "foley/sources.json").read_text(encoding="utf-8"))
+    recipe_path = ("foley/blasts.json" if take["cc0_id"] in ("blast-heavy", "blast-dry")
+                   else "foley/sources.json")
+    recipe = json.loads((HERE / recipe_path).read_text(encoding="utf-8"))
     item = next(i for i in recipe["sounds"] if i["id"] == take["cc0_id"])
     source = HERE / "foley" / item["input"]
     if item["inputSha256"] != take["master_sha256"] or sha256(source.read_bytes()).hexdigest() != item["inputSha256"]:

@@ -4,6 +4,7 @@ import { east, gateX, vessels } from './frostpass.js';
 export const sites = [
     {
         name: 'Hafenfeuer',
+        emplacement: [2, -7, 2.06],
         cathedral: 4,
         time: 21,
         sky: 0x101f3e,
@@ -73,6 +74,7 @@ export const sites = [
     },
     {
         name: 'Salzpfanne',
+        emplacement: [3, -4, -2.29],
         time: 16,
         sky: 0x3982a7,
         fog: 0xf5dfb6,
@@ -196,6 +198,7 @@ export const sites = [
     },
     {
         name: 'Regental',
+        emplacement: [2, -8, 2.36],
         time: 18,
         sky: 0x3e5360,
         fog: 0x899c99,

@@ -9,7 +9,8 @@ export const primary = [
     { key: 'scope', clip: 10, delay: 0.53, power: 37, spread: 0.47, grenades: 2 },
 ];
 const sidearm = { key: 'pistol', clip: 8, delay: 0.23, power: 15, spread: 1.15 };
-export const profile = (a) => (a.slot === 2 ? sidearm : primary[a.role]);
+const mounted = { key: 'heavyMG', delay: 1 / 12, power: 48, spread: 0.82 };
+export const profile = (a) => a.mounted ? mounted : a.slot === 2 ? sidearm : primary[a.role];
 export const items = [
     { 5: 'launcher', 6: 'mortar' },
     { 5: 'syringe', 6: 'health', 8: 'adrenaline' },

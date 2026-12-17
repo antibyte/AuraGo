@@ -27,9 +27,12 @@ const root = 'ui/3d/voxel-territory/';
 const library = 'assets/voxel-territory/';
 const mixes = JSON.parse(await fs.readFile(library + 'soundtrack.json', 'utf8'));
 const recipe = JSON.parse(await fs.readFile(library + 'foley/sources.json', 'utf8'));
+const blasts = JSON.parse(await fs.readFile(library + 'foley/blasts.json', 'utf8'));
+recipe.sounds.push(...blasts.sounds);
 const originals = {
     shot1: 'shot1', shot2: 'shot2', shot3: 'shot3', crack: 'crack', splash: 'splash',
     'shot-hit': 'hit', 'blast-metal': 'metal', 'blast-stone': 'stone1',
+    'blast-heavy': 'blast-heavy', 'blast-dry': 'blast-dry',
 };
 const calls = 'start medic supply here help yes no done lost revived thanks win defeat last contact'.split(' ');
 const tracks = {
@@ -57,7 +60,7 @@ const tracks = {
 };
 if (Object.keys(mixes).length !== Object.values(tracks).flat().length)
     throw Error('Unexpected Voxel Territory audio catalog size');
-const durations = {};
+const durations = {}, speech = {};
 const performances = new Set();
 manifest.audio = {};
 for (const [area, names] of Object.entries(tracks)) {
@@ -97,6 +100,7 @@ for (const [area, names] of Object.entries(tracks)) {
             info.duration_seconds < (id === 'music/theme' ? 200 : 14)))
             throw Error('Incomplete stereo score: ' + path);
         if (area === 'radio') durations[file.slice(0, -4)] = info.duration_seconds;
+        if (area === 'tunnel' || area === 'briefing') speech[id] = info.duration_seconds;
         manifest.audio[path] = { bytes: bytes.length, sha256 };
     }
 }
@@ -112,7 +116,7 @@ for (const [entry, name] of [
         legalComments: 'eof',
         bundle: true,
         write: false,
-        define: { VT_RADIO_SECONDS: JSON.stringify(durations) },
+        define: { VT_RADIO_SECONDS: JSON.stringify(durations), VT_SPEECH_SECONDS: JSON.stringify(speech) },
     });
     const bytes = result.outputFiles[0].contents;
     await emit(out + name, bytes);

@@ -20,7 +20,7 @@ export const cell = (x, z) => (Math.round(z) + 40) * WIDTH + Math.round(x) + 60;
 const layer = WIDTH * HEIGHT;
 export const point = (i) => ({ x: (i % WIDTH) - 60, z: Math.floor((i % layer) / WIDTH) - 40 });
 const ceiling = 3.2;
-export function makeWorld(index) {
+export function makeWorld(index, launcherOnly = false) {
     const site = sites[index],
         walls = [],
         decks = [],
@@ -180,6 +180,11 @@ export function makeWorld(index) {
         wheel.hub = wheel.y + wheel.h / 2;
         wheel.radius = wheel.w / 2;
         wheel.parent = world.landmark;
+    }
+    if (site.emplacement) {
+        const [x, z] = site.emplacement;
+        world.pedestal = box(x, z, 0.39, 0.39, 1.41, 'emplacement');
+        world.pedestal.gone = launcherOnly;
     }
     rebuild(world);
     return world;

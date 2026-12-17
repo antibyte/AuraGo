@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { sites, random, clamp, arena } from './maps.js';
 import { makeWorld, floorAt, clear } from './world.js';
+import { mountedWeapon } from './heavy-mg-view.js';
 import { exposure } from './precipitation.js';
 import { edgeView } from './edge-pose.js';
 import { cameraPulse } from './concussion.js';
@@ -330,7 +331,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         fires,
         sky,
         stage,
-        stores,
+        stores, gunView,
         planes,
         land,
         underground,
@@ -389,6 +390,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         world.refreshLights = glows(lights, scene);
         stage = machinery(world, scene, mat, light);
         stores = fieldStores(scene, index);
+        gunView = mountedWeapon(scene, world);
         planes = flyover(scene);
         weather = atmosphere(world, scene, post);
         const night = index === 0 || index === 4;
@@ -491,11 +493,12 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
             world.carving.sync(s.cuts, options.reduced ? [] : events);
             world.exposure.sync();
         }
+        const barrel = gunView(s, menu, options.reduced);
         const free = !menu && !!s.camera;
         const climbing = !menu && !free && s.actors[s.player].climbing;
         if (climbing) zoom = false;
         const binoculars = !menu && !free && !climbing && s.actors[s.player].slot === 7;
-        const scoped = !menu && !free && zoom && s.actors[s.player].role === 4 && s.actors[s.player].slot === 3;
+        const scoped = !menu && !free && !s.actors[s.player].mounted && zoom && s.actors[s.player].role === 4 && s.actors[s.player].slot === 3;
         camera.fov = menu && s.camera ? s.camera.fov : menu || s.aerial
             ? 55
             : scoped
@@ -545,7 +548,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                     watching ? patient(s, p) : undefined);
                 footfall(p, gait);
                 const bob =
-                    reduced || zoom || climbing || !p.hp || p.fall?.launch
+                    reduced || zoom || climbing || p.mounted || !p.hp || p.fall?.launch
                         ? 0
                         : gait.bob * (0.009 + 0.009 * gait.run) * (1 - gait.air) - 0.032 * gait.land;
                 const fall = p.hp && !p.fall?.launch ? null : fallMotion(p, s.time, floor);
@@ -603,11 +606,16 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                     reduced ? 0 : tilt - p.lean * 0.32 + recoil * 0.57 + (shake?.roll ?? 0),
                     'YXZ',
                 );
-                const held = tools(climbing || fall ? null : p, s.time, bob, reduced);
+                const held = tools(climbing || fall || p.mounted ? null : p, s.time, bob, reduced);
                 arms.root.visible = !fall && !held && !!p.hp && !binoculars && !scoped;
+                // The view weapon normally uses a fixed FOV. At an emplacement
+                // the grips are in world space and must stay put during zoom.
+                const ratio = p.mounted ? Math.tan(hud.fov * Math.PI / 360) / Math.tan(camera.fov * Math.PI / 360) : 1;
+                arms.root.scale.set(ratio, ratio, 1);
                 lamp.position.set(0.23, 0.05, -0.8);
                 lamp.intensity = lightFlash;
-                flashes.draw(p, held || arms.prop, camera, lamp, scoped);
+                if (p.mounted) flashes.draw(p, barrel, camera);
+                else flashes.draw(p, held || arms.prop, camera, lamp, scoped);
                 if (post) rim.color.setHex(lightFlash > 0.08 ? 0xffba70 : 0xa8d7fc);
             }
             // Pose casualties first so the medic can follow the chest in this frame.
@@ -636,7 +644,8 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                 // A hidden casualty still supports others during a camera switch.
                 if (model.root.visible || fallen) {
                     footfall(a, model.update(a, s.time, false, floor, room, reduced, world, events, patient(s, a), bodies));
-                    if (model.root.visible) flashes.draw(a, model.prop, camera);
+                    if (a.mounted) model.prop.visible = false;
+                    if (model.root.visible) flashes.draw(a, a.mounted ? barrel : model.prop, camera);
                 }
             }
         }

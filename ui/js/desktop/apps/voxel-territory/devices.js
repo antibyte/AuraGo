@@ -1,3 +1,4 @@
+import { gunBlast } from './placement.js';
 import { pressure, pressureRadius, airRadius, slideBody } from './pressure.js';
 import { hold, seconds } from './fieldwork.js';
 import { flightTick, flightView, requestFlight } from './airstrike.js';
@@ -47,6 +48,7 @@ export function blast(g, p) {
         owner = g.actors[p.owner];
     const [range, power] = effects[p.kind];
     if (w.pass) objectiveImpact(g, p, owner);
+    gunBlast(g, p, range);
     // Resolve the event before casualties, then attach the actual cuts and hit positions.
     const underground = w.tunnel && p.y < 0 && p.y < streetHeight(w, p.x, p.z) - 0.001;
     const trees = underground ? [] : w.trees.filter(a => {
@@ -100,6 +102,7 @@ export function blast(g, p) {
     const first = w.cuts.length;
     for (const a of trees) fell(g, a, a.x - p.x, a.z - p.z);
     let opened = breach(w, p);
+    if (g.gun) g.gun.y = w.pedestal.y = floorAt(w, g.gun.x, g.gun.z);
     for (const hit of objects) {
         const { obj, root } = hit;
         const previous = obj.stress || 0;
@@ -188,7 +191,7 @@ export function impactCover(g, hit, contact, dx, dy, dz, power, owner) {
     const b = hit.box;
     const wall = b && hit.distance === hit.range;
     // A stationary decal would float in mid-air when the wagon moves.
-    if (wall && b.kind === 'convoy') return Object.assign(contact, { metal: true });
+    if (wall && (b.kind === 'convoy' || b.kind === 'emplacement')) return Object.assign(contact, { metal: true });
     if (wall && b.fuel) {
         if (!b.gone) detonate(g, b, owner);
         return contact;

@@ -1439,6 +1439,7 @@ async function filmAudio(context, played) {
     assert.equal(print.channelCount, 1);
     for (const track of [music, tracks, cannon]) assert.equal(track.next.next, print);
     assert.notEqual(projector.next.next, print);
+    assert.ok(projector.next.gain.ramps[2][0] >= 0.45, 'projector lost behind the voice');
     context.currentTime = music.at + 4;
     assert.ok(Math.abs(clock() - 4) < 1e-6);
     audio.start(6);
@@ -1524,15 +1525,16 @@ async function sound() {
         const label = n => n.buffer.path ?? n.buffer;
         const blast = played.filter(n => /foley\/(shot|blast-)/.test(label(n)));
         const layers = list => list.map(n => [label(n), n.at, n.playbackRate.value]);
+        const pitch = 1 + 0.048 * Math.sin(2 * 2.71 + 1.36);
         assert.deepEqual(layers(blast), [
-            ['foley/shot3.ogg', 0, 0.48],
+            ['foley/blast-dry.ogg', 0, pitch],
+            ['foley/blast-heavy.ogg', 0.012, pitch * 0.96],
             ['foley/blast-metal.ogg', 0.19, 0.61],
             ['foley/blast-stone.ogg', 0.079, 0.69],
-            ['foley/shot1.ogg', 0.046, 0.33],
         ]);
         assert.ok(blast.every(n => n.next.pan.value > 0));
-        assert.equal(blast[0].next.next.next.delayTime.value, 0.092);
-        assert.equal(blast[0].next.next.next.next.gain.value, 0.18);
+        assert.equal(blast.at(-1).next.next.next.delayTime.value, 0.092);
+        assert.equal(blast.at(-1).next.next.next.next.gain.value, 0.18);
         assert.equal(played.filter(n => label(n) === 'foley/smash.ogg').length, 1);
         const firstShot = played.length;
         const shot = (id) => ({ type: 'shot', id, x: 0, z: 0.42, tx: 20, tz: 2 });
@@ -1619,10 +1621,15 @@ async function sound() {
         delete engineer.work;
         Object.assign(engineer, { role: 0, z: 0 });
         const boomAt = (code, x) => ({ type: 'blast', code, x, y: 0, z: 0 });
-        const nearBlast = layers(blast).filter(([id]) => !id.includes('metal'));
-        for (const code of ['grenade', 'mine', 'mortar', 'bomb'])
-            assert.deepEqual(layers(await hear([boomAt(code, 3)])), nearBlast);
-        assert.deepEqual(layers(await hear([boomAt('bomb', 24), boomAt('bomb', 62)])), nearBlast.slice(0, 2));
+        const nearBlast = blast.map(label).filter(id => !id.includes('metal'));
+        const rates = [];
+        for (const code of ['grenade', 'mine', 'mortar', 'bomb']) {
+            const report = await hear([boomAt(code, 3)]);
+            assert.deepEqual(report.map(label), nearBlast);
+            rates.push(report[0].playbackRate.value);
+        }
+        assert.ok(rates[0] > rates[3] && rates[3] > rates[2]);
+        assert.deepEqual((await hear([boomAt('bomb', 24), boomAt('bomb', 62)])).map(label), nearBlast.slice(0, 2));
         const out = await hear(['launcher', 'mortar', 'tank'].map(code =>
             ({ type: 'launch', code, id: 1, x: 0, y: 0, z: 0 })));
         assert.deepEqual(layers(out), [0.73, 0.51, 0.73].map(rate => ['foley/shot2.ogg', 0, rate]));

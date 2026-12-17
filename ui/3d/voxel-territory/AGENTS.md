@@ -10,6 +10,8 @@ Ship the same-origin figure kit, printed artwork, effects, faction and wounded v
 contain Vorbis assets and their applicable credits. `pain/` ships sixteen mono
 Ogg Opus takes (40 kbit/s VBR) and their credit. Source records and preparation
 live in `assets/voxel-territory/`.
+The additional `foley/blast-heavy` and `foley/blast-dry` clips are CC0
+explosions with separate credits in `foley/CREDITS.md`.
 
 ## Local Contracts
 
@@ -33,7 +35,7 @@ live in `assets/voxel-territory/`.
 - Keep nine mono `briefing/` narrations per language (seven maps and two
   alternative rule sets), credited in `radio/LICENSE.md`. Ship a stereo
   `music/briefing.ogg` and a looping mono `foley/projector.ogg`.
-- Ship 282 clips, including eight original CC0 effects and 274 ElevenLabs
+- Ship 284 clips, including ten CC0 effects and 274 ElevenLabs
   recordings. Keep the 201-second `music/theme.ogg`, 15-second
   `music/dawn.ogg` and `music/iron.ogg`, seven outdoor and two indoor beds in
   stereo. Verify the coda and quiet loop boundary. Keep positional effects

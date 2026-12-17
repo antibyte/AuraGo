@@ -1,6 +1,6 @@
+import { filmCaption, runningTime } from './briefing.js';
 import { clamp, sites, teams } from './maps.js';
 import { button, el, missionKeys } from './panels.js';
-import { runningTime } from './briefing.js';
 
 // Draw the etched insignia in film coordinates. All strokes and optical
 // titles share the same gate weave and retain the output display resolution.
@@ -65,6 +65,11 @@ export function printFilm(root, m, reel, tr, reduced, skip, spectator) {
     const site = sites[m.index], attack = m.index % 2;
     root.dataset.mood = site.mood;
     root.replaceChildren(gate, exit);
+    const subtitle = reel.subtitles && el('div', 'filmSubtitle');
+    if (subtitle) {
+        subtitle.setAttribute('aria-live', 'polite');
+        root.append(subtitle);
+    }
     const arena = reel.id >= 7;
     const steps = missionKeys[m.index].map(tr);
     const rules = reel.id === 8 ? tr('panzerfaustInfo').replace('{players}', 2 * m.teamSize) : tr('survivalInfo');
@@ -87,6 +92,11 @@ export function printFilm(root, m, reel, tr, reduced, skip, spectator) {
         const margin = Math.min(w * 0.052, unit * 0.095);
         const bar = clamp((h - w / 1.85) / 2, 0.046 * h, 0.125 * h);
         const { shot, age } = s;
+        if (subtitle) {
+            const id = filmCaption(reel, time);
+            const cue = id ? tr(id) : '';
+            if (subtitle.textContent !== cue) subtitle.textContent = cue;
+        }
         const opening = shot === 0, finale = shot === 4;
         const stamp = tr('trainingFilm').toUpperCase() + '   ·   VT  ' + String(m.index + 1).padStart(2, '0');
         const ink = '#f9f6e8';
@@ -142,7 +152,7 @@ export function printFilm(root, m, reel, tr, reduced, skip, spectator) {
                     cx, cy + unit * (0.01 + i * 0.08), unit * 0.055));
             }
         } else {
-            const y = h - bar - 0.103 * unit;
+            const y = h - bar - (subtitle ? 0.214 : 0.103) * unit;
             if (arena) lines(rules, y, unit * 0.045);
             else {
                 pencil(c, cx, cy, unit * 0.115, reduced ? 1 : clamp((age - 0.14) * 1.95, 0, 1));

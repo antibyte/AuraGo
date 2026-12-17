@@ -30,7 +30,7 @@ function reportGain(distance, acrossFloor, level, scale) {
 }
 const originalFoley = new Set([
     'foley/shot1', 'foley/shot2', 'foley/shot3', 'foley/shot-hit',
-    'foley/crack', 'foley/splash', 'foley/blast-metal', 'foley/blast-stone',
+    'foley/crack', 'foley/splash', 'foley/blast-metal', 'foley/blast-stone', 'foley/blast-heavy', 'foley/blast-dry',
 ]);
 
 export function createAudio(asset, options) {
@@ -56,7 +56,7 @@ export function createAudio(asset, options) {
         leg;
     const mechanics = mechanicalCues();
     const actions = actionAudio();
-    let panelTimer, line;
+    let panelTimer, line, radioTeam;
     const chooseRadio = radioRotation();
     const steps = new Uint32Array(maxActors);
     const cache = new Map();
@@ -155,6 +155,7 @@ export function createAudio(asset, options) {
     }
     const cancel = new AbortController();
     function stopSpeech() {
+        if (typeof line?.cancel === 'function') line.cancel();
         line = null;
         for (const source of speech) source.stop();
         speech.clear();
@@ -267,8 +268,10 @@ export function createAudio(asset, options) {
         for (let i = 1; i <= painTakes; i++) buffer('pain/' + i);
     }
     function consume(events, s, world, subtitle) {
-        if (leg !== s.leg) {
+        const p = s.camera ?? s.actors[s.player];
+        if (leg !== s.leg || radioTeam !== p.team) {
             ears?.clear();
+            radioTeam = p.team;
             leg = s.leg;
             actions.reset();
             stopSpeech();
@@ -280,7 +283,6 @@ export function createAudio(asset, options) {
             radioUntil = 0;
             radio?.clear();
         }
-        const p = s.camera ?? s.actors[s.player];
         ears?.listen(s.camera ? -1 : s.player, p.life);
         if (s.time < asideUntil && p.team !== undefined && p.team !== asideTeam) {
             radio?.clear();
@@ -318,7 +320,7 @@ export function createAudio(asset, options) {
                 }
                 const clip = chooseRadio((e.team ? 'de-' : 'en-') + e.code);
                 radioUntil = e.time + wait + VT_RADIO_SECONDS[clip] + radioPadding;
-                subtitle(e, wait);
+                subtitle?.({ ...e, clip, duration: VT_RADIO_SECONDS[clip] + radioPadding }, wait);
                 if (options.volume) radio?.call(clip, wait);
             } else if ((e.type === 'launch' && dist < reportRange) || (e.type === 'blast' && (dist < 62 || e.code === 'support'))) {
                 const blast = e.type === 'blast';
@@ -344,11 +346,15 @@ export function createAudio(asset, options) {
                         }
                         continue;
                     }
-                    play('foley/shot3', Math.min(0.96, gain * 1.65), pan, false, 0, 0.48, true, false, impacts);
+                    const small = e.code === 'grenade' || e.code === 'mine';
+                    const rate = (small ? 1.13 : e.code === 'mortar' ? 0.91 : 1) +
+                        0.048 * Math.sin(e.x * 2.71 + e.z * 1.36 + (e.time || 0));
+                    const level = reportGain(dist, acrossFloor, small ? 0.83 : 1.04, small ? 13 : 20);
+                    play('foley/blast-dry', level * 0.78, pan, false, 0, rate, indoor, false, impacts);
+                    play('foley/blast-heavy', level * (small ? 0.66 : 1.14), pan * 0.76, false, 0.012, rate * 0.96, false, false, impacts);
                     if (e.code === 'fuel' && dist < 30)
                         play('foley/blast-metal', gain * 0.55, pan, false, 0.19, 0.61, indoor, false, impacts);
-                    play('foley/blast-stone', gain * 0.83, pan, false, 0.079, 0.69, true, false, impacts);
-                    if (dist < 24) play('foley/shot1', Math.min(0.72, gain * 1.25), pan, false, 0.046, 0.33, true, false, impacts);
+                    if (dist < 24) play('foley/blast-stone', gain * 0.65, pan, false, 0.079, 0.69, true, false, impacts);
                 }
             } else if (e.type === 'strain' || e.type === 'timber' || e.type === 'collapse' || e.type === 'settle' || e.type === 'spall') {
                 const channel = e.type === 'spall' ? chips : e.type === 'timber' ? fractures : masonry;
@@ -383,7 +389,7 @@ export function createAudio(asset, options) {
                 if (e.hit) play('foley/hit', gain * 0.48, pan, false, 0.065, 0.83);
             } else if (e.type === 'shot' && dist < reportRange) {
                 const own = e.id === s.player;
-                const clip = s.actors[e.id].role % 3;
+                const clip = e.mounted ? 2 : s.actors[e.id].role % 3;
                 const level = Math.max(0.64, closeGain[clip] * 0.49);
                 play(
                     'foley/shot' + (1 + clip),
@@ -391,7 +397,7 @@ export function createAudio(asset, options) {
                     own ? 0 : pan,
                     false,
                     0,
-                    0.98 + (e.id % 5) * 0.011,
+                    e.mounted ? 0.8 + (e.time * 17 % 1) * 0.055 : 0.98 + (e.id % 5) * 0.011,
                     indoor,
                     own,
                     dist < 12 && !acrossFloor ? nearby : distant,
@@ -411,20 +417,24 @@ export function createAudio(asset, options) {
             }
         }
         if (thump > 0) play('foley/pressure', thump * 1.28, 0, false, 0, 1, false, false, pressure);
-        if (options.volume && !dead && context?.state === 'running') {
-            actions.update(s, p, world, events, indoor, (path, gain, pan, delay, rate, room, own) =>
-                play(path, gain, pan, false, delay, rate, room, own, details));
+        const audible = options.volume && !dead && context?.state === 'running';
+        if (audible) actions.update(s, p, world, events, indoor, (path, gain, pan, delay, rate, room, own) =>
+            play(path, gain, pan, false, delay, rate, room, own, details));
+        if (audible || subtitle) {
             if (world.tunnel?.via || world.pass) {
                 if (line) {
                     const a = s.actors[line.id];
-                    if (!inside || !a?.hp || a.life !== line.life || line.combat !== !!a.fighting ||
+                    if (!inside || s.time >= line.until || !a?.hp || a.life !== line.life || line.combat !== !!a.fighting ||
                         (world.pass ? !inTunnel(world, a) : a.y > -3) ||
                         Math.hypot(p.x - a.x, p.y - a.y, p.z - a.z) > 22 || s.time < radioUntil) stopSpeech();
                 }
-                const cue = banter.update(s, p, world.tunnel, speech.size > 0 || s.time < Math.max(radioUntil, asideUntil), world.pass);
+                const cue = banter.update(s, p, world.tunnel, !!line || s.time < Math.max(radioUntil, asideUntil), world.pass);
                 if (cue) {
+                    const duration = typeof VT_SPEECH_SECONDS === 'undefined' ? 2.5 : VT_SPEECH_SECONDS[cue.path];
+                    cue.until = s.time + duration;
+                    cue.cancel = subtitle?.({ ...cue, time: s.time, duration }, 0);
                     line = cue;
-                    play(cue.path, cue.gain, cue.pan, false, 0, 1, true, false, speech);
+                    if (audible) play(cue.path, cue.gain, cue.pan, false, 0, 1, true, false, speech);
                 }
             }
             const aside = chatter.update(s, p, inside || speech.size || radioUntil + 6 > s.time ||
@@ -433,9 +443,10 @@ export function createAudio(asset, options) {
                 asideTeam = s.actors[aside.id].team;
                 aside.duration = VT_RADIO_SECONDS[aside.clip] + radioPadding;
                 asideUntil = s.time + aside.duration;
-                radio.call(aside.clip, 0);
-                subtitle(aside, 0);
+                if (audible) radio.call(aside.clip, 0);
+                subtitle?.({ ...aside, team: asideTeam }, 0);
             }
+            if (!audible) return;
             const occupied = Math.max(radioUntil, asideUntil);
             wounded.update(s, p, world.tunnel, speech.size ? Math.max(occupied, s.time + 0.1) : occupied);
             horizon.update(s, p, inside, indoor, occupied);
@@ -459,14 +470,17 @@ export function createAudio(asset, options) {
         },
         end(winner, team) {
             select('', true);
-            if ((winner !== 0 && winner !== 1) || !options.volume) return;
+            if (winner !== 0 && winner !== 1) return;
+            let clip;
             // Everyone hears the winning side's orchestra, even in free flight.
             // Only a participant gets a personal radio result.
             if (team != null) {
                 const code = (team ? 'de-' : 'en-') + (team === winner ? 'win' : 'defeat');
-                radio?.call(chooseRadio(code), 0);
+                clip = chooseRadio(code);
+                if (options.volume) radio?.call(clip, 0);
             }
-            play(winner === 0 ? 'music/dawn' : 'music/iron', 0.77, 0, false, team == null ? 0 : 0.37);
+            if (options.volume) play(winner === 0 ? 'music/dawn' : 'music/iron', 0.77, 0, false, team == null ? 0 : 0.37);
+            return clip;
         },
         pause(value, panel) {
             if (!context || dead) return;

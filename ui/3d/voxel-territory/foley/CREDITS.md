@@ -3,6 +3,13 @@
 Eight original mono recordings are used for shots and explosions. All
 are CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/).
 
+Additional explosion effects are `blast-heavy` and `blast-dry` by
+Julie Damsgaard / Spring Spring, both CC0 1.0.
+[`dull_explosion.wav`](https://opengameart.org/content/various-sound-effects-0)
+supplies the deep blast and
+[`mechanical_explosion.wav`](https://opengameart.org/content/mechanical-explosion)
+supplies the metallic crash.
+
 - shot1, shot2, shot3 — The Free Firearm Sound Library by Ben Jaszczak,
   Brian Nelson, Kevin Heras and Matthew Nanney.
   https://opengameart.org/content/the-free-firearm-sound-library

@@ -6,6 +6,11 @@ The game uses eight CC0 recordings from this pack. The active
 `blast-stone` and `blast-metal` use `hit`, `stone1` and `metal` so they
 can coexist with the newer movement and interaction sounds.
 
+`blasts.json` supplies two additional CC0 effects, `blast-heavy` and
+`blast-dry`. The active master encodes these source WAVs as 48 kHz mono
+Vorbis quality 5, with a -2 dBFS input sample-peak target. The original
+19-sound historical recipe remains separate.
+
 Run `python assets/voxel-territory/master.py --check` to verify the active mix.
 The separate `prepare.mjs` recipe below reconstructs the complete historical
 pack in `disposable/_vt_legacy_audio/foley/`.
@@ -29,6 +34,8 @@ are retained for provenance:
 | `wind` | Wind in the Trees — Joseph SARDIN | [CC0 on BigSoundBank](https://bigsoundbank.com/forest-wind-in-the-trees-s0904.html) |
 | `sea` | Beach: Small Waves — DenisChardonnet | [CC0 on BigSoundBank](https://bigsoundbank.com/beach-small-waves-s0265.html) |
 | `rain` | Rain Under an Umbrella — Pierre SIBANARCO | [CC0 on BigSoundBank](https://bigsoundbank.com/rain-under-an-umbrella-s2679.html) |
+| `blast-heavy` | dull_explosion — Julie Damsgaard / Spring Spring | [CC0 on OpenGameArt](https://opengameart.org/content/various-sound-effects-0) |
+| `blast-dry` | Mechanical Explosion — Spring Spring | [CC0 on OpenGameArt](https://opengameart.org/content/mechanical-explosion) |
 
 The shot effects are short, generic game sounds. Source archive member names are
 not copied into the runtime pack or its asset manifest.
@@ -67,3 +74,10 @@ The final pack was checked for mono channel count, 48 kHz rate, expected
 durations, sample peak, decoded silence, and loop boundary continuity. These are
 game-effect checks; film loudness or picture-synchronization criteria do not
 apply.
+
+The additional heavy blast measures -20.2 LUFS, -1.9 dBTP and 2.48 s decay
+with Earshot realness uncertain (0.747). The mechanical blast measures
+-14.4 LUFS, -1.3 dBTP and 0.99 s decay with realness 0.935. Earshot A/B
+favored the heavy and mechanical candidates over the old stone and metal
+clips for explosion descriptions, respectively. Their source pages establish
+CC0 licensing independently of the audio classifier.

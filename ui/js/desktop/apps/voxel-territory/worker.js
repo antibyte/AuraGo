@@ -33,6 +33,7 @@ self.onmessage = ({ data }) => {
     else if (data.kind === 'order') giveOrder(game, data.code, data.x, data.z);
     else if (data.kind === 'input' && !paused) {
         // A complete key press can land between worker callbacks.
+        if (data.action === 'use' && data.down && !keys.use) keys.usePressed = true;
         if (data.action === 'shoot' && data.down) tap = true;
         if (data.action === 'up' && data.down) {
             if (keys.duck && game.time - lastForward < 0.28) keys.prone = true;

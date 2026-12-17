@@ -3236,5 +3236,23 @@
     "duration_seconds": 6.69,
     "channels": 1,
     "peak_4x": 0.44682
+  },
+  "foley/blast-heavy": {
+    "cc0_id": "blast-heavy",
+    "license": "CC0-1.0",
+    "master_sha256": "f79f07a733eb27822fb4567318e38b150a482d340bdabad7a30c099815109588",
+    "sha256": "fbe2691f5c96b0342223ba4d2774c63b8edd5d6ccd406eae4814614a78ec575d",
+    "duration_seconds": 3.52,
+    "channels": 1,
+    "peak_4x": 0.80724
+  },
+  "foley/blast-dry": {
+    "cc0_id": "blast-dry",
+    "license": "CC0-1.0",
+    "master_sha256": "13e9f713bd0d5921b223b01d29d68bb7625a1a1fbf1894af35ebfd5ef72c8632",
+    "sha256": "97fe34952a7162232adf09b32cc88c3ea2071342b13342ec78123fd9fc6d3820",
+    "duration_seconds": 1.36,
+    "channels": 1,
+    "peak_4x": 0.85996
   }
 }

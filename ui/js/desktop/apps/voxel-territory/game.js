@@ -200,7 +200,7 @@ export async function mountGame(host, ctx) {
         menuFrame = 0;
         hudRoot.hidden = true;
         const won = state.winner === state.team;
-        sound.end(state.winner, observer ? null : state.team);
+        const report = sound.end(state.winner, observer ? null : state.team);
         const next = m.campaign ? nextMission(state.index) : undefined;
         if (!observer) {
             const p = state.actors[state.player];
@@ -214,7 +214,7 @@ export async function mountGame(host, ctx) {
                 store.data.campaign = next !== undefined ? { index: next, team: m.team, teamSize: m.teamSize, role: p.role, xp: state.xp } : null;
             store.save();
         }
-        const timer = panels.result(state, next, intermissionSeconds);
+        const timer = panels.result(state, next, intermissionSeconds, report);
         if (timer) intermission = { next, timer, remaining: intermissionSeconds };
     }
     function advanceCampaign() {

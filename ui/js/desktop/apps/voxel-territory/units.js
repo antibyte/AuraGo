@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { gunGrip } from './heavy-mg-view.js';
 import { clamp } from './maps.js';
 import { detachedPart } from './fragment.js';
 import { ragdoll } from './ragdoll.js';
@@ -284,6 +285,12 @@ function alive(rig, a, m, ground, reduced, clear) {
     }
     for (const { upper, arm, sign } of limbs) {
         upper.position.set(sign * 0.23, 0.47 + sign * support * 0.009, sign * 0.018 * step);
+        if (a.mounted) {
+            gunGrip(wrist, a, sign, m.time, reduced).applyAxisAngle(upAxis, m.pelvis - a.yaw)
+                .sub(body.position).applyQuaternion(parentInverse.copy(body.quaternion).invert());
+            reachArm(upper, arm, sign, 0.3);
+            continue;
+        }
         poseArm(upper, arm, sign, prop, sign < 0 ? (a.slot === 1 ? 1 : loading) : 0, a.slot === 2, aid, press);
         const reach = (work + prone * (1 - work) * move) * (1 - aid);
         if (reach > 0.001) {
@@ -296,11 +303,26 @@ function alive(rig, a, m, ground, reduced, clear) {
     }
 }
 
+const upAxis = new T.Vector3(0, 1, 0), pitchAxis = new T.Vector3(1, 0, 0);
 const target = new T.Quaternion(),
     angle = new T.Euler();
 function hands(rig, a, m, reduced) {
     const { body, prop, sleeves } = rig;
-    prop.visible = !a.climbing;
+    prop.visible = !a.climbing && !a.mounted;
+    if (a.mounted) {
+        body.position.set(0, 0, 0);
+        body.rotation.set(0, 0, 0);
+        for (const { sign, hand, cuff } of sleeves) {
+            gunGrip(wrist, a, sign, m.time, reduced);
+            wrist.y -= a.height * 0.9;
+            wrist.applyAxisAngle(pitchAxis, -a.pitch);
+            hand.position.copy(wrist);
+            hand.rotation.set(1.13, 0, -sign * 0.11);
+            cuff.position.set(wrist.x + sign * 0.028, wrist.y - 0.032, wrist.z + 0.036);
+            cuff.rotation.set(-1.04, 0, sign * 0.24);
+        }
+        return;
+    }
     if (a.climbing) {
         body.position.set(0, 0, 0);
         body.rotation.set(0, 0, 0);

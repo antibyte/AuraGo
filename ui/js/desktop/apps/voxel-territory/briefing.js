@@ -10,14 +10,32 @@ const cuts = {
         [3, 6.92, 8.89, 10.99], [2.31, 4.27, 6.62, 9.16], [2.07, 4.15, 6.12, 10.4]],
 };
 
+// Dialogue follows the narrator. Some jokes bridge a camera cut and some
+// cuts land between two actions covered by a single translated sentence.
+const speechCuts = [
+    cuts.en[0], [3.1, 5.58, 8.05, 12.6], [...cuts.en[2], 14.5],
+    [2.17, 4.2, 6.32, 10, 12.58], [1.57, 5.01, 6.31, 7.55, 11.1],
+    [1.87, 5.49, 8.22, 10.37, 14], cuts.en[6], cuts.en[7], [2.07, 4.15, 6.12, 8.28, 10.4],
+];
+export function filmCaption(reel, time) {
+    if (!reel.subtitles || time < reel.lead || time >= reel.speechEnd) return '';
+    const seconds = (time - reel.lead) * reel.rate;
+    let cue = 0;
+    for (const cut of speechCuts[reel.id]) if (seconds + 1e-8 >= cut) cue++;
+    return 'filmLine' + reel.id + '_' + cue;
+}
+
 export const runningTime = 20.35;
 export function programme(index, mode, locale) {
-    const language = /^de\b/i.test(locale) ? 'de' : 'en';
+    const selected = (locale || 'de').toLowerCase().split(/[-_]/)[0];
+    const language = selected === 'de' ? 'de' : 'en';
     const id = mode === 'survival' ? 7 : mode === 'panzerfaust' ? 8 : index;
     const rate = language === 'en' && (id === 2 || id === 5) ? 0.965 : 0.928;
     const lead = 1.24;
+    const voice = 'briefing/' + language + '-' + id;
     return {
-        id, lead, rate, voice: 'briefing/' + language + '-' + id,
+        id, lead, rate, voice, subtitles: selected !== language,
+        speechEnd: typeof VT_SPEECH_SECONDS === 'undefined' ? runningTime - 0.6 : lead + VT_SPEECH_SECONDS[voice] / rate,
         bit: 1 << (index + (id === 8 ? 14 : id === 7 ? 7 : 0)),
         edits: [0, ...cuts[language][id].map(t => t / rate + lead), runningTime],
     };

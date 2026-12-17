@@ -1,6 +1,6 @@
 // Work belongs to one actor and one target. Duplicate calls in a simulation
 // tick cannot accelerate it. A depot interaction is sampled at 20 Hz.
-export const seconds = { syringe: 3.5, bomb: 7, defuse: 7, mine: 2.5, wagon: 6, tank: 8 };
+export const seconds = { syringe: 3.5, bomb: 7, defuse: 7, mine: 2.5, wagon: 6, tank: 8, repair: 12 };
 
 export function hold(g, a, kind, target, point = target) {
     let task = a.task;

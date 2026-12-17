@@ -950,7 +950,8 @@
         0 0 9px #000;
 }
 .vt-game .vt-observer,
-.vt-game .vt-observing > div:not(.vt-objective, .vt-meter, .vt-timer, .vt-vitals),
+.vt-game .vt-observing > div:not(.vt-objective, .vt-meter, .vt-timer, .vt-vitals, .vt-comms, .vt-dialogue),
+.vt-game .vt-observing .vt-comms :is(.vt-gain,.vt-aid),
 .vt-game .vt-observing > .vt-tag {
     display: none;
 }
@@ -1007,8 +1008,7 @@
 .vt-game .vt-timer,
 .vt-game .vt-marker,
 .vt-game .vt-notice:not(:empty),
-.vt-game .vt-status:not(:empty),
-.vt-game .vt-radioText:not(:empty) {
+.vt-game .vt-status:not(:empty) {
     padding: 6px 10px;
     background: #101817b8;
 }
@@ -1016,7 +1016,6 @@
 .vt-game .vt-meter,
 .vt-game .vt-notice,
 .vt-game .vt-status,
-.vt-game .vt-radioText,
 .vt-game .vt-guide,
 .vt-game .vt-ability,
 .vt-game .vt-reticle {
@@ -1142,14 +1141,11 @@
 .vt-game .vt-aid:not(:empty),
 .vt-game .vt-gain:not(:empty) {
     padding: 4px 9px;
-    left: 3%;
-    bottom: calc(var(--hud-base) + var(--dial) * 8.6);
     background: #0e201ccc;
     color: #a4ffdc;
     font-size: 0.86em;
 }
 .vt-game .vt-gain:not(:empty) {
-    bottom: calc(var(--hud-base) + var(--dial) * 8.6 + 2em);
     color: #ffda92;
 }
 .vt-game .vt-skills {
@@ -1176,9 +1172,10 @@
     right: 0;
     font-size: var(--dial);
     background:
-        linear-gradient(to top, #ffedc3 var(--charge), #242520c4 var(--charge)) center / 72% 80% no-repeat,
+        linear-gradient(to top, var(--gauge, #ffedc3) var(--charge), #242520c4 var(--charge)) center / 72% 80% no-repeat,
         linear-gradient(90deg, #ada993, #58584e 18%, #87877b 73%, #49483f);
 }
+.vt-game .vt-hotBar { --gauge: #f06233; }
 .vt-game .vt-count::after {
     content: '';
     position: absolute;
@@ -1214,17 +1211,81 @@
     border-top: 2px solid #dca855;
     font-size: .96em;
 }
-.vt-game .vt-watching .vt-radioText {
-    bottom: 27%;
-}
-.vt-game .vt-radioText {
+.vt-game .vt-lastCall {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%);
     width: max-content;
-    max-width: 46%;
-    line-height: 1.24;
+    max-width: 100%;
+    padding: .3em .75em;
+    background: #080c0ed9;
+    color: #fffcef;
+    font: 600 clamp(14px, 1.15cqw, 21px)/1.3 system-ui, sans-serif;
+    animation: vt-dispatch-end 5s both;
+}
+@keyframes vt-dispatch-end {
+    0%, 85% { opacity: 1; }
+    100% { opacity: 0; visibility: hidden; }
+}
+.vt-game .vt-comms {
+    display: grid;
+    justify-items: start;
+    gap: 3px;
+    bottom: calc(var(--hud-base) + 8.8 * var(--dial));
+    left: 1.45%;
+    width: min(45%, 40em);
+    pointer-events: none;
+}
+.vt-game .vt-comms > :empty { display: none; }
+.vt-game .vt-radioText {
+    display: grid;
+    justify-items: start;
+    gap: 2px;
+    font: 600 clamp(14px, 1.04cqw, 21px)/1.32 system-ui, sans-serif;
     overflow-wrap: anywhere;
+    pointer-events: none;
+}
+.vt-game .vt-transmission {
+    background: linear-gradient(90deg, #090e12e0, #090e12a6);
+    color: #fffcef;
+    padding: .24em .65em .28em;
+    border-left: 3px solid currentColor;
+}
+.vt-game .vt-transmission:not(:last-child) { opacity: .8; }
+.vt-game .vt-callsign { color: #92efdc; }
+.vt-game .vt-transmission[data-side="1"] .vt-callsign { color: #ffa58c; }
+.vt-game .vt-filmSubtitle:not(:empty),
+.vt-game .vt-hud .vt-dialogue:not(:empty) {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 16%;
+    width: max-content;
+    max-width: 70%;
+    padding: .18em .66em .24em;
+    text-align: center;
     text-wrap: balance;
-    bottom: 18%;
-    color: #c1e4dc;
+    color: #fffdf6;
+    background: #070808bd;
+    text-shadow: 0 1px 3px #000;
+    font: 600 clamp(15px, min(1.7cqw, 3.2cqh), 34px)/1.28 system-ui, sans-serif;
+    pointer-events: none;
+    z-index: 3;
+}
+.vt-game .vt-reel .vt-filmSubtitle:not(:empty) {
+    bottom: max(6.5%, 32px);
+    max-width: 87%;
+    background: #080808cc;
+}
+.vt-game :is(.vt-observing,.vt-watching) .vt-dialogue:not(:empty) {
+    bottom: max(23%, 112px);
+}
+.vt-game .vt-observing .vt-comms {
+    bottom: max(24%, 115px);
+}
+.vt-game .vt-hud:has(.vt-dialogue:not(:empty)) .vt-radioText {
+    display: none;
 }
 .vt-game .vt-notice {
     top: 61%;
@@ -1371,11 +1432,12 @@
     .vt-game .vt-keys { grid-template-columns: 1fr; }
     .vt-game .vt-hud { --hud-base: 14%; --dial: clamp(10px, 1.8cqw, 12px); }
     .vt-game .vt-observing { --hud-base: 2%; }
-    .vt-game .vt-radioText,
-    .vt-game .vt-watching .vt-radioText {
-        bottom: calc(14% + 8.6 * var(--dial) + 2.2em);
-        max-width: 90%;
+    .vt-game .vt-comms {
+        width: 66%;
+        bottom: calc(14% + 9 * var(--dial));
     }
+    .vt-game .vt-transmission:not(:last-child) { display: none; }
+    .vt-game .vt-hud .vt-dialogue:not(:empty) { max-width: 88%; bottom: max(27%, 120px); }
     .vt-game .vt-mini { top: 12%; }
     .vt-game .vt-timer { top: calc(12% + var(--compass) + .3em); }
     .vt-game .vt-roster { display: none; }

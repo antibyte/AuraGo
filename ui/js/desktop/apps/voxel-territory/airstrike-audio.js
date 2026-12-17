@@ -5,11 +5,11 @@ export function airstrikeReport(e, distance, pan, sheltered, emit) {
     const level = (0.32 + 0.81 * near) * (sheltered ? 0.7 : 1);
     const side = pan * (0.58 + 0.28 * near);
     const pitch = 1 + 0.047 * Math.sin(e.x * 2.71 + e.z * 1.36);
-    emit('shot3', level * (0.86 + near), side, 0, (0.38 + near * 0.21) * pitch);
-    emit('shot2', level * 1.74, side * 0.53, 0.018, 0.32 * pitch);
+    emit('blast-dry', level * (0.85 + near * 0.36), side, 0, (0.79 + near * 0.14) * pitch);
+    emit('blast-heavy', level * 1.58, side * 0.53, 0.018, 0.86 * pitch);
     emit('blast-stone', level * (0.56 + near), side * 0.82, 0.054, 0.54 / pitch);
-    emit('shot1', level * 1.17, -side * 0.35, 0.023, 0.29 / pitch);
-    emit('shot2', level * 0.57, -side * 0.72, 0.253 + near * 0.052, 0.235 / pitch);
+    emit('shot3', level * 0.66, -side * 0.35, 0.023, 0.67 / pitch);
+    emit('blast-dry', level * 0.32, -side * 0.72, 0.253 + near * 0.052, 0.68 / pitch);
 }
 
 function hold(param, time) {

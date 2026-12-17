@@ -322,6 +322,8 @@ if (!isMainThread) {
     await checkPresentation();
     const { checkTeamRules } = await import('./test-voxel-territory-rules.mjs');
     checkTeamRules();
+    const { checkStationsAndSpeech } = await import('./test-voxel-territory-stations.mjs');
+    checkStationsAndSpeech();
     checkFieldwork();
     const { checkSpecialists } = await import('./test-voxel-territory-specialists.mjs');
     checkSpecialists();

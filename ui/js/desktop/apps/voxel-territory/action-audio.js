@@ -5,6 +5,8 @@ const gestures = {
     land: ['body', 0.26, 10, 1.25],
     empty: ['switch', 0.38, 4, 0.81],
     revive: ['syringe', 0.36, 7, 0.93],
+    mount: ['latch', 0.39, 8, 0.81],
+    overheat: ['vent', 0.83, 22, 1.12],
     vent: ['vent', 0.48, 19, 0.79],
 };
 const equipment = {
@@ -51,6 +53,7 @@ export function actionAudio() {
             const own = e.id === ear.id && !s.camera;
             if (e.type === 'action' && gestures[e.code]) {
                 at(e, ...gestures[e.code]);
+                if (e.code === 'overheat') at(e, 'latch', 0.46, 11, 0.73);
                 if (e.code === 'land') at(e, 'kit', 0.12, 5, 0.9, 0.035);
             } else if (e.type === 'skill' && equipment[e.code]) {
                 if (e.code === 'spot' && !own) continue;

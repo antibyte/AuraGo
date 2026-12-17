@@ -14,6 +14,7 @@ import { activate } from './devices.js';
 import { routePreference } from './groups.js';
 import { teamGoal, posture, approachStep, ridgePost } from './teamplay.js';
 import { inView, listenYaw, seesEnemy, reportContact } from './perception.js';
+import { crewGun, leaveGun } from './placement.js';
 import { evacuate } from './evacuation.js';
 import { investigating, investigate } from './pain.js';
 import { crossesConvoy, insideConvoy } from './convoy.js';
@@ -140,6 +141,7 @@ export function think(g, a) {
     if (a.climbing && a.crossing) return;
     if (a.task || (a.scan && a.role === 2)) return;
     perceive(g, a);
+    if (a.mounted) return;
     if ((g.world.tunnel || g.world.pass) && defendTunnel(g, a)) {
         chooseWeapon(g, a);
         if (a.target && a.defense.phase === 'peek') useEquipment(g, a);
@@ -517,6 +519,7 @@ export function steer(g, a, dt) {
     // Check warnings at the movement rate. The first pieces may already
     // have broken loose by the time the next ordinary decision is due.
     if ((g.world.falling.length || a.escape) && evacuate(g, a)) {
+        leaveGun(g, a);
         a.task = null;
         a.using = false;
         const x = a.escape.x - a.x, z = a.escape.z - a.z, d = Math.hypot(x, z);
@@ -525,6 +528,7 @@ export function steer(g, a, dt) {
         walk(g, a, x * speed, z * speed, dt);
         return;
     }
+    if (crewGun(g, a, dt, fire)) return;
     if (a.task || (a.role === 2 && a.scan)) {
         const task = a.task;
         const depot = task?.target === g.objective;
