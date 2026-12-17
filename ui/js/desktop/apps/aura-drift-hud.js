@@ -200,18 +200,18 @@
             const pos = AD.playerPosition(race), n = race.cars.length;
             gfx.tripleBar(g, x, y + 8, 84, 7, 3);
             const lx = x + 40;
-            gfx.put(g, gfx.label(labels.position, X.fs(13), '#b4c6df', { font: 't', italic: false, weight: 700, spacing: 2, caps: true, sw: 2.5 }), lx, y + 14, 'left');
             const hot = posAnim > 0 && !X.reduced;
             const col = hot ? (posDir > 0 ? '#8cff6b' : '#ff6b6b') : '#ffffff';
             const num = gfx.label(String(pos), X.fs(104), col, { sw: 5 });
             const e = posAnim * posAnim;
             g.save();
-            g.translate(lx, y + 100 + (hot ? (posDir > 0 ? 1 : -1) * e * 30 : 0));
-            if (hot) { const s = 1 + 0.22 * e; g.scale(s, s); g.globalAlpha = 1 - 0.5 * e; }
+            g.translate(lx, y + 112 + (hot ? (posDir > 0 ? 1 : -1) * e * 12 : 0));
+            if (hot) { const s = 1 + 0.1 * e; g.scale(s, s); g.globalAlpha = 1 - 0.45 * e; }
             gfx.put(g, num, 0, 0, 'left');
             g.restore();
+            gfx.put(g, gfx.label(labels.position, X.fs(13), '#b4c6df', { font: 't', italic: false, weight: 700, spacing: 2, caps: true, sw: 2.5 }), lx, y + 12, 'left');
             const nw = num.tw;
-            gfx.put(g, gfx.label('/' + n, X.fs(40), '#b4c6df', { sw: 3 }), lx + nw + 4, y + 100, 'left');
+            gfx.put(g, gfx.label('/' + n, X.fs(40), '#b4c6df', { sw: 3 }), lx + nw + 4, y + 112, 'left');
             if (posAnim > 0 && posFrom && !X.reduced) {
                 const diff = Math.abs(pos - posFrom);
                 gfx.put(g, gfx.label((posDir > 0 ? '▲ ' : '▼ ') + diff, X.fs(24), posDir > 0 ? '#8cff6b' : '#ff6b6b', { sw: 3 }), lx + nw + 8, y + 52, 'left', clamp(posAnim * 2, 0, 1));
@@ -442,9 +442,22 @@
                 const hintText = tr('weapon.' + def.id + '.hint', null, '');
                 if (hintText) {
                     c.save(); c.globalAlpha = clamp(hintTimer / 0.4, 0, 1);
-                    let lab = gfx.label(hintText, X.fs(14), '#f1f6ff', { font: 't', italic: false, weight: 600, sw: 3 });
-                    if (lab.tw > 330) lab = gfx.label(hintText, X.fs(14) * 330 / lab.tw, '#f1f6ff', { font: 't', italic: false, weight: 600, sw: 3 });
-                    gfx.put(c, lab, g.xr, y - 12, 'right');
+                    /* Left of the weapon card, on its own dark plate, at most two lines. */
+                    const fz = Math.max(X.fs(15), 13.5 / X.k), mk = t => gfx.label(t, fz, '#f1f6ff', { font: 't', italic: false, weight: 600, sw: 3 });
+                    const words = String(hintText).split(/\s+/), lines = [], maxW = Math.min(330, Math.max(160, x - 60));
+                    let cur = '';
+                    for (const wd of words) {
+                        const tryLine = cur ? cur + ' ' + wd : wd;
+                        if (cur && mk(tryLine).tw > maxW && lines.length < 1) { lines.push(cur); cur = wd; } else cur = tryLine;
+                    }
+                    lines.push(cur);
+                    let labs = lines.map(mk);
+                    const shrink = Math.min(1, maxW / Math.max(...labs.map(l => l.tw)));
+                    if (shrink < 1) labs = lines.map(t => gfx.label(t, Math.max(13.5 / X.k, fz * shrink), '#f1f6ff', { font: 't', italic: false, weight: 600, sw: 3 }));
+                    const tw = Math.max(...labs.map(l => l.tw)), lh = fz * 1.25, ph = lines.length * lh + 14, pw = tw + 28;
+                    const px = x - 14 - pw, py = y + h / 2 - ph / 2;
+                    gfx.plate(c, px, py, pw, ph, { skew: 6, edge: col, fill: 'rgba(7,11,19,0.82)' });
+                    labs.forEach((l, i) => gfx.put(c, l, px + 16, py + 7 + lh * (i + 0.78), 'left'));
                     c.restore();
                 }
             }

@@ -8,9 +8,9 @@
     const BIOMES = {
         alpine: { ground: '#2f4034', groundAlt: '#3b5140', edge: '#6b7a5a', road: '#30343a', line: '#d8d2bc', accent: '#9fd3ff', night: false, weather: 'fog', base: 'asphalt', runoff: 'gravel' },
         desert: { ground: '#a8763f', groundAlt: '#c08c4d', edge: '#e0b878', road: '#3a3632', line: '#efe0b8', accent: '#ffcf6b', night: false, weather: 'heat', base: 'asphalt', runoff: 'sand' },
-        harbour: { ground: '#202a38', groundAlt: '#293648', edge: '#3d4a5d', road: '#242a33', line: '#8bb6d8', accent: '#4ad8ff', night: true, weather: 'rain', base: 'wet', runoff: 'wet' },
+        harbour: { ground: '#202a38', groundAlt: '#293648', edge: '#3d4a5d', road: '#242a33', line: '#8bb6d8', accent: '#4ad8ff', night: true, weather: 'rain', base: 'asphalt', runoff: 'wet' },
         salt: { ground: '#d6d8cf', groundAlt: '#e6e8df', edge: '#f2f3ea', road: '#b9bcb2', line: '#f7f5e9', accent: '#ffffff', night: false, weather: 'glare', base: 'salt', runoff: 'salt' },
-        forest: { ground: '#243b2b', groundAlt: '#2e4a34', edge: '#4a6040', road: '#343632', line: '#cdd4b3', accent: '#a8e08a', night: false, weather: 'mist', base: 'mud', runoff: 'gravel' },
+        forest: { ground: '#243b2b', groundAlt: '#2e4a34', edge: '#4a6040', road: '#343632', line: '#cdd4b3', accent: '#a8e08a', night: false, weather: 'mist', base: 'asphalt', runoff: 'gravel' },
         industry: { ground: '#34383c', groundAlt: '#3f4449', edge: '#596067', road: '#2c2f33', line: '#e3c15a', accent: '#ff9d4a', night: true, weather: 'sparks', base: 'asphalt', runoff: 'gravel' },
         glacier: { ground: '#3b4a5c', groundAlt: '#4a5c72', edge: '#7f9db8', road: '#333c48', line: '#cfe4f6', accent: '#8ce9ff', night: true, weather: 'snow', base: 'asphalt', runoff: 'snow' },
         metro: { ground: '#2a2d33', groundAlt: '#343841', edge: '#4d525c', road: '#262930', line: '#d8dde6', accent: '#ff5ec4', night: true, weather: 'rain', base: 'asphalt', runoff: 'wet' }
@@ -26,64 +26,64 @@
     AD.TRACKS = [
         {
             id: 'alpenpass', name: 'Alpenpass', seed: 1101,
-            /* Serpentines: two climbing hairpin pairs up one side, a ridge with two S-bends, and the way back down over three more hairpins. */
+            /* Mountain road with rounded bends of every radius: three hairpins at the top, a flowing ridge and a quick run back down to the long finish straight. */
             path: { v: [
-                [0, 0, 26], [0, 95, 26], [-81, 95, 95], [-178, 146, 95],
-                [-261, 146, 28], [-261, 241, 28], [-177, 241, 95], [-81, 292, 95],
-                [0, 292, 26], [0, 387, 26], [-81, 387, 95], [-177, 438, 95],
-                [-282, 438, 110], [-378, 504, 110], [-873, 504, 90], [-873, 256, 26],
-                [-793, 256, 100], [-695, 208, 100], [-615, 208, 26], [-615, 119, 26],
-                [-695, 119, 100], [-793, 71, 100], [-873, 71, 26], [-873, -18, 26],
-                [-774, -18, 420], [-661, 0, 420]
-            ] },
+                [470, 0, 60], [610, 90, 90], [705, 225, 27], [640, 277, 27],
+                [450, 215, 90], [270, 255, 27], [285, 336, 27], [470, 370, 90],
+                [650, 430, 27], [605, 502, 27], [450, 480, 75], [340, 590, 75],
+                [190, 530, 66.5], [90, 620, 66.5], [-70, 530, 70], [-190, 360, 110],
+                [-150, 220, 45], [-290, 120, 60], [-230, -10, 55]
+            ], start: 0.4 },
             width: 22, laps: 2, biome: 'alpine',
-            zones: [{ from: 0.18, to: 0.235, side: 1, type: 'gravel' }, { from: 0.8, to: 0.86, side: -1, type: 'wet' }],
+            zones: [{ from: 0.205, to: 0.25, side: -1, type: 'gravel' }, { from: 0.8, to: 0.86, side: 1, type: 'wet' }],
             hills: [
-                { at: 0.157, length: 155, height: 10.5 },
-                { at: 0.492, length: 300, height: 15.5 },
-                { at: 0.779, length: 165, height: 11 },
-                { at: 0.872, length: 150, height: 10 }
+                { at: 0.082, length: 155, height: 10.5 },
+                { at: 0.295, length: 300, height: 15.5 },
+                { at: 0.444, length: 165, height: 11 },
+                { at: 0.756, length: 150, height: 10 }
             ]
         },
         {
             id: 'wuesten-canyon', name: 'Wüsten-Canyon', seed: 2202,
-            /* Fast sweepers around the dunes and the canyon: a tight left and right hairpin back to back. */
+            /* Fast sweepers around the dunes and the canyon with one sand-covered hairpin in the middle. */
             path: { v: [
-                [-44.4, 0, 114], [458.8, 0, 26.6], [458.8, 74, 26.6], [148, 74, 28],
-                [148, 148, 28], [318.2, 214.6, 114], [481, 140.6, 114], [666, 148, 114],
-                [828.8, 384.8, 64.8], [802.9, 473.6, 39.7], [699.3, 481, 27.7], [673.4, 562.4, 45.3],
-                [473.6, 518, 114], [310.8, 592, 114], [133.2, 540.2, 114], [-125.8, 414.4, 114]
+                [400, 0, 110], [640, 120, 110], [700, 330, 90], [560, 420, 60],
+                [420, 330, 70], [250, 385, 30], [268, 472, 30], [470, 540, 90],
+                [570, 670, 80], [420, 780, 110], [180, 710, 110], [60, 560, 70],
+                [-120, 540, 90], [-260, 360, 110], [-220, 170, 50], [-380, 70, 45],
+                [-310, -40, 45]
             ] },
             width: 28, laps: 2, biome: 'desert',
-            zones: [{ from: 0.19, to: 0.255, side: -1, type: 'sand' }, { from: 0.3, to: 0.36, side: 1, type: 'sand' }],
+            zones: [{ from: 0.21, to: 0.25, side: -1, type: 'sand' }, { from: 0.355, to: 0.4, side: 1, type: 'sand' }],
             hills: [
-                { at: 0.173, length: 160, height: 10.5 },
-                { at: 0.408, length: 320, height: 15 },
-                { at: 0.559, length: 155, height: 10.5 },
-                { at: 0.887, length: 180, height: 10 }
+                { at: 0.135, length: 160, height: 10.5 },
+                { at: 0.555, length: 320, height: 15 },
+                { at: 0.782, length: 180, height: 10 },
+                { at: 0.938, length: 155, height: 10.5 }
             ]
         },
         {
             id: 'neon-hafen', name: 'Neon-Hafen', seed: 3303,
-            /* Dock grid: 90 degree quay corners, stepped chicanes and five inlet hairpins. */
+            /* A long harbour circuit along the quays: wet docks, tight inlet bends, a big hairpin at the far basin and a long run home. */
             path: { v: [
-                [576, 282, 30], [576, 188, 30], [906, 188, 30], [906, 282, 30],
-                [741, 282, 30], [741, 376, 30], [659, 376, 30], [659, 470, 30],
-                [576, 470, 30], [576, 564, 30], [659, 564, 30], [659, 659, 30],
-                [247, 659, 30], [247, 470, 30], [165, 470, 30], [165, 564, 30],
-                [-137, 564, 30], [-137, 282, 30]
-            ] },
+                [420, 0, 43], [450, 130, 63], [600, 150, 40], [640, 20, 40],
+                [997, -47, 75], [1097, 83, 50], [1057, 293, 40], [897, 303, 43],
+                [847, 203, 50], [737, 253, 40], [737, 393, 75], [587, 443, 56],
+                [527, 293, 40], [407, 293, 40], [397, 483, 38], [312, 503, 38],
+                [227, 293, 75], [-73, 243, 56], [-143, -215, 50]
+            ], start: 0.5 },
             width: 20, laps: 2, biome: 'harbour',
-            zones: [{ from: 0.1, to: 0.55, side: 0, type: 'wet' }, { from: 0.225, to: 0.29, side: -1, type: 'gravel' }, { from: 0.66, to: 0.715, side: 1, type: 'gravel' }],
+            zones: [{ from: 0.12, to: 0.3, side: 0, type: 'wet' }, { from: 0.25, to: 0.29, side: -1, type: 'gravel' }, { from: 0.64, to: 0.685, side: -1, type: 'gravel' }, { from: 0.9, to: 0.94, side: -1, type: 'gravel' }],
             hills: []
         },
         {
             id: 'salzsee', name: 'Salzsee', seed: 4404,
-            /* Drift sweepers in series, a long start/finish straight and a hairpin at the tip of the loop. */
+            /* Wide drift sweepers in series, a long start/finish straight and a tight bend pair at the tip of the loop. */
             path: { v: [
-                [0, 0, 90], [-96, 232, 90], [10, 371, 90], [-187, 846, 90],
-                [-365, 870, 90], [-465, 1111, 30], [-544, 862, 90], [-425, 733, 90],
-                [-580, 242, 90], [-756, 203, 90], [-831, -36, 90]
+                [600, 0, 100], [780, 160, 100], [700, 370, 100], [480, 390, 100],
+                [380, 540, 94.3], [535, 715, 34], [462, 792, 34], [140, 660, 150],
+                [-60, 720, 100], [-270, 570, 100], [-200, 360, 90], [-370, 200, 100],
+                [-300, 0, 85]
             ] },
             width: 34, laps: 2, biome: 'salt',
             zones: [],
@@ -91,68 +91,67 @@
         },
         {
             id: 'wald-rallye', name: 'Wald-Rallye', seed: 5505,
-            /* Constant left-right flow between the trees with a single hairpin. */
+            /* Constant left-right flow between the trees, a muddy first half and a long right-hand loop in the middle. */
             path: { v: [
-                [0, 0, 85], [87.4, 104.2, 75], [223.9, 67.7, 65], [292.8, 187, 90],
-                [625.1, 245.6, 70], [667.2, 361.3, 60], [804.3, 361.3, 50], [777.2, 514.9, 80],
-                [823, 594.1, 28], [746.9, 638, 28], [647.4, 465.8, 90], [282.9, 465.8, 70],
-                [147.6, 330.5, 65], [-37.4, 416.7, 60], [-127.9, 260.1, 80], [-346.6, 241, 70],
-                [-459, 0, 100]
-            ] },
+                [330, 0, 60], [420, 100, 70], [560, 80, 55], [640, 200, 60],
+                [580, 310, 45], [746, 513, 60], [701, 628, 28], [621, 648, 28],
+                [536, 523, 60], [308, 564, 50], [248, 444, 70], [128, 474, 50],
+                [88, 604, 60], [-42, 654, 70], [-152, 564, 45], [-112, 444, 60],
+                [-242, 374, 60], [-442, 244, 55], [-402, 84, 55]
+            ], start: 0.45 },
             width: 22, laps: 2, biome: 'forest',
-            zones: [{ from: 0.1, to: 0.6, side: 0, type: 'mud' }],
+            zones: [{ from: 0.12, to: 0.3, side: 0, type: 'mud' }, { from: 0.55, to: 0.7, side: 0, type: 'gravel' }],
             hills: [
-                { at: 0.224, length: 145, height: 9.5 },
-                { at: 0.568, length: 220, height: 11.5 },
-                { at: 0.827, length: 125, height: 8.2 },
-                { at: 0.898, length: 140, height: 9.5 }
+                { at: 0.08, length: 145, height: 9.5 },
+                { at: 0.311, length: 140, height: 9.5 },
+                { at: 0.791, length: 220, height: 11.5 },
+                { at: 0.939, length: 125, height: 8.2 }
             ]
         },
         {
             id: 'industrie-ring', name: 'Industrie-Ring', seed: 6606,
-            /* Stop-and-go between the halls: 90 degree corners, steps and U-turns. */
+            /* Tight and technical between the halls: short straights, quick direction changes and a U-turn before the finish. */
             path: { v: [
-                [208, 624, 34], [208, 520, 34], [104, 520, 34], [104, 104, 34],
-                [416, 104, 34], [416, 0, 34], [520, 0, 34], [520, 104, 34],
-                [624, 104, 34], [624, 208, 34], [728, 208, 34], [728, 104, 34],
-                [936, 104, 34], [936, 208, 34], [1040, 208, 34], [1040, 312, 34],
-                [936, 312, 34], [936, 416, 34], [1040, 416, 34], [1040, 520, 34],
-                [936, 520, 34], [936, 624, 34]
-            ] },
+                [520, 0, 49], [540, 150, 47], [700, 170, 59], [756, 488, 44],
+                [626, 568, 78], [636, 718, 47], [298, 771, 44], [268, 641, 39],
+                [138, 621, 42], [108, 741, 44], [-62, 761, 52], [-102, 591, 117],
+                [-302, 561, 44], [-322, 431, 52], [-182, 381, 59], [-212, 251, 47],
+                [-352, 241, 44], [-362, 141, 44]
+            ], start: 0.4 },
             width: 25, laps: 2, biome: 'industry',
-            zones: [{ from: 0.395, to: 0.46, side: -1, type: 'gravel' }],
+            zones: [{ from: 0.38, to: 0.41, side: -1, type: 'gravel' }, { from: 0.86, to: 0.915, side: -1, type: 'gravel' }],
             hills: [
-                { at: 0.25, length: 160, height: 10 },
-                { at: 0.929, length: 155, height: 10 }
+                { at: 0.27, length: 160, height: 10 },
+                { at: 0.449, length: 155, height: 10 }
             ]
         },
         {
             id: 'gletscherpass', name: 'Gletscherpass', seed: 7707,
-            /* Medium serpentines up the valley and back, hairpins at both ends. */
+            /* Medium serpentines up the valley and back with a snowy tight pair, an icy hairpin at the far end and an icy last turn. */
             path: { v: [
-                [509, 78, 80], [689, -78, 80], [1028, 78, 80], [1208, -78, 80],
-                [1452, -23, 32], [1452, 87, 32], [1208, 32, 80], [1028, 189, 80],
-                [689, 32, 80], [509, 189, 80], [350, 138, 110], [191, 221, 110],
-                [0, 184, 32], [0, 0, 32]
+                [440, 0, 80], [610, 90, 80], [570, 240, 60], [700, 345, 30],
+                [650, 425, 30], [480, 390, 110], [330, 460, 68.6], [380, 610, 77.2],
+                [260, 730, 80], [60, 690, 100], [-10, 530, 32], [-95, 515, 32],
+                [-140, 650, 70], [-300, 670, 70], [-390, 500, 100], [-300, 330, 80],
+                [-410, 180, 70], [-330, 10, 60]
             ] },
             width: 24, laps: 2, biome: 'glacier',
-            zones: [{ from: 0.1, to: 0.37, side: 0, type: 'snow' }, { from: 0.375, to: 0.44, side: -1, type: 'ice' }, { from: 0.865, to: 0.945, side: -1, type: 'ice' }],
+            zones: [{ from: 0.16, to: 0.24, side: 0, type: 'snow' }, { from: 0.24, to: 0.29, side: -1, type: 'ice' }, { from: 0.29, to: 0.355, side: 0, type: 'snow' }, { from: 0.56, to: 0.6, side: 1, type: 'ice' }, { from: 0.865, to: 0.945, side: -1, type: 'ice' }],
             hills: [
-                { at: 0.204, length: 150, height: 9.5 },
-                { at: 0.353, length: 155, height: 10.5 },
-                { at: 0.451, length: 130, height: 8.5 },
-                { at: 0.611, length: 150, height: 10 }
+                { at: 0.075, length: 150, height: 9.5 },
+                { at: 0.311, length: 155, height: 10.5 },
+                { at: 0.493, length: 130, height: 8.5 },
+                { at: 0.927, length: 150, height: 10 }
             ]
         },
         {
             id: 'metropolis', name: 'Metropolis-Ring', seed: 8808,
-            /* City grid: 90 degree street corners, a long boulevard and a roundabout-like sweeper. */
+            /* Through the city: tight street corners, a long boulevard and a wet sweeping section. */
             path: { v: [
-                [727, 0, 34.3], [727, 91, 31], [818, 91, 34.3], [818, 455, 32.6],
-                [909, 455, 32.6], [909, 636, 66], [727, 636, 66], [727, 455, 38],
-                [273, 455, 34.3], [273, 364, 31], [182, 364, 34.3], [182, 636, 32.6],
-                [91, 636, 32.6], [91, 273, 32.6], [0, 273, 32.6], [0, 91, 34.3],
-                [91, 91, 31], [91, 0, 34.3]
+                [560, 0, 36], [580, 170, 36], [730, 190, 34], [750, 400, 40],
+                [570, 430, 34], [550, 570, 36], [400, 590, 60], [130, 290, 60],
+                [-20, 330, 30], [-40, 520, 34], [-220, 540, 34], [-250, 350, 50],
+                [-240, 180, 40], [-100, 150, 36], [-120, 0, 34]
             ] },
             width: 26, laps: 2, biome: 'metro',
             zones: [{ from: 0.45, to: 0.62, side: 0, type: 'wet' }],
@@ -180,7 +179,7 @@
        rounded with a clothoid spiral, a circular arc of the given radius and a second spiral, so the
        curvature rises and falls linearly: the centreline is C2 smooth, the radius at every corner is exact
        and the loop closes by construction. A U-turn is two vertices (two 90 degree corners). The edge from
-       the last vertex to the first one carries the start line, at the middle of its straight part.
+       the last vertex to the first one carries the start line, at the middle of its straight part (path.start moves it: 0.4 puts it 40 % along the straight).
        Returns { points, kappa (signed, 1/m, left turns positive), length, vertices } sampled every
        `spacing` metres, centred on its bounding box. */
     const PATH_STEP = 0.5;
@@ -250,7 +249,7 @@
         edgeBetween(entry[0]);
         /* The closing straight starts at the exit of the last corner and ends at the entry of the first. */
         const wrapLength = total + Math.hypot(world[0].x - world[world.length - 1].x, world[0].y - world[world.length - 1].y);
-        const startS = (closeFrom + wrapLength) * 0.5;
+        const startS = closeFrom + (wrapLength - closeFrom) * (typeof path.start === 'number' ? path.start : 0.5);
         const count = Math.max(8, Math.round(wrapLength / (spacing || 4))), step = wrapLength / count;
         const points = [], kappa = [];
         let seg = 0;

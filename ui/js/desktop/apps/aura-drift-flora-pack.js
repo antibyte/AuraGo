@@ -41,7 +41,7 @@
        makes: every biome gets at least one tree, the deserts get cacti, the city gets its topiary. */
     const BIOMES = {
         alpine: ['alpine_spruce', 'alpine_larch', 'alpine_juniper'],
-        glacier: ['alpine_spruce', 'alpine_larch', 'alpine_juniper'],
+        glacier: ['alpine_spruce', 'alpine_juniper'],
         forest: ['forest_oak', 'forest_rowan'],
         desert: ['desert_acacia', 'desert_palo_verde', 'desert_candelabra_cactus', 'desert_barrel_cactus'],
         harbour: ['harbour_willow', 'salt_saltbush'],
@@ -332,6 +332,14 @@
                 visible = shown; triangles = tris; cutDistance = cut; ghosts = fading; rampNow = ramp;
             },
             setQuality(next) { glq = next; },
+            /* Runs fn with every plant visible, so that a compile pass sees the programs of the plants that are
+               hidden right now (skinned LODs, the fog and shadow variants): they would otherwise compile in the
+               frame in which the first plant materialises. */
+            withAllVisible(fn) {
+                const was = actors.map(a => a.holder.visible);
+                for (const a of actors) a.holder.visible = true;
+                try { return fn(); } finally { actors.forEach((a, i) => { a.holder.visible = was[i]; }); }
+            },
             /* Puts the textures of the pack on the GPU before the driver sees a plant: the upload
                of a 1024 square texture costs a frame, and it would land in the frame where the
                plant materialises in front of the camera. */

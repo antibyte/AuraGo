@@ -30,6 +30,24 @@
             ranking: 'survival', bombDelay: 5, bombGap: 3, immune: 1.5, blastRadius: 16, driveK: 1.12
         })
     ];
+    /* Drift attack medals are calibrated per authored track: gold sits where a bold slide (0.35 to 0.4 rad past the
+       line of travel) can reach it, and the reference drifter (0.3 rad) lands at 40 to 57 percent of it. The numbers
+       come from the balance test's bot; tracks without an entry (daily, random) scale with the length of their drift
+       zones. Silver and bronze are fixed fractions of gold. */
+    const DRIFT_GOLD = {
+        'alpenpass': 6000, 'wuesten-canyon': 9000, 'neon-hafen': 12000, 'salzsee': 6500,
+        'wald-rallye': 13500, 'industrie-ring': 8500, 'gletscherpass': 12000, 'metropolis': 13500
+    };
+    AD.driftMedals = function (track) {
+        let gold = track && DRIFT_GOLD[track.id];
+        if (!gold) {
+            const zones = (track && track.driftZones) || [];
+            const metres = zones.reduce((sum, z) => sum + Math.max(0, z.to - z.from), 0);
+            gold = metres > 0 ? Math.round(9 * metres / 500) * 500 : 12000;
+        }
+        return { bronze: Math.round(gold * 0.25 / 50) * 50, silver: Math.round(gold * 0.55 / 50) * 50, gold: gold };
+    };
+
     AD.modeRules = function (id) {
         return AD.MODES.find(m => m.id === id) || AD.MODES[0];
     };

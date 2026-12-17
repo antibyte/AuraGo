@@ -36,7 +36,8 @@ const signatures = built.map(t => t.points.map(p => Math.round(p[0]) + ':' + Mat
 check('every layout is genuinely distinct', new Set(signatures).size === AD.TRACKS.length);
 const widths = built.map(t => t.width);
 check('tracks differ in width', new Set(widths).size >= 4, widths.join(','));
-const baseSurfaces = built.map(t => t.biome.base);
+/* The base surface is dry on most tracks now; the character comes from the zones (wet quays, mud, snow, ice). */
+const baseSurfaces = built.map(t => [t.biome.base].concat(t.zones.map(z => z.type)).filter((x, i, a) => a.indexOf(x) === i).sort().join('+'));
 check('tracks differ in grip profile', new Set(baseSurfaces).size >= 4, baseSurfaces.join(','));
 
 /* Drift zones are derived from the geometry: they must sit inside the lap
@@ -114,8 +115,9 @@ for (const track of built) {
 check('every authored track has a straight window of 330 m', windowReasons.length === 0, windowReasons.join(','));
 check('curvature is stored per sample', built.every(t => Object.prototype.toString.call(t.curvature) === '[object Float32Array]' && t.curvature.length === t.samples.length));
 
-const wet = AD.surfaceAt(built[2], 0, 0, { halfWidth: 10 });
-check('harbour uses a low-grip wet surface', wet.grip < 0.8, 'grip=' + wet.grip);
+const wetZone = built[2].zones.find(z => z.type === 'wet');
+const wet = AD.surfaceAt(built[2], wetZone ? (wetZone.from + wetZone.to) / 2 * built[2].length : 0, 0, { halfWidth: 10 });
+check('harbour has a low-grip wet stretch', !!wetZone && wet.grip < 0.8 && wetZone.to - wetZone.from <= 0.25, 'grip=' + wet.grip);
 const runoff = AD.surfaceAt(built[0], 0, 40, { halfWidth: 11 });
 check('runoff swaps to the biome surface', runoff.type === 'gravel', 'type=' + runoff.type);
 

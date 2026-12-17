@@ -14,9 +14,9 @@
        the opponent controller driving the player's slot at skill 0.9 and 1.1 (scripts/test-aura-drift-career.mjs
        measures them again). The star goals sit between a careful and a sharp lap. */
     const REF = {
-        'alpenpass': [150.0, 138.0], 'wuesten-canyon': [162.6, 152.4], 'neon-hafen': [203.9, 191.1],
-        'salzsee': [160.4, 155.2], 'wald-rallye': [171.3, 153.3], 'industrie-ring': [141.4, 134.6],
-        'gletscherpass': [161.2, 144.2], 'metropolis': [147.6, 139.4]
+        'alpenpass': [192.3, 182.2], 'wuesten-canyon': [146.3, 137.2], 'neon-hafen': [183.5, 172.0],
+        'salzsee': [158.5, 152.4], 'wald-rallye': [154.2, 138.0], 'industrie-ring': [200.3, 187.5],
+        'gletscherpass': [190.7, 181.0], 'metropolis': [132.8, 125.5]
     };
     const half = s => Math.round(s * 2) / 2;
 
@@ -46,13 +46,13 @@
     const EVENTS = [
         ev(1, 1, 'quick', 'salzsee', [G.finish(), G.pos(2), G.pos(1)], { laps: 2, rivals: 3 }),
         ev(1, 2, 'time_trial', 'alpenpass', G.tt('alpenpass')),
-        ev(1, 3, 'drift_attack', 'wuesten-canyon', [G.score(6000), G.score(14000), G.score(28000)]),
+        ev(1, 3, 'drift_attack', 'wuesten-canyon', [G.score(2250), G.score(5000), G.score(9000)]),
         ev(1, 4, 'quick', 'wald-rallye', [G.pos(3), G.clean(10), G.pos(1)], { laps: 2, rivals: 3 }),
         ev(1, 5, 'time_trial', 'industrie-ring', G.tt('industrie-ring')),
         ev(1, 6, 'quick', 'alpenpass', [G.pos(4), G.drifts(20), G.pos(1)], { laps: 2, rivals: 4 }),
 
         ev(2, 1, 'quick', 'neon-hafen', [G.pos(4), G.score(9000), G.pos(2)], { laps: 2, rivals: 4 }),
-        ev(2, 2, 'drift_attack', 'metropolis', [G.score(8000), G.score(18000), G.score(34000)]),
+        ev(2, 2, 'drift_attack', 'metropolis', [G.score(3400), G.score(7400), G.score(13500)]),
         ev(2, 3, 'time_trial', 'gletscherpass', G.tt('gletscherpass')),
         ev(2, 4, 'elimination', 'industrie-ring', [G.survive(60), G.survive(90), G.won()], { rivals: 3 }),
         ev(2, 5, 'quick', 'metropolis', [G.pos(4), G.drifts(20), G.pos(2)], { laps: 2, rivals: 4 }),
@@ -60,7 +60,7 @@
 
         ev(3, 1, 'elimination', 'salzsee', [G.survive(60), G.survive(120), G.won()], { rivals: 5 }),
         ev(3, 2, 'hot_potato', 'wald-rallye', [G.survive(25), G.survive(60), G.won()], { rivals: 5 }),
-        ev(3, 3, 'drift_attack', 'gletscherpass', [G.score(10000), G.score(22000), G.score(40000)]),
+        ev(3, 3, 'drift_attack', 'gletscherpass', [G.score(3000), G.score(6600), G.score(12000)]),
         ev(3, 4, 'quick', 'alpenpass', [G.pos(4), G.pos(3), G.pos(1)], { laps: 3, rivals: 5 }),
         ev(3, 5, 'elimination', 'neon-hafen', [G.survive(90), G.survive(150), G.won()], { rivals: 5 }),
         ev(3, 6, 'hot_potato', 'industrie-ring', [G.survive(25), G.survive(60), G.won()], { rivals: 5 }),
@@ -68,7 +68,7 @@
         ev(4, 1, 'quick', 'wuesten-canyon', [G.pos(3), G.pos(2), G.pos(1)], { laps: 3, rivals: 5 }),
         ev(4, 2, 'time_trial', 'salzsee', G.tt('salzsee')),
         ev(4, 3, 'elimination', 'metropolis', [G.survive(90), G.survive(150), G.won()], { rivals: 5 }),
-        ev(4, 4, 'drift_attack', 'wald-rallye', [G.score(12000), G.score(26000), G.score(44000)]),
+        ev(4, 4, 'drift_attack', 'wald-rallye', [G.score(3400), G.score(7400), G.score(13500)]),
         ev(4, 5, 'hot_potato', 'gletscherpass', [G.survive(45), G.survive(75), G.won()], { rivals: 5 }),
         ev(4, 6, 'cup', null, [G.cup(90), G.cup(140), G.cup(175)], { rivals: 5 })
     ];

@@ -62,20 +62,63 @@
         '  float sum = c.r * 2.0, w = 2.0;',
         '  for (int i = 0; i < 4; i++) {',
         '    vec2 o = vec2(i < 2 ? -1.0 : 1.0, (i == 0 || i == 2) ? -1.0 : 1.0) * 1.0 * uTexel;',
-        '    vec2 t = texture2D(tAO, vUv + o).rg;',
+        '    vec2 t = textureLod(tAO, vUv + o, 0.0).rg;',
         '    float wt = 1.0 / (1.0 + abs(t.g - c.g) / max(c.g, 0.5) * 40.0);',
         '    sum += t.r * wt; w += wt;',
         '  }',
         '  gl_FragColor = vec4(sum / w, c.g, 0.0, 1.0);',
         '}'
     ].join('\n');
+    /* Screen space reflection of the wet road (half resolution). The alpha of the beauty target holds 1 - mirror
+       strength; the pass marches the reflected ray through the depth buffer (24 growing steps, 4 bisections),
+       smears the hit vertically by the roughness and writes colour * fresnel. The composite quad blends it into
+       the beauty target with the destination alpha, so only the road receives it and silhouettes stay exact. */
+    const SSR_FRAG = [
+        DEPTH_GLSL, 'uniform sampler2D tColor; uniform vec3 uUpV; uniform float uK; varying vec2 vUv;',
+        'vec2 toUv(vec3 Q) { return vec2(Q.x * uProj.x, Q.y * uProj.y) / (-Q.z) * 0.5 + 0.5; }',
+        'void main() {',
+        '  gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);',
+        '  float m = 1.0 - textureLod(tColor, vUv, 0.0).a;',
+        '  if (m < 0.02 || textureLod(tDepth, vUv, 0.0).r >= 0.99999) return;',
+        '  float z0 = linZ(vUv); vec3 P = viewPos(vUv, z0);',
+        '  vec3 V = normalize(P); vec3 N = normalize(uUpV); vec3 R = reflect(V, N);',
+        '  if (R.z > -0.02) return;',
+        '  float F = 0.04 + 0.96 * pow(1.0 - clamp(dot(N, -V), 0.0, 1.0), 5.0);',
+        '  float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));',
+        '  float t = 0.3, stepL = 0.3 + 0.3 * jit, prevT = 0.0, hitT = 0.0; bool hit = false; vec2 huv = vec2(0.0);',
+        '  for (int i = 0; i < 24; i++) {',
+        '    prevT = t; t += stepL; stepL *= 1.24;',
+        '    vec3 Q = P + R * t; if (Q.z > -0.3) break;',
+        '    vec2 q = toUv(Q); if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) break;',
+        '    float d = linZ(q) - Q.z;',
+        '    if (d > 0.0 && d < 0.5 + t * 0.06) { hit = true; hitT = t; huv = q; break; }',
+        '  }',
+        '  if (!hit) {',
+        '    vec3 Qf = P + R * 70.0; if (Qf.z > -0.3) return;',
+        '    huv = toUv(Qf); hitT = 70.0;',
+        '    if (huv.x < 0.0 || huv.x > 1.0 || huv.y < 0.0 || huv.y > 1.0) return;',
+        '    jit = 0.55;',
+        '  } else {',
+        '  float lo = prevT, hi = hitT;',
+        '  for (int j = 0; j < 4; j++) { float mid = 0.5 * (lo + hi); vec3 Q = P + R * mid; vec2 q = toUv(Q); if (linZ(q) - Q.z > 0.0) { hi = mid; huv = q; } else lo = mid; }',
+        '  }',
+        '  float blur = (1.0 - m) * 0.034 + 0.002;',
+        '  vec3 col = vec3(0.0); float ws = 0.0;',
+        '  for (int k = -2; k <= 2; k++) { float w = 1.0 - abs(float(k)) * 0.25; col += min(textureLod(tColor, huv + vec2(0.0, float(k) * blur), 0.0).rgb, vec3(6.0)) * w; ws += w; }',
+        '  col /= ws;',
+        '  float edge = smoothstep(0.0, 0.06, huv.x) * smoothstep(1.0, 0.94, huv.x) * smoothstep(0.0, 0.06, huv.y) * smoothstep(1.0, 0.94, huv.y);',
+        '  float far = 1.0 - smoothstep(90.0, 220.0, hitT);',
+        '  gl_FragColor = vec4(col * F * edge * far * uK * (jit == 0.55 ? 0.85 : 1.0), 1.0);',
+        '}'
+    ].join('\n');
+    const SSRC_FRAG = 'uniform sampler2D tSsr; varying vec2 vUv;\nvoid main() { gl_FragColor = vec4(texture2D(tSsr, vUv).rgb, 1.0); }';
     const BRIGHT_FRAG = [
         'uniform sampler2D tColor; uniform vec2 uTexel; uniform float uThr; varying vec2 vUv;',
         'void main() {',
         '  vec3 s = vec3(0.0);',
         '  for (int i = 0; i < 4; i++) {',
         '    vec2 o = vec2(i < 2 ? -1.0 : 1.0, (i == 0 || i == 2) ? -1.0 : 1.0) * uTexel * 3.0;',
-        '    vec3 c = min(texture2D(tColor, vUv + o).rgb, vec3(24.0));',
+        '    vec3 c = min(textureLod(tColor, vUv + o, 0.0).rgb, vec3(24.0));',
         '    s += max(c - vec3(uThr), vec3(0.0));',
         '  }',
         '  gl_FragColor = vec4(s * 0.25, 1.0);',
@@ -85,7 +128,7 @@
         'uniform sampler2D tSrc; uniform vec2 uStep; varying vec2 vUv;',
         'void main() {',
         '  vec3 s = vec3(0.0); float ws = 0.0;',
-        '  for (int k = -4; k <= 4; k++) { float f = float(k); float w = exp(-f * f * 0.12); s += texture2D(tSrc, vUv + uStep * f).rgb * w; ws += w; }',
+        '  for (int k = -4; k <= 4; k++) { float f = float(k); float w = exp(-f * f * 0.12); s += textureLod(tSrc, vUv + uStep * f, 0.0).rgb * w; ws += w; }',
         '  gl_FragColor = vec4(s / ws, 1.0);',
         '}'
     ].join('\n');
@@ -105,18 +148,18 @@
         '      float sky = step(0.99999, textureLod(tDepth, suv, 0.0).r) * inside;',
         '      vec2 q = (suv - uSunUV) * vec2(uAspect, 1.0);',
         '      float dd = length(q);',
-        '      float glow = exp(-dd * 4.0) * 0.5 + exp(-dd * 14.0) * 1.4;',
+        '      float glow = exp(-dd * 6.0) * 0.4 + exp(-dd * 16.0) * 1.4;',
         '      sum += sky * glow * wgt; wgt *= 0.955;',
         '    }',
         '    vec2 qp = (vUv - uSunUV) * vec2(uAspect, 1.0);',
-        '    acc += uSunCol * sum / 20.0 * uShaft * 5.0 * (0.35 + 0.65 * smoothstep(0.0, 0.9, length(qp)));',
+        '    acc += uSunCol * sum / 20.0 * uShaft * 4.2 * exp(-length(qp) * 4.2);',
         '  }',
         '  if (uStreak > 0.002) {',
         '    vec3 st = vec3(0.0); float ws = 0.0;',
         '    for (int k = -12; k <= 12; k++) {',
         '      float f = float(k);',
         '      float w = exp(-abs(f) * 0.16);',
-        '      st += texture2D(tBright, vUv + vec2(f * 5.0 * uTexel.x, 0.0)).rgb * w; ws += w;',
+        '      st += textureLod(tBright, vUv + vec2(f * 5.0 * uTexel.x, 0.0), 0.0).rgb * w; ws += w;',
         '    }',
         '    float l = dot(st / ws, vec3(0.2126, 0.7152, 0.0722));',
         '    acc += (st / ws * 0.35 + vec3(0.22, 0.5, 1.0) * l * 0.8) * uStreak * 4.0;',
@@ -159,7 +202,7 @@
         '  float sum = 0.0, ws = 0.0;',
         '  for (int i = 0; i < 4; i++) {',
         '    vec2 o = vec2(float(i - 2 * (i / 2)), float(i / 2));',
-        '    vec2 t = texture2D(tAO, (b + o + 0.5) * uAoTexel).rg;',
+        '    vec2 t = textureLod(tAO, (b + o + 0.5) * uAoTexel, 0.0).rg;',
         '    float wb = (o.x > 0.5 ? f.x : 1.0 - f.x) * (o.y > 0.5 ? f.y : 1.0 - f.y) + 0.02;',
         '    float w = wb / (0.01 + abs(t.g - z) / max(z, 1.0) * 24.0);',
         '    sum += t.r * w; ws += w;',
@@ -167,11 +210,12 @@
         '  return sum / ws;',
         '}',
         'vec3 grab(vec2 p) {',
+        '  vec3 g = textureLod(tDiffuse, p, 0.0).rgb;',
         '  if (uAb > 0.0005) {',
         '    vec2 r = (p - 0.5) * uAb;',
-        '    return vec3(texture2D(tDiffuse, p + r).r, texture2D(tDiffuse, p).g, texture2D(tDiffuse, p - r).b);',
+        '    g = vec3(textureLod(tDiffuse, p + r, 0.0).r, g.g, textureLod(tDiffuse, p - r, 0.0).b);',
         '  }',
-        '  return texture2D(tDiffuse, p).rgb;',
+        '  return g;',
         '}',
         /* h = (x, y, radius, strength); radius is in aspect corrected units of screen height. */
         'vec2 lens(vec2 p, vec4 h, inout float core, inout float ring) {',
@@ -243,8 +287,8 @@
         salt: grade({ sat: 1.0, con: 1.14, gain: [1.0, 1.0, 1.01], shadow: [0.95, 0.98, 1.07], high: [1.04, 1.0, 0.95], split: 0.45, thresh: 1.5, bloom: 0.55 }),
         forest: grade({ sat: 1.04, con: 1.1, lift: [.001, .003, .004], shadow: [0.9, 1.02, 1.08], high: [1.06, 1.0, 0.92], split: 0.5, thresh: 1.3, bloom: 0.66 }),
         industry: grade({ sat: 1.05, con: 1.1, lift: [.002, .004, .008], shadow: [0.8, 1.0, 1.15], high: [1.1, 0.98, 0.88], split: 0.6, thresh: 1.28, bloom: 0.52 }),
-        glacier: grade({ sat: 0.9, con: 1.14, gain: [1.05, 1.0, 0.95], shadow: [0.92, 0.99, 1.1], high: [1.0, 1.0, 0.98], split: 0.45, thresh: 1.3, bloom: 0.5 }),
-        metro: grade({ sat: 1.1, con: 1.16, gain: [1.0, 0.99, 1.02], lift: [0, 0, 0.003], shadow: [0.92, 0.97, 1.06], high: [1.06, 0.98, 1.02], split: 0.5, pink: 0.3, thresh: 1.38, bloom: 0.42 })
+        glacier: grade({ sat: 0.76, con: 1.14, gain: [1.07, 1.0, 0.93], shadow: [0.98, 0.99, 1.02], high: [1.0, 1.0, 0.98], split: 0.45, thresh: 1.3, bloom: 0.5 }),
+        metro: grade({ sat: 1.06, con: 1.16, gain: [1.0, 1.0, 1.0], lift: [0, 0, 0.002], shadow: [0.97, 0.99, 1.03], high: [1.04, 1.0, 1.0], split: 0.35, pink: 0.45, thresh: 1.0, bloom: 0.62 })
     };
 
     function tierName(gl) {
@@ -253,33 +297,37 @@
     }
 
     /* Per biome strength of the sun shafts (a real sun in the sky) and the lamp streak (night lights). */
-    const SHAFT = { alpine: 1, desert: 1, salt: 0.7, forest: 1, industry: 0.7 };
+    const SHAFT = { alpine: 1, desert: 0.55, salt: 0.7, forest: 1, industry: 0.7 };
     const STREAK = { harbour: 1, metro: 1, industry: 0.55, glacier: 0.45 };
 
     /* The depth based extras as one composer pass (no swap): it fills the AO, bright and lens targets from the
        depth texture of the beauty target; the grade pass reads them. */
-    function createDepthPass(T, renderer, camera, fin, wantAO, wantLens) {
+    function createDepthPass(T, renderer, camera, fin, wantAO, wantLens, wantSSR) {
         const qScene = new T.Scene(), qCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
         const quad = new T.Mesh(new T.PlaneGeometry(2, 2));
         quad.frustumCulled = false; qScene.add(quad);
         const mk = (frag, uniforms) => new T.ShaderMaterial({ uniforms: uniforms, vertexShader: QUAD_VERT, fragmentShader: frag, depthTest: false, depthWrite: false });
         const rtOpt = { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter };
         const mkRT = () => new T.WebGLRenderTarget(4, 4, rtOpt);
-        const aoA = wantAO ? mkRT() : null, aoB = wantAO ? mkRT() : null, bright = wantLens ? mkRT() : null, bright2 = wantLens ? mkRT() : null, lens = wantLens ? mkRT() : null;
+        const aoA = wantAO ? mkRT() : null, aoB = wantAO ? mkRT() : null, bright = wantLens ? mkRT() : null, bright2 = wantLens ? mkRT() : null, lens = wantLens ? mkRT() : null, ssrRT = wantSSR ? mkRT() : null;
         const V2 = (x, y) => new T.Vector2(x, y);
         const aoMat = wantAO ? mk(AO_FRAG, { tDepth: { value: null }, uNF: { value: V2(0.3, 5000) }, uProj: { value: V2(1, 1) }, uTexel: { value: V2(1, 1) }, uRadius: { value: 1.3 }, uPx: { value: 500 } }) : null;
         const blurMat = wantAO ? mk(AOBLUR_FRAG, { tAO: { value: null }, uTexel: { value: V2(1, 1) } }) : null;
-        const brightMat = wantLens ? mk(BRIGHT_FRAG, { tColor: { value: null }, uTexel: { value: V2(1, 1) }, uThr: { value: 1.8 } }) : null;
+        const brightMat = wantLens ? mk(BRIGHT_FRAG, { tColor: { value: null }, uTexel: { value: V2(1, 1) }, uThr: { value: 2.6 } }) : null;
+        const ssrMat = wantSSR ? mk(SSR_FRAG, { tColor: { value: null }, tDepth: { value: null }, uNF: { value: V2(0.3, 5000) }, uProj: { value: V2(1, 1) }, uUpV: { value: new T.Vector3(0, 1, 0) }, uK: { value: 1 } }) : null;
+        const ssrCMat = wantSSR ? mk(SSRC_FRAG, { tSsr: { value: null } }) : null;
+        if (ssrCMat) Object.assign(ssrCMat, { transparent: true, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneMinusDstAlphaFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor });
         const hblurMat = wantLens ? mk(HBLUR_FRAG, { tSrc: { value: null }, uStep: { value: V2(1, 1) } }) : null;
         const lensMat = wantLens ? mk(LENS_FRAG, { tDepth: { value: null }, tBright: { value: null }, uSunUV: { value: V2(0.5, 0.5) }, uShaft: { value: 0 }, uSunCol: { value: new T.Vector3(1, 0.8, 0.5) }, uStreak: { value: 0 }, uTexel: { value: V2(1, 1) }, uAspect: { value: 1.7 } }) : null;
         const draw = (material, target) => { quad.material = material; renderer.setRenderTarget(target); renderer.render(qScene, qCam); };
         const pass = {
             enabled: true, needsSwap: false, clear: false, renderToScreen: false,
-            shaft: 0, streak: 0, sunUV: V2(0.5, 0.5), sunCol: new T.Vector3(1, 0.8, 0.5), w: 4, h: 4,
+            shaft: 0, streak: 0, ssr: 0, sunUV: V2(0.5, 0.5), sunCol: new T.Vector3(1, 0.8, 0.5), w: 4, h: 4,
             setSize(w, h) {
                 pass.w = w; pass.h = h;
                 const hw = Math.max(2, Math.ceil(w / 2)), hh = Math.max(2, Math.ceil(h / 2)), qw = Math.max(2, Math.ceil(w / 4)), qh = Math.max(2, Math.ceil(h / 4));
                 if (aoA) { aoA.setSize(hw, hh); aoB.setSize(hw, hh); fin.uniforms.uAoTexel.value.set(1 / hw, 1 / hh); }
+                if (ssrRT) ssrRT.setSize(hw, hh);
                 if (bright) { bright.setSize(qw, qh); bright2.setSize(qw, qh); lens.setSize(qw, qh); }
             },
             render(r, writeBuffer, readBuffer) {
@@ -289,6 +337,16 @@
                 U.tDepth.value = depth; U.uNF.value.set(camera.near, camera.far); U.uProj.value.set(e[0], e[5]);
                 U.uAoOn.value = wantAO ? 1 : 0;
                 U.uLensOn.value = wantLens && (pass.shaft > 0.002 || pass.streak > 0.002) ? 1 : 0;
+                if (wantSSR && pass.ssr > 0.01) {
+                    const su = ssrMat.uniforms, vm = camera.matrixWorldInverse.elements;
+                    su.tColor.value = readBuffer.texture; su.tDepth.value = depth; su.uNF.value.set(camera.near, camera.far); su.uProj.value.set(e[0], e[5]);
+                    su.uUpV.value.set(vm[4], vm[5], vm[6]); su.uK.value = pass.ssr;
+                    draw(ssrMat, ssrRT);
+                    ssrCMat.uniforms.tSsr.value = ssrRT.texture;
+                    const ac = renderer.autoClear; renderer.autoClear = false;
+                    draw(ssrCMat, readBuffer);
+                    renderer.autoClear = ac;
+                }
                 if (wantAO) {
                     const u = aoMat.uniforms;
                     u.tDepth.value = depth; u.uNF.value.set(camera.near, camera.far); u.uProj.value.set(e[0], e[5]);
@@ -313,8 +371,8 @@
                 }
             },
             dispose() {
-                for (const t of [aoA, aoB, bright, bright2, lens]) if (t) t.dispose();
-                for (const m of [aoMat, blurMat, brightMat, hblurMat, lensMat]) if (m) m.dispose();
+                for (const t of [aoA, aoB, bright, bright2, lens, ssrRT]) if (t) t.dispose();
+                for (const m of [aoMat, blurMat, brightMat, hblurMat, lensMat, ssrMat, ssrCMat]) if (m) m.dispose();
                 quad.geometry.dispose();
             }
         };
@@ -346,8 +404,8 @@
 
         function build() {
             dropComposer();
-            const wantAO = q.ao === 'half' && !q.gtao, wantLens = !!q.lens;
-            const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: q.msaa | 0, depthTexture: wantAO || wantLens ? new T.DepthTexture(4, 4) : undefined });
+            const wantAO = q.ao === 'half' && !q.gtao, wantLens = !!q.lens, wantSSR = !!q.ssr;
+            const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: q.msaa | 0, depthTexture: wantAO || wantLens || wantSSR ? new T.DepthTexture(4, 4) : undefined });
             const cp = new T.EffectComposer(renderer, rt);
             cp.setPixelRatio(view.dpr);
             cp.setSize(view.w, view.h);
@@ -364,7 +422,7 @@
                 },
                 vertexShader: FINAL_VERT, fragmentShader: FINAL_FRAG
             });
-            const dp = wantAO || wantLens ? createDepthPass(T, renderer, camera, fin, wantAO, wantLens) : null;
+            const dp = wantAO || wantLens || wantSSR ? createDepthPass(T, renderer, camera, fin, wantAO, wantLens, wantSSR) : null;
             if (dp) cp.addPass(dp);
             let gtao = null;
             if (q.gtao && T.GTAOPass) {
@@ -459,7 +517,10 @@
             tmp2.copy(camera.position).addScaledVector(tmp, 1000).project(camera);
             dp.sunUV.set(tmp2.x * 0.5 + 0.5, tmp2.y * 0.5 + 0.5);
             dp.shaft = (SHAFT[biome] || 0) * clamp((facing - 0.05) / 0.45, 0, 1) * (1 - dim * 0.85) * 0.55;
-            dp.streak = (STREAK[biome] || 0) * 0.5;
+            dp.streak = (STREAK[biome] || 0) * 0.2;
+            /* The mirror pass only runs while the road can be wet (night biomes, rain, the glossy ice road). */
+            const rain = st && /rain|storm|drizzle/.test(st.kind || '') ? clamp(st.intensity || 0, 0, 1) : 0;
+            dp.ssr = biome === 'harbour' ? 1.1 : biome === 'metro' ? 1.9 : biome === 'glacier' ? 0.7 : rain > 0.05 ? 0.9 : 0;
             sunLin.set(look.sun);
             dp.sunCol.set(sunLin.r, sunLin.g, sunLin.b);
         }
@@ -537,7 +598,7 @@
                 const old = q;
                 q = next;
                 if (!q.post) { dropComposer(); return; }
-                if (composer && (old.msaa !== q.msaa || old.aa !== q.aa || old.gtao !== q.gtao || old.bloom !== q.bloom || old.ao !== q.ao || old.lens !== q.lens)) dropComposer();
+                if (composer && (old.msaa !== q.msaa || old.aa !== q.aa || old.gtao !== q.gtao || old.bloom !== q.bloom || old.ao !== q.ao || old.lens !== q.lens || old.ssr !== q.ssr)) dropComposer();
                 else if (composer) { composer.setPixelRatio(view.dpr); composer.setSize(view.w, view.h); applyGrade(); }
             },
             setBiome(id) {
@@ -560,6 +621,8 @@
             /* Manual lens override: [{x, y (uv), r (screen heights), s}] or null to follow race.hazards. */
             setHoles(list) { manual = list && list.length ? list : null; },
             restore() { dropComposer(); failed = false; },
+            /* The target the scene is drawn into: a program is specific to it (tone mapping and colour space are left to the output pass), so the compile pass must run against it. */
+            compileTarget() { return composer ? composer.readBuffer : null; },
             stats() { return { available: hasPipeline, enabled: api.enabled, degraded: false, quality: tierName(q), biome: biome }; },
             dispose() { disposed = true; dropComposer(); }
         };

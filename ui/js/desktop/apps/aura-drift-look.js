@@ -57,16 +57,16 @@
             terrain: { low: '#383b3e', mid: '#46494d', high: '#5a5d60', rock: '#63564d' }
         }),
         glacier: look({
-            time: 'polar night, aurora', sunEl: 12, sunAz: 225, sun: '#f4f6ff', skyTop: '#08122a', skyHorizon: '#2a4a5e', fog: '#1b2632', fogFar: 750,
-            exposure: 1.05, bloom: 0.5, grade: 'ice', hemiSky: '#a2aec4', hemiGround: '#3c424c', hemi: 1.1, sunPower: 3.8, env: 0.38, ground: '#9aa6b6',
+            time: 'polar night, aurora', sunEl: 12, sunAz: 225, sun: '#f4f6ff', skyTop: '#080f20', skyHorizon: '#2a3e4e', fog: '#1a2028', fogFar: 750,
+            exposure: 1.05, bloom: 0.5, grade: 'ice', hemiSky: '#a4aebe', hemiGround: '#3a3e48', hemi: 1.1, sunPower: 3.8, env: 0.3, ground: '#8a929e',
             night: true, headlights: 1.5,
             terrain: { low: '#b0b8c4', mid: '#d2dae4', high: '#f2f6fa', rock: '#4c5868' }
         }),
         metro: look({
-            time: 'midnight neon', sunEl: 10, sunAz: 270, sun: '#8ea2ff', skyTop: '#090a1c', skyHorizon: '#4a2a68', fog: '#111018', fogFar: 620, fogNear: 0.2,
-            exposure: 1.0, bloom: 0.62, grade: 'magenta', hemiSky: '#38456e', hemiGround: '#17161e', hemi: 1.0, sunPower: 2.0, env: 0.8, ground: '#1f2024',
-            night: true, headlights: 1.8, wet: 0.72, roadLift: 1.0, glow: 0.53,
-            terrain: { low: '#1e2024', mid: '#272a30', high: '#3a3e46', rock: '#34343e' }
+            time: 'midnight neon', sunEl: 10, sunAz: 270, sun: '#9aa6d0', skyTop: '#090b17', skyHorizon: '#34304a', fog: '#14151c', fogFar: 620, fogNear: 0.2,
+            exposure: 1.22, bloom: 0.7, grade: 'magenta', hemiSky: '#46547a', hemiGround: '#23242c', hemi: 1.85, sunPower: 2.4, env: 0.9, ground: '#3c3f4c',
+            night: true, headlights: 2.2, wet: 0.85, roadLift: 1.0, glow: 0.53,
+            terrain: { low: '#2e3140', mid: '#383c4c', high: '#4c5163', rock: '#3c3c4a' }
         })
     };
 

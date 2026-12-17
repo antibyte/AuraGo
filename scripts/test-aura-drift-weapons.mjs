@@ -16,14 +16,21 @@ function check(name, condition, detail) {
 }
 export { loadSim };
 
-const track = AD.buildTrack(AD.trackById('alpenpass'));
-/* The calmest 300 m of the lap: scenes roll cars in a straight world line along it. */
+/* Industrie-Ring has the one true straight (300 m, flat, clear of the grid) among the authored circuits. */
+const track = AD.buildTrack(AD.trackById('industrie-ring'));
+/* The calmest, flattest 300 m of the lap: scenes roll cars in a straight world line along it. */
 const S0 = (function () {
     const n = track.samples.length, per = track.length / n;
     let best = 0, bestMax = Infinity;
-    for (let i = 0; i < n; i += 4) {
+    const reach = Math.ceil(300 / per);
+    /* Not across the seam and not on the grid: the scenes count progress along the lap and park cars behind the line. */
+    for (let i = Math.ceil(120 / per); i + reach + Math.ceil(60 / per) < n; i += 4) {
         let m = 0;
-        for (let k = 0; k < Math.ceil(300 / per); k++) m = Math.max(m, track.curvature[(i + k) % n]);
+        /* Straight and level: a crest at 60 m/s would throw the cars into the air mid-scene. */
+        for (let k = 0; k < Math.ceil(300 / per); k++) {
+            const smp = track.samples[(i + k) % n];
+            m = Math.max(m, track.curvature[(i + k) % n], Math.abs(smp.slope || 0) * 0.2, Math.abs(smp.curveZ || 0) * 5);
+        }
         if (m < bestMax) { bestMax = m; best = i; }
     }
     return track.samples[best].s;
@@ -37,12 +44,21 @@ AD.launch = function (race, actor, vz, source) {
     return realLaunch.call(AD, race, actor, vz, source);
 };
 
+/* The scenes are about weapons on a clean straight: the lap's ramps, animals, spider and zombie are taken off it. */
+function clearRoad(race) {
+    const gone = new Set();
+    for (const k of ['ramps', 'animals', 'crossings', 'spiders', 'zombies', 'setpieces', 'destructibles']) {
+        if (race.features[k]) { for (const f of race.features[k]) gone.add(f); race.features[k].length = 0; }
+    }
+    for (const b of race.features.buckets) for (let i = b.length - 1; i >= 0; i--) if (gone.has(b[i])) b.splice(i, 1);
+}
 function scene(opponents) {
     const race = AD.createRace({ track, mode: 'quick', opponents: opponents || 1, weapons: true, seed: 11, showGhost: false });
     race.countdown = 0;
     race.state = 'running';
     race.standings = race.cars.slice();
     race.features.crates.length = 0;
+    clearRoad(race);
     for (const car of race.cars) { car.isPlayer = false; place(car, -400 - car.index * 30, 0, 0); }
     place(race.cars[0], 0, 0, 0);
     if (race.cars[1]) place(race.cars[1], 500, 0, 0);
@@ -306,7 +322,7 @@ check('27 weapons, each with locale name and hint keys derived from its id', AD.
     run(race, 0.05, fire);
     const h = evs(race, 'horn')[0];
     check('air horn: shoves, clears hazards and projectiles', h && h.cleared === 2 && h.victims.length === 1 && race.hazards.length === 0 && race.projectiles.length === 0);
-    check('air horn: shoves rival ahead sideways without boosting forward', race.cars[1].v.vx <= 0 && Math.abs(race.cars[1].v.vy) > 10 / race.cars[1].v.car.mass,
+    check('air horn: shoves rival ahead sideways without boosting forward', race.cars[1].v.vx <= 1e-6 && Math.abs(race.cars[1].v.vy) > 10 / race.cars[1].v.car.mass,
         'vx=' + race.cars[1].v.vx + ' vy=' + race.cars[1].v.vy);
     const raceBehind = scene();
     place(raceBehind.cars[1], -8, 0, 0);
@@ -648,6 +664,7 @@ function aiRace(seed, steps) {
         race.countdown = 0; race.state = 'running';
         race.features.crates.length = 0;
         race.features.pads.length = 0;
+        clearRoad(race);
         const setAt = (car, s) => {
             const p = AD.pointAt(track, s);
             AD.resetVehicle(car.v, p.x, p.y, Math.atan2(p.ty, p.tx));
@@ -671,6 +688,9 @@ function aiRace(seed, steps) {
             const inp = AD.aiInput(race, race.cars[0]);
             inp.fire = weaponId && (i === 0 || (holdSec > 0 && t < holdSec)) ? 1 : 0;
             inp.boost = 0;
+            /* The scene is a 60 m/s pass down a 300 m straight; the corner at its far end would have the
+               controller brake for it, so the pedals are held down and only the wheel is the controller's. */
+            inp.throttle = 1; inp.brake = 0; inp.handbrake = 0;
             race.playerInput = inp;
             race.cars[1].weapon = null; race.cars[2].weapon = null;
             race.events.length = 0;

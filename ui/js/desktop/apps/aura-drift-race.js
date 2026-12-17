@@ -107,7 +107,8 @@
         const features = AD.createFeatures(track, seed, featureRules);
 
         const race = {
-            track: track, mode: modeId, seed: seed, rng: rng, rules: rules,
+            track: track, mode: modeId, seed: seed, rng: rng,
+            rules: modeId === 'drift_attack' ? Object.assign({}, rules, { medals: AD.driftMedals(track) }) : rules,
             weapons: weaponsOn,
             laps: laps, totalLaps: laps,
             cars: cars, drivers: drivers,

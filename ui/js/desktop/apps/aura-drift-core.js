@@ -168,7 +168,7 @@
         high: {
             particles: 380, weather: 1, lighting: true, bloom: true, chunkCache: 64, detail: 1,
             gl: {
-                dpr: 1.5, shadows: 2048, shadowBox: 140, post: true, bloom: 'full', aa: 'smaa', msaa: 0, gtao: false, ao: 'half', lens: true,
+                dpr: 1.5, shadows: 2048, shadowBox: 140, post: true, bloom: 'full', aa: 'smaa', msaa: 0, gtao: false, ao: 'half', lens: true, ssr: true,
                 particles: 2000, skid: 3000, props: 1400, propRadius: 480, terrainCell: 8, terrainBlock: 1, casters: 2, lights: 4,
                 clearcoat: true, envSize: 256, weather: 1, calls: 260, triangles: 900000
             }
@@ -176,7 +176,7 @@
         ultra: {
             particles: 620, weather: 1.4, lighting: true, bloom: true, chunkCache: 96, detail: 1.35,
             gl: {
-                dpr: 2, shadows: 2048, shadowBox: 180, post: true, bloom: 'full', aa: 'smaa', msaa: 4, gtao: true, ao: false, lens: true,
+                dpr: 2, shadows: 2048, shadowBox: 180, post: true, bloom: 'full', aa: 'smaa', msaa: 4, gtao: true, ao: false, lens: true, ssr: true,
                 particles: 3500, skid: 4000, props: 2200, propRadius: 700, terrainCell: 8, terrainBlock: 1, casters: 2, lights: 6,
                 clearcoat: true, envSize: 256, weather: 1.3, calls: 350, triangles: 1500000
             }

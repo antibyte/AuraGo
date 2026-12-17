@@ -177,8 +177,11 @@ check('rules: hot potato pool and drift attack toggles',
     const res = race.result;
     const st = AD.styleSummary(race.cars[0]);
     check('drift attack score is banked plus pending', res && res.score === st.banked + st.pending);
-    const medal = res.score >= 40000 ? 'gold' : res.score >= 22000 ? 'silver' : res.score >= 10000 ? 'bronze' : null;
-    check('drift attack medal follows 10000/22000/40000', res.medal === medal, res.score + ' ' + res.medal);
+    const md = race.rules.medals, calibrated = AD.driftMedals(race.track);
+    const medal = res.score >= md.gold ? 'gold' : res.score >= md.silver ? 'silver' : res.score >= md.bronze ? 'bronze' : null;
+    check('drift attack medal follows the track medals', res.medal === medal && md.gold === calibrated.gold, res.score + ' ' + res.medal + ' ' + JSON.stringify(md));
+    check('every authored track has rising medals scaled to it', AD.TRACKS.every(m => { const q = AD.driftMedals(AD.buildTrack(m)); return q.bronze < q.silver && q.silver < q.gold && q.gold >= 5000 && q.gold <= 20000; }) &&
+        new Set(AD.TRACKS.map(m => AD.driftMedals(AD.buildTrack(m)).gold)).size >= 6);
     check('drift attack: last ten seconds emit the clock', events(race, 'clock').map(e => e.seconds).join(',') === '10,9,8,7,6,5,4,3,2,1',
         events(race, 'clock').map(e => e.seconds).join(','));
     console.log('  info drift attack scripted score: ' + res.score);

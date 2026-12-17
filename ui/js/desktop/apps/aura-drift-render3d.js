@@ -67,7 +67,7 @@
             '\t\t#if defined( AD_HAS_LIGHTS ) && NUM_DIR_LIGHTS > 0',
             '\t\t\tfloat adS = max( dot( normalize( vAdFogP ), directionalLights[ 0 ].direction ), 0.0 );',
             '\t\t\tvec3 adSun = directionalLights[ 0 ].color / max( max( directionalLights[ 0 ].color.r, directionalLights[ 0 ].color.g ), max( directionalLights[ 0 ].color.b, 0.001 ) );',
-            '\t\t\tadFogCol = fogColor * mix( vec3( 0.96, 0.98, 1.03 ), 0.55 + 0.9 * adSun, pow( adS, 5.0 ) * 0.7 );',
+            '\t\t\tadFogCol = fogColor * mix( vec3( 0.96, 0.98, 1.03 ), 0.55 + 0.9 * adSun, pow( adS, 5.0 ) * 0.4 );',
             '\t\t#endif',
             '\t#endif',
             '\tgl_FragColor.rgb = mix( gl_FragColor.rgb, adFogCol, fogFactor );',
@@ -86,8 +86,8 @@
     }
 
     const ENV_ACCENT = {
-        harbour: ['#2de2ff', '#ff4fa3', 0.9, 0, 0.14],
-        metro: ['#ff3ec8', '#31f5ff', 1.05, 0, 0.16],
+        harbour: ['#2de2ff', '#ff4fa3', 0.7, 0, 0.14],
+        metro: ['#ff3ec8', '#31f5ff', 0.5, 0, 0.1],
         industry: ['#ff9238', '#ff5518', 0.65, 0, 0.12],
         glacier: ['#46e8a0', '#60a8ff', 0, 0.72, 0.18]
     };
@@ -694,7 +694,7 @@
             show.tpl = tpl;
             show.rigId = def.id + ':' + showCfg.livery;
             const rig = show.rig = AD.createCarRig(T, def, { livery: showCfg.livery | 0, gl: glq, night: show.look.night });
-            show.scene.add(rig.group);
+            show.since = performance.now(); show.scene.add(rig.group);
             const s = rig.size;
             /* Everything is sized from the car, so a van or a monster truck fits the stage. */
             const k = Math.max(1, (s.l / 2 + 0.9) / 3.7);
@@ -738,6 +738,8 @@
             cam.lookAt(0, show.centre, 0);
             cam.updateProjectionMatrix();
             const vPose = showCfg.pose ? Object.assign({}, SHOW_VEHICLE, showCfg.pose) : Object.assign({}, SHOW_VEHICLE);
+            /* The box stand-in only shows when the model does not arrive at all. */
+            if (AD.assets.isStandIn(show.tpl) && performance.now() - show.since < 9000) vPose.out = true;
             if (show.honk > 0 && !reduced) {
                 const k = show.honk / 0.45;
                 vPose.z = Math.abs(Math.sin(k * Math.PI * 2)) * 0.14 * k;
@@ -772,6 +774,7 @@
             setQuality(x) { if (realPost) realPost.setQuality(typeof x === 'string' ? (AD.QUALITY[x] || AD.QUALITY.high).gl : x); },
             setBiome(id) { if (realPost) realPost.setBiome(id); },
             resize(w, h, dpr) { if (realPost) realPost.resize(w, h, Math.min(dpr, glq.dpr)); },
+            compileTarget() { return realPost && realPost.enabled && realPost.compileTarget ? realPost.compileTarget() : null; },
             impulse(kind, amount) { if (realPost && realPost.impulse) realPost.impulse(kind, amount); },
             setHoles(list) { if (realPost && realPost.setHoles) realPost.setHoles(list); },
             render(r, dt, reduced, pose) { return realPost ? realPost.render(dt, r, pose, reduced) : false; },
@@ -857,15 +860,41 @@
                 /* Every program of the scene, also those of the parts that are out of view or empty right now
                    (particles, skid marks, the shadow variants of the props): compiled in parallel, awaited by sceneReady(). */
                 try {
-                    if (renderer.compileAsync) compiling = renderer.compileAsync(scene, camera).catch(() => null);
-                    else renderer.compile(scene, camera);
+                    /* compile() only walks the visible objects: the plants, the spider and the other parts that stay hidden until the
+                       driver comes close would link their programs (a full frame each) in the middle of the race. */
+                    const go = () => {
+                        const hidden = [];
+                        scene.traverse(o => { if (!o.visible && !o.isLight && (o.isMesh || o.isGroup || o.isPoints || o.isLine)) { hidden.push(o); o.visible = true; } });
+                        const rt = post && post.compileTarget ? post.compileTarget() : null, prevRt = renderer.getRenderTarget();
+                        if (rt) renderer.setRenderTarget(rt);
+                        /* Synchronous on purpose: compileAsync polls the programs, and a program that applySun replaced meanwhile makes that poll hit a deleted object (GL_INVALID_VALUE glGetProgramiv). */
+                        try { renderer.compile(scene, camera); settle(); return null; }
+                        finally { for (const o of hidden) o.visible = false; if (rt) renderer.setRenderTarget(prevRt); }
+                    };
+                    /* Once the models are in: one real picture of everything at once, into the target of the post chain. That also
+                       links the shadow and depth variants, which compile() never touches. */
+                    const LATE = /^(actors$|flora-pack|pet-decor|landmarks|spider|zombie)/;
+                    /* A program whose link is still pending when it is replaced or deleted makes the driver complain (GL_INVALID_VALUE glGetProgramiv):
+                       asking for the link status of every program here waits for the links to finish while the loading view is up. */
+                    const settle = () => { try { const gl = renderer.getContext(); for (const p of renderer.info.programs || []) if (p && p.program) gl.getProgramParameter(p.program, gl.LINK_STATUS); } catch (_) { /* best effort */ } };
+                    const drawAll = () => {
+                        const hidden = [], unculled = [];
+                        for (const c of scene.children) if (LATE.test(c.name || '')) c.traverse(o => { if (!o.visible && (o.isMesh || o.isGroup)) { hidden.push(o); o.visible = true; } if (o.isMesh && o.castShadow && o.frustumCulled) { unculled.push(o); o.frustumCulled = false; } });
+                        const rt = post && post.compileTarget ? post.compileTarget() : null, prevRt = renderer.getRenderTarget();
+                        try { if (rt) renderer.setRenderTarget(rt); renderer.render(scene, camera); } catch (_) { /* the race frame does it */ }
+                        finally { for (const o of hidden) o.visible = false; for (const o of unculled) o.frustumCulled = true; renderer.setRenderTarget(prevRt); settle(); }
+                    };
+                    const late = [floraPack, petDecor, landmarks, spider, zombie].filter(p => p && p.ready), gen = track;
+                    compiling = late.length
+                        ? Promise.all([go(), Promise.allSettled(late.map(p => p.ready)).then(() => (disposed || gen !== track ? null : (drawAll(), go()))).catch(() => null)])
+                        : go();
                 } catch (_) { compiling = null; }
             },
             /* Resolves when the models of the scene have arrived. The detailed plants are fetched
                in the background; until they are there the roadside stands empty. */
             sceneReady() {
                 /* the photographic ground layers and the detailed plants; bounded by the caller's deadline */
-                const parts = [floraPack && floraPack.ready, terrain && terrain.ready, road && road.ready, biomeReady && biomeReady.catch(() => null), compiling].filter(Boolean);
+                const parts = [floraPack && floraPack.ready, petDecor && petDecor.ready, landmarks && landmarks.ready, spider && spider.ready, zombie && zombie.ready, terrain && terrain.ready, road && road.ready, biomeReady && biomeReady.catch(() => null), compiling].filter(Boolean);
                 return parts.length ? Promise.all(parts) : null;
             },
             setShowcase(cfg) {

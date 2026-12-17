@@ -33,7 +33,13 @@
         const furniture = typeof AD.furnitureProps === 'function' ? AD.furnitureProps(track) : [];
         const spider = typeof AD.spiderSpot === 'function' ? AD.spiderSpot(track) : null;
         const loop = spider !== null && AD.spiderLoop ? AD.spiderLoop(track, spider) : null;
-        const clear = s => wrapDist(s, 0, length) >= 150 &&
+        /* Its walk is a pure function of the road under it (pointAt keeps the normal of the sample behind it, so on a bend the offset jumps at every 4 m): it keeps to a stretch that is nearly dead straight. */
+        const calm = s => {
+            const n = track.curvature.length, per = length / n;
+            for (let d = -reach; d <= reach; d += per) if (track.curvature[(Math.round((s + d) / per) % n + n) % n] > 0.0035) return false;
+            return true;
+        };
+        const clear = s => wrapDist(s, 0, length) >= 150 && calm(s) &&
             (spider === null || wrapDist(s, spider, length) >= (loop ? loop.Lh + loop.o : 70) + 120 + ZOMBIE.stretch) &&
             fs.crossings.every(c => wrapDist(c.s, s, length) >= 150) &&
             fs.ramps.every(r => wrapDist(r.s, s, length) >= 150) &&

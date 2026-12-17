@@ -151,11 +151,14 @@
             });
         }
         function setAlpha(m, a) {
+            if (m.alphaHash) { m.opacity = a; return; }
             const clear = a < 0.995;
             if (m.transparent !== clear) { m.transparent = clear; m.needsUpdate = true; }
             m.opacity = a;
             m.depthWrite = !clear;
         }
+        /* Rivals dissolve by alpha hash when they get in the way of the camera: the hash is part of the program from the start, so fading never recompiles. */
+        rig.armFade = function () { ensureCloakMats(); for (const m of [paintMeshes[0] && paintMeshes[0].material, accentMeshes[0] && accentMeshes[0].material, ...cloakMats.values()]) if (m) m.alphaHash = true; };
         rig.look = function (o) {
             const key = o.soot.toFixed(2) + '|' + o.glow[0].toFixed(2) + '|' + o.glow[1].toFixed(2) + '|' + o.glow[2].toFixed(2) + '|' + o.alpha.toFixed(2);
             if (key === lookKey || rig.ghost) return;
@@ -324,7 +327,7 @@
         });
         let gl = q || AD.QUALITY.high.gl;
         let slots = [], ghostSlot = null, race = null, night = false, carRim = null, checkAt = 0, time = 0, standIns = -1, rigged = -1;
-        let reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        let camPose = null, reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         const viewer = { x: 0, y: 0 };
         const tmp = { m: new T.Matrix4(), m2: new T.Matrix4(), q: new T.Quaternion(), p: new T.Vector3(), s: new T.Vector3(), e: new T.Euler(), a: new T.Vector3(), v: new T.Vector3(), c: new T.Color() };
 
@@ -868,7 +871,7 @@
             const cloakAlpha = idx === 0 ? 0.42 : 0.15 + 0.1 * Math.sin(time * 11 + idx * 2);
             rig.look({
                 soot: soot,
-                alpha: 1 - cloak * (1 - cloakAlpha),
+                alpha: (1 - cloak * (1 - cloakAlpha)) * (idx > 0 && camPose ? AD.carCamFade(camPose, v, r.cars[0].v) : 1),
                 glow: [heat * 0.55 + over * 0.5 * (0.7 + 0.3 * pulse) + (v.frozen > 0 ? 0.1 : 0),
                     heat * 0.08 + over * 0.22 * (0.7 + 0.3 * pulse) + (v.frozen > 0 ? 0.35 : 0) + cloak * 0.14,
                     (v.frozen > 0 ? 0.5 : 0) + cloak * 0.2 + over * 0.03]
@@ -926,6 +929,7 @@
                 blob.scale.set(rig.size.l * 1.3, 1, rig.size.w * 1.45);
                 root.add(blob);
             }
+            if (!isGhost && actor.index > 0 && rig.armFade) rig.armFade();
             return { actor: actor, rig: rig, blob: blob, template: rig.template, fx: null, launch: null,
                 st: { soot: 0, cloak: 0, over: 0, shield: 0, ice: 0, flash: 0, shrink: 0, squash: 0 } };
         }
@@ -967,7 +971,7 @@
             update(r, dt, pose, reducedNow) {
                 if (r !== race) actors.setRace(r);
                 if (reducedNow !== undefined) reduced = !!reducedNow;
-                time += dt;
+                time += dt; camPose = pose;
                 /* Late GLBs replace stand-ins without a restart. */
                 checkAt -= 1 / 60;
                 if (checkAt <= 0) {

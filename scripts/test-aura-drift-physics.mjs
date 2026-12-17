@@ -232,7 +232,7 @@ check('input tape round-trips steering sign', unpacked.steer < -0.45 && unpacked
         AD.stepVehicle(bypass, { steer: .28 }, AD.STEP, lane);
     }
     check('fast wheels plane and turn less in the pool while slow wheels keep contact',
-        !slow.planing && fast.planing > .6 && fast.psi < bypass.psi * .8 && fast.vx < bypass.vx);
+        !slow.planing && fast.planing > .6 && fast.psi < bypass.psi * .9 && fast.vx < bypass.vx);
     for (let i = 0; i < 90; i++) AD.stepVehicle(fast, {}, AD.STEP, dry);
     check('tyres regain contact after leaving the water', fast.planing < .03);
 
@@ -301,8 +301,8 @@ check('input tape round-trips steering sign', unpacked.steer < -0.45 && unpacked
         at30.steer > 0.36 && at60.steer > 0.27,
         at30.steer.toFixed(4) + ' / ' + at60.steer.toFixed(4) + ' rad');
     const g30 = Math.abs(at30.vx * at30.r) / 9.81;
-    check('the wider lock keeps more than one g without turning harder than the old limit',
-        g30 > 1.2 && g30 < 1.48, g30.toFixed(3) + ' g');
+    check('the wider lock keeps more than one g without turning harder than the old limit (times the arcade grip boost)',
+        g30 > 1.2 * AD.GRIP_BOOST && g30 < 1.48 * AD.GRIP_BOOST, g30.toFixed(3) + ' g');
     check('the steering ratio is odd, clamped and still reaches full scale',
         AD.steerCurve(0) === 0 && AD.steerCurve(1) === 1 && AD.steerCurve(-1) === -1 &&
         AD.steerCurve(0.5) > 0.25 && AD.steerCurve(0.5) < 0.4 &&

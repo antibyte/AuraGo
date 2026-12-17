@@ -527,6 +527,25 @@
         mat.customProgramCacheKey = () => reflections.enabled ? 'agdrift-horizon' : 'agdrift-matte';
     }
 
+    /* The wet roads write their mirror strength into the alpha of the HalfFloat target as 1 - m (every opaque
+       material leaves alpha at 1 = no reflection). The post pass of the High and Ultra tiers marches the
+       screen space reflection only where m > 0 and blends it in by that alpha. Puddles (low roughness) mirror
+       clearly, the rest of the wet asphalt only a little. */
+    function ssrMask(mat, wetness, floor, lift) {
+        const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey && mat.customProgramCacheKey.bind(mat);
+        mat.onBeforeCompile = function (shader, r) {
+            if (prev) prev.call(this, shader, r);
+            shader.uniforms.uSsrWet = wetness;
+            shader.uniforms.uSsrFloor = { value: floor };
+            shader.fragmentShader = 'uniform float uSsrWet, uSsrFloor;\n' + shader.fragmentShader.replace('#include <tonemapping_fragment>',
+                'gl_FragColor.rgb += diffuseColor.rgb * vec3(' + (0.5 * lift).toFixed(3) + ', ' + (0.55 * lift).toFixed(3) + ', ' + (0.85 * lift).toFixed(3) + ');\n' +
+                'float roadPeak = max(max(gl_FragColor.r, gl_FragColor.g), gl_FragColor.b);\n' +
+                'gl_FragColor.rgb *= roadPeak > 1.3 ? (1.3 + (roadPeak - 1.3) * 0.2) / roadPeak : 1.0;\n' +
+                'gl_FragColor.a = 1.0 - clamp(max(uSsrWet, uSsrFloor) * (1.0 - smoothstep(0.2, 0.95, roughnessFactor)) * 1.2, 0.0, 0.98);\n#include <tonemapping_fragment>');
+        };
+        mat.customProgramCacheKey = () => (key ? key() : '') + '|ssr' + (floor > 0 ? 'i' : '') + lift;
+    }
+
     /* Thins out the fringe quads of a surface by world space noise so a surface change has a ragged border. */
     function fringePatch(mat) {
         mat.onBeforeCompile = shader => {
@@ -639,6 +658,7 @@
             const dt = DETAIL[kind];
             const det = own(AD.groundDetail(T, mat, { name: dt.name, metres: dt.metres, normals: rich, chroma: dt.chroma, normal: dt.normal, puddles: !!dt.pud, wet: roadWet, lineWear: LINED[kind] ? 1 : 0, fade: [26, 110] }));
             ready.push(det.ready());
+            if (phys) ssrMask(mat, roadWet, biomeId === 'glacier' ? 0.3 : 0, look.night ? (look.roadLift || 0) * 1.0 : 0);
             if (fringe) { const k0 = mat.customProgramCacheKey; mat.customProgramCacheKey = () => k0.call(mat) + '|fringe'; }
             const geo = makeGeo(T, { pos: bg.pos, col: bg.col, uv: bg.uv, idx: bg.idx, normals: true });
             if (fringe) geo.setAttribute('aFr', new T.BufferAttribute(Float32Array.from({ length: bg.n }, (_, n) => bg.fr[n] || 0), 1));

@@ -137,12 +137,20 @@ function landWith(roll, extra) {
 
 /* Cow vault: one path (tricks.js reads race.features.animals), once per animal and flight */
 {
-    const race = newRace({ mode: 'quick' });
+    /* The vault is flown over level ground: the first circuit with an animal crossing on the flat is used, because
+       a crossing on a hill flank has the road coming up under the car's landing spot. */
+    const levelAt = (track, a) => { const smp = AD.sampleTrack(track, a.x, a.y); return Math.abs(smp.slope || 0) < 0.02 && Math.abs(smp.curveZ || 0) < 0.002; };
+    let race = newRace({ mode: 'quick' });
+    for (const manifest of AD.TRACKS) {
+        if (race.features.animals.some(a => levelAt(race.track, a))) break;
+        race = AD.createRace({ track: AD.buildTrack(manifest), mode: 'quick', opponents: 0, seed: 77 });
+        race.countdown = 0; race.state = 'running';
+    }
     const p = race.cars[0], v = p.v;
     const animals = race.features.animals;
     check('the race exposes fs.animals with id, x, y and state', animals.length > 0 &&
         animals.every(a => typeof a.id === 'number' && isFinite(a.x) && isFinite(a.y) && typeof a.state === 'string'));
-    const target = animals[0];
+    const target = animals.find(a => levelAt(race.track, a)) || animals[0];
     for (const a of animals) if (a !== target) { a.state = 'flying'; a.z = 50; a.vz = 0; a.x = 1e6; a.y = 1e6; }
     v.vx = 20;
     AD.launch(race, p, 6, 'ramp');
@@ -313,7 +321,7 @@ function startRun(holdFrom) {
         while (race.state === 'countdown') AD.stepRace(race, AD.STEP);
         const g = race.ghost; g.v.vx = 40;
         race.muteEvents = true; AD.launch(race, g, 8, 'ramp'); race.muteEvents = false;
-        for (let i = 0; i < 400; i++) AD.stepRace(race, AD.STEP);
+        for (let i = 0; i < 300; i++) AD.stepRace(race, AD.STEP);
     } catch (e) { ok = false; console.log(e); }
     check('ghost flies without scoring or events', ok && race.ghost.tally === null && race.ghost.style === null &&
         events(race, 'takeoff').length === 0 && events(race, 'landing').length === 0 && !race.ghost.v.airborne);

@@ -146,6 +146,9 @@
         }
 
         if (rules.pads !== false) {
+            /* The field is still bunched for the first 450 m after the grid: a pad there pulls the whole pack into one
+               line and the contacts push cars into the walls. */
+            const GRID_CLEAR = 450;
             const count = Math.floor(length / 700);
             const spots = [];
             const exits = AD.straightWindows(track, 200);
@@ -155,7 +158,7 @@
             let sign = 1;
             for (const s of spots) {
                 if (fs.pads.length >= count) break;
-                if (nearLine(s) || nearLine(s + PAD.length)) continue;
+                if (nearLine(s) || nearLine(s + PAD.length) || s < GRID_CLEAR) continue;
                 if (fs.ramps.some(r => wrapDist(r.s, s, length) < 40)) continue;
                 if (fs.pads.some(p => wrapDist(p.s, s, length) < 120)) continue;
                 const offset = sign * 0.12 * track.width;
@@ -170,7 +173,7 @@
             let sharpest = 0.008, apex = null;
             for (let i = 0; i < track.samples.length; i++) {
                 const p = track.samples[i];
-                if (track.curvature[i] <= sharpest || nearLine(p.s)) continue;
+                if (track.curvature[i] <= sharpest || nearLine(p.s) || p.s < GRID_CLEAR) continue;
                 const ahead = track.samples[(i + 6) % track.samples.length];
                 const turn = p.tx * ahead.ty - p.ty * ahead.tx;
                 if (Math.abs(turn) < 0.17 || fs.ramps.some(r => wrapDist(r.s, p.s, length) < 45) ||
@@ -401,7 +404,15 @@
                 return Math.hypot(f.x - p.x, f.y - p.y) >= reach + (f.r || 0) * 0.5;
             });
         };
-        const clear = (s, tier) => wrapDist(s, 0, length) >= 150 &&
+        /* The loop is walked at a steady pace only where the road is nearly dead straight under it. */
+        const calm = s => {
+            const loop = spiderLoop(track, s);
+            if (loop === null) return false;
+            const n = track.curvature.length, per = length / n, reach = loop.Lh + loop.o + 6;
+            for (let d = -reach; d <= reach; d += per) if (track.curvature[(Math.round((s + d) / per) % n + n) % n] > 0.0075) return false;
+            return true;
+        };
+        const clear = (s, tier) => wrapDist(s, 0, length) >= 150 && calm(s) &&
             fs.crossings.every(c => wrapDist(c.s, s, length) >= 200) &&
             fs.ramps.every(r => wrapDist(r.s, s, length) >= 150) &&
             fs.pads.every(p => wrapDist(p.s, s, length) >= 80) && loopClear(s, tier);
@@ -838,6 +849,14 @@
 
     /* Lateral nudge for the AI in metres (positive = left): towards pads, crates and
        ramps ahead, away from standing obstacles the car would pay for. */
+    function padCrowded(race, car, v) {
+        for (const other of race.cars) {
+            if (other === car || other.v.out) continue;
+            if (Math.abs(other.v.x - v.x) < 12 && Math.abs(other.v.y - v.y) < 12 && Math.hypot(other.v.x - v.x, other.v.y - v.y) < 12) return true;
+        }
+        return false;
+    }
+
     AD.featureLaneBias = function (race, car, sample) {
         const fs = race.features;
         const v = car.v;
@@ -855,6 +874,9 @@
                 const gap = f.offset === undefined ? 0 : f.offset - sample.offset;
                 if (f.kind === 'pad' && ds < pullAt) {
                     if (f.superTurbo && v.vx + SUPER_KICK > (car.ai?.targetSpeed || 0) + 5) continue;
+                    /* Six cars turning for the same pad at once end in a heap: a rival with company beside him
+                       leaves the pad to the next car. */
+                    if (padCrowded(race, car, v)) continue;
                     pullAt = ds; pull = clamp(gap, -3.5, 3.5);
                 }
                 else if (f.kind === 'crate' && race.weapons && (!car.weapon || f.gift) && race.time - f.taken >= CRATE.respawn && ds < pullAt) {

@@ -137,7 +137,8 @@
             if (!backFlag && height > 3 && dRoad < smp.halfWidth + 18 && track.curvature[smp.index] > 0.02) {
                 const a = track.samples[smp.index], b = track.samples[(smp.index + 4) % n];
                 const cross = a.tx * b.ty - a.ty * b.tx;
-                if ((cross > 0 ? 1 : -1) === innerSign(track, x, y, smp)) return null;
+                /* The side of the road the prop stands on is the inside of the bend when it matches the turn. */
+                if ((cross > 0 ? 1 : -1) === (Math.sign(smp.offset) || 1)) return null;
             }
             if (!slopeOk(track, biomeId, x, y, radius, name, backFlag)) return null;
             if (SINK_LIMIT[name] !== undefined && !backFlag && AD.propGroundOffset && AD.propGroundOffset(track, biomeId, { name: name, x: x, y: y, r: rFinal, dist: dist, back: false }, 8, 16) < SINK_LIMIT[name]) return null;

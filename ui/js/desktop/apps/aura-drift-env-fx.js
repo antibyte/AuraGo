@@ -397,8 +397,8 @@
                     lampCones.mesh.instanceMatrix.needsUpdate = true; lampPools.mesh.instanceMatrix.needsUpdate = true;
                     root.add(lampCones.mesh, lampPools.mesh); fxCount += lanterns.length * 2;
                 }
-                const beamGeo = ownGeo(new T.CylinderGeometry(1.0, 22, 320, 14, 1, true).translate(0, -160, 0).rotateX(Math.PI / 2));
-                const beamMat = mkBeamMat('#ffe4a8', 0.20, 1.7);
+                const beamGeo = ownGeo(new T.CylinderGeometry(0.8, 11, 320, 20, 1, true).translate(0, -160, 0).rotateX(Math.PI / 2));
+                const beamMat = mkBeamMat('#ffe4a8', 0.13, 2.0);
                 for (const p of placements) {
                     const yBase = (p.gy || 0) + (p.groundOffset || 0);
                     if (p.name === 'lighthouse') {
@@ -501,12 +501,12 @@
                 const lamps = placements.filter(p => p.name === 'street_lamp');
                 if (lamps.length) {
                     const cGeo = ownGeo(new T.CylinderGeometry(0.28, 4.4, 7.8, 10, 1, true));
-                    const cMat = mkBeamMat('#7cf4ff', 0.13, 1.5);
+                    const cMat = mkBeamMat('#ffc47a', 0.11, 1.5);
                     lampCones = { mesh: new T.InstancedMesh(cGeo, cMat, lamps.length), list: lamps };
                     lampCones.mesh.frustumCulled = false; lampCones.mesh.renderOrder = 14;
-                    const pGeo = ownGeo(new T.PlaneGeometry(11, 11).rotateX(-Math.PI / 2));
-                    const pMat = ownMat(new T.MeshBasicMaterial({ map: glowMap, color: 0x5ae8ff, transparent: true, opacity: 0.24, depthWrite: false, blending: T.AdditiveBlending }));
-                    lampPools = { mesh: new T.InstancedMesh(pGeo, pMat, lamps.length), list: lamps, baseOp: 0.24 };
+                    const pGeo = ownGeo(new T.PlaneGeometry(15, 15).rotateX(-Math.PI / 2));
+                    const pMat = ownMat(new T.MeshBasicMaterial({ map: glowMap, color: 0xffb35e, transparent: true, opacity: 0.5, depthWrite: false, blending: T.AdditiveBlending }));
+                    lampPools = { mesh: new T.InstancedMesh(pGeo, pMat, lamps.length), list: lamps, baseOp: 0.5 };
                     lampPools.mesh.frustumCulled = false; lampPools.mesh.renderOrder = 2;
                     lamps.forEach((p, i) => {
                         const y0 = propY(p);

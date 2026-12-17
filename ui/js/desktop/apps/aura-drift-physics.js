@@ -14,6 +14,9 @@
     const CF = 62000;          /* front cornering stiffness N/rad */
     const CR = 68000;          /* rear cornering stiffness N/rad */
     const DRAG = 0.85;
+    /* Extra tyre bite on top of AD.ARCADE_GRIP: the authored circuits have 30-60 m bends, and at plain 1.35 g a lap
+       of them averages under 100 km/h. The AI reads the same number (AD.GRIP_BOOST) for its corner speeds. */
+    AD.GRIP_BOOST = 1.5;
     const BRAKE_FORCE = 14000;
     /* Wheel lock. A held key now reaches a wider angle at every speed, so tight
        corners can be taken deliberately. The progressive player control axis
@@ -190,8 +193,8 @@
            fast corner and the steering feels dead no matter how far it is turned.
            The handbrake cuts the rear axle loose: the sharper the tyres bite, the
            harder the lever has to work, otherwise a drift is impossible. */
-        const muFront = gripNow * AD.ARCADE_GRIP * (0.92 + 0.08 * c.steerK) * AD.frontWaterGrip(v.planing);
-        const muRear = gripNow * AD.ARCADE_GRIP * (handbrake ? AD.ARCADE_HANDBRAKE_GRIP : 1) *
+        const muFront = gripNow * AD.ARCADE_GRIP * AD.GRIP_BOOST * (0.92 + 0.08 * c.steerK) * AD.frontWaterGrip(v.planing);
+        const muRear = gripNow * AD.ARCADE_GRIP * AD.GRIP_BOOST * (handbrake ? AD.ARCADE_HANDBRAKE_GRIP : 1) *
             (1 - 0.28 * v.planing - 0.68 * slick);
         const fyf = clamp(-CFm * alphaF, -muFront * fzf, muFront * fzf);
         const fyr = clamp(-CRm * alphaR, -muRear * fzr, muRear * fzr);

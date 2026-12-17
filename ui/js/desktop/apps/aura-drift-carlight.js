@@ -202,6 +202,19 @@
     /* Exhausts of the car slot `s` for flames and smoke: { pos: [Vector3, Vector3], dir: [Vector3, Vector3], halfWidth, tail }
        ([left, right]; world positions and unit directions the gas leaves along; halfWidth and tail, the distance from the
        centre to the rear, in world metres). Null without the anchors. The vectors are reused between calls. */
+    /* Opacity 0..1 of a rival for the camera: gone inside ~2.5 m, solid from 6 m, and faded while it sits between the camera and the player car. */
+    AD.carCamFade = function (pose, v, lead) {
+        const e = pose && pose.eye;
+        if (!e || !lead) return 1;
+        const ex = e[0], ey = e[1], ez = e[2], rx = v.x - ex, rz = v.y - ez, ry = (v.roadZ || 0) + 0.7 - ey;
+        const d = Math.hypot(rx, ry, rz), near = Math.min(1, Math.max(0, (d - 2.5) / 3.5));
+        const px = lead.x - ex, pz = lead.y - ez, pl2 = px * px + pz * pz;
+        if (pl2 < 1) return near;
+        const t = (rx * px + rz * pz) / pl2, side = Math.hypot(rx - px * t, rz - pz * t);
+        const between = t > 0 && t < 1.05 ? Math.min(1, Math.max(0, (side - 1.4) / 1.6)) : 1;
+        return Math.min(near, 0.12 + 0.88 * between);
+    };
+
     AD.carExhaustPoints = function (T, s) {
         if (!s) return null;
         const E = s.rig.exhausts;
@@ -347,7 +360,10 @@
                             const ur = v.overdrive > 0 ? 1.35 : v.shield > 0 ? 0.25 : v.driftLevel === 3 ? 1.35 : v.driftLevel === 2 ? 1.25 : 0.2;
                             const ug = v.overdrive > 0 ? 0.48 : v.shield > 0 ? 1.15 : v.driftLevel === 3 ? 0.22 : v.driftLevel === 2 ? 0.82 : 0.95;
                             const ub = v.overdrive > 0 ? 0.12 : v.shield > 0 ? 0.85 : v.driftLevel === 3 ? 0.88 : v.driftLevel === 2 ? 0.18 : 1.35;
-                            put(beams, bi++, v.x - c * half * 0.85, baseZ + 0.08, v.y - s * half * 0.85, q0, half * 1.9, 1, half * 1.45, ur, ug, ub);
+                            /* A plain nitro or burst glows in the flame colour; every glow is kept low so the underside stays visible. */
+                            const flame = !(v.overdrive > 0 || v.shield > 0 || v.driftLevel >= 2) && (v.boost || v.burst > 0);
+                            const ug2 = 0.3 * (flame ? 1 : 1);
+                            put(beams, bi++, v.x - c * half * 0.85, baseZ + 0.08, v.y - s * half * 0.85, q0, half * 1.5, 1, half * 1.15, (flame ? 1.1 : ur) * ug2, (flame ? 0.42 : ug) * ug2, (flame ? 0.1 : ub) * ug2);
                         }
                         if (useBeams && bi + 2 <= MAX * 5) {
                             const bk = clamp(0.45 + headK * 0.25, 0.4, 0.9);

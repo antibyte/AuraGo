@@ -19,7 +19,7 @@
         forest: { cover: 0.40, lit: '#fff0c4', dark: '#7e9486', stars: 0, sun: 0.04, haze: 0 },
         industry: { cover: 0.49, lit: '#ffaf79', dark: '#302749', stars: 380, sun: 0.04, haze: 0.24, na: '#ff763d', nb: '#ffba6f', nc: '#eb5552' },
         glacier: { cover: 0.70, lit: '#7f9cc4', dark: '#14213c', stars: 1300, sun: 0.045, haze: 0, aurora: 1 },
-        metro: { cover: 0.46, lit: '#c860e0', dark: '#241a4a', stars: 380, sun: 0.04, haze: 0.95, na: '#ff3ec8', nb: '#5a7bff', nc: '#31f5ff' }
+        metro: { cover: 0.46, lit: '#8a6aa8', dark: '#1a1830', stars: 380, sun: 0.04, haze: 0.6, na: '#ff3ec8', nb: '#5a7bff', nc: '#31f5ff' }
     };
 
     function seeded(seed) {
@@ -114,12 +114,12 @@
         '  float u = atan(d.z, d.x) * 0.15915494; vec3 acc = vec3(0.0);',
         '  for (int i = 0; i < 3; i++) {',
         '    float fi = float(i); float drift = uTime * (0.004 + fi * 0.0023);',
-        '    float bn = texture2D(uNoise, vec2(u * (2.0 + fi) + drift + fi * 0.37, 0.13 + fi * 0.31)).r;',
+        '    float bn = textureLod(uNoise, vec2(u * (2.0 + fi) + drift + fi * 0.37, 0.13 + fi * 0.31), 0.0).r;',
         '    float yc = 0.072 + fi * 0.085 + 0.2 * bn; float dy = h - yc;',
         '    float lower = smoothstep(-0.012, 0.012, dy); float upper = exp(-max(dy, 0.0) * (3.6 + fi * 0.9));',
-        '    float rays = texture2D(uNoise, vec2(u * (24.0 + fi * 12.0) + fi * 0.5 + drift * 3.0, dy * 0.4 + fi * 0.2)).a;',
+        '    float rays = textureLod(uNoise, vec2(u * (24.0 + fi * 12.0) + fi * 0.5 + drift * 3.0, dy * 0.4 + fi * 0.2), 0.0).a;',
         '    rays = pow(rays, 1.7) * 1.7;',
-        '    float gap = smoothstep(0.3, 0.64, texture2D(uNoise, vec2(u * (3.0 + fi) - drift * 2.0, 0.55 + fi * 0.2)).b);',
+        '    float gap = smoothstep(0.3, 0.64, textureLod(uNoise, vec2(u * (3.0 + fi) - drift * 2.0, 0.55 + fi * 0.2), 0.0).b);',
         '    float inten = lower * upper * (0.07 + rays) * (0.12 + 0.8 * gap);',
         '    vec3 c = mix(vec3(0.5, 1.0, 0.3), vec3(0.08, 1.0, 0.42), smoothstep(0.0, 0.05, dy));',
         '    c = mix(c, vec3(0.06, 0.7, 0.95), smoothstep(0.08, 0.24, dy));',
@@ -132,9 +132,10 @@
         '  float h = max(d.y, 0.0); float az = atan(d.z, d.x) * 0.15915494;',
         '  float n1 = texture2D(uNoise, vec2(az * 4.0 + uTime * 0.003, 0.2)).r;',
         '  float n2 = texture2D(uNoise, vec2(az * 6.0 - uTime * 0.002, 0.7)).g;',
-        '  vec3 c = mix(uNeonA, uNeonB, smoothstep(0.35, 0.65, n2));',
-        '  c = mix(c, uNeonC, smoothstep(0.55, 0.85, n1) * 0.7);',
-        '  return c * (exp(-h * 7.0) * 0.8 + exp(-h * 2.4) * 0.22) * (0.55 + 0.9 * n1) * uHaze;',
+        '  vec3 c = mix(uNeonA, uNeonB, smoothstep(0.2, 0.8, n2));',
+        '  c = mix(c, uNeonC, smoothstep(0.45, 0.95, n1) * 0.7);',
+        '  float k = exp(-h * 11.0); c = mix((uNeonA + uNeonB) * 0.5, c, k);', /* only the glow at the horizon varies by direction, higher up it would read as columns */
+        '  return c * (exp(-h * 7.0) * 0.8 + exp(-h * 2.4) * 0.22) * mix(0.95, 0.55 + 0.9 * n1, k) * uHaze;',
         '}',
         'vec4 cloudLayer(vec3 d) {',
         '  if (d.y < 0.004) return vec4(0.0);',
@@ -776,7 +777,7 @@
                 updateWeather(dt, cond, e);
                 if (hemi && cfg.aurora && !disco.on) {
                     const pulse = 0.5 + 0.5 * Math.sin(time * 0.35);
-                    hemi.color.copy(hemiBase).lerp(auroraTint, 0.1 + 0.1 * pulse);
+                    hemi.color.copy(hemiBase).lerp(auroraTint, 0.04 + 0.04 * pulse);
                 }
                 discoTime += dt;
                 disco.level += ((disco.on ? 1 : 0) - disco.level) * Math.min(1, dt * 4);
