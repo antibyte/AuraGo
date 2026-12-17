@@ -5,10 +5,13 @@ import { createView } from './scene.js';
 import { prepareWebGPU } from './webgpu.js';
 import { profile } from './store.js';
 import { createAudio } from './audio.js';
-import { createPanels, createHud, el } from './panels.js';
+import { createPanels, createHud, el, clockText } from './panels.js';
 import { aftermathFlight } from './outro.js';
 import { observerControls } from './observer.js';
 import { playback, follow } from './playback.js';
+
+// Both victory tracks and the closing camera flight last fifteen seconds.
+const intermissionSeconds = 15;
 
 export async function mountGame(host, ctx) {
     const prefix = 'voxel_territory.';
@@ -62,6 +65,7 @@ export async function mountGame(host, ctx) {
         watching = -1,
         observer = null,
         outro = null,
+        intermission = null,
         state = null,
         worker = null,
         active = true,
@@ -117,8 +121,10 @@ export async function mountGame(host, ctx) {
         stopInput();
         worker?.terminate();
         worker = null;
+        if (mode === 'result' && m.campaign && !intermission) m.index = chapterStart(m.index);
         mode = 'menu';
         outro = null;
+        intermission = null;
         ended = false;
         pending = [];
         state = null;
@@ -151,22 +157,29 @@ export async function mountGame(host, ctx) {
         hudRoot.hidden = true;
         const won = state.winner === state.team;
         sound.end(state.winner, observer ? null : state.team);
-        if (observer) {
-            panels.result(state, false);
-            return;
+        const next = m.campaign ? nextMission(state.index) : undefined;
+        if (!observer) {
+            const p = state.actors[state.player];
+            const stats = store.data.stats;
+            stats.rounds++;
+            stats.kills += p.kills;
+            stats.revives += p.revives;
+            stats.wins += +won;
+            stats.awards += +(won && p.points >= 100);
+            if (m.campaign)
+                store.data.campaign = next !== undefined ? { index: next, team: m.team, teamSize: m.teamSize, role: p.role, xp: state.xp } : null;
+            store.save();
         }
-        const p = state.actors[state.player];
-        const stats = store.data.stats;
-        stats.rounds++;
-        stats.kills += p.kills;
-        stats.revives += p.revives;
-        stats.wins += +won;
-        stats.awards += +(won && p.points >= 100);
-        const next = m.campaign ? nextMission(m.index) : undefined;
-        if (m.campaign)
-            store.data.campaign = next !== undefined ? { index: next, team: m.team, teamSize: m.teamSize, role: p.role, xp: state.xp } : null;
-        store.save();
-        panels.result(state, next !== undefined);
+        const timer = panels.result(state, next, intermissionSeconds);
+        if (timer) intermission = { next, timer, remaining: intermissionSeconds };
+    }
+    function advanceCampaign() {
+        if (dead || mode !== 'result' || !intermission) return;
+        // A watched campaign follows its own itinerary, never the player's save.
+        if (observer) {
+            m.index = intermission.next;
+            launch(null, true);
+        } else launch(store.data.campaign);
     }
     function launch(saved, spectate = false) {
         observer = spectate ? observerControls() : null;
@@ -180,8 +193,8 @@ export async function mountGame(host, ctx) {
                 campaign: true,
                 mode: 'objective',
             });
-        else if (m.campaign && !observer) m.index = chapterStart(m.index);
         outro = null;
+        intermission = null;
         state = null;
         watching = -1;
         motion = playback();
@@ -255,6 +268,7 @@ export async function mountGame(host, ctx) {
                 if (observer?.watch(state, id)) play();
             },
             resume: () => launch(store.data.campaign),
+            advanceCampaign,
             leave() {
                 menu();
                 sound.pause(false);
@@ -417,6 +431,7 @@ export async function mountGame(host, ctx) {
     });
     function suspend() {
         if (mode === 'play') show('pause');
+        if (mode === 'result') menuFrame = 0;
         sound.pause(true);
     }
     on(window, 'blur', suspend);
@@ -446,6 +461,13 @@ export async function mountGame(host, ctx) {
             const scene = outro.advance(view.world(), dt, opts.reduced);
             view.draw(scene, opts, now / 1000, pending, false);
             pending = [];
+            if (intermission && document.hasFocus()) {
+                const before = Math.ceil(intermission.remaining);
+                intermission.remaining -= dt;
+                const seconds = Math.ceil(intermission.remaining);
+                if (seconds <= 0) advanceCampaign();
+                else if (before !== seconds) intermission.timer.textContent = clockText(seconds);
+            }
         }
         if (visible && mode === 'play' && state && view.ready()) {
             const events = pending;

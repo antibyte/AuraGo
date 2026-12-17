@@ -15,7 +15,9 @@ The main menu shows a live black-and-white flyover of the selected mission. Pick
 
 New profiles start at **16 × 16**. Choose **8 × 8** beside the team buttons for smaller matches. The game remembers your choice. This works with all seven sites and every format. One slot is yours and bots fill the others. Both legs of a stopwatch match use the same size. Press **Tab** to compare the two rosters.
 
-Use the arrows to switch campaigns. **Campaign** starts at mission one. Selecting a later mission switches to **Single map**. Pick a side, class and bot difficulty before deploying. **Stopwatch** runs two legs on one map. Teams switch duties automatically. The second attack must beat the first time. If both attacks run out of time, the result is a draw. **Last team standing** allows three minutes, one life per player, revives and supplies. There are no objectives, reinforcements or experience awards. The last active team wins. At timeout the team with more survivors wins.
+Use the arrows to switch campaigns. **Campaign** starts on the highlighted mission. Choose a side, class and bot difficulty before deploying. After a win or loss, the results show the next mission and a 15-second countdown. Select **Next mission** to start immediately or return to the menu and resume later. The countdown pauses while the game is in the background. The campaign ends after its last mission.
+
+Choose **Single map** to play only the selected site. **Stopwatch** runs two legs on one map. Teams switch duties automatically. The second attack must beat the first time. If both attacks run out of time, the result is a draw. **Last team standing** allows three minutes, one life per player, revives and supplies. There are no objectives, reinforcements or experience awards. The last active team wins. At timeout the team with more survivors wins.
 
 **Panzerfaust ∞** supports both team sizes on any of the seven maps. Everyone has the same launcher and unlimited ammunition. Hold the fire button to keep firing as soon as the reload indicator fills. Health packs remain available. Eliminated players return after ten seconds. The team with the most enemy eliminations after five minutes wins. Equal scores give a draw. This mode has no classes to choose, revives, mission objectives or XP.
 
@@ -49,7 +51,7 @@ At the end of the round the camera rises above the last objective or the scene o
 
 ## Watch a match
 
-Choose a site and select **Spectate** beside the deployment button. Bots occupy all 16 or 32 positions. The selected mission uses its current rules and difficulty. Watching a campaign mission runs that site only and leaves your checkpoint and personal statistics intact.
+Choose a site and select **Spectate** beside the deployment button. Bots occupy all 16 or 32 positions. The selected mission uses its current rules and difficulty. In **Campaign**, you follow the bots from that site through the last mission. Watching leaves your checkpoint and personal statistics intact.
 
 Press **G** to see groups on the observer map. Hover over a name to highlight that group, then click the name to follow the bot. Lines connect the group members. A ring and a small arrow mark whose turn it is to move. The first name in the strip is the bot you are watching. A handoff changes the leader without switching your camera.
 

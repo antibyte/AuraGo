@@ -276,8 +276,7 @@ export function createPanels(root, tr, actions, profile) {
         const nextChapter = side ? 'Sandsturm' : 'Winterlinie';
         for (const arrow of chapter.querySelectorAll('button')) arrow.setAttribute('aria-label', nextChapter);
         missions(m.index).forEach((i, slot) => {
-            const tab = button(sites[i].name, () => actions.change({ index: i, campaign: m.campaign && i === side }),
-                'tab', i === m.index);
+            const tab = button(sites[i].name, () => actions.change({ index: i }), 'tab', i === m.index);
             tab.prepend(el('span', 'number', '0' + (slot + 1)));
             tab.setAttribute('aria-pressed', String(i === m.index));
             if (i === m.index) tab.append(insignia('star'));
@@ -503,7 +502,7 @@ export function createPanels(root, tr, actions, profile) {
         root.replaceChildren(panel);
         root.className = 'vt-layer vt-modal';
     }
-    function result(s, next) {
+    function result(s, next, seconds) {
         const p = s.actors[s.player], panzer = s.mode === 'panzerfaust';
         const won = s.winner === s.team, draw = s.winner === 2;
         const team = draw ? '' : tr(teams[s.winner]);
@@ -537,12 +536,19 @@ export function createPanels(root, tr, actions, profile) {
         if (s.first) panel.append(label(tr('stopwatch'), el('strong', '', clockText(s.first.time) + '  /  ' + clockText(s.time))));
         if (!s.botsOnly && won && p.points >= 100) panel.append(el('strong', 'award', '★  ' + tr('award')));
         const actionsRow = el('footer', 'finalActions');
-        if (next) actionsRow.append(button(tr('next') + '  →', actions.resume, 'launch'));
+        let timer;
+        if (next !== undefined) {
+            const advance = button(tr('next'), actions.advanceCampaign, 'launch');
+            timer = el('span', 'countdown', clockText(seconds));
+            advance.append(el('br'), sites[next].name + ' · ', timer);
+            actionsRow.append(advance);
+        }
         actionsRow.append(button(tr('leave'), actions.leave, 'option'));
         panel.append(actionsRow);
         panel.dataset.side = String(s.winner);
         root.replaceChildren(panel);
         root.className = 'vt-layer vt-modal vt-result';
+        return timer;
     }
     return {
         menu,

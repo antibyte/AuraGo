@@ -53,7 +53,10 @@ if(window.GPUAdapter){
 // cover actual cloud lifetime, surrender, revival and respawn ticks.
 window.Worker=class extends Worker {
     postMessage(data,...rest){
-        if(data.kind==='start')this.observing=!!data.options.botsOnly;
+        if(data.kind==='start'){
+            window.lastDeployment=data.options;
+            this.observing=!!data.options.botsOnly;
+        }
         if(this.observing&&!['start','pause'].includes(data.kind))observerCommands.push(data.kind);
         return super.postMessage(data,...rest);
     }
@@ -61,9 +64,9 @@ window.Worker=class extends Worker {
         super(...args);
         this.addEventListener('message',({data:s})=>{
             if(s.botsOnly){window.liveGroups=s.groups;window.watchedRoster=s.actors}
-            if(s.botsOnly && window.endObservation) {
-                s.winner=1;
-                window.endObservation=false;
+            if(window.finishRound && s.tick>0) {
+                Object.assign(s,window.finishRound);
+                window.finishRound=null;
             }
             if(window.blastTick===0 && s.actors) {
                 const p=s.actors[s.player];
@@ -673,7 +676,7 @@ await start();window.loaded=true;
 		check()
 		t.Log("WebGPU device loss recovered with WebGL 2 inside the same match")
 	}
-	page.MustEval(`()=>{window.endObservation=true;click('.vt-modal button')}`)
+	page.MustEval(`()=>{window.finishRound={winner:1};click('.vt-modal button')}`)
 	page.Timeout(10 * time.Second).MustWait(`()=>vt().mode==='result'&&document.querySelector('.vt-heading').textContent.includes('Achse')`)
 	page.Timeout(12 * time.Second).MustWait(`()=>{
         const box=document.querySelector('.vt-result .vt-dialog')?.getBoundingClientRect();
@@ -682,7 +685,11 @@ await start();window.loaded=true;
             box.top>canvas.top+canvas.height*.45&&canvas.bottom-box.bottom<50;
     }`)
 	shot("victory")
-	page.MustEval(`()=>click('.vt-modal button')`)
+	page.MustEval(`()=>click('.vt-result .vt-launch')`)
+	page.Timeout(15 * time.Second).MustWait(`()=>vt().observing&&vt().index===6&&vt().actors===32&&vt().tick>5`)
+	page.MustEval(`()=>{window.finishRound={winner:0}}`)
+	page.MustWait(`()=>document.querySelector('.vt-result .vt-launch')?.textContent.includes('Sternwarte')`)
+	page.MustEval(`()=>click('.vt-result .vt-option')`)
 	page.MustWait(`()=>vt().mode==='menu'&&!vt().worker&&!!document.querySelector('.vt-resume')`)
 	check()
 	if !page.MustEval(`()=>document.querySelector('.vt-service').textContent===preWatchStats`).Bool() {
@@ -699,6 +706,42 @@ await start();window.loaded=true;
 	page.MustEval(`()=>click('.vt-resume')`)
 	page.Timeout(15 * time.Second).MustWait(`()=>vt().tick>5&&vt().actors===16&&vt().player.role===2&&vt().index===0&&vt().team===0`)
 	t.Log("Stored campaign resumed")
+	// Complete only the current snapshot. The next map must get a real new worker.
+	page.MustEval(`()=>{window.finishRound={winner:1,xp:[0,0,57,0,0,11,6]}}`)
+	page.Timeout(10 * time.Second).MustWait(`()=>vt().mode==='result'&&
+        document.querySelector('.vt-result .vt-launch')?.textContent.includes('Frostpass')&&
+        !!document.querySelector('.vt-countdown')`)
+	shot("campaign-next")
+	page.Timeout(35 * time.Second).MustWait(`()=>vt().mode==='play'&&vt().index===6&&vt().tick>5`)
+	if !page.MustEval(`()=>vt().team===0&&vt().actors===16&&vt().player.role===2&&
+        lastDeployment.xp.join(',')==='0,0,57,0,0,11,6'`).Bool() {
+		t.Fatal("automatic campaign advance lost the player's team, size, class or XP")
+	}
+	page.MustEval(`()=>{window.finishRound={winner:0}}`)
+	page.MustWait(`()=>vt().mode==='result'`)
+	page.MustEval(`()=>click('.vt-result .vt-launch')`)
+	page.Timeout(15 * time.Second).MustWait(`()=>vt().index===2&&vt().player&&vt().tick>5`)
+	page.MustEval(`()=>{window.finishRound={winner:0}}`)
+	page.MustWait(`()=>vt().mode==='result'`)
+	if page.MustEval(`()=>!!document.querySelector('.vt-result .vt-launch')`).Bool() {
+		t.Fatal("campaign continued past its final mission")
+	}
+	page.MustEval(`()=>{click('.vt-result .vt-option');click('.vt-tab',1)}`)
+	if !page.MustEval(`()=>vt().index===6&&!document.querySelector('.vt-resume')&&
+        document.querySelector('.vt-formats .vt-option').classList.contains('vt-chosen')`).Bool() {
+		t.Fatal("stale campaign checkpoint or map selection silently changed the format")
+	}
+	page.MustEval(`()=>{click('.vt-option',1);click('.vt-launch')}`)
+	page.Timeout(15 * time.Second).MustWait(`()=>vt().index===6&&vt().tick>5`)
+	page.MustEval(`()=>{window.finishRound={winner:0}}`)
+	page.MustWait(`()=>vt().mode==='result'`)
+	if page.MustEval(`()=>!!document.querySelector('.vt-result .vt-launch')`).Bool() {
+		t.Fatal("single map continued into a campaign")
+	}
+	page.MustEval(`()=>{click('.vt-result .vt-option');click('.vt-option',0);click('.vt-launch')}`)
+	page.Timeout(15 * time.Second).MustWait(`()=>vt().mode==='play'&&vt().index===0&&vt().tick>5`)
+	check()
+	t.Log("Campaign advanced on timeout and click, preserved XP, and stopped at chapter and single-map boundaries")
 	if os.Getenv("AURAGO_VT_POINTER") == "1" {
 		page.MustEval(`()=>{VoxelTerritoryApp.dispose('test');window.native=true;return start()}`)
 		page.MustElement(".vt-launch").MustClick()
@@ -712,6 +755,13 @@ await start();window.loaded=true;
 		page.MustElement(".vt-modal button").MustClick()
 		page.Timeout(10 * time.Second).MustWait(`()=>vt().mode==='play'&&vt().locked&&vt().tick>5`)
 		t.Log("Pointer lock restored")
+		page.MustEval(`()=>{window.finishRound={winner:0}}`)
+		page.Timeout(10 * time.Second).MustWait(`()=>vt().mode==='result'&&!document.pointerLockElement`)
+		page.Timeout(35 * time.Second).MustWait(`()=>vt().index===6&&(vt().mode==='pause'||vt().locked&&vt().tick>5)`)
+		if !page.MustEval(`()=>vt().mode==='play'&&document.pointerLockElement===document.querySelector('.vt-canvas')`).Bool() {
+			t.Fatal("automatic campaign advance did not restore pointer lock")
+		}
+		t.Log("Automatic map change recaptured the pointer without another click")
 	}
 	if benchmark {
 		page.MustSetViewport(1920, 1080, 1, false)

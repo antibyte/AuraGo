@@ -15,7 +15,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   still under reduced motion. Keep antibyte in the AuraGo contributor credits.
 - `maps.js` keeps the seven site IDs stable for checkpoints and geometry. Use
   `missions()` and `nextMission()` for the two itineraries. Frostpass is second in
-  Sandsturm and Salzpfanne closes Winterlinie. `world.js` owns collision, sight lines,
+  Sandsturm and Salzpfanne closes Winterlinie. Selecting a mission keeps the
+  chosen format. In Campaign, deploy or spectate from that mission and advance
+  after either outcome. Show the next site and a 15-second countdown over the
+  closing flight. Allow immediate advance or return to the menu. Count only
+  active foreground time and stop at the chapter boundary. Spectators advance
+  independently of the player's saved campaign and statistics.
+  `world.js` owns collision, sight lines,
   floors and shared route costs. `landscape.js` supplies shared structure boxes, slopes and ladders.
   Keep one exterior ladder on each of the two tall houses per map. Share the
   corner, top landing and opening between bot navigation, collision, the map
@@ -649,7 +655,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Check Frostpass interception, bot stops and repairs, gate opening, defusal,
   both tank explosions and leg reset. Verify the second Sandsturm and fourth
   Winterlinie tabs in Chrome. Check the closing camera, bottom card, ongoing
-  movement and unchanged final snapshots. Include wound attachment and cleanup.
+  movement and unchanged final snapshots. Verify automatic and manual mission
+  changes, retained XP, observer isolation, single maps and the final mission.
+  Include wound attachment and cleanup.
   Verify actual use of every weapon category across the self-play sample.
   Verify bot crossings in both underground districts during self-play.
   Inspect the 30 Hz reversal count and longest climb alongside the win rates.
