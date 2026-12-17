@@ -4,22 +4,28 @@ import { subtract, windowBay } from './erosion.js';
 // Keep the window order stable for the seeded mix of lit and unlit rooms.
 // The three wall sections share one set of apertures, including over arches.
 export function facadeWindows(w, i, axis, side, length, rows, damage, face) {
-    const count = Math.floor(length / 3.15), bays = [], openings = [];
+    const count = Math.floor(length / 3.15), bays = [], openings = [], frames = [];
     for (const { y, half } of rows) for (let j = 0; j < count; j++) {
         const bay = windowBay(w, i, axis, side, { y }, j, damage);
         if (!bay) continue;
         bays.push({ ...bay, y, half });
-        if (!bay.poster && !bay.hit)
+        if (!bay.poster && !bay.hit) {
             openings.push([bay.u - 0.565, y - half + 0.125, -1, bay.u + 0.565, y + half - 0.125, 1]);
+            frames.push([bay.u - 0.67, y - half, -1, bay.u + 0.67, y + half, 1]);
+        }
     }
-    function wall(u, y, v, width, height, depth, colour) {
-        let pieces = [[u - width / 2, y - height / 2, v - depth / 2,
-            u + width / 2, y + height / 2, v + depth / 2]];
-        for (const opening of openings) pieces = subtract(pieces, opening);
-        for (const [x0, y0, z0, x1, y1, z1] of pieces)
-            face((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, colour);
+    // The wall supports the jambs. Raised brickwork and plaster must also
+    // clear the frame itself, even when individual bricks project past it.
+    function clipped(holes) {
+        return (u, y, v, width, height, depth, colour, glow, shade) => {
+            let pieces = [[u - width / 2, y - height / 2, v - depth / 2,
+                u + width / 2, y + height / 2, v + depth / 2]];
+            for (const hole of holes) pieces = subtract(pieces, hole);
+            for (const [x0, y0, z0, x1, y1, z1] of pieces)
+                face((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, colour, glow, shade);
+        };
     }
-    return { bays, wall };
+    return { bays, wall: clipped(openings), finish: clipped(frames) };
 }
 
 // The opaque room and its contents remain visible through the glass. Use

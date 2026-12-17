@@ -80,13 +80,16 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   Check four distinct mono takes per radio message and language. Preserve
   mono Opus for fourteen wounded voices and Vorbis elsewhere. Embed the
   four active audio credits. Exercise radio priority, winner selection, panning,
-  repair loops, hit and collapse priority, interruption, distant layer rotation, track effects and delayed decoding in the presentation suite.
+  repair loops, hit and collapse priority, interruption, distant layer rotation,
+  shot levels by distance, track effects and delayed decoding in the presentation
+  suite. Check the rendered window openings on every site and the medic's
+  posture, gaze, hand reach and return to idle.
   The offline
   `test-voxel-territory.mjs` accepts a positive integer of rounds per map
   and an optional team size. Keep its eight-per-side balance baseline independent
   of the 16-per-side menu default. Pass 16 for 32-actor self-play. Check each
   briefing flight for clearance, loop continuity and reduced motion.
-  `test-voxel-territory-fieldwork.mjs` checks uninterrupted class actions, round
+  `test-voxel-territory-fieldwork.mjs` checks medic approach, timed class actions, round
   limits, the moving aircraft and drops, pressure travel, glass and crater depth.
   `test-voxel-territory-physics.mjs` verifies JavaScript parity, load transfer,
   upper-storey failure and replay, impact timing, continuous contacts,

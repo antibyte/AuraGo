@@ -12,7 +12,7 @@ export function ease(x, lo, hi) {
 // input. Never advance on a repeated sample, e.g. while the window is paused.
 export function movement() {
     let m;
-    return (a, now, floor, reduced, aim) => {
+    return (a, now, floor, reduced, aim, patient) => {
         const time = a.poseTime ?? now;
         let dt = m ? time - m.time : 0;
         const reset =
@@ -57,6 +57,8 @@ export function movement() {
                 reload: 0,
                 duration: 0,
                 work: 0,
+                facing: a.yaw,
+                bend: 0,
                 aim: 0,
                 breath: 0,
                 effort: 0,
@@ -76,8 +78,26 @@ export function movement() {
         const inv = dt > 0 && !a.climbing ? 1 / dt : 0;
         const vx = clamp(dx * inv, -10, 10),
             vz = clamp(dz * inv, -10, 10);
-        const cos = Math.cos(a.yaw),
-            sin = Math.sin(a.yaw);
+        // Follow the rendered chest, including small shifts on uneven ground.
+        // Turn on the pose clock before transferring weight onto bent knees.
+        const treating = patient && !a.climbing && a.hp && !a.fall?.launch;
+        if (treating) {
+            const follow = m.bend ? relax(12) : 1;
+            m.px = mix(m.px ?? patient.x, patient.x, follow);
+            m.py = mix(m.py ?? patient.y, patient.y, follow);
+            m.pz = mix(m.pz ?? patient.z, patient.z, follow);
+        }
+        m.bend = reset || reduced ? Number(!!treating) : clamp(m.bend + dt * (treating ? 2.2 : -2.7), 0, 1);
+        m.aid = ease(m.bend, 0, 1);
+        if (treating || m.aid) {
+            const heading = treating && Math.hypot(m.px - a.x, m.pz - a.z) > 0.08
+                ? Math.atan2(m.pz - a.z, m.px - a.x) : treating ? m.facing : a.yaw;
+            const limit = 9 * dt;
+            m.facing = reset || reduced ? heading :
+                wrap(m.facing + clamp(wrap(heading - m.facing) * relax(16), -limit, limit));
+        } else m.facing = a.yaw;
+        const cos = Math.cos(m.facing),
+            sin = Math.sin(m.facing);
         const forward = cos * vx + sin * vz,
             lateral = cos * vz - sin * vx;
         const accel = clamp((forward - m.vx * cos - m.vz * sin) * 0.29, -1, 1);
@@ -88,7 +108,8 @@ export function movement() {
         m.vx = mix(m.vx, vx, relax(24));
         m.vz = mix(m.vz, vz, relax(24));
         m.speed = Math.hypot(m.vx, m.vz);
-        m.crouch = mix(m.crouch, ease(1.75 - a.height, 0.02, 0.58), relax(15));
+        const crouch = ease(1.75 - a.height, 0.02, 0.58);
+        m.crouch = mix(m.crouch, Math.max(crouch, m.aid), relax(15));
         m.prone = mix(m.prone, a.height < 1 ? 1 : 0, relax(11));
         m.work = mix(m.work, a.using ? 1 : 0, relax(14));
         m.aim = mix(m.aim, aim ? 1 : 0, relax(24));
@@ -124,11 +145,11 @@ export function movement() {
         // Keep the hips forward when backing up. Let them open towards a
         // sidestep without flipping through 180 degrees at the cross-over.
         const lead = m.side * (0.7 + 0.17 * m.forward) * m.move * (1 - m.prone);
-        const turn = wrap(a.yaw + lead - m.pelvis);
-        const follow = Math.abs(turn) > 0.28 || m.move > 0.08 || m.prone > 0.1;
+        const turn = wrap(m.facing + lead - m.pelvis);
+        const follow = Math.abs(turn) > 0.28 || m.move > 0.08 || m.prone > 0.1 || m.aid > 0;
         if (follow) m.pelvis += turn * relax(8 + 5 * m.run);
-        m.pelvis = wrap(a.yaw - clamp(wrap(a.yaw - m.pelvis), -0.92, 0.92));
-        m.twist = wrap(m.pelvis - a.yaw);
+        m.pelvis = wrap(m.facing - clamp(wrap(m.facing - m.pelvis), -0.92, 0.92));
+        m.twist = wrap(m.pelvis - m.facing);
 
         // A full cycle is two steps. The contact patch is shorter for a
         // runner, leaving a flight interval between opposite foot strikes.

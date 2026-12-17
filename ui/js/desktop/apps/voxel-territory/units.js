@@ -54,7 +54,8 @@ const downAxis = new T.Vector3(0, -1, 0),
     wrist = new T.Vector3(),
     bendDir = new T.Vector3();
 const parentInverse = new T.Quaternion();
-function poseArm(upper, arm, sign, prop, release = 0, compact = false) {
+const treatment = new T.Vector3();
+function poseArm(upper, arm, sign, prop, release = 0, compact = false, aid = 0, press = 0) {
     wrist
         .set(sign * 0.022, compact ? -0.099 : -0.042, compact ? (sign < 0 ? -0.066 : 0) : sign < 0 ? -0.275 : -0.055)
         .applyQuaternion(prop.quaternion)
@@ -62,6 +63,14 @@ function poseArm(upper, arm, sign, prop, release = 0, compact = false) {
     wrist.x -= 0.045 * release;
     wrist.y -= 0.146 * release;
     wrist.z += 0.168 * release;
+    if (aid) {
+        // Brace with one palm and work with the other, within normal arm reach.
+        link.copy(treatment);
+        link.x += sign * 0.115;
+        link.y -= sign < 0 ? 0.04 : 0.025;
+        link.z += sign < 0 ? 0.086 : 0.076 + press;
+        wrist.lerp(link, aid);
+    }
     reachArm(upper, arm, sign, 0.3);
 }
 function reachArm(upper, arm, sign, forearm) {
@@ -190,7 +199,7 @@ function alive(rig, a, m, ground, reduced) {
     footwork(rig, m, ground);
     const { move, run, prone, crouch, turn, inhale, loading, work, step, support, air, land, kick, flinch } = m;
     const free = 1 - prone;
-    const quiet = reduced ? 0 : (1 - move) * (1 - work) * (1 - air) * ease(m.time - (a.shot ?? -8), 0.45, 1.3);
+    const quiet = reduced ? 0 : (1 - move) * (1 - work) * (1 - m.aid) * (1 - air) * ease(m.time - (a.shot ?? -8), 0.45, 1.3);
     const still = m.time * (0.78 + 0.21 * m.seed) + m.seed * 41;
     const shift = quiet * (0.017 * Math.sin(still) + 0.01 * Math.sin(still * 1.77));
     // Short, asynchronous glances with a hold and a slower return.
@@ -206,7 +215,10 @@ function alive(rig, a, m, ground, reduced) {
     const roll =
         free * (-lean - 0.037 * support - 0.105 * m.curve - 0.07 * m.side * move - 0.014 * turn * move + shift);
     const twist = m.twist * 0.76 + 0.021 * turn + (0.084 + 0.08 * run) * step + 0.31 * look - 0.11 * loading;
-    const bow = free * (-dip + 0.31 * pitch + 0.011 * inhale + 0.045 * kick - 0.11 * flinch) - prone * 1.46;
+    const { aid } = m;
+    const press = aid && !reduced ? 0.045 * (1 + Math.cos(still * 5.2)) : 0;
+    const stance = -dip + 0.31 * pitch + 0.011 * inhale + 0.045 * kick - 0.11 * flinch;
+    const bow = free * T.MathUtils.lerp(stance, -1.08 + press * 0.32, aid) - prone * 1.46;
     body.position.set(m.sway + shift + 0.4 * lean, m.hip + 0.036 * free + 0.006 * inhale, m.depth);
     body.rotation.set(bow, twist, roll + 0.09 * prone * step, 'YXZ');
     // The straps constrain the pack but it has a little inertia at contact.
@@ -222,7 +234,19 @@ function alive(rig, a, m, ground, reduced) {
         -0.75 * roll + 0.012 * inhale,
         'YXZ',
     );
-    prop.visible = work < 0.56;
+    if (aid) {
+        // Aim from the neck in the bowed torso's frame to keep the gaze
+        // on the patient, even directly below the medic.
+        treatment.set(m.px, m.py, m.pz).sub(root.position)
+            .applyQuaternion(parentInverse.copy(root.quaternion).invert()).sub(body.position)
+            .applyQuaternion(parentInverse.copy(body.quaternion).invert());
+        link.subVectors(treatment, head.position);
+        target.setFromEuler(angle.set(
+            clamp(Math.atan2(link.y, Math.hypot(link.x, link.z)), -0.86, 0.94),
+            clamp(Math.atan2(-link.x, -link.z), -0.8, 0.8), 0, 'YXZ'));
+        head.quaternion.slerp(target, aid);
+    }
+    prop.visible = work < 0.56 && aid < 0.2;
     prop.position.set(
         0.074 + 0.039 * run + 0.115 * prone,
         0.36 + 0.16 * prone - 0.085 * loading - 0.028 * run + 0.009 * m.bob,
@@ -249,8 +273,8 @@ function alive(rig, a, m, ground, reduced) {
     }
     for (const { upper, arm, sign } of limbs) {
         upper.position.set(sign * 0.23, 0.47 + sign * support * 0.009, sign * 0.018 * step);
-        poseArm(upper, arm, sign, prop, sign < 0 ? (a.slot === 1 ? 1 : loading) : 0, a.slot === 2);
-        const reach = work + prone * (1 - work) * move;
+        poseArm(upper, arm, sign, prop, sign < 0 ? (a.slot === 1 ? 1 : loading) : 0, a.slot === 2, aid, press);
+        const reach = (work + prone * (1 - work) * move) * (1 - aid);
         if (reach > 0.001) {
             const action = sign * (work * Math.sin(m.time * 7.7) + prone * step);
             target.setFromEuler(angle.set(0.54 + action * 0.24 - 0.97 * prone, 0, -sign * (0.24 + 0.21 * prone)));
@@ -528,9 +552,9 @@ export function armory(kit) {
         const sample = movement();
         const transition = first ? null : transitions(rig);
         const fragment = first ? null : detachedPart(rig);
-        const update = (a, time, aim, ground, clear, reduced = false, world = null, events) => {
+        const update = (a, time, aim, ground, clear, reduced = false, world = null, events, patient) => {
             if (first) {
-                const m = sample(a, time, ground, reduced, aim);
+                const m = sample(a, time, ground, reduced, aim, patient);
                 hands(rig, a, m, reduced);
                 return m;
             }
@@ -583,7 +607,7 @@ export function armory(kit) {
                 }
             } else {
                 rig.fall = null;
-                m = sample(a, time, ground, reduced, aim);
+                m = sample(a, time, ground, reduced, aim, patient);
                 if (a.climbing) {
                     pack.position.set(0, 0, 0);
                     pack.rotation.set(0, 0, 0);
@@ -600,7 +624,7 @@ export function armory(kit) {
             }
             return finish ? null : m;
         };
-        return { root, prop, update, team, role };
+        return { root, body, prop, update, team, role };
     }
     return {
         soldier,

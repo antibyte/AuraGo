@@ -120,6 +120,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `match.js` owns the match clock, formats, objectives and seeded state.
   `rules.js` owns health, hit zones, casualties, skill tracks and scoring.
   `fieldwork.js` owns class action durations, target locks and progress snapshots.
+  Include the patient ID only during syringe work. Let bot medics approach
+  under normal collision rules. Use the posed chest for the medic's gaze
+  and hands, falling back to the casualty position for a hidden rig. Keep
+  the turn and forward weight shift on the pose clock. Follow the patient's
+  position in the spectator camera only, preserving player aim.
   `airstrike.js` owns binocular marking and aircraft and payload simulation.
   `flyover.js` renders those snapshots on both backends. Match its high-altitude
   fog transition to `gpu-compose.js` so descending objects blend into street mist.
@@ -240,8 +245,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   should be clearest at both ends and quieter under the words.
   Use the original CC0 effects for shots, launches and explosions. Preserve
   role-based selection, per-actor pitch, close gain and the 92 ms room return.
-  Compensate for the three recordings' loudness differences near the listener,
-  keeping the distant rolloff. Select the brief metal cue from the pre-damage
+  Compensate for the three recordings' loudness differences throughout the
+  range. Reserve separate voices for nearby and distant reports. Fade remote
+  shots and launches from 60 to 90 m and preserve tunnel attenuation.
+  Select the brief metal cue from the pre-damage
   helmet state. Use quieter hit feedback on a separate channel.
   Mix blasts from the original reports and stone, with metal for nearby fuel.
   Keep those layers independent of the current footsteps and collapse sounds.
@@ -424,7 +431,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Transfer only new cuts per snapshot. Replay the local log after a quality change
   and reset it for a new leg or match. Keep physical cuts in sync with collisions,
   glass, printed surfaces and bot routes. A normal hit removes a 0.125 m cell.
-  `glazing.js` cuts the ordinary pane apertures out of the facade. Use a light
+  `glazing.js` cuts the ordinary pane apertures out of the facade. Route exposed
+  brick, mortar, plaster and cracks around the entire frame before baking light. Use a light
   tint, grazing reflections and no depth writes in WebGL and WebGPU. Sight
   passes through clear glass between the bars. Share pasted lower lights
   and transoms between `indexWindows`, visibility and cuttable print faces.
@@ -568,7 +576,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   arrival and reacquisition from the far side.
   Verify that most shots in the long run
   have solid cover at the actor or one reachable step away.
-  Presentation checks cover facade clearance, volumetric blasts, private outlines,
+  Presentation checks cover masonry clearance at every pane, tracking a moving
+  casualty through treatment and release, shot levels under load, volumetric blasts, private outlines,
   flag geometry, yard entrances and support, room clearances, wall art against
   glazing, civilian placement, the cathedral crossing, belfry shaft and individual
   glass panel cuts, frame placement, flash alignment and lifetime,

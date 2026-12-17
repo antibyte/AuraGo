@@ -218,7 +218,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
                         shade,
                     );
                 };
-                const { wall, bays } = facadeWindows(w, i, axis, side, len, rows, damage, face);
+                const { wall, bays, finish } = facadeWindows(w, i, axis, side, len, rows, damage, face);
                 for (const sign of [-1, 1]) {
                     const middle = (sign * (len + 3)) / 4,
                         size = (len - 3) / 2;
@@ -257,7 +257,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
                     const warm = rnd() < (site.mood === 'night' ? 0.63 : 0.26) && !w.facadeGlass?.get(id)?.paper?.full;
                     if (poster) continue;
                     if (hit) {
-                        burnedWindow(face, damage, 3917 + i * 47 + w.index, !!field);
+                        burnedWindow(finish, damage, 3917 + i * 47 + w.index, !!field);
                         continue;
                     }
                     const pane = 2 * half - 0.25;
@@ -292,7 +292,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
                         }
                 }
                 if (!scarred && (i + axis + side + w.index) % 3 === 0)
-                    exposedBrick(face, side * (len / 2 - 0.99), 1.53, 0.61, 1023 + i * 53 + axis);
+                    exposedBrick(finish, side * (len / 2 - 0.99), 1.53, 0.61, 1023 + i * 53 + axis);
                 if ((axis + i + side) % 3 === 0 && h > 5) {
                     const bal = industrial ? iron : trim;
                     face(0, 3.67, 0.88, 4, 0.17, 1.58, bal);

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
 import { revive } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
 import { createMatch, snapshot, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { activate, equipmentTick } from '../ui/js/desktop/apps/voxel-territory/devices.js';
@@ -30,14 +31,36 @@ function fixture(role, index = 0, teamSize = 8) {
     return [g, a];
 }
 
+function attend() {
+    for (const distance of [0.08, 2.12]) {
+        const [g, medic] = fixture(1);
+        Object.assign(medic, { human: false, yaw: Math.PI });
+        const patient = Object.assign(g.actors[2], { down: 30, x: medic.x + distance, y: 0, z: 0 });
+        const start = g.time;
+        assert.equal(revive(g, medic), false);
+        for (let frame = 0; frame <= 105; frame++) {
+            g.time = start + frame / 30;
+            steer(g, medic, 1 / 30);
+            if (frame === 45) {
+                const gap = Math.hypot(patient.x - medic.x, patient.z - medic.z);
+                assert.ok(gap > 0.55 && gap < 0.73, 'treatment distance ' + gap);
+                assert.ok(Math.cos(medic.yaw) > 0.99 && medic.pitch < -0.5);
+            }
+            if (frame < 105) assert.equal(patient.hp, 0);
+        }
+        assert.ok(patient.hp > 0 && !snapshot(g).actors[medic.id].work);
+    }
+}
+
 function work() {
     const [g, a] = fixture(1);
     const b = Object.assign(g.actors[2], { down: 30, x: -55, y: 0, z: 0 });
     step(g, { slot: 5, shoot: true });
     for (let i = 0; i < 180; i++) step(g, { shoot: true });
-    assert.equal(snapshot(g).actors[a.id].work.left, 2);
+    assert.deepEqual(snapshot(g).actors[a.id].work, { kind: 'syringe', left: 2, patient: b.id });
     step(g);
     assert.equal(a.task, null);
+    assert.equal(snapshot(g).actors[a.id].work, null);
     for (let i = 0; i < 420; i++) step(g, { shoot: true });
     assert.equal(a.syringes, 10);
     assert.equal(b.hp, 0);
@@ -173,6 +196,7 @@ function sortie(size) {
 }
 
 export function checkFieldwork() {
+    attend();
     work();
     windowsAndGround();
     wave();

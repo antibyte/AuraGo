@@ -15,6 +15,14 @@ const outdoors = ['sea', 'wind', 'ridge', 'rain', 'works', 'rail', 'frost'];
 const outdoorGain = 0.41;
 // The original three reports have very different attack and decay envelopes.
 const closeGain = [2.95, 1.12, 2.24];
+const reportRange = 90;
+
+// Keep the differences between recordings compensated across the street.
+// The last 30 metres fade into the ambient bed instead of cutting off mid-burst.
+function reportGain(distance, acrossFloor, level, scale) {
+    const fade = Math.min(1, (reportRange - distance) / 30);
+    return level * (acrossFloor ? 0.16 : 1) * fade / Math.hypot(1, distance / scale);
+}
 const originalFoley = new Set([
     'foley/shot1', 'foley/shot2', 'foley/shot3', 'foley/shot-hit',
     'foley/crack', 'foley/splash', 'foley/blast-metal', 'foley/blast-stone',
@@ -46,7 +54,8 @@ export function createAudio(asset, options) {
     const steps = new Uint32Array(maxActors);
     const cache = new Map();
     const pool = (limit) => Object.assign(new Set(), { limit });
-    const active = pool(40), personal = pool(16), feedback = pool(10), nearby = pool(24);
+    const active = pool(24), personal = pool(16), feedback = pool(10);
+    const nearby = pool(24), distant = pool(24);
     const impacts = pool(26), masonry = pool(20), chips = pool(4), score = pool(4);
     function unlock() {
         if (dead || !window.AudioContext) return;
@@ -187,7 +196,7 @@ export function createAudio(asset, options) {
         radio?.clear();
         beds?.clear();
         horizon?.clear();
-        for (const voices of [active, personal, feedback, nearby, impacts, masonry, chips, score]) {
+        for (const voices of [active, personal, feedback, nearby, distant, impacts, masonry, chips, score]) {
             for (const source of voices) {
                 if (fade && source === loop && titleLevel) {
                     const now = context.currentTime;
@@ -263,19 +272,19 @@ export function createAudio(asset, options) {
                 radioUntil = e.time + wait + VT_RADIO_SECONDS[clip] + radioPadding;
                 subtitle(e, wait);
                 if (options.volume) radio?.call(clip, wait);
-            } else if ((e.type === 'launch' || e.type === 'blast') && dist < 62) {
+            } else if ((e.type === 'launch' && dist < reportRange) || (e.type === 'blast' && dist < 62)) {
                 const blast = e.type === 'blast';
                 const own = !blast && e.id === p.id;
                 play(
                     blast ? 'foley/shot3' : 'foley/shot2',
-                    own ? 0.98 : Math.min(0.96, gain * 1.65),
+                    own ? 0.98 : blast ? Math.min(0.96, gain * 1.65) : reportGain(dist, acrossFloor, 0.96, 17),
                     pan,
                     false,
                     0,
                     blast ? 0.48 : e.code === 'mortar' ? 0.51 : 0.73,
                     true,
                     own,
-                    blast ? impacts : dist < 12 ? nearby : active,
+                    blast ? impacts : dist < 12 && !acrossFloor ? nearby : distant,
                 );
                 if (blast) {
                     if (e.code === 'fuel' && dist < 30)
@@ -313,24 +322,20 @@ export function createAudio(asset, options) {
             } else if (e.type === 'swing' && dist < 10) {
                 play('foley/whip', gain * 0.42, pan);
                 if (e.hit) play('foley/hit', gain * 0.48, pan, false, 0.065, 0.83);
-            } else if (e.type === 'shot' && dist < 53) {
+            } else if (e.type === 'shot' && dist < reportRange) {
                 const own = e.id === s.player;
                 const clip = s.actors[e.id].role % 3;
-                // The raw reports differ by almost 9 LU. Match their attacks
-                // nearby, then return to the original distant rolloff.
-                const near = Math.max(0, 1 - (dist / 22) ** 2) ** 2;
-                const report = Math.max(gain * 0.6, (acrossFloor ? 0.16 : 1) *
-                    Math.max(0.64, closeGain[clip] * 0.49) * near / Math.hypot(1, dist / 8));
+                const level = Math.max(0.64, closeGain[clip] * 0.49);
                 play(
                     'foley/shot' + (1 + clip),
-                    own ? closeGain[clip] : report,
+                    own ? closeGain[clip] : reportGain(dist, acrossFloor, level, 10),
                     own ? 0 : pan,
                     false,
                     0,
                     0.98 + (e.id % 5) * 0.011,
                     indoor,
                     own,
-                    dist < 12 && !acrossFloor ? nearby : active,
+                    dist < 12 && !acrossFloor ? nearby : distant,
                 );
                 if (e.hit && own) play(e.helmetHit ? 'foley/helmet' : 'foley/shot-hit',
                     e.helmetHit ? 0.26 : 0.17, 0, false, 0, 1, false, false, feedback);

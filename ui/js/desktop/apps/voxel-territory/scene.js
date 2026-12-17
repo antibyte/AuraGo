@@ -440,6 +440,17 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         return actor;
     }
     const contacts = [];
+    const chest = new T.Vector3();
+    function patient(s, a) {
+        if (a.work?.patient == null) return;
+        const b = s.actors[a.work.patient];
+        if (!b || b.hp || b.down <= s.time) return;
+        const model = units[b.id];
+        if (b.id !== s.player && model?.root.visible)
+            return model.body.localToWorld(chest.set(0, 0.32, 0));
+        // A first-person casualty has no visible third-person rig.
+        return chest.set(b.x, b.y + 0.28, b.z);
+    }
     function footfall(a, m) {
         if (m?.contactSide) contacts.push({ type: 'foot', side: m.contactSide, id: a.id, x: a.x, y: a.y, z: a.z });
     }
@@ -513,7 +524,10 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                 if (post) rim.color.setHex(0xa8d7fc);
             } else {
                 arms = display(arms, p.team, p.role, 0, true);
-                const gait = arms.update(p, s.time, zoom, floor, room, reduced);
+                // Only a spectator follows the medic's gaze. Never steer a player's camera.
+                const watching = s.watching >= 0;
+                const gait = arms.update(p, s.time, zoom, floor, room, reduced, world, events,
+                    watching ? patient(s, p) : undefined);
                 footfall(p, gait);
                 const bob =
                     reduced || zoom || climbing || !p.hp || p.fall?.launch
@@ -525,6 +539,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                     ? ease((s.time - launch.riseAt) / launch.riseTime, 0.04, 0.92) : 0;
                 const descent = fall ? (0.4 * fall.buckle + 0.6 * fall.land) * (1 - lift) : 0;
                 let eyeHeight = T.MathUtils.lerp(p.height * 0.9, 0.43, descent);
+                if (!fall && gait.aid) eyeHeight = T.MathUtils.lerp(eyeHeight, Math.min(eyeHeight, 0.96), gait.aid);
                 let tilt = fall && !reduced ? fall.side * (0.22 * descent + 0.05 * fall.bounce) : 0;
                 const crawl = p.fall?.crawl;
                 if (crawl && !reduced && s.time < crawl.end) {
@@ -564,9 +579,11 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                     }
                 const dip = !reduced && p.fall?.ledge ? edgeView(camera.position, p, s.time) : 0;
                 const recoil = reduced ? 0 : impactShake * Math.sin(s.time * 68);
+                const pitch = gait.aid ? T.MathUtils.lerp(p.pitch, Math.atan2(gait.py - camera.position.y,
+                    Math.hypot(gait.px - p.x, gait.pz - p.z)), gait.aid) : p.pitch;
                 camera.rotation.set(
-                    p.pitch * (1 - dip) - dip + recoil,
-                    -p.yaw - Math.PI / 2,
+                    pitch * (1 - dip) - dip + recoil,
+                    -(gait.aid ? gait.facing : p.yaw) - Math.PI / 2,
                     reduced ? 0 : tilt - p.lean * 0.32 + recoil * 0.57,
                     'YXZ',
                 );
@@ -577,7 +594,9 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                 flashes.draw(p, held || arms.prop, camera, lamp, scoped);
                 if (post) rim.color.setHex(lightFlash > 0.08 ? 0xffba70 : 0xa8d7fc);
             }
-            for (const actor of s.actors) {
+            // Pose casualties first so the medic can follow the chest in this frame.
+            for (const living of [false, true]) for (const actor of s.actors) {
+                if (!!actor.hp !== living) continue;
                 const a = flashes.present(actor);
                 if (a.id === s.player) {
                     if (units[a.id]) units[a.id].root.visible = false;
@@ -599,7 +618,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                     (eye.x - a.x) ** 2 + (eye.z - a.z) ** 2 < 0.36 ** 2;
                 model.root.visible = !inside && (a.hp > 0 || !!a.fall || a.down > s.time);
                 if (model.root.visible) {
-                    footfall(a, model.update(a, s.time, false, floor, room, reduced, world, events));
+                    footfall(a, model.update(a, s.time, false, floor, room, reduced, world, events, patient(s, a)));
                     flashes.draw(a, model.prop, camera);
                 }
             }

@@ -19,7 +19,12 @@ export function hold(g, a, kind, target, point = target) {
 
 export function workView(g, a) {
     if (!a.hp) return null;
-    if (a.task) return { kind: a.task.kind, left: Math.max(0, a.task.until - g.time) };
+    if (a.task) {
+        const { kind, until, target } = a.task;
+        const view = { kind, left: Math.max(0, until - g.time) };
+        if (kind === 'syringe') view.patient = target.id;
+        return view;
+    }
     if (a.role !== 2) return null;
     if (a.scan && a.focusMine) {
         const duration = a.focusMine.kind === 'mine' ? seconds.mine : seconds.defuse;

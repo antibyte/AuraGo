@@ -95,6 +95,8 @@ Wounded characters breathe, lift their head and shoulders and occasionally raise
 
 Players and bots do this automatically. During a tank escort, casualties within 18 metres of the tank wait for help in place. Once it parks at the depot, new casualties can crawl there too. The 30-second revival window stays the same.
 
+During a revival, bot medics step close, bend their knees and lean towards the wounded teammate. They look at the person they are treating and reach down with both hands. If you follow a medic as a spectator, the view turns towards the patient. When you play as a medic, you keep control of the camera.
+
 After a revival, characters brace themselves, gather their feet and stand up from their current position. Four variations take the character's landing position into account. Moving shortens the transition. You can aim and move immediately. **Reduced motion** skips the gestures, repeated crawling motions and camera sway and uses a short transition.
 
 ### Graphics and performance
@@ -260,8 +262,10 @@ An armed charge ticks quietly within 5.5 metres. The three sounds of a reload fo
 
 Each map has a stereo soundscape. Listen for harbour water, the distant railway
 or the wind in the pass. Fire, aircraft and vehicle engines follow the camera.
-Each class uses one of three original shot recordings. Their levels are balanced
-at close range. A hit on an intact helmet makes a brief metallic sound.
+Each class uses one of three original shot recordings. The mix balances their
+levels at a distance as well as up close. Distant shots have dedicated audio
+channels and fade out between 60 and 90 metres. A hit on an intact helmet
+makes a brief metallic sound.
 Nearby explosions layer
 the original reports with stone and, for fuel fires, metal. A building's
 final impact follows the actual landing of its rubble.

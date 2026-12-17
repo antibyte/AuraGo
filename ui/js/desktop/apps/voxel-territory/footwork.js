@@ -175,9 +175,13 @@ export function footwork(rig, m, floor) {
     const c = Math.cos(m.pelvis),
         s = Math.sin(m.pelvis);
     const sway = (0.032 - 0.014 * m.run) * m.support + 0.012 * m.curve + 0.016 * m.prone * m.step;
-    const depth = 0.105 * m.crouch + 0.009 * m.move - 0.245 * m.prone;
+    // A medic shifts forward over planted boots as the knees bend. Keep
+    // the weight back when the casualty is already directly underneath.
+    const brace = m.aid * (1 - m.prone);
+    const reach = brace ? ease(Math.hypot(m.px - m.x, m.pz - m.z), 0.39, 0.94) : 0;
+    const depth = 0.105 * m.crouch + 0.009 * m.move - 0.245 * m.prone - 0.19 * brace * reach;
     let height =
-        0.836 - 0.31 * m.crouch - 0.04 * m.move + (0.024 + 0.035 * m.run) * m.bob - 0.147 * m.land - 0.035 * m.flinch;
+        0.836 - 0.31 * m.crouch - 0.08 * brace - 0.04 * m.move + (0.024 + 0.035 * m.run) * m.bob - 0.147 * m.land - 0.035 * m.flinch;
     let limit = Infinity;
     for (const limb of limbs) {
         const f = limb.foot;

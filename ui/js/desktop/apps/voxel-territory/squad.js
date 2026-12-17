@@ -505,10 +505,25 @@ export function steer(g, a, dt) {
         a.using = depot || !!a.scan;
         a.showSlot = task?.kind === 'bomb' && !depot ? 6 : 5;
         a.showUntil = g.time + 0.1;
+        if (task?.kind === 'syringe') {
+            // The interaction radius includes the approach. Take the last step
+            // under normal collision rules and leave room for the casualty to rise.
+            const b = task.target;
+            const x = b.x - a.x, z = b.z - a.z, d = Math.hypot(x, z);
+            const yaw = d > 0.05 ? Math.atan2(z, x) : a.yaw;
+            a.yaw = wrap(a.yaw + clamp(wrap(yaw - a.yaw), -6 * dt, 6 * dt));
+            a.pitch += (Math.atan2(b.y + 0.28 - a.y - 0.96, Math.max(0.55, d)) - a.pitch) * 0.2;
+            if (task.last === g.time) a.strideX = a.strideZ = 0;
+            if (!a.prone && !b.hp && b.down > g.time && Math.abs(a.y - b.y) < 0.45 && Math.abs(d - 0.64) > 0.05) {
+                const speed = clamp((d - 0.64) * 6, -1.1, 2.7);
+                walk(g, a, Math.cos(yaw) * speed, Math.sin(yaw) * speed, dt);
+            } else a.speed = a.strideX = a.strideZ = 0;
+            revive(g, a);
+            return;
+        }
         a.speed = a.strideX = a.strideZ = 0;
         a.pitch += (-0.63 - a.pitch) * 0.18;
-        if (task?.kind === 'syringe') revive(g, a);
-        else if (task && !depot && !task.target && activate(g, a, 'bomb')) {
+        if (task && !depot && !task.target && activate(g, a, 'bomb')) {
             a.deviceAt = g.time + 18;
             a.retreat = { x: a.x - 9 * Math.cos(a.yaw), z: a.z - 9 * Math.sin(a.yaw), until: g.time + 3 };
         }

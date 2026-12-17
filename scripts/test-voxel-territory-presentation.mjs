@@ -25,10 +25,10 @@ import { observerControls } from '../ui/js/desktop/apps/voxel-territory/observer
 import { playback, follow } from '../ui/js/desktop/apps/voxel-territory/playback.js';
 import { blast, equipmentTick } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { streetscape } from '../ui/js/desktop/apps/voxel-territory/streetview.js';
-import { breach, streetHeight } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
+import { breach, overlaps, streetHeight } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
 import { excavation } from '../ui/js/desktop/apps/voxel-territory/excavation.js';
 import { sootField } from '../ui/js/desktop/apps/voxel-territory/soot.js';
-import { Batch, machinery, masonry, windowRows } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
+import { Batch, machinery, masonry, town, windowRows } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { clear, trace } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { cathedralView } from '../ui/js/desktop/apps/voxel-territory/cathedral-view.js';
 import { newspaperSheets } from '../ui/js/desktop/apps/voxel-territory/inscriptions.js';
@@ -335,7 +335,36 @@ function newsprint() {
 }
 
 function facades() {
-    for (const site of sites) {
+    // Check the actual boxes submitted to the light field, including plaster,
+    // grout, individual bricks and cracks. Paper may be torn off any pane.
+    const masonryColours = new Set([0x948578, 0x463c36, 0x88503a, 0xaa674d, 0x463931]);
+    for (const [index, site] of sites.entries()) {
+        const { world } = createMatch({ index });
+        const scene = new Scene(), material = new MeshBasicMaterial();
+        const panes = [...world.facadeGlass.values()].map(({ bounds, axis, mid, y, half }) => {
+            const box = bounds.slice(), across = 2 - axis;
+            box[across] = mid - 0.67 + 1e-6;
+            box[across + 3] = mid + 0.67 - 1e-6;
+            box[1] = y - half - 0.125 + 1e-6;
+            box[4] = y + half + 0.125 - 1e-6;
+            return box;
+        });
+        let detail = 0;
+        town(world, scene, material, material, {
+            matter(x, y, z, width, height, depth, colour) {
+                if (!masonryColours.has(colour)) return;
+                detail++;
+                const box = [x - width / 2, y - height / 2, z - depth / 2,
+                    x + width / 2, y + height / 2, z + depth / 2];
+                assert.ok(!panes.some(b => overlaps(box, b)), site.name + ' masonry inside glass at ' + [x, y, z]);
+            },
+        });
+        assert.ok(detail > 100 && panes.length, site.name);
+        scene.traverse(m => {
+            m.geometry?.dispose();
+            m.material?.dispose();
+            if (m.isInstancedMesh) m.dispose();
+        });
         for (const [, , , , height] of site.blocks) {
             const rows = windowRows(height);
             assert.ok(rows.length && (height < 6 || rows.length > 1));
@@ -350,6 +379,49 @@ function facades() {
             }
         }
     }
+}
+
+function treatmentPose() {
+    const kit = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
+    const actor = snapshot(createMatch({ index: 0, role: 1 })).actors[0];
+    const medic = { ...actor, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, lean: 0, using: false, slot: 5 };
+    const position = node => node.getWorldPosition(new Vector3());
+    for (const side of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+        const { root, body, prop, update } = kit.soldier(0, 1, 0);
+        const head = body.children[2];
+        const point = new Vector3(Math.cos(side) * 0.72, 0.29, Math.sin(side) * 0.72);
+        function pose(t, target, reduced = false) {
+            update(medic, t, false, () => 0, undefined, reduced, null, [], target);
+            root.updateMatrixWorld(true);
+            return position(head);
+        }
+        const start = pose(0);
+        for (let i = 1; i <= 54; i++) pose(i / 60, point);
+        const held = position(head);
+        assert.ok(start.y - held.y > 0.5 && body.rotation.x < -0.9 && !prop.visible);
+        assert.ok(held.distanceTo(pose(0.9, point)) < 1e-6, 'paused treatment drifted');
+        const gaze = () => head.getWorldDirection(new Vector3()).negate()
+            .dot(point.clone().sub(position(head)).normalize());
+        assert.ok(gaze() > 0.98, 'medic looked away');
+        for (const upper of body.children.slice(3, 5)) {
+            const hand = upper.children[0].children[0];
+            assert.ok(position(hand).distanceTo(point) < 0.25, 'hand missed patient');
+        }
+        point.z += 0.37;
+        point.y += 0.12;
+        for (let i = 55; i <= 100; i++) pose(i / 60, point);
+        assert.ok(gaze() > 0.98, 'medic lost moving patient');
+        const low = position(head);
+        assert.ok(pose(101 / 60).distanceTo(low) < 0.08, 'snapped out of treatment');
+        for (let i = 102; i <= 150; i++) pose(i / 60);
+        assert.ok(prop.visible && position(head).y > start.y - 0.05, 'held after cancellation');
+        const reduced = pose(4, point, true);
+        assert.ok(gaze() > 0.98 && !prop.visible);
+        assert.ok(pose(4.05, point, true).distanceTo(reduced) < 1e-6);
+    }
+    assert.equal(medic.yaw, 0);
+    assert.equal(medic.pitch, 0);
+    kit.dispose();
 }
 
 function falls() {
@@ -1245,11 +1317,16 @@ async function sound() {
         assert.equal(played.filter(n => label(n) === 'foley/smash.ogg').length, 1);
         const firstShot = played.length;
         const shot = (id) => ({ type: 'shot', id, x: 0, z: 0.42, tx: 20, tz: 2 });
-        const events = [...Array.from({ length: 60 }, () => shot(0)), shot(1)];
+        const events = [
+            ...Array.from({ length: 60 }, () => shot(0)),
+            ...Array.from({ length: 45 }, () => ({ type: 'skill', x: 1, z: 1 })),
+            { ...shot(0), z: 45 }, shot(1),
+        ];
         audio.consume(events, { actors, player: 1 }, world);
         await new Promise((resolve) => setImmediate(resolve));
         const shots = played.slice(firstShot).filter(n => label(n) === 'foley/shot1.ogg');
         assert.ok(shots.length > 2);
+        assert.ok(shots.at(-2).next.pan.value > 0.95, 'distant shot lost under load');
         const own = shots.at(-1).next;
         assert.equal(own.pan.value, 0);
         assert.ok(shots[0].next.pan.value > 0);
@@ -1287,11 +1364,21 @@ async function sound() {
         assert.ok(helmet[1].next.next.gain.value < 0.3);
         for (const role of [0, 1, 2]) {
             actors[0].role = role;
-            const reports = await hear([3, 10, 50].map(z => ({ ...shot(0), z })));
-            const [close, mid, far] = reports.map(n => n.next.next.gain.value);
-            assert.ok(close > 0.5 && close > mid && mid > far * 2);
-            assert.ok(Math.abs(far - 0.6 / 9.5) < 1e-6);
+            const reports = await hear([3, 10, 20, 50, 70, 89, 90].map(z => ({ ...shot(0), z })));
+            const levels = reports.map(n => n.next.next.gain.value);
+            assert.equal(levels.length, 6);
+            const [close, mid, street, far, beyond, edge] = levels;
+            assert.ok(levels.every((v, i) => v > 0 && (!i || v < levels[i - 1])));
+            assert.ok(close > 0.5 && mid > close * 0.65 && street > close * 0.4);
+            assert.ok(far > 0.12 && far > close * 0.18 && far < close * 0.25);
+            assert.ok(beyond > far * 0.4 && edge < far * 0.03);
         }
+        world.tunnel = true;
+        const [street, below] = await hear([0, -3].map(y => ({ ...shot(0), z: 40, y })));
+        assert.ok(Math.abs(below.next.next.gain.value / street.next.next.gain.value - 0.16) < 1e-6);
+        delete world.tunnel;
+        const [launch] = await hear([{ ...shot(0), type: 'launch', z: 50 }]);
+        assert.ok(launch.next.next.gain.value > 0.29);
         const engineer = actors[0];
         Object.assign(engineer, { role: 2, hp: 100, life: 4, y: 0, z: 2, work: { kind: 'repair', left: 3 } });
         const tools = await hear([]);
@@ -2074,6 +2161,7 @@ export async function checkPresentation() {
     newsprint();
     architecture();
     districtFires();
+    treatmentPose();
     falls();
     recoveries();
     checkCrawling();
