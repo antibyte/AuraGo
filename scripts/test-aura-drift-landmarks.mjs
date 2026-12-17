@@ -403,7 +403,8 @@ function footOnRoad(track, sp, t, from) {
             r.events.length = 0;
             minSpeed = Math.min(minSpeed, car.v.vx);
             const s = AD.sampleTrack(r.track, car.v.x, car.v.y).s;
-            passed = s > sp.s + reach + 30 && s < length * 0.75;
+            /* Past the spider and short of the start line; the old cap of 75 % of the lap assumed the spider stood early in the lap. */
+            passed = s > sp.s + reach + 30 && s < Math.min(length - 20, sp.s + reach + 400);
         }
         return { passed: passed, minSpeed: minSpeed, legs: legs, hits: hits };
     };

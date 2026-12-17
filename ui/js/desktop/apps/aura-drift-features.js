@@ -386,23 +386,35 @@
         const fs = AD.createFeatures(track, track.seed, { spider: false, zombie: false, crates: false, destructibles: false });
         /* The bridges are placed once the spot is known and keep clear of it, so the spider does not see them here. */
         const furniture = typeof AD.furnitureProps === 'function' ? AD.furnitureProps(track, { bridges: false }) : [];
-        const clear = s => wrapDist(s, 0, length) >= 150 &&
+        /* The loop corridor needs room. Tier 0 wants no trackside furniture (arches, signs, stands) anywhere along it.
+           A circuit with a short lap and many corners has few straights and every one of them is lined with signs
+           and stands, so from tier 1 on only furniture that stands within the spider's leg reach (the body offset plus
+           the leg reach, with half of the furniture's own radius added) keeps a spot out. */
+        const loopClear = (s, tier) => {
+            const loop = spiderLoop(track, s);
+            if (loop === null) return false;
+            const reach = loop.o + LEG_REACH + 1;
+            return furniture.every(f => {
+                if (wrapDist(f.s, s, length) >= loop.Lh + loop.o + 12) return true;
+                if (tier === 0) return false;
+                const p = AD.pointAt(track, f.s);
+                return Math.hypot(f.x - p.x, f.y - p.y) >= reach + (f.r || 0) * 0.5;
+            });
+        };
+        const clear = (s, tier) => wrapDist(s, 0, length) >= 150 &&
             fs.crossings.every(c => wrapDist(c.s, s, length) >= 200) &&
             fs.ramps.every(r => wrapDist(r.s, s, length) >= 150) &&
-            fs.pads.every(p => wrapDist(p.s, s, length) >= 80) && loopClear(s);
-        /* The loop corridor needs room and no trackside furniture (arches, signs, stands) inside it. */
-        const loopClear = s => {
-            const loop = spiderLoop(track, s);
-            return loop !== null && furniture.every(f => wrapDist(f.s, s, length) >= loop.Lh + loop.o + 12);
-        };
+            fs.pads.every(p => wrapDist(p.s, s, length) >= 80) && loopClear(s, tier);
         const windows = AD.straightWindows(track, 240).sort((a, b) => (b.to - b.from) - (a.to - a.from));
         let spot = null;
-        for (const w of windows) {
-            const mid = (w.from + w.to) / 2, reach = (w.to - w.from) / 2 - 40;
-            for (let k = 0; k <= reach && spot === null; k += 10) {
-                for (const d of k ? [k, -k] : [0]) if (spot === null && clear(mid + d)) spot = mid + d;
+        for (let tier = 0; tier < 2 && spot === null; tier++) {
+            for (const w of windows) {
+                const mid = (w.from + w.to) / 2, reach = (w.to - w.from) / 2 - 40;
+                for (let k = 0; k <= reach && spot === null; k += 10) {
+                    for (const d of k ? [k, -k] : [0]) if (spot === null && clear(mid + d, tier)) spot = mid + d;
+                }
+                if (spot !== null) break;
             }
-            if (spot !== null) break;
         }
         spotCache.set(track, spot);
         return spot;

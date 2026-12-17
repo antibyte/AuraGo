@@ -85,7 +85,9 @@ check('rules: hot potato pool and drift attack toggles',
 {
     const race = make('elimination');
     let steps = 0;
-    while (race.state !== 'finished' && steps++ < 120 * 120) AD.stepRace(race, DT);
+    /* The idle player keeps its grid progress and only drops to last once the field has gone round (about 110 s
+       on the longer circuits), so the real path gets the same 200 s as the AI-only run above. */
+    while (race.state !== 'finished' && steps++ < 200 * 120) AD.stepRace(race, DT);
     const res = race.result;
     check('elimination: player out ends the race with a result', race.state === 'finished' && !!res);
     const slot = res ? Math.round((res.eliminatedAt - 45) / 30) : -1;
@@ -123,7 +125,12 @@ check('rules: hot potato pool and drift attack toggles',
     const holder = race.cars[race.bomb.holder];
     const other = race.cars.find(c => c !== holder);
     race.events.length = 0;
-    other.v.x = holder.v.x + 1.5; other.v.y = holder.v.y; other.v.z = holder.v.z;
+    /* Touch the holder from a side where no third car stands: the field is lined up along the road, so a fixed
+       +x step only works on a track that starts heading across x. */
+    const sides = [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]];
+    const side = sides.find(d => race.cars.every(c => c === holder || c === other ||
+        Math.hypot(c.v.x - holder.v.x - d[0], c.v.y - holder.v.y - d[1]) > 4)) || sides[0];
+    other.v.x = holder.v.x + side[0]; other.v.y = holder.v.y + side[1]; other.v.z = holder.v.z;
     AD.updateMode(race, DT);
     const pass = events(race, 'bomb_pass')[0];
     check('contact passes the bomb', !!pass && race.bomb.holder === other.index && other.v.hasBomb && !holder.v.hasBomb);

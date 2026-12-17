@@ -322,7 +322,10 @@
            is over the cap, and all the way to a standstill. A pass is not - hard on the brakes in a bend at speed
            takes a third of the grip off the rear axle and the car swaps ends. */
         const excess = speed - target;
-        input.brake = excess > 5 ? clamp(excess / 14, 0, 1) : (approach.turn && excess > 0.5 ? clamp(excess / 6, 0, 1) : 0);
+        /* The allowed overshoot scales with the pace: 5 m/s over a 60 m/s corner is nothing, but over a 16 m/s hairpin
+           it is a third too fast and the car runs into the outside wall. */
+        const overshoot = Math.min(5, 1.2 + target * 0.1);
+        input.brake = excess > overshoot ? clamp(excess / 14, 0, 1) : (approach.turn && excess > 0.5 ? clamp(excess / 6, 0, 1) : 0);
         /* Rivals throw the car into the corner: the handbrake makes them
            slide, which reads on screen and feeds the style score. It is only
            safe where there is grip left - on mud or ice it would be a
