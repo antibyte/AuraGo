@@ -103,7 +103,7 @@ The step sounds have no `hit`: like the repeated `typing` sounds they sit at the
 ## Verification
 
 - `npm run test:storymaker`: compiler, timing, sandbox, text, speech and v1 compatibility; real GSAP seek/disposal, image/model trust, rigid skulls and deterministic pose checks.
-- `node --test assets/storymaker/test/*.test.mjs`: retained skeleton/motion and v1-generator checks.
+- `npm run test:storymaker-assets` (`node --test "assets/storymaker/test/*.test.mjs"`; runs in CI): retained skeleton/motion and v1-generator checks.
 - `go test ./ui -run TestStorymakerCatalog -count=1`: delivered v2 inventory, regions, names, bounds and hashes.
 - `node scripts/test-storymaker-raster-browser.mjs --canvas` and `--webgl --loss`: native three-format/code-scene, seek/reload and context-recovery acceptance.
 - `--matrix --canvas`: every character, perspective, facing, pose, gesture and expression. `--environments --canvas`: all day/night backgrounds in all formats. Review output belongs under ignored `ui/reports`.

@@ -72,6 +72,7 @@ test('--check fails when glyphs.json differs', () => {
     copy('assets/storymaker/sfx');
     copy('assets/storymaker/masters');
     copy('assets/storymaker/models');
+    copy('assets/storymaker/icons');
     for (const pet of ['hoodie', 'professor', 'punk']) copy('ui/3d/pets/' + pet);
     copy('ui/img/storymaker');
     copy('ui/lang/storymaker_catalog');

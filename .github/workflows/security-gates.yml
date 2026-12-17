@@ -59,6 +59,12 @@ jobs:
       - name: Test UI delivery regressions
         run: npm run test:ui-regressions
 
+      - name: Test Storymaker player and compiler
+        run: npm run test:storymaker
+
+      - name: Test Storymaker asset catalog
+        run: npm run test:storymaker-assets
+
   easydrag-t0:
     name: EasyDrag T0 contracts
     runs-on: ubuntu-latest

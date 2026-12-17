@@ -60,6 +60,7 @@
     "test:chat-ocean-glbs": "node scripts/validate-screensaver-glbs.mjs ui/3d/chat-ocean-life/v1/",
     "build:browser-vendor": "node scripts/build-browser-vendor.js",
     "test:storymaker": "node scripts/test-storymaker-player.mjs",
+    "test:storymaker-assets": "node --test \"assets/storymaker/test/*.test.mjs\"",
     "test:storymaker-raster-browser": "node scripts/test-storymaker-raster-browser.mjs",
     "build:storymaker-vendor": "node scripts/build-storymaker-vendor.mjs",
     "check:storymaker-vendor": "node scripts/build-storymaker-vendor.mjs --check",

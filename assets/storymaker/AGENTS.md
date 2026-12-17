@@ -35,6 +35,7 @@ Offline production of three articulated Desktop-pet characters, illustrated envi
 - node scripts/build-storymaker-models.mjs --check
 - node scripts/build-storymaker-catalog.mjs --check
 - npm run test:storymaker
+- npm run test:storymaker-assets
 - go test ./ui -run TestStorymakerCatalog -count=1
 - Browser/MP4 procedures: ASSET-CONTRACT.md.
 
