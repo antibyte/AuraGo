@@ -1183,17 +1183,32 @@ async function p3Ti99Stops() {
     A.notDeepEqual(stopped[0].slice(3), alone[0].slice(3), 'first vowel frame after B is off the steady formants');
     A.deepEqual(stopped[stopped.length - 1].slice(3), alone[alone.length - 1].slice(3), 'the vowel reaches its steady formants');
 }
-// Every phone in onset and coda, three vowels, three clocks: valid chip indices and the frame count the score expects.
+// The same text gives the same frames on a fresh model and on one that has spoken other text before (the filter memo must not depend on the order).
+async function p3Ti99Order() {
+    const { assert: A } = await p3Mods();
+    const { Ti99, tables, json } = await p3Stack();
+    const texts = [['HH AH0 | L OW1 / W ER1 L D', 'G UH1 D / M AO1 R | N IH0 NG'], ['S P IY1 CH / K AH0 M | P Y UW1 | T ER0', 'AY1 / W UH1 D / L AY1 K'],
+        ['IH1 N | S T R AH0 | M AH0 N T S', 'DH AH0 / B R AW1 N / F AA1 K S'], ['Y EH1 S / N OW1', 'TH AE1 NG K / Y UW1']];
+    const frames = (model, spec, clock, hz) => p3Spec(spec).flatMap((syl) => { const s = Ti99.syllableSegments(model, syl); return Ti99.frames(model, [...s.onset, ...s.nucleus, ...s.offglide, ...s.coda].map((g) => ({ phone: g.phone, ms: g.ms, voiced: g.voiced, hz })), { clock }); });
+    const warm = Ti99.prepare(json, tables);
+    for (const group of texts) for (const spec of group) for (const clock of [0, 5]) frames(warm, spec, clock, 140);   // fill the memo in a different order
+    for (const group of texts.slice().reverse()) for (const spec of group) for (const clock of [0, 7]) {
+        const fresh = Ti99.prepare(json, tables);
+        A.deepEqual(frames(warm, spec, clock, 110), frames(fresh, spec, clock, 110), 'order independent: ' + spec + ' clock ' + clock);
+    }
+}
+function p3Spec(spec) { return spec.split('/').flatMap((w) => p3Word(w)); }
+// Every phone in onset and coda, three vowels, two stresses, three clocks: valid chip indices and the frame count the score expects.
 async function p3Ti99Indices() {
     const { assert: A } = await p3Mods();
     const { Ti99, tables, model } = await p3Stack();
     let frames = 0;
-    for (const p of P3_PHONES) for (const where of ['onset', 'coda']) for (const v of ['AA', 'IY', 'UW']) for (const clock of [-12, 0, 12]) {
-        const syl = { onset: where === 'onset' ? [p] : [], nucleus: v, coda: where === 'coda' ? [p] : [], stress: 1 };
+    for (const p of P3_PHONES) for (const where of ['onset', 'coda']) for (const v of ['AA', 'IY', 'UW']) for (const stress of [1, 0]) for (const clock of [-12, 0, 12]) {
+        const syl = { onset: where === 'onset' ? [p] : [], nucleus: v, coda: where === 'coda' ? [p] : [], stress: stress };
         const s = Ti99.syllableSegments(model, syl), segs = [...s.onset, ...s.nucleus, ...s.offglide, ...s.coda].map((g) => ({ phone: g.phone, ms: g.ms, voiced: g.voiced, hz: 110 }));
         const f = Ti99.frames(model, segs, { clock });
         const want = segs.reduce((a, g) => a + Math.max(1, Math.round(g.ms / (25 * Math.pow(2, -clock / 12)))), 0);
-        const tag = p + ' ' + where + ' ' + v + ' clock ' + clock;
+        const tag = p + ' ' + where + ' ' + v + stress + ' clock ' + clock;
         A.equal(f.length, want, tag + ': frame count');
         for (const x of f) {
             A.equal(x.length, 13, tag);
@@ -1692,6 +1707,7 @@ async function p3Score() {
     await p3Ti99Data();
     await p3Ti99Stops();
     await p3Ti99Indices();
+    await p3Ti99Order();
     await p3ChipsCheck();
     await p3Ti99Golden();
     await p3PitchCheck();

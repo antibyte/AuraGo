@@ -14,11 +14,10 @@
     'use strict';
 
     const VERSION = 2;
-    const FRAME_NATIVE = 200;
     const NATIVE_HZ = 8000;
     const FRAME_MS = 25;
     const PHONES = 'AA AE AH AO AW AY B CH D DH EH ER EY F G HH IH IY JH K L M N NG OW OY P R S SH T TH UH UW V W Y Z ZH UE OE XX RX'.split(' ');
-    const GLIDES = Object.freeze({ AY: 'IH', OY: 'IH', EY: 'IH', AW: 'UH', OW: 'UH' });
+    const GLIDES = Object.freeze(['AY', 'OY', 'EY', 'AW', 'OW']);   // diphthongs: the second part is the segment X.g
     const GLIDE_SPLIT = 0.6;
     const LEVEL = 300;               // target rms of a 0 dB phone for energy value 1, in 14-bit output units
     const SILENT = Object.freeze([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
@@ -38,13 +37,14 @@
         const list = (x, n, ok) => Array.isArray(x) && x.length === n && x.every(ok);
         const pairs = (x) => Array.isArray(x) && x.length > 0 && x.every((p) => list(p, 2, (v) => v > 0 && v < 4000));
         for (const k of TUNE) if (!num((json.tune || {})[k])) fail('tune.' + k);
+        if (!(json.tune.p5bw > 0)) fail('tune.p5bw must be > 0');   // every bandwidth that reaches resonator() is > 0
         for (const k of ['vlStop', 'vdStop', 'vlFric', 'vdFric', 'son']) if (!(json.coda && json.coda[k] > 0)) fail('coda.' + k);
         for (const k of ['pulse', 'res']) {
             const x = json[k];
             if (!x || !Array.isArray(x.hz) || !Array.isArray(x.db) || x.hz.length !== x.db.length || x.hz.length < 2) fail('bad ' + k);
         }
         if (!list(json.f4, 2, (x) => x > 0) || !list(json.schwa, 3, (x) => x > 0)) fail('bad f4 or schwa');
-        if (!json.bar || !num(json.bar.f) || !num(json.bar.bw) || !num(json.bar.db)) fail('bad bar');
+        if (!json.bar || !(json.bar.f > 0) || !(json.bar.bw > 0) || !num(json.bar.db)) fail('bad bar');
         if (!json.asp || !list(json.asp.bw, 2, (x) => x > 0) || !num(json.asp.db)) fail('bad asp');
         for (const [n, L] of Object.entries(json.loci || {})) {
             if (!L || !Array.isArray(L.f) || L.f.length !== 3 || !L.f.every((p) => Array.isArray(p) && num(p[1])) || !list(L.ms, 3, num)) fail('bad locus ' + n);
@@ -55,7 +55,7 @@
         for (const [n, e] of Object.entries(ph)) {
             if (!['vowel', 'son', 'nasal', 'fric', 'hh', 'stop', 'affr', 'sil'].includes(e.class)) fail(n + ': bad class');
             if (e.class === 'sil') continue;
-            if (!(e.ms >= 10 && e.ms <= 400)) fail(n + ': bad ms');
+            if (!(e.class === 'stop' || e.class === 'affr') && !(e.ms >= 10 && e.ms <= 400)) fail(n + ': bad ms');
             const formants = e.class === 'vowel' || e.class === 'son' || e.class === 'nasal';
             for (const k of ['f', 'bw', 'to']) if (e[k] ? !list(e[k], 3, (x) => x > 30 && x < 3950) : k !== 'to' && formants) fail(n + ': bad ' + k);
             if (formants && !num(e.db)) fail(n + ': bad db');
@@ -206,7 +206,7 @@
         const stress = syl.stress != null ? syl.stress : digit ? Number(digit[1]) : 1;
         const nucleus = strip(raw), V = model.phones[nucleus];
         if (!V || V.class !== 'vowel') throw new Error('ti99: unknown vowel ' + nucleus);
-        const glide = GLIDES[nucleus];
+        const glide = GLIDES.includes(nucleus);
         const onset = (syl.onset || []).map(strip), coda = (syl.coda || []).map(strip);
         let vms = (stress === 0 ? V.ms0 : V.ms) * model.tune.durVowel;
         if (coda.length) vms *= codaFactor(model, coda[0]);
@@ -305,12 +305,14 @@
     // ------------------------------------------------------------------ filters and energy
     // d: { src 'V' | 'U', poles [[hz, bw]] | pairs [[hz, bw]], p5 [hz, bw], noF4 }. Memoised by the shape rounded to 5 Hz.
     function compileFilter(model, d, zeroTail) {
-        const f = (x) => Math.round(x / 5) * 5, list = d.src === 'V' ? d.poles : d.pairs;
-        const key = d.src + (d.src === 'V' && zeroTail ? 'z' : '') + (d.noF4 ? 'n' : '') + (d.src === 'V' ? '|' + d.p5.join(':') : '') + '|' + list.map((p) => f(p[0]) + ':' + f(p[1])).join(',');
+        // the key and the filter use the same rounded values, so a shape gives the same frames whoever asked for it first
+        const hz = (x) => Math.round(x / 5) * 5, bw = (x) => Math.max(5, hz(x)), list = (d.src === 'V' ? d.poles : d.pairs).map((p) => [hz(p[0]), bw(p[1])]);
+        const p5 = d.src === 'V' ? [hz(d.p5[0]), bw(d.p5[1])] : null;
+        const key = d.src + (d.src === 'V' && zeroTail ? 'z' : '') + (d.noF4 ? 'n' : '') + (p5 ? '|' + p5.join(':') : '') + '|' + list.map((p) => p.join(':')).join(',');
         let m = model.cache.memo.get(key);
         if (m) return m;
         const t = model.tables, count = d.src === 'V' ? 10 : 4;
-        const rs = (d.src === 'V' ? [resonator(d.p5[0], d.p5[1])] : []).concat(list.map((p) => resonator(p[0], p[1])));
+        const rs = (p5 ? [resonator(p5[0], p5[1])] : []).concat(list.map((p) => resonator(p[0], p[1])));
         if (d.src === 'V' && !d.noF4) rs.push(resonator(model.json.f4[0], model.json.f4[1]));
         const k = stepDown(rs.reduce(polyMul, [1]));
         const idx = quantK(t, k.concat(new Array(10 - k.length).fill(0)), zeroTail ? 4 : count);
@@ -375,7 +377,7 @@
         for (let k = 0; k < fr.length; k++) {
             const d = fr[k], it = d.it, sp = it.sp;
             if (d.src === 'S') { out.push(SILENT.slice()); continue; }
-            const nxt = fr[k + 1] || null, prv = fr[k - 1] || null;
+            const nxt = fr[k + 1] || null;
             const held = !!nxt && nxt.src !== d.src && !(d.src === 'V' && nxt.src === 'S');
             const zeroTail = d.src === 'V' && !!nxt && nxt.src === 'U';
             const nextSon = it.next && isSon(it.next.sp) ? it.next : null;
@@ -423,12 +425,5 @@
         return out;
     }
 
-    // Rms (14-bit output units) that the energy formulas predict for a finished frame; used by the checks.
-    function predictRms(model, frame, hz, clock) {
-        if (!frame[0]) return 0;
-        const voiced = frame[2] > 0, aq = stepUp(dequantK(model.tables, frame.slice(3, 13), voiced ? 10 : 4));
-        return model.tables.energy[frame[0]] * rmsOf(model, { aq, rms: new Map() }, voiced ? 'V' : 'U', hz || 100, clock || 0);
-    }
-
-    return Object.freeze({ VERSION, FRAME_NATIVE, PHONES, GLIDES, LEVEL, validate, prepare, frames, phoneSegments, syllableSegments, predictRms });
+    return Object.freeze({ VERSION, PHONES, GLIDES, LEVEL, validate, prepare, frames, phoneSegments, syllableSegments });
 });
