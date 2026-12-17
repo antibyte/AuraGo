@@ -55,6 +55,7 @@ var auraDriftModules = []string{
 	"aura-drift-render3d.js",
 	"aura-drift-hud.js",
 	"aura-drift-hud-fx.js",
+	"aura-drift-hud-widgets.js",
 	"aura-drift-audio-bank.js",
 	"aura-drift-engine.js",
 	"aura-drift-audio.js",

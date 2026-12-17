@@ -1,20 +1,12 @@
-/* Aura Drift - in-race HUD on a 2D overlay canvas (premium arcade layout).
-   Drawing primitives, weapon glyphs, portraits, minimap and call-outs live in
-   aura-drift-hud-fx.js. This file owns layout, state and the reaction to events.
-   Everything is laid out in a virtual space scaled by min(w/1280, h/720); static layers
-   are cached and a frame allocates no gradients. */
+/* Aura Drift - in-race HUD on a 2D overlay canvas (motorsport broadcast layout).
+   This file owns state, layout and the reaction to events. The instruments (speed and rpm arc, drift charge,
+   trick pop-ups, standings, warnings, banter) live in aura-drift-hud-widgets.js; glyphs, portraits and
+   the minimap in aura-drift-hud-fx.js. Everything is laid out in a virtual space scaled by
+   min(w/1280, h/720); static pieces are cached sprites and a frame allocates no gradients. */
 (function () {
     'use strict';
     const AD = window.AuraDriftCore;
     const clamp = AD.clamp;
-    const TICKS = 40, A0 = Math.PI * 0.78, A1 = Math.PI * 2.22;
-    const TCOL = [];
-    for (let i = 0; i < TICKS; i++) {
-        const f = i / (TICKS - 1);
-        TCOL.push(f < 0.6 ? '#3ee6ff' : f < 0.78 ? '#c4f7ff' : f < 0.9 ? '#ffc233' : '#ff4d4d');
-    }
-    const TURBO = ['#38bdf8', '#fb923c', '#f472b6'];
-    const TURBO_AT = [0, 1.0, 2.2], TURBO_LEN = [1.0, 1.2, 1.4];
     const TRICK_COL = {
         barrel_roll: '#a78bfa', double_barrel: '#c084fc', front_flip: '#5eead4', back_flip: '#5eead4', flat_spin: '#f9a8d4',
         spin_720: '#f472b6', corkscrew: '#fde047', cow_vault: '#f8fafc', air_time: '#7dd3fc',
@@ -22,6 +14,8 @@
     };
     const LAND_COL = { perfect: '#3ee6ff', good: '#8cff6b', wobble: '#ffc233', crash: '#ff5d5d' };
     const WARN_RED = '#ff4d4d', WARN_AMBER = '#ffc233';
+    const HINT_KEY = 'aurago.desktop.aura-drift.hudhints.v1';
+    const TURBO_HINT_UNTIL = 3, WEAPON_HINT_UNTIL = 5;
 
     function noopHud(canvas) {
         const c = canvas.getContext('2d');
@@ -32,27 +26,61 @@
         };
     }
 
+    function loadHints() {
+        const base = { turbos: 0, weapons: 0 };
+        try {
+            const raw = window.localStorage && window.localStorage.getItem(HINT_KEY);
+            if (raw) { const o = JSON.parse(raw); for (const k of Object.keys(base)) if (typeof o[k] === 'number') base[k] = o[k]; }
+        } catch (_) { /* private mode or a corrupt value: hints simply start over */ }
+        return base;
+    }
+
     AD.createHud = function (canvas, labels, t) {
         const kit = AD.hudKit;
-        if (!kit || typeof AD.drawMinimap !== 'function') return noopHud(canvas);
+        if (!kit || typeof AD.drawMinimap !== 'function' || typeof AD.createHudGfx !== 'function') return noopHud(canvas);
         const tr = kit.makeTr(t);
-        const factorFormat = new Intl.NumberFormat(document.documentElement.lang || undefined, { maximumFractionDigits: 2 });
         const c = canvas.getContext('2d');
-        const callouts = kit.createCallouts(3);
         const up = s => String(s).toUpperCase();
+        const RED = '#ff5a4e', AMBER = '#ffb020', ICE = '#d2eafb';
 
-        let cw = 960, ch = 540, dpr = 1, k = 1, W = 1280, H = 720, Hb = 720, inset = 0, M = 24, compact = false;
-        let G = null, layer = null;
-        let time = 0, reduced = false, mqAt = -9;
+        /* The shared drawing context of the parts: scale, virtual size, margins and the clock. */
+        const X = {
+            c: c, k: 1, dpr: 1, W: 1280, H: 720, Hb: 720, M: 28, compact: false, reduced: false, time: 0, labels: labels, tr: tr,
+            minPx: 12.5, fontEpoch: 0,
+            factorFormat: new Intl.NumberFormat(document.documentElement.lang || undefined, { maximumFractionDigits: 2 }),
+            fs(v) { return Math.max(v, X.minPx / X.k); },
+            fs2(v) { return Math.max(v, (X.compact ? 11 : 14) / X.k); }
+        };
+        const gfx = AD.createHudGfx(X);
+        const instrument = AD.createHudInstrument(X, gfx);
+        const driftArc = AD.createHudDriftArc(X, gfx);
+        const popups = AD.createHudPopups(X, gfx);
+        const standings = AD.createHudStandings(X, gfx);
+
+        let cw = 960, ch = 540, inset = 0;
+        let mqAt = -9;
         let comms = null;
         const queue = [];
-        let posPulse = 0, posDir = 0, slotPulse = 0, hitFlash = 0, goT = 0, clockBig = null, turboFlash = null, blast = 0;
+        let posAnim = 0, posDir = 0, posFrom = 0, slotPulse = 0, hitFlash = 0, goT = 0, goAt = -99, clockBig = null, blast = 0;
         let lastWeaponId = null, lastWeaponLock = 0, hintWeapon = null, hintTimer = 0, hitConfirmT = 0, hitConfirmStreak = 0;
-        let slingAt = -Infinity;
-        let wrongWay = 0, curRace = null, commsGrad = null;
-        const splits = [null, null, null], prevBest = [Infinity, Infinity, Infinity];
+        let slingAt = -Infinity, wrongWay = 0, curRace = null;
+        let plate = null, banner = null;
+        let rows = [], rowsAt = -9;
+        const prevBest = [Infinity, Infinity, Infinity];
         const animalWarn = [];
-        const stripGrad = new Map();
+        const hints = loadHints();
+        let scrimTL = null, scrimTR = null;
+
+        function saveHints() {
+            if (curRace && curRace.readonly) return;
+            try { if (window.localStorage) window.localStorage.setItem(HINT_KEY, JSON.stringify(hints)); } catch (_) { /* storage unavailable */ }
+        }
+
+        /* The menu faces come from the app stylesheet; once they are in, every cached text is repainted. */
+        if (document.fonts && document.fonts.load) {
+            Promise.all([document.fonts.load('600 24px "AD Display"'), document.fonts.load('600 16px "AD Text"'), document.fonts.load('700 16px "AD Text"')])
+                .then(() => { X.fontEpoch++; gfx.reset(); standings.reset(); }, () => {});
+        }
 
         /* ---- time-trial delta -------------------------------------------------------
            Presentation only: both traces are sampled from live state and never written back.
@@ -124,20 +152,6 @@
             d.value = (mine - mineZero) - (theirs - refZero);
         }
 
-        /* Green while ahead of the reference lap, red while behind it. */
-        function drawDelta(x, y) {
-            const v = delta.value, ahead = v <= 0, col = ahead ? '#8cff6b' : '#ff6b6b';
-            const labelW = compact ? 54 : 66, barW = compact ? 62 : 96;
-            kit.text(c, up(tr('hud.delta')), x + 2, y, 11, '#9fb9d8', { spacing: 2, weight: 800, sw: 2.5 });
-            kit.text(c, (ahead ? '-' : '+') + Math.abs(v).toFixed(2), x + labelW, y + 1, compact ? 17 : 21, col, { mono: true, weight: 900, sw: 3 });
-            const bx = x + labelW + (compact ? 62 : 84), mid = bx + barW / 2, f = clamp(Math.abs(v) / 1.5, 0, 1) * barW / 2;
-            kit.para(c, bx, y - 9, barW, 6, 3); c.fillStyle = 'rgba(255,255,255,0.14)'; c.fill();
-            c.fillStyle = col;
-            if (f > 0.5) {
-                kit.para(c, ahead ? mid - f : mid, y - 9, f, 6, 2); c.fill();
-            }
-        }
-
         function nameOf(race, slot) {
             const car = race.cars[slot];
             if (!car) return '';
@@ -153,77 +167,21 @@
             return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
         }
 
-        /* ---- layout, cached gradients and the static layer ------------------------------ */
+        /* ---- layout ---------------------------------------------------------------------------- */
         function layout() {
-            compact = cw < 660;
-            k = compact ? clamp(cw / 780, 0.5, 1) : clamp(Math.min(cw / 1280, ch / 720), 0.55, 1.6);
-            W = cw / k; H = ch / k;
-            /* Hb is the bottom anchor: the touch pads own the lowest `inset` px, so the gauges sit above them. */
-            Hb = H - inset / k;
-            M = compact ? 14 : 24;
-            const R = compact ? 62 : 92;
-            const g = G = { R: R };
-            g.ACx = M + R + 14;
-            g.ACy = Hb - M - R * 0.72 - 20;
-            g.BX = g.ACx + R + (compact ? 6 : 18);
-            g.BW = compact ? 118 : 200;
-            g.BH = compact ? 11 : 15;
-            g.BS = compact ? 7 : 11;
-            g.gap = compact ? 30 : 38;
-            const bottom = g.ACy + R * 0.72;
-            g.turboY = bottom - g.BH;
-            g.nitroY = g.turboY - g.gap;
-            g.dmgY = g.nitroY - g.gap + 6;
-            g.SW = compact ? 92 : 124; g.SH = compact ? 78 : 104;
-            g.WX = W - M - g.SW / 2 - 12; g.WY = Hb - M - g.SH / 2 - 12;
-            g.MS = compact ? 108 : 160;
-            g.MX = W - M - g.MS - 4; g.MY = M + 4;
-            g.RW = compact ? 150 : 196; g.RH = compact ? 22 : 29;
-            g.TY = M + (compact ? 76 : 112);
-            g.cw = compact ? 290 : 400; g.ch = compact ? 56 : 76;
-            g.WYs = M + g.ch + (compact ? 14 : 20);
-            g.nitro = c.createLinearGradient(g.BX, 0, g.BX + g.BW, 0);
-            g.nitro.addColorStop(0, '#0891b2'); g.nitro.addColorStop(0.6, '#3ee6ff'); g.nitro.addColorStop(1, '#ffffff');
-            g.tower = c.createLinearGradient(M, 0, M + g.RW, 0);
-            g.tower.addColorStop(0, 'rgba(6,10,24,0.8)'); g.tower.addColorStop(0.7, 'rgba(6,10,24,0.5)'); g.tower.addColorStop(1, 'rgba(6,10,24,0)');
-            g.towerMe = c.createLinearGradient(M, 0, M + g.RW, 0);
-            g.towerMe.addColorStop(0, 'rgba(70,140,255,0.75)'); g.towerMe.addColorStop(0.7, 'rgba(70,140,255,0.4)'); g.towerMe.addColorStop(1, 'rgba(70,140,255,0)');
-            g.hit = c.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.95);
-            g.hit.addColorStop(0, 'rgba(255,40,40,0)'); g.hit.addColorStop(1, 'rgba(255,40,40,0.6)');
-            stripGrad.clear();
-            commsGrad = null;
-            /* Static layer: soft corner scrims, gauge plates and slot frames. */
-            if (!layer) layer = document.createElement('canvas');
-            layer.width = Math.max(1, Math.round(cw * dpr));
-            layer.height = Math.max(1, Math.round(ch * dpr));
-            const s = layer.getContext('2d');
-            s.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
-            const scrim = (x, y, r, a) => {
-                const gr = s.createRadialGradient(x, y, 0, x, y, r);
-                gr.addColorStop(0, 'rgba(3,6,16,' + a + ')'); gr.addColorStop(0.55, 'rgba(3,6,16,' + a * 0.45 + ')'); gr.addColorStop(1, 'rgba(3,6,16,0)');
-                s.fillStyle = gr; s.fillRect(x - r, y - r, r * 2, r * 2);
-            };
-            scrim(g.ACx + 70, g.ACy + 40, compact ? 280 : 400, 0.55);
-            scrim(g.WX, Hb, compact ? 220 : 320, 0.5);
-            scrim(0, 0, compact ? 220 : 320, 0.36);
-            scrim(W, 0, compact ? 170 : 240, 0.3);
-            s.lineCap = 'round';
-            s.beginPath(); s.arc(g.ACx, g.ACy, R - 8, A0, A1);
-            s.lineWidth = R * 0.34; s.strokeStyle = 'rgba(5,9,20,0.55)'; s.stroke();
-            for (let i = 0; i < TICKS; i++) {
-                const a = A0 + (A1 - A0) * i / (TICKS - 1), long = i % 6 === 0, r2 = R - (long ? 20 : 14);
-                s.beginPath(); s.moveTo(g.ACx + Math.cos(a) * R, g.ACy + Math.sin(a) * R); s.lineTo(g.ACx + Math.cos(a) * r2, g.ACy + Math.sin(a) * r2);
-                s.lineWidth = long ? 4.5 : 3.2; s.strokeStyle = 'rgba(255,255,255,0.15)'; s.stroke();
-            }
-            const plate = (x, y, w, h, sk) => {
-                kit.para(s, x - 3, y - 3, w + 6, h + 6, sk); s.fillStyle = 'rgba(4,8,18,0.78)'; s.fill();
-                s.lineWidth = 1.5; s.strokeStyle = 'rgba(255,255,255,0.2)'; s.stroke();
-            };
-            plate(g.BX, g.nitroY, g.BW, g.BH, g.BS);
-            plate(g.BX, g.turboY, g.BW, g.BH, g.BS);
-            plate(g.BX, g.dmgY, g.BW * 0.55, g.BH * 0.55, g.BS * 0.6);
+            X.compact = cw < 660;
+            X.minPx = X.compact ? 9 : 12.5;
+            X.k = X.compact ? clamp(cw / 980, 0.4, 1) : clamp(Math.min(cw / 1280, ch / 720), 0.6, 2.2);
+            X.dpr = dpr;
+            X.W = cw / X.k; X.H = ch / X.k;
+            /* Hb is the bottom anchor: the touch pads own the lowest `inset` px. */
+            X.Hb = X.H - inset / X.k;
+            X.M = X.compact ? 14 : 28;
+            gfx.reset(); standings.reset(); instrument.reset();
+            scrimTL = scrimTR = null;
+            rowsAt = -9;
         }
-
+        let dpr = 1;
         function resize(w, h, ratio) {
             cw = Math.max(320, Math.round(w));
             ch = Math.max(240, Math.round(h));
@@ -237,431 +195,369 @@
             layout();
         }
 
-        /* ---- widgets -------------------------------------------------------------------------- */
-        function bar(x, y, w, h, sk, frac, fill) {
-            if (frac <= 0.001) return;
-            kit.para(c, x, y, w * clamp(frac, 0, 1), h, sk);
-            c.fillStyle = fill; c.fill();
+        /* ---- top left: position and lap, or the mode's own block -------------------------------- */
+        function drawPosition(g, race, car, x, y) {
+            const pos = AD.playerPosition(race), n = race.cars.length;
+            gfx.tripleBar(g, x, y + 8, 84, 7, 3);
+            const lx = x + 40;
+            gfx.put(g, gfx.label(labels.position, X.fs(13), '#b4c6df', { font: 't', italic: false, weight: 700, spacing: 2, caps: true, sw: 2.5 }), lx, y + 14, 'left');
+            const hot = posAnim > 0 && !X.reduced;
+            const col = hot ? (posDir > 0 ? '#8cff6b' : '#ff6b6b') : '#ffffff';
+            const num = gfx.label(String(pos), X.fs(104), col, { sw: 5 });
+            const e = posAnim * posAnim;
+            g.save();
+            g.translate(lx, y + 100 + (hot ? (posDir > 0 ? 1 : -1) * e * 30 : 0));
+            if (hot) { const s = 1 + 0.22 * e; g.scale(s, s); g.globalAlpha = 1 - 0.5 * e; }
+            gfx.put(g, num, 0, 0, 'left');
+            g.restore();
+            const nw = num.tw;
+            gfx.put(g, gfx.label('/' + n, X.fs(40), '#b4c6df', { sw: 3 }), lx + nw + 4, y + 100, 'left');
+            if (posAnim > 0 && posFrom && !X.reduced) {
+                const diff = Math.abs(pos - posFrom);
+                gfx.put(g, gfx.label((posDir > 0 ? '▲ ' : '▼ ') + diff, X.fs(24), posDir > 0 ? '#8cff6b' : '#ff6b6b', { sw: 3 }), lx + nw + 8, y + 52, 'left', clamp(posAnim * 2, 0, 1));
+            }
+            return lx + nw + 4 + 74;
         }
 
-        function drawSpeed(race, car) {
-            const v = car.v, g = G, R = g.R;
-            const rpm = clamp(v.rpm / 7200, 0, 1);
-            const lit = Math.round(rpm * TICKS);
-            const limiter = rpm > 0.9;
-            const flick = limiter && !reduced && Math.floor(time * 16) % 2 === 0;
-            c.beginPath(); c.arc(g.ACx, g.ACy, R * .76, 0, kit.TAU);
-            c.fillStyle = 'rgba(7,15,28,.84)'; c.fill();
-            c.lineWidth = 2; c.strokeStyle = '#b2ecff42'; c.stroke();
-            c.beginPath(); c.arc(g.ACx, g.ACy, R + 7, A0, A1);
-            c.strokeStyle = '#b2ecff59'; c.stroke();
-            if (rpm > .01) {
-                c.beginPath(); c.arc(g.ACx, g.ACy, R + 7, A0, A0 + (A1 - A0) * rpm);
-                c.lineWidth = 3; c.strokeStyle = TCOL[Math.max(0, lit - 1)]; c.stroke();
-            }
-            if (limiter) {
-                c.beginPath(); c.arc(g.ACx, g.ACy, R - 8, A0 + (A1 - A0) * 0.86, A1);
-                c.lineWidth = R * 0.22; c.lineCap = 'butt'; c.strokeStyle = 'rgba(255,70,70,' + (flick ? 0.32 : 0.12) + ')'; c.stroke();
-            }
-            c.lineCap = 'round';
-            for (let i = 0; i < lit; i++) {
-                const a = A0 + (A1 - A0) * i / (TICKS - 1), long = i % 6 === 0, r2 = R - (long ? 20 : 14);
-                c.beginPath(); c.moveTo(g.ACx + Math.cos(a) * R, g.ACy + Math.sin(a) * R); c.lineTo(g.ACx + Math.cos(a) * r2, g.ACy + Math.sin(a) * r2);
-                c.lineWidth = long ? 4.5 : 3.2; c.strokeStyle = flick && i > TICKS * 0.8 ? '#ffffff' : TCOL[i]; c.stroke();
-            }
-            const boosting = v.burst > 0 || v.boost || v.overdrive > 0;
-            if (boosting || v.slipstream > 0.35) {
-                const gr = c.createRadialGradient(g.ACx, g.ACy + R * 0.1, R * 0.05, g.ACx, g.ACy + R * 0.1, R * 0.72);
-                gr.addColorStop(0, v.overdrive > 0 ? 'rgba(255,138,43,0.28)' : boosting ? 'rgba(72,229,255,0.24)' : 'rgba(255,194,51,0.18)');
-                gr.addColorStop(1, 'rgba(0,0,0,0)');
-                c.fillStyle = gr; c.beginPath(); c.arc(g.ACx, g.ACy + R * 0.1, R * 0.72, 0, kit.TAU); c.fill();
-            }
-            const speed = Math.max(0, Math.round(AD.vehicleSpeedKmh(v)));
-            kit.text(c, String(speed), g.ACx, g.ACy + R * .28, R * (speed >= 100 ? .61 : .71), boosting ? '#ffd66b' : '#ffffff', { align: 'center', weight: 900 });
-            kit.text(c, 'km/h', g.ACx, g.ACy + R * .55, R * .16, '#a9d6ff', { align: 'center', weight: 700, spacing: 2, sw: 2 });
-            const gear = v.gear === 0 ? 'R' : String(v.gear);
-            kit.para(c, g.ACx - R * .18, g.ACy - R * .65, R * .36, R * .31, 5);
-            c.fillStyle = flick ? 'rgba(255,77,77,0.42)' : 'rgba(255,194,51,0.18)'; c.fill();
-            c.lineWidth = 1.8; c.strokeStyle = flick ? '#ff6b6b' : '#ffc233'; c.stroke();
-            kit.text(c, gear, g.ACx + 2, g.ACy - R * .40, R * .26, flick ? '#ffffff' : '#ffc233', { align: 'center', weight: 900, sw: 0 });
-            /* Bars: nitro, drift turbo with blue/orange/pink segments, damage pips. */
-            const small = compact ? 9 : 11;
-            kit.text(c, up(labels.nitro) + '  ' + Math.round(v.nitro * 100), g.BX + g.BS, g.nitroY - 5, small, '#bfeaff', { spacing: 2, weight: 800, sw: 2.5 });
-            bar(g.BX, g.nitroY, g.BW, g.BH, g.BS, v.nitro, g.nitro);
-            if (v.nitro > 0.98) { kit.para(c, g.BX, g.nitroY, g.BW, g.BH, g.BS); c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,0.9)'; c.stroke(); }
-            const level = v.driftLevel | 0;
-            const sling = AD.TRICKS.slingshot, drafting = v.draftTime > 0 && !v.driftCharge && !v.airborne && !v.out;
-            const ready = drafting && v.draftTime >= sling.charge && v.vx > sling.minSpeed;
-            const tlab = drafting ? tr('trick.slingshot', null, 'Slingshot') : level > 0 ? tr('hud.drift' + level) : tr('controls.drift_turbo');
-            kit.text(c, up(tlab) + (ready ? '  »' : ''), g.BX + g.BS, g.turboY - 5, small, ready ? '#ffdc86' : level > 0 ? TURBO[level - 1] : '#bfeaff', { spacing: 2, weight: 800, sw: 2.5 });
-            const total = 3.6, gap = 4;
-            let sx = g.BX;
-            for (let i = 0; i < 3; i++) {
-                const w = (g.BW - gap * 2) * (drafting ? 1 / 3 : TURBO_LEN[i] / total);
-                const f = clamp(drafting ? 3 * v.draftTime / sling.charge - i : (v.driftCharge - TURBO_AT[i]) / TURBO_LEN[i], 0, 1);
-                kit.para(c, sx, g.turboY, w, g.BH, g.BS); c.fillStyle = 'rgba(255,255,255,0.07)'; c.fill();
-                if (f > 0) { kit.para(c, sx, g.turboY, w * f, g.BH, g.BS); c.fillStyle = drafting ? (ready ? '#ffcd60' : '#73d8e7') : TURBO[i]; c.fill(); }
-                if (ready || level > i) {
-                    kit.para(c, sx, g.turboY, w, g.BH, g.BS);
-                    if (!reduced && level > i) { c.lineWidth = 4.5; c.strokeStyle = TURBO[i] + '55'; c.stroke(); }
-                    c.lineWidth = 2; c.strokeStyle = '#ffffff'; c.stroke();
+        function drawLap(g, race, car, x, y, big) {
+            const lap = Math.min(car.lap + 1, race.laps), final = lap === race.laps && race.laps > 1;
+            const txt = tr('hud.lap_of', { lap: lap, total: race.laps });
+            gfx.put(g, gfx.label(txt, X.fs(big ? 46 : 38), final ? AMBER : '#ffffff', { caps: true, spacing: 0.8, sw: 4 }), x, y + (big ? 52 : 46), 'left');
+            if (final && race.state === 'running') gfx.put(g, gfx.label(tr('hud.final_lap'), X.fs(17), AMBER, { caps: true, spacing: 2, sw: 2.5, font: 't', italic: false, weight: 800 }), x + 2, y + (big ? 76 : 70), 'left');
+        }
+
+        function drawDelta(x, y, w) {
+            const v = delta.value, ahead = v <= 0, col = ahead ? '#8cff6b' : '#ff6b6b';
+            gfx.plate(c, x, y, w, 34, { skew: 10, accent: col });
+            gfx.put(c, gfx.label(tr('hud.delta'), X.fs(13), '#b4c6df', { font: 't', italic: false, weight: 700, spacing: 2, caps: true, sw: 2 }), x + 20, y + 22, 'left');
+            gfx.putDigits(c, gfx.digits(X.fs(24), col, { sw: 3 }), (ahead ? '-' : '+') + Math.abs(v).toFixed(2), x + w - 70, y + 26, 'right');
+            const bx = x + w - 62, bw = 46, mid = bx + bw / 2, f = clamp(Math.abs(v) / 1.5, 0, 1) * bw / 2;
+            c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(bx, y + 14, bw, 5);
+            c.fillStyle = col; c.fillRect(ahead ? mid - f : mid, y + 14, f, 5);
+        }
+
+        /* Standings rows: positions, names, gaps in seconds; rebuilt a few times a second. */
+        function buildRows(race, car) {
+            const order = race.standings && race.standings.length ? race.standings : race.cars;
+            const L = race.track.length, mySpeed = Math.max(12, Math.abs(car.v.vx));
+            rows.length = 0;
+            for (let i = 0; i < order.length; i++) {
+                const e = order[i], me = e === car, out = e.v.out;
+                let gap = '', gapColour = ICE;
+                if (!me && !out && !e.finished && race.mode !== 'elimination' && race.mode !== 'hot_potato') {
+                    /* The grid sits across the line: wrap the gap into half a lap either way. */
+                    const raw = e.progress - car.progress, diff = ((raw + L / 2) % L + L) % L - L / 2;
+                    const sec = Math.abs(diff) / (diff > 0 ? mySpeed : Math.max(12, Math.abs(e.v.vx)));
+                    gap = (diff > 0 ? '▲ ' : '▼ ') + (sec >= 99.5 ? '99+' : sec.toFixed(1)) + ' s';
+                    gapColour = diff > 0 ? '#ffb1a8' : '#a9dcff';
                 }
-                sx += w + gap;
-            }
-            if (turboFlash) {
-                const f = turboFlash.t / 0.5;
-                c.globalAlpha = f * 0.7;
-                kit.para(c, g.BX - 4, g.turboY - 4, g.BW + 8, g.BH + 8, g.BS); c.fillStyle = TURBO[turboFlash.level - 1] || '#fff'; c.fill();
-                c.globalAlpha = 1;
-            }
-            /* Damage as ten pips with a number: green, amber, red. */
-            const hp = clamp(1 - v.damage / 100, 0, 1);
-            const hcol = hp > 0.6 ? '#8cff6b' : hp > 0.3 ? '#ffc233' : '#ff4d4d';
-            const pw = g.BW * 0.55 / 10;
-            for (let i = 0; i < 10; i++) {
-                if (hp * 10 > i + 0.2 && !(hp < 0.3 && !reduced && Math.floor(time * 6) % 2)) {
-                    kit.para(c, g.BX + i * pw, g.dmgY, pw - 2, g.BH * 0.55, g.BS * 0.6); c.fillStyle = hcol; c.fill();
-                }
-            }
-            kit.text(c, String(Math.round(hp * 100)), g.BX + g.BW * 0.55 + 14, g.dmgY + g.BH * 0.55 + 1, small + 1, hcol, { mono: true, weight: 800, sw: 2.5 });
-            const ix = g.BX - 9, iy = g.dmgY + g.BH * 0.27;
-            c.fillStyle = hcol; c.fillRect(ix - 5, iy - 1.5, 10, 3); c.fillRect(ix - 1.5, iy - 5, 3, 10);
-            const factor = AD.earnedDriftZone?.(car);
-            if (factor > 1) {
-                const x = g.BX, y = g.dmgY - (compact ? 10 : 12);
-                kit.para(c, x - 3, y - 20, 86, 25, 7); c.fillStyle = '#38254b'; c.fill();
-                kit.para(c, x + 1, y - 16, 4, 16, 5); c.fillStyle = '#ac78e6'; c.fill();
-                kit.text(c, '×' + factorFormat.format(factor), x + 17, y, 18, '#eee2ff', { weight: 900, sw: 0 });
+                rows.push({
+                    car: e, pos: i + 1, name: car.driver || e.driver || !me ? nameOf(race, e.index) : nameOf(race, 0), gap: gap, gapColour: gapColour, colour: e.v.car.colour,
+                    me: me, out: out, finished: e.finished, bomb: !!(race.bomb && race.bomb.holder === e.index && !e.finished), next: race.nextOut === e.index && !out
+                });
             }
         }
 
-        function drawWeapon(race, car) {
-            if (!race.weapons) return;
-            const g = G, def = car.weapon ? AD.WEAPONS[car.weapon] : null;
-            const x0 = g.WX - g.SW / 2, y0 = g.WY - g.SH / 2;
-            const rolling = !!def && car.weaponLock > 0;
-            const ready = def && !rolling && car.cooldown <= 0.001 && (car.ammo > 0 || car.fuel > 0);
-            const col = def ? def.colour : '#6b7a99';
-            const pulse = slotPulse > 0 && !reduced ? 1 + slotPulse * 0.1 : 1;
+        function drawTopLeft(race, car) {
+            const x = X.M, y = X.M, mode = race.mode;
+            const solo = race.cars.length < 2;
+            let by = y + 118, tx;
+            if (mode === 'drift_attack') {
+                const st = car.style, score = st ? st.banked + st.raw * st.multiplier : 0;
+                gfx.tripleBar(c, x, y + 8, 70, 6, 3);
+                gfx.put(c, gfx.label(tr('hud.score'), X.fs(13), '#b4c6df', { font: 't', italic: false, weight: 700, spacing: 2, caps: true, sw: 2.5 }), x + 34, y + 14, 'left');
+                gfx.putDigits(c, gfx.digits(X.fs(72), AMBER, { sw: 4 }), kit.number(score), x + 34, y + 82, 'left');
+                const medals = race.rules.medals;
+                if (medals) {
+                    const top = medals.gold * 1.1, w = 250, my = y + 98;
+                    c.fillStyle = 'rgba(4,8,16,0.7)'; c.fillRect(x + 32, my - 2, w + 4, 11);
+                    c.fillStyle = 'rgba(255,255,255,0.22)'; c.fillRect(x + 34, my, w, 7);
+                    c.fillStyle = AMBER; c.fillRect(x + 34, my, w * clamp(score / top, 0, 1), 7);
+                    let medal = 'none';
+                    for (const key of ['bronze', 'silver', 'gold']) {
+                        const mx = x + 34 + w * medals[key] / top;
+                        c.fillStyle = score >= medals[key] ? '#ffffff' : 'rgba(255,255,255,0.5)'; c.fillRect(mx - 1, my - 4, 3, 15);
+                        if (score >= medals[key]) medal = key;
+                    }
+                    gfx.put(c, gfx.label(tr('medal.' + medal), X.fs(18), medal === 'none' ? '#b4c6df' : AMBER, { caps: true, spacing: 1, sw: 3 }), x + 34 + w + 14, my + 9, 'left');
+                }
+                return y + 128;
+            }
+            if (mode === 'elimination') {
+                let alive = 0;
+                for (const e of race.cars) if (!e.v.out) alive++;
+                gfx.tripleBar(c, x, y + 8, 70, 6, 3);
+                gfx.putDigits(c, gfx.digits(X.fs(84), '#ffffff', { sw: 4 }), alive + '/' + race.cars.length, x + 34, y + 76, 'left');
+                return y + 100;
+            }
+            if (mode === 'hot_potato') {
+                const b = race.bomb;
+                gfx.tripleBar(c, x, y + 8, 70, 6, 3);
+                kit.bomb(c, x + 54, y + 36, 21, X.time);
+                if (b.holder >= 0) {
+                    const hot = b.fuse < 4;
+                    gfx.put(c, gfx.label(tr('hud.bomb', { name: nameOf(race, b.holder) }), X.fs(22), '#ffffff', { caps: true, spacing: 0.6, sw: 3.5 }), x + 88, y + 30, 'left');
+                    gfx.putDigits(c, gfx.digits(X.fs(60), hot && Math.floor(X.time * 6) % 2 ? '#ff6b6b' : AMBER, { sw: 4 }), Math.max(0, b.fuse).toFixed(1), x + 88, y + 86, 'left');
+                    const bw = 220;
+                    c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(x + 90, y + 96, bw, 6);
+                    c.fillStyle = hot ? WARN_RED : AMBER; c.fillRect(x + 90, y + 96, bw * clamp(b.fuse / Math.max(10, 16 - b.round), 0, 1), 6);
+                } else {
+                    gfx.putDigits(c, gfx.digits(X.fs(60), '#b4c6df', { sw: 4 }), String(Math.max(0, Math.ceil(b.delay))), x + 88, y + 70, 'left');
+                }
+                return y + 112;
+            }
+            /* position and lap only change now and then: one cached sprite while nothing animates */
+            const lap = Math.min(car.lap + 1, race.laps), final = lap === race.laps && race.laps > 1 && race.state === 'running';
+            const paint = (g, ox, oy) => {
+                if (!solo) tx = drawPosition(g, race, car, ox, oy);
+                else { gfx.tripleBar(g, ox, oy + 8, 56, 6, 3); tx = ox + 34; }
+                drawLap(g, race, car, tx, oy + (solo ? 4 : 10), solo);
+            };
+            if (posAnim > 0 && !X.reduced) paint(c, x, y);
+            else {
+                const sp = gfx.sprite('TL|' + solo + '|' + (solo ? 0 : AD.playerPosition(race)) + '|' + race.cars.length + '|' + lap + '|' + race.laps + '|' + final, 540, 130, g => paint(g, 0, 0));
+                c.drawImage(sp.cv, x, y, sp.w, sp.h);
+            }
+            by = y + (solo ? 90 : 118);
+            return by;
+        }
+
+        /* ---- top centre: time, best lap, delta, sector and lap plates, banner ------------------- */
+        function drawTopCentre(race, car, dt) {
+            const mode = race.mode, cx = X.W / 2, w = 260;
+            let y = X.M;
+            const clockMode = mode === 'drift_attack' || mode === 'elimination';
+            let head, text, col = '#ffffff';
+            if (clockMode) {
+                const left = race.clock === null ? 0 : race.clock;
+                head = tr(mode === 'drift_attack' ? 'hud.clock' : 'hud.next_out');
+                text = clockText(left);
+                if (left <= 10 && (X.reduced || Math.floor(X.time * 4) % 2)) col = '#ff6b6b';
+            } else if (mode === 'hot_potato') { head = ''; text = ''; } else { head = ''; text = AD.formatTime(race.time); }
+            if (text) {
+                const h = clockMode ? 78 : (isFinite(car.bestLap) || !X.compact ? 74 : 56);
+                const best = clockMode ? '' : labels.bestLap + '  ' + (isFinite(car.bestLap) ? AD.formatTime(car.bestLap) : '--:--.---');
+                /* plate and captions are one cached sprite; only the digits move */
+                const sp = gfx.sprite('TC|' + w + '|' + h + '|' + head + '|' + best, w + 40, h + 30, g => {
+                    gfx.plate(g, 20, 14, w, h, { skew: 12, accent: RED });
+                    if (clockMode) gfx.put(g, gfx.label(head, X.fs(13), '#b4c6df', { font: 't', italic: false, weight: 700, spacing: 2, caps: true, sw: 2.5 }), 20 + w / 2 + 6, 14 + 19, 'center');
+                    else gfx.put(g, gfx.label(best, X.fs(14), '#b4c6df', { font: 't', italic: false, weight: 700, spacing: 0.6, caps: true, sw: 2.5 }), 20 + w / 2 + 6, 14 + 62, 'center');
+                });
+                c.drawImage(sp.cv, cx - w / 2 - 20, y - 14, sp.w, sp.h);
+                if (clockMode) gfx.putDigits(c, gfx.digits(X.fs(54), col, { sw: 4 }), text, cx + 6, y + 64, 'center');
+                else gfx.putDigits(c, gfx.digits(X.fs(44), '#ffffff', { sw: 4 }), text, cx + 6, y + 40, 'center');
+                y += h + 8;
+            }
+            if (mode === 'time_trial' && isFinite(delta.value)) { drawDelta(cx - w / 2 + 14, y, w - 28); y += 42; }
+            /* the short plate that appears at the sector line and lap line */
+            if (plate) {
+                plate.t -= dt;
+                if (plate.t <= 0) plate = null;
+                else {
+                    const a = clamp(Math.min(plate.t / 0.3, (3.2 - plate.t) / 0.15), 0, 1);
+                    const lab = gfx.label(plate.head, X.fs(20), '#ffffff', { caps: true, spacing: 1, sw: 3 });
+                    const val = gfx.label(plate.text, X.fs(26), plate.colour, { sw: 3.5 });
+                    const sub = plate.sub ? gfx.label(plate.sub, X.fs(16), AMBER, { caps: true, spacing: 1.2, sw: 3, font: 't', italic: false, weight: 800 }) : null;
+                    const pw = 40 + lab.tw + 16 + val.tw + (sub ? sub.tw + 16 : 0) + 14, px = cx - pw / 2, ph = 40;
+                    c.save(); c.globalAlpha = a;
+                    gfx.plate(c, px, y + (X.reduced ? 0 : (1 - a) * -10), pw, ph, { skew: 12, accent: plate.colour });
+                    const bl = y + (X.reduced ? 0 : (1 - a) * -10) + 28;
+                    gfx.put(c, lab, px + 28, bl, 'left');
+                    gfx.put(c, val, px + 28 + lab.tw + 16, bl, 'left');
+                    if (sub) gfx.put(c, sub, px + 28 + lab.tw + 16 + val.tw + 16, bl, 'left');
+                    c.restore();
+                    y += ph + 8;
+                }
+            }
+            if (banner) {
+                banner.t -= dt;
+                if (banner.t <= 0 && !banner.hold) banner = null;
+                else {
+                    const k2 = clamp(banner.t > 0 ? Math.min((2.6 - banner.t) / 0.22, banner.t / 0.3) : 1, 0, 1);
+                    const lab = gfx.label(banner.text, X.fs(38), '#ffffff', { caps: true, spacing: 2, sw: 4 });
+                    const pw = lab.tw + 90, ph = 56, px = cx - pw / 2;
+                    c.save(); c.globalAlpha = k2;
+                    const oy = X.reduced ? 0 : (1 - k2) * -14;
+                    gfx.plate(c, px, y + oy, pw, ph, { skew: 14, accent: banner.colour, edge: banner.colour, glow: banner.colour + '66' });
+                    gfx.put(c, lab, cx + 6, y + oy + 41, 'center');
+                    c.restore();
+                    y += ph + 8;
+                }
+            }
+            return y;
+        }
+
+        /* ---- weapon slot (only while something is held or rolling) ------------------------------- */
+        function drawWeapon(race, car, g) {
+            if (!race.weapons) return g.top;
+            const def = car.weapon ? AD.WEAPONS[car.weapon] : null;
+            if (!def) return g.top;
+            const w = 236, h = 70, x = g.xr - w, y = g.top - 16 - h;
+            const rolling = car.weaponLock > 0;
+            const ready = !rolling && car.cooldown <= 0.001 && (car.ammo > 0 || car.fuel > 0);
+            const col = def.colour;
+            const pulse = slotPulse > 0 && !X.reduced ? 1 + slotPulse * 0.08 : 1;
             c.save();
-            c.translate(g.WX, g.WY); c.scale(pulse, pulse); c.translate(-g.WX, -g.WY);
-            kit.para(c, x0, y0, g.SW, g.SH, 14);
-            c.fillStyle = 'rgba(4,8,20,0.7)'; c.fill();
-            if (ready) { c.lineWidth = 7; c.strokeStyle = col; c.globalAlpha = 0.28; c.stroke(); c.globalAlpha = 1; }
-            c.lineWidth = ready ? 3 : 2; c.strokeStyle = def ? col : 'rgba(150,170,210,0.34)';
-            c.stroke();
-            const gs = g.SH * 0.66;
-            const cx = g.WX + 7, cy = g.WY;
+            c.translate(x + w / 2, y + h / 2); c.scale(pulse, pulse); c.translate(-(x + w / 2), -(y + h / 2));
+            gfx.plate(c, x, y, w, h, { skew: 12, accent: col, edge: ready ? col : undefined, glow: ready ? col + '55' : undefined });
+            const cx = x + 50, cy = y + h / 2, gs = 54;
             if (rolling) {
                 const ids = AD.WEAPON_IDS, n = ids.length, fi = Math.max(0, ids.indexOf(car.weapon));
                 const p = clamp(1 - car.weaponLock / 1.1, 0, 1);
-                const q = fi - Math.pow(1 - p, 2.2) * 16;
-                const sp = gs * 0.95;
-                c.save();
-                c.beginPath(); c.rect(x0 + 8, y0 + 3, g.SW - 4, g.SH - 6); c.clip();
+                const q = fi - Math.pow(1 - p, 2.2) * 16, sp = gs * 0.95;
+                c.save(); c.beginPath(); c.rect(x + 18, y + 4, 66, h - 8); c.clip();
                 const base = Math.floor(q);
                 for (let j = base - 1; j <= base + 2; j++) {
                     const off = (j - q) * sp;
                     c.globalAlpha = clamp(1 - Math.abs(off) / (sp * 0.95), 0, 1);
-                    AD.drawWeaponGlyph(c, ids[((j % n) + n) % n], cx, cy + off, gs, dpr * k);
+                    AD.drawWeaponGlyph(c, ids[((j % n) + n) % n], cx, cy + off, gs, X.dpr * X.k);
                 }
-                c.restore();
-                c.globalAlpha = 1;
-            } else if (def) {
-                const frac = def.cooldown > 0 ? clamp(1 - car.cooldown / def.cooldown, 0, 1) : 1;
-                const rr = g.SH * 0.46;
-                c.beginPath(); c.arc(cx, cy, rr, 0, kit.TAU); c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,0.14)'; c.stroke();
-                c.beginPath(); c.arc(cx, cy, rr, -Math.PI / 2, -Math.PI / 2 + kit.TAU * frac);
-                c.lineWidth = 3.5; c.strokeStyle = frac >= 1 ? col : 'rgba(255,255,255,0.8)'; c.stroke();
-                c.globalAlpha = frac >= 1 ? 1 : 0.55;
-                AD.drawWeaponGlyph(c, def.id, cx, cy, gs, dpr * k);
-                c.globalAlpha = 1;
+                c.restore(); c.globalAlpha = 1;
             } else {
-                /* An empty slot is the normal state for most of a race, so it reads as a quiet
-                   "collect a crate" plate rather than as an unfinished placeholder. */
-                const r = g.SH * 0.27;
-                kit.para(c, cx - r, cy - r, r * 2, r * 2, 4);
-                c.fillStyle = 'rgba(150,170,210,0.14)'; c.fill();
-                c.lineWidth = 2; c.strokeStyle = 'rgba(175,195,235,0.55)'; c.stroke();
-                c.beginPath();
-                c.moveTo(cx - r * 0.62, cy - r * 0.34); c.lineTo(cx + r * 0.62, cy - r * 0.34);
-                c.moveTo(cx - r * 0.62, cy + r * 0.34); c.lineTo(cx + r * 0.62, cy + r * 0.34);
-                c.lineWidth = 1.5; c.strokeStyle = 'rgba(175,195,235,0.32)'; c.stroke();
-            }
-            c.restore();
-            if (def && !rolling) {
-                kit.text(c, up(weaponName(def.id)), x0 + g.SW + 10, y0 - 9, compact ? 14 : 19, col, { align: 'right', spacing: 1 });
+                const frac = def.cooldown > 0 ? clamp(1 - car.cooldown / def.cooldown, 0, 1) : 1, rr = 31;
+                c.beginPath(); c.arc(cx, cy, rr, 0, kit.TAU); c.lineWidth = 3.5; c.strokeStyle = 'rgba(255,255,255,0.16)'; c.stroke();
+                c.beginPath(); c.arc(cx, cy, rr, -Math.PI / 2, -Math.PI / 2 + kit.TAU * frac);
+                c.lineWidth = 3.5; c.strokeStyle = frac >= 1 ? col : 'rgba(255,255,255,0.85)'; c.stroke();
+                c.globalAlpha = frac >= 1 ? 1 : 0.55;
+                AD.drawWeaponGlyph(c, def.id, cx, cy, gs, X.dpr * X.k);
+                c.globalAlpha = 1;
+                const tx = x + 92;
+                gfx.put(c, gfx.label(weaponName(def.id), X.fs(22), '#ffffff', { caps: true, spacing: 0.8, sw: 3.5 }), tx, y + 31, 'left');
                 const n = Math.min(8, def.ammo);
                 if (def.ammo > 1) {
                     for (let i = 0; i < n; i++) {
-                        kit.para(c, x0 + 14 + i * 9, y0 + g.SH - 11, 6, 7, 3);
-                        c.fillStyle = i < car.ammo ? col : 'rgba(255,255,255,0.18)'; c.fill();
+                        kit.para(c, tx + i * 14, y + 42, 9, 11, 3);
+                        c.fillStyle = i < car.ammo ? col : 'rgba(255,255,255,0.2)'; c.fill();
                     }
-                }
-                if (car.fuel > 0) {
-                    kit.para(c, x0 + 14, y0 + g.SH - 11, (g.SW - 30) * clamp(car.fuel / 2.5, 0, 1), 6, 3);
-                    c.fillStyle = col; c.fill();
-                }
-                if (hintTimer > 0 && car.weapon === hintWeapon) {
-                    const hintText = tr('weapon.' + def.id + '.hint', null, '');
-                    if (hintText) {
-                        const pw = Math.min(compact ? 190 : 250, Math.max(110, hintText.length * (compact ? 6.2 : 7.4) + 20));
-                        const px = x0 + g.SW + 6 - pw, py = y0 + g.SH + 6;
-                        c.save();
-                        c.globalAlpha = clamp(hintTimer / 0.4, 0, 1);
-                        kit.para(c, px, py, pw, compact ? 18 : 22, 6);
-                        c.fillStyle = 'rgba(6,10,24,0.84)'; c.fill();
-                        c.lineWidth = 1.4; c.strokeStyle = col; c.stroke();
-                        kit.text(c, hintText, px + pw / 2 + 2, py + (compact ? 13 : 15), compact ? 10 : 12, '#e2e8f0', { align: 'center', italic: false, weight: 700, sw: 0 });
-                        c.restore();
-                    }
+                } else if (car.fuel > 0) {
+                    c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(tx, y + 44, 120, 7);
+                    c.fillStyle = col; c.fillRect(tx, y + 44, 120 * clamp(car.fuel / 2.5, 0, 1), 7);
+                } else if (ready && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) && hints.weapons <= WEAPON_HINT_UNTIL) {
+                    gfx.plate(c, tx, y + 38, 74, 22, { skew: 6, edge: col, fill: 'rgba(255,255,255,0.1)' });
+                    gfx.put(c, gfx.label('SPACE', X.fs(14), '#ffffff', { caps: true, spacing: 1.5, sw: 2, font: 't', italic: false, weight: 800 }), tx + 40, y + 54, 'center');
                 }
             }
+            c.restore();
+            if (!rolling && hintTimer > 0 && car.weapon === hintWeapon && hints.weapons <= WEAPON_HINT_UNTIL + 1) {
+                const hintText = tr('weapon.' + def.id + '.hint', null, '');
+                if (hintText) {
+                    c.save(); c.globalAlpha = clamp(hintTimer / 0.4, 0, 1);
+                    let lab = gfx.label(hintText, X.fs(14), '#f1f6ff', { font: 't', italic: false, weight: 600, sw: 3 });
+                    if (lab.tw > 330) lab = gfx.label(hintText, X.fs(14) * 330 / lab.tw, '#f1f6ff', { font: 't', italic: false, weight: 600, sw: 3 });
+                    gfx.put(c, lab, g.xr, y - 12, 'right');
+                    c.restore();
+                }
+            }
+            return y;
         }
 
-        /* Style meter above the weapon slot (everything except drift attack). */
-        function drawStyle(race, car) {
+        /* Running style tally at the right edge, above the weapon slot. */
+        function drawStyle(race, car, topY) {
             const st = car.style;
             if (!st) return;
             const pending = st.raw * st.multiplier, total = st.banked + pending;
             const active = st.drifting || st.timer > 0;
             if (total < 1 && !active) return;
-            const g = G, x = g.WX + g.SW / 2 + 8, y = race.weapons ? g.WY - g.SH / 2 - (compact ? 34 : 50) : Hb - M - (compact ? 16 : 22);
-            kit.text(c, kit.number(total), x, y, compact ? 26 : 38, active ? '#ffffff' : '#c5d6ee', { align: 'right', weight: 900 });
+            const xr = X.W - X.M, y = topY - 24;
+            const hot = st.multiplier > 2;
+            gfx.putDigits(c, gfx.digits(X.fs(46), active ? '#ffffff' : '#c5d6ee', { sw: 4 }), kit.number(total), xr, y, 'right');
+            gfx.put(c, gfx.label(labels.style, X.fs(13), '#b4c6df', { font: 't', italic: false, weight: 700, spacing: 2, caps: true, sw: 2.5 }), xr, y - 40, 'right');
             if (st.multiplier > 1.01) {
-                const m = 'x' + st.multiplier.toFixed(1);
-                kit.text(c, m, x - (compact ? 90 : 128), y - 2, compact ? 17 : 22, st.multiplier > 2 ? '#ffc233' : '#3ee6ff', { align: 'right', weight: 900 });
+                gfx.put(c, gfx.label('x' + st.multiplier.toFixed(1), X.fs(26), hot ? AMBER : '#7fd7ff', { sw: 3.5 }), xr - 130, y - 42 + 18, 'right');
             }
-            const link = clamp(st.timer / (AD.STYLE ? AD.STYLE.comboWindow : 1.5), 0, 1);
-            kit.text(c, up(labels.style), x, y - (compact ? 24 : 34), 11, '#9fb9d8', { align: 'right', spacing: 2, weight: 800, sw: 2.5 });
             if (active) {
-                const w = compact ? 120 : 170;
-                kit.para(c, x - w, y + 6, w * (st.drifting ? 1 : link), 5, 5);
-                c.fillStyle = st.multiplier > 2 ? '#ffc233' : '#3ee6ff'; c.fill();
+                const link = clamp(st.timer / (AD.STYLE ? AD.STYLE.comboWindow : 1.5), 0, 1), w = 200;
+                c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(xr - w, y + 8, w, 5);
+                c.fillStyle = hot ? AMBER : '#7fd7ff'; c.fillRect(xr - w * (st.drifting ? 1 : link), y + 8, w * (st.drifting ? 1 : link), 5);
             }
         }
 
-        function drawTopLeft(race, car) {
-            const x = M, y = M, mode = race.mode;
-            const solo = race.cars.length < 2;
-            const big = compact ? 44 : 66;
-            let tx = x;
-            if (!solo && mode !== 'hot_potato' && mode !== 'elimination') {
-                const pos = AD.playerPosition(race);
-                const pulse = posPulse > 0 && !reduced ? 1 + posPulse * 0.35 : 1;
-                kit.text(c, up(labels.position), x + 2, y + 8, 11, '#9fb9d8', { spacing: 2, weight: 800, sw: 2.5 });
-                c.save(); c.translate(x, y + big * 1.02 + 4); c.scale(pulse, pulse);
-                kit.text(c, String(pos), 0, 0, big, posPulse > 0 ? (posDir > 0 ? '#8cff6b' : '#ff6b6b') : '#ffffff', { weight: 900 });
-                const wpos = (() => { c.font = 'italic 900 ' + big + 'px ' + kit.FAM; return c.measureText(String(pos)).width; })();
-                kit.text(c, '/' + race.cars.length, wpos + 4, 0, big * 0.4, '#a9c4e4', { weight: 800 });
-                c.restore();
-                if (posPulse > 0) kit.text(c, posDir > 0 ? '▲' : '▼', x + big * 1.5, y + big * 0.5, big * 0.3, posDir > 0 ? '#8cff6b' : '#ff6b6b', { weight: 900, sw: 3 });
-                tx = x + (compact ? 88 : 128);
-            }
-            const sizeA = compact ? 20 : 27, sizeB = compact ? 18 : 24;
-            const timeCol = '#ffffff';
-            if (mode === 'drift_attack') {
-                const left = race.clock === null ? 0 : race.clock;
-                const hot = left <= 10;
-                kit.text(c, up(tr('hud.clock')), x + 2, y + 8, 11, '#9fb9d8', { spacing: 2, weight: 800, sw: 2.5 });
-                kit.text(c, clockText(left), x, y + (compact ? 48 : 68), compact ? 46 : 68, hot && Math.floor(time * 4) % 2 ? '#ff6b6b' : '#ffffff', { weight: 900, mono: false });
-                const st = car.style, score = st ? st.banked + st.raw * st.multiplier : 0;
-                const sy = y + (compact ? 90 : 122);
-                kit.text(c, up(tr('hud.score')), x + 2, sy - (compact ? 24 : 34), 11, '#9fb9d8', { spacing: 2, weight: 800, sw: 2.5 });
-                kit.text(c, kit.number(score), x, sy, compact ? 28 : 40, '#ffd66b', { weight: 900 });
-                const medals = race.rules.medals;
-                if (medals) {
-                    const top = medals.gold * 1.1, w = compact ? 170 : 230, my = sy + 12;
-                    kit.para(c, x, my, w, 7, 6); c.fillStyle = 'rgba(255,255,255,0.14)'; c.fill();
-                    kit.para(c, x, my, w * clamp(score / top, 0, 1), 7, 6); c.fillStyle = '#ffd66b'; c.fill();
-                    let medal = 'none';
-                    for (const key of ['bronze', 'silver', 'gold']) {
-                        const mx = x + w * medals[key] / top;
-                        c.fillStyle = score >= medals[key] ? '#ffffff' : 'rgba(255,255,255,0.5)'; c.fillRect(mx - 1, my - 4, 3, 15);
-                        if (score >= medals[key]) medal = key;
-                    }
-                    kit.text(c, up(tr('medal.' + medal)), x + w + 12, my + 8, 13, medal === 'none' ? '#9fb9d8' : '#ffd66b', { weight: 800, sw: 3 });
-                }
-                return;
-            }
-            if (mode === 'elimination') {
-                let alive = 0;
-                for (const e of race.cars) if (!e.v.out) alive++;
-                kit.text(c, up(tr('hud.next_out')), x + 2, y + 8, 11, '#9fb9d8', { spacing: 2, weight: 800, sw: 2.5 });
-                const left = race.clock === null ? 0 : race.clock;
-                kit.text(c, clockText(left), x, y + (compact ? 46 : 66), compact ? 44 : 64, left <= 10 && Math.floor(time * 4) % 2 ? '#ff6b6b' : '#ffffff', { weight: 900 });
-                kit.text(c, alive + '/' + race.cars.length, x + (compact ? 120 : 170), y + (compact ? 44 : 62), compact ? 26 : 36, '#a9c4e4', { weight: 900 });
-                return;
-            }
-            if (mode === 'hot_potato') {
-                const b = race.bomb;
-                kit.bomb(c, x + 18, y + 26, 16, time);
-                if (b.holder >= 0) {
-                    kit.text(c, tr('hud.bomb', { name: nameOf(race, b.holder) }), x + 44, y + 22, compact ? 15 : 19, '#ffffff', { weight: 800 });
-                    const hot = b.fuse < 4;
-                    kit.text(c, Math.max(0, b.fuse).toFixed(1), x + 2, y + (compact ? 70 : 82), compact ? 42 : 60, hot && Math.floor(time * 6) % 2 ? '#ff6b6b' : '#ffc233', { weight: 900 });
-                    kit.para(c, x, y + (compact ? 78 : 92), 190, 6, 6); c.fillStyle = 'rgba(255,255,255,0.15)'; c.fill();
-                    kit.para(c, x, y + (compact ? 78 : 92), 190 * clamp(b.fuse / Math.max(10, 16 - b.round), 0, 1), 6, 6); c.fillStyle = hot ? '#ff4d4d' : '#ffc233'; c.fill();
-                } else {
-                    kit.text(c, String(Math.max(0, Math.ceil(b.delay))), x + 2, y + (compact ? 70 : 82), compact ? 42 : 60, '#9fb9d8', { weight: 900 });
-                }
-                return;
-            }
-            kit.text(c, tr('hud.lap_of', { lap: Math.min(car.lap + 1, race.laps), total: race.laps }), tx, y + (compact ? 22 : 30), sizeA, '#ffffff', { weight: 900 });
-            kit.text(c, AD.formatTime(race.time), tx, y + (compact ? 44 : 60), sizeB, timeCol, { mono: true, weight: 800 });
-            if (!compact) {
-                kit.text(c, labels.bestLap + ' ' + (isFinite(car.bestLap) ? AD.formatTime(car.bestLap) : '--:--.---'), tx, y + 80, 12, '#9fb9d8', { mono: true, weight: 700, sw: 2.5 });
-                /* Sector splits: colour plus a text mark. */
-                for (let i = 0; i < 3; i++) {
-                    const sx = x + i * 70, sy = y + 90, s = splits[i];
-                    const cur = car.sector === i;
-                    kit.para(c, sx, sy, 64, 17, 6);
-                    c.fillStyle = s ? 'rgba(6,10,24,0.78)' : 'rgba(6,10,24,0.55)'; c.fill();
-                    c.lineWidth = cur ? 2 : 1.2; c.strokeStyle = s ? s.colour : (cur ? '#ffffff' : 'rgba(255,255,255,0.25)'); c.stroke();
-                    kit.text(c, 'S' + (i + 1) + (s ? ' ' + s.text : ''), sx + 8, sy + 13, 11, s ? s.colour : '#9fb9d8', { weight: 800, sw: 0, mono: true });
-                }
-            }
-            if (mode === 'time_trial' && isFinite(delta.value)) drawDelta(x, y + (compact ? 70 : 126));
-        }
-
-        function drawTower(race, car) {
-            const order = race.standings && race.standings.length ? race.standings : race.cars;
-            if (order.length < 2 || race.mode === 'time_trial') return;
-            const g = G, mi = order.indexOf(car);
-            const maxRows = compact ? 4 : 6;
-            let from = 0;
-            if (order.length > maxRows) from = clamp(mi - 1, 0, order.length - maxRows);
-            const rows = Math.min(maxRows, order.length);
-            for (let r = 0; r < rows; r++) {
-                const e = order[from + r], me = e === car, y = g.TY + r * g.RH, h = g.RH - 4;
-                const out = e.v.out;
-                c.globalAlpha = out ? 0.5 : 1;
-                kit.para(c, M, y, g.RW, h, 8); c.fillStyle = me ? g.towerMe : g.tower; c.fill();
-                if (race.nextOut === e.index && !out) {
-                    kit.para(c, M, y, g.RW, h, 8); c.lineWidth = 2; c.strokeStyle = reduced || Math.floor(time * 5) % 2 ? WARN_RED : '#ffffff'; c.stroke();
-                }
-                kit.para(c, M + 30, y + 3, 5, h - 6, 3); c.fillStyle = e.v.car.colour; c.fill();
-                kit.text(c, String(from + r + 1), M + 14, y + h - 5, compact ? 12 : 15, me ? '#ffffff' : '#c5d6ee', { align: 'center', mono: true, weight: 900, sw: 2.5 });
-                kit.text(c, initials(e), M + 42, y + h - 5, compact ? 13 : 16, me ? '#ffffff' : '#dbe7f7', { weight: 800, sw: 2.5 });
-                if (out) { c.fillStyle = '#ff6b6b'; c.fillRect(M + 40, y + h * 0.55, 34, 2); }
-                if (!me && !out) {
-                    /* The grid sits across the line: wrap the gap into half a lap either way. */
-                    const L = race.track.length, raw = e.progress - car.progress;
-                    const diff = ((raw + L / 2) % L + L) % L - L / 2;
-                    const d = Math.round(Math.abs(diff));
-                    kit.text(c, (diff > 0 ? '▲' : '▼') + d + 'm', M + g.RW - 4, y + h - 5, compact ? 11 : 13, '#c5d6ee', { align: 'right', mono: true, weight: 700, sw: 2.5 });
-                }
-                if (e.finished) kit.flag(c, M + g.RW - 12, y + h / 2, 6);
-                else if (race.bomb && race.bomb.holder === e.index) kit.bomb(c, M + g.RW - 14, y + h / 2 + 1, 7, time);
-                c.globalAlpha = 1;
-            }
-        }
-
-        function drawCountdown(race) {
+        /* ---- countdown with the start-boost cue ------------------------------------------------- */
+        function drawCountdown(race, car) {
             const green = race.state !== 'countdown';
             if (green && goT <= 0) return;
-            const cx = W / 2, cy = compact ? 40 : 56;
-            const lit = green ? 5 : clamp(Math.floor((3.2 - race.countdown) / 0.64) + 1, 0, 5);
-            const sp = compact ? 34 : 50, rr = compact ? 11 : 17;
-            const edge = 2 * sp + rr + 14;
+            const cx = X.W / 2, cy = X.H * 0.37;
+            const n = Math.ceil(race.countdown), frac = race.countdown - Math.floor(race.countdown);
             c.save();
-            if (green) c.globalAlpha = clamp(goT, 0, 1);
-            kit.para(c, cx - edge, cy - rr - 9, 2 * edge, 2 * rr + 18, 5);
-            c.fillStyle = '#0a1422ee'; c.fill();
-            c.lineWidth = 2; c.strokeStyle = '#a0b7d5'; c.stroke();
-            c.fillStyle = '#b7b1a5';
-            for (const side of [-1, 1]) c.fillRect(cx + side * (edge - 5), cy - 1.5, 3, 3);
-            for (let i = 0; i < 5; i++) {
-                const x = cx + (i - 2) * sp, on = i < lit;
-                c.beginPath(); c.arc(x, cy + 1, rr + 5, 0, kit.TAU); c.fillStyle = '#080d14'; c.fill();
-                if (on) {
-                    c.beginPath(); c.arc(x, cy, rr + 4, 0, kit.TAU);
-                    c.fillStyle = green ? '#31ff7a50' : '#ff493d50'; c.fill();
-                }
-                c.beginPath(); c.arc(x, cy, rr, 0, kit.TAU);
-                c.fillStyle = on ? (green ? '#23ce71' : '#e63743') : '#28323d'; c.fill();
-                c.fillStyle = on ? (green ? '#c1ffcf' : '#ffc3ad') : '#454e58';
-                for (let row = -1; row <= 1; row++) for (let col = -1; col <= 1; col++) {
-                    c.fillRect(x + col * rr * .46 - 1.5, cy + row * rr * .46 - 1.5, 3, 3);
-                }
-                c.beginPath(); c.arc(x, cy, rr - 2, Math.PI * 1.14, Math.PI * 1.8);
-                c.strokeStyle = on ? '#ffffffb0' : '#636d78'; c.stroke();
-            }
-            const n = Math.ceil(race.countdown);
-            const accent = green ? '#78ffb4' : '#ff6045';
-            c.fillStyle = accent; c.fillRect(cx - edge, cy + rr + 8, 2 * edge * lit / 5, 3);
-            if (green || (n >= 1 && n <= 3)) {
-                const s = green || reduced ? 1 : 1 + .18 * Math.exp((race.countdown - n) * 7);
-                c.translate(cx, cy + rr + (compact ? 47 : 66)); c.scale(s, s);
-                kit.text(c, green ? labels.ready || 'GO!' : String(n), 0, 0, compact ? 38 : 56,
-                    green ? accent : '#fff', { align: 'center', weight: 900, stroke: '#09121e', sw: 8 });
+            if (green) c.globalAlpha = clamp(goT * 1.6, 0, 1);
+            const text = green ? (labels.ready || 'GO!') : (n >= 1 && n <= 3 ? String(n) : '');
+            if (text) {
+                const col = green ? '#4dff8f' : n === 3 ? RED : n === 2 ? AMBER : ICE;
+                const s = X.reduced ? 1 : green ? 1 + 0.3 * Math.exp(-(1.1 - goT) * 5) : 1 + 0.3 * Math.exp(-(1 - frac) * 7);
+                const lab = gfx.label(text, X.fs(green ? 150 : 190), col, { caps: true, sw: 14, spacing: green ? 4 : 0, stroke: '#050912' });
+                c.translate(cx, cy); c.scale(s, s);
+                const g = c.createRadialGradient(0, -30, 10, 0, -30, 200);
+                g.addColorStop(0, 'rgba(0,0,0,0.38)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+                c.fillStyle = g; c.fillRect(-220, -230, 440, 400);
+                gfx.put(c, lab, 0, 0, 'center');
+                c.setTransform(X.dpr * X.k, 0, 0, X.dpr * X.k, 0, 0);
             }
             c.restore();
-        }
-
-        function strip(y, text, sub, col, icon, angle) {
-            let gr = stripGrad.get(col);
-            if (!gr) {
-                gr = c.createLinearGradient(W / 2 - 230, 0, W / 2 + 230, 0);
-                gr.addColorStop(0, 'rgba(6,10,22,0)'); gr.addColorStop(0.2, 'rgba(6,10,22,0.82)'); gr.addColorStop(0.8, 'rgba(6,10,22,0.82)'); gr.addColorStop(1, 'rgba(6,10,22,0)');
-                stripGrad.set(col, gr);
+            if (green) return;
+            /* the five lights as a triple-bar progress, and the launch timing window under them */
+            const lit = clamp(Math.floor((3.2 - race.countdown) / 0.64) + 1, 0, 5);
+            const lw = 56;
+            for (let i = 0; i < 5; i++) {
+                const x = cx - 2.5 * lw + i * lw + 4;
+                kit.para(c, x, cy + 28, lw - 8, 8, 6);
+                c.fillStyle = i < lit ? (i < 2 ? RED : i < 4 ? AMBER : '#8cff6b') : 'rgba(255,255,255,0.18)'; c.fill();
             }
-            const h = compact ? 26 : 34;
-            c.fillStyle = gr; c.fillRect(W / 2 - 230, y, 460, h);
-            c.fillStyle = col; c.fillRect(W / 2 - 150, y, 300, 2); c.fillRect(W / 2 - 150, y + h - 2, 300, 2);
-            const r = h * 0.38;
-            if (icon === 'bomb') kit.bomb(c, W / 2 - 170, y + h / 2, r, time);
-            else if (icon === 'arrow') kit.arrow(c, W / 2 - 170, y + h / 2, r, angle || 0, col);
-            else kit.warn(c, W / 2 - 170, y + h / 2, r, col);
-            kit.text(c, text, W / 2 - 138, y + h - (compact ? 7 : 9), compact ? 15 : 19, '#ffffff', { weight: 900, sw: 3.5, stroke: 'rgba(4,8,18,0.9)' });
-            if (sub) kit.text(c, sub, W / 2 + 190, y + h - (compact ? 7 : 9), compact ? 13 : 16, col, { align: 'right', mono: true, weight: 800, sw: 3 });
-            return y + h + 6;
+            if (race.countdown <= 1.6 && car.isPlayer) {
+                const bw = 300, bx = cx - bw / 2, by = cy + 54, rem = race.countdown;
+                gfx.plate(c, bx - 6, by - 6, bw + 12, 30, { skew: 10, fill: 'rgba(6,10,18,0.86)' });
+                const px = f => bx + bw * (1 - clamp(f, 0, 1.0));
+                c.fillStyle = 'rgba(140,255,107,0.36)'; c.fillRect(px(0.30), by, px(0.05) - px(0.30), 18);
+                c.fillStyle = 'rgba(255,255,255,0.78)'; c.fillRect(bx, by + 6, bw * (1 - clamp(rem, 0, 1)), 6);
+                const hold = car.tricks ? car.tricks.hold : 0;
+                if (hold > 0) {
+                    const rp = rem + hold, mx = px(rp);
+                    const good = rp >= 0.05 && rp <= 0.30, bad = rp > 0.8;
+                    c.fillStyle = good ? '#8cff6b' : bad ? RED : AMBER; c.fillRect(mx - 2, by - 3, 4, 24);
+                    if (good) gfx.put(c, gfx.label(tr('hud.perfect_start'), X.fs(20), '#8cff6b', { caps: true, spacing: 1, sw: 3 }), cx, by + 52, 'center');
+                }
+            }
         }
 
+        /* ---- warnings: one strip --------------------------------------------------------------- */
         function bearing(race, tx, ty, pose) {
             const me = race.cars[0].v, th = AD.screenRotation(pose ? pose.heading : me.psi);
             const dx = tx - me.x, dy = ty - me.y;
             return Math.atan2(dx * Math.cos(th) - dy * Math.sin(th), -(dx * Math.sin(th) + dy * Math.cos(th)));
         }
-
-        /* Warnings come straight from live state so they vanish the moment the threat does. */
-        function drawWarnings(race, car, pose) {
-            let y = G.WYs, count = 0;
-            const me = car.v, blink = reduced || Math.floor(time * 6) % 2 === 0;
-            const add = (text, sub, col, icon, angle) => { if (count < 2) { y = strip(y, text, sub, col, icon, angle); count++; } };
-            if (race.bomb && race.bomb.holder === 0) add(up(tr('hud.have_bomb')), me.hasBomb ? Math.max(0, race.bomb.fuse).toFixed(1) + ' s' : '', blink ? WARN_RED : WARN_AMBER, 'bomb');
+        const warn = { text: '', sub: '', col: '', icon: '', angle: 0 };
+        /* Straight from live state, so a warning vanishes the moment the threat does. Highest priority wins. */
+        function pickWarning(race, car, pose) {
+            const me = car.v, blink = X.reduced || Math.floor(X.time * 6) % 2 === 0;
+            const set = (text, sub, col, icon, angle) => { warn.text = text; warn.sub = sub; warn.col = col; warn.icon = icon; warn.angle = angle || 0; return warn; };
             for (const p of race.projectiles) {
                 if ((p.type === 'rocket' || p.type === 'shrink_bolt' || (p.type === 'sticky' && p.stuck < 0)) && p.target === 0 && p.owner !== 0) {
                     const wId = p.type === 'shrink_bolt' ? 'shrink_ray' : p.type === 'sticky' ? 'sticky_bomb' : 'rocket';
-                    const col = p.type === 'shrink_bolt' ? '#e879f9' : (blink ? WARN_RED : WARN_AMBER);
-                    add(up(weaponName(wId)), Math.round(Math.hypot(p.x - me.x, p.y - me.y)) + ' m', col, 'arrow', bearing(race, p.x, p.y, pose));
-                    break;
+                    return set(weaponName(wId), Math.round(Math.hypot(p.x - me.x, p.y - me.y)) + ' m', p.type === 'shrink_bolt' ? '#e879f9' : (blink ? WARN_RED : WARN_AMBER), 'arrow', bearing(race, p.x, p.y, pose));
                 }
             }
             for (const b of race.beams) {
                 if (b.type !== 'rail_aim' || b.car === 0) continue;
                 const dx = b.x2 - b.x, dy = b.y2 - b.y, len2 = dx * dx + dy * dy || 1;
                 const u = clamp(((me.x - b.x) * dx + (me.y - b.y) * dy) / len2, 0, 1);
-                if (Math.hypot(b.x + dx * u - me.x, b.y + dy * u - me.y) < 9) { add(up(weaponName('railgun')), '', WARN_RED, 'arrow', bearing(race, b.x, b.y, pose)); break; }
+                if (Math.hypot(b.x + dx * u - me.x, b.y + dy * u - me.y) < 9) return set(weaponName('railgun'), '', WARN_RED, 'arrow', bearing(race, b.x, b.y, pose));
             }
             for (const h of race.hazards) {
                 if ((h.type === 'cow_shadow' || h.type === 'anvil_shadow') && h.owner !== 0 && h.land > 0 && Math.hypot(h.x - me.x, h.y - me.y) < 90) {
-                    add(up(weaponName(h.type === 'anvil_shadow' ? 'anvil' : 'cow')), h.land.toFixed(1) + ' s', h.type === 'anvil_shadow' && blink ? WARN_RED : WARN_AMBER, 'arrow', bearing(race, h.x, h.y, pose));
-                    break;
+                    return set(weaponName(h.type === 'anvil_shadow' ? 'anvil' : 'cow'), h.land.toFixed(1) + ' s', h.type === 'anvil_shadow' && blink ? WARN_RED : WARN_AMBER, 'arrow', bearing(race, h.x, h.y, pose));
                 }
             }
-            if (me.towedBy >= 0) add(up(weaponName('harpoon')), '', WARN_RED, 'warn');
+            if (race.bomb && race.bomb.holder === 0) return set(tr('hud.have_bomb'), me.hasBomb ? Math.max(0, race.bomb.fuse).toFixed(1) + ' s' : '', blink ? WARN_RED : WARN_AMBER, 'bomb');
+            if (me.towedBy >= 0) return set(weaponName('harpoon'), '', WARN_RED, 'warn');
             if (race.mode === 'elimination' && race.nextOut >= 0 && race.elimination && race.elimination.warned) {
-                add(up(tr('hud.next_out')) + ' ' + (race.nextOut === 0 ? '' : initials(race.cars[race.nextOut])), race.clock !== null ? Math.ceil(race.clock) + ' s' : '', race.nextOut === 0 && blink ? WARN_RED : WARN_AMBER, 'warn');
+                return set(tr('hud.next_out') + ' ' + (race.nextOut === 0 ? '' : initials(race.cars[race.nextOut])), race.clock !== null ? Math.ceil(race.clock) + ' s' : '', race.nextOut === 0 && blink ? WARN_RED : WARN_AMBER, 'warn');
             }
-            if (race.sweeper && race.clock !== null && race.mode !== 'drift_attack') {
-                add(tr('hud.sweeper', { seconds: Math.ceil(race.clock) }), '', WARN_AMBER, 'warn');
-            }
-            if (wrongWay > 1.0) add(up(tr('hud.wrong_way')), '', WARN_RED, 'warn');
-            for (let i = animalWarn.length - 1; i >= 0 && count < 2; i--) {
+            if (wrongWay > 1.0) return set(tr('hud.wrong_way'), '', WARN_RED, 'warn');
+            for (let i = animalWarn.length - 1; i >= 0; i--) {
                 const a = animalWarn[i], d = Math.round(Math.hypot(a.x - me.x, a.y - me.y));
-                if (d < 260) add(up(tr(a.spider ? 'hud.spider_ahead' : 'hud.animals_ahead')), d + ' m', a.spider ? WARN_RED : WARN_AMBER, 'warn');
+                if (d < 260) return set(tr(a.spider ? 'hud.spider_ahead' : 'hud.animals_ahead'), d + ' m', a.spider ? WARN_RED : WARN_AMBER, 'warn');
             }
+            if (race.sweeper && race.clock !== null && race.mode !== 'drift_attack') return set(tr('hud.sweeper', { seconds: Math.ceil(race.clock) }), '', WARN_AMBER, 'warn');
+            return null;
         }
 
         function drawStatus(car) {
@@ -677,83 +573,49 @@
             if (v.shrunk > 0) items.push([tr('hud.mini'), v.shrunk / 4.5, '#e879f9']);
             if (v.squashed > 0) items.push([tr('hud.squashed'), v.squashed / 1.6, '#94a3b8']);
             if (!items.length) return;
-            const w = compact ? 86 : 118, gap = 8, total = items.length * (w + gap) - gap;
-            let x = W / 2 - total / 2;
-            const y = Hb - M - (compact ? 14 : 18);
+            const w = 132, gap = 10, total = items.length * (w + gap) - gap;
+            let x = X.W / 2 - total / 2;
+            const y = X.Hb - X.M - 32;
             for (const it of items) {
-                kit.para(c, x, y, w, compact ? 18 : 22, 7); c.fillStyle = 'rgba(6,10,24,0.78)'; c.fill();
-                c.lineWidth = 1.6; c.strokeStyle = it[2]; c.stroke();
-                kit.para(c, x, y + (compact ? 15 : 19), w * clamp(it[1], 0, 1), 3, 3); c.fillStyle = it[2]; c.fill();
-                kit.text(c, up(it[0]), x + w / 2 + 3, y + (compact ? 13 : 16), compact ? 10 : 12, '#ffffff', { align: 'center', weight: 800, sw: 0, spacing: 1 });
+                gfx.plate(c, x, y, w, 32, { skew: 8, edge: it[2] });
+                c.fillStyle = it[2]; c.fillRect(x + 8, y + 26, (w - 8) * clamp(it[1], 0, 1), 3);
+                gfx.put(c, gfx.label(it[0], X.fs(16), '#ffffff', { caps: true, spacing: 1, sw: 2.5 }), x + w / 2 + 4, y + 21, 'center');
                 x += w + gap;
             }
         }
 
-        function drawComms(dt) {
-            if (!comms && queue.length) {
-                comms = queue.shift();
-            }
-            if (!comms) return;
-            comms.age += dt;
-            if (comms.age >= comms.life) { comms = null; return; }
-            const g = G, w = g.cw, h = g.ch, x = W / 2 - w / 2;
-            const inP = clamp(comms.age / 0.28, 0, 1), out = clamp((comms.life - comms.age) / 0.3, 0, 1);
-            const e = 1 - Math.pow(1 - inP, 3);
-            const oy = reduced ? 0 : -(1 - e) * (h + M);
-            c.save();
-            c.globalAlpha = Math.min(reduced ? inP : 1, out);
-            c.translate(0, oy);
-            const y = M;
-            const accent = comms.accent;
-            kit.para(c, x, y, w, h, 14);
-            if (!commsGrad) {
-                commsGrad = c.createLinearGradient(x, 0, x + w, 0);
-                commsGrad.addColorStop(0, 'rgba(8,12,30,0.9)'); commsGrad.addColorStop(1, 'rgba(8,12,30,0.55)');
-            }
-            c.fillStyle = commsGrad; c.fill();
-            c.fillStyle = accent; c.fillRect(x + 14, y, w - 14, 3);
-            const ps = h + 8, bob = reduced || comms.age > comms.life - 0.5 ? 0 : Math.sin(comms.age * 15) * 1.4;
-            AD.drawPortrait(c, comms.driverId, x - 8, y - 4 + bob, ps, dpr * k);
-            const tx = x + ps + 6;
-            let ty = y + (compact ? 18 : 22);
-            if (comms.name) { kit.text(c, up(comms.name), tx, ty, compact ? 11 : 13, accent, { weight: 900, spacing: 1.5, sw: 2.5 }); ty += compact ? 16 : 20; }
-            for (let i = 0; i < comms.lines.length; i++) {
-                kit.text(c, comms.lines[i], tx, ty + i * (compact ? 15 : 19), compact ? 13 : 16, '#ffffff', { italic: false, weight: 700, sw: 0 });
-            }
-            c.restore();
-        }
-
-        function drawChain(car) {
-            const v = car.v, st = car.tricks;
-            if (!v.airborne || !st || !(st.chainPoints > 0)) return;
-            kit.text(c, '+' + kit.number(st.chainPoints) + (st.chain > 1 ? '  x' + st.chain : ''), W / 2, H * 0.64, compact ? 22 : 30, '#ffffff', { align: 'center', weight: 900 });
-        }
-
-        /* ---- render --------------------------------------------------------------------------- */
+        /* ---- effects kept from before: speed lines, draft wind, lock reticle, hit confirm -------- */
         function drawSpeedLines(race, v) {
-            if (reduced || race.state !== 'running' || v.out) return;
+            if (X.reduced || race.state !== 'running' || v.out) return;
             const speedK = clamp((AD.vehicleSpeedKmh(v) - 185) / 110, 0, 1) * 0.65;
             const over = v.overdrive > 0, boost = v.boost || v.burst > 0;
             const k = Math.max(speedK, boost ? 0.8 : 0, over ? 0.95 : 0) * (v.airborne ? 0.85 : 1);
             if (k <= 0.04) return;
-            const cx = W * 0.5, cy = H * 0.46, n = 22, col = over ? '#ffb347' : boost ? '#70e8ff' : '#ffffff';
-            c.save(); c.strokeStyle = col; c.lineCap = 'round';
-            for (let i = 0; i < n; i++) {
-                const a = (i / n) * kit.TAU + Math.sin(i * 4.7) * 0.08;
-                const u = (race.time * (3.2 + (i % 3) * 0.9) + i * 0.41) % 1;
-                const r0 = Math.max(W, H) * (0.37 + u * 0.14), r1 = r0 + Math.max(W, H) * (0.045 + k * 0.065);
-                c.globalAlpha = Math.sin(Math.PI * u) * 0.24 * k;
-                c.lineWidth = 1.2 + (i % 2) * 1.0 * k;
-                c.beginPath(); c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 0.68); c.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 0.68); c.stroke();
+            const W = X.W, H = X.H, cx = W * 0.5, cy = H * 0.46, n = 22, col = over ? '#ffb347' : boost ? '#70e8ff' : '#ffffff';
+            /* one stroke per brightness step instead of one per line */
+            c.save(); c.strokeStyle = col; c.lineCap = 'round'; c.lineWidth = 1.2 + 0.5 * k;
+            for (let step = 1; step <= 3; step++) {
+                c.beginPath();
+                let any = false;
+                for (let i = 0; i < n; i++) {
+                    const a = (i / n) * kit.TAU + Math.sin(i * 4.7) * 0.08;
+                    const u = (race.time * (3.2 + (i % 3) * 0.9) + i * 0.41) % 1;
+                    if (Math.min(3, 1 + Math.floor(Math.sin(Math.PI * u) * 3)) !== step) continue;
+                    const r0 = Math.max(W, H) * (0.37 + u * 0.14), r1 = r0 + Math.max(W, H) * (0.045 + k * 0.065);
+                    c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 0.68); c.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 0.68);
+                    any = true;
+                }
+                if (any) { c.globalAlpha = (step / 3) * 0.24 * k; c.stroke(); }
             }
             c.restore();
         }
 
         function drawDraftWind(race, v) {
-            if (reduced || race.state !== 'running' || v.airborne || v.out) return;
+            if (X.reduced || race.state !== 'running' || v.airborne || v.out) return;
             const release = Math.max(0, 1 - (race.time - slingAt) / .55);
             const wake = Math.min(1, v.draftTime / AD.TRICKS.slingshot.charge) * v.slipstream;
             if (wake < .05 && !release) return;
+            const W = X.W, H = X.H;
             c.save();
             c.fillStyle = release ? '#ffe2a2' : '#b9eafa';
             for (let i = 0; i < 8; i++) {
@@ -774,7 +636,7 @@
             if (!pose || race.state !== 'running' || typeof AD.lockTarget !== 'function') return;
             const lock = AD.lockTarget(race, car);
             if (!lock || !lock.car || !lock.car.v) return;
-            const tv = lock.car.v;
+            const tv = lock.car.v, W = X.W, H = X.H;
             let sx, sy;
             if (opts && opts.is2D && typeof AD.project2D === 'function') {
                 const p = AD.project2D(pose, tv.x, tv.y, W, H);
@@ -786,8 +648,8 @@
                 sx = (ndc.x * 0.5 + 0.5) * W;
                 sy = (-ndc.y * 0.5 + 0.5) * H;
             } else return;
-            const pulse = reduced ? 1 : 1 + 0.08 * Math.sin(time * 16);
-            const r = (compact ? 18 : 24) * pulse, seg = 7;
+            const pulse = X.reduced ? 1 : 1 + 0.08 * Math.sin(X.time * 16);
+            const r = 24 * pulse, seg = 7;
             const col = lock.weapon === 'shrink_ray' ? '#e879f9' : '#fb7185';
             c.save();
             c.strokeStyle = col; c.lineWidth = 2.4; c.lineCap = 'round';
@@ -798,23 +660,24 @@
                 c.lineTo(sx + dx * r, sy + dy * (r - seg));
                 c.stroke();
             }
-            kit.text(c, up(tr('hud.lock')) + ' ' + lock.dist + 'M', sx, sy - r - 6, compact ? 9 : 11, col, { align: 'center', mono: true, weight: 900, sw: 3 });
+            const ll = gfx.label(tr('hud.lock'), X.fs(14), col, { caps: true, spacing: 1, sw: 3, font: 't', italic: false, weight: 800 }), dd = gfx.digits(X.fs(14), col, { font: 't', weight: 800, sw: 3 }), ds = lock.dist + ' m';
+            const tw = ll.tw + 6 + gfx.digitsWidth(dd, ds), tx0 = sx - tw / 2;
+            gfx.put(c, ll, tx0, sy - r - 6, 'left'); gfx.putDigits(c, dd, ds, tx0 + ll.tw + 6, sy - r - 6, 'left');
             c.restore();
         }
 
         function drawHitConfirm() {
             if (hitConfirmT <= 0) return;
-            const cx = W / 2, cy = H * 0.44, a = clamp(hitConfirmT / 0.2, 0, 1);
-            const r0 = 7, r1 = 16;
+            const cx = X.W / 2, cy = X.H * 0.44, a = clamp(hitConfirmT / 0.2, 0, 1);
+            const r0 = 7, r1 = 16, streak = hitConfirmStreak >= 2;
             c.save();
             c.globalAlpha = a;
-            c.strokeStyle = hitConfirmStreak >= 2 ? '#ffd23c' : '#ffffff';
+            c.strokeStyle = streak ? '#ffd23c' : '#ffffff';
             c.lineWidth = 3; c.lineCap = 'round';
             for (const dx of [-1, 1]) for (const dy of [-1, 1]) {
                 c.beginPath(); c.moveTo(cx + dx * r0, cy + dy * r0); c.lineTo(cx + dx * r1, cy + dy * r1); c.stroke();
             }
-            kit.text(c, up(hitConfirmStreak >= 2 ? tr('hud.hit_streak', { n: hitConfirmStreak }) : tr('hud.hit_confirm')),
-                cx, cy + 28, compact ? 11 : 13, hitConfirmStreak >= 2 ? '#ffd23c' : '#ffffff', { align: 'center', weight: 900, sw: 3 });
+            gfx.put(c, gfx.label(streak ? tr('hud.hit_streak', { n: hitConfirmStreak }) : tr('hud.hit_confirm'), X.fs(16), streak ? '#ffd23c' : '#ffffff', { caps: true, spacing: 1, sw: 3 }), cx, cy + 34, 'center');
             c.restore();
         }
 
@@ -824,24 +687,39 @@
             curRace = race;
             slingAt = -Infinity;
             lastWeaponId = null; lastWeaponLock = 0; hintWeapon = null; hintTimer = 0; hitConfirmT = 0; hitConfirmStreak = 0;
-            for (let i = 0; i < 3; i++) { splits[i] = null; prevBest[i] = Infinity; }
-            callouts.clear(); queue.length = 0; comms = null; animalWarn.length = 0;
+            for (let i = 0; i < 3; i++) prevBest[i] = Infinity;
+            queue.length = 0; comms = null; animalWarn.length = 0; popups.clear(); plate = null; banner = null;
             delta = newDelta();
-            posPulse = 0; slotPulse = 0; hitFlash = 0; goT = 0; clockBig = null; turboFlash = null; blast = 0; wrongWay = 0;
+            posAnim = 0; posFrom = 0; slotPulse = 0; hitFlash = 0; goT = 0; goAt = -99; clockBig = null; blast = 0; wrongWay = 0; rows.length = 0; rowsAt = -9;
+            driftArc.reset(); instrument.reset(); standings.reset();
+        }
+
+        function scrims() {
+            if (scrimTL) return;
+            scrimTL = gfx.sprite('scrim-tl', 560, 420, s => {
+                const gr = s.createRadialGradient(0, 0, 0, 0, 0, 440);
+                gr.addColorStop(0, 'rgba(3,6,16,0.5)'); gr.addColorStop(0.5, 'rgba(3,6,16,0.22)'); gr.addColorStop(1, 'rgba(3,6,16,0)');
+                s.fillStyle = gr; s.fillRect(0, 0, 560, 420);
+            });
+            scrimTR = gfx.sprite('scrim-tr', 300, 300, s => {
+                const gr = s.createRadialGradient(300, 0, 0, 300, 0, 300);
+                gr.addColorStop(0, 'rgba(3,6,16,0.34)'); gr.addColorStop(1, 'rgba(3,6,16,0)');
+                s.fillStyle = gr; s.fillRect(0, 0, 300, 300);
+            });
         }
 
         function render(race, dt, settings, pose, opts) {
             adopt(race);
-            if (!layer) layout();
-            time += dt;
-            if (time - mqAt > 1) {
-                mqAt = time;
-                reduced = !!(settings && settings.reducedMotion) ||
+            X.time += dt;
+            if (race.state === 'countdown') standings.showAll(6);
+            if (X.time - mqAt > 1) {
+                mqAt = X.time;
+                X.reduced = !!(settings && settings.reducedMotion) ||
                     !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
             }
             const car = race.cars[0], v = car.v;
             updateDelta(race, car);
-            posPulse = Math.max(0, posPulse - dt * 1.4);
+            posAnim = Math.max(0, posAnim - dt * 1.2);
             slotPulse = Math.max(0, slotPulse - dt * 3);
             hitFlash = Math.max(0, hitFlash - dt * 2.6);
             blast = Math.max(0, blast - dt * 1.6);
@@ -854,10 +732,8 @@
             }
             lastWeaponId = car.weapon || null;
             lastWeaponLock = car.weaponLock || 0;
-            if (turboFlash && (turboFlash.t -= dt) <= 0) turboFlash = null;
             if (clockBig && (clockBig.t += dt) > 0.95) clockBig = null;
             for (let i = animalWarn.length - 1; i >= 0; i--) if ((animalWarn[i].t -= dt) <= 0) animalWarn.splice(i, 1);
-            callouts.update(dt);
             /* Wrong way: moving against the track direction for a moment. */
             if (race.state === 'running' && Math.abs(v.vx) > 5) {
                 const p = AD.pointAt(race.track, car.lastS || 0);
@@ -865,95 +741,139 @@
                 wrongWay = Math.cos(dir) * p.tx + Math.sin(dir) * p.ty < -0.3 ? wrongWay + dt : 0;
             } else wrongWay = 0;
 
-            c.setTransform(dpr, 0, 0, dpr, 0, 0);
+            c.setTransform(X.dpr, 0, 0, X.dpr, 0, 0);
             c.clearRect(0, 0, cw, ch);
-            c.drawImage(layer, 0, 0, cw, ch);
-            c.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
+            c.setTransform(X.dpr * X.k, 0, 0, X.dpr * X.k, 0, 0);
+            const W = X.W, H = X.H, M = X.M;
+            scrims();
+            c.drawImage(scrimTL.cv, 0, 0, scrimTL.w, scrimTL.h);
+            c.drawImage(scrimTR.cv, W - scrimTR.w, 0, scrimTR.w, scrimTR.h);
 
-            if (hitFlash > 0) { c.globalAlpha = hitFlash; c.fillStyle = G.hit; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+            if (hitFlash > 0) { c.globalAlpha = hitFlash; c.fillStyle = hitGradient(); c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
             if (blast > 0) { c.globalAlpha = blast * 0.5; c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
             drawSpeedLines(race, v);
             drawDraftWind(race, v);
             drawTargetReticle(race, car, pose, opts);
             drawHitConfirm();
-            drawSpeed(race, car);
-            drawWeapon(race, car);
-            if (race.mode !== 'drift_attack') drawStyle(race, car);
-            drawTopLeft(race, car);
-            drawTower(race, car);
-            if (opts && opts.lookBack) {
-                kit.para(c, W / 2 - 74, M + 2, 148, compact ? 20 : 24, 6);
-                c.fillStyle = 'rgba(6,10,24,0.82)'; c.fill();
-                c.lineWidth = 1.6; c.strokeStyle = '#3ee6ff'; c.stroke();
-                kit.text(c, '◀ ' + up(tr('hud.rear_view')) + ' ▶', W / 2 + 3, M + (compact ? 16 : 19), compact ? 10 : 12, '#3ee6ff', { align: 'center', weight: 900, sw: 0, spacing: 1 });
+
+            /* top left */
+            const solo = race.cars.length < 2, mode = race.mode;
+            let ly = drawTopLeft(race, car);
+            if (!solo && mode !== 'time_trial') {
+                if (race.time - rowsAt > 0.25) { rowsAt = race.time; buildRows(race, car); }
+                const forceAll = mode === 'elimination' || mode === 'hot_potato';
+                standings.draw(race, car, rows, dt, M, ly, forceAll);
             }
-            AD.drawMinimap(c, race, G.MX, G.MY, G.MS, pose ? pose.heading : v.psi, time);
+            /* top centre */
+            let cursor = drawTopCentre(race, car, dt);
+            if (opts && opts.lookBack) {
+                const lab = gfx.label('◀ ' + tr('hud.rear_view') + ' ▶', X.fs(17), ICE, { caps: true, spacing: 1.5, sw: 3 });
+                gfx.plate(c, W / 2 - lab.tw / 2 - 20, cursor, lab.tw + 40, 30, { skew: 8, edge: ICE });
+                gfx.put(c, lab, W / 2 + 4, cursor + 22, 'center');
+                cursor += 38;
+            }
+            const w = race.state !== 'countdown' ? pickWarning(race, car, pose) : null;
+            if (w) cursor = AD.drawHudWarning(X, gfx, w, cursor) + 8;
+            /* top right */
+            const MS = X.compact ? 120 : 192;
+            AD.drawMinimap(c, race, W - M - MS, M, MS, pose ? pose.heading : v.psi, X.time, X.dpr * X.k);
             const cond = race.conditions && race.conditions.state;
             if (cond && cond.kind !== 'clear' && cond.intensity > 0.05) {
-                kit.text(c, up(tr('weather.' + cond.kind)) + ' ' + Math.round(cond.intensity * 100) + '%', G.MX + G.MS, G.MY + G.MS + 20, compact ? 11 : 13, '#bfeaff', { align: 'right', spacing: 1.5, weight: 800, sw: 3 });
+                gfx.put(c, gfx.label(tr('weather.' + cond.kind) + ' ' + Math.round(cond.intensity * 100) + '%', X.fs(15), '#cfeaff', { caps: true, spacing: 1.2, sw: 3, font: 't', italic: false, weight: 700 }), W - M, M + MS + 24, 'right');
             }
-            drawCountdown(race);
-            drawComms(dt);
-            if (race.state !== 'countdown') drawWarnings(race, car, pose);
+            /* bottom right: instrument, weapon, style */
+            const g = instrument.draw(race, car, dt);
+            const slotTop = drawWeapon(race, car, g);
+            if (mode !== 'drift_attack') drawStyle(race, car, slotTop);
+            /* drift charge under the car, and the hint for the first races */
+            if (race.state === 'running' && !v.out) {
+                const sling = AD.TRICKS.slingshot;
+                const drafting = v.draftTime > 0 && !v.driftCharge && !v.airborne;
+                const ready = drafting && v.draftTime >= sling.charge && v.vx > sling.minSpeed;
+                const shown = driftArc.draw(v, dt, drafting, ready, v.draftTime);
+                if (hints.turbos < TURBO_HINT_UNTIL && !v.airborne && ((shown && !drafting && (v.driftLevel | 0) < 1) || race.time - goAt < 9)) {
+                    const hy = driftArc.labelY() + (shown ? 30 : 0);
+                    gfx.put(c, gfx.label(tr('controls.drift_turbo'), X.fs(17), '#f1f6ff', { font: 't', italic: false, weight: 700, sw: 3.5 }), W / 2, hy, 'center');
+                }
+            } else driftArc.draw(v, dt, false, false, 0);
+            drawStatus(car);
+            /* centre: pop-ups, countdown, banter, big clock */
+            popups.draw(dt, cursor);
+            drawCountdown(race, car);
+            if (comms && !AD.drawHudComms(X, gfx, comms, dt, !!w || race.state === 'countdown')) comms = null;
+            if (!comms && queue.length) comms = queue.shift();
             if (clockBig && race.state === 'running') {
-                const s = reduced ? 1 : 1 + 0.5 * Math.exp(-clockBig.t * 8);
-                c.save(); c.translate(W / 2, H * 0.3); c.scale(s, s);
-                c.globalAlpha = clamp(1 - (clockBig.t - 0.6) / 0.35, 0, 1);
-                kit.text(c, String(clockBig.sec), 0, 0, compact ? 80 : 130, '#ff6b6b', { align: 'center', weight: 900, sw: 12 });
+                const s = X.reduced ? 1 : 1 + 0.5 * Math.exp(-clockBig.t * 8);
+                c.save(); c.translate(W / 2, H * 0.36); c.scale(s, s);
+                c.globalAlpha = clamp(1 - (clockBig.t - 0.6) / 0.35, 0, 1) * 0.9;
+                gfx.put(c, gfx.label(String(clockBig.sec), X.fs(120), '#ff6b6b', { sw: 8 }), 0, 0, 'center');
                 c.restore();
             }
-            callouts.draw(c, W / 2, H * 0.54, reduced);
-            drawChain(car);
-            drawStatus(car);
             c.setTransform(1, 0, 0, 1, 0, 0);
+        }
+        let hitGrad = null, hitGradKey = '';
+        function hitGradient() {
+            const key = X.W + 'x' + X.H;
+            if (hitGradKey !== key) {
+                hitGradKey = key;
+                hitGrad = c.createRadialGradient(X.W / 2, X.H / 2, X.H * 0.3, X.W / 2, X.H / 2, X.H * 0.95);
+                hitGrad.addColorStop(0, 'rgba(255,40,40,0)'); hitGrad.addColorStop(1, 'rgba(255,40,40,0.6)');
+            }
+            return hitGrad;
         }
 
         /* ---- events ------------------------------------------------------------------------------ */
         function event(evt, race) {
             if (race) adopt(race);
-            const me = evt.car === 0, sz = compact ? 0.72 : 1;
-            const say = (text, colour, size, sub, life) => callouts.push({ text: text, colour: colour, size: Math.round(size * sz), sub: sub, life: life });
+            const me = evt.car === 0;
+            const pts = n => n ? n : 0;
+            const pop = (key, text, colour, points, life, prio) => popups.push({ key: key, text: text, colour: colour, pts: pts(points), life: life, prio: prio });
             switch (evt.type) {
-                case 'go': goT = 1.1; break;
-                case 'perfect_start': if (me) say(tr('hud.perfect_start'), '#3ee6ff', 58, '+' + kit.number(evt.points || 0)); break;
-                case 'wheelspin': if (me) say(tr('hud.wheelspin'), '#ffb066', 44); break;
+                case 'go': goT = 1.1; goAt = race ? race.time : X.time; standings.showAll(8); break;
+                case 'perfect_start': if (me) pop('perfect_start', tr('hud.perfect_start'), '#3ee6ff', evt.points); break;
+                case 'wheelspin': if (me) pop('wheelspin', tr('hud.wheelspin'), '#ffb066', 0); break;
                 case 'lap': {
-                    for (let i = 0; i < 3; i++) splits[i] = null;
-                    const best = race.cars[0].bestLap;
-                    say(tr('hud.lap_of', { lap: Math.min(evt.lap + 1, race.laps), total: race.laps }), '#ffffff', 56,
-                        AD.formatTime(evt.time) + (evt.time <= best + 1e-6 ? '  ★ ' + labels.bestLap : ''), 2.2);
+                    const best = race.cars[0].bestLap, isBest = evt.time <= best + 1e-6;
+                    plate = { t: 3.2, head: tr('hud.lap_of', { lap: Math.min(evt.lap, race.laps), total: race.laps }), text: AD.formatTime(evt.time), colour: isBest ? '#c084fc' : '#ffffff', sub: isBest ? '★ ' + labels.bestLap : '' };
                     break;
                 }
-                case 'final_lap': say(tr('hud.final_lap'), WARN_AMBER, 68, '', 2.4); break;
+                case 'final_lap': banner = { t: 2.6, text: tr('hud.final_lap'), colour: AMBER }; break;
                 case 'sector': {
                     const i = evt.index, prev = prevBest[i];
                     let text, colour;
-                    if (!isFinite(prev)) { text = evt.time.toFixed(1); colour = '#7dd3fc'; }
+                    if (!isFinite(prev)) { text = evt.time.toFixed(2); colour = '#7dd3fc'; }
                     else if (evt.time <= prev) { text = '-' + (prev - evt.time).toFixed(2); colour = '#c084fc'; }
                     else { text = '+' + (evt.time - prev).toFixed(2); colour = '#ffb066'; }
                     prevBest[i] = Math.min(prev, evt.time);
-                    splits[i] = { text: text, colour: colour };
+                    plate = { t: 3.2, head: 'S' + (i + 1), text: text, colour: colour, sub: '' };
                     break;
                 }
-                case 'position': posPulse = 1; posDir = evt.to < evt.from ? 1 : -1; break;
-                case 'respawn': if (me) say(tr('hud.respawn'), '#bfeaff', 38); break;
-                case 'drift_level': if (me) turboFlash = { level: evt.level, t: 0.5 }; break;
-                case 'style_bank': if (me) say('+' + kit.number(evt.points), evt.multiplier > 2 ? WARN_AMBER : '#3ee6ff', 44, 'x' + evt.multiplier.toFixed(1)); break;
-                case 'near_miss': if (me) say(tr('hud.near_miss'), '#ffb066', 38, '+' + kit.number(evt.bonus || 0)); break;
+                case 'position':
+                    if (me || evt.car === undefined) {
+                        posAnim = 1; posDir = evt.to < evt.from ? 1 : -1; posFrom = evt.from;
+                        standings.showAll(4.5);
+                    }
+                    break;
+                case 'respawn': if (me) pop('respawn', tr('hud.respawn'), '#bfeaff', 0, 1.3); break;
+                case 'drift_level': if (me) driftArc.flash(evt.level); break;
+                case 'turbo_burst':
+                    if (me) { hints.turbos++; if (hints.turbos <= TURBO_HINT_UNTIL) saveHints(); }
+                    break;
+                case 'style_bank': if (me) pop('bank', labels.style || 'Style', evt.multiplier > 2 ? WARN_AMBER : '#3ee6ff', evt.points, 1.3); break;
+                case 'near_miss': if (me) pop('near_miss', tr('hud.near_miss'), '#ffb066', evt.bonus); break;
                 case 'slingshot':
-                    if (me) { slingAt = curRace?.time ?? -Infinity; say(tr('hud.slingshot'), '#ffdc86', 52, '+' + kit.number(evt.points || 0)); }
+                    if (me) { slingAt = curRace ? curRace.time : -Infinity; pop('slingshot', tr('hud.slingshot'), '#ffdc86', evt.points); }
                     break;
-                case 'trick': if (me) say(tr('trick.' + evt.id), TRICK_COL[evt.id] || '#a78bfa', 54, '+' + kit.number(evt.points), 1.7); break;
+                case 'trick': if (me) pop('trick.' + evt.id, tr('trick.' + evt.id), TRICK_COL[evt.id] || '#a78bfa', evt.points, 1.6); break;
                 case 'landing':
-                    if (me) { const q = evt.quality; say(tr('landing.' + (q === 'crash' ? 'pancake' : q)), LAND_COL[q] || '#fff', q === 'perfect' ? 62 : 50, evt.points ? '+' + kit.number(evt.points) : '', 1.6); }
+                    if (me) { const q = evt.quality; pop('landing.' + q, tr('landing.' + (q === 'crash' ? 'pancake' : q)), LAND_COL[q] || '#fff', evt.points, 1.4); }
                     break;
-                case 'reverse_hero': if (me) say(tr('trick.reverse_hero'), '#fde047', 46, '+' + kit.number(evt.points || 0)); break;
-                case 'j_turn': if (me) say(tr('trick.j_turn'), '#fde047', 50, '+' + kit.number(evt.points || 0)); break;
+                case 'reverse_hero': if (me) pop('reverse_hero', tr('trick.reverse_hero'), '#fde047', evt.points); break;
+                case 'j_turn': if (me) pop('j_turn', tr('trick.j_turn'), '#fde047', evt.points); break;
                 case 'boost_pad':
-                    if (me) say(tr(evt.superTurbo ? 'hud.super_turbo' : 'hud.boost'), WARN_AMBER, evt.superTurbo ? 58 : 42,
-                        evt.points ? '+' + kit.number(evt.points) : '', 1.0);
+                    if (me) pop(evt.superTurbo ? 'super' : 'boost', tr(evt.superTurbo ? 'hud.super_turbo' : 'hud.boost'), WARN_AMBER, evt.points, 1.1);
                     break;
-                case 'gift': if (me) say(tr('gift.' + evt.bonus), '#ffd879', 44, '', 1.4); break;
+                case 'gift': if (me) pop('gift', tr('gift.' + evt.bonus), '#ffd879', 0, 1.4); break;
                 case 'animal_cross': {
                     /* One row per crossing: a repeat of the same crossing, or a neighbour within 14 m, only refreshes it. */
                     const same = animalWarn.find(a => (evt.crossing !== undefined && a.id === evt.crossing) || Math.hypot(a.x - evt.x, a.y - evt.y) < 14);
@@ -967,17 +887,17 @@
                     if (animalWarn.length > 4) animalWarn.shift();
                     break;
                 }
-                case 'zombie_hit': if (me) say(tr('hud.zombie_hit'), '#a3e635', 52, '+' + kit.number(evt.points || 0)); break;
-                case 'spider_hit': if (me) { hitFlash = 0.8; say(tr('hud.spider_hit'), '#f87171', 56, '', 1.6); } break;
-                case 'spider_web': if (me) { hitFlash = 0.35; say(tr('hud.spider_web'), '#e2e8f0', 46, '', 1.4); } break;
-                case 'spider_web_snap': if (me) say(tr('hud.spider_web_snap'), '#8cff6b', 38, '', 1.0); break;
-                case 'animal_hit': if (me) say(tr('hud.cow_bowling'), '#f8fafc', 52, '+' + kit.number(evt.points || 0)); break;
-                case 'strike': if (me) say(tr('hud.strike'), '#ffd66b', 78, 'x' + evt.count, 2.0); break;
-                case 'pickup': if (me) slotPulse = 1; break;
+                case 'zombie_hit': if (me) pop('zombie', tr('hud.zombie_hit'), '#a3e635', evt.points); break;
+                case 'spider_hit': if (me) { hitFlash = 0.8; pop('spider_hit', tr('hud.spider_hit'), '#f87171', 0, 1.6, 1); } break;
+                case 'spider_web': if (me) { hitFlash = 0.35; pop('spider_web', tr('hud.spider_web'), '#e2e8f0', 0, 1.4, 1); } break;
+                case 'spider_web_snap': if (me) pop('spider_web_snap', tr('hud.spider_web_snap'), '#8cff6b', 0, 1.0); break;
+                case 'animal_hit': if (me) pop('animal_hit', tr('hud.cow_bowling'), '#f8fafc', evt.points); break;
+                case 'strike': if (me) pop('strike', tr('hud.strike') + ' ' + evt.count, '#ffd66b', 0, 1.8); break;
+                case 'pickup': if (me) { slotPulse = 1; hints.weapons++; if (hints.weapons <= WEAPON_HINT_UNTIL + 1) saveHints(); } break;
                 case 'hit':
                     if (evt.car === 0) {
                         hitFlash = evt.heavy ? 0.9 : 0.55;
-                        if (evt.weapon && AD.WEAPONS[evt.weapon] && evt.by !== 0) say(weaponName(evt.weapon), '#ff7a7a', 40, '', 1.2);
+                        if (evt.weapon && AD.WEAPONS[evt.weapon] && evt.by !== 0) pop('hit.' + evt.weapon, weaponName(evt.weapon), '#ff7a7a', 0, 1.2, 1);
                     } else if (evt.by === 0) {
                         hitConfirmT = 0.45;
                         if (race && race.cars && race.cars[0] && (race.cars[0].hitStreak || 0) < 2) hitConfirmStreak = 1;
@@ -987,54 +907,40 @@
                     if (me) {
                         hitConfirmT = 0.65;
                         hitConfirmStreak = evt.streak || 2;
-                        say(tr('hud.hit_streak', { n: hitConfirmStreak }), '#ffd23c', 48, evt.bonus ? '+' + kit.number(evt.bonus) : '', 1.6);
+                        pop('hit_streak', tr('hud.hit_streak', { n: hitConfirmStreak }), '#ffd23c', evt.bonus, 1.5);
                     }
                     break;
-                case 'clean_lap':
-                    if (me) say(tr('hud.clean_lap'), '#5eead4', 48, evt.bonus ? '+' + kit.number(evt.bonus) : '', 1.8);
-                    break;
-                case 'banana_slip':
-                    if (me) { hitFlash = 0.45; say(weaponName('banana'), '#fde047', 44, '', 1.2); }
-                    break;
-                case 'shrink_hit':
-                    if (me) { hitFlash = 0.6; say(weaponName('shrink_ray'), '#e879f9', 46, '', 1.4); }
-                    break;
-                case 'trampoline_bounce':
-                    if (me) say(weaponName('trampoline'), '#fb7185', 44, '', 1.1);
-                    break;
+                case 'clean_lap': if (me) pop('clean_lap', tr('hud.clean_lap'), '#5eead4', evt.bonus, 1.6); break;
+                case 'banana_slip': if (me) { hitFlash = 0.45; pop('banana', weaponName('banana'), '#fde047', 0, 1.2, 1); } break;
+                case 'shrink_hit': if (me) { hitFlash = 0.6; pop('shrink', weaponName('shrink_ray'), '#e879f9', 0, 1.4, 1); } break;
+                case 'trampoline_bounce': if (me) pop('trampoline', weaponName('trampoline'), '#fb7185', 0, 1.1); break;
                 case 'emp_hit':
-                    if (evt.car === 0 && evt.by !== 0) {
-                        hitFlash = 0.65;
-                        say(weaponName('emp'), '#38bdf8', 42, '', 1.2);
-                    }
+                    if (evt.car === 0 && evt.by !== 0) { hitFlash = 0.65; pop('emp', weaponName('emp'), '#38bdf8', 0, 1.2, 1); }
                     break;
                 case 'frost_burst':
                     if (evt.frozen > 0 && evt.by !== 0 && race && race.cars[0] && race.cars[0].v.frozen > 0 &&
                         AD.distance(evt.x, evt.y, race.cars[0].v.x, race.cars[0].v.y) < (evt.r || 8) + 0.5) {
                         hitFlash = 0.55;
-                        say(tr('hud.frozen'), '#bae6fd', 42, '', 1.2);
+                        pop('frozen', tr('hud.frozen'), '#bae6fd', 0, 1.2, 1);
                     }
                     break;
                 case 'horn':
-                    if (Array.isArray(evt.victims) && evt.victims.includes(0) && evt.car !== 0) {
-                        hitFlash = 0.65;
-                        say(weaponName('air_horn'), '#fbbf24', 42, '', 1.1);
-                    }
+                    if (Array.isArray(evt.victims) && evt.victims.includes(0) && evt.car !== 0) { hitFlash = 0.65; pop('horn', weaponName('air_horn'), '#fbbf24', 0, 1.1, 1); }
                     break;
                 case 'harpoon_attach':
-                    if (evt.target === 0 && evt.car !== 0) {
-                        hitFlash = 0.45;
-                        say(weaponName('harpoon'), '#94a3b8', 38, '', 1.1);
-                    }
+                    if (evt.target === 0 && evt.car !== 0) { hitFlash = 0.45; pop('harpoon', weaponName('harpoon'), '#94a3b8', 0, 1.1, 1); }
                     break;
-                case 'toast': if (me) say(tr('hud.toast'), '#fb923c', 50); break;
-                case 'elimination_warn': if (race) say(tr('hud.next_out'), evt.car === 0 ? WARN_RED : WARN_AMBER, evt.car === 0 ? 62 : 40, nameOf(race, evt.car), 2.0); break;
-                case 'eliminated': if (race) say(tr('hud.eliminated', { name: nameOf(race, evt.car) }), evt.car === 0 ? WARN_RED : '#ffffff', evt.car === 0 ? 62 : 40, 'P' + evt.position, 2.2); break;
-                case 'bomb_given': if (race) say(evt.car === 0 ? tr('hud.have_bomb') : tr('hud.bomb', { name: nameOf(race, evt.car) }), evt.car === 0 ? WARN_RED : WARN_AMBER, evt.car === 0 ? 58 : 38, evt.car === 0 ? tr('hud.pass_it') : '', 2.2); break;
-                case 'bomb_pass': if (evt.to === 0) say(tr('hud.have_bomb'), WARN_RED, 54, tr('hud.pass_it'), 1.8); break;
+                case 'toast': if (me) pop('toast', tr('hud.toast'), '#fb923c', 0, 1.4); break;
+                case 'elimination_warn': if (race) pop('elim_warn', tr('hud.next_out') + ' ' + nameOf(race, evt.car), evt.car === 0 ? WARN_RED : WARN_AMBER, 0, 2.0, 1); break;
+                case 'eliminated': if (race) pop('elim.' + evt.car, tr('hud.eliminated', { name: nameOf(race, evt.car) }), evt.car === 0 ? WARN_RED : '#ffffff', 0, 2.2, 1); break;
+                case 'bomb_given': if (race) pop('bomb', evt.car === 0 ? tr('hud.have_bomb') : tr('hud.bomb', { name: nameOf(race, evt.car) }), evt.car === 0 ? WARN_RED : WARN_AMBER, 0, 2.0, 1); break;
+                case 'bomb_pass': if (evt.to === 0) pop('bomb_pass', tr('hud.have_bomb'), WARN_RED, 0, 1.8, 1); break;
                 case 'bomb_blast': blast = 1; break;
                 case 'clock': clockBig = { sec: evt.seconds, t: 0 }; break;
-                case 'sweeper': say(tr('hud.sweeper', { seconds: (race && race.rules && race.rules.sweeper) || 45 }), WARN_AMBER, 40, '', 2.4); break;
+                case 'sweeper': pop('sweeper', tr('hud.sweeper', { seconds: (race && race.rules && race.rules.sweeper) || 45 }), WARN_AMBER, 0, 2.4, 1); break;
+                case 'finish':
+                    if (me) banner = { t: 99, hold: true, text: labels.finish, colour: AMBER };
+                    break;
                 default: break;
             }
         }
@@ -1042,11 +948,12 @@
         function radio(msg) {
             if (!msg || !msg.text) return;
             const d = AD.DRIVERS.find(e => e.id === msg.driverId) || null;
-            c.font = '700 ' + (compact ? 13 : 16) + 'px ' + kit.FAM;
-            const lines = kit.wrap(c, msg.text, G.cw - G.ch - 28, 2);
+            const size = X.fs2(13.5);
+            c.font = '600 ' + size + 'px ' + kit.TEXT;
+            const lines = kit.wrap(c, msg.text, 276, 3);
             const item = {
-                driverId: msg.driverId || 'marshal', name: d ? d.name : (msg.name || ''), lines: lines, age: 0,
-                life: 4, accent: d ? d.portrait.helmet : '#facc15'
+                driverId: msg.driverId || 'marshal', name: d ? d.name : (msg.name || ''), lines: lines, age: 0, size: size,
+                life: 4.2, accent: d ? d.portrait.helmet : '#facc15'
             };
             if (comms && comms.age < comms.life - 0.5) { queue.length = 0; queue.push(item); } else { comms = item; }
         }
@@ -1057,14 +964,14 @@
             setInset(px) { px = Math.max(0, px | 0); if (px !== inset) { inset = px; layout(); } },
             event: event,
             radio: radio,
-            showMessage(value, seconds) { callouts.push({ text: value, colour: '#ffe6a8', size: 38, life: seconds || 1.6 }); },
-            popup(value, colour) { callouts.push({ text: value, colour: colour || '#ffffff', size: 34, life: 1.4 }); },
+            showMessage(value, seconds) { popups.push({ key: 'msg:' + value, text: value, colour: '#ffe6a8', life: seconds || 1.6, prio: 1 }); },
+            popup(value, colour) { popups.push({ key: 'pop:' + value, text: value, colour: colour || '#ffffff', life: 1.4 }); },
             clear() { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height); },
             render: render,
             dispose() {
-                callouts.clear(); queue.length = 0; comms = null; animalWarn.length = 0; stripGrad.clear();
+                popups.clear(); queue.length = 0; comms = null; animalWarn.length = 0; gfx.reset();
                 delta = newDelta();
-                layer = null; curRace = null;
+                curRace = null;
             }
         };
     };

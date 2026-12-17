@@ -1,12 +1,16 @@
 /* Aura Drift - HUD toolkit: canvas-drawn weapon glyphs, driver portraits, the rotating
    minimap, kinetic call-outs and small icons. Pure 2D canvas, no DOM, no THREE.
-   aura-drift-hud.js lays everything out; this file only knows how to draw things. */
+   aura-drift-hud.js lays everything out and aura-drift-hud-widgets.js draws the instruments;
+   this file only knows how to draw things (glyphs, portraits, the minimap, icons). */
 (function () {
     'use strict';
     const AD = window.AuraDriftCore;
     const TAU = Math.PI * 2;
     const FAM = '"Segoe UI","Helvetica Neue",Arial,system-ui,sans-serif';
     const MONO = 'Consolas,"SF Mono","Courier New",monospace';
+    /* The menu faces (declared in the app stylesheet): condensed display caps and a condensed text face. */
+    const DISPLAY = '"AD Display","Barlow Condensed","Arial Narrow",Impact,"Helvetica Neue",Arial,sans-serif';
+    const TEXT = '"AD Text","Roboto Condensed","Segoe UI",system-ui,sans-serif';
     const INK = '#0b1020';
     const clamp = AD.clamp;
 
@@ -43,7 +47,7 @@
     }
 
     /* ---- drawing helpers --------------------------------------------------------------- */
-    const kit = AD.hudKit = { FAM, MONO, TAU, makeTr, humanise };
+    const kit = AD.hudKit = { FAM, MONO, DISPLAY, TEXT, TAU, makeTr, humanise };
 
     /* Parallelogram path: the whole HUD leans forward, like the car does. */
     kit.para = function (c, x, y, w, h, skew) {
@@ -500,45 +504,83 @@
     };
 
     /* ---- minimap ----------------------------------------------------------------------------- */
-    const pathCache = new WeakMap();
-    function trackPath(track) {
-        let p = pathCache.get(track);
-        if (!p) {
-            p = new Path2D();
-            const s = track.samples;
-            for (let i = 0; i < s.length; i += 3) { if (i) p.lineTo(s[i].x, s[i].y); else p.moveTo(s[i].x, s[i].y); }
-            p.closePath();
-            pathCache.set(track, p);
+    /* The track is painted once into a bitmap (world metres to pixels); a frame is one clipped, rotated
+       drawImage, whatever the track length. */
+    const mapCache = new WeakMap();
+    function trackBitmap(track) {
+        let e = mapCache.get(track);
+        if (e) return e;
+        const s = track.samples;
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (let i = 0; i < s.length; i++) {
+            if (s[i].x < x0) x0 = s[i].x; if (s[i].x > x1) x1 = s[i].x;
+            if (s[i].y < y0) y0 = s[i].y; if (s[i].y > y1) y1 = s[i].y;
         }
-        return p;
+        const pad = 30, ext = Math.max(x1 - x0, y1 - y0) + pad * 2;
+        const ppm = Math.min(1.2, 1500 / ext);
+        const cv = document.createElement('canvas');
+        cv.width = Math.ceil((x1 - x0 + pad * 2) * ppm); cv.height = Math.ceil((y1 - y0 + pad * 2) * ppm);
+        const g = cv.getContext('2d');
+        g.setTransform(ppm, 0, 0, ppm, -(x0 - pad) * ppm, -(y0 - pad) * ppm);
+        const p = new Path2D();
+        for (let i = 0; i < s.length; i += 3) { if (i) p.lineTo(s[i].x, s[i].y); else p.moveTo(s[i].x, s[i].y); }
+        p.closePath();
+        g.lineJoin = 'round'; g.lineCap = 'round';
+        g.lineWidth = 30; g.strokeStyle = 'rgba(3,6,14,0.9)'; g.stroke(p);
+        g.lineWidth = 19; g.strokeStyle = 'rgba(206,226,255,0.92)'; g.stroke(p);
+        const p0 = AD.pointAt(track, 0);
+        g.lineWidth = 5; g.strokeStyle = '#ff5a4e'; g.lineCap = 'butt';
+        g.beginPath(); g.moveTo(p0.x - p0.nx * 17, p0.y - p0.ny * 17); g.lineTo(p0.x + p0.nx * 17, p0.y + p0.ny * 17); g.stroke();
+        e = { cv, x: x0 - pad, y: y0 - pad, w: cv.width / ppm, h: cv.height / ppm };
+        mapCache.set(track, e);
+        return e;
     }
     const HAZARD = { oil: '#1e1b4b', gnome_mine: '#f97316', bubblegum: '#ff82bd', ice: '#7dd3fc', black_hole: '#a855f7', disco: '#f472b6', cow_shadow: '#fde68a', stink: '#84cc16', banana: '#fde047', trampoline: '#fb7185', anvil_shadow: '#f43f5e' };
-    const VIEW = 230;           /* metres from the centre to the rim */
+    const VIEW = 200;           /* metres from the centre to the rim */
 
-    /* Circular, track-up minimap: the world rotates so the camera heading points up. */
-    AD.drawMinimap = function (c, race, x, y, size, heading, time) {
+    /* Dots, the arrow, the ring and the backing are small cached sprites: a frame draws them with drawImage. */
+    const mapSprites = new Map();
+    function mapSprite(key, w, h, scale, draw) {
+        const k = key + '@' + scale;
+        let e = mapSprites.get(k);
+        if (!e) {
+            const cv = document.createElement('canvas');
+            cv.width = Math.max(1, Math.ceil(w * scale)); cv.height = Math.max(1, Math.ceil(h * scale));
+            const g = cv.getContext('2d');
+            g.scale(scale, scale); g.translate(w / 2, h / 2);
+            draw(g);
+            e = { cv: cv, w: cv.width / scale, h: cv.height / scale };
+            if (mapSprites.size > 80) mapSprites.clear();
+            mapSprites.set(k, e);
+        }
+        return e;
+    }
+    const dotSprite = (col, r, sc) => mapSprite('dot|' + col + '|' + r, r * 2 + 6, r * 2 + 6, sc, g => {
+        g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fillStyle = col; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke();
+    });
+    const putSprite = (c, e, x, y) => c.drawImage(e.cv, x - e.w / 2, y - e.h / 2, e.w, e.h);
+
+    /* Circular, track-up minimap without a plate: the world rotates so the camera heading points up.
+       `sc` is the device pixels per drawing unit of the current transform. */
+    AD.drawMinimap = function (c, race, x, y, size, heading, time, sc) {
+        sc = sc || 1;
         const track = race.track, me = race.cars[0].v;
         const r = size / 2, cx = x + r, cy = y + r;
         const theta = AD.screenRotation(heading || 0);
         const S = (r - 4) / VIEW;
         const cosT = Math.cos(theta), sinT = Math.sin(theta);
+        const disc = mapSprite('disc|' + size, size + 8, size + 8, sc, g => { g.beginPath(); g.arc(0, 0, size / 2, 0, TAU); g.fillStyle = 'rgba(5,9,20,0.34)'; g.fill(); });
+        putSprite(c, disc, cx, cy);
         c.save();
         c.beginPath(); c.arc(cx, cy, r, 0, TAU);
-        c.fillStyle = 'rgba(5,9,20,0.6)'; c.fill();
         c.clip();
         c.save();
         c.translate(cx, cy); c.rotate(theta); c.scale(S, S); c.translate(-me.x, -me.y);
-        c.lineJoin = 'round'; c.lineCap = 'round';
-        const path = trackPath(track);
-        c.lineWidth = track.width * 1.1 + 5 / S; c.strokeStyle = 'rgba(2,5,14,0.92)'; c.stroke(path);
-        c.lineWidth = track.width * 1.0; c.strokeStyle = 'rgba(176,210,255,0.78)'; c.stroke(path);
-        const p0 = AD.pointAt(track, 0);
-        c.lineWidth = 3 / S; c.strokeStyle = '#ffffff';
-        c.beginPath(); c.moveTo(p0.x - p0.nx * track.width * 0.6, p0.y - p0.ny * track.width * 0.6);
-        c.lineTo(p0.x + p0.nx * track.width * 0.6, p0.y + p0.ny * track.width * 0.6); c.stroke();
+        const bm = trackBitmap(track);
+        c.drawImage(bm.cv, bm.x, bm.y, bm.w, bm.h);
         for (const h of race.hazards) {
-            c.globalAlpha = 0.6; c.fillStyle = HAZARD[h.type] || '#fff';
-            c.beginPath(); c.arc(h.x, h.y, Math.max(h.r, 5 / S), 0, TAU); c.fill();
+            c.globalAlpha = 0.7; c.fillStyle = HAZARD[h.type] || '#fff';
+            c.beginPath(); c.arc(h.x, h.y, Math.max(h.r, 6 / S), 0, TAU); c.fill();
         }
         c.globalAlpha = 1;
         c.restore();
@@ -546,15 +588,15 @@
             const dx = wx - me.x, dy = wy - me.y;
             return [(dx * cosT - dy * sinT) * S, (dx * sinT + dy * cosT) * S];
         };
-        const rim = r - 6;
+        const rim = r - 7;
         c.translate(cx, cy);
         const fs = race.features;
         if (fs && fs.crossings) {
             for (const cr of fs.crossings) {
                 const m = toMap(cr.x, cr.y);
                 if (Math.hypot(m[0], m[1]) > rim) continue;
-                poly(c, [m[0], m[1] - 6, m[0] + 5.5, m[1] + 4, m[0] - 5.5, m[1] + 4]);
-                c.fillStyle = '#fbbf24'; c.fill(); c.lineWidth = 1.2; c.strokeStyle = INK; c.stroke();
+                poly(c, [m[0], m[1] - 7, m[0] + 6.5, m[1] + 5, m[0] - 6.5, m[1] + 5]);
+                c.fillStyle = '#fbbf24'; c.fill(); c.lineWidth = 1.4; c.strokeStyle = INK; c.stroke();
             }
         }
         const holder = race.bomb ? race.bomb.holder : -1;
@@ -565,32 +607,32 @@
             const d = Math.hypot(m[0], m[1]);
             const edge = d > rim;
             if (edge) m = [m[0] / d * rim, m[1] / d * rim];
-            c.globalAlpha = edge ? 0.65 : 1;
-            c.beginPath(); c.arc(m[0], m[1], edge ? 3 : 4, 0, TAU);
-            c.fillStyle = car.v.car.colour; c.fill(); c.lineWidth = 1.6; c.strokeStyle = INK; c.stroke();
+            c.globalAlpha = edge ? 0.7 : 1;
+            putSprite(c, dotSprite(car.v.car.colour, edge ? 4 : 5.5, sc), m[0], m[1]);
             if (holder === i) {
-                c.beginPath(); c.arc(m[0], m[1], 7 + Math.sin((time || 0) * 10) * 1.5, 0, TAU);
-                c.lineWidth = 2; c.strokeStyle = '#ff3b3b'; c.stroke();
+                c.beginPath(); c.arc(m[0], m[1], 9 + Math.sin((time || 0) * 10) * 1.5, 0, TAU);
+                c.lineWidth = 2.2; c.strokeStyle = '#ff3b3b'; c.stroke();
             }
             c.globalAlpha = 1;
         }
         if (race.ghost && race.ghost.active) {
             const m = toMap(race.ghost.v.x, race.ghost.v.y);
             if (Math.hypot(m[0], m[1]) < rim) {
-                c.beginPath(); c.arc(m[0], m[1], 4, 0, TAU); c.lineWidth = 1.6; c.strokeStyle = '#9fd6ff'; c.stroke();
+                c.beginPath(); c.arc(m[0], m[1], 5, 0, TAU); c.lineWidth = 2; c.strokeStyle = '#9fd6ff'; c.stroke();
             }
         }
-        /* The player: an arrow, upright when the camera follows the nose. */
+        /* The player: a larger arrow, upright when the camera follows the nose. */
         c.save();
         c.rotate(me.psi + theta + Math.PI / 2);
-        poly(c, [0, -8, 6, 7, 0, 3.5, -6, 7]);
-        c.fillStyle = '#ffffff'; c.fill(); c.lineWidth = 1.6; c.strokeStyle = INK; c.stroke();
+        const arrow = mapSprite('arrow', 28, 32, sc, g => { poly(g, [0, -11, 8, 9, 0, 4.5, -8, 9]); g.fillStyle = '#ffffff'; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.lineJoin = 'round'; g.stroke(); });
+        putSprite(c, arrow, 0, 0);
         c.restore();
         c.restore();
-        c.beginPath(); c.arc(cx, cy, r - 1, 0, TAU);
-        c.lineWidth = 2.5; c.strokeStyle = 'rgba(94,234,255,0.8)'; c.stroke();
-        c.beginPath(); c.arc(cx, cy, r + 2.5, 0, TAU);
-        c.lineWidth = 1.5; c.strokeStyle = 'rgba(4,8,18,0.7)'; c.stroke();
+        const ring = mapSprite('ring|' + size, size + 12, size + 12, sc, g => {
+            g.beginPath(); g.arc(0, 0, size / 2 - 1, 0, TAU); g.lineWidth = 2; g.strokeStyle = 'rgba(210,234,251,0.55)'; g.stroke();
+            g.beginPath(); g.arc(0, 0, size / 2 + 1.5, 0, TAU); g.lineWidth = 1.5; g.strokeStyle = 'rgba(4,8,18,0.6)'; g.stroke();
+        });
+        putSprite(c, ring, cx - r + r, cy);
     };
 
     /* ---- small icons (centred at x, y, radius r) ------------------------------------------ */
@@ -621,77 +663,5 @@
         poly(c, [0, -r, r * 0.8, r * 0.7, 0, r * 0.25, -r * 0.8, r * 0.7]);
         c.fillStyle = col; c.fill(); c.lineWidth = Math.max(1.5, r * 0.16); c.strokeStyle = INK; c.lineJoin = 'round'; c.stroke();
         c.restore();
-    };
-
-    /* ---- kinetic call-outs ------------------------------------------------------------------- */
-    const shineCache = new Map();
-    function shine(c, colour, size) {
-        const key = colour + '|' + size;
-        let g = shineCache.get(key);
-        if (!g) {
-            g = c.createLinearGradient(0, -size * 0.8, 0, size * 0.12);
-            g.addColorStop(0, '#ffffff'); g.addColorStop(0.55, colour); g.addColorStop(1, colour);
-            if (shineCache.size > 64) shineCache.clear();
-            shineCache.set(key, g);
-        }
-        return g;
-    }
-
-    /* Up to `max` stacked items, newest in front. An item is
-       { text, sub, colour, size, life }. */
-    kit.createCallouts = function (max) {
-        const items = [];
-        let seq = 0, lastDt = 0.016;
-        return {
-            push(spec) {
-                const item = {
-                    text: spec.text, sub: spec.sub || '', colour: spec.colour || '#ffffff', size: spec.size || 46,
-                    life: spec.life || 1.7, age: 0, y: 0, tilt: ((seq++ % 3) - 1) * 0.05 + (spec.tilt || 0), glow: spec.glow || spec.colour
-                };
-                for (const e of items) if (e.text === item.text && e.age < 0.35) return;
-                items.push(item);
-                while (items.length > max) items.shift();
-            },
-            update(dt) {
-                lastDt = dt;
-                for (let i = items.length - 1; i >= 0; i--) {
-                    items[i].age += dt;
-                    if (items[i].age >= items[i].life) items.splice(i, 1);
-                }
-            },
-            clear() { items.length = 0; },
-            get count() { return items.length; },
-            draw(c, cx, cy, reduced) {
-                let y = cy, prev = null;
-                for (let i = items.length - 1; i >= 0; i--) {
-                    const it = items[i];
-                    if (prev) y -= prev.size * 0.8 + (it.sub ? it.size * 0.66 : 0) + 12;
-                    prev = it;
-                    it.y = reduced || it.age < 0.02 ? y : it.y + (y - it.y) * (1 - Math.exp(-lastDt * 16));
-                    const fadeIn = Math.min(1, it.age / (reduced ? 0.2 : 0.05));
-                    const fadeOut = Math.min(1, (it.life - it.age) / 0.4);
-                    const spring = reduced ? 1 : 1 + 0.4 * Math.exp(-it.age * 9) * Math.cos(it.age * 20);
-                    const drift = reduced ? 0 : -18 * (it.age / it.life);
-                    c.save();
-                    c.globalAlpha = Math.max(0, Math.min(fadeIn, fadeOut)) * (i === items.length - 1 ? 1 : 0.82);
-                    c.translate(cx, it.y + drift);
-                    if (!reduced) c.rotate(it.tilt * (it.age < 0.5 ? 1 : 0.6));
-                    c.scale(spring, spring);
-                    c.font = 'italic 900 ' + it.size + 'px ' + FAM;
-                    c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-                    c.lineJoin = 'round';
-                    c.lineWidth = Math.max(5, it.size * 0.26); c.strokeStyle = 'rgba(4,8,18,0.88)';
-                    c.strokeText(it.text, 0, 0);
-                    c.lineWidth = Math.max(2.5, it.size * 0.11); c.strokeStyle = it.glow;
-                    c.globalAlpha *= 0.9; c.strokeText(it.text, 0, 0); c.globalAlpha /= 0.9;
-                    c.fillStyle = shine(c, it.colour, it.size);
-                    c.fillText(it.text, 0, 0);
-                    if (it.sub) {
-                        kit.text(c, it.sub, 0, it.size * 0.62, Math.round(it.size * 0.46), '#ffffff', { align: 'center', weight: 800 });
-                    }
-                    c.restore();
-                }
-            }
-        };
     };
 })();

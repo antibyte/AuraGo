@@ -89,7 +89,6 @@
     transform-origin: 100% 0;
     background: linear-gradient(168deg, #172a42 0, #070d18f0 30%, #05090f 88%);
     border-right: 3px solid var(--acc);
-    box-shadow: 14px 0 40px rgba(0, 0, 0, 0.5);
 }
 .agdrift-rail::after, .agdrift-results::after {
     content: "";
@@ -845,6 +844,8 @@
 .agdrift-hint { margin: 8px 0 0; font-size: 13px; line-height: 1.4; color: var(--agdrift-dim); }
 .agdrift-nav-hint { margin-top: 6px; font-size: 12px; color: #8fa6c6; }
 .agdrift-disclosure { margin-top: 6px; font-size: 12px; color: #8fa6c6; }
+/* The rail edge leans left towards the bottom: keep the footer lines inside it and let them wrap. */
+.agdrift-foot .agdrift-hint { max-width: calc(100% - 56px); white-space: normal; overflow-wrap: anywhere; }
 
 /* ---- stage caption over the garage -------------------------------------- */
 .agdrift-stage { position: relative; min-width: 0; pointer-events: auto; cursor: grab; touch-action: pan-y; user-select: none; }

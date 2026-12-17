@@ -131,6 +131,7 @@
                 '/js/desktop/apps/aura-drift-render3d.js',
                 '/js/desktop/apps/aura-drift-hud.js',
                 '/js/desktop/apps/aura-drift-hud-fx.js',
+                '/js/desktop/apps/aura-drift-hud-widgets.js',
                 '/js/desktop/apps/aura-drift-audio-bank.js',
                 '/js/desktop/apps/aura-drift-engine.js',
                 '/js/desktop/apps/aura-drift-audio.js',
