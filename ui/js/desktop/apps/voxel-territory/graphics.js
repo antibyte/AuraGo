@@ -95,7 +95,7 @@ export function graphicsControl(ultraAvailable, software = false) {
         }
         if (w !== width || h !== height || density !== dpr) {
             density = dpr;
-            best = ultraAvailable && density > 1 ? 0 : standard;
+            best = ultraAvailable && density > 1 && w * h < 3317760 ? 0 : standard;
             step = Math.max(step, best);
             failures.fill(0);
             width = w;
@@ -107,6 +107,9 @@ export function graphicsControl(ultraAvailable, software = false) {
         if (choice === AUTO) {
             ({ level, scale } = steps[step]);
             if (step === 0) scale = Math.min(scale, density);
+            // Bound automatic supersampling on HiDPI/4K panels. Preserve
+            // manual pixel density and native-size DOM text.
+            scale = Math.min(scale, Math.max(0.5, Math.sqrt(3317760 / Math.max(1, w * h))));
             if (software && step === initial) scale = 0.5;
         } else {
             level = selected === ULTRA && !ultraAvailable ? 2 : selected;

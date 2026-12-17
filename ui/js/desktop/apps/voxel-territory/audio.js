@@ -9,7 +9,7 @@ import { inTunnel } from './tunnel-defense.js';
 import { structureSound } from './collapse-sound.js';
 import { groundSurface, stepBuffer, stepCue } from './footsteps.js';
 import { radioChatter } from './radio-chatter.js';
-import { combatLines, tunnelVoices } from './tunnel-voices.js';
+import { tunnelLines, tunnelVoices } from './tunnel-voices.js';
 import { painTakes, woundedVoices } from './wounded-voices.js';
 import { scoreFilm } from './film-sound.js';
 
@@ -207,10 +207,12 @@ export function createAudio(asset, options) {
                 gain.connect(delay).connect(decay).connect(output);
             }
         }
+        if (voices === speech) speaker.volume = gain.gain;
         voices.add(source);
         source.onended = () => {
             voices.delete(source);
             source.disconnect();
+            if (voices === speech && speaker === line) stopSpeech();
         };
         source.start(context.currentTime + delay);
         if (repeat) {
@@ -225,7 +227,7 @@ export function createAudio(asset, options) {
     function stopAll(fade = false) {
         ears?.clear();
         clearTimeout(panelTimer);
-        line = null;
+        stopSpeech();
         actions.reset();
         mechanics.reset();
         tools?.stop();
@@ -268,12 +270,15 @@ export function createAudio(asset, options) {
         if (!context || !options.volume) return;
         for (const path of originalFoley) buffer(path);
         buffer('foley/hand-grenade');
+        buffer('foley/mortar-impact');
+        buffer('foley/grenade-impact');
+        buffer('foley/rocket-launch');
         buffer('foley/gas-grenade');
         for (const id of ['hit', 'helmet', 'static', 'switch', 'fall', 'rubble', 'impact']) buffer('foley/' + id);
         for (const id of ['pressure', 'trunk-snap', 'pack-medical', 'pack-ammo']) buffer('foley/' + id);
         for (const id of ['kit', 'draw', 'body', 'rung', 'brass', 'chip', 'pin', 'map-fold', 'latch']) buffer('foley/' + id);
         if (index === 0 || index === 4 || index === 6)
-            for (const lang of ['en', 'de']) for (const clip of combatLines) buffer('tunnel/' + lang + '-' + clip);
+            for (const lang of ['en', 'de']) for (const clip of tunnelLines) buffer('tunnel/' + lang + '-' + clip);
         for (const id of ['tick', 'tock', 'release', 'seat', 'slide']) buffer('mechanical/' + id);
         for (const lang of ['en', 'de']) for (const clip of radioClips(lang + '-start')) buffer('radio/' + clip);
         for (let i = 1; i <= painTakes; i++) buffer('pain/' + i);
@@ -319,7 +324,15 @@ export function createAudio(asset, options) {
             const pan = (dz * Math.cos(p.yaw) - dx * Math.sin(p.yaw)) / (dist + 0.5);
             const acrossFloor = world.tunnel && e.y < -1 !== inside;
             const gain = (acrossFloor ? 0.16 : 1) / (1 + dist * 0.17);
-            if (e.type === 'radio') {
+            // The landing recording contains the entire rattle. Cue it
+            // once at the impact point, including for a thrown smoke can.
+            const clink = e.groundImpact && dist < 24;
+            if (clink) play('foley/grenade-impact', reportGain(dist, acrossFloor, 0.88, 8) * Math.min(1, (24 - dist) / 6),
+                pan, false, 0, 1, blastFilter(dist, indoor, acrossFloor), false, details);
+            if (e.type === 'action' && e.code === 'deploy' && e.id === p.id && !s.camera && !s.botsOnly) {
+                play('foley/draw', 0.58, 0, false, 0, 0.88, false, true, details);
+                play('foley/latch', 0.52, 0, false, 0.17, 1.22, false, true, details);
+            } else if (e.type === 'radio') {
                 // Time-sensitive contact calls never queue behind another report.
                 if (e.team !== p.team || (e.code === 'contact' && e.time < radioUntil)) continue;
                 const wait = Math.max(e.delay || 0, radioUntil - e.time, 0);
@@ -336,9 +349,15 @@ export function createAudio(asset, options) {
             } else if ((e.type === 'launch' && dist < reportRange) || (e.type === 'blast' && (dist < 62 || e.code === 'support'))) {
                 const blast = e.type === 'blast';
                 const own = !blast && e.id === p.id;
-                if (!blast) play('foley/shot2', own ? 0.98 : reportGain(dist, acrossFloor, 0.96, 17),
-                    pan, false, 0, e.code === 'mortar' ? 0.51 : 0.73, true, own,
-                    dist < 12 && !acrossFloor ? nearby : distant);
+                if (!blast) {
+                    const rocket = e.code === 'launcher';
+                    // The launcher recording already contains its own outdoor tail.
+                    play(rocket ? 'foley/rocket-launch' : 'foley/shot2',
+                        own ? 0.98 : reportGain(dist, acrossFloor, 0.96, 17),
+                        pan, false, 0, rocket ? 1 : e.code === 'mortar' ? 0.51 : 0.73,
+                        rocket ? blastFilter(dist, indoor, acrossFloor) : true, own,
+                        dist < 12 && !acrossFloor ? nearby : distant);
+                }
                 if (blast) {
                     // A wall may transmit vibration without the pressure wave reaching the listener.
                     const hit = !s.camera && e.strikes?.find(b => b.id === p.id);
@@ -358,13 +377,16 @@ export function createAudio(asset, options) {
                         }
                         continue;
                     }
-                    if (e.code === 'grenade') {
-                        play('foley/hand-grenade', reportGain(dist, acrossFloor, 0.94, 13), pan, false, 0, 1,
+                    if (e.code === 'grenade' || e.code === 'mortar') {
+                        const mortar = e.code === 'mortar';
+                        const level = reportGain(dist, acrossFloor, mortar ? 1.04 : 0.94, mortar ? 20 : 13);
+                        // Leave the first metal contact audible before the report.
+                        play(mortar ? 'foley/mortar-impact' : 'foley/hand-grenade', level, pan, false, clink ? 0.095 : 0, 1,
                             blastFilter(dist, indoor, acrossFloor), false, impacts);
                         continue;
                     }
                     const small = e.code === 'mine';
-                    const rate = (small ? 1.13 : e.code === 'mortar' ? 0.91 : 1) +
+                    const rate = (small ? 1.13 : 1) +
                         0.048 * Math.sin(e.x * 2.71 + e.z * 1.36 + (e.time || 0));
                     const level = reportGain(dist, acrossFloor, small ? 0.83 : 1.04, small ? 13 : 20);
                     // Each field recording contains its own reflections and debris.
@@ -419,7 +441,8 @@ export function createAudio(asset, options) {
                     dist < 12 && !acrossFloor ? nearby : distant,
                 );
                 if (e.hit && own) play(e.helmetHit ? 'foley/helmet' : 'foley/shot-hit',
-                    e.helmetHit ? 0.26 : 0.17, 0, false, 0, 1, false, false, feedback);
+                    e.helmetHit ? 0.28 : e.code === 'head' ? 0.26 : 0.2, 0, false, 0.025,
+                    e.code === 'head' ? 1.19 : 0.94, false, false, feedback);
                 if (Math.hypot(e.tx - p.x, e.tz - p.z) < 4) play('foley/crack', 0.29, -pan);
                 if (world.site.water && e.tz >= world.site.water && e.ty < 0.5) play('foley/splash', 0.18, pan);
             } else if (e.type === 'foot' && dist < 10) {
@@ -440,15 +463,24 @@ export function createAudio(asset, options) {
             if (world.tunnel?.via || world.pass) {
                 if (line) {
                     const a = s.actors[line.id];
-                    if (!inside || s.time >= line.until || !a?.hp || a.life !== line.life || line.combat !== !!a.fighting ||
-                        (world.pass ? !inTunnel(world, a) : a.y > -3) ||
-                        Math.hypot(p.x - a.x, p.y - a.y, p.z - a.z) > 22 || s.time < radioUntil) stopSpeech();
+                    // Combat and range gate new lines only. The receiver already
+                    // ducks the world mix for radio. Let Web Audio finish a
+                    // sentence even if its start was delayed by decoding.
+                    if (!a?.hp || a.life !== line.life || (!speech.size && s.time >= line.until)) stopSpeech();
+                    else if (line.volume) {
+                        const distance = Math.hypot(p.x - a.x, p.y - a.y, p.z - a.z);
+                        const fade = Math.max(0, Math.min(1, (36 - distance) / 14));
+                        if (fade !== line.fade) line.volume.setTargetAtTime(line.gain * fade, context.currentTime, 0.18);
+                        line.fade = fade;
+                    }
                 }
                 const cue = banter.update(s, p, world.tunnel, !!line || s.time < Math.max(radioUntil, asideUntil), world.pass);
                 if (cue) {
                     const duration = typeof VT_SPEECH_SECONDS === 'undefined' ? 2.5 : VT_SPEECH_SECONDS[cue.path];
                     cue.until = s.time + duration;
-                    cue.cancel = subtitle?.({ ...cue, time: s.time, duration }, 0);
+                    // A live subtitle shares the source's onended callback. With
+                    // audio disabled or missing, line.until remains the fallback.
+                    cue.cancel = subtitle?.({ ...cue, time: s.time, duration: audible ? Infinity : duration }, 0);
                     line = cue;
                     if (audible) play(cue.path, cue.gain, cue.pan, false, 0, 1, true, false, speech);
                 }

@@ -1,5 +1,5 @@
 import { clamp, wrap, STEP } from './maps.js';
-import { hold } from './fieldwork.js';
+import { hold, seconds } from './fieldwork.js';
 import { event } from './rules.js';
 import { floorAt, clear, trace, focusHeight } from './world.js';
 import { seesEnemy } from './perception.js';
@@ -29,7 +29,12 @@ function reachable(g, a) {
 
 export function gunView(g, player) {
     const m = g.gun;
-    return m && { x: m.x, y: m.y, z: m.z, yaw: m.yaw, pitch: m.pitch, broken: m.broken, user: m.user,
+    let service = 0;
+    if (m?.broken) for (const a of g.actors) {
+        if (a.hp && a.task?.kind === 'repair' && a.task.target === m)
+            service = Math.max(service, 1 - (a.task.until - g.time) / seconds.repair);
+    }
+    return m && { x: m.x, y: m.y, z: m.z, yaw: m.yaw, pitch: m.pitch, broken: m.broken, user: m.user, service,
         heat: m.heat / period, cool: Math.max(0, m.unlock - g.tick) * STEP,
         near: m.user < 0 && !!reachable(g, player) };
 }
@@ -66,7 +71,8 @@ function enter(g, a) {
     a.mounted = true;
     a.slot = 3;
     a.height = 1.75;
-    a.prone = a.using = false;
+    a.crouched = a.prone = a.using = false;
+    a.recoil = null;
     a.task = null;
     a.lean = a.speed = a.reload = a.vy = a.scan = a.showUntil = 0;
     a.yaw = m.yaw;

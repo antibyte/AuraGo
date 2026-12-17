@@ -17,19 +17,25 @@ Run `python assets/voxel-territory/master.py --check` to verify the active mix.
 The separate `prepare.mjs` recipe below reconstructs the complete historical
 pack in `disposable/_vt_legacy_audio/foley/`.
 
-## Supplied grenade recordings
+## Supplied grenade, mortar and rocket recordings
 
-The two grenade recordings were supplied for this game via freesound_community
+The hand grenade uses the complete eight-second MP3 supplied for the game.
+The separate landing take uses 0.192 to 2.89 seconds of its supplied MP3
+to retain the first clink and rattle. The shoulder launcher uses 0.635 to 4.65
+seconds of its MP3 to preserve the attack and natural decay. Master hashes
+identify all three inputs.
+
+The mortar impact and smoke grenade recordings were supplied via freesound_community
 on Pixabay under the [Pixabay Content License](https://pixabay.com/service/license-summary/).
 
-- Hand grenade — [Explosion by FlashTrauma (Freesound)](https://pixabay.com/sound-effects/film-special-effects-explosion-6055/)
+- Mortar impact — [Explosion by FlashTrauma (Freesound)](https://pixabay.com/sound-effects/film-special-effects-explosion-6055/)
 - Smoke grenade — [Gas Grenade by Themiwa100 (Freesound)](https://pixabay.com/sound-effects/film-special-effects-gas-grenade-95255/)
 
-Keep the two original MP3s outside the tree. Place
+Keep all five original MP3s outside the tree. Place
 `freesound_community-explosion-6055.mp3` and `freesound_community-gas-grenade-95255.mp3`
 in one local directory and use
-`python assets/voxel-territory/master.py --check --pixabay-dir DIR`
-to compare the two mono effects with the supplied recordings. Omit `--check`
+`python assets/voxel-territory/master.py --check --pixabay-dir DIR --hand-grenade BLAST --grenade-impact LANDING --rocket-launch LAUNCH`
+to compare all five mono effects. Omit `--check`
 to render. Ordinary builds verify the shipped audio and need no external files.
 
 ## CC0 sources and credits

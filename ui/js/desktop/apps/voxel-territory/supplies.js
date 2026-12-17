@@ -253,6 +253,12 @@ export function supplyAlly(g, a) {
     return dropPack(g, a, best);
 }
 
+export const pickupRange = 1.18, reachRange = 2.15;
+
+export function reachablePack(world, a, p, range = reachRange) {
+    return Math.abs(a.y - p.y) <= 0.88 && (a.x - p.x) ** 2 + (a.z - p.z) ** 2 < range ** 2 && withinReach(world, a, p);
+}
+
 export function collect(g) {
     for (let i = g.packs.length - 1; i >= 0; i--) {
         const p = g.packs[i];
@@ -262,14 +268,15 @@ export function collect(g) {
         }
         if (p.ready > g.time) continue;
         let found,
-            best = 1.18 ** 2;
+            best = reachRange ** 2;
         for (const a of g.actors) {
             const dx = a.x - p.x,
                 dz = a.z - p.z,
                 d = dx * dx + dz * dz;
-            if (d >= best || Math.abs(a.y - p.y) > 0.88 || !wants(a, p.kind) || a.pickupAt > g.time) continue;
+            if (d >= best || !wants(a, p.kind) || a.pickupAt > g.time) continue;
+            const reach = a.human && a.reachUntil >= g.time && !a.mounted && !a.task;
             if (p.owner === a.id && g.time - p.born < 0.6) continue;
-            if (!withinReach(g.world, a, p)) continue;
+            if (!reachablePack(g.world, a, p, reach ? reachRange : pickupRange)) continue;
             found = a;
             best = d;
         }

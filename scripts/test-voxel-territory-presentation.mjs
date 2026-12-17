@@ -1389,9 +1389,21 @@ async function actionSounds(played) {
         Object.assign(p, { x: -17, y: 1.4, z: 13, human: true });
         const shout = (await hear()).find(name => name.startsWith('tunnel/de-fight-'));
         assert.ok(shout);
+        const first = played.findLast(n => n.buffer === shout);
+        other.fighting = false;
+        other.z += 23;
+        s.time += 6;
+        await hear();
+        assert.ok(!first.stopped, 'loss of sight, range or a stale simulation deadline cut a sentence');
+        other.fighting = true;
+        other.z -= 23;
+        assert.ok(!(await hear()).some(n => n.startsWith('tunnel/')), 'overlapping lines');
+        first.onended();
+        const reply = (await hear()).find(name => name.startsWith('tunnel/de-fight-'));
+        assert.ok(reply, 'natural completion did not free the voice');
         other.hp = 0;
         await hear();
-        assert.ok(played.findLast(n => n.buffer === shout).stopped);
+        assert.ok(played.findLast(n => n.buffer === reply).stopped);
     } finally {
         audio.dispose();
     }
@@ -1576,6 +1588,9 @@ async function sound() {
             await new Promise(resolve => setImmediate(resolve));
             return played.slice(start);
         };
+        const spawn = { type: 'action', code: 'deploy', id: 1, x: 0, y: 0, z: 0 };
+        assert.deepEqual((await hear([spawn])).map(label), ['foley/draw.ogg', 'foley/latch.ogg']);
+        assert.deepEqual(await hear([{ ...spawn, id: 0 }]), []);
         // Both slots use the original role-based report and the actor's pitch.
         for (const role of [0, 1, 2, 3, 4]) {
             actors[1].role = role;
@@ -1610,6 +1625,9 @@ async function sound() {
         delete world.tunnel;
         const [launch] = await hear([{ ...shot(0), type: 'launch', z: 50 }]);
         assert.ok(launch.next.next.gain.value > 0.29);
+        const landing = await hear([{ type: 'blast', code: 'grenade', x: 0, y: 0, z: 5, groundImpact: true }]);
+        assert.deepEqual(layers(landing), [['foley/grenade-impact.ogg', 0, 1], ['foley/hand-grenade.ogg', 0.095, 1]]);
+        assert.ok(landing[0].next.pan.value > 0);
         const engineer = actors[0];
         Object.assign(engineer, { role: 2, hp: 100, life: 4, y: 0, z: 2, work: { kind: 'repair', left: 3 } });
         const tools = await hear([]);
@@ -1636,16 +1654,20 @@ async function sound() {
         for (const code of ['grenade', 'mine', 'mortar', 'bomb']) {
             const report = await hear([boomAt(code, 3)]);
             const expected = code === 'grenade' ? ['foley/hand-grenade.ogg']
+                : code === 'mortar' ? ['foley/mortar-impact.ogg']
                 : code === 'mine' ? ['foley/blast-dry.ogg'] : nearBlast;
             assert.deepEqual(report.map(label), expected);
             rates.push(report[0].playbackRate.value);
         }
         assert.equal(rates[0], 1, 'hand grenade should preserve the recorded pitch');
-        assert.ok(rates[1] > rates[3] && rates[3] > rates[2]);
+        assert.equal(rates[2], 1, 'mortar impact should preserve the previous grenade recording');
+        assert.ok(rates[1] > rates[3]);
         assert.deepEqual((await hear([boomAt('bomb', 24), boomAt('bomb', 62)])).map(label), nearBlast);
         const out = await hear(['launcher', 'mortar', 'tank'].map(code =>
             ({ type: 'launch', code, id: 1, x: 0, y: 0, z: 0 })));
-        assert.deepEqual(layers(out), [0.73, 0.51, 0.73].map(rate => ['foley/shot2.ogg', 0, rate]));
+        assert.deepEqual(layers(out), [
+            ['foley/rocket-launch.ogg', 0, 1], ['foley/shot2.ogg', 0, 0.51], ['foley/shot2.ogg', 0, 0.73],
+        ]);
         // Saturate the explosion pool, then deliver a close fracture and landing.
         const busy = await hear([...Array.from({ length: 10 }, () => boomAt('bomb', 4)),
             { type: 'spall', x: 2, z: 1, duration: 0.4 },

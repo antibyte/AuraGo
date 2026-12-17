@@ -30,7 +30,7 @@ export function startLeg(o, previous) {
 // on the tunnel roof and behind a solid object before any scenery is cut.
 export function hullContact(w, from, y) {
     const t = w.convoy;
-    if (!t?.tank) return false;
+    if (!t) return false;
     const dx = t.x - from.x, dy = t.y + 1.14 - y, dz = t.z - from.z;
     const d = Math.hypot(dx, dy, dz) || 0.001;
     const hit = {};
@@ -64,6 +64,43 @@ export function atDepot(g, p) {
         (dist(p, g.objective) <= plantRadius || vessels.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < 3.65));
 }
 
+// Share service range and physical access with the HUD. A player on a
+// roof, below the tunnel or behind a wall cannot work through it.
+export function vehicleAccess(world, o, a) {
+    if (!a.hp || a.climbing || Math.abs(a.y - (o.y ?? 0)) > (o.tank ? 0.65 : 1)) return 'blocked';
+    const d = dist(a, o);
+    if (d > escortRadius) return 'outside';
+    if (hullContact(world, a, a.y + a.height * 0.6) === false) return 'blocked';
+    return d <= (o.tank ? repairRadius : 3) ? 'service' : 'escort';
+}
+
+// A damaged convoy stays on its route. Field repairs never reset its waypoint.
+export function serviceVehicle(g, o, dt) {
+    o.worker = undefined;
+    if (o.protectedUntil > g.time) return false;
+    const worker = g.actors.find(
+        (a) =>
+            a.hp &&
+            a.using &&
+            !a.task && !a.scan && !a.climbing &&
+            vehicleAccess(g.world, o, a) === 'service' &&
+            (o.broken ? a.team === g.attack && a.role === 2 : a.team !== g.attack && (a.role === 4 || a.role === 2)),
+    );
+    o.worker = worker?.id;
+    if (!worker) {
+        if (!o.broken) o.service = Math.max(0, (o.service || 0) - dt / 3);
+        return !!o.broken;
+    }
+    o.service = (o.service || 0) + (o.broken ? dt / seconds.wagon : dt * (worker.boost > g.time ? 1.8 : 1) / 3);
+    if (o.service >= 1 - 1e-8) {
+        o.broken = !o.broken;
+        o.service = 0;
+        if (!o.broken) o.protectedUntil = g.time + 35;
+        points(g, worker, o.broken ? 5 : 3);
+        event(g, 'radio', worker, 'done');
+    }
+    return !!o.broken;
+}
 export function escortStep(g, dt, blast) {
     const o = g.objective;
     o.moving = false;
@@ -77,10 +114,11 @@ export function escortStep(g, dt, blast) {
     }
     let escort = null, engineer = null;
     for (const a of g.actors) {
-        if (a.team !== g.attack || !a.hp || a.climbing || Math.abs(a.y - o.y) > 0.65 ||
-            dist(a, o) > escortRadius || hullContact(g.world, a, a.y + a.height * 0.6) === false) continue;
+        if (a.team !== g.attack) continue;
+        const access = vehicleAccess(g.world, o, a);
+        if (access !== 'escort' && access !== 'service') continue;
         escort = a;
-        if (a.role === 2 && a.using && !a.task && !a.scan && dist(a, o) <= repairRadius) engineer = a;
+        if (a.role === 2 && a.using && !a.task && !a.scan && access === 'service') engineer = a;
     }
     o.working = !!escort;
     if (o.broken) {

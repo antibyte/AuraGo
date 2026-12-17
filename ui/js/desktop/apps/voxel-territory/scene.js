@@ -19,7 +19,8 @@ import { muzzleEffects } from './muzzle.js';
 import { woundEffects } from './wounds.js';
 import { armory } from './units.js';
 import { bodyContacts } from './body-contact.js';
-import { graphicsControl, ULTRA } from './graphics.js';
+import { uniformInstances } from './webgl-units.js';
+import { graphicsControl, ULTRA, AUTO } from './graphics.js';
 import { lightField } from './lighting.js';
 import { cutBounce } from './radiance.js';
 import { conflagration } from './fires.js';
@@ -267,7 +268,7 @@ function atmosphere(w, scene, post) {
 }
 export function createView(canvas, kit, posters, native = null, newspapers = null) {
     let output = canvas, renderer, gpu, graphics, mat, rebuildView = false;
-    let post = null, history;
+    let post = null, history, instances;
     function webgl(error) {
         if (error) {
             console.warn('Voxel Territory switching to WebGL 2', error.message);
@@ -452,6 +453,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
     }
     const contacts = [];
     const chest = new T.Vector3();
+    const nearestLights = [], squared = [];
     function patient(s, a) {
         if (a.work?.patient == null) return;
         const b = s.actors[a.work.patient];
@@ -484,7 +486,11 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
             (world?.cuts.length > 0 && (menu || s.cuts?.length < world.cuts.length)) ||
             (world?.broken.length > 0 && (menu || s.broken?.length < world.broken.length)) ||
             (!menu && world?.leg !== undefined && s.leg !== world.leg);
-        load(s.index, level === ULTRA || (!!gpu && level === 2), reset);
+        // Automatic can shed tracing without destroying and rebaking an
+        // entire town (and replaying every cut) mid-fight.
+        const rich = level === ULTRA || (!!gpu && level === 2);
+        const reuse = options.quality === AUTO && world?.index === s.index && !reset && !rebuildView && !!post;
+        load(s.index, rich || reuse, reset);
         world.leg = s.leg;
         // Longer sight lines in the aerial shots. The match can reuse this scene.
         scene.fog.density = scene.userData.density * (menu ? 0.78 : 1);
@@ -663,10 +669,23 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         else sun.position.add(new T.Vector3(36, 48, -17));
         // Keep direct shadows aligned with the baked light direction on rooftops.
         sun.target.position.set(eye.x, post ? eye.y : 0, eye.z);
-        const byDist = (v) => (v[0] - eye.x) ** 2 + (v[2] - eye.z) ** 2;
         if (!underground?.(eye, t, reduced)) {
-            world.lights.sort((a, b) => byDist(a) - byDist(b));
-            spots.forEach((v, i) => v.position.set(...(world.lights[i] || [0, -10000, 0])));
+            nearestLights.length = squared.length = 0;
+            for (const pos of world.lights) {
+                const d = (pos[0] - eye.x) ** 2 + (pos[2] - eye.z) ** 2;
+                let i = Math.min(squared.length, spots.length);
+                if (i === spots.length && d >= squared[i - 1]) continue;
+                while (i > 0 && d < squared[i - 1]) {
+                    if (i < spots.length) {
+                        squared[i] = squared[i - 1];
+                        nearestLights[i] = nearestLights[i - 1];
+                    }
+                    i--;
+                }
+                squared[i] = d;
+                nearestLights[i] = pos;
+            }
+            spots.forEach((v, i) => v.position.set(...(nearestLights[i] || [0, -10000, 0])));
         }
         world.open = s.stage >= 2 || arena(s.mode);
         world.smoke = menu ? [] : s.smoke;
@@ -689,10 +708,16 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
             }
             return contacts;
         }
-        if (post) post.draw(scene, camera);
-        else {
-            renderer.clear();
-            renderer.render(scene, camera);
+        instances ??= uniformInstances(unitRoot);
+        try {
+            instances.prepare();
+            if (post && level === ULTRA) post.draw(scene, camera);
+            else {
+                renderer.clear();
+                renderer.render(scene, camera);
+            }
+        } finally {
+            instances.restore();
         }
         renderer.clearDepth();
         renderer.render(overlay, hud);
@@ -705,6 +730,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
     function dispose() {
         scene?.remove(unitRoot, extras);
         extras.clear();
+        instances?.dispose();
         wounds.dispose();
         unitRoot.clear();
         if (scene) disposeTree(scene);

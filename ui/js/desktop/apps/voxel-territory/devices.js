@@ -61,6 +61,7 @@ export function blast(g, p) {
         ? { first: w.cuts.length } : null;
     const strikes = [];
     const source = { x: p.x, y: p.y, z: p.z, radius: range, code: p.kind };
+    if (p.groundImpact) source.groundImpact = true;
     if (p.kind === 'launcher' && p.born !== undefined)
         source.flight = { vx: p.vx, vy: p.vy, vz: p.vz, born: p.born, owner: p.owner };
     if (underground && !opening(w.tunnel, p.x, p.z)) source.ceiling = vaultBottom;
@@ -398,7 +399,7 @@ export function previewLanding(g, a, kind, pitch) {
 }
 function land(g, p) {
     if (p.kind === 'smoke') {
-        event(g, 'action', g.actors[p.owner], 'vent', { x: p.x, y: p.y, z: p.z });
+        event(g, 'action', g.actors[p.owner], 'vent', { x: p.x, y: p.y, z: p.z, groundImpact: p.groundImpact });
         g.world.smoke.push({ x: p.x, y: p.y + 1.2, z: p.z, born: g.time, until: g.time + 10, radius: 0.4 });
     } else blast(g, p);
 }
@@ -409,7 +410,8 @@ function advance(g, p, dt, preview = false) {
         dx = p.vx / v,
         dy = p.vy / v,
         dz = p.vz / v;
-    let d = trace(g.world, p.x, p.y, p.z, dx, dy, dz, v * dt);
+    const contact = !preview && dy < 0 && (p.kind === 'grenade' || p.kind === 'smoke') ? {} : null;
+    let d = trace(g.world, p.x, p.y, p.z, dx, dy, dz, v * dt, contact);
     if (p.kind === 'launcher') {
         for (const b of g.actors) {
             if (!b.hp || b.id === p.owner) continue;
@@ -422,6 +424,14 @@ function advance(g, p, dt, preview = false) {
         }
     }
     const hit = d < v * dt;
+    // Read the contact normal before backing away from the hit. Paving
+    // and crater floors have no box ID. Reject a wall or an expired fuse.
+    if (hit && contact) {
+        const y = p.y + dy * d;
+        p.groundImpact = contact.box && contact.distance === d
+            ? contact.axis === 1
+            : Math.abs(y - floorAt(g.world, p.x + dx * d, p.z + dz * d, y)) < 0.035;
+    }
     if (hit) d = Math.max(0, d - 0.07);
     p.x += dx * d;
     p.z += dz * d;
@@ -545,6 +555,15 @@ export function equipmentTick(g, dt) {
 export function equipmentView(g, a) {
     const devices = [];
     const count = mineCount(g, a.team);
+    const charge = a.hp && a.slot === 6 && (a.role === 2 || a.role === 4) && !g.botsOnly;
+    const remote = !!pocket(g, a, 'satchel');
+    const site = charge ? groundContact(g, a) : null;
+    if (site) {
+        site.valid = site.clearSpot && !a.vy && !a.climbing && !a.lean && !a.scan && !(a.prone && a.speed);
+        site.delay = Math.max(0, a.next - g.time);
+        site.release = !!a.releaseFire;
+        site.ready = site.valid && !site.delay && !site.release && a.charge >= costFor(gear(a), rank(a.xp[a.role]));
+    }
     const placement = a.hp && a.role === 2 && a.slot === 10 && !g.botsOnly ? mineSite(g, a) : null;
     if (placement)
         placement.ready =
@@ -565,12 +584,12 @@ export function equipmentView(g, a) {
         ...flightView(g, a),
         arc: a.hp && a.role === 0 && a.slot === 6 && !g.botsOnly ? arcPreview(g.world, a) : null,
         mineCount: count,
-        placement,
+        placement: placement ?? (remote ? null : site),
         spotted: !g.botsOnly && a.spottedUntil > g.time,
         broken: g.world.broken.slice(),
         shells: g.shells.map(({ x, y, z, kind, owner, born, vx, vy, vz }) =>
             ({ x, y, z, kind, owner, born, vx, vy, vz })),
         smoke: g.world.smoke.map((m) => ({ ...m })),
-        remote: !!pocket(g, a, 'satchel'),
+        chargeSite: site, remote,
     };
 }

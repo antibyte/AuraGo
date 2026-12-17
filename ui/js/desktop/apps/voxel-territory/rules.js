@@ -113,6 +113,7 @@ export function suffer(g, b, attacker, loss, head, source) {
     if (amount <= 0) return;
     b.hp = Math.max(0, b.hp - amount);
     b.hitAt = g.time;
+    b.directional = Math.hypot(source.z - b.z, source.x - b.x) > 0.05;
     b.hitYaw = Math.atan2(source.z - b.z, source.x - b.x);
     b.alert = g.time + 2;
     if (!attacker) b.taken = true;

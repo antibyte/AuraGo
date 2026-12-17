@@ -74,10 +74,11 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `node scripts/build-voxel-territory-physics.mjs --compile-physics` from the root
   with Rust 1.96.0 and the `wasm32-unknown-unknown` target, then re-bundle.
   The normal build needs no Rust installation. Hash the portrait and two print atlases
-  and the figure kit and embed all four in the offline preview. Verify the 286
+  and the figure kit and embed all four in the offline preview. Verify the 289
   outputs against `assets/voxel-territory/soundtrack.json`. Check the 274
   ElevenLabs masters, eight original CC0 effects, two rendered outdoor blast mixes
-  and both Pixabay grenade effects. Verify cloud position, elapsed playback and
+  and five supplied mono clips for hand grenade, landing, launcher, mortar impact and smoke.
+  Verify cloud position, elapsed playback and
   teardown separately from MG overheating.
   Embed actual film, tunnel and radio durations for cue timing.
   Check four distinct mono takes per tactical call and language. Verify
@@ -103,6 +104,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   briefing flight for clearance, loop continuity and reduced motion.
   `test-voxel-territory-engagements.mjs` checks medic hit volumes, scoped aim,
   burst accuracy, target loss and ladder separation above tunnels.
+  `test-voxel-territory-feedback.mjs` checks stance changes, recoil and recovery,
+  charge use, repairs, capture rates, first aid, combat cues and soldier batching.
   `test-voxel-territory-stations.mjs` checks emplacements, heat and repair
   clocks, landing patches, timed film cues and localized radio and dialogue.
   `test-voxel-territory-fieldwork.mjs` checks medic approach, exclusive treatment and handover, timed class actions, round

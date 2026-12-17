@@ -26,11 +26,13 @@ Maintain offline source material and reproducible preparation for the original g
   the cut points in `briefing.js`, the complete closing chord of the 20.3-second
   stereo march and the seamless mono projector loop. The runtime applies
   the optical soundtrack effect to the film mix only.
-- The two Pixabay grenade MP3s are external authoring inputs. Record source URLs,
-  license and hashes in `soundtrack.json`. Ship only the mastered effects with
-  the game. For a fresh render or source comparison, pass `--pixabay-dir DIR`
-  to `master.py` with the original filenames in `foley/README.md`. Without it,
-  verify the encoded hashes and leave the two files intact.
+- Keep all five supplied MP3s external. Pass `--hand-grenade FILE` for the
+  full eight-second hand grenade, `--grenade-impact FILE` for the clink and
+  rattle on landing, `--rocket-launch FILE` for the Panzerfaust report
+  and `--pixabay-dir DIR` for the mortar impact
+  and smoke hiss. See `foley/README.md` for the source names. Pin inputs and
+  outputs in `soundtrack.json` and retain the Pixabay attribution for its two
+  sources. Without originals, `master.py` verifies the shipped encodes in place.
 - `foley/sources.json` and `foley/source/` supply the eight original CC0 effects
   for shots and explosions. `soundtrack.json` maps their runtime names to `cc0_id`.
   `foley/blasts.json` records the CC0 demolition, outdoor crack, thunder and stone layers

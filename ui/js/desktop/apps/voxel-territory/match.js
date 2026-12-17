@@ -1,5 +1,5 @@
 import { emplacement, gunTick, gunView, leaveGun, operate } from './placement.js';
-import { breath, bloom } from './marksmanship.js';
+import { breath, bloom, impulse, recoverAim } from './marksmanship.js';
 import { tryLedgeFall, ledgeStep } from './ledge.js';
 import { trackContact } from './overrun.js';
 import { spaceStep, waitForRungs } from './spacing.js';
@@ -9,7 +9,7 @@ import { kernel } from './physics.js';
 import { teamSizeOf, missionMinutes, roles, STEP, rank, random, clamp, dist, wrap, spawns, arena, PANZER_SECONDS } from './maps.js';
 import { makeWorld, rebuild, nearest, point, floorAt, sweep, clear, trace, visible, withinReach, onStreet } from './world.js';
 import { placeConvoy, separateConvoy } from './convoy.js';
-import { startLeg, escortStep, depotStep } from './escort.js';
+import { startLeg, escortStep, depotStep, serviceVehicle, vehicleAccess } from './escort.js';
 import { changeUniform, expose } from './scouting.js';
 import { boostMedic } from './tactics.js';
 import { heatTick } from './heat.js';
@@ -211,6 +211,7 @@ function spawn(g, a) {
         crawlAt: 0,
         shock: null,
         releaseFire: false,
+        crouched: false, recoil: null, reachUntil: 0, directional: false,
         ...loadout(a, extra),
         limit,
         syringes: limit,
@@ -301,6 +302,7 @@ function spawn(g, a) {
     }
     if (g.world.convoy) separateConvoy(g.world, a, clear);
     a.life++;
+    if (a.human && a.life > 1) event(g, 'action', a, 'deploy');
 }
 function syncConvoy(g) {
     const previous = g.world.convoy;
@@ -457,6 +459,7 @@ export function fire(g, a, spread = 0, intended, zoom = false) {
     }
     // A bot answering a sound must wait if another actor crosses its path.
     if (intended && (a.mounted ? victim?.team === a.team : victim !== intended)) return;
+    if (a.human) impulse(a, gun, g.time, zoom);
     a.mgKey = gun.key;
     a.mgHeat = heat;
     if (a.slot === 2) a.pistol--;
@@ -560,6 +563,7 @@ export function move(g, a, dx, dz, dt, climb = 0) {
             const loss = drop >= 7.6 ? a.hp : Math.max(1, Math.round((drop - 1.65) * (8 + drop * 1.52)));
             a.hp = Math.max(0, a.hp - loss);
             a.hitAt = g.time;
+            a.directional = false;
             a.hitYaw = a.yaw;
             a.taken = true;
             event(g, 'land', a, 'fall', { loss });
@@ -583,12 +587,21 @@ function control(g, p, c) {
     p.yaw = wrap(p.yaw + (c.lookX || 0));
     p.pitch = clamp(p.pitch + (c.lookY || 0), -1.42, 1.42);
     c.lookX = c.lookY = 0;
-    if (operate(g, p, c, fire)) return;
+    recoverAim(p, g.time);
+    if (c.usePressed || c.use) p.reachUntil = g.time + 0.06;
+    if (operate(g, p, c, fire)) {
+        c.toggleDuck = c.prone = false;
+        return;
+    }
     if (c.prone) {
         p.prone = !p.prone;
-        c.prone = false;
+        p.crouched = false;
+    } else if (c.toggleDuck) {
+        p.crouched = !p.crouched;
+        p.prone = false;
     }
-    const height = p.prone ? 0.68 : c.duck ? 1.18 : 1.75;
+    c.prone = c.toggleDuck = false;
+    const height = p.prone ? 0.68 : p.crouched || c.duck ? 1.18 : 1.75;
     if (height < p.height || clear(g.world, p.x, p.z, p.y, 0.34, height)) p.height = height;
     const detach = p.climbing && (c.jump || c.left || c.right);
     if (!c.up && !c.down) p.detached = false;
@@ -605,7 +618,7 @@ function control(g, p, c) {
         p.vy = 6.1;
         event(g, 'action', p, 'jump');
         p.energy -= 0.15;
-        p.prone = false;
+        p.crouched = p.prone = false;
     }
     c.jump = false;
     const forward = +!!c.up - !!c.down,
@@ -613,7 +626,7 @@ function control(g, p, c) {
     const sprint = c.sprint && p.energy > 0.03 && p.height > 1.5 && forward > 0;
     const rest = rank(p.xp[SENSE]) >= 2 ? 0.184 : 0.115;
     p.energy = p.role === 1 && p.braced > g.time ? 1 : clamp(p.energy + STEP * (sprint ? -0.19 : rest), 0, 1);
-    const speed = (p.prone ? 1.85 : c.duck ? 3 : sprint ? 8.6 : 5.8) / (Math.hypot(forward, side) || 1);
+    const speed = (p.prone ? 1.85 : p.height < 1.5 ? 3 : sprint ? 8.6 : 5.8) / (Math.hypot(forward, side) || 1);
     const sin = Math.sin(p.yaw),
         cos = Math.cos(p.yaw);
     move(
@@ -627,7 +640,7 @@ function control(g, p, c) {
     if (p.climbing) {
         p.lean = 0;
         p.using = false;
-        p.prone = false;
+        p.crouched = p.prone = false;
         p.height = 1.75;
         p.yaw = wrap(p.yaw + clamp(wrap(p.ladderYaw - p.yaw), -0.072, 0.072));
         p.reload = 0;
@@ -667,7 +680,7 @@ function control(g, p, c) {
     if (!c.shoot) p.releaseFire = false;
     if (c.shoot && !p.lean && !p.releaseFire) {
         if (p.slot === 1 || p.slot === 2 || p.slot === 3)
-            fire(g, p, (c.zoom ? 0.002 : 0.009) * (p.prone ? 0.45 : c.duck ? 0.7 : 1), undefined, c.zoom);
+            fire(g, p, (c.zoom ? 0.002 : 0.009) * (p.prone ? 0.45 : p.height < 1.5 ? 0.7 : 1), undefined, c.zoom);
         else if (p.slot === 7) {
             if (p.role === 4) ability(g, p);
             if (p.role === 3) activate(g, p, 'support');
@@ -689,33 +702,6 @@ function control(g, p, c) {
         else ability(g, p);
     }
     c.reload = c.skill = false;
-}
-// A damaged convoy stays on its route. Field repairs never reset its waypoint.
-function serviceVehicle(g, o, dt) {
-    if (o.protectedUntil > g.time) return false;
-    const worker = g.actors.find(
-        (a) =>
-            a.hp &&
-            a.using &&
-            !a.task && !a.scan && !a.climbing &&
-            Math.abs(a.y) < 1 &&
-            dist(a, o) < 3 &&
-            (o.broken ? a.team === g.attack && a.role === 2 : a.team !== g.attack && (a.role === 4 || a.role === 2)),
-    );
-    o.worker = worker?.id;
-    if (!worker) {
-        if (!o.broken) o.service = Math.max(0, (o.service || 0) - dt / 3);
-        return !!o.broken;
-    }
-    o.service = (o.service || 0) + (o.broken ? dt / seconds.wagon : dt * (worker.boost > g.time ? 1.8 : 1) / 3);
-    if (o.service >= 1) {
-        o.broken = !o.broken;
-        o.service = 0;
-        if (!o.broken) o.protectedUntil = g.time + 35;
-        points(g, worker, o.broken ? 5 : 3);
-        event(g, 'radio', worker, 'done');
-    }
-    return !!o.broken;
 }
 function objectiveTick(g, dt) {
     const o = g.objective,
@@ -743,6 +729,7 @@ function objectiveTick(g, dt) {
         }
     }
     const before = g.flag;
+    g.flagForce = flagForce;
     if (flagForce) g.flagTime = clamp(g.flagTime + dt * Math.sign(flagForce), -4, 4);
     if (Math.abs(g.flagTime) >= 4) g.flag = g.flagTime > 0 ? g.attack : 1 - g.attack;
     if (g.flag !== before) event(g, 'radio', g.actors[g.player], g.flag === g.team ? 'done' : 'lost');
@@ -755,12 +742,14 @@ function objectiveTick(g, dt) {
         if (!(o.tank ? escortStep(g, dt, blast) : depotStep(g, dt, activate, blast))) return;
         g.progress = 1;
     } else if (o.path) {
+        o.moving = false;
         if (serviceVehicle(g, o, dt)) return;
         const [tx, tz] = o.path[o.part];
         const dx = tx - o.x,
             dz = tz - o.z,
             d = Math.hypot(dx, dz);
         const delta = Math.min(d, (power * dt * 1.05) / pacing);
+        o.moving = delta > 0;
         if (d > 0) {
             o.x += (dx / d) * delta;
             o.z += (dz / d) * delta;
@@ -828,7 +817,7 @@ export function step(g, c = {}) {
             if (a.human) {
                 c.usePressed = false;
                 if (c.jump && a.down && g.mode !== 'survival') joinWave(g, a);
-                c.jump = c.reload = c.skill = c.prone = false;
+                c.jump = c.reload = c.skill = c.toggleDuck = c.prone = false;
                 c.lookX = c.lookY = c.slot = 0;
                 c.shoot = c.zoom = c.use = false;
             }
@@ -872,7 +861,9 @@ export function step(g, c = {}) {
             if (!alive[0] || !alive[1]) finish(g, alive[0] ? 0 : alive[1] ? 1 : 2);
         } else if (g.mode !== 'panzerfaust') {
             postTick(g, 0.05);
+            const before = g.progress, objective = g.objective;
             objectiveTick(g, 0.05);
+            if (objective === g.objective) objective.rate = (g.progress - before) * 20;
             syncConvoy(g);
         }
     }
@@ -992,6 +983,7 @@ export function snapshot(g, cutOffset = 0) {
         groups: g.botsOnly ? observerGroups(g) : undefined,
         events: g.events.splice(0),
         objective: { ...g.objective },
+        access: g.objective.path && !g.botsOnly ? vehicleAccess(g.world, g.objective, player) : null,
         winner: g.winner,
         decision: g.winner === -1 ? undefined : g.winner === 2
             ? g.lastLoss?.filter(Boolean).sort((a, b) => b.at - a.at)[0]
@@ -1002,5 +994,7 @@ export function snapshot(g, cutOffset = 0) {
         role: g.role,
         flag: g.flag,
         hitYaw: player.hitYaw,
+        directional: player.directional,
+        flagTime: g.flagTime, flagForce: g.flagForce,
     };
 }

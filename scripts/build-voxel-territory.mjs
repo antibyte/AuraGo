@@ -34,8 +34,11 @@ const originals = {
     'shot-hit': 'hit', 'blast-metal': 'metal', 'blast-stone': 'stone1',
     'blast-heavy': 'blast-heavy', 'blast-dry': 'blast-dry',
 };
-const grenades = {
-    'foley/hand-grenade': [6055, '0fa67c8726d997c3f20fe3c0269ce6d1c4d71d2996163d083bb6d8658aca84e9'],
+const supplied = {
+    'foley/hand-grenade': [null, 'c185d90098185d512b653c1621f9e1760d3257739a8bdf908fa3ec86627a3601'],
+    'foley/grenade-impact': [null, '17c24ceeb41860f5b3217904d654b96511d0142a21b3e7b5254b35793fe3f104'],
+    'foley/rocket-launch': [null, '0c71d888a6d9e530535a05d58cee3c123f92b620145cea70ac0187626455f24c'],
+    'foley/mortar-impact': [6055, '0fa67c8726d997c3f20fe3c0269ce6d1c4d71d2996163d083bb6d8658aca84e9'],
     'foley/gas-grenade': [95255, 'db3f346476802061aebf3bcb2310689c3561e287b2e8ace6cea7ccb8c059621e'],
 };
 const calls = 'start medic supply here help yes no done lost revived thanks win defeat last contact'.split(' ');
@@ -46,7 +49,7 @@ const tracks = {
         ...chatterCodes.flatMap((codes, team) => codes.map(code => chatterClip(team, code))),
     ],
     foley: [
-        'projector hand-grenade gas-grenade',
+        'projector hand-grenade grenade-impact mortar-impact gas-grenade rocket-launch',
         ...Object.keys(originals),
         'ratchet handsaw hammer helmet',
         'trunk-snap pressure pack-ammo pack-medical',
@@ -91,14 +94,16 @@ for (const [area, names] of Object.entries(tracks)) {
             info.master_sha256 !== input.inputSha256 || info.channels !== 1))
             throw Error('Missing original CC0 source: ' + path);
         const master = original ? 'foley/' + input.input : 'masters/' + id + '.mp3';
-        // Supplied Pixabay originals are external authoring inputs. Pin their
-        // identities and validate the encoded game assets on every build.
-        const grenade = grenades[id];
-        if (grenade && (info?.pixabay_id !== grenade[0] || info.license !== 'Pixabay Content License' ||
-            info.channels !== 1 || !info.source.endsWith('-' + grenade[0] + '/')))
+        // Pin external originals separately from the distributable encodes.
+        const external = supplied[id];
+        if (external && (info?.channels !== 1 || !info.source)) throw Error('Missing supplied audio: ' + path);
+        if (external?.[0] && (info.pixabay_id !== external[0] || info.license !== 'Pixabay Content License' ||
+            !info.source.endsWith('-' + external[0] + '/')))
             throw Error('Missing Pixabay provenance: ' + path);
+        if (id === 'foley/hand-grenade' && (info.pixabay_id || info.duration_seconds !== 8))
+            throw Error('Expected the complete supplied hand grenade take');
         if (info?.sha256 !== sha256 || !(info.duration_seconds > 0) || !(info.peak_4x > 0 && info.peak_4x <= 0.9) ||
-            info.master_sha256 !== (grenade ? grenade[1] : digest(await fs.readFile(library + master))))
+            info.master_sha256 !== (external ? external[1] : digest(await fs.readFile(library + master))))
             throw Error('Source manifest mismatch: ' + path);
         if (area === 'radio' || area === 'pain' || area === 'tunnel' || area === 'briefing') {
             if (!info.voice_id || info.gender !== 'male') throw Error('Missing male performance: ' + path);

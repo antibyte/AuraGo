@@ -1,0 +1,272 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Matrix4, Scene, Vector3 } from 'three';
+import { createMatch, snapshot, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
+import { suffer } from '../ui/js/desktop/apps/voxel-territory/rules.js';
+import { equipmentTick, previewLanding } from '../ui/js/desktop/apps/voxel-territory/devices.js';
+import { placeConvoy } from '../ui/js/desktop/apps/voxel-territory/convoy.js';
+import { fieldStores } from '../ui/js/desktop/apps/voxel-territory/equipment.js';
+import { provisions } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
+import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
+import { drawLists } from '../ui/js/desktop/apps/voxel-territory/gpu-batches.js';
+import { uniformInstances } from '../ui/js/desktop/apps/voxel-territory/webgl-units.js';
+import { AUTO, graphicsControl, ULTRA } from '../ui/js/desktop/apps/voxel-territory/graphics.js';
+import { bindings } from '../ui/js/desktop/apps/voxel-territory/store.js';
+import { aidHint, chargeHint, combatCues, objectiveHint, progressLine, repairMarkers } from '../ui/js/desktop/apps/voxel-territory/signals.js';
+
+const tr = name => name === 'holdKey' ? 'Hold {key}' : name;
+function fixture(role) {
+    const g = createMatch({ role });
+    const p = g.actors[0];
+    for (const other of g.actors.slice(1)) other.hp = other.down = other.respawn = 0;
+    Object.assign(p, { x: -56, y: 0, z: 0, yaw: 0, pitch: 0, shield: 0 });
+    const advance = (n, input = {}) => { for (let i = 0; i < n; i++) step(g, input); };
+    return { g, p, advance };
+}
+
+function controls() {
+    assert.equal(bindings.toggleDuck, 'KeyC');
+    assert.equal(bindings.prone, 'KeyZ');
+    assert.equal(new Set(Object.values(bindings)).size, Object.keys(bindings).length);
+    const { p, advance } = fixture(2);
+    advance(1, { toggleDuck: true });
+    advance(20, { up: true });
+    assert.ok(p.x > -56 && p.height === 1.18);
+    advance(1, { toggleDuck: true });
+    assert.equal(p.height, 1.75);
+    advance(1, { duck: true });
+    assert.equal(p.height, 1.18);
+    advance(1);
+    assert.equal(p.height, 1.75);
+    advance(1, { prone: true });
+    advance(1, { toggleDuck: true });
+    assert.ok(!p.prone && p.crouched && p.height === 1.18);
+    advance(1, { jump: true });
+    assert.ok(!p.crouched);
+    const burst = (stance, zoom) => {
+        const { g, p, advance } = fixture(0);
+        advance(1, stance);
+        advance(100, { shoot: true, zoom });
+        const shots = g.events.filter(e => e.type === 'shot');
+        assert.ok(shots.length > 5);
+        const peak = p.pitch;
+        assert.ok(p.yaw !== 0 && peak > 0);
+        advance(130, { lookX: 0.13, lookY: -0.07 });
+        assert.ok(Math.abs(p.yaw - 0.13) < 0.0001 && Math.abs(p.pitch + 0.07) < 0.0001);
+        return peak;
+    };
+    const standing = burst({}, false);
+    assert.equal(standing, burst({}, false), 'spray is not repeatable');
+    assert.ok(burst({ toggleDuck: true }, false) < standing);
+    assert.ok(burst({ prone: true }, true) < standing / 3);
+}
+
+function explosives() {
+    const { g, p, advance } = fixture(4);
+    advance(1, { slot: 5, shoot: true });
+    advance(1, { slot: 6 });
+    const hint = () => chargeHint(snapshot(g), p, 'satchel', tr);
+    assert.match(hint(), /readyIn 8 s/);
+    advance(910);
+    assert.ok(snapshot(g).placement.ready);
+    assert.match(hint(), /placeCharge/);
+    advance(1, { shoot: true });
+    assert.match(hint(), /releaseKey/);
+    advance(90);
+    assert.equal(snapshot(g).placement, null);
+    assert.match(hint(), /detonate/);
+    assert.equal(g.devices.length, 1);
+    advance(6, { shoot: true });
+    assert.equal(g.devices.length, 0);
+    const f = fixture(2);
+    f.advance(1, { slot: 6 });
+    assert.match(chargeHint(snapshot(f.g), f.p, 'bomb', tr), /Hold leftClick.*7 s/);
+    f.advance(240, { shoot: true });
+    assert.equal(snapshot(f.g).actors[0].work.kind, 'bomb');
+    f.advance(1);
+    assert.ok(!f.p.task);
+    f.p.vy = 1;
+    assert.equal(chargeHint(snapshot(f.g), f.p, 'bomb', tr), 'noGround');
+}
+
+function grenadeContacts() {
+    const { g, p } = fixture(0);
+    const initial = g.events.length;
+    previewLanding(g, p, 'grenade', -1);
+    assert.equal(g.events.length, initial, 'AI preview emitted a sound');
+    function land(kind, y, vy, until) {
+        const before = g.events.length;
+        g.shells.push({ x: -56, y, z: 0, owner: 0, team: p.team, vx: 0, vy, vz: 0, kind, until });
+        equipmentTick(g, 1 / 30);
+        equipmentTick(g, 1 / 30);
+        return g.events.slice(before).filter(e => e.groundImpact);
+    }
+    assert.equal(land('smoke', 2, 1, 0).length, 0, 'airborne fuse played a landing');
+    const smoke = land('smoke', 0.1, -6, 3);
+    assert.equal(smoke.length, 1);
+    assert.equal(smoke[0].code, 'vent');
+    const grenade = land('grenade', 0.1, -6, 3);
+    assert.equal(grenade.length, 1);
+    assert.equal(grenade[0].code, 'grenade');
+    assert.equal(grenade[0].x, -56);
+}
+
+function objectives() {
+    const { g, p, advance } = fixture(2);
+    const o = g.objective = { x: -53, z: 0, kind: 'escort', part: 1, path: [[-53, 0], [-43, 0]], broken: true, service: 0 };
+    placeConvoy(g.world, o);
+    const el = () => ({ style: { setProperty() {} }, setAttribute() {}, append(...nodes) { this.lastChild = nodes.at(-1); } });
+    const tags = [];
+    const marks = repairMarkers({ append: n => tags.push(n) }, el, tr);
+    const view = { world: () => g.world, project: () => [0.43, 0.4] };
+    const update = () => marks.update(snapshot(g), view, p);
+    assert.ok(update() && !tags[0].hidden);
+    assert.ok(tags[1].hidden);
+    const hint = () => objectiveHint(snapshot(g), p, Math.hypot(p.x - o.x, p.z - o.z), tr, 'F', 'escort');
+    p.x = -56.5;
+    advance(6, { use: true });
+    assert.match(hint(), /moveCloser/);
+    assert.equal(o.service, 0);
+    Object.assign(p, { x: -53, z: 2, role: 1 });
+    advance(6, { use: true });
+    assert.match(hint(), /engineer/);
+    assert.equal(o.service, 0);
+    p.role = 2;
+    assert.match(hint(), /Hold F/);
+    advance(180, { use: true });
+    assert.ok(o.broken && o.service > 0 && o.service < 1);
+    assert.ok(update() && tags[0].lastChild.textContent === '25%');
+    const saved = o.service;
+    advance(60);
+    assert.equal(o.service, saved);
+    advance(546, { use: true });
+    assert.ok(!o.broken && o.x > -53 && o.rate > 0);
+    assert.ok(!update() && tags[0].hidden, 'vehicle marker remained after repair');
+    g.gun = { x: -53, z: 3, y: 0, broken: true, user: -1, heat: 0, unlock: 0 };
+    update();
+    assert.ok(!tags[1].hidden);
+    g.gun.broken = false;
+    update();
+    assert.ok(tags[1].hidden, 'gun marker remained after repair');
+    g.gun = null;
+    p.z = 6;
+    advance(6);
+    assert.match(progressLine(snapshot(g), tr, 'F'), /waitEscort/);
+    assert.equal(o.rate, 0);
+    p.z = 2;
+    advance(12);
+    assert.match(progressLine(snapshot(g), tr, 'F'), /▲ .*%\/s.*≈/);
+    g.objective = { x: -53, z: 2, kind: 'claim' };
+    g.world.convoy = null;
+    g.progress = 0.4;
+    advance(12);
+    assert.ok(g.progress > 0.4 && g.objective.rate > 0);
+    p.team = 1;
+    advance(12);
+    assert.match(progressLine(snapshot(g), tr, 'F'), /▼/);
+    const s = snapshot(g), [x, z] = sites[s.index].flag;
+    const flag = () => objectiveHint(s, { ...p, x, z }, 20, tr, 'F', '');
+    Object.assign(s, { flag: -1, flagTime: 1, flagForce: 1 });
+    assert.match(flag(), /25%.*3 s/);
+    Object.assign(s, { flag: s.attack, flagTime: 2, flagForce: -1 });
+    assert.match(flag(), /25%.*6 s/);
+    s.flagForce = 0;
+    assert.match(flag(), /contested/);
+}
+
+function packsAndFeedback() {
+    const { g, p, advance } = fixture(0);
+    const bag = { ...g.packs[0], x: -54.25, z: 0 };
+    g.packs = [bag];
+    const hint = () => aidHint(snapshot(g), p, g.world, tr, 'F');
+    assert.equal(hint(), 'fullHealth');
+    p.hp -= 20;
+    advance(12);
+    assert.match(hint(), /F .*takePack/);
+    advance(1, { usePressed: true });
+    advance(5);
+    assert.equal(p.hp, p.max);
+    assert.match(hint(), /readyIn/);
+    bag.y = 3;
+    assert.equal(hint(), '');
+    const room = new Scene(), render = fieldStores(room, 0);
+    const stock = provisions(0);
+    render(stock, 0);
+    const cross = room.getObjectByName('stock-health');
+    assert.equal(cross.count, 5);
+    stock.packs[0].ready = 7;
+    render(stock, 1);
+    assert.equal(cross.count, 4);
+    render(stock, 8);
+    assert.equal(cross.count, 5);
+
+    const element = () => ({ style: {}, classList: { toggle() {} } });
+    const labels = { bearing: element(), impact: element(), deployCue: element() };
+    const cues = combatCues(labels, tr);
+    suffer(g, p, null, 10, false, { x: p.x, z: p.z + 2 });
+    const confirm = (hit, code) => {
+        const s = snapshot(g);
+        cues.update(s, s.actors[0], [{ type: 'shot', id: 0, time: g.time, hit, code }]);
+    };
+    confirm(false);
+    assert.ok(labels.impact.hidden && !labels.bearing.hidden);
+    assert.ok(labels.bearing.style.transform.includes('rotate(1.570'));
+    confirm(true, 'body');
+    assert.equal(labels.impact.textContent, 'bodyHit');
+    confirm(true, 'head');
+    assert.equal(labels.impact.textContent, 'headshot');
+    advance(180);
+    confirm(false);
+    assert.ok(labels.impact.hidden && labels.bearing.hidden);
+    Object.assign(p, { hp: 0, respawn: g.time });
+    advance(12);
+    const s = snapshot(g);
+    assert.equal(s.events.filter(e => e.code === 'deploy').length, 1);
+    cues.update(s, s.actors[0], s.events);
+    assert.equal(labels.deployCue.hidden, false);
+    assert.ok(!s.directional && !p.crouched && !p.recoil);
+}
+
+function batching() {
+    const scene = new Scene(), overlay = new Scene();
+    const kit = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
+    const camera = new Matrix4().makeScale(0.01, 0.01, 0.01);
+    const gather = drawLists({ get: g => g });
+    const draw = () => gather(scene, overlay, { openings: [] }, null, camera, camera, new Vector3(), 1);
+    const actors = Array.from({ length: 32 }, (_, i) => {
+        const m = kit.soldier(i % 2, i % 5, i % 3);
+        m.root.position.x = i;
+        scene.add(m.root);
+        return m;
+    });
+    const n = draw().solid.reduce((sum, item) => sum + item.instances, 0);
+    assert.ok(n > 32 * 10 && draw().solid.length < n / 3);
+    actors[7].root.visible = false;
+    const batch = draw();
+    assert.equal(batch.solid.reduce((sum, item) => sum + item.instances, 0), n * 31 / 32);
+    assert.equal(batch.shade.length, batch.solid.length);
+    const gl = uniformInstances(scene);
+    gl.prepare();
+    let instances = 0;
+    scene.traverseVisible(node => { if (node.isInstancedMesh) instances += node.count; });
+    assert.equal(instances, n * 31 / 32);
+    gl.restore();
+    gl.dispose();
+    assert.equal(actors[7].root.visible, false);
+    assert.equal(actors[6].body.children[0].visible, true);
+    kit.dispose();
+    const quality = graphicsControl(true);
+    assert.ok(quality.frame(AUTO, 0, 3840, 2160, 2, false).scale < 1);
+    assert.equal(quality.frame(ULTRA, 1, 3840, 2160, 2, false).scale, 1.6);
+}
+
+export function checkFeedback() {
+    controls();
+    explosives();
+    grenadeContacts();
+    objectives();
+    packsAndFeedback();
+    batching();
+    console.log('Crouch, recoil, charges, repair, pickups, respawn, HUD and draw batching passed');
+}

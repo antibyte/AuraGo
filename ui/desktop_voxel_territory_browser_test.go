@@ -57,7 +57,9 @@ window.Worker=class extends Worker {
             window.lastDeployment=data.options;
             this.observing=!!data.options.botsOnly;
         }
-        if(this.observing&&!['start','pause'].includes(data.kind))observerCommands.push(data.kind);
+        // A payload-free acknowledgement only releases the next snapshot.
+        const ack=data.kind==='received'&&Object.keys(data).length===1;
+        if(this.observing&&!ack&&!['start','pause'].includes(data.kind))observerCommands.push(data.kind);
         return super.postMessage(data,...rest);
     }
     constructor(...args){
@@ -93,7 +95,9 @@ window.Worker=class extends Worker {
             if(!window.casualty)return;
             const p=s.actors[s.player], down=window.casualty==='down';
             if(window.casualty==='hit'||window.casualty==='faded'){
-                p.hit=s.time-(window.casualty==='hit'?0:.32);
+                Object.assign(p,{hp:70,down:0,respawn:0,hit:s.time-(window.casualty==='hit'?0:1.2)});
+                s.directional=true;
+                s.hitYaw=p.yaw+Math.PI/2;
                 return;
             }
             if(down)window.reviveBy??=s.time+30;
@@ -275,9 +279,9 @@ await start();window.loaded=true;
             const {audio}=await(await fetch('/js/vendor/voxel-territory/manifest.json')).json();
             const files=Object.keys(audio);
             const beds=new Set('sea wind ridge rain works rail frost crypt passage'.split(' ').map(id=>'foley/'+id+'.ogg'));
-            for(const pair of [['hand-grenade','blast-dry'],['gas-grenade','vent']]){
+            for(const pair of [['rocket-launch','shot2'],['grenade-impact','hand-grenade'],['hand-grenade','mortar-impact'],['mortar-impact','blast-heavy'],['hand-grenade','blast-dry'],['gas-grenade','vent']]){
                 const [grenade,other]=pair.map(id=>audio['foley/'+id+'.ogg']);
-                if(!grenade||!other||grenade.sha256===other.sha256)throw Error('missing grenade recording '+pair[0]);
+                if(!grenade||!other||grenade.sha256===other.sha256)throw Error('missing ordnance recording '+pair[0]);
             }
             if(!audio['foley/projector.ogg']||!audio['music/briefing.ogg'])throw Error('missing film sound');
             for(const lang of ['en','de']){
@@ -314,6 +318,8 @@ await start();window.loaded=true;
                         throw Error('silent or clipped channel '+path);
                     if(tools.includes(path)&&(clip.duration<4||Math.abs(samples[0]-samples.at(-1))>.065))
                         throw Error('broken repair loop '+path);
+                    if(path==='foley/rocket-launch.ogg'&&!samples.subarray(0,2400).some(v=>Math.abs(v)>.15))
+                        throw Error('late rocket launch');
                     if(path==='foley/helmet.ogg'&&clip.duration>.25)throw Error('long helmet cue');
                     if(beds.has(path)&&(clip.duration<15||Math.abs(samples[0]-samples.at(-1))>.065))
                         throw Error('broken ambience seam '+path);
@@ -324,14 +330,14 @@ await start();window.loaded=true;
             }
             return files.length;
         }`).Int()
-		if decoded != 286 {
-			t.Fatalf("expected 286 audio clips, got %d", decoded)
+		if decoded != 289 {
+			t.Fatalf("expected 289 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}
 	check()
 	page.MustEval(`()=>click('.vt-gear')`)
-	page.MustWait(`()=>document.querySelectorAll('.vt-bind').length===17`)
+	page.Timeout(15 * time.Second).MustWait(`()=>document.querySelectorAll('.vt-bind').length===18`)
 	if !page.MustEval(`()=>{const q=document.querySelector('.vt-quality');
         return document.querySelector('.vt-dialog .vt-hint').textContent.includes(vt().graphics.backend)&&
             document.querySelector('.vt-byline').textContent.includes('AuraGo contributors · antibyte')&&
@@ -418,12 +424,13 @@ await start();window.loaded=true;
 	t.Log("WebAssembly active in view and simulation")
 	if !page.MustEval(`() => {
             const face = document.querySelector('.vt-portrait'), dial = document.querySelector('.vt-mini');
-            if (!face || !dial || !face.offsetWidth || !dial.offsetWidth || dial.offsetWidth !== dial.offsetHeight) return false;
+            if (!face?.classList.contains('vt-pixels') || !dial || !face.offsetWidth || !dial.offsetWidth || dial.offsetWidth !== dial.offsetHeight) return false;
+            if (!document.querySelector('.vt-meter').textContent.includes('1/3')) return false;
             const pixels = face.getContext('2d').getImageData(0, 0, face.width, face.height).data;
             return pixels[3] < 16 && pixels[4 * (face.height * face.width / 2 + face.width / 2) + 3] > 200 &&
                 document.querySelector('.vt-hp').textContent.endsWith(' HP');
         }`).Bool() {
-		t.Fatal("expected a visible round compass and a transparent portrait with an opaque face")
+		t.Fatal("expected a round compass, stage counter and voxel portrait with an opaque face")
 	}
 	shot("play")
 	for i, name := range []string{"smoke", "smoke-inside"} {
@@ -449,6 +456,10 @@ await start();window.loaded=true;
 		// frames. Start input checks with a fresh, controllable player.
 		restartMatch()
 	}
+	page.MustEval(`()=>{key("KeyC");key("KeyC",false)}`)
+	page.Timeout(inputTimeout).MustWait(`()=>vt().player.height===1.18`)
+	page.MustEval(`()=>{key("KeyC");key("KeyC",false)}`)
+	page.Timeout(inputTimeout).MustWait(`()=>vt().player.height===1.75`)
 	page.MustEval(`()=>{key("Digit7");key("Digit7",false)}`)
 	page.Timeout(max(inputTimeout, 6*time.Second)).MustWait(`()=>vt().player.slot===10 && document.querySelector('.vt-count').textContent.includes('Mine')`)
 	page.Timeout(inputTimeout).MustWait(`()=>document.querySelector('.vt-notice').textContent.includes('Mine legen')`)
@@ -482,10 +493,16 @@ await start();window.loaded=true;
 	page.MustEval(`()=>click('.vt-modal button')`)
 	page.Timeout(10 * time.Second).MustWait(`()=>vt().order?.code==='medic'`)
 	page.MustEval(`()=>{window.casualty='hit'}`)
-	page.Timeout(10 * time.Second).MustWait(`()=>Number(getComputedStyle(document.querySelector('.vt-flash')).opacity)>.3`)
+	page.Timeout(10 * time.Second).MustWait(`()=>{
+        const arc=document.querySelector('.vt-bearing');
+        const alpha=Number(getComputedStyle(document.querySelector('.vt-flash')).opacity);
+        const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+        return Math.abs(alpha-(reduced ? .2 : .58))<.01 && !arc.hidden &&
+            arc.style.transform.includes('rotate(1.570');
+    }`)
 	shot("damage")
 	page.MustEval(`()=>{window.casualty='faded'}`)
-	page.Timeout(10 * time.Second).MustWait(`()=>getComputedStyle(document.querySelector('.vt-flash')).opacity==='0'`)
+	page.Timeout(10 * time.Second).MustWait(`()=>getComputedStyle(document.querySelector('.vt-flash')).opacity==='0' && document.querySelector('.vt-bearing').hidden`)
 	page.MustEval(`()=>{window.casualty='down'}`)
 	page.Timeout(8 * time.Second).MustWait(`()=>vt().watching===-1&&/30 s[\s\S]*Leertaste/.test(document.querySelector('.vt-status').textContent)`)
 	shot("wounded")

@@ -99,13 +99,8 @@ def voice(x):
     return filter_band(x, 2680, "lowpass", 6)
 
 
-def read_master(path, clips, pixabay_dir=None):
-    if "pixabay_id" in clips[path]:
-        filename = {"foley/hand-grenade": "freesound_community-explosion-6055.mp3",
-                    "foley/gas-grenade": "freesound_community-gas-grenade-95255.mp3"}[path]
-        data = pixabay_dir / filename
-    else:
-        data = HERE / "masters" / (path + ".mp3")
+def read_master(path, clips, supplied=None):
+    data = (supplied or {}).get(path, HERE / "masters" / (path + ".mp3"))
     if sha256(data.read_bytes()).hexdigest() != clips[path]["master_sha256"]:
         raise ValueError("Master mismatch " + path)
     x, rate = sf.read(data, always_2d=True)
@@ -114,12 +109,12 @@ def read_master(path, clips, pixabay_dir=None):
     return x
 
 
-def master(path, clips, pixabay_dir=None):
+def master(path, clips, supplied=None):
     area, name = path.split("/")
     take = clips[path]
     if "cc0_id" in take:
         return original_effect(take)
-    x = read_master(path, clips, pixabay_dir)
+    x = read_master(path, clips, supplied)
     music, speech = area == "music", area in ("radio", "pain", "tunnel", "briefing")
     mono_loops = ("static", "fire", "motor", "prop", "ratchet", "handsaw", "hammer", "tracks", "wheels", "projector")
     if path == "music/briefing":
@@ -132,9 +127,17 @@ def master(path, clips, pixabay_dir=None):
     elif x.shape[1] == 1:
         x = np.repeat(x, 2, axis=1)
     x = filter_band(x, 72 if speech else 25, "highpass")
-    # Keep the blast transient and decay, removing only the silent end of the MP3.
-    if name == "hand-grenade":
+    # Only the old Pixabay blast has a silent tail. Preserve the full grenade decay.
+    if name == "mortar-impact":
         x = x[:round(RATE * 1.94)]
+    elif name == "rocket-launch":
+        # The shoulder launch starts at 0.647 s. Leave its attack intact
+        # and end after the echo recedes into the recording's noise floor.
+        x = x[round(RATE * 0.635):round(RATE * 4.65)]
+    elif name == "grenade-impact":
+        # Cue the first clink on contact. Keep the rattle and last tap, then
+        # leave out the recording's long bed of background noise.
+        x = x[round(RATE * 0.192):round(RATE * 2.89)]
     elif name == "gas-grenade":
         x = filter_band(x, 10900, "lowpass")
     if area == "briefing" or path == "music/briefing":
@@ -181,7 +184,7 @@ def master(path, clips, pixabay_dir=None):
     measured = np.pad(x, [(0, pad)] + [(0, 0)] * (x.ndim - 1))
     level = pyln.Meter(RATE).integrated_loudness(measured)
     target = {"music": -17, "pain": -21, "radio": -17}.get(area, -21 if distant or take.get("loop") else -18)
-    if name == "hand-grenade":
+    if name in ("hand-grenade", "mortar-impact", "rocket-launch"):
         target = -16
     if name == "gas-grenade":
         target = -21
@@ -238,18 +241,28 @@ def publish(path, payload):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
-    parser.add_argument("--pixabay-dir", type=Path, help="Local directory containing the two supplied grenade MP3s")
+    parser.add_argument("--pixabay-dir", type=Path, help="Source MP3 directory for mortar and smoke")
+    parser.add_argument("--hand-grenade", type=Path, help="Supplied 8-second hand grenade MP3")
+    parser.add_argument("--rocket-launch", type=Path, help="Supplied shoulder launcher MP3")
+    parser.add_argument("--grenade-impact", type=Path, help="Supplied grenade landing MP3")
     args = parser.parse_args()
+    supplied = {
+        "foley/hand-grenade": args.hand_grenade,
+        "foley/grenade-impact": args.grenade_impact,
+        "foley/rocket-launch": args.rocket_launch,
+        "foley/mortar-impact": args.pixabay_dir and args.pixabay_dir / "freesound_community-explosion-6055.mp3",
+        "foley/gas-grenade": args.pixabay_dir and args.pixabay_dir / "freesound_community-gas-grenade-95255.mp3",
+    }
     clips = json.loads(CATALOG.read_text(encoding="utf-8"))
     for name, take in clips.items():
         path = DEST / (name + ".ogg")
         # The supplied originals stay outside the repository. Normal offline
-        # checks still verify both shipped game effects against their pins.
-        if "pixabay_id" in take and args.pixabay_dir is None:
+        # checks still verify the shipped game effects against their pins.
+        if name in supplied and supplied[name] is None:
             if sha256(path.read_bytes()).hexdigest() != take["sha256"]:
-                raise ValueError("Stale grenade effect " + name)
+                raise ValueError("Stale supplied effect " + name)
             continue
-        payload, info = master(name, clips, args.pixabay_dir)
+        payload, info = master(name, clips, supplied)
         if args.check:
             if payload != path.read_bytes() or any(take.get(k) != v for k, v in info.items()):
                 raise ValueError("Stale mix " + name)

@@ -10,6 +10,7 @@ export const bindings = {
     sprint: 'ShiftLeft',
     duck: 'ControlLeft',
     prone: 'KeyZ',
+    toggleDuck: 'KeyC',
     use: 'KeyF',
     skill: 'KeyX',
     leanLeft: 'KeyQ',
@@ -33,6 +34,7 @@ export function defaults() {
             difficulty: 1,
             teamSize: 16,
             friendly: true,
+            hdFace: false,
             keys: { ...bindings },
         },
         campaign: null,
@@ -76,7 +78,7 @@ export async function profile() {
                 )
                     initial.options[id] = value;
             }
-            for (const id of ['friendly', 'reduced'])
+            for (const id of ['friendly', 'reduced', 'hdFace'])
                 if (typeof options[id] === 'boolean') initial.options[id] = options[id];
             // Migrate old defaults without losing remapped controls or duplicating a key.
             const savedKeys = options.keys || {};
@@ -94,7 +96,7 @@ export async function profile() {
                 )
                     keys[id] = code;
             }
-            const fallback = [...Object.values(bindings), 'KeyM', 'KeyC', 'KeyH', 'KeyN'];
+            const fallback = [...Object.values(bindings), 'KeyM', 'KeyH', 'KeyN'];
             for (const [id, code] of Object.entries(bindings))
                 if (!keys[id]) keys[id] = [code, ...fallback].find((v) => !Object.values(keys).includes(v));
             initial.options.keys = keys;

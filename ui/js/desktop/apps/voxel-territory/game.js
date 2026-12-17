@@ -59,7 +59,7 @@ export async function mountGame(host, ctx) {
         sound.dispose();
         throw error;
     }
-    const hud = createHud(hudRoot, tr, opts, portraits);
+    const hud = createHud(hudRoot, tr, opts, portraits, kit);
     const m = { team: 0, teamSize: opts.teamSize, role: 0, index: 0, campaign: true, mode: 'objective', stage: 0, objective: {}, progress: 0 };
     let frame = 0,
         mode = 'menu',
@@ -259,6 +259,7 @@ export async function mountGame(host, ctx) {
                 zoom = false;
             }
             state = e.data;
+            match.postMessage({ kind: 'received' });
             for (const cut of state.cuts) cuts.push(cut);
             state.cuts = cuts;
             if (!observer) {
@@ -382,7 +383,7 @@ export async function mountGame(host, ctx) {
         }
         const action = observer?.following() && e.code === 'Space' ? 'flight' :
             Object.keys(opts.keys).find((k) => opts.keys[k] === e.code) ||
-            { KeyM: 'map', Enter: 'use', KeyC: 'duck' }[e.code];
+            { KeyM: 'map', Enter: 'use' }[e.code];
         if (mode === 'play' && !action && (/^Digit[01234567]$/.test(e.code) || e.code === 'KeyB')) {
             e.preventDefault();
             e.stopPropagation();
@@ -562,8 +563,7 @@ export async function mountGame(host, ctx) {
             events.push(...contacts);
             frames++;
             sound.consume(events, pov, view.world(), hud.caption);
-            if (!observer && events.some((e) => (e.type === 'shot' || e.type === 'swing') && e.id === s.player && e.hit)) hud.hit(s.time);
-            hud.update(s, view, zoom);
+            hud.update(s, view, zoom, events);
         }
         frame = requestAnimationFrame(update);
     }

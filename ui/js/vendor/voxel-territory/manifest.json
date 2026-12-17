@@ -3,12 +3,12 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1069234,
-      "sha256": "01b08e5cc362449d5ae72c5e958b142d77dbd4cc2540142b3bb0550d0184a695"
+      "bytes": 1079240,
+      "sha256": "d61b40e8673ed7210acbf1d03e18c255aa1f8f077a36935fb22f14f2ee1c3aa4"
     },
     "simulation.js": {
-      "bytes": 223437,
-      "sha256": "f798ae7f96f56bccf702df9805a83fba513cf093c845a79ca0fc4299853ed93f"
+      "bytes": 226168,
+      "sha256": "f66c5e9db48046499048ff1e79f79c6586b91b1501382a43fafaaa2676d12357"
     }
   },
   "audio": {
@@ -788,13 +788,17 @@
       "bytes": 21121,
       "sha256": "c6f60089512d96200f136d3e1ed522467380888e501088fbb9e2b23a9e773013"
     },
+    "foley/grenade-impact.ogg": {
+      "bytes": 29427,
+      "sha256": "7c6a94204eb3ae00bff053b0092e3436506774230d142e433e242d283f236d87"
+    },
     "foley/hammer.ogg": {
       "bytes": 44091,
       "sha256": "6039ad861982b6e59932c1107720794997aa8b8ba7b9592b35460f0e11e4ce54"
     },
     "foley/hand-grenade.ogg": {
-      "bytes": 13811,
-      "sha256": "a35b9ce2ba81ee9f76d17e214a0ce584711caa3231f91fad1c48ac3bf0c3d0df"
+      "bytes": 59132,
+      "sha256": "75747a22c1558b6d3c60fa497e04d9f065fb5196494e1537a6b4495b53113c78"
     },
     "foley/handsaw.ogg": {
       "bytes": 46195,
@@ -827,6 +831,10 @@
     "foley/metal.ogg": {
       "bytes": 9002,
       "sha256": "30f22fdbbf4b0d27d3101758990c8a786080ac8db7d6499fe58f0eb2975af9a8"
+    },
+    "foley/mortar-impact.ogg": {
+      "bytes": 13811,
+      "sha256": "a35b9ce2ba81ee9f76d17e214a0ce584711caa3231f91fad1c48ac3bf0c3d0df"
     },
     "foley/motor.ogg": {
       "bytes": 69245,
@@ -883,6 +891,10 @@
     "foley/ridge.ogg": {
       "bytes": 261153,
       "sha256": "ddd6538b601138fd2e8e2040b9991c3bc2cfee1585e7bd62090da572a5cd02dd"
+    },
+    "foley/rocket-launch.ogg": {
+      "bytes": 35036,
+      "sha256": "9e3687babf9d962e6f92f165f5a693ba85f48f3c48505db6472be5d83b4b45d0"
     },
     "foley/rubble.ogg": {
       "bytes": 23136,

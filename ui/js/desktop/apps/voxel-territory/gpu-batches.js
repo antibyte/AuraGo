@@ -88,6 +88,29 @@ export function drawLists(cache) {
     const transform = new Matrix4(), point = new Vector3();
     const lists = { solid: [], shade: [], transparent: [], hands: [], lamps: [], volumes: [] };
     const sprites = [[], []];
+    // Bucket only opaque articulated kit meshes. Their material, topology
+    // and draw range are identical. Keep independent pass visibility.
+    const batches = new Map(), groups = [];
+    let used;
+    function flushUniforms() {
+        for (let i = 0; i < used; i++) {
+            const group = groups[i], nodes = group.nodes;
+            const item = group.item;
+            item.start = count;
+            item.instances = nodes.length;
+            item.record = cache.get(nodes[0].geometry);
+            item.length = nodes[0].geometry.index.count;
+            if (group.mask & 1) lists.solid.push(item);
+            if (group.mask & 2) lists.shade.push(item);
+            for (const node of nodes) {
+                const k = next();
+                node.matrixWorld.toArray(data, k);
+                data.fill(1, k + 16, k + 20);
+                data.fill(0, k + 20, k + 28);
+            }
+            nodes.length = 0;
+        }
+    }
     let data = new Float32Array(4096 * 28), count;
     function next() {
         const k = count++ * 28;
@@ -173,6 +196,17 @@ export function drawLists(cache) {
             cast = cast && shadow.intersectsSphere(bounds);
             if (!visible && !cast) return;
         }
+        if (node.userData.uniformPart && !hud && !m.transparent && !m.map && g.index) {
+            const mask = +visible | (cast ? 2 : 0), key = g.id * 4 + mask;
+            let group = batches.get(key);
+            if (!group) {
+                group = groups[used++] ??= { nodes: [], item: { offset: 0 } };
+                group.mask = mask;
+                batches.set(key, group);
+            }
+            group.nodes.push(node);
+            return;
+        }
         const instances = node.isInstancedMesh ? node.count : 1;
         const item = { record: cache.get(g), instances, start: count, map: m.map, lines: node.isLineSegments,
             offset: g.drawRange.start, length: Math.min((g.index?.count ?? g.attributes.position.count) - g.drawRange.start, g.drawRange.count) };
@@ -204,10 +238,19 @@ export function drawLists(cache) {
         sprites[0].length = sprites[1].length = count = 0;
         camera.setFromProjectionMatrix(vp);
         shadow.setFromProjectionMatrix(lightVP);
-        scene.updateMatrixWorld();
-        overlay.updateMatrixWorld();
-        scene.traverseVisible(node => collect(node, false, mat));
-        overlay.traverseVisible(node => collect(node, true, mat));
+        batches.clear();
+        used = 0;
+        // Parents are visited before their children. Leave hidden trees
+        // untouched and refresh them immediately on the frame they return.
+        scene.traverseVisible(node => {
+            node.updateWorldMatrix(false, false, true);
+            collect(node, false, mat);
+        });
+        flushUniforms();
+        overlay.traverseVisible(node => {
+            node.updateWorldMatrix(false, false, true);
+            collect(node, true, mat);
+        });
         for (const fire of world.openings) {
             const { x, y, z, size: r, nx, nz, steam } = fire;
             if (!steam) cloud(2, x + nx * r * 0.56, y + r * 0.88, z + nz * r * 0.56, r, r * 1.47, r, 1.8);

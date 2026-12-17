@@ -1,4 +1,5 @@
 import { clamp, roles } from './maps.js';
+import { paintHead } from './field-portrait.js';
 import { insignia } from './insignia.js';
 
 export function faceFrame(a, time, reduced) {
@@ -12,7 +13,7 @@ export function faceFrame(a, time, reduced) {
     return column + (a.helmet ? 0 : 8) + (closed ? 4 : 0);
 }
 
-export function instruments(root, el, atlas) {
+export function instruments(root, el, atlas, kit) {
     function gauge(icon, name) {
         const node = el('span', 'gauge');
         node.classList.add('vt-' + name);
@@ -37,15 +38,18 @@ export function instruments(root, el, atlas) {
     });
     awards.append(stars, badges, points);
     root.append(stamina, health, head, awards);
-    let frame, role, ranks;
-    return (a, time, reduced, skirmish) => {
+    let portrait, role, ranks;
+    return (a, time, reduced, skirmish, hd) => {
         root.hidden = !a;
         if (!a) return;
-        const next = faceFrame(a, time, reduced);
-        if (next !== frame) {
-            frame = next;
+        const frame = faceFrame(a, time, reduced);
+        const next = [frame, a.id, a.team, a.role, hd].join('/');
+        if (next !== portrait) {
+            portrait = next;
+            face.classList.toggle('vt-pixels', !hd);
             ink.clearRect(0, 0, 312, 312);
-            ink.drawImage(atlas, [1, 314, 628, 941][frame % 4], [0, 313, 625, 939][frame >> 2],
+            if (!hd) paintHead(ink, kit, a, frame);
+            else ink.drawImage(atlas, [1, 314, 628, 941][frame % 4], [0, 313, 625, 939][frame >> 2],
                 312, 312, 0, 0, 312, 312);
         }
         const life = Math.round(100 * clamp(a.hp / a.max, 0, 1));

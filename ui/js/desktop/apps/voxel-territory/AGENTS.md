@@ -80,6 +80,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   mortar blasts may disable it. Require an attacking engineer to repair it.
   Park the hull at the gate and use a disarmable charge for the final objective.
   Keep escort, repair and demolition available in bot-only matches and both stopwatch legs.
+  Share `vehicleAccess` between wagon and tank repairs and the local prompt. Keep
+  wagon escort range (4.5 m) distinct from service range (3 m). Route engineers
+  to a reachable side and send escorts back to an unattended vehicle.
   `erosion.js` owns shared facade openings, per-pane damage and solid subtraction.
   `physics.js` dispatches complete navigation fields, support searches and joint
   constraint passes to the embedded Rust module in `physics-data.js`. Keep a
@@ -173,7 +176,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `airstrike.js` owns binocular marking and aircraft and payload simulation.
   `flyover.js` renders those snapshots on both backends. Match its high-altitude
   fog transition to `gpu-compose.js` so descending objects blend into street mist.
-  `supplies.js` owns racks, packs, revives and radio posts. `squad.js`
+  `supplies.js` owns racks, packs, revives and radio posts. Match the first-aid
+  prompt to the same reach and occlusion checks as Use. Hide each depleted rack
+  slot and its supply symbol until it refills. `squad.js`
   owns utility decisions, sighting selection and movement. `perception.js`
   checks the view cone and listens for ground contacts. `pain.js` schedules
   seeded cries, chooses one available listener and manages its approach.
@@ -183,7 +188,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   short-lived route preferences around teammates and recent casualties.
   `flank.js` groups sightings of a held position and assigns a covered observer
   and a runner. It shares the ordered tunnel waypoints with the regular runner.
-  `worker.js` schedules the simulation.
+  `worker.js` schedules the simulation. Keep one unacknowledged snapshot in
+  normal play. Accumulate cuts and events until delivery, flushing on a winner
+  or a large event backlog. Keep tap edges across worker intervals.
 - `scene.js`, `scenery.js` and `units.js` draw the world and animated figures.
   Keep the inset glove and staggered end caps clear of the sleeve planes,
   preserving palm targets and the shared wrist pivot.
@@ -224,6 +231,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Keep WGSL in `gpu-common.js`, `gpu-surfaces.js`, `gpu-mist.js`, `gpu-rays.js` and
   `gpu-compose.js`. Share scene data, event clocks, cuts and the light bake across
   backends. Keep the WebGPU path independent of a WebGL context.
+  Batch identical opaque uniform pieces by geometry for both colour and shadow
+  passes. `webgl-units.js` restores the animated hierarchy after each WebGL draw.
   Cull with Three.js matrices. Convert camera and hand depth to reverse Z
   before the float32 upload. Both clear to zero and use greater-or-equal.
   The orthographic sun map retains forward depth. Match depth reconstruction,
@@ -304,8 +313,16 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   of opponents seen by a teammate within 30 seconds. Keep each report fixed
   until another visual observation. Expire it on respawn or leg change.
   Only neutral free flight and the paused observer overview show both sides.
-  `instruments.js` uses four wound states with and without a helmet, blinking
-  and flinching from `portraits.webp`. Reduced motion keeps the still poses.
+  `instruments.js` defaults to the team head from the soldier kit via
+  `field-portrait.js`. Keep the HD `portraits.webp` option, four wound states,
+  helmet loss, blinks and flinches. Reduced motion keeps the still poses.
+  `signals.js` formats the stage rate, estimated time, vehicle and flag status,
+  first-aid and charge hints. Share charge placement checks with the worker.
+  Mark damaged wagons, tanks and visible nearby emplacements with a wrench.
+  Show repair progress at the object and remove it when service completes.
+  Limit bearing, hit confirmation and the deployment cue to the local player.
+  Keep toggle crouch (C), held crouch (Ctrl) and prone (physical Z) separately
+  rebindable. Label physical keys with the keyboard layout where available.
   Styles live in
   `ui/css/desktop-app-voxel-territory.css`. `store.js` owns the local profile.
   `equipment.js` renders held tools, racks and drops from the same supply layouts.
@@ -327,18 +344,24 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `tunnel-voices.js` plays nearby world speech around the midpoint once per
   crossing, five shared lines plus one for the crypt or maze per language.
   A local fight replaces those asides with alternating, unfiltered German
-  and English taunts from living participants, six per side. Stop on death,
-  exit or radio priority. Never acquire a target from a voice.
+  and English taunts from living participants, six per side. Gate new lines
+  on distance, combat and radio priority. Let live speech and its caption run
+  to Web Audio completion through brief contact loss or a tunnel exit. Duck for
+  radio, fade with distance, stop on death or session change. Never acquire a target from a voice.
   Keep both on the presentation clock, independent of simulation randomness.
-  Keep the original CC0 shots and launches. Preserve
+  Play `rocket-launch` at its original pitch for Panzerfaust launches only,
+  without a second room echo. Keep CC0 shots, mortar and tank launches. Preserve
   role-based selection, per-actor pitch, close gain and the 92 ms room return.
   Compensate for the three recordings' loudness differences throughout the
   range. Reserve separate voices for nearby and distant reports. Fade remote
   shots and launches from 60 to 90 m and preserve tunnel attenuation.
   Select the brief metal cue from the pre-damage
   helmet state. Use quieter hit feedback on a separate channel.
-  Use the supplied hand grenade recording at its original pitch. Reserve
-  the short CC0 blast for mines. Track the gas hiss once per smoke cloud in
+  Use the complete eight-second hand grenade and the 1.94-second Pixabay
+  mortar impact at their original pitch. Keep the launcher report separate. Reserve
+  the short CC0 blast for mines. Play the supplied landing rattle once on a
+  downward hand or smoke grenade contact, never for trajectory previews or
+  air bursts. Give the nearby contact 95 ms before the grenade report. Track the gas hiss once per smoke cloud in
   `ambience.js`, seeking by cloud age for late listeners. Keep the existing
   vent for MG overheating. Filter distant or obstructed blasts without a second onset,
   metallic overlays or the 92 ms room return.
@@ -398,7 +421,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Remember a brief bearing with a cooldown. Never identify an actor by sound.
   Scouts at crouch speed or slower remain quiet and visible in clear sight.
 - `marksmanship.js` shares scope sway between view and shot direction and
-  widens the cone only for rapid MG fire. `squad.js` chooses short bursts
+  widens the cone only for rapid MG fire. Apply a repeatable stance-dependent
+  kick to handheld player aim at the fixed simulation step. Preserve mouse
+  corrections through recovery. `squad.js` chooses short bursts
   for visible groups and rechecks the target with each shot. Follow the
   medic's bent posture in `rules.js` and `world.js` during treatment.
 - Schedule wounded voices in match time on a separate random stream. Muting,
@@ -477,7 +502,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   pressure on hardware and one for severe pressure on software. Reduce resolution before
   dropping effects and wait for sustained recovery before increasing quality.
   Keep HUD text at display resolution and gameplay independent of rendering.
-  Start Automatic on Ultra when supported. Use up to 160% scale on high-DPI screens.
+  Start Automatic on Ultra when supported. Limit Automatic to about 3.32 million
+  internal pixels and reuse existing town geometry across adaptive quality changes.
+  Manual settings retain up to 160% scale on high-DPI screens.
   Prefer WebGPU. On missing capability, initialization failure or device loss,
   use WebGL 2 without restarting the match or replacing the input canvas.
   Show the active API in graphics settings. Bound WebGPU submissions to two
@@ -683,6 +710,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   overloaded storeys, impact timing, trim replay, thin surfaces, hinge direction,
   occluded impulses, equipment, moving and resting bodies losing floors and
   pose consistency at 30 and 144 Hz. Chrome checks `wasm.view` and `wasm.simulation`.
+  Check crouch bindings, spray recovery, charge prompts, repair and escort
+  resumption, health pickup, deployment and both render paths in the feedback suite.
   The rule checks cover hit zones, shared supplies, revival and respawn deadlines,
   class progression, mobility, vehicle repair, launcher-only inventory, scoring
   and format transitions. Check prop cut replay, fire, low cover, route changes,
@@ -763,7 +792,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   match after the smoke views so gameplay cannot advance past the input checks.
   Surveys, benchmarks and native pointer checks keep their full graphics settings.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 286 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 289 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

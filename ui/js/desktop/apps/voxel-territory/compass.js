@@ -46,7 +46,7 @@ export function compass(canvas) {
     const plan = document.createElement('canvas');
     plan.width = 960;
     plan.height = 640;
-    let next = -1, previous, expires = Infinity;
+    let next = -1, previous, expires = Infinity, painted = -1, yaw, x, z;
     return s => {
         const p = s.camera ?? s.actors[s.player];
         const angle = compassAngle(p.yaw);
@@ -59,6 +59,13 @@ export function compass(canvas) {
             for (const r of s.contacts?.[s.team] || [])
                 if (r.at + 30 > s.time) expires = Math.min(expires, r.at + 30);
         }
+        // The plan changes at 8 Hz. Redraw between plan updates only
+        // when the bearing or the player's position has actually changed.
+        if (painted === next && p.yaw === yaw && p.x === x && p.z === z) return;
+        painted = next;
+        yaw = p.yaw;
+        x = p.x;
+        z = p.z;
         c.clearRect(0, 0, 512, 512);
         c.save();
         c.translate(256, 256);

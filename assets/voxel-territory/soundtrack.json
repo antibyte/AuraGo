@@ -3256,6 +3256,24 @@
     "peak_4x": 0.81027
   },
   "foley/hand-grenade": {
+    "title": "Hand grenade explosion",
+    "source": "Supplied for Voxel Territory",
+    "master_sha256": "c185d90098185d512b653c1621f9e1760d3257739a8bdf908fa3ec86627a3601",
+    "sha256": "75747a22c1558b6d3c60fa497e04d9f065fb5196494e1537a6b4495b53113c78",
+    "duration_seconds": 8.0,
+    "channels": 1,
+    "peak_4x": 0.7751
+  },
+  "foley/grenade-impact": {
+    "title": "Hand grenade ground impact",
+    "source": "Supplied for Voxel Territory",
+    "master_sha256": "17c24ceeb41860f5b3217904d654b96511d0142a21b3e7b5254b35793fe3f104",
+    "sha256": "7c6a94204eb3ae00bff053b0092e3436506774230d142e433e242d283f236d87",
+    "duration_seconds": 2.698,
+    "channels": 1,
+    "peak_4x": 0.83186
+  },
+  "foley/mortar-impact": {
     "pixabay_id": 6055,
     "title": "Explosion",
     "artist": "FlashTrauma (Freesound)",
@@ -3278,5 +3296,14 @@
     "duration_seconds": 8.4114,
     "channels": 1,
     "peak_4x": 0.54387
+  },
+  "foley/rocket-launch": {
+    "title": "Shoulder rocket launch",
+    "source": "Supplied for Voxel Territory",
+    "master_sha256": "0c71d888a6d9e530535a05d58cee3c123f92b620145cea70ac0187626455f24c",
+    "sha256": "9e3687babf9d962e6f92f165f5a693ba85f48f3c48505db6472be5d83b4b45d0",
+    "duration_seconds": 4.015,
+    "channels": 1,
+    "peak_4x": 0.83927
   }
 }

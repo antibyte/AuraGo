@@ -1,6 +1,6 @@
 import { captions, speechKey } from './captions.js';
 import { primary, items, gear } from './loadout.js';
-import { repairRadius, plantRadius } from './escort.js';
+import { progressLine, objectiveHint, chargeHint, combatCues, aidHint, repairMarkers } from './signals.js';
 import { mineLimit, costFor } from './devices.js';
 import { chapterStart, missions, roles, sites, teams, teamSizes, missionMinutes, maxActors, clamp, rank, wrap, dist, spawns, arena, PANZER_SECONDS } from './maps.js';
 import { instruments } from './instruments.js';
@@ -9,13 +9,21 @@ import { observerStrip } from './observer.js';
 import { RESPAWN_DELAY } from './rules.js';
 import { bindings } from './store.js';
 import { AUTO, ULTRA, qualityNames, TARGET_FPS } from './graphics.js';
-import { visible } from './world.js';
+import { visible, withinReach } from './world.js';
 import { uniformSource, uniformSeconds } from './scouting.js';
 import { mapView } from './command-map.js';
 import { filmGrain, filmWear } from './newsreel.js';
 import { masthead, insignia } from './insignia.js';
 export { mapView };
+let layout;
+if (typeof navigator !== 'undefined') navigator.keyboard?.getLayoutMap?.().then(m => { layout = m; }).catch(() => {});
 function keyName(code, tr) {
+    if (code.startsWith('Key')) {
+        const letter = layout?.get(code);
+        if (letter) return letter.toUpperCase();
+        if (/^de\b/i.test(document.documentElement.lang || navigator.language) && /^(KeyZ|KeyY)$/.test(code))
+            return code === 'KeyZ' ? 'Y' : 'Z';
+    }
     if (code === 'Space') return tr('space');
     return (
         { ShiftLeft: '⇧ L', ShiftRight: '⇧ R', ControlLeft: 'Ctrl L', ControlRight: 'Ctrl R' }[code] ||
@@ -198,7 +206,14 @@ export function createPanels(root, tr, actions, profile) {
             opts.reduced = reduce.checked;
             profile.save();
         };
-        panel.append(label(tr('reduced'), reduce), el('h3', 'sub', tr('controls')));
+        const hd = el('input');
+        hd.type = 'checkbox';
+        hd.checked = opts.hdFace;
+        hd.onchange = () => {
+            opts.hdFace = hd.checked;
+            profile.save();
+        };
+        panel.append(label(tr('reduced'), reduce), label(tr('hdFace'), hd), el('h3', 'sub', tr('controls')));
         const keys = el('div', 'keys');
         for (const name of Object.keys(bindings)) {
             const key = button(
@@ -225,7 +240,7 @@ export function createPanels(root, tr, actions, profile) {
                 },
                 'bind',
             );
-            keys.append(label(tr(name), key));
+            keys.append(label(name === 'duck' ? tr('holdKey').replace('{key}', tr(name)) : tr(name), key));
         }
         panel.append(keys, el('p', 'hint', tr('mouse')), button(tr('back'), close, 'launch'),
             el('small', 'byline', 'Voxel Territory  /  AuraGo contributors · antibyte'));
@@ -571,10 +586,13 @@ export function createPanels(root, tr, actions, profile) {
     };
 }
 
-export function createHud(root, tr, opts, portraits) {
+export function createHud(root, tr, opts, portraits, kit) {
     const labels = {};
     for (const id of [
         'flash',
+        'impact',
+        'bearing',
+        'deployCue',
         'objective',
         'meter',
         'guide',
@@ -595,14 +613,20 @@ export function createHud(root, tr, opts, portraits) {
         labels[id] = el('div', id);
         root.append(labels[id]);
     }
+    const cues = combatCues(labels, tr);
+    const repairs = repairMarkers(root, el, tr);
+    const mission = el('section', 'missionStrip');
+    mission.append(labels.objective, labels.meter);
+    root.append(mission);
     const comms = el('div', 'comms');
     comms.append(labels.radioText, labels.gain, labels.aid);
     root.append(comms);
     const updateObserver = observerStrip(root, el, tr);
     const map = el('canvas', 'mini');
     const updateMap = compass(map);
-    const updateInstruments = instruments(labels.vitals, el, portraits);
+    const updateInstruments = instruments(labels.vitals, el, portraits, kit);
     root.append(map);
+    const onScreen = new Uint8Array(maxActors);
     const tags = Array.from({ length: maxActors }, () => {
         const tag = el('small', 'tag');
         root.append(tag);
@@ -610,9 +634,8 @@ export function createHud(root, tr, opts, portraits) {
         return tag;
     });
     const speech = captions(labels.radioText, labels.dialogue, el, tr);
-    let next = 0,
-        lastEvent = -1;
-    function update(s, view, zoom = false) {
+    let next = 0;
+    function update(s, view, zoom = false, events = []) {
         root.classList.toggle('vt-observing', !!s.botsOnly);
         const write = (id, t) => {
             if (labels[id].textContent !== t) labels[id].textContent = t;
@@ -625,7 +648,6 @@ export function createHud(root, tr, opts, portraits) {
         if (objective.tank) {
             if (defending) task = tr('stopTank');
             else if (objective.broken) task = tr('repairTank');
-            else if (!objective.working) task = tr('tank') + ' · ' + tr('waitEscort');
             task += '  ' + Math.round(objective.integrity) + '%';
         } else if (objective.kind === 'demolish') {
             if (defending) task = tr('defendDepot');
@@ -644,14 +666,20 @@ export function createHud(root, tr, opts, portraits) {
                   ? tr('survival') + '    ' + alive(s.team) + '  /  ' + alive(1 - s.team)
                   : leg + tr(s.team === s.attack ? 'attack' : 'defend') + '   /   ' + task,
         );
-        labels.marker.hidden = labels.meter.hidden = survival || panzer;
-        labels.meter.style.setProperty('--progress', s.progress * 100 + '%');
-        write('timer', clockText(Math.ceil(s.remaining)));
+        labels.meter.hidden = survival || panzer;
         const key = (name) => keyName(opts.keys[name], tr);
+        if (!labels.meter.hidden) {
+            labels.meter.style.setProperty('--progress', (s.progress * 100).toFixed(1) + '%');
+            labels.meter.classList.toggle('vt-receding', objective.rate < 0);
+            write('meter', progressLine(s, tr, key('use')));
+        }
+        write('timer', tr('roundTime') + '  ' + clockText(Math.ceil(s.remaining)));
         const subject = s.watching >= 0 ? s.watching : s.player;
+        const replacingMarker = repairs.update(s, view, s.actors[subject]);
+        labels.marker.hidden = survival || panzer || replacingMarker;
         speech.draw(s, subject);
         updateMap(subject === s.player ? s : { ...s, player: subject });
-        updateInstruments(s.actors[subject], s.time, opts.reduced, survival || panzer);
+        updateInstruments(s.actors[subject], s.time, opts.reduced, survival || panzer, opts.hdFace);
         if (s.botsOnly) {
             root.classList.remove('vt-watching', 'vt-optics', 'vt-scope');
             updateObserver(s, key, s.time >= next ? alive : null);
@@ -741,11 +769,12 @@ export function createHud(root, tr, opts, portraits) {
                     .join('  ·  ')
               : '';
         write('gain', a.hp && got && s.time - got.time < 1.6 ? delta : '');
-        const hurt = a.hp < a.base;
+        const hurt = a.hp < a.max;
         const needAmmo = !panzer && a.reserve < primary[a.role].clip;
         if (s.time >= next) {
             const items = s.packs.filter(
-                (p) => p.ready <= s.time && (p.owner === -1 || s.actors[p.owner].team === a.team),
+                (p) => p.ready <= s.time && Math.abs(p.y - a.y) <= 0.88 &&
+                    (dist(a, p) > 3 || withinReach(view.world(), a, p)),
             );
             const anchor = items
                 .filter((p) => p.kind === (hurt ? 'health' : 'ammo'))
@@ -773,40 +802,16 @@ export function createHud(root, tr, opts, portraits) {
         );
         const pos = view.project(o.x, o.tank ? o.y + 3.15 : 2.4, o.z);
         labels.marker.style.left = (pos ? clamp(pos[0] * 100, 8, 92) : angle < 0 ? 8 : 92) + '%';
-        labels.marker.style.top = (pos ? clamp(pos[1] * 100, 17, 76) : 46) + '%';
+        // Keep the line of fire and hit confirmation clear when aiming at the objective.
+        const centred = pos && Math.abs(pos[0] - 0.5) < 0.062 && Math.abs(pos[1] - 0.5) < 0.095;
+        labels.marker.style.top = (centred ? 39 : pos ? clamp(pos[1] * 100, 17, 76) : 46) + '%';
         write('marker', (pos ? '◆' : angle < 0 ? '❮' : '❯') + ' ' + Math.round(d) + ' m');
         const post = s.post;
         let action = '';
-        const command = a.role === 2 ? '5  +  ◉' : key('use');
+        const command = tr('holdKey').replace('{key}', key('use'));
         if (a.hp && !survival && !panzer) {
-            if (d < 4.5) {
-                if (o.tank) {
-                    if (defending) action = tr('launcher') + ' / ' + tr('mortar');
-                    else if (o.broken) action = (a.role === 2 && d <= repairRadius ? key('use') : tr('engineer')) +
-                        '  ' + tr('repair') + '  ' + Math.round(o.service * 100) + '%';
-                    else action = tr(missionKeys[s.index][s.stage]);
-                } else if (o.kind === 'demolish' && !defending) {
-                    const need = costFor('bomb', rank(s.xp[2]));
-                    action = o.fuse ? task : a.role !== 2 ? tr('engineer') + ' · ' + tr('bomb') :
-                        d > plantRadius ? task : a.charge < need ? tr('charge') + '  ≥ ' + Math.ceil(need * 100) + '%' :
-                        key('use') + '  ' + task + '  ' + Math.round((o.arm || 0) * 100) + '%';
-                } else if (o.path && (o.broken || (s.team !== s.attack && !(o.protectedUntil > s.time)))) {
-                    const canAct = o.broken
-                        ? s.team === s.attack && a.role === 2
-                        : s.team !== s.attack && (a.role === 2 || a.role === 4);
-                    action =
-                        (canAct ? command + '  ' : '') +
-                        tr(o.broken ? 'repair' : 'sabotage') +
-                        '   ' +
-                        Math.round((o.service || 0) * 100) +
-                        '%';
-                } else if (s.team === s.attack && o.kind === 'build')
-                    action = a.role === 2 ? command + '  ' + task : tr('engineer');
-                else if (o.contested) action = tr('contested');
-                else if (s.team !== s.attack) action = tr('defend');
-                else action = ['claim', 'escort'].includes(o.kind) ? task : key('use') + '  ' + task;
-            }
-            if (dist(a, post) < 2.6 && Math.abs(a.y) < 1) {
+            action = objectiveHint(s, a, d, tr, key('use'), task);
+            if (dist(a, post) < 2.6 && Math.abs(a.y) < 1 && withinReach(view.world(), a, post)) {
                 const canAct = post.owner !== a.team && (a.role === 2 || (a.role === 4 && post.owner !== -1));
                 action =
                     (canAct ? command + '  ' : '') +
@@ -871,6 +876,8 @@ export function createHud(root, tr, opts, portraits) {
             if (item === 'mine' && s.mineCount >= mineLimit)
                 action = tr('mine') + '   ' + mineLimit + ' / ' + mineLimit;
         }
+        if (a.hp && !following && (item === 'satchel' || item === 'bomb'))
+            action = chargeHint(s, a, item, tr);
         if (a.hp && item === 'mortar' && !a.shells) action = tr('ammo') + '  ×0';
         if (a.hp && s.spotted && !a.scan) action = '⚑  ' + tr('mineMarked');
         if (a.hp && a.exposedUntil > s.time) action = tr('exposed');
@@ -882,7 +889,8 @@ export function createHud(root, tr, opts, portraits) {
         }
         const flight = s.flights?.find(f => f.owner === a.id && f.arrival > s.time);
         if (flight) action = '✈  ' + tr('support') + '   ' + Math.ceil(flight.arrival - s.time) + ' s';
-        if (a.work) action = tr(a.work.kind) + '   ' + (Math.ceil(a.work.left * 10) / 10).toFixed(1) + ' s';
+        if (a.work) action = tr(a.work.kind === 'bomb' ? 'armCharge' : a.work.kind) + '   ' +
+            (Math.ceil(a.work.left * 10) / 10).toFixed(1) + ' s';
         const m = s.gun, use = key('use');
         if (m && self.mounted) {
             const temp = Math.ceil(100 * m.heat) + '%';
@@ -892,20 +900,21 @@ export function createHud(root, tr, opts, portraits) {
             action = tr('mgLeave').replace('{key}', use);
         } else if (m?.near && (!a.work || a.work.kind === 'repair')) {
             if (m.broken) action = a.role !== 2 ? tr('mgBroken') :
-                (a.work ? tr('mgRepair') + '  ' + a.work.left.toFixed(1) + ' s' : use + '  ' + tr('mgRepair'));
+                (a.work ? tr('mgRepair') + '  ' + a.work.left.toFixed(1) + ' s' : command + '  ' + tr('mgRepair'));
             else action = tr('mgMount').replace('{key}', use) + (m.cool > 0 ? '  ·  ' + m.cool.toFixed(1) + ' s' : '');
         }
         labels.count.classList.toggle('vt-hotBar', !!self.mounted && m?.heat > 0.7);
+        if (self.hp && !action && !self.climbing) action = aidHint(s, a, w, tr, use);
         write('notice', self.hp ? action : '');
         if (watching) write('guide', survival || panzer ? '' : key('classes') + '  ' + tr('classes'));
         // Cull tags in screen space before ray tests. Leave the objective,
         // minimap, side roster and reticle unobstructed in a full match.
+        onScreen.fill(0);
         const placed = [];
         for (const actor of s.actors) {
             const tag = tags[actor.id],
                 masked = actor.hp && actor.team !== a.team && actor.disguise > s.time,
                 friendly = actor.team === a.team || masked;
-            tag.hidden = true;
             if (
                 actor === a ||
                 (!friendly && actor.mark <= s.time) ||
@@ -925,23 +934,25 @@ export function createHud(root, tr, opts, portraits) {
                 !visible(view.world(), a, actor)) continue;
             placed.push({ x, y, half });
             const name = actor.hp ? (friendly ? (medic && actor.hp < actor.max ? '✚' : '▾') : '◆') : '✚';
-            tag.textContent =
-                name +
+            const caption = name +
                 (nearby
                     ? ' ' +
                       (masked ? actor.coverName : actor.name) +
                       (medic && actor.hp ? '  ' + Math.ceil(actor.hp) : '')
                     : '');
+            if (tag.textContent !== caption) tag.textContent = caption;
             tag.style.left = pos[0] * 100 + '%';
             tag.style.top = pos[1] * 100 + '%';
             tag.style.color = friendly ? (actor.hp ? '#99e3d2' : '#ff6151') : '#ff6e54';
-            tag.hidden = false;
+            onScreen[actor.id] = 1;
         }
+        for (let i = 0; i < tags.length; i++)
+            if (tags[i].hidden === !!onScreen[i]) tags[i].hidden = !onScreen[i];
         // Damage belongs to the local player. Do not replay a teammate's hit on a camera switch.
         const age = s.time - self.hit;
         const pulse = watching || age < 0 ? 0 : 1 - clamp((age - 0.05) / 0.25, 0, 1);
-        labels.flash.style.opacity = String(pulse * pulse * (3 - 2 * pulse) * (opts.reduced ? 0.32 : 1));
-        labels.reticle.classList.toggle('vt-hit', s.time - lastEvent < 0.18);
+        labels.flash.style.opacity = String(pulse * pulse * (3 - 2 * pulse) * (opts.reduced ? 0.2 : 0.58));
+        cues.update(s, self, events);
         if (s.time >= next) {
             next = s.time + 0.15;
             write(
@@ -956,12 +967,12 @@ export function createHud(root, tr, opts, portraits) {
     return {
         update,
         caption: speech.add,
-        hit: (t) => (lastEvent = t),
         reset() {
             for (const tag of tags) tag.hidden = true;
             next = 0;
             speech.reset();
-            lastEvent = -1;
+            cues.reset();
+            repairs.reset();
         },
     };
 }

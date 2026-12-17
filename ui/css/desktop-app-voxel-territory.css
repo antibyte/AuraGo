@@ -1044,8 +1044,6 @@
     padding: 6px 10px;
     background: #101817b8;
 }
-.vt-game .vt-objective,
-.vt-game .vt-meter,
 .vt-game .vt-notice,
 .vt-game .vt-status,
 .vt-game .vt-guide,
@@ -1055,17 +1053,34 @@
     transform: translateX(-50%);
     text-align: center;
 }
-.vt-game .vt-objective {
-    top: 3%;
+.vt-game .vt-missionStrip {
+    position: absolute;
+    top: 2.5%;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
     width: 41%;
+    max-width: 720px;
+    line-height: 1.15;
+    text-wrap: balance;
+}
+.vt-game .vt-objective {
     text-transform: uppercase;
+    padding: .23em .4em;
+    letter-spacing: .03em;
 }
 .vt-game .vt-meter {
-    top: calc(3% + 1.26em + 12px);
-    height: 5px;
-    width: 41%;
-    background: linear-gradient(90deg, #f3b456 var(--progress), #171e1cd9 var(--progress));
+    --bar: #ffc567;
+    font-variant-numeric: tabular-nums;
+    color: #ffe4a9;
+    font-size: .79em;
+    padding: .19em .32em .45em;
+    background:
+        repeating-linear-gradient(90deg, transparent 0 calc(25% - 2px), #131b19 0 25%) bottom / 100% 5px no-repeat,
+        linear-gradient(90deg, var(--bar) var(--progress), #65716e99 var(--progress)) bottom / 100% 5px no-repeat,
+        #0e1716db;
 }
+.vt-game .vt-receding { --bar: #ef7852; color: #ffbea4; }
 .vt-game .vt-timer {
     top: calc(2% + var(--compass) + .4em);
     right: 1.5%;
@@ -1086,6 +1101,39 @@
     color: #ffd262;
     transform: translate(-50%, -50%);
     font-size: 0.88em;
+}
+.vt-game .vt-repairBadge:not([hidden]) {
+    position: absolute;
+    transform: translate(-50%, -68%);
+    width: clamp(29px, 4.6cqh, 50px);
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: #fff3cb;
+    border: 2px solid #21180f;
+    background: radial-gradient(closest-side, #3a2117 80%, transparent 83%),
+        conic-gradient(#84e5c4 var(--repaired), #ff9a4c 0);
+    box-shadow: 0 2px 6px #000b, inset 0 0 0 1px #ffefb870;
+    pointer-events: none;
+}
+.vt-game .vt-spanner {
+    width: 41%;
+    height: 75%;
+    transform: rotate(45deg);
+    background: currentColor;
+    clip-path: polygon(0 13%, 24% 0, 24% 23%, 50% 30%, 76% 23%, 76% 0, 100% 13%,
+        100% 33%, 67% 47%, 72% 91%, 63% 100%, 37% 100%, 28% 91%, 33% 47%, 0 33%);
+}
+.vt-game .vt-repairReadout {
+    position: absolute;
+    top: 96%;
+    background: #21180fea;
+    border-bottom: 2px solid #ff9a4c;
+    padding: 1px 5px;
+    font-size: clamp(12px, 1.8cqh, 18px);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
 .vt-game .vt-roster {
     top: 3%;
@@ -1118,6 +1166,7 @@
     transform-origin: 50% 95%;
     animation: vt-breathe 4.8s ease-in-out infinite;
 }
+.vt-game .vt-portrait.vt-pixels { image-rendering: pixelated; }
 .vt-game .vt-still .vt-portrait { animation: none; }
 @keyframes vt-breathe {
     0%, 100% { transform: translateY(0); }
@@ -1361,9 +1410,67 @@
     filter: drop-shadow(0 1px 2px black);
     clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 58%, 58% 58%, 58% 42%, 42% 42%, 42% 58%, 0 58%);
 }
-.vt-game .vt-hit {
+.vt-game .vt-bearing {
+    top: 50%;
+    left: 50%;
+    width: clamp(140px, 30cqh, 420px);
+    aspect-ratio: 1;
+    filter: drop-shadow(0 2px 3px #340603);
+}
+.vt-game .vt-bearing::before,
+.vt-game .vt-bearing::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: conic-gradient(from -32deg, #db260100, #ff3b18 22deg, #ff9a67 32deg, #ff3b18 42deg, transparent 64deg);
+    mask: radial-gradient(closest-side, transparent 88%, black 90% 97%, transparent 98%);
+}
+.vt-game .vt-bearing::after {
+    inset: -2% 46% auto;
+    height: 8%;
+    mask: none;
+    background: #ffcf99;
+    clip-path: polygon(50% 0, 100% 100%, 50% 71%, 0 100%);
+}
+.vt-game .vt-impact, .vt-game .vt-deployCue {
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+}
+.vt-game .vt-impact {
+    --mark: #fffce9;
+    --gap: 1.85em;
+    top: calc(50% + var(--gap));
+    font-size: .83em;
+    color: var(--mark);
+}
+.vt-game .vt-impact::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: calc(0px - var(--gap));
     transform: translate(-50%, -50%) rotate(45deg);
-    filter: drop-shadow(0 0 2px red);
+    width: 2.15em;
+    aspect-ratio: 1;
+    background:
+        linear-gradient(var(--mark),var(--mark)) center/3px 100% no-repeat,
+        linear-gradient(var(--mark),var(--mark)) center/100% 3px no-repeat;
+    mask: radial-gradient(transparent 0 31%,black 34%);
+    filter: drop-shadow(0 1px 2px #111);
+}
+.vt-game .vt-critical { --mark: #ffd25e; }
+.vt-game .vt-critical::before {
+    outline: 2px solid #ff7b32;
+    outline-offset: -.35em;
+    border-radius: 50%;
+}
+.vt-game .vt-deployCue {
+    top: 28%;
+    color: #b6ffe6;
+    background: linear-gradient(90deg, transparent, #092420d6 20% 80%, transparent);
+    padding: .2em 2em;
 }
 .vt-game .vt-tag {
     position: absolute;
@@ -1474,7 +1581,8 @@
     .vt-game .vt-timer { top: calc(12% + var(--compass) + .3em); }
     .vt-game .vt-roster { display: none; }
     .vt-game .vt-count { max-width: 46%; }
-    .vt-game .vt-objective, .vt-game .vt-meter { width: 55%; font-size: .85em; }
+    .vt-game .vt-missionStrip { width: 55%; font-size: .85em; }
+    .vt-game .vt-timer { font-size: .85em; }
     .vt-game .vt-ability, .vt-game .vt-guide { max-width: 92%; width: 90%; }
     .vt-game .vt-observing .vt-observer { inset-inline: calc(2% + 16 * var(--dial)) 2%; }
     .vt-game .vt-ability { bottom: 6%; }

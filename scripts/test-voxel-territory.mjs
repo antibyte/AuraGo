@@ -1,3 +1,4 @@
+import { checkFeedback } from './test-voxel-territory-feedback.mjs';
 import { completeRevive, checkFieldwork } from './test-voxel-territory-fieldwork.mjs';
 import assert from 'node:assert/strict';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -333,6 +334,7 @@ if (!isMainThread) {
     checkFrostpass();
     checkContent();
     checkControls();
+    checkFeedback();
     for (let index = 0; index < sites.length; index++) {
         const g = createMatch({ index });
         const w = g.world;

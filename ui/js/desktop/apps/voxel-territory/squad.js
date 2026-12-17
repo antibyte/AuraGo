@@ -255,7 +255,12 @@ export function think(g, a) {
         if (charge && attack && dist(a, charge) < 8)
             propose(110, 'withdraw', { x: charge.x - 8, z: charge.z + (slot % 8 < 4 ? 4 : -4) });
     } else if (o.path && !(o.protectedUntil > g.time)) {
-        if (attack && o.broken && a.role === 2) propose(109, 'repair', o);
+        if (attack && o.broken && a.role === 2) {
+            // The navigation target must stay outside the solid cargo bed.
+            const hull = g.world.convoy;
+            const side = slot % 8 < 4 ? -1.95 : 1.95;
+            propose(109, 'repair', hull ? { x: o.x - hull.s * side, z: o.z + hull.c * side } : o);
+        }
         if (!attack && !o.broken && a.role === 4 && dist(a, o) < 16) propose(72, 'disable', o);
     }
     if (skirmish) {
@@ -271,7 +276,8 @@ export function think(g, a) {
     } else if (attack) {
         const angle = slot * 2.4 + a.prefer * 0.6;
         const radius = a.role === 2 ? 1.25 : slot === 0 || slot === 5 ? 3.7 : 2.5;
-        propose(a.role === 2 && o.kind === 'build' ? 91 : 55, 'work', {
+        const resume = o.path && !o.broken && !o.working && (slot === 0 || slot === 5);
+        propose(a.role === 2 && o.kind === 'build' ? 91 : resume ? 82 : 55, 'work', {
             x: o.x + Math.cos(angle) * radius,
             z: o.z + Math.sin(angle) * radius,
         });

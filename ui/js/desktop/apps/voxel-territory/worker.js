@@ -6,7 +6,8 @@ let game,
     keys = {},
     tap = false,
     lastForward = -1,
-    cutOffset = 0;
+    cutOffset = 0,
+    outstanding = 0;
 self.onmessage = ({ data }) => {
     if (data.kind === 'start') {
         game = createMatch(data.options);
@@ -14,7 +15,10 @@ self.onmessage = ({ data }) => {
         remainder = 0;
         keys = {};
         cutOffset = 0;
+        outstanding = 1;
         postMessage(snapshot(game));
+    } else if (data.kind === 'received') {
+        outstanding = Math.max(0, outstanding - 1);
     } else if (data.kind === 'pause') {
         paused = data.paused;
         last = performance.now();
@@ -39,7 +43,7 @@ self.onmessage = ({ data }) => {
             if (keys.duck && game.time - lastForward < 0.28) keys.prone = true;
             lastForward = game.time;
         }
-        if (data.down || !['jump', 'prone', 'skill', 'reload'].includes(data.action)) keys[data.action] = data.down;
+        if (data.down || !['jump', 'prone', 'toggleDuck', 'skill', 'reload'].includes(data.action)) keys[data.action] = data.down;
     } else if (data.kind === 'look' && !paused) {
         keys.lookX = (keys.lookX || 0) + data.dx;
         keys.lookY = (keys.lookY || 0) + data.dy;
@@ -67,6 +71,11 @@ setInterval(() => {
         tap = false;
         remainder--;
     }
+    // Do not fill the UI thread's queue with stale 32-player poses while
+    // it compiles a shader or rebuilds a damaged block. Cuts and events
+    // stay in the simulation until the next complete snapshot.
+    if (outstanding && game.winner === -1 && game.events.length < 80) return;
+    outstanding++;
     postMessage(snapshot(game, cutOffset));
     cutOffset = game.world.cuts.length;
 }, 1000 / 60);

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { uniformColors } from './field-portrait.js';
 import { gunGrip } from './heavy-mg-view.js';
 import { clamp } from './maps.js';
 import { detachedPart } from './fragment.js';
@@ -330,6 +331,7 @@ function hands(rig, a, m, reduced) {
         return;
     }
     const { kick, loading, aim, work, turn, step, land, inhale, run } = m;
+    const punch = kick * (a.role === 0 || a.role === 4 ? 1.15 : 0.94) * (1 - 0.45 * aim);
     const sway = reduced ? 0 : 1 - aim * 0.86;
     const walk = reduced ? 0 : 1 - aim;
     for (const { sign, hand, cuff } of sleeves) {
@@ -355,12 +357,12 @@ function hands(rig, a, m, reduced) {
             sway * (0.003 * inhale - 0.047 * land - 0.004 * m.nod) -
             loading * 0.125 -
             work * 0.09,
-        -0.39 + kick * 0.05 + loading * 0.04 + sway * (m.brake * 0.014 + land * 0.019),
+        -0.39 + punch * 0.094 + loading * 0.04 + sway * (m.brake * 0.014 + land * 0.019),
     );
     body.rotation.set(
-        kick * 0.07 - loading * 0.29 - walk * run * 0.1 - sway * (m.nod * 0.013 + land * 0.075),
+        punch * 0.158 - loading * 0.29 - walk * run * 0.1 - sway * (m.nod * 0.013 + land * 0.075),
         0.05 * (1 - aim) + sway * turn * 0.009,
-        -loading * 0.55 - walk * (step * 0.022 + 0.04 * m.side) - sway * 0.011 * turn,
+        -punch * 0.05 - loading * 0.55 - walk * (step * 0.022 + 0.04 * m.side) - sway * 0.011 * turn,
     );
 }
 
@@ -502,6 +504,20 @@ function transitions(rig) {
 }
 
 export function armory(kit) {
+    // A boot, sleeve or shared helmet needs one GPU mesh for all soldiers
+    // using the same actual colours, regardless of class and skin variant.
+    const used = new Map();
+    function partKey(name, palette) {
+        let slots = used.get(name);
+        if (!slots) {
+            const ids = new Set(), data = kit.parts[name];
+            for (let i = 7; i < data.length; i += 8) ids.add(data[i]);
+            used.set(name, slots = [...ids]);
+        }
+        let key = name;
+        for (const i of slots) key += '/' + palette[i];
+        return key;
+    }
     const cache = new Map(),
         material = new T.MeshLambertMaterial({ vertexColors: true });
     const group = (parent, x = 0, y = 0, z = 0) => {
@@ -513,27 +529,10 @@ export function armory(kit) {
     function soldier(team, role, variation, first = false) {
         const root = new T.Group(),
             body = group(root, 0, 0.9, 0);
-        const palette = [
-            team ? 0x667984 : 0xaa9965,
-            team ? 0x354249 : 0x5e6449,
-            0x353931,
-            0x815938,
-            0xd3a34b,
-            0x503329,
-            [0xd09b77, 0x935e46, 0xe0b28a][variation],
-            [0x453123, 0x372520, 0x805034][variation],
-            0x171d1e,
-            team ? 0x43535c : 0x636e46,
-            team ? 0x859e9f : 0xc2aa74,
-            0x898061,
-            0xf5ebca,
-            [0xe3ab4f, 0xb9342a, 0xe4873d, 0x8dd3be, 0xaab282][role],
-            0x384043,
-            0x91512f,
-        ].map((v) => new T.Color(v));
+        const colors = uniformColors(team, role, variation), palette = colors.map(v => new T.Color(v));
         const outfit = [];
         const add = (parent, name, x = 0, y = 0, z = 0) => {
-            const key = [name, team, role, variation].join('/');
+            const key = partKey(name, colors);
             let geo = cache.get(key);
             if (!geo) {
                 geo = partGeometry(kit.parts[name], palette);
@@ -544,6 +543,7 @@ export function armory(kit) {
                 cache.set(key, geo);
             }
             const node = new T.Mesh(geo, material);
+            node.userData.uniformPart = !first;
             node.castShadow = !first;
             node.receiveShadow = true;
             node.position.set(x, y, z);
