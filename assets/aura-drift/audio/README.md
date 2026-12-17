@@ -12,14 +12,15 @@ Every sound of Aura Drift 3D is shipped as Ogg Vorbis under `ui/3d/aura-drift/au
   points in samples at 44.1 kHz; the song prompts were not kept, so `prompt` is empty).
 - **CC0 recordings** (9 sfx groups: `animal.cow`, `animal.sheep`, `crowd.cheer`, `impact.light`, `prop.hay`, `prop.barrel`,
   `amb.forest`, `amb.machinery`, `amb.desert`), hash-pinned in `sources.json`, credited in `ui/3d/aura-drift/audio/LICENSE.txt`.
-- **Own synthesis** (seeded JavaScript DSP, no random numbers, no clock): stingers, fanfares, ui and the remaining groups.
+- **Own synthesis** (seeded JavaScript DSP, no random numbers, no clock): the groups no recording replaced, 57 jobs in 36 groups: stingers
+  (`sting.*`), fanfares and stingers (`fanfare.*`, `stinger.*`, `jingle.softeis`), ui (`ui.*`), `turbo.tick`, `weather.shift`,
+  the rocket-lock and disco weapon cues and the synthesised biome ambience for the groups without a recording.
 - **YuE2 Studio race songs** (six biomes, licence not verified, see "Race songs").
 
 - Build and verification: `scripts/build-aura-drift-audio.mjs`
-- Synthesis code: `scripts/aura-drift-synth/*.mjs` (`dsp.mjs` toolkit, `kit.mjs` shared sound parts,
-  `engines.mjs`, `sfx-world.mjs`, `sfx-weapons.mjs`, `sfx-comic.mjs`, `sfx-polish.mjs` (five
-  feedback stinger groups, 12 variants), `sfx-weather.mjs` (four weather groups, 11 variants),
-  `music*.mjs`, `registry.mjs`)
+- Synthesis code: `scripts/aura-drift-synth/*.mjs` (`dsp.mjs` toolkit, `kit.mjs` shared sound parts, `sfx-world.mjs`,
+  `sfx-weapons.mjs`, `sfx-comic.mjs`, `sfx-polish.mjs`, `sfx-weather.mjs`, `music*.mjs`, `registry.mjs`). Only the recipes of groups
+  that no ElevenLabs master replaced are left; the engine synthesis (`engines.mjs`) and 80 sfx recipes were removed with the masters.
 - Song encoder: `scripts/aura-drift-song-encode.mjs`; song record: `assets/aura-drift/audio/yue2-songs.json`
 - Data input: `assets/aura-drift/audio/sources.json` (`sources`: 8 hash-pinned CC0 downloads, `overrides`: 9 sfx groups), `elevenlabs-masters.json`, `elevenlabs-songs.json`, `yue2-songs.json`
 - Contract test: `scripts/test-aura-drift-audio.mjs`
@@ -99,16 +100,13 @@ Output names match `^(sfx|engine|music)/[a-z0-9-]+\.ogg$`.
 
 ## Synthesis notes
 
-- Engines: a train of firing events (one pulse per cylinder with its own amplitude and timing error, crank-angle
-  order, bank layout) driven through exhaust-pipe resonators, plus diesel knock, intake noise, valve ticks, turbo whistle
-  and a mechanical wash. Per car class: wedge turbo (four-cylinder, whistle), GT six (smooth, intake rasp), muscle V8
-  (cross-plane order over two banks), rally boxer (unequal-length headers), van diesel (knock), mower two-stroke (one firing
-  per revolution, idle misfires, blade whirr), sofa electric whine with spring squeaks, truck big diesel.
-  Everything is computed circularly, so the 2 s loop closes without a crossfade.
-- Weapons and comic sounds are built from formant voices (duck, cow, sheep, crowd), modal bells, plucked strings and noise.
-- Music: sixteenth-note arranger with swing, sidechain pumping derived from the kick pattern (applied to pads, bass, arps and
-  stabs in every stem), drum synthesis (kick, snare, clap, hats, toms, darbuka, anvil), filtered supersaw pads, bass voices,
-  reeds, plucks, bells and a lead hook per biome with eight two-bar slots over 16 bars. Reverb and delay tails wrap around the loop.
+- What is still synthesised: stingers, fanfares, ui cues and a few weapon and weather cues, built from formant voices, modal bells,
+  plucked strings and noise (`sfx-*.mjs`), plus the arranger in `music*.mjs` (kept for the live fallback and the stem scenes).
+- Engines, tyres, wind, crowd, impacts, weapons, animals and the like are **recordings** (ElevenLabs masters). At run time the
+  engine is four crossfaded rpm layers per car (idle, low, mid, high) with equal-power windows and a pitch clamp of 0.7 to 1.3;
+  the turbo whistle and the gear whine are only live oscillators while a car's samples are still loading.
+- The game keeps the old live Web Audio recipes (`SYNTH_FALLBACK`, `SYNTH_LOOPS` in `aura-drift-audio-bank.js`) as the fallback
+  for a sample that fails to load, so the game plays without the pack.
 
 ## Replacing a group with an approved CC0 recording
 
@@ -127,7 +125,7 @@ over the synth recipe: members become `sfx/<group>-<n>.ogg` (mono, 44.1 kHz, pea
 loop crossfade exactly like AuraGolf) and the manifest records source, archive member and license. Archive members are checked for
 absolute or `..` paths, and the download must match the pinned size and SHA-256. Only explicitly CC0 works are acceptable; every
 source in `sources` must list `license: "CC0-1.0"`. Overrides apply to `sfx` groups only; engines and the menu / results music
-stay own work (dynamic stems need exact alignment). The race songs are the one non-CC0 input and are recorded in `yue2-songs.json`.
+stay as they are (dynamic stems need exact alignment). The race songs are the one non-CC0 input and are recorded in `yue2-songs.json`.
 
 ## Budgets (enforced by `--check`)
 

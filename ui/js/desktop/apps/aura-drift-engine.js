@@ -67,7 +67,7 @@
         const noise = bank.noise;
         let carId = null, disposed = false, checkAt = 0;
         let osc = null, layers = null;         // live stack / sample layers (each null while unused)
-        let limiterPhase = 0, lastGear = 1, lastLoad = 0, wasBoost = false, shiftCutUntil = 0, load = 0, lastPopAt = -9, clock = 0;
+        let jitter = 0, jitterGoal = 0, jitterAt = 0, limiterPhase = 0, lastGear = 1, lastLoad = 0, wasBoost = false, shiftCutUntil = 0, load = 0, lastPopAt = -9, clock = 0;
         const rivalDistance = new Array(RIVAL_VOICES).fill(RIVAL_RANGE);
         const rivals = [];
         for (let i = 0; i < RIVAL_VOICES; i++) rivals.push({ carId: null, node: null, mode: 'none', asked: false, checkAt: 0, closing: 0 });
@@ -164,11 +164,9 @@
         whine.connect(whineGain).connect(bus); whine.start();
         const boostNoise = ctx.createBufferSource(); boostNoise.buffer = noise; boostNoise.loop = true;
         const boostBp = ctx.createBiquadFilter(); boostBp.type = 'bandpass'; boostBp.frequency.value = 380; boostBp.Q.value = 1.2;
-        const boostSub = ctx.createOscillator(); boostSub.type = 'triangle'; boostSub.frequency.value = 72;
         const boostGain = ctx.createGain(); boostGain.gain.value = 0;
         boostNoise.connect(boostBp).connect(boostGain).connect(bus);
-        boostSub.connect(boostGain);
-        boostNoise.start(); boostSub.start();
+        boostNoise.start();
 
         const shot = (group, gain, rate, delay) => bank.play(group, { gain: gain, rate: rate || 1, vary: 0.05, delay: delay || 0, bus: 'engine', send: 0.08 });
         function gearShift(up, rpmN) { shot('engine.shift', (up ? 0.8 : 0.5) * (0.6 + rpmN * 0.4), up ? 1 : 1.12); }
@@ -253,9 +251,11 @@
             const samples = !!layers;
 
             if (layers) {
-                /* the idle breathes: a slow, small drift of pitch and level that fades out above 2000 rpm */
+                /* the idle breathes: small random swings of pitch and level (a smoothed random walk, never a regular wobble) that fade out above 2000 rpm */
                 const idle = clamp(1 - (v.rpm - 1100) / 1100, 0, 1);
-                const wobble = 1 + idle * (0.004 * Math.sin(clock * 4.1) + 0.0025 * Math.sin(clock * 9.7 + 1.3));
+                if (now >= jitterAt) { jitterAt = now + 0.09 + Math.random() * 0.16; jitterGoal = Math.random() * 2 - 1; }
+                jitter += (jitterGoal - jitter) * clamp(tick * 5, 0, 1);
+                const wobble = 1 + idle * 0.0045 * jitter;
                 const w = AD.engineWeights(v.rpm);
                 for (let i = 0; i < 4; i++) {
                     const l = layers.list[i];
@@ -263,8 +263,8 @@
                     if (w[i] > 0.001) l.src.playbackRate.setTargetAtTime(AD.engineRate(v.rpm, l.rpm) * wobble, now, 0.04);
                 }
                 /* overrun is muffled, load opens the sound up */
-                layers.shape.frequency.setTargetAtTime(Math.min(18000, 850 + rpmN * 1700 + load * (6500 + rpmN * 7000)), now, 0.06);
-                layers.out.gain.setTargetAtTime(active ? (0.42 + load * 0.30 + idle * 0.025 * Math.sin(clock * 2.3)) * limiter : 0.03, now, 0.06);
+                layers.shape.frequency.setTargetAtTime(Math.min(20000, 5200 + rpmN * 3800 + load * (7000 + rpmN * 6000)), now, 0.06);
+                layers.out.gain.setTargetAtTime(active ? (0.42 + load * 0.30 + idle * 0.03 * jitter) * limiter : 0.03, now, 0.06);
             }
             if (osc) {
                 for (const n of osc.nodes) {
@@ -278,14 +278,13 @@
                 osc.filter.frequency.setTargetAtTime(420 + rpmN * 2600 + load * 500, now, 0.05);
                 osc.out.gain.setTargetAtTime(active ? (0.16 + load * 0.10) * limiter : 0.02, now, 0.06);
             }
-            const share = samples ? 0.6 : 1;
+            const share = samples ? 0 : 1;   /* the recorded engines carry their own whistle and whine: no oscillators next to them */
             turboGain.gain.setTargetAtTime(active ? clamp((rpmN - 0.42) * 0.5, 0, 1) * load * 0.028 * prof.turbo * share : 0, now, 0.08);
             turbo.frequency.setTargetAtTime((carId === 'bertha' ? 1100 : 1900) + rpmN * (carId === 'bertha' ? 1200 : 2400), now, 0.09);
             whineGain.gain.setTargetAtTime(active ? clamp(rpmN - 0.45, 0, 1) * 0.013 * (v.gear || 1) * prof.whine * share : 0, now, 0.06);
             whine.frequency.setTargetAtTime(prof.whineBase + rpmN * 2400, now, 0.06);
-            boostGain.gain.setTargetAtTime(active && boosting ? (v.overdrive > 0 ? 0.095 : 0.07) : 0, now, 0.06);
+            boostGain.gain.setTargetAtTime(active && boosting ? (v.overdrive > 0 ? 0.095 : 0.07) * (samples ? 0.6 : 1) : 0, now, 0.06);
             boostBp.frequency.setTargetAtTime(320 + rpmN * 420 + (v.overdrive > 0 ? 180 : 0), now, 0.08);
-            boostSub.frequency.setTargetAtTime(58 + speed * 0.65, now, 0.08);
         }
 
         function updateRivals(race, v, active, tick, heading, now) {
@@ -320,15 +319,15 @@
                         n.gains[k].gain.setTargetAtTime(w[k], now, 0.05);
                         if (w[k] > 0.001) n.srcs[k].playbackRate.setTargetAtTime(AD.engineRate(rv.rpm, LAYER_RPM[ORDER[k]]) * doppler, now, 0.06);
                     }
-                    n.lp.frequency.setTargetAtTime(550 + Math.pow(level, 1.5) * 8200 + rrpm * 1500, now, 0.08);
-                    n.gain.gain.setTargetAtTime(Math.pow(level, 1.6) * 0.26, now, 0.1);
+                    n.lp.frequency.setTargetAtTime(2200 + Math.pow(level, 1.5) * 9000 + rrpm * 2500, now, 0.08);
+                    n.gain.gain.setTargetAtTime(Math.pow(level, 1.3) * 0.48, now, 0.1);
                 } else {
                     n.srcs[0].frequency.setTargetAtTime((48 + rrpm * 145) * doppler, now, 0.05);
                     n.lp.frequency.setTargetAtTime(380 + level * 2200 + rrpm * 600, now, 0.08);
                     n.gain.gain.setTargetAtTime(level * level * 0.13, now, 0.1);
                 }
                 const lateral = (-dx * sin + dy * cos) / Math.max(1, dist);
-                if (n.pan) n.pan.pan.setTargetAtTime(clamp(lateral, -1, 1) * 0.8, now, 0.1);
+                if (n.pan) n.pan.pan.setTargetAtTime(clamp(lateral * 1.4, -1, 1) * 0.9, now, 0.1);
             }
         }
 
@@ -352,7 +351,7 @@
                 killLayers(0); killOsc(0);
                 for (const r of rivals) killRival(r);
                 safe(() => turbo.stop()); safe(() => whine.stop());
-                safe(() => boostNoise.stop()); safe(() => boostSub.stop());
+                safe(() => boostNoise.stop());
                 safe(() => turboGain.disconnect()); safe(() => whineGain.disconnect()); safe(() => boostGain.disconnect());
             }
         };

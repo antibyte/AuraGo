@@ -63,7 +63,6 @@
         salt:     { sec: 0.45, decay: 4.0, slap: 0,    bright: 0.5 },
         desert:   { sec: 0.45, decay: 4.0, slap: 0,    bright: 0.55 }
     };
-    const DRIFT_NOTES = [220, 293.66, 392];
     const RANGE = 120;
     /* Engine bus level per view: silent in the garage, a low bed under the results, quieter in a race. */
     const ENGINE_BED = { menu: 0, results: 0.24, race: 0.65 };
@@ -103,7 +102,6 @@
         let running = false, carId = null, biomeId = null, view = 'race';
         let lastTick = 0, heading = 0, myX = 0, myY = 0, lastHornAt = -9, lastKerbAt = -9, lastPassAt = -9, lastSprayAt = -9;
         let crowdSwell = 0, crowdAt = 0;
-        let driftHum = null, driftHumGain = null;
         let liveNodes = [];
         const irCache = new Map();
         let voiceSpeaking = false;       /* a driver is speaking and the race steps back */
@@ -172,13 +170,10 @@
             }
             if (typeof AD.createEngineAudio === 'function') engine = AD.createEngineAudio(ctx, engineBus, bank, { send: reverbSend });
 
-            /* Tyre texture, wind, grit, spray and the crowd are recorded loops (tyres()); the drift charge hum stays a live tone. */
-            driftHum = ctx.createOscillator(); driftHum.type = 'sine'; driftHum.frequency.value = 220;
-            driftHumGain = ctx.createGain(); driftHumGain.gain.value = 0;
-            driftHum.connect(driftHumGain).connect(sfxBus); driftHum.start(); liveNodes.push(driftHum);
+            /* Tyre texture, wind, grit, spray, the screech and the crowd are recorded loops (tyres()); no live tone is left in the race mix. */
 
             music = typeof AD.createMusicEngine === 'function'
-                ? AD.createMusicEngine(ctx, noise, musicBus, bank)
+                ? AD.createMusicEngine(ctx, noise, musicBus, bank, ambBus)
                 : { setBiome() {}, setView() {}, setAmbience() {}, update() {}, event() {}, duck() {}, stop() {} };
             running = true;
             if (carId && engine) engine.setCar(carId);
@@ -322,7 +317,7 @@
                     break;
                 }
                 case 'drift_start': if (evt.car === 0 && fresh('drift_link', 0.18)) P('sting.drift_link', CENTER, { gain: 0.7 }); break;
-                case 'drift_level': if (evt.car === 0) P('turbo.tick', CENTER, { rate: 1 + (evt.level || 1) * 0.1, vary: 0 }); break;
+                case 'drift_level': if (evt.car === 0) { P('turbo.tick', CENTER, { rate: 1 + (evt.level || 1) * 0.1, vary: 0 }); P('sting.drift_link', CENTER, { gain: 0.45, rate: 0.9 + (evt.level || 1) * 0.12, vary: 0 }); } break;
                 case 'turbo_burst': P('turbo.' + clamp(Math.round(evt.level || 1), 1, 3), evt.car === 0 ? CENTER : sp); break;
                 case 'style_bank': if (evt.car === 0) { P('ui.bank', CENTER, { rate: 1 + Math.min(8, evt.multiplier || 1) * 0.03, vary: 0 }); P('sting.style_bank', CENTER, { rate: 1 + Math.min(8, evt.multiplier || 1) * 0.02, gain: 0.7, delay: 0.04 }); } break;
                 case 'near_miss': if (evt.car === 0 || evt.other === 0) { if (fresh('near', 0.15)) { P('whoosh', sp || CENTER, { gain: 0.9 }); P('sting.near_miss', sp || CENTER, { gain: 0.8, delay: 0.02 }); } } break;
@@ -479,7 +474,7 @@
                 case 'mud': return { roll: 0.25, grit: 0.65, squeal: 0.2, dull: 2600 };
                 case 'snow': return { roll: 0.3, grit: 0.55, squeal: 0.3, dull: 4600 };
                 case 'ice': return { roll: 0.45, grit: 0.1, squeal: 1.2, dull: 16000 };
-                case 'wet': return { roll: 0.85, grit: 0, squeal: 0.8, dull: 16000 };
+                case 'wet': return { roll: 0.85, grit: 0, squeal: 0.5, dull: 16000 };
                 case 'salt': return { roll: 0.75, grit: 0.35, squeal: 0.6, dull: 9000 };
                 default: return { roll: 1.0, grit: 0, squeal: 1.0, dull: 16000 };
             }
@@ -521,22 +516,19 @@
             const on = active && !muted ? 1 : 0, gnd = v.airborne ? 0 : 1;
             const sm = active && race && race.track && typeof AD.sampleTrack === 'function' ? AD.sampleTrack(race.track, v.x, v.y) : null;
             /* rolling: road noise by speed, pitched with it */
-            drive('roll', 'tyre.roll', Math.pow(speedN, 0.85) * profile.roll * on * gnd, 0.72 + speedN * 0.6, now);
+            /* a hard slide puts the screech on top: road hum, grit and wind step back by up to 6 dB while it sings */
+            const sliding = clamp((v.slip - 1.2) * 0.34, 0, 1) * (gnd ? on : 0);
+            const step = 1 - 0.5 * sliding;
+            drive('roll', 'tyre.roll', Math.pow(speedN, 0.85) * profile.roll * on * gnd * step, 0.72 + speedN * 0.6, now);
             /* grit: stones and dirt by surface, speed and how much the car slides */
             const slide = clamp((v.slip || 0) / 5, 0, 1);
-            drive('grit', 'tyre.gravel', profile.grit * clamp(speed / 55 + slide * 0.35, 0, 1.15) * on * gnd, 0.78 + speedN * 0.5, now, profile.dull);
+            drive('grit', 'tyre.gravel', profile.grit * clamp(speed / 55 + slide * 0.35, 0, 1.15) * on * gnd * step, 0.78 + speedN * 0.5, now, profile.dull);
             /* water: wet asphalt and aquaplaning */
             const wet = (surface === 'wet' ? clamp(speed / 70, 0, 1) * 0.6 : 0) + clamp(v.planing || 0, 0, 1) * clamp(speed / 50, 0.3, 1);
             drive('spray', 'tyre.spray', Math.min(1.2, wet) * on * gnd, 0.8 + speedN * 0.45, now);
             /* wind: air.rush grows with the square of the speed, the slipstream and a jump add to it */
             const wind = speedN * speedN * 0.95 + clamp(v.slipstream || 0, 0, 1) * 0.22 + (v.airborne ? 0.45 : 0);
-            drive('wind', 'air.rush', Math.min(1.3, wind) * on, 0.8 + speedN * 0.4 + (v.airborne ? 0.08 : 0), now, 2200 + speedN * 14000);
-            if (driftHum && driftHumGain) {
-                const lv = v.driftLevel | 0;
-                const dOn = active && gnd && lv > 0 && v.slip > 1.2;
-                driftHumGain.gain.setTargetAtTime(dOn ? 0.022 : 0, now, 0.08);
-                if (dOn) driftHum.frequency.setTargetAtTime(DRIFT_NOTES[clamp(lv - 1, 0, 2)], now, 0.05);
-            }
+            drive('wind', 'air.rush', Math.min(1.3, wind) * on * step, 0.8 + speedN * 0.4 + (v.airborne ? 0.08 : 0), now, 2200 + speedN * 14000);
 
             if (sm && !muted && !v.airborne && speed > 10 && Math.abs(Math.abs(sm.offset) - sm.halfWidth) < 1.15 && now - lastKerbAt > clamp(1.1 / speed, 0.024, 0.075)) {
                 lastKerbAt = now;
@@ -559,7 +551,7 @@
             }
 
             /* drift squeal: the recorded screech, louder and higher with the slip; on loose ground it gives way to the grit above */
-            const k = clamp((v.slip - 1.6) * 0.25, 0, 1) * profile.squeal * (v.airborne ? 0 : on);
+            const k = clamp((v.slip - 1.2) * 0.34, 0, 1.15) * profile.squeal * (v.airborne ? 0 : on);
             drive('squeal', 'tyre.squeal', k, 0.85 + clamp(v.slip, 0, 6) * 0.05, now);
             /* barrier: a metal scrape for as long as the car slides along the wall, and after a knock while the hit rings out */
             const touching = sm && Math.abs(sm.offset) > sm.halfWidth - 1.62 && speed > 3 ? clamp(0.4 + speed / 50, 0, 1) : 0;
@@ -692,7 +684,7 @@
                 if (ctx) { try { ctx.close(); } catch (_) { /* already closed */ } }
                 ctx = null; master = null; comp = null; limiter = null; reverb = null; reverbSend = null;
                 bank = null; engine = null; music = null; voiceBus = null;
-                driftHum = null; driftHumGain = null; irCache.clear();
+                irCache.clear();
                 voiceSpeaking = false; voicesPlaying = 0;
                 for (const name of Object.keys(loops)) loops[name] = null;
                 crowdSwell = 0;

@@ -350,7 +350,7 @@
     const LAYER_SMOOTH = 0.8;      /* seconds for a layer gain to settle */
     const CROSSFADE = 1.5;         /* biome / view change */
     const PEAK_OPEN = 18000, PEAK_DULL = 700, DISCO_SECONDS = 4;
-    const AMBIENCE_LEVEL = 0.5;
+    const AMBIENCE_LEVEL = 0.2;
     const STINGER_LATE = 2;        /* a stinger that is still loading after this long is dropped */
     const AMB_GROUP = {
         alpine: 'amb.wind', desert: 'amb.desert', harbour: 'amb.sea', salt: 'amb.wind',
@@ -436,7 +436,7 @@
         };
     }
 
-    AD.createMusicEngine = function (ctx, noiseBuffer, destination, bank) {
+    AD.createMusicEngine = function (ctx, noiseBuffer, destination, bank, ambDestination) {
         /* Everything the score plays goes through the duck gain; stingers and
            ambience bypass it so a fanfare is not ducked by itself. */
         const duckGain = ctx.createGain();
@@ -578,9 +578,9 @@
         }
 
         /* ---- layer gains ------------------------------------------- */
-        /* The ambience bed steps back as the car gets faster: the engine and the wind take over. */
+        /* The ambience bed steps back as the car gets faster, by about 10 dB at full intensity: the engine and the wind take over, but the world never goes silent. */
         function applyAmbience() {
-            if (ambNode && ambNode.gain && ctx.currentTime >= ambNode.readyAt) safe(() => ambNode.gain.gain.setTargetAtTime(AMBIENCE_LEVEL * (1 - 0.5 * lastIntensity), ctx.currentTime, 0.4));
+            if (ambNode && ambNode.gain && ctx.currentTime >= ambNode.readyAt) safe(() => ambNode.gain.gain.setTargetAtTime(AMBIENCE_LEVEL * (1 - 0.68 * lastIntensity), ctx.currentTime, 0.4));
         }
         function applyLayers(force) {
             if (!scene || !scene.adaptive) return;
@@ -612,7 +612,7 @@
                 source.loop = true;
                 const gain = ctx.createGain();
                 gain.gain.value = 0;
-                source.connect(gain).connect(destination);
+                source.connect(gain).connect(ambDestination || destination);
                 source.start();
                 ambNode = { sources: [source], others: [gain], gain, readyAt: ctx.currentTime + CROSSFADE + 0.1 };
                 fadeTo(gain.gain, AMBIENCE_LEVEL, CROSSFADE);
