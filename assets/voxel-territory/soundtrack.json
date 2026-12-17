@@ -3256,13 +3256,40 @@
     "peak_4x": 0.81027
   },
   "foley/hand-grenade": {
-    "title": "Hand grenade explosion",
+    "title": "Hand grenade explosion 1",
     "source": "Supplied for Voxel Territory",
-    "master_sha256": "c185d90098185d512b653c1621f9e1760d3257739a8bdf908fa3ec86627a3601",
-    "sha256": "75747a22c1558b6d3c60fa497e04d9f065fb5196494e1537a6b4495b53113c78",
-    "duration_seconds": 8.0,
+    "master_sha256": "b3c46a3cb9937a15ff0b2ed3b5ded89851e5cd75665def03c75915de69e22e6a",
+    "sha256": "8e284a7b3d1b6dea4e1bf6ba41dc88ff70433398fcf3b2e4462a3ea0fb352e8a",
+    "duration_seconds": 5.9601,
     "channels": 1,
-    "peak_4x": 0.7751
+    "peak_4x": 0.82709
+  },
+  "foley/hand-grenade-2": {
+    "title": "Hand grenade explosion 2",
+    "source": "Supplied for Voxel Territory",
+    "master_sha256": "d6ce6b29577e2211adba7dae6a70aca2df46830d3bd5f1f5a7849f04feba350d",
+    "sha256": "724229057ab61b7a41979692fd872f55cad904e7435d562a4b9aa12f51f2ac83",
+    "duration_seconds": 5.982,
+    "channels": 1,
+    "peak_4x": 0.8236
+  },
+  "foley/hand-grenade-3": {
+    "title": "Hand grenade explosion 3",
+    "source": "Supplied for Voxel Territory",
+    "master_sha256": "93f28f733edd988d0c393a371db3e1a703ac53fa4eee7cd30ead57a9955c59cc",
+    "sha256": "922535b33c155d442fcad83ed82dddfe9c767500c626c1cd7a8728295d8875f1",
+    "duration_seconds": 5.9681,
+    "channels": 1,
+    "peak_4x": 0.86085
+  },
+  "foley/hand-grenade-4": {
+    "title": "Hand grenade explosion 4",
+    "source": "Supplied for Voxel Territory",
+    "master_sha256": "24010b075847ec047ac45bf88813d9f9d1be91b6acaaf99fceb2ab5095742c83",
+    "sha256": "380b1fa629bb4440e8f2725d2a1a1487b7358ac45b9f02755a146ba3b5bb74d7",
+    "duration_seconds": 5.9122,
+    "channels": 1,
+    "peak_4x": 0.81653
   },
   "foley/grenade-impact": {
     "title": "Hand grenade ground impact",

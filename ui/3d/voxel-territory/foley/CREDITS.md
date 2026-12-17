@@ -28,7 +28,7 @@ All layers are recorded material, edited and mixed for the game.
 - splash — 6 Short Water Splashes by ezwa, edited by qubodup.
   https://opengameart.org/content/6-short-water-splashes
 
-The shoulder rocket launch, eight-second hand grenade explosion and separate
+The shoulder rocket launch, four hand grenade explosions and separate
 landing rattle were supplied for Voxel Territory.
 
 The mortar impact and smoke grenade recordings were supplied via freesound_community

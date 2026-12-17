@@ -17,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 DEST = HERE.parents[1] / "ui/3d/voxel-territory"
 CATALOG = HERE / "soundtrack.json"
 RATE = 44100
+GRENADES = ("foley/hand-grenade", "foley/hand-grenade-2", "foley/hand-grenade-3", "foley/hand-grenade-4")
 BOOTS = ("stone", "wood", "sand", "snow")
 PERCUSSIVE = ("glass", "whip", "impact", "smash", "hit", "switch", "metal", "click",
               "helmet", "pressure", "trunk-snap", "pack-", "kit", "draw", "rung", "body",
@@ -151,7 +152,7 @@ def master(path, clips, supplied=None):
         cutoff = 900 if name in ("far-booms", "far-rumble") else 1850 if aircraft else 2350
         x = filter_band(x, cutoff, "lowpass")
     if not take.get("loop") and not music:
-        if speech or name.startswith(PERCUSSIVE):
+        if speech or path in GRENADES or name.startswith(PERCUSSIVE):
             x = trim(x, speech)
         if name == "helmet":
             x = x[:round(RATE * 0.19)]
@@ -184,7 +185,7 @@ def master(path, clips, supplied=None):
     measured = np.pad(x, [(0, pad)] + [(0, 0)] * (x.ndim - 1))
     level = pyln.Meter(RATE).integrated_loudness(measured)
     target = {"music": -17, "pain": -21, "radio": -17}.get(area, -21 if distant or take.get("loop") else -18)
-    if name in ("hand-grenade", "mortar-impact", "rocket-launch"):
+    if path in GRENADES or name in ("mortar-impact", "rocket-launch"):
         target = -16
     if name == "gas-grenade":
         target = -21
@@ -242,12 +243,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--pixabay-dir", type=Path, help="Source MP3 directory for mortar and smoke")
-    parser.add_argument("--hand-grenade", type=Path, help="Supplied 8-second hand grenade MP3")
+    parser.add_argument("--hand-grenade", type=Path, nargs=len(GRENADES), metavar="MP3",
+                        help="Four supplied hand grenade MP3s in take order (1 through 4)")
     parser.add_argument("--rocket-launch", type=Path, help="Supplied shoulder launcher MP3")
     parser.add_argument("--grenade-impact", type=Path, help="Supplied grenade landing MP3")
     args = parser.parse_args()
     supplied = {
-        "foley/hand-grenade": args.hand_grenade,
+        **dict(zip(GRENADES, args.hand_grenade or [None] * len(GRENADES), strict=True)),
         "foley/grenade-impact": args.grenade_impact,
         "foley/rocket-launch": args.rocket_launch,
         "foley/mortar-impact": args.pixabay_dir and args.pixabay_dir / "freesound_community-explosion-6055.mp3",

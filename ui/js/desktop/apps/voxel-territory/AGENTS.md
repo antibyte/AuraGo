@@ -365,7 +365,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   shots and launches from 60 to 90 m and preserve tunnel attenuation.
   Select the brief metal cue from the pre-damage
   helmet state. Use quieter hit feedback on a separate channel.
-  Start the hand grenade report immediately at 2× speed from the first sample.
+  Preload all four hand grenade reports. Play one immediately at normal speed
+  per audible ground or air burst. Use `audio-takes.js` for independent shuffled
+  cycles for grenades and each radio call, without repeats across cycle boundaries.
   Keep the 1.94-second Pixabay mortar impact at its original pitch and the launcher report separate. Reserve
   the short CC0 blast for mines. Play the supplied landing rattle once on a
   downward hand or smoke grenade contact, never for trajectory previews or
@@ -803,7 +805,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   match after the smoke views so gameplay cannot advance past the input checks.
   Surveys, benchmarks and native pointer checks keep their full graphics settings.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 289 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 292 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

@@ -19,11 +19,14 @@ pack in `disposable/_vt_legacy_audio/foley/`.
 
 ## Supplied grenade, mortar and rocket recordings
 
-The hand grenade uses the complete eight-second MP3 supplied for the game.
+The four supplied `small_but_intense_ex_#…` MP3s map in take order to
+`hand-grenade`, `hand-grenade-2`, `hand-grenade-3` and `hand-grenade-4`.
+Trim the quiet lead with the percussive gate, retain the full decay and
+master each take at the same −16 LUFS target for normal-speed playback.
 The separate landing take uses 0.192 to 2.89 seconds of its supplied MP3
 to retain the first clink and rattle. The shoulder launcher uses 0.635 to 4.65
 seconds of its MP3 to preserve the attack and natural decay. Master hashes
-identify all three inputs.
+identify all six inputs.
 
 The mortar impact and smoke grenade recordings were supplied via freesound_community
 on Pixabay under the [Pixabay Content License](https://pixabay.com/service/license-summary/).
@@ -31,11 +34,11 @@ on Pixabay under the [Pixabay Content License](https://pixabay.com/service/licen
 - Mortar impact — [Explosion by FlashTrauma (Freesound)](https://pixabay.com/sound-effects/film-special-effects-explosion-6055/)
 - Smoke grenade — [Gas Grenade by Themiwa100 (Freesound)](https://pixabay.com/sound-effects/film-special-effects-gas-grenade-95255/)
 
-Keep all five original MP3s outside the tree. Place
+Keep all eight original MP3s outside the tree. Place
 `freesound_community-explosion-6055.mp3` and `freesound_community-gas-grenade-95255.mp3`
 in one local directory and use
-`python assets/voxel-territory/master.py --check --pixabay-dir DIR --hand-grenade BLAST --grenade-impact LANDING --rocket-launch LAUNCH`
-to compare all five mono effects. Omit `--check`
+`python assets/voxel-territory/master.py --check --pixabay-dir DIR --hand-grenade TAKE1 TAKE2 TAKE3 TAKE4 --grenade-impact LANDING --rocket-launch LAUNCH`
+to compare all eight mono effects. Omit `--check`
 to render. Ordinary builds verify the shipped audio and need no external files.
 
 ## CC0 sources and credits

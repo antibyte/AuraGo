@@ -26,8 +26,9 @@ Maintain offline source material and reproducible preparation for the original g
   the cut points in `briefing.js`, the complete closing chord of the 20.3-second
   stereo march and the seamless mono projector loop. The runtime applies
   the optical soundtrack effect to the film mix only.
-- Keep all five supplied MP3s external. Pass `--hand-grenade FILE` for the
-  full eight-second hand grenade, `--grenade-impact FILE` for the clink and
+- Keep all eight supplied MP3s external. Pass `--hand-grenade FILE1 FILE2 FILE3 FILE4`
+  for the four numbered blasts. Trim just the quiet lead on each and preserve
+  its decay. Use `--grenade-impact FILE` for the clink and
   rattle on landing, `--rocket-launch FILE` for the Panzerfaust report
   and `--pixabay-dir DIR` for the mortar impact
   and smoke hiss. See `foley/README.md` for the source names. Pin inputs and

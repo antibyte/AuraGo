@@ -1,5 +1,6 @@
-// The same clip identifiers drive the build, the radio clock and the player.
-export const radioClips = id => [id, id + '-2', id + '-3', id + '-4'];
+import { fourTakes, takeRotation } from './audio-takes.js';
+
+export const radioClips = fourTakes;
 const lead = 0.095, tail = 0.222;
 export const radioPadding = lead + tail;
 
@@ -8,14 +9,8 @@ export const radioPadding = lead + tail;
 export function radioRotation(random = Math.random) {
     const groups = new Map();
     return id => {
-        if (!groups.has(id)) groups.set(id, { bag: [] });
-        const group = groups.get(id);
-        if (!group.bag.length) group.bag = radioClips(id);
-        const previous = group.bag.indexOf(group.last);
-        let index = Math.floor(random() * (group.bag.length - Number(previous >= 0)));
-        if (previous >= 0 && index >= previous) index++;
-        group.last = group.bag.splice(index, 1)[0];
-        return group.last;
+        if (!groups.has(id)) groups.set(id, takeRotation(id, random));
+        return groups.get(id)();
     };
 }
 

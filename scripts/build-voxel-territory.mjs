@@ -1,4 +1,5 @@
 import './build-voxel-territory-physics.mjs';
+import { fourTakes } from '../ui/js/desktop/apps/voxel-territory/audio-takes.js';
 import { radioClips } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
 import { chatterClip, chatterCodes } from '../ui/js/desktop/apps/voxel-territory/radio-chatter.js';
 import { tunnelLines } from '../ui/js/desktop/apps/voxel-territory/tunnel-voices.js';
@@ -35,7 +36,10 @@ const originals = {
     'blast-heavy': 'blast-heavy', 'blast-dry': 'blast-dry',
 };
 const supplied = {
-    'foley/hand-grenade': [null, 'c185d90098185d512b653c1621f9e1760d3257739a8bdf908fa3ec86627a3601'],
+    'foley/hand-grenade': [null, 'b3c46a3cb9937a15ff0b2ed3b5ded89851e5cd75665def03c75915de69e22e6a'],
+    'foley/hand-grenade-2': [null, 'd6ce6b29577e2211adba7dae6a70aca2df46830d3bd5f1f5a7849f04feba350d'],
+    'foley/hand-grenade-3': [null, '93f28f733edd988d0c393a371db3e1a703ac53fa4eee7cd30ead57a9955c59cc'],
+    'foley/hand-grenade-4': [null, '24010b075847ec047ac45bf88813d9f9d1be91b6acaaf99fceb2ab5095742c83'],
     'foley/grenade-impact': [null, '17c24ceeb41860f5b3217904d654b96511d0142a21b3e7b5254b35793fe3f104'],
     'foley/rocket-launch': [null, '0c71d888a6d9e530535a05d58cee3c123f92b620145cea70ac0187626455f24c'],
     'foley/mortar-impact': [6055, '0fa67c8726d997c3f20fe3c0269ce6d1c4d71d2996163d083bb6d8658aca84e9'],
@@ -49,7 +53,8 @@ const tracks = {
         ...chatterCodes.flatMap((codes, team) => codes.map(code => chatterClip(team, code))),
     ],
     foley: [
-        'projector hand-grenade grenade-impact mortar-impact gas-grenade rocket-launch',
+        ...fourTakes('hand-grenade'),
+        'projector grenade-impact mortar-impact gas-grenade rocket-launch',
         ...Object.keys(originals),
         'ratchet handsaw hammer helmet',
         'trunk-snap pressure pack-ammo pack-medical',
@@ -68,7 +73,7 @@ const tracks = {
 if (Object.keys(mixes).length !== Object.values(tracks).flat().length)
     throw Error('Unexpected Voxel Territory audio catalog size');
 const durations = {}, speech = {};
-const performances = new Set();
+const performances = new Set(), grenadeTakes = new Set();
 manifest.audio = {};
 for (const [area, names] of Object.entries(tracks)) {
     const files = (await fs.readdir(root + area)).filter((n) => n.endsWith('.ogg')).sort();
@@ -100,8 +105,11 @@ for (const [area, names] of Object.entries(tracks)) {
         if (external?.[0] && (info.pixabay_id !== external[0] || info.license !== 'Pixabay Content License' ||
             !info.source.endsWith('-' + external[0] + '/')))
             throw Error('Missing Pixabay provenance: ' + path);
-        if (id === 'foley/hand-grenade' && (info.pixabay_id || info.duration_seconds !== 8))
-            throw Error('Expected the complete supplied hand grenade take');
+        if (id.startsWith('foley/hand-grenade')) {
+            if (!external || info.pixabay_id || info.duration_seconds < 5.9 || info.duration_seconds > 6 ||
+                grenadeTakes.has(sha256)) throw Error('Invalid or duplicate hand grenade take: ' + path);
+            grenadeTakes.add(sha256);
+        }
         if (info?.sha256 !== sha256 || !(info.duration_seconds > 0) || !(info.peak_4x > 0 && info.peak_4x <= 0.9) ||
             info.master_sha256 !== (external ? external[1] : digest(await fs.readFile(library + master))))
             throw Error('Source manifest mismatch: ' + path);

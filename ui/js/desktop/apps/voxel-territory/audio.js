@@ -1,5 +1,6 @@
 import { mechanicalBuffer, mechanicalCues, repairTools } from './mechanical.js';
 import { actionAudio } from './action-audio.js';
+import { fourTakes, takeRotation } from './audio-takes.js';
 import { airstrikeReport, hearing } from './airstrike-audio.js';
 import { maxActors } from './maps.js';
 import { distantLayers } from './horizon.js';
@@ -15,6 +16,7 @@ import { scoreFilm } from './film-sound.js';
 
 // Audio is unlocked by a user gesture and scoped to one window.
 const headroom = 3;
+const grenadeReport = 'foley/hand-grenade';
 const theme = 'music/theme';
 const outdoors = ['sea', 'wind', 'ridge', 'rain', 'works', 'rail', 'frost'];
 const outdoorGain = 0.41;
@@ -64,6 +66,7 @@ export function createAudio(asset, options) {
     const actions = actionAudio();
     let panelTimer, line, radioTeam;
     const chooseRadio = radioRotation();
+    const chooseGrenade = takeRotation(grenadeReport);
     const steps = new Uint32Array(maxActors);
     const cache = new Map();
     const pool = (limit) => Object.assign(new Set(), { limit });
@@ -173,6 +176,7 @@ export function createAudio(asset, options) {
         const voices = repeat || path.startsWith('music/') ? score : own ? (channel === details ? handling : personal) : channel;
         const limit = voices.limit;
         if (!context || dead || !options.volume || voices.size >= limit) return;
+        if (path === grenadeReport) path = chooseGrenade();
         const id = generation, speaker = line,
             data = await buffer(path);
         if (!data || id !== generation || dead || !options.volume || voices.size >= limit) return;
@@ -269,7 +273,7 @@ export function createAudio(asset, options) {
         select('foley/' + outdoors[index], true);
         if (!context || !options.volume) return;
         for (const path of originalFoley) buffer(path);
-        buffer('foley/hand-grenade');
+        for (const clip of fourTakes(grenadeReport)) buffer(clip);
         buffer('foley/mortar-impact');
         buffer('foley/grenade-impact');
         buffer('foley/rocket-launch');
@@ -383,7 +387,7 @@ export function createAudio(asset, options) {
                     if (e.code === 'grenade' || e.code === 'mortar') {
                         const mortar = e.code === 'mortar';
                         const level = reportGain(dist, acrossFloor, mortar ? 1.04 : 0.94, mortar ? 20 : 13);
-                        play(mortar ? 'foley/mortar-impact' : 'foley/hand-grenade', level, pan, false, 0, mortar ? 1 : 2,
+                        play(mortar ? 'foley/mortar-impact' : grenadeReport, level, pan, false, 0, 1,
                             blastFilter(dist, indoor, acrossFloor), false, impacts);
                         continue;
                     }
