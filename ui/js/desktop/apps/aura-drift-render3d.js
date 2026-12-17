@@ -43,6 +43,39 @@
         '}'
     ].join('\n');
 
+    /* Aerial perspective: the linear fog keeps its near/far, but the density depends on the height of the
+       fragment (valley mist thick, ridges clear) and the fog colour turns toward the sun on the sun side.
+       Lit materials read the sun from the first directional light; unlit ones keep the plain fog colour. */
+    function patchFog(T) {
+        const C = T.ShaderChunk;
+        if (!C || C.adFogPatched || !C.fog_fragment || C.fog_fragment.indexOf('smoothstep( fogNear, fogFar, vFogDepth )') < 0) return;
+        const put = (key, from, to) => { if (C[key].indexOf(from) >= 0) C[key] = C[key].replace(from, to); else return false; return true; };
+        const okV = put('fog_pars_vertex', 'varying float vFogDepth;', 'varying float vFogDepth;\n\tvarying vec3 vAdFogP;\n\tvarying float vAdFogY;')
+            && put('fog_vertex', 'vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;\n\tvAdFogP = mvPosition.xyz;\n\tvAdFogY = dot(viewMatrix[1].xyz, mvPosition.xyz) + cameraPosition.y;')
+            && put('fog_pars_fragment', 'varying float vFogDepth;', 'varying float vFogDepth;\n\tvarying vec3 vAdFogP;\n\tvarying float vAdFogY;');
+        if (!okV) return;
+        C.lights_pars_begin = '#define AD_HAS_LIGHTS\n' + C.lights_pars_begin;
+        C.fog_fragment = [
+            '#ifdef USE_FOG',
+            '\t#ifdef FOG_EXP2',
+            '\t\tfloat fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );',
+            '\t\tvec3 adFogCol = fogColor;',
+            '\t#else',
+            '\t\tfloat fogFactor = smoothstep( fogNear, fogFar, vFogDepth );',
+            '\t\tfogFactor = 1.0 - pow( 1.0 - fogFactor, mix( 1.4, 0.78, smoothstep( 0.0, 150.0, vAdFogY ) ) );',
+            '\t\tvec3 adFogCol = fogColor;',
+            '\t\t#if defined( AD_HAS_LIGHTS ) && NUM_DIR_LIGHTS > 0',
+            '\t\t\tfloat adS = max( dot( normalize( vAdFogP ), directionalLights[ 0 ].direction ), 0.0 );',
+            '\t\t\tvec3 adSun = directionalLights[ 0 ].color / max( max( directionalLights[ 0 ].color.r, directionalLights[ 0 ].color.g ), max( directionalLights[ 0 ].color.b, 0.001 ) );',
+            '\t\t\tadFogCol = fogColor * mix( vec3( 0.96, 0.98, 1.03 ), 0.55 + 0.9 * adSun, pow( adS, 5.0 ) * 0.7 );',
+            '\t\t#endif',
+            '\t#endif',
+            '\tgl_FragColor.rgb = mix( gl_FragColor.rgb, adFogCol, fogFactor );',
+            '#endif'
+        ].join('\n');
+        C.adFogPatched = true;
+    }
+
     function noopPost() {
         return {
             available: false, enabled: false, setQuality() {}, setBiome() {}, resize() {}, impulse() {}, setHoles() {},
@@ -138,7 +171,16 @@
             }
             batches.push({ mesh, cells: Array.from(cells.values()), matrices, colours });
         }
-        return (camera, sun) => {
+        /* The cell test only runs again after the camera moved 3 m, turned about 1 degree or the shadow window moved
+           4 m; in between the cells are tested with a 24 m margin, so nothing pops in at the edge of the picture. */
+        const lastPos = new T.Vector3(), lastTarget = new T.Vector3(), lastQuat = new T.Quaternion(), grown = new T.Box3();
+        let primed = false, lastFov = 0;
+        const PAD = 24;
+        const select = (camera, sun) => {
+            if (primed && lastFov === camera.fov && camera.position.distanceToSquared(lastPos) < 9 && Math.abs(camera.quaternion.dot(lastQuat)) > 0.99985
+                && sun.target.position.distanceToSquared(lastTarget) < 16) return;
+            primed = true; lastFov = camera.fov;
+            lastPos.copy(camera.position); lastQuat.copy(camera.quaternion); lastTarget.copy(sun.target.position);
             view.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
             let shadow = null;
             if (sun.castShadow) {
@@ -149,8 +191,9 @@
             for (const { mesh, cells, matrices, colours } of batches) {
                 let changed = false;
                 for (const cell of cells) {
-                    const visible = view.intersectsBox(cell.box) ||
-                        !!(mesh.castShadow && shadow && shadow.intersectsBox(cell.box));
+                    grown.copy(cell.box).expandByScalar(PAD);
+                    const visible = view.intersectsBox(grown) ||
+                        !!(mesh.castShadow && shadow && shadow.intersectsBox(grown));
                     if (visible !== cell.visible) { cell.visible = visible; changed = true; }
                 }
                 if (!changed) continue;
@@ -179,6 +222,8 @@
                 }
             }
         };
+        select.reset = () => { primed = false; };
+        return select;
     }
 
     AD.createRenderer3D = function (canvas, settings, t) {
@@ -202,6 +247,7 @@
             }
         } catch (_) { /* keep going: the probe is optional */ }
 
+        patchFog(T);
         renderer.outputColorSpace = T.SRGBColorSpace;
         renderer.toneMapping = T.NeutralToneMapping;
         renderer.shadowMap.type = T.PCFShadowMap;
@@ -228,7 +274,7 @@
         const baseSunCol = new T.Color(0xffffff), baseFogCol = new T.Color(0xd9c8b4), flashCol = new T.Color('#bcd8ff');
         let actors = null, carLights = null, terrain = null, road = null, sky = null, props = null, envFx = null, fx = null, fallback = null;
         let post = null, realPost = null, petDecor = null, landmarks = null, spider = null, zombie = null, roadside = null, flora = null, floraPack = null, shows = [];
-        let shadowMode = '', discoCount = 0, selectTrack = null;
+        let shadowMode = '', discoCount = 0, selectTrack = null, compiling = null, biomeReady = null, raceTone = T.ACESFilmicToneMapping;
 
         AD.assets.acquire();
         AD.assets.loadCore().then(() => { if (!disposed) refreshShowcase(true); });
@@ -271,6 +317,7 @@
                 eachMaterial(m => { m.needsUpdate = true; });
             }
             sun.castShadow = !!glq.shadows;
+            selectTrack?.reset?.();
             if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
             if (glq.shadows) {
                 const box = glq.shadowBox;
@@ -350,9 +397,13 @@
         }
 
         /* ---- look --------------------------------------------------------- */
+        function toneFor(l) {
+            const want = l.tone || 'aces';
+            return want === 'aces' ? T.ACESFilmicToneMapping : want === 'neutral' ? T.NeutralToneMapping : T.AgXToneMapping;
+        }
         function applyLook(l, biomeKey) {
             look = l;
-            const d = AD.sunDirection(l, 16);
+            const d = AD.sunDirection(l, AD.SUN_MIN_EL);
             sunDir.set(d[0], d[1], d[2]);
             baseSunCol.set(l.sun); baseFogCol.set(l.fog);
             baseSunPower = l.sunPower; baseEnv = l.env;
@@ -362,6 +413,8 @@
             hemi.color.set(l.hemiSky);
             hemi.groundColor.set(l.hemiGround);
             hemi.intensity = l.hemi * (l.night ? 1.0 : 0.6);
+            raceTone = toneFor(l);
+            renderer.toneMapping = raceTone;
             renderer.toneMappingExposure = l.exposure;
             scene.fog = new T.Fog(l.fog, l.fogFar * l.fogNear, l.fogFar);
             scene.background = new T.Color(l.skyHorizon);
@@ -432,7 +485,7 @@
             if (typeof AD.createCarLights === 'function') carLights = AD.createCarLights(T, scene, glq, camera, look);
             if (typeof AD.createFx === 'function') fx = AD.createFx(T, scene, glq);
             const mine = ++gen;
-            AD.assets.loadBiome(id).then(() => {
+            biomeReady = AD.assets.loadBiome(id).then(() => {
                 if (mine === gen && props && typeof props.rebuild === 'function') {
                     props.rebuild();
                     if (envFx && typeof envFx.rebuild === 'function') envFx.rebuild(props.placements);
@@ -694,6 +747,7 @@
                 show.ring.material.emissiveIntensity = 2.2;
             }
             show.rig.update(vPose, dt, { night: show.look.night || show.honk > 0, reduced: reduced, time: time });
+            renderer.toneMapping = T.NeutralToneMapping;
             renderer.toneMappingExposure = 1.0;
             renderer.info.reset();
             renderer.render(show.scene, cam);
@@ -800,12 +854,18 @@
                    plant materialises in front of the driver. */
                 if (floraPack && typeof floraPack.warmTextures === 'function') floraPack.warmTextures(renderer);
                 try { api.render(r, pose, 0, !!reduced); } catch (_) { /* the first race frame draws the same view */ }
+                /* Every program of the scene, also those of the parts that are out of view or empty right now
+                   (particles, skid marks, the shadow variants of the props): compiled in parallel, awaited by sceneReady(). */
+                try {
+                    if (renderer.compileAsync) compiling = renderer.compileAsync(scene, camera).catch(() => null);
+                    else renderer.compile(scene, camera);
+                } catch (_) { compiling = null; }
             },
             /* Resolves when the models of the scene have arrived. The detailed plants are fetched
                in the background; until they are there the roadside stands empty. */
             sceneReady() {
                 /* the photographic ground layers and the detailed plants; bounded by the caller's deadline */
-                const parts = [floraPack && floraPack.ready, terrain && terrain.ready, road && road.ready].filter(Boolean);
+                const parts = [floraPack && floraPack.ready, terrain && terrain.ready, road && road.ready, biomeReady && biomeReady.catch(() => null), compiling].filter(Boolean);
                 return parts.length ? Promise.all(parts) : null;
             },
             setShowcase(cfg) {
@@ -896,6 +956,7 @@
                 road?.updateSurfacePrints?.(r, reduced);
                 followSun(v.x, (v.roadZ || 0) + v.z, v.y);
                 selectTrack?.(camera, sun);
+                renderer.toneMapping = raceTone;
                 renderer.toneMappingExposure = look.exposure;
                 /* The programs of a new tier are compiled while the canvas still holds
                    the old picture. The drawing buffer is reallocated after that, in the

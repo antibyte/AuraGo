@@ -6,6 +6,7 @@
  *   hemiSky/hemiGround/hemi    ambient dome light colours and intensity
  *   sunPower     directional light intensity; env = image based light intensity
  *   exposure/bloom/grade       tone mapping exposure, bloom strength, named grade tint
+ *   tone         optional tone mapper: 'aces' (default), 'agx' or 'neutral'
  *   ground       colour of the flat stand-in ground and the far terrain blend
  *   terrain      vertex colour palette { low, mid, high, rock } for T3.3
  *   headlights   headlamp emission for cars (night biomes burn bright)
@@ -25,47 +26,47 @@
     AD.LOOK = {
         alpine: look({
             time: 'golden morning', sunEl: 28, sunAz: 212, sun: '#ffe1af', skyTop: '#1976bb', skyHorizon: '#ffdfb4', fog: '#aac6dc', fogFar: 735, fogNear: .08,
-            exposure: 1.03, bloom: 0.32, grade: 'warm', hemiSky: '#addbff', hemiGround: '#706351', hemi: 1.38, sunPower: 3.18, ground: '#397361',
+            exposure: 1.0, bloom: 0.3, grade: 'warm', hemiSky: '#9cc6ec', hemiGround: '#5a5043', hemi: 1.15, sunPower: 3.7, ground: '#397361',
             terrain: { low: '#377657', mid: '#7ba65a', high: '#a4a99e', rock: '#727780' }
         }),
         desert: look({
             time: 'late afternoon', sunEl: 18, sunAz: 150, sun: '#ffc37d', skyTop: '#327eaf', skyHorizon: '#ffb478', fog: '#e4ada1', fogFar: 860, fogNear: .09,
-            exposure: 1.03, bloom: 0.34, grade: 'orange', hemiSky: '#a3cfea', hemiGround: '#be7358', hemi: 1.34, sunPower: 3.4, ground: '#c28a4c',
+            exposure: 1.0, bloom: 0.32, grade: 'orange', hemiSky: '#8fbbe0', hemiGround: '#a8654c', hemi: 1.12, sunPower: 3.8, ground: '#c28a4c',
             terrain: { low: '#bf724b', mid: '#e8a55e', high: '#e49d6e', rock: '#94474b' }
         }),
         harbour: look({
-            time: 'blue hour neon', sunEl: 6, sunAz: 250, sun: '#aecaff', skyTop: '#0e284a', skyHorizon: '#fa846f', fog: '#32516c', fogFar: 820, fogNear: 0.12,
-            exposure: 1.0, bloom: 0.52, grade: 'teal-magenta', hemiSky: '#4f62a8', hemiGround: '#242238', hemi: 1.25, sunPower: 2.5, env: 1.2,
+            time: 'blue hour neon', sunEl: 10, sunAz: 250, sun: '#aecaff', skyTop: '#0e284a', skyHorizon: '#fa846f', fog: '#32516c', fogFar: 820, fogNear: 0.12,
+            exposure: 1.0, bloom: 0.48, grade: 'teal-magenta', hemiSky: '#4a5c96', hemiGround: '#1e1e2c', hemi: 1.15, sunPower: 2.7, env: 1.0,
             ground: '#222b3b', night: true, headlights: 1.6, wet: 0.7, roadCoat: 0.28,
             terrain: { low: '#222c3c', mid: '#2c3a50', high: '#3d4c62', rock: '#4a5568' }
         }),
         salt: look({
             time: 'low white sun', sunEl: 14, sunAz: 170, sun: '#fff0d8', skyTop: '#6aa6e8', skyHorizon: '#ffd0c8', fog: '#f0e4dc', fogFar: 1400,
-            exposure: .90, bloom: 0.32, grade: 'pastel', hemiSky: '#b6def4', hemiGround: '#e8dcd2', hemi: 1.12, sunPower: 2.85, ground: '#e0ddd2',
+            exposure: .80, bloom: 0.26, grade: 'pastel', hemiSky: '#a2c8e6', hemiGround: '#a89c92', hemi: 0.95, sunPower: 3.0, ground: '#d2cfc4',
             terrain: { low: '#dcd9cd', mid: '#e9e5d9', high: '#f3efe4', rock: '#b9a7a0' }
         }),
         forest: look({
             time: 'dawn mist', sunEl: 22, sunAz: 235, sun: '#ffe1ae', skyTop: '#297fa1', skyHorizon: '#ffe4bf', fog: '#92b8af', fogFar: 400, fogNear: 0.07,
-            exposure: 1.03, bloom: 0.32, grade: 'green-gold', hemiSky: '#9acfff', hemiGround: '#424047', hemi: 1.46, sunPower: 3.2, ground: '#215043', wet: 0.2,
+            exposure: 1.0, bloom: 0.3, grade: 'green-gold', hemiSky: '#86b8e0', hemiGround: '#38362e', hemi: 1.2, sunPower: 3.5, ground: '#215043', wet: 0.2,
             terrain: { low: '#185644', mid: '#4b894e', high: '#839c60', rock: '#56605b' }
         }),
         industry: look({
-            time: 'sulphur dusk', sunEl: 8, sunAz: 195, sun: '#ffad72', skyTop: '#152847', skyHorizon: '#ff7641', fog: '#785963', fogFar: 620, fogNear: .11,
-            exposure: 1.04, bloom: 0.54, grade: 'sodium', hemiSky: '#70a2d0', hemiGround: '#323044', hemi: 1.55, sunPower: 2.65, ground: '#3a3d41',
+            time: 'sulphur dusk', sunEl: 10, sunAz: 195, sun: '#ffad72', skyTop: '#152847', skyHorizon: '#ff7641', fog: '#785963', fogFar: 620, fogNear: .11,
+            exposure: 1.02, bloom: 0.5, grade: 'sodium', hemiSky: '#5a86b4', hemiGround: '#2c2a38', hemi: 1.3, sunPower: 3.0, ground: '#3a3d41',
             night: true, headlights: 1.3,
             terrain: { low: '#383b3e', mid: '#46494d', high: '#5a5d60', rock: '#63564d' }
         }),
         glacier: look({
-            time: 'polar night, aurora', sunEl: 10, sunAz: 225, sun: '#a8d0ff', skyTop: '#0a1630', skyHorizon: '#3a6a8a', fog: '#203248', fogFar: 750,
-            exposure: 1.02, bloom: 0.55, grade: 'ice', hemiSky: '#809ac8', hemiGround: '#2a3a52', hemi: 1.38, sunPower: 2.5, env: 1.10, ground: '#4a5c72',
+            time: 'polar night, aurora', sunEl: 12, sunAz: 225, sun: '#f4f6ff', skyTop: '#08122a', skyHorizon: '#2a4a5e', fog: '#1b2632', fogFar: 750,
+            exposure: 1.05, bloom: 0.5, grade: 'ice', hemiSky: '#a2aec4', hemiGround: '#3c424c', hemi: 1.1, sunPower: 3.8, env: 0.38, ground: '#9aa6b6',
             night: true, headlights: 1.5,
-            terrain: { low: '#48607a', mid: '#8fb0cc', high: '#dcecf8', rock: '#5c6f86' }
+            terrain: { low: '#b0b8c4', mid: '#d2dae4', high: '#f2f6fa', rock: '#4c5868' }
         }),
         metro: look({
-            time: 'midnight neon', sunEl: 4, sunAz: 270, sun: '#8896ff', skyTop: '#0b0a22', skyHorizon: '#643088', fog: '#171433', fogFar: 620, fogNear: 0.2,
-            exposure: 1.02, bloom: 0.72, grade: 'magenta', hemiSky: '#4f4094', hemiGround: '#2c2448', hemi: 1.35, sunPower: 2.3, env: 1.2, ground: '#2a2d36',
-            night: true, headlights: 1.8, wet: 0.72, roadLift: 1.28, glow: 0.53,
-            terrain: { low: '#262a32', mid: '#31353f', high: '#444956', rock: '#3a3a48' }
+            time: 'midnight neon', sunEl: 10, sunAz: 270, sun: '#8ea2ff', skyTop: '#090a1c', skyHorizon: '#4a2a68', fog: '#111018', fogFar: 620, fogNear: 0.2,
+            exposure: 1.0, bloom: 0.62, grade: 'magenta', hemiSky: '#38456e', hemiGround: '#17161e', hemi: 1.0, sunPower: 2.0, env: 0.8, ground: '#1f2024',
+            night: true, headlights: 1.8, wet: 0.72, roadLift: 1.0, glow: 0.53,
+            terrain: { low: '#1e2024', mid: '#272a30', high: '#3a3e46', rock: '#34343e' }
         })
     };
 
@@ -178,6 +179,8 @@
         forest: 'sheep', industry: 'sheep', glacier: 'penguin', metro: 'llama'
     };
 
+    /* The light of the scene never comes from lower than this (degrees): the shadows stay short enough for the shadow window. */
+    AD.SUN_MIN_EL = 10;
     /* Scene light direction (towards the sun) in three space for a biome. */
     AD.sunDirection = function (look, minEl) {
         const el = Math.max(minEl || 0, look.sunEl) * Math.PI / 180, az = look.sunAz * Math.PI / 180;

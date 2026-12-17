@@ -1058,42 +1058,9 @@
                 const c = Math.cos(v.psi), n = Math.sin(v.psi), y = (v.roadZ || 0) + v.z + 0.7;
                 return { car: [v.x, y, v.y], nose: [v.x + c * half, y, v.y + n * half], tail: [v.x - c * half, y, v.y - n * half] };
             },
-            /* World positions of the lamp anchors of car `slot`: { head: [Vector3, Vector3], tail: [Vector3, Vector3], cone? }
-               ([left, right]; cone only for the ice cream van), or null when its model carries no anchors. The vectors are reused between calls. */
-            carLamps(slot) {
-                const s = slots[slot || 0];
-                if (!s) return null;
-                const L = s.rig.lamps;
-                if (!L || !L.head[0] || !L.head[1] || !L.tail[0] || !L.tail[1]) return null;
-                const out = s.lampPts || (s.lampPts = { head: [new T.Vector3(), new T.Vector3()], tail: [new T.Vector3(), new T.Vector3()] });
-                for (let k = 0; k < 2; k++) { L.head[k].getWorldPosition(out.head[k]); L.tail[k].getWorldPosition(out.tail[k]); }
-                /* The roof cone of the ice cream van pulses at night: its glow sits in the middle of the cone. */
-                const cone = s.rig.parts.cone;
-                if (cone) {
-                    out.cone = out.cone || new T.Vector3();
-                    cone.getWorldPosition(out.cone);
-                    out.cone.y += 0.45 * s.rig.scale;
-                }
-                return out;
-            },
-            /* Exhausts of car `slot` for flames and smoke: { pos: [Vector3, Vector3], dir: [Vector3, Vector3], halfWidth, tail }
-               ([left, right]; world positions and unit directions the gas leaves along; halfWidth and tail, the distance
-               from the centre to the rear, in world metres). Null without the anchors. The vectors are reused between calls. */
-            carExhausts(slot) {
-                const s = slots[slot || 0];
-                if (!s) return null;
-                const E = s.rig.exhausts;
-                if (!E || !E[0] || !E[1]) return null;
-                const out = s.exhPts || (s.exhPts = { pos: [new T.Vector3(), new T.Vector3()], dir: [new T.Vector3(), new T.Vector3()], halfWidth: 0, tail: 0 });
-                const d = s.rig.exhaustDir;
-                for (let k = 0; k < 2; k++) {
-                    E[k].getWorldPosition(out.pos[k]);
-                    out.dir[k].set(d[0], d[1], d[2]).transformDirection(s.rig.group.matrixWorld);
-                }
-                out.halfWidth = s.rig.size.w / 2;
-                out.tail = s.rig.size.l / 2;
-                return out;
-            },
+            /* Lamp anchors and exhausts of car `slot` in world space: AD.carLampPoints / AD.carExhaustPoints (carlight.js). */
+            carLamps(slot) { return AD.carLampPoints(T, slots[slot || 0]); },
+            carExhausts(slot) { return AD.carExhaustPoints(T, slots[slot || 0]); },
             stats() {
                 let stand = 0, pooled = 0;
                 for (const s of slots) if (AD.assets.isStandIn(s.template)) stand++;

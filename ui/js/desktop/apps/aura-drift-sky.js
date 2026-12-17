@@ -776,7 +776,7 @@
                 updateWeather(dt, cond, e);
                 if (hemi && cfg.aurora && !disco.on) {
                     const pulse = 0.5 + 0.5 * Math.sin(time * 0.35);
-                    hemi.color.copy(hemiBase).lerp(auroraTint, 0.16 + 0.1 * pulse);
+                    hemi.color.copy(hemiBase).lerp(auroraTint, 0.1 + 0.1 * pulse);
                 }
                 discoTime += dt;
                 disco.level += ((disco.on ? 1 : 0) - disco.level) * Math.min(1, dt * 4);

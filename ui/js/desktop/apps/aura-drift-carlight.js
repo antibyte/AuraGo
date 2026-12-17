@@ -181,6 +181,42 @@
         };
     };
 
+    /* World positions of the lamp anchors of the car slot `s`: { head: [Vector3, Vector3], tail: [Vector3, Vector3], cone? }
+       ([left, right]; cone only for the ice cream van), or null when its model carries no anchors. The vectors are reused between calls. */
+    AD.carLampPoints = function (T, s) {
+        if (!s) return null;
+        const L = s.rig.lamps;
+        if (!L || !L.head[0] || !L.head[1] || !L.tail[0] || !L.tail[1]) return null;
+        const out = s.lampPts || (s.lampPts = { head: [new T.Vector3(), new T.Vector3()], tail: [new T.Vector3(), new T.Vector3()] });
+        for (let k = 0; k < 2; k++) { L.head[k].getWorldPosition(out.head[k]); L.tail[k].getWorldPosition(out.tail[k]); }
+        /* The roof cone of the ice cream van pulses at night: its glow sits in the middle of the cone. */
+        const cone = s.rig.parts.cone;
+        if (cone) {
+            out.cone = out.cone || new T.Vector3();
+            cone.getWorldPosition(out.cone);
+            out.cone.y += 0.45 * s.rig.scale;
+        }
+        return out;
+    };
+
+    /* Exhausts of the car slot `s` for flames and smoke: { pos: [Vector3, Vector3], dir: [Vector3, Vector3], halfWidth, tail }
+       ([left, right]; world positions and unit directions the gas leaves along; halfWidth and tail, the distance from the
+       centre to the rear, in world metres). Null without the anchors. The vectors are reused between calls. */
+    AD.carExhaustPoints = function (T, s) {
+        if (!s) return null;
+        const E = s.rig.exhausts;
+        if (!E || !E[0] || !E[1]) return null;
+        const out = s.exhPts || (s.exhPts = { pos: [new T.Vector3(), new T.Vector3()], dir: [new T.Vector3(), new T.Vector3()], halfWidth: 0, tail: 0 });
+        const d = s.rig.exhaustDir;
+        for (let k = 0; k < 2; k++) {
+            E[k].getWorldPosition(out.pos[k]);
+            out.dir[k].set(d[0], d[1], d[2]).transformDirection(s.rig.group.matrixWorld);
+        }
+        out.halfWidth = s.rig.size.w / 2;
+        out.tail = s.rig.size.l / 2;
+        return out;
+    };
+
     function glowTexture(T) {
         const c = document.createElement('canvas');
         c.width = c.height = 64;
@@ -322,11 +358,22 @@
                                 put(beams, bi++, v.x + c * (half + 0.25) - s * lat, baseZ + 0.085, v.y + s * (half + 0.25) + c * lat, qB, 16 + 9 * headK, 1, 2.35, 0.56 * bk, 0.52 * bk, 0.42 * bk);
                             }
                         }
-                        if ((night || braking) && bi < MAX * 5) {
-                            const rk = (braking ? 0.82 : 0.34) * (0.65 + 0.65 * wetNow);
+                        /* Tail lamps on the road: a dry road only shows a faint, short glow while braking; a wet road
+                           mirrors each lamp in a long, narrow streak (longer and redder under the brakes). */
+                        const wetK = clamp((wetNow - 0.22) / 0.55, 0, 1);
+                        if (wetK > 0.02 && (night || braking) && bi + 2 <= MAX * 5) {
+                            const rk = (braking ? 0.62 : 0.2) * wetK, len = (braking ? 6.5 : 3.6) * (0.55 + 0.45 * wetK);
                             e0.set(0, -v.psi + Math.PI, -(v.pitch || 0));
                             qB.setFromEuler(e0);
-                            put(beams, bi++, v.x - c * (half + 0.06), baseZ + 0.075, v.y - s * (half + 0.06), qB, braking ? 5.6 : 3.2, 1, half * 1.45, 0.88 * rk, 0.09 * rk, 0.05 * rk);
+                            for (let k = 0; k < 2; k++) {
+                                const side = k ? 1 : -1, t = anchors ? anchors.tail[k] : null;
+                                const tx = t ? t.x : v.x - c * (half + 0.06) - s * wid * side, tz = t ? t.z : v.y - s * (half + 0.06) + c * wid * side;
+                                put(beams, bi++, tx, baseZ + 0.07, tz, qB, len, 1, 0.75, 0.9 * rk, 0.06 * rk, 0.03 * rk);
+                            }
+                        } else if (braking && bi < MAX * 5) {
+                            e0.set(0, -v.psi + Math.PI, -(v.pitch || 0));
+                            qB.setFromEuler(e0);
+                            put(beams, bi++, v.x - c * (half + 0.06), baseZ + 0.07, v.y - s * (half + 0.06), qB, 1.9, 1, half * 1.1, 0.2, 0.025, 0.012);
                         }
                     }
                 }

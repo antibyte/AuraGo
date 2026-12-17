@@ -198,7 +198,7 @@
 
         function addSunShafts(color, count, alpha) {
             if (tier === 'low' || !track || !track.length) return;
-            const sd = AD.sunDirection(look, 18);
+            const sd = AD.sunDirection(look, AD.SUN_MIN_EL);
             const sunV = new T.Vector3(sd[0], sd[1], sd[2]).normalize();
             const n = tier === 'medium' ? Math.max(3, count >> 1) : count;
             const shaftGeo = ownGeo(new T.CylinderGeometry(14, 42, 150, 14, 1, true));
