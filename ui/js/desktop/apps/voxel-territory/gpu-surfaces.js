@@ -1,4 +1,5 @@
 import { common } from './gpu-common.js';
+import { east, gateX, west } from './frostpass.js';
 
 // Two opaque targets hold linear light and the world-space surface normal
 // with its reflectance. The hands have a separate projection and depth pass.
@@ -137,7 +138,7 @@ struct Output { @location(0) colour: vec4f, @location(1) normal: vec4f, @builtin
         if(grade){
             if(soil!=0u){
                 albedo=path.rgb;
-            }else if(f.weather.w==6. && (p.x < -16. || (p.x > 4. && p.x < 28.))){
+            }else if(f.weather.w==6. && (p.x < ${west}. || (p.x > ${east}. && p.x < ${gateX - 1}.))){
                 albedo=mix(albedo,vec3f(0.69,0.78,0.85),0.66);
                 patina=0.99+0.085*(fine-0.5)+0.11*grain+0.1*large;
             }else{

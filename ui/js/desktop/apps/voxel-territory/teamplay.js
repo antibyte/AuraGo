@@ -1,4 +1,5 @@
 import { dist } from './maps.js';
+import { east, spur } from './frostpass.js';
 import { coordinate, partnerReady } from './groups.js';
 import { streetHeight } from './erosion.js';
 import { clear, floorAt, nearest, onStreet, point, trace, visible } from './world.js';
@@ -32,6 +33,26 @@ function canLie(w, p, focus) {
         if (!clear(w, x, z, p.y, 0.32, 0.68) || Math.abs(floorAt(w, x, z, p.y) - p.y) > 0.15) return false;
     }
     return true;
+}
+
+// One scout can take the spur while the rest keep the tank moving. Use
+// known terrain for the watch direction. Acquisition still needs sight.
+export function ridgePost(g, a, job) {
+    const o = g.objective;
+    if (!o.tank || a.role !== 4 || a.perch || a.crossing || a.avoidFire || a.recover ||
+        !['guard', 'work'].includes(job) || a.hp < 40 || (!a.ammo && !a.reserve) ||
+        (a.target && dist(a, a.target) < 7)) return;
+    const attack = a.team === g.attack;
+    if (o.x < east - (attack ? 0 : 11) || o.x > 25 ||
+        g.actors.some(b => b !== a && b.hp && b.team === a.team &&
+            (b.plan?.kind === 'sentry' || (!b.human && b.prone)))) return;
+    const x = spur.x + (attack ? 1 : -1), z = spur.z - 1;
+    const y = floorAt(g.world, x, z, 0, true);
+    const spot = { x, y, z, cell: nearest(g.world, x, z) };
+    const focus = attack ? { x: g.world.site.gate[0] - 3, z: 4, y: 0, height: 1.7 }
+        : { x: east + 3, z: -4, y: 2.4, height: 1.7 };
+    if (y < 4.7 || !canLie(g.world, spot, focus)) return;
+    return { kind: 'sentry', ridge: true, stage: g.stage, spot, focus, path: [] };
 }
 
 // Walk a bounded neighbourhood on the current floor. Reserve different
@@ -212,7 +233,8 @@ export function posture(g, a) {
     // Use a wider exit radius so a neighbour's separation step cannot
     // repeatedly take a settled crouching bot out of cover and back.
     const margin = a.height === 1.15 && p?.settled ? 0.96 : 0.65;
-    if (!p || a.recover || a.crossing || a.avoidFire || !onStreet(g.world, a) || a.vy || dist(a, a.goal) > margin) return 1.75;
+    if (!p || a.recover || a.crossing || a.avoidFire || (!p.ridge && !onStreet(g.world, a)) ||
+        a.vy || dist(a, a.goal) > margin) return 1.75;
     if (p.kind === 'sentry') {
         if (a.prone || (a.speed === 0 && canLie(g.world, a, p.focus))) return 0.68;
         return 1.15;

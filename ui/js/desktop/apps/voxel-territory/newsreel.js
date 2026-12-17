@@ -8,7 +8,7 @@ const flights = [
     [-30, 15, -2, 20, -6, 2, 8, -14, 5, 16], // mill
     [8, 22, -1, 18, -7, 4, 8, 28, 10, 19], // foundry
     [5, 18, -3, 15, 8, -2, 7, 24, 7, -19], // cable station
-    [21, 22, 10, 8, -18, 6, 2, 40, 4, 4], // depot
+    [6, 17, 7, 7, -17, 5, 2, 35, 3.5, 5], // pass road, spur and depot
 ];
 
 export function newsreelCamera() {

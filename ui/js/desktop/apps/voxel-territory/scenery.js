@@ -14,6 +14,7 @@ import { furnishings } from './furnishings.js';
 import { groundMap, roadside } from './verges.js';
 import { surfaceCoordinates } from './soot.js';
 import { passScenery, passMachinery, depotDoor } from './frostview.js';
+import { east, gateX, west } from './frostpass.js';
 import { ladderLayout } from './rungs.js';
 
 // Bake static, colour-graded architecture into spatially culled, indexed batches.
@@ -59,7 +60,7 @@ export function masonry(ultra = false, index = 0, atlas) {
                 #ifdef VT_PASS
                 // Wind-packed snow in the valley. Keep the stone courses
                 // in the tunnel and inside the depot.
-                if(vtPoint.x < -16. || (vtPoint.x > 4. && vtPoint.x < 28.)) {
+                if(vtPoint.x < ${west}. || (vtPoint.x > ${east}. && vtPoint.x < ${gateX - 1}.)) {
                     patina = .98 + .08 * (a-.5) + .13 * b + .12 * c;
                     diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.69,.78,.85),.67);
                 } else {
@@ -864,7 +865,7 @@ export function machinery(w, root, mat, lightMat) {
         if (pass) pass(state, time, reduced);
         moving.visible = !!pose;
         if (pose) {
-            moving.position.set(pose.x, 0, pose.z);
+            moving.position.set(pose.x, pose.y, pose.z);
             moving.rotation.set(0, -pose.yaw, pose.tilt);
         }
     };

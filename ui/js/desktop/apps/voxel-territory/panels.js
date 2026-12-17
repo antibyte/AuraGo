@@ -761,7 +761,7 @@ export function createHud(root, tr, opts, portraits) {
                 tr('map') +
                 (panzer ? '' : '    ' + keyName(opts.keys.classes, tr) + ' ' + tr('classes')),
         );
-        const pos = view.project(o.x, o.tank ? 3.15 : 2.4, o.z);
+        const pos = view.project(o.x, o.tank ? o.y + 3.15 : 2.4, o.z);
         labels.marker.style.left = (pos ? clamp(pos[0] * 100, 8, 92) : angle < 0 ? 8 : 92) + '%';
         labels.marker.style.top = (pos ? clamp(pos[1] * 100, 17, 76) : 46) + '%';
         write('marker', (pos ? '◆' : angle < 0 ? '❮' : '❯') + ' ' + Math.round(d) + ' m');

@@ -30,11 +30,12 @@ live in `assets/voxel-territory/`.
   available on demand to both teams. Ship the necessary credits with the files.
 - Ship ten additional `radio/en-aside-*` and ten `radio/de-aside-*` lines,
   plus seven mono `tunnel/` lines per language. Credit both sets in `radio/LICENSE.md`.
-- Ship 226 clips, including eight original CC0 effects and 218 ElevenLabs
+- Ship 230 clips, including eight original CC0 effects and 222 ElevenLabs
   recordings. Keep the 201-second `music/theme.ogg`, 15-second
   `music/dawn.ogg` and `music/iron.ogg`, seven outdoor and two indoor beds in
   stereo. Verify the coda and quiet loop boundary. Keep positional effects
   and voices mono, including the six distant `foley/far-*.ogg` one-shots.
+  Keep the trunk fracture, pressure hit and two pack throws distinct and mono.
   Keep the mono ratchet, handsaw and hammer loops equal in length and the
   helmet cue below a quarter second. Keep the three original shots, crack, splash, `shot-hit`,
   `blast-metal` and `blast-stone` separate from footsteps and other effects.

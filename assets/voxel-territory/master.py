@@ -18,7 +18,8 @@ DEST = HERE.parents[1] / "ui/3d/voxel-territory"
 CATALOG = HERE / "soundtrack.json"
 RATE = 44100
 BOOTS = ("stone", "wood", "sand", "snow")
-PERCUSSIVE = ("glass", "whip", "impact", "smash", "hit", "switch", "metal", "click", "helmet", *BOOTS)
+PERCUSSIVE = ("glass", "whip", "impact", "smash", "hit", "switch", "metal", "click",
+              "helmet", "pressure", "trunk-snap", "pack-", *BOOTS)
 
 
 def filter_band(x, frequency, mode, order=2):

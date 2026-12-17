@@ -60,8 +60,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   follows short local detours without invalidating the shared street graph.
   Drive the two track loops in `frostview.js` from cumulative travel and turn
   across both legs. The lower run stays stationary against the road.
-  `frostpass.js` defines the mountain, both street-level bores, depot walls, gate and
-  reservoirs. `frostview.js` draws them and the moving tank. Share geometry with
+  `frostpass.js` defines the graded mountain bores, crosscut, snow contours,
+  depot walls, gate and reservoirs. Keep the 43 m approach from the east portal
+  to the gate and its 2.4 m descent. The right spur supports a prone lookout
+  and a rear foot route. `frostview.js` draws the pass and tank. Share geometry with
   navigation, shots and the command map. Keep both bores connected and the depot
   sealed until the gate blast. Open the gate at setup for elimination modes.
   `snowman.js` draws the breakable prop at the edge of Frostpass. Use the same
@@ -304,10 +306,17 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   ratchet, saw and hammer loops together only during active engineering repairs.
   Track the worker within 13 m, cancelling late decodes and fading on interruption.
   `wounded-voices.js` consumes each `painAt` cue at most once and plays a
-  single positional voice from sixteen locally shuffled takes. Only play recent
+  single positional voice from sixteen preloaded, locally shuffled takes.
+  Commit a cue and its take only on playback. Retry failed decodes and give
+  a nearby casualty priority over a distant one. Only play recent
   cues from settled, revivable actors. Recheck eligibility after decoding,
   soften the first three metres, attenuate across floors, duck under radio
   and fade on revival or death.
+  Play a pressure thump only for a recorded strike on the current listener.
+  Separate the two pack throws from pickup and the trunk fracture from landing.
+  `concussion.js` drives short first-person offsets without modifying aim.
+  Emit plaster only under surviving room slabs after cuts have been applied.
+  Disable both effects for reduced motion.
   Crossfade street and tunnel ambience for the current listener. Keep
   radio calls clear across floors and stop both loops on a map change.
 
@@ -661,7 +670,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Check observer input isolation, free flight, both teams and save continuity.
   The survey also selects a live trio member from the paused observer map.
   At 100+ rounds per map the attack win fraction must be 35–65% on every map.
-  Check Frostpass interception, bot stops and repairs, gate opening, defusal,
+  Check all four spur approaches, both flanks, prone sight lines, graded tank
+  clearance, Frostpass interception, bot stops and repairs, gate opening, defusal,
   both tank explosions and leg reset. Verify the second Sandsturm and fourth
   Winterlinie tabs in Chrome. Check the closing camera, bottom card, ongoing
   movement and unchanged final snapshots. Verify automatic and manual mission
@@ -680,7 +690,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   match after the smoke views so gameplay cannot advance past the input checks.
   Surveys, benchmarks and native pointer checks keep their full graphics settings.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 226 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 230 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

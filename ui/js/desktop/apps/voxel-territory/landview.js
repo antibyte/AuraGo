@@ -51,6 +51,35 @@ function roofAccess(l, solid, lit) {
     for (let i = 0; i < 5; i++) B(exitX + side * i * 0.24, top + 0.15, z, 0.113, 0.025, 0.98, i % 2 ? 0x686865 : paint);
 }
 
+// Drift lips and patches of shale follow only the exposed edge of a course.
+// The tops stay within a few centimetres of the walkable snow.
+function driftEdges(a, slopes, B, rnd) {
+    const buried = (x, z) => slopes.some(b => b !== a && b.h >= a.h &&
+        x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1);
+    for (const sign of [-1, 1]) for (const side of [0, 1]) {
+        const span = side ? a.d : a.w;
+        const ox = side ? sign : 0, oz = side ? 0 : sign;
+        for (let u = -span / 2; u < span / 2;) {
+            const length = Math.min(span / 2 - u, 0.34 + rnd() * 1.18);
+            const mid = u + length / 2;
+            u += length;
+            const x = a.x + (side ? ox * a.w / 2 : mid), z = a.z + (side ? mid : oz * a.d / 2);
+            if (length < 0.08 || buried(x + ox * 0.04, z + oz * 0.04)) continue;
+            const vein = Math.sin(x * 0.84 + z * 0.49) + Math.cos(z * 0.73 - a.h * 1.8);
+            const rock = vein > 1.05 && rnd() < 0.83;
+            const depth = 0.14 + 0.37 * rnd(), height = 0.088 + 0.145 * rnd();
+            const y = a.h + 0.009 + 0.035 * rnd();
+            B(x, y - height / 2, z, side ? depth : length, height, side ? length : depth,
+                rock ? 0x57616a : 0xd7e3ed, 0.88 + rnd() * 0.18);
+            if (rock || rnd() < 0.33) {
+                const h = 0.03 + rnd() * 0.044;
+                B(x - ox * 0.04, y + h / 2, z - oz * 0.04, side ? depth : length * 0.65,
+                    h, side ? length * 0.65 : depth, 0xe7f0f3, 0.92 + rnd() * 0.11);
+            }
+        }
+    }
+}
+
 export function highGround(w, scene, mat, light, lamps, field = null, history = {}) {
     const land = new Batch(field, w.carving),
         lit = new Batch(null, w.carving),
@@ -87,6 +116,16 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
         }
         if (a.kind !== 'hill') continue;
         land.frame = null;
+        if (a.course) {
+            // Tight seams on the cut snow courses. Do not expand adjacent
+            // slices into one another or scatter tufts inside the bores.
+            const road = a.course < 0.2;
+            const shade = road ? 0xb7c9d6 : 0x99aebe;
+            B(a.x, a.h - a.course * 0.66, a.z, a.w, a.course * 0.68, a.d, shade, 0.91 + rand() * 0.12);
+            B(a.x, a.h - a.course * 0.16, a.z, a.w, a.course * 0.32, a.d, grass, 0.95 + rand() * 0.07);
+            if (!road) driftEdges(a, w.slopes, B, rand);
+            continue;
+        }
         B(a.x, a.h - 0.154, a.z, a.w, 0.238, a.d, sand ? 0x9f754d : 0x786653);
         B(a.x, a.h - 0.044, a.z, a.w + 0.017, 0.087, a.d + 0.017, grass, 0.88 + rand() * 0.16);
         // Keep the tread clear. Fine tufts and stone chips break up long terrace edges.

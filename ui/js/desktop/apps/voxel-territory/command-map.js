@@ -1,4 +1,4 @@
-import { bores, east, west, perimeter, vessels } from './frostpass.js';
+import { bores, contour, crosscut, east, west, perimeter, vessels } from './frostpass.js';
 import { passages } from './passages.js';
 import { liftTag } from './rungs.js';
 import { facadeLadder, terrainFor } from './landscape.js';
@@ -55,7 +55,25 @@ export function mapView(canvas, index, s, heading = false, skirmish = arena(s?.m
         ctx.fillRect(west, -40, east - west, 80);
         ctx.fillStyle = heading ? '#243b45' : '#ded3b6';
         for (const { z, width } of bores) ctx.fillRect(west, z - width / 2, east - west, width);
-        ctx.fillRect(-8, 1, 4, 10);
+        ctx.fillRect(crosscut - 2, 1, 4, 10);
+        // Draw the same stepped contours that determine the walkable ridge.
+        ctx.strokeStyle = heading ? '#556a76' : '#3a535b';
+        ctx.lineWidth = 0.27;
+        for (const level of [1, 6, 11, 16, 21]) {
+            const bands = contour(level).sort((a, b) => a[1] - b[1]);
+            ctx.beginPath();
+            for (const side of [-1, 1]) {
+                for (const [x, z, width, depth] of bands) {
+                    ctx.lineTo(x + side * width / 2, z + side * depth / 2);
+                    ctx.lineTo(x + side * width / 2, z - side * depth / 2);
+                }
+                bands.reverse();
+            }
+            ctx.closePath();
+            ctx.fillStyle = '#e0edf459';
+            ctx.fill();
+            ctx.stroke();
+        }
         ctx.fillStyle = heading ? '#d4dade' : '#424847';
         for (const [x, z, width, depth] of perimeter(site.gate))
             ctx.fillRect(x - width / 2, z - depth / 2, width, depth);

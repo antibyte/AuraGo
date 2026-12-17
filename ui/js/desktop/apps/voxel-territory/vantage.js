@@ -22,7 +22,7 @@ function outlook(g, a) {
                     const target = { x, y, z, height: 1.75 };
                     if (floorAt(g.world, x, z, y) < y - 0.1 || !clear(g.world, x, z, y)) continue;
                     const score = travel + Math.abs(dist(o, target) - 18) - y * 0.55;
-                    if (score < price && visible(g.world, target, { ...o, y: 0, height: 1.7 })) {
+                    if (score < price && visible(g.world, target, { ...o, y: o.y ?? 0, height: 1.7 })) {
                         best = { ...target, lift };
                         price = score;
                     }

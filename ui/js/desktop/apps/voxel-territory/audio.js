@@ -8,7 +8,7 @@ import { structureSound } from './collapse-sound.js';
 import { groundSurface, stepBuffer, stepCue } from './footsteps.js';
 import { radioChatter } from './radio-chatter.js';
 import { tunnelVoices } from './tunnel-voices.js';
-import { woundedVoices } from './wounded-voices.js';
+import { painTakes, woundedVoices } from './wounded-voices.js';
 
 // Audio is unlocked by a user gesture and scoped to one window.
 const headroom = 3;
@@ -61,6 +61,7 @@ export function createAudio(asset, options) {
     const active = pool(24), personal = pool(16), feedback = pool(10);
     const nearby = pool(24), distant = pool(24);
     const impacts = pool(26), masonry = pool(20), chips = pool(4), score = pool(4);
+    const packs = pool(6), fractures = pool(6), pressure = pool(2);
     function unlock() {
         if (dead || !window.AudioContext) return;
         if (!context) {
@@ -135,7 +136,11 @@ export function createAudio(asset, options) {
                         return r.arrayBuffer();
                     })
                     .then((b) => context.decodeAudioData(b))
-                    .catch(() => null),
+                    .catch(() => {
+                        // A failed preload must not silence this sample for the entire session.
+                        cache.delete(path);
+                        return null;
+                    }),
             );
         }
         return cache.get(path);
@@ -200,7 +205,8 @@ export function createAudio(asset, options) {
         radio?.clear();
         beds?.clear();
         horizon?.clear();
-        for (const voices of [active, personal, feedback, nearby, distant, impacts, masonry, chips, speech, score]) {
+        for (const voices of [active, personal, feedback, nearby, distant, impacts, masonry, chips, speech, score,
+            packs, fractures, pressure]) {
             for (const source of voices) {
                 if (fade && source === loop && titleLevel) {
                     const now = context.currentTime;
@@ -232,11 +238,12 @@ export function createAudio(asset, options) {
             for (let take = 0; take < 4; take++) buffer('steps/' + surface + take);
         select('foley/' + outdoors[index], true);
         if (!context || !options.volume) return;
-        if (index === 6) for (const clip of ['pain/11', 'pain/12', 'foley/impact']) buffer(clip);
         for (const path of originalFoley) buffer(path);
         for (const id of ['hit', 'helmet', 'static', 'switch', 'fall', 'rubble', 'impact']) buffer('foley/' + id);
+        for (const id of ['pressure', 'trunk-snap', 'pack-medical', 'pack-ammo']) buffer('foley/' + id);
         for (const id of ['tick', 'tock', 'release', 'seat', 'slide']) buffer('mechanical/' + id);
         for (const lang of ['en', 'de']) for (const clip of radioClips(lang + '-start')) buffer('radio/' + clip);
+        for (let i = 1; i <= painTakes; i++) buffer('pain/' + i);
     }
     function consume(events, s, world, subtitle) {
         if (leg !== s.leg) {
@@ -267,6 +274,7 @@ export function createAudio(asset, options) {
         }
         const indoor =
             inside || world.site.blocks.some(([x, z, w, d]) => Math.abs(p.x - x) < w / 2 && Math.abs(p.z - z) < d / 2);
+        let thump = 0;
         for (const e of events) {
             const dx = e.x - p.x,
                 dz = e.z - p.z,
@@ -303,14 +311,23 @@ export function createAudio(asset, options) {
                     blast ? impacts : dist < 12 && !acrossFloor ? nearby : distant,
                 );
                 if (blast) {
+                    // A wall may transmit vibration without the pressure wave reaching the listener.
+                    const hit = !s.camera && e.strikes?.find(b => b.id === p.id);
+                    if (hit) {
+                        const distance = Math.hypot(hit.x - e.x, hit.y - e.y, hit.z - e.z);
+                        const reach = e.code === 'support' ? 50 : 10;
+                        const weight = e.code === 'grenade' || e.code === 'mine' ? 0.62 : 1;
+                        thump = Math.max(thump, weight * Math.max(0, 1 - distance / reach));
+                    }
                     if (e.code === 'fuel' && dist < 30)
                         play('foley/blast-metal', gain * 0.55, pan, false, 0.19, 0.61, indoor, false, impacts);
                     play('foley/blast-stone', gain * 0.83, pan, false, 0.079, 0.69, true, false, impacts);
                     if (dist < 24) play('foley/shot1', Math.min(0.72, gain * 1.25), pan, false, 0.046, 0.33, true, false, impacts);
                 }
             } else if (e.type === 'strain' || e.type === 'timber' || e.type === 'collapse' || e.type === 'settle' || e.type === 'spall') {
+                const channel = e.type === 'spall' ? chips : e.type === 'timber' ? fractures : masonry;
                 structureSound(e, dist, (id, level, delay, rate) =>
-                    play('foley/' + id, gain * level, pan, false, delay, rate, indoor, false, e.type === 'spall' ? chips : masonry));
+                    play('foley/' + id, gain * level, pan, false, delay, rate, indoor, false, channel));
             } else if (e.type === 'glass') {
                 let nearest = 28, side = 0;
                 for (const { tx, ty, tz } of e.panes) {
@@ -362,8 +379,12 @@ export function createAudio(asset, options) {
                 play(cue.path, gain * cue.level, pan, false, 0, cue.rate);
             } else if (e.type === 'pickup' && e.id === s.player) {
                 play(e.code === 'health' ? 'foley/click' : 'foley/metal', 0.38, 0);
+            } else if (e.type === 'skill' && (e.code === 'health' || e.code === 'ammo')) {
+                if (dist < 12) play(e.code === 'health' ? 'foley/pack-medical' : 'foley/pack-ammo',
+                    gain * 0.32 * (1 - dist / 12), pan, false, 0, 0.96 + (e.id % 5) * 0.02, false, false, packs);
             } else if (e.type === 'skill') play('foley/metal', gain * 0.18, pan);
         }
+        if (thump > 0) play('foley/pressure', thump * 1.28, 0, false, 0, 1, false, false, pressure);
         if (options.volume && !dead && context?.state === 'running') {
             if (world.tunnel?.via) {
                 const line = banter.update(s, p, world.tunnel, speech.size > 0 || s.time < Math.max(radioUntil, asideUntil));

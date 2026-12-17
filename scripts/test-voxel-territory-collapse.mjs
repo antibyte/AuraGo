@@ -738,7 +738,7 @@ function flightAndSound() {
         structureSound({ type, z: 3, whole: true, duration: 1.8, panes: [{}] }, 6, play);
     structureSound({ type: 'settle', z: 2, code: 'timber' }, 12, play);
     structureSound({ type: 'settle', z: 0, whole: false }, 50, play);
-    assert.deepEqual(sounds, ['strain', 'timber', 'fall', 'glass', 'rubble', 'impact', 'rubble', 'branches']);
+    assert.deepEqual(sounds, ['strain', 'trunk-snap', 'timber', 'fall', 'glass', 'rubble', 'impact', 'rubble', 'branches']);
 }
 
 function wallFittings() {

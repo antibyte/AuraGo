@@ -18,9 +18,10 @@ Maintain offline source material and reproducible preparation for the original g
   face. Keep the 16 crops aligned with `instruments.js`. See [portraits.md](portraits.md)
   for the generation prompt and row order.
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
-- `masters/` contains the 218 selected ElevenLabs MP3 deliveries. `soundtrack.json`
+- `masters/` contains the 222 selected ElevenLabs MP3 deliveries. `soundtrack.json`
   records prompts, models, generation and voice IDs, source and encoded hashes,
   channel counts, peaks and exact durations. `master.py` prepares the local Ogg pack.
+  Trim the leading silence on the pressure hit, trunk fracture and both pack throws.
 - `foley/sources.json` and `foley/source/` supply the eight original CC0 effects
   for shots and explosions. `soundtrack.json` maps their runtime names to `cc0_id`.
   The full historical pack and the `radio/`, `pain/` and `music/` recipes default

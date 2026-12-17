@@ -3,6 +3,7 @@ import { sites, random, clamp, arena } from './maps.js';
 import { makeWorld, floorAt, clear } from './world.js';
 import { exposure } from './precipitation.js';
 import { edgeView } from './edge-pose.js';
+import { cameraPulse } from './concussion.js';
 import { fallMotion } from './fall.js';
 import { crawls, crawlCycle } from './crawl-pace.js';
 import { ease } from './motion.js';
@@ -319,6 +320,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
     const lamp = new T.PointLight(0xffaf4f, 0, 2);
     overlay.add(lamp);
     lamp.position.set(0.23, 0.05, -0.8);
+    const pulse = cameraPulse();
     let impactShake = 0,
         lightFlash = 0;
     let scene,
@@ -503,6 +505,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                   : options.fov;
         camera.updateProjectionMatrix();
         const reduced = options.reduced;
+        const shake = pulse(s, events, reduced || menu || free || s.aerial);
         flashes.begin(s, events, menu || reduced);
         if (menu) {
             impactShake = lightFlash = lamp.intensity = 0;
@@ -571,7 +574,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                                     lightFlash,
                                     1.95 * Math.exp(-Math.max(0, s.time - e.time) * 4.2) * Math.max(0, 1 - d / 13),
                                 );
-                            impactShake = Math.max(impactShake, 0.035 * Math.max(0, 1 - d / (e.radius * 3.1)));
+                            if (!shake) impactShake = Math.max(impactShake, 0.035 * Math.max(0, 1 - d / (e.radius * 3.1)));
                         }
                         if (e.type === 'settle') {
                             const d = Math.hypot(p.x - e.x, p.z - e.z, p.y - e.y);
@@ -586,9 +589,9 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                 const pitch = gait.aid ? T.MathUtils.lerp(p.pitch, Math.atan2(gait.py - camera.position.y,
                     Math.hypot(gait.px - p.x, gait.pz - p.z)), gait.aid) : p.pitch;
                 camera.rotation.set(
-                    pitch * (1 - dip) - dip + recoil,
-                    -(gait.aid ? gait.facing : p.yaw) - Math.PI / 2,
-                    reduced ? 0 : tilt - p.lean * 0.32 + recoil * 0.57,
+                    pitch * (1 - dip) - dip + recoil + (shake?.pitch ?? 0),
+                    -(gait.aid ? gait.facing : p.yaw) - Math.PI / 2 + (shake?.yaw ?? 0),
+                    reduced ? 0 : tilt - p.lean * 0.32 + recoil * 0.57 + (shake?.roll ?? 0),
                     'YXZ',
                 );
                 const held = tools(climbing || fall ? null : p, s.time, bob, reduced);

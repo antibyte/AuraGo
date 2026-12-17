@@ -3,6 +3,7 @@ import { impactMarks } from './scars.js';
 import { impactEffects } from './impact.js';
 import { blastVolumes } from './plumes.js';
 import { fallingMasonry } from './collapse-view.js';
+import { fallingPlaster } from './concussion.js';
 import { clamp } from './maps.js';
 import { floorAt } from './world.js';
 
@@ -11,6 +12,7 @@ import { floorAt } from './world.js';
 export function aftermath(scene, world, pool, voxel, solid, lights, ultra, history, field) {
     const volume = blastVolumes(scene, world, field, ultra);
     const collapse = fallingMasonry(pool, history, world);
+    const plaster = fallingPlaster(world, history, voxel, solid, ultra);
     const marks = impactMarks(world, pool, voxel, history);
     const impacts = impactEffects(world, pool, voxel, history);
     const glow = ultra ? new T.PointLight(0xffad52, 0, 17, 1.53) : new T.PointLight(0xff9f4b, 0, 13, 1.64);
@@ -108,6 +110,7 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
         marks(s, events, t < last || menu);
         impacts(menu ? null : s, t, events, t < last || menu, reduced);
         const dust = collapse(events, t, t < last || menu || reduced);
+        plaster(s, t, events, t < last || menu || reduced);
         if (t < last || menu) {
             bursts = [];
             shards = [];

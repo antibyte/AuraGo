@@ -584,10 +584,14 @@ export function breach(w, p) {
     if (p.kind === 'mortar' || p.kind === 'launcher' || p.kind === 'support') {
         const footprint = p.kind === 'launcher' ? 1.26 : radius;
         const centre = [p.x, p.y, p.z];
-        const hill = w.slopes.findLast(a => p.x >= a.x0 && p.x <= a.x1 && p.z >= a.z0 && p.z <= a.z1);
+        // Where the pass road meets the spur, the exposed tread can belong
+        // to either slope regardless of the order in which they were built.
+        let hill;
+        for (const a of w.slopes)
+            if ((!hill || a.h > hill.h) && p.x >= a.x0 && p.x <= a.x1 && p.z >= a.z0 && p.z <= a.z1) hill = a;
         if (hill && Math.abs(hill.h - p.y) < 0.35) {
             // Damage the struck tread, keeping the underlying terrace intact.
-            const lining = { axis: 1, sign: 1, depth: 0.235, trim: 0.15 };
+            const lining = { axis: 1, sign: 1, depth: hill.course ?? 0.235, trim: 0.15 };
             crater(w, { ...hill, lining }, centre, footprint);
             walk = true;
         } else if (p.y < 0.55) {

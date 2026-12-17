@@ -11,7 +11,7 @@ import {
     move,
     fire,
 } from '../ui/js/desktop/apps/voxel-territory/match.js';
-import { field, nearest, rebuild, clear } from '../ui/js/desktop/apps/voxel-territory/world.js';
+import { field, nearest, rebuild, clear, floorAt } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { sites, rank, wrap, teamSizes } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { readFileSync } from 'node:fs';
 import { checkFrostpass } from './test-voxel-territory-frostpass.mjs';
@@ -127,11 +127,15 @@ function checkRoads(g) {
     for (const [,,,path] of w.site.route) for (let i = 1; i < path?.length; i++) {
         const [x, z] = path[i - 1],
             [u, v] = path[i];
-        for (let j = 0; j <= 120; j++)
-            assert.ok(
-                clear(w, x + ((u - x) * j) / 120, z + ((v - z) * j) / 120, 0, w.pass ? 1.76 : 0.98),
-                'blocked transport route at ' + w.site.name,
-            );
+        const yaw = Math.atan2(v - z, u - x);
+        for (let j = 0; j <= 120; j++) {
+            const px = x + ((u - x) * j) / 120, pz = z + ((v - z) * j) / 120;
+            if (!w.pass) assert.ok(clear(w, px, pz, 0, 0.98), 'blocked transport route at ' + w.site.name);
+            else for (let k = -8; k <= 8; k++) {
+                const tx = px - Math.sin(yaw) * k * 0.22, tz = pz + Math.cos(yaw) * k * 0.22;
+                assert.ok(clear(w, tx, tz, floorAt(w, tx, tz, 0, true), 0.12, 2.5), 'tank blocked at ' + [tx, tz]);
+            }
+        }
     }
 }
 function replay(index, fps) {
@@ -306,7 +310,7 @@ if (!isMainThread) {
             const costs = field(w, { x, z });
             for (const a of g.actors)
                 assert.ok(costs[nearest(w, a.x, a.z)], 'unreachable spawn ' + index + '/' + stage);
-            assert.ok(clear(w, x, z), 'blocked goal ' + index + '/' + stage);
+            assert.ok(clear(w, x, z, w.pass ? floorAt(w, x, z, 0, true) : 0), 'blocked goal ' + index + '/' + stage);
         }
         giveOrder(g, 'medic');
         assert.equal(g.order.ids.length, 1);

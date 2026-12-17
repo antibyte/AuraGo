@@ -41,6 +41,8 @@ Look behind the house near the pines at the edge of the starting valley for a sn
 
 Stay within 4.5 metres of the tank on the attacking side. One living escort with a clear path to the hull is enough. If you leave, the tank waits. The wide tunnel carries the vehicle through the ridge. A narrower passage connects to it and exits above ground on the same side of the depot wall.
 
+The depot gate is 43 metres beyond the tunnel exit, 2.4 metres downhill. On the right, a snow-covered rise offers a prone firing position nearly five metres above the depot. Follow the road for the shortest approach or take the longer path around the back of the hill.
+
 Defenders can stop the tank with Panzerfaust or mortar damage. An attacking engineer can hold **F** alongside the disabled tank to repair it. The repair takes eight seconds and retains partial progress. The tank opens the gate automatically at the end of the road and stays there as cover.
 
 A moving track that passes over a wounded character ends the chance of revival. A short cry accompanies the impact. A body already awaiting respawn leaves a mark under the track without another cry or a reset of the respawn timer.
@@ -179,7 +181,7 @@ Gold ladder symbols on **G** lead to two lookout towers and two tall houses per 
 
 Face a ladder and walk forward (**W**) to climb automatically. You and the bots climb at 1.55 metres per second and descend at 1.8 metres per second. Hold **S** to descend. Releasing both keys pauses on the rungs. Each landing gives you a moment to step off before you climb further. Strafe or jump to let go mid-climb. When a ladder breaks, anyone on it falls and bots abandon that route. Its symbol disappears from the map. Interior and exterior ladders can break independently.
 
-You can jump onto a roof parapet or an open windowsill. Your character ducks under the lintel automatically and stands again when there is room. The steps in the landscape are walkable. Contour squares identify three hills per mission. Mortar impacts leave stepped depressions in the street or hillside that you can walk through.
+You can jump onto a roof parapet or an open windowsill. Your character ducks under the lintel automatically and stands again when there is room. The steps in the landscape are walkable. Contour lines identify raised ground. Mortar impacts leave stepped depressions in the street or hillside that you can walk through.
 
 On **Sandsturm → Hafenfeuer**, look for the twin copper roofs between the port office and the bridge. All four doors lead to the crossing in the nave. Enter through the south portal between the two towers and turn right immediately. The ladder on the east wall goes straight up to the open bell chamber, 15.6 metres above the floor. Walk forward facing the brass rungs to climb. Release forward on the platform. Return to the hatch and hold **S** to climb down.
 
@@ -282,11 +284,13 @@ Nearby explosions layer
 the original reports with stone and, for fuel fires, metal. A building's
 final impact follows the actual landing of its rubble.
 
+A strong blast nearby briefly shakes the view and dislodges small flakes of plaster from surviving ceilings. Reduced motion disables both effects. A low thump marks a pressure wave hitting your character or the person you are following. Listen for the crack of a tree trunk before the branches land and a soft swish when a medic or field ops throws a pack.
+
 Distant explosions, short bursts of gunfire and propeller aircraft occasionally drift through the outdoor soundscape. Each has two recordings. Aircraft cross the stereo field and the direction follows the camera. Entering buildings or tunnels softens the distant sounds.
 
 Tiny blood voxels trickle from a hit and follow the affected body part as a character falls or crawls. Healing and revival clear the marks. Reduced motion keeps the spreading stain and omits the moving drop.
 
-While waiting for a medic, you and nearby bots may occasionally gasp or cry out. Sixteen male vocal takes, including two intense screams and quieter whimpers, play in shuffled order. Only one voice plays at a time within 18 metres of the listener. It follows the character as you move or switch cameras and fades on revival or death. The volume drops slightly at distances under three metres.
+While waiting for a medic, you and nearby bots may occasionally gasp or cry out. Sixteen male vocal takes, including two intense screams and quieter whimpers, play in shuffled order. Only one voice plays at a time within 18 metres of the listener. Close calls take priority. Distant calls leave longer pauses between them. The sound follows the character as you move or switch cameras and fades on revival or death. The volume drops slightly at distances under three metres.
 
 An available opposing bot within five metres can hear a cry and turn towards it. Only one bot responds. It needs a clear view and walks up before using a randomly chosen knife or pistol. A successful action ends the revive window without adding another kill. Smoke, displacement or a timely revival can interrupt the approach. Local audio settings and the spectator camera have no effect on these decisions.
 
@@ -294,7 +298,7 @@ The Allies speak English and the Axis speak German, with localized captions. Eac
 
 Near the middle of the crypt and the factory maze, listen for a nearby bot speaking without a handset. Each route has six possible lines in each language, including one specific to that tunnel.
 
-All 226 clips play locally. Eight are original CC0 effects for shots and explosions. The other 218 recordings, including the voices and score, were generated with ElevenLabs. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
+All 230 clips play locally. Eight are original CC0 effects for shots and explosions. The other 222 recordings, including the voices and score, were generated with ElevenLabs. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
 
 ## Build and verification
 

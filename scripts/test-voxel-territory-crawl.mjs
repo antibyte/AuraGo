@@ -14,7 +14,7 @@ function travel() {
     const g = createMatch({ index: 6, botsOnly: true, seed: 1234 }), a = g.actors[0];
     const medic = g.actors.find(b => b !== a && b.team === a.team && b.role === 1);
     for (const b of g.actors.slice(1)) b.hp = b.down = b.respawn = 0;
-    Object.assign(a, { x: -15, y: 0, z: -4, tempo: 0.5, seed: 0.2, deaths: 0, hitYaw: Math.PI, hitAt: 0 });
+    Object.assign(a, { x: 14, y: 0, z: -4, tempo: 0.5, seed: 0.2, deaths: 0, hitYaw: Math.PI, hitAt: 0 });
     incapacitate(g, a, null, false);
     const original = a.fall;
     const attempts = Array.from({ length: 64 }, (_, deaths) => crawlDelay({ ...a, deaths }));
@@ -22,12 +22,12 @@ function travel() {
     assert.ok(a.crawlAt > 4 && a.crawlAt < 10);
     while (g.time < a.crawlAt - 0.02) step(g);
     assert.equal(a.fall, original);
-    assert.equal(a.x, -15);
+    assert.equal(a.x, 14);
     while (g.time < 11) step(g);
     const view = snapshot(g).actors[0], c = view.fall.crawl;
     assert.ok(c && !original.crawl && c.start < g.time && g.time < c.stop);
     assert.equal(view.down, 30);
-    assert.ok(a.x > -15 && Math.abs(a.z + 4) < 1e-6);
+    assert.ok(a.x > 14 && Math.abs(a.z + 4) < 1e-6);
     assert.equal(view.x, c.x + crawls[c.style].stride * crawlCycle(c, g.time));
 
     // Interruptions must not rewrite a previously sent snapshot.

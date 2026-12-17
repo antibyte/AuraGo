@@ -4,8 +4,13 @@ export function structureSound(e, dist, play) {
     const rate = 0.94 + Math.abs(e.z % 5) * 0.029;
     if (e.type === 'spall') {
         if (dist < 18) play('stone2', 0.37, Math.min(0.28, e.duration * 0.6), 0.85 * rate);
-    } else if (e.type === 'strain' || e.type === 'timber') {
-        if (dist < 45) play(e.type, 1.08, 0, rate);
+    } else if (e.type === 'timber') {
+        if (dist < 45) {
+            play('trunk-snap', 1.07, 0, rate * 0.85);
+            play('timber', 0.54, 0.13, rate);
+        }
+    } else if (e.type === 'strain') {
+        if (dist < 45) play('strain', 1.08, 0, rate);
     } else if (e.type === 'settle' && e.code === 'timber') {
         if (dist < 38) play('branches', 0.93, 0, rate);
     } else if (dist < (e.whole ? 78 : 42)) {

@@ -41,6 +41,7 @@ const tracks = {
     foley: [
         ...Object.keys(originals),
         'ratchet handsaw hammer helmet',
+        'trunk-snap pressure pack-ammo pack-medical',
         'click hit metal sand1 sand2 stone1 stone2',
         'snow1 snow2 wood1 wood2 glass smash whip rubble',
         'airfall switch strain timber fall branches impact static sea',

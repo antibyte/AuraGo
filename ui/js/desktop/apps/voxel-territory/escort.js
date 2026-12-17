@@ -2,7 +2,7 @@ import { clamp, dist, wrap } from './maps.js';
 import { event, points } from './rules.js';
 import { trace, rebuild } from './world.js';
 import { ignite } from './heat.js';
-import { vessels } from './frostpass.js';
+import { roadHeight, vessels } from './frostpass.js';
 import { seconds } from './fieldwork.js';
 
 export const escortRadius = 4.5;
@@ -19,7 +19,7 @@ export function startLeg(o, previous) {
     const length = o.path.slice(1).reduce((d, [x, z], i) =>
         d + Math.hypot(x - o.path[i][0], z - o.path[i][1]), 0);
     Object.assign(o, {
-        tank: true, integrity: previous?.integrity ?? hullStrength, length, travel: 0,
+        tank: true, y: roadHeight(o.x), integrity: previous?.integrity ?? hullStrength, length, travel: 0,
         odometer: previous?.odometer ?? 0,
         service: previous?.service || 0, broken: !!previous?.broken,
         yaw: previous?.yaw ?? Math.atan2(o.path[1][1] - o.z, o.path[1][0] - o.x),
@@ -31,7 +31,7 @@ export function startLeg(o, previous) {
 export function hullContact(w, from, y) {
     const t = w.convoy;
     if (!t?.tank) return false;
-    const dx = t.x - from.x, dy = 1.14 - y, dz = t.z - from.z;
+    const dx = t.x - from.x, dy = t.y + 1.14 - y, dz = t.z - from.z;
     const d = Math.hypot(dx, dy, dz) || 0.001;
     const hit = {};
     const distance = trace(w, from.x, y, from.z, dx / d, dy / d, dz / d, d, hit);
@@ -77,7 +77,7 @@ export function escortStep(g, dt, blast) {
     }
     let escort = null, engineer = null;
     for (const a of g.actors) {
-        if (a.team !== g.attack || !a.hp || a.climbing || Math.abs(a.y) > 0.65 ||
+        if (a.team !== g.attack || !a.hp || a.climbing || Math.abs(a.y - o.y) > 0.65 ||
             dist(a, o) > escortRadius || hullContact(g.world, a, a.y + a.height * 0.6) === false) continue;
         escort = a;
         if (a.role === 2 && a.using && !a.task && !a.scan && dist(a, o) <= repairRadius) engineer = a;
@@ -106,6 +106,7 @@ export function escortStep(g, dt, blast) {
     o.moving = true;
     o.x += dx * delta / left;
     o.z += dz * delta / left;
+    o.y = roadHeight(o.x);
     g.progress = Math.min(0.999, o.travel / o.length);
     if (left > delta + 1e-6 || ++o.part < o.path.length) return false;
     if (!g.stage) return true;

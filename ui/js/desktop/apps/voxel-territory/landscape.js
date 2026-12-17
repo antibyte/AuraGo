@@ -1,4 +1,5 @@
 import { bed } from './passages.js';
+import { snowSlopes } from './frostpass.js';
 import { ladderLayout } from './rungs.js';
 
 // The same boxes define walkable floors, solid walls, sight lines and the visible masonry.
@@ -77,8 +78,8 @@ const designs = [
     },
     {
         homes: [2, 5],
-        towers: [[-28, 6], [21, 14]],
-        hills: [[-51, -29], [-24, -31], [38, -30]],
+        towers: [[-36, 10], [31, 15]],
+        hills: [[-54, -29], [25, -33], [48, -31]],
     },
 ];
 
@@ -227,6 +228,7 @@ export function landscape(index, site, box) {
             slopes.push(box(x + 0.42 * Math.sin(i * 0.25), z - 0.03 * i, size, size * 0.94, 0.235 * (i + 1), 'hill'));
         }
     }
+    if (site.depot) snowSlopes(box, slopes);
     return { homes, access, structures, slopes };
 }
 

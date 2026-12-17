@@ -3,12 +3,12 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1024687,
-      "sha256": "f9001ec249967d862e91abc8c6c4f6f93b8a62919992592baefddd8f021d8c27"
+      "bytes": 1030936,
+      "sha256": "f0ed23f409c8481a149e49372cea433c85ac8ae015e2e1b7ee63b671283d2eea"
     },
     "simulation.js": {
-      "bytes": 209974,
-      "sha256": "ee384986694d4fc0508a2a8a9ff88efce54102b11f7e5af2e98d5e19c058c493"
+      "bytes": 212273,
+      "sha256": "5a8777e1feeb8943930510727fc90afab511df7b028c8cef42025742baddd076"
     }
   },
   "audio": {
@@ -724,9 +724,21 @@
       "bytes": 69245,
       "sha256": "50e29daba969465394e562b60b2828a42ac25b3308f5fdfe60d3c822872cbadf"
     },
+    "foley/pack-ammo.ogg": {
+      "bytes": 7270,
+      "sha256": "1ae3cf0706345789721c423739d3d2b4a265e136699a53a36b2e9ba364d4cb66"
+    },
+    "foley/pack-medical.ogg": {
+      "bytes": 7003,
+      "sha256": "21f88d738feba0a1ca4d226864718c676c5348b254e1f262361259fc6e4e4d09"
+    },
     "foley/passage.ogg": {
       "bytes": 174419,
       "sha256": "30c62c70d04fc300565958a01b2048e7ccd2b51217706465233f6ffd2d98b14a"
+    },
+    "foley/pressure.ogg": {
+      "bytes": 9765,
+      "sha256": "52fbedb32863b56983c7baaa0ded780135fbd090850534a7d5da72dee6c5ab6f"
     },
     "foley/prop.ogg": {
       "bytes": 71082,
@@ -819,6 +831,10 @@
     "foley/timber.ogg": {
       "bytes": 18242,
       "sha256": "d33e7f2dd6f42eaf81500b7b6e5abd8c5837f1fb1a7a3efa91e25761ff1c38c6"
+    },
+    "foley/trunk-snap.ogg": {
+      "bytes": 16683,
+      "sha256": "ff3fd94fb1c1dcdd7c915f573bef85b990ce90b78eb0ae3362b0fc6400c24246"
     },
     "foley/whip.ogg": {
       "bytes": 7769,

@@ -277,6 +277,9 @@ await start();window.loaded=true;
                 if(files.filter(p=>p.startsWith('radio/'+lang+'-aside-')).length!==10)throw Error('missing radio chatter');
             }
             const tools=['ratchet','handsaw','hammer'].map(id=>'foley/'+id+'.ogg');
+            const physical=['trunk-snap','pressure','pack-medical','pack-ammo'].map(id=>'foley/'+id+'.ogg');
+            if(!physical.every(path=>audio[path])||new Set(physical.map(path=>audio[path].sha256)).size!==4)
+                throw Error('missing or duplicate physical effect');
             if(!audio['foley/helmet.ogg']||!tools.every(path=>audio[path]))throw Error('missing repair or helmet audio');
             const endings=['music/dawn.ogg','music/iron.ogg'];
             if(!endings.every(path=>audio[path])||audio[endings[0]].sha256===audio[endings[1]].sha256)
@@ -310,8 +313,8 @@ await start();window.loaded=true;
             }
             return files.length;
         }`).Int()
-		if decoded != 226 {
-			t.Fatalf("expected 226 audio clips, got %d", decoded)
+		if decoded != 230 {
+			t.Fatalf("expected 230 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}

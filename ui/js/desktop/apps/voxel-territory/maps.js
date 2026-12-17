@@ -1,3 +1,5 @@
+import { east, gateX, vessels } from './frostpass.js';
+
 // Authored sites, in metres. X runs from the first deployment to the last.
 export const sites = [
     {
@@ -392,35 +394,36 @@ export const sites = [
         mood: 'snow',
         depot: true,
         route: [
-            [-45, 6, 'escort', [[-45, 6], [-38, 5], [-27, -2], [-21, -4], [6, -4]]],
-            [6, -4, 'escort', [[6, -4], [10, -3], [16, 3], [19, 4], [22, 4]]],
-            [42, 4, 'demolish'],
+            [-45, 6, 'escort', [[-45, 6], [-40, 5], [-36, 2], [-31, -3], [-28, -4], [east + 2, -4]]],
+            [east + 2, -4, 'escort', [[east + 2, -4], [12, -4], [16, -3], [22, 2], [25, 4], [gateX - 7, 4]]],
+            [vessels[0][0] - 4, 4, 'demolish'],
         ],
-        flag: [-23, 9],
-        gate: [29, 4],
+        flag: [-31, 11],
+        gate: [gateX, 4],
         landmark: [14, -27, 'mill'],
         blocks: [
             [-51, -15, 10, 10, 6],
             [-48, 23, 11, 10, 5],
-            [-33, -19, 11, 12, 10],
-            [-28, 27, 10, 9, 6],
-            [13, 23, 10, 10, 6],
-            [21, -15, 11, 11, 10],
-            [37, -13, 9, 9, 6],
-            [39, 17, 11, 9, 6],
-            [51, 18, 8, 8, 5],
+            [-36, -19, 11, 12, 10],
+            [2, -29, 10, 9, 6],
+            [0, 32, 9, 9, 6],
+            [22, -16, 11, 11, 10],
+            [43, -13, 9, 9, 6],
+            [43, 17, 9, 9, 6],
+            [52, 18, 7.5, 8, 5],
         ],
         cover: [
-            [-43, -3], [-36, 11], [-31, -8], [-21, 1], [-20, -11],
-            [-10, -8], [-3, 0], [8, -9], [9, 3], [15, 9],
-            [20, -3], [26, 10], [34, 0], [38, 8], [51, -4],
+            [-45, -4], [-40, 11], [-32, -9], [-30, 2], [-31, 16],
+            [13, -9], [15, 1], [21, -6], [26, 8], [29, -1],
+            [32, 10], [31, 25], [41, 0], [43, 8], [50, -5],
         ],
-        decks: [[-43, -31, 16], [19, 33, 16]],
+        decks: [[-42, -31, 14], [18, 34, 14]],
         trees: [
             [-54, 13], [-51, 31], [-47, -6], [-42, -10], [-44, -23], [-40, 16],
-            [-37, 26], [-36, -6], [-31, 16], [-26, -27], [-21, 18], [-22, -15],
-            [-20, -24], [8, -18], [8, -30], [9, 9], [14, 15], [20, 20],
-            [24, -27], [28, 24], [36, -27], [45, 31], [54, -24], [57, 34],
+            [-37, 26], [-36, -7], [-32, 19], [-30, -27], [-29, 23], [-29, -15],
+            [-4, -26], [11, -19], [8, -30], [3, 28], [7, 30], [26, 27],
+            [24, -26], [32, 20], [36, -27], [45, 31], [54, -24], [57, 34],
+            [28, 23], [32, 29], [27, 18], [29, -10], [33, -18], [56, 28],
         ],
     },
 ];
@@ -447,11 +450,11 @@ export function spawns(s, team = s.team) {
     if (site.depot) {
         // The depot has no infantry entrance before the shot. Both defender
         // deployments stay in the valley until the gate is open.
-        if (!attack) return [{ x: s.stage === 2 || arena(s.mode) ? 54 : 25, z: -3, base: true }];
+        if (!attack) return [{ x: s.stage === 2 || arena(s.mode) ? 55 : gateX - 5, z: -3, base: true }];
         choices[0].z = 5;
         if (arena(s.mode)) return choices;
-        if (s.stage === 2) choices.push({ x: 9, z: -3, base: false });
-        else if (s.stage === 1) choices.push({ x: -10, z: -4, base: false });
+        if (s.stage === 2) choices.push({ x: 18, z: -2, base: false });
+        else if (s.stage === 1) choices.push({ x: east - 8, z: -4, base: false });
         else if (s.flag === team) choices.push({ x: site.flag[0], z: site.flag[1], base: false });
         return choices;
     }

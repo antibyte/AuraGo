@@ -2612,5 +2612,45 @@
     "duration_seconds": 4.7432,
     "channels": 1,
     "peak_4x": 0.69885
+  },
+  "foley/trunk-snap": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "CP5hGCaHVTG6IjULtSO7",
+    "prompt": "One large living pine trunk snapping in half under strain. Close field recording, a sudden sharp woody CRACK immediately followed by several smaller gritty cellulose splinters ripping and a short low resonant wooden creak. Detailed dry outdoor foley of just the initial fracture, ends before the tree hits the ground. Isolated, no wind, no birds, no speech, no music.",
+    "master_sha256": "e0588cca1001b96425c4fe66ac17d021d4870fa48b99d72fea7aa2240f8d5fcd",
+    "sha256": "ff3fd94fb1c1dcdd7c915f573bef85b990ce90b78eb0ae3362b0fc6400c24246",
+    "duration_seconds": 1.3482,
+    "channels": 1,
+    "peak_4x": 0.86813
+  },
+  "foley/pressure": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "L2ZBPIPE9OETmRakOe4y",
+    "prompt": "Single very deep muffled air-pressure thump felt in the chest, heard from inside the helmet. Instant soft-edged impact with a heavy 55 Hz air cushion and a short low-mid body hit, a tiny rush of displaced air fading rapidly to silence. Dry physical concussion, extremely bassy and deadened like a massive sandbag hitting a thick padded mat. No sharp explosion, no debris, no pitched synth, no ringing or reverb.",
+    "master_sha256": "564ff1f0ce479d39fc914bd37d09a39a47bf80c9ca04207639a2a417b6f4ec47",
+    "sha256": "52fbedb32863b56983c7baaa0ded780135fbd090850534a7d5da72dee6c5ab6f",
+    "duration_seconds": 0.8182,
+    "channels": 1,
+    "peak_4x": 0.80854
+  },
+  "foley/pack-medical": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "wWkwPNahlYUPwOdYSnFF",
+    "prompt": "A little cloth first aid satchel tossed from the hand. One quick soft airy fwoosh of close canvas passing the mic, with a tiny dry cloth flutter, no landing. Natural light airy movement, quiet and short. Isolated studio foley, silent background.",
+    "master_sha256": "df9ab6ff6bcb1d92de2de39a988abea988951918de417e1413ca0a83d6036d42",
+    "sha256": "21f88d738feba0a1ca4d226864718c676c5348b254e1f262361259fc6e4e4d09",
+    "duration_seconds": 0.3943,
+    "channels": 1,
+    "peak_4x": 0.85374
+  },
+  "foley/pack-ammo": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "zK6Z266rPsKrFkOZg94l",
+    "prompt": "One short subtle whoosh of a small heavy canvas ammunition pouch tossed past a microphone. A soft swish of fabric cutting through air and a faint rattle of brass cartridges inside the cloth. No impact or gunshot. Intimate natural dry foley, silent surroundings.",
+    "master_sha256": "737b39621e76f58a4b08ff87455f06f5f62e46d7b6097433aa7aa475ee517db2",
+    "sha256": "1ae3cf0706345789721c423739d3d2b4a265e136699a53a36b2e9ba364d4cb66",
+    "duration_seconds": 0.4222,
+    "channels": 1,
+    "peak_4x": 0.81116
   }
 }

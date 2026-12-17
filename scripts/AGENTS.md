@@ -74,8 +74,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `node scripts/build-voxel-territory-physics.mjs --compile-physics` from the root
   with Rust 1.96.0 and the `wasm32-unknown-unknown` target, then re-bundle.
   The normal build needs no Rust installation. Hash the portrait and two print atlases
-  and the figure kit and embed all four in the offline preview. Verify the 226
-  outputs against `assets/voxel-territory/soundtrack.json`. Check the 218
+  and the figure kit and embed all four in the offline preview. Verify the 230
+  outputs against `assets/voxel-territory/soundtrack.json`. Check the 222
   ElevenLabs masters and eight CC0 inputs from the original Foley recipe.
   Check four distinct mono takes per tactical call and language. Verify
   ten radio asides and seven tunnel lines per language. Preserve
@@ -83,7 +83,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   four active audio credits. Exercise radio priority, winner selection, panning,
   repair loops, hit and collapse priority, interruption, distant layer rotation,
   shot levels by distance, track effects and delayed decoding in the presentation
-  suite. Check the rendered window openings on every site and the medic's
+  suite. Include failed decodes, competing wounded voices, personal pressure
+  hits, pack throws and debris from intact ceilings. Check the rendered
+  window openings on every site and the medic's
   posture, gaze, hand reach and return to idle.
   The offline
   `test-voxel-territory.mjs` accepts a positive integer of rounds per map

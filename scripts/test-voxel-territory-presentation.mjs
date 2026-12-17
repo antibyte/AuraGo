@@ -45,7 +45,8 @@ import { mechanicalCues } from '../ui/js/desktop/apps/voxel-territory/mechanical
 import { createAudio } from '../ui/js/desktop/apps/voxel-territory/audio.js';
 import { radioClips, radioPadding } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
 import { distantLayers } from '../ui/js/desktop/apps/voxel-territory/horizon.js';
-import { painTakes } from '../ui/js/desktop/apps/voxel-territory/wounded-voices.js';
+import { painTakes, woundedVoices } from '../ui/js/desktop/apps/voxel-territory/wounded-voices.js';
+import { cameraPulse, fallingPlaster } from '../ui/js/desktop/apps/voxel-territory/concussion.js';
 import { createMatch, fire, snapshot, ability } from '../ui/js/desktop/apps/voxel-territory/match.js';
 
 function cameraDepth() {
@@ -1237,6 +1238,84 @@ async function background(context, played) {
     layers.clear();
 }
 
+async function voiceRaces(context, played) {
+    const sources = played.length, clips = [];
+    const lead = { id: 0, x: 0, y: 0, z: 0, yaw: 0, hp: 100 };
+    const remote = { id: 1, x: 12, y: 0, z: 0, hp: 0, down: 30, painAt: 6 };
+    const frame = { actors: [lead, remote], leg: 0 };
+    const voices = woundedVoices(context, context.destination, async path => {
+        clips.push(path);
+        if (clips.length === 1) throw Error('temporary decode failure');
+        return { path, duration: 8.5 };
+    }, () => 0);
+    async function tick(time) {
+        voices.update({ ...frame, time }, lead, false, 0);
+        await Promise.resolve();
+    }
+    await tick(6);
+    await tick(6.1);
+    await tick(6.2);
+    assert.equal(played.length, sources + 1, 'missed alternate take after decode failure');
+    assert.notEqual(clips[0], clips[1]);
+    const first = played.at(-1);
+    Object.assign(lead, { hp: 0, painAt: 7.2, down: 11 });
+    await tick(7.2);
+    assert.ok(first.stopped);
+    await tick(7.3);
+    await tick(7.4);
+    assert.equal(played.length, sources + 2, 'own cue with a long sample was lost');
+    first.onended();
+    const local = played.at(-1);
+    await tick(7.5);
+    assert.equal(played.at(-1), local, 'delayed onended stole the slot');
+    await tick(11);
+    assert.ok(local.stopped);
+    remote.painAt = 12;
+    await tick(12);
+    await tick(12.1);
+    assert.equal(played.length, sources + 2, 'distant voice crowded out a nearby slot');
+    remote.painAt = 16;
+    await tick(16);
+    await tick(19);
+    assert.equal(played.length, sources + 2, 'stale decode');
+    voices.reset();
+}
+
+async function physicalAudio(played) {
+    const audio = createAudio(path => path, { volume: 0.7 });
+    const fetched = [], original = globalThis.fetch;
+    const flush = () => new Promise(resolve => setImmediate(resolve));
+    const world = { site: { blocks: [] } };
+    const actors = [0, 1].map(id => ({ id, x: 0, y: 0, z: id * 3, hp: 100, yaw: 0 }));
+    const s = { actors, player: 0, index: 2, time: 4, leg: 0 };
+    const blast = { type: 'blast', code: 'mortar', x: 2, y: 1, z: 0, strikes: [actors[0]] };
+    const names = () => played.slice(offset).map(n => n.buffer.path ?? n.buffer);
+    let offset = played.length;
+    try {
+        globalThis.fetch = async path => {
+            fetched.push(path);
+            if (path === 'foley/pack-medical.ogg' && fetched.filter(id => id === path).length === 1) return { ok: false };
+            return original(path);
+        };
+        audio.start(2);
+        await flush();
+        assert.equal(new Set(fetched.filter(path => path.startsWith('pain/'))).size, painTakes);
+        audio.consume([blast, blast, { type: 'timber', x: 3, y: 0, z: 2 },
+            ...['ammo', 'health'].map(code => ({ ...actors[1], type: 'skill', code }))], s, world);
+        await flush();
+        for (const id of ['pressure', 'trunk-snap', 'pack-medical', 'pack-ammo'])
+            assert.equal(names().filter(path => path === 'foley/' + id + '.ogg').length, 1, id);
+        offset = played.length;
+        audio.consume([{ ...blast, strikes: [actors[1]] }, { ...actors[1], type: 'skill', code: 'ammo', z: 13 }], s, world);
+        audio.consume([blast], { ...s, camera: { ...actors[0] } }, world);
+        await flush();
+        assert.ok(!names().includes('foley/pressure.ogg') && !names().includes('foley/pack-ammo.ogg'));
+    } finally {
+        globalThis.fetch = original;
+        audio.dispose();
+    }
+}
+
 async function sound() {
     const played = [];
     const param = () => ({
@@ -1570,6 +1649,8 @@ async function sound() {
         assert.ok(played.every((n) => n.stopped));
         checkMechanical();
         await checkWoundedAudio(played);
+        await voiceRaces(context, played);
+        await physicalAudio(played);
         await background(context, played);
     } finally {
         if (previousWindow === undefined) delete globalThis.window;
@@ -2157,7 +2238,42 @@ function firingEffects() {
         });
 }
 
+function concussion() {
+    const w = createMatch({ index: 6 }).world;
+    const [x, z] = w.site.blocks[w.homes[0]];
+    const eye = { x, y: 0, z, yaw: 0, pitch: 0 };
+    const frame = { player: 0, actors: [eye], time: 2, leg: 0 };
+    const shot = { type: 'blast', x: x + 6, y: 1, z, time: 2, code: 'launcher' };
+    const pulse = cameraPulse();
+    const near = pulse(frame, [shot], false);
+    const far = cameraPulse()(frame, [{ ...shot, x: x + 17 }], false);
+    assert.ok(near.pitch > far.pitch && far.pitch > 0 && near.roll && near.yaw);
+    assert.deepEqual(pulse(frame, [shot, shot], false), near, 'blasts accumulated');
+    assert.equal(pulse({ ...frame, time: 2.55 }, [], false), null);
+    assert.equal(pulse(frame, [shot], true), null);
+    assert.deepEqual([eye.pitch, eye.yaw], [0, 0]);
+    assert.equal(pulse(frame, [{ ...shot, x: x + 45 }], false), null);
+    const history = {}, rendered = [];
+    const draw = fallingPlaster(w, history, (_, x, y, z, size) => rendered.push({ x, y, z, size }), {}, true);
+    draw(frame, 2, [{ ...shot, code: 'grenade' }], false);
+    assert.equal(history.plaster.length, 0);
+    draw(frame, 2, [shot], false);
+    const ceiling = history.plaster.find(b => b.y < 3.2);
+    assert.ok(ceiling && history.plaster.length <= 180);
+    const slab = w.walls[ceiling.slab];
+    assert.equal(slab.kind, 'landing');
+    slab.solids = [];
+    draw(frame, 2.23, [], false);
+    assert.ok(!history.plaster.some(b => b.slab === ceiling.slab));
+    assert.ok(rendered.length > 0 && rendered.every(b => b.size < 0.08 && b.y > 0));
+    draw(frame, 5, [], false);
+    assert.equal(history.plaster.length, 0);
+    draw(frame, 6, [{ ...shot, time: 6 }], true);
+    assert.equal(history.plaster.length, 0);
+}
+
 export async function checkPresentation() {
+    concussion();
     checkInstruments();
     checkCollapse();
     await adapters();

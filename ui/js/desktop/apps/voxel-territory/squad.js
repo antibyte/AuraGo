@@ -12,7 +12,7 @@ import { wants, revive } from './supplies.js';
 import { spaceStep } from './spacing.js';
 import { activate } from './devices.js';
 import { routePreference } from './groups.js';
-import { teamGoal, posture, approachStep } from './teamplay.js';
+import { teamGoal, posture, approachStep, ridgePost } from './teamplay.js';
 import { inView, listenYaw, seesEnemy, reportContact } from './perception.js';
 import { evacuate } from './evacuation.js';
 import { investigating, investigate } from './pain.js';
@@ -223,8 +223,11 @@ export function think(g, a) {
         if (!attack && a.role === 0 && !o.broken) {
             // Reserve two different overlooks ahead of the escorted vehicle.
             // A firing solution still requires individual sight and a clear trajectory.
-            const x = Math.min(26, o.x + (slot === 5 ? 23 : 15));
-            const z = x < -16 ? -1 : x < 6 ? -4 : x < 14 ? -2 : 4;
+            const x = Math.min(g.world.site.gate[0] - 3, o.x + (slot === 5 ? 23 : 15));
+            const path = g.world.site.route[1][3];
+            const i = path.findIndex(([u]) => u > x);
+            const [u, v] = path[Math.max(0, i - 1)];
+            const z = i < 0 ? path.at(-1)[1] : !i ? v : v + (path[i][1] - v) * (x - u) / (path[i][0] - u);
             propose(59, 'guard', { x, z: z + (slot === 5 ? -2.7 : 2.7) });
         }
         if (attack && (a.role === 2 || slot === 0 || slot === 5)) {
@@ -332,19 +335,24 @@ export function think(g, a) {
         goal.owner = a.id;
         goal.reserved = g.time + 0.6;
     }
-    const watch = (a.y >= 0 || onStreet(g.world, a)) && station(g, a, job, goal);
+    const ridge = g.world.pass && ridgePost(g, a, job);
+    const watch = !ridge && (a.y >= 0 || onStreet(g.world, a)) && station(g, a, job, goal);
     if (watch) {
         goal = watch;
         job = a.perch.rescue ? job : 'watch';
         a.recover = null;
     }
-    if (job === 'flank') {
+    if (ridge) {
+        a.pair = null;
+        a.plan = ridge;
+        goal = ridge.spot;
+    } else if (job === 'flank') {
         a.pair = null;
         a.plan = flank;
     } else goal = teamGoal(g, a, job, goal);
     const destination = nearest(g.world, goal.x, goal.z, goal.y);
     const pos = point(destination);
-    if (goal.y < -0.01) pos.y = g.world.level[destination];
+    if (goal.y < -0.01 || g.world.pass) pos.y = g.world.level[destination];
     if (a.job !== job || !a.goal || dist(pos, a.goal) > 0.9 || a.goal.y !== pos.y) {
         if (a.plan && a.goal && dist(a, a.goal) < 0.7) a.timeCheck = g.time + 1.4;
         a.way = null;
@@ -395,7 +403,7 @@ export function think(g, a) {
 // chosen side until clear, even if the global route still points through it.
 function passVehicle(w, a, goal, waypoint) {
     const t = w.convoy;
-    if (!t || a.y < -0.3 || a.y >= t.height || Math.abs(a.x - t.x) > 7 || Math.abs(a.z - t.z) > 7) {
+    if (!t || a.y < -0.3 || a.y >= t.y + t.height || Math.abs(a.x - t.x) > 7 || Math.abs(a.z - t.z) > 7) {
         a.convoyPath = null;
         return waypoint;
     }
@@ -416,7 +424,7 @@ function passVehicle(w, a, goal, waypoint) {
         const from = queue[j];
         if (from.depth >= 9) continue;
         for (const i of w.links[from.i]) {
-            if (seen.has(i) || !costs[i] || Math.abs(w.level[i] - a.y) > 0.55) continue;
+            if (seen.has(i) || !costs[i] || Math.abs(w.level[i] - (t.tank ? w.level[from.i] : a.y)) > 0.55) continue;
             const p = point(i);
             if (crossesConvoy(t, from, p)) continue;
             seen.add(i);

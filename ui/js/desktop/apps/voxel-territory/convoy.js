@@ -1,3 +1,5 @@
+import { roadHeight } from './frostpass.js';
+
 // Local boxes for the moving rail wagon. Use the same dimensions, turn
 // and damaged tilt for drawing and scene queries, without baking the
 // moving load into the static route grid.
@@ -48,15 +50,19 @@ export function placeConvoy(w, o) {
     const stop = o.path[part],
         prev = o.path[part - 1];
     const yaw = o.yaw ?? Math.atan2(stop[1] - prev[1], stop[0] - prev[0]);
-    const tilt = o.broken && !o.tank ? 0.075 : 0;
+    const y = o.tank ? o.y ?? roadHeight(o.x) : 0;
+    const span = track.half * Math.cos(yaw);
+    const tilt = o.tank ? Math.atan2(roadHeight(o.x + span) - roadHeight(o.x - span), 2 * track.half)
+        : o.broken ? 0.075 : 0;
     const current = w.convoy;
-    if (current && current.x === o.x && current.z === o.z && current.yaw === yaw && current.tilt === tilt &&
+    if (current && current.x === o.x && current.y === y && current.z === o.z && current.yaw === yaw && current.tilt === tilt &&
         current.tank === !!o.tank)
         return current;
     // Cover the outer track guards and the tilted wagon bed, not just the crates.
     const body = o.tank ? armour[0] : cargo.find(p => p.material === 'bed');
     return (w.convoy = {
         x: o.x,
+        y,
         z: o.z,
         tank: !!o.tank,
         halfLength: body.w / 2 + (o.tank ? 0.075 : (body.y + body.h) * Math.sin(tilt)),
@@ -75,6 +81,7 @@ export function placeConvoy(w, o) {
 // in metres, exactly as for stationary scenery.
 export function traceConvoy(o, x, y, z, dx, dy, dz, range, test) {
     x -= o.x;
+    y -= o.y;
     z -= o.z;
     const extent = o.tank ? 3.2 : 1.9;
     if (Math.abs(x * dz - z * dx) > extent || Math.abs(x) > range + extent || Math.abs(z) > range + extent) return;
@@ -92,10 +99,12 @@ export function traceConvoy(o, x, y, z, dx, dy, dz, range, test) {
 // Test a body in the local frame of the load. Keep the street graph static:
 // only actors, not the bridge above or the tunnel below, have to move aside.
 export function insideConvoy(t, x, z, y, h = 1.75, radius = 0.34) {
-    if (!t || y >= t.height || y + h <= 0) return false;
+    if (!t) return false;
     x -= t.x;
     z -= t.z;
-    return Math.abs(x * t.c + z * t.s) < t.halfLength + radius - 1e-7 &&
+    const u = x * t.c + z * t.s;
+    const base = t.tank ? t.y + u * t.st / t.ct : 0;
+    return y < base + t.height && y + h > base && Math.abs(u) < t.halfLength + radius - 1e-7 &&
         Math.abs(z * t.c - x * t.s) < t.halfWidth + radius - 1e-7;
 }
 

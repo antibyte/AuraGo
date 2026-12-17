@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { track } from './convoy.js';
 import { random, arena } from './maps.js';
-import { bores, east, west, vessels } from './frostpass.js';
+import { bores, crosscut, east, west, vessels, treadHeight } from './frostpass.js';
 import { streetscape } from './streetview.js';
 
 const snow = 0xe9f3f6, ice = 0xa2becb, shale = 0x4a5562, basalt = 0x313d4b;
@@ -21,8 +21,8 @@ export function passScenery(w, B, L, lamps) {
             const y = 8 + h * (layer + 0.5);
             const lean = Math.sin(i * 0.74) * layer * 0.19;
             const width = 21 - layer * 2 + rnd() * 1.6;
-            B(-6 + lean, y, z, width, h + 0.06, 1.72, layer > 4 + rnd() * 3 ? snow : shale, 0.83 + rnd() * 0.35);
-            B(-6 + lean, y + h / 2, z, width + 0.1, 0.24, 1.76, snow, 0.88 + rnd() * 0.14);
+            B(crosscut + lean, y, z, width, h + 0.06, 1.72, layer > 4 + rnd() * 3 ? snow : shale, 0.83 + rnd() * 0.35);
+            B(crosscut + lean, y + h / 2, z, width + 0.1, 0.24, 1.76, snow, 0.88 + rnd() * 0.14);
         }
         for (const side of both) {
             const x = side < 0 ? west : east;
@@ -38,9 +38,18 @@ export function passScenery(w, B, L, lamps) {
                 B(x, 0.13 + k * 0.26, z, (4 - k) * 0.46 + rnd() * 0.25, 0.28, 1.65, snow);
         }
     }
+    for (const a of w.pass.crags) {
+        B(a.x, a.h / 2 - 0.06, a.z, a.w, a.h - 0.12, a.d, shale, 0.76 + rnd() * 0.32);
+        B(a.x, a.h - 0.17, a.z, a.w + 0.012, 0.1, a.d + 0.012, basalt);
+        B(a.x, a.h - 0.06, a.z, a.w + 0.044, 0.12, a.d + 0.044, snow);
+    }
+    // Every lining section and lamp follows the same course as the road.
+    const block = B, glow = L;
     for (const bore of bores) {
         const { z, width, height } = bore;
         const half = width / 2;
+        const B = (x, y, ...rest) => block(x, y + treadHeight(x), ...rest);
+        const L = (x, y, ...rest) => glow(x, y + treadHeight(x), ...rest);
         for (const side of both) {
             const x = side < 0 ? west : east;
             for (const s of both) {
@@ -63,7 +72,7 @@ export function passScenery(w, B, L, lamps) {
         }
         for (let x = west + 0.5; x < east; x++) {
             for (const s of both) {
-                const cut = Math.abs(x + 6) < 2 && (z === -4 ? s > 0 : s < 0);
+                const cut = Math.abs(x - crosscut) < 2 && (z === -4 ? s > 0 : s < 0);
                 const wall = z + s * half;
                 const band = (x - west - 0.5) % 4 === 0;
                 for (let j = 0; j < 7; j++) {
@@ -82,13 +91,13 @@ export function passScenery(w, B, L, lamps) {
             if ((x - west - 1.5) % 5 === 0) {
                 B(x, height - 0.14, z, 0.59, 0.24, 1.32, dark);
                 L(x, height - 0.305, z, 0.43, 0.13, 1.18, lamp);
-                lamps.push([x, height - 0.65, z]);
+                lamps.push([x, treadHeight(x) + height - 0.65, z]);
             }
         }
     }
     for (const z of [3, 9]) {
-        L(-6, 3.04, z, 0.89, 0.18, 0.24, lamp);
-        lamps.push([-6, 2.8, z]);
+        L(crosscut, treadHeight(crosscut) + 3.04, z, 0.89, 0.18, 0.24, lamp);
+        lamps.push([crosscut, treadHeight(crosscut) + 2.8, z]);
     }
     // Paired recessed tread marks and staggered lumps of compacted snow.
     for (const [,,,path] of w.site.route) {
@@ -100,9 +109,10 @@ export function passScenery(w, B, L, lamps) {
                 const px = x + d * (u - x) / len, pz = z + d * (v - z) / len;
                 for (const sign of both) {
                     const a = px - sign * 1.12 * (v - z) / len, b = pz + sign * 1.12 * (u - x) / len;
-                    B(a, 0.009, b, 0.4, 0.016, 0.61, 0x828684, 0.72 + rnd() * 0.39);
-                    B(a, 0.022, b, 0.114, 0.015, 0.54, 0x535356, 0.9 + rnd() * 0.25);
-                    if (rnd() < 0.45) B(a, 0.035, b + sign * 0.39, 0.28, 0.082, 0.15, snow);
+                    const base = treadHeight(a);
+                    B(a, base + 0.009, b, 0.4, 0.016, 0.61, 0x828684, 0.72 + rnd() * 0.39);
+                    B(a, base + 0.022, b, 0.114, 0.015, 0.54, 0x535356, 0.9 + rnd() * 0.25);
+                    if (rnd() < 0.45) B(a, base + 0.035, b + sign * 0.39, 0.28, 0.082, 0.15, snow);
                 }
             }
         }
@@ -186,13 +196,14 @@ function storage(Batch, root, mat, light) {
         B(x - 1.64, 7.98, z, 0.64, 0.22, 0.63, red);
     }
     const mid = (vessels[0][1] + vessels[1][1]) / 2;
-    B(44.36, 8.19, mid, 0.49, 0.49, 8.5, steel);
-    B(44.36, 8.48, mid, 0.51, 0.092, 8.55, snow);
-    for (let k = 0; k < 9; k++) B(44.36, 8.18, k, 0.61, 0.62, 0.109, dark);
-    B(44.36, 4.1, mid, 0.32, 8.2, 0.32, red);
-    for (let k = 0; k < 4; k++) B(44.36, 1 + k * 1.8, mid, 0.47, 0.12, 0.47, steel);
+    const pipe = vessels[0][0] - 1.64;
+    B(pipe, 8.19, mid, 0.49, 0.49, 8.5, steel);
+    B(pipe, 8.48, mid, 0.51, 0.092, 8.55, snow);
+    for (let k = 0; k < 9; k++) B(pipe, 8.18, k, 0.61, 0.62, 0.109, dark);
+    B(pipe, 4.1, mid, 0.32, 8.2, 0.32, red);
+    for (let k = 0; k < 4; k++) B(pipe, 1 + k * 1.8, mid, 0.47, 0.12, 0.47, steel);
     for (let k = 0; k < 14; k++)
-        B(42.89, 0.047, mid + (k - 6.5) * 0.218, 2.55, 0.084, 0.105, dark);
+        B(pipe - 1.47, 0.047, mid + (k - 6.5) * 0.218, 2.55, 0.084, 0.105, dark);
     steelwork.finish(group, mat);
     glow.finish(group, light, false);
     remains.finish(root, mat);

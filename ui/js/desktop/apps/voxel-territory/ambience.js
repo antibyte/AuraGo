@@ -45,7 +45,7 @@ export function ambience(context, output, buffer) {
         const pan = (dx, dz, d) => (dz * cos - dx * sin) / (d + 0.1);
         if (world.pass || world.tunnel) bed(s.index === 0 ? 'crypt' : 'passage', inside ? 0.56 : 0, 0, 1, 0.23);
         if (world.pass && tank?.tank && !tank.broken) {
-            const dx = tank.x - p.x, dz = tank.z - p.z, d = Math.hypot(dx, dz, p.y - 1);
+            const dx = tank.x - p.x, dz = tank.z - p.z, d = Math.hypot(dx, dz, p.y - (tank.y ?? 0) - 1);
             const level = (tank.moving ? 0.77 : 0.43) * (inside ? 1.15 : 1);
             bed('motor', level / (1 + d * d * 0.017), pan(dx, dz, d), tank.moving ? 1.21 : 0.88);
         } else bed('motor', 0);

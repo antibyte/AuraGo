@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
-import { createMatch, snapshot, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { createMatch, snapshot, step, move } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { west, east, crosscut, gateX, spur, vessels, treadHeight } from '../ui/js/desktop/apps/voxel-territory/frostpass.js';
+import { ridgePost } from '../ui/js/desktop/apps/voxel-territory/teamplay.js';
 import { sites, spawns, chapterStart, missions, nextMission } from '../ui/js/desktop/apps/voxel-territory/maps.js';
-import { clear, trace, field, nearest } from '../ui/js/desktop/apps/voxel-territory/world.js';
+import { clear, trace, field, nearest, floorAt, point } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { activate, blast, equipmentTick, impactCover } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { escortRadius, repairRadius } from '../ui/js/desktop/apps/voxel-territory/escort.js';
 import { useEquipment } from '../ui/js/desktop/apps/voxel-territory/tactics.js';
@@ -20,7 +22,7 @@ function setup(extra = {}) {
 function escort(g, p, stop) {
     for (let n = 0; n < 6500 && !stop(); n++) {
         const o = g.objective;
-        Object.assign(p, { x: o.x, z: o.z + 2.45, y: 0 });
+        Object.assign(p, { x: o.x, z: o.z + 2.45, y: o.y });
         advance(g, 6);
     }
     assert.ok(stop(), 'escort stalled at ' + g.objective.x);
@@ -36,15 +38,15 @@ function passGeometry() {
     }
     assert.equal(index, 6);
     for (const z of [-4, 13]) {
-        assert.equal(trace(w, -18, 1, z, 1, 0, 0, 24), 24);
-        assert.ok(trace(w, -6, 1, z, 0, 1, 0, 12) < 5);
+        assert.equal(trace(w, west - 2, 2.85, z, 1, 0, 0, 24), 24);
+        assert.ok(trace(w, crosscut, treadHeight(crosscut) + 1, z, 0, 1, 0, 12) < 5);
     }
-    assert.equal(trace(w, -6, 1, -4, 0, 0, 1, 17), 17);
+    assert.equal(trace(w, crosscut, 2.85, -4, 0, 0, 1, 17), 17);
     assert.ok(!clear(w, -12, 6));
     assert.ok(!clear(w, ...w.site.gate));
     for (const z of [-30, -10, 4, 17, 33]) assert.ok(!clear(w, -9, z));
     const costs = field(w, g.objective);
-    assert.ok(!costs[nearest(w, 42, 4)], 'bypass into closed depot');
+    assert.ok(!costs[nearest(w, w.site.route[2][0], 4)], 'bypass into closed depot');
     for (const a of g.actors) for (const p of spawns(g, a.team))
         assert.ok(costs[nearest(w, p.x, p.z)], 'spawn isolated before breach');
     for (const mode of ['survival', 'panzerfaust']) {
@@ -138,12 +140,12 @@ function interception() {
     for (const id of [8, 13]) {
         const [g, p] = setup(), a = g.actors[id], o = g.objective;
         p.hp = 0;
-        Object.assign(o, { x: -40, z: 0, yaw: 0 });
+        Object.assign(o, { x: -51, z: 0, yaw: 0 });
         placeConvoy(g.world, o);
-        Object.assign(a, { x: -21, z: 0, y: 0, yaw: Math.PI, pitch: 0, hp: 100, charge: 1,
+        Object.assign(a, { x: -32, z: 0, y: 0, yaw: Math.PI, pitch: 0, hp: 100, charge: 1,
             ready: 0, shield: 0, deviceAt: 0, tryAt: 0, next: 0, using: false, target: null });
         g.time = 3;
-        g.world.smoke.push({ x: -31, z: 0, y: 1, radius: 3 });
+        g.world.smoke.push({ x: -42, z: 0, y: 1, radius: 3 });
         assert.equal(useEquipment(g, a), false);
         g.world.smoke.length = 0;
         assert.ok(useEquipment(g, a));
@@ -159,13 +161,13 @@ function interception() {
 function fullMission() {
     const [g, p] = setup();
     p.shield = 999;
-    escort(g, p, () => g.stage === 1);
-    assert.equal(g.objective.x, g.world.site.route[1][0]);
-    assert.ok(!g.world.open);
-    escort(g, p, () => g.objective.x >= -9);
+    escort(g, p, () => g.objective.x >= crosscut);
     const o = g.objective;
     blast(g, { kind: 'mortar', owner: 8, team: 1, x: o.x, y: 8, z: o.z });
     assert.equal(o.integrity, 100, 'mountain shield failed');
+    escort(g, p, () => g.stage === 1);
+    assert.equal(g.objective.x, g.world.site.route[1][0]);
+    assert.ok(!g.world.open && g.objective.y > 2);
     escort(g, p, () => g.objective.fired !== undefined);
     assert.ok(!g.world.open);
     advance(g, 36);
@@ -173,7 +175,7 @@ function fullMission() {
     assert.ok(clear(g.world, ...g.world.site.gate));
     assert.ok(g.world.convoy.tank);
     assert.equal(snapshot(g).events.filter(e => e.code === 'tank').length, 1);
-    Object.assign(p, { x: 41, z: 4, charge: 1 });
+    Object.assign(p, { x: g.objective.x - 1, z: 4, charge: 1 });
     p.role = 0;
     advance(g, 480, { use: true });
     assert.equal(g.devices.length, 0);
@@ -184,7 +186,7 @@ function fullMission() {
     assert.ok(g.devices[0].depot && g.objective.fuse > g.time);
     assert.equal(g.winner, -1);
     const defender = g.actors[10];
-    Object.assign(defender, { x: 42, z: 4, hp: 100, y: 0, target: null });
+    Object.assign(defender, { x: g.objective.x, z: 4, hp: 100, y: 0, target: null });
     for (let i = 0; i < 209; i++) equipmentTick(g, 1 / 30);
     assert.equal(g.devices.length, 1);
     equipmentTick(g, 1 / 30);
@@ -202,8 +204,7 @@ function fullMission() {
     advance(g, 360);
     assert.equal(g.winner, g.attack);
     assert.equal(g.objective.explosions, 2);
-    assert.ok(clear(g.world, 46, 0));
-    assert.ok(clear(g.world, 46, 8));
+    for (const [x, z] of vessels) assert.ok(clear(g.world, x, z));
 }
 
 function snowman() {
@@ -224,8 +225,50 @@ function snowman() {
     }
 }
 
+function valley() {
+    const [g, p] = setup(), w = g.world;
+    const ground = (x, z) => floorAt(w, x, z, 0, true);
+    assert.ok(gateX - east >= 40 && ground(east, -4) - ground(gateX, 4) > 2);
+    // Both flanks must connect the same two points without crossing the crest
+    // or doubling back through the tunnel. A single shared field cannot prove it.
+    for (const rear of [false, true]) {
+        const reachable = new Set([nearest(w, east + 3, 12)]);
+        const goal = nearest(w, gateX - 7, 16);
+        for (const cell of reachable) {
+            if (reachable.has(goal)) break;
+            for (const next of w.links[cell]) {
+                if (reachable.has(next) || !w.walk[next] || w.level[next] > 2.5) continue;
+                const { x, z } = point(next);
+                if (x < east + 2 || x > gateX - 4 || z < -4 || z > 36) continue;
+                if (Math.abs(x - spur.x) <= 13 && (rear ? z < spur.z + 13 : z > spur.z - 13)) continue;
+                reachable.add(next);
+            }
+        }
+        assert.ok(reachable.has(goal), rear ? 'no route behind the hill' : 'no roadside route');
+    }
+    for (const axis of ['x', 'z']) for (const sign of [-1, 1]) {
+        const dx = axis === 'x' ? sign : 0, dz = axis === 'z' ? sign : 0;
+        const x = spur.x - dx * 14, z = spur.z - dz * 14 - Math.abs(dx);
+        Object.assign(p, { x, z, y: ground(x, z), vy: 0, apex: ground(x, z) });
+        for (let i = 0; i < 420; i++) move(g, p, dx * 4, dz * 4, 1 / 120);
+        assert.ok(Math.hypot(p.x - spur.x, p.z - spur.z) < 1.1 && p.y > 4.8, 'walk onto crest');
+        for (let i = 0; i < 420; i++) move(g, p, dx * 4, dz * 4, 1 / 120);
+        assert.ok(Math.hypot(p.x - x, p.z - z) > 27.8 && p.y < 2.2, 'walk down from crest');
+    }
+    g.objective.x = east;
+    for (const team of [0, 1]) {
+        const scout = g.actors.find(a => a.team === team && a.role === 4);
+        scout.hp = 100;
+        const plan = ridgePost(g, scout, 'guard');
+        assert.ok(plan?.ridge && plan.spot.y > 4.8);
+        const costs = field(w, plan.spot);
+        for (const z of [-4, 32]) assert.ok(costs[nearest(w, spur.x, z)], 'flank isolated');
+    }
+}
+
 export function checkFrostpass() {
     passGeometry();
+    valley();
     snowman();
     tracks();
     damageAndRepair();
