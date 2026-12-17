@@ -29,7 +29,7 @@
             report: null, frame: 0, playing: false, selected: 0, tab: 'stage', sideTab: 'scene', saveState: 'saved',
             catalog: null, thumbs: new Map(), dirty: false, disposed: false, loadSeq: 0, thumbSeq: 0, conflict: false,
             wantFrame: null, seekBusy: false, seekSent: -1, seekTimer: 0,
-            handoffWish: new Set(), projectEpoch: 0, editRevision: 0,
+            handoffWish: new Set(), projectEpoch: 0, editRevision: 0, issuesSeq: 0,
             launchExport: c.storymakerExport || '',
             agentLocked: false, silentBackup: false,
             view: 'loading', parts: {}, root: null, content: null, liveTimer: 0, launchProjectId: typeof c.projectId === 'string' ? c.projectId : ''
@@ -250,6 +250,7 @@
             inst.view = 'editor';
             inst.projectId = data.project.id;
             inst.projectEpoch++;
+            inst.issuesSeq++;
             inst.editRevision = 0;
             inst.project = data.project;
             inst.story = data.story;
@@ -855,6 +856,7 @@
                 if (inst.disposed) return false;
                 inst.etag = result.etag || inst.etag;
                 inst.issues = Array.isArray(result.issues) ? result.issues : [];
+                inst.issuesSeq++;
                 inst.draftIssues = [];
                 if (inst.story === sent) {
                     if (result.story && JSON.stringify(result.story) !== text) inst.story = result.story;
@@ -943,22 +945,32 @@
         return result;
     }
 
+    // Only the newest answer for the open project counts: a slower older one, or one for a project that was closed meanwhile, is dropped.
     async function refreshIssues(inst) {
+        const seq = ++inst.issuesSeq;
+        const projectId = inst.projectId, epoch = inst.projectEpoch;
         try {
-            const data = await inst.api.getProject(inst.projectId);
-            if (inst.disposed || !inst.story) return;
+            const data = await inst.api.getProject(projectId);
+            if (inst.disposed || !inst.story || seq !== inst.issuesSeq || projectId !== inst.projectId || epoch !== inst.projectEpoch) return;
             inst.issues = Array.isArray(data.issues) ? data.issues : inst.issues;
             inst.codeStatus = Array.isArray(data.code_scenes) ? data.code_scenes : inst.codeStatus;
             inst.bus.emit('issues');
         } catch (_) { /* the list stays as it was */ }
     }
 
+    // Reload the stored story. My own unsaved text (or the text of a conflict) is not thrown away: it becomes the one undo step.
     async function reloadProject(inst) {
         try {
-            const data = await inst.api.getProject(inst.projectId);
-            if (inst.disposed) return;
+            if (inst.saving) await inst.saving;
+            const projectId = inst.projectId, epoch = inst.projectEpoch;
+            const data = await inst.api.getProject(projectId);
+            if (inst.disposed || projectId !== inst.projectId || epoch !== inst.projectEpoch) return;
+            const mine = (inst.dirty || inst.conflict) && inst.story ? JSON.stringify(inst.story) : '';
+            clearTimeout(inst.saveTimer);
             inst.story = data.story;
             inst.history.clear();
+            if (mine && mine !== JSON.stringify(data.story)) inst.history.record(mine, '');
+            inst.issuesSeq++;
             inst.etag = data.etag || '';
             inst.editRevision++;
             inst.issues = Array.isArray(data.issues) ? data.issues : [];
@@ -987,36 +999,61 @@
             const data = await inst.api.getProject(inst.projectId);
             if (inst.disposed) return;
             inst.etag = data.etag || '';
+            // The stored version is kept as one undo step, so Undo brings it back after mine has been saved over it.
+            if (data.story && inst.story && JSON.stringify(data.story) !== JSON.stringify(inst.story)) inst.history.record(JSON.stringify(data.story), '');
             inst.conflict = false;
             inst.dirty = true;
             paintBanners(inst);
+            paintSave(inst);
             await saveNow(inst);
         } catch (err) {
             if (!inst.disposed && !(err && err.aborted)) notify(inst, S.errors.describe(inst.t, err), 'error');
         }
     }
 
-    async function leaveProject(inst) {
+    // Unsaved code: save and leave, leave without saving, or stay. A desktop without the chooser keeps the plain question.
+    async function askLeaveCode(inst) {
+        const title = inst.t('storymaker.leave_title'), text = inst.t('storymaker.leave_code_text');
+        if (typeof inst.ctx.chooseDialog !== 'function') return (await askConfirm(inst, title, text)) ? 'discard' : 'cancel';
+        try {
+            const choice = await inst.ctx.chooseDialog(title, text, [
+                { value: 'save', label: inst.t('storymaker.leave_save') },
+                { value: 'discard', label: inst.t('storymaker.leave_discard') }
+            ]);
+            return choice === 'save' || choice === 'discard' ? choice : 'cancel';
+        } catch (_) { return 'cancel'; }
+    }
+
+    // Shared by leaving the project and closing the window: true when it is fine to go. The typed story is saved first; a story that
+    // could not be saved asks, unsaved code offers to be saved, and a failed code save keeps the project open.
+    async function confirmLeave(inst) {
         const saved = await flushEdits(inst);
-        if (!saved) {
-            const leave = await askConfirm(inst, inst.t('storymaker.leave_title'), inst.t('storymaker.leave_text'));
-            if (!leave) return;
+        if (inst.disposed) return false;
+        if (!saved && !await askConfirm(inst, inst.t('storymaker.leave_title'), inst.t('storymaker.leave_text'))) return false;
+        if (inst.disposed || !inst.parts.code || !inst.parts.code.dirty()) return !inst.disposed;
+        const choice = await askLeaveCode(inst);
+        if (choice === 'cancel' || inst.disposed) return false;
+        if (choice === 'save') {
+            const code = inst.parts.code.inspect();
+            const ok = await inst.parts.code.saveAll(code.revision);
+            if (inst.disposed) return false;
+            if (!ok || inst.parts.code.dirty()) {
+                notify(inst, inst.t('storymaker.leave_save_failed'), 'error');
+                return false;
+            }
         }
-        if (inst.parts.code && inst.parts.code.dirty()) {
-            const leave = await askConfirm(inst, inst.t('storymaker.leave_title'), inst.t('storymaker.leave_code_text'));
-            if (!leave) return;
-        }
-        if (inst.disposed) return;
+        return true;
+    }
+
+    async function leaveProject(inst) {
+        if (!await confirmLeave(inst) || inst.disposed) return;
         await showProjects(inst);
     }
 
     // The window is closing: save what is typed; unsaved code or a conflict asks first.
     async function beforeClose(inst) {
         if (inst.view !== 'editor') return true;
-        const saved = await flushEdits(inst);
-        const codeDirty = !!(inst.parts.code && inst.parts.code.dirty());
-        if (saved && !codeDirty) return true;
-        return askConfirm(inst, inst.t('storymaker.leave_title'), codeDirty ? inst.t('storymaker.leave_code_text') : inst.t('storymaker.leave_text'));
+        return confirmLeave(inst);
     }
 
     // ---- window -----------------------------------------------------------------------------------------------------------------

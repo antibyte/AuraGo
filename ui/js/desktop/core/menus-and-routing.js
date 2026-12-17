@@ -1898,6 +1898,7 @@ if (appId === 'system-info') {
             if (typeof window.StorymakerApp.render === 'function') {
                 return window.StorymakerApp.render(contentEl(id), id, Object.assign({}, context || {}, {
                     esc, api, t, iconMarkup, notify: showDesktopNotification, readonly: desktopReadonly(), openApp, confirmDialog,
+                    chooseDialog: (title, message, choices) => modalDialog({ title, message, choices }),
                     registerSessionAction: registerWindowSessionAction, decideSessionAction: decideDesktopSessionAction, setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; },
                     isActive: () => state.activeWindowId === id
                 }));

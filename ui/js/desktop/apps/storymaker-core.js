@@ -404,6 +404,8 @@
     const AGENT_ERROR_KEYS = new Map([
         ['agent_disabled', 'storymaker.agent.off'],
         ['agent_job_active', 'storymaker.error.agent_job_active'],
+        ['project_deleting', 'storymaker.error.project_deleting'],
+        ['project_busy', 'storymaker.error.project_busy'],
         ['story_not_empty', 'storymaker.error.story_not_empty'],
         ['model_too_small', 'storymaker.error.model_too_small'],
         ['llm_unavailable', 'storymaker.error.llm_unavailable'],

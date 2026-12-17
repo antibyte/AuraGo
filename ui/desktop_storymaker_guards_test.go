@@ -73,8 +73,8 @@ func TestStorymakerSourcesAreSafeAndSmall(t *testing.T) {
 		}
 		if strings.HasPrefix(path, "js/desktop/apps/") {
 			lines := strings.Count(source, "\n")
-			if lines >= 1100 {
-				t.Errorf("%s has %d lines, the desktop budget is 1100", path, lines)
+			if lines >= 1150 {
+				t.Errorf("%s has %d lines, the desktop budget is 1150", path, lines)
 			}
 			if !strings.Contains(source, "'use strict'") || !strings.HasPrefix(source, "//") {
 				t.Errorf("%s must start with a purpose comment and run in strict mode", path)

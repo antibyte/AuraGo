@@ -501,6 +501,65 @@ func TestStorymakerAppStatesBrowser(t *testing.T) {
 		if narration, _ := stored["scenes"].([]any)[0].(map[string]any)["narration"].(string); narration != "My text" {
 			t.Fatalf("stored narration after overwrite = %q", narration)
 		}
+		// Undo brings the overwritten version back, and it saves with the new etag.
+		storymakerWait(t, page, `()=>!document.querySelector('[data-stm="undo"]').disabled`)
+		storymakerClick(t, page, `[data-stm="undo"]`)
+		storymakerWait(t, page, `()=>document.querySelector('[data-stm="save-state"]')?.dataset.state==='saved' && document.querySelector('[data-stm="narration"]').value===''`)
+		stored, _ = fixture.storedStory(id)
+		if stored["title"] != "Changed elsewhere" {
+			t.Fatalf("stored title after undo of the overwrite = %v", stored["title"])
+		}
+		storymakerNoErrors(t, page)
+	})
+
+	t.Run("conflict reload keeps my text as undo", func(t *testing.T) {
+		fixture := newStorymakerFixture(t)
+		page := storymakerBrowserPage(t, fixture)
+		storymakerWait(t, page, `()=>!!document.querySelector('.stm-projects')`)
+		page.MustElement(`[data-stm="new-title"]`).MustInput("Reload")
+		page.MustElement(`[data-stm="create-project"]`).MustClick()
+		storymakerWait(t, page, `()=>!!document.querySelector('[data-stm="narration"]')`)
+		id := fixture.projectIDs()[0]
+		story, etag := fixture.storedStory(id)
+		story["title"] = "Changed elsewhere"
+		data, _ := json.Marshal(story)
+		if _, err := fixture.projects.SaveStory(t.Context(), id, data, etag); err != nil {
+			t.Fatal(err)
+		}
+		page.MustElement(`[data-stm="narration"]`).MustInput("My text")
+		storymakerWait(t, page, `()=>!!document.querySelector('[data-banner="conflict"]')`)
+		// a real click takes the focus out of the field, a scripted one does not
+		page.MustEval(`()=>document.activeElement.blur()`)
+		storymakerClick(t, page, `[data-stm="conflict-reload"]`)
+		storymakerWait(t, page, `()=>!document.querySelector('[data-banner="conflict"]') && document.querySelector('[data-stm="narration"]').value==='' && !document.querySelector('[data-stm="undo"]').disabled`)
+		storymakerClick(t, page, `[data-stm="undo"]`)
+		storymakerWait(t, page, `()=>document.querySelector('[data-stm="narration"]').value==='My text' && document.querySelector('[data-stm="save-state"]')?.dataset.state==='saved'`)
+		stored, _ := fixture.storedStory(id)
+		if narration, _ := stored["scenes"].([]any)[0].(map[string]any)["narration"].(string); narration != "My text" {
+			t.Fatalf("stored narration after undo of the reload = %q", narration)
+		}
+		storymakerNoErrors(t, page)
+	})
+
+	t.Run("leave with unsaved code can save", func(t *testing.T) {
+		fixture := newStorymakerFixture(t)
+		page := storymakerBrowserPage(t, fixture)
+		storymakerWait(t, page, `()=>!!document.querySelector('.stm-projects')`)
+		page.MustElement(`[data-stm="new-title"]`).MustInput("Leave")
+		page.MustElement(`[data-stm="create-project"]`).MustClick()
+		storymakerWait(t, page, `()=>!!document.querySelector('[data-stm="narration"]')`)
+		id := fixture.projectIDs()[0]
+		storymakerClick(t, page, `[data-stm="tab"][data-tab="code"]`)
+		storymakerWait(t, page, `()=>!!document.querySelector('[data-stm="code-editor"] .cm-editor') && document.querySelector('[data-stm="code-editor"] .cm-content').textContent.includes('storymaker/1')`)
+		storymakerEditorReplace(page, `"variant": "day"`, `"variant": "night"`)
+		storymakerWait(t, page, `()=>document.querySelector('[data-stm="code-state"]')?.dataset.state==='dirty'`)
+		storymakerClick(t, page, `[data-stm="back"]`)
+		storymakerClick(t, page, `.vd-modal [data-choice="save"]`)
+		storymakerWait(t, page, `()=>document.querySelectorAll('[data-stm="open-project"]').length===1 && !document.querySelector('.stm-player')`)
+		stored, _ := fixture.storedStory(id)
+		if stored["scenes"].([]any)[0].(map[string]any)["variant"] != "night" {
+			t.Fatalf("variant after save and leave = %v", stored["scenes"].([]any)[0])
+		}
 		storymakerNoErrors(t, page)
 	})
 }
