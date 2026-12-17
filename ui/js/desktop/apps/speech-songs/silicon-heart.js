@@ -130,7 +130,7 @@
 
     K.add({
         id: 'silicon-heart', title: 'Silicon Heart', style: 'synth-pop', tempo: 112, bars: 50,
-        master: { volume: 0.7, low: 1, mid: -0.5, high: 0.5, threshold: -14, ratio: 4, width: 1.05, plateSize: 0.5, plateDecay: 0.6, echoFeedback: 0.25, echoSync: '1/8' },
+        master: { volume: 0.75, low: 1, mid: -0.5, high: 0.5, threshold: -14, ratio: 4, width: 1.05, plateSize: 0.5, plateDecay: 0.6, echoFeedback: 0.25, echoSync: '1/8' },
         tracks: [
             { name: 'Drums', instrument: 'drums-kit', volume: 0.5, params: { tone: 0.8, drive: 0.15, release: 0.12, reverb: 0.05 }, inserts: [{ type: 'softclip', mix: 0.3, drive: 0.25 }], clips: [
                 { at: 0, bars: 4, name: 'intro', notes: softKick(drumsIntro) }, { at: 4, bars: 8, name: 'verse 1', notes: softKick(drumsVerse1) },
@@ -157,11 +157,11 @@
                 { at: 1, bars: 3, name: 'intro riff', notes: riffNotes(['F', 'C', 'G'], { 0: 'full', 1: 'full', 2: 'full' }) },
                 { at: [4, 20], bars: 8, name: 'verse tags', notes: riffVerse(VERSE) }, { at: [12, 28, 40], bars: 8, name: 'chorus tags', notes: riffChorus(CHORUS) },
                 { at: 48, bars: 2, name: 'outro riff', notes: riffNotes(OUTRO, { 0: 'full', 1: 'full' }) }] },
-            { name: 'TI-99', speech: speech('ti99', { vibratoRate: 5.1 }), volume: 0.95, pan: -0.12, params: { reverb: 0.18 }, clips: [
+            { name: 'TI-99', speech: speech('ti99', { vibratoRate: 5.1 }), volume: 1, pan: -0.12, params: { reverb: 0.18 }, clips: [
                 one(0, 1, 'count-in', countIn), one([12, 28, 40], 8, 'chorus mid', chorus(1)), one(36, 4, 'bridge solo', bridge), one(48, 2, 'outro', outro(1))] },
-            { name: 'SC-01', speech: speech('sc01', { vibratoRate: 5.9 }), volume: 0.95, pan: 0.12, params: { reverb: 0.18 }, clips: [
+            { name: 'SC-01', speech: speech('sc01', { vibratoRate: 5.9 }), volume: 0.89, pan: 0.12, params: { reverb: 0.18 }, clips: [
                 one(4, 8, 'verse 1', verse1), one(20, 8, 'verse 2', verse2), one([12, 28, 40], 8, 'chorus melody', chorus(0)), one(48, 2, 'outro', outro(0))] },
-            { name: 'AL2', speech: speech('al2', { vibratoRate: 5.5 }), volume: 0.95, params: { reverb: 0.15 }, clips: [
+            { name: 'AL2', speech: speech('al2', { vibratoRate: 5.5 }), volume: 0.89, params: { reverb: 0.15 }, clips: [
                 one(4, 8, 'answers', answer1), one(20, 8, 'answers', answer2), one([12, 28, 40], 8, 'chorus low', chorus(2)), one(48, 2, 'outro', outro(2))] },
         ],
     });

@@ -491,7 +491,7 @@
 
     K.add({
         id: 'silicon-heart', title: 'Silicon Heart', style: 'synth-pop', tempo: 112, bars: 50,
-        master: { volume: 0.7, low: 1, mid: -0.5, high: 0.5, threshold: -14, ratio: 4, width: 1.05, plateSize: 0.5, plateDecay: 0.6, echoFeedback: 0.25, echoSync: '1/8' },
+        master: { volume: 0.75, low: 1, mid: -0.5, high: 0.5, threshold: -14, ratio: 4, width: 1.05, plateSize: 0.5, plateDecay: 0.6, echoFeedback: 0.25, echoSync: '1/8' },
         tracks: [
             { name: 'Drums', instrument: 'drums-kit', volume: 0.5, params: { tone: 0.8, drive: 0.15, release: 0.12, reverb: 0.05 }, inserts: [{ type: 'softclip', mix: 0.3, drive: 0.25 }], clips: [
                 { at: 0, bars: 4, name: 'intro', notes: softKick(drumsIntro) }, { at: 4, bars: 8, name: 'verse 1', notes: softKick(drumsVerse1) },
@@ -518,11 +518,11 @@
                 { at: 1, bars: 3, name: 'intro riff', notes: riffNotes(['F', 'C', 'G'], { 0: 'full', 1: 'full', 2: 'full' }) },
                 { at: [4, 20], bars: 8, name: 'verse tags', notes: riffVerse(VERSE) }, { at: [12, 28, 40], bars: 8, name: 'chorus tags', notes: riffChorus(CHORUS) },
                 { at: 48, bars: 2, name: 'outro riff', notes: riffNotes(OUTRO, { 0: 'full', 1: 'full' }) }] },
-            { name: 'TI-99', speech: speech('ti99', { vibratoRate: 5.1 }), volume: 0.95, pan: -0.12, params: { reverb: 0.18 }, clips: [
+            { name: 'TI-99', speech: speech('ti99', { vibratoRate: 5.1 }), volume: 1, pan: -0.12, params: { reverb: 0.18 }, clips: [
                 one(0, 1, 'count-in', countIn), one([12, 28, 40], 8, 'chorus mid', chorus(1)), one(36, 4, 'bridge solo', bridge), one(48, 2, 'outro', outro(1))] },
-            { name: 'SC-01', speech: speech('sc01', { vibratoRate: 5.9 }), volume: 0.95, pan: 0.12, params: { reverb: 0.18 }, clips: [
+            { name: 'SC-01', speech: speech('sc01', { vibratoRate: 5.9 }), volume: 0.89, pan: 0.12, params: { reverb: 0.18 }, clips: [
                 one(4, 8, 'verse 1', verse1), one(20, 8, 'verse 2', verse2), one([12, 28, 40], 8, 'chorus melody', chorus(0)), one(48, 2, 'outro', outro(0))] },
-            { name: 'AL2', speech: speech('al2', { vibratoRate: 5.5 }), volume: 0.95, params: { reverb: 0.15 }, clips: [
+            { name: 'AL2', speech: speech('al2', { vibratoRate: 5.5 }), volume: 0.89, params: { reverb: 0.15 }, clips: [
                 one(4, 8, 'answers', answer1), one(20, 8, 'answers', answer2), one([12, 28, 40], 8, 'chorus low', chorus(2)), one(48, 2, 'outro', outro(2))] },
         ],
     });
@@ -637,7 +637,7 @@
     ];
     const song = {
         id: 'nachtstrom', title: 'Nachtstrom', style: 'electro', tempo: 122, bars: 44,
-        master: { volume: 0.7, low: 1, mid: -0.5, high: 0.5, threshold: -14, ratio: 5, width: 1.05, plateSize: 0.45, plateDecay: 0.55, echoFeedback: 0.2, echoSync: '1/8' },
+        master: { volume: 0.77, low: 1, mid: -0.5, high: 0.5, threshold: -14, ratio: 5, width: 1.05, plateSize: 0.45, plateDecay: 0.55, echoFeedback: 0.2, echoSync: '1/8' },
         tracks: [
             { name: 'Drums', instrument: 'drums-kit', volume: 0.22, params: { tone: 0.7, resonance: 0.1, drive: 0.22, attack: 0.002, release: 0.1, reverb: 0.04, delay: 0 },
                 inserts: [{ type: 'softclip', mix: 0.3, drive: 0.3 }],
@@ -668,7 +668,7 @@
                     { at: [32, 36], bars: 4, name: 'hook big', notes: hookBig },
                     { at: 40, bars: 4, name: 'outro', notes: outroGlass },
                 ] },
-            { name: 'AL2 lead', speech: { chip: 'al2', speed: 1, glide: 0.02, vibratoDepth: 0.1, vibratoRate: 5.5, clock: 0 }, volume: 1, pan: 0.1,
+            { name: 'AL2 lead', speech: { chip: 'al2', speed: 1, glide: 0.02, vibratoDepth: 0.1, vibratoRate: 5.5, clock: 0 }, volume: 0.91, pan: 0.1,
                 params: { reverb: 0.12, delay: 0.06 },
                 clips: [
                     { at: 0, bars: 4, name: 'intro call', lang: 'de', ...intro.al2 },
@@ -679,13 +679,13 @@
                     { at: 32, bars: 8, name: 'hook call twice', lang: 'de', ...hookAL2x2 },
                     { at: 40, bars: 4, name: 'outro', lang: 'de', ...outro.al2 },
                 ] },
-            { name: 'AL2 octave', speech: { chip: 'al2', speed: 1, glide: 0.02, vibratoDepth: 0.15, vibratoRate: 5.7, clock: 0 }, volume: 0.8, pan: 0.4,
+            { name: 'AL2 octave', speech: { chip: 'al2', speed: 1, glide: 0.02, vibratoDepth: 0.15, vibratoRate: 5.7, clock: 0 }, volume: 0.73, pan: 0.4,
                 params: { reverb: 0.14, delay: 0.08 },
                 clips: [
                     { at: 24, bars: 4, name: 'hook call up', lang: 'de', ...hookUp },
                     { at: 32, bars: 8, name: 'hook call up twice', lang: 'de', ...hookUpx2 },
                 ] },
-            { name: 'Votrax', speech: { chip: 'sc01', speed: 1, glide: 0.02, vibratoDepth: 0, vibratoRate: 5.5, clock: 0 }, volume: 1, pan: -0.2,
+            { name: 'Votrax', speech: { chip: 'sc01', speed: 1, glide: 0.02, vibratoDepth: 0, vibratoRate: 5.5, clock: 0 }, volume: 0.91, pan: -0.2,
                 params: { reverb: 0.1, delay: 0.06 },
                 clips: [
                     { at: 0, bars: 4, name: 'intro echo', lang: 'de', ...intro.votrax },
@@ -696,7 +696,7 @@
                     { at: 32, bars: 8, name: 'hook echo twice', lang: 'de', ...hookVotraxx2 },
                     { at: 40, bars: 4, name: 'outro echoes', lang: 'de', ...outro.votrax },
                 ] },
-            { name: 'TI-99', speech: { chip: 'ti99', speed: 1, glide: 0.02, vibratoDepth: 0.05, vibratoRate: 5.1, clock: 0 }, volume: 0.95, pan: 0.0,
+            { name: 'TI-99', speech: { chip: 'ti99', speed: 1, glide: 0.02, vibratoDepth: 0.05, vibratoRate: 5.1, clock: 0 }, volume: 0.73, pan: 0.0,
                 params: { reverb: 0.1, delay: 0.1 },
                 clips: [
                     { at: 4, bars: 8, name: 'verse 1 echoes', lang: 'de', ...v1TI },
@@ -808,7 +808,7 @@
 
     K.add({
         id: 'satellite-lullaby', title: 'Lullaby for a Lost Satellite', style: 'ballad', tempo: 72, bars: 29,
-        master: { volume: 0.88, low: 1, mid: -0.5, high: -0.5, threshold: -16, ratio: 3, width: 1.1, plateSize: 0.72, plateDecay: 0.74, echoFeedback: 0.3, echoSync: '1/4' },
+        master: { volume: 1.12, low: 1, mid: -0.5, high: -0.5, threshold: -16, ratio: 3, width: 1.1, plateSize: 0.72, plateDecay: 0.74, echoFeedback: 0.3, echoSync: '1/4' },
         tracks: [
             { name: 'Heartbeat', instrument: 'drums-kit', volume: 0.23, params: { tone: 0.35, release: 0.2, reverb: 0.1 }, clips: [
                 { at: 1, bars: 1, name: 'intro', notes: drumsIntro }, { at: 2, bars: 7, name: 'verse 1', notes: drumsV1 }, { at: 9, bars: 7, name: 'verse 2', notes: drumsV2 },
@@ -828,9 +828,9 @@
             { name: 'Pad', instrument: 'pad-warm-swell', volume: 0.7, pan: 0.1, params: { tone: 0.45, attack: 0.6, release: 1, reverb: 0.5 }, inserts: [{ type: 'chorus', mix: 0.4, rate: 0.35, depth: 0.45 }], clips: [
                 { at: 0, bars: 2, name: 'intro', notes: perBar(INTRO, padFn(0.28)) }, { at: [2, 9, 20], bars: 7, name: 'verse', notes: perBar(VERSE, padFn(0.34)) },
                 { at: 16, bars: 4, name: 'bridge', notes: perBar(BRIDGE, padFn(0.45)) }, { at: 27, bars: 2, name: 'outro', notes: perBar(OUTRO, padFn(0.36)) }] },
-            { name: 'SC-01', speech: speech('sc01'), volume: 1, pan: -0.05, params: { reverb: 0.3, delay: 0.15 }, clips: [
+            { name: 'SC-01', speech: speech('sc01'), volume: 0.9, pan: -0.05, params: { reverb: 0.3, delay: 0.15 }, clips: [
                 one(2, 7, 'verse 1', verse1), one(9, 7, 'verse 2', verse2), one(16, 4, 'bridge', bridge), one(20, 7, 'verse 3', verse3), one(27, 2, 'outro', outroTi)] },
-            { name: 'AL2', speech: speech('al2', { glide: 0.12, vibratoDepth: 0.2, vibratoRate: 4.2 }), volume: 0.75, pan: 0.15, params: { reverb: 0.45, delay: 0.3 }, clips: [
+            { name: 'AL2', speech: speech('al2', { glide: 0.12, vibratoDepth: 0.2, vibratoRate: 4.2 }), volume: 0.68, pan: 0.15, params: { reverb: 0.45, delay: 0.3 }, clips: [
                 one(20, 7, 'second voice', second), one(27, 2, 'outro', outroSc)] },
         ],
     });
@@ -935,7 +935,7 @@
 
     K.add({
         id: 'three-chip-choir', title: 'Three Chip Choir', style: 'a cappella', tempo: 96, bars: 34,
-        master: { volume: 0.9, low: 1, mid: 0, high: 0.5, threshold: -12, ratio: 4, width: 1.1, plateSize: 0.6, plateDecay: 0.62, echoFeedback: 0.15, echoSync: '1/8' },
+        master: { volume: 1.05, low: 1, mid: 0, high: 0.5, threshold: -12, ratio: 4, width: 1.1, plateSize: 0.6, plateDecay: 0.62, echoFeedback: 0.15, echoSync: '1/8' },
         tracks: [
             { name: 'Kick and snaps', instrument: 'drums-kit', volume: 0.45, params: { tone: 0.55, resonance: 0.05, drive: 0.1, attack: 0.002, release: 0.1, reverb: 0.1, delay: 0 },
                 clips: [
@@ -952,35 +952,35 @@
                     { at: 22, bars: 2, name: 'bridge roots', notes: subRoots(bridge, 0.6) },
                     { at: 24, bars: 10, name: 'finale roots', notes: subRoots(finale, 0.6) },
                 ] },
-            { name: 'TI-99 lead', speech: { chip: 'ti99', speed: 1, glide: 0.04, vibratoDepth: 0.12, vibratoRate: 5.2, clock: 0 }, volume: 0.9, pan: -0.5,
+            { name: 'TI-99 lead', speech: { chip: 'ti99', speed: 1, glide: 0.04, vibratoDepth: 0.12, vibratoRate: 5.2, clock: 0 }, volume: 1, pan: -0.5,
                 params: { reverb: 0.22, delay: 0.04 },
                 clips: [
                                         { at: 14, bars: 8, name: 'bass hum', lang: 'en', text: hum(chorale, '[UW1]'), notes: notesOf(chorale, bassVoice, { vel: 0.55, gap: 0 }) },
                 ] },
-            { name: 'AL2 high', speech: { chip: 'al2', speed: 1, glide: 0.04, vibratoDepth: 0.15, vibratoRate: 5.6, clock: 0 }, volume: 0.66, pan: 0.5,
+            { name: 'AL2 high', speech: { chip: 'al2', speed: 1, glide: 0.04, vibratoDepth: 0.15, vibratoRate: 5.6, clock: 0 }, volume: 0.57, pan: 0.5,
                 params: { reverb: 0.22, delay: 0.04 },
                 clips: [
                     { at: 4, bars: 8, name: 'round voice 3', lang: 'en', text: ROUND_TEXT, notes: roundMelody(0, 0.8) },
                 ] },
-            { name: 'Votrax high', speech: { chip: 'sc01', speed: 1, glide: 0.03, vibratoDepth: 0.1, vibratoRate: 5.7, clock: 0 }, volume: 0.9, pan: -0.5,
+            { name: 'Votrax high', speech: { chip: 'sc01', speed: 1, glide: 0.03, vibratoDepth: 0.1, vibratoRate: 5.7, clock: 0 }, volume: 0.78, pan: -0.5,
                 params: { reverb: 0.2, delay: 0.04 },
                 clips: [
                     { at: 6, bars: 8, name: 'round voice 4', lang: 'en', text: ROUND_TEXT, notes: roundMelody(0, 0.74) },
                 ] },
-            { name: 'Votrax low', speech: { chip: 'sc01', speed: 1, glide: 0.03, vibratoDepth: 0.1, vibratoRate: 5, clock: 0 }, volume: 0.95, pan: -0.15,
+            { name: 'Votrax low', speech: { chip: 'sc01', speed: 1, glide: 0.03, vibratoDepth: 0.1, vibratoRate: 5, clock: 0 }, volume: 0.82, pan: -0.15,
                 params: { reverb: 0.2, delay: 0.04 },
                 clips: [
                     { at: 0, bars: 8, name: 'round voice 1', lang: 'en', text: ROUND_TEXT, notes: roundMelody(-12, 1) },
                     { at: 14, bars: 8, name: 'tenor words', lang: 'en', text: textOf(chorale), notes: notesOf(chorale, tenorDown, { vel: 0.9 }) },
                     { at: 24, bars: 10, name: 'finale doubles', lang: 'en', text: sungBy(finale, 'sc01').text, notes: sungBy(finale, 'sc01').notes },
                 ] },
-            { name: 'TI-99 low', speech: { chip: 'ti99', speed: 1, glide: 0.04, vibratoDepth: 0.14, vibratoRate: 4.8, clock: 0 }, volume: 0.9, pan: 0.3,
+            { name: 'TI-99 low', speech: { chip: 'ti99', speed: 1, glide: 0.04, vibratoDepth: 0.14, vibratoRate: 4.8, clock: 0 }, volume: 0.78, pan: 0.3,
                 params: { reverb: 0.22, delay: 0.04 },
                 clips: [
                     { at: 2, bars: 8, name: 'round voice 2', lang: 'en', text: ROUND_TEXT, notes: roundMelody(-12, 0.88) },
                     { at: 24, bars: 10, name: 'finale doubles', lang: 'en', text: sungBy(finale, 'ti99').text, notes: sungBy(finale, 'ti99').notes },
                 ] },
-            { name: 'AL2 chords', speech: { chip: 'al2', speed: 1, glide: 0, vibratoDepth: 0.1, vibratoRate: 5.3, clock: 0 }, volume: 0.7, pan: 0.05,
+            { name: 'AL2 chords', speech: { chip: 'al2', speed: 1, glide: 0, vibratoDepth: 0.1, vibratoRate: 5.3, clock: 0 }, volume: 0.6, pan: 0.05,
                 params: { reverb: 0.24, delay: 0.04 },
                 clips: [
                     { at: 14, bars: 8, name: 'chorale', lang: 'en', text: textOf(chorale), notes: notesOf(chorale, SATB, { vel: 1 }) },

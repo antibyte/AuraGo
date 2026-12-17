@@ -95,7 +95,7 @@
 
     K.add({
         id: 'three-chip-choir', title: 'Three Chip Choir', style: 'a cappella', tempo: 96, bars: 34,
-        master: { volume: 0.9, low: 1, mid: 0, high: 0.5, threshold: -12, ratio: 4, width: 1.1, plateSize: 0.6, plateDecay: 0.62, echoFeedback: 0.15, echoSync: '1/8' },
+        master: { volume: 1.05, low: 1, mid: 0, high: 0.5, threshold: -12, ratio: 4, width: 1.1, plateSize: 0.6, plateDecay: 0.62, echoFeedback: 0.15, echoSync: '1/8' },
         tracks: [
             { name: 'Kick and snaps', instrument: 'drums-kit', volume: 0.45, params: { tone: 0.55, resonance: 0.05, drive: 0.1, attack: 0.002, release: 0.1, reverb: 0.1, delay: 0 },
                 clips: [
@@ -112,35 +112,35 @@
                     { at: 22, bars: 2, name: 'bridge roots', notes: subRoots(bridge, 0.6) },
                     { at: 24, bars: 10, name: 'finale roots', notes: subRoots(finale, 0.6) },
                 ] },
-            { name: 'TI-99 lead', speech: { chip: 'ti99', speed: 1, glide: 0.04, vibratoDepth: 0.12, vibratoRate: 5.2, clock: 0 }, volume: 0.9, pan: -0.5,
+            { name: 'TI-99 lead', speech: { chip: 'ti99', speed: 1, glide: 0.04, vibratoDepth: 0.12, vibratoRate: 5.2, clock: 0 }, volume: 1, pan: -0.5,
                 params: { reverb: 0.22, delay: 0.04 },
                 clips: [
                                         { at: 14, bars: 8, name: 'bass hum', lang: 'en', text: hum(chorale, '[UW1]'), notes: notesOf(chorale, bassVoice, { vel: 0.55, gap: 0 }) },
                 ] },
-            { name: 'AL2 high', speech: { chip: 'al2', speed: 1, glide: 0.04, vibratoDepth: 0.15, vibratoRate: 5.6, clock: 0 }, volume: 0.66, pan: 0.5,
+            { name: 'AL2 high', speech: { chip: 'al2', speed: 1, glide: 0.04, vibratoDepth: 0.15, vibratoRate: 5.6, clock: 0 }, volume: 0.57, pan: 0.5,
                 params: { reverb: 0.22, delay: 0.04 },
                 clips: [
                     { at: 4, bars: 8, name: 'round voice 3', lang: 'en', text: ROUND_TEXT, notes: roundMelody(0, 0.8) },
                 ] },
-            { name: 'Votrax high', speech: { chip: 'sc01', speed: 1, glide: 0.03, vibratoDepth: 0.1, vibratoRate: 5.7, clock: 0 }, volume: 0.9, pan: -0.5,
+            { name: 'Votrax high', speech: { chip: 'sc01', speed: 1, glide: 0.03, vibratoDepth: 0.1, vibratoRate: 5.7, clock: 0 }, volume: 0.78, pan: -0.5,
                 params: { reverb: 0.2, delay: 0.04 },
                 clips: [
                     { at: 6, bars: 8, name: 'round voice 4', lang: 'en', text: ROUND_TEXT, notes: roundMelody(0, 0.74) },
                 ] },
-            { name: 'Votrax low', speech: { chip: 'sc01', speed: 1, glide: 0.03, vibratoDepth: 0.1, vibratoRate: 5, clock: 0 }, volume: 0.95, pan: -0.15,
+            { name: 'Votrax low', speech: { chip: 'sc01', speed: 1, glide: 0.03, vibratoDepth: 0.1, vibratoRate: 5, clock: 0 }, volume: 0.82, pan: -0.15,
                 params: { reverb: 0.2, delay: 0.04 },
                 clips: [
                     { at: 0, bars: 8, name: 'round voice 1', lang: 'en', text: ROUND_TEXT, notes: roundMelody(-12, 1) },
                     { at: 14, bars: 8, name: 'tenor words', lang: 'en', text: textOf(chorale), notes: notesOf(chorale, tenorDown, { vel: 0.9 }) },
                     { at: 24, bars: 10, name: 'finale doubles', lang: 'en', text: sungBy(finale, 'sc01').text, notes: sungBy(finale, 'sc01').notes },
                 ] },
-            { name: 'TI-99 low', speech: { chip: 'ti99', speed: 1, glide: 0.04, vibratoDepth: 0.14, vibratoRate: 4.8, clock: 0 }, volume: 0.9, pan: 0.3,
+            { name: 'TI-99 low', speech: { chip: 'ti99', speed: 1, glide: 0.04, vibratoDepth: 0.14, vibratoRate: 4.8, clock: 0 }, volume: 0.78, pan: 0.3,
                 params: { reverb: 0.22, delay: 0.04 },
                 clips: [
                     { at: 2, bars: 8, name: 'round voice 2', lang: 'en', text: ROUND_TEXT, notes: roundMelody(-12, 0.88) },
                     { at: 24, bars: 10, name: 'finale doubles', lang: 'en', text: sungBy(finale, 'ti99').text, notes: sungBy(finale, 'ti99').notes },
                 ] },
-            { name: 'AL2 chords', speech: { chip: 'al2', speed: 1, glide: 0, vibratoDepth: 0.1, vibratoRate: 5.3, clock: 0 }, volume: 0.7, pan: 0.05,
+            { name: 'AL2 chords', speech: { chip: 'al2', speed: 1, glide: 0, vibratoDepth: 0.1, vibratoRate: 5.3, clock: 0 }, volume: 0.6, pan: 0.05,
                 params: { reverb: 0.24, delay: 0.04 },
                 clips: [
                     { at: 14, bars: 8, name: 'chorale', lang: 'en', text: textOf(chorale), notes: notesOf(chorale, SATB, { vel: 1 }) },

@@ -92,7 +92,7 @@
 
     K.add({
         id: 'satellite-lullaby', title: 'Lullaby for a Lost Satellite', style: 'ballad', tempo: 72, bars: 29,
-        master: { volume: 0.88, low: 1, mid: -0.5, high: -0.5, threshold: -16, ratio: 3, width: 1.1, plateSize: 0.72, plateDecay: 0.74, echoFeedback: 0.3, echoSync: '1/4' },
+        master: { volume: 1.12, low: 1, mid: -0.5, high: -0.5, threshold: -16, ratio: 3, width: 1.1, plateSize: 0.72, plateDecay: 0.74, echoFeedback: 0.3, echoSync: '1/4' },
         tracks: [
             { name: 'Heartbeat', instrument: 'drums-kit', volume: 0.23, params: { tone: 0.35, release: 0.2, reverb: 0.1 }, clips: [
                 { at: 1, bars: 1, name: 'intro', notes: drumsIntro }, { at: 2, bars: 7, name: 'verse 1', notes: drumsV1 }, { at: 9, bars: 7, name: 'verse 2', notes: drumsV2 },
@@ -112,9 +112,9 @@
             { name: 'Pad', instrument: 'pad-warm-swell', volume: 0.7, pan: 0.1, params: { tone: 0.45, attack: 0.6, release: 1, reverb: 0.5 }, inserts: [{ type: 'chorus', mix: 0.4, rate: 0.35, depth: 0.45 }], clips: [
                 { at: 0, bars: 2, name: 'intro', notes: perBar(INTRO, padFn(0.28)) }, { at: [2, 9, 20], bars: 7, name: 'verse', notes: perBar(VERSE, padFn(0.34)) },
                 { at: 16, bars: 4, name: 'bridge', notes: perBar(BRIDGE, padFn(0.45)) }, { at: 27, bars: 2, name: 'outro', notes: perBar(OUTRO, padFn(0.36)) }] },
-            { name: 'SC-01', speech: speech('sc01'), volume: 1, pan: -0.05, params: { reverb: 0.3, delay: 0.15 }, clips: [
+            { name: 'SC-01', speech: speech('sc01'), volume: 0.9, pan: -0.05, params: { reverb: 0.3, delay: 0.15 }, clips: [
                 one(2, 7, 'verse 1', verse1), one(9, 7, 'verse 2', verse2), one(16, 4, 'bridge', bridge), one(20, 7, 'verse 3', verse3), one(27, 2, 'outro', outroTi)] },
-            { name: 'AL2', speech: speech('al2', { glide: 0.12, vibratoDepth: 0.2, vibratoRate: 4.2 }), volume: 0.75, pan: 0.15, params: { reverb: 0.45, delay: 0.3 }, clips: [
+            { name: 'AL2', speech: speech('al2', { glide: 0.12, vibratoDepth: 0.2, vibratoRate: 4.2 }), volume: 0.68, pan: 0.15, params: { reverb: 0.45, delay: 0.3 }, clips: [
                 one(20, 7, 'second voice', second), one(27, 2, 'outro', outroSc)] },
         ],
     });

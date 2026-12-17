@@ -105,7 +105,7 @@
     ];
     const song = {
         id: 'nachtstrom', title: 'Nachtstrom', style: 'electro', tempo: 122, bars: 44,
-        master: { volume: 0.7, low: 1, mid: -0.5, high: 0.5, threshold: -14, ratio: 5, width: 1.05, plateSize: 0.45, plateDecay: 0.55, echoFeedback: 0.2, echoSync: '1/8' },
+        master: { volume: 0.77, low: 1, mid: -0.5, high: 0.5, threshold: -14, ratio: 5, width: 1.05, plateSize: 0.45, plateDecay: 0.55, echoFeedback: 0.2, echoSync: '1/8' },
         tracks: [
             { name: 'Drums', instrument: 'drums-kit', volume: 0.22, params: { tone: 0.7, resonance: 0.1, drive: 0.22, attack: 0.002, release: 0.1, reverb: 0.04, delay: 0 },
                 inserts: [{ type: 'softclip', mix: 0.3, drive: 0.3 }],
@@ -136,7 +136,7 @@
                     { at: [32, 36], bars: 4, name: 'hook big', notes: hookBig },
                     { at: 40, bars: 4, name: 'outro', notes: outroGlass },
                 ] },
-            { name: 'AL2 lead', speech: { chip: 'al2', speed: 1, glide: 0.02, vibratoDepth: 0.1, vibratoRate: 5.5, clock: 0 }, volume: 1, pan: 0.1,
+            { name: 'AL2 lead', speech: { chip: 'al2', speed: 1, glide: 0.02, vibratoDepth: 0.1, vibratoRate: 5.5, clock: 0 }, volume: 0.91, pan: 0.1,
                 params: { reverb: 0.12, delay: 0.06 },
                 clips: [
                     { at: 0, bars: 4, name: 'intro call', lang: 'de', ...intro.al2 },
@@ -147,13 +147,13 @@
                     { at: 32, bars: 8, name: 'hook call twice', lang: 'de', ...hookAL2x2 },
                     { at: 40, bars: 4, name: 'outro', lang: 'de', ...outro.al2 },
                 ] },
-            { name: 'AL2 octave', speech: { chip: 'al2', speed: 1, glide: 0.02, vibratoDepth: 0.15, vibratoRate: 5.7, clock: 0 }, volume: 0.8, pan: 0.4,
+            { name: 'AL2 octave', speech: { chip: 'al2', speed: 1, glide: 0.02, vibratoDepth: 0.15, vibratoRate: 5.7, clock: 0 }, volume: 0.73, pan: 0.4,
                 params: { reverb: 0.14, delay: 0.08 },
                 clips: [
                     { at: 24, bars: 4, name: 'hook call up', lang: 'de', ...hookUp },
                     { at: 32, bars: 8, name: 'hook call up twice', lang: 'de', ...hookUpx2 },
                 ] },
-            { name: 'Votrax', speech: { chip: 'sc01', speed: 1, glide: 0.02, vibratoDepth: 0, vibratoRate: 5.5, clock: 0 }, volume: 1, pan: -0.2,
+            { name: 'Votrax', speech: { chip: 'sc01', speed: 1, glide: 0.02, vibratoDepth: 0, vibratoRate: 5.5, clock: 0 }, volume: 0.91, pan: -0.2,
                 params: { reverb: 0.1, delay: 0.06 },
                 clips: [
                     { at: 0, bars: 4, name: 'intro echo', lang: 'de', ...intro.votrax },
@@ -164,7 +164,7 @@
                     { at: 32, bars: 8, name: 'hook echo twice', lang: 'de', ...hookVotraxx2 },
                     { at: 40, bars: 4, name: 'outro echoes', lang: 'de', ...outro.votrax },
                 ] },
-            { name: 'TI-99', speech: { chip: 'ti99', speed: 1, glide: 0.02, vibratoDepth: 0.05, vibratoRate: 5.1, clock: 0 }, volume: 0.95, pan: 0.0,
+            { name: 'TI-99', speech: { chip: 'ti99', speed: 1, glide: 0.02, vibratoDepth: 0.05, vibratoRate: 5.1, clock: 0 }, volume: 0.73, pan: 0.0,
                 params: { reverb: 0.1, delay: 0.1 },
                 clips: [
                     { at: 4, bars: 8, name: 'verse 1 echoes', lang: 'de', ...v1TI },
