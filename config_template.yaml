@@ -2460,8 +2460,8 @@ storymaker:
         browser_path: ""            # optional absolute path of Chrome/Chromium; empty = system browser, then pinned download
         transport: ""               # frame transport: empty = automatic, or png, webp, raw, screenshot
     narration:
-        max_daily_chars: 100000     # cloud TTS characters per local day (1000-100000000); local providers are exempt
-        max_job_chars: 20000        # cloud TTS characters per narrate job (100-10000000); local providers are exempt
+        max_daily_chars: 100000     # legacy, unused by Phonon narration (local voice); kept for old config files
+        max_job_chars: 20000        # legacy, unused by Phonon narration (local voice); kept for old config files
 
 # SVG Magic converts PNG/JPEG to SVG locally. Requires 5 GB of VRAM with at least 4500 MiB free.
 svg_generator:

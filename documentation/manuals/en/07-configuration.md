@@ -1449,11 +1449,11 @@ storymaker:
         browser_path: ""            # empty = the system browser, then a pinned download
         transport: ""               # empty = automatic, or png, webp, raw, screenshot
     narration:
-        max_daily_chars: 100000     # cloud TTS characters per local day
-        max_job_chars: 20000        # cloud TTS characters per narration job
+        max_daily_chars: 100000     # legacy, no effect: narration is always the local Phonon voice
+        max_job_chars: 20000        # legacy, no effect
 ```
 
-Cloud voices cost money; local providers are exempt from the character limits. An export needs FFmpeg and a browser. See [Chapter 34](34-storymaker.md) and the [Storymaker guide](../../storymaker.md).
+Storymaker narration always uses the local Phonon voice, so the two legacy `narration` keys have no effect. They are still accepted in `config.yaml` but are no longer shown on the config page. An export needs FFmpeg and a browser. See [Chapter 34](34-storymaker.md) and the [Storymaker guide](../../storymaker.md).
 
 ### Chibi Sensei — Small-Model Training Studio
 

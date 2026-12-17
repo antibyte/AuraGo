@@ -44,7 +44,9 @@ The toolbar carries the **Storyboard** and **Code** tabs and an **Issues** badge
 errors and warnings; an error blocks the export and the list says where. The **Code** tab shows
 `story.json` and every code scene in an editor. A code scene is a small program,
 `export default function scene(api) { ... }`, that draws a scene itself; it cannot reach the network
-or the page. With `virtual_desktop.readonly` on, you can watch but not edit, save or export.
+or the page. Leaving a project or closing the window with unsaved code offers three choices: save and leave, leave without saving, or cancel. With `virtual_desktop.readonly` on, you can watch but not edit, save or export.
+
+If the story was changed in another window, the editor offers **Reload** and **Keep mine**. Either choice can be taken back with **Undo** while the project stays open.
 
 ### Two ways to create a film
 
@@ -66,8 +68,8 @@ The choice is made when the project is created, on the start screen and in the c
 | `storymaker.render.max_duration_seconds` | `900` | The longest video that can be exported (10 to 3600). |
 | `storymaker.render.browser_path` | empty | Absolute path of Chrome or Chromium. Empty: the browser installed on the system, else a pinned download. |
 | `storymaker.render.transport` | empty | How frames reach FFmpeg (`png`, `webp`, `raw`, `screenshot`). Empty is the measured default; change it only on advice. |
-| `storymaker.narration.max_daily_chars` | `100000` | Characters that cloud voices may speak per local day (1000 to 100000000). |
-| `storymaker.narration.max_job_chars` | `20000` | Characters that cloud voices may speak in one narration job (100 to 10000000). |
+| `storymaker.narration.max_daily_chars` | `100000` | Legacy setting with no effect: narration uses only the local Phonon voice. Still accepted in `config.yaml`, not shown on the config page. |
+| `storymaker.narration.max_job_chars` | `20000` | Legacy setting with no effect: narration uses only the local Phonon voice. Still accepted in `config.yaml`, not shown on the config page. |
 | `storymaker.agent.enabled` | `true` | Allows agent jobs from the app and from chat. |
 | `storymaker.agent.provider` | empty | LLM provider for agent jobs. Empty: the main route with its configured failover. A chosen provider is pinned to the job without failover. |
 | `storymaker.agent.model` | empty | Model for agent jobs. Empty: the model of the provider. |
@@ -87,7 +89,7 @@ project and can use only the Storymaker tools of its current step.
 - **In the app.** The project list has a start form. Inside a project, open the **AI author** side tab
   of the editor. It holds the prompt, the length in seconds, the language, **Write the story** or
   **Revise the story**, a progress list, **Stop the author** (cancel), the outcome card,
-  **Export without voice** and **Restore speech**.
+  **Export without voice** and **Restore speech**. Stopping the author also interrupts its final check at once.
 - **From chat.** The `storymaker` tool creates a film, reports its status, revises it, exports it,
   opens it in the app and lists projects. "Mach mir ein Erklärvideo über Backups" is enough to start.
   The tool needs `storymaker.enabled`, `storymaker.agent.enabled` and the Virtual Desktop (see
@@ -162,7 +164,7 @@ scene ids, token counts and statuses, but no tool arguments and no model text.
 
 ## Voice and Narration
 
-The voice panel picks a provider, a voice and a language. **Use this voice** writes them into the
+The voice panel picks the language and the off-screen narrator voice. **Use this voice** writes them into the
 story; **Generate narration** and **Play a sample** work with the saved voice, so a voice you picked
 needs this click first. Phonon voices that are not installed are not listed: download them in the
 Phonon settings under More voices. `not tested` means nobody has listened to that provider in that
@@ -172,9 +174,9 @@ Audio is made one sentence at a time and only for sentences without audio, so an
 sentence. The panel shows the characters, what has no audio and the progress. **Play a sample** plays
 a stored sentence and never calls a provider.
 
-Cloud voices count characters per job and per local day (see the settings above). Local voices
-(phonon, piper, sanotts, supertonic, speech_lab) are not counted. Cloud voices can cost money: a
-finished job narrates by itself at its end, under the character limits above. The narration plays
+Storymaker narration always uses the bundled local Phonon engine. It makes no cloud calls and uses
+no character allowance. A finished job narrates by itself at its end, so a finished job can export.
+The narration plays
 with the preview, and the timeline shows its waveform. Speech bubbles, burned-in captions and lip-sync
 are drawn in the preview and in the export; a switch in the voice panel turns the captions off. Greek,
 Hindi, Arabic, Chinese and Japanese text uses bundled fallback fonts that load only when needed. A
@@ -265,7 +267,8 @@ new one is created, so your edits stay. Unsaved work is saved first.
 | The AI author does not start | `storymaker.agent.enabled` is off, no AI model is available, or the model is too small. The card names the reason. If the daily limit `storymaker.agent.max_daily_jobs` is used up, try again tomorrow or raise the limit. |
 | "Eight agent jobs are already waiting" | The agent queue is full. Wait for one to finish. |
 | The finished export shows a sound warning | Warnings never stop an export. The list on the finished export says what to change, and the sound warnings above explain each one. |
-| The narration stops after a while or was never generated | The character limit for the day or the job is reached, or no voice is ready for that language, or the provider failed. Cloud voices are limited, local ones are not. Set up a voice and press **Generate narration**, or press **Export without voice**. |
+| The narration was never generated | No Phonon voice is ready for that language, or its runtime or voice is missing or corrupt; the readiness error names the problem. Repair the Phonon voice, then press **Generate narration**, or press **Export without voice**. |
+| Deleting a project is refused with `project_busy` | A job of the project did not stop in time, so the project stays. Wait a moment and delete it again. While a delete runs, new jobs for the project are refused with `project_deleting`. |
 | The narration is missing a character | The error `glyph_missing` names the text. That character is in no bundled font; rewrite the word or choose another language. |
 | The music or the sound is missing in the export | The music file or track is gone, or nothing was prepared; choose a source again in the Music tab. A film without narration, music and sound effects exports with a silent track, and the export panel says so before you start. |
 | **Open in Video Studio** is not offered | The export has no stems, Video Studio is off, FFmpeg is missing, or the desktop is read-only. |

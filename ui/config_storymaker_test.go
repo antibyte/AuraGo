@@ -10,14 +10,14 @@ import (
 )
 
 // The Storymaker block of the Virtual Desktop configuration page: storymaker.enabled and storymaker.render.{timeout_seconds,
-// max_duration_seconds, browser_path, transport}, storymaker.narration.{max_daily_chars, max_job_chars}, the export-readiness check against /api/desktop/storymaker/status, and the
+// max_duration_seconds, browser_path, transport}, the export-readiness check against /api/desktop/storymaker/status, and the
 // sixteen-language texts in lang/config/common. The agent settings are storymaker.agent.{enabled, provider, model,
 // job_timeout_seconds, max_length_seconds, max_daily_jobs}.
 
 var storymakerConfigKeys = []string{
 	"title", "help", "enabled", "timeout", "timeout_help", "max_duration", "max_duration_help", "browser_path", "browser_path_help",
 	"transport", "transport_help", "transport_auto", "check", "checking", "unavailable", "save_first", "ready", "missing", "disabled",
-	"part_ffmpeg", "part_browser", "max_daily_chars", "max_daily_chars_help", "max_job_chars", "max_job_chars_help",
+	"part_ffmpeg", "part_browser",
 	"agent_title", "agent_help", "agent_enabled", "agent_provider", "agent_provider_help", "agent_provider_main",
 	"agent_model", "agent_model_help", "agent_timeout", "agent_timeout_help", "agent_max_length", "agent_max_length_help",
 	"agent_max_daily_jobs", "agent_max_daily_jobs_help",
@@ -39,10 +39,6 @@ func TestConfigStorymakerBlockIsWired(t *testing.T) {
 		`min="10" max="3600"`,
 		`data-path="storymaker.render.browser_path"`,
 		`data-path="storymaker.render.transport"`,
-		`data-path="storymaker.narration.max_daily_chars"`,
-		`min="1000" max="100000000"`,
-		`data-path="storymaker.narration.max_job_chars"`,
-		`min="100" max="10000000"`,
 		"'storymaker.enabled'",
 		"fetch('/api/desktop/storymaker/status'",
 		"hasUnsavedConfigChanges()",
@@ -81,7 +77,7 @@ func TestConfigStorymakerBlockIsWired(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, limit := range []string{"60", "14400", "10", "3600", "1000", "100000000", "100", "10000000", "120", "7200", "15"} {
+	for _, limit := range []string{"60", "14400", "10", "3600", "120", "7200", "15"} {
 		if !strings.Contains(string(normalize), limit) {
 			t.Errorf("internal/config/storymaker.go no longer mentions the limit %s the form promises", limit)
 		}

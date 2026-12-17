@@ -842,8 +842,8 @@ The Storymaker video studio and its AI author. See the [Storymaker guide](storym
 | `render.max_duration_seconds` | `900` | The longest video that can be exported (10–3600). |
 | `render.browser_path` | `""` | Absolute path of Chrome or Chromium. Empty: the browser installed on the system, else a pinned download. |
 | `render.transport` | `""` | How frames reach FFmpeg (`png`, `webp`, `raw`, `screenshot`). Empty is the measured default. |
-| `narration.max_daily_chars` | `100000` | Characters that cloud voices may speak per local day (1000–100000000). Local providers are exempt. |
-| `narration.max_job_chars` | `20000` | Characters that cloud voices may speak in one narration job (100–10000000). Local providers are exempt. |
+| `narration.max_daily_chars` | `100000` | Legacy, no effect: Storymaker narration uses only the local Phonon voice. Still accepted in `config.yaml`, not shown on the config page. |
+| `narration.max_job_chars` | `20000` | Legacy, no effect: Storymaker narration uses only the local Phonon voice. Still accepted in `config.yaml`, not shown on the config page. |
 
 ---
 

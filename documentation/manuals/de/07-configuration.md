@@ -1449,11 +1449,11 @@ storymaker:
         browser_path: ""            # leer = System-Browser, dann gepinnter Download
         transport: ""               # leer = automatisch, oder png, webp, raw, screenshot
     narration:
-        max_daily_chars: 100000     # Cloud-TTS-Zeichen pro lokalem Tag
-        max_job_chars: 20000        # Cloud-TTS-Zeichen pro Sprechauftrag
+        max_daily_chars: 100000     # veraltet, ohne Wirkung: Sprachausgabe ist immer die lokale Phonon-Stimme
+        max_job_chars: 20000        # veraltet, ohne Wirkung
 ```
 
-Cloud-Stimmen kosten Geld; lokale Provider sind von den Zeich limits ausgenommen. Ein Export braucht FFmpeg und einen Browser. Siehe [Kapitel 34](34-storymaker.md) und das [Storymaker-Handbuch](../../storymaker.md).
+Die Sprachausgabe von Storymaker nutzt immer die lokale Phonon-Stimme, deshalb haben die beiden alten Schlüssel unter `narration` keine Wirkung. Sie werden in `config.yaml` weiter akzeptiert, erscheinen aber nicht mehr auf der Konfigurationsseite. Ein Export braucht FFmpeg und einen Browser. Siehe [Kapitel 34](34-storymaker.md) und das [Storymaker-Handbuch](../../storymaker.md).
 
 ### Chibi Sensei — Trainingsstudio für kleine Modelle
 

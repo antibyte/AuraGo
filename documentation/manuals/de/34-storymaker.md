@@ -44,7 +44,9 @@ Die Werkzeugleiste trägt die Reiter **Storyboard** und **Code** und ein Abzeich
 zählt Fehler und Warnungen; ein Fehler blockiert den Export, und die Liste sagt, wo. Der **Code**-Reiter zeigt
 `story.json` und jede Code-Szene in einem Editor. Eine Code-Szene ist ein kleines Programm,
 `export default function scene(api) { ... }`, das eine Szene selbst zeichnet; es erreicht weder das Netzwerk noch
-die Seite. Mit `virtual_desktop.readonly` an kannst du ansehen, aber nichts bearbeiten, speichern oder exportieren.
+die Seite. Wenn du ein Projekt verlässt oder das Fenster mit ungespeichertem Code schließt, bietet die App drei Möglichkeiten: speichern und verlassen, ohne Speichern verlassen oder abbrechen. Mit `virtual_desktop.readonly` an kannst du ansehen, aber nichts bearbeiten, speichern oder exportieren.
+
+Wird die Geschichte in einem anderen Fenster geändert, bietet der Editor **Neu laden** und **Meine behalten** an. Beide Entscheidungen kannst du mit **Rückgängig** zurücknehmen, solange das Projekt offen bleibt.
 
 ### Zwei Wege, einen Film zu erstellen
 
@@ -66,8 +68,8 @@ Unter **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop** → St
 | `storymaker.render.max_duration_seconds` | `900` | Das längste Video, das exportiert werden kann (10 bis 3600). |
 | `storymaker.render.browser_path` | leer | Absoluter Pfad von Chrome oder Chromium. Leer: der auf dem System installierte Browser, sonst ein gepinnter Download. |
 | `storymaker.render.transport` | leer | Wie die Bilder zu FFmpeg gelangen (`png`, `webp`, `raw`, `screenshot`). Leer ist der gemessene Standard; ändere ihn nur auf Rat. |
-| `storymaker.narration.max_daily_chars` | `100000` | Zeichen, die Cloud-Stimmen an einem lokalen Tag sprechen dürfen (1000 bis 100000000). |
-| `storymaker.narration.max_job_chars` | `20000` | Zeichen, die Cloud-Stimmen in einem Sprechauftrag sprechen dürfen (100 bis 10000000). |
+| `storymaker.narration.max_daily_chars` | `100000` | Veraltete Einstellung ohne Wirkung: Der Sprechtext nutzt nur die lokale Phonon-Stimme. Sie wird weiter in `config.yaml` akzeptiert und erscheint nicht auf der Konfigurationsseite. |
+| `storymaker.narration.max_job_chars` | `20000` | Veraltete Einstellung ohne Wirkung: Der Sprechtext nutzt nur die lokale Phonon-Stimme. Sie wird weiter in `config.yaml` akzeptiert und erscheint nicht auf der Konfigurationsseite. |
 | `storymaker.agent.enabled` | `true` | Erlaubt Agenten-Aufträge aus der App und aus dem Chat. |
 | `storymaker.agent.provider` | leer | LLM-Anbieter für Agenten-Aufträge. Leer: die Hauptroute mit ihrem eingerichteten Failover. Ein gewählter Anbieter bleibt für den Auftrag fest, ohne Failover. |
 | `storymaker.agent.model` | leer | Modell für Agenten-Aufträge. Leer: das Modell des Anbieters. |
@@ -87,7 +89,7 @@ die Storymaker-Werkzeuge seines aktuellen Schritts benutzen.
 - **In der App.** Die Projektliste hat ein Startformular. In einem Projekt öffnest du den Seitenreiter **KI-Autor** im
   Editor. Er hält die Eingabe, die Länge in Sekunden, die Sprache, **Geschichte schreiben** oder
   **Geschichte überarbeiten**, eine Fortschrittsliste, **Autor stoppen** (Abbrechen), die Ergebniskarte,
-  **Ohne Stimme exportieren** und **Sprache wiederherstellen**.
+  **Ohne Stimme exportieren** und **Sprache wiederherstellen**. Das Stoppen unterbricht auch die letzte Prüfung sofort.
 - **Aus dem Chat.** Das `storymaker`-Werkzeug legt einen Film an, liest seinen Status, überarbeitet ihn, exportiert
   ihn, öffnet ihn in der App und listet die Projekte. "Mach mir ein Erklärvideo über Backups" genügt als Start. Das
   Werkzeug braucht `storymaker.enabled`, `storymaker.agent.enabled` und den Virtual Desktop (siehe [Kapitel
@@ -161,7 +163,7 @@ enthalten Werkzeugnamen, Szenen-IDs, Token-Zahlen und Status, aber keine Werkzeu
 
 ## Stimme und Sprechtext
 
-Das Stimmen-Panel wählt Anbieter, Stimme und Sprache. **Diese Stimme verwenden** schreibt sie in die Geschichte;
+Das Stimmen-Panel wählt die Sprache und die Erzählstimme aus dem Off. **Diese Stimme verwenden** schreibt sie in die Geschichte;
 **Sprachausgabe erzeugen** und **Hörprobe abspielen** arbeiten mit der gespeicherten Stimme, eine von dir gewählte
 Stimme braucht also erst diesen Klick. Phonon-Stimmen, die nicht installiert sind, stehen nicht in der Liste: lade sie
 unter More voices in den Phonon-Einstellungen herunter. `not tested` heißt, dass noch niemand diesen Anbieter in
@@ -169,9 +171,9 @@ dieser Sprache gehört hat. Audio wird Satz für Satz erzeugt und nur für Sätz
 einen Satz. Das Panel zeigt die Zeichen, was noch kein Audio hat, und den Fortschritt. **Hörprobe abspielen** spielt
 einen gespeicherten Satz ab, ohne einen Anbieter zu rufen.
 
-Cloud-Stimmen zählen Zeichen pro Auftrag und pro lokalem Tag (siehe die Einstellungen oben). Lokale Stimmen (phonon,
-piper, sanotts, supertonic, speech_lab) werden nicht gezählt. Cloud-Stimmen können Geld kosten: Ein fertiger Auftrag
-erzeugt seinen Sprechtext am Ende selbst, unter den Zeichlimits oben. Der Sprechtext läuft mit der Vorschau, und die
+Die Sprachausgabe von Storymaker nutzt immer die mitgelieferte lokale Phonon-Engine. Sie macht keine Cloud-Aufrufe und
+verbraucht kein Zeichenkontingent. Ein fertiger Auftrag erzeugt seinen Sprechtext am Ende selbst, sodass er exportiert
+werden kann. Der Sprechtext läuft mit der Vorschau, und die
 Zeitleiste zeigt seine Wellenform. Sprechblasen, eingebrannte Untertitel und Lippen-Sync werden in der Vorschau und im
 Export gezeichnet; ein Schalter im Stimmen-Panel schaltet die Untertitel ab. Griechischer, indischer, arabischer,
 chinesischer und japanischer Text nutzt mitgelieferte Ersatzschriften, die nur bei Bedarf geladen werden. Ein Zeichen,
@@ -263,8 +265,9 @@ offenen Video-Studio-Projekt wird zuerst gesichert.
 | Der KI-Autor startet nicht | `storymaker.agent.enabled` ist aus, es ist kein KI-Modell verfügbar, oder das Modell ist zu klein. Die Karte nennt den Grund. Ist das Tageslimit `storymaker.agent.max_daily_jobs` aufgebraucht, versuche es morgen noch einmal oder erhöhe das Limit. |
 | „Es warten schon acht Agenten-Aufträge“ | Die Auftragswarteschlange ist voll. Warte, bis einer fertig ist. |
 | Der fertige Export zeigt eine Tonwarnung | Warnungen stoppen nie einen Export. Die Liste am fertigen Export sagt, was zu ändern ist; die Tonwarnungen oben erklären jede einzelne. |
-| Der Sprechtext hört nach einer Weile auf | Das Zeichenlimit für den Tag oder den Auftrag ist erreicht. Cloud-Stimmen sind begrenzt, lokale nicht. |
-| Der Sprechtext wurde nicht erzeugt oder ein Zeichen fehlt | Für diese Sprache ist keine Stimme bereit, oder der Anbieter hat versagt: richte eine Stimme ein und drücke **Sprachausgabe erzeugen**, oder drücke **Ohne Stimme exportieren**. Fehlt ein Zeichen, nennt der Fehler `glyph_missing` die Stelle; es steckt in keiner mitgelieferten Schrift, also schreibe das Wort um oder wähle eine andere Sprache. |
+| Der Sprechtext wurde nicht erzeugt | Für diese Sprache ist keine Phonon-Stimme bereit, oder ihre Laufzeit oder Stimme fehlt oder ist beschädigt; die Bereitschaftsfehlermeldung nennt das Problem. Repariere die Phonon-Stimme und drücke **Sprachausgabe erzeugen**, oder drücke **Ohne Stimme exportieren**. |
+| Ein Zeichen fehlt im Sprechtext | Der Fehler `glyph_missing` nennt die Stelle; das Zeichen steckt in keiner mitgelieferten Schrift, also schreibe das Wort um oder wähle eine andere Sprache. |
+| Ein Projekt lässt sich nicht löschen (`project_busy`) | Ein Auftrag des Projekts wurde nicht rechtzeitig gestoppt, daher bleibt das Projekt. Warte kurz und lösche es erneut. Solange ein Löschen läuft, lehnt die API neue Aufträge für das Projekt mit `project_deleting` ab. |
 | Die Musik oder der Ton fehlt im Export | Die Musikdatei oder der Titel ist weg, oder es wurde nichts vorbereitet; wähle im Musik-Reiter wieder eine Quelle. Ein Film ohne Sprechtext, Musik und Soundeffekte wird mit einer stummen Spur exportiert, und das Export-Panel sagt das vorher. |
 | **In Video Studio öffnen** wird nicht angeboten | Der Export hat keine Tonspuren, Video Studio ist aus, FFmpeg fehlt, oder der Desktop ist schreibgeschützt. |
 
