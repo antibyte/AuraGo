@@ -39,6 +39,8 @@ var auraDriftModules = []string{
 	"aura-drift-road.js",
 	"aura-drift-sky.js",
 	"aura-drift-bridges.js",
+	"aura-drift-foliage.js",
+	"aura-drift-city.js",
 	"aura-drift-props.js",
 	"aura-drift-env-fx.js",
 	"aura-drift-pet-decor.js",

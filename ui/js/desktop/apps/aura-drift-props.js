@@ -32,6 +32,12 @@
         ufo: ['#7dffb0', 40], rover: ['#fff2c0', 3], radar_dome: ['#7af4ff', 9], cooling_tower: ['#ff5a52', 19], metro_entrance: ['#ff7ac0', 4.6], arcade_kiosk: ['#5ff4ff', 5.2],
         signal_mast: ['#ff6fb4', 6.4], holo_arrow: ['#5ff4ff', 4.2], storm_lantern: ['#ffcf7a', 5.2], harbour_tower: ['#7af4ff', 21], wind_turbine: ['#ff3fa8', 30], harbour_cargo_ship: ['#ffcf7a', 11.5]
     };
+    /* Kit materials that get a photographic surface (aura-drift-foliage.js, AD.triplanar), by prop name. */
+    const TRIPLANAR = {
+        mesa_rock: { surface: 'sandstone', metres: 12, sat: 0.5 }, rock_arch: { surface: 'sandstone', metres: 12, sat: 0.5 }, boulder: { surface: 'sandstone', metres: 7, sat: 0.55 },
+        rock_a: { surface: 'cliff', metres: 8 }, rock_b: { surface: 'cliff', metres: 9 }, ice_spire: { surface: 'cliff', metres: 10, mode: 'detail', k: 0.5 },
+        industry_barrel_stack: { surface: 'cinder', metres: 1.5, mode: 'detail', k: 0.5 }, silo: { surface: 'cliff', metres: 6, mode: 'detail', k: 0.4 }
+    };
     const WATER_ONLY = { fishing_boat: true, tugboat: true, buoy_cluster: true, harbour_cargo_ship: true };
     /* The water surface of the harbour. It is the height of the water plane in the
        sky module, so a boat floats on the sea instead of hovering above it. */
@@ -570,36 +576,13 @@
         let reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         let glq = q;
         let placements = [], stands = [], cells = new Map(), kinds = new Map(), emitters = [], loose = [], gantry = null, ufo = null;
-        let owned = [], texOwn = [], signPool = [], brandMats = [], brandTex = [], signTex = null;
+        let treeline = null, street = null, owned = [], texOwn = [], signPool = [], brandMats = [], brandTex = [], signTex = null;
         let lastView = null, lastTime = -1, selected = 0, tris = 0, visibleKinds = 0, clock = 0, prevNow = 0;
         const M = new T.Matrix4(), place = new T.Matrix4(), tmpQ = new T.Quaternion(), tmpP = new T.Vector3(), tmpS = new T.Vector3(), UP = new T.Vector3(0, 1, 0), spinM = new T.Matrix4();
         const colour = new T.Color();
 
-        function swayed(mat, strength) {
-            mat.onBeforeCompile = shader => {
-                shader.uniforms.uWind = wind; shader.uniforms.uWindAmp = windAmp;
-                shader.vertexShader = 'uniform float uWind, uWindAmp;\n' + shader.vertexShader.replace('#include <begin_vertex>',
-                    '#include <begin_vertex>\n#ifdef USE_INSTANCING\n float ph = instanceMatrix[3].x * 0.13 + instanceMatrix[3].z * 0.17;\n#else\n float ph = 0.0;\n#endif\n' +
-                    ' float sw = transformed.y * transformed.y * ' + strength.toFixed(5) + ' * uWindAmp;\n transformed.x += sin(uWind * 1.7 + ph) * sw; transformed.z += cos(uWind * 1.3 + ph * 1.3) * sw * 0.7;');
-            };
-            mat.customProgramCacheKey = () => 'agdrift-sway-' + strength;
-        }
-
-        function cheered(mat, isArms) {
-            mat.onBeforeCompile = shader => {
-                shader.uniforms.uWind = wind;
-                shader.vertexShader = 'uniform float uWind;\n' + shader.vertexShader.replace('#include <begin_vertex>',
-                    '#include <begin_vertex>\n#ifdef USE_INSTANCING\n float iph = instanceMatrix[3].x * 0.19 + instanceMatrix[3].z * 0.23;\n#else\n float iph = 0.0;\n#endif\n' +
-                    ' float cph = sin(transformed.z * 1.45) * 2.1 + cos(transformed.x * 1.6) * 1.8 + iph;\n' +
-                    ' float ola = max(0.0, sin(uWind * 4.2 - transformed.z * 0.35 + iph));\n' +
-                    ' float hop = abs(sin(uWind * 5.8 + cph)) * 0.14 + ola * 0.25;\n' +
-                    ' transformed.y += hop;\n' +
-                    ' transformed.z += sin(uWind * 5.1 + cph * 1.3) * (0.08 + ola * 0.07);\n' +
-                    ' transformed.x += cos(uWind * 4.5 + cph) * 0.05;\n' +
-                    (isArms ? ' transformed.y += sin(uWind * 10.6 + cph * 2.1) * 0.11;\n transformed.z += cos(uWind * 9.8 + cph * 1.7) * 0.14;\n transformed.x += sin(uWind * 8.6 + cph * 1.4) * 0.08;\n' : ''));
-            };
-            mat.customProgramCacheKey = () => 'agdrift-cheer-' + (isArms ? 'a' : 'b');
-        }
+        const swayed = (mat, strength) => AD.foliage.shaders.swayed(wind, windAmp, mat, strength);
+        const cheered = (mat, isArms) => AD.foliage.shaders.cheered(wind, mat, isArms);
 
         function brandMaterial(srcMat, i) {
             if (brandMats[i]) return brandMats[i];
@@ -625,12 +608,14 @@
                 const named = re => re.test(o.name) || !!(o.parent && re.test(o.parent.name));
                 const nm = named(/^face(_\d+)?$/) ? 'face' : named(/^rotor(_\d+)?$/) ? 'rotor' : named(/^crowd_arms(_\d+)?$/) ? 'crowd_arms' : named(/^crowd(_\d+)?$/) ? 'crowd' : '';
                 const mat = Array.isArray(o.material) ? o.material[0] : o.material;
-                const m = mat.clone();
-                if (nm !== 'face' && o.geometry.attributes.color) m.vertexColors = true;
+                const own = !!(o.userData && o.userData.ownMaterial);
+                const m = own ? mat : mat.clone();
+                if (!own && nm !== 'face' && o.geometry.attributes.color) m.vertexColors = true;
                 if (m.emissiveIntensity && (m.emissive && m.emissive.getHex() !== 0)) m.emissiveIntensity *= look.glow || (night ? 1.5 : 1.1);
                 if (nm === 'crowd' || nm === 'crowd_arms') cheered(m, nm === 'crowd_arms');
-                else if (nm === '' && /^(pine|snow_pine|oak|birch|flag|windsock|alpine_meadow_clump|desert_grass_tussock|harbour_reed_clump|harbour_planter_palm|salt_dry_tuft|glacier_snow_grass|industry_weed_patch|metro_planter_grass)/.test(name)) swayed(m, name === 'harbour_planter_palm' ? 0.008 : /^(alpine_meadow_clump|desert_grass_tussock|harbour_reed_clump|salt_dry_tuft|glacier_snow_grass|industry_weed_patch|metro_planter_grass)$/.test(name) ? 0.02 : name === 'flag_markers' ? 0.005 : (name === 'flag' || name === 'windsock' ? 0.0028 : 0.0012));
-                owned.push(m);
+                else if (!own && nm === '' && /^(pine|snow_pine|oak|birch|flag|windsock|alpine_meadow_clump|desert_grass_tussock|harbour_reed_clump|harbour_planter_palm|salt_dry_tuft|glacier_snow_grass|industry_weed_patch|metro_planter_grass)/.test(name)) swayed(m, name === 'harbour_planter_palm' ? 0.008 : /^(alpine_meadow_clump|desert_grass_tussock|harbour_reed_clump|salt_dry_tuft|glacier_snow_grass|industry_weed_patch|metro_planter_grass)$/.test(name) ? 0.02 : name === 'flag_markers' ? 0.005 : (name === 'flag' || name === 'windsock' ? 0.0028 : 0.0012));
+                if (!own) owned.push(m);
+                if (!own && TRIPLANAR[name] && AD.triplanar && nm === '') AD.triplanar(T, m, TRIPLANAR[name], texOwn);
                 const loc = inv.clone().multiply(o.matrixWorld);
                 if (o.geometry && o.geometry.computeBoundingBox) {
                     if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
@@ -639,7 +624,7 @@
                         if (isFinite(b.min.y)) minY = Math.min(minY, b.min.y);
                     }
                 }
-                parts.push({ geo: o.geometry, mat: m, local: loc, role: nm, count: 0, mesh: null, faces: null, tris: o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3 });
+                parts.push({ geo: o.geometry, mat: m, local: loc, role: nm, variant: own ? o.userData.variant : undefined, depth: own ? o.customDepthMaterial : null, count: 0, mesh: null, faces: null, tris: o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3 });
             });
             return { parts, minY: isFinite(minY) ? minY : 0 };
         }
@@ -681,14 +666,17 @@
             for (const [key, total] of counts) {
                 const [biome, name] = key.split('/');
                 if (name === 'gantry') continue;
-                const tpl = AD.assets.prop(biome, name);
+                /* Trees are card trees (aura-drift-foliage.js), everything else comes from the kit. */
+                const prov = [AD.foliage, AD.city].find(m => m && m.has && m.has(name) && m.template) || null;
+                const tpl = prov ? prov.template(T, name, { look: look, glq: glq, wind: wind, windAmp: windAmp, accent: track.biome && track.biome.accent }) : AD.assets.prop(biome, name);
                 if (!tpl) continue;
+                if (prov && tpl.userData.dispose) texOwn.push({ dispose: tpl.userData.dispose });
                 const cap = Math.min(total, glq.props) + 2;
                 const info = partsOf(tpl, name), parts = info.parts;
                 const tallish = (meta[biome] && meta[biome][name] ? meta[biome][name].height : 6) >= 5;
                 let kt = 0;
                 for (const part of parts) {
-                    kt += part.tris;
+                    if (!part.variant) kt += part.tris;
                     if (part.role === 'face') {
                         part.faces = [];
                         part.signs = name === 'road_sign';
@@ -710,11 +698,12 @@
                         mesh.instanceColor.setUsage(T.DynamicDrawUsage);
                         mesh.castShadow = shadows && glq.casters !== 0 && (glq.casters === 2 ? (tallish || total < 12) : (lean && tallish && total >= 12)) && part.role !== 'rotor';
                         mesh.receiveShadow = shadows;
+                        if (part.depth) mesh.customDepthMaterial = part.depth;
                         group.add(mesh);
                         part.mesh = mesh;
                     }
                 }
-                kinds.set(key, { key: key, name: name, biome: biome, parts: parts, minY: info.minY, tris: kt, cast: shadows && tallish, spin: parts.some(p => p.role === 'rotor') });
+                kinds.set(key, { key: key, name: name, biome: biome, parts: parts, minY: info.minY, tris: kt, cast: shadows && tallish, spin: parts.some(p => p.role === 'rotor'), prov: prov, variants: prov ? tpl.userData.variants : 0 });
             }
             for (const p of placements) {
                 const k = kinds.get(p.biome + '/' + p.name);
@@ -745,6 +734,9 @@
             }
             buildGantry();
             buildUfo();
+            /* far forest edge (cards painted from the card trees) and the Metropolis street level (paving, light strings, holograms) */
+            treeline = AD.foliage && AD.foliage.createTreeline && AD.foliage.TREELINE[biomeId] ? AD.foliage.createTreeline(T, scene, track, biomeId, glq) : null;
+            street = AD.city && AD.city.createStreet ? AD.city.createStreet(T, scene, track, biomeId, glq, placements) : null;
             lastView = null;
         }
 
@@ -848,8 +840,10 @@
                 if (used + cost > budget) break;
                 used += cost; n++;
                 compose(p, p.groundOffset || 0);
-                const tint = tintFor(p);
+                const vsel = k.prov ? k.prov.variantOf(k.name, p, biomeId) : 0;
+                const tint = k.prov ? k.prov.tint(p, vsel, colour) : tintFor(p);
                 for (const part of k.parts) {
+                    if (part.variant !== undefined && part.variant !== vsel) continue;
                     M.multiplyMatrices(place, part.local);
                     if (part.role === 'face') {
                         if (part.signs) {
@@ -961,6 +955,8 @@
                     ufo.group.rotation.z = Math.sin(clock * 0.9) * 0.05;
                 }
                 setGantry(race || null);
+                if (treeline) { treeline.setReduced(reduced); treeline.update(pose); }
+                if (street) { street.setReduced(reduced); street.update(pose); }
             },
             rebuild() { build(); },
             setQuality(next) {
@@ -968,6 +964,7 @@
                 const changed = next.props !== glq.props || next.shadows !== glq.shadows || next.casters !== glq.casters;
                 glq = next;
                 if (changed) build();
+                else { if (treeline) treeline.setQuality(next); if (street) street.setQuality(next); }
             },
             setReduced(on) { reduced = !!on; },
             stats() { return { props: selected, triangles: tris, kinds: visibleKinds, placements: placements.length, standIns: 0 }; },
@@ -987,6 +984,9 @@
             for (const m of brandMats) if (m) m.dispose();
             for (const x of brandTex) x.dispose();
             for (const x of texOwn) x.dispose();
+            if (treeline) treeline.dispose();
+            if (street) street.dispose();
+            treeline = street = null;
             owned = []; signPool = []; brandMats = []; brandTex = []; texOwn = []; kinds = new Map(); gantry = null; ufo = null; signTex = null;
             if (final) group.removeFromParent();
         }

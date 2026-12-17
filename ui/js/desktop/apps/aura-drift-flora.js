@@ -16,21 +16,25 @@
     const lerp = (a, b, t) => a + (b - a) * t;
     const CELL = 16, STRIDE = 7, FADE = 16, EMPTY = new Float32Array(0);
     const WATER_Y = typeof AD.HARBOUR_WATER_Y === 'number' ? AD.HARBOUR_WATER_Y : -2.2;
-    const KINDS = ['grass', 'tall', 'flower', 'dry', 'reed', 'weed'];
+    /* The kinds are the cells of the plants atlas (ui/3d/aura-drift/surfaces-v1/plants.webp): crossed photo cards. */
+    const KINDS = ['meadow', 'seedheads', 'daisies', 'gentian', 'fern', 'blueberry', 'golden', 'shrub'];
     AD.FLORA_KINDS = KINDS;
+    /* Tells AD.vergePlants (scenery) that the cards replace its flat triangles in the terrain. */
+    AD.vergeCards = true;
 
-    /* from/to: metres beyond the road edge. near/far: tufts per square metre beside the road and at `to`.
-       patch: share of the ground that stays bare (clearings). mix: kind -> share. tint: [root, tip] blade
-       colours, bloom: flower and ear colours. Salt and glacier stay sparse: their identity is bare ground. */
+    /* from/to: metres beyond the road edge. near/far: clumps per square metre beside the road and at `to`.
+       patch: share of the ground that stays bare (clearings). mix: kind -> share. tint: [root, tip] reference
+       colours of the biome (root = the ground the cards merge into). grade: colour multiplier on the photo
+       (dull, dark or frosted per biome). Salt and glacier stay sparse: their identity is bare ground. */
     AD.FLORA = {
-        alpine: { from: 2.6, to: 46, near: 1.5, far: 0.3, patch: 0.3, mix: { grass: 0.5, tall: 0.2, flower: 0.3 }, tint: ['#3d6b32', '#86b84e'], bloom: ['#fff6d4', '#ffd84a', '#5f8fe8'] },
-        forest: { from: 2.6, to: 52, near: 1.6, far: 0.35, patch: 0.34, mix: { grass: 0.45, tall: 0.2, flower: 0.2, weed: 0.15 }, tint: ['#285230', '#6f9f4a'], bloom: ['#b98be0', '#e6c6f2', '#ffd84a'] },
-        desert: { from: 2.8, to: 40, near: 0.42, far: 0.07, patch: 0.55, mix: { dry: 0.65, tall: 0.35 }, tint: ['#8a7a3c', '#d9c47e'], bloom: ['#e8d49a'] },
-        harbour: { from: 2.6, to: 34, near: 0.7, far: 0.12, patch: 0.5, mix: { reed: 0.6, grass: 0.4 }, tint: ['#3f5a44', '#7f9a62'], bloom: ['#c59d71'] },
-        salt: { from: 2.8, to: 24, near: 0.16, far: 0.03, patch: 0.6, mix: { dry: 0.6, weed: 0.4 }, tint: ['#8f8a62', '#d8cba0'], bloom: ['#c8504a'] },
-        industry: { from: 2.6, to: 38, near: 0.7, far: 0.14, patch: 0.5, mix: { weed: 0.55, dry: 0.45 }, tint: ['#4c5c3c', '#8a9a58'], bloom: ['#b06fc0'] },
-        glacier: { from: 2.8, to: 26, near: 0.22, far: 0.04, patch: 0.6, mix: { dry: 0.7, weed: 0.3 }, tint: ['#8f8a62', '#d6c898'], bloom: ['#f0e6d0'] },
-        metro: { from: 2.6, to: 30, near: 0.8, far: 0.15, patch: 0.45, mix: { grass: 0.5, weed: 0.35, flower: 0.15 }, tint: ['#2f5a3c', '#6f9a5c'], bloom: ['#ff7ab8', '#fff0f6'] }
+        alpine: { from: 2.6, to: 46, near: 1.3, far: 0.28, patch: 0.28, mix: { meadow: 0.42, seedheads: 0.2, daisies: 0.2, gentian: 0.18 }, tint: ['#3d6b32', '#86b84e'], bloom: ['#fff6d4'], grade: [1, 1, 1] },
+        forest: { from: 2.6, to: 52, near: 1.4, far: 0.32, patch: 0.42, scale: 12, mix: { meadow: 0.5, seedheads: 0.1, fern: 0.2, blueberry: 0.12, gentian: 0.08 }, tint: ['#2d4a2c', '#6c8a48'], bloom: ['#b98be0'], grade: [0.84, 0.9, 0.78] },
+        desert: { from: 2.8, to: 40, near: 0.55, far: 0.06, patch: 0.62, scale: 9, mix: { golden: 0.72, shrub: 0.28 }, tint: ['#7a6c48', '#b8a678'], bloom: ['#e8d49a'], grade: [0.74, 0.7, 0.62] },
+        harbour: { from: 2.6, to: 34, near: 0.55, far: 0.1, patch: 0.5, mix: { golden: 0.4, meadow: 0.6 }, tint: ['#3f5a44', '#7f9a62'], bloom: ['#c59d71'], grade: [0.7, 0.78, 0.8] },
+        salt: { from: 2.8, to: 24, near: 0.17, far: 0.03, patch: 0.6, mix: { shrub: 0.8, golden: 0.2 }, tint: ['#8f8a62', '#d8cba0'], bloom: ['#c8504a'], grade: [1.05, 1.02, 0.96] },
+        industry: { from: 2.6, to: 38, near: 0.6, far: 0.12, patch: 0.5, mix: { golden: 0.36, shrub: 0.24, meadow: 0.4 }, tint: ['#4c5c3c', '#8a9a58'], bloom: ['#b06fc0'], grade: [0.8, 0.8, 0.76] },
+        glacier: { from: 2.8, to: 26, near: 0.1, far: 0.02, patch: 0.7, scale: 9, mix: { golden: 0.6, meadow: 0.4 }, tint: ['#9aa6ac', '#e4eef2'], bloom: ['#f0f4f8'], grade: [0.8, 0.9, 1.05], frost: 0.85 },
+        metro: { from: 17.5, to: 60, near: 0.45, far: 0.09, patch: 0.45, mix: { meadow: 0.7, daisies: 0.3 }, tint: ['#2f5a3c', '#6f9a5c'], bloom: ['#ff7ab8'], grade: [0.55, 0.62, 0.72] }
     };
 
     /* ---- deterministic helpers ------------------------------------------------------------------ */
@@ -138,7 +142,7 @@
             const smp = AD.sampleTrack(track, x, y);
             const e = Math.hypot(x - smp.x, y - smp.y) - smp.halfWidth;
             if (e < spec.from || e > spec.to) continue;
-            const t = (e - spec.from) / (spec.to - spec.from), patch = vnoise(x / 30, y / 30, patchSeed);
+            const t = (e - spec.from) / (spec.to - spec.from), patch = vnoise(x / (spec.scale || 30), y / (spec.scale || 30), patchSeed);
             const keep = lerp(1, spec.far / spec.near, t) * clamp((patch - spec.patch) / (1 - spec.patch) * 1.7, 0, 1);
             if (r1 >= keep || grid.hit(x, y)) continue;
             if (biomeId === 'harbour' && typeof AD.propSide === 'function' && AD.propSide(track, biomeId, x, y) !== 'quay') continue;
@@ -176,72 +180,113 @@
     };
 
     /* ---- the three.js part ------------------------------------------------------------------------------ */
+    /* Pixel boxes of the plants atlas (surfaces-v1/manifest.json, atlases.plants), roots at the bottom edge,
+       and the height in metres of a scale 1 clump. Kept here so the geometry exists before the manifest arrives. */
+    const ATLAS_W = 2048, ATLAS_H = 1024;
+    const CARDS = {
+        meadow: { x: 10, y: 145, w: 492, h: 367, hm: 0.62, sway: 0.3 },
+        seedheads: { x: 522, y: 36, w: 492, h: 476, hm: 0.95, sway: 0.24 },
+        daisies: { x: 1034, y: 83, w: 492, h: 429, hm: 0.58, sway: 0.28 },
+        gentian: { x: 1546, y: 65, w: 492, h: 447, hm: 0.52, sway: 0.26 },
+        fern: { x: 10, y: 645, w: 492, h: 379, hm: 0.72, sway: 0.1 },
+        blueberry: { x: 522, y: 592, w: 492, h: 432, hm: 0.6, sway: 0.1 },
+        golden: { x: 1034, y: 558, w: 492, h: 466, hm: 0.8, sway: 0.2 },
+        shrub: { x: 1546, y: 634, w: 492, h: 390, hm: 0.95, sway: 0.05 }
+    };
+    AD.FLORA_CARDS = CARDS;
+    const srgbLin = v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    const hexLin = hex => { const n = parseInt(String(hex).replace('#', ''), 16) || 0; return [srgbLin((n >> 16 & 255) / 255), srgbLin((n >> 8 & 255) / 255), srgbLin((n & 255) / 255)]; };
+    AD.hexLinear = hexLin;
+
+    /* One shared lookup for the three modules that use the surface atlases (flora, foliage, city): the surface
+       loader when it exists, a plain texture loader otherwise, or nothing (the cards then show their tint only). */
+    AD.surfaceTex = function (T, file, opts) {
+        const o = opts || {};
+        if (AD.surfaces && typeof AD.surfaces.get === 'function') return { tex: AD.surfaces.get(T, file, o), release(t) { if (AD.surfaces.release) AD.surfaces.release(t); } };
+        if (typeof T.TextureLoader === 'function') {
+            const tex = new T.TextureLoader().load('/3d/aura-drift/surfaces-v1/' + file);
+            tex.colorSpace = o.srgb === false ? T.NoColorSpace : T.SRGBColorSpace;
+            tex.anisotropy = o.aniso || 4;
+            if (o.repeat) tex.wrapS = tex.wrapT = T.RepeatWrapping;
+            return { tex: tex, release(t) { t.dispose(); } };
+        }
+        return { tex: null, release() {} };
+    };
+
+    /* A clump: three photo cards crossed at 60 degrees, each bent (3 rows, 4 triangles). UVs address the atlas
+       directly, so one material and one texture serve every kind. Position keeps the card geometry in metres;
+       the shader reads position.xz as the outward direction for the soft normals. */
+    function clumpGeometry(T, kind, seed) {
+        const c = CARDS[kind], H = c.hm, W = H * (c.w / c.h);
+        const u0 = (c.x + 2) / ATLAS_W, u1 = (c.x + c.w - 2) / ATLAS_W, v0 = 1 - (c.y + c.h - 2) / ATLAS_H, v1 = 1 - (c.y + 2) / ATLAS_H;
+        const rng = AD.rng(AD.hashString('flora-card/' + kind + '/' + seed));
+        const pos = [], uv = [], idx = [], nrm = [], base = rng() * Math.PI;
+        const rows = [[0, 0], [0.5, 0.04], [1, 0.12]];
+        for (let q = 0; q < 3; q++) {
+            const a = base + q * Math.PI / 3, ax = Math.cos(a), az = Math.sin(a), nx = -az, nz = ax, sgn = q % 2 ? -1 : 1, flip = q === 1;
+            const b = q * 6;
+            for (let r = 0; r < 3; r++) {
+                const y = rows[r][0] * H, bend = rows[r][1] * H * sgn, w = W * 0.5 * (r === 0 ? 0.94 : 1);
+                for (let s = 0; s < 2; s++) {
+                    const side = s ? 1 : -1;
+                    pos.push(ax * w * side + nx * bend, y, az * w * side + nz * bend);
+                    uv.push(flip ? (s ? u0 : u1) : (s ? u1 : u0), v0 + (v1 - v0) * rows[r][0]);
+                    nrm.push(0, 1, 0);
+                }
+            }
+            idx.push(b, b + 1, b + 3, b, b + 3, b + 2, b + 2, b + 3, b + 5, b + 2, b + 5, b + 4);
+        }
+        const geo = new T.BufferGeometry();
+        geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('normal', new T.Float32BufferAttribute(nrm, 3));
+        geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+        geo.setIndex(idx);
+        geo.computeBoundingSphere();
+        return geo;
+    }
+
+    const VERT_PARS = 'uniform float uWind, uWindAmp, uSway, uH;\nuniform vec4 uCar[3];\nvarying float vH;\nvarying vec3 vWP;\n';
+    const VERT_NORMAL = 'float hh = clamp(position.y / uH, 0.0, 1.0);\n' +
+        'vec3 objectNormal = normalize(vec3(position.x, 0.0, position.z) * (0.9 * hh / uH) + vec3(0.0, 1.0, 0.0));\n';
+    const VERT_MOVE = '#include <begin_vertex>\nvH = hh;\n' +
+        '#ifdef USE_INSTANCING\n vec3 rootW = instanceMatrix[3].xyz; float ph = rootW.x * 0.21 + rootW.z * 0.17; mat3 imx = mat3(instanceMatrix); float s2 = max(dot(imx[0], imx[0]), 1e-5);\n' +
+        '#else\n vec3 rootW = vec3(0.0); float ph = 0.0; mat3 imx = mat3(1.0); float s2 = 1.0;\n#endif\n' +
+        ' float kb = hh * hh;\n' +
+        ' transformed.x += sin(uWind * 1.9 + ph) * uSway * uWindAmp * uH * kb * 0.5;\n transformed.z += cos(uWind * 1.4 + ph * 1.3) * uSway * uWindAmp * uH * kb * 0.35;\n' +
+        ' vec3 push = vec3(0.0);\n' +
+        ' for (int i = 0; i < 3; i++) {\n  vec2 dd = rootW.xz - uCar[i].xz; float f = 1.0 - smoothstep(0.0, max(uCar[i].w, 0.01), length(dd)); f *= f * step(0.01, uCar[i].w);\n' +
+        '  push += vec3(normalize(dd + vec2(1e-4)).x, -0.3, normalize(dd + vec2(1e-4)).y) * f * kb * uH * 0.8;\n }\n' +
+        ' transformed += (push * imx) / s2;\n';
+    const VERT_WORLD = '#include <project_vertex>\n{ vec4 wp4 = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wp4 = instanceMatrix * wp4;\n#endif\n vWP = (modelMatrix * wp4).xyz; }\n';
+    const FRAG_PARS = 'uniform vec3 uGround, uGrade, uSunDir, uSunCol;\nuniform float uTrans, uFrost;\nvarying float vH;\nvarying vec3 vWP;\n';
+    const FRAG_MAP = '#ifdef USE_MAP\n vec4 sdc = texture2D(map, vMapUv);\n vec2 tdx = dFdx(vMapUv * vec2(2048.0, 1024.0)), tdy = dFdy(vMapUv * vec2(2048.0, 1024.0));\n' +
+        ' float mip = 0.5 * log2(max(max(dot(tdx, tdx), dot(tdy, tdy)), 1.0));\n sdc.a = min(1.0, sdc.a * (1.0 + mip * 0.32));\n diffuseColor *= sdc;\n#endif\n' +
+        ' float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));\n float rt = smoothstep(0.0, 0.5, vH);\n' +
+        ' diffuseColor.rgb = mix(uGround * (0.4 + lum * 1.6), diffuseColor.rgb, 0.3 + 0.7 * rt);\n' +
+        ' diffuseColor.rgb *= mix(0.4, 1.0, smoothstep(0.0, 0.5, vH)) * uGrade;\n' +
+        ' diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.92, 1.0) * (lum * 0.8 + 0.42), uFrost * smoothstep(0.0, 0.55, vH));\n';
+    const FRAG_NORMAL = 'float faceDirection = 1.0;\nvec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;\n';
+    const FRAG_OPAQUE = '{ vec3 V = normalize(cameraPosition - vWP); float tr = pow(clamp(dot(-V, uSunDir), 0.0, 1.0), 3.0);\n' +
+        ' outgoingLight += diffuseColor.rgb * uSunCol * tr * vH * vH * uTrans; }\n#include <opaque_fragment>\n';
+
     AD.createFlora = function (T, scene, track, biomeId, q, t, occupied) {
         const spec = AD.FLORA[biomeId] || null;
         const group = new T.Group();
         group.name = 'flora';
         scene.add(group);
-        const wind = { value: 0 }, windAmp = { value: 1 };
-        const srgbLin = v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
-        const hexLin = hex => { const n = parseInt(String(hex).replace('#', ''), 16) || 0; return [srgbLin((n >> 16 & 255) / 255), srgbLin((n >> 8 & 255) / 255), srgbLin((n & 255) / 255)]; };
-        const SWAY = { grass: 0.3, tall: 0.1, flower: 0.26, dry: 0.22, reed: 0.07, weed: 0.16 };
-        const SHADE = { grass: [1, 1, 1], tall: [0.95, 1, 0.9], flower: [1, 1, 1], dry: [1.08, 1, 0.82], reed: [0.9, 1, 0.95], weed: [0.85, 0.98, 0.9] };
+        const look = (AD.LOOK && AD.LOOK[biomeId]) || {};
+        const night = !!look.night;
+        const U = {
+            uWind: { value: 0 }, uWindAmp: { value: 1 }, uCar: { value: new Float32Array(12) },
+            uGround: { value: hexLin((look.terrain && look.terrain.mid) || (spec && spec.tint[0]) || '#4a6a3a') },
+            uGrade: { value: spec ? spec.grade.slice() : [1, 1, 1] },
+            uSunDir: { value: AD.sunDirection ? AD.sunDirection(look, 2) : [0.5, 0.6, 0.6] },
+            uSunCol: { value: hexLin(look.sun || '#ffffff').map(v => v * (night ? 0.25 : 0.9)) },
+            uTrans: { value: night ? 0.2 : 0.9 }, uFrost: { value: spec && spec.frost || 0 }
+        };
         let reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-        let glq = q || {}, kinds = [], byIndex = [], grid = null, cellOpts = null, cap = 0, radius = 0;
+        let glq = q || {}, kinds = [], byIndex = [], grid = null, cellOpts = null, cap = 0, radius = 0, atlas = null;
         let lastView = null, lastTime = -1, clock = 0, prevNow = 0, tufts = 0, triangles = 0, cellsUsed = 0;
-
-        /* A tuft is a rosette of single triangles (bent blades and ears use a few more): cheap, texture-free
-           and double sided. The normals lean up, so the cover is lit like the ground under it. */
-        function tuftGeometry(kind) {
-            const rng = AD.rng(AD.hashString('flora-geometry/' + kind));
-            const pos = [], col = [], nrm = [], shade = SHADE[kind] || SHADE.grass;
-            const root = hexLin(spec.tint[0]).map((v, i) => v * shade[i]), tip = hexLin(spec.tint[1]).map((v, i) => v * shade[i]);
-            const bloom = (spec.bloom || ['#ffffff']).map(hexLin);
-            const put = (x, y, z, c, k) => {
-                pos.push(x, y, z); col.push(c[0] * k, c[1] * k, c[2] * k);
-                const l = Math.hypot(x * 0.35, 1, z * 0.35);
-                nrm.push(x * 0.35 / l, 1 / l, z * 0.35 / l);
-            };
-            /* One blade: `segs` 1 = a spike, 3 = bent outwards. `c0`/`c1` are the root and tip colours. */
-            const blade = (a, foot, h, lean, w, segs, c0, c1, y0) => {
-                const dx = Math.cos(a), dz = Math.sin(a), px = -dz, pz = dx, bx = dx * foot, bz = dz * foot;
-                const p0 = [bx - px * w * 0.5, y0, bz - pz * w * 0.5], p1 = [bx + px * w * 0.5, y0, bz + pz * w * 0.5];
-                if (segs === 1) { put(...p0, c0, 0.55); put(...p1, c0, 0.55); put(bx + dx * lean, y0 + h, bz + dz * lean, c1, 1); return; }
-                const m0 = [bx + dx * lean * 0.35 - px * w * 0.34, y0 + h * 0.55, bz + dz * lean * 0.35 - pz * w * 0.34];
-                const m1 = [bx + dx * lean * 0.35 + px * w * 0.34, y0 + h * 0.55, bz + dz * lean * 0.35 + pz * w * 0.34];
-                const top = [bx + dx * lean, y0 + h, bz + dz * lean];
-                put(...p0, c0, 0.55); put(...p1, c0, 0.55); put(...m1, c1, 0.8);
-                put(...p0, c0, 0.55); put(...m1, c1, 0.8); put(...m0, c1, 0.8);
-                put(...m0, c1, 0.8); put(...m1, c1, 0.8); put(...top, c1, 1.05);
-            };
-            /* A flat diamond on a thin stem: flower heads and seed ears. */
-            const head = (a, foot, h, size, c, y0) => {
-                const dx = Math.cos(a), dz = Math.sin(a), bx = dx * foot, bz = dz * foot, top = [bx + dx * 0.08, y0 + h, bz + dz * 0.08];
-                blade(a, foot, h, 0.08, 0.03, 1, root, tip, y0);
-                const sx = -dz * size, sz = dx * size, ux = dx * size * 0.8, uz = dz * size * 0.8;
-                put(top[0] - sx, top[1], top[2] - sz, c, 0.9); put(top[0] + ux, top[1] + size * 0.9, top[2] + uz, c, 1.1); put(top[0] + sx, top[1], top[2] + sz, c, 0.9);
-                put(top[0] - sx, top[1], top[2] - sz, c, 0.9); put(top[0] + sx, top[1], top[2] + sz, c, 0.9); put(top[0] - ux, top[1] - size * 0.9, top[2] - uz, c, 0.75);
-            };
-            const n = (count, fn) => { for (let i = 0; i < count; i++) fn((i + rng() * 0.6) / count * Math.PI * 2, rng(), rng(), rng()); };
-            if (kind === 'grass') n(9, (a, r1, r2, r3) => blade(a, 0.04 + r1 * 0.09, 0.28 + r2 * 0.24, 0.1 + r3 * 0.2, 0.075, 1, root, tip, 0));
-            else if (kind === 'tall') { n(5, (a, r1, r2, r3) => blade(a, 0.03 + r1 * 0.07, 0.7 + r2 * 0.4, 0.12 + r3 * 0.25, 0.07, 3, root, tip, 0)); n(2, (a, r1, r2) => head(a + 1, 0.06 + r1 * 0.05, 0.9 + r2 * 0.3, 0.05, bloom[0], 0)); }
-            else if (kind === 'flower') { n(6, (a, r1, r2, r3) => blade(a, 0.04 + r1 * 0.08, 0.26 + r2 * 0.2, 0.1 + r3 * 0.18, 0.07, 1, root, tip, 0)); n(3, (a, r1, r2, r3) => head(a + 0.7, 0.08 + r1 * 0.08, 0.4 + r2 * 0.2, 0.07, bloom[Math.floor(r3 * bloom.length) % bloom.length], 0)); }
-            else if (kind === 'dry') n(8, (a, r1, r2, r3) => blade(a, 0.03 + r1 * 0.07, 0.34 + r2 * 0.36, 0.18 + r3 * 0.32, 0.05, 1, root, tip, 0));
-            else if (kind === 'reed') { n(6, (a, r1, r2, r3) => blade(a, 0.04 + r1 * 0.08, 0.85 + r2 * 0.6, 0.08 + r3 * 0.2, 0.055, 1, root, tip, 0)); n(2, (a, r1, r2) => head(a + 0.5, 0.06 + r1 * 0.05, 1.15 + r2 * 0.35, 0.045, bloom[0], 0)); }
-            else n(5, (a, r1, r2, r3) => {
-                /* broad leaf: a low rhombus */
-                const dx = Math.cos(a), dz = Math.sin(a), px = -dz, pz = dx, w = 0.09 + r1 * 0.05, len = 0.26 + r2 * 0.2, lift = 0.12 + r3 * 0.14;
-                const mid = [dx * len * 0.5, lift, dz * len * 0.5];
-                put(0, 0.02, 0, root, 0.55); put(mid[0] + px * w, mid[1], mid[2] + pz * w, tip, 0.85); put(dx * len, lift * 0.8, dz * len, tip, 1);
-                put(0, 0.02, 0, root, 0.55); put(dx * len, lift * 0.8, dz * len, tip, 1); put(mid[0] - px * w, mid[1], mid[2] - pz * w, tip, 0.85);
-            });
-            const geo = new T.BufferGeometry();
-            geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-            geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-            geo.setAttribute('normal', new T.Float32BufferAttribute(nrm, 3));
-            geo.computeBoundingSphere();
-            return geo;
-        }
 
         function build() {
             dispose(false);
@@ -253,21 +298,28 @@
             const base = baseGrid(track);
             grid = AD.floraGrid(base.list.concat((occupied || []).filter(p => p && p.kind === 'scatter' && isFinite(p.x) && isFinite(p.y)).map(p => ({ x: p.x, y: p.y, r: Math.max(0, p.r || 0) * 0.6 }))));
             cellOpts = { cell: nearCell, density: (glq.props || 700) < 500 ? 0.8 : 1, occupied: grid };
+            atlas = AD.surfaceTex(T, 'plants.webp', { srgb: true, repeat: false, aniso: 4 });
+            const total = Object.keys(spec.mix).reduce((s, k) => s + spec.mix[k], 0);
             for (const name of Object.keys(spec.mix)) {
-                const share = spec.mix[name] / Object.keys(spec.mix).reduce((s, k) => s + spec.mix[k], 0);
+                const share = spec.mix[name] / total, card = CARDS[name];
                 const k = { name: name, index: KINDS.indexOf(name), cap: Math.min(cap, Math.ceil(cap * share * 1.3) + 48), count: 0, tris: 0, mesh: null, geo: null, mat: null };
-                if (k.index < 0) continue;
-                const strength = SWAY[name] || 0.2;
-                k.geo = tuftGeometry(name);
-                k.tris = k.geo.getAttribute('position').count / 3;
-                k.mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
+                if (k.index < 0 || !card) continue;
+                k.geo = clumpGeometry(T, name, track.seed);
+                k.tris = k.geo.index.count / 3;
+                k.mat = new T.MeshLambertMaterial({ map: atlas.tex, side: T.DoubleSide, alphaTest: 0.5, alphaToCoverage: (glq.msaa || 0) > 0 });
+                const own = { uSway: { value: card.sway }, uH: { value: card.hm } };
                 k.mat.onBeforeCompile = shader => {
-                    shader.uniforms.uWind = wind; shader.uniforms.uWindAmp = windAmp;
-                    shader.vertexShader = 'uniform float uWind, uWindAmp;\n' + shader.vertexShader.replace('#include <begin_vertex>',
-                        '#include <begin_vertex>\n#ifdef USE_INSTANCING\n float ph = instanceMatrix[3].x * 0.21 + instanceMatrix[3].z * 0.17;\n#else\n float ph = 0.0;\n#endif\n' +
-                        ' float sw = transformed.y * transformed.y * ' + strength.toFixed(5) + ' * uWindAmp;\n transformed.x += sin(uWind * 1.9 + ph) * sw; transformed.z += cos(uWind * 1.4 + ph * 1.3) * sw * 0.7;');
+                    Object.assign(shader.uniforms, U, own);
+                    shader.vertexShader = VERT_PARS + shader.vertexShader
+                        .replace('#include <beginnormal_vertex>', VERT_NORMAL)
+                        .replace('#include <begin_vertex>', VERT_MOVE)
+                        .replace('#include <project_vertex>', VERT_WORLD);
+                    shader.fragmentShader = FRAG_PARS + shader.fragmentShader
+                        .replace('#include <map_fragment>', FRAG_MAP)
+                        .replace('#include <normal_fragment_begin>', FRAG_NORMAL)
+                        .replace('#include <opaque_fragment>', FRAG_OPAQUE);
                 };
-                k.mat.customProgramCacheKey = () => 'agdrift-flora-' + strength;
+                k.mat.customProgramCacheKey = () => 'agdrift-flora-card';
                 k.mesh = new T.InstancedMesh(k.geo, k.mat, k.cap);
                 k.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
                 k.mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(k.cap * 3), 3);
@@ -277,7 +329,7 @@
                 k.mesh.matrixAutoUpdate = false;
                 group.add(k.mesh);
                 kinds.push(k);
-                /* Tuft records carry the index into FLORA_KINDS, so the lookup has to be by that index. */
+                /* Clump records carry the index into FLORA_KINDS, so the lookup has to be by that index. */
                 byIndex[k.index] = k;
             }
             lastView = null;
@@ -285,7 +337,7 @@
 
         function refill(view) {
             const fills = AD.floraCells(view, radius).map(c => AD.floraCell(track, biomeId, c.cx, c.cy, cellOpts));
-            /* Over the cap every cell keeps the same share of its tufts. They are stored in random order, so a
+            /* Over the cap every cell keeps the same share of its clumps. They are stored in random order, so a
                prefix thins evenly: the cover still reaches the full radius and fades at the rim instead of
                ending in a hard edge wherever a nearest-first fill happens to run out. */
             let total = 0;
@@ -307,8 +359,8 @@
                     m[o + 4] = 0; m[o + 5] = s; m[o + 6] = 0; m[o + 7] = 0;
                     m[o + 8] = sn; m[o + 9] = 0; m[o + 10] = cs; m[o + 11] = 0;
                     m[o + 12] = x; m[o + 13] = data[i + 2]; m[o + 14] = y; m[o + 15] = 1;
-                    const tint = data[i + 5], v = 0.78 + 0.34 * tint, w = tint - 0.5, cl = k.mesh.instanceColor.array, co = k.count * 3;
-                    cl[co] = v * (1 + 0.1 * w); cl[co + 1] = v; cl[co + 2] = v * (1 - 0.14 * w);
+                    const tint = data[i + 5], v = 0.72 + 0.4 * tint, w = tint - 0.5, cl = k.mesh.instanceColor.array, co = k.count * 3;
+                    cl[co] = v * (1 + 0.16 * w); cl[co + 1] = v; cl[co + 2] = v * (1 - 0.2 * w);
                     k.count++; n++;
                 }
             }
@@ -324,7 +376,8 @@
         function dispose(final) {
             for (const k of kinds) { if (k.mesh) k.mesh.dispose(); if (k.geo) k.geo.dispose(); if (k.mat) k.mat.dispose(); }
             for (const c of group.children.slice()) group.remove(c);
-            kinds = []; byIndex = [];
+            if (atlas && atlas.tex) atlas.release(atlas.tex);
+            atlas = null; kinds = []; byIndex = [];
             AD.floraForget(track);
             if (final) group.removeFromParent();
         }
@@ -336,7 +389,10 @@
                 const dt = prevNow ? clamp((now - prevNow) / 1000, 0, 0.1) : 0;
                 prevNow = now;
                 const gust = race && race.conditions && race.conditions.state ? race.conditions.state.gust : 0.35;
-                if (!reduced) { clock += dt; wind.value = clock; windAmp.value = 0.8 + gust * 1.4; } else windAmp.value = 0;
+                if (!reduced) { clock += dt; U.uWind.value = clock; U.uWindAmp.value = 0.8 + gust * 1.4; } else U.uWindAmp.value = 0;
+                const car = U.uCar.value;
+                car.fill(0);
+                if (!reduced && race && race.cars) for (let i = 0; i < 3 && i < race.cars.length; i++) { const v = race.cars[i] && race.cars[i].v; if (v) { car[i * 4] = v.x; car[i * 4 + 2] = v.y; car[i * 4 + 3] = 3.2; } }
                 if (!kinds.length) return;
                 const e = pose.eye, tg = pose.target || e;
                 let fx = tg[0] - e[0], fy = tg[2] - e[2];

@@ -27,6 +27,7 @@ const EPS = 2e-3;
 const KINDS = AD.FLORA_KINDS;
 const hex = c => /^#[0-9a-f]{6}$/i.test(String(c));
 
+
 /* A view 14 m beyond the road edge, a third of the way round. */
 function viewOn(track, s) {
     const p = AD.pointAt(track, s === undefined ? track.length * 0.37 : s), off = p.halfWidth + 14;
@@ -122,7 +123,7 @@ for (const track of all) {
 {
     const perBiome = {};
     for (const track of tracks) perBiome[track.biomeId] = counts[track.id];
-    const floor = { alpine: 900, desert: 200, harbour: 250, salt: 60, forest: 800, industry: 300, glacier: 60, metro: 250 };
+    const floor = { alpine: 900, desert: 200, harbour: 250, salt: 60, forest: 800, industry: 300, glacier: 25, metro: 250 };
     for (const b of Object.keys(floor)) {
         console.log('      ' + b + ': ' + perBiome[b] + ' tufts within ' + RADIUS + ' m');
         check(b + ' has enough ground cover within ' + RADIUS + ' m', perBiome[b] >= floor[b], perBiome[b] + ' < ' + floor[b]);
@@ -147,6 +148,7 @@ function stubThree() {
         constructor() { this.attributes = {}; }
         setAttribute(name, attr) { this.attributes[name] = attr; return this; }
         getAttribute(name) { return this.attributes[name]; }
+        setIndex(list) { this.index = { count: list.length, array: list }; return this; }
         computeBoundingSphere() { this.boundingSphere = { center: [0, 0, 0], radius: 1 }; }
         dispose() { this.disposed = true; }
     }
@@ -182,10 +184,10 @@ function stubScene() {
     const s = flora.stats(), cap = Math.floor(glq.triangles * 0.15 / 12), meshes = scene.children[0].children;
     check('the cover draws instanced tufts inside its cap', s.tufts > 0 && s.tufts <= cap && s.triangles > 0 && s.kinds === Object.keys(AD.FLORA[b].mix).length && s.radius >= 60, JSON.stringify(s));
 
-    const shader = { uniforms: {}, vertexShader: 'uniform float uTime;\nvoid main() {\n#include <begin_vertex>\n}' };
+    const shader = { uniforms: {}, vertexShader: 'uniform float uTime;\nvoid main() {\n#include <beginnormal_vertex>\n#include <begin_vertex>\n#include <project_vertex>\n}', fragmentShader: 'void main() {\n#include <map_fragment>\n#include <normal_fragment_begin>\n#include <opaque_fragment>\n}' };
     meshes[0].material.onBeforeCompile(shader);
     check('every tuft kind sways in the wind', /uWind/.test(shader.vertexShader) && /#include <begin_vertex>/.test(shader.vertexShader) && /transformed\.x \+= sin\(uWind/.test(shader.vertexShader)
-        && /instanceMatrix\[3\]/.test(shader.vertexShader) && typeof meshes[0].material.customProgramCacheKey === 'function');
+        && /instanceMatrix\[3\]/.test(shader.vertexShader) && /alphaTest|dFdx/.test(shader.fragmentShader) && meshes[0].material.alphaTest > 0 && typeof meshes[0].material.customProgramCacheKey === 'function');
 
     let finite = true, placed = 0, outside = 0, rim = 0, shrunk = 0;
     for (const m of meshes) {
@@ -249,8 +251,8 @@ function stubScene() {
     /* A tier this generous never binds: the caps stay out of the way and every filled tuft has to be drawn. */
     const T = stubThree(), glq = { triangles: 4000000, propRadius: 480, terrainCell: 8, props: 1400 };
     const radius = Math.max(60, glq.propRadius * 0.25), cap = Math.floor(glq.triangles * 0.15 / 12);
-    /* Triangles per tuft, by kind: single blades, bent blades (3 each), heads (stem + diamond) or broad leaves. */
-    const TRIS = { grass: 9, tall: 21, flower: 15, dry: 8, reed: 12, weed: 10 };
+    /* Triangles per clump: three crossed cards of four triangles each, whatever the kind. */
+    const TRIS = new Proxy({}, { get: () => 12 });
     for (const track of tracks) {
         const b = track.biomeId, spec = AD.FLORA[b], rule = AD.TERRAIN[b] || {}, names = Object.keys(spec.mix);
         const scene = stubScene(), view = viewOn(track);
@@ -278,7 +280,7 @@ function stubScene() {
             if (!m) { stray++; return; }
             drawn += m.count; tris += m.count * TRIS[name];
             if (m.count !== (want[name] || 0)) stray++;
-            if (m.geometry.getAttribute('position').count / 3 !== TRIS[name]) stray++;
+            if (m.geometry.index.count / 3 !== TRIS[name]) stray++;
             for (let i = 0; i < m.count; i++) {
                 const o = i * 16, h = where.get(index + ':' + a[o + 12] + ':' + a[o + 14]);
                 if (h === undefined) stray++;

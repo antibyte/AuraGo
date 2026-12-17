@@ -286,6 +286,8 @@
         if (foliage.has(track)) return foliage.get(track);
         const plants = [];
         foliage.set(track, plants);
+        /* The photographic ground cover (aura-drift-flora.js) stands where these flat triangles used to be baked into the terrain. */
+        if (AD.vergeCards) return plants;
         if (track.biomeId === 'salt' || track.biomeId === 'glacier') return plants;
         const lush = track.biomeId === 'alpine' || track.biomeId === 'forest';
         const palette = { alpine: meadow, forest: woodland, harbour: reeds, metro: reeds }[track.biomeId] || scrub;
