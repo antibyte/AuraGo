@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { snowman } from './snowman.js';
 import { streetscape } from './streetview.js';
 import { yardView } from './yard-view.js';
 import { projectileView } from './projectile-view.js';
@@ -254,6 +255,13 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
         const intact = new T.Group(),
             rubble = new T.Group();
         scene.add(intact, rubble);
+        if (a.decor?.model === 'snowman') {
+            snowman(a, B, false);
+            land.finish(intact, mat);
+            snowman(a, B, true);
+            land.finish(rubble, mat, false);
+            return { intact, rubble, a };
+        }
         if (a.kind === 'prop') streetscape(a.decor, w.index, land, lit);
         else if (a.kind === 'crate') {
             for (const sign of [-1, 1]) {

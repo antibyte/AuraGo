@@ -1,7 +1,7 @@
 import { primary, items, gear } from './loadout.js';
 import { repairRadius, plantRadius } from './escort.js';
 import { mineLimit, costFor } from './devices.js';
-import { chapterStart, roles, sites, teams, teamSizes, missionMinutes, maxActors, clamp, rank, wrap, dist, spawns, arena, PANZER_SECONDS } from './maps.js';
+import { chapterStart, missions, roles, sites, teams, teamSizes, missionMinutes, maxActors, clamp, rank, wrap, dist, spawns, arena, PANZER_SECONDS } from './maps.js';
 import { observerStrip } from './observer.js';
 import { RESPAWN_DELAY } from './rules.js';
 import { bindings } from './store.js';
@@ -223,7 +223,8 @@ export function createPanels(root, tr, actions, profile) {
             );
             keys.append(label(tr(name), key));
         }
-        panel.append(keys, el('p', 'hint', tr('mouse')), button(tr('back'), close, 'launch'));
+        panel.append(keys, el('p', 'hint', tr('mouse')), button(tr('back'), close, 'launch'),
+            el('small', 'byline', 'Voxel Territory  /  AuraGo contributors · antibyte'));
         root.replaceChildren(panel);
         root.className = 'vt-layer vt-modal';
     }
@@ -272,11 +273,10 @@ export function createPanels(root, tr, actions, profile) {
         const tabs = el('div', 'tabs');
         const nextChapter = side ? 'Sandsturm' : 'Winterlinie';
         for (const arrow of chapter.querySelectorAll('button')) arrow.setAttribute('aria-label', nextChapter);
-        sites.forEach((loc, i) => {
-            if (chapterStart(i) !== side) return;
-            const tab = button(loc.name, () => actions.change({ index: i, campaign: m.campaign && i === side }),
+        missions(m.index).forEach((i, slot) => {
+            const tab = button(sites[i].name, () => actions.change({ index: i, campaign: m.campaign && i === side }),
                 'tab', i === m.index);
-            tab.prepend(el('span', 'number', '0' + (i - side + 1)));
+            tab.prepend(el('span', 'number', '0' + (slot + 1)));
             tab.setAttribute('aria-pressed', String(i === m.index));
             if (i === m.index) tab.append(insignia('star'));
             tabs.append(tab);
@@ -298,7 +298,7 @@ export function createPanels(root, tr, actions, profile) {
             el(
                 'small',
                 'kicker',
-                tr(side ? 'europe' : 'africa') + '   /   ' + (Number.isInteger(minutes) ? minutes : clockText(minutes * 60)) + ' MIN',
+                tr(m.index < 3 ? 'africa' : 'europe') + '   /   ' + (Number.isInteger(minutes) ? minutes : clockText(minutes * 60)) + ' MIN',
             ),
             el('h2', 'mission', site.name),
         );
@@ -502,58 +502,45 @@ export function createPanels(root, tr, actions, profile) {
         root.className = 'vt-layer vt-modal';
     }
     function result(s, next) {
-        const panzer = s.mode === 'panzerfaust';
-        const p = s.actors[s.player],
-            won = s.winner === s.team;
-        const panel = card(
-            s.botsOnly && s.winner !== 2
-                ? tr(teams[s.winner]) + '  ·  ' + tr('win')
-                : tr(s.winner === 2 ? 'draw' : won ? 'win' : 'defeat'),
-        );
-        panel.append(
-            el('h3', 'sub', sites[s.index].name + '   /   ' + clockText(s.time)),
-            label(tr('scores'), el('strong', '', s.score[0] + '  –  ' + s.score[1])),
-        );
+        const p = s.actors[s.player], panzer = s.mode === 'panzerfaust';
+        const won = s.winner === s.team, draw = s.winner === 2;
+        const team = draw ? '' : tr(teams[s.winner]);
+        const title = draw ? tr('draw') : s.botsOnly ? team + '  ·  ' + tr('win') : tr(won ? 'win' : 'defeat');
+        const panel = el('section', 'dialog'), header = el('header', 'citation');
+        panel.setAttribute('role', 'dialog');
+        panel.setAttribute('aria-label', title);
+        const flag = el('div', 'pennon'), words = el('div', 'verdict'), score = el('div', 'finalScore');
+        flag.append(insignia(['star', 'soldier', 'wings'][s.winner]));
+        const location = sites[s.index].name + '  /  ' + clockText(s.time);
+        words.append(el('small', 'dispatch', location), el('h2', 'heading', title));
+        score.append(el('small', 'scoreTitle', tr('scores')), el('strong', '', s.score.join(' – ')));
+        header.append(flag, words, score);
+        const record = el('div', 'record');
         if (s.botsOnly) {
             for (const [i, name] of teams.entries()) {
-                const squad = s.actors.filter((a) => a.team === i);
+                const squad = s.actors.filter(a => a.team === i);
                 const best = squad.sort((a, b) => b.points - a.points || b.kills - a.kills)[0];
-                panel.append(
-                    label(
-                        tr(name),
-                        el(
-                            'strong',
-                            '',
-                            best.name +
-                                '  ·  ' +
-                                best.kills +
-                                ' / ' +
-                                best.deaths +
-                                (panzer ? '' : '    ✚ ' + squad.reduce((total, a) => total + a.revives, 0)),
-                        ),
-                    ),
-                );
+                const revives = panzer ? '' : '   ✚ ' + squad.reduce((total, a) => total + a.revives, 0);
+                record.append(label(tr(name), el('strong', '', best.name + '   ' + best.kills + ' / ' + best.deaths + revives)));
             }
-        } else if (panzer) {
-            panel.append(label(tr('you'), el('strong', '', p.kills + ' / ' + p.deaths)));
-        } else
-            panel.append(
+        } else {
+            if (!panzer) record.append(
                 label(tr('revives'), el('strong', '', String(p.revives))),
                 label(tr('headshot'), el('strong', '', String(p.heads))),
-                label(
-                    tr('you'),
-                    el('strong', '', s.mode === 'survival' ? p.kills + ' / ' + p.deaths : p.points + ' XP'),
-                ),
             );
-        if (s.first)
-            panel.append(
-                label(tr('stopwatch'), el('strong', '', clockText(s.first.time) + '  /  ' + clockText(s.time))),
-            );
+            const personal = arena(s.mode) ? p.kills + ' / ' + p.deaths : p.points + ' XP';
+            record.append(label(tr('you'), el('strong', '', personal)));
+        }
+        panel.append(header, record);
+        if (s.first) panel.append(label(tr('stopwatch'), el('strong', '', clockText(s.first.time) + '  /  ' + clockText(s.time))));
         if (!s.botsOnly && won && p.points >= 100) panel.append(el('strong', 'award', '★  ' + tr('award')));
-        if (next) panel.append(button(tr('next') + '  →', actions.resume, 'launch'));
-        panel.append(button(tr('leave'), actions.leave, 'option'));
+        const actionsRow = el('footer', 'finalActions');
+        if (next) actionsRow.append(button(tr('next') + '  →', actions.resume, 'launch'));
+        actionsRow.append(button(tr('leave'), actions.leave, 'option'));
+        panel.append(actionsRow);
+        panel.dataset.side = String(s.winner);
         root.replaceChildren(panel);
-        root.className = 'vt-layer vt-modal';
+        root.className = 'vt-layer vt-modal vt-result';
     }
     return {
         menu,

@@ -279,7 +279,7 @@ await start();window.loaded=true;
                 const variants=['','-2','-3','-4'].map(take=>audio['radio/'+lang+'-'+code+take+'.ogg']?.sha256);
                 if(!variants.every(Boolean)||new Set(variants).size!==4)throw Error('missing radio variants '+lang+' '+code);
             }
-            for(let i=1;i<=14;i++)if(!audio['pain/'+i+'.ogg'])throw Error('missing wounded voice '+i);
+            for(let i=1;i<=16;i++)if(!audio['pain/'+i+'.ogg'])throw Error('missing wounded voice '+i);
             for(const path of files){
                 const response=await fetch('/3d/voxel-territory/'+path);
                 if(!response.ok)throw Error(path);
@@ -303,8 +303,8 @@ await start();window.loaded=true;
             }
             return files.length;
         }`).Int()
-		if decoded != 190 {
-			t.Fatalf("expected 190 audio clips, got %d", decoded)
+		if decoded != 192 {
+			t.Fatalf("expected 192 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}
@@ -313,6 +313,7 @@ await start();window.loaded=true;
 	page.MustWait(`()=>document.querySelectorAll('.vt-bind').length===17`)
 	if !page.MustEval(`()=>{const q=document.querySelector('.vt-quality');
         return document.querySelector('.vt-dialog .vt-hint').textContent.includes(vt().graphics.backend)&&
+            document.querySelector('.vt-byline').textContent.includes('AuraGo contributors · antibyte')&&
             q?.value==='4'&&q.options.length===5&&q.options[4].text.includes('60 FPS')&&
             q.options[3].disabled===!vt().graphics.ultraAvailable&&vt().graphics.fps===0&&
             (!vt().graphics.ultraAvailable||vt().graphics.level===3)}`).Bool() {
@@ -489,7 +490,7 @@ await start();window.loaded=true;
 		if i == 2 || i == 3 {
 			page.MustEval(`i=>click('.vt-size',i===2?1:0)`, i)
 		}
-		page.MustEval(`i=>{if(i===3)click('.vt-arrow');click('.vt-tab',i%3);document.querySelectorAll('.vt-choices')[2].children[i].click()}`, i)
+		page.MustEval(`i=>{if(i<=3)click('.vt-arrow');click('.vt-tab',i===1?3:i%3);document.querySelectorAll('.vt-choices')[2].children[i].click()}`, i)
 		shot(fmt.Sprintf("map-%d", i))
 		page.MustEval(`()=>click('.vt-launch')`)
 		page.MustWait(`i=>vt().index===i&&vt().team===1&&vt().player?.role===i&&vt().tick>10&&document.querySelector('.vt-objective').textContent.length>0`, i)
@@ -563,7 +564,7 @@ await start();window.loaded=true;
 	page.MustEval(`()=>{const c=document.querySelector('.vt-canvas');
         for(const type of ['mousedown','mouseup']) c.dispatchEvent(new MouseEvent(type,{bubbles:true,button:0}))}`)
 	page.Timeout(inputTimeout).MustWait(`()=>vt().player.swing>0 && vt().player.shells===3`)
-	page.MustEval(`()=>{key('Escape');click('.vt-modal button',4);click('.vt-tab',3)}`)
+	page.MustEval(`()=>{key('Escape');click('.vt-modal button',4);click('.vt-arrow');click('.vt-tab',1)}`)
 	page.MustWait(`()=>vt().index===6 && document.querySelector('.vt-mission').textContent==='Frostpass'&&document.querySelector('.vt-lobby').dataset.mood==='snow'`)
 	shot("frostpass")
 	page.MustEval(`()=>click('.vt-launch')`)
@@ -589,7 +590,7 @@ await start();window.loaded=true;
 	if !compact {
 		page.MustSetViewport(1440, 900, 1, false)
 	}
-	page.MustEval(`()=>{key('Escape');click('.vt-modal button',3);click('.vt-arrow');click('.vt-option',0);click('.vt-size',1);
+	page.MustEval(`()=>{key('Escape');click('.vt-modal button',3);click('.vt-option',0);click('.vt-size',1);
             window.preWatchStats=document.querySelector('.vt-service').textContent;click('.vt-observe')}`)
 	page.Timeout(15 * time.Second).MustWait(`()=>vt().observing&&vt().actors===32&&vt().tick>10&&vt().camera&&
             [...document.querySelectorAll('.vt-counter span')].every(e=>e.textContent.endsWith('/16'))&&
@@ -661,6 +662,13 @@ await start();window.loaded=true;
 	}
 	page.MustEval(`()=>{window.endObservation=true;click('.vt-modal button')}`)
 	page.Timeout(10 * time.Second).MustWait(`()=>vt().mode==='result'&&document.querySelector('.vt-heading').textContent.includes('Achse')`)
+	page.Timeout(12 * time.Second).MustWait(`()=>{
+        const box=document.querySelector('.vt-result .vt-dialog')?.getBoundingClientRect();
+        const canvas=document.querySelector('.vt-game').getBoundingClientRect();
+        return vt().outro?.elapsed>.4&&vt().outro.camera.y>4&&box?.width<500&&
+            box.top>canvas.top+canvas.height*.45&&canvas.bottom-box.bottom<50;
+    }`)
+	shot("victory")
 	page.MustEval(`()=>click('.vt-modal button')`)
 	page.MustWait(`()=>vt().mode==='menu'&&!vt().worker&&!!document.querySelector('.vt-resume')`)
 	check()
@@ -772,7 +780,7 @@ await start();window.loaded=true;
 			t.Fatalf("unexpected renderer in the standalone file %q", previewBackend)
 		}
 		page.MustElement("#credits").MustClick()
-		page.MustWait(`()=>document.querySelector('dialog').open`)
+		page.MustWait(`()=>document.querySelector('dialog').open&&document.querySelector('dialog').textContent.includes('AuraGo contributors · antibyte')`)
 		page.MustElement("dialog button").MustClick()
 		page.MustEval(`()=>{window.problems=[];window.addEventListener('error',e=>problems.push(e.message),true);window.addEventListener('unhandledrejection',e=>problems.push(String(e.reason)));
         document.addEventListener('pointerlockerror',()=>problems.push('pointerlockerror'));

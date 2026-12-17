@@ -13,6 +13,7 @@ import { sootField } from './soot.js';
 import { undergroundView } from './underground.js';
 import { highGround } from './landview.js';
 import { muzzleEffects } from './muzzle.js';
+import { woundEffects } from './wounds.js';
 import { armory } from './units.js';
 import { graphicsControl, ULTRA } from './graphics.js';
 import { lightField } from './lighting.js';
@@ -304,7 +305,8 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         tools = handTools(overlay),
         flashes = muzzleEffects(overlay),
         rig = armory(kit),
-        unitRoot = new T.Group();
+        unitRoot = new T.Group(),
+        wounds = woundEffects(unitRoot);
     const fill = new T.HemisphereLight(0xfff6df, 0x8295a6, 2.1);
     overlay.add(fill);
     const key = new T.DirectionalLight(0xffdea6, 2.45);
@@ -465,7 +467,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
             canvas.clientWidth,
             canvas.clientHeight,
             window.devicePixelRatio,
-            menu,
+            menu || !!s.aerial,
             gpu?.frameMillis(),
         );
         resize(level, scale);
@@ -488,7 +490,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         if (climbing) zoom = false;
         const binoculars = !menu && !free && !climbing && s.actors[s.player].slot === 7;
         const scoped = !menu && !free && zoom && s.actors[s.player].role === 4 && s.actors[s.player].slot === 3;
-        camera.fov = menu
+        camera.fov = menu || s.aerial
             ? 55
             : scoped
               ? options.fov * 0.255
@@ -623,6 +625,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                 }
             }
         }
+        wounds.draw(menu ? null : s, units, events, reduced);
         flashes.finish();
         const t = menu ? clock : s.time;
         const eye = camera.position;
@@ -675,6 +678,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
     }
     function dispose() {
         scene?.remove(unitRoot);
+        wounds.dispose();
         unitRoot.clear();
         if (scene) disposeTree(scene);
         rig.dispose();

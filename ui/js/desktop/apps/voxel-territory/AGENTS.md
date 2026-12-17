@@ -9,7 +9,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 
 - The sibling window adapter owns asynchronous loading, retry and cancellation per window.
   `game.js` owns the lifecycle from menu to results and cleanup.
-- `maps.js` defines seven sites in campaign order (three in Sandsturm, four in Winterlinie). `world.js` owns collision, sight lines,
+  Stop the match at the whistle. `outro.js` moves only presentation copies near the
+  final objective or decisive elimination. Keep the closing shot in colour, the
+  winner's pennant and compact results at the foot of the screen and the camera
+  still under reduced motion. Keep antibyte in the AuraGo contributor credits.
+- `maps.js` keeps the seven site IDs stable for checkpoints and geometry. Use
+  `missions()` and `nextMission()` for the two itineraries. Frostpass is second in
+  Sandsturm and Salzpfanne closes Winterlinie. `world.js` owns collision, sight lines,
   floors and shared route costs. `landscape.js` supplies shared structure boxes, slopes and ladders.
   Keep one exterior ladder on each of the two tall houses per map. Share the
   corner, top landing and opening between bot navigation, collision, the map
@@ -17,6 +23,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   snapshot with rung positions, rail widths and return grips. Face bots toward
   the rungs in both directions. Keep a palm planted through each arm transfer
   and slide the hands onto the return grips at roof and well exits.
+  Share the 1.55 m/s ascent, 1.8 m/s descent and 2.1 m/s rim crossing between
+  player and bots, including well shafts.
   `ladder-damage.js` severs exterior rails where brackets or the landing fail.
   Give each shaft, bridge and tower ladder its own stable tag in `world.rungSets`.
   Retire severed routes, pending crossings and paused grips with their meshes.
@@ -49,6 +57,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   reservoirs. `frostview.js` draws them and the moving tank. Share geometry with
   navigation, shots and the command map. Keep both bores connected and the depot
   sealed until the gate blast. Open the gate at setup for elimination modes.
+  `snowman.js` draws the breakable prop at the edge of Frostpass. Use the same
+  break ID for collision and rubble. Snow does not ignite.
   `escort.js` carries hull integrity between route legs. Require a living attacker
   within 4.5 m and unobstructed contact for movement. Only opposing launcher and
   mortar blasts may disable it. Require an attacking engineer to repair it.
@@ -109,6 +119,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `soot.js` shares a single occlusion-tested stain field with paper and enamel.
   Masonry owns its texture. Keep stains across cuts and graphics changes,
   then clear them for a new leg or match.
+  `wounds.js` binds small blood trails to actual figure quads. Limit them to
+  two per actor, follow the posed part, clear on healing or respawn and hide
+  the first-person model's marks. With reduced motion omit the moving bead
+  and retain the spreading stain.
   `impact.js` places droplets and blood pools. It precomputes debris contacts
   from the materials and removed pieces recorded by `excavation.js`.
   `loadout.js` defines inventory and reload rules. `devices.js` owns the match-local effects,
@@ -261,7 +275,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   ratchet, saw and hammer loops together only during active engineering repairs.
   Track the worker within 13 m, cancelling late decodes and fading on interruption.
   `wounded-voices.js` consumes each `painAt` cue at most once and plays a
-  single positional voice from fourteen locally shuffled takes. Only play recent
+  single positional voice from sixteen locally shuffled takes. Only play recent
   cues from settled, revivable actors. Recheck eligibility after decoding,
   soften the first three metres, attenuate across floors, duck under radio
   and fade on revival or death.
@@ -321,6 +335,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Blend braking with separation, retain the chosen side of a detour and
   derive idle turns from sustained actual movement. Finish a bot's ladder
   traversal on its chosen floor before replanning or changing direction.
+  Start the walking progress timer at dismount, including after a queue.
 - Keep the stylized voxel figures. Use natural weight transfer, asymmetric
   foot contacts, gaze leading turns and momentum on landing. Animation must
   not move collision shapes or delay camera aim. Reset on a new life or a
@@ -612,7 +627,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   The survey also selects a live trio member from the paused observer map.
   At 100+ rounds per map the attack win fraction must be 35–65% on every map.
   Check Frostpass interception, bot stops and repairs, gate opening, defusal,
-  both tank explosions and leg reset. Verify the fourth Winterlinie tab in Chrome.
+  both tank explosions and leg reset. Verify the second Sandsturm and fourth
+  Winterlinie tabs in Chrome. Check the closing camera, bottom card, ongoing
+  movement and unchanged final snapshots. Include wound attachment and cleanup.
   Verify actual use of every weapon category across the self-play sample.
   Verify bot crossings in both underground districts during self-play.
   Inspect the 30 Hz reversal count and longest climb alongside the win rates.
@@ -624,7 +641,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   match after the smoke views so gameplay cannot advance past the input checks.
   Surveys, benchmarks and native pointer checks keep their full graphics settings.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 190 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 192 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

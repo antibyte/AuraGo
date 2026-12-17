@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { createMatch, snapshot, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
-import { sites, spawns, chapterStart } from '../ui/js/desktop/apps/voxel-territory/maps.js';
+import { sites, spawns, chapterStart, missions, nextMission } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { clear, trace, field, nearest } from '../ui/js/desktop/apps/voxel-territory/world.js';
-import { activate, blast, equipmentTick } from '../ui/js/desktop/apps/voxel-territory/devices.js';
+import { activate, blast, equipmentTick, impactCover } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { escortRadius, repairRadius } from '../ui/js/desktop/apps/voxel-territory/escort.js';
 import { useEquipment } from '../ui/js/desktop/apps/voxel-territory/tactics.js';
 import { incapacitate, joinWave } from '../ui/js/desktop/apps/voxel-territory/rules.js';
@@ -28,7 +28,12 @@ function escort(g, p, stop) {
 
 function passGeometry() {
     const [g] = setup(), w = g.world;
-    assert.equal(chapterStart(index), 3);
+    assert.deepEqual(missions(index), [0, 6, 2]);
+    assert.deepEqual(missions(1), [3, 4, 5, 1]);
+    for (const first of [0, 3]) for (const [slot, id] of missions(first).entries()) {
+        assert.equal(chapterStart(id), first);
+        assert.equal(nextMission(id), missions(first)[slot + 1]);
+    }
     assert.equal(index, 6);
     for (const z of [-4, 13]) {
         assert.equal(trace(w, -18, 1, z, 1, 0, 0, 24), 24);
@@ -201,8 +206,27 @@ function fullMission() {
     assert.ok(clear(g.world, 46, 8));
 }
 
+function snowman() {
+    for (const direct of [true, false]) {
+        const [g, p] = setup(), w = g.world;
+        const b = w.fragile.find(part => part.decor?.model === 'snowman');
+        const { x, z } = b;
+        const hit = {};
+        const range = trace(w, x, 1.1, z - 2, 0, 0, 1, 3, hit);
+        assert.equal(hit.box, b);
+        assert.ok(!clear(w, x, z));
+        if (direct) {
+            for (let i = 0; i < 2; i++)
+                impactCover(g, { ...hit, range }, { tx: x, ty: 1.1, tz: z - 2 + range }, 0, 0, 1, 18, p);
+        } else blast(g, { kind: 'bomb', owner: 0, x, y: 1, z: z - 1 });
+        assert.ok(clear(w, x, z) && snapshot(g).broken.includes(b.id));
+        assert.ok(!w.debris.some(f => Math.hypot(f.x - x, f.z - z) < 1));
+    }
+}
+
 export function checkFrostpass() {
     passGeometry();
+    snowman();
     tracks();
     damageAndRepair();
     interception();

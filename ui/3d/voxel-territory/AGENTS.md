@@ -7,7 +7,7 @@ Ship the same-origin figure kit, printed artwork, effects, faction and wounded v
 ## Ownership
 
 `kit.json` contains the indexed voxel parts. `foley/`, `music/` and `radio/`
-contain Vorbis assets and their applicable credits. `pain/` ships fourteen mono
+contain Vorbis assets and their applicable credits. `pain/` ships sixteen mono
 Ogg Opus takes (40 kbit/s VBR) and their credit. Source records and preparation
 live in `assets/voxel-territory/`.
 
@@ -22,9 +22,9 @@ live in `assets/voxel-territory/`.
   Keep the ordering, manifest digest and offline preview in sync.
 - Keep audio filenames aligned with `audio.js` and the radio event identifiers.
   Each faction has 15 calls with four performances each. Keep the base name and
-  suffixes `-2`, `-3` and `-4`. Keep `pain/1.ogg` through `pain/14.ogg`
+  suffixes `-2`, `-3` and `-4`. Keep `pain/1.ogg` through `pain/16.ogg`
   available on demand to both teams. Ship the necessary credits with the files.
-- Ship 190 clips, including eight original CC0 effects and 182 ElevenLabs
+- Ship 192 clips, including eight original CC0 effects and 184 ElevenLabs
   recordings. Keep the 201-second `music/theme.ogg`, 15-second
   `music/dawn.ogg` and `music/iron.ogg`, seven outdoor and two indoor beds in
   stereo. Verify the coda and quiet loop boundary. Keep positional effects

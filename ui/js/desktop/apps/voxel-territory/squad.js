@@ -129,6 +129,8 @@ function shelter(g, a) {
 
 export function think(g, a) {
     if ((g.world.falling.length || a.escape) && evacuate(g, a)) return;
+    // Finish the crossing before accepting an interaction that stops movement.
+    if (a.climbing && a.crossing) return;
     if (a.task || (a.scan && a.role === 2)) return;
     perceive(g, a);
     if (investigating(g, a)) {
@@ -535,6 +537,13 @@ export function steer(g, a, dt) {
     // New orders and path recovery can wait until both feet are on a floor.
     if (a.crossing) {
         move(g, a, 0, 0, dt, Math.sign(a.crossing.level - a.y));
+        // Start the walking progress check at the actual dismount. Time on
+        // the rungs or in the queue is not time spent stuck on the ground.
+        if (!a.crossing) {
+            a.lastX = a.x;
+            a.lastZ = a.z;
+            a.timeCheck = g.time + 1.4;
+        }
         return;
     }
     // A stage change or revive can clear the goal between decisions.
@@ -579,7 +588,6 @@ export function steer(g, a, dt) {
     if (climb) {
         a.strideX = a.strideZ = 0;
         a.headingX = a.headingZ = a.movingUntil = 0;
-        a.timeCheck = g.time + Math.abs(a.crossing.level - a.y) / 3.6 + 1.4;
         move(g, a, 0, 0, dt, climb);
         return;
     }

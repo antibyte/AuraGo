@@ -1,6 +1,6 @@
 // Presentation only. Replayed snapshots, paused frames and local sound settings
 // must never consume random numbers from the simulation or alert a bot.
-export const painTakes = 14;
+export const painTakes = 16;
 
 export function woundedVoices(context, bus, buffer, random = Math.random) {
     const heard = new Map(), bag = [];

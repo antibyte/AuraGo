@@ -74,11 +74,11 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `node scripts/build-voxel-territory-physics.mjs --compile-physics` from the root
   with Rust 1.96.0 and the `wasm32-unknown-unknown` target, then re-bundle.
   The normal build needs no Rust installation. Hash both print atlases
-  and the figure kit and embed all three in the offline preview. Verify the 190
-  outputs against `assets/voxel-territory/soundtrack.json`. Check the 182
+  and the figure kit and embed all three in the offline preview. Verify the 192
+  outputs against `assets/voxel-territory/soundtrack.json`. Check the 184
   ElevenLabs masters and eight CC0 inputs from the original Foley recipe.
   Check four distinct mono takes per radio message and language. Preserve
-  mono Opus for fourteen wounded voices and Vorbis elsewhere. Embed the
+  mono Opus for sixteen wounded voices and Vorbis elsewhere. Embed the
   four active audio credits. Exercise radio priority, winner selection, panning,
   repair loops, hit and collapse priority, interruption, distant layer rotation,
   shot levels by distance, track effects and delayed decoding in the presentation

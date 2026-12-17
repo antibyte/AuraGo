@@ -669,6 +669,114 @@
     text-transform: none;
     padding: 4px;
 }
+/* The closing dispatch sits below the subject of the last aerial shot. */
+.vt-game .vt-modal.vt-result {
+    place-items: end center;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px 10px clamp(10px, 3cqh, 36px);
+    background: linear-gradient(0deg, #090a0ae0, #090a0a56 15%, transparent 36%);
+    backdrop-filter: none;
+}
+.vt-game .vt-result .vt-dialog {
+    --cloth: #385e63;
+    --piping: #9dc8bf;
+    position: relative;
+    isolation: isolate;
+    margin: 0;
+    width: min(440px, 100%);
+    padding: 0 17px 14px;
+    gap: 9px;
+    grid-template-columns: minmax(0, 1fr);
+    border: 1px solid #c9b986a8;
+    border-top: 3px solid #d5b675;
+    background: linear-gradient(113deg, #34352a 0%, #23251eee 65%, #161a16f7);
+    box-shadow: inset 0 0 0 4px #15181183, inset 0 0 0 5px #cab7883b, 0 8px 45px #060706ab;
+    color: #eee5c8;
+    overflow-wrap: anywhere;
+}
+.vt-game .vt-result .vt-dialog[data-side="1"] { --cloth: #753627; --piping: #e6af7c; }
+.vt-game .vt-result .vt-dialog[data-side="2"] { --cloth: #555243; --piping: #e3c67d; }
+.vt-game .vt-result .vt-dialog::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: 0.095;
+    background: var(--grain);
+}
+.vt-game .vt-citation {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    gap: 15px;
+    align-items: center;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #ece1b84a;
+}
+.vt-game .vt-pennon {
+    display: grid;
+    place-items: center;
+    align-self: start;
+    height: 75px;
+    padding: 0 9px 10px;
+    color: #ffedc5;
+    clip-path: polygon(0 0, 100% 0, 100% 81%, 50% 100%, 0 81%);
+    background:
+        linear-gradient(90deg, #08080550, transparent 30%, #fff8c812 58%, #0003),
+        linear-gradient(90deg, transparent 4px, var(--piping) 4px 6px, transparent 6px calc(100% - 6px),
+            var(--piping) calc(100% - 6px) calc(100% - 4px), transparent calc(100% - 4px)), var(--cloth);
+}
+.vt-game .vt-pennon svg { width: 100%; filter: drop-shadow(0 2px 1px #0005); }
+.vt-game .vt-verdict, .vt-game .vt-finalScore { padding-top: 11px; }
+.vt-game .vt-dispatch {
+    font: 13px/1.1 VTType, monospace;
+    text-transform: uppercase;
+    color: #dbb872;
+}
+.vt-game .vt-result .vt-heading {
+    color: #fcf1d2;
+    font-size: clamp(24px, 4.7cqh, 35px);
+    margin: 3px 0 0;
+}
+.vt-game .vt-finalScore {
+    display: grid;
+    text-align: center;
+    padding-inline-start: 13px;
+    border-inline-start: 1px solid #ece1b83d;
+    font-variant-numeric: tabular-nums;
+}
+.vt-game .vt-scoreTitle { text-transform: uppercase; color: #d3c7a6; font-size: 13px; letter-spacing: 0.065em; }
+.vt-game .vt-finalScore strong { font: 28px/1.17 VTHead, sans-serif; white-space: nowrap; }
+.vt-game .vt-record, .vt-game .vt-finalActions { display: flex; flex-wrap: wrap; gap: 5px 12px; }
+.vt-game .vt-record { justify-content: space-between; }
+.vt-game .vt-result .vt-row { font-size: 16px; gap: 6px; flex-wrap: wrap; }
+.vt-game .vt-record .vt-row:only-child { flex: 1; }
+.vt-game .vt-result .vt-label { color: #d3c7aa; }
+.vt-game .vt-record strong { white-space: pre; font-weight: normal; color: #ffefd0; }
+.vt-game .vt-result .vt-award { text-align: center; color: #edbe69; letter-spacing: 0.06em; }
+.vt-game .vt-result .vt-finalActions button {
+    position: relative;
+    flex: 1 1 120px;
+    min-height: 34px;
+    padding: 8px;
+    font-size: 17px;
+    letter-spacing: 0.07em;
+}
+.vt-game .vt-finalActions .vt-option { color: #f3e7c7; border: 1px solid #cdbc8b75; }
+.vt-game .vt-finalActions .vt-launch { background: linear-gradient(#c25732, #a43a20); }
+@container vt (max-height: 600px) {
+    .vt-game .vt-result .vt-dialog { gap: 6px; padding-bottom: 11px; }
+    .vt-game .vt-citation { padding-bottom: 6px; }
+    .vt-game .vt-pennon { height: 62px; }
+}
+@container vt (max-width: 470px) {
+    .vt-game .vt-result .vt-dialog { padding-inline: 12px; }
+    .vt-game .vt-citation { grid-template-columns: 36px minmax(0, 1fr) minmax(55px, auto); gap: 8px; }
+    .vt-game .vt-pennon { padding-inline: 6px; }
+    .vt-game .vt-finalScore { padding-inline-start: 6px; }
+    .vt-game .vt-dispatch, .vt-game .vt-scoreTitle { font-size: 11px; }
+    .vt-game .vt-result .vt-heading { font-size: 23px; }
+    .vt-game .vt-finalScore strong { font-size: 22px; }
+}
 .vt-game .vt-scoreboard {
     width: min(100%, 980px);
     padding: clamp(12px, 2cqh, 22px);

@@ -15,7 +15,7 @@ Maintain offline source material and reproducible preparation for the original g
   front pages in German and French. Keep the 2 × 2 order of the 768 × 512 px
   sheets when encoding `newspapers.webp` with the same settings as the posters.
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
-- `masters/` contains the 182 selected ElevenLabs MP3 deliveries. `soundtrack.json`
+- `masters/` contains the 184 selected ElevenLabs MP3 deliveries. `soundtrack.json`
   records prompts, models, generation and voice IDs, source and encoded hashes,
   channel counts, peaks and exact durations. `master.py` prepares the local Ogg pack.
 - `foley/sources.json` and `foley/source/` supply the eight original CC0 effects
@@ -28,7 +28,7 @@ Maintain offline source material and reproducible preparation for the original g
 - Author in centimetres, +Y up, −Z forward. Keep one-centimetre faces and gloves,
   two-centimetre clothing and indexed palette slots in sync with `units.js`.
 - Keep original artwork and the complete instrumental menu performance. Use
-  only male voices. Preserve both languages, fourteen nonverbal takes and two
+  only male voices. Preserve both languages, sixteen nonverbal takes and two
   distinct orchestral endings. Keep signed URLs and credentials out of the tree.
 - Keep approved ElevenLabs takes in `masters/` and original CC0 source files in
   `foley/source/`. A normal build needs no model access.

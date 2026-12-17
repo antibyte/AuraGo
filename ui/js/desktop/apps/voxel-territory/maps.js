@@ -424,7 +424,15 @@ export const sites = [
         ],
     },
 ];
-export const chapterStart = index => index < 3 ? 0 : 3;
+// Site IDs also select terrain tables and saved checkpoints. Only the
+// briefing order and progression across a chapter use this itinerary.
+const chapters = [[0, 6, 2], [3, 4, 5, 1]];
+export const missions = index => chapters.find(ids => ids.includes(index));
+export const chapterStart = index => missions(index)[0];
+export function nextMission(index) {
+    const ids = missions(index);
+    return ids[ids.indexOf(index) + 1];
+}
 export const teamSizes = [8, 16];
 export const maxActors = 2 * Math.max(...teamSizes);
 export const teamSizeOf = (size) => teamSizes.includes(size) ? size : teamSizes[0];

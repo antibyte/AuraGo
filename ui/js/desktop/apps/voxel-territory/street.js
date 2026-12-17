@@ -103,6 +103,10 @@ export function streetPlan(index, box) {
         part.decor = { x, z, i, model: 'fuel', sign: 1, turn: i % 2 };
     }
     for (const [i, [x, z]] of singles[index].entries()) drum(x, z, i);
+    if (index === 6) {
+        const part = box(-48, 32, 0.94, 0.94, 2.12, 'prop');
+        part.decor = { x: part.x, z: part.z, model: 'snowman', turn: 0, sign: 1 };
+    }
     return plans[index].map(([x, z, turn], i) => {
         const model = models[i],
             sign = (i + index) % 2 ? -1 : 1;

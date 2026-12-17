@@ -1,5 +1,6 @@
 import { completeRevive } from './test-voxel-territory-fieldwork.mjs';
 import assert from 'node:assert/strict';
+import { checkClosingScene } from './test-voxel-territory-outro.mjs';
 import { checkScars } from './test-voxel-territory-scars.mjs';
 import { checkCollapse } from './test-voxel-territory-collapse.mjs';
 import { checkContact } from './test-voxel-territory-contact.mjs';
@@ -1151,7 +1152,7 @@ async function checkWoundedAudio(played) {
     audio.dispose();
     audio = createAudio(path => path, settings);
     audio.start(0);
-    assert.equal(painTakes, 14);
+    assert.equal(painTakes, 16);
     for (let i = 0; i <= painTakes; i++) {
         const time = 80 + i * 31;
         down(self, time);
@@ -2162,6 +2163,7 @@ export async function checkPresentation() {
     architecture();
     districtFires();
     treatmentPose();
+    checkClosingScene();
     falls();
     recoveries();
     checkCrawling();

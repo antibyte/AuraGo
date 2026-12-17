@@ -514,10 +514,12 @@ export function armory(kit) {
             node.receiveShadow = true;
             node.position.set(x, y, z);
             parent.add(node);
+            if (!first && !/^(prop|pack|helmet)/.test(name)) skin.push(node);
             return node;
         };
         const limbs = [],
-            sleeves = [];
+            sleeves = [],
+            skin = [];
         let head, prop, helmet, pack;
         if (!first) {
             add(body, 'torso');
@@ -624,7 +626,7 @@ export function armory(kit) {
             }
             return finish ? null : m;
         };
-        return { root, body, prop, update, team, role };
+        return { root, body, prop, skin, update, team, role };
     }
     return {
         soldier,

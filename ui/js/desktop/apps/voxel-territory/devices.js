@@ -127,7 +127,7 @@ function breakCover(g, destroyed, opened = false) {
         if (b.gone) continue;
         b.gone = true;
         w.broken.push(b.id);
-        ignite(w, b, g.time);
+        if (b.decor?.model !== 'snowman') ignite(w, b, g.time);
     }
     rebuild(w);
     for (const b of g.actors) b.way = null;
@@ -208,7 +208,7 @@ export function impactCover(g, hit, contact, dx, dy, dz, power, owner) {
         mark.cover = b.id;
         if (b.kind === 'crate') wearCrate(g, b, owner, contact.tx, power);
         else {
-            const strength = b.kind === 'panel' ? 530 : 125;
+            const strength = b.kind === 'panel' ? 530 : b.decor?.model === 'snowman' ? 36 : 125;
             b.wear += power;
             mark.wear = Math.min(1, b.wear / strength);
             if (b.wear >= strength) {

@@ -297,6 +297,11 @@ export function approach(w, a, forward, manual) {
     return w.access.some(facing) || w.ladders.some(facing) ? forward : 0;
 }
 
+// Shared by the 120 Hz player and the 30 Hz bots. Arm and boot poses
+// sample height against the real rung positions, including on reversal.
+const rungSpeed = climb => climb > 0 ? 1.55 : 1.8;
+const rimSpeed = 2.1;
+
 // The ladder is on the outside wall. Ease across its rim before lowering
 // the climber, and leave the shaft facing the direction of travel.
 function climbWell(a, p, climb, dt) {
@@ -309,12 +314,12 @@ function climbWell(a, p, climb, dt) {
     a.ladderYaw = p.side * (a.human ? a.wellDirection : 1) < 0 ? Math.PI : 0;
     const d = (a.x - p.x) * p.side;
     if (a.y > -0.04 && ((!up && d > 0.91) || (up && d < 2))) {
-        a.x = p.x + p.side * Math.max(0.9, Math.min(2, d + Math.sign(climb) * 5.8 * dt));
+        a.x = p.x + p.side * Math.max(0.9, Math.min(2, d + Math.sign(climb) * rimSpeed * dt));
         a.apex = a.y = up ? -0.025 : 0;
         if (!up || (a.x - p.x) * p.side < 1.999) return true;
     } else {
         a.x = p.x + p.side * 0.9;
-        a.apex = a.y = Math.max(bed, Math.min(-0.025, a.y + climb * dt * 3.6));
+        a.apex = a.y = Math.max(bed, Math.min(-0.025, a.y + Math.sign(climb) * dt * rungSpeed(climb)));
         if (up || a.y > bed) return true;
     }
     a.apex = a.y = up ? 0 : bed;
@@ -354,14 +359,14 @@ export function climbAccess(w, a, climb, dt) {
     a.ladderYaw = ladder.deck || ladder.side > 0 ? Math.PI : 0;
     a.vy = 0;
     const previous = a.y;
-    const rise = dt * (ladder.deck ? 3.6 : 3.8);
+    const rise = dt * rungSpeed(climb);
     a.z = ladder.z;
     // Keep hold of the last rung until both feet have crossed the lip.
     // Using the current position allows pausing and reversing halfway across.
     const lip = ladder.levels[0] - 0.025;
     if (ladder.side && (climb > 0 ? a.y + rise >= lip : a.y >= lip)) {
         const dx = (climb > 0 ? ladder.exitX : ladder.x) - a.x;
-        const stride = 5.8 * dt;
+        const stride = rimSpeed * dt;
         if (Math.abs(dx) > stride) {
             a.x += Math.sign(dx) * stride;
             a.apex = a.y = lip;

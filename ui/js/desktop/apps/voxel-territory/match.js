@@ -965,6 +965,9 @@ export function snapshot(g, cutOffset = 0) {
         events: g.events.splice(0),
         objective: { ...g.objective },
         winner: g.winner,
+        decision: g.winner === -1 ? undefined : g.winner === 2
+            ? g.lastLoss?.filter(Boolean).sort((a, b) => b.at - a.at)[0]
+            : g.lastLoss?.[1 - g.winner],
         order: g.order,
         score: g.score.slice(),
         xp: g.xp.slice(),

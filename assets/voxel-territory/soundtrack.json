@@ -1643,6 +1643,30 @@
     "channels": 1,
     "peak_4x": 0.80069
   },
+  "pain/15": {
+    "model": "eleven_v4",
+    "generation_id": "Iwi4bjMt2zslGOXg9QCt",
+    "prompt": "[screams in agony at the top of his lungs] AAAAAAAAHHHH! [voice cracks] [sharp ragged inhale] AAH! [gasping]",
+    "voice_id": "SOYHLrjzK2X1ezoPC6cr",
+    "gender": "male",
+    "master_sha256": "54c449d375669bcdd59463aa534cc9864b0fda9aa255c7b8a42225ac813301f1",
+    "sha256": "969273301dc45ed7ee084f759927bb1d608a54df072d49acead3d56366210a8f",
+    "duration_seconds": 6.2498,
+    "channels": 1,
+    "peak_4x": 0.42317
+  },
+  "pain/16": {
+    "model": "eleven_v4",
+    "generation_id": "0obJhMJFWBennGJUdNbq",
+    "prompt": "[shuddering inhale] [deep guttural scream of excruciating pain] RRAAAAAAAAGHHH! [voice breaks into a choked groan] Nghh…",
+    "voice_id": "VatflTWtrbEh3nBzvwpy",
+    "gender": "male",
+    "master_sha256": "042e44889dec7856eb46a44524c72b862614215252dd21486716f0307c15f9cb",
+    "sha256": "fa44f61275ae46bf790e743139888aee02e38fae405ac33ffac8d96716447ce6",
+    "duration_seconds": 6.0143,
+    "channels": 1,
+    "peak_4x": 0.36943
+  },
   "foley/click": {
     "model": "eleven_text_to_sound_v3",
     "generation_id": "GkgobqVAfFhUjOHGQyvo",

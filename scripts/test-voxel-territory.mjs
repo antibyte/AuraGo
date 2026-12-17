@@ -118,7 +118,9 @@ function checkRoads(g) {
     for (const l of w.ladders) {
         assert.ok(clear(w, l.x, l.z));
         Object.assign(p, { x: l.x, z: l.z, y: 0 });
-        for (let i = 0; i < 110; i++) move(g, p, 0, 0, 1 / 120, 1);
+        for (let i = 0; i < 120; i++) move(g, p, 0, 0, 1 / 120, 1);
+        assert.ok(Math.abs(p.y - 1.55) < 0.001, 'one second of climbing');
+        for (let i = 0; i < 130; i++) move(g, p, 0, 0, 1 / 120, 1);
         assert.equal(p.y, 3.2);
         assert.ok(clear(w, p.x, p.z, p.y));
     }

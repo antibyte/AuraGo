@@ -477,7 +477,7 @@ function positions() {
             assert.ok(routes[nearest(w, l.x, l.z)], 'unreachable ladder ' + i);
             Object.assign(p, { x: l.x, z: l.z, y: 0, vy: 0, landingDelay: 0 });
             for (const h of l.levels) {
-                const ticks = s === w.cathedral?.tower ? 500 : 340;
+                const ticks = Math.ceil(120 * ((h - p.y) / 1.5 + 0.6));
                 for (let n = 0; n < ticks && p.y < h - 0.001; n++) move(g, p, 0, 0, 1 / 120, 1);
                 assert.equal(p.y, h);
                 move(g, p, 0, 0, 1 / 120);
@@ -488,7 +488,7 @@ function positions() {
                 assert.ok(trace(w, x, h + 1.5, s.z, 0, 0, -1, s.d + 2) > s.d / 2 + 0.24, 'closed opening');
                 assert.ok(trace(w, x, h + 0.52, s.z, 0, 0, -1, s.d + 2) < s.d / 2 + 0.1, 'missing sill');
             }
-            for (let n = 0; n < 518 && p.y > 0.001; n++) move(g, p, 0, 0, 1 / 120, -1);
+            for (let n = 0; n < 1300 && p.y > 0.001; n++) move(g, p, 0, 0, 1 / 120, -1);
             assert.equal(p.y, 0);
         }
         for (const [x, z] of terrainFor(i).hills) {
@@ -561,9 +561,10 @@ function automaticClimbing() {
             assert.ok(!p.climbing, 'caught a ladder while moving away');
             Object.assign(p, start, { yaw });
             // Exterior approaches include the short walk to the first rung.
-            for (let n = 0; n < (l.side ? 44 : 27); n++) step(g, { up: true });
+            for (let n = 0; n < (l.side ? 86 : 68); n++) step(g, { up: true });
             assert.ok(p.y > 0.7 && snapshot(g).actors[0].climbing, 'forward alone must climb');
             const grip = p.y;
+            assert.ok(grip <= 1.13, 'player climbed too fast');
             for (let n = 0; n < 7; n++) step(g, {});
             assert.equal(p.y, grip, 'sliding while idle');
             step(g, { down: true });
@@ -573,7 +574,7 @@ function automaticClimbing() {
                 step(g, input);
                 if (l.side && p.y > 12) assert.ok(Math.abs(before - p.x) < 0.06, 'snapped across the roof edge');
             };
-            for (let n = 0; n < 540 && p.y < l.levels.at(-1) - 0.001; n++) onLadder({ up: true });
+            for (let n = 0; n < 1400 && p.y < l.levels.at(-1) - 0.001; n++) onLadder({ up: true });
             assert.equal(p.y, l.levels.at(-1));
             assert.ok(!p.climbing && clear(w, p.x, p.z, p.y));
             assert.ok(Math.abs(floorAt(w, p.x, p.z, p.y) - p.y) < 0.01, 'unsafe dismount');
@@ -585,7 +586,7 @@ function automaticClimbing() {
                 onLadder({ up: true });
                 assert.ok((halfway - p.x) * l.side > 0);
             }
-            for (let n = 0; n < 520 && p.y > 0.001; n++) onLadder({ down: true });
+            for (let n = 0; n < 1280 && p.y > 0.001; n++) onLadder({ down: true });
             assert.equal(p.y, 0);
             assert.ok(!p.climbing);
         }
@@ -623,12 +624,19 @@ function botClimbing() {
                     const target = up ? end : l.deck ? start : { x: l.x + (l.side ? l.side * 0.32 : -1.29), z: l.z };
                     let entries = 0,
                         grip = 0;
-                    for (let tick = 0; tick < 180; tick++) {
+                    for (let tick = 0; tick < 30 * (3 + y / 1.5); tick++) {
                         const last = p.y,
                             attached = p.climbing;
                         g.time += 1 / 30;
                         steer(g, p, 1 / 30);
                         if (!attached && p.climbing) entries++;
+                        if (attached && !p.climbing) {
+                            assert.ok(p.timeCheck >= g.time + 1.39, 'walking timer expired on ladder');
+                            assert.equal(p.lastX, p.x);
+                            assert.equal(p.lastZ, p.z);
+                        }
+                        if (p.climbing && attached && Math.abs(p.y - last) > 0.005 && Math.abs(p.y - y) > 0.05)
+                            assert.ok(Math.abs((p.y - last) * 30 - (up ? 1.55 : -1.8)) < 0.03 || l.side && p.y > y - 0.1);
                         if (p.climbing && ++grip === 9) p.way = null;
                         assert.ok(up ? p.y >= last - 1e-6 : p.y <= last + 1e-6, 'reversed on ladder');
                         if (
@@ -714,7 +722,7 @@ function lettingGo() {
         const l = w.access[which];
         for (const actor of g.actors.slice(1)) actor.hp = 0;
         Object.assign(p, { x: l.x - 0.8, z: l.z, y: 0, yaw: 0 });
-        for (let i = 0; i < 580 && p.y < from; i++) step(g, { up: true });
+        for (let i = 0; i < 960 && p.y < from; i++) step(g, { up: true });
         assert.ok(p.y >= from && p.climbing);
         step(g, { up: true, jump: true });
         for (let i = 0; i < 170 && p.hp; i++) step(g, { up: true });
@@ -1113,11 +1121,11 @@ function tunnelRoutes() {
             for (const b of g.actors) if (b !== p) Object.assign(b, { hp: 0, respawn: 999 });
             const hp = p.hp;
             Object.assign(p, { x: street, z: port.z, yaw: port.side < 0 ? 0 : Math.PI });
-            for (let i = 0; i < 300 && p.y > via.y; i++) step(g, { up: true });
+            for (let i = 0; i < 510 && p.y > via.y; i++) step(g, { up: true });
             assert.equal(p.y, via.y, 'walk down from the street');
             assert.ok(!p.rungs);
             p.yaw += Math.PI;
-            for (let i = 0; i < 300 && (p.y < 0 || p.rungs); i++) step(g, { up: true });
+            for (let i = 0; i < 510 && (p.y < 0 || p.rungs); i++) step(g, { up: true });
             assert.equal(p.y, 0);
             assert.ok((p.x - port.x) * port.side >= port.half);
             assert.equal(p.hp, hp, 'controlled descent should not cause fall damage');

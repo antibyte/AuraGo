@@ -24,16 +24,18 @@ Friendly fire starts enabled. The stamp on the map gives your team's assignment.
 | Campaign | Site | Minutes | Objectives in order |
 | --- | --- | ---: | --- |
 | Sandsturm | Hafenfeuer | 21 | Port office, bridge, cargo escort |
-| Sandsturm | Salzpfanne | 16 | Pumps, waterworks, transport escort |
+| Sandsturm | Frostpass | 5½ (8 × 8), 6 (16 × 16) | Mountain tunnel, depot gate, fuel tanks |
 | Sandsturm | Sternwarte | 20 | Entrance, cable, signal transmission |
 | Winterlinie | Regental | 18 | Power, locks, convoy crossing |
 | Winterlinie | Gießerei 7 | 21 | Workshop, crane, cargo escort |
 | Winterlinie | Letzte Bergfahrt | 23 | Valley station, cable, evacuation |
-| Winterlinie | Frostpass | 5½ (8 × 8), 6 (16 × 16) | Mountain tunnel, depot gate, fuel tanks |
+| Winterlinie | Salzpfanne | 16 | Pumps, waterworks, transport escort |
 
 Attackers must complete all three objectives before time expires. Defenders win on time. Move into the yellow ring to claim ground or accompany a moving objective. Hold **F** for work, transmission and evacuation. Construction needs an engineer. Opponents slow progress inside the ring. Static tasks retain completed quarters. The second objective opens a passage, updating the bot routes. A separate flag can move the attacking team's initial deployment forward.
 
 ### Frostpass
+
+Look behind the house near the pines at the edge of the starting valley for a snowman in a striped scarf. It can break apart, leaving a hat and a pile of snow.
 
 Stay within 4.5 metres of the tank on the attacking side. One living escort with a clear path to the hull is enough. If you leave, the tank waits. The wide tunnel carries the vehicle through the ridge. A narrower passage connects to it and exits above ground on the same side of the depot wall.
 
@@ -42,6 +44,8 @@ Defenders can stop the tank with Panzerfaust or mortar damage. An attacking engi
 A moving track that passes over a wounded character ends the chance of revival. A short cry accompanies the impact. A body already awaiting respawn leaves a mark under the track without another cry or a reset of the respawn timer.
 
 Take an engineer to the yellow marker between the fuel tanks. With a full charge, hold **F** for seven seconds to arm the charge. Defending engineers have a 12-second countdown in which to complete a seven-second defusal. A successful detonation destroys both reservoirs. In the two elimination modes the gate starts open and there is no escort.
+
+At the end of the round the camera rises above the last objective or the scene of the deciding elimination. The result card shows the winning colours and final figures at the bottom of the screen. Nearby bots keep moving for a few seconds. The score is final. Reduced motion holds a still view.
 
 ## Watch a match
 
@@ -165,7 +169,7 @@ Bots slow down near a crowded goal and take a short detour around a wagon or tan
 
 Gold ladder symbols on **G** lead to two lookout towers and two tall houses per map. Inside each house, a corner ladder serves three upper floors. Outside, a steel ladder with yellow grips leads straight to the flat roof, 12.8 metres above the street. To climb down, return to the striped plate between the grips and hold **S**.
 
-Face a ladder and walk forward (**W**) to climb automatically. Hold **S** to descend. Releasing both keys pauses on the rungs. Each landing gives you a moment to step off before you climb further. Strafe or jump to let go mid-climb. When a ladder breaks, anyone on it falls and bots abandon that route. Its symbol disappears from the map. Interior and exterior ladders can break independently.
+Face a ladder and walk forward (**W**) to climb automatically. You and the bots climb at 1.55 metres per second and descend at 1.8 metres per second. Hold **S** to descend. Releasing both keys pauses on the rungs. Each landing gives you a moment to step off before you climb further. Strafe or jump to let go mid-climb. When a ladder breaks, anyone on it falls and bots abandon that route. Its symbol disappears from the map. Interior and exterior ladders can break independently.
 
 You can jump onto a roof parapet or an open windowsill. Your character ducks under the lintel automatically and stands again when there is room. The steps in the landscape are walkable. Contour squares identify three hills per mission. Mortar impacts leave stepped depressions in the street or hillside that you can walk through.
 
@@ -272,11 +276,13 @@ final impact follows the actual landing of its rubble.
 
 Distant explosions, short bursts of gunfire and propeller aircraft occasionally drift through the outdoor soundscape. Each has two recordings. Aircraft cross the stereo field and the direction follows the camera. Entering buildings or tunnels softens the distant sounds.
 
-While waiting for a medic, you and nearby bots may occasionally gasp or cry out. Fourteen male vocal takes, including cries of pain and quiet whimpers, play in shuffled order. Only one voice plays at a time within 18 metres of the listener. It follows the character as you move or switch cameras and fades on revival or death. The volume drops slightly at distances under three metres.
+Tiny blood voxels trickle from a hit and follow the affected body part as a character falls or crawls. Healing and revival clear the marks. Reduced motion keeps the spreading stain and omits the moving drop.
+
+While waiting for a medic, you and nearby bots may occasionally gasp or cry out. Sixteen male vocal takes, including two intense screams and quieter whimpers, play in shuffled order. Only one voice plays at a time within 18 metres of the listener. It follows the character as you move or switch cameras and fades on revival or death. The volume drops slightly at distances under three metres.
 
 An available opposing bot within five metres can hear a cry and turn towards it. Only one bot responds. It needs a clear view and walks up before using a randomly chosen knife or pistol. A successful action ends the revive window without adding another kill. Smoke, displacement or a timely revival can interrupt the approach. Local audio settings and the spectator camera have no effect on these decisions.
 
-The Allies speak English and the Axis speak German, with localized captions. Each of the 15 messages has four male performances per language. The radio cycles through all four before repeating. A narrow handset filter, a switch click and a burst of static mark the transmission. The static recedes under the words. The rest of the mix drops briefly during a call. A team reports a contact at most once every 35 seconds, after at least 12 seconds without another sighting. Renewing a mark still updates the map. All 190 clips play locally. Eight are original CC0 effects for shots and explosions. The other 182 recordings, including the voices and score, were generated with ElevenLabs. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
+The Allies speak English and the Axis speak German, with localized captions. Each of the 15 messages has four male performances per language. The radio cycles through all four before repeating. A narrow handset filter, a switch click and a burst of static mark the transmission. The static recedes under the words. The rest of the mix drops briefly during a call. A team reports a contact at most once every 35 seconds, after at least 12 seconds without another sighting. Renewing a mark still updates the map. All 192 clips play locally. Eight are original CC0 effects for shots and explosions. The other 184 recordings, including the voices and score, were generated with ElevenLabs. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
 
 ## Build and verification
 

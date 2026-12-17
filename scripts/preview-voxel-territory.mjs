@@ -36,6 +36,7 @@ for (const [path, type] of [
     css = css.replace(path, 'data:' + type + ';base64,' + (await fs.readFile('ui' + path)).toString('base64'));
 }
 const notices = [
+    'Voxel Territory  /  AuraGo contributors · antibyte',
     await read(vendor + 'LICENSE.txt'),
     await read(base + 'music/LICENSE.md'),
     await read(base + 'radio/LICENSE.md'),

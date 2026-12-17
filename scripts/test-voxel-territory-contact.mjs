@@ -224,7 +224,7 @@ function climbingContact() {
                 Object.assign(a, { x: dir < 0 ? rim ?? x : x, z: l.z, y: dir > 0 ? start : top - (rim ? 0 : 0.12),
                     crossing: { ladder: l, level: dir > 0 ? top : start } });
                 let samples = 0;
-                for (let i = 0; i < 180; i++) {
+                for (let i = 0; i < 30 * (1 + (top - start) / 1.5); i++) {
                     move(g, a, 0, 0, 1 / 30, dir);
                     if (!a.climbing) break;
                     const pose = snapshot(g).actors[0], rail = pose.ladder;
@@ -246,7 +246,10 @@ function climbingContact() {
                     assert.ok(touching, 'both hands free at height ' + a.y + ' on map ' + index);
                     samples++;
                 }
-                assert.ok(samples > 15);
+                assert.ok(samples > 15 && !a.climbing);
+                // The descent can start 12 cm below the rim. The last step releases the gloves.
+                const speed = dir > 0 ? 1.55 : 1.8;
+                assert.ok((samples + 1) * speed / 30 + 0.121 >= top - start);
             }
         }
     }

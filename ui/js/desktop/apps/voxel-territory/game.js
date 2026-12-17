@@ -1,11 +1,12 @@
 import { kernel } from './physics.js';
-import { sites, chapterStart } from './maps.js';
+import { chapterStart, nextMission } from './maps.js';
 import { slots as itemSlots } from './loadout.js';
 import { createView } from './scene.js';
 import { prepareWebGPU } from './webgpu.js';
 import { profile } from './store.js';
 import { createAudio } from './audio.js';
 import { createPanels, createHud, el } from './panels.js';
+import { aftermathFlight } from './outro.js';
 import { observerControls } from './observer.js';
 import { playback, follow } from './playback.js';
 
@@ -58,6 +59,7 @@ export async function mountGame(host, ctx) {
         motion = playback(),
         watching = -1,
         observer = null,
+        outro = null,
         state = null,
         worker = null,
         active = true,
@@ -114,6 +116,7 @@ export async function mountGame(host, ctx) {
         worker?.terminate();
         worker = null;
         mode = 'menu';
+        outro = null;
         ended = false;
         pending = [];
         state = null;
@@ -139,6 +142,10 @@ export async function mountGame(host, ctx) {
         stopInput();
         ended = true;
         mode = 'result';
+        worker?.terminate();
+        worker = null;
+        outro = aftermathFlight(state);
+        menuFrame = 0;
         hudRoot.hidden = true;
         const won = state.winner === state.team;
         sound.end(state.winner, observer ? null : state.team);
@@ -153,11 +160,11 @@ export async function mountGame(host, ctx) {
         stats.revives += p.revives;
         stats.wins += +won;
         stats.awards += +(won && p.points >= 100);
-        const next = m.campaign && m.index + 1 < sites.length && chapterStart(m.index) === chapterStart(m.index + 1);
+        const next = m.campaign ? nextMission(m.index) : undefined;
         if (m.campaign)
-            store.data.campaign = next ? { index: m.index + 1, team: m.team, teamSize: m.teamSize, role: p.role, xp: state.xp } : null;
+            store.data.campaign = next !== undefined ? { index: next, team: m.team, teamSize: m.teamSize, role: p.role, xp: state.xp } : null;
         store.save();
-        panels.result(state, next);
+        panels.result(state, next !== undefined);
     }
     function launch(saved, spectate = false) {
         observer = spectate ? observerControls() : null;
@@ -172,6 +179,7 @@ export async function mountGame(host, ctx) {
                 mode: 'objective',
             });
         else if (m.campaign && !observer) m.index = chapterStart(m.index);
+        outro = null;
         state = null;
         watching = -1;
         motion = playback();
@@ -424,11 +432,18 @@ export async function mountGame(host, ctx) {
         if (dead) return;
         const visible = !document.hidden && focus();
         if (!visible && active) suspend();
-        if (visible && !active && mode === 'menu') sound.pause(false);
+        if (visible && !active && (mode === 'menu' || mode === 'result')) sound.pause(false);
         active = visible;
         if (visible && mode === 'menu' && view.ready() && now - menuFrame > 1000 / (opts.reduced ? 3 : 25)) {
             menuFrame = now;
             view.draw(m, opts, now / 1000, [], true);
+        }
+        if (visible && mode === 'result' && view.ready() && now - menuFrame > 1000 / 30) {
+            const dt = menuFrame ? (now - menuFrame) / 1000 : 0;
+            menuFrame = now;
+            const scene = outro.advance(view.world(), dt, opts.reduced);
+            view.draw(scene, opts, now / 1000, pending, false);
+            pending = [];
         }
         if (visible && mode === 'play' && state && view.ready()) {
             const events = pending;
@@ -480,6 +495,7 @@ export async function mountGame(host, ctx) {
                 teamSize: m.teamSize,
                 role: m.role,
                 worker: !!worker,
+                outro: outro?.inspect(),
                 wasm: { view: !!kernel, simulation: state?.wasm ?? null },
                 locked: pointerBound,
                 frames,

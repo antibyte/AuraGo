@@ -3,12 +3,12 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1004080,
-      "sha256": "6d98c4f8d3f336f297357a591b3b6dfa44aa86123026a8c43db2c4427b26e75d"
+      "bytes": 1012381,
+      "sha256": "d273fed8bf1224a44dc9514d6497ba0720ccac6d9cdf7230b93fc74c5f860114"
     },
     "simulation.js": {
-      "bytes": 208146,
-      "sha256": "c93feb25d6f57aa670c16cd0cfffbf8971bd6bad012b1c7946c3ffb477681e93"
+      "bytes": 208562,
+      "sha256": "795571bdfaf75c06a44fe1e88abdb87e184b1578df635df4b6bedfd9a77f1474"
     }
   },
   "audio": {
@@ -739,6 +739,14 @@
     "pain/14.ogg": {
       "bytes": 21081,
       "sha256": "0beb2c22c592e0b3de43f687d88ef30029810738fde74c28cb5f763805f45c66"
+    },
+    "pain/15.ogg": {
+      "bytes": 31988,
+      "sha256": "969273301dc45ed7ee084f759927bb1d608a54df072d49acead3d56366210a8f"
+    },
+    "pain/16.ogg": {
+      "bytes": 29535,
+      "sha256": "fa44f61275ae46bf790e743139888aee02e38fae405ac33ffac8d96716447ce6"
     },
     "pain/2.ogg": {
       "bytes": 8821,

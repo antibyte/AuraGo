@@ -79,6 +79,11 @@ export function incapacitate(g, b, attacker, head) {
             if (attacker.role === 0 || attacker.role === 4) points(g, attacker, 3);
         } else points(g, attacker, -6, ACCURACY);
     }
+    if (arena(g.mode)) {
+        // Remember the location even if the actor respawns before time expires.
+        const losses = g.lastLoss ??= [];
+        losses[b.team] = { x: b.x, y: b.y, z: b.z, at: g.time };
+    }
     event(g, 'down', b, head ? 'headshot' : '', { by: attacker?.id });
 }
 
