@@ -19,26 +19,28 @@
        -23..-27, ambience -32. Boosts are capped at +4 dB; the master limiter catches peaks. */
     AD.GROUP_GAIN_DB = {
         'impact.light': 2.6, 'impact.heavy': 4, 'impact.metal': 3.8, 'scrape.metal': -2.5, 'tyre.squeal': -6.2, 'explosion.small': 2.5, 'explosion.big': -2, 'crate.break': 3.4,
-        'prop.hay': -1.7, 'prop.cone': 2.4, 'prop.barrel': -1.4, 'prop.tyres': -7.5, 'crowd.cheer': -5.2, 'crowd.aww': -9.5,
-        'animal.cow': -8.7, 'animal.sheep': -7.4, 'animal.penguin': -5.5, 'animal.llama': -9, 'animal.crab': -1.5,
-        'spider.cross': -1.5, 'spider.hit': -1.5, 'spider.leg': -2.0, 'spider.ambient': -4.0, 'spider.web_shoot': -2.5, 'spider.web_snap': -2.0, 'zombie.hit': -3.5, 'zombie.groan': -2,
+        'prop.hay': -1.7, 'prop.cone': 2.4, 'prop.barrel': -1.4, 'prop.tyres': -6.3, 'crowd.cheer': -5.2, 'crowd.aww': -9.5,
+        'animal.cow': -8.7, 'animal.sheep': -7.4, 'animal.penguin': -5.5, 'animal.llama': -9, 'animal.crab': 0.3,
+        'spider.cross': -1.5, 'spider.hit': -1.1, 'spider.leg': 2, 'spider.ambient': 0.8, 'spider.web_shoot': 2.4, 'spider.web_snap': 6.7, 'zombie.hit': -2.8, 'zombie.groan': -2,
         'amb.wind': -17.5, 'amb.sea': -10, 'amb.forest': -14.1, 'amb.machinery': -8.1, 'amb.city': -18, 'amb.snow': -18, 'amb.desert': -16.4,
-        'weapon.oil': -3.5, 'weapon.mine_drop': -1.5, 'weapon.emp_charge': -13.5, 'weapon.emp_pulse': -5.5, 'weapon.rocket_fire': -10.5, 'weapon.rocket_lock': -17.5,
-        'weapon.mg': -3, 'weapon.shield_on': -4, 'weapon.shield_hit': 1, 'weapon.duck_launch': -0.5, 'weapon.duck_quack': -1.5, 'weapon.rail_charge': -14.5,
-        'weapon.rail_fire': -5, 'weapon.flame_loop': -14, 'weapon.frost_throw': -3.5, 'weapon.frost_burst': 0.5, 'weapon.horn_blast': -8.5, 'weapon.hole_loop': -15,
-        'weapon.disco_on': -4, 'weapon.glove': -6.5, 'weapon.harpoon_fire': 2.5, 'weapon.harpoon_clank': 3, 'weapon.cow_launch': -10, 'weapon.cow_land': -6,
-        'weapon.cloak_on': -1.5, 'weapon.overdrive_on': -7.5,
-        'weapon.banana_drop': -4, 'weapon.banana_slip': -4.5, 'weapon.trampoline_drop': -4, 'weapon.trampoline_boing': -3.5,
-        'weapon.anvil_drop': -5, 'weapon.anvil_clang': -2.5, 'weapon.shrink_fire': -4.5, 'weapon.shrink_hit': -4.5,
-        'sting.perfect': 0.5, 'sting.pancake': -1, 'sting.strike': -3.5, 'sting.slingshot': 1.5, 'sting.moo': -5.5, 'sting.trick': 0.5,
-        'turbo.1': -6, 'turbo.2': -7.5, 'turbo.3': -8, 'turbo.tick': -9, 'pad.boost': -9.5, 'ramp.launch': -6.5, 'land.soft': -6.5, 'land.hard': -4.5,
-        'roulette.tick': -6, 'roulette.done': -5.5, 'bomb.tick': -7.5, 'bomb.blast': -7, 'jingle.softeis': -7,
-        'horn.vektor': -8, 'horn.kobalt': -10, 'horn.lumen': -9.5, 'horn.tundra': -10.5, 'horn.softeis': -3, 'horn.maehkoenig': -5, 'horn.couch': -10, 'horn.bertha': -8.5,
-        'ufo.beam': -11.5, 'ui.count': -11, 'ui.go': -5.5, 'ui.lap': -6.5, 'ui.bank': -6.5, 'whoosh': -9,
+        'weapon.oil': -1.9, 'weapon.mine_drop': -1.5, 'weapon.emp_charge': -8.8, 'weapon.emp_pulse': -5.5, 'weapon.rocket_fire': -10.5, 'weapon.rocket_lock': -17.5,
+        'weapon.mg': -3, 'weapon.shield_on': -4, 'weapon.shield_hit': 1, 'weapon.duck_launch': -0.5, 'weapon.duck_quack': -1.5, 'weapon.rail_charge': -10.8,
+        'weapon.rail_fire': -5, 'weapon.flame_loop': -14, 'weapon.frost_throw': 1, 'weapon.frost_burst': 3.5, 'weapon.horn_blast': -5, 'weapon.hole_loop': -15,
+        'weapon.disco_on': -4, 'weapon.glove': -1.7, 'weapon.harpoon_fire': 2.5, 'weapon.harpoon_clank': 3, 'weapon.cow_launch': -6.8, 'weapon.cow_land': -6,
+        'weapon.cloak_on': -1.5, 'weapon.overdrive_on': -4.7,
+        'weapon.banana_drop': 1.3, 'weapon.banana_slip': 5.5, 'weapon.trampoline_drop': -4, 'weapon.trampoline_boing': 0.5,
+        'weapon.anvil_drop': -5, 'weapon.anvil_clang': -2.5, 'weapon.shrink_fire': -4.5, 'weapon.shrink_hit': 0.3,
+        'sting.perfect': 0.5, 'sting.pancake': -1, 'sting.strike': -3.5, 'sting.slingshot': 1.5, 'sting.moo': -3.7, 'sting.trick': 0.5,
+        'turbo.1': -4.6, 'turbo.2': -5.2, 'turbo.3': -6.4, 'turbo.tick': -9, 'pad.boost': -5.7, 'ramp.launch': -6.5, 'land.soft': -6.5, 'land.hard': -4.5,
+        'roulette.tick': -6, 'roulette.done': -5.5, 'bomb.tick': -7.5, 'bomb.blast': -3.8, 'jingle.softeis': -7,
+        'horn.vektor': -8, 'horn.kobalt': -10, 'horn.lumen': -7.8, 'horn.tundra': -7.1, 'horn.softeis': -3, 'horn.maehkoenig': -3.9, 'horn.couch': -8.9, 'horn.bertha': -7.9,
+        'ufo.beam': -11.5, 'ui.count': -11, 'ui.go': -5.5, 'ui.lap': -6.5, 'ui.bank': -6.5, 'whoosh': -5.4,
         'stinger.final_lap': -3, 'stinger.disco': 0.5, 'fanfare.win': -4, 'fanfare.podium': -3.5, 'fanfare.lose': -7,
         'sting.near_miss': -7.5, 'sting.style_bank': -7, 'sting.drift_link': -9, 'sting.cloak': -8, 'sting.sector': -7.5,
         'sting.hit_confirm': -6, 'sting.clean_lap': -6.5, 'sting.hit_streak': -5.5,
-        'weather.thunder': -6.5, 'weather.gust': -11, 'weather.splash': -9.5, 'weather.shift': -8.5
+        /* recorded loops and one-shots of the engine and the tyres; the file levels are -24 (crowd), -14 (backfire) and -20 (the rest) active RMS */
+        'amb.crowd': -7, 'engine.backfire': -4, 'engine.shift': -1, 'engine.blowoff': -1, 'tyre.roll': -8, 'tyre.gravel': -7, 'tyre.spray': -8, 'air.rush': -9,
+        'weather.thunder': -6.5, 'weather.gust': -9.6, 'weather.splash': -9.5, 'weather.shift': -8.5
     };
 
     /* Live recipes. 't' = tone(freq, dur, type, level, sweep, delay); 'n' = noise(level, dur, freq, filter, delay, q). */
@@ -146,7 +148,10 @@
         'weather.thunder': [N(0.35, 1.6, 180, 'lowpass'), T(58, 1.4, 'sine', 0.2, 26), N(0.12, 0.25, 1400, 'highpass')],
         'weather.gust': [N(0.14, 1.1, 700, 'bandpass', 0, 0.7), T(180, 0.9, 'sine', 0.05, 320)],
         'weather.splash': [N(0.18, 0.28, 2600, 'highpass'), T(220, 0.12, 'sine', 0.08, 90)],
-        'weather.shift': [N(0.1, 0.5, 1200), T(392, 0.4, 'triangle', 0.07, 660)]
+        'weather.shift': [N(0.1, 0.5, 1200), T(392, 0.4, 'triangle', 0.07, 660)],
+        'engine.shift': [T(220, 0.05, 'square', 0.07, 150), N(0.05, 0.05, 2400)],
+        'engine.backfire': [N(0.16, 0.12, 380), T(140, 0.09, 'triangle', 0.1, 80), N(0.09, 0.08, 520, 'bandpass', 0.055)],
+        'engine.blowoff': [N(0.11, 0.26, 2800, 'bandpass', 0, 1.4)]
     };
     for (const id of ['vektor', 'kobalt', 'lumen', 'tundra', 'softeis', 'maehkoenig', 'couch', 'bertha']) AD.SYNTH_FALLBACK['horn.' + id] = HORN;
 
@@ -162,7 +167,12 @@
         'amb.machinery': { osc: ['sawtooth', 50], filter: ['lowpass', 180, 0.7], level: 0.05 },
         'amb.city': { filter: ['lowpass', 320, 0.5], level: 0.05 },
         'amb.snow': { filter: ['highpass', 900, 0.5], level: 0.025 },
-        'amb.desert': { filter: ['bandpass', 380, 0.5], level: 0.05 }
+        'amb.desert': { filter: ['bandpass', 380, 0.5], level: 0.05 },
+        'amb.crowd': { filter: ['bandpass', 1500, 0.5], level: 0.03 },
+        'tyre.roll': { filter: ['bandpass', 1900, 0.7], level: 0.05 },
+        'tyre.gravel': { filter: ['bandpass', 1500, 1.2], level: 0.09 },
+        'tyre.spray': { filter: ['highpass', 2600, 0.7], level: 0.085 },
+        'air.rush': { filter: ['highpass', 900, 0.7], level: 0.055 }
     };
 
     AD.createSampleBank = function (ctx, bus, options) {
@@ -174,6 +184,7 @@
         const buffers = new Map();          // path -> AudioBuffer | null (failed)
         const jobs = new Map();             // path -> Promise
         const requested = new Set();        // groups already queued by play()
+        const lastPick = new Map();         // group -> index of the member played last (never twice in a row)
         const queue = [];
         const handles = new Set();
         let running = 0, manifest = null, manifestP = null, disposed = false;
@@ -269,6 +280,13 @@
             for (const p of list) { const b = buffers.get(p); if (b) out.push(b); }
             return out;
         }
+        /* A random member that differs from the one played last, so a pop or a shift never sounds twice the same. */
+        function pick(group, n) {
+            let i = Math.floor(Math.random() * n);
+            if (n > 1 && i === lastPick.get(group)) i = (i + 1 + Math.floor(Math.random() * (n - 1))) % n;
+            lastPick.set(group, i);
+            return i;
+        }
         function has(group) { return members(group).length > 0; }
         function request(group) {
             if (requested.has(group) || !manifest) { if (!manifest) loadManifest(); return; }
@@ -343,7 +361,7 @@
             const h = handleFor(parts, level, t => { try { src.stop(t); } catch (_) { /* not started */ } }, (v, tc) => src.playbackRate.setTargetAtTime(v, ctx.currentTime, tc));
             src.onended = () => { h.ended = true; release(h, [src, parts.gain, parts.pan, parts.filter, parts.send].filter(Boolean)); };
             const at = ctx.currentTime + (o.delay || 0);
-            src.start(at);
+            src.start(at, o.offset && buf.duration > 0 ? (o.offset % buf.duration) : 0);
             if (o.dur && !o.loop) h.stopAt = at + o.dur;
             if (o.dur) { try { parts.gain.gain.setTargetAtTime(0, at + o.dur, 0.06); src.stop(at + o.dur + 0.3); } catch (_) { /* ignored */ } }
             st.voices++; handles.add(h);
@@ -436,7 +454,7 @@
             if (disposed || !ctx) return null;
             if (st.voices >= MAX_VOICES) { st.dropped++; return null; }
             const list = members(group);
-            if (list.length) return playSample(group, list[Math.floor(Math.random() * list.length)], o);
+            if (list.length) return playSample(group, list[pick(group, list.length)], o);
             if (lazy || !requested.has(group)) request(group);
             st.fallback++;
             return o.loop ? playLoopRecipe(group, o) : playRecipe(group, o);

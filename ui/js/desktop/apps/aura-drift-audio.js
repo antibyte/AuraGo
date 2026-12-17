@@ -24,7 +24,8 @@
         'land.soft', 'land.hard', 'roulette.tick', 'roulette.done', 'bomb.tick', 'bomb.blast', 'jingle.softeis', 'horn.<carId>', 'ufo.beam',
         'ui.count', 'ui.go', 'ui.lap', 'ui.bank', 'whoosh', 'stinger.final_lap', 'stinger.disco', 'fanfare.win', 'fanfare.podium', 'fanfare.lose',
         'sting.near_miss', 'sting.style_bank', 'sting.drift_link', 'sting.cloak', 'sting.sector', 'sting.hit_confirm', 'sting.clean_lap', 'sting.hit_streak',
-        'weather.thunder', 'weather.gust', 'weather.splash', 'weather.shift'
+        'weather.thunder', 'weather.gust', 'weather.splash', 'weather.shift',
+        'amb.crowd', 'engine.backfire', 'engine.shift', 'engine.blowoff', 'tyre.roll', 'tyre.gravel', 'tyre.spray', 'air.rush'
     ];
 
     /* Groups that make the first race sound right; fetched right after the engine of the chosen car. */
@@ -35,7 +36,8 @@
         'sting.near_miss', 'sting.style_bank', 'sting.drift_link', 'sting.cloak', 'sting.sector',
         'sting.hit_confirm', 'sting.clean_lap', 'sting.hit_streak',
         'spider.cross', 'spider.hit', 'spider.leg', 'spider.ambient', 'spider.web_shoot', 'spider.web_snap',
-        'weather.thunder', 'weather.gust', 'weather.splash', 'weather.shift'
+        'weather.thunder', 'weather.gust', 'weather.splash', 'weather.shift',
+        'engine.backfire', 'engine.shift', 'engine.blowoff', 'tyre.roll', 'tyre.gravel', 'tyre.spray', 'air.rush', 'amb.crowd'
     ];
     const BIOME_AMBIENCE = {
         alpine: 'amb.wind', desert: 'amb.desert', harbour: 'amb.sea', salt: 'amb.desert', forest: 'amb.forest', industry: 'amb.machinery', glacier: 'amb.snow', metro: 'amb.city'
@@ -64,13 +66,18 @@
     const DRIFT_NOTES = [220, 293.66, 392];
     const RANGE = 120;
     /* Engine bus level per view: silent in the garage, a low bed under the results, quieter in a race. */
-    const ENGINE_BED = { menu: 0, results: 0.24, race: 0.8 };
-    const MASTER_TRIM = 1.0;            /* volume 1 = full scale into the glue compressor and the -3 dB limiter */
+    const ENGINE_BED = { menu: 0, results: 0.24, race: 0.65 };
+    /* volume 1 = -1.9 dB into the glue compressor and the limiter: with the recorded engines and tyres a busy race measured -12.5 LUFS
+     * short term and -1 dBFS peak at full scale; this puts the race at -16..-14 LUFS with the peaks under -2 dBFS. The voice keeps its
+     * own level (VOICE_TRIM): the master trim must not make the commentary quieter. */
+    const MASTER_TRIM = 0.8;
+    const VOICE_TRIM = 1.0;
+    const SFX_LEVEL = 0.8;              /* effects and tyres: under the engine, over the score */
     /* The score has its own bus and its own trim in the settings: the sound slider is the
      * whole mix, the music slider is the score alone. MUSIC_LEVEL is the score at full, the
-     * player starts at MUSIC_DEFAULT, so the score sits at 0.54 under the race
-     * and can still be pushed to 0.6. */
-    const MUSIC_LEVEL = 0.6;            /* the score at full */
+     * player starts at MUSIC_DEFAULT, so the score sits at 0.72 under the race
+     * and can still be pushed to 0.8. */
+    const MUSIC_LEVEL = 0.8;            /* the score at full */
     const MUSIC_DEFAULT = 0.9;          /* where the player's trim starts */
     const AMBIENCE_LEVEL = 0.8;         /* the world around the track */
     /* The voice commentary is a dialogue bus of its own: it goes straight to the
@@ -95,13 +102,14 @@
             ? clamp(settings.musicVolume, 0, 1) : MUSIC_DEFAULT;
         let running = false, carId = null, biomeId = null, view = 'race';
         let lastTick = 0, heading = 0, myX = 0, myY = 0, lastHornAt = -9, lastKerbAt = -9, lastPassAt = -9, lastSprayAt = -9;
-        let rollGain = null, windGain = null, windFilter = null, surfaceGain = null, surfaceFilter = null, sprayGain = null, sprayFilter = null;
+        let crowdSwell = 0, crowdAt = 0;
         let driftHum = null, driftHumGain = null;
         let liveNodes = [];
         const irCache = new Map();
         let voiceSpeaking = false;       /* a driver is speaking and the race steps back */
         let voicesPlaying = 0;
-        const loops = { squeal: null, scrape: null };
+        const loops = { squeal: null, scrape: null, roll: null, grit: null, spray: null, wind: null, crowd: null };
+        const idleSince = {};
         const worldLoops = new Map();
         const lastPlayed = new Map();
 
@@ -128,18 +136,6 @@
             irCache.set(id, buffer);
             return buffer;
         }
-        function loopNoise(filterType, freq, gainValue, out) {
-            const source = ctx.createBufferSource();
-            source.buffer = noise; source.loop = true;
-            const filter = ctx.createBiquadFilter();
-            filter.type = filterType; filter.frequency.value = freq;
-            const gain = ctx.createGain(); gain.gain.value = gainValue;
-            source.connect(filter).connect(gain).connect(out);
-            source.start();
-            liveNodes.push(source);
-            return { filter: filter, gain: gain };
-        }
-
         function unlock() {
             if (!Ctor) return false;
             if (ctx) { if (ctx.state === 'suspended') ctx.resume().catch(() => {}); return true; }
@@ -153,14 +149,14 @@
             master.gain.value = muted ? 0 : volume * MASTER_TRIM;
             master.connect(comp).connect(limiter).connect(ctx.destination);
             engineBus = ctx.createGain(); engineBus.gain.value = ENGINE_BED[view] === undefined ? 1 : ENGINE_BED[view]; engineBus.connect(master);
-            sfxBus = ctx.createGain(); sfxBus.gain.value = 1; sfxBus.connect(master);
+            sfxBus = ctx.createGain(); sfxBus.gain.value = SFX_LEVEL; sfxBus.connect(master);
             ambBus = ctx.createGain(); ambBus.gain.value = AMBIENCE_LEVEL; ambBus.connect(master);
             musicBus = ctx.createGain(); musicBus.gain.value = musicLevel(); musicBus.connect(master);
             /* The voice commentary has its own bus: it speaks over the race and must
              * not push the limiter into clipping. It goes straight to the limiter
              * and skips the glue compressor, so a line keeps the level it was mixed
              * to. The bus carries the volume of the player. */
-            voiceBus = ctx.createGain(); voiceBus.gain.value = muted ? 0 : volume * MASTER_TRIM; voiceBus.connect(limiter);
+            voiceBus = ctx.createGain(); voiceBus.gain.value = muted ? 0 : volume * VOICE_TRIM; voiceBus.connect(limiter);
             reverb = ctx.createConvolver();
             reverb.buffer = makeBiomeImpulse(biomeId || 'alpine');
             reverbSend = ctx.createGain(); reverbSend.gain.value = 0;
@@ -176,11 +172,7 @@
             }
             if (typeof AD.createEngineAudio === 'function') engine = AD.createEngineAudio(ctx, engineBus, bank, { send: reverbSend });
 
-            /* Tyre texture that stays live: rolling, wind, surface grit, wet spray and subtle drift charge hum. */
-            const tyre = loopNoise('bandpass', 1900, 0, sfxBus); rollGain = tyre.gain;
-            const wind = loopNoise('highpass', 900, 0, sfxBus); windGain = wind.gain; windFilter = wind.filter;
-            const surface = loopNoise('highpass', 1400, 0, sfxBus); surfaceGain = surface.gain; surfaceFilter = surface.filter;
-            const spray = loopNoise('highpass', 2600, 0, sfxBus); sprayGain = spray.gain; sprayFilter = spray.filter;
+            /* Tyre texture, wind, grit, spray and the crowd are recorded loops (tyres()); the drift charge hum stays a live tone. */
             driftHum = ctx.createOscillator(); driftHum.type = 'sine'; driftHum.frequency.value = 220;
             driftHumGain = ctx.createGain(); driftHumGain.gain.value = 0;
             driftHum.connect(driftHumGain).connect(sfxBus); driftHum.start(); liveNodes.push(driftHum);
@@ -271,6 +263,8 @@
             lastPlayed.set(key, now);
             return true;
         }
+        /* The stands react to the player: the crowd bed swells, then settles over a few seconds. */
+        function swell(amount) { crowdSwell = Math.min(1, crowdSwell + amount); }
         function duck(db, seconds) { if (music && music.duck) music.duck(db, seconds); }
         const CENTER = { gain: 1, pan: 0, lp: 0 };
 
@@ -287,15 +281,12 @@
         /* Ends every long-running world loop and the tyre and scrape loops (race end, restart, menu). */
         function stopWorld() {
             for (const key of Array.from(worldLoops.keys())) stopWorldLoop(key);
-            for (const name of ['squeal', 'scrape']) {
+            for (const name of Object.keys(loops)) {
                 const h = loops[name];
                 if (h && !h.ended) { try { h.stop(0.1); } catch (_) { /* gone */ } }
-                loops[name] = null;
+                loops[name] = null; idleSince[name] = 0;
             }
-            if (ctx) {
-                const now = ctx.currentTime;
-                for (const g of [rollGain, windGain, surfaceGain, sprayGain]) if (g) g.gain.setTargetAtTime(0, now, 0.05);
-            }
+            crowdSwell = 0;
         }
 
         function roulette(sp) {
@@ -313,10 +304,10 @@
                 /* Thunder arrives after the flash, by the strike's seeded delay. */
                 case 'lightning': P('weather.thunder', CENTER, { gain: 0.5 + (evt.strength || 0.5) * 0.45, delay: clamp(evt.thunder || 0.5, 0, 1.5), vary: 0 }); break;
                 case 'count': P('ui.count', CENTER, { rate: evt.value > 0 ? 1 : 1.5, vary: 0 }); break;
-                case 'go': P('ui.go', CENTER, { vary: 0 }); P('crowd.cheer', CENTER, { gain: 0.7, delay: 0.1 }); break;
+                case 'go': P('ui.go', CENTER, { vary: 0 }); P('crowd.cheer', CENTER, { gain: 0.7, delay: 0.1 }); swell(0.6); break;
                 case 'perfect_start': if (evt.car === 0) P('sting.perfect', CENTER); break;
                 case 'wheelspin': if (sp && (evt.car === 0 || me)) P('tyre.squeal', sp, { dur: 0.7, gain: 0.8 }); break;
-                case 'lap': if (evt.car === 0) P('ui.lap', CENTER); break;
+                case 'lap': if (evt.car === 0) { P('ui.lap', CENTER); swell(0.35); } break;
                 case 'final_lap': if (evt.car === 0) duck(6, 0.6); break;   /* the stinger itself belongs to the music */
                 case 'wall_hit': {
                     const k = clamp((evt.speed || 20) / 40, 0.3, 1);
@@ -338,15 +329,22 @@
                 case 'sector': if (evt.car === 0) P('sting.sector', CENTER, { gain: 0.7 }); break;
                 case 'slingshot': if (evt.car === 0) P('sting.slingshot', CENTER); break;
                 case 'takeoff': P('ramp.launch', evt.car === 0 ? CENTER : sp); break;
-                case 'trick': if (evt.car === 0) P('sting.trick', CENTER, { rate: 1 + Math.min(5, evt.chain || 0) * 0.05 }); break;
+                case 'trick':
+                    if (evt.car === 0) {
+                        P('sting.trick', CENTER, { rate: 1 + Math.min(5, evt.chain || 0) * 0.05 });
+                        if ((evt.points || 0) >= 300 || (evt.chain || 0) >= 3) swell(0.5 + Math.min(0.4, (evt.chain || 0) * 0.08));   /* a big trick: the stands roar */
+                    }
+                    break;
                 case 'landing': {
                     const s2 = evt.car === 0 ? CENTER : sp;
                     const q = evt.quality;
-                    P(q === 'crash' || q === 'wobble' ? 'land.hard' : 'land.soft', s2, { gain: q === 'wobble' ? 0.7 : 1 });
+                    /* the fall speed grows with the time in the air: a hop thumps, a long jump slams */
+                    const fall = evt.airTime > 0 ? clamp(0.35 + evt.airTime * 0.55, 0.35, 1.25) : 1;
+                    P(q === 'crash' || q === 'wobble' ? 'land.hard' : 'land.soft', s2, { gain: (q === 'wobble' ? 0.7 : 1) * fall, rate: clamp(1.12 - fall * 0.14, 0.88, 1.08) });
                     if (q === 'crash') {
-                        P('impact.heavy', s2, { gain: 0.8 });
+                        P('impact.heavy', s2, { gain: 0.8 * Math.min(1, fall) });
                         if (evt.car === 0) { P('sting.pancake', CENTER, { delay: 0.05 }); P('crowd.aww', CENTER, { gain: 0.8, delay: 0.3 }); }
-                    }
+                    } else if (q === 'perfect' && evt.car === 0) swell(0.45);
                     break;
                 }
                 case 'j_turn': if (sp && (evt.car === 0 || me)) P('tyre.squeal', sp, { dur: 0.8, gain: 0.9 }); break;
@@ -377,7 +375,7 @@
                     P('animal.' + evt.kind, sp);
                     if (evt.kind === 'cow') P('sting.moo', sp, { delay: 0.05 });
                     break;
-                case 'strike': P('sting.strike', evt.car === 0 ? CENTER : sp); P('crowd.cheer', CENTER, { gain: 0.8, delay: 0.15 }); break;
+                case 'strike': P('sting.strike', evt.car === 0 ? CENTER : sp); P('crowd.cheer', CENTER, { gain: 0.8, delay: 0.15 }); if (evt.car === 0) swell(0.6); break;
                 case 'ufo_abduct': P('ufo.beam', sp); break;
                 case 'weapon': {
                     const group = WEAPON_GROUP[evt.id];
@@ -471,45 +469,68 @@
             if (carId === 'softeis' && again) P('jingle.softeis', CENTER, { delay: 0.2 });
         }
 
-        /* Per-surface tyre character: asphalt hums, gravel rattles, snow crunches, wet asphalt sprays, ice is almost silent. */
+        /* Per-surface tyre character as loop levels (1 = the loop at its trimmed level): roll = road hum, grit = tyre.gravel stones,
+           squeal = how much of the drift screech survives, dull = low-pass of the grit. Asphalt hums, gravel rattles, snow crunches,
+           wet asphalt sprays (tyre.spray), ice is almost silent. */
         function surfaceProfile(surface) {
             switch (surface) {
-                case 'gravel': return { freq: 1500, type: 'bandpass', level: 1.0, q: 1.2 };
-                case 'sand': return { freq: 420, type: 'lowpass', level: 1.15, q: 0.8 };
-                case 'mud': return { freq: 700, type: 'bandpass', level: 0.85, q: 2.2 };
-                case 'snow': return { freq: 950, type: 'bandpass', level: 0.7, q: 1.4 };
-                case 'ice': return { freq: 2600, type: 'highpass', level: 0.25, q: 0.7 };
-                case 'wet': return { freq: 2200, type: 'highpass', level: 0.8, q: 0.7 };
-                case 'salt': return { freq: 1800, type: 'bandpass', level: 0.55, q: 1.0 };
-                default: return { freq: 420, type: 'bandpass', level: 0.5, q: 0.9 };
+                case 'gravel': return { roll: 0.3, grit: 1.0, squeal: 0.35, dull: 16000 };
+                case 'sand': return { roll: 0.2, grit: 0.8, squeal: 0.2, dull: 3400 };
+                case 'mud': return { roll: 0.25, grit: 0.65, squeal: 0.2, dull: 2600 };
+                case 'snow': return { roll: 0.3, grit: 0.55, squeal: 0.3, dull: 4600 };
+                case 'ice': return { roll: 0.45, grit: 0.1, squeal: 1.2, dull: 16000 };
+                case 'wet': return { roll: 0.85, grit: 0, squeal: 0.8, dull: 16000 };
+                case 'salt': return { roll: 0.75, grit: 0.35, squeal: 0.6, dull: 9000 };
+                default: return { roll: 1.0, grit: 0, squeal: 1.0, dull: 16000 };
             }
         }
 
-        /* A loop that started as a live recipe is swapped for the sample once it has been decoded. */
-        function loopSlot(name, group) {
+        /* A recorded loop that runs only while it is audible. A loop that started as the live recipe is swapped for the
+           sample once it has been decoded; one that stays silent for a while is stopped and restarted on demand. */
+        function loopSlot(name, group, o) {
             let h = loops[name];
             if (!h || h.ended || (h.synth && bank.has(group))) {
                 if (h && !h.ended) h.stop(0.05);
-                h = loops[name] = bank.play(group, { loop: true, gain: 0, bus: 'sfx' });
+                h = loops[name] = bank.play(group, Object.assign({ loop: true, gain: 0, bus: 'sfx', lowpass: 20000, offset: Math.random() * 3 }, o || {}));
             }
+            return h;
+        }
+        function drive(name, group, k, rate, now, lp, o) {
+            if (k < 0.004) {
+                const h = loops[name];
+                if (!h) return null;
+                if (!h.ended) h.setGain(0, 0.08);
+                if (!idleSince[name]) idleSince[name] = now;
+                else if (now - idleSince[name] > 2.5) { if (!h.ended) h.stop(0.1); loops[name] = null; idleSince[name] = 0; }
+                return h;
+            }
+            idleSince[name] = 0;
+            const h = loopSlot(name, group, o);
+            if (!h) return null;
+            h.setGain(k, 0.07);
+            if (rate) h.setRate(rate, 0.1);
+            if (lp) h.setLowpass(lp);
             return h;
         }
 
         function tyres(v, active, now, race) {
             const speed = Math.max(0, v.vx);
+            const speedN = clamp(speed / 90, 0, 1);
             const surface = v.surface || 'asphalt';
             const profile = surfaceProfile(surface);
-            const on = active ? 1 : 0, gnd = v.airborne ? 0 : 1;
-            rollGain.gain.setTargetAtTime(clamp(speed / 90, 0, 1) * 0.05 * profile.level * on * gnd, now, 0.06);
-            surfaceGain.gain.setTargetAtTime(clamp(speed / 80, 0, 1) * 0.09 * profile.level * on * gnd, now, 0.08);
-            surfaceFilter.type = profile.type;
-            surfaceFilter.frequency.setTargetAtTime(profile.freq * (0.72 + clamp(speed / 80, 0, 1.1)), now, 0.08);
-            if (surfaceFilter.Q) surfaceFilter.Q.setTargetAtTime(profile.q, now, 0.1);
-            const wetSpray = gnd * on * ((surface === 'wet' ? clamp(speed / 70, 0, 1) * 0.05 : 0) + clamp(v.planing || 0, 0, 1) * clamp(speed / 50, 0.3, 1) * 0.085);
-            sprayGain.gain.setTargetAtTime(wetSpray, now, 0.06);
-            sprayFilter.frequency.setTargetAtTime(1800 + speed * 20 + (v.planing || 0) * 600, now, 0.1);
-            windGain.gain.setTargetAtTime((clamp(speed / 90, 0, 1) * 0.055 + clamp(v.slipstream || 0, 0, 1) * 0.03 + (v.airborne ? 0.048 : 0)) * on, now, 0.08);
-            if (windFilter) windFilter.frequency.setTargetAtTime(850 + clamp(speed / 90, 0, 1) * 700 + (v.airborne ? 650 : 0), now, 0.1);
+            const on = active && !muted ? 1 : 0, gnd = v.airborne ? 0 : 1;
+            const sm = active && race && race.track && typeof AD.sampleTrack === 'function' ? AD.sampleTrack(race.track, v.x, v.y) : null;
+            /* rolling: road noise by speed, pitched with it */
+            drive('roll', 'tyre.roll', Math.pow(speedN, 0.85) * profile.roll * on * gnd, 0.72 + speedN * 0.6, now);
+            /* grit: stones and dirt by surface, speed and how much the car slides */
+            const slide = clamp((v.slip || 0) / 5, 0, 1);
+            drive('grit', 'tyre.gravel', profile.grit * clamp(speed / 55 + slide * 0.35, 0, 1.15) * on * gnd, 0.78 + speedN * 0.5, now, profile.dull);
+            /* water: wet asphalt and aquaplaning */
+            const wet = (surface === 'wet' ? clamp(speed / 70, 0, 1) * 0.6 : 0) + clamp(v.planing || 0, 0, 1) * clamp(speed / 50, 0.3, 1);
+            drive('spray', 'tyre.spray', Math.min(1.2, wet) * on * gnd, 0.8 + speedN * 0.45, now);
+            /* wind: air.rush grows with the square of the speed, the slipstream and a jump add to it */
+            const wind = speedN * speedN * 0.95 + clamp(v.slipstream || 0, 0, 1) * 0.22 + (v.airborne ? 0.45 : 0);
+            drive('wind', 'air.rush', Math.min(1.3, wind) * on, 0.8 + speedN * 0.4 + (v.airborne ? 0.08 : 0), now, 2200 + speedN * 14000);
             if (driftHum && driftHumGain) {
                 const lv = v.driftLevel | 0;
                 const dOn = active && gnd && lv > 0 && v.slip > 1.2;
@@ -517,14 +538,11 @@
                 if (dOn) driftHum.frequency.setTargetAtTime(DRIFT_NOTES[clamp(lv - 1, 0, 2)], now, 0.05);
             }
 
-            if (active && !muted && !v.airborne && speed > 10 && race && race.track && typeof AD.sampleTrack === 'function') {
-                const sm = AD.sampleTrack(race.track, v.x, v.y);
-                if (sm && Math.abs(Math.abs(sm.offset) - sm.halfWidth) < 1.15 && now - lastKerbAt > clamp(1.1 / speed, 0.024, 0.075)) {
-                    lastKerbAt = now;
-                    const pan = clamp(Math.sign(sm.offset) * 0.65, -0.75, 0.75);
-                    bank.tone(58 + speed * 0.75, 0.04, 'triangle', 0.045, 42 + speed * 0.6, { dest: sfxBus, pan: pan });
-                    bank.tone(74 + speed * 1.15, 0.03, 'sawtooth', 0.035, 56 + speed * 0.85, { dest: sfxBus, pan: pan });
-                }
+            if (sm && !muted && !v.airborne && speed > 10 && Math.abs(Math.abs(sm.offset) - sm.halfWidth) < 1.15 && now - lastKerbAt > clamp(1.1 / speed, 0.024, 0.075)) {
+                lastKerbAt = now;
+                const pan = clamp(Math.sign(sm.offset) * 0.65, -0.75, 0.75);
+                bank.tone(58 + speed * 0.75, 0.04, 'triangle', 0.045, 42 + speed * 0.6, { dest: sfxBus, pan: pan });
+                bank.tone(74 + speed * 1.15, 0.03, 'sawtooth', 0.035, 56 + speed * 0.85, { dest: sfxBus, pan: pan });
             }
             if (active && !muted && race && race.cars && now - lastPassAt > 0.45) {
                 for (let i = 1; i < race.cars.length; i++) {
@@ -540,14 +558,23 @@
                 }
             }
 
-            const squeal = loopSlot('squeal', 'tyre.squeal');
-            if (squeal) {
-                const k = clamp((v.slip - 1.6) * 0.25, 0, 1) * (surface === 'ice' ? 1.2 : 1) * (v.airborne ? 0 : on);
-                squeal.setGain(k, 0.04);
-                squeal.setRate(0.85 + clamp(v.slip, 0, 6) * 0.05, 0.06);
+            /* drift squeal: the recorded screech, louder and higher with the slip; on loose ground it gives way to the grit above */
+            const k = clamp((v.slip - 1.6) * 0.25, 0, 1) * profile.squeal * (v.airborne ? 0 : on);
+            drive('squeal', 'tyre.squeal', k, 0.85 + clamp(v.slip, 0, 6) * 0.05, now);
+            /* barrier: a metal scrape for as long as the car slides along the wall, and after a knock while the hit rings out */
+            const touching = sm && Math.abs(sm.offset) > sm.halfWidth - 1.62 && speed > 3 ? clamp(0.4 + speed / 50, 0, 1) : 0;
+            const scrape = drive('scrape', 'scrape.metal', Math.max(touching, clamp(v.impact * 1.2, 0, 1)) * on, 0.8 + speedN * 0.5, now, 0, { pan: 0.001 });
+            if (scrape && sm && touching) scrape.setPan(Math.sign(sm.offset) * 0.55);
+
+            /* crowd: a bed around the start and finish grandstands (s = 0), swelling after the player's big moments */
+            let near = 0;
+            if (sm && race.track.length > 0) {
+                const ds = Math.min(sm.s, race.track.length - sm.s);
+                near = Math.pow(clamp(1 - ds / 240, 0, 1), 1.4) * 0.75;
             }
-            const scrape = loopSlot('scrape', 'scrape.metal');
-            if (scrape) scrape.setGain(clamp(v.impact * 1.2, 0, 1) * on, 0.03);
+            crowdSwell = Math.max(0, crowdSwell - clamp(now - crowdAt, 0, 0.1) * 0.22);
+            crowdAt = now;
+            drive('crowd', 'amb.crowd', Math.max(near, crowdSwell) * (active ? 1 : 0), 0, now, 0, { bus: 'amb' });
         }
 
         function followLoops(race) {
@@ -569,7 +596,7 @@
                 if (typeof next.musicVolume === 'number' && isFinite(next.musicVolume)) musicVolume = clamp(next.musicVolume, 0, 1);
                 if (master && ctx) master.gain.setTargetAtTime(muted ? 0 : volume * MASTER_TRIM, ctx.currentTime, 0.03);
                 /* The voice bus carries the volume of the player too. */
-                if (voiceBus && ctx) voiceBus.gain.setTargetAtTime(muted ? 0 : volume * MASTER_TRIM, ctx.currentTime, 0.03);
+                if (voiceBus && ctx) voiceBus.gain.setTargetAtTime(muted ? 0 : volume * VOICE_TRIM, ctx.currentTime, 0.03);
                 /* The score keeps the duck while a driver speaks. */
                 if (musicBus && ctx) musicBus.gain.setTargetAtTime(musicLevel() * (voiceSpeaking ? VOICE_DUCK.music : 1), ctx.currentTime, 0.05);
             },
@@ -665,9 +692,10 @@
                 if (ctx) { try { ctx.close(); } catch (_) { /* already closed */ } }
                 ctx = null; master = null; comp = null; limiter = null; reverb = null; reverbSend = null;
                 bank = null; engine = null; music = null; voiceBus = null;
-                windFilter = null; driftHum = null; driftHumGain = null; irCache.clear();
+                driftHum = null; driftHumGain = null; irCache.clear();
                 voiceSpeaking = false; voicesPlaying = 0;
-                loops.squeal = null; loops.scrape = null;
+                for (const name of Object.keys(loops)) loops[name] = null;
+                crowdSwell = 0;
             }
         };
     };

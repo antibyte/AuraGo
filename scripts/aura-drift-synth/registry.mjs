@@ -1,13 +1,12 @@
-// Registry of every synthesized file. jobs() is cheap (no rendering); renderJob(id) does the DSP.
+// Registry of every synthesized file (engines and most effects are ElevenLabs masters now, see elevenlabs-masters.json; the build adds them to the plan). jobs() is cheap (no rendering); renderJob(id) does the DSP.
 import { WORLD_RECIPES } from './sfx-world.mjs';
 import { WEAPON_RECIPES } from './sfx-weapons.mjs';
 import { COMIC_RECIPES } from './sfx-comic.mjs';
 import { POLISH_RECIPES } from './sfx-polish.mjs';
 import { WEATHER_RECIPES } from './sfx-weather.mjs';
-import { ENGINE_LAYERS, CAR_IDS, renderEngineLayer } from './engines.mjs';
 import { BIOMES, renderBiome, renderMenu, renderResults } from './music.mjs';
 
-export { ENGINE_LAYERS, CAR_IDS, BIOMES };
+export { BIOMES };
 export const MUSIC_LAYERS = ['bed', 'drive', 'peak'];
 export const SFX_RECIPES = [...WORLD_RECIPES, ...WEAPON_RECIPES, ...COMIC_RECIPES, ...POLISH_RECIPES, ...WEATHER_RECIPES];
 
@@ -20,9 +19,6 @@ export function jobs() {
             list.push({ id: `sfx:${recipe.group}:${v}`, type: 'sfx', group: recipe.group, variant: v, channels: recipe.channels, loop: !!recipe.loop, path: `sfx/${slug(recipe.group)}-${v + 1}.ogg` });
         }
     }
-    for (const car of CAR_IDS) {
-        for (const layer of Object.keys(ENGINE_LAYERS)) list.push({ id: `engine:${car}:${layer}`, type: 'engine', car, layer, channels: 1, loop: true, path: `engine/${car}-${layer}.ogg` });
-    }
     for (const biome of BIOMES) {
         list.push({ id: `music:${biome}`, type: 'music', biome, channels: 2, loop: true, paths: Object.fromEntries(MUSIC_LAYERS.map(layer => [layer, `music/${biome}-${layer}.ogg`])) });
     }
@@ -34,7 +30,6 @@ export function jobs() {
 export function renderJob(id) {
     const [type, a, b] = id.split(':');
     if (type === 'sfx') return SFX_RECIPES.find(recipe => recipe.group === a).render(Number(b));
-    if (type === 'engine') return renderEngineLayer(a, b);
     if (type === 'music') return a === 'menu' ? renderMenu() : a === 'results' ? renderResults() : renderBiome(a);
     throw new Error(`unknown job ${id}`);
 }

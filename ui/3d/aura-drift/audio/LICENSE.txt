@@ -1,20 +1,33 @@
 AuraGo Aura Drift sound pack
 
-Most files in this pack are original work for AuraGo, generated from code by
-scripts/build-aura-drift-audio.mjs (copyright (c) 2026 AuraGo contributors, MIT licence):
-all engines, the menu and results music, and every sound group that is not listed below.
+This pack has four origins.
 
-EXCEPTION, OPEN ITEM - the eight race songs (music/<biome>-song.ogg: alpine, desert, harbour,
-salt, forest, industry, glacier, metro) are NOT synthesised by this repository. They are
+1. ElevenLabs generations. Every engine loop, most sound effects (all groups with a file in
+assets/aura-drift/audio/elevenlabs-masters.json, among them the tyre, wind, crowd, engine
+one-shot, impact, explosion, weapon, horn, ambience and animal sounds) and the four songs
+menu, results, harbour (Night Harbour) and metro (Midnight Metropolis) were generated with
+ElevenLabs (sound effects, and the music model eleven_music_v2_5) by the account holder under a
+paid plan, then cut, pitched, looped and levelled offline. The usage terms of that plan apply to
+these files; they contain no third-party recordings. The prompts and generation ids of the
+sound effects are pinned in elevenlabs-masters.json, title, tempo and loop points of the songs in
+elevenlabs-songs.json (the song prompts were not kept), and manifest.json records the SHA-256 of
+every master. The masters are not part of the repository.
+
+2. Own synthesis. The remaining sound groups that are not listed below (stingers, fanfares,
+ui, some weapons and comic sounds) are original work for AuraGo, generated from code by
+scripts/build-aura-drift-audio.mjs (copyright (c) 2026 AuraGo contributors, MIT licence).
+
+3. EXCEPTION, OPEN ITEM - the six race songs (music/<biome>-song.ogg: alpine, desert,
+salt, forest, industry, glacier) are NOT synthesised by this repository. They are
 instrumental songs generated locally with YuE2 Studio from the text prompts recorded in
 assets/aura-drift/audio/yue2-songs.json and in manifest.json (origin "YuE2 Studio (local
 generation)"). The model and licence terms of YuE2 Studio and its underlying model for
 commercial or game use have NOT been verified, and no licence is granted or implied for these
-eight files by this notice. Clear the terms before any public or commercial release, or replace
+six files by this notice. Clear the terms before any public or commercial release, or replace
 the songs. The FLAC masters are not part of the repository; manifest.json records the SHA-256
 of each master.
 
-The sound groups listed below are cut from third-party recordings that are dedicated to the
+4. The sound groups listed below are cut from third-party recordings that are dedicated to the
 public domain under CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
 Attribution is not required; it is given here as a courtesy. The recordings were trimmed,
 looped with a short crossfade where the group is a loop, converted to mono 44.1 kHz,
@@ -23,14 +36,9 @@ assets/aura-drift/audio/sources.json pins every download by URL, size and SHA-25
 manifest.json records the source and archive member of every file.
 
 OpenGameArt
-  "Cannon Fire", by Thimras
-    https://opengameart.org/content/cannon-fire            -> explosion.small
-  "100 CC0 metal and wood SFX", by rubberduck
-    https://opengameart.org/content/100-cc0-metal-and-wood-sfx
-                                                           -> impact.metal, crate.break, prop.cone
   "75 CC0 breaking / falling / hit sfx", by rubberduck
     https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
-                                                           -> impact.light, impact.heavy, prop.barrel
+                                                           -> impact.light, prop.barrel
   "30 CC0 SFX Loops", by rubberduck
     https://opengameart.org/content/30-cc0-sfx-loops       -> amb.machinery
 
@@ -41,14 +49,8 @@ BigSoundBank (https://bigsoundbank.com/), CC0 as stated on each sound page
     https://bigsoundbank.com/sheep-4-s2346.html            -> animal.sheep
   "Shouts and Applauses of Teens #2", DenisChardonnet
     https://bigsoundbank.com/shouts-and-applauses-of-teens-2-s0237.html -> crowd.cheer
-  "Screeching Tires #4", Dorian CLAIR
-    https://bigsoundbank.com/screeching-tires-4-s2371.html -> tyre.squeal
-  "Metal bucket", Joseph SARDIN
-    https://bigsoundbank.com/metal-bucket-s0543.html       -> scrape.metal
   "Feet in Leaves #1", Joseph SARDIN
     https://bigsoundbank.com/feet-in-leaves-s0137.html     -> prop.hay
-  "Beach: Small Waves", DenisChardonnet
-    https://bigsoundbank.com/beach-small-waves-s0265.html  -> amb.sea
   "Forest", Joseph SARDIN
     https://bigsoundbank.com/forest-s0100.html             -> amb.forest
   "Sun and Heat #1", Joseph SARDIN

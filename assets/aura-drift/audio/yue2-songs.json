@@ -2,7 +2,7 @@
   "version": 1,
   "origin": "YuE2 Studio (local generation)",
   "license": "unverified",
-  "note": "Instrumental songs generated locally with YuE2 Studio (job kind drift, lyrics empty, cot full). The FLAC masters are not committed; build-aura-drift-audio.mjs --songs <dir with <biome>.flac> re-encodes the committed Ogg files from them. The model and licence terms for commercial or game use have NOT been verified.",
+  "note": "Instrumental songs generated locally with YuE2 Studio (job kind drift, lyrics empty, cot full). The FLAC masters are not committed; build-aura-drift-audio.mjs --songs <dir with <biome>.flac> re-encodes the committed Ogg files from them. The model and licence terms for commercial or game use have NOT been verified. Harbour and metro are no longer YuE2 songs: they were replaced by the ElevenLabs loops of elevenlabs-songs.json.",
   "encode": {
     "loopFade": 3.5,
     "kbps": 96,
@@ -30,16 +30,6 @@
       "requestedSeconds": 120,
       "sourceBytes": 21099328,
       "sourceSha256": "fd0febd2e770f5f829c4f554b3f40cac82e53ca875655a8882893b0f6b21294d"
-    },
-    "harbour": {
-      "path": "music/harbour-song.ogg",
-      "track": "Neon-Hafen",
-      "title": "Aura Drift Neon-Hafen",
-      "style": "instrumental, neon night-harbour synthwave, gated snare, arpeggiated synth bass, glassy chorus pads, saxophone-like lead, wet city reverb, cool and glossy, 92 BPM",
-      "bpm": 92,
-      "requestedSeconds": 120,
-      "sourceBytes": 23318979,
-      "sourceSha256": "987cef3e64e886214f5e6720979deaa2ebf7531071d35e5dd1aeeb9fbcb26db4"
     },
     "salt": {
       "path": "music/salt-song.ogg",
@@ -80,16 +70,6 @@
       "requestedSeconds": 120,
       "sourceBytes": 21105313,
       "sourceSha256": "6e66fded9f486b598a7e0f10dd9d12a8a40ea59315e64534984e455e3f720f8b"
-    },
-    "metro": {
-      "path": "music/metro-song.ogg",
-      "track": "Metropolis-Ring",
-      "title": "Aura Drift Metropolis-Ring",
-      "style": "instrumental, high-energy metropolis electro house, side-chained pumping synth bass, bright stab chords, tight claps and hats, soaring lead hook, fast and glittering, 122 BPM",
-      "bpm": 122,
-      "requestedSeconds": 120,
-      "sourceBytes": 9519179,
-      "sourceSha256": "a0423453cd9ce7c71e29bb73108359a50a8761bf32d864d3de4c1ea9e18660b4"
     }
   }
 }

@@ -19,8 +19,8 @@ function run(command, args, binary = false) {
 }
 const toDb = value => 20 * Math.log10(Math.max(value, 1e-12));
 
-export function decodeFlac(file) {
-    const raw = run('ffmpeg', ['-hide_banner', '-nostdin', '-loglevel', 'error', '-i', file, '-f', 'f32le', '-ac', '2', '-ar', String(SONG_RATE), '-'], true);
+export function decodeFlac(file, rate = SONG_RATE) {
+    const raw = run('ffmpeg', ['-hide_banner', '-nostdin', '-loglevel', 'error', '-i', file, '-f', 'f32le', '-ac', '2', '-ar', String(rate), '-'], true);
     const all = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length - (raw.length % 8)));
     const n = all.length / 2, left = new Float32Array(n), right = new Float32Array(n);
     for (let i = 0; i < n; i++) { left[i] = all[2 * i]; right[i] = all[2 * i + 1]; }
@@ -92,4 +92,35 @@ export function encodeSong(flac, dest, tmp, settings) {
     }
     rmSync(wav);
     return { gainDb: +gainDb.toFixed(3), lufs: +measureLufs(dest).toFixed(2), peakDb: +decodedPeak.toFixed(2), sourceSeconds: +sourceSeconds.toFixed(3), trimmed: [+(from / SONG_RATE).toFixed(3), +(to / SONG_RATE).toFixed(3)] };
+}
+
+// ElevenLabs loop song: the FLAC already ends exactly at loopEndSample and carries its own crossfade, so nothing is trimmed or blended here.
+// One gain per song (target LUFS, peak ceiling), encoded at the master's own rate so the loop points stay sample positions.
+// settings: { kbps, lufs, peakDb }; song: { sampleRate, loopStartSample, loopEndSample }.
+// Returns { gainDb, lufs, peakDb, sourceSeconds, decodedSamples, seam } where seam is the step across the wrap point of the decoded file
+// relative to the typical step around the loop start (1 = indistinguishable from the rest of the music).
+export function encodeLoopSong(flac, dest, tmp, settings, song) {
+    const rate = song.sampleRate, source = decodeFlac(flac, rate);
+    if (source[0].length !== song.loopEndSample) throw new Error(`${flac} has ${source[0].length} samples, the loop end is ${song.loopEndSample}: the master must end exactly at the loop end`);
+    const wav = path.join(tmp, `loop-${process.hrtime.bigint()}.wav`);
+    writeFileSync(wav, wavF32(source, 1, rate));
+    const lufs = measureLufs(wav);
+    rmSync(wav);
+    let gainDb = Math.min(settings.lufs - lufs, settings.peakDb - toDb(peakOf(source))), decodedPeak = NaN;
+    for (let attempt = 0; attempt < 6; attempt++) {
+        writeFileSync(wav, wavF32(source, 10 ** (gainDb / 20), rate));
+        run('ffmpeg', ['-hide_banner', '-nostdin', '-loglevel', 'error', '-y', '-i', wav, '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-c:a', 'libvorbis', '-b:a', `${settings.kbps}k`, '-ar', String(rate), dest]);
+        decodedPeak = measureDecodedPeakDb(dest);
+        if (!Number.isFinite(decodedPeak) || decodedPeak <= settings.peakDb + 0.15) break;
+        gainDb -= decodedPeak - settings.peakDb + 0.05;
+    }
+    rmSync(wav);
+    const decoded = decodeFlac(dest, rate), n = decoded[0].length, start = song.loopStartSample, win = Math.min(rate, n - start);
+    let seam = 0;
+    for (const x of decoded) {
+        let d2 = 0; for (let i = start + 1; i < start + win; i++) { const d = x[i] - x[i - 1]; d2 += d * d; }
+        const rms = Math.sqrt(d2 / win) || 1e-9;
+        seam = Math.max(seam, Math.abs(x[start] - x[n - 1]) / rms);
+    }
+    return { gainDb: +gainDb.toFixed(3), lufs: +measureLufs(dest).toFixed(2), peakDb: +decodedPeak.toFixed(2), sourceSeconds: +(source[0].length / rate).toFixed(3), decodedSamples: n, seam: +seam.toFixed(2) };
 }

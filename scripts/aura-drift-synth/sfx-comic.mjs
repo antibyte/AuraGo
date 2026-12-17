@@ -52,7 +52,6 @@ def('sting.slingshot', 1, (v, r) => {
     add(o, pluck(246, secs(0.5), r, { decay: 0.999, bright: 0.9 }), 0.5, 0.8); add(o, whoosh(r, 0.45, 4200, 700, 0.9, 0.2), 0.5, 0.9); add(o, noiseBurst(r, 0.03, 0.005, { hp: 3000 }), 0.5, 0.9);
     return [o];
 });
-def('sting.moo', 1, (v, r) => [mooVoice(r, { len: 0.9, lo: 110, hi: 205, end: 120, shift: 1.05, rise: 0.22 })]);
 def('sting.trick', 1, (v, r) => {
     const n = secs(0.8), o = mk(n);
     add(o, chime(880, 0.4, 0.3), 0, 0.8); add(o, chime(1319, 0.6, 0.4), 0.09, 0.9); add(o, sparkle(r, 0.5, 12, 3500, 9000, 0.12), 0.1, 0.3);
@@ -70,37 +69,7 @@ function turbo(level) {
         return [softClip(o, 1 + level * 0.3)];
     };
 }
-def('turbo.1', 1, turbo(1)); def('turbo.2', 1, turbo(2)); def('turbo.3', 1, turbo(3));
 def('turbo.tick', 3, (v, r) => [sum(secs(0.1), [scale(noiseBurst(r, 0.04, 0.004, { bp: 2800 + v * 500, q: 2 }), 1), tone(0.04, () => 2100 + v * 250, { env: t => Math.exp(-t / 0.008) * 0.5 })])]);
-def('pad.boost', 1, (v, r) => {
-    const n = secs(1.0), saw = tone(0.8, t => 180 * Math.pow(8, Math.pow(t / 0.8, 0.9)), { harmonics: SAW_H.slice(0, 10), env: t => Math.min(1, t / 0.04) * Math.exp(-t / 0.35) });
-    const shim = tone(0.75, t => 360 * Math.pow(6, Math.pow(t / 0.75, 0.85)), { harmonics: [[1, 1], [1.5, 0.5], [2, 0.3]], env: t => Math.min(1, t / 0.03) * Math.exp(-t / 0.32) * 0.28 });
-    return [softClip(sum(n, [scale(saw, 0.5), shim, scale(whoosh(r, 0.8, 500, 5400, 0.8, 0.35), 0.8), add(mk(n), sparkle(r, 0.65, 16, 3200, 9200, 0.16), 0.08, 0.38), thump(0.18, 150, 65, 0.02, 0.045, 1.2)]), 1.35)];
-});
-def('ramp.launch', 1, (v, r) => {
-    const n = secs(1.1), spring = tone(0.7, t => 160 + 1100 * Math.pow(t / 0.7, 0.8) * (1 + 0.1 * Math.sin(TAU * 11 * t)), { harmonics: [[1, 1], [2, 0.4], [3, 0.2]], env: t => Math.min(1, t / 0.01) * Math.exp(-t / 0.45) * 0.5 });
-    const air = scale(noiseBurst(r, 0.22, 0.035, { bp: 2600, q: 1.8 }), 0.35);
-    return [sum(n, [spring, air, scale(whoosh(r, 0.9, 400, 3000, 0.9, 0.4), 0.72), thump(0.22, 185, 68, 0.02, 0.055, 1.35)])];
-});
-def('land.soft', 2, (v, r) => [sum(secs(0.5), [thump(0.35, 130 - v * 20, 62, 0.025, 0.07, 1.3), scale(noiseBurst(r, 0.2, 0.05, { lp: 800 }), 0.8), add(mk(secs(0.5)), tone(0.2, t => 240 + 200 * Math.sin(TAU * 8 * t) * Math.exp(-t / 0.08), { harmonics: [[1, 1], [2, 0.3]], env: t => Math.exp(-t / 0.07) * 0.2 }), 0.07, 1)])]);
-def('land.hard', 2, (v, r) => {
-    const n = secs(0.9), o = sum(n, [thump(0.6, 110, 40, 0.04, 0.14, 1.6), scale(noiseBurst(r, 0.3, 0.06, { lp: 2800 }), 0.9), scale(noiseBurst(r, 0.05, 0.008, { hp: 1000 }), 0.8)]);
-    add(o, tone(0.5, t => 280 + 160 * Math.sin(TAU * 17 * t) * Math.exp(-t / 0.2), { harmonics: SAW_H.slice(0, 5), env: t => Math.exp(-t / 0.18) * 0.12 }), 0.05);
-    add(o, thump(0.3, 100, 50, 0.03, 0.08, 1.3), 0.27, 0.45); add(o, clicks(r, 0.4, 10, 2400, 3, 0.004), 0.1, 0.4);
-    return [o];
-});
-def('roulette.tick', 3, (v, r) => [sum(secs(0.1), [modal(1300 + v * 280, [[1, 1, 0.02], [2.7, 0.4, 0.012]], secs(0.1)), scale(noiseBurst(r, 0.02, 0.003, { bp: 3200, q: 1.5 }), 0.5)])]);
-def('roulette.done', 1, (v, r) => {
-    const n = secs(1.1), o = mk(n);
-    add(o, chime(1047, 0.7, 0.5), 0, 0.9); add(o, chime(1568, 0.9, 0.55), 0.13, 0.9); add(o, sparkle(r, 0.6, 14, 3000, 9000, 0.14), 0.14, 0.3);
-    return [o];
-});
-def('bomb.tick', 2, (v, r) => [sum(secs(0.15), [modal(v ? 1000 : 1550, [[1, 1, 0.035], [2.4, 0.35, 0.02]], secs(0.14)), scale(noiseBurst(r, 0.015, 0.002, { hp: 3500 }), 0.5), thump(0.05, v ? 280 : 360, 150, 0.01, 0.02)])]);
-def('bomb.blast', 1, (v, r) => {
-    const big = WORLD_RECIPES.find(item => item.group === 'explosion.big').render(1, r), o = Float64Array.from(big[0]);
-    add(o, tone(1.2, t => 2200 * Math.exp(-t / 0.55) + 260, { env: t => Math.sin(Math.PI * Math.min(1, t / 1.2)) ** 0.6 * 0.12 }), 0.35);
-    return [softClip(o, 1.2)];
-});
 
 // ---- ice-cream van jingle: Greensleeves (traditional) in a music-box voice ----
 const GREENSLEEVES = [[69, 2], [72, 4], [74, 2], [76, 3], [77, 1], [76, 2], [74, 4], [71, 2], [67, 3], [69, 1], [71, 2], [72, 4], [69, 2], [69, 3], [68, 1], [69, 2], [71, 4], [68, 2], [64, 6]];
@@ -121,14 +90,6 @@ def('jingle.softeis', 1, (v, r) => [musicBox(r, GREENSLEEVES, 0.17)]);
 // ---- horns ----
 const reedHonk = (r, f0, f1, len, nasal = true) => formantVoice(secs(len), i => f0 + (f1 - f0) * Math.min(1, i / SR / (len * 0.6)), i => nasal ? [[850, 6, 1], [1500, 8, 0.8], [2600, 10, 0.4]] : [[500, 7, 1], [1100, 8, 0.5]], r,
     { jitter: 0.01, shimmer: 0.04, breath: 0.06, tilt: 5200, pulse: 'square', amp: i => { const t = i / SR; return Math.min(1, t / 0.012) * Math.min(1, (len - t) / 0.06); } });
-def('horn.vektor', 1, (v, r) => { const n = secs(0.55), o = mk(n); [0, 0.2].forEach(at => add(o, airHorn(r, [[440, 1], [554, 0.9]], 0.16), at)); return [o]; });
-def('horn.kobalt', 1, (v, r) => [airHorn(r, [[420, 1], [500, 0.9]], 0.55)]);
-def('horn.lumen', 1, (v, r) => [airHorn(r, [[311, 1], [370, 0.9], [466, 0.5]], 0.7)]);
-def('horn.tundra', 1, (v, r) => { const n = secs(0.6), o = mk(n); [0, 0.24].forEach(at => add(o, airHorn(r, [[500, 1], [630, 0.9]], 0.2), at)); return [softClip(o, 1.6)]; });
-def('horn.softeis', 1, (v, r) => [musicBox(r, GREENSLEEVES.slice(0, 6), 0.15)]);
-def('horn.maehkoenig', 1, (v, r) => { const n = secs(0.6), x = reedHonk(r, 760, 560, 0.28, true), o = mk(n); add(o, x, 0, 1); add(o, reedHonk(r, 820, 600, 0.2, true), 0.32, 0.9); return [o]; });
-def('horn.couch', 1, (v, r) => { const n = secs(0.8), o = mk(n); add(o, reedHonk(r, 300, 380, 0.22, false), 0, 0.8); add(o, reedHonk(r, 420, 400, 0.38, true), 0.27, 1); return [softClip(o, 1.3)]; });
-def('horn.bertha', 1, (v, r) => [airHorn(r, [[147, 1], [185, 0.9], [220, 0.6]], 1.15, 1)]);
 
 // ---- UI ----
 def('ui.count', 1, (v, r) => [sum(secs(0.25), [tone(0.2, () => 523, { harmonics: [[1, 1], [2, 0.35], [3, 0.15]], env: t => Math.min(1, t / 0.006) * Math.exp(-t / 0.07) }), scale(noiseBurst(r, 0.01, 0.002, { hp: 3000 }), 0.2)])]);
@@ -141,14 +102,6 @@ def('ui.bank', 1, (v, r) => {
     const o = mk(secs(1.0));
     add(o, clicks(r, 0.12, 7, 3000, 3, 0.003), 0, 0.5); add(o, chime(2093, 0.9, 0.5), 0.1, 0.8); add(o, chime(2637, 0.6, 0.4), 0.14, 0.5); add(o, sparkle(r, 0.5, 9, 4000, 9500, 0.1), 0.12, 0.25);
     return [o];
-});
-def('whoosh', 3, (v, r) => [whoosh(r, 0.5 + v * 0.1, [900, 600, 1400][v], [3600, 2400, 5200][v], 0.9, 0.4)]);
-def('ufo.beam', 1, (v, r) => {
-    const n = secs(2.0), main = mk(n);
-    const a = tone(2.0, t => (t < 0.5 ? 300 + 500 * t / 0.5 : 800 - 300 * (t - 0.5) / 1.5) * (1 + 0.05 * Math.sin(TAU * 6 * t)), { harmonics: [[1, 1], [2.01, 0.3]], env: t => Math.min(1, t / 0.2) * Math.min(1, (2 - t) / 0.4) * 0.4 });
-    const b = tone(2.0, t => 0.5 * (t < 0.5 ? 300 + 500 * t / 0.5 : 800 - 300 * (t - 0.5) / 1.5) * 1.5 * (1 + 0.03 * Math.sin(TAU * 4.5 * t + 1)), { harmonics: [[1, 1]], env: t => Math.min(1, t / 0.3) * Math.min(1, (2 - t) / 0.4) * 0.3 });
-    for (let i = 0; i < n; i++) main[i] = a[i] * (0.65 + 0.35 * Math.sin(TAU * 23 * i / SR)) + b[i];
-    return [monoReverb(sum(n, [main, add(mk(n), sparkle(r, 1.8, 24, 2500, 8000, 0.25), 0.1, 0.3)]), { size: 0.6, wet: 0.15 })];
 });
 
 // ---- stingers and fanfares (stereo) ----

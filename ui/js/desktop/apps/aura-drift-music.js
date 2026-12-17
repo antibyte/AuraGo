@@ -413,7 +413,10 @@
                     const entry = m && m.music && m.music[key];
                     if (!entry) return null;
                     if (typeof entry === 'string') {
-                        return buffer(entry).then(b => b ? { bed: b, adaptive: false } : null);
+                        /* a song with loop points (loopStart / loopEnd in seconds): plays from 0 to the end once, then loops between them */
+                        const rec = (m.files || []).find(f => f.path === entry);
+                        const loop = rec && rec.loopEnd > rec.loopStart && rec.loopStart >= 0 ? { start: rec.loopStart, end: rec.loopEnd } : null;
+                        return buffer(entry).then(b => b ? { bed: b, adaptive: false, loop: loop } : null);
                     }
                     return Promise.all([buffer(entry.bed), buffer(entry.drive), buffer(entry.peak)]).then(list => (
                         list[0] && list[1] && list[2] ? { bed: list[0], drive: list[1], peak: list[2], adaptive: true } : null
@@ -498,6 +501,8 @@
                 const source = ctx.createBufferSource();
                 source.buffer = buffer;
                 source.loop = true;
+                /* intro, then the loop between the two points; a buffer shorter than the end (decode failure) loops whole */
+                if (name === 'bed' && stems.loop && stems.loop.end <= buffer.duration + 0.05) { source.loopStart = stems.loop.start; source.loopEnd = stems.loop.end; }
                 const gain = ctx.createGain();
                 gain.gain.value = name === 'bed' ? 1 : 0;
                 let tail = source.connect(gain);
@@ -573,6 +578,10 @@
         }
 
         /* ---- layer gains ------------------------------------------- */
+        /* The ambience bed steps back as the car gets faster: the engine and the wind take over. */
+        function applyAmbience() {
+            if (ambNode && ambNode.gain && ctx.currentTime >= ambNode.readyAt) safe(() => ambNode.gain.gain.setTargetAtTime(AMBIENCE_LEVEL * (1 - 0.5 * lastIntensity), ctx.currentTime, 0.4));
+        }
         function applyLayers(force) {
             if (!scene || !scene.adaptive) return;
             const now = ctx.currentTime;
@@ -605,7 +614,7 @@
                 gain.gain.value = 0;
                 source.connect(gain).connect(destination);
                 source.start();
-                ambNode = { sources: [source], others: [gain], gain };
+                ambNode = { sources: [source], others: [gain], gain, readyAt: ctx.currentTime + CROSSFADE + 0.1 };
                 fadeTo(gain.gain, AMBIENCE_LEVEL, CROSSFADE);
                 live.setMode({ ambience: false });
             }, () => { ambFailed.add(group); live.setMode({ ambience: true }); });
@@ -717,7 +726,7 @@
                     safe(() => scoreFilter.frequency.setTargetAtTime(wantFreq, ctx.currentTime, flags.airborne ? 0.14 : 0.05));
                 }
                 gainClock -= dt;
-                if (gainClock <= 0) { gainClock = 0.2; applyLayers(false); }
+                if (gainClock <= 0) { gainClock = 0.2; applyLayers(false); applyAmbience(); }
                 live.update(dt, lastIntensity, conditions);
             },
             event(evt) {

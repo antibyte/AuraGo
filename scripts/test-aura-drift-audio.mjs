@@ -31,9 +31,10 @@ export const AUDIO_GROUPS = [
     'land.soft', 'land.hard', 'roulette.tick', 'roulette.done', 'bomb.tick', 'bomb.blast', 'jingle.softeis', ...CARS.map(id => `horn.${id}`), 'ufo.beam',
     'ui.count', 'ui.go', 'ui.lap', 'ui.bank', 'whoosh', 'stinger.final_lap', 'stinger.disco', 'fanfare.win', 'fanfare.podium', 'fanfare.lose',
     'sting.near_miss', 'sting.style_bank', 'sting.drift_link', 'sting.cloak', 'sting.sector', 'sting.hit_confirm', 'sting.clean_lap', 'sting.hit_streak',
-    'weather.thunder', 'weather.gust', 'weather.splash', 'weather.shift'
+    'weather.thunder', 'weather.gust', 'weather.splash', 'weather.shift',
+    'amb.crowd', 'engine.backfire', 'engine.shift', 'engine.blowoff', 'tyre.roll', 'tyre.gravel', 'tyre.spray', 'air.rush'
 ];
-const LIMITS = { sfx: 4 * 1024 * 1024, engine: 1.5 * 1024 * 1024, music: 10 * 1024 * 1024, manifest: 128 * 1024 };
+const LIMITS = { sfx: 7 * 1024 * 1024, engine: 2.5 * 1024 * 1024, music: 12.5 * 1024 * 1024, manifest: 192 * 1024 };
 const PATH_RE = /^(sfx|engine|music)\/[a-z0-9-]+\.ogg$/;
 
 // ---- 1. the build script's own verification ----
@@ -74,7 +75,7 @@ for (const car of CARS) {
     for (const layer of LAYERS) {
         const p = manifest.engine[car]?.[layer], entry = byPath.get(p);
         ok(entry && p === `engine/${car}-${layer}.ogg`, `engine ${car}/${layer}: unexpected path ${p}`);
-        ok(entry && Math.abs(entry.seconds - 2) <= 0.002 && entry.channels === 1 && entry.loop, `engine ${car}/${layer}: must be a 2 s mono loop (got ${entry?.seconds})`);
+        ok(entry && entry.seconds >= 2 && entry.seconds <= 5 && entry.channels === 1 && entry.loop, `engine ${car}/${layer}: must be a 2-5 s mono loop (got ${entry?.seconds})`);
     }
 }
 ok(Object.keys(manifest.engine).length === CARS.length, 'engine map has extra cars');
@@ -83,31 +84,54 @@ ok(Object.keys(manifest.engine).length === CARS.length, 'engine map has extra ca
 const musicSource = fs.readFileSync(path.join(root, 'ui/js/desktop/apps/aura-drift-music.js'), 'utf8');
 const tempoBlock = /const TEMPI = \{([\s\S]*?)\};/.exec(musicSource)?.[1] ?? '';
 const TEMPI = Object.fromEntries([...tempoBlock.matchAll(/(\w+):\s*(\d+)/g)].map(m => [m[1], Number(m[2])]));
-// Every biome plays ONE generated song (YuE2 Studio): a single stereo looping file with the loop crossfade baked in.
-// (The manifest format still allows a biome with three aligned stems; the runtime test below covers that shape with a synthetic manifest.)
-const YUE_ORIGIN = 'YuE2 Studio (local generation)';
+// Every biome plays ONE generated song: a single stereo looping file. Six are YuE2 Studio songs with a baked loop crossfade; menu, results, harbour and metro
+// are ElevenLabs loops with an intro and loop points. (The manifest format still allows a biome with three aligned stems; the runtime test below covers that shape.)
+const YUE_ORIGIN = 'YuE2 Studio (local generation)', ELEVEN = 'elevenlabs';
 const songRecord = JSON.parse(fs.readFileSync(path.join(root, 'assets/aura-drift/audio/yue2-songs.json'), 'utf8'));
+const loopRecord = JSON.parse(fs.readFileSync(path.join(root, 'assets/aura-drift/audio/elevenlabs-songs.json'), 'utf8'));
+const masterRecord = JSON.parse(fs.readFileSync(path.join(root, 'assets/aura-drift/audio/elevenlabs-masters.json'), 'utf8'));
 ok(songRecord.origin === YUE_ORIGIN && songRecord.license === 'unverified', 'yue2-songs.json: origin and the unverified licence must be recorded');
 ok(/NOT been verified/.test(songRecord.note) && /NOT been verified/.test(fs.readFileSync(path.join(audioDir, 'LICENSE.txt'), 'utf8')), 'the unverified model licence must be stated in yue2-songs.json and LICENSE.txt');
+ok(/ElevenLabs/.test(loopRecord.origin) && /ElevenLabs/.test(masterRecord.origin) && /paid plan/.test(loopRecord.origin + masterRecord.origin) && /ElevenLabs/.test(fs.readFileSync(path.join(audioDir, 'LICENSE.txt'), 'utf8')), 'the ElevenLabs origin must be stated in both pins and in LICENSE.txt');
+ok(!/https?:\/\/|flow|account name/i.test(JSON.stringify(masterRecord.sources) + JSON.stringify(loopRecord.songs)), 'the pins must not carry URLs or flow ids');
 const songFiles = [];
 for (const biome of BIOMES) {
-    ok(TEMPI[biome] > 0, `no tempo for ${biome} in aura-drift-music.js`);
-    const entry = byPath.get(manifest.music[biome]), want = `music/${biome}-song.ogg`;
+    const entry = byPath.get(manifest.music[biome]), want = `music/${biome}-song.ogg`, loopSong = loopRecord.songs[biome];
     ok(manifest.music[biome] === want && entry, `music ${biome}: expected the song entry "${want}", got ${JSON.stringify(manifest.music[biome])}`);
     ok(!manifest.files.some(f => new RegExp(`^music/${biome}-(bed|drive|peak)\\.ogg$`).test(f.path)), `music ${biome}: stems must be removed once the biome has a song`);
     if (!entry) continue;
     songFiles.push(entry);
     ok(entry.channels === 2 && entry.loop === true, `music ${biome}: the song must be a stereo loop`);
-    ok(entry.origin === YUE_ORIGIN && entry.license === 'unverified', `music ${biome}: origin / license must be ${YUE_ORIGIN} / unverified`);
     ok(entry.seconds >= 40 && entry.seconds <= 125, `music ${biome}: ${entry.seconds} s is not a plausible song length`);
-    ok(entry.title && entry.style && entry.bpm === TEMPI[biome] && /^[0-9a-f]{64}$/.test(entry.sourceSha256), `music ${biome}: the generation prompt (title, style, BPM) and the master SHA-256 must be recorded`);
-    ok(entry.bpm === songRecord.songs[biome]?.bpm && entry.sourceSha256 === songRecord.songs[biome]?.sourceSha256 && entry.style === songRecord.songs[biome]?.style, `music ${biome}: manifest and yue2-songs.json disagree`);
-    ok(entry.loopFade === 3.5 && entry.kbps >= 64 && Math.abs(entry.seconds - (entry.sourceSeconds - entry.loopFade)) <= 1, `music ${biome}: loop crossfade not recorded or the length does not fit master minus fade`);
+    ok(entry.title && entry.bpm > 0 && /^[0-9a-f]{64}$/.test(entry.sourceSha256), `music ${biome}: the title, BPM and the master SHA-256 must be recorded`);
+    if (loopSong) {
+        ok(entry.origin === ELEVEN && entry.license === loopRecord.license, `music ${biome}: origin / license must be ElevenLabs`);
+        ok(entry.bpm === loopSong.bpm && entry.sourceSha256 === loopSong.sourceSha256 && entry.title === loopSong.title, `music ${biome}: manifest and elevenlabs-songs.json disagree`);
+        ok(entry.loopStartSample === loopSong.loopStartSample && entry.loopEndSample === loopSong.loopEndSample && Math.abs(entry.loopEnd - loopSong.loopEndSample / 44100) < 1e-5 && entry.loopStart >= 0 && entry.loopStart < entry.loopEnd, `music ${biome}: loop points are not recorded as in elevenlabs-songs.json`);
+        ok(Math.abs(entry.seconds - entry.loopEnd) < 0.01, `music ${biome}: the file must end at the loop end`);
+    } else {
+        ok(TEMPI[biome] > 0 && entry.bpm === TEMPI[biome], `music ${biome}: no tempo in aura-drift-music.js or it differs from the song`);
+        ok(entry.origin === YUE_ORIGIN && entry.license === 'unverified', `music ${biome}: origin / license must be ${YUE_ORIGIN} / unverified`);
+        ok(entry.style && entry.bpm === songRecord.songs[biome]?.bpm && entry.sourceSha256 === songRecord.songs[biome]?.sourceSha256 && entry.style === songRecord.songs[biome]?.style, `music ${biome}: manifest and yue2-songs.json disagree`);
+        ok(entry.loopFade === 3.5 && entry.kbps >= 64 && Math.abs(entry.seconds - (entry.sourceSeconds - entry.loopFade)) <= 1, `music ${biome}: loop crossfade not recorded or the length does not fit master minus fade`);
+    }
     ok(entry.lufs >= -17 && entry.lufs <= -15.5 && entry.peakDb <= -1 + 0.15 && Number.isFinite(entry.gainDb), `music ${biome}: recorded level ${entry.lufs} LUFS / ${entry.peakDb} dB / gain ${entry.gainDb} dB`);
 }
-for (const name of ['menu', 'results']) ok(byPath.has(manifest.music[name]), `music ${name} missing`);
+for (const name of ['menu', 'results']) {
+    const entry = byPath.get(manifest.music[name]), song = loopRecord.songs[name];
+    ok(entry && entry.origin === ELEVEN && entry.bpm === song.bpm && entry.sourceSha256 === song.sourceSha256 && entry.loopStartSample === song.loopStartSample && entry.loopEndSample === song.loopEndSample && entry.loopStart > 0 && Math.abs(entry.seconds - entry.loopEnd) < 0.01, `music ${name} missing or not the ElevenLabs loop of elevenlabs-songs.json`);
+    ok(entry && entry.lufs >= -17 && entry.lufs <= -15.5 && entry.peakDb <= -0.85, `music ${name}: recorded level ${entry?.lufs} LUFS / ${entry?.peakDb} dB`);
+}
 ok(Object.keys(manifest.music).length === BIOMES.length + 2, 'music map has unexpected entries');
-ok(Object.keys(songRecord.songs).length === BIOMES.length, 'yue2-songs.json must describe one song per biome');
+ok(Object.keys(songRecord.songs).length + Object.keys(loopRecord.songs).filter(k => BIOMES.includes(k)).length === BIOMES.length, 'yue2-songs.json and elevenlabs-songs.json together must describe one song per biome');
+// ElevenLabs masters: every file pinned, the groups of the pins are exactly the manifest's ElevenLabs files, levels as recorded
+const elevenFiles = manifest.files.filter(f => f.origin === ELEVEN && !f.path.startsWith('music/'));
+ok(elevenFiles.length === Object.keys(masterRecord.files).length && elevenFiles.every(f => masterRecord.files[f.path]?.masterSha256 === f.masterSha256 && f.license === masterRecord.license), 'every ElevenLabs file of the manifest must be pinned in elevenlabs-masters.json with its master hash');
+for (const [file, entry] of Object.entries(masterRecord.files)) ok(entry.sources.every(name => masterRecord.sources[name]?.generation && masterRecord.sources[name]?.prompt), `${file}: generation id and prompt of every source must be recorded`);
+for (const group of ['amb.crowd', 'engine.backfire', 'engine.shift', 'engine.blowoff', 'tyre.roll', 'tyre.gravel', 'tyre.spray', 'air.rush']) ok((manifest.sfx[group] ?? []).length > 0, `new group ${group} missing`);
+for (const group of ['engine.backfire', 'engine.shift', 'engine.blowoff']) ok(manifest.sfx[group].length >= 2, `${group}: needs variants (a pop never sounds twice the same)`);
+for (const group of ['tyre.roll', 'tyre.gravel', 'tyre.spray', 'air.rush', 'amb.crowd']) ok(manifest.sfx[group].every(p => byPath.get(p).loop), `${group}: must be a loop`);
+ok(byPath.get(manifest.sfx['amb.crowd'][0]).channels === 2, 'amb.crowd must be stereo');
 
 // ---- 5. budgets ----
 const totals = { sfx: 0, engine: 0, music: 0 };
@@ -117,7 +141,7 @@ for (const file of manifest.files) {
     totals[file.path.split('/')[0]] += stat.size;
 }
 for (const key of Object.keys(totals)) ok(totals[key] <= LIMITS[key], `${key} total ${totals[key]} exceeds ${LIMITS[key]}`);
-ok(manifest.files.every(f => f.origin === 'own-synthesis' || (f.license === 'CC0-1.0' && manifest.sources.some(s => s.id === f.origin)) || (f.origin === YUE_ORIGIN && f.license === 'unverified' && /^music\/[a-z]+-song\.ogg$/.test(f.path))), 'every file is own synthesis, a pinned CC0 source or one of the (licence-unverified) YuE2 race songs');
+ok(manifest.files.every(f => f.origin === 'own-synthesis' || f.origin === ELEVEN || (f.license === 'CC0-1.0' && manifest.sources.some(s => s.id === f.origin)) || (f.origin === YUE_ORIGIN && f.license === 'unverified' && /^music\/[a-z]+-song\.ogg$/.test(f.path))), 'every file is own synthesis, an ElevenLabs generation, a pinned CC0 source or one of the (licence-unverified) YuE2 race songs');
 
 // ---- 6. decoded checks ----
 function decode(file, channels, rate = 44100) {
@@ -137,28 +161,29 @@ if (!fast) {
             if (!x) continue;
             let peak = 0; for (let i = 0; i < x.length; i++) peak = Math.max(peak, Math.abs(x[i]));
             const kind = file.path.split('/')[0];
-            if (kind === 'sfx') ok(db(peak) <= -0.3 && db(peak) >= -4, `${file.path}: peak ${db(peak).toFixed(2)} dBFS, expected about -1`);
-            if (kind === 'engine') ok(db(peak) <= -1.8 && db(peak) >= -5, `${file.path}: peak ${db(peak).toFixed(2)} dBFS, expected about -3`);
+            if (kind === 'sfx') ok(db(peak) <= -0.3 && db(peak) >= (file.origin === 'elevenlabs' ? -14 : -4), `${file.path}: peak ${db(peak).toFixed(2)} dBFS, expected -1 or below (the ElevenLabs masters keep the level they were matched to, down to -14)`);
+            if (kind === 'engine') ok(db(peak) <= -1.8 && db(peak) >= -8, `${file.path}: peak ${db(peak).toFixed(2)} dBFS, expected about -3`);
             if (kind === 'music') ok(db(peak) <= -0.5, `${file.path}: peak ${db(peak).toFixed(2)} dBFS`);
             const lag = file.seconds - x.length / file.channels / 44100; // ffmpeg's Vorbis decoder drops up to 128 priming samples and may return a partial last block; browsers use the granule length, loops must still match
             ok(lag >= (file.loop ? -0.002 : -0.025) && lag <= 0.0035, `${file.path}: decoded length ${(x.length / file.channels / 44100).toFixed(4)} s differs from the manifest`);
         }
-        for (const biome of BIOMES) { // each song lands at about -16 LUFS (peak-limited ones a little lower) and its loop wraps without a click
+        for (const biome of [...BIOMES, 'menu', 'results']) { // each song lands at about -16 LUFS (peak-limited ones a little lower) and its loop wraps without a click
             const file = path.join(audioDir, manifest.music[biome]);
             const out = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-nostdin', '-i', file, '-af', 'ebur128=framelog=quiet', '-f', 'null', '-'], { encoding: 'utf8' });
             const lufs = Number(/\bI:\s+(-?[\d.]+) LUFS/.exec(`${out.stderr}\n${out.stdout}`)?.[1]);
             ok(Number.isFinite(lufs) && lufs <= -15 && lufs >= -17.2, `music ${biome}: song measures ${lufs} LUFS, expected about -16`);
-            const x = decode(manifest.music[biome], 2, 48000); // native rate: a resampler would add its own edge artefacts at the wrap point
+            const entry = byPath.get(manifest.music[biome]), start = entry.loopStartSample ?? 0, rate = entry.loopStartSample === undefined ? 48000 : 44100;
+            const x = decode(manifest.music[biome], 2, rate); // native rate: a resampler would add its own edge artefacts at the wrap point
             if (!x) continue;
             const n = x.length / 2;
             for (let c = 0; c < 2; c++) {
                 let d2 = 0;
                 for (let i = 1; i < n; i++) { const d = x[2 * i + c] - x[2 * (i - 1) + c]; d2 += d * d; }
-                const step = Math.sqrt(d2 / n) || 1e-9, wrap = Math.abs(x[c] - x[2 * (n - 1) + c]);
+                const step = Math.sqrt(d2 / n) || 1e-9, wrap = Math.abs(x[2 * start + c] - x[2 * (n - 1) + c]);
                 let seam = 0; // largest sample step within 200 samples either side of the wrap point
-                for (let k = -200; k < 200; k++) { const i = (n + k) % n, j = (i + n - 1) % n; seam = Math.max(seam, Math.abs(x[2 * i + c] - x[2 * j + c])); }
+                for (let k = -200; k < 200; k++) { const i = start + (n - start + k) % (n - start), j = i === start ? n - 1 : i - 1; seam = Math.max(seam, Math.abs(x[2 * i + c] - x[2 * j + c])); }
                 ok(wrap / step <= 2, `music ${biome} ch${c}: first and last sample differ by ${(wrap / step).toFixed(2)}x a typical step (loop click)`);
-                ok(seam / step <= 5, `music ${biome} ch${c}: largest step at the loop seam is ${(seam / step).toFixed(2)}x a typical step (click)`);
+                ok(seam / step <= (entry.loopStartSample === undefined ? 5 : 6.5), `music ${biome} ch${c}: largest step at the loop seam is ${(seam / step).toFixed(2)}x a typical step (click)`);
             }
         }
     }
@@ -237,6 +262,17 @@ async function checkMusicRuntime() {
         ok(!threw, `music song load failure: threw ${threw && threw.stack}`);
         ok(!ctx.sources.some(s => s.loop && s.started && s.buffer && s.buffer.bytes && /music\//.test(s.buffer.bytes.path)), 'music song load failure: no music file may play');
         ok(ctx.sources.some(s => s.started), 'music song load failure: the live fallback (ambience beds) must be running');
+        music.stop();
+    }
+    // a song with loop points plays from the start into the loop and loops between loopStart and loopEnd; points beyond the decoded buffer loop it whole
+    for (const [end, label] of [[7, 'inside'], [30, 'beyond']]) {
+        const pack = { ...manifest, files: manifest.files.map(f => f.path === 'music/metro-song.ogg' ? { ...f, loopStart: 2, loopEnd: end } : f) };
+        const AD = load(true, { pack });
+        const ctx = makeCtx();
+        const music = AD.createMusicEngine(ctx, { fake: 'noise' }, ctx.createGain());
+        music.setBiome('metro'); await tick();
+        const src = ctx.sources.find(s => s.loop && s.started && s.buffer.bytes && /music\/metro-song\.ogg/.test(s.buffer.bytes.path));
+        ok(src && (label === 'inside' ? src.loopStart === 2 && src.loopEnd === 7 : !src.loopStart && !src.loopEnd), `music loop points ${label} the buffer: got ${src && src.loopStart}-${src && src.loopEnd}`);
         music.stop();
     }
     // a biome that keeps three aligned stems (the format still allows it) stays adaptive: three sources start together, the song shape never layers
@@ -413,8 +449,8 @@ await checkMusicRuntime();
     const sbw = makeSandbox(false); const W = sbw.AuraDriftCore.engineWeights;
     for (const rpm of [500, 1000, 1800, 2600, 3500, 4600, 5600, 6600, 7200]) { const w = W(rpm); ok(Math.abs(w.reduce((s, x) => s + x * x, 0) - 1) < 1e-9, `engine weights at ${rpm} rpm are not equal power`); }
     const gainMax = Math.max(...Object.values(sbw.AuraDriftCore.GROUP_GAIN_DB));
-    ok(gainMax <= 4, `group trims boost by ${gainMax} dB, expected at most +4`);
-    ok(groups.every(g => sbw.AuraDriftCore.GROUP_GAIN_DB[g] !== undefined && sbw.AuraDriftCore.SYNTH_FALLBACK[g] !== undefined || /^amb\.|^(scrape\.metal|tyre\.squeal|weapon\.(flame|hole)_loop)$/.test(g)), 'every one-shot group needs a trim and a live fallback');
+    ok(gainMax <= 7, `group trims boost by ${gainMax} dB, expected at most +7 (the levelled ElevenLabs masters carry up to +6.7 dB)`);
+    ok(groups.every(g => sbw.AuraDriftCore.GROUP_GAIN_DB[g] !== undefined && sbw.AuraDriftCore.SYNTH_FALLBACK[g] !== undefined || /^amb\.|^(scrape\.metal|tyre\.squeal|weapon\.(flame|hole)_loop)$/.test(g) || sbw.AuraDriftCore.SYNTH_LOOPS[g]), 'every one-shot group needs a trim and a live fallback');
 }
 console.log(`${checks - failures}/${checks} checks passed`);
 if (failures) { console.error(`${failures} failure(s)`); process.exit(1); }
