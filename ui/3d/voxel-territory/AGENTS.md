@@ -6,7 +6,7 @@ Ship the same-origin figure kit, printed artwork, effects, faction and wounded v
 
 ## Ownership
 
-`kit.json` contains the indexed voxel parts. `foley/`, `music/` and `radio/`
+`kit.json` contains the indexed voxel parts. `foley/`, `music/`, `radio/` and `tunnel/`
 contain Vorbis assets and their applicable credits. `pain/` ships sixteen mono
 Ogg Opus takes (40 kbit/s VBR) and their credit. Source records and preparation
 live in `assets/voxel-territory/`.
@@ -20,11 +20,15 @@ live in `assets/voxel-territory/`.
   the runtime manifest. The same module paints site-specific enamel plates.
 - `newspapers.webp` holds four 768 × 512 px front pages in a 2 × 2 atlas.
   Keep the ordering, manifest digest and offline preview in sync.
+- `portraits.webp` is a transparent 4 × 4 head atlas. Preserve the crop coordinates
+  in `instruments.js`, manifest digest and offline preview.
 - Keep audio filenames aligned with `audio.js` and the radio event identifiers.
-  Each faction has 15 calls with four performances each. Keep the base name and
+  Each faction has 15 tactical calls with four performances each. Keep the base name and
   suffixes `-2`, `-3` and `-4`. Keep `pain/1.ogg` through `pain/16.ogg`
   available on demand to both teams. Ship the necessary credits with the files.
-- Ship 192 clips, including eight original CC0 effects and 184 ElevenLabs
+- Ship ten additional `radio/en-aside-*` and ten `radio/de-aside-*` lines,
+  plus seven mono `tunnel/` lines per language. Credit both sets in `radio/LICENSE.md`.
+- Ship 226 clips, including eight original CC0 effects and 218 ElevenLabs
   recordings. Keep the 201-second `music/theme.ogg`, 15-second
   `music/dawn.ogg` and `music/iron.ogg`, seven outdoor and two indoor beds in
   stereo. Verify the coda and quiet loop boundary. Keep positional effects

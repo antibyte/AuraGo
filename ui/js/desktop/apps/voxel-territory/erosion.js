@@ -136,6 +136,17 @@ export function streetHeight(w, x, z) {
     return y;
 }
 
+// A landed solid can straddle two steps. Keep it as long as it touches
+// the rim, but never let the old street plane serve as a hidden footing.
+function rubbleSeat(w, x, z, rx, rz) {
+    if (!w.paving) return 0;
+    let y = streetHeight(w, x, z);
+    if (y === 0) return 0;
+    for (const i of [-1, 1]) for (const j of [-1, 1])
+        y = Math.max(y, streetHeight(w, x + i * rx * 0.92, z + j * rz * 0.92));
+    return y;
+}
+
 // The compact edit log belongs to this match and leg. The worker transfers
 // only its new tail. A rebuilt view can replay the full sequence locally.
 export function applyCut(w, c, released) {
@@ -163,6 +174,14 @@ export function applyCut(w, c, released) {
         if (existing?.some(b => b[0] <= c[0] && b[1] <= c[1] && b[2] <= c[2] &&
             b[3] >= c[3] && b[4] >= c[4] && b[5] >= c[5])) return;
         indexHole(w.paving ??= pavement(), c);
+        for (const a of w.rubble || []) {
+            if (a.gone || a.x1 <= c[0] || a.x0 >= c[3] || a.z1 <= c[2] || a.z0 >= c[5] || a.y <= c[1]) continue;
+            if (rubbleSeat(w, a.x, a.z, a.w / 2, a.d / 2) >= a.y) continue;
+            // Lose the core as the last footing breaks. Its visible pieces
+            // enter the same transient debris stream as other detached trim.
+            a.gone = true;
+            a.solids = [];
+        }
         for (const slab of w.tunnel?.slabs || [])
             if (slab.lining.sign < 0 && overlaps(bounds(slab), c)) indexHole(slab, c);
     } else if (c[7] === LADDER) {
@@ -173,7 +192,9 @@ export function applyCut(w, c, released) {
     } else if (c[7] === RUBBLE) {
         // Append in log order so subsequent hits address the same solid after a view rebuild.
         const [x, y, z, right, top, far] = c;
-        const b = w.box((x + right) / 2, (z + far) / 2, right - x, far - z, top - y, 'rubble', y);
+        const px = (x + right) / 2, pz = (z + far) / 2;
+        const seat = rubbleSeat(w, px, pz, (right - x) / 2, (far - z) / 2);
+        const b = w.box(px, pz, right - x, far - z, top - y, 'rubble', y + seat);
         if (c[8]) b.timber = c[8];
         w.rubble.push(b);
     } else if (c[7] === FALL) {

@@ -1,8 +1,14 @@
 # Field radio
 
-120 original performances generated with ElevenLabs Eleven v4 for Voxel Territory.
+120 tactical radio performances generated with ElevenLabs Eleven v4 for Voxel Territory.
 The English cast uses Callum, Daniel and Harry. The German cast uses Christoph,
 Hinnerk and Marek. Each side has fifteen messages with localized captions
 and four different readings of each message.
-The mix combines narrow-band speech and microphone saturation with
+
+Another 20 original radio asides and 14 local tunnel lines were made with
+ElevenLabs for this game. The English voices are Callum, Roger and Harry.
+The German voices are Marek, Christian and Christoph. Tunnel lines play
+in the world without a radio filter.
+
+The radio mix combines narrow-band speech and microphone saturation with
 separately generated ElevenLabs receiver static and switch transients. All playback is local.

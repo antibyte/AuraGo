@@ -3,15 +3,111 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1012381,
-      "sha256": "d273fed8bf1224a44dc9514d6497ba0720ccac6d9cdf7230b93fc74c5f860114"
+      "bytes": 1021405,
+      "sha256": "1836336f14dbf53475728a5558e1f9cc9a7563db158a21eaad976f88351a0563"
     },
     "simulation.js": {
-      "bytes": 208562,
-      "sha256": "795571bdfaf75c06a44fe1e88abdb87e184b1578df635df4b6bedfd9a77f1474"
+      "bytes": 209497,
+      "sha256": "cd3f88e75774f254d7e69abea603588969a007189a0708af5f060f93e04f8469"
     }
   },
   "audio": {
+    "tunnel/de-bones.ogg": {
+      "bytes": 28310,
+      "sha256": "c4f1a3704694c48a5a17506ddd03ee9d65abf68d063c79c1289dbe735ec7d315"
+    },
+    "tunnel/de-boots.ogg": {
+      "bytes": 51881,
+      "sha256": "a1f3e24ab453800339ac9b06eb3030b7b501f0cbd515da8bd839366420883bdd"
+    },
+    "tunnel/de-echo.ogg": {
+      "bytes": 28413,
+      "sha256": "a5daa2ec21c58dd7a0121eeb88644f2427d89d7e5a2ed026c49641e9005806df"
+    },
+    "tunnel/de-game.ogg": {
+      "bytes": 21687,
+      "sha256": "8809983cecff9ddbfc9a41d2883727cb6041155fe8bc7a87ddd4b3de4a783c9b"
+    },
+    "tunnel/de-light.ogg": {
+      "bytes": 29592,
+      "sha256": "e8aea67882cfb13610d0e4e3945d42ccadad7ac3723c21b4ada0f8be00fc9479"
+    },
+    "tunnel/de-lost.ogg": {
+      "bytes": 41074,
+      "sha256": "1d276d9cdbd512784a77b0b55efe6a17fa3f8c2c8cb70805fe3ff04470357664"
+    },
+    "tunnel/de-rent.ogg": {
+      "bytes": 36291,
+      "sha256": "ffe707ab471978feafb9bd06a195d1aa6cdfd97334ec195793a8775116586642"
+    },
+    "tunnel/en-bones.ogg": {
+      "bytes": 25724,
+      "sha256": "9b38354101bc9ba50fb6c422f4d6088883ad0076bf42012a411ce6cfa657573a"
+    },
+    "tunnel/en-boots.ogg": {
+      "bytes": 41914,
+      "sha256": "57562ffb15dff48c984e4963758378d247a098f8be2f9cbf3bce92bda7e8274c"
+    },
+    "tunnel/en-echo.ogg": {
+      "bytes": 30437,
+      "sha256": "8dbc5a099aae6d0807be940817693a39198b897f27d7c35f9a85916d5f3f261d"
+    },
+    "tunnel/en-game.ogg": {
+      "bytes": 21564,
+      "sha256": "10bb314d790d0d45081ee01f62c9e585a0095b1787eeb2d819a34360a52258bf"
+    },
+    "tunnel/en-light.ogg": {
+      "bytes": 22937,
+      "sha256": "ede18566980497880effe36caf36950b343f3682c763ba8cd53519d3ee554a55"
+    },
+    "tunnel/en-lost.ogg": {
+      "bytes": 34252,
+      "sha256": "5aa8f87fdd4a6e76d2dcb55d2059b275c41de0926c0edc5bae275a9b8a46c3f6"
+    },
+    "tunnel/en-rent.ogg": {
+      "bytes": 37335,
+      "sha256": "097f5bf08e21ac2bac00325d0ba4cc1693e10f6ac49e93ea522c208165eee5f4"
+    },
+    "radio/de-aside-bahn.ogg": {
+      "bytes": 19186,
+      "sha256": "e5baf49991f4822949af9551fa227fa722532bc46fa975fd52a5cec6fa6525e7"
+    },
+    "radio/de-aside-bier.ogg": {
+      "bytes": 28161,
+      "sha256": "5580c31027829b016092aa747a74549b30e6678c1323a6cc69788119dd581346"
+    },
+    "radio/de-aside-feierabend.ogg": {
+      "bytes": 17806,
+      "sha256": "f09711f5413a8ba8d2254f198ee2461271dc8f6f8e7c6e0661b0c7401971a198"
+    },
+    "radio/de-aside-gulasch.ogg": {
+      "bytes": 25654,
+      "sha256": "54b0c9bc28c41dbe00f62a06dcc536dc2348f75f931ef7405b8c730b6e1c8d33"
+    },
+    "radio/de-aside-jungs.ogg": {
+      "bytes": 20180,
+      "sha256": "c8a5cf7b922d7962989abef34d86deb908b31dcc925749d1d889002c454ebebd"
+    },
+    "radio/de-aside-kamerad.ogg": {
+      "bytes": 18387,
+      "sha256": "49e151873223377fe80ca26449507cd79dae610c1c0ad260e7499056c3c93d5f"
+    },
+    "radio/de-aside-mutter.ogg": {
+      "bytes": 25456,
+      "sha256": "3e450fa90e9adf3e2d74a012a945a5d0f9c3ee591b106c85cae24fcac6311fb0"
+    },
+    "radio/de-aside-stur.ogg": {
+      "bytes": 16670,
+      "sha256": "302c52391e7b8df4e078518bb511fdc88d01343726a357ff194ffac8179c0b89"
+    },
+    "radio/de-aside-urlaub.ogg": {
+      "bytes": 21017,
+      "sha256": "b07c2b3c22b439a0a3c729b9a3c320d85305d5f4e2aaf844087765101f6b3af8"
+    },
+    "radio/de-aside-zirkus.ogg": {
+      "bytes": 27762,
+      "sha256": "5746ac6d9930dd56b2d81ab0541737b71b31d0878f1b9bceb63a8e14b3812898"
+    },
     "radio/de-contact-2.ogg": {
       "bytes": 9376,
       "sha256": "da80fd06135e28af2a9bdeb973f5a37393a8e90e4250739c24cb68ea3298d7c5"
@@ -251,6 +347,46 @@
     "radio/de-yes.ogg": {
       "bytes": 9292,
       "sha256": "bfe17b2a9a45d85eb93fe19fd9274ec1956ce7512d62e5fde8a9b52edd071dea"
+    },
+    "radio/en-aside-ball.ogg": {
+      "bytes": 19136,
+      "sha256": "146d4a11b07c1f12d9cd81ba172f3cc86c6e16bea40fecacee8e190e8ebc6fd7"
+    },
+    "radio/en-aside-boys.ogg": {
+      "bytes": 14213,
+      "sha256": "c1fb14a5be37d015cf1c3c51f65b606cd4ee80eaa02fa4a81217dc57dba8a256"
+    },
+    "radio/en-aside-brooklyn.ogg": {
+      "bytes": 22846,
+      "sha256": "96aa26d2b3c384e399f8a9c6d623cb2bad8eabaddbc20686f083af190ec7cbc6"
+    },
+    "radio/en-aside-coffee.ogg": {
+      "bytes": 24394,
+      "sha256": "19c030ce6951289887dc765962e546f4de0895b825d6751ef01eb3a46c2bb04e"
+    },
+    "radio/en-aside-home.ogg": {
+      "bytes": 18266,
+      "sha256": "2d62bb8b58dc421c6bf87e9fa65dc3b5be5221ed52781065fd876ee5c96b6c0d"
+    },
+    "radio/en-aside-mud.ogg": {
+      "bytes": 29584,
+      "sha256": "01507481bd9dd9dc6e8ad62329830e274c8034f229e3106c51c915b52cccd6bd"
+    },
+    "radio/en-aside-parade.ogg": {
+      "bytes": 28163,
+      "sha256": "4bf40ae6984a798ff792d8630b1f932c711ecf6f10f8aac0968c80a616935703"
+    },
+    "radio/en-aside-pie.ogg": {
+      "bytes": 25627,
+      "sha256": "42528ec2e53f7e18cd40e7b4ea41a86cb884b683d977d5f2db8da3055b812eca"
+    },
+    "radio/en-aside-round.ogg": {
+      "bytes": 13299,
+      "sha256": "40f707a793bda14b822d833f8fbdac1d73d0944fb091508a8374737c8fd3fa90"
+    },
+    "radio/en-aside-tough.ogg": {
+      "bytes": 18044,
+      "sha256": "21b56c5c4c7f54bcdaa2ddf5d7b8890d913aae3802882b465c3d7f25b5cb1bd5"
     },
     "radio/en-contact-2.ogg": {
       "bytes": 9010,
@@ -782,6 +918,7 @@
     }
   },
   "kit": "cd4e7d359bea2739a9efceff53bc8b41524f80d6c7bd38d82f3466a4f3eb7a64",
+  "portraits": "5d608c27d36473784a6da086ba3a9ba3716a3ac741434596a2e314dd1bebabee",
   "posters": "17b3c938060781a619ed5a6cbf0b609e3789be14430fadb2c2ddd7e7cdc8b89b",
   "newspapers": "4680a076df6238291c8ef7adf87745bede309a15342eabdb54ce71ba21d29e92"
 }

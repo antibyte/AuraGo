@@ -16,6 +16,20 @@ export function inView(w, a, b) {
     return Math.abs(pitch - a.pitch) <= 1.12;
 }
 
+// A map report is a frozen observation, never a reference to a moving actor.
+export function reportContact(g, observer, target) {
+    (g.contacts ??= [[], []])[observer.team][target.id] = {
+        x: target.x, y: target.y, z: target.z, at: g.time, life: target.life, id: target.id,
+    };
+}
+
+export function mapContacts(g) {
+    return (g.contacts || [[], []]).map((reports, team) => {
+        if (!g.botsOnly && team !== g.team) return [];
+        return reports.filter(r => g.time - r.at < 30 && g.actors[r.id].life === r.life);
+    });
+}
+
 export function seesEnemy(g, a, b) {
     return b.hp > 0 && b.team !== a.team && b.shield <= g.time && b.disguise <= g.time &&
         inView(g.world, a, b) && visible(g.world, a, b);

@@ -24,21 +24,22 @@ function groundLayer(index) {
 export function mapView(canvas, index, s, heading = false, skirmish = arena(s?.mode)) {
     const ctx = canvas.getContext('2d'),
         site = sites[index];
-    // Keep faction colours stable when the observer follows the other team.
-    const jade = s?.botsOnly ? 0 : s?.team;
+    // Only free flight and the paused director's view have a neutral overview.
+    const overview = s?.botsOnly && (!heading || !!s.camera);
+    const jade = overview ? 0 : s?.team;
     const w = canvas.width,
         h = canvas.height;
     ctx.save();
     ctx.clearRect(0, 0, w, h);
     ctx.scale(w / 120, h / 80);
     ctx.translate(60, 40);
-    ctx.fillStyle = heading ? '#192726e6' : '#c3b994';
+    ctx.fillStyle = heading ? '#ddd4b9' : '#c3b994';
     ctx.fillRect(-60, -40, 120, 80);
     if (site.water) {
-        ctx.fillStyle = heading ? '#31535a' : '#739298';
+        ctx.fillStyle = heading ? '#789297' : '#739298';
         ctx.fillRect(-60, site.water, 120, 42 - site.water);
     }
-    ctx.strokeStyle = heading ? '#d8dcdd25' : '#493b263b';
+    ctx.strokeStyle = heading ? '#73664946' : '#493b263b';
     ctx.lineWidth = 0.2;
     for (let i = -60; i <= 60; i += 10) {
         ctx.beginPath();
@@ -63,15 +64,15 @@ export function mapView(canvas, index, s, heading = false, skirmish = arena(s?.m
     const terrain = terrainFor(index);
     for (const [x, z] of terrain.hills)
         for (let k = 0; k < 3; k++) {
-            ctx.strokeStyle = heading ? '#87ae8c' : '#686f40';
+            ctx.strokeStyle = heading ? '#828452' : '#686f40';
             ctx.lineWidth = 0.38;
             ctx.strokeRect(x - 5 + k * 1.6, z - 5 + k * 1.6, 10 - k * 3.2, 10 - k * 3.2);
         }
     for (const [i, [x, z, width, depth]] of site.blocks.entries()) {
         if (s?.lostFrames?.includes(i)) continue;
-        ctx.fillStyle = heading ? '#667770' : '#796e53';
+        ctx.fillStyle = heading ? '#968e7d' : '#796e53';
         ctx.fillRect(x - width / 2, z - depth / 2, width, depth);
-        ctx.strokeStyle = heading ? '#c5c6b8' : '#e0d1a7';
+        ctx.strokeStyle = heading ? '#5d584e' : '#e0d1a7';
         ctx.lineWidth = 0.42;
         ctx.strokeRect(x - width / 2, z - depth / 2, width, depth);
         if (i === site.cathedral) {
@@ -95,7 +96,7 @@ export function mapView(canvas, index, s, heading = false, skirmish = arena(s?.m
     }
     for (const [i, [x, z]] of terrain.towers.entries())
         if (!s?.lostLadders?.includes(liftTag(site, site.blocks.length + i))) ladder(x, z);
-    ctx.fillStyle = heading ? '#999e8c' : '#756444';
+    ctx.fillStyle = heading ? '#837455' : '#756444';
     for (const [i, [x, z]] of site.cover.entries()) if (!s?.broken?.includes(i)) ctx.fillRect(x - 1, z - 0.8, 2, 1.6);
     for (const m of s?.devices || []) {
         if (m.local || m.kind !== 'mine') continue;
@@ -121,7 +122,7 @@ export function mapView(canvas, index, s, heading = false, skirmish = arena(s?.m
         const [fx, fz] = site.flag;
         ctx.fillStyle = !s || s.flag < 0 ? '#e4d7b2' : s.flag === jade ? '#80e1bf' : '#f2704c';
         ctx.fillRect(fx - 1.6, fz - 1.6, 3.2, 3.2);
-        ctx.strokeStyle = heading ? '#ffcc6d' : '#933d26';
+        ctx.strokeStyle = heading ? '#986033' : '#933d26';
         ctx.lineWidth = 0.52;
         ctx.setLineDash([2, 1.2]);
         ctx.beginPath();
@@ -134,6 +135,10 @@ export function mapView(canvas, index, s, heading = false, skirmish = arena(s?.m
         for (const [i, [x, z]] of site.route.entries()) {
             const pos = i === s?.stage ? s.objective : { x, z };
             dot(pos.x, pos.z, 3.7, i < s?.stage ? '#3c7263' : heading && i === s?.stage ? '#e59537' : '#a83925');
+            if (heading) {
+                dot(pos.x, pos.z, 2.45, i === s.stage ? '#ffda65' : '#e3ce9c');
+                continue;
+            }
             ctx.fillStyle = '#fff5d5';
             ctx.textAlign = 'center';
             ctx.font = 'bold 4.5px monospace';
@@ -196,7 +201,7 @@ export function mapView(canvas, index, s, heading = false, skirmish = arena(s?.m
         }
         for (const p of s.packs || []) {
             if ((p.y < -0.3) !== underground) continue;
-            if (p.owner !== -1 && (p.ready > s.time || (!s.botsOnly && s.actors[p.owner].team !== s.team))) continue;
+            if (p.owner !== -1 && (p.ready > s.time || (!overview && s.actors[p.owner].team !== s.team))) continue;
             const x = p.x + (p.rack ? (p.kind === 'health' ? -1.35 : 1.35) : 0);
             ctx.globalAlpha = p.ready > s.time ? 0.25 : 1;
             dot(x, p.z, 1.66, '#101918');
@@ -210,7 +215,7 @@ export function mapView(canvas, index, s, heading = false, skirmish = arena(s?.m
             }
             ctx.globalAlpha = 1;
         }
-        if (s.botsOnly && s.groups) {
+        if (overview && !heading && s.groups) {
             ctx.save();
             for (const ids of s.groups) {
                 const lead = s.actors[ids[0]];
@@ -235,16 +240,32 @@ export function mapView(canvas, index, s, heading = false, skirmish = arena(s?.m
             ctx.restore();
         }
         for (const a of s.actors) {
-            if ((a.y < -0.3) !== underground || a.id === s.player || (!s.botsOnly && a.team !== s.team) || !a.down) continue;
+            if ((a.y < -0.3) !== underground || a.id === s.player || (!overview && a.team !== s.team) || !a.down) continue;
             dot(a.x, a.z, 1.55, '#ac392f');
             ctx.fillStyle = 'white';
             ctx.fillRect(a.x - 1.1, a.z - 0.34, 2.2, 0.68);
             ctx.fillRect(a.x - 0.34, a.z - 1.1, 0.68, 2.2);
         }
-        for (const a of s.actors)
-            if ((a.y < -0.3) === underground && a.id !== s.player && a.hp && (s.botsOnly || a.team === s.team || a.mark > s.time))
-                dot(a.x, a.z, 1.18, a.team === jade ? '#7cd4c2' : '#ff5852');
+        for (const a of s.actors) {
+            if ((a.y < -0.3) !== underground || a.id === s.player || !a.hp || (!overview && a.team !== s.team)) continue;
+            dot(a.x, a.z, 1.65, '#233330');
+            dot(a.x, a.z, 1.22, a.team === jade ? '#55dfc8' : '#ff5852');
+        }
+        // Never consult current enemy transforms, even for the floor or direction.
+        if (!overview) for (const r of s.contacts?.[s.team] || []) {
+            const age = s.time - r.at;
+            if (age < 0 || age >= 30 || (r.y < -0.3) !== underground) continue;
+            ctx.globalAlpha = Math.min(1, 0.4 + (30 - age) / 10);
+            dot(r.x, r.z, 1.7, '#581b18');
+            dot(r.x, r.z, 1.3, '#eb4838');
+            if (age > 1) dot(r.x, r.z, 0.68, '#f4dfb9');
+            ctx.globalAlpha = 1;
+        }
         if (s.order) dot(s.order.x, s.order.z, 2.1, '#ffb647');
+        if (heading) {
+            ctx.restore();
+            return;
+        }
         const p = viewer;
         ctx.translate(p.x, p.z);
         ctx.rotate(p.yaw);

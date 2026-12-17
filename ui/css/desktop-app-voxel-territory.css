@@ -897,13 +897,16 @@
 }
 .vt-game .vt-hud {
     z-index: 1;
-    font-size: clamp(16px, 1.55cqw, 28px);
+    --dial: clamp(12px, min(1.26cqw, 2.16cqh), 26px);
+    --hud-base: max(10px, 1.9cqh);
+    --compass: clamp(100px, min(16cqw, 25cqh), 330px);
+    font-size: clamp(15px, min(1.36cqw, 2.55cqh), 26px);
     text-shadow:
         1px 2px 2px #000,
         0 0 9px #000;
 }
 .vt-game .vt-observer,
-.vt-game .vt-observing > div:not(.vt-objective, .vt-meter, .vt-timer),
+.vt-game .vt-observing > div:not(.vt-objective, .vt-meter, .vt-timer, .vt-vitals),
 .vt-game .vt-observing > .vt-tag {
     display: none;
 }
@@ -912,7 +915,7 @@
     justify-items: center;
     gap: 4px;
     position: absolute;
-    inset: auto 3% 3%;
+    inset: auto 21% 2%;
     text-align: center;
 }
 .vt-game .vt-identity,
@@ -938,7 +941,7 @@
 }
 .vt-game .vt-identity {
     color: #ffda84;
-    font-size: clamp(16px, 1.9cqw, 26px);
+    font-size: clamp(14px, 1.32cqw, 23px);
     letter-spacing: 0.045em;
     text-transform: uppercase;
     white-space: pre-wrap;
@@ -959,9 +962,6 @@
 .vt-game .vt-objective,
 .vt-game .vt-timer,
 .vt-game .vt-marker,
-.vt-game .vt-vitals,
-.vt-game .vt-count,
-.vt-game .vt-ability,
 .vt-game .vt-notice:not(:empty),
 .vt-game .vt-status:not(:empty),
 .vt-game .vt-radioText:not(:empty) {
@@ -992,17 +992,20 @@
     background: linear-gradient(90deg, #f3b456 var(--progress), #171e1cd9 var(--progress));
 }
 .vt-game .vt-timer {
-    top: 3%;
-    left: 3%;
+    top: calc(2% + var(--compass) + .4em);
+    right: 1.5%;
+    padding: .18em .64em;
+    border: 1px solid #fff4cf66;
     font-variant-numeric: tabular-nums;
+    letter-spacing: .06em;
 }
 .vt-game .vt-mini {
-    right: 2%;
-    top: 3%;
-    width: 19%;
-    height: auto;
-    border: 2px solid #ddcf9f90;
-    box-shadow: 0 3px 7px #0004;
+    right: 1.5%;
+    top: 2%;
+    width: var(--compass);
+    height: var(--compass);
+    border-radius: 50%;
+    box-shadow: 0 3px 8px #0009;
 }
 .vt-game .vt-marker {
     color: #ffd262;
@@ -1010,46 +1013,99 @@
     font-size: 0.88em;
 }
 .vt-game .vt-roster {
-    top: 12%;
-    left: 3%;
-    font-size: clamp(11px, min(0.8em, 3.2cqh), 21px);
-    color: #c5e1ce;
-    line-height: 1.3;
+    top: 3%;
+    left: 1.65%;
+    font-size: clamp(10px, min(.82em, 2.48cqh), 18px);
+    color: #d6ebde;
+    line-height: 1.22;
 }
-.vt-game .vt-vitals {
-    bottom: 4%;
-    left: 3%;
-    color: #91e7bd;
+.vt-game .vt-vitals:not([hidden]) {
+    display: flex;
+    align-items: flex-end;
+    gap: .67em;
+    bottom: var(--hud-base);
+    left: 1.65%;
+    color: #fffbea;
+    font: 700 var(--dial)/1.1 Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 3px #000, 1px 1px 1px #000, 0 0 6px #000;
 }
-.vt-game .vt-vitals::after,
-.vt-game .vt-ability::after {
+.vt-game .vt-head, .vt-game .vt-gauge, .vt-game .vt-awards:not([hidden]) {
+    display: grid;
+    justify-items: center;
+    align-items: end;
+    gap: .24em;
+}
+.vt-game .vt-portrait {
+    width: 6.85em;
+    height: 6.85em;
+    filter: drop-shadow(0 2px 3px #000b);
+    transform-origin: 50% 95%;
+    animation: vt-breathe 4.8s ease-in-out infinite;
+}
+.vt-game .vt-still .vt-portrait { animation: none; }
+@keyframes vt-breathe {
+    0%, 100% { transform: translateY(0); }
+    43% { transform: translateY(-1.35%) rotate(-.55deg); }
+    72% { transform: translateY(-.33%) rotate(.38deg); }
+}
+.vt-game .vt-gauge svg, .vt-game .vt-badges svg {
+    width: 1.08em;
+    height: 1.08em;
+    filter: drop-shadow(1px 2px 1px #000);
+}
+.vt-game .vt-scale, .vt-game .vt-count::before {
+    display: block;
+    position: relative;
+    height: 6.18em;
+    width: 1.03em;
+    background:
+        radial-gradient(circle at 50% 5%, #e8dfca 1%, #26251f 3%, transparent 4%),
+        radial-gradient(circle at 50% 95%, #e8dfca 1%, #26251f 3%, transparent 4%),
+        linear-gradient(90deg, #bbb8aa, #5c5b51 15%, #87877b 73%, #49483f);
+    border: 1px solid #22231f;
+    box-shadow: inset 0 1px #fffa, 0 1px 3px #000b;
+}
+.vt-game .vt-scale::after {
     content: '';
     position: absolute;
-    inset: auto 0 -4px;
-    height: 4px;
-    background: linear-gradient(90deg, #eab85f var(--charge), #142021dd var(--charge));
+    inset: 10% 12%;
+    background: linear-gradient(to top, currentColor var(--level), #25261fbc var(--level));
+    box-shadow: inset 1px 2px 3px #161811c9, 0 1px #ffffff57;
 }
-.vt-game .vt-vitals::after {
-    height: 8px;
-    bottom: -8px;
-    background:
-        linear-gradient(90deg, currentColor var(--life), #192321ee var(--life)) top/100% 5px no-repeat,
-        linear-gradient(90deg, #eabd74 var(--stamina), #192321ee var(--stamina)) bottom/100% 2px no-repeat;
+.vt-game .vt-stamina .vt-scale { color: #6bcc5e; }
+.vt-game .vt-wounded .vt-health .vt-scale, .vt-game .vt-wounded .vt-hp { color: #ff765d; }
+.vt-game .vt-stars, .vt-game .vt-badges {
+    display: grid;
+    grid-template-columns: repeat(3, 1.14em);
+    gap: .1em;
+    place-items: center;
 }
-.vt-game .vt-vitals.vt-wounded {
-    color: #ff9677;
+.vt-game .vt-stars > span {
+    display: grid;
+    place-items: center;
+    width: 1.14em;
+    height: 1.14em;
+    background: #171815ab;
+    box-shadow: inset 0 0 0 1px #cdc4a861, 0 1px 2px #0009;
+    color: #f5efd555;
+}
+.vt-game .vt-stars svg { width: .8em; height: .8em; }
+.vt-game .vt-stars .vt-earned {
+    color: #fff5cb;
+    background: #aa452d;
 }
 .vt-game .vt-aid:not(:empty),
 .vt-game .vt-gain:not(:empty) {
     padding: 4px 9px;
     left: 3%;
-    bottom: calc(4% + 2.45em);
+    bottom: calc(var(--hud-base) + var(--dial) * 8.6);
     background: #0e201ccc;
     color: #a4ffdc;
     font-size: 0.86em;
 }
 .vt-game .vt-gain:not(:empty) {
-    bottom: calc(4% + 4.25em);
+    bottom: calc(var(--hud-base) + var(--dial) * 8.6 + 2em);
     color: #ffda92;
 }
 .vt-game .vt-skills {
@@ -1061,9 +1117,33 @@
     font-size: 0.86em;
 }
 .vt-game .vt-count {
-    bottom: 4%;
-    right: 3%;
-    font-size: 1.45em;
+    bottom: var(--hud-base);
+    right: 1.7%;
+    padding-right: 1.6em;
+    color: #fffbea;
+    font-size: calc(1.35 * var(--dial));
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.vt-game .vt-count::before {
+    content: '';
+    position: absolute;
+    bottom: 1.34em;
+    right: 0;
+    font-size: var(--dial);
+    background:
+        linear-gradient(to top, #ffedc3 var(--charge), #242520c4 var(--charge)) center / 72% 80% no-repeat,
+        linear-gradient(90deg, #ada993, #58584e 18%, #87877b 73%, #49483f);
+}
+.vt-game .vt-count::after {
+    content: '';
+    position: absolute;
+    bottom: .1em;
+    right: 0;
+    width: .78em;
+    height: 1em;
+    background: #fffbe9;
+    clip-path: polygon(41% 0, 100% 0, 63% 39%, 90% 39%, 13% 100%, 37% 54%, 4% 54%);
 }
 .vt-game .vt-ability {
     bottom: 7%;
@@ -1094,6 +1174,11 @@
     bottom: 27%;
 }
 .vt-game .vt-radioText {
+    width: max-content;
+    max-width: 46%;
+    line-height: 1.24;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
     bottom: 18%;
     color: #c1e4dc;
 }
@@ -1233,48 +1318,40 @@
         font-size: 0.79em;
         bottom: 7.6%;
     }
-    .vt-game .vt-vitals {
-        font-size: 0.94em;
-    }
+    .vt-game .vt-observing .vt-observer { inset-inline: 25% 3%; }
+    .vt-game .vt-counter, .vt-game .vt-identity, .vt-game .vt-flightKeys { padding: 3px 7px; }
+    .vt-game .vt-ability, .vt-game .vt-guide { max-width: 46%; }
+    .vt-game .vt-count { max-width: 26%; }
 }
 @container vt (max-width:780px) {
-    .vt-game .vt-keys {
-        grid-template-columns: 1fr;
+    .vt-game .vt-keys { grid-template-columns: 1fr; }
+    .vt-game .vt-hud { --hud-base: 14%; --dial: clamp(10px, 1.8cqw, 12px); }
+    .vt-game .vt-observing { --hud-base: 2%; }
+    .vt-game .vt-radioText,
+    .vt-game .vt-watching .vt-radioText {
+        bottom: calc(14% + 8.6 * var(--dial) + 2.2em);
+        max-width: 90%;
     }
-    .vt-game .vt-vitals,
-    .vt-game .vt-count {
-        bottom: 12%;
-        font-size: 0.87em;
-    }
-    .vt-game .vt-mini {
-        top: 13%;
-        width: 24%;
-    }
-    .vt-game .vt-objective,
-    .vt-game .vt-meter {
-        width: 55%;
-        font-size: 0.85em;
-    }
-    .vt-game .vt-ability,
-    .vt-game .vt-guide {
-        width: 90%;
-    }
-    .vt-game .vt-aid:not(:empty) {
-        bottom: calc(12% + 2.45em);
-    }
-    .vt-game .vt-gain:not(:empty) {
-        bottom: calc(12% + 4.25em);
-    }
-    .vt-game .vt-ability {
-        bottom: 6%;
-    }
+    .vt-game .vt-mini { top: 12%; }
+    .vt-game .vt-timer { top: calc(12% + var(--compass) + .3em); }
+    .vt-game .vt-roster { display: none; }
+    .vt-game .vt-count { max-width: 46%; }
+    .vt-game .vt-objective, .vt-game .vt-meter { width: 55%; font-size: .85em; }
+    .vt-game .vt-ability, .vt-game .vt-guide { max-width: 92%; width: 90%; }
+    .vt-game .vt-observing .vt-observer { inset-inline: calc(2% + 16 * var(--dial)) 2%; }
+    .vt-game .vt-ability { bottom: 6%; }
 }
 @container vt (max-width:570px) {
+    .vt-game .vt-vitals .vt-awards { display: none; }
+    .vt-game .vt-observing .vt-observer { inset-inline: calc(3% + 10 * var(--dial)) 1%; }
+    .vt-game .vt-observing .vt-counter { gap: .6em; }
+    .vt-game .vt-ability { bottom: 7%; }
     .vt-game .vt-music span {
         display: none;
     }
 }
 @media (prefers-reduced-motion: reduce) {
+    .vt-game .vt-portrait { animation: none; }
     .vt-game button {
         transition: none;
     }

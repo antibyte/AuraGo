@@ -53,6 +53,13 @@ export function incapacitate(g, b, attacker, head) {
     b.task = b.focusMine = null;
     b.scan = 0;
     b.hp = 0;
+    // A revive starts where the casualty landed. Do not retain a reservation
+    // on a ladder that another actor might already be descending.
+    if (b.rungs || b.climbing || b.crossing) {
+        b.climbing = false;
+        b.rungs = b.crossing = b.perch = b.landingAt = b.topOut = b.way = null;
+        b.landingDelay = 0;
+    }
     if (!b.shock?.topple) b.fall = { from: b.hitYaw, speed: b.speed, vy: b.vy, using: b.using };
     b.response = b.pain = null;
     b.down = g.time + REVIVE_TIME;

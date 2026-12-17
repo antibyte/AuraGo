@@ -7,7 +7,8 @@ import { structureSound } from '../ui/js/desktop/apps/voxel-territory/collapse-s
 import { projectileView } from '../ui/js/desktop/apps/voxel-territory/projectile-view.js';
 import { heatTick } from '../ui/js/desktop/apps/voxel-territory/heat.js';
 import { activate, blast, equipmentTick, impactCover } from '../ui/js/desktop/apps/voxel-territory/devices.js';
-import { applyCut, chipAt, FALL, FRAME, TREE, RUBBLE, LADDER, PAVING } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
+import { settleBranches } from '../ui/js/desktop/apps/voxel-territory/tree-view.js';
+import { applyCut, chipAt, DECOR, FALL, FRAME, TREE, RUBBLE, LADDER, PAVING } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
 import { excavation } from '../ui/js/desktop/apps/voxel-territory/excavation.js';
 import { bounceGrid, cutBounce } from '../ui/js/desktop/apps/voxel-territory/radiance.js';
 import { fallingMasonry, rubbleMesh } from '../ui/js/desktop/apps/voxel-territory/collapse-view.js';
@@ -797,7 +798,39 @@ function groundedRubble() {
     }
 }
 
+function deepCrater() {
+    const w = makeWorld(1), scene = new Scene(), material = new MeshLambertMaterial();
+    w.carving = excavation(w, Batch, scene, material);
+    const brush = new Batch(null, w.carving);
+    brush.underbrush = true;
+    brush.box(0, 0.6, 0, 0.8, 0.6, 0.8, 0x536431);
+    brush.finish(scene, material);
+    const pile = [-1, 0, -0.75, 1, 1.15, 0.75, -1, RUBBLE];
+    const log = [[0, 0.5, -1, 1, 1, 1, -1, DECOR], pile];
+    w.carving.sync(log);
+    assert.ok(!w.rubble[0].gone);
+    log.push([-2, -1.5, -2, 2, 0.2, 2, -1, PAVING]);
+    w.carving.sync(log);
+    assert.ok(w.rubble[0].gone && !w.rubble[0].solids.length);
+    for (const mesh of scene.children)
+        assert.ok(!mesh.geometry.index.array.some(Boolean), 'suspended stones or partially cut brush');
+    log.push(pile);
+    w.carving.sync(log);
+    assert.equal(w.rubble[1].y, -1.5);
+    const copy = makeWorld(1);
+    for (const cut of log) applyCut(copy, cut);
+    assert.deepEqual(copy.rubble.map(b => [b.y, b.gone]), w.rubble.map(b => [b.y, b.gone]));
+    const crown = [[0, 2, 0, 0.4, 2.2, 0.4], [0, 0.7, 0, 0.5, 1.2, 0.5], [2.4, 0.6, 0, 3, 0.9, 0.5]];
+    const [upper, lower, rim] = crown;
+    settleBranches(w, crown);
+    assert.ok(Math.abs(lower[1] + 1.5) < 1e-6 && Math.abs(rim[1]) < 1e-6 &&
+        Math.abs(upper[1] - lower[4]) < 1e-6, 'each bough must touch its support');
+    for (const mesh of scene.children) mesh.geometry.dispose();
+    material.dispose();
+}
+
 export function checkCollapse() {
+    deepCrater();
     groundedRubble();
     wallFittings();
     gantries();

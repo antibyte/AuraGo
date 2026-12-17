@@ -8,6 +8,7 @@ import { looseTrim } from './trim-support.js';
 // from its index and remesh just its surviving pieces in a small local batch.
 // This also updates shadow casters. No render-target mask is needed.
 export function excavation(world, Batch, scene, material) {
+    const crowns = new Map();
     const cracks = new Map(), piles = new Map(), disturbed = new Map();
     const members = new Map(), wires = new Map(), inspect = new Map(), mounts = new Map();
     function attach(map, key, entry) {
@@ -35,7 +36,11 @@ export function excavation(world, Batch, scene, material) {
             if (box.frame) attach(members, box.frame, entry);
             if (box.mount) attach(mounts, box.mount, entry);
             const pile = world.walls[box[8]];
-            if (pile?.kind === 'rubble' && !pile.timber) attach(piles, pile.serial, entry);
+            if (pile?.kind === 'rubble') {
+                attach(piles, pile.serial, entry);
+                if (world.paving) disturbed.set(pile.serial, null);
+            }
+            if (box.branches) box.branches.push(entry);
             if (box.cable) attach(wires, box.cable, entry);
             visit(box, (id) => {
                 if (!tiles.has(id)) tiles.set(id, []);
@@ -117,7 +122,18 @@ export function excavation(world, Batch, scene, material) {
                 // A floor cut can touch a buried wall footing. Only its own
                 // solid can lose backing, while surface trim follows any cut.
                 if (course && e.box.frame !== course && !e.box.cable?.includes(course)) continue;
-                if (cut[7] === DECOR && !e.box[9]) continue;
+                if (cut[7] === DECOR && !e.box[9] && !e.box.underbrush) continue;
+                if (cut[7] === PAVING && e.box[3] > cut[0] && e.box[0] < cut[3] &&
+                    e.box[5] > cut[2] && e.box[2] < cut[5]) {
+                    // A pavement slice ends at ankle height. Its support loss
+                    // also matters to higher leaves and projecting stones.
+                    if (e.box.branches) crowns.set(e.box.branches, masonry);
+                    if (piles.has(e.box[8])) disturbed.set(e.box[8], masonry);
+                    if (e.box.underbrush) {
+                        if (e.group.changed.get(e)?.length !== 0) discard(e, masonry);
+                        continue;
+                    }
+                }
                 if (!course && (loose || assembly || cut[7] === LADDER || e.box[8] !== undefined) &&
                     e.box[8] !== owner) continue;
                 if (!overlaps(e.box, cut) || seen.has(e)) continue;
@@ -129,6 +145,7 @@ export function excavation(world, Batch, scene, material) {
                 const { mesh, changed } = e.group;
                 const current = changed.get(e);
                 if (current?.length === 0) continue;
+                if (e.box.branches) crowns.set(e.box.branches, masonry);
                 if (e.box.frame && (cut[7] === FALL || cut[7] === 2)) inspect.set(e.box.frame, masonry);
                 const pieces = current || [e.box.slice(0, 6)];
                 // Only material actually present before this cut can shed fragments.
@@ -282,10 +299,17 @@ export function excavation(world, Batch, scene, material) {
             for (const [e, loose] of looseTrim(frame, members.get(frame))) discard(e, hit, loose);
         }
         inspect.clear();
+        for (const [entries, hit] of crowns)
+            for (const [e, loose] of looseTrim(null, entries, world)) discard(e, hit, loose);
+        crowns.clear();
         // Recheck only heaps touched by this batch of cuts. Detached pieces
         // feed the same falling debris pool as the initial impact.
         for (const [serial, hit] of disturbed) {
-            for (const [e, loose] of looseTrim(null, piles.get(serial))) discard(e, hit, loose);
+            if (world.walls[serial].gone) {
+                for (const e of piles.get(serial) || []) discard(e, hit);
+            } else {
+                for (const [e, loose] of looseTrim(null, piles.get(serial), world)) discard(e, hit, loose);
+            }
             if (!world.walls[serial].solids?.length) piles.delete(serial);
         }
         disturbed.clear();

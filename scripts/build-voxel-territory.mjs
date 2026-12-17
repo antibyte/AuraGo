@@ -1,5 +1,7 @@
 import './build-voxel-territory-physics.mjs';
 import { radioClips } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
+import { chatterClip, chatterCodes } from '../ui/js/desktop/apps/voxel-territory/radio-chatter.js';
+import { tunnelLines } from '../ui/js/desktop/apps/voxel-territory/tunnel-voices.js';
 import { painTakes } from '../ui/js/desktop/apps/voxel-territory/wounded-voices.js';
 import { build } from 'esbuild';
 import fs from 'node:fs/promises';
@@ -31,7 +33,11 @@ const originals = {
 };
 const calls = 'start medic supply here help yes no done lost revived thanks win defeat last contact'.split(' ');
 const tracks = {
-    radio: ['de', 'en'].flatMap(lang => calls.flatMap(code => radioClips(lang + '-' + code))),
+    tunnel: ['de', 'en'].flatMap(lang => tunnelLines.map(code => lang + '-' + code)),
+    radio: [
+        ...['de', 'en'].flatMap(lang => calls.flatMap(code => radioClips(lang + '-' + code))),
+        ...chatterCodes.flatMap((codes, team) => codes.map(code => chatterClip(team, code))),
+    ],
     foley: [
         ...Object.keys(originals),
         'ratchet handsaw hammer helmet',
@@ -76,9 +82,8 @@ for (const [area, names] of Object.entries(tracks)) {
         if (info?.sha256 !== sha256 || !(info.duration_seconds > 0) || !(info.peak_4x > 0 && info.peak_4x <= 0.9) ||
             info.master_sha256 !== digest(await fs.readFile(library + master)))
             throw Error('Source manifest mismatch: ' + path);
-        if ((area === 'pain' || area === 'radio') && (!info.voice_id || info.gender !== 'male'))
-            throw Error('Missing male performance: ' + path);
-        if (area === 'radio' || area === 'pain') {
+        if (area === 'radio' || area === 'pain' || area === 'tunnel') {
+            if (!info.voice_id || info.gender !== 'male') throw Error('Missing male performance: ' + path);
             if (info.channels !== 1 || performances.has(info.master_sha256) || performances.has(sha256))
                 throw Error('Expected a distinct mono voice: ' + path);
             performances.add(info.master_sha256).add(sha256);
@@ -110,6 +115,7 @@ for (const [entry, name] of [
 }
 const kit = await fs.readFile('ui/3d/voxel-territory/kit.json');
 manifest.kit = digest(kit);
+manifest.portraits = digest(await fs.readFile(root + 'portraits.webp'));
 manifest.posters = digest(await fs.readFile(root + 'posters.webp'));
 manifest.newspapers = digest(await fs.readFile(root + 'newspapers.webp'));
 await emit(

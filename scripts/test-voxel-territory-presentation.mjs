@@ -2,6 +2,7 @@ import { completeRevive } from './test-voxel-territory-fieldwork.mjs';
 import assert from 'node:assert/strict';
 import { checkClosingScene } from './test-voxel-territory-outro.mjs';
 import { checkScars } from './test-voxel-territory-scars.mjs';
+import { checkInstruments } from './test-voxel-territory-instruments.mjs';
 import { checkCollapse } from './test-voxel-territory-collapse.mjs';
 import { checkContact } from './test-voxel-territory-contact.mjs';
 import { checkCrawling } from './test-voxel-territory-crawl.mjs';
@@ -157,11 +158,12 @@ function graphics() {
     assert.deepEqual(run(8, 60), { ...best, fps: 60 });
     time += 1.4;
     assert.equal(run(3, 60).scale, 1, 'one isolated stall lowered detail');
-    assert.equal(run(1, 50).scale, 1, 'short slow section lowered detail');
+    assert.equal(run(14, 50).scale, 1, '50 FPS did not retain full detail');
+    assert.equal(run(1.05, 29).scale, 1, 'short slow section lowered detail');
     controller.suspend();
     time += 50;
     assert.equal(run(0.5, 25).scale, 1, 'pause or warm-up affected quality');
-    const trimmed = run(2.7, 51);
+    const trimmed = run(4.2, 43);
     assert.equal(trimmed.level, ULTRA);
     assert.ok(trimmed.scale < 1, 'resolution did not respond to sustained load');
     assert.equal(run(3, 60).scale, trimmed.scale, 'quality oscillated');
@@ -186,7 +188,7 @@ function graphics() {
     assert.equal(run(2, 20, ULTRA, false, cpu).level, ULTRA, 'software hint overrides a manual choice');
     const capped = graphicsControl(true);
     assert.deepEqual(run(12, 30, AUTO, false, capped, 1, 8), { ...best, fps: 30 }, 'refresh cap reduced WebGPU quality');
-    assert.ok(run(4, 30, AUTO, false, capped, 1, 25).level < ULTRA, 'slow GPU treated as display cap');
+    assert.ok(run(6, 30, AUTO, false, capped, 1, 25).level < ULTRA, 'slow GPU treated as display cap');
     assert.deepEqual(run(110, 30, AUTO, false, capped, 1, 9), { ...best, fps: 30 }, 'no recovery on a slow display');
     const fallback = graphicsControl(false);
     assert.equal(run(12, 90, AUTO, false, fallback).level, 2);
@@ -1596,8 +1598,13 @@ function observerFlight() {
     assert.equal(followed.player,15);
     assert.equal(followed.camera,null);
     assert.equal(followed.team,1);
-    controls.key(s,'use',true);
+    assert.ok(controls.following());
+    controls.key(s,'flight',true);
+    assert.ok(!controls.following());
     assert.deepEqual(controls.view(s,1100).camera,before);
+    controls.key(s,'use',true);
+    controls.key(s,'jump',true);
+    assert.deepEqual(controls.view(s,1150).camera,before);
     controls.key(s,'use',true);
     assert.equal(controls.view(s,1200).player,15);
     assert.equal(JSON.stringify(s),original,'watching modified a snapshot');
@@ -1955,6 +1962,12 @@ function cathedralVisit() {
     const parts = [], lights = [], lamps = [];
     cathedralView(c, (...b) => parts.push(b), (...b) => lights.push(b), lamps);
     assert.ok(lights.length && lamps.length);
+    const strips = lights.filter(b => Math.abs(b[1] - (c.top - 3.17)) < 0.001 && b[4] > 2.5);
+    assert.equal(strips.length, 2 * 4 * 3 * 3);
+    for (const b of strips) {
+        const red = b[6] >> 16, blue = b[6] & 255;
+        assert.ok(blue >= red && blue - red < 30 && blue < 235, 'saturated or glaring tower glass');
+    }
     for (const [x, y, z, width, height, depth, color] of [...parts, ...lights]) {
         assert.ok([x, y, z, width, height, depth, color].every(Number.isFinite));
         assert.ok(Math.min(width, height, depth) > 0);
@@ -2144,6 +2157,7 @@ function firingEffects() {
 }
 
 export async function checkPresentation() {
+    checkInstruments();
     checkCollapse();
     await adapters();
     indirectLight(gpuLight());

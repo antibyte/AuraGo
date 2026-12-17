@@ -30,6 +30,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Retire severed routes, pending crossings and paused grips with their meshes.
   Remove the route and map marker, release climbers to gravity and keep
   surviving hardware attached. A new match or leg restores the whole ladder.
+  Release rung reservations on incapacitation so a revival cannot resume mid-climb.
   `passages.js` defines the Hafenfeuer crypt and Gießerei 7 service maze.
   Keep the openings in the pavement and sight slab identical. Connect separate
   route layers only at the two landings. `underground.js` draws wells, stairs,
@@ -91,7 +92,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   A direct launcher or mortar impact fells it immediately.
   `timber.js` records a seeded break height and the fall curve, then emits
   the solid stump and cuttable logs. `tree-view.js` pivots the original trunk
-  and crown together. Leave roots in place and settle the crown on contact.
+  and crown together. Leave roots in place and settle overlapping boughs
+  against current pavement heights. Recheck underbrush, branches and rubble
+  after paving cuts. Resolve new pile heights identically on live and replayed cuts.
   `projectile-view.js` draws world-space launcher bodies and short exhaust trails.
   Keep first-person parallax local to the view and preserve the worker trajectory.
   `collapse-view.js` animates the removed pieces and builds cuttable rubble.
@@ -110,6 +113,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   On Hafenfeuer, `cathedral.js` supplies the nave, window panels and belfry to both
   worlds. `cathedral-view.js` draws its masonry and furnishings. `stained-glass.js`
   supplies the rose and lancets to the same cuttable print layer as the town.
+  Keep the upper belfry strips opalescent white and the stained glass coloured.
   Keep both crossing aisles clear. Register the east belfry as an extra structure
   with one continuous interior ladder, an open hatch and a solid dismount.
   `furnishings.js` renders the pieces in the existing cuttable batches. Keep the four
@@ -180,7 +184,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   the four gaits, then return the last visible pose to the joint simulation.
   `playback.js` samples the bots' staggered 30 Hz poses and selects the respawn camera.
   `observer.js` owns the independent free-flight camera and bot selection for Spectate.
-  `graphics.js` owns the per-window 60 FPS controller. `lighting.js` projects light
+  `graphics.js` owns the per-window 50 FPS controller. `lighting.js` projects light
   through static voxels and tests local lights against walls. `radiance.js`
   bakes colour, coverage and emissive windows
   at half the grid resolution per axis. Apply new openings to that volume on
@@ -242,7 +246,14 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `panels.js` owns menus, radio captions and HUD. `insignia.js` draws the stencil
   title and class badges. `newsreel.js` supplies the film grain and one looping
   aerial path per site. `command-map.js` draws
-  the shared mission preview, command map and minimap. Styles live in
+  the shared mission preview, command map and minimap. `compass.js` rotates
+  the round map to face forward. Both maps show allies and the last position
+  of opponents seen by a teammate within 30 seconds. Keep each report fixed
+  until another visual observation. Expire it on respawn or leg change.
+  Only neutral free flight and the paused observer overview show both sides.
+  `instruments.js` uses four wound states with and without a helmet, blinking
+  and flinching from `portraits.webp`. Reduced motion keeps the still poses.
+  Styles live in
   `ui/css/desktop-app-voxel-territory.css`. `store.js` owns the local profile.
   `equipment.js` renders held tools, racks and drops from the same supply layouts.
   `collapse-sound.js` maps strain, timber, collapse and landing phases to separate
@@ -253,10 +264,16 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   repeats, pan in world space and fade indoors. Never queue past a map change.
   `receiver.js` schedules a shared ducking envelope, separate
   static and switch transients over the narrow-band German and English radio.
-  Use all four male takes per message and language before repeating. Preserve
+  Use all four male takes per tactical message and language before repeating. Preserve
   rotation across maps, including result calls. Time queued calls and captions
   with the chosen clip duration plus the carrier lead and tail. The static
   should be clearest at both ends and quieter under the words.
+  `radio-chatter.js` rotates ten incidental calls per side without replacement.
+  Start after 55–95 s, then wait 85–145 s or longer. Use living bots, keep
+  tactical calls and captions first and avoid speech across team switches.
+  `tunnel-voices.js` plays nearby world speech around the midpoint once per
+  crossing, five shared lines plus one for the crypt or maze per language.
+  Keep both on the presentation clock, independent of simulation randomness.
   Use the original CC0 effects for shots, launches and explosions. Preserve
   role-based selection, per-actor pitch, close gain and the 92 ms room return.
   Compensate for the three recordings' loudness differences throughout the
@@ -375,7 +392,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Translate every key in the sixteen desktop dictionaries, including captions.
 - Keep quality IDs 0–2 for existing manual choices, 3 for Ultra and 4 for Automatic
   (new profile default). Persist only the choice. Sample active gameplay at the real
-  frame cadence. Ignore pauses, menus and isolated stalls. Reduce resolution before
+  frame cadence. Ignore pauses, menus and the worst frame of each sample.
+  Allow three slow samples before downgrading, two for severe sustained
+  pressure on hardware and one for severe pressure on software. Reduce resolution before
   dropping effects and wait for sustained recovery before increasing quality.
   Keep HUD text at display resolution and gameplay independent of rendering.
   Start Automatic on Ultra when supported. Use up to 160% scale on high-DPI screens.
@@ -383,7 +402,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   use WebGL 2 without restarting the match or replacing the input canvas.
   Show the active API in graphics settings. Bound WebGPU submissions to two
   outstanding frames. Use completion times to avoid downgrading on a slow
-  display when rendering fits the 60 Hz budget. Report actual frame cadence.
+  display when rendering fits the 20 ms budget. Report actual frame cadence.
   Start software rendering at 50% scale and keep the adaptive recovery path.
   Fall back to High when Ultra is unavailable. Release render targets and both
   light volumes on shutdown or downgrade. Keep movable and breakable props out of the bake.
@@ -402,6 +421,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   reject commands in bot-only matches. Never update campaign progress or player
   stats when observing. Allow cycling living bots on either team, preserving the
   last free-flight position and respecting custom movement and interact bindings.
+  Space also leaves a bot view directly and remains ascent in default free flight.
   On the paused observer map, preview active groups and select a living
   member locally. Keep the watched name first and mark the moving turn separately.
 - Pack effects and credit require a valid pickup. Keep charge, inventory, range
@@ -641,7 +661,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   match after the smoke views so gameplay cannot advance past the input checks.
   Surveys, benchmarks and native pointer checks keep their full graphics settings.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 192 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 226 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

@@ -13,7 +13,7 @@ import { boostMedic } from './tactics.js';
 import { heatTick } from './heat.js';
 import { think, steer } from './squad.js';
 import { fallenPoint, painTick } from './pain.js';
-import { groundStep, inView } from './perception.js';
+import { groundStep, inView, reportContact, mapContacts } from './perception.js';
 import {
     event,
     points,
@@ -95,6 +95,7 @@ export function createMatch({
         spot: null,
         teamSize,
         reports: [],
+        contacts: [[], []],
         contactRadio: [{ next: 0, last: -Infinity }, { next: 0, last: -Infinity }],
         flanks: [],
         player: team * teamSize,
@@ -497,6 +498,7 @@ export function ability(g, a) {
                 (a.human || (b.shield <= g.time && inView(g.world, a, b))) && visible(g.world, a, b)) {
                 if (b.disguise > g.time && !expose(g, a, b)) continue;
                 b.mark = g.time + 4;
+                if (inView(g.world, a, b)) reportContact(g, a, b);
                 any = true;
             }
         if (!any) return false;
@@ -926,6 +928,8 @@ export function snapshot(g, cutOffset = 0) {
         deaths: a.deaths,
         revives: a.revives,
         points: a.points,
+        ranks: [rank(a.xp[a.role]), rank(a.xp[SENSE]), rank(a.xp[ACCURACY])],
+        human: a.human,
         job: a.job,
         reload: a.reload,
         braced: a.braced,
@@ -960,6 +964,7 @@ export function snapshot(g, cutOffset = 0) {
         attack: g.attack,
         player: g.player,
         actors,
+        contacts: mapContacts(g),
         // Spectators can follow a handoff without exposing group data in play.
         groups: g.botsOnly ? observerGroups(g) : undefined,
         events: g.events.splice(0),

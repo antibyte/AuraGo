@@ -1,7 +1,9 @@
+import { streetHeight } from './erosion.js';
+
 // Decorative voxels have no collision volume of their own. Seed the search
 // with surviving structure, then follow face contacts through trim, shingles,
 // furniture and light fixtures. A disconnected cluster cannot support itself.
-export function looseTrim(frame, entries) {
+export function looseTrim(frame, entries, world) {
     const loose = new Map();
     if (!entries || frame?.gone) return loose;
     const grid = new Map(), queue = [], pieces = [];
@@ -24,7 +26,8 @@ export function looseTrim(frame, entries) {
     for (const e of entries) {
         if (frame && (e.box[8] !== undefined || e.box.cable)) continue; // Separate ladder and cable anchors.
         for (const b of e.group.changed.get(e) || [e.box]) {
-            if (b[1] <= gap) {
+            const floor = world && b[1] <= gap ? streetHeight(world, (b[0]+b[3])/2, (b[2]+b[5])/2) : 0;
+            if (b[1] <= floor + gap) {
                 queue.push(b);
                 continue;
             }

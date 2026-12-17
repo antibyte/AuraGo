@@ -28,7 +28,10 @@ export function observerControls() {
         }
     }
     function key(s, action, down) {
-        if (action === 'use' && down) {
+        if (down && selected >= 0 && (action === 'flight' || action === 'jump')) {
+            stop();
+            selected = -1;
+        } else if (action === 'use' && down) {
             stop();
             if (selected >= 0) selected = -1;
             else if (s.actors[last]?.hp) selected = last;
@@ -114,7 +117,7 @@ export function observerControls() {
         selected = last = id;
         return true;
     }
-    return { stop, cycle, key, look, view, watch };
+    return { stop, cycle, key, look, view, watch, following: () => selected >= 0 };
 }
 
 // Match and camera state are read-only here. Key labels follow the user's bindings.
@@ -143,7 +146,8 @@ export function observerStrip(root, el, tr) {
             ? [names + '   /   ' + tr(teams[a.team]), tr(roles[a.role]), '✚ ' + a.hp, tr(gear(a))]
             : [tr('freeFlight')];
         write(identity, status.join('   ·   '));
-        const hints = ['[' + key('use') + ']  ' + tr(a ? 'freeFlight' : 'botView'), tr('watchSwitch')];
+        const shortcut = a ? tr('space') + ' / ' + key('use') : key('use');
+        const hints = ['[' + shortcut + ']  ' + tr(a ? 'freeFlight' : 'botView'), tr('watchSwitch')];
         if (!a)
             hints.unshift(
                 ['up', 'left', 'down', 'right'].map(key).join('') +

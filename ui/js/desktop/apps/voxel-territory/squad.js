@@ -12,7 +12,7 @@ import { wants, revive } from './supplies.js';
 import { activate } from './devices.js';
 import { routePreference } from './groups.js';
 import { teamGoal, posture, approachStep } from './teamplay.js';
-import { inView, listenYaw, seesEnemy } from './perception.js';
+import { inView, listenYaw, seesEnemy, reportContact } from './perception.js';
 import { evacuate } from './evacuation.js';
 import { investigating, investigate } from './pain.js';
 import { crossesConvoy, insideConvoy } from './convoy.js';
@@ -40,9 +40,14 @@ function perceive(g, a) {
             (b.using ? 7 : 0) +
             (threatening ? 3 : 0) +
             (b.role === 1 && b.job === 'assist' ? 2 : 0);
-        if (score > weight && visible(g.world, a, b)) {
-            best = b;
-            weight = score;
+        const contact = g.contacts?.[a.team][b.id];
+        const stale = !contact || contact.life !== b.life || g.time - contact.at >= 0.25;
+        if ((score > weight || stale) && visible(g.world, a, b)) {
+            if (stale) reportContact(g, a, b);
+            if (score > weight) {
+                best = b;
+                weight = score;
+            }
         }
     }
     if (best !== a.target) a.ready = g.time + 0.22 + 0.33 * (1 - a.focus) + 0.13 * (1 - g.difficulty);

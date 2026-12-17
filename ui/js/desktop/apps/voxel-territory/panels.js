@@ -2,6 +2,8 @@ import { primary, items, gear } from './loadout.js';
 import { repairRadius, plantRadius } from './escort.js';
 import { mineLimit, costFor } from './devices.js';
 import { chapterStart, missions, roles, sites, teams, teamSizes, missionMinutes, maxActors, clamp, rank, wrap, dist, spawns, arena, PANZER_SECONDS } from './maps.js';
+import { instruments } from './instruments.js';
+import { compass } from './compass.js';
 import { observerStrip } from './observer.js';
 import { RESPAWN_DELAY } from './rules.js';
 import { bindings } from './store.js';
@@ -553,7 +555,7 @@ export function createPanels(root, tr, actions, profile) {
         },
     };
 }
-export function createHud(root, tr, opts) {
+export function createHud(root, tr, opts, portraits) {
     const labels = {};
     for (const id of [
         'flash',
@@ -578,8 +580,8 @@ export function createHud(root, tr, opts) {
     }
     const updateObserver = observerStrip(root, el, tr);
     const map = el('canvas', 'mini');
-    map.width = 360;
-    map.height = 240;
+    const updateMap = compass(map);
+    const updateInstruments = instruments(labels.vitals, el, portraits);
     root.append(map);
     const tags = Array.from({ length: maxActors }, () => {
         const tag = el('small', 'tag');
@@ -591,7 +593,8 @@ export function createHud(root, tr, opts) {
         queue = [],
         lastEvent = -1;
     function caption(e, delay) {
-        queue.push({ ...e, from: e.time + delay, until: e.time + delay + 2.35 });
+        if (!e.clip) queue = queue.filter(q => !q.clip);
+        queue.push({ ...e, from: e.time + delay, until: e.time + delay + (e.duration || 2.35) });
     }
     function update(s, view, zoom = false) {
         root.classList.toggle('vt-observing', !!s.botsOnly);
@@ -629,13 +632,13 @@ export function createHud(root, tr, opts) {
         labels.meter.style.setProperty('--progress', s.progress * 100 + '%');
         write('timer', clockText(Math.ceil(s.remaining)));
         const key = (name) => keyName(opts.keys[name], tr);
+        const subject = s.watching >= 0 ? s.watching : s.player;
+        updateMap(subject === s.player ? s : { ...s, player: subject });
+        updateInstruments(s.actors[subject], s.time, opts.reduced, survival || panzer);
         if (s.botsOnly) {
             root.classList.remove('vt-watching', 'vt-optics', 'vt-scope');
             updateObserver(s, key, s.time >= next ? alive : null);
-            if (s.time >= next) {
-                next = s.time + 0.15;
-                mapView(map, s.index, s, true);
-            }
+            if (s.time >= next) next = s.time + 0.15;
             queue = [];
             return;
         }
@@ -664,20 +667,6 @@ export function createHud(root, tr, opts) {
         write('status', status);
         labels.reticle.hidden = !self.hp;
         labels.guide.hidden = labels.vitals.hidden = watching && !following;
-        write(
-            'vitals',
-            '✚ ' +
-                Math.ceil(a.hp) +
-                ' / ' +
-                a.max +
-                '   ·   ' +
-                Math.round(a.energy * 100) +
-                '%' +
-                (survival || panzer ? '' : '   ·   ' + a.points + ' XP'),
-        );
-        labels.vitals.classList.toggle('vt-wounded', a.hp < a.max * 0.5);
-        labels.vitals.style.setProperty('--life', (100 * a.hp) / a.max + '%');
-        labels.vitals.style.setProperty('--stamina', 100 * a.energy + '%');
         const medic = a.role === 1;
         root.classList.toggle('vt-optics', a.hp > 0 && !a.climbing && a.slot === 7);
         root.classList.toggle('vt-scope', a.hp > 0 && !a.climbing && a.slot === 3 && a.role === 4 && zoom);
@@ -726,7 +715,7 @@ export function createHud(root, tr, opts) {
                 : '',
         );
         labels.ability.hidden = !self.hp || (panzer && a.charge >= 1);
-        labels.ability.style.setProperty('--charge', 100 * a.charge + '%');
+        labels.count.style.setProperty('--charge', 100 * a.charge + '%');
         const got = a.received;
         const delta = got?.hp
             ? '✚ +' + got.hp
@@ -936,7 +925,6 @@ export function createHud(root, tr, opts) {
         );
         if (s.time >= next) {
             next = s.time + 0.15;
-            mapView(map, s.index, following ? { ...s, player: a.id } : s, true);
             write(
                 'roster',
                 s.actors

@@ -15,9 +15,10 @@ export async function mountGame(host, ctx) {
     const tr = (k) => ctx.t(prefix + k);
     const asset = (path) => ctx.assetURL('/3d/voxel-territory/' + path);
     const { signal } = ctx;
-    const posters = new Image(), newspapers = new Image();
+    const posters = new Image(), newspapers = new Image(), portraits = new Image();
     posters.src = asset('posters.webp');
     newspapers.src = asset('newspapers.webp');
+    portraits.src = asset('portraits.webp');
     const [kit, store] = await Promise.all([
         fetch(asset('kit.json'), { signal }).then((r) => {
             if (!r.ok) throw Error('Missing figure kit');
@@ -26,6 +27,7 @@ export async function mountGame(host, ctx) {
         profile(),
         posters.decode(),
         newspapers.decode(),
+        portraits.decode(),
     ]);
     const native = await prepareWebGPU(signal);
     if (signal.aborted) {
@@ -52,7 +54,7 @@ export async function mountGame(host, ctx) {
         sound.dispose();
         throw error;
     }
-    const hud = createHud(hudRoot, tr, opts);
+    const hud = createHud(hudRoot, tr, opts, portraits);
     const m = { team: 0, teamSize: opts.teamSize, role: 0, index: 0, campaign: true, mode: 'objective', stage: 0, objective: {}, progress: 0 };
     let frame = 0,
         mode = 'menu',
@@ -312,7 +314,7 @@ export async function mountGame(host, ctx) {
             else if (mode !== 'pause') show('pause');
             return;
         }
-        const action =
+        const action = observer?.following() && e.code === 'Space' ? 'flight' :
             Object.keys(opts.keys).find((k) => opts.keys[k] === e.code) ||
             { KeyM: 'map', Enter: 'use', KeyC: 'duck' }[e.code];
         if (mode === 'play' && !action && (/^Digit[01234567]$/.test(e.code) || e.code === 'KeyB')) {

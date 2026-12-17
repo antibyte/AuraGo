@@ -105,7 +105,7 @@ def master(path, clips):
     if "cc0_id" in take:
         return original_effect(take)
     x = read_master(path, clips)
-    music, speech = area == "music", area in ("radio", "pain")
+    music, speech = area == "music", area in ("radio", "pain", "tunnel")
     stereo = music or (take.get("loop") and name not in ("static", "fire", "motor", "prop", "ratchet", "handsaw", "hammer"))
     if not stereo:
         x = x.mean(axis=1)

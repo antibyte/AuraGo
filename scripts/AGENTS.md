@@ -73,11 +73,12 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `voxel-territory-physics.rs`, run
   `node scripts/build-voxel-territory-physics.mjs --compile-physics` from the root
   with Rust 1.96.0 and the `wasm32-unknown-unknown` target, then re-bundle.
-  The normal build needs no Rust installation. Hash both print atlases
-  and the figure kit and embed all three in the offline preview. Verify the 192
-  outputs against `assets/voxel-territory/soundtrack.json`. Check the 184
+  The normal build needs no Rust installation. Hash the portrait and two print atlases
+  and the figure kit and embed all four in the offline preview. Verify the 226
+  outputs against `assets/voxel-territory/soundtrack.json`. Check the 218
   ElevenLabs masters and eight CC0 inputs from the original Foley recipe.
-  Check four distinct mono takes per radio message and language. Preserve
+  Check four distinct mono takes per tactical call and language. Verify
+  ten radio asides and seven tunnel lines per language. Preserve
   mono Opus for sixteen wounded voices and Vorbis elsewhere. Embed the
   four active audio credits. Exercise radio priority, winner selection, panning,
   repair loops, hit and collapse priority, interruption, distant layer rotation,
@@ -119,7 +120,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   wells and stairs, including physical sight separation between floors.
   Compare the rendered tunnel cuts with simulation rays on both sites.
   Check floor and ceiling depth, soot isolation and the exposed wall base.
-  The presentation suite runs `test-voxel-territory-collapse.mjs` to compare
+  The presentation suite runs `test-voxel-territory-instruments.mjs` for face states,
+  heading, contact expiry, local tunnel dialogue and occasional radio traffic.
+  It runs `test-voxel-territory-collapse.mjs` to compare
   damaged supports, window edges and rubble with scene rays, player footing,
   bot paths, crouched cover and replay after a graphics change.
   Check isolated floor sections, gate post and beam failures, both leaf poses

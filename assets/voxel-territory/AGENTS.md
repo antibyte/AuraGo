@@ -14,8 +14,11 @@ Maintain offline source material and reproducible preparation for the original g
 - `newspapers.png` is the OpenAI ImageGen master for four fictional period
   front pages in German and French. Keep the 2 × 2 order of the 768 × 512 px
   sheets when encoding `newspapers.webp` with the same settings as the posters.
+- `portraits.png` is the transparent OpenAI ImageGen master for the player's
+  face. Keep the 16 crops aligned with `instruments.js`. See [portraits.md](portraits.md)
+  for the generation prompt and row order.
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
-- `masters/` contains the 184 selected ElevenLabs MP3 deliveries. `soundtrack.json`
+- `masters/` contains the 218 selected ElevenLabs MP3 deliveries. `soundtrack.json`
   records prompts, models, generation and voice IDs, source and encoded hashes,
   channel counts, peaks and exact durations. `master.py` prepares the local Ogg pack.
 - `foley/sources.json` and `foley/source/` supply the eight original CC0 effects
@@ -40,10 +43,11 @@ for a read-only comparison. The reference render uses Python 3.12, SoundFile 0.1
 NumPy 2.5.4, SciPy 1.18.1, pyloudnorm 0.2.0 and FFmpeg 8.1.1 with libvorbis and
 libopus. Preserve stereo ambience, speech consonants, the music release and
 single-contact boot sounds. Check the decoded fourfold oversampled peak before
-publishing. Keep four distinct readings per message and language, with the
+publishing. Keep four distinct readings per tactical message and language, with the
 original filename and suffixes `-2`, `-3` and `-4`. Apply the 435–2680 Hz
 handset filter and microphone saturation only to radio. The runtime adds
-switch clicks and a stronger burst of static around each line. Keep the two
+switch clicks and a stronger burst of static around each line. Keep ten
+radio asides per side and seven unfiltered tunnel takes per language. Keep the two
 additional screams and two whimpers in the same level range as other pain takes.
 Keep ratchet, handsaw and hammer as synchronized mono loops. Trim the
 helmet transient to 190 ms with its release intact.

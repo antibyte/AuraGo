@@ -112,6 +112,8 @@ export class Batch {
             if (solidId !== undefined) box.push(solidId);
             if (mount) box.mount = mount;
             if (this.decor) box[9] = true;
+            if (this.branches) box.branches = this.branches;
+            if (this.underbrush && box[1] < 1.1) box.underbrush = true;
             if (this.frame) box.frame = this.frame;
             if (this.cable) box.cable = this.cable;
             (b.boxes ??= []).push(box);
@@ -484,6 +486,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
             }
     };
     const trees = grove(w, root, mat, Batch, B);
+    land.underbrush = true;
     if (field) canopy(w, trees.plant, trees.select, i => {
         trees.section('ground');
         land.frame = w.frames[i];
@@ -493,6 +496,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
         tree(x, z, 1, trees.plant, w.trees[i].h, trees.section);
     }
     land.frame = null;
+    land.underbrush = false;
     trees.finish();
     // Closed skyline beyond the collision perimeter, with a different silhouette for each valley.
     const peaks = random(719 + w.index);

@@ -6,6 +6,8 @@ import { radioClips, radioPadding, radioRotation, receiver } from './receiver.js
 import { west, east } from './frostpass.js';
 import { structureSound } from './collapse-sound.js';
 import { groundSurface, stepBuffer, stepCue } from './footsteps.js';
+import { radioChatter } from './radio-chatter.js';
+import { tunnelVoices } from './tunnel-voices.js';
 import { woundedVoices } from './wounded-voices.js';
 
 // Audio is unlocked by a user gesture and scoped to one window.
@@ -54,6 +56,8 @@ export function createAudio(asset, options) {
     const steps = new Uint32Array(maxActors);
     const cache = new Map();
     const pool = (limit) => Object.assign(new Set(), { limit });
+    const banter = tunnelVoices(), speech = pool(1), chatter = radioChatter();
+    let asideUntil = 0, asideTeam;
     const active = pool(24), personal = pool(16), feedback = pool(10);
     const nearby = pool(24), distant = pool(24);
     const impacts = pool(26), masonry = pool(20), chips = pool(4), score = pool(4);
@@ -157,7 +161,7 @@ export function createAudio(asset, options) {
         source.playbackRate.value = rate;
         if (voices === score) source.connect(gain).connect(output);
         else {
-            const echo = room && originalFoley.has(path);
+            const echo = room && (originalFoley.has(path) || voices === speech);
             let input = source;
             if (room && !echo && !own) {
                 const air = context.createBiquadFilter();
@@ -196,7 +200,7 @@ export function createAudio(asset, options) {
         radio?.clear();
         beds?.clear();
         horizon?.clear();
-        for (const voices of [active, personal, feedback, nearby, distant, impacts, masonry, chips, score]) {
+        for (const voices of [active, personal, feedback, nearby, distant, impacts, masonry, chips, speech, score]) {
             for (const source of voices) {
                 if (fade && source === loop && titleLevel) {
                     const now = context.currentTime;
@@ -238,11 +242,18 @@ export function createAudio(asset, options) {
         if (leg !== s.leg) {
             leg = s.leg;
             mechanics.reset();
+            banter.reset();
+            chatter.reset();
+            asideUntil = 0;
             tools?.stop();
             radioUntil = 0;
             radio?.clear();
         }
         const p = s.camera ?? s.actors[s.player];
+        if (s.time < asideUntil && p.team !== undefined && p.team !== asideTeam) {
+            radio?.clear();
+            asideUntil = 0;
+        }
         const inside = (!!world.tunnel && p.y < -1) ||
             (!!world.pass && p.x > west && p.x < east && p.y < 5.3);
         if (context && !dead && options.volume) {
@@ -268,6 +279,11 @@ export function createAudio(asset, options) {
                 if (e.team !== p.team || (e.code === 'contact' && e.time < radioUntil)) continue;
                 const wait = Math.max(e.delay || 0, radioUntil - e.time, 0);
                 if (wait > 3) continue;
+                // An incoming tactical call always takes the channel immediately.
+                if (e.time < asideUntil) {
+                    radio?.clear();
+                    asideUntil = 0;
+                }
                 const clip = chooseRadio((e.team ? 'de-' : 'en-') + e.code);
                 radioUntil = e.time + wait + VT_RADIO_SECONDS[clip] + radioPadding;
                 subtitle(e, wait);
@@ -349,8 +365,22 @@ export function createAudio(asset, options) {
             } else if (e.type === 'skill') play('foley/metal', gain * 0.18, pan);
         }
         if (options.volume && !dead && context?.state === 'running') {
-            wounded.update(s, p, world.tunnel, radioUntil);
-            horizon.update(s, p, inside, indoor, radioUntil);
+            if (world.tunnel?.via) {
+                const line = banter.update(s, p, world.tunnel, speech.size > 0 || s.time < Math.max(radioUntil, asideUntil));
+                if (line) play(line.path, line.gain, line.pan, false, 0, 1, true, false, speech);
+            }
+            const aside = chatter.update(s, p, inside || speech.size || radioUntil + 6 > s.time ||
+                events.some(e => e.type === 'down' || e.type === 'blast'));
+            if (aside) {
+                asideTeam = s.actors[aside.id].team;
+                aside.duration = VT_RADIO_SECONDS[aside.clip] + radioPadding;
+                asideUntil = s.time + aside.duration;
+                radio.call(aside.clip, 0);
+                subtitle(aside, 0);
+            }
+            const occupied = Math.max(radioUntil, asideUntil);
+            wounded.update(s, p, world.tunnel, occupied);
+            horizon.update(s, p, inside, indoor, occupied);
         }
     }
     return {

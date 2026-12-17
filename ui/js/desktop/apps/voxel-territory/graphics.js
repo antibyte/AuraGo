@@ -2,7 +2,7 @@
 // choice belongs to the profile. A window's measurements stay local to it.
 export const ULTRA = 3,
     AUTO = 4,
-    TARGET_FPS = 60;
+    TARGET_FPS = 50;
 export const qualityNames = ['low', 'normal', 'high', 'ultra', 'automatic'];
 // Automatic starts with the best supported effects and a bounded pixel budget.
 const steps = [
@@ -57,7 +57,7 @@ export function graphicsControl(ultraAvailable, software = false) {
         // A single shader compile or other isolated stall must not lower detail.
         const sustained = (frames - 1) / Math.max(0.001, elapsed - longest);
         // When display callbacks arrive at e.g. 30 Hz, dropping resolution
-        // cannot help if the CPU and GPU both finish inside the 60 Hz budget.
+        // cannot help if the CPU and GPU both finish inside the target frame budget.
         // Keep reporting the actual cadence, including on capped displays.
         const hasHeadroom = sustained >= 24 && spare >= 0.84 * frames;
         start = now;
@@ -66,7 +66,8 @@ export function graphicsControl(ultraAvailable, software = false) {
         slow = !hasHeadroom && sustained < TARGET_FPS * 0.945 ? slow + 1 : 0;
         fast = hasHeadroom || fps >= TARGET_FPS * 0.978 ? fast + 1 : 0;
         if (now - promoted > 25) failures[step] = 0;
-        if (slow >= 2 || (!hasHeadroom && sustained < TARGET_FPS * 0.68)) {
+        const severe = sustained < TARGET_FPS * 0.68;
+        if (slow >= (severe ? (software ? 1 : 2) : 3)) {
             if (step >= steps.length - 1) return;
             if (now - promoted < 6) failures[step] = Math.min(5, failures[step] + 1);
             // Under acute pressure skip an intermediate resolution.

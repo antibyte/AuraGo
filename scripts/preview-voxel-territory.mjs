@@ -25,6 +25,7 @@ async function embed(path, type, hash) {
 for (const [file, entry] of Object.entries(manifest.files)) await embed(vendor + file, 'text/javascript', entry.sha256);
 for (const [file, entry] of Object.entries(manifest.audio)) await embed(base + file, 'audio/ogg', entry.sha256);
 await embed(base + 'kit.json', 'application/json', manifest.kit);
+await embed(base + 'portraits.webp', 'image/webp', manifest.portraits);
 await embed(base + 'posters.webp', 'image/webp', manifest.posters);
 await embed(base + 'newspapers.webp', 'image/webp', manifest.newspapers);
 let css = await read('/css/desktop-app-voxel-territory.css');

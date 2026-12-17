@@ -176,8 +176,17 @@ function belfry(B, L, u, v, top, eaves, span) {
             const y = top - 3.17;
             B(u + j * 0.88, y, v + k * (span / 2 + 0.23), 0.66, 3.29, 0.09, slate);
             B(u + k * (span / 2 + 0.23), y, v + j * 0.88, 0.09, 3.29, 0.66, slate);
-            L(u + j * 0.88, y, v + k * (span / 2 + 0.29), 0.23, 2.84, 0.052, 0xffb34d);
-            L(u + k * (span / 2 + 0.29), y, v + j * 0.88, 0.052, 2.84, 0.23, 0xffb34d);
+            // Opal glass transmits a soft neutral core with darker rebated edges.
+            // Keep the nave's stained glass and the warm lanterns independent.
+            const offset = k * (span / 2 + 0.29);
+            for (const [width, height, depth, tint] of [
+                [0.26, 2.84, 0.052, 0x94a7ae],
+                [0.22, 2.76, 0.066, 0xb9cbd0],
+                [0.16, 2.64, 0.08, 0xd5e1e1],
+            ]) {
+                L(u + j * 0.88, y, v + offset, width, height, depth, tint);
+                L(u + offset, y, v + j * 0.88, depth, height, width, tint);
+            }
         }
     }
     B(u, top + 4.15, v, 4.63, 0.23, 4.63, ochre);

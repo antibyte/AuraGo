@@ -10,7 +10,7 @@ export function rubbleMesh(batch, a, site, gate = false) {
     const colors = [site.ground, 0xd5c7aa, 0x72685d, 0x8c7669, 0xc4815e, 0xe7d7b8, 0x974f38, 0xb7a387];
     const stone = () => colors[Math.floor(rnd() * colors.length)];
     const block = (x, y, z, w, h, d, color) =>
-        batch.box(x, y, z, w, h, d, color, 0.87 + 0.54 * y / a.h + rnd() * 0.26, a.serial);
+        batch.box(x, y + a.y, z, w, h, d, color, 0.87 + 0.54 * y / a.h + rnd() * 0.26, a.serial);
     if (a.timber) {
         const [ux, uz, along] = a.timber;
         const r = a.w / 2;
