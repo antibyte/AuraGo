@@ -116,6 +116,7 @@ export class Batch {
             if (this.branches) box.branches = this.branches;
             if (this.underbrush && box[1] < 1.1) box.underbrush = true;
             if (this.frame) box.frame = this.frame;
+            if (this.footing) box.footing = this.footing;
             if (this.cable) box.cable = this.cable;
             (b.boxes ??= []).push(box);
         }

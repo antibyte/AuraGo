@@ -76,7 +76,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   The normal build needs no Rust installation. Hash the portrait and two print atlases
   and the figure kit and embed all four in the offline preview. Verify the 284
   outputs against `assets/voxel-territory/soundtrack.json`. Check the 274
-  ElevenLabs masters, eight original CC0 inputs and two CC0 blast layers.
+  ElevenLabs masters, eight original CC0 effects and two rendered outdoor blast mixes.
   Embed actual film, tunnel and radio durations for cue timing.
   Check four distinct mono takes per tactical call and language. Verify
   ten radio asides, seven travel remarks and six tunnel combat lines per language. Preserve
@@ -99,6 +99,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   and an optional team size. Keep its eight-per-side balance baseline independent
   of the 16-per-side menu default. Pass 16 for 32-actor self-play. Check each
   briefing flight for clearance, loop continuity and reduced motion.
+  `test-voxel-territory-engagements.mjs` checks medic hit volumes, scoped aim,
+  burst accuracy, target loss and ladder separation above tunnels.
   `test-voxel-territory-stations.mjs` checks emplacements, heat and repair
   clocks, landing patches, timed film cues and localized radio and dialogue.
   `test-voxel-territory-fieldwork.mjs` checks medic approach, exclusive treatment and handover, timed class actions, round

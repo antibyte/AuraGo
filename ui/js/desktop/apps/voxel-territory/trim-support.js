@@ -1,9 +1,9 @@
-import { streetHeight } from './erosion.js';
+import { streetHeight, rubbleSeat } from './erosion.js';
 
 // Decorative voxels have no collision volume of their own. Seed the search
 // with surviving structure, then follow face contacts through trim, shingles,
 // furniture and light fixtures. A disconnected cluster cannot support itself.
-export function looseTrim(frame, entries, world) {
+export function looseTrim(frame, entries, world, prop = false) {
     const loose = new Map();
     if (!entries || frame?.gone) return loose;
     const grid = new Map(), queue = [], pieces = [];
@@ -11,7 +11,7 @@ export function looseTrim(frame, entries, world) {
     // below half the width of one missing voxel.
     // Loose rubble is rooted only at ground level. It has no separate
     // frame to anchor it, and mortar gaps must not bridge a missing layer.
-    const gap = frame ? 0.045 : 0.003;
+    const gap = frame ? 0.045 : prop ? 0.035 : 0.003;
     function cells(b, pad, visit) {
         for (let x = Math.floor((b[0] - pad) / 2); x <= (b[3] + pad) / 2; x++)
             for (let y = Math.floor((b[1] - pad) / 2); y <= (b[4] + pad) / 2; y++)
@@ -26,7 +26,12 @@ export function looseTrim(frame, entries, world) {
     for (const e of entries) {
         if (frame && (e.box[8] !== undefined || e.box.cable)) continue; // Separate ladder and cable anchors.
         for (const b of e.group.changed.get(e) || [e.box]) {
-            const floor = world && b[1] <= gap ? streetHeight(world, (b[0]+b[3])/2, (b[2]+b[5])/2) : 0;
+            let floor = 0;
+            if (world && b[1] <= gap) {
+                const x = (b[0] + b[3]) / 2, z = (b[2] + b[5]) / 2;
+                floor = prop ? rubbleSeat(world, x, z, (b[3] - b[0]) / 2, (b[5] - b[2]) / 2)
+                    : streetHeight(world, x, z);
+            }
             if (b[1] <= floor + gap) {
                 queue.push(b);
                 continue;

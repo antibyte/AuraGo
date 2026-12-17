@@ -10,8 +10,9 @@ Ship the same-origin figure kit, printed artwork, effects, faction and wounded v
 contain Vorbis assets and their applicable credits. `pain/` ships sixteen mono
 Ogg Opus takes (40 kbit/s VBR) and their credit. Source records and preparation
 live in `assets/voxel-territory/`.
-The additional `foley/blast-heavy` and `foley/blast-dry` clips are CC0
-explosions with separate credits in `foley/CREDITS.md`.
+The additional `foley/blast-heavy` and `foley/blast-dry` clips mix CC0
+demolition, outdoor cracks, thunder and stone scatter. Keep metallic ringing out of
+these blasts. Source credits are in `foley/CREDITS.md`.
 
 ## Local Contracts
 

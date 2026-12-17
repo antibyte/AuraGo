@@ -12,7 +12,7 @@ import { AUTO, ULTRA, qualityNames, TARGET_FPS } from './graphics.js';
 import { visible } from './world.js';
 import { uniformSource, uniformSeconds } from './scouting.js';
 import { mapView } from './command-map.js';
-import { filmGrain } from './newsreel.js';
+import { filmGrain, filmWear } from './newsreel.js';
 import { masthead, insignia } from './insignia.js';
 export { mapView };
 function keyName(code, tr) {
@@ -102,6 +102,7 @@ export function createPanels(root, tr, actions, profile) {
     film.setAttribute('aria-hidden', 'true');
     film.append(el('div', 'grain'), el('div', 'scratches'));
     root.style.setProperty('--grain', filmGrain());
+    root.style.setProperty('--wear', filmWear());
     const label = (title, ...nodes) => {
         const row = el('div', 'row');
         row.append(el('span', 'label', title), ...nodes);

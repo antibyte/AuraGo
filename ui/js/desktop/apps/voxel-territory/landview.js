@@ -301,6 +301,9 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
             land.finish(rubble, mat, false);
             return { intact, rubble, a };
         }
+        // Both models share one cut log, but the rubble must never act
+        // as a hidden anchor for the intact object's boards or straps.
+        land.footing = a.kind === 'crate' ? a : null;
         if (a.kind === 'prop') streetscape(a.decor, w.index, land, lit);
         else if (a.kind === 'crate') {
             for (const sign of [-1, 1]) {
@@ -390,6 +393,7 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
                     B(a.x + k * 0.232, 0.48 + j * 0.19, a.z + j * 0.12, 0.063, 0.17, 0.158, cream);
         }
         land.finish(intact, mat);
+        land.footing = {};
         B(a.x, 0.014, a.z, a.w + 0.44, 0.03, a.d + 0.33, 0x443832);
         for (let i = 0; i < 32; i++) {
             const h = 0.035 + 0.17 * rand();
@@ -424,6 +428,7 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
         }
         if (a.kind === 'panel') fracture(a, B);
         land.finish(rubble, mat, false);
+        land.footing = null;
         return { intact, rubble, a };
     });
     const fx = effects(scene, w, !!field, history);

@@ -26,7 +26,7 @@ export function contactsChanged(body, floorAt, world) {
     for (let i = 0; i < p.length; i += 10) {
         const x = p[i], y = p[i + 1], z = p[i + 2];
         const lower = p[i + 4];
-        contacts(world, p, i, radii[i / 10], floorAt(x, z, y), null, body.joints);
+        contacts(world, p, i, radii[i / 10], floorAt(x, z, y, radii[i / 10]), null, body.joints);
         if (Math.abs(lower - p[i + 4]) > 0.02 || x < p[i + 5] || x > p[i + 6] ||
             z < p[i + 7] || z > p[i + 8] || y > p[i + 9]) return true;
     }
@@ -170,6 +170,7 @@ export function simulate(body, floorAt, world, iterations, restitution, backend)
     // must not feed energy back into the skeleton on contact.
     const linked = (body.joints || 0) * 10;
     let available = 0, incoming = 0, outgoing = 0;
+    const slip = linked && floorAt.revision ? (body.slip ??= {}) : null;
     last.set(p);
     for (let i = 0; i < p.length; i += 10) {
         // Zero inverse mass marks a fixed joint in either solver.
@@ -183,8 +184,13 @@ export function simulate(body, floorAt, world, iterations, restitution, backend)
         v[i + 1] -= 18 * dt;
         if (i < linked) incoming += (v[i] ** 2 + v[i + 1] ** 2 + v[i + 2] ** 2) / p[i + 3];
         for (let a = i; a < i + 3; a++) p[a] += v[a] * dt;
-        const floor = floorAt(p[i], p[i + 2], last[i + 1]);
-        contacts(world, p, i, radii[i / 10], floor, last, body.joints);
+        const radius = radii[i / 10];
+        const floor = floorAt(p[i], p[i + 2], last[i + 1], radius, slip);
+        if (slip && i < linked && radius && p[i + 1] <= floor + radius + 0.005) {
+            p[i] += slip.x * 18 * dt * dt;
+            p[i + 2] += slip.z * 18 * dt * dt;
+        }
+        contacts(world, p, i, radius, floor, last, body.joints);
     }
     // A prescribed pivot moves the sockets independently of their
     // velocities. Allow the rest of the body to follow the support.

@@ -9,6 +9,7 @@ import { looseTrim } from './trim-support.js';
 // This also updates shadow casters. No render-target mask is needed.
 export function excavation(world, Batch, scene, material) {
     const crowns = new Map();
+    const props = new Map(), checkProps = new Map();
     const cracks = new Map(), piles = new Map(), disturbed = new Map();
     const members = new Map(), wires = new Map(), inspect = new Map(), mounts = new Map();
     function attach(map, key, entry) {
@@ -36,6 +37,11 @@ export function excavation(world, Batch, scene, material) {
             if (box.frame) attach(members, box.frame, entry);
             if (box.mount) attach(mounts, box.mount, entry);
             const pile = world.walls[box[8]];
+            const prop = pile?.assembly || box.footing;
+            if (prop) {
+                entry.prop = prop;
+                attach(props, prop, entry);
+            }
             if (pile?.kind === 'rubble') {
                 attach(piles, pile.serial, entry);
                 if (world.paving) disturbed.set(pile.serial, null);
@@ -64,7 +70,8 @@ export function excavation(world, Batch, scene, material) {
         for (const p of e.group.changed.get(e) || [e.box]) {
             if (loose && !loose.has(p)) kept.push(p);
             else if (masonry && e.group.mesh.castShadow && (masonry.pieces ??= []).length < 4096)
-                masonry.pieces.push([...p.slice(0, 6), e.box[6], 'stone']);
+                masonry.pieces.push([...p.slice(0, 6), e.box[6],
+                    e.prop?.sections ? (e.prop.wood ? 'wood' : 'metal') : e.prop?.kind === 'crate' ? 'wood' : 'stone']);
         }
         replace(e, kept);
     }
@@ -75,6 +82,7 @@ export function excavation(world, Batch, scene, material) {
     function remove(cut, masonry) {
         const assembly = world.walls[cut[6]]?.assembly;
         const owner = assembly?.owner ?? cut[6];
+        if (assembly) checkProps.set(assembly, masonry);
         const frame = cut[7] === FRAME ? world.frames[world.walls[owner].frame] : null;
         if (frame) {
             // Cornices, rigging and suspended fittings can project well past
@@ -135,6 +143,7 @@ export function excavation(world, Batch, scene, material) {
                     e.box[5] > cut[2] && e.box[2] < cut[5]) {
                     // A pavement slice ends at ankle height. Its support loss
                     // also matters to higher leaves and projecting stones.
+                    if (e.prop) checkProps.set(e.prop, masonry);
                     if (e.box.branches) crowns.set(e.box.branches, masonry);
                     if (piles.has(e.box[8])) disturbed.set(e.box[8], masonry);
                     if (e.box.underbrush) {
@@ -175,6 +184,7 @@ export function excavation(world, Batch, scene, material) {
                         ]);
                     }
                 }
+                if (e.prop) checkProps.set(e.prop, masonry);
                 replace(e, subtract(pieces, cut));
                 if (loose && piles.has(owner)) disturbed.set(owner, masonry);
             }
@@ -307,6 +317,21 @@ export function excavation(world, Batch, scene, material) {
             for (const [e, loose] of looseTrim(frame, members.get(frame))) discard(e, hit, loose);
         }
         inspect.clear();
+        // Mesh overhangs (fenders, rails, board ends) extend past the
+        // collision hull. Follow their actual surviving faces across batches.
+        for (const [prop, hit] of checkProps) {
+            const entries = props.get(prop);
+            if (!entries) continue;
+            const gone = prop.sections ? prop.sections.every(id => world.walls[id].solids?.length === 0)
+                : prop.solids?.length === 0;
+            if (gone) {
+                for (const e of entries) discard(e, hit);
+                props.delete(prop);
+            } else {
+                for (const [e, loose] of looseTrim(null, entries, world, true)) discard(e, hit, loose);
+            }
+        }
+        checkProps.clear();
         for (const [entries, hit] of crowns)
             for (const [e, loose] of looseTrim(null, entries, world)) discard(e, hit, loose);
         crowns.clear();

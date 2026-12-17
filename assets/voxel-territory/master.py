@@ -67,8 +67,13 @@ def original_effect(take):
            if "start" in item else "anull")
     ff = ["ffmpeg", "-v", "error", "-nostdin"]
     mono = ["-ar", str(fmt["sampleRate"]), "-ac", "1"]
-    pcm = subprocess.check_output(ff + ["-i", str(source), "-filter_complex", f"[0:a]{cut}[out]",
-                                       "-map", "[out]", "-vn", *mono, "-f", "f32le", "-"])
+    if "layers" in item:
+        import runpy
+        renderer = runpy.run_path(str(HERE / "foley" / "render_blasts.py"))
+        pcm = renderer["render"](HERE / "foley", recipe, item["id"], fmt["sampleRate"])
+    else:
+        pcm = subprocess.check_output(ff + ["-i", str(source), "-filter_complex", f"[0:a]{cut}[out]",
+                                           "-map", "[out]", "-vn", *mono, "-f", "f32le", "-"])
     gain = item["targetPeakDbfs"] - 20 * np.log10(float(np.abs(np.frombuffer(pcm, "<f4")).max()))
     payload = subprocess.check_output(ff + [
         "-f", "f32le", *mono, "-i", "-", "-af", f"volume={gain:.8f}dB", "-c:a", "libvorbis",

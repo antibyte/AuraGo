@@ -137,6 +137,38 @@
         radial-gradient(ellipse 50% 77% at 68% 46%, transparent 31%, #0002 63%, #030303d9);
     box-shadow: inset 0 0 22px 4px #000b;
 }
+.vt-game :is(.vt-film, .vt-projector)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: var(--wear) 0 0 / 400% 300% no-repeat;
+    opacity: 0.67;
+}
+.vt-game :is(.vt-lobby,.vt-reel):not(.vt-still) :is(.vt-film,.vt-projector)::after {
+    animation: vt-emulsion 1s steps(1) infinite, vt-exposure 3.71s steps(1) infinite;
+}
+@keyframes vt-emulsion {
+    0% { background-position: 0 0; }
+    8.33% { background-position: 33.333% 0; }
+    16.67% { background-position: 66.667% 0; }
+    25% { background-position: 100% 0; }
+    33.33% { background-position: 0 50%; }
+    41.67% { background-position: 33.333% 50%; }
+    50% { background-position: 66.667% 50%; }
+    58.33% { background-position: 100% 50%; }
+    66.67% { background-position: 0 100%; }
+    75% { background-position: 33.333% 100%; }
+    83.33% { background-position: 66.667% 100%; }
+    91.67% { background-position: 100% 100%; }
+}
+@keyframes vt-exposure {
+    0%, 62% { opacity: 0.58; }
+    9%, 54%, 92% { opacity: 0.85; }
+    15%, 71% { opacity: 0.35; }
+    23%, 79% { opacity: 0.69; }
+    36%, 84% { opacity: 0.46; }
+}
 .vt-game .vt-grain,
 .vt-game .vt-scratches {
     position: absolute;
@@ -156,7 +188,7 @@
     transform: rotate(0.13deg);
 }
 .vt-game :is(.vt-lobby,.vt-reel):not(.vt-still) .vt-grain {
-    animation: vt-grain 0.62s steps(2) infinite;
+    animation: vt-grain 0.53s steps(2) infinite;
 }
 .vt-game :is(.vt-lobby,.vt-reel):not(.vt-still) .vt-scratches {
     animation: vt-splice 4.7s steps(1) infinite;

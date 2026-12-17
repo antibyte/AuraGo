@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { breath } from './marksmanship.js';
 import { sites, random, clamp, arena } from './maps.js';
 import { makeWorld, floorAt, clear } from './world.js';
 import { mountedWeapon } from './heavy-mg-view.js';
@@ -600,9 +601,10 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                 const recoil = reduced ? 0 : impactShake * Math.sin(s.time * 68);
                 const pitch = gait.aid ? T.MathUtils.lerp(p.pitch, Math.atan2(gait.py - camera.position.y,
                     Math.hypot(gait.px - p.x, gait.pz - p.z)), gait.aid) : p.pitch;
+                const sway = scoped && p.hp && !fall ? breath(p, s.time) : null;
                 camera.rotation.set(
-                    pitch * (1 - dip) - dip + recoil + (shake?.pitch ?? 0),
-                    -(gait.aid ? gait.facing : p.yaw) - Math.PI / 2 + (shake?.yaw ?? 0),
+                    (pitch + (sway?.pitch ?? 0)) * (1 - dip) - dip + recoil + (shake?.pitch ?? 0),
+                    -(gait.aid ? gait.facing : p.yaw) - (sway?.yaw ?? 0) - Math.PI / 2 + (shake?.yaw ?? 0),
                     reduced ? 0 : tilt - p.lean * 0.32 + recoil * 0.57 + (shake?.roll ?? 0),
                     'YXZ',
                 );
@@ -621,7 +623,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
             // Pose casualties first so the medic can follow the chest in this frame.
             for (const actor of bodies.order(s.actors)) {
                 const a = flashes.present(actor);
-                if (a.id === s.player && a.hp) {
+                if (a.id === s.player && a.hp && !a.fall?.launch) {
                     if (units[a.id]) units[a.id].root.visible = false;
                     continue;
                 }
@@ -639,7 +641,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                 const eye = camera.position;
                 const inside = eye.y > a.y - 0.09 && eye.y < a.y + a.height + 0.17 &&
                     (eye.x - a.x) ** 2 + (eye.z - a.z) ** 2 < 0.36 ** 2;
-                const fallen = !a.hp && (!!a.fall || a.down > s.time);
+                const fallen = !!a.fall?.launch || (!a.hp && (!!a.fall || a.down > s.time));
                 model.root.visible = a.id !== s.player && !inside && (a.hp > 0 || fallen);
                 // A hidden casualty still supports others during a camera switch.
                 if (model.root.visible || fallen) {

@@ -1,4 +1,4 @@
-import { bounds, overlaps, FALL, FRACTURE } from './erosion.js';
+import { bounds, overlaps, FALL, FRACTURE, PAVING, streetHeight } from './erosion.js';
 import { materialGrid, solveGrid } from './lattice.js';
 
 // Active bodies use the same 1/8 m pitch as the ray cutter. Intact spans
@@ -109,7 +109,18 @@ export function voxelFailure(w, a, backend) {
     }
     for (const b of solid) paint(b, false);
     if (box[1] < 0.021) {
-        for (let i = layer; i < 2 * layer; i++) if (cells[i]) cells[i] = 2;
+        // Street props have no buried foundation. Only pin occupied cells
+        // still touching paving, even when the blast missed the prop itself.
+        const exposed = w.paving && (a.assembly || a.kind === 'crate');
+        for (let i = layer; i < 2 * layer; i++) {
+            if (!cells[i]) continue;
+            if (exposed) {
+                const x = box[0] + (i % row - 0.5) * pitch;
+                const z = box[2] + (Math.floor(i % layer / row) - 0.5) * pitch;
+                if (streetHeight(w, x, z) < box[1] - 0.021) continue;
+            }
+            cells[i] = 2;
+        }
     }
     const frame = w.frames[a.member];
     if (frame) for (const p of frame.parts) {
@@ -132,6 +143,18 @@ export function wakeVoxels(w, first) {
     const pending = w.voxelQueue ??= new Set();
     for (let i = first; i < w.cuts.length; i++) {
         const c = w.cuts[i], kind = c[7], a = w.walls[c[6]];
+        if (kind === PAVING) {
+            for (const list of [w.street, w.yards]) for (const obj of list || []) {
+                if (!obj.sections || Math.abs(obj.x - c[0]) > 4 + c[3] - c[0] ||
+                    Math.abs(obj.z - c[2]) > 4 + c[5] - c[2]) continue;
+                const root = w.walls[obj.owner];
+                if (eligible(root) && !pending.has(root) &&
+                    obj.sections.some(id => overlaps(bounds(w.walls[id]), c))) pending.add(root);
+            }
+            for (const b of w.fragile || [])
+                if (b.kind === 'crate' && eligible(b) && overlaps(bounds(b), c)) pending.add(b);
+            continue;
+        }
         if (kind !== 0 && kind !== 2 && kind !== 3 && kind !== FALL && kind !== FRACTURE) continue;
         if (eligible(a)) pending.add(a.assembly ? w.walls[a.assembly.owner] : a);
         if (!a || a.member === undefined) continue;

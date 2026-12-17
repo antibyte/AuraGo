@@ -42,6 +42,7 @@ export function loadout(a, extra) {
     const only = a.launcherOnly;
     return {
         slot: only ? 5 : 3,
+        mgKey: null, mgHeat: 0, burst: null,
         ammo: only ? 0 : clip,
         capacity: only ? 0 : clip * (3 + extra),
         reserve: only ? 0 : clip * (a.role === 1 ? extra : 2 + extra),

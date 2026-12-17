@@ -1,3 +1,4 @@
+import { treatment } from './fieldwork.js';
 import { liftTag } from './rungs.js';
 import { routeField } from './physics.js';
 import { frames } from './stability.js';
@@ -365,7 +366,10 @@ export function visible(w, a, b) {
     return lineClear(w, a, b, true);
 }
 
-export const focusHeight = (b) => b.y + b.height * (b.height < 1 ? 0.42 : 0.62);
+export function focusHeight(b) {
+    const h = b.height * (b.height < 1 ? 0.42 : 0.62);
+    return b.y + h + (0.62 - h) * treatment(b);
+}
 
 function lineClear(w, a, b, sight) {
     const dx = b.x - a.x,

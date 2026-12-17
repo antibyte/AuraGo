@@ -1,3 +1,4 @@
+import { treatment } from './fieldwork.js';
 import { rank, clamp, arena } from './maps.js';
 import { profile } from './loadout.js';
 import { crawlDelay, haltCrawl } from './crawl-pace.js';
@@ -122,9 +123,42 @@ export function suffer(g, b, attacker, loss, head, source) {
     if (!b.hp) incapacitate(g, b, attacker, head);
 }
 
+// Bent medics lean well beyond the upright cylinder. Sweep overlapping
+// volumes from the feet to the helmet, keeping the nearest unobstructed hit.
+function medicContact(a, b, dx, dy, dz, range, bend) {
+    const patient = b.task.target;
+    const x = patient.x - b.x, z = patient.z - b.z;
+    const distance = Math.hypot(x, z);
+    const yaw = distance > 0.08 ? Math.atan2(z, x) : b.yaw;
+    const back = clamp(0.73 - distance, 0, 0.52) * bend;
+    const eye = a.y + a.height * 0.9 - b.y;
+    const head = b.height < 1.6 ? 1.17 : 1.59;
+    let zone;
+    function sphere(forward, h, radius, part) {
+        const u = b.x - a.x + (forward - back) * Math.cos(yaw);
+        const v = b.z - a.z + (forward - back) * Math.sin(yaw);
+        const t = dx * u + dy * (h - eye) + dz * v;
+        const disc = radius * radius - (u - t * dx) ** 2 - (h - eye - t * dy) ** 2 - (v - t * dz) ** 2;
+        if (disc < 0 || t <= 0) return;
+        const entry = Math.max(0, t - Math.sqrt(disc));
+        if (entry >= range) return;
+        range = entry;
+        zone = part;
+    }
+    sphere(-0.15 * bend, 0.2, 0.245, 'legs');
+    sphere(0.13 * bend, 0.54 - bend * 0.31, 0.235, 'legs');
+    sphere(0, head * 0.51 * (1 - bend) + 0.43 * bend, 0.28, 'body');
+    sphere(0.24 * bend, head * 0.68 * (1 - bend) + 0.56 * bend, 0.27, 'body');
+    sphere(0.44 * bend, head * 0.82 * (1 - bend) + 0.66 * bend, 0.25, 'body');
+    sphere(0.07 + 0.61 * bend, head + (0.79 - head) * bend, 0.2, 'head');
+    return zone ? { zone, range } : null;
+}
+
 // Intersect the actual pose, including the forward offset of a prone head.
 // Return the closest contact before scenery or another closer player.
 export function contactZone(a, b, dx, dy, dz, range) {
+    const bend = treatment(b);
+    if (bend) return medicContact(a, b, dx, dy, dz, range, bend);
     const flat = b.height < 1;
     const crouched = b.height < 1.6;
     const cos = Math.cos(b.yaw),

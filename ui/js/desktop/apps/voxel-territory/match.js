@@ -1,4 +1,5 @@
 import { emplacement, gunTick, gunView, leaveGun, operate } from './placement.js';
+import { breath, bloom } from './marksmanship.js';
 import { tryLedgeFall, ledgeStep } from './ledge.js';
 import { trackContact } from './overrun.js';
 import { spaceStep, waitForRungs } from './spacing.js';
@@ -417,7 +418,7 @@ function swing(g, a, intended) {
     else if ((victim.integrity -= 43) <= 0) joinWave(g, victim);
 }
 
-export function fire(g, a, spread = 0, intended) {
+export function fire(g, a, spread = 0, intended, zoom = false) {
     if (a.climbing || a.next > g.time + (a.mounted ? 1e-8 : 0) || a.reload > 0 || a.hp <= 0 || a.lean || (a.prone && a.speed > 0)) return;
     if (a.launcherOnly) return activate(g, a, 'launcher');
     if (a.slot === 1) return swing(g, a, intended);
@@ -432,10 +433,12 @@ export function fire(g, a, spread = 0, intended) {
         return;
     }
     const gun = profile(a);
-    spread *= gun.spread;
+    const sway = zoom && gun.key === 'scope' ? breath(a, g.time) : null;
+    const heat = bloom(a, gun, g.time);
+    if (spread) spread = spread * gun.spread * (1 + 0.09 * heat) + heat * 0.002;
     if (rank(a.xp[ACCURACY]) >= 3) spread *= 0.65;
-    const yaw = a.yaw + (g.random() - 0.5) * spread,
-        pitch = a.pitch + (g.random() - 0.5) * spread;
+    const yaw = a.yaw + (sway?.yaw ?? 0) + (g.random() - 0.5) * spread,
+        pitch = a.pitch + (sway?.pitch ?? 0) + (g.random() - 0.5) * spread;
     const dx = Math.cos(yaw) * Math.cos(pitch),
         dz = Math.sin(yaw) * Math.cos(pitch),
         dy = Math.sin(pitch),
@@ -453,7 +456,9 @@ export function fire(g, a, spread = 0, intended) {
         victim = b;
     }
     // A bot answering a sound must wait if another actor crosses its path.
-    if (intended && victim !== intended) return;
+    if (intended && (a.mounted ? victim?.team === a.team : victim !== intended)) return;
+    a.mgKey = gun.key;
+    a.mgHeat = heat;
     if (a.slot === 2) a.pistol--;
     else if (!a.mounted) a.ammo--;
     a.lastShot = g.time;
@@ -662,7 +667,7 @@ function control(g, p, c) {
     if (!c.shoot) p.releaseFire = false;
     if (c.shoot && !p.lean && !p.releaseFire) {
         if (p.slot === 1 || p.slot === 2 || p.slot === 3)
-            fire(g, p, (c.zoom ? 0.002 : 0.009) * (p.prone ? 0.45 : c.duck ? 0.7 : 1));
+            fire(g, p, (c.zoom ? 0.002 : 0.009) * (p.prone ? 0.45 : c.duck ? 0.7 : 1), undefined, c.zoom);
         else if (p.slot === 7) {
             if (p.role === 4) ability(g, p);
             if (p.role === 3) activate(g, p, 'support');

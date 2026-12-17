@@ -1,7 +1,7 @@
 import { clamp, wrap, STEP } from './maps.js';
 import { hold } from './fieldwork.js';
 import { event } from './rules.js';
-import { floorAt, clear, trace } from './world.js';
+import { floorAt, clear, trace, focusHeight } from './world.js';
 import { seesEnemy } from './perception.js';
 
 const period = Math.round(5 / STEP);
@@ -165,7 +165,7 @@ export function crewGun(g, a, dt, fire) {
     }
     if (contact) {
         a.yaw += clamp(wrap(yaw - a.yaw), -3 * dt, 3 * dt);
-        const pitch = Math.atan2(t.y + t.height * 0.6 - a.y - 1.575, Math.hypot(t.x - a.x, t.z - a.z));
+        const pitch = Math.atan2(focusHeight(t) - a.y - 1.575, Math.hypot(t.x - a.x, t.z - a.z));
         a.pitch += clamp(pitch - a.pitch, -2 * dt, 2 * dt);
     }
     aim(g, a, contact && Math.abs(wrap(a.yaw - yaw)) < 0.05, fire);

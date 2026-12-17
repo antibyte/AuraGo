@@ -662,12 +662,12 @@ export function armory(kit) {
             if (fallen) {
                 if (a.fall?.crawl && time >= a.fall.crawl.start) {
                     crawling(rig, a, time, ground, clear, reduced, world, events);
-                } else if (reduced || !a.fall) {
+                } else if (!a.fall || (reduced && !rig.support && !rig.fall)) {
                     rig.fall = null;
                     casualty(rig, a.fall?.launch ? { ...a, height: a.fall.launch.height } : a, time, ground, clear);
                 } else {
                     ragdoll(rig, a, time, ground, clear, world, casualty, events);
-                    if (!a.fall.overrun && (!a.fall.ledge || a.fall.ledge.released)) woundedMotion(rig, a, time);
+                    if (!reduced && !a.fall.overrun && (!a.fall.ledge || a.fall.ledge.released)) woundedMotion(rig, a, time);
                 }
             } else {
                 rig.fall = null;
@@ -683,7 +683,7 @@ export function armory(kit) {
             if (finish && fallen && rig.fall) limitPose(rig);
             if (taken) prop.visible = false;
             fragment(a, time, ground, reduced, world);
-            if (!a.hp) bodies?.place(rig, a, time);
+            if (fallen) bodies?.place(rig, a, time);
             if (a.fall?.overrun) {
                 const t = reduced ? 1 : clamp((time - a.fall.overrun.at) / 0.34, 0, 1);
                 root.scale.y = 1 - 0.78 * t * t * (3 - 2 * t);

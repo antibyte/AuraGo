@@ -41,7 +41,7 @@ export function woundedVoices(context, bus, buffer, random = Math.random) {
             leg = s.leg;
         }
         last = time;
-        let current, distance = 18, candidate, nearest = 18;
+        let current, distance = 23, candidate, nearest = 23;
         // Keep recent cues eligible while a nearby casualty finishes a line.
         // Decode reservations are not proof that a source actually started.
         for (const a of actors) {
@@ -51,11 +51,11 @@ export function woundedVoices(context, bus, buffer, random = Math.random) {
             }
             if (time - Math.max(a.hit ?? 0, a.fall?.launch?.at ?? 0, a.fall?.slide?.at ?? 0) < 1.25) continue;
             const d = Math.hypot(a.x - listener.x, a.y - listener.y, a.z - listener.z);
-            if (d >= 18) continue;
+            if (d >= 23) continue;
             const active = voice?.id === a.id && voice.at === a.painAt;
             if (!active || !voice.source) {
                 if (heard.get(a.id) === a.painAt || a.down - time < 0.6 ||
-                    time < a.painAt || time - a.painAt > 2.5) continue;
+                    time < a.painAt || time - a.painAt > 4.5 || (active && time - voice.queued > 2.5)) continue;
             }
             if (active) {
                 current = a;
@@ -78,9 +78,9 @@ export function woundedVoices(context, bus, buffer, random = Math.random) {
         if (!voice) {
             // Leave room for nearby calls in a crowded match. A far cry
             // never reserves the channel during this extra breathing space.
-            const pause = nearest < 5 ? 0 : 1.8 + nearest * 0.13;
+            const pause = nearest < 5 ? 0 : 0.23 + nearest * 0.03;
             if (!candidate || (quietUntil && time < quietUntil + pause)) return;
-            voice = { id: candidate.id, at: candidate.painAt, retries: 2 };
+            voice = { id: candidate.id, at: candidate.painAt, queued: time, retries: 2 };
             load(voice);
             return;
         }
@@ -101,8 +101,11 @@ export function woundedVoices(context, bus, buffer, random = Math.random) {
         const pan = (dz * Math.cos(listener.yaw) - dx * Math.sin(listener.yaw)) / (distance + 0.5);
         const separated = tunnel && (current.y < -1) !== (listener.y < -1);
         const nearGain = 1 - 0.24 * Math.max(0, 1 - distance / 3);
-        const level = 0.72 * nearGain * (1 - distance / 18) / (1 + distance * 0.13) *
-            (separated ? 0.16 : 1) * (time < radioUntil ? 0.28 : 1);
+        // Preserve the close mix. Ease the middle distance down more slowly
+        // so dialogue and firefights do not mask most off-camera casualties.
+        const falloff = distance <= 3 ? (1 - distance / 18) / (1 + distance * 0.13)
+            : (1 - 3 / 18) / 1.39 * (23 - distance) / 20 / (1 + (distance - 3) * 0.047);
+        const level = 0.72 * nearGain * falloff * (separated ? 0.16 : 1) * (time < radioUntil ? 0.45 : 1);
         if (!voice.source) {
             const source = context.createBufferSource(), gain = context.createGain(), panner = context.createStereoPanner();
             source.buffer = voice.data;

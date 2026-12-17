@@ -3240,19 +3240,19 @@
   "foley/blast-heavy": {
     "cc0_id": "blast-heavy",
     "license": "CC0-1.0",
-    "master_sha256": "f79f07a733eb27822fb4567318e38b150a482d340bdabad7a30c099815109588",
-    "sha256": "fbe2691f5c96b0342223ba4d2774c63b8edd5d6ccd406eae4814614a78ec575d",
-    "duration_seconds": 3.52,
+    "master_sha256": "295b980f938e6c1140b82fa60eb05c35f8551331d1b1fb58c9b9e87bed3908ac",
+    "sha256": "d2cb2a397dc2007ca91db7167609c186a15240c99367f1d4b32f084e240d6b9f",
+    "duration_seconds": 2.8,
     "channels": 1,
-    "peak_4x": 0.80724
+    "peak_4x": 0.81712
   },
   "foley/blast-dry": {
     "cc0_id": "blast-dry",
     "license": "CC0-1.0",
-    "master_sha256": "13e9f713bd0d5921b223b01d29d68bb7625a1a1fbf1894af35ebfd5ef72c8632",
-    "sha256": "97fe34952a7162232adf09b32cc88c3ea2071342b13342ec78123fd9fc6d3820",
-    "duration_seconds": 1.36,
+    "master_sha256": "391364c45297eabf75e25932435f48c4635e19c22668fc4fbd2823d6d864b55c",
+    "sha256": "0a08cff9e802d24ebfb4f0b8a127a4c9934b195c5b1b87a8e572dab77b60576a",
+    "duration_seconds": 0.8,
     "channels": 1,
-    "peak_4x": 0.85996
+    "peak_4x": 0.81027
   }
 }

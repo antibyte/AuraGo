@@ -255,7 +255,9 @@ export function terrace(w, x, z, y, groundOnly = false, radius = 0) {
 
 // Approach an exterior rail from the street or from its roof opening.
 function reachable(a, l) {
-    if (l.gaps) return false;
+    // Only well ladders extend below street level. A matching x/z in
+    // the tunnel does not grant access to the building above it.
+    if (l.gaps || a.y < -0.06 || a.y > l.levels.at(-1) + 0.15) return false;
     if (l.side) {
         const outside = (a.x - l.wall) * l.side;
         if (Math.abs(a.z - l.z) >= 0.78) return false;
@@ -285,6 +287,7 @@ export function approach(w, a, forward, manual) {
             return sign;
         }
     }
+    if (a.y < -0.06) return 0;
     if (manual || a.rungs) return forward;
     const cos = Math.cos(a.yaw),
         sin = Math.sin(a.yaw);
@@ -333,7 +336,7 @@ export function climbAccess(w, a, climb, dt) {
     if (!climb) {
         a.topOut = null;
         a.landingDelay = 0;
-        if (a.human && a.rungs && !a.rungs.gaps && a.vy === 0) return true;
+        if (a.human && a.rungs && (a.rungs.well || reachable(a, a.rungs)) && a.vy === 0) return true;
         a.rungs = null;
         return false;
     }

@@ -276,14 +276,37 @@ function armRoom(p, i, floor) {
     return true;
 }
 
+// If the pelvis lands high on another body, a folded leg can keep both
+// proxy feet planted under the hips while the limited knees point up.
+// Let the unsupported weight roll the pelvis off this unstable balance.
+// Apply a bounded positional correction before the joint/contact solve,
+// not a launch velocity. Sill pivots and airborne bodies remain free.
+function settleBridge(b) {
+    const p = b.p;
+    const rise = (p[1] + p[11] - p[21] - p[31]) * 0.5;
+    if (rise < 0.16 || b.pivot || b.tick < 18) return false;
+    const left = p[81] <= p[84] + 0.02, right = p[121] <= p[124] + 0.02;
+    if (!left && !right && p[61] > p[64] + 0.03) return false;
+    const dx = p[0] + p[10] - p[20] - p[30], dz = p[2] + p[12] - p[22] - p[32];
+    const step = Math.min(0.012, (rise - 0.16) * 0.14);
+    const scale = step / Math.max(0.05, Math.hypot(dx, dz));
+    for (const i of [0, 10, 70, 80, 110, 120]) {
+        p[i] += dx * scale;
+        p[i + 2] += dz * scale;
+        if (i < 20) p[i + 1] -= step;
+    }
+    return step > 0.002;
+}
+
 function advanceBody(b, until, floor, map) {
     const frame = Math.max(0, (until - b.start) / dt);
     while (!b.sleeping && b.tick < frame) {
         if (b.pivot) pivot(b, b.start + (b.tick + 1) * dt);
+        const tipping = b.support && settleBridge(b);
         simulate(b, floor, map, 9, 0.13);
         solveLimbs(b);
         const steps = b.tick - b.woke;
-        b.still = steps >= 45 && atRest(b) ? b.still + 1 : 0;
+        b.still = steps >= 45 && !tipping && atRest(b) ? b.still + 1 : 0;
         b.sleeping = b.still >= 9 || steps >= 240;
         if (b.sleeping) b.room = [armRoom(b.p, 90, floor), armRoom(b.p, 130, floor)];
     }

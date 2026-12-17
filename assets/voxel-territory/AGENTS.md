@@ -28,8 +28,10 @@ Maintain offline source material and reproducible preparation for the original g
   the optical soundtrack effect to the film mix only.
 - `foley/sources.json` and `foley/source/` supply the eight original CC0 effects
   for shots and explosions. `soundtrack.json` maps their runtime names to `cc0_id`.
-  `foley/blasts.json` records the two additional CC0 explosion sources used by
-  `blast-heavy` and `blast-dry`; `master.py` encodes them as mono 48 kHz Vorbis.
+  `foley/blasts.json` records the CC0 demolition, outdoor crack, thunder and stone layers
+  for `blast-heavy` and `blast-dry`. `render_blasts.py` renders the layers
+  and `master.py` encodes mono 48 kHz Vorbis. Keep the heavy rolling tail
+  distinct from the short dry crack and avoid metallic ringing.
   The full historical pack and the `radio/`, `pain/` and `music/` recipes default
   to `disposable/_vt_legacy_audio/` for archival use.
 

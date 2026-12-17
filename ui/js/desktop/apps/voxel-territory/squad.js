@@ -515,6 +515,28 @@ function walk(g, a, dx, dz, dt) {
     a.strideZ = (a.z - z) / dt;
 }
 
+// A fresh sight picture is required for every round. A short cluster
+// in the cone of fire can justify a longer burst than an isolated target.
+function fireBurst(g, a, b, d) {
+    fire(g, a, (0.17 - a.focus * 0.055) * (1.2 - g.difficulty * 0.22));
+    if (a.lastShot !== g.time || a.slot !== 3 || !a.ammo || !b.hp) return false;
+    const heavy = a.role === 0;
+    if (!heavy && a.role !== 1 && a.role !== 3) return false;
+    const burst = a.burst;
+    if (burst?.target === b && burst.life === b.life && burst.until >= g.time && burst.left > 0) {
+        burst.until = a.next + 0.065;
+        return --burst.left > 0;
+    }
+    const group = d < 35 && g.actors.some(t => t !== b && t.team !== a.team && t.hp &&
+        Math.abs(wrap(Math.atan2(t.z - a.z, t.x - a.x) - a.yaw)) < 0.2 &&
+        Math.abs(t.y - b.y) < 2.5 && dist(t, b) < 8 && seesEnemy(g, a, t));
+    const chance = heavy ? (d < 12 ? 0.68 : 0.35) : (d < 10 ? 0.34 : 0.1);
+    if (!group && (d > (heavy ? 26 : 17) || g.random() >= chance)) return false;
+    const left = (group ? (heavy ? 3 : 2) : heavy ? 2 : 1) + Math.floor(g.random() * 2);
+    a.burst = { target: b, life: b.life, left, until: a.next + 0.065 };
+    return true;
+}
+
 export function steer(g, a, dt) {
     // Check warnings at the movement rate. The first pieces may already
     // have broken loose by the time the next ordinary decision is due.
@@ -688,8 +710,11 @@ export function steer(g, a, dt) {
                     const sign = a.id % 2 ? 1 : -1;
                     dx -= Math.sin(a.yaw) * sign * 2.7;
                     dz += Math.cos(a.yaw) * sign * 2.7;
-                } else if (!blocked) fire(g, a, (0.17 - a.focus * 0.055) * (1.2 - g.difficulty * 0.22));
-                a.next = Math.max(a.next, g.time + (exposed ? 0.42 : 0.21) + g.random() * 0.16);
+                }
+                if (blocked || !fireBurst(g, a, b, d)) {
+                    a.burst = null;
+                    a.next = Math.max(a.next, g.time + (exposed ? 0.42 : 0.21) + g.random() * 0.16);
+                }
             }
         }
     }

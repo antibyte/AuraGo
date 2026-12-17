@@ -7,48 +7,188 @@
   },
   "sources": [
     {
-      "id": "blast-heavy",
-      "title": "Various Sound Effects",
-      "authors": [
-        "Julie Damsgaard / Spring Spring"
-      ],
-      "page": "https://opengameart.org/content/various-sound-effects-0",
-      "download": "https://opengameart.org/sites/default/files/dull_explosion.wav",
-      "file": "dull_explosion.wav",
-      "bytes": 1351866,
-      "sha256": "f79f07a733eb27822fb4567318e38b150a482d340bdabad7a30c099815109588",
+      "id": "165808",
+      "title": "Explosion with debris - authentic. 4kg TNT",
+      "author": "sidohzen",
+      "page": "https://freesound.org/people/sidohzen/sounds/165808/",
+      "download": "https://cdn.freesound.org/previews/165/165808_2872744-hq.mp3",
+      "file": "165808.mp3",
+      "sha256": "295b980f938e6c1140b82fa60eb05c35f8551331d1b1fb58c9b9e87bed3908ac",
       "license": "CC0-1.0"
     },
     {
-      "id": "blast-dry",
-      "title": "Mechanical Explosion",
-      "authors": [
-        "Spring Spring"
-      ],
-      "page": "https://opengameart.org/content/mechanical-explosion",
-      "download": "https://opengameart.org/sites/default/files/mechanical_explosion.wav",
-      "file": "mechanical_explosion.wav",
-      "bytes": 522402,
-      "sha256": "13e9f713bd0d5921b223b01d29d68bb7625a1a1fbf1894af35ebfd5ef72c8632",
+      "id": "1807",
+      "title": "Explosion #1",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/explosion-1-s1807.html",
+      "download": "https://bigsoundbank.com/UPLOAD/ogg/1807.ogg",
+      "file": "1807.ogg",
+      "sha256": "6a1c2adfafbb74384cdacdc7337773b681c8d41bfd7f79f8baf626e0462e53aa",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "1808",
+      "title": "Explosion #2",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/explosion-2-s1808.html",
+      "download": "https://bigsoundbank.com/UPLOAD/ogg/1808.ogg",
+      "file": "1808.ogg",
+      "sha256": "391364c45297eabf75e25932435f48c4635e19c22668fc4fbd2823d6d864b55c",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "2718",
+      "title": "Thunder #1",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/thunder-s2718.html",
+      "download": "https://bigsoundbank.com/UPLOAD/ogg/2718.ogg",
+      "file": "2718.ogg",
+      "sha256": "0160083ccf28ffc88f563f5700c91dcc793f82f4e9cbf98cf4422208942efe06",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "1022",
+      "title": "Fall of Stone",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/fall-of-stone-s1022.html",
+      "download": "https://bigsoundbank.com/UPLOAD/ogg/1022.ogg",
+      "file": "1022.ogg",
+      "sha256": "e2ada01ff84c6e7f0240cc72b65f1e3ce0e7427f9320cbc1de30f77f2654da31",
       "license": "CC0-1.0"
     }
   ],
   "sounds": [
     {
       "id": "blast-heavy",
-      "source": "blast-heavy",
-      "input": "source/dull_explosion.wav",
-      "inputSha256": "f79f07a733eb27822fb4567318e38b150a482d340bdabad7a30c099815109588",
-      "targetPeakDbfs": -2,
-      "description": "Various Sound Effects"
+      "input": "source/165808.mp3",
+      "inputSha256": "295b980f938e6c1140b82fa60eb05c35f8551331d1b1fb58c9b9e87bed3908ac",
+      "duration": 2.8,
+      "description": "Demolition field recording with outdoor impact and rolling thunder",
+      "layers": [
+        {
+          "source": "165808",
+          "start": 2.167,
+          "end": 4.59,
+          "offset": 0,
+          "db": -1,
+          "speed": 0.88,
+          "attack": 0.0004,
+          "release": 0.95,
+          "band": [
+            43,
+            10500
+          ]
+        },
+        {
+          "source": "1807",
+          "start": 0,
+          "end": 0.2,
+          "offset": 0,
+          "db": -6,
+          "speed": 0.76,
+          "attack": 0.001,
+          "release": 0.045,
+          "band": [
+            48,
+            1500
+          ]
+        },
+        {
+          "source": "2718",
+          "start": 3.39,
+          "end": 5.63,
+          "offset": 0.036,
+          "db": -5,
+          "speed": 0.82,
+          "attack": 0.012,
+          "release": 0.86,
+          "band": [
+            37,
+            310
+          ]
+        },
+        {
+          "source": "1022",
+          "start": 1.68,
+          "end": 2.33,
+          "offset": 0.25,
+          "db": -22,
+          "speed": 0.91,
+          "attack": 0.006,
+          "release": 0.2,
+          "band": [
+            400,
+            7000
+          ]
+        }
+      ],
+      "targetPeakDbfs": -2
     },
     {
       "id": "blast-dry",
-      "source": "blast-dry",
-      "input": "source/mechanical_explosion.wav",
-      "inputSha256": "13e9f713bd0d5921b223b01d29d68bb7625a1a1fbf1894af35ebfd5ef72c8632",
-      "targetPeakDbfs": -2,
-      "description": "Mechanical Explosion"
+      "input": "source/1808.ogg",
+      "inputSha256": "391364c45297eabf75e25932435f48c4635e19c22668fc4fbd2823d6d864b55c",
+      "duration": 0.8,
+      "description": "Short outdoor report with demolition crack and brief rubble tail",
+      "layers": [
+        {
+          "source": "1808",
+          "start": 0,
+          "end": 0.22,
+          "offset": 0.001,
+          "db": -1,
+          "speed": 1,
+          "attack": 0.0004,
+          "release": 0.05,
+          "band": [
+            47,
+            10500
+          ]
+        },
+        {
+          "source": "165808",
+          "start": 2.167,
+          "end": 3.14,
+          "offset": 0,
+          "db": -4,
+          "speed": 1.26,
+          "attack": 0.0004,
+          "release": 0.61,
+          "band": [
+            82,
+            12500
+          ]
+        },
+        {
+          "source": "2718",
+          "start": 3.39,
+          "end": 4.18,
+          "offset": 0.012,
+          "db": -6,
+          "speed": 1.15,
+          "attack": 0.003,
+          "release": 0.42,
+          "band": [
+            65,
+            880
+          ]
+        },
+        {
+          "source": "1022",
+          "start": 1.68,
+          "end": 2.18,
+          "offset": 0.1,
+          "db": -17,
+          "speed": 1.16,
+          "attack": 0.002,
+          "release": 0.22,
+          "band": [
+            450,
+            7000
+          ]
+        }
+      ],
+      "targetPeakDbfs": -2
     }
   ]
 }

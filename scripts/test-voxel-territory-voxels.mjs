@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { structureTick } from '../ui/js/desktop/apps/voxel-territory/collapse.js';
 import { blast } from '../ui/js/desktop/apps/voxel-territory/devices.js';
-import { applyCut, bounds, FRACTURE } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
+import { applyCut, bounds, FRACTURE, PAVING } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
 import { createMatch, snapshot, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { exposure } from '../ui/js/desktop/apps/voxel-territory/precipitation.js';
@@ -34,6 +34,25 @@ function bonds() {
                 assert.ok(clear(w, hut.x, hut.z + d * hut.face, 0, 0.45), 'obstructed entrance ' + hut.style);
         }
         for (const obj of w.street) if (obj.sections) assert.equal(failure(w, w.walls[obj.owner]).length, 0);
+    }
+    // A ground hit can entirely miss the prop while removing its footing.
+    // The edit log must also detach the parts outside the collision hull.
+    for (const model of ['tank', 'cart', 'stall', 'lorry', 'car']) {
+        const g = createMatch({ index: 2 }), w = g.world;
+        const obj = w.street.find(o => o.model === model);
+        const a = w.walls[obj.owner];
+        applyCut(w, [a.x0 - 0.1, -1.6, a.z0 - 0.1, a.x1 + 0.1, 0.1, a.z1 + 0.1, -1, PAVING]);
+        assert.ok(failure(w, a).length, 'pavement still supports ' + model);
+        for (let i = 0; i < 10; i++) {
+            g.time += 1 / 30;
+            structureTick(g);
+        }
+        const replay = makeWorld(2);
+        for (const cut of w.cuts) applyCut(replay, cut);
+        for (const id of obj.sections) {
+            assert.equal(w.walls[id].solids?.length, 0, 'suspended collider ' + model);
+            assert.deepEqual(replay.walls[id].solids, w.walls[id].solids);
+        }
     }
     // Both solids are still connected to the street. Only the single-cell
     // neck fails. Follow its progressive fracture through an actual match.

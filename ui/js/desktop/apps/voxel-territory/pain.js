@@ -17,10 +17,10 @@ function available(g, a) {
 export function painTick(g, b) {
     if (b.hp || b.down - g.time < 3 || b.shock) return;
     const chance = g.painRandom;
-    const pain = b.pain ??= { due: g.time + 2.5 + chance() * 3.5, at: 0 };
+    const pain = b.pain ??= { due: g.time + 1.55 + chance() * 1.45, at: 0 };
     if (g.time < pain.due || g.time - Math.max(b.hitAt, b.fall?.launch?.at ?? 0, b.fall?.slide?.at ?? 0) < 1.25) return;
     pain.at = g.time;
-    pain.due = g.time + 14 + chance() * 6;
+    pain.due = g.time + 9 + chance() * 4;
 
     // One responder per cry. The location is frozen at emission, even if
     // debris subsequently moves the casualty. Do not share a team sighting.

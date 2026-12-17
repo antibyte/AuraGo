@@ -17,6 +17,14 @@ export function hold(g, a, kind, target, point = target) {
     return true;
 }
 
+// Match the eased kneel in motion.js without importing the renderer in
+// the worker. Use the same patient throughout the uninterrupted hold.
+export function treatment(a) {
+    if (a.task?.kind !== 'syringe' || a.height < 1) return 0;
+    const t = Math.max(0, Math.min(1, (seconds.syringe - (a.task.until - a.task.last)) * 2.2));
+    return t * t * (3 - 2 * t);
+}
+
 export function workView(g, a) {
     if (!a.hp) return null;
     if (a.task) {

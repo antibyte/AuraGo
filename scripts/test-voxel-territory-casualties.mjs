@@ -68,6 +68,63 @@ function contact(kit, base, reduced, late, hz) {
     assert.ok(chest(models[1]).y < 0.4, 'floating after support loss');
 }
 
+function heap(kit, base, reduced) {
+    const stack = bodyContacts((x, z, y) => y < -1 ? -4 : 0);
+    const actors = [2, 0, 1].map(id => ({
+        ...base, id, x: 0, y: 0, z: 0, hp: 0, hit: id * 0.125, yaw: id * Math.PI / 2,
+        down: 30, fall: { from: id * Math.PI / 2, speed: 0 },
+    }));
+    const models = actors.map(() => kit.soldier(0, 1, 1));
+    let last;
+    for (let i = 0; i <= 420; i++) {
+        const time = i / 60;
+        for (const a of stack.order(actors)) if (time >= a.hit)
+            models[a.id].update(a, time, false, flat, room, reduced, null, [], undefined, stack);
+        const centres = models.map(chest);
+        if (time >= 6) {
+            for (let k = 0; k < centres.length; k++) {
+                assert.ok(centres[k].distanceTo(last[k]) < 0.015, 'pile jitter');
+                for (let j = 0; j < k; j++)
+                    assert.ok(centres[j].distanceTo(centres[k]) > 0.37, 'overlapping chests');
+            }
+            assert.ok(centres.some(v => v.y > 0.46), 'all three bodies flat');
+        }
+        last = centres;
+    }
+    const live = { ...base, x: 0, y: 0, z: 0, hp: 60, hit: 4, fall: { launch: { at: 4 } } };
+    assert.equal(stack.order([live, ...actors]).at(-1), live);
+    const b = actors[1];
+    models[b.id].update(b, 7, false, flat, room, reduced, null, [], undefined, stack);
+    const support = stack.below(live);
+    assert.ok(support, 'temporary knockdown bypassed body contacts');
+    assert.equal(support(0, 0, -4, 0.17), -4, 'street support reached a basement');
+}
+
+// A third fall across two shoulders used to sleep balanced on the head.
+function crossedBodies(kit, base) {
+    const stack = bodyContacts(flat);
+    const actors = [0, 1, 2].map(i => {
+        const yaw = i === 1 ? Math.PI / 2 : 0;
+        return { ...base, id: i + 1, x: -55, y: 0, z: -i * 0.11, pitch: 0, yaw,
+            height: 1.75, hp: 0, hit: i * 0.125, life: 1, down: 30, fall: { from: yaw, speed: 0 } };
+    });
+    const models = actors.map(a => kit.soldier(0, a.id, a.id % 3));
+    const place = stack.place;
+    let top;
+    stack.place = (rig, actor, time) => {
+        place(rig, actor, time);
+        if (actor.id === 3) top = rig;
+    };
+    for (let frame = 0; frame <= 300; frame++) {
+        const t = frame / 60;
+        for (const a of stack.order(actors)) if (t >= a.hit)
+            models[a.id - 1].update(a, t, false, flat, room, false, null, [], undefined, stack);
+    }
+    const height = node => node.getWorldPosition(new Vector3()).y;
+    assert.ok(top.fall.sleeping && height(top.body) > 0.6, 'third casualty lost its support');
+    assert.ok(top.limbs.every(l => height(l.boot) < height(top.head) + 0.32), 'inverted resting pose');
+}
+
 export function checkCasualties() {
     const kit = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
     const base = snapshot(createMatch({ index: 1 })).actors[1];
@@ -75,5 +132,7 @@ export function checkCasualties() {
     for (const hz of [30, 60, 144]) contact(kit, base, false, false, hz);
     contact(kit, base, false, true, 60);
     contact(kit, base, true, false, 60);
+    for (const reduced of [true, false]) heap(kit, base, reduced);
+    crossedBodies(kit, base);
     kit.dispose();
 }

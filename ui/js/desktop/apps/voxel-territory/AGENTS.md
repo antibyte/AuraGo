@@ -86,6 +86,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   JavaScript equivalent for blocked WebAssembly or oversized inputs. Cache
   the graph by `w.links` identity and copy results out of shared work areas.
   `voxel-failure.js` wakes cut solids and adjoining supports in edit order.
+  Paving cuts also wake crates and street assemblies. Pin their base cells to
+  surviving ground only. Check mesh overhangs across batches in `excavation.js`.
   Keep intact geometry asleep. Rasterize one member or street assembly at a
   time at 1/8 m pitch. `lattice.js` and the WASM kernel share six face bonds,
   integer load splitting, compression and bending limits, and a second
@@ -266,15 +268,18 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   and legs still through help gestures and constrain the arm reach.
   `body-contact.js` orders casualties by fall time then ID. Use earlier
   bodies as support for later joints, even when hidden by the camera.
+  Include temporary knockdowns. Sample rounded pads with the contacting joint
+  radius and allow loaded limbs to slide off steep sides before sleeping.
   Freeze resting contacts during gestures. Recheck support after movement,
   theft, removal and revival. Never write these poses into match positions.
   Choose a free hand for help gestures and fade the gesture on support loss.
   Queue impulses by match time,
-  test occlusion per joint and discard the queue and body on revival or reduced
-  motion. `dynamics.js` sweeps contact radii at 60 Hz. Respect street risers,
+  test occlusion per joint and discard the queue and body on revival.
+  `dynamics.js` sweeps contact radii at 60 Hz. Respect street risers,
   bound passive joint motion and keep overlap corrections from adding energy.
   Keep loose gear outside the joint energy calculation. Wake resting bodies on
-  support loss or exposed impacts. Preserve the authored fall in reduced motion.
+  support loss or exposed impacts. Preserve the authored fall in reduced motion
+  except when another body supports the joints.
   `tumbling.js` applies the same solver to at most 32 large fragments in the
   view after the initial impact. Keep crush damage, permanent rubble,
   hit detection and revival authoritative in the simulation.
@@ -282,7 +287,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   take as the mixer. Keep up to three recent team radio calls with speaker names.
   Give nearby speech a separate centred subtitle and cancel it with the voice.
   Keep captions available with muted audio. `insignia.js` draws the stencil
-  title and class badges. `newsreel.js` supplies the film grain and one looping
+  title and class badges. `newsreel.js` supplies the film grain, a twelve-frame
+  print wear atlas shared by lobby and briefing, and one looping
   aerial path per site. `briefing.js` times five shots per map and language
   against the narration. `film-squad.js` stages actors without advancing
   the match. `film-print.js` draws localized titles and objective marks.
@@ -324,16 +330,16 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   and English taunts from living participants, six per side. Stop on death,
   exit or radio priority. Never acquire a target from a voice.
   Keep both on the presentation clock, independent of simulation randomness.
-  Keep the original CC0 shots and launches. Layer the two additional CC0
-  blast effects for attack and low rumble, including airstrikes. Preserve
+  Keep the original CC0 shots and launches. Preserve
   role-based selection, per-actor pitch, close gain and the 92 ms room return.
   Compensate for the three recordings' loudness differences throughout the
   range. Reserve separate voices for nearby and distant reports. Fade remote
   shots and launches from 60 to 90 m and preserve tunnel attenuation.
   Select the brief metal cue from the pre-damage
   helmet state. Use quieter hit feedback on a separate channel.
-  Mix blasts from the original reports and stone, with metal for nearby fuel.
-  Keep those layers independent of the current footsteps and collapse sounds.
+  Use one mixed field recording per explosion. Grenades and mines use the
+  short take. Filter distant or obstructed blasts without a second onset,
+  metallic overlays or the 92 ms room return.
   `airstrike-audio.js` reserves a map-wide report under the same master
   volume and limiter. Within 60 m in 3D, refresh one ten-second hearing
   envelope per listener. Keep this independent of the 50 m pressure test.
@@ -354,7 +360,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `wounded-voices.js` consumes each `painAt` cue at most once and plays a
   single positional voice from sixteen preloaded, locally shuffled takes.
   Commit a cue and its take only on playback. Retry failed decodes and give
-  a nearby casualty priority over a distant one. Only play recent
+  a nearby casualty priority over a distant one within 23 m. Only play recent
   cues from settled, revivable actors. Recheck eligibility after decoding,
   soften the first three metres, attenuate across floors, duck under radio
   and fade on revival or death.
@@ -389,6 +395,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   without a living teammate within 8 m turns toward footsteps up to 8 m away.
   Remember a brief bearing with a cooldown. Never identify an actor by sound.
   Scouts at crouch speed or slower remain quiet and visible in clear sight.
+- `marksmanship.js` shares scope sway between view and shot direction and
+  widens the cone only for rapid MG fire. `squad.js` chooses short bursts
+  for visible groups and rechecks the target with each shot. Follow the
+  medic's bent posture in `rules.js` and `world.js` during treatment.
 - Schedule wounded voices in match time on a separate random stream. Muting,
   decoding, radio priority and observer position cannot affect bot decisions.
   An available enemy bot within 5 m may turn to the cue. Require personal
@@ -435,6 +445,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Every map has three ordered tasks, a secondary flag and two raised walkways.
   Keep two open houses with three upper floors each, two towers and three walkable hills
   on every map. Preserve ladder access and window openings in collision and rendering.
+  Only well ladders accept access below street level.
   Forward movement facing a ladder attaches automatically. Use the same rung pitch for
   figures and first-person hands, driven by height. Stop on release and dismount on
   solid floor. Track the apex through a drop and reset it on the ladder or at contact.
@@ -750,7 +761,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   match after the smoke views so gameplay cannot advance past the input checks.
   Surveys, benchmarks and native pointer checks keep their full graphics settings.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 282 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 284 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

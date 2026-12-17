@@ -28,6 +28,12 @@ function reportGain(distance, acrossFloor, level, scale) {
     const fade = Math.min(1, (reportRange - distance) / 30);
     return level * (acrossFloor ? 0.16 : 1) * fade / Math.hypot(1, distance / scale);
 }
+function blastFilter(distance, indoor, sheltered) {
+    if (sheltered) return 1850;
+    if (indoor) return 6100;
+    return distance <= 14 ? false : Math.max(2400, 13000 / (1 + (distance - 14) * 0.07));
+}
+
 const originalFoley = new Set([
     'foley/shot1', 'foley/shot2', 'foley/shot3', 'foley/shot-hit',
     'foley/crack', 'foley/splash', 'foley/blast-metal', 'foley/blast-stone', 'foley/blast-heavy', 'foley/blast-dry',
@@ -181,12 +187,14 @@ export function createAudio(asset, options) {
         source.playbackRate.value = rate;
         if (voices === score) source.connect(gain).connect(output);
         else {
-            const echo = room && (originalFoley.has(path) || voices === speech);
+            const cutoff = typeof room === 'number' ? room : 0;
+            const echo = room && !cutoff && (originalFoley.has(path) || voices === speech);
             let input = source;
             if (room && !echo && !own) {
                 const air = context.createBiquadFilter();
                 air.type = 'lowpass';
-                air.frequency.value = below ? 5200 : 9300;
+                air.frequency.value = cutoff || (below ? 5200 : 9300);
+                if (cutoff && air.Q) air.Q.value = 0.55;
                 source.connect(air);
                 input = air;
             }
@@ -341,7 +349,8 @@ export function createAudio(asset, options) {
                         const distance = Math.hypot(dx, dz, (p.y ?? 0) - (e.y ?? 0));
                         if (options.volume && !dead && ears) {
                             airstrikeReport(e, distance, pan, acrossFloor, (name, level, side, delay, rate) =>
-                                play('foley/' + name, level, side, false, delay, rate, false, false, airstrikes));
+                                play('foley/' + name, level, side, false, delay, rate,
+                                    blastFilter(distance, indoor, acrossFloor), false, airstrikes));
                             if (distance <= 60) ears.deafen();
                         }
                         continue;
@@ -350,11 +359,10 @@ export function createAudio(asset, options) {
                     const rate = (small ? 1.13 : e.code === 'mortar' ? 0.91 : 1) +
                         0.048 * Math.sin(e.x * 2.71 + e.z * 1.36 + (e.time || 0));
                     const level = reportGain(dist, acrossFloor, small ? 0.83 : 1.04, small ? 13 : 20);
-                    play('foley/blast-dry', level * 0.78, pan, false, 0, rate, indoor, false, impacts);
-                    play('foley/blast-heavy', level * (small ? 0.66 : 1.14), pan * 0.76, false, 0.012, rate * 0.96, false, false, impacts);
-                    if (e.code === 'fuel' && dist < 30)
-                        play('foley/blast-metal', gain * 0.55, pan, false, 0.19, 0.61, indoor, false, impacts);
-                    if (dist < 24) play('foley/blast-stone', gain * 0.65, pan, false, 0.079, 0.69, true, false, impacts);
+                    // Each field recording contains its own reflections and debris.
+                    // A second delayed onset would comb-filter the first.
+                    play(small ? 'foley/blast-dry' : 'foley/blast-heavy', level * (small ? 1.24 : 1.18),
+                        pan, false, 0, rate, blastFilter(dist, indoor, acrossFloor), false, impacts);
                 }
             } else if (e.type === 'strain' || e.type === 'timber' || e.type === 'collapse' || e.type === 'settle' || e.type === 'spall') {
                 const channel = e.type === 'spall' ? chips : e.type === 'timber' ? fractures : masonry;

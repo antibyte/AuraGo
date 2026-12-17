@@ -28,7 +28,7 @@ import { observerControls } from '../ui/js/desktop/apps/voxel-territory/observer
 import { playback, follow } from '../ui/js/desktop/apps/voxel-territory/playback.js';
 import { blast, equipmentTick } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { streetscape } from '../ui/js/desktop/apps/voxel-territory/streetview.js';
-import { breach, overlaps, streetHeight } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
+import { breach, overlaps, streetHeight, FRACTURE } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
 import { excavation } from '../ui/js/desktop/apps/voxel-territory/excavation.js';
 import { sootField } from '../ui/js/desktop/apps/voxel-territory/soot.js';
 import { Batch, machinery, masonry, town, windowRows } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
@@ -1178,7 +1178,7 @@ async function checkWoundedAudio(played) {
     }
     await listen(67);
     assert.equal(voices().length, 4);
-    assert.ok(Math.abs(voices().at(-1).next.next.gain.value - 0.72 * 0.76 * 0.28) < 1e-5);
+    assert.ok(Math.abs(voices().at(-1).next.next.gain.value - 0.72 * 0.76 * 0.45) < 1e-5);
     assert.ok(!voices().at(-1).stopped);
     tick(70);
     assert.ok(voices().at(-1).stopped, 'revive deadline ignored');
@@ -1527,14 +1527,10 @@ async function sound() {
         const layers = list => list.map(n => [label(n), n.at, n.playbackRate.value]);
         const pitch = 1 + 0.048 * Math.sin(2 * 2.71 + 1.36);
         assert.deepEqual(layers(blast), [
-            ['foley/blast-dry.ogg', 0, pitch],
-            ['foley/blast-heavy.ogg', 0.012, pitch * 0.96],
-            ['foley/blast-metal.ogg', 0.19, 0.61],
-            ['foley/blast-stone.ogg', 0.079, 0.69],
+            ['foley/blast-heavy.ogg', 0, pitch],
         ]);
         assert.ok(blast.every(n => n.next.pan.value > 0));
-        assert.equal(blast.at(-1).next.next.next.delayTime.value, 0.092);
-        assert.equal(blast.at(-1).next.next.next.next.gain.value, 0.18);
+        assert.notEqual(blast[0].next.next.next.delayTime?.value, 0.092, 'duplicated the natural blast tail');
         assert.equal(played.filter(n => label(n) === 'foley/smash.ogg').length, 1);
         const firstShot = played.length;
         const shot = (id) => ({ type: 'shot', id, x: 0, z: 0.42, tx: 20, tz: 2 });
@@ -1621,15 +1617,15 @@ async function sound() {
         delete engineer.work;
         Object.assign(engineer, { role: 0, z: 0 });
         const boomAt = (code, x) => ({ type: 'blast', code, x, y: 0, z: 0 });
-        const nearBlast = blast.map(label).filter(id => !id.includes('metal'));
+        const nearBlast = blast.map(label);
         const rates = [];
         for (const code of ['grenade', 'mine', 'mortar', 'bomb']) {
             const report = await hear([boomAt(code, 3)]);
-            assert.deepEqual(report.map(label), nearBlast);
+            assert.deepEqual(report.map(label), rates.length < 2 ? ['foley/blast-dry.ogg'] : nearBlast);
             rates.push(report[0].playbackRate.value);
         }
         assert.ok(rates[0] > rates[3] && rates[3] > rates[2]);
-        assert.deepEqual((await hear([boomAt('bomb', 24), boomAt('bomb', 62)])).map(label), nearBlast.slice(0, 2));
+        assert.deepEqual((await hear([boomAt('bomb', 24), boomAt('bomb', 62)])).map(label), nearBlast);
         const out = await hear(['launcher', 'mortar', 'tank'].map(code =>
             ({ type: 'launch', code, id: 1, x: 0, y: 0, z: 0 })));
         assert.deepEqual(layers(out), [0.73, 0.51, 0.73].map(rate => ['foley/shot2.ogg', 0, rate]));
@@ -1641,14 +1637,14 @@ async function sound() {
         for (const name of ['stone2', 'fall', 'rubble', 'impact'])
             assert.ok(busy.some(n => label(n) === 'foley/' + name + '.ogg'), 'silent collapse ' + name);
         const far = await hear([boomAt('support', 145)]);
-        assert.equal(far.length, 5, 'map-wide report lost under load');
-        assert.ok(far[1].next.next.gain.value > 0.6);
+        assert.deepEqual(far.map(label), nearBlast, 'map-wide report lost under load');
+        assert.ok(far[0].next.frequency.value <= 3000 && far[0].next.next.next.gain.value > 0.6);
         await hear([{ ...boomAt('support', 60), y: 1 }]);
         assert.equal(tones.length, 0, 'hearing effect outside the 3D radius');
         const strike = await hear([boomAt('support', 60)]);
         assert.equal(tones.length, 1);
         assert.equal(tones[0].until, 10);
-        assert.ok(strike[1].next.next.gain.value > far[1].next.next.gain.value);
+        assert.ok(strike[0].next.next.next.gain.value > far[0].next.next.next.gain.value);
         // Panner, per-voice gain, effects, world filter.
         const worldFilter = shots[0].next.next.next.next;
         assert.deepEqual(worldFilter.frequency.ramps[0], [640, 0.125]);
@@ -2020,6 +2016,37 @@ function meshCuts() {
     assert.equal(destroyed, 2, 'retired WebGPU vertices or indices leaked');
     material.dispose();
 }
+function severedChassis() {
+    const world = createMatch({index: 2}).world;
+    const scene = new Scene(), material = new MeshBasicMaterial();
+    const cut = world.carving = excavation(world, Batch);
+    const body = new Batch(null, cut), trim = new Batch(null, cut);
+    const lorry = world.street.find(o => o.model === 'lorry');
+    const {x, z, owner} = lorry;
+    streetscape(lorry, 2, body, trim);
+    body.finish(scene, material);
+    trim.finish(scene, material);
+    function highest() {
+        let peak = -Infinity;
+        for (const mesh of scene.children) {
+            const {index, attributes: {position}} = mesh.geometry;
+            for (let i = 0; i < index.count; i += 3) {
+                if (index.getX(i) === index.getX(i + 1)) continue;
+                for (let j = 0; j < 3; j++) peak = Math.max(peak, position.getY(index.getX(i + j)));
+            }
+        }
+        return peak;
+    }
+    assert.ok(highest() > 1.5);
+    // Keep the tyre contact patches. The high frame and rail ends must go with the chassis.
+    const slice = [x - 4, 0.07, z - 3, x + 4, 0.34, z + 3, world.walls[owner].serial, FRACTURE];
+    cut.sync([slice]);
+    const remaining = highest();
+    assert.ok(remaining > 0 && remaining < 0.071, 'unsupported lorry trim at ' + remaining);
+    scene.traverse(m => m.geometry?.dispose());
+    material.dispose();
+}
+
 function streetDamage() {
     const g = createMatch({index: 0, mode: 'panzerfaust'}), w = g.world;
     const view = createMatch({index: 0, mode: g.mode}).world;
@@ -2458,6 +2485,7 @@ export async function checkPresentation() {
     firingEffects();
     impacts();
     streetDamage();
+    severedChassis();
     cameras();
     observerFlight();
     meshCuts();

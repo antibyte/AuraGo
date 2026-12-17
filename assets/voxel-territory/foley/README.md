@@ -6,9 +6,11 @@ The game uses eight CC0 recordings from this pack. The active
 `blast-stone` and `blast-metal` use `hit`, `stone1` and `metal` so they
 can coexist with the newer movement and interaction sounds.
 
-`blasts.json` supplies two additional CC0 effects, `blast-heavy` and
-`blast-dry`. The active master encodes these source WAVs as 48 kHz mono
-Vorbis quality 5, with a -2 dBFS input sample-peak target. The original
+`blasts.json` supplies two layered CC0 effects, `blast-heavy` and
+`blast-dry`. `render_blasts.py` combines a field recording of a demolition, outdoor cracks, thunder
+and falling stone using the source hashes, timing, filtering and fades in
+the recipe. The active master encodes the mixes as 48 kHz mono Vorbis
+quality 5, with a -2 dBFS input sample-peak target. The original
 19-sound historical recipe remains separate.
 
 Run `python assets/voxel-territory/master.py --check` to verify the active mix.
@@ -34,8 +36,8 @@ are retained for provenance:
 | `wind` | Wind in the Trees — Joseph SARDIN | [CC0 on BigSoundBank](https://bigsoundbank.com/forest-wind-in-the-trees-s0904.html) |
 | `sea` | Beach: Small Waves — DenisChardonnet | [CC0 on BigSoundBank](https://bigsoundbank.com/beach-small-waves-s0265.html) |
 | `rain` | Rain Under an Umbrella — Pierre SIBANARCO | [CC0 on BigSoundBank](https://bigsoundbank.com/rain-under-an-umbrella-s2679.html) |
-| `blast-heavy` | dull_explosion — Julie Damsgaard / Spring Spring | [CC0 on OpenGameArt](https://opengameart.org/content/various-sound-effects-0) |
-| `blast-dry` | Mechanical Explosion — Spring Spring | [CC0 on OpenGameArt](https://opengameart.org/content/mechanical-explosion) |
+| Blast attack | Explosion #1 and #2 — Joseph SARDIN | [CC0 #1](https://bigsoundbank.com/explosion-1-s1807.html), [CC0 #2](https://bigsoundbank.com/explosion-2-s1808.html) |
+| Blast body and scatter | Thunder #1 and Fall of Stone — Joseph SARDIN | [CC0 thunder](https://bigsoundbank.com/thunder-s2718.html), [CC0 stone](https://bigsoundbank.com/fall-of-stone-s1022.html) |
 
 The shot effects are short, generic game sounds. Source archive member names are
 not copied into the runtime pack or its asset manifest.
@@ -75,9 +77,7 @@ durations, sample peak, decoded silence, and loop boundary continuity. These are
 game-effect checks; film loudness or picture-synchronization criteria do not
 apply.
 
-The additional heavy blast measures -20.2 LUFS, -1.9 dBTP and 2.48 s decay
-with Earshot realness uncertain (0.747). The mechanical blast measures
--14.4 LUFS, -1.3 dBTP and 0.99 s decay with realness 0.935. Earshot A/B
-favored the heavy and mechanical candidates over the old stone and metal
-clips for explosion descriptions, respectively. Their source pages establish
-CC0 licensing independently of the audio classifier.
+Earshot rated the heavy and dry mixes strong matches for their explosion
+descriptions, with z scores of 3.76 and 3.56. Realness remained uncertain
+at 0.76 and 0.54. The mixes contain recorded material only. Source pages
+establish CC0 licensing independently of the audio classifier.

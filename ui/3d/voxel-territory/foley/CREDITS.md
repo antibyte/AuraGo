@@ -1,14 +1,20 @@
 # Voxel Territory sound design
 
-Eight original mono recordings are used for shots and explosions. All
-are CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/).
+The original foley pack and the two layered blasts use CC0 1.0 recordings.
+https://creativecommons.org/publicdomain/zero/1.0/
 
-Additional explosion effects are `blast-heavy` and `blast-dry` by
-Julie Damsgaard / Spring Spring, both CC0 1.0.
-[`dull_explosion.wav`](https://opengameart.org/content/various-sound-effects-0)
-supplies the deep blast and
-[`mechanical_explosion.wav`](https://opengameart.org/content/mechanical-explosion)
-supplies the metallic crash.
+Both blasts use [sidohzen's demolition recording](https://freesound.org/people/sidohzen/sounds/165808/)
+and the following outdoor recordings by Joseph SARDIN on BigSoundBank.
+
+- [Explosion #1](https://bigsoundbank.com/explosion-1-s1807.html)
+- [Explosion #2](https://bigsoundbank.com/explosion-2-s1808.html)
+- [Thunder #1](https://bigsoundbank.com/thunder-s2718.html)
+- [Fall of Stone](https://bigsoundbank.com/fall-of-stone-s1022.html)
+
+The heavy blast retains the demolition's rolling report with a low outdoor
+crack, thunder and stone scatter. The dry blast uses a sharper attack and a
+shorter decay.
+All layers are recorded material, edited and mixed for the game.
 
 - shot1, shot2, shot3 — The Free Firearm Sound Library by Ben Jaszczak,
   Brian Nelson, Kevin Heras and Matthew Nanney.
@@ -18,10 +24,10 @@ supplies the metallic crash.
 - blast-stone — Fantozzi's Footsteps by Fantozzi, submitted by qubodup.
   https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
 - blast-metal, crack — 100 CC0 Metal and Wood SFX by rubberduck.
-  https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+  https://opengameart.org/content/100-cc0-wood-and-metal-sfx
 - splash — 6 Short Water Splashes by ezwa, edited by qubodup.
   https://opengameart.org/content/6-short-water-splashes
 
-The remaining 70 effects and location recordings were generated for this
+The remaining effects and location recordings were generated for this
 game with ElevenLabs Text to Sound v3. Outdoor and underground soundscapes
 are stereo loops. The game positions mono effects around the listener.
