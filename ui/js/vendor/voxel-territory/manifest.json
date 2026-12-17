@@ -3,8 +3,8 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1068634,
-      "sha256": "cab01577a980d3fc0344039c5a988071dc542921d691ceba2ff252d3b913ead7"
+      "bytes": 1069234,
+      "sha256": "01b08e5cc362449d5ae72c5e958b142d77dbd4cc2540142b3bb0550d0184a695"
     },
     "simulation.js": {
       "bytes": 223437,
@@ -776,6 +776,10 @@
       "bytes": 260290,
       "sha256": "1f20a466135dd947c8bdd4f3c279819e421f91bcd46b9ec7da55197b388055c1"
     },
+    "foley/gas-grenade.ogg": {
+      "bytes": 70723,
+      "sha256": "9bf2382d48aaef7b8edeebbcda4aea94d48701b8b32b617811026680cb6238fb"
+    },
     "foley/glass-chip.ogg": {
       "bytes": 10687,
       "sha256": "04ba7c9cf794bbfae8a94cd357c24ea8cff21dbd9e2931c306589b6902c83d5e"
@@ -787,6 +791,10 @@
     "foley/hammer.ogg": {
       "bytes": 44091,
       "sha256": "6039ad861982b6e59932c1107720794997aa8b8ba7b9592b35460f0e11e4ce54"
+    },
+    "foley/hand-grenade.ogg": {
+      "bytes": 13811,
+      "sha256": "a35b9ce2ba81ee9f76d17e214a0ce584711caa3231f91fad1c48ac3bf0c3d0df"
     },
     "foley/handsaw.ogg": {
       "bytes": 46195,

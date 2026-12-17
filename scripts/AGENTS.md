@@ -74,9 +74,11 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `node scripts/build-voxel-territory-physics.mjs --compile-physics` from the root
   with Rust 1.96.0 and the `wasm32-unknown-unknown` target, then re-bundle.
   The normal build needs no Rust installation. Hash the portrait and two print atlases
-  and the figure kit and embed all four in the offline preview. Verify the 284
+  and the figure kit and embed all four in the offline preview. Verify the 286
   outputs against `assets/voxel-territory/soundtrack.json`. Check the 274
-  ElevenLabs masters, eight original CC0 effects and two rendered outdoor blast mixes.
+  ElevenLabs masters, eight original CC0 effects, two rendered outdoor blast mixes
+  and both Pixabay grenade effects. Verify cloud position, elapsed playback and
+  teardown separately from MG overheating.
   Embed actual film, tunnel and radio durations for cue timing.
   Check four distinct mono takes per tactical call and language. Verify
   ten radio asides, seven travel remarks and six tunnel combat lines per language. Preserve

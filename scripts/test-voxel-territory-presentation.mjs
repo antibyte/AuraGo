@@ -1357,7 +1357,21 @@ async function actionSounds(played) {
         assert.deepEqual(await hear({ ...other, type: 'skill', code: 'mine' }), []);
         assert.ok((await hear({ ...p, type: 'skill', code: 'bomb' })).includes('foley/latch.ogg'));
         assert.ok((await hear({ ...p, type: 'skill', code: 'smoke' })).includes('foley/pin.ogg'));
-        assert.deepEqual(await hear({ ...p, type: 'action', code: 'vent' }), ['foley/vent.ogg']);
+        const cloud = { x: 0, y: 1.2, z: 2, born: s.time - 1, until: s.time + 9 };
+        s.smoke = [cloud];
+        assert.deepEqual(await hear({ ...p, type: 'action', code: 'vent' }), ['foley/gas-grenade.ogg']);
+        const hiss = played.at(-1), pan = hiss.next.next.pan;
+        assert.ok(!hiss.loop && Math.abs(hiss.offset - 1.3) < 1e-6 && pan.target > 0);
+        const loud = hiss.next.gain.target;
+        p.z = 12;
+        s.smoke = [{ ...cloud }];
+        assert.deepEqual(await hear(), []);
+        assert.ok(pan.target < 0 && hiss.next.gain.target < loud / 3);
+        p.z = 0;
+        s.smoke = [];
+        assert.deepEqual((await hear({ ...p, type: 'action', code: 'overheat' })).sort(),
+            ['foley/latch.ogg', 'foley/vent.ogg']);
+        assert.ok(hiss.stopped, 'hiss survived a removed smoke cloud');
         assert.deepEqual(await hear({ ...other, type: 'down' }), ['foley/body.ogg']);
         s.shells = [{ ...other, kind: 'launcher', owner: 1, born: s.time }];
         assert.deepEqual(await hear(), ['foley/flyby.ogg']);
@@ -1621,10 +1635,13 @@ async function sound() {
         const rates = [];
         for (const code of ['grenade', 'mine', 'mortar', 'bomb']) {
             const report = await hear([boomAt(code, 3)]);
-            assert.deepEqual(report.map(label), rates.length < 2 ? ['foley/blast-dry.ogg'] : nearBlast);
+            const expected = code === 'grenade' ? ['foley/hand-grenade.ogg']
+                : code === 'mine' ? ['foley/blast-dry.ogg'] : nearBlast;
+            assert.deepEqual(report.map(label), expected);
             rates.push(report[0].playbackRate.value);
         }
-        assert.ok(rates[0] > rates[3] && rates[3] > rates[2]);
+        assert.equal(rates[0], 1, 'hand grenade should preserve the recorded pitch');
+        assert.ok(rates[1] > rates[3] && rates[3] > rates[2]);
         assert.deepEqual((await hear([boomAt('bomb', 24), boomAt('bomb', 62)])).map(label), nearBlast);
         const out = await hear(['launcher', 'mortar', 'tank'].map(code =>
             ({ type: 'launch', code, id: 1, x: 0, y: 0, z: 0 })));

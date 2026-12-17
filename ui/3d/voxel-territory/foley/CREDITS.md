@@ -28,6 +28,12 @@ All layers are recorded material, edited and mixed for the game.
 - splash — 6 Short Water Splashes by ezwa, edited by qubodup.
   https://opengameart.org/content/6-short-water-splashes
 
+The two grenade recordings were supplied for this game via freesound_community
+on Pixabay under the [Pixabay Content License](https://pixabay.com/service/license-summary/).
+
+- Hand grenade — [Explosion by FlashTrauma (Freesound)](https://pixabay.com/sound-effects/film-special-effects-explosion-6055/)
+- Smoke grenade — [Gas Grenade by Themiwa100 (Freesound)](https://pixabay.com/sound-effects/film-special-effects-gas-grenade-95255/)
+
 The remaining effects and location recordings were generated for this
 game with ElevenLabs Text to Sound v3. Outdoor and underground soundscapes
 are stereo loops. The game positions mono effects around the listener.

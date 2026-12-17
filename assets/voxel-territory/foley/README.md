@@ -17,9 +17,24 @@ Run `python assets/voxel-territory/master.py --check` to verify the active mix.
 The separate `prepare.mjs` recipe below reconstructs the complete historical
 pack in `disposable/_vt_legacy_audio/foley/`.
 
-## Sources and credits
+## Supplied grenade recordings
 
-All source recordings and source collections used here are marked CC0 1.0 by
+The two grenade recordings were supplied for this game via freesound_community
+on Pixabay under the [Pixabay Content License](https://pixabay.com/service/license-summary/).
+
+- Hand grenade — [Explosion by FlashTrauma (Freesound)](https://pixabay.com/sound-effects/film-special-effects-explosion-6055/)
+- Smoke grenade — [Gas Grenade by Themiwa100 (Freesound)](https://pixabay.com/sound-effects/film-special-effects-gas-grenade-95255/)
+
+Keep the two original MP3s outside the tree. Place
+`freesound_community-explosion-6055.mp3` and `freesound_community-gas-grenade-95255.mp3`
+in one local directory and use
+`python assets/voxel-territory/master.py --check --pixabay-dir DIR`
+to compare the two mono effects with the supplied recordings. Omit `--check`
+to render. Ordinary builds verify the shipped audio and need no external files.
+
+## CC0 sources and credits
+
+The recordings and source collections in this table are marked CC0 1.0 by
 their source pages. Attribution is not required under CC0, but these credits
 are retained for provenance:
 

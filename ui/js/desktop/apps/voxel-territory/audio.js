@@ -121,6 +121,7 @@ export function createAudio(asset, options) {
             actions.reset();
             stopSpeech();
             tools?.stop();
+            beds?.clearSmoke();
             wounded.reset();
             horizon.clear();
             radio.clear();
@@ -266,6 +267,8 @@ export function createAudio(asset, options) {
         select('foley/' + outdoors[index], true);
         if (!context || !options.volume) return;
         for (const path of originalFoley) buffer(path);
+        buffer('foley/hand-grenade');
+        buffer('foley/gas-grenade');
         for (const id of ['hit', 'helmet', 'static', 'switch', 'fall', 'rubble', 'impact']) buffer('foley/' + id);
         for (const id of ['pressure', 'trunk-snap', 'pack-medical', 'pack-ammo']) buffer('foley/' + id);
         for (const id of ['kit', 'draw', 'body', 'rung', 'brass', 'chip', 'pin', 'map-fold', 'latch']) buffer('foley/' + id);
@@ -355,7 +358,12 @@ export function createAudio(asset, options) {
                         }
                         continue;
                     }
-                    const small = e.code === 'grenade' || e.code === 'mine';
+                    if (e.code === 'grenade') {
+                        play('foley/hand-grenade', reportGain(dist, acrossFloor, 0.94, 13), pan, false, 0, 1,
+                            blastFilter(dist, indoor, acrossFloor), false, impacts);
+                        continue;
+                    }
+                    const small = e.code === 'mine';
                     const rate = (small ? 1.13 : e.code === 'mortar' ? 0.91 : 1) +
                         0.048 * Math.sin(e.x * 2.71 + e.z * 1.36 + (e.time || 0));
                     const level = reportGain(dist, acrossFloor, small ? 0.83 : 1.04, small ? 13 : 20);

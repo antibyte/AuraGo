@@ -5,30 +5,36 @@ import { intensity } from './heat.js';
 // while decoding, so a busy render loop never starts a chorus of engines.
 export function ambience(context, output, buffer) {
     const beds = new Map(), drops = new Set();
-    let railTravel;
-    function bed(id, amount, side = 0, speed = 1, ease = 0.13) {
-        let entry = beds.get(id);
+    let railTravel, time;
+    function bed(id, amount, side = 0, speed = 1, ease = 0.13, cloud = null) {
+        const key = cloud ? [cloud.born, cloud.x, cloud.y, cloud.z].join('/') : id;
+        let entry = beds.get(key);
         const now = context.currentTime;
         if (!entry) {
             if (!amount) return;
             const source = context.createBufferSource(), gain = context.createGain(), pan = context.createStereoPanner();
             source.connect(gain).connect(pan).connect(output);
-            source.loop = true;
+            source.loop = !cloud;
             gain.gain.value = 0;
             entry = { source, gain: gain.gain, side: pan.pan };
-            beds.set(id, entry);
+            beds.set(key, entry);
             buffer('foley/' + id).then(data => {
-                if (beds.get(id) !== entry) return;
+                if (beds.get(key) !== entry) return;
                 if (!data) {
-                    beds.delete(id);
+                    beds.delete(key);
                     source.disconnect();
                     return;
                 }
+                // The canister empties once. A late listener joins at the
+                // current position in the recording, even after a slow decode.
+                const offset = cloud ? Math.max(0, time - cloud.born) : 0;
+                if (offset >= data.duration) return;
                 source.buffer = data;
-                source.start();
+                source.start(0, offset);
                 entry.started = true;
             });
         }
+        if (cloud) entry.lastSeen = time;
         // Avoid piling automation commands onto the audio thread every frame.
         if (Math.abs(entry.level - amount) > 0.001 || entry.level === undefined || (!amount && entry.level)) {
             entry.gain.setTargetAtTime(amount, now, ease);
@@ -45,8 +51,18 @@ export function ambience(context, output, buffer) {
         }
     }
 
+    function clearSmoke(keepTime) {
+        for (const [key, entry] of beds) {
+            if (entry.source.loop || entry.lastSeen === keepTime) continue;
+            if (entry.started) entry.source.stop();
+            entry.source.disconnect();
+            beds.delete(key);
+        }
+    }
+
     function update(s, p, world, inside, play) {
-        const { time, objective: tank } = s;
+        time = s.time;
+        const tank = s.objective;
         const cos = Math.cos(p.yaw), sin = Math.sin(p.yaw);
         const pan = (dx, dz, d) => (dz * cos - dx * sin) / (d + 0.1);
         if (world.pass || world.tunnel) bed(s.index === 0 ? 'crypt' : 'passage', inside ? 0.56 : 0, 0, 1, 0.23);
@@ -72,6 +88,17 @@ export function ambience(context, output, buffer) {
             railTravel = null;
             bed('wheels', 0);
         }
+
+        // Track the point of release, not the thrower or the spreading edge.
+        for (const cloud of s.smoke || []) {
+            if (time < cloud.born || time >= cloud.until) continue;
+            const dx = cloud.x - p.x, dz = cloud.z - p.z, y = cloud.y - 1.2;
+            const d = Math.hypot(dx, dz, y - p.y);
+            const floor = world.tunnel && (y < -1) !== inside;
+            const gain = (floor ? 0.045 : 0.42) * Math.max(0, 1 - d / 19) / (1 + d * 0.15);
+            bed('gas-grenade', gain, pan(dx, dz, d), 1, 0.045, cloud);
+        }
+        clearSmoke(time);
 
         let loudest = 0, firePan = 0;
         for (const fires of [world.burning, world.debris]) {
@@ -121,5 +148,5 @@ export function ambience(context, output, buffer) {
         railTravel = null;
         drops.clear();
     }
-    return { update, clear };
+    return { update, clear, clearSmoke };
 }

@@ -337,8 +337,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   shots and launches from 60 to 90 m and preserve tunnel attenuation.
   Select the brief metal cue from the pre-damage
   helmet state. Use quieter hit feedback on a separate channel.
-  Use one mixed field recording per explosion. Grenades and mines use the
-  short take. Filter distant or obstructed blasts without a second onset,
+  Use the supplied hand grenade recording at its original pitch. Reserve
+  the short CC0 blast for mines. Track the gas hiss once per smoke cloud in
+  `ambience.js`, seeking by cloud age for late listeners. Keep the existing
+  vent for MG overheating. Filter distant or obstructed blasts without a second onset,
   metallic overlays or the 92 ms room return.
   `airstrike-audio.js` reserves a map-wide report under the same master
   volume and limiter. Within 60 m in 3D, refresh one ten-second hearing
@@ -761,7 +763,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   match after the smoke views so gameplay cannot advance past the input checks.
   Surveys, benchmarks and native pointer checks keep their full graphics settings.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 284 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 286 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

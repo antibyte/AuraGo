@@ -99,8 +99,13 @@ def voice(x):
     return filter_band(x, 2680, "lowpass", 6)
 
 
-def read_master(path, clips):
-    data = HERE / "masters" / (path + ".mp3")
+def read_master(path, clips, pixabay_dir=None):
+    if "pixabay_id" in clips[path]:
+        filename = {"foley/hand-grenade": "freesound_community-explosion-6055.mp3",
+                    "foley/gas-grenade": "freesound_community-gas-grenade-95255.mp3"}[path]
+        data = pixabay_dir / filename
+    else:
+        data = HERE / "masters" / (path + ".mp3")
     if sha256(data.read_bytes()).hexdigest() != clips[path]["master_sha256"]:
         raise ValueError("Master mismatch " + path)
     x, rate = sf.read(data, always_2d=True)
@@ -109,12 +114,12 @@ def read_master(path, clips):
     return x
 
 
-def master(path, clips):
+def master(path, clips, pixabay_dir=None):
     area, name = path.split("/")
     take = clips[path]
     if "cc0_id" in take:
         return original_effect(take)
-    x = read_master(path, clips)
+    x = read_master(path, clips, pixabay_dir)
     music, speech = area == "music", area in ("radio", "pain", "tunnel", "briefing")
     mono_loops = ("static", "fire", "motor", "prop", "ratchet", "handsaw", "hammer", "tracks", "wheels", "projector")
     if path == "music/briefing":
@@ -127,6 +132,11 @@ def master(path, clips):
     elif x.shape[1] == 1:
         x = np.repeat(x, 2, axis=1)
     x = filter_band(x, 72 if speech else 25, "highpass")
+    # Keep the blast transient and decay, removing only the silent end of the MP3.
+    if name == "hand-grenade":
+        x = x[:round(RATE * 1.94)]
+    elif name == "gas-grenade":
+        x = filter_band(x, 10900, "lowpass")
     if area == "briefing" or path == "music/briefing":
         # Optical print transfer. Preserve the low register of the narrator.
         x = filter_band(x, 5650 if speech else 6700, "lowpass", 4)
@@ -171,6 +181,10 @@ def master(path, clips):
     measured = np.pad(x, [(0, pad)] + [(0, 0)] * (x.ndim - 1))
     level = pyln.Meter(RATE).integrated_loudness(measured)
     target = {"music": -17, "pain": -21, "radio": -17}.get(area, -21 if distant or take.get("loop") else -18)
+    if name == "hand-grenade":
+        target = -16
+    if name == "gas-grenade":
+        target = -21
     if name == "impact":
         target = -15.5
     x *= min(10 ** ((target - level) / 20), 1.65 / np.max(np.abs(x)))
@@ -224,11 +238,18 @@ def publish(path, payload):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--pixabay-dir", type=Path, help="Local directory containing the two supplied grenade MP3s")
     args = parser.parse_args()
     clips = json.loads(CATALOG.read_text(encoding="utf-8"))
     for name, take in clips.items():
         path = DEST / (name + ".ogg")
-        payload, info = master(name, clips)
+        # The supplied originals stay outside the repository. Normal offline
+        # checks still verify both shipped game effects against their pins.
+        if "pixabay_id" in take and args.pixabay_dir is None:
+            if sha256(path.read_bytes()).hexdigest() != take["sha256"]:
+                raise ValueError("Stale grenade effect " + name)
+            continue
+        payload, info = master(name, clips, args.pixabay_dir)
         if args.check:
             if payload != path.read_bytes() or any(take.get(k) != v for k, v in info.items()):
                 raise ValueError("Stale mix " + name)

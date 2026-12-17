@@ -275,6 +275,10 @@ await start();window.loaded=true;
             const {audio}=await(await fetch('/js/vendor/voxel-territory/manifest.json')).json();
             const files=Object.keys(audio);
             const beds=new Set('sea wind ridge rain works rail frost crypt passage'.split(' ').map(id=>'foley/'+id+'.ogg'));
+            for(const pair of [['hand-grenade','blast-dry'],['gas-grenade','vent']]){
+                const [grenade,other]=pair.map(id=>audio['foley/'+id+'.ogg']);
+                if(!grenade||!other||grenade.sha256===other.sha256)throw Error('missing grenade recording '+pair[0]);
+            }
             if(!audio['foley/projector.ogg']||!audio['music/briefing.ogg'])throw Error('missing film sound');
             for(const lang of ['en','de']){
                 for(let id=0;id<9;id++)if(!audio['briefing/'+lang+'-'+id+'.ogg'])throw Error('missing mission film');
@@ -320,8 +324,8 @@ await start();window.loaded=true;
             }
             return files.length;
         }`).Int()
-		if decoded != 284 {
-			t.Fatalf("expected 284 audio clips, got %d", decoded)
+		if decoded != 286 {
+			t.Fatalf("expected 286 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}

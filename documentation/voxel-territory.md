@@ -294,7 +294,7 @@ Each class uses one of three original shot recordings. The mix balances their
 levels at a distance as well as up close. Distant shots have dedicated audio
 channels and fade out between 60 and 90 metres. A hit on an intact helmet
 makes a brief metallic sound.
-Nearby explosions use a [demolition recording](https://freesound.org/people/sidohzen/sounds/165808/) with outdoor reports, thunder and stone. Grenades and mines have a short crack. Larger blasts retain the longer rolling tail. A building's
+Nearby explosions use a [demolition recording](https://freesound.org/people/sidohzen/sounds/165808/) with outdoor reports, thunder and stone. Hand grenades have a distinct concussive report. Mines retain their shorter crack. Smoke grenades hiss at their landing point as the cloud builds. Larger blasts retain the longer rolling tail. A building's
 final impact follows the actual landing of its rubble.
 
 Each explosion briefly lights nearby surfaces. Airstrikes also cast a warm flash across the street and skyline. A strong blast nearby briefly shakes the view and dislodges small flakes of plaster from surviving ceilings. Reduced motion disables the shake, plaster and broad flash and dims the local light. A low thump marks a pressure wave hitting your character or the person you are following. Listen for the crack of a tree trunk before the branches land and a soft swish when a medic or field ops throws a pack.
@@ -315,7 +315,7 @@ In both underground routes and the Frostpass mountain tunnels, bots interrupt th
 
 The sound of a passing rocket follows its flight. A smoke canister hisses at the landing point. Listen for falling plaster, bullet impacts on different materials, cartridge cases, ladder rungs, clothing and heavy breathing after a sprint. Equipment, first aid, engineering work and the command map have separate cues. Tank tracks and wagon wheels follow the vehicle and fade when it stops.
 
-All 284 clips play locally. Ten are CC0 effects, including a short blast and a longer rumble mixed for explosions. The other 274 recordings, including the voices and score, were generated with ElevenLabs. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
+All 286 clips play locally. The hand grenade uses [Explosion](https://pixabay.com/sound-effects/film-special-effects-explosion-6055/) and the smoke grenade uses [Gas Grenade](https://pixabay.com/sound-effects/film-special-effects-gas-grenade-95255/) from Pixabay. Ten effects use CC0 recordings. The remaining 274 recordings, including the voices and score, were generated with ElevenLabs. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
 
 ## Build and verification
 

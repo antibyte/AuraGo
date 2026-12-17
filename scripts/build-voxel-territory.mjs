@@ -34,6 +34,10 @@ const originals = {
     'shot-hit': 'hit', 'blast-metal': 'metal', 'blast-stone': 'stone1',
     'blast-heavy': 'blast-heavy', 'blast-dry': 'blast-dry',
 };
+const grenades = {
+    'foley/hand-grenade': [6055, '0fa67c8726d997c3f20fe3c0269ce6d1c4d71d2996163d083bb6d8658aca84e9'],
+    'foley/gas-grenade': [95255, 'db3f346476802061aebf3bcb2310689c3561e287b2e8ace6cea7ccb8c059621e'],
+};
 const calls = 'start medic supply here help yes no done lost revived thanks win defeat last contact'.split(' ');
 const tracks = {
     tunnel: ['de', 'en'].flatMap(lang => tunnelLines.map(code => lang + '-' + code)),
@@ -42,7 +46,7 @@ const tracks = {
         ...chatterCodes.flatMap((codes, team) => codes.map(code => chatterClip(team, code))),
     ],
     foley: [
-        'projector',
+        'projector hand-grenade gas-grenade',
         ...Object.keys(originals),
         'ratchet handsaw hammer helmet',
         'trunk-snap pressure pack-ammo pack-medical',
@@ -87,8 +91,14 @@ for (const [area, names] of Object.entries(tracks)) {
             info.master_sha256 !== input.inputSha256 || info.channels !== 1))
             throw Error('Missing original CC0 source: ' + path);
         const master = original ? 'foley/' + input.input : 'masters/' + id + '.mp3';
+        // Supplied Pixabay originals are external authoring inputs. Pin their
+        // identities and validate the encoded game assets on every build.
+        const grenade = grenades[id];
+        if (grenade && (info?.pixabay_id !== grenade[0] || info.license !== 'Pixabay Content License' ||
+            info.channels !== 1 || !info.source.endsWith('-' + grenade[0] + '/')))
+            throw Error('Missing Pixabay provenance: ' + path);
         if (info?.sha256 !== sha256 || !(info.duration_seconds > 0) || !(info.peak_4x > 0 && info.peak_4x <= 0.9) ||
-            info.master_sha256 !== digest(await fs.readFile(library + master)))
+            info.master_sha256 !== (grenade ? grenade[1] : digest(await fs.readFile(library + master))))
             throw Error('Source manifest mismatch: ' + path);
         if (area === 'radio' || area === 'pain' || area === 'tunnel' || area === 'briefing') {
             if (!info.voice_id || info.gender !== 'male') throw Error('Missing male performance: ' + path);

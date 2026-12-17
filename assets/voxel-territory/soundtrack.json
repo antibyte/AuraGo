@@ -3254,5 +3254,29 @@
     "duration_seconds": 0.8,
     "channels": 1,
     "peak_4x": 0.81027
+  },
+  "foley/hand-grenade": {
+    "pixabay_id": 6055,
+    "title": "Explosion",
+    "artist": "FlashTrauma (Freesound)",
+    "source": "https://pixabay.com/sound-effects/film-special-effects-explosion-6055/",
+    "license": "Pixabay Content License",
+    "master_sha256": "0fa67c8726d997c3f20fe3c0269ce6d1c4d71d2996163d083bb6d8658aca84e9",
+    "sha256": "a35b9ce2ba81ee9f76d17e214a0ce584711caa3231f91fad1c48ac3bf0c3d0df",
+    "duration_seconds": 1.94,
+    "channels": 1,
+    "peak_4x": 0.8118
+  },
+  "foley/gas-grenade": {
+    "pixabay_id": 95255,
+    "title": "Gas Grenade",
+    "artist": "Themiwa100 (Freesound)",
+    "source": "https://pixabay.com/sound-effects/film-special-effects-gas-grenade-95255/",
+    "license": "Pixabay Content License",
+    "master_sha256": "db3f346476802061aebf3bcb2310689c3561e287b2e8ace6cea7ccb8c059621e",
+    "sha256": "9bf2382d48aaef7b8edeebbcda4aea94d48701b8b32b617811026680cb6238fb",
+    "duration_seconds": 8.4114,
+    "channels": 1,
+    "peak_4x": 0.54387
   }
 }
