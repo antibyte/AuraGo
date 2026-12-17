@@ -49,7 +49,9 @@
         glass: m => { m.envMapIntensity = 1.8; m.transparent = m.opacity < 0.995; m.depthWrite = !m.transparent; m.roughness = 0.05; },
         chrome: m => { m.metalness = 1; m.roughness = 0.1; m.envMapIntensity = 1.5; },
         tyre: m => { m.envMapIntensity = 0.35; },
-        trim: m => { m.envMapIntensity = 0.7; }
+        trim: m => { m.envMapIntensity = 0.7; },
+        /* The wheel wells are plain black matte: no maps, no shine. */
+        well: m => { m.envMapIntensity = 0; m.roughness = 1; m.metalness = 0; }
     };
 
     /* A near-black accent (Big Bertha's #2a2a2a) would turn its flames and trim into holes in the
@@ -61,24 +63,54 @@
         return lum < 0.3 ? '#ffa01e' : hex;
     };
 
-    AD.carPaint = function (T, hex, gl, vertexColors, ghost, rim, map) {
-        const base = { color: hex, vertexColors: vertexColors, map: map || null, roughness: gl.clearcoat ? 0.235 : 0.26, metalness: gl.clearcoat ? 0.25 : 0.20 };
-        const m = gl.clearcoat
+    /* The paint material of a car. `src` is the template's own `paint` material (or an object with the same maps);
+       a bare texture is the old atlas-only call. The atlas alpha is the livery mask: 0.5 keeps the texel, 1.0 turns it
+       into paint (livery colour times the texel). Inside the mask the showroom lacquer applies (roughness, metalness and,
+       on the physical tiers, the clearcoat); outside it the roughness and metalness of the model's own ORM texture
+       decide and the clearcoat is zero, so glass, rubber, chrome, carbon, fabric and the driver stay what they are.
+       The normal map is taken over everywhere. */
+    AD.carPaint = function (T, hex, gl, vertexColors, ghost, rim, src) {
+        const maps = src && src.isTexture ? { map: src } : (src || {});
+        const map = maps.map || null, physical = !!gl.clearcoat;
+        const base = { color: hex, vertexColors: vertexColors, map: map, roughness: physical ? 0.235 : 0.26, metalness: physical ? 0.25 : 0.20 };
+        if (map && maps.normalMap) {
+            base.normalMap = maps.normalMap;
+            base.normalScale = maps.normalScale ? maps.normalScale.clone() : new T.Vector2(1, 1);
+        }
+        if (map && maps.roughnessMap) base.roughnessMap = maps.roughnessMap;
+        if (map && maps.metalnessMap) base.metalnessMap = maps.metalnessMap;
+        const m = physical
             ? new T.MeshPhysicalMaterial(Object.assign(base, { clearcoat: .85, clearcoatRoughness: 0.115 }))
             : new T.MeshStandardMaterial(base);
-        m.envMapIntensity = gl.clearcoat ? 1.0 : 1.35;
+        m.envMapIntensity = physical ? 1.0 : 1.35;
         if (ghost) { m.transparent = true; m.opacity = 0.35; m.depthWrite = false; } else if (rim && AD.carShade) AD.carShade(m, rim);
         if (map) {
-            // Atlas alpha masks livery paint; windows, trim and artwork stay opaque and untinted.
             const shade = m.onBeforeCompile, key = m.customProgramCacheKey();
             m.onBeforeCompile = shader => {
                 shade(shader);
-                shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', [
+                let f = shader.fragmentShader;
+                f = f.replace('#include <map_fragment>', [
                     'vec4 agTexel = texture2D(map, vMapUv);',
-                    'diffuseColor.rgb = mix(agTexel.rgb, diffuseColor.rgb * agTexel.rgb, clamp((agTexel.a - 0.5) * 2.0, 0.0, 1.0));'
+                    'float agMask = clamp((agTexel.a - 0.5) * 2.0, 0.0, 1.0);',
+                    'diffuseColor.rgb = mix(agTexel.rgb, diffuseColor.rgb * agTexel.rgb, agMask);'
                 ].join('\n'));
+                /* The material's roughness and metalness are the lacquer; the maps rule everything outside the mask. */
+                f = f.replace('#include <roughnessmap_fragment>', [
+                    'float roughnessFactor = roughness;',
+                    '#ifdef USE_ROUGHNESSMAP',
+                    '  roughnessFactor = mix(texture2D(roughnessMap, vRoughnessMapUv).g, roughness, agMask);',
+                    '#endif'
+                ].join('\n'));
+                f = f.replace('#include <metalnessmap_fragment>', [
+                    'float metalnessFactor = metalness;',
+                    '#ifdef USE_METALNESSMAP',
+                    '  metalnessFactor = mix(texture2D(metalnessMap, vMetalnessMapUv).b, metalness, agMask);',
+                    '#endif'
+                ].join('\n'));
+                if (physical) f = f.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\n  material.clearcoat *= agMask;\n#endif');
+                shader.fragmentShader = f;
             };
-            m.customProgramCacheKey = () => key + '/paint-atlas';
+            m.customProgramCacheKey = () => key + '/paint-pbr' + (maps.normalMap ? 'n' : '') + (maps.roughnessMap ? 'r' : '') + (maps.metalnessMap ? 'm' : '');
         }
         return m;
     };
@@ -208,7 +240,7 @@
                     const braking = v.brake > 0.1 || v.handbrake || v.vx < -0.5;
                     const reversing = v.vx < -0.5;
                     /* Only a frame that draws a glow needs the anchors. */
-                    const anchors = (night || braking || reversing) && lampsOf ? lampsOf(idx) : null;
+                    const anchors = (night || braking || reversing || car.carId === 'softeis') && lampsOf ? lampsOf(idx) : null;
                     const baseZ = (v.roadZ || 0) + v.z;
                     const lift = baseZ + 0.7;
                     /* Seen from the front the lamps glow, seen from behind the tail lights do. */
@@ -241,7 +273,8 @@
                     }
                     if (car.carId === 'softeis' && (night || v.boost || v.overdrive > 0 || v.burst > 0) && gi < MAX * 6) {
                         const pulse = 0.65 + 0.35 * Math.sin((race.time || 0) * 14 + idx);
-                        put(glows, gi++, v.x - c * 0.15, baseZ + 2.25, v.y - s * 0.15, camera.quaternion, 0.85, 0.85, 1, 2.1 * pulse, 0.38 * pulse, 0.65 * pulse);
+                        const cone = anchors && anchors.cone;
+                        put(glows, gi++, cone ? cone.x : v.x - c * 0.15, cone ? cone.y : baseZ + 2.25, cone ? cone.z : v.y - s * 0.15, camera.quaternion, 1.1, 1.1, 1, 2.1 * pulse, 0.38 * pulse, 0.65 * pulse);
                     }
                     if (v.z < 1.2 && !v.airborne) {
                         e0.order = 'YZX';

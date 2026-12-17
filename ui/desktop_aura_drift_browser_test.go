@@ -923,7 +923,7 @@ func TestDesktopAuraDriftStaleLoaderBrowser(t *testing.T) {
 // A GLB that 404s is replaced by a stand-in; the race still runs.
 func TestDesktopAuraDriftGLBFallbackBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
-	page := auraDriftFixtureFailing(t, "/3d/aura-drift/v1/car-vektor.glb")
+	page := auraDriftFixtureFailing(t, "/3d/aura-drift/cars-v2/car-vektor.glb")
 	if !auraDriftHasWebGL(page) {
 		t.Skip("this browser has no WebGL2")
 	}

@@ -1,8 +1,8 @@
 AuraGo Aura Drift model pack
 
 Original AuraGo designs, rebuilt by assets/aura-drift/generate.py from procedural code
-and retained NC AI reconstructions of original ImageGen concepts. Vehicle UV artwork
-and preparation provenance are retained in assets/aura-drift/reviewed/.
+and retained NC AI reconstructions of original ImageGen concepts. Preparation provenance
+is retained in assets/aura-drift/reviewed/. The eight cars are not part of this pack.
 
 Copyright (c) 2026 AuraGo contributors
 

@@ -26,11 +26,10 @@
         bumper: { dist: -1.0, height: 1.05, ahead: 30, targetY: 0.9, fov: 72, velBlend: 0, follow: 30, zoom2d: 1.2 }
     };
 
-    /* Body height and length in metres, mirrored from the 3D manifest (a contract test compares them). Tall cars (Big Bertha,
+    /* Body height and length in metres, mirrored from ui/3d/aura-drift/cars-v2/manifest.json (a contract test compares them). Tall cars (Big Bertha,
        Softeis) would fill the middle of the screen and hide the road, so the seat rises and backs off with the height. */
     AD.CAR_VIEW = {
-        vektor: { h: 1.869, l: 4.605 }, kobalt: { h: 1.89, l: 4.872 }, lumen: { h: 1.953, l: 4.898 }, tundra: { h: 1.62, l: 3.9 },
-        softeis: { h: 2.4, l: 5.1 }, maehkoenig: { h: 1.5, l: 2.7 }, couch: { h: 1.62, l: 3.0 }, bertha: { h: 3.1, l: 5.3 }
+        vektor: { h: 1.242, l: 4.605 }, kobalt: { h: 1.529, l: 4.872 }, lumen: { h: 1.294, l: 4.899 }, tundra: { h: 1.721, l: 4.109 }, softeis: { h: 3.009, l: 5.214 }, maehkoenig: { h: 2.404, l: 3.123 }, couch: { h: 2.04, l: 3.602 }, bertha: { h: 3.966, l: 5.849 }
     };
 
     function worldVelocity(v) {

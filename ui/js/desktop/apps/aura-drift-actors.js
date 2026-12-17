@@ -37,7 +37,7 @@
         const pick = name => root.getObjectByName(name);
         const rig = {
             id: carDef.id, group: group, template: template, ghost: !!opts.ghost, gl: opts.gl, night: !!opts.night, scale: scale,
-            st: { spin: 0, spinRate: 0, pitch: 0, pitchV: 0, roll: 0, rollV: 0, dip: 0, dipV: 0, ax: 0, axV: 0, lat: 0, latV: 0, gw: 1, brake: 0, lastVx: 0, wheelSpeed: 0, blade: 0, prevGear: 1, shiftKick: 0, vib: 0 }
+            st: { spin: 0, spinRate: 0, pitch: 0, pitchV: 0, roll: 0, rollV: 0, dip: 0, dipV: 0, ax: 0, axV: 0, lat: 0, latV: 0, gw: 1, brake: 0, lastVx: 0, wheelSpeed: 0, prevGear: 1, shiftKick: 0, vib: 0 }
         };
 
         const livery = carDef.liveries[(opts.livery | 0) % carDef.liveries.length] || carDef.colour;
@@ -77,7 +77,7 @@
             for (const [list, hex] of [[paintMeshes, paintHex], [accentMeshes, accentHex]]) {
                 if (!list.length) continue;
                 const old = list[0].material;
-                const mat = own(AD.carPaint(T, hex, gl, !!list[0].geometry.attributes.color, rig.ghost, opts.rim, old.map));
+                const mat = own(AD.carPaint(T, hex, gl, !!list[0].geometry.attributes.color, rig.ghost, opts.rim, old));
                 for (const o of list) o.material = mat;
                 if (old && owned.indexOf(old) >= 0) { old.dispose(); owned.splice(owned.indexOf(old), 1); }
             }
@@ -105,8 +105,7 @@
         rig.wheels = wheels;
         const wInst = AD.carWheelInst ? AD.carWheelInst(T, wheels, root) : null;
         if (wInst) owned.push(wInst.mesh);
-        rig.parts = { cone: pick('cone'), blade: pick('blade'), gnome: pick('gnome'), lamp: pick('lamp'), cushion: pick('cushion') };
-        if (rig.parts.cushion) rig.parts.cushionY = rig.parts.cushion.position.y;
+        rig.parts = { cone: pick('cone'), gnome: pick('gnome'), lamp: pick('lamp') };
         /* Lamp anchors of the template, [left, right] each: the centre of the head and tail lenses. */
         rig.lamps = { head: [pick('anchor_head_l'), pick('anchor_head_r')], tail: [pick('anchor_tail_l'), pick('anchor_tail_r')] };
 
@@ -191,7 +190,6 @@
                 spring(st, 'lat', lat, 55, 2.6, dt);
                 const wheelTarget = v.vx;
                 st.wheelSpeed += (wheelTarget - st.wheelSpeed) * (1 - Math.exp(-(air ? 0.6 : 18) * dt));
-                st.blade += dt * (22 + Math.abs(v.vx) * 0.6);
                 if (ctx && !ctx.reduced) {
                     if ((v.gear || 1) > (st.prevGear || 1) && v.vx > 10 && v.throttle > 0.3) st.shiftKick = 0.032;
                     st.prevGear = v.gear || 1;
@@ -217,11 +215,9 @@
             }
             if (wInst) wInst.sync();
             const p = rig.parts;
-            if (p.blade) p.blade.rotation.y = st.blade;
             if (p.cone) { p.cone.rotation.z = clamp(st.ax * 0.011, -0.4, 0.4); p.cone.rotation.x = clamp(-st.lat * 0.011, -0.4, 0.4); }
             if (p.lamp) { p.lamp.rotation.z = clamp(st.ax * 0.014, -0.5, 0.5); p.lamp.rotation.x = clamp(-st.lat * 0.014, -0.5, 0.5); }
             if (p.gnome) { p.gnome.rotation.z = clamp(st.ax * 0.009, -0.3, 0.3); p.gnome.rotation.x = clamp(-st.lat * 0.012, -0.4, 0.4); }
-            if (p.cushion) p.cushion.position.y = p.cushionY + st.dip * 0.5;
             if (brakeMat) {
                 const on = (v.brake > 0.1 || v.handbrake || v.vx < -0.5) ? 1 : 0;
                 st.brake += (on - st.brake) * (1 - Math.exp(-(on ? 30 : 9) * Math.max(dt, 0.016)));
@@ -1055,8 +1051,8 @@
                 const c = Math.cos(v.psi), n = Math.sin(v.psi), y = (v.roadZ || 0) + v.z + 0.7;
                 return { car: [v.x, y, v.y], nose: [v.x + c * half, y, v.y + n * half], tail: [v.x - c * half, y, v.y - n * half] };
             },
-            /* World positions of the lamp anchors of car `slot`: { head: [Vector3, Vector3], tail: [Vector3, Vector3] }
-               ([left, right]), or null when its model carries no anchors. The vectors are reused between calls. */
+            /* World positions of the lamp anchors of car `slot`: { head: [Vector3, Vector3], tail: [Vector3, Vector3], cone? }
+               ([left, right]; cone only for the ice cream van), or null when its model carries no anchors. The vectors are reused between calls. */
             carLamps(slot) {
                 const s = slots[slot || 0];
                 if (!s) return null;
@@ -1064,6 +1060,13 @@
                 if (!L || !L.head[0] || !L.head[1] || !L.tail[0] || !L.tail[1]) return null;
                 const out = s.lampPts || (s.lampPts = { head: [new T.Vector3(), new T.Vector3()], tail: [new T.Vector3(), new T.Vector3()] });
                 for (let k = 0; k < 2; k++) { L.head[k].getWorldPosition(out.head[k]); L.tail[k].getWorldPosition(out.tail[k]); }
+                /* The roof cone of the ice cream van pulses at night: its glow sits in the middle of the cone. */
+                const cone = s.rig.parts.cone;
+                if (cone) {
+                    out.cone = out.cone || new T.Vector3();
+                    cone.getWorldPosition(out.cone);
+                    out.cone.y += 0.45 * s.rig.scale;
+                }
                 return out;
             },
             stats() {

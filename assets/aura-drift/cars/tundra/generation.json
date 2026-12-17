@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "model": "tundra",
+  "date": "2026-12-17",
+  "concept": {
+    "service": "ElevenLabs Creative (image generation)",
+    "model": "gpt-image-2.5-sunburst",
+    "aspect_ratio": "4:3",
+    "resolution": "2K",
+    "prompt": "Concept reference of one fully original, invented rally-raid prototype truck for a AAA arcade racing game, shown complete in a front three-quarter view from slightly above, centred, the whole car inside the frame. It must not resemble any production car. Crisp surfacing: short high-riding two-door cab with a forward-sloping bonnet, faceted hexagonal nose with two stacked rectangular LED lamps per side, steel skid plate rolling up into the bumper, hugely flared angular fenders, roof scoop with a row of four square rally lamps, two spare wheels lying flat behind the cabin in an open tubular rear frame, snorkel, rock sliders, red tow hook, long-travel coil-over dampers visible, dark tinted windows, wing mirrors. The painted body panels are one single uniform saturated emerald green, all add-on parts are matte black, no stripes, no decals, no logos, no text, no number plate. Eight-spoke white steel beadlock wheels with chunky all-terrain tyres, front wheels pointing straight ahead, clear gap between tyre and wheel arch. Compact muscular proportions. Completely flat even diffuse studio light, no reflections of the surroundings, no cast shadow, plain light grey background. 3D-model reference sheet quality.",
+    "image_sha256": "152b2d4f7338f7b0741ec8bfa964e345fce37febf947b8816cc2c47bd25d8b16"
+  },
+  "tripo": {
+    "tool": "tripo_image_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "face_limit": 120000,
+    "texture": true,
+    "pbr": true,
+    "texture_quality": "detailed",
+    "delight": true,
+    "model_id": "01a28420-9577-7790-a3e0-aebf6f9407c8",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "texture_size": 4096
+    },
+    "raw_mesh_sha256": "f6e2d5f7a5dcef7e34c609091297437feddb244d3fcb962d73db72414db6f2f6",
+    "raw_mesh_bytes": 7344116,
+    "terms": "Generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "scripts": [
+      "assets/aura-drift/cars/build_geometry.py",
+      "assets/aura-drift/cars/build_textures.py"
+    ],
+    "roster": "assets/aura-drift/cars/cars.json"
+  }
+}

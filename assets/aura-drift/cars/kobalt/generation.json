@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "model": "kobalt",
+  "date": "2026-12-17",
+  "concept": {
+    "service": "ElevenLabs Creative (image generation)",
+    "model": "gpt-image-2.5-sunburst",
+    "aspect_ratio": "4:3",
+    "resolution": "2K",
+    "prompt": "Concept reference of one original Japanese-style drift coupe for a AAA arcade racing game, shown complete in a front three-quarter view from slightly above, centred, the whole car inside the frame. Crisp production-quality surfacing: long bonnet with two vents, bolt-on wide fender flares, front canards, large front-mounted intercooler opening, ducktail spoiler plus low rear wing, side exhaust, roll cage behind dark tinted windows, wing mirrors, round twin headlights per side. The painted body panels are one single uniform saturated cobalt blue, all add-on parts are matte black, no stripes, no decals, no logos, no text, no number plate. Deep-dish six-spoke bronze wheels with low-profile tyres and visible brake discs, front wheels pointing straight ahead, clear gap between tyre and wheel arch. Slightly compact, muscular proportions. Completely flat even diffuse studio light, no reflections of the surroundings, no cast shadow, plain light grey background. 3D-model reference sheet quality, not a real brand or an existing car.",
+    "image_sha256": "af3bccbc2656be97c753037d0abe407b2bd2990497a669632e685e0bc0b10b68"
+  },
+  "tripo": {
+    "tool": "tripo_image_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "face_limit": 120000,
+    "texture": true,
+    "pbr": true,
+    "texture_quality": "detailed",
+    "delight": true,
+    "model_id": "01a28420-5aa9-7284-a832-65d1f6308bc1",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "texture_size": 4096
+    },
+    "raw_mesh_sha256": "3d11d286cd9c24354795f66182b2c712d475f6c251f504f5bafb3ae6d3c56acb",
+    "raw_mesh_bytes": 5209252,
+    "terms": "Generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "scripts": [
+      "assets/aura-drift/cars/build_geometry.py",
+      "assets/aura-drift/cars/build_textures.py"
+    ],
+    "roster": "assets/aura-drift/cars/cars.json"
+  }
+}

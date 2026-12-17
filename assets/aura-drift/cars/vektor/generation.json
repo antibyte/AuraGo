@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "model": "vektor",
+  "date": "2026-12-17",
+  "concept": {
+    "service": "ElevenLabs Creative (image generation)",
+    "model": "gpt-image-2.5-sunburst",
+    "aspect_ratio": "4:3",
+    "resolution": "2K",
+    "prompt": "Concept reference of one original wide-body mid-engine racing supercar for a AAA arcade racing game, shown complete in a front three-quarter view from slightly above, centred, the whole car inside the frame. Crisp production-quality surfacing: sharp character lines, deep side intakes, carbon front splitter, side skirts, rear diffuser, tall carbon rear wing on swan-neck mounts, roof scoop, slim LED headlights, dark tinted windows, wing mirrors. The painted body panels are one single uniform saturated red, all aero parts are matte black carbon, no stripes, no decals, no logos, no text, no number plate. Large multi-spoke forged gunmetal wheels with low-profile slick tyres and visible brake discs, front wheels pointing straight ahead, clear gap between tyre and wheel arch. Slightly compact, muscular proportions. Completely flat even diffuse studio light, no reflections of the surroundings, no cast shadow, plain light grey background. 3D-model reference sheet quality, not a real brand or an existing car.",
+    "image_sha256": "ce3e38ed816dfef4b3ab1c9b709b860c762bd128c207a95225bd1aae1f04b3f8"
+  },
+  "tripo": {
+    "tool": "tripo_image_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "face_limit": 120000,
+    "texture": true,
+    "pbr": true,
+    "texture_quality": "detailed",
+    "delight": true,
+    "model_id": "01a2841b-c667-7f3f-b7ce-fbcf656811cd",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "texture_size": 4096
+    },
+    "raw_mesh_sha256": "24bef22b49b5da9d476df31c6d7ed87ad9b2a003c225964546a3c2cd123de642",
+    "raw_mesh_bytes": 5895152,
+    "terms": "Generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "scripts": [
+      "assets/aura-drift/cars/build_geometry.py",
+      "assets/aura-drift/cars/build_textures.py"
+    ],
+    "roster": "assets/aura-drift/cars/cars.json"
+  }
+}

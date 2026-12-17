@@ -4,69 +4,6 @@
   "seed": 42,
   "assets": [
     {
-      "id": "car-vektor",
-      "group": "car-vektor",
-      "node": "body",
-      "request_id": "fa67f7773d651959cd906b0be3e13e1d",
-      "image_sha256": "be8454b82002f09b7f0f82d1de8819fc741c4e97cda6776750b8df0f9d24bfdf",
-      "model_sha256": "a3c98cd7321d214cbe8d77ea5109c4b7aaa1b2c11b9ca8761f44817caee70f24",
-      "target_faces": 11000
-    },
-    {
-      "id": "car-kobalt",
-      "group": "car-kobalt",
-      "node": "body",
-      "request_id": "3be85f7a09917c321cf5f657dbeb5a4a",
-      "image_sha256": "0044fd7b57478df7dc398c50a21b02e58691ab8429cdf39f3b31068cc07d3f8e",
-      "model_sha256": "6a7f3efd0f4ef1d7be14dd2f6ca7bd37ec1d3b1f2ae61f717dde35fe5d97647c",
-      "target_faces": 11000
-    },
-    {
-      "id": "car-lumen",
-      "group": "car-lumen",
-      "node": "body",
-      "request_id": "64f0a20be277a107903d8c6c0aeb600b",
-      "image_sha256": "9c64e651b6991df3f8e654a488e025d91bbd38bb79a70440df56493f382aa84f",
-      "model_sha256": "d4fb91bd6f0809b72b75b64deec0fa86ce63b5f3dded8612bb197b5e2315712f",
-      "target_faces": 11000
-    },
-    {
-      "id": "car-tundra",
-      "group": "car-tundra",
-      "node": "body",
-      "request_id": "d408c0289e176521c9a31714b547ea5b",
-      "image_sha256": "16486a30fafb1bd8bb2da24bef7e810088161dac219933b64e62eab19547fdc0",
-      "model_sha256": "a3e933737fd6b8eb6fc68e6c829530fa9b148ba59fb7687872bfe367c3c8aa58",
-      "target_faces": 11000
-    },
-    {
-      "id": "car-maehkoenig",
-      "group": "car-maehkoenig",
-      "node": "body",
-      "request_id": "2e7f6b6e54b0c2424aa51068bc4ea34c",
-      "image_sha256": "16cd2697472b05e2492a47fe5337671377a90aefacd1441ec2b2f4c219019da0",
-      "model_sha256": "a81b289be8ae148b2374658f96bab1da830896a0dd8278d9043d060c11c59050",
-      "target_faces": 11000
-    },
-    {
-      "id": "car-couch",
-      "group": "car-couch",
-      "node": "body",
-      "request_id": "c5c5ee75acdb1409078c8a06ed413a19",
-      "image_sha256": "a89dab20091b1362698e58f0110f347d0f9f8668d8fb4d954682d9ba8376116b",
-      "model_sha256": "5840998d7783ccce136a922c06cca7c4081bddb5abdc7967918c3256525ea4ff",
-      "target_faces": 11000
-    },
-    {
-      "id": "car-bertha",
-      "group": "car-bertha",
-      "node": "body",
-      "request_id": "1487437f1ad09e498f54d17dfc7b640b",
-      "image_sha256": "22151d4c3567fc8c6cc0412ab409e5c69b1ecfb6e36c3bc6dea7f482998224cc",
-      "model_sha256": "356e23a0802c7457a5ff8a9af6ee703bb3049c99308e73690896ea55bb8b79d4",
-      "target_faces": 11000
-    },
-    {
       "id": "grandstand",
       "group": "shared",
       "node": "grandstand|frame",
@@ -245,14 +182,6 @@
       "image_sha256": "05f2c6f91679639d977b9840303c32cf613ffd0e7190f3d98ef4a96cf08a413a",
       "model_sha256": "5af3457ef870dfdaeb1bfadda9d3e6129b59f75eefc180060c1e81db35bbf109",
       "target_faces": 1000
-    },
-    {
-      "id": "car-softeis",
-      "group": "car-softeis",
-      "node": "body",
-      "request_id": "fba051508fd55e0fd6917d4c4f8c347c",
-      "image_sha256": "89436392c0c638e3419ab1cf1e8d4216f70469e7583d7b6e1c88af03374a3571",
-      "model_sha256": "a06242f06b203e91f71c6d2464e09c3372dd9f7a811dc019e4cfa6a0dae588e4"
     }
   ]
 }

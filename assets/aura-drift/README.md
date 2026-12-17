@@ -1,28 +1,17 @@
 # Aura Drift model kit
 
-Blender 5.2 generator for the Aura Drift model pack (`ui/3d/aura-drift/v1`): eight cars, items,
+Blender 5.2 generator for the Aura Drift model pack (`ui/3d/aura-drift/v1`): items,
 track pieces, animals, shared props and eight scenery kits. Rebuilt offline from procedural sources
-and retained reviewed geometry and vehicle UV artwork, MIT licensed.
+and retained reviewed geometry, MIT licensed. The eight cars are not made here: they are the Tripo models of
+`ui/3d/aura-drift/cars-v2/`, built by [`cars/`](cars/README.md) and not MIT.
 Contract: section 3 of `plans/2026-11-06-aura-drift-3d-overhaul.md`.
 Art direction: an original stylised **toy diorama at golden hour**: chunky low poly, glossy paint,
 bevelled silhouettes, flat-shaded facets, oversized wheels.
 
-All eight vehicles and twenty selected environment objects use the reviewed NC AI concept
-workflow. `reviewed/sources.json` records each concept/reconstruction hash and request ID;
-`reviewed/<group>.json.gz` retains mesh data and per-loop car UVs. `kit/reviewed_assets.py` replaces listed
-meshes after the procedural build, preserving the native scene hierarchy and animated audience.
-Cars retain circular native wheels, livery paint and light anchors. Each car embeds one 1024-square
-WebP atlas: RGB artwork, alpha 0.5 for untinted detail and 1 for livery paint. Alpha never cuts holes
-or changes cloak/ghost opacity. This preserves window edges, stripes and trim without triangle-colour
-approximation. The mower's driver/blade, sofa's lamp/cushion, Softeis cone and windmill rotor keep
-independent joints. Closed Boolean cuts replace the old triangle-centroid wheel deletion; loose axle
-scraps are discarded and lights touch the surface. The whole pack still has an 18 MiB limit.
-`kit/softeis_mesh.json.gz` remains the Softeis rig scaffold; its body/cone are replaced through the shared loader.
-`reviewed/wheels.json` records measured front/rear wheel fits against the original model hashes.
-Axles can have different radii and widths through node scale while retaining one instanced wheel mesh.
-Clearances follow the upper arch and open downward, removing the original tyre's lower corners.
-`source_length` keeps repeated preparation at the same scale. The source check rejects known retained
-tread vertices; `wheel-review.js` adds enlarged views at three spin/steering poses per vehicle.
+Twenty selected environment objects use the reviewed NC AI concept workflow. `reviewed/sources.json` records each
+concept/reconstruction hash and request ID; `reviewed/<group>.json.gz` retains the mesh data. `kit/reviewed_assets.py`
+replaces listed meshes after the procedural build, preserving the native scene hierarchy and animated audience. The
+windmill rotor keeps its own joint. The whole pack has an 18 MiB limit.
 
 Selected scenery replacements (large, frequently visible silhouettes):
 
@@ -39,22 +28,19 @@ Selected scenery replacements (large, frequently visible silhouettes):
 | metro | food truck, metro entrance |
 
 The grandstand keeps its native interior seating so its animated spectators remain seated correctly.
-Run `python assets/aura-drift/reviewed/check.py` before regenerating to verify all 28 retained inputs.
-Re-preparation, when hash-matched original API files are available, uses
-`blender --background --factory-startup --python <abs>/reviewed/prepare_cars.py -- --sources <abs folder>`
-and installed FFmpeg. Ordinary offline builds use only the retained JSON/WebP files.
+Run `python assets/aura-drift/reviewed/check.py` before regenerating to verify all 20 retained inputs.
+Ordinary offline builds use only the retained JSON files.
 
 ## Commands
 
 ```
 "D:\Blender 5.2\blender.exe" --background --factory-startup --python <abs>/assets/aura-drift/generate.py -- \
-    --only cars|items|track|animals|shared|scenery-alpine,...|all|manifest [--out <abs dir>] [--preview <abs scratch dir>]
+    --only items|track|animals|shared|scenery-alpine,...|all|manifest [--out <abs dir>] [--preview <abs scratch dir>]
 node scripts/test-aura-drift-assets.mjs        # AURAGO_AURA_DRIFT_ASSETS_PARTIAL=1 skips the exact-file-set check
 ```
 
 - Always pass absolute paths (relative ones land in `C:\disposable`).
-- `--only` is a comma list. `cars` builds every `kit/car_<id>.py` that exists; a group whose module is not
-  written yet is skipped with a message. `--only car-kobalt` builds one car.
+- `--only` is a comma list; a group whose module is not written yet is skipped with a message.
 - `--only manifest` builds nothing: it rescans the GLBs in `--out` and rewrites `manifest.json` and
   `LICENSE.txt`. Authors never edit the manifest; per-piece metadata (tags, radius overrides) lives in
   `kit/meta_<group>.py` (see the docstring of `kit/manifest.py`).
@@ -70,13 +56,10 @@ node scripts/test-aura-drift-assets.mjs        # AURAGO_AURA_DRIFT_ASSETS_PARTIA
 | --- | --- |
 | `core.py` | `Accum` (verts/faces/vertex colours per material slot), `Model` (objects of one GLB), `to_blender`, `hex_linear`, `rng_for`, `clear_scene`, `DEFAULT_OUT` |
 | `shapes.py` | pure geometry: boxes, bevels, revolves, lofts, `Hull`, `arc_band`, `airfoil`, `spline`, ... |
-| `materials.py` | `make_material(name, base, metallic, roughness, emission, strength, alpha)`; the car set |
+| `materials.py` | `make_material(name, base, metallic, roughness, emission, strength, alpha)` |
 | `export.py` | `export_glb`, `render_previews`, GLB facts |
 | `manifest.py` | scans GLBs, writes `manifest.json` + `LICENSE.txt` |
-| `cars_common.py` | `CarBuilder`, `wheel_accum`: everything a car needs |
-| `reviewed_assets.py` | Offline mesh replacements, circular wheels and rigid-part pivots from `../reviewed/` |
-| `reviewed_joints.py` | Repairs the couch's lamp joint: the retained cut left the driver's head in it, so the lamp gets its own geometry and its own pivot |
-| `car_vektor.py` | the reference car, read it first |
+| `reviewed_assets.py` | Offline mesh replacements and rigid-part pivots of the scenery and shared props from `../reviewed/` |
 | `polish_props.py` | Six extra trackside props: `balloon_bunch` and `photo_tower` (shared, return `toy.Parts`), `trail_marker`, `sunshade`, `signal_mast` and `holo_arrow` (fill a scenery `Piece`) |
 | `weather_props.py` | Six weather props: `windsock` and `rain_shelter` (shared, return `toy.Parts`), `snow_gauge` (alpine), `anemometer` (desert), `storm_lantern` (harbour) and `snow_fence` (glacier), each filling a scenery `Piece` |
 | `bridge_parts.py` | Shared frame and parts of the eight spanning structures: `HALF`, `PIER`, `CLEAR`, piers, arch bands, lanterns; nothing hangs below `CLEAR` between the piers |
@@ -140,46 +123,9 @@ Ring positions with `m=6`: `TOP` (flat top panel), `0`/`1` shoulder, `2` flank p
 Flat top panels of width `2 * top_flat` make clean racing stripes. Drive `hw/yb/yt` with `spline(...)`:
 sample the same functions elsewhere (`TOP(x)`) to put details flush on the surface.
 
-## Cars (`kit/cars_common.py`)
+## Cars
 
-```python
-car = CarBuilder("kobalt", wheel_radius=0.38, wheel_width=0.34, wheelbase=2.7, track=0.78, hub=hex_linear("#ffe066"))
-car.add("paint", shape, xf(pos))                 # one shape, any body material
-car.pair("trim", shape, (x, y, +z), rot=None)    # shape on the right (+z) side and mirrored on the left
-car.lamp("head" | "brake", pos, (depth, height, width))   # bezel + emissive lens, both sides
-car.exhaust(x, y, z)                             # chrome pipes + bore + anchor_exhaust_l/_r
-car.wing(x, y, span, deck_y=...)                 # airfoil, end plates, pylons
-car.mirror_housing((x, y, z)); car.driver((x, y, z))
-car.anchor("anchor_weapon", (x, y, z)); car.anchor_pair("anchor_head", (x, y, z>0))
-model = car.finish()                             # body + 4 wheels + 7 anchors, returns core.Model
-```
-
-Procedural body materials (exact names, at most 7): `paint` and `paint_accent` (white base; the runtime tints them,
-the preview uses red and cream), `trim` (dark plastic), `glass` (alpha 0.62), `chrome`, `head_light` and
-`brake_light` (emissive). Wheels use only `tyre`; rim, tread, stripe and hub tones come from vertex colour.
-`finish()` bakes a height-based ambient occlusion into `paint`, `paint_accent` and `trim` vertex colours
-(`default_ao`, pass `ao=` to change it) and prints per-material triangle counts, use them to find fat parts.
-Reviewed bodies use `paint` for the masked atlas and `trim` for dark cut caps and coloured hardware.
-`kit/race_trim.py` adds model-specific trim and brake clusters in the reviewed body frame before export.
-The lenses and tail anchors share the same dimensions. Keep both emissive light roles.
-
-Wheels (`wheel_accum`, about 1100 triangles): rounded tyre, chevron lugs, cream sidewall stripe, dished rim,
-five spokes, hub cap in the car's accent colour, lug nuts. `finish()` builds the right wheel and its mirror
-once and instances them for the rear axle (the GLB stores two meshes). Tweak with `car.wheel_kwargs =
-{"spokes": 6, "tread_blocks": 15}`. Wheel nodes: origin at the wheel centre, axle along Z.
-
-Budgets: at most 30000 triangles and 1.25 MiB per car; one embedded WebP atlas, at most 350 KiB.
-Reuse wheel meshes and keep small hidden details simple.
-
-### Writing a new car
-
-1. Copy `car_vektor.py`, set `CAR_ID`, build with `CarBuilder`. The module must expose `build()`.
-2. Required nodes come from `finish()`; optional animated children (`cone`, `blade`, `gnome`, `lamp`, `cushion`)
-   are separate objects parented to `body`: create them with `model.mesh(name, parts, parent=body_obj)` after
-   `finish()` (and keep their pivots at the joint).
-3. `python generate.py -- --only car-<id> --out <scratch> --preview <scratch shots>`, read the PNGs, iterate.
-4. Per-car manifest data is measured from the GLB (length, width, height, wheelRadius, wheelbase); override in
-   `kit/meta_cars.py` only when needed.
+The cars are not built by this kit any more: see [`cars/README.md`](cars/README.md) and `ui/3d/aura-drift/cars-v2/`.
 
 ## Vertex colours and materials (why things look the way they do)
 
@@ -200,9 +146,9 @@ gloss), a warm key sun, cool fill, rim, a cream ground with soft shadows, livery
 
 ## Pack and status
 
-- `ui/3d/aura-drift/v1/` holds 20 GLBs (eight cars, `items`, `track`, `animals`, `shared`, eight
-  biome scenery kits). The complete pack occupies about 13.5 MiB of the 18 MiB limit.
-  `manifest.json` records each file's size, hash and car measurements, and `LICENSE.txt` the licence.
+- `ui/3d/aura-drift/v1/` holds 12 GLBs (`items`, `track`, `animals`, `shared`, eight
+  biome scenery kits), about 8.1 MiB of the 18 MiB limit.
+  `manifest.json` records each file's size, hash and prop measurements, and `LICENSE.txt` the licence.
   `shared.glb` may use up to 1.75 MiB; all other per-file budgets stay as the validator lists them.
 - The sound pack is generated from `scripts/build-aura-drift-audio.mjs` into `ui/3d/aura-drift/audio/`;
   see [`audio/README.md`](audio/README.md). Engines, music and most groups are own synthesis; 17 sfx groups are hash-pinned CC0 recordings.

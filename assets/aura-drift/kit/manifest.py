@@ -4,7 +4,6 @@
 triangles straight from the glTF JSON and writes ``manifest.json`` and ``LICENSE.txt``. Parallel
 authors therefore never edit the manifest; optional per-group metadata lives in ``kit/meta_*.py``:
 
-    meta_cars.py       CARS    = {"kobalt": {"wheelRadius": 0.4}}            (overrides measured values)
     meta_items.py      ITEMS   = {"crate": {"radius": 1.0}}
     meta_track.py      TRACK   = {"ramp": {"radius": 6}}
     meta_animals.py    ANIMALS = {"cow": {"length": 2.2, "height": 1.5}}
@@ -22,15 +21,14 @@ import math
 import os
 import struct
 
-CAR_IDS = ["vektor", "kobalt", "lumen", "tundra", "softeis", "maehkoenig", "couch", "bertha"]
 PREFIX = {"items": "item-", "track": "track-", "animals": "animal-"}
 SCENERY = ["alpine", "desert", "harbour", "salt", "forest", "industry", "glacier", "metro"]
 
 LICENSE_TEXT = """AuraGo Aura Drift model pack
 
 Original AuraGo designs, rebuilt by assets/aura-drift/generate.py from procedural code
-and retained NC AI reconstructions of original ImageGen concepts. Vehicle UV artwork
-and preparation provenance are retained in assets/aura-drift/reviewed/.
+and retained NC AI reconstructions of original ImageGen concepts. Preparation provenance
+is retained in assets/aura-drift/reviewed/. The eight cars are not part of this pack.
 
 Copyright (c) 2026 AuraGo contributors
 
@@ -151,24 +149,6 @@ def load_meta(module, attribute):
 # --------------------------------------------------------------------------
 
 
-def car_entry(doc, file, overrides):
-    by_name = {doc["nodes"][i]["name"]: i for i in roots(doc)}
-    low, high = [1e9] * 3, [-1e9] * 3
-    for index in by_name.values():
-        n_low, n_high, _ = subtree(doc, index, True)
-        for a in range(3):
-            low[a], high[a] = min(low[a], n_low[a]), max(high[a], n_high[a])
-    entry = {"file": file, "length": r2(high[0] - low[0]), "width": r2(high[2] - low[2]), "height": r2(high[1])}
-    if "wheel_fl" in by_name:
-        w_low, w_high, _ = subtree(doc, by_name["wheel_fl"], False)
-        entry["wheelRadius"] = r2((w_high[1] - w_low[1]) / 2.0)
-        fl = doc["nodes"][by_name["wheel_fl"]].get("translation", (0, 0, 0))
-        rl = doc["nodes"][by_name["wheel_rl"]].get("translation", (0, 0, 0))
-        entry["wheelbase"] = r2(fl[0] - rl[0])
-    entry.update(overrides)
-    return entry
-
-
 def piece_entry(doc, index, file, kind, overrides):
     node = doc["nodes"][index]
     low, high, tris = subtree(doc, index, False)
@@ -195,13 +175,11 @@ def write(out_dir):
         "generator": "assets/aura-drift/generate.py",
         "totalBytes": 0,
         "files": [],
-        "cars": {},
         "items": {},
         "track": {},
         "animals": {},
         "props": {},
     }
-    meta_cars = load_meta("meta_cars", "CARS")
     meta = {
         "items": load_meta("meta_items", "ITEMS"),
         "track": load_meta("meta_track", "TRACK"),
@@ -216,11 +194,7 @@ def write(out_dir):
         doc = read_glb(data)
         stem = name[:-4]
         placed = sum(mesh_triangles(doc, doc["meshes"][n["mesh"]]) for n in doc["nodes"] if "mesh" in n)
-        if stem.startswith("car-"):
-            kind = "car"
-            car_id = stem[4:]
-            manifest["cars"][car_id] = car_entry(doc, name, meta_cars.get(car_id, {}))
-        elif stem in PREFIX:
+        if stem in PREFIX:
             kind = stem
             for index in roots(doc):
                 node = doc["nodes"][index]

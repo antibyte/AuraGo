@@ -9,6 +9,7 @@
     'use strict';
     const AD = window.AuraDriftCore;
     const ROOT = '/3d/aura-drift/v1/';
+    const CARS = '/3d/aura-drift/cars-v2/';
     const ANIMALS = '/3d/aura-drift/animals-v1/';
     const CONCURRENCY = 4;
     const CORE = ['items.glb', 'track.glb', 'animals.glb', 'shared.glb'];
@@ -37,7 +38,7 @@
     };
 
     const st = {
-        refs: 0, gen: 0, manifest: null, manifestP: null, files: {}, pending: {}, standIn: {}, standNames: {},
+        refs: 0, gen: 0, manifest: null, manifestP: null, carMan: null, carManP: null, files: {}, pending: {}, standIn: {}, standNames: {},
         rigs: {}, rigP: null, asked: 0, done: 0, loaded: 0, failed: 0, manifestSettled: false
     };
     const queue = [];
@@ -142,6 +143,16 @@
         });
     }
 
+    /* The car atlases are 2048 px and seen at a slant: anisotropic filtering keeps the livery and the lenses crisp
+       (the renderer clamps the value to what the GPU offers). */
+    function sharpenCar(scene) {
+        scene.traverse(o => {
+            const m = o.isMesh ? o.material : null;
+            if (!m || Array.isArray(m)) return;
+            for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) if (m[key] && m[key].isTexture) m[key].anisotropy = 8;
+        });
+    }
+
     function loadFile(name) {
         if (st.pending[name]) return st.pending[name];
         const T = T3();
@@ -149,12 +160,13 @@
         st.asked++;
         st.pending[name] = schedule(() => {
             if (!T || !T.GLTFLoader) return Promise.reject(new Error('no three'));
-            return AD.assetsFetchBytes(ROOT + name).then(bytes => new T.GLTFLoader().parseAsync(bytes, ''));
+            return AD.assetsFetchBytes((name.indexOf('car-') === 0 ? CARS : ROOT) + name).then(bytes => new T.GLTFLoader().parseAsync(bytes, ''));
         }).then(gltf => {
             st.done++;
             if (!gltf || !gltf.scene) { st.failed++; if (gen === st.gen) delete st.pending[name]; return null; }
             if (gen !== st.gen) { disposeObject(gltf.scene); return null; }
             st.loaded++;
+            if (name.indexOf('car-') === 0) sharpenCar(gltf.scene);
             st.files[name] = gltf.scene;
             return gltf.scene;
         }, () => { st.done++; st.failed++; if (gen === st.gen) delete st.pending[name]; return null; });
@@ -162,6 +174,20 @@
     }
 
     function carFiles() { return AD.CARS.map(c => 'car-' + c.id + '.glb'); }
+
+    /* The car pack (ui/3d/aura-drift/cars-v2/) has its own manifest with the size of every car. It only feeds the
+       stand-ins; a missing manifest leaves the defaults of standCar in place. */
+    function loadCarManifest() {
+        if (st.carMan) return Promise.resolve(st.carMan);
+        if (!st.carManP) {
+            const gen = st.gen;
+            st.carManP = AD.assetsFetchJson(CARS + 'manifest.json').then(m => {
+                if (gen === st.gen) st.carMan = m;
+                return m;
+            }).catch(() => { if (gen === st.gen) st.carManP = null; return null; });
+        }
+        return st.carManP;
+    }
 
     /* The optional rigged animals (ui/3d/aura-drift/animals-v1/): one skinned model per kind with its own
        clips, which replaces the node model of animals.glb on the road. A missing pack or a model that
@@ -215,7 +241,7 @@
         return group;
     }
     function standCar(T, id) {
-        const meta = (st.manifest && st.manifest.cars && st.manifest.cars[id]) || { length: 4.4, width: 1.9, height: 1.15, wheelRadius: 0.36, wheelbase: 2.7 };
+        const meta = (st.carMan && st.carMan.cars && st.carMan.cars[id]) || { length: 4.4, width: 1.9, height: 1.15, wheelRadius: 0.36, wheelbase: 2.7 };
         const group = new T.Group();
         const body = new T.Group();
         body.name = 'body';
@@ -270,7 +296,7 @@
         for (const root of Object.values(st.standIn)) disposeObject(root);
         for (const rig of Object.values(st.rigs)) disposeObject(rig.scene);
         st.gen++;
-        st.manifest = null; st.manifestP = null; st.files = {}; st.pending = {}; st.standIn = {}; st.standNames = {};
+        st.manifest = null; st.manifestP = null; st.carMan = null; st.carManP = null; st.files = {}; st.pending = {}; st.standIn = {}; st.standNames = {};
         st.rigs = {}; st.rigP = null;
         st.asked = 0; st.done = 0; st.loaded = 0; st.failed = 0; st.manifestSettled = false;
     }
@@ -283,7 +309,7 @@
         },
         manifest() { return st.manifest; },
         loadCore() {
-            return loadManifest().then(() => Promise.all(carFiles().concat(CORE).map(loadFile).concat([loadRigs()]))).then(() => true);
+            return loadManifest().then(() => Promise.all(carFiles().concat(CORE).map(loadFile).concat([loadRigs(), loadCarManifest()]))).then(() => true);
         },
         loadBiome(id) {
             if (!AD.LOOK || !AD.LOOK[id]) return Promise.resolve(false);

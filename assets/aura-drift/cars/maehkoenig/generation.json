@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "model": "maehkoenig",
+  "date": "2026-12-17",
+  "concept": {
+    "service": "ElevenLabs Creative (image generation)",
+    "model": "gpt-image-2.5-sunburst",
+    "aspect_ratio": "4:3",
+    "resolution": "2K",
+    "prompt": "Concept reference of one original racing ride-on lawn mower driven by a garden gnome, for a AAA arcade racing game, shown complete in a front three-quarter view from slightly above, centred, the whole vehicle inside the frame. Crisp production-quality detail: low open tractor-style chassis, rounded bonnet with grille and two round headlights, exposed chromed exhaust stack, black front mower deck, roll bar, padded seat, steering wheel. The driver is a bearded garden gnome with a tall pointed red hat, blue jacket and brown gloves, sitting in the seat with both hands on the steering wheel, grim determined face. The painted bodywork of the mower is one single uniform saturated lime green, other parts are matte black and steel, no decals, no logos, no text. Four wheels with chunky turf tyres, smaller in front and larger at the back, orange steel rims, front wheels pointing straight ahead, clear gap between the tyres and the bodywork. Completely flat even diffuse studio light, no reflections of the surroundings, no cast shadow, plain light grey background. 3D-model reference sheet quality, not a real brand.",
+    "image_sha256": "9287151d5e96916c15cebeb31b7d2bac34ee2964aa1523ce0d4dd0024839384f"
+  },
+  "tripo": {
+    "tool": "tripo_image_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "face_limit": 120000,
+    "texture": true,
+    "pbr": true,
+    "texture_quality": "detailed",
+    "delight": true,
+    "model_id": "01a28420-b1a6-7a4e-a950-7ca1927f4ba5",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "texture_size": 4096
+    },
+    "raw_mesh_sha256": "cd1bc9fc9095c3f888d471698f00d5ad4f451f33694c36c526c7af156714a4d3",
+    "raw_mesh_bytes": 6041324,
+    "terms": "Generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "scripts": [
+      "assets/aura-drift/cars/build_geometry.py",
+      "assets/aura-drift/cars/build_textures.py"
+    ],
+    "roster": "assets/aura-drift/cars/cars.json"
+  }
+}

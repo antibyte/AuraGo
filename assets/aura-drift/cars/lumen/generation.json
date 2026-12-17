@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "model": "lumen",
+  "date": "2026-12-17",
+  "concept": {
+    "service": "ElevenLabs Creative (image generation)",
+    "model": "gpt-image-2.5-sunburst",
+    "aspect_ratio": "4:3",
+    "resolution": "2K",
+    "prompt": "Concept reference of one fully original, invented retro-futuristic muscle car for a AAA arcade racing game, shown complete in a front three-quarter view from slightly above, centred, the whole car inside the frame. It must not resemble any production car. Crisp surfacing: very long wedge-shaped bonnet with a big chromed supercharger with triple-scoop intake poking out, a full-width recessed black nose with one thin horizontal light bar and no round headlights, sharply chiselled shoulders, chopped low roof with a split rear window, enormous squared-off rear haunches, chromed triple side pipes along the sills, black ducktail, dark tinted windows, small wing mirrors. The painted body panels are one single uniform saturated golden yellow, bumpers and trim are matte black, no stripes, no decals, no logos, no text, no number plate. Five-spoke polished steel wheels with thick tyres, much wider at the rear, visible brake discs, front wheels pointing straight ahead, clear gap between tyre and wheel arch. Compact muscular proportions. Completely flat even diffuse studio light, no reflections of the surroundings, no cast shadow, plain light grey background. 3D-model reference sheet quality.",
+    "image_sha256": "d8eff6436289f52cc29c70519967b71092995a2a7bf19774e5ee87c4b0b1d3c6"
+  },
+  "tripo": {
+    "tool": "tripo_image_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "face_limit": 120000,
+    "texture": true,
+    "pbr": true,
+    "texture_quality": "detailed",
+    "delight": true,
+    "model_id": "01a28420-5e25-7117-a216-6e3ed74a8be5",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "texture_size": 4096
+    },
+    "raw_mesh_sha256": "a1f0ea79ebdd8159a194b1e29e0e74919efb62535f55791b3d824e7739907db8",
+    "raw_mesh_bytes": 5661332,
+    "terms": "Generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "scripts": [
+      "assets/aura-drift/cars/build_geometry.py",
+      "assets/aura-drift/cars/build_textures.py"
+    ],
+    "roster": "assets/aura-drift/cars/cars.json"
+  }
+}

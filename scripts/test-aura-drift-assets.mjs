@@ -1,8 +1,10 @@
-// Verifies the Aura Drift Blender model pack shipped in ui/3d/aura-drift/v1 (contract: plan section 3).
+// Verifies the Aura Drift Blender model pack shipped in ui/3d/aura-drift/v1 (contract: plan section 3) and the
+// Tripo car pack ui/3d/aura-drift/cars-v2 (contract: ui/3d/aura-drift/cars-v2/AGENTS.md).
 // No dependencies: parses the GLB containers directly. Adapted from test-desktop-theme-orbit-assets.mjs.
 //
 // AURAGO_AURA_DRIFT_ASSETS_PARTIAL=1  skips the exact-file-set check (parallel authors, partial packs).
 // AURAGO_AURA_DRIFT_PACK_DIR=<abs>    checks another folder (scratch builds) instead of the shipped pack.
+// AURAGO_AURA_DRIFT_CARS_DIR=<abs>    the same for the car pack.
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -14,25 +16,24 @@ const PARTIAL = process.env.AURAGO_AURA_DRIFT_ASSETS_PARTIAL === '1';
 const KB = 1024;
 const MIB = 1048576;
 const PACK_BUDGET_BYTES = 18 * MIB;
+const carsDir = process.env.AURAGO_AURA_DRIFT_CARS_DIR || path.join(root, 'ui', '3d', 'aura-drift', 'cars-v2');
+const CAR_PACK_BUDGET_BYTES = 14 * MIB;
+const CAR_MAX_BYTES = 1.75 * MIB;
+const CAR_MAX_TRIANGLES = 36000;
 
 const CAR_IDS = ['vektor', 'kobalt', 'lumen', 'tundra', 'softeis', 'maehkoenig', 'couch', 'bertha'];
 const CAR_NODES = ['body', 'wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'];
 const CAR_ANCHORS = [
   'anchor_exhaust_l', 'anchor_exhaust_r', 'anchor_head_l', 'anchor_head_r', 'anchor_tail_l', 'anchor_tail_r', 'anchor_weapon',
 ];
-const BODY_MATERIALS = ['paint', 'paint_accent', 'trim', 'glass', 'chrome', 'head_light', 'brake_light'];
-const CAR_CHILDREN = {
-  softeis: ['cone'],
-  maehkoenig: ['blade', 'gnome'],
-  couch: ['lamp', 'cushion'],
-};
+const CAR_MATERIALS = ['paint', 'tyre', 'trim', 'head_light', 'brake_light', 'well'];
+const CAR_BODY_MATERIALS = ['paint', 'head_light', 'brake_light', 'well'];
+const CAR_PARTS = { softeis: ['cone'], maehkoenig: ['gnome'], couch: ['lamp'] };
+const CAR_IMAGE_SIZES = [2048, 1024, 512];
 const LEGS = ['leg_fl', 'leg_fr', 'leg_rl', 'leg_rr'];
 
 // name -> {kind, nodes: required top-level nodes, children: {node: [children]}, maxTriangles, maxBytes}
 const FILES = {};
-for (const id of CAR_IDS) {
-  FILES[`car-${id}.glb`] = { kind: 'car', id, maxTriangles: 30000, maxBytes: 1.25 * MIB };
-}
 FILES['items.glb'] = {
   kind: 'items',
   nodes: ['crate', 'gnome_mine', 'rubber_duck', 'rocket', 'bratwurst', 'boxing_glove', 'disco_ball', 'harpoon', 'air_horn', 'frost_grenade'].map(n => `item-${n}`),
@@ -102,9 +103,9 @@ function fail(message) {
   failures.push(message);
 }
 
-function readFile(name) {
+function readFile(name, dir = packDir) {
   try {
-    return readFileSync(path.join(packDir, name));
+    return readFileSync(path.join(dir, name));
   } catch (error) {
     fail(`${name}: cannot read (${error.code || error.message}); run the Blender generator`);
     return null;
@@ -170,74 +171,6 @@ function materialNames(json, index) {
     names.add(material ? material.name : '(none)');
   }
   return names;
-}
-
-function checkCar(name, rule, json, top) {
-  for (const required of [...CAR_NODES, ...CAR_ANCHORS]) {
-    if (!top.has(required)) fail(`${name}: required top-level node "${required}" is missing`);
-  }
-  for (const anchor of CAR_ANCHORS) {
-    if (top.has(anchor) && json.nodes[top.get(anchor)].mesh !== undefined) fail(`${name}: "${anchor}" must be an empty`);
-  }
-  if (top.has('body')) {
-    const used = materialNames(json, top.get('body'));
-    const required = json.images?.length ? ['paint', 'trim', 'head_light', 'brake_light'] : BODY_MATERIALS;
-    for (const material of required) {
-      if (!used.has(material)) fail(`${name}: body mesh lacks material "${material}"`);
-    }
-    for (const material of used) {
-      if (!BODY_MATERIALS.includes(material)) fail(`${name}: body mesh has unexpected material "${material}"`);
-    }
-    if (used.size > 7) fail(`${name}: body mesh uses ${used.size} materials (at most 7)`);
-    if (json.images?.length) {
-      const body = json.meshes[json.nodes[top.get('body')].mesh];
-      const part = role => body?.primitives.find(p => json.materials[p.material]?.name === role);
-      if (part('trim')?.attributes.COLOR_0 === undefined) fail(`${name}: trim lost its vertex colours`);
-      // The runtime reads the flare centres from the anchors. Compare against the actual lens
-      // bounds, allowing for the recess of the circular lamps and angled outer fins.
-      const lenses = json.accessors[part('brake_light')?.attributes.POSITION];
-      if (!lenses?.min || !lenses.max) fail(`${name}: brake lights need position bounds`);
-      else for (const side of ['l', 'r']) {
-        const anchor = json.nodes[top.get('anchor_tail_' + side)]?.translation;
-        const [x, y, z] = anchor || [];
-        const edge = side === 'r' ? lenses.max[2] - z : z - lenses.min[2];
-        if (!(Math.abs(x - lenses.min[0]) < .025 && Math.abs(y - (lenses.max[1] + lenses.min[1]) / 2) < .02 &&
-              edge > 0 && edge < .3 && (side === 'r' ? z > 0 : z < 0))) {
-          fail(`${name}: anchor_tail_${side} is outside the brake cluster`);
-        }
-      }
-    }
-    const children = childNames(json, top.get('body'));
-    for (const child of CAR_CHILDREN[rule.id] || []) {
-      if (!children.has(child)) fail(`${name}: body lacks the animated child "${child}"`);
-    }
-  }
-  for (const wheel of CAR_NODES.slice(1)) {
-    if (!top.has(wheel)) continue;
-    const node = json.nodes[top.get(wheel)];
-    if (node.mesh === undefined) fail(`${name}: "${wheel}" carries no mesh`);
-    const used = [...materialNames(json, top.get(wheel))];
-    if (used.length !== 1 || used[0] !== 'tyre') fail(`${name}: "${wheel}" must use exactly the material "tyre" (has ${used.join(', ')})`);
-    // wheels rest on y = 0: the centre sits one radius above the ground (translation y > 0.2)
-    const y = (node.translation || [0, 0, 0])[1];
-    if (!(y > 0.2 && y < 1.5)) fail(`${name}: "${wheel}" centre height ${y} looks wrong (wheels rest on y=0)`);
-  }
-  for (const material of ['head_light', 'brake_light']) {
-    const entry = (json.materials || []).find(m => m.name === material);
-    if (!entry) continue;
-    if (!(entry.emissiveFactor || [0, 0, 0]).some(value => value > 0)) fail(`${name}: "${material}" needs a non-zero emissiveFactor`);
-  }
-  const allowed = new Set([...BODY_MATERIALS, 'tyre']);
-  for (const material of json.materials || []) {
-    if (!allowed.has(material.name)) fail(`${name}: unexpected material "${material.name}"`);
-  }
-  // nose on +X: the head anchors must be ahead of the tail anchors
-  if (top.has('anchor_head_r') && top.has('anchor_tail_r')) {
-    const head = json.nodes[top.get('anchor_head_r')].translation || [0, 0, 0];
-    const tail = json.nodes[top.get('anchor_tail_r')].translation || [0, 0, 0];
-    if (!(head[0] > tail[0])) fail(`${name}: head anchor is not ahead of the tail anchor (nose must point to +X)`);
-    if (!(head[2] > 0)) fail(`${name}: anchor_head_r must sit on the right side (+Z)`);
-  }
 }
 
 function checkPieces(name, rule, json, top) {
@@ -309,6 +242,7 @@ if (!PARTIAL) {
 }
 if (manifest) {
   if (manifest.version !== 1) fail(`manifest.json: version ${manifest.version} is not 1`);
+  if (manifest.cars) fail('manifest.json: the cars live in cars-v2 and must not be listed here');
   const listed = (manifest.files || []).map(entry => entry.name).sort();
   if (JSON.stringify(listed) !== JSON.stringify(present)) {
     fail(`manifest.json: lists [${listed.join(', ')}] but the folder holds [${present.join(', ')}]; run generate.py --only manifest`);
@@ -326,18 +260,8 @@ for (const name of present) {
 
   const json = parseGLB(name, bytes);
   if (!json) continue;
-  for (const key of ['animations', 'skins', ...(rule.kind === 'car' ? [] : ['images', 'textures', 'samplers'])]) {
+  for (const key of ['animations', 'skins', 'images', 'textures', 'samplers']) {
     if (json[key] && json[key].length) fail(`${name}: must not contain ${key}`);
-  }
-  if (json.images?.length) {
-    if (json.images.length !== 1 || json.textures?.length !== 1) fail(`${name}: expected one shared paint atlas`);
-    for (const image of json.images) {
-      const view = json.bufferViews?.[image.bufferView];
-      if (image.uri || image.mimeType !== 'image/webp' || !view || view.byteLength > 350 * KB) fail(`${name}: paint atlas must be embedded WebP, at most 350 KiB`);
-    }
-    for (const material of json.materials || []) {
-      if (material.pbrMetallicRoughness?.baseColorTexture && material.alphaMode && material.alphaMode !== 'OPAQUE') fail(`${name}: paint mask must not enable transparency`);
-    }
   }
 
   const nodes = json.nodes || [];
@@ -359,19 +283,7 @@ for (const name of present) {
   }
 
   const top = topLevel(json);
-  if (rule.kind === 'car') {
-    checkCar(name, rule, json, top);
-    const car = manifest && manifest.cars && manifest.cars[rule.id];
-    if (manifest && !car) fail(`${name}: manifest.cars.${rule.id} is missing`);
-    else if (car) {
-      for (const key of ['length', 'width', 'height', 'wheelRadius', 'wheelbase']) {
-        if (typeof car[key] !== 'number' || !(car[key] > 0)) fail(`${name}: manifest.cars.${rule.id}.${key} must be a positive number`);
-      }
-      if (car.file !== name) fail(`${name}: manifest.cars.${rule.id}.file is "${car.file}"`);
-    }
-  } else {
-    checkPieces(name, rule, json, top);
-  }
+  checkPieces(name, rule, json, top);
   checkUVs(name, json);
 
   if (rule.kind === 'scenery' || rule.kind === 'shared') {
@@ -397,9 +309,159 @@ for (const name of present) {
 if (total > PACK_BUDGET_BYTES) fail(`pack is ${total} bytes, over the ${PACK_BUDGET_BYTES} byte budget`);
 if (manifest && manifest.totalBytes !== total) fail(`manifest.json: totalBytes ${manifest.totalBytes} != ${total}`);
 
+// ---- the Tripo car pack (cars-v2) ----------------------------------------------------------------------------------------------
+
+// Size of a WebP image and whether it carries an alpha channel, read from the RIFF header.
+function webpInfo(bytes) {
+  if (bytes.length < 30 || bytes.toString('ascii', 0, 4) !== 'RIFF' || bytes.toString('ascii', 8, 12) !== 'WEBP') return null;
+  const kind = bytes.toString('ascii', 12, 16);
+  if (kind === 'VP8X') {
+    return { width: 1 + bytes.readUIntLE(24, 3), height: 1 + bytes.readUIntLE(27, 3), alpha: (bytes[20] & 0x10) !== 0 };
+  }
+  if (kind === 'VP8L') {
+    const bits = bytes.readUInt32LE(21);
+    return { width: 1 + (bits & 0x3fff), height: 1 + ((bits >> 14) & 0x3fff), alpha: ((bits >> 28) & 1) === 1 };
+  }
+  if (kind === 'VP8 ') return { width: bytes.readUInt16LE(26) & 0x3fff, height: bytes.readUInt16LE(28) & 0x3fff, alpha: false };
+  return null;
+}
+
+function glbChunks(bytes) {
+  let offset = 12, json = null, bin = null;
+  while (offset + 8 <= bytes.length) {
+    const length = bytes.readUInt32LE(offset), type = bytes.readUInt32LE(offset + 4);
+    offset += 8;
+    if (type === 0x4e4f534a) json = bytes.subarray(offset, offset + length);
+    if (type === 0x004e4942) bin = bytes.subarray(offset, offset + length);
+    offset += length;
+  }
+  return { bin };
+}
+
+function checkCarPack() {
+  const manifestBytes = readFile('manifest.json', carsDir);
+  let man = null;
+  if (manifestBytes) {
+    try {
+      man = JSON.parse(manifestBytes.toString('utf8'));
+    } catch (error) {
+      fail(`cars-v2/manifest.json: does not parse (${error.message})`);
+    }
+  }
+  readFile('NOTICE.txt', carsDir);
+  const wanted = CAR_IDS.map(id => `car-${id}.glb`);
+  const present = readdirSync(carsDir).filter(name => name.endsWith('.glb')).sort();
+  for (const name of present) if (!wanted.includes(name)) fail(`cars-v2/${name}: not part of the car pack`);
+  if (!PARTIAL) for (const name of wanted) if (!present.includes(name)) fail(`cars-v2/${name}: missing`);
+  if (man) {
+    if (man.version !== 1) fail(`cars-v2/manifest.json: version ${man.version} is not 1`);
+    const listed = Object.values(man.cars || {}).map(entry => entry.file).sort();
+    if (JSON.stringify(listed) !== JSON.stringify(present)) fail(`cars-v2/manifest.json: lists [${listed.join(', ')}] but the folder holds [${present.join(', ')}]`);
+  }
+  let sum = 0;
+  for (const id of CAR_IDS) {
+    const name = `car-${id}.glb`;
+    if (!present.includes(name)) continue;
+    const label = `cars-v2/${name}`;
+    const bytes = readFile(name, carsDir);
+    if (!bytes) continue;
+    sum += bytes.length;
+    if (bytes.length > CAR_MAX_BYTES) fail(`${label}: ${bytes.length} bytes exceed the ${CAR_MAX_BYTES} byte budget`);
+    const json = parseGLB(label, bytes);
+    if (!json) continue;
+    const bin = glbChunks(bytes).bin;
+    for (const key of ['animations', 'skins']) if (json[key] && json[key].length) fail(`${label}: must not contain ${key}`);
+    // every mesh once: the four wheels share one mesh
+    const triangles = (json.meshes || []).reduce((n, mesh) => n + meshTriangles(json, mesh), 0);
+    if (triangles > CAR_MAX_TRIANGLES) fail(`${label}: ${triangles} triangles exceed the ${CAR_MAX_TRIANGLES} budget`);
+    // textures: EXT_texture_webp, three embedded images, the base colour carries the livery mask in its alpha
+    if (!(json.extensionsUsed || []).includes('EXT_texture_webp')) fail(`${label}: EXT_texture_webp is not declared`);
+    if (json.images?.length !== 3 || json.textures?.length !== 3) fail(`${label}: expected three images and three textures`);
+    (json.images || []).forEach((image, index) => {
+      const view = json.bufferViews?.[image.bufferView];
+      if (image.uri || image.mimeType !== 'image/webp' || !view) return fail(`${label}: image ${index} must be an embedded WebP`);
+      const info = webpInfo(bin.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength));
+      if (!info) return fail(`${label}: image ${index} is not a WebP`);
+      if (info.width !== CAR_IMAGE_SIZES[index] || info.height !== CAR_IMAGE_SIZES[index]) fail(`${label}: image ${index} is ${info.width}x${info.height}, expected ${CAR_IMAGE_SIZES[index]}`);
+      if (index === 0 && !info.alpha) fail(`${label}: the base colour image has no alpha channel (livery mask)`);
+    });
+    // materials
+    const names = new Set((json.materials || []).map(m => m.name));
+    for (const material of ['paint', 'tyre', 'head_light', 'brake_light']) if (!names.has(material)) fail(`${label}: material "${material}" is missing`);
+    for (const material of names) if (!CAR_MATERIALS.includes(material)) fail(`${label}: unexpected material "${material}"`);
+    for (const material of json.materials || []) {
+      if (material.alphaMode && material.alphaMode !== 'OPAQUE') fail(`${label}: material "${material.name}" must be opaque (the alpha is a livery mask)`);
+      const pbr = material.pbrMetallicRoughness || {};
+      if (['paint', 'tyre', 'trim'].includes(material.name)) {
+        if (!pbr.baseColorTexture || !pbr.metallicRoughnessTexture || !material.normalTexture) fail(`${label}: "${material.name}" needs base colour, normal and metallic-roughness textures`);
+      }
+      if (['head_light', 'brake_light'].includes(material.name)) {
+        // the couch tail lights are plain red discs: a colour factor instead of a map
+        if (material.name === 'head_light' && (!pbr.baseColorTexture || !material.emissiveTexture)) fail(`${label}: "head_light" needs a map and an emissive map`);
+        if (material.name === 'brake_light' && id !== 'couch' && (!pbr.baseColorTexture || !material.emissiveTexture)) fail(`${label}: "brake_light" needs a map and an emissive map`);
+        if (!(material.emissiveFactor || [0, 0, 0]).some(value => value > 0)) fail(`${label}: "${material.name}" needs a non-zero emissiveFactor`);
+      }
+      if (material.name === 'well' && (pbr.baseColorTexture || material.normalTexture)) fail(`${label}: "well" must be plain black matte`);
+    }
+    // nodes
+    const top = topLevel(json);
+    for (const required of [...CAR_NODES, ...CAR_ANCHORS, ...(CAR_PARTS[id] || [])]) {
+      if (!top.has(required)) fail(`${label}: required top-level node "${required}" is missing`);
+    }
+    for (const gone of ['blade', 'cushion', 'paint_accent']) if (top.has(gone)) fail(`${label}: "${gone}" is not part of the new car contract`);
+    for (const anchor of CAR_ANCHORS) if (top.has(anchor) && json.nodes[top.get(anchor)].mesh !== undefined) fail(`${label}: "${anchor}" must be an empty`);
+    if (top.has('body')) {
+      const used = materialNames(json, top.get('body'));
+      for (const material of ['paint', 'head_light', 'brake_light']) if (!used.has(material)) fail(`${label}: body mesh lacks material "${material}"`);
+      for (const material of used) if (!CAR_BODY_MATERIALS.includes(material)) fail(`${label}: body mesh has unexpected material "${material}"`);
+    }
+    const wheelMeshes = new Set();
+    for (const wheel of CAR_NODES.slice(1)) {
+      if (!top.has(wheel)) continue;
+      const node = json.nodes[top.get(wheel)];
+      if (node.mesh === undefined) { fail(`${label}: "${wheel}" carries no mesh`); continue; }
+      wheelMeshes.add(node.mesh);
+      const used = [...materialNames(json, top.get(wheel))];
+      if (used.length !== 1 || used[0] !== 'tyre') fail(`${label}: "${wheel}" must use exactly the material "tyre" (has ${used.join(', ')})`);
+      const [x, y, z] = node.translation || [0, 0, 0];
+      const scale = node.scale || [1, 1, 1];
+      if (!(y > 0.2 && y < 1.5)) fail(`${label}: "${wheel}" centre height ${y} looks wrong (wheels rest on y=0)`);
+      if (!(scale.every(value => value > 0))) fail(`${label}: "${wheel}" must be scaled, not mirrored`);
+      if (!(Math.abs(scale[0] - y) < 0.01)) fail(`${label}: "${wheel}" scale ${scale[0]} is not its rolling radius ${y}`);
+      if (wheel.endsWith('l') ? !(z < 0) : !(z > 0)) fail(`${label}: "${wheel}" is on the wrong side (right is +Z)`);
+      if (node.rotation && node.rotation.some((value, i) => Math.abs(value - [0, 0, 0, 1][i]) > 1e-6)) fail(`${label}: "${wheel}" must not be rotated`);
+    }
+    if (wheelMeshes.size > 1) fail(`${label}: the four wheels must share one mesh`);
+    // nose on +X: the head anchors must be ahead of the tail anchors, the right ones on +Z
+    if (top.has('anchor_head_r') && top.has('anchor_tail_r')) {
+      const head = json.nodes[top.get('anchor_head_r')].translation || [0, 0, 0];
+      const tail = json.nodes[top.get('anchor_tail_r')].translation || [0, 0, 0];
+      if (!(head[0] > tail[0])) fail(`${label}: head anchor is not ahead of the tail anchor (nose must point to +X)`);
+      if (!(head[2] > 0)) fail(`${label}: anchor_head_r must sit on the right side (+Z)`);
+    }
+    // manifest
+    const entry = man && man.cars && man.cars[id];
+    if (man && !entry) fail(`cars-v2/manifest.json: cars.${id} is missing`);
+    else if (entry) {
+      if (entry.file !== name) fail(`cars-v2/manifest.json: cars.${id}.file is "${entry.file}"`);
+      if (entry.bytes !== bytes.length) fail(`${label}: manifest bytes ${entry.bytes} != actual ${bytes.length}`);
+      if (entry.sha256 !== createHash('sha256').update(bytes).digest('hex')) fail(`${label}: manifest sha256 does not match the file`);
+      if (entry.triangles !== triangles) fail(`${label}: manifest triangles ${entry.triangles} != counted ${triangles}`);
+      for (const key of ['length', 'width', 'height', 'wheelRadius', 'wheelbase']) {
+        if (typeof entry[key] !== 'number' || !(entry[key] > 0)) fail(`${label}: manifest cars.${id}.${key} must be a positive number`);
+      }
+    }
+  }
+  if (sum > CAR_PACK_BUDGET_BYTES) fail(`cars-v2: pack is ${sum} bytes, over the ${CAR_PACK_BUDGET_BYTES} byte budget`);
+  if (man && !PARTIAL && man.totalBytes !== sum) fail(`cars-v2/manifest.json: totalBytes ${man.totalBytes} != ${sum}`);
+  return { count: present.length, sum };
+}
+
+const carPack = checkCarPack();
+
 if (failures.length) {
   console.error('Aura Drift model pack check failed:');
   for (const message of failures) console.error(`  - ${message}`);
   process.exit(1);
 }
-console.log(`Verified Aura Drift model pack: ${present.length} GLB files, ${total} bytes${PARTIAL ? ' (partial mode)' : ''}`);
+console.log(`Verified Aura Drift model pack: ${present.length} GLB files, ${total} bytes; car pack: ${carPack.count} GLB files, ${carPack.sum} bytes${PARTIAL ? ' (partial mode)' : ''}`);

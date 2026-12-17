@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "generator": "assets/aura-drift/cars/build_textures.py",
+  "cars": {
+    "vektor": {
+      "file": "car-vektor.glb",
+      "bytes": 1379172,
+      "sha256": "9241811928dcd56077d119c0a9c4fd7361664eecdcd7ad5a0a8e2184bb06d5b3",
+      "triangles": 30376,
+      "length": 4.605,
+      "width": 2.218,
+      "height": 1.242,
+      "wheelRadius": 0.345,
+      "wheelbase": 2.613
+    },
+    "kobalt": {
+      "file": "car-kobalt.glb",
+      "bytes": 1250736,
+      "sha256": "fee6eb031233b5148cb642261a4d6eb45d147e5a5b6c1d571d0d0852ffa7483d",
+      "triangles": 30376,
+      "length": 4.872,
+      "width": 2.414,
+      "height": 1.529,
+      "wheelRadius": 0.398,
+      "wheelbase": 2.874
+    },
+    "lumen": {
+      "file": "car-lumen.glb",
+      "bytes": 1406916,
+      "sha256": "79538506475678a1a067af7ee50daa6d3f2d9de45ca73129de620c0314fe71b9",
+      "triangles": 30375,
+      "length": 4.899,
+      "width": 2.381,
+      "height": 1.294,
+      "wheelRadius": 0.348,
+      "wheelbase": 2.689
+    },
+    "tundra": {
+      "file": "car-tundra.glb",
+      "bytes": 1540892,
+      "sha256": "cabdcb4971c2f6db6ca7008886e50b8ab99de252c1f50bf0a447cd7957f0406f",
+      "triangles": 30199,
+      "length": 4.109,
+      "width": 1.974,
+      "height": 1.721,
+      "wheelRadius": 0.408,
+      "wheelbase": 2.63
+    },
+    "softeis": {
+      "file": "car-softeis.glb",
+      "bytes": 1445840,
+      "sha256": "7cbca0aecf0158fa2729d6844806c0ded051a5007414a70d97317811323c28a6",
+      "triangles": 32974,
+      "length": 5.214,
+      "width": 2.716,
+      "height": 3.009,
+      "wheelRadius": 0.378,
+      "wheelbase": 3.095
+    },
+    "maehkoenig": {
+      "file": "car-maehkoenig.glb",
+      "bytes": 1322264,
+      "sha256": "3e036d786eaa017189e8ad1e06cccb0acfb33d6d5aa7db6b7e2d94149db2f9d9",
+      "triangles": 31406,
+      "length": 3.123,
+      "width": 1.841,
+      "height": 2.404,
+      "wheelRadius": 0.328,
+      "wheelbase": 2.287
+    },
+    "couch": {
+      "file": "car-couch.glb",
+      "bytes": 1519372,
+      "sha256": "ebe16f0624814cc385d376d00073270e29e6e0a06cda66f6564649abb074a46c",
+      "triangles": 32630,
+      "length": 3.602,
+      "width": 3.093,
+      "height": 2.04,
+      "wheelRadius": 0.306,
+      "wheelbase": 2.308
+    },
+    "bertha": {
+      "file": "car-bertha.glb",
+      "bytes": 1566816,
+      "sha256": "8f2cad89359337975a2652c7cb2332219b536e6faf8038da0cd5e2f1d793b6ce",
+      "triangles": 30199,
+      "length": 5.849,
+      "width": 4.016,
+      "height": 3.966,
+      "wheelRadius": 0.929,
+      "wheelbase": 3.858
+    }
+  },
+  "totalBytes": 11432008
+}

@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "model": "couch",
+  "date": "2026-12-17",
+  "concept": {
+    "service": "ElevenLabs Creative (image generation)",
+    "model": "gpt-image-2.5-sunburst",
+    "aspect_ratio": "4:3",
+    "resolution": "2K",
+    "prompt": "Concept reference of one original motorised racing sofa, for a AAA arcade racing game, shown complete in a front three-quarter view from slightly above, centred, the whole vehicle inside the frame. Crisp production-quality detail: a classic tufted chesterfield two-seat sofa bolted onto a tubular steel go-kart frame, rolled armrests with brass studs, front bumper bar with two round headlights, small V-twin engine with chrome exhaust pipes behind the backrest, a brass floor lamp with cream shade fixed at the back corner, a steering wheel on a column. The driver is a relaxed man with a brown moustache, beanie, bathrobe and slippers sitting on the sofa, both hands on the steering wheel. The upholstery of the sofa is one single uniform saturated magenta-red leather, the frame is matte black steel, no decals, no logos, no text. Four wide kart wheels with slick tyres and polished steel rims standing clear of the sofa at the four corners, front wheels pointing straight ahead. Completely flat even diffuse studio light, no reflections of the surroundings, no cast shadow, plain light grey background. 3D-model reference sheet quality.",
+    "image_sha256": "1aa1f01fc9013c3c38976f8afcf39fc36e70408bdcf5a06e60d7df31096caf99"
+  },
+  "tripo": {
+    "tool": "tripo_image_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "face_limit": 120000,
+    "texture": true,
+    "pbr": true,
+    "texture_quality": "detailed",
+    "delight": true,
+    "model_id": "01a28420-b5dc-75cc-8086-ba4df3bd22f0",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "texture_size": 4096
+    },
+    "raw_mesh_sha256": "0a8ba34b674f8787bf89e303f7a9654009bf2cfb89d2904e8d8bd21c212e84e1",
+    "raw_mesh_bytes": 6188276,
+    "terms": "Generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "scripts": [
+      "assets/aura-drift/cars/build_geometry.py",
+      "assets/aura-drift/cars/build_textures.py"
+    ],
+    "roster": "assets/aura-drift/cars/cars.json"
+  }
+}

@@ -114,7 +114,7 @@ for (const entry of manifests) {
 
 /* --- every car: the body sits low in the frame and the road ahead stays visible ---------------------------------------------- */
 {
-    const manifest = JSON.parse(readFileSync(new URL('../ui/3d/aura-drift/v1/manifest.json', import.meta.url), 'utf8'));
+    const manifest = JSON.parse(readFileSync(new URL('../ui/3d/aura-drift/cars-v2/manifest.json', import.meta.url), 'utf8'));
     for (const car of AD.CARS) {
         const dims = manifest.cars[car.id];
         const view = AD.CAR_VIEW[car.id];

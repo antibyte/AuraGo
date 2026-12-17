@@ -1,9 +1,10 @@
 """Generate the Aura Drift model pack in Blender 5.2 (MIT, AuraGo contributors).
 
     "D:\\Blender 5.2\\blender.exe" --background --factory-startup --python <abs>/assets/aura-drift/generate.py -- \\
-        --only cars|items|track|animals|shared|scenery-alpine,...|all|manifest [--out <abs dir>] [--preview <abs dir>]
+        --only items|track|animals|shared|scenery-alpine,...|all|manifest [--out <abs dir>] [--preview <abs dir>]
 
-``--only`` takes a comma list of groups. ``cars`` builds every ``kit/car_<id>.py`` that exists.
+``--only`` takes a comma list of groups. The eight cars are not built here: they are the Tripo models of
+``ui/3d/aura-drift/cars-v2/`` made by ``cars/build_geometry.py`` and ``cars/build_textures.py``.
 ``manifest`` rescans the GLBs in ``--out`` and rewrites manifest.json and LICENSE.txt without building
 anything. ``--preview`` renders EEVEE views of what was built into a scratch directory (never the repo).
 Default ``--out`` is the absolute ``ui/3d/aura-drift/v1``. See README.md.
@@ -20,7 +21,6 @@ if HERE not in sys.path:
 from kit import core, materials, reviewed_assets  # noqa: E402
 from kit.export import export_glb, render_previews  # noqa: E402
 
-CAR_IDS = ["vektor", "kobalt", "lumen", "tundra", "softeis", "maehkoenig", "couch", "bertha"]
 # group -> module with build() returning ONE core.Model whose name is the GLB stem
 GROUPS = {
     "items": "kit.items",
@@ -57,36 +57,23 @@ def parse_args():
     return options
 
 
-def car_modules():
-    found = []
-    for car_id in CAR_IDS:
-        if os.path.exists(os.path.join(HERE, "kit", "car_%s.py" % car_id)):
-            found.append(("kit.car_" + car_id, "car-" + car_id))
-    return found
-
-
 def jobs(only):
     """Ordered [(module, glb stem)] for the requested groups."""
     wanted = []
     for name in only:
         if name == "all":
-            wanted += ["cars"] + list(GROUPS)
+            wanted += list(GROUPS)
         elif name != "manifest":
             wanted.append(name)
     out = []
     for name in wanted:
-        if name == "cars":
-            out += car_modules()
-        elif name in GROUPS:
+        if name in GROUPS:
             if os.path.exists(os.path.join(HERE, GROUPS[name].replace(".", os.sep) + ".py")):
                 out.append((GROUPS[name], name))
             else:
                 print("skip %s: %s.py is not written yet" % (name, GROUPS[name]))
-        elif name.startswith("car-") or name.replace("car_", "") in CAR_IDS:
-            car_id = name.replace("car-", "").replace("car_", "")
-            out.append(("kit.car_" + car_id, "car-" + car_id))
         else:
-            raise SystemExit("unknown group %r (cars, %s, manifest, all)" % (name, ", ".join(GROUPS)))
+            raise SystemExit("unknown group %r (%s, manifest, all)" % (name, ", ".join(GROUPS)))
     return out
 
 

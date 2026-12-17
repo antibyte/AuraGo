@@ -2,7 +2,7 @@
   "version": 1,
   "blender": "5.2.2",
   "generator": "assets/aura-drift/generate.py",
-  "totalBytes": 14149608,
+  "totalBytes": 8510064,
   "files": [
     {
       "name": "animals.glb",
@@ -10,62 +10,6 @@
       "sha256": "146aa0eacbc0b071da31b990839328c56989a06f4114e0e914a049e9762610cf",
       "triangles": 6076,
       "kind": "animals"
-    },
-    {
-      "name": "car-bertha.glb",
-      "bytes": 600620,
-      "sha256": "40aa5bf6c84749661491a742b66d3b82a1684205c70a3fd818c14516606708ff",
-      "triangles": 9570,
-      "kind": "car"
-    },
-    {
-      "name": "car-couch.glb",
-      "bytes": 751456,
-      "sha256": "a6e9142d86db2b510d1dd94b6e5095983488f4811b1d85075eb9436d1c91d9c9",
-      "triangles": 14400,
-      "kind": "car"
-    },
-    {
-      "name": "car-kobalt.glb",
-      "bytes": 636208,
-      "sha256": "aa84dbd159be1605bb62fba6c2c065da95497750727749a93f0776d5dab36dc4",
-      "triangles": 13014,
-      "kind": "car"
-    },
-    {
-      "name": "car-lumen.glb",
-      "bytes": 748932,
-      "sha256": "e324c1da948ea5f3d2358afd92c5ddcfea5e8b048ff21c9f9f5e695d6f8ac0b7",
-      "triangles": 14643,
-      "kind": "car"
-    },
-    {
-      "name": "car-maehkoenig.glb",
-      "bytes": 748260,
-      "sha256": "0e8e7879dc461a4626f4926956181dfbb5d7b4f742fc7cf31bf19e3591412853",
-      "triangles": 13830,
-      "kind": "car"
-    },
-    {
-      "name": "car-softeis.glb",
-      "bytes": 792824,
-      "sha256": "ee01b2936cdc7b81b2474ac440c5c3d3c751a299eccfa417c48dc52e3c6e5823",
-      "triangles": 15738,
-      "kind": "car"
-    },
-    {
-      "name": "car-tundra.glb",
-      "bytes": 704416,
-      "sha256": "08cb7c95d889d99dacda3e0f8623dbc11e392bb343950ee1b3e0c46831d3195e",
-      "triangles": 13330,
-      "kind": "car"
-    },
-    {
-      "name": "car-vektor.glb",
-      "bytes": 656828,
-      "sha256": "e410aca8d49c4dbb2137e21a59855ec71b7b15ad72df6c3c9d67d9c4787f6676",
-      "triangles": 12618,
-      "kind": "car"
     },
     {
       "name": "items.glb",
@@ -145,72 +89,6 @@
       "kind": "track"
     }
   ],
-  "cars": {
-    "bertha": {
-      "file": "car-bertha.glb",
-      "length": 5.3,
-      "width": 3.0,
-      "height": 3.1,
-      "wheelRadius": 1.337,
-      "wheelbase": 3.175
-    },
-    "couch": {
-      "file": "car-couch.glb",
-      "length": 3.0,
-      "width": 1.8,
-      "height": 1.62,
-      "wheelRadius": 0.427,
-      "wheelbase": 2.073
-    },
-    "kobalt": {
-      "file": "car-kobalt.glb",
-      "length": 4.872,
-      "width": 2.595,
-      "height": 1.89,
-      "wheelRadius": 0.596,
-      "wheelbase": 2.839
-    },
-    "lumen": {
-      "file": "car-lumen.glb",
-      "length": 4.898,
-      "width": 2.414,
-      "height": 1.953,
-      "wheelRadius": 0.525,
-      "wheelbase": 2.757
-    },
-    "maehkoenig": {
-      "file": "car-maehkoenig.glb",
-      "length": 2.7,
-      "width": 1.3,
-      "height": 1.5,
-      "wheelRadius": 0.301,
-      "wheelbase": 1.103
-    },
-    "softeis": {
-      "file": "car-softeis.glb",
-      "length": 5.1,
-      "width": 2.2,
-      "height": 2.4,
-      "wheelRadius": 0.682,
-      "wheelbase": 3.056
-    },
-    "tundra": {
-      "file": "car-tundra.glb",
-      "length": 3.9,
-      "width": 2.0,
-      "height": 1.62,
-      "wheelRadius": 0.547,
-      "wheelbase": 2.419
-    },
-    "vektor": {
-      "file": "car-vektor.glb",
-      "length": 4.605,
-      "width": 2.293,
-      "height": 1.869,
-      "wheelRadius": 0.554,
-      "wheelbase": 2.684
-    }
-  },
   "items": {
     "air_horn": {
       "file": "items.glb",
