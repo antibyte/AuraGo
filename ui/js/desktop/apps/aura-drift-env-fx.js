@@ -66,16 +66,25 @@
     }
 
     function smokeTex(T) {
+        /* Noise-eroded billow: a soft disc broken up by four octaves of value noise, shaded from its own height. */
         const size = 128, c = document.createElement('canvas'); c.width = c.height = size;
-        const g = c.getContext('2d'), rnd = seeded(7711);
-        for (let i = 0; i < 14; i++) {
-            const x = size * (0.3 + rnd() * 0.4), y = size * (0.3 + rnd() * 0.4), r = size * (0.16 + rnd() * 0.16);
-            const gr = g.createRadialGradient(x, y, 0, x, y, r);
-            gr.addColorStop(0, 'rgba(255,255,255,0.22)');
-            gr.addColorStop(0.55, 'rgba(245,248,255,0.10)');
-            gr.addColorStop(1, 'rgba(255,255,255,0)');
-            g.fillStyle = gr; g.fillRect(0, 0, size, size);
+        const g = c.getContext('2d'), rnd = seeded(7711), img = g.createImageData(size, size), d = img.data;
+        const L = 32, lat = new Float32Array(L * L);
+        for (let i = 0; i < lat.length; i++) lat[i] = rnd();
+        const vn = (x, y, f) => {
+            const u = x * f, v = y * f, xi = Math.floor(u), yi = Math.floor(v), fx = u - xi, fy = v - yi;
+            const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+            const a = lat[(yi % L) * L + (xi % L)], b = lat[(yi % L) * L + ((xi + 1) % L)], c2 = lat[((yi + 1) % L) * L + (xi % L)], e = lat[((yi + 1) % L) * L + ((xi + 1) % L)];
+            return a + (b - a) * sx + (c2 - a) * sy + (a - b - c2 + e) * sx * sy;
+        };
+        for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+            const x = i / size, y = j / size, r = Math.hypot(x - 0.5, y - 0.5) * 2;
+            const n = vn(x, y, 4) * 0.5 + vn(x, y, 8) * 0.28 + vn(x, y, 16) * 0.14 + vn(x, y, 30) * 0.08;
+            const m = Math.max(0, 1 - r), a = Math.min(1, Math.max(0, m * 1.35 * (0.3 + n * 1.25) - 0.06 + (n - 0.5) * 0.25 * m));
+            const o = (j * size + i) * 4, lum = 205 + 50 * n;
+            d[o] = lum; d[o + 1] = lum; d[o + 2] = Math.min(255, lum + 8); d[o + 3] = Math.round(a * a * 0.9 * 255 + a * 0.2 * 255);
         }
+        g.putImageData(img, 0, 0);
         const t = new T.CanvasTexture(c);
         t.colorSpace = T.SRGBColorSpace;
         return t;
