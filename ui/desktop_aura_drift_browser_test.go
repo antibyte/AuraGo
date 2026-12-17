@@ -637,7 +637,7 @@ func TestDesktopAuraDriftQualityMatrixBrowser(t *testing.T) {
 				budget := page.MustEval(`q=>JSON.stringify(AuraDriftCore.QUALITY[q].gl)`, item.quality).Str()
 				var gl struct {
 					Calls     float64 `json:"calls"`
-					Triangles float64 `json:"triangles"`
+					Triangles float64 `json:"load"`
 				}
 				if err := json.Unmarshal([]byte(budget), &gl); err != nil {
 					t.Fatal(err)

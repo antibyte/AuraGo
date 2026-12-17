@@ -37,6 +37,8 @@ func TestDesktopAuraDriftSlingshotBrowser(t *testing.T) {
 				const ctx = document.querySelector('.agdrift-hud').getContext('2d'), fill = ctx.fill;
 				window.draftPaint = new Set();
 				ctx.fill = function(...args) { if(this.globalAlpha > .02) draftPaint.add(this.fillStyle); return fill.apply(this,args); };
+				const stroke = ctx.stroke;
+				ctx.stroke = function(...args) { if(this.globalAlpha > .02) draftPaint.add(this.strokeStyle); return stroke.apply(this,args); };
 			}`, tc.renderer)
 			dir := auraDriftArtifactDir(t, "slingshot-"+tc.renderer)
 			for _, phase := range []string{"charging", "ready", "release", "clear"} {

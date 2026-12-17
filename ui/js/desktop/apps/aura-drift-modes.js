@@ -35,8 +35,8 @@
        come from the balance test's bot; tracks without an entry (daily, random) scale with the length of their drift
        zones. Silver and bronze are fixed fractions of gold. */
     const DRIFT_GOLD = {
-        'alpenpass': 6000, 'wuesten-canyon': 9000, 'neon-hafen': 12000, 'salzsee': 6500,
-        'wald-rallye': 13500, 'industrie-ring': 8500, 'gletscherpass': 12000, 'metropolis': 13500
+        'alpenpass': 6000, 'wuesten-canyon': 9000, 'neon-hafen': 16000, 'salzsee': 6500,
+        'wald-rallye': 13500, 'industrie-ring': 7000, 'gletscherpass': 12000, 'metropolis': 13500
     };
     AD.driftMedals = function (track) {
         let gold = track && DRIFT_GOLD[track.id];

@@ -405,7 +405,7 @@
         function build() {
             dropComposer();
             const wantAO = q.ao === 'half' && !q.gtao, wantLens = !!q.lens, wantSSR = !!q.ssr;
-            const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: q.msaa | 0, depthTexture: wantAO || wantLens || wantSSR ? new T.DepthTexture(4, 4) : undefined });
+            const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: q.msaa | 0, depthTexture: wantAO || wantLens || wantSSR ? new T.DepthTexture(4, 4) : null });
             const cp = new T.EffectComposer(renderer, rt);
             cp.setPixelRatio(view.dpr);
             cp.setSize(view.w, view.h);
@@ -581,8 +581,9 @@
                     updateUniforms(dt, race, !!reduced);
                     composer.render(dt);
                     return true;
-                } catch (_) {
+                } catch (err) {
                     failed = true;
+                    console.warn('Aura Drift: the post chain failed, drawing without it', err);
                     dropComposer();
                     return false;
                 } finally {

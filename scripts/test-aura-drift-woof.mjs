@@ -486,9 +486,9 @@ await check('a spoken line is loud enough and the race steps back', async () => 
     assert.equal(buses.length, 3, 'engine, score and ambience have a level');
     /* These are the buses in audio-graph creation order. */
     const [engine, ambience, music] = buses;
-    assert.equal(engine.gain.last, 0.8, 'engines play 20% quieter');
+    assert.equal(engine.gain.last, 0.65, 'engines sit under the score and the effects');
     assert.equal(ambience.gain.last, 0.8, 'ambience stays unchanged');
-    assert.ok(Math.abs(music.gain.last - 0.54) < 1e-6, 'the default score is louder');
+    assert.ok(Math.abs(music.gain.last - 0.72) < 1e-6, 'the default score carries the race');
     const roles = { engine: engine, music: music, ambience: ambience };
     const before = {};
     for (const [role, g] of Object.entries(roles)) before[role] = g.gain.last;

@@ -37,7 +37,7 @@
     {
       "id": "alpine_larch",
       "kind": "tree",
-      "biomes": ["alpine", "glacier"],
+      "biomes": ["alpine"],
       "size": ["height", 13.0],
       "triangles": 14000,
       "base_px": 1024,

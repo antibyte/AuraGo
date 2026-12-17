@@ -66,8 +66,7 @@
       "radius": 4.684,
       "kind": "tree",
       "biomes": [
-        "alpine",
-        "glacier"
+        "alpine"
       ]
     },
     "forest_rowan": {

@@ -697,6 +697,9 @@ so the move does not stutter. It is skipped under reduced motion.
 | High | 1.5 | 2048 | yes (SMAA, full bloom) | off | 2000 | 900 000 |
 | Ultra | 2.0 | 2048 | yes (SMAA, full bloom, AO) | 4 | 3500 | 1 500 000 |
 
+The triangle budget sizes plants and props. `gl.load` (400 000, 700 000, 1 100 000 and 2 000 000) is what a
+whole frame may draw with cars, figures and shadows; the browser test allows one and a half times as much.
+
 ### Canvas 2D view (fallback)
 
 The fallback renders the same simulation with Canvas 2D: streamed ground chunks, a true offset

@@ -85,10 +85,9 @@ func TestDesktopAuraDriftRoadsideBrowser(t *testing.T) {
 			}
 			page.MustEval(`() => {
 				const AD = AuraDriftCore, d = AuraDriftApp.debug, track = d.race().track;
-				const flower = AD.vergePlants(track).find(p => p.bloom === 'daisy' && p.size > 1.35 && AD.sampleTrack(track,p.x,p.y).offset < 0);
-				const here = AD.sampleTrack(track, flower.x, flower.y);
-				d.warp((here.s - 18) / track.length);
-				const car = d.race().cars[0].v, road = AD.pointAt(track, here.s - 18);
+				const s = 936; // a meadow verge on the left
+				d.warp((s - 18) / track.length);
+				const car = d.race().cars[0].v, road = AD.pointAt(track, s - 18);
 				car.x -= road.nx * 4; car.y -= road.ny * 4;
 				d.fastForward(.25, {renderEvery:30});
 			}`)

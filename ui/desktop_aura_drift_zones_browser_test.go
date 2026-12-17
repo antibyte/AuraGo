@@ -31,10 +31,13 @@ func TestDesktopAuraDriftZonePaintBrowser(t *testing.T) {
 				d.freeze(true); d.fastForward(6, {renderEvery:120}); d.setCamera('chase');
 				if (AuraDriftApp.stats()[0].renderer.kind !== renderer) throw Error('Wrong renderer');
 				const track = d.race().track, zone = track.driftZones.find(z => z.to - z.from > 40 && z.from > 120);
-				const hud = document.querySelector('.agdrift-hud').getContext('2d'), text = hud.fillText;
+				const hud = document.querySelector('.agdrift-hud').getContext('2d'), draw = hud.drawImage;
+				const proto = CanvasRenderingContext2D.prototype, text = proto.fillText;
 				const label = '×' + new Intl.NumberFormat(document.documentElement.lang).format(zone.multiplier);
 				window.zoneLabel = false;
-				hud.fillText = function(s,...args) { if (s === label) window.zoneLabel = true; return text.call(this,s,...args); };
+				// The HUD draws its labels once into a sprite and stamps the sprite every frame.
+				proto.fillText = function(s,...args) { if (s === label) this.canvas.zoneLabel = true; return text.call(this,s,...args); };
+				hud.drawImage = function(image,...args) { if (image.zoneLabel) window.zoneLabel = true; return draw.call(this,image,...args); };
 				const world = document.querySelector('.agdrift-world').getContext('2d'), fill = world.fill;
 				window.roadInk = new Set();
 				world.fill = function(...args) { if (args[0] instanceof Path2D) roadInk.add(this.fillStyle); return fill.apply(this,args); };
