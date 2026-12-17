@@ -303,6 +303,8 @@ export function createPanels(root, tr, actions, profile) {
             ),
             el('h2', 'mission', site.name),
         );
+        const replay = button('▶  ' + tr('showFilm'), actions.film, 'replay');
+        orders.querySelector('.vt-kicker').append(replay);
         if (panzer) orders.append(el('div', 'task', tr('panzerfaustInfo').replace('{players}', 2 * m.teamSize)));
         else if (m.mode === 'survival') orders.append(el('div', 'task', tr('survivalInfo')));
         else

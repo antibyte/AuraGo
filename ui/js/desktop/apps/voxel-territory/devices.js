@@ -188,7 +188,7 @@ export function impactCover(g, hit, contact, dx, dy, dz, power, owner) {
     const b = hit.box;
     const wall = b && hit.distance === hit.range;
     // A stationary decal would float in mid-air when the wagon moves.
-    if (wall && b.kind === 'convoy') return contact;
+    if (wall && b.kind === 'convoy') return Object.assign(contact, { metal: true });
     if (wall && b.fuel) {
         if (!b.gone) detonate(g, b, owner);
         return contact;
@@ -395,6 +395,7 @@ export function previewLanding(g, a, kind, pitch) {
 }
 function land(g, p) {
     if (p.kind === 'smoke') {
+        event(g, 'action', g.actors[p.owner], 'vent', { x: p.x, y: p.y, z: p.z });
         g.world.smoke.push({ x: p.x, y: p.y + 1.2, z: p.z, born: g.time, until: g.time + 10, radius: 0.4 });
     } else blast(g, p);
 }

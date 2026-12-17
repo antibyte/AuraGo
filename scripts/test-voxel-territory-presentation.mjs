@@ -43,6 +43,7 @@ import { handTools } from '../ui/js/desktop/apps/voxel-territory/equipment.js';
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 import { mechanicalCues } from '../ui/js/desktop/apps/voxel-territory/mechanical.js';
 import { createAudio } from '../ui/js/desktop/apps/voxel-territory/audio.js';
+import { programme, runningTime } from '../ui/js/desktop/apps/voxel-territory/briefing.js';
 import { radioClips, radioPadding } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
 import { distantLayers } from '../ui/js/desktop/apps/voxel-territory/horizon.js';
 import { painTakes, woundedVoices } from '../ui/js/desktop/apps/voxel-territory/wounded-voices.js';
@@ -1281,6 +1282,79 @@ async function voiceRaces(context, played) {
     voices.reset();
 }
 
+async function actionSounds(played) {
+    const audio = createAudio(path => path, { volume: 0.75 });
+    const world = { site: { blocks: [] } };
+    const p = { id: 0, x: 0, y: 0, z: 0, yaw: 0, hp: 100, life: 0, slot: 3, team: 0, energy: 1, height: 1.75 };
+    const other = { ...p, team: 1, id: 1, z: -2 };
+    const s = { actors: [p, other], player: 0, index: 1, time: 1, leg: 0, stage: 0 };
+    const startOfTest = played.length;
+    const hear = async (...events) => {
+        const start = played.length;
+        s.time += 0.3;
+        // This fake context has no running Web Audio clock. Release completed
+        // one-shots, but leave the currently speaking actor and beds playing.
+        for (const n of played.slice(startOfTest)) {
+            if (!n.loop && !String(n.buffer).startsWith('tunnel/')) n.onended?.();
+        }
+        audio.consume(events, s, world);
+        await new Promise(resolve => setImmediate(resolve));
+        return played.slice(start).map(n => n.buffer.path ?? n.buffer);
+    };
+    try {
+        audio.start(1);
+        await hear();
+        p.slot = 2;
+        p.energy = 0.21;
+        assert.deepEqual((await hear()).sort(), ['foley/draw.ogg', 'foley/winded.ogg']);
+        assert.deepEqual(await hear(), []);
+        p.climbing = true;
+        assert.deepEqual(await hear(), ['foley/rung.ogg']);
+        assert.deepEqual(await hear(), []);
+        p.y = 0.47;
+        assert.deepEqual(await hear(), ['foley/rung.ogg']);
+        p.climbing = false;
+        assert.deepEqual(await hear(), ['foley/kit.ogg']);
+        const shot = { ...p, type: 'shot', tx: 1, ty: 1, tz: 2, surface: 'wall' };
+        const impact = await hear(shot, shot);
+        for (const id of ['brass', 'chip']) assert.equal(impact.filter(path => path === 'foley/' + id + '.ogg').length, 1);
+        assert.ok((await hear({ ...shot, cut: 'cracked' })).includes('foley/glass-chip.ogg'));
+        assert.ok((await hear({ ...shot, metal: true })).includes('foley/deflect.ogg'));
+        p.work = { kind: 'syringe', left: 3.5 };
+        assert.ok((await hear()).includes('foley/first-aid.ogg'));
+        assert.deepEqual(await hear(), []);
+        p.work = null;
+        assert.ok((await hear({ ...p, type: 'action', code: 'revive' })).includes('foley/syringe.ogg'));
+        assert.ok((await hear({ ...p, type: 'skill', code: 'tool' })).includes('foley/pliers.ogg'));
+        assert.deepEqual(await hear({ ...other, type: 'skill', code: 'mine' }), []);
+        assert.ok((await hear({ ...p, type: 'skill', code: 'bomb' })).includes('foley/latch.ogg'));
+        assert.ok((await hear({ ...p, type: 'skill', code: 'smoke' })).includes('foley/pin.ogg'));
+        assert.deepEqual(await hear({ ...p, type: 'action', code: 'vent' }), ['foley/vent.ogg']);
+        assert.deepEqual(await hear({ ...other, type: 'down' }), ['foley/body.ogg']);
+        s.shells = [{ ...other, kind: 'launcher', owner: 1, born: s.time }];
+        assert.deepEqual(await hear(), ['foley/flyby.ogg']);
+        assert.deepEqual(await hear(), []);
+        assert.ok((await hear({ ...p, type: 'blast', code: 'mortar', plaster: { ...p, drop: 2 } })).includes('foley/plaster.ogg'));
+        s.objective = { x: 1, z: 3, path: [[1,3],[2,3]] };
+        await hear();
+        s.objective.x += 0.025;
+        assert.ok((await hear()).includes('foley/wheels.ogg'));
+        const rail = played.findLast(n => n.buffer === 'foley/wheels.ogg');
+        await hear();
+        assert.equal(rail.next.gain.target, 0);
+        world.pass = true;
+        Object.assign(other, { x: -18, y: 1.4, z: 13, fighting: true });
+        Object.assign(p, { x: -17, y: 1.4, z: 13, human: true });
+        const shout = (await hear()).find(name => name.startsWith('tunnel/de-fight-'));
+        assert.ok(shout);
+        other.hp = 0;
+        await hear();
+        assert.ok(played.findLast(n => n.buffer === shout).stopped);
+    } finally {
+        audio.dispose();
+    }
+}
+
 async function physicalAudio(played) {
     const audio = createAudio(path => path, { volume: 0.7 });
     const fetched = [], original = globalThis.fetch;
@@ -1316,6 +1390,36 @@ async function physicalAudio(played) {
     }
 }
 
+async function filmAudio(context, played) {
+    const audio = createAudio(path => path, { volume: 0.75 });
+    const reel = programme(6, 'objective', 'de');
+    const offset = played.length, now = context.currentTime;
+    const clock = audio.film(reel);
+    assert.equal(clock(), 0);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(clock(), 0);
+    const sources = played.slice(offset);
+    assert.equal(sources.length, 5);
+    const channel = name => sources.find(s => (s.buffer.path ?? s.buffer) === name + '.ogg');
+    const voice = channel('briefing/de-6'), music = channel('music/briefing');
+    const projector = channel('foley/projector'), tracks = channel('foley/tracks'), cannon = channel('foley/blast-metal');
+    assert.ok(voice && music && projector && tracks && cannon);
+    assert.ok(projector.loop && Math.abs(projector.until - music.at - runningTime) < 1e-6);
+    assert.ok(Math.abs(voice.at - music.at - reel.lead) < 1e-6);
+    const print = voice.next.next;
+    assert.equal(print.channelCountMode, 'explicit');
+    assert.equal(print.channelCount, 1);
+    for (const track of [music, tracks, cannon]) assert.equal(track.next.next, print);
+    assert.notEqual(projector.next.next, print);
+    context.currentTime = music.at + 4;
+    assert.ok(Math.abs(clock() - 4) < 1e-6);
+    audio.start(6);
+    assert.equal(clock(), null);
+    assert.ok(sources.every(s => s.stopped && s.until === undefined), 'film leaked into deployment');
+    audio.dispose();
+    context.currentTime = now;
+}
+
 async function sound() {
     const played = [];
     const param = () => ({
@@ -1325,7 +1429,9 @@ async function sound() {
         cancelScheduledValues() { this.moves = []; },
     });
     const node = () => ({
-        gain: param(), delayTime: {}, frequency: {}, pan: param(), playbackRate: param(), threshold: {}, ratio: {},
+        gain: param(), delayTime: { setValueCurveAtTime(curve) {
+            assert.ok(Math.min(...curve) > 0 && Math.max(...curve) < 0.01);
+        } }, Q: {}, frequency: {}, pan: param(), playbackRate: param(), threshold: {}, ratio: {},
         connect(n) { this.next = n; return n; },
         disconnect() {},
         start(at = 0, offset = 0) { this.at = at; this.offset = offset; played.push(this); },
@@ -1341,6 +1447,7 @@ async function sound() {
         createDynamicsCompressor: node, createBufferSource: node, createStereoPanner: node,
         currentTime: 0, destination: {}, state: 'running', async close() {},
         decodeAudioData(data) {
+            if (data.startsWith('briefing/')) return { path: data, duration: 15.43 };
             if (data.startsWith('pain/')) return { path: data, duration: 3 };
             if (data.startsWith('radio/') || data === 'foley/static.ogg') return { path: data, duration: 1.5 };
             if (!/^foley\/(stone|sand|wood|snow)/.test(data)) return data;
@@ -1529,10 +1636,15 @@ async function sound() {
         audio.consume([], frame, world);
         assert.equal(played.at(-1), motor, 'motion restarted the engine loop');
         assert.ok(motor.playbackRate.target > idle && motor.next.next.pan.target > 0);
+        await new Promise(resolve => setImmediate(resolve));
+        const tracks = played.at(-1);
+        assert.ok(tracks.loop && label(tracks) === 'foley/tracks.ogg' && tracks.next.gain.target > 0);
+        frame.objective.moving = false;
         const near = motor.next.gain.target;
         actors[1].x = -46;
         audio.consume([], frame, world);
         assert.ok(near > 0 && motor.next.gain.target < near / 10);
+        assert.equal(tracks.next.gain.target, 0);
         const contact = { type: 'overrun', id: 1, x: -45, y: 0, z: 0, time: 2, alive: true };
         const beforeContact = played.length;
         audio.consume([contact], { ...frame, time: 2 }, world);
@@ -1651,7 +1763,9 @@ async function sound() {
         await checkWoundedAudio(played);
         await voiceRaces(context, played);
         await physicalAudio(played);
+        await actionSounds(played);
         await background(context, played);
+        await filmAudio(context, played);
     } finally {
         if (previousWindow === undefined) delete globalThis.window;
         else globalThis.window = previousWindow;

@@ -130,7 +130,10 @@ const words=window.I18N||{};
 if(!words['voxel_territory.campaign'])errors.push('Missing game translations');
 window.vt=()=>VoxelTerritoryApp.inspect('test');
 window.key=(code,down=true)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code}));
-window.click=(selector,i=0)=>document.querySelectorAll(selector)[i].click();
+window.click=(selector,i=0)=>{
+    document.querySelectorAll(selector)[i].click();
+    if(vt()?.mode==='film' && !vt().film.replay)key('Space');
+};
 window.start=()=>VoxelTerritoryApp.render(document.querySelector('#host'),'test',{t:k=>words[k]||k,testing:!window.native,isActive:()=>window.active!==false});
 await start();window.loaded=true;
 </script></body></html>`)
@@ -272,8 +275,11 @@ await start();window.loaded=true;
             const {audio}=await(await fetch('/js/vendor/voxel-territory/manifest.json')).json();
             const files=Object.keys(audio);
             const beds=new Set('sea wind ridge rain works rail frost crypt passage'.split(' ').map(id=>'foley/'+id+'.ogg'));
+            if(!audio['foley/projector.ogg']||!audio['music/briefing.ogg'])throw Error('missing film sound');
             for(const lang of ['en','de']){
-                if(files.filter(p=>p.startsWith('tunnel/'+lang+'-')).length!==7)throw Error('missing tunnel voices');
+                for(let id=0;id<9;id++)if(!audio['briefing/'+lang+'-'+id+'.ogg'])throw Error('missing mission film');
+                if(files.filter(p=>p.startsWith('tunnel/'+lang+'-')).length!==13 ||
+                   files.filter(p=>p.startsWith('tunnel/'+lang+'-fight-')).length!==6)throw Error('missing tunnel voices');
                 if(files.filter(p=>p.startsWith('radio/'+lang+'-aside-')).length!==10)throw Error('missing radio chatter');
             }
             const tools=['ratchet','handsaw','hammer'].map(id=>'foley/'+id+'.ogg');
@@ -294,6 +300,7 @@ await start();window.loaded=true;
                 const response=await fetch('/3d/voxel-territory/'+path);
                 if(!response.ok)throw Error(path);
                 const clip=await ctx.decodeAudioData(await response.arrayBuffer());
+                if(path.startsWith('briefing/')&&(clip.duration<10||clip.duration>17.6))throw Error('film speech length '+path);
                 if(path.startsWith('pain/')&&(clip.duration<1.2||clip.duration>9))throw Error('invalid voice '+path);
                 const stereo=path.startsWith('music/')||beds.has(path);
                 if(clip.duration<.01||clip.numberOfChannels!==(stereo?2:1))throw Error('audio format '+path);
@@ -313,8 +320,8 @@ await start();window.loaded=true;
             }
             return files.length;
         }`).Int()
-		if decoded != 230 {
-			t.Fatalf("expected 230 audio clips, got %d", decoded)
+		if decoded != 282 {
+			t.Fatalf("expected 282 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}
@@ -388,6 +395,14 @@ await start();window.loaded=true;
 	page.MustElement(".vt-music").MustClick()
 	page.MustWait(`()=>menuTracks.length===2`)
 	page.MustElement(".vt-launch").MustClick()
+	page.Timeout(25 * time.Second).MustWait(`()=>vt().mode==='film' && vt().film.time>.65 && vt().tick===0 &&
+        vt().film.voice==='briefing/de-0' && document.querySelector('.vt-titles')?.width>300 &&
+        getComputedStyle(document.querySelector('.vt-canvas')).filter.includes('grayscale')`)
+	shot("film-start")
+	page.Timeout(18 * time.Second).MustWait(`()=>vt().film?.time>6.5 && vt().tick===0`)
+	shot("film-orders")
+	page.Timeout(32 * time.Second).MustWait(`()=>vt().mode==='play' && vt().tick>0`)
+	t.Log("First briefing played through with the simulation clock frozen")
 	page.MustWait(`()=>vt()?.actors===16&&vt().tick>10&&document.querySelector('.vt-objective').textContent.length>0`)
 	check()
 	if !page.MustEval(`()=>vt().wasm.view && vt().wasm.simulation`).Bool() {
@@ -586,6 +601,11 @@ await start();window.loaded=true;
 	page.MustEval(`()=>{key('Escape');click('.vt-modal button',4);click('.vt-arrow');click('.vt-tab',1)}`)
 	page.MustWait(`()=>vt().index===6 && document.querySelector('.vt-mission').textContent==='Frostpass'&&document.querySelector('.vt-lobby').dataset.mood==='snow'`)
 	shot("frostpass")
+	page.MustElement(".vt-replay").MustClick()
+	page.Timeout(20 * time.Second).MustWait(`()=>vt().film?.replay && vt().film.time>.7 && !vt().worker`)
+	shot("film-replay")
+	page.MustElement(".vt-skipFilm").MustClick()
+	page.MustWait(`()=>vt().mode==='menu' && !vt().worker`)
 	page.MustEval(`()=>click('.vt-launch')`)
 	page.MustWait(`()=>vt().index===6 && vt().tick>10 && /Panzer/.test(document.querySelector('.vt-objective').textContent)`)
 	shot("frostpass-escort")
@@ -853,6 +873,9 @@ await start();window.loaded=true;
         document.addEventListener('click',e=>problems.push(e.target.tagName+' '+e.target.className),true);
         }`)
 		page.MustElement(".vt-launch").MustClick()
+		if page.MustEval(`()=>!!document.querySelector('.vt-skipFilm')`).Bool() {
+			page.MustEval(`()=>window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}))`)
+		}
 		if !page.MustEval(`()=>new Promise(resolve=>{let start=performance.now();
             function poll(){
                 const s=VoxelTerritoryApp.inspect('preview');

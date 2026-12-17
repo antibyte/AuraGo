@@ -19,7 +19,9 @@ CATALOG = HERE / "soundtrack.json"
 RATE = 44100
 BOOTS = ("stone", "wood", "sand", "snow")
 PERCUSSIVE = ("glass", "whip", "impact", "smash", "hit", "switch", "metal", "click",
-              "helmet", "pressure", "trunk-snap", "pack-", *BOOTS)
+              "helmet", "pressure", "trunk-snap", "pack-", "kit", "draw", "rung", "body",
+              "brass", "chip", "deflect", "glass-chip", "plaster", "pin", "vent", "flyby",
+              "pliers", "first-aid", "syringe", "winded", "map-fold", "latch", *BOOTS)
 
 
 def filter_band(x, frequency, mode, order=2):
@@ -106,13 +108,23 @@ def master(path, clips):
     if "cc0_id" in take:
         return original_effect(take)
     x = read_master(path, clips)
-    music, speech = area == "music", area in ("radio", "pain", "tunnel")
-    stereo = music or (take.get("loop") and name not in ("static", "fire", "motor", "prop", "ratchet", "handsaw", "hammer"))
+    music, speech = area == "music", area in ("radio", "pain", "tunnel", "briefing")
+    mono_loops = ("static", "fire", "motor", "prop", "ratchet", "handsaw", "hammer", "tracks", "wheels", "projector")
+    if path == "music/briefing":
+        # Enter on the downbeat of the second variation, retaining the complete
+        # brass cadence and the acoustic decay of the last chord.
+        x = x[round(18.5 * RATE):]
+    stereo = music or (take.get("loop") and name not in mono_loops)
     if not stereo:
         x = x.mean(axis=1)
     elif x.shape[1] == 1:
         x = np.repeat(x, 2, axis=1)
     x = filter_band(x, 72 if speech else 25, "highpass")
+    if area == "briefing" or path == "music/briefing":
+        # Optical print transfer. Preserve the low register of the narrator.
+        x = filter_band(x, 5650 if speech else 6700, "lowpass", 4)
+        if speech:
+            x = np.tanh(x * 1.65)
     distant = name.startswith("far-")
     aircraft = name in ("far-flight", "far-formation")
     if distant:

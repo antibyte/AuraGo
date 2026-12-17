@@ -68,16 +68,17 @@ export function makeWorld(index) {
     box(site.landmark[0], site.landmark[1], 5, 5, 7, 'base');
     for (const [x, z, length] of site.decks) {
         const start = x - length / 2;
-        decks.push({ x, z, length, start });
-        ladders.push({
+        const lift = {
             x: start + length + 0.45,
             z,
             foot: Math.floor(start + length) + 1,
             deck: true,
             levels: [ceiling],
-        });
-        for (const s of [-1, 1]) box(start + length - 1, z + s * 1.1, 0.35, 0.35, ceiling, 'support');
-        box(start + 3, z, 6, 2.8, ceiling, 'stairs');
+        };
+        ladders.push(lift);
+        const supports = [-1, 1].map(s => box(start + length - 1, z + s * 1.1, 0.35, 0.35, ceiling, 'support'));
+        const stairs = box(start + 3, z, 6, 2.8, ceiling, 'stairs');
+        decks.push({ x, z, length, start, lift, supports, stairs, rails: [] });
     }
     const [gx, gz] = site.gate;
     const pass = site.depot && passPlan(site, box);
@@ -98,10 +99,11 @@ export function makeWorld(index) {
     }
     for (const a of decks) {
         const x = a.start + 3 + a.length / 2;
-        box(x, a.z, a.length - 6, 2.8, 0.22, 'trim', 2.98);
+        a.walkway = box(x, a.z, a.length - 6, 2.8, 0.22, 'trim', 2.98);
         for (const s of [-1, 1]) {
-            box(x, a.z + s * 1.35, a.length - 6, 0.08, 0.11, 'trim', 3.895);
-            for (let i = 6; i < a.length; i += 2) box(a.start + i, a.z + s * 1.35, 0.1, 0.12, 0.98, 'trim', 3);
+            a.rails.push(box(x, a.z + s * 1.35, a.length - 6, 0.08, 0.11, 'trim', 3.895));
+            for (let i = 6; i < a.length; i += 2)
+                a.rails.push(box(a.start + i, a.z + s * 1.35, 0.1, 0.12, 0.98, 'trim', 3));
         }
     }
     const cathedral = cathedralPlan(site, terrain, box);

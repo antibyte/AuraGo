@@ -17,6 +17,7 @@ import { inView, listenYaw, seesEnemy, reportContact } from './perception.js';
 import { evacuate } from './evacuation.js';
 import { investigating, investigate } from './pain.js';
 import { crossesConvoy, insideConvoy } from './convoy.js';
+import { defendTunnel } from './tunnel-defense.js';
 
 // Decisions run at 5 Hz, spread across different simulation ticks. Only the
 // last observed position is retained when a contact disappears.
@@ -139,6 +140,11 @@ export function think(g, a) {
     if (a.climbing && a.crossing) return;
     if (a.task || (a.scan && a.role === 2)) return;
     perceive(g, a);
+    if ((g.world.tunnel || g.world.pass) && defendTunnel(g, a)) {
+        chooseWeapon(g, a);
+        if (a.target && a.defense.phase === 'peek') useEquipment(g, a);
+        return;
+    }
     if (investigating(g, a)) {
         a.job = 'check';
         a.crateStop = a.listen = null;
@@ -451,6 +457,10 @@ function standingPoint(a) {
 // speed on one side of a fixed stopping radius makes neighbours reverse
 // every other tick when two bots are assigned the same destination.
 function route(g, a, goal, dt) {
+    if (a.job === 'defendTunnel') {
+        const d = dist(a, goal), speed = Math.min(3.35, Math.max(0, d - 0.075) * 8) / (d || 1);
+        return [(goal.x - a.x) * speed, (goal.z - a.z) * speed, 0];
+    }
     const platform = a.perch && platformStep(a, dt);
     if (platform) return platform;
     if (!a.way || dist(a, a.way) < 0.25)
@@ -582,7 +592,9 @@ export function steer(g, a, dt) {
     const goal = a.recover || a.goal;
     const holding = a.job === 'cover' && dist(a, goal) < (a.height < 1.6 ? 1.52 : 1.16);
     const changing = a.job === 'uniform' && uniformSource(g.world, g.actors, a, g.time);
-    const desired = holding || changing ? 1.15 : posture(g, a);
+    const defense = a.job === 'defendTunnel' && a.defense;
+    const desired = defense ? (defense.phase === 'peek' && defense.screened ? 1.75 : 1.15) :
+        holding || changing ? 1.15 : posture(g, a);
     // A sighting or a small correction at a waypoint must not cause a
     // second stance change before the first one has time to finish.
     const deliberate = !changing && !a.avoidFire && !a.perch &&
@@ -593,14 +605,14 @@ export function steer(g, a, dt) {
     }
     a.prone = a.height < 1;
     if (a.prone) a.strideX = a.strideZ = 0;
-    a.using =
+    a.using = !defense && (
         !!changing ||
         (a.job === 'plant' && dist(a, g.objective) < 3) ||
         (['repair', 'disable'].includes(a.job) && dist(a, g.objective) < (g.objective.tank ? 3.65 : 2.9)) ||
         (a.job === 'post' && dist(a, g.post) < 2.5) ||
         (dist(a, g.objective) < 4.4 &&
             a.team === g.attack &&
-            (g.objective.kind === 'build' ? a.role === 2 : ['evacuate', 'transmit'].includes(g.objective.kind)));
+            (g.objective.kind === 'build' ? a.role === 2 : ['evacuate', 'transmit'].includes(g.objective.kind))));
     let [dx, dz, climb] = changing || a.prone ? [0, 0, 0] : route(g, a, goal, dt);
     if (climb) {
         a.strideX = a.strideZ = 0;
@@ -622,7 +634,7 @@ export function steer(g, a, dt) {
             (a.memory && g.time < a.lookUntil ? a.memory : a.plan?.focus || (a.movingUntil > g.time ? null : g.objective));
         const x = focus ? focus.x - a.x : a.headingX;
         const z = focus ? focus.z - a.z : a.headingZ;
-        const bearing = !changing && !studying ? (a.alert > g.time && g.time - a.hitAt < 0.75
+        const bearing = !defense && !changing && !studying ? (a.alert > g.time && g.time - a.hitAt < 0.75
             ? a.hitYaw : listenYaw(g, a)) : undefined;
         if (bearing !== undefined || x * x + z * z > 0.25) {
             const turn = wrap((bearing ?? Math.atan2(z, x)) - a.yaw);

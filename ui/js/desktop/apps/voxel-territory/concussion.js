@@ -80,6 +80,10 @@ export function fallingPlaster(world, history, voxel, solid, ultra) {
                 const drop = trace(world, u, top - 0.05, v, 0, -1, 0, top - y);
                 if (drop < 0.45) continue;
                 const size = 0.022 + rnd() ** 2 * 0.051;
+                // The renderer passes these same events to the mixer. A single
+                // position represents the closest audible shower, never each chip.
+                const range = Math.hypot(u - eye.x, top - drop - eye.y, v - eye.z);
+                if (range < (e.plaster?.range ?? 9)) e.plaster = { x: u, y: top - drop, z: v, range, drop };
                 chips.push({ x: u, z: v, y: top - 0.05, slab: b.serial, drop, size,
                     start: e.time + 0.04 + distance / 105 + rnd() ** 2 * 0.53,
                     angle: rnd() * 6.28, spin: rnd() * 11 + 3, color: shades[i % shades.length] });

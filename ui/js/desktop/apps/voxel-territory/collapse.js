@@ -4,7 +4,8 @@ import { detached, stability } from './stability.js';
 import { startFall, fallingContacts } from './falling-blocks.js';
 import { logPieces } from './timber.js';
 import { ignite } from './heat.js';
-import { applyCut, bounds, FALL, FRAME, FRACTURE, TREE, LADDER, RUBBLE, solidEntry, windowBay, windowRows } from './erosion.js';
+import { applyCut, bounds, FALL, FRAME, FRACTURE, TREE, LADDER, PAVING, RUBBLE,
+    rubbleSeat, solidEntry, windowBay, windowRows } from './erosion.js';
 import { damagedFront } from './ruins.js';
 import { damageLadders, removeLadder } from './ladder-damage.js';
 import { event } from './rules.js';
@@ -190,7 +191,8 @@ function settle(g, f) {
 // frame after the surviving ground supports can no longer carry its load.
 function failFrame(g, frame) {
     if (frame.gone || frame.failing) return;
-    const state = stability(frame);
+    const state = stability(frame, frame.deck && (p =>
+        rubbleSeat(g.world, p.x, p.z, p.w / 2, p.d / 2) === 0));
     if (!state.failed) return;
     frame.failing = true;
     const w = g.world;
@@ -396,9 +398,14 @@ export function structureTick(g) {
         const touched = new Map(), frames = new Set();
         for (; w.checkedCuts < w.cuts.length; w.checkedCuts++) {
             const c = w.cuts[w.checkedCuts], a = w.walls[c[6]];
+            if (c[7] === PAVING) {
+                for (const d of w.decks) if (d.supports.some(p =>
+                    c[0] < p.x1 && c[3] > p.x0 && c[2] < p.z1 && c[5] > p.z0)) frames.add(w.frames[d.frame]);
+            }
             if (c[7] === TREE || c[7] === LADDER) changed = true;
             if (c[7] > 2 && c[7] !== FALL) continue;
-            if (a?.member !== undefined && (c[7] === 2 || c[7] === FALL || a.frame !== undefined))
+            if (a?.member !== undefined && (c[7] === 2 || c[7] === FALL || a.frame !== undefined ||
+                w.frames[a.member].kind === 'bridge'))
                 frames.add(w.frames[a.member]);
             if (c[7] === FALL || a?.bearing === undefined || a.failed || a.gone) continue;
             if (!touched.has(a)) touched.set(a, new Set());
@@ -407,7 +414,10 @@ export function structureTick(g) {
         for (const frame of frames) {
             failFrame(g, frame);
             if (frame.gone || frame.failing) continue;
-            if (shed(g, frame)) changed = true;
+            if (shed(g, frame)) {
+                changed = true;
+                if (frame.kind === 'bridge') failFrame(g, frame);
+            }
             checkExits(g, frame);
         }
         w.checkedCuts = w.cuts.length;

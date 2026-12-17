@@ -1,14 +1,16 @@
 import { mechanicalBuffer, mechanicalCues, repairTools } from './mechanical.js';
+import { actionAudio } from './action-audio.js';
 import { maxActors } from './maps.js';
 import { distantLayers } from './horizon.js';
 import { ambience } from './ambience.js';
 import { radioClips, radioPadding, radioRotation, receiver } from './receiver.js';
-import { west, east } from './frostpass.js';
+import { inTunnel } from './tunnel-defense.js';
 import { structureSound } from './collapse-sound.js';
 import { groundSurface, stepBuffer, stepCue } from './footsteps.js';
 import { radioChatter } from './radio-chatter.js';
-import { tunnelVoices } from './tunnel-voices.js';
+import { combatLines, tunnelVoices } from './tunnel-voices.js';
 import { painTakes, woundedVoices } from './wounded-voices.js';
+import { scoreFilm } from './film-sound.js';
 
 // Audio is unlocked by a user gesture and scoped to one window.
 const headroom = 3;
@@ -52,10 +54,13 @@ export function createAudio(asset, options) {
         radioUntil = 0,
         leg;
     const mechanics = mechanicalCues();
+    const actions = actionAudio();
+    let panelTimer, line;
     const chooseRadio = radioRotation();
     const steps = new Uint32Array(maxActors);
     const cache = new Map();
     const pool = (limit) => Object.assign(new Set(), { limit });
+    const details = pool(18), handling = pool(10), controls = pool(2);
     const banter = tunnelVoices(), speech = pool(1), chatter = radioChatter();
     let asideUntil = 0, asideTeam;
     const active = pool(24), personal = pool(16), feedback = pool(10);
@@ -106,6 +111,8 @@ export function createAudio(asset, options) {
         if (!bus) return;
         if (!options.volume) {
             mechanics.reset();
+            actions.reset();
+            stopSpeech();
             tools?.stop();
             wounded.reset();
             horizon.clear();
@@ -146,15 +153,21 @@ export function createAudio(asset, options) {
         return cache.get(path);
     }
     const cancel = new AbortController();
+    function stopSpeech() {
+        line = null;
+        for (const source of speech) source.stop();
+        speech.clear();
+    }
     async function play(path, amount, pan = 0, repeat = false, delay = 0, rate = 1, room = false, own = false, channel = active) {
         // Keep priority for local feedback, distant reports, impacts and the
         // score even when 32 actors produce events in the same worker tick.
-        const voices = repeat || path.startsWith('music/') ? score : own ? personal : channel;
+        const voices = repeat || path.startsWith('music/') ? score : own ? (channel === details ? handling : personal) : channel;
         const limit = voices.limit;
         if (!context || dead || !options.volume || voices.size >= limit) return;
-        const id = generation,
+        const id = generation, speaker = line,
             data = await buffer(path);
         if (!data || id !== generation || dead || !options.volume || voices.size >= limit) return;
+        if (voices === speech && speaker !== line) return;
         const source = context.createBufferSource(),
             gain = context.createGain(),
             panner = context.createStereoPanner(),
@@ -199,6 +212,9 @@ export function createAudio(asset, options) {
         }
     }
     function stopAll(fade = false) {
+        clearTimeout(panelTimer);
+        line = null;
+        actions.reset();
         mechanics.reset();
         tools?.stop();
         wounded?.reset();
@@ -206,7 +222,7 @@ export function createAudio(asset, options) {
         beds?.clear();
         horizon?.clear();
         for (const voices of [active, personal, feedback, nearby, distant, impacts, masonry, chips, speech, score,
-            packs, fractures, pressure]) {
+            packs, fractures, pressure, details, handling, controls]) {
             for (const source of voices) {
                 if (fade && source === loop && titleLevel) {
                     const now = context.currentTime;
@@ -241,6 +257,9 @@ export function createAudio(asset, options) {
         for (const path of originalFoley) buffer(path);
         for (const id of ['hit', 'helmet', 'static', 'switch', 'fall', 'rubble', 'impact']) buffer('foley/' + id);
         for (const id of ['pressure', 'trunk-snap', 'pack-medical', 'pack-ammo']) buffer('foley/' + id);
+        for (const id of ['kit', 'draw', 'body', 'rung', 'brass', 'chip', 'pin', 'map-fold', 'latch']) buffer('foley/' + id);
+        if (index === 0 || index === 4 || index === 6)
+            for (const lang of ['en', 'de']) for (const clip of combatLines) buffer('tunnel/' + lang + '-' + clip);
         for (const id of ['tick', 'tock', 'release', 'seat', 'slide']) buffer('mechanical/' + id);
         for (const lang of ['en', 'de']) for (const clip of radioClips(lang + '-start')) buffer('radio/' + clip);
         for (let i = 1; i <= painTakes; i++) buffer('pain/' + i);
@@ -248,6 +267,8 @@ export function createAudio(asset, options) {
     function consume(events, s, world, subtitle) {
         if (leg !== s.leg) {
             leg = s.leg;
+            actions.reset();
+            stopSpeech();
             mechanics.reset();
             banter.reset();
             chatter.reset();
@@ -261,8 +282,7 @@ export function createAudio(asset, options) {
             radio?.clear();
             asideUntil = 0;
         }
-        const inside = (!!world.tunnel && p.y < -1) ||
-            (!!world.pass && p.x > west && p.x < east && p.y < 5.3);
+        const inside = (!!world.tunnel && p.y < -1) || (!!world.pass && inTunnel(world, p));
         if (context && !dead && options.volume) {
             if (inside !== below) {
                 below = inside;
@@ -382,13 +402,24 @@ export function createAudio(asset, options) {
             } else if (e.type === 'skill' && (e.code === 'health' || e.code === 'ammo')) {
                 if (dist < 12) play(e.code === 'health' ? 'foley/pack-medical' : 'foley/pack-ammo',
                     gain * 0.32 * (1 - dist / 12), pan, false, 0, 0.96 + (e.id % 5) * 0.02, false, false, packs);
-            } else if (e.type === 'skill') play('foley/metal', gain * 0.18, pan);
+            }
         }
         if (thump > 0) play('foley/pressure', thump * 1.28, 0, false, 0, 1, false, false, pressure);
         if (options.volume && !dead && context?.state === 'running') {
-            if (world.tunnel?.via) {
-                const line = banter.update(s, p, world.tunnel, speech.size > 0 || s.time < Math.max(radioUntil, asideUntil));
-                if (line) play(line.path, line.gain, line.pan, false, 0, 1, true, false, speech);
+            actions.update(s, p, world, events, indoor, (path, gain, pan, delay, rate, room, own) =>
+                play(path, gain, pan, false, delay, rate, room, own, details));
+            if (world.tunnel?.via || world.pass) {
+                if (line) {
+                    const a = s.actors[line.id];
+                    if (!inside || !a?.hp || a.life !== line.life || line.combat !== !!a.fighting ||
+                        (world.pass ? !inTunnel(world, a) : a.y > -3) ||
+                        Math.hypot(p.x - a.x, p.y - a.y, p.z - a.z) > 22 || s.time < radioUntil) stopSpeech();
+                }
+                const cue = banter.update(s, p, world.tunnel, speech.size > 0 || s.time < Math.max(radioUntil, asideUntil), world.pass);
+                if (cue) {
+                    line = cue;
+                    play(cue.path, cue.gain, cue.pan, false, 0, 1, true, false, speech);
+                }
             }
             const aside = chatter.update(s, p, inside || speech.size || radioUntil + 6 > s.time ||
                 events.some(e => e.type === 'down' || e.type === 'blast'));
@@ -400,7 +431,7 @@ export function createAudio(asset, options) {
                 subtitle(aside, 0);
             }
             const occupied = Math.max(radioUntil, asideUntil);
-            wounded.update(s, p, world.tunnel, occupied);
+            wounded.update(s, p, world.tunnel, speech.size ? Math.max(occupied, s.time + 0.1) : occupied);
             horizon.update(s, p, inside, indoor, occupied);
         }
     }
@@ -408,6 +439,13 @@ export function createAudio(asset, options) {
         start,
         consume,
         volume,
+        film(reel) {
+            unlock();
+            select('', true);
+            if (!context || !options.volume) return null;
+            const id = generation;
+            return scoreFilm(reel, context, bus, buffer, score, () => !dead && id === generation);
+        },
         menu(enabled, click = true) {
             unlock();
             select(enabled ? theme : '');
@@ -424,8 +462,17 @@ export function createAudio(asset, options) {
             }
             play(winner === 0 ? 'music/dawn' : 'music/iron', 0.77, 0, false, team == null ? 0 : 0.37);
         },
-        pause(value) {
-            if (context && !dead) (value ? context.suspend() : context.resume()).catch(() => {});
+        pause(value, panel) {
+            if (!context || dead) return;
+            clearTimeout(panelTimer);
+            if (value && panel && options.volume && context.state === 'running') {
+                // Allow the paper or clasp to finish while the worker is paused.
+                const map = panel === 'map' || panel === 'scores';
+                play(map ? 'foley/map-fold' : 'foley/click', map ? 0.24 : 0.17, 0, false, 0, 1, false, false, controls);
+                panelTimer = setTimeout(() => {
+                    if (!dead) context.suspend().catch(() => {});
+                }, map ? 830 : 185);
+            } else (value ? context.suspend() : context.resume()).catch(() => {});
         },
         dispose() {
             dead = true;

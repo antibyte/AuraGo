@@ -18,10 +18,14 @@ Maintain offline source material and reproducible preparation for the original g
   face. Keep the 16 crops aligned with `instruments.js`. See [portraits.md](portraits.md)
   for the generation prompt and row order.
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
-- `masters/` contains the 222 selected ElevenLabs MP3 deliveries. `soundtrack.json`
+- `masters/` contains the 274 selected ElevenLabs MP3 deliveries. `soundtrack.json`
   records prompts, models, generation and voice IDs, source and encoded hashes,
   channel counts, peaks and exact durations. `master.py` prepares the local Ogg pack.
   Trim the leading silence on the pressure hit, trunk fracture and both pack throws.
+  Keep nine male narrations per language in `masters/briefing/`. Preserve
+  the cut points in `briefing.js`, the complete closing chord of the 20.3-second
+  stereo march and the seamless mono projector loop. The runtime applies
+  the optical soundtrack effect to the film mix only.
 - `foley/sources.json` and `foley/source/` supply the eight original CC0 effects
   for shots and explosions. `soundtrack.json` maps their runtime names to `cc0_id`.
   The full historical pack and the `radio/`, `pain/` and `music/` recipes default
@@ -50,7 +54,8 @@ publishing. Keep four distinct readings per tactical message and language, with 
 original filename and suffixes `-2`, `-3` and `-4`. Apply the 435–2680 Hz
 handset filter and microphone saturation only to radio. The runtime adds
 switch clicks and a stronger burst of static around each line. Keep ten
-radio asides per side and seven unfiltered tunnel takes per language. Keep the two
+radio asides per side, seven unfiltered travel remarks and six combat taunts
+per language. Master the rail and track loops in mono for positional playback. Keep the two
 additional screams and two whimpers in the same level range as other pain takes.
 Keep ratchet, handsaw and hammer as synchronized mono loops. Trim the
 helmet transient to 190 ms with its release intact.

@@ -431,20 +431,15 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
     }
     land.cable = null;
     land.decor = false;
-    for (const a of w.walls) {
-        if (a.kind !== 'support') continue;
-        land.frame = w.frames[a.member];
-        B(a.x, 1.6, a.z, 0.34, 3.2, 0.34, iron);
-    }
     for (const a of w.decks) {
         land.frame = w.frames[a.frame];
+        // Use the simulation's exact members. Cuts through adjacent walls,
+        // paving and rails must not erase a bearing only in the renderer.
+        for (const p of [...a.supports, a.walkway, ...a.rails])
+            B(p.x, p.y + p.h / 2, p.z, p.w, p.h, p.d, p === a.walkway ? wood : iron, 1, p.serial);
         for (let i = 0; i < 20; i++)
-            B(a.start + 0.15 + i * 0.3, 0.08 * (i + 1), a.z, 0.3, 0.16 * (i + 1), 2.8, wood, 0.85 + (i % 2) * 0.14);
-        B(a.start + 3 + a.length / 2, 3.09, a.z, a.length - 6, 0.22, 2.8, wood);
-        for (const s of [-1, 1]) {
-            B(a.start + 3 + a.length / 2, 3.95, a.z + s * 1.35, a.length - 6, 0.11, 0.08, iron);
-            for (let i = 6; i < a.length; i += 2) B(a.start + i, 3.49, a.z + s * 1.35, 0.1, 0.98, 0.12, iron);
-        }
+            B(a.start + 0.15 + i * 0.3, 0.08 * (i + 1), a.z, 0.3, 0.16 * (i + 1), 2.8, wood,
+                0.85 + (i % 2) * 0.14, a.stairs.serial);
     }
     for (const l of w.ladders) {
         land.frame = w.frames.find(f => f.access.includes(l));
@@ -732,7 +727,7 @@ function signals(w, root, mat, lightMat) {
     lights.finish(root, lightMat, false);
     return (s, t) => {
         const o = s.objective;
-        current.visible = !!o.kind && !arena(s.mode);
+        current.visible = !!o.kind && s.shot === undefined && !arena(s.mode);
         if (o.kind) current.position.set(o.x, 0, o.z);
         flag(s.flag, 3.18, t);
         for (const [i, show] of captures) {

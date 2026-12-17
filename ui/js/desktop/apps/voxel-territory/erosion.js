@@ -138,7 +138,7 @@ export function streetHeight(w, x, z) {
 
 // A landed solid can straddle two steps. Keep it as long as it touches
 // the rim, but never let the old street plane serve as a hidden footing.
-function rubbleSeat(w, x, z, rx, rz) {
+export function rubbleSeat(w, x, z, rx, rz) {
     if (!w.paving) return 0;
     let y = streetHeight(w, x, z);
     if (y === 0) return 0;

@@ -11,12 +11,13 @@ import {
     move,
     fire,
 } from '../ui/js/desktop/apps/voxel-territory/match.js';
-import { field, nearest, rebuild, clear, floorAt } from '../ui/js/desktop/apps/voxel-territory/world.js';
+import { field, nearest, rebuild, clear, floorAt, trace } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { sites, rank, wrap, teamSizes } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { readFileSync } from 'node:fs';
 import { checkFrostpass } from './test-voxel-territory-frostpass.mjs';
 import { checkTeamplay, protectedSpot } from './test-voxel-territory-teamplay.mjs';
 import { newsreelCamera } from '../ui/js/desktop/apps/voxel-territory/newsreel.js';
+import { filmShot, programme, runningTime } from '../ui/js/desktop/apps/voxel-territory/briefing.js';
 
 function checkNewsreel(world) {
     const move = newsreelCamera();
@@ -46,9 +47,43 @@ function checkNewsreel(world) {
     draw(true);
     assert.deepEqual(eye, first);
     assert.deepEqual(angles, opening);
+
+    const index = world.index, reel = programme(index, 'objective', 'de');
+    for (let shot = 0; shot < 5; shot++) {
+        const [start, end] = reel.edits.slice(shot);
+        const still = filmShot({ index }, reel, start, true).camera;
+        assert.deepEqual(filmShot({ index }, reel, end - 0.01, true).camera, still);
+        for (let k = 0; k < 32; k++) {
+            const frame = filmShot({ index }, reel, start + (end - start) * k / 32, false);
+            assert.equal(frame.shot, shot);
+            const { x, y, z, tx, ty, tz } = frame.camera;
+            const d = Math.hypot(tx - x, ty - y, tz - z);
+            const hit = trace(world, x, y, z, (tx - x) / d, (ty - y) / d, (tz - z) / d, d);
+            assert.ok(clear(world, x, z, y - 0.14, 0.13, 0.28) && hit >= 0.3 * d,
+                'blocked briefing shot ' + index + '/' + shot + '/' + k);
+        }
+    }
 }
 
 function checkContent() {
+    const soundtrack = JSON.parse(readFileSync('assets/voxel-territory/soundtrack.json', 'utf8'));
+    const seen = new Set();
+    for (const index of sites.keys()) {
+        for (const [mode, id] of [['objective', index], ['survival', 7], ['panzerfaust', 8]]) {
+            const first = programme(index, mode, 'de-DE').bit;
+            assert.ok(!seen.has(first) && first > 0 && (first & (first - 1)) === 0);
+            seen.add(first);
+            if (id === index) assert.equal(programme(index, 'stopwatch', 'en').bit, first);
+            for (const lang of ['de', 'en']) {
+                const reel = programme(index, mode, lang);
+                assert.equal(reel.voice, 'briefing/' + lang + '-' + id);
+                assert.equal(reel.bit, first);
+                assert.ok(reel.edits.every((t, i, cuts) => !i || t > cuts[i - 1]));
+                const end = reel.lead + soundtrack[reel.voice].duration_seconds / reel.rate;
+                assert.ok(end > reel.edits.at(-2) && end < runningTime - 0.65);
+            }
+        }
+    }
     const locales = 'cs da de el en es fr hi it ja nl no pl pt sv zh'.split(' ');
     const data = locales.map((lang) => {
         const source = readFileSync('ui/lang/desktop/' + lang + '.json', 'utf8');

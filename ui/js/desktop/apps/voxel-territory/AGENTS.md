@@ -38,6 +38,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   surviving hardware attached. A new match or leg restores the whole ladder.
   Release rung reservations on incapacitation so a revival cannot resume mid-climb.
   `passages.js` defines the Hafenfeuer crypt and Gießerei 7 service maze.
+  `tunnel-defense.js` temporarily supersedes travel on personal enemy contact
+  inside either gallery or the Frostpass bores. Keep the pending waypoint.
+  Search connected cells for hard cover and a firing step, otherwise pull
+  aside and crouch. Keep tank escorts within reach of the hull. Only renewed
+  sight extends the 4.2 second hold. Release a visibly downed target after
+  0.45 seconds and resume the saved trip when the passage is clear. Keep
+  ordinary sight, disguise, fire discipline and emergency evacuation checks.
   Keep the openings in the pavement and sight slab identical. Connect separate
   route layers only at the two landings. `underground.js` draws wells, stairs,
   vaults and local lighting. Restore street lights on exit and hold the flames
@@ -96,6 +103,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   partial and full failures, breaks adjoining windows and places solid cover
   at ground contact. `falling-blocks.js` shares debris motion with the view
   and resolves swept contacts with actors in the simulation.
+  Raised walkways need a connected load path from the high end of the stair
+  through the planks to both grounded uprights. Neither rails nor ladders
+  bear weight. Recheck lost footing after pavement edits. Use the same
+  owner IDs for collision, rendering and cut replay in `world.js` and `scenery.js`.
   Count bullet contacts per standing trunk. Keep its core solid until hit ten.
   A direct launcher or mortar impact fells it immediately.
   `timber.js` records a seeded break height and the fall curve, then emits
@@ -259,7 +270,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   hit detection and revival authoritative in the simulation.
   `panels.js` owns menus, radio captions and HUD. `insignia.js` draws the stencil
   title and class badges. `newsreel.js` supplies the film grain and one looping
-  aerial path per site. `command-map.js` draws
+  aerial path per site. `briefing.js` times five shots per map and language
+  against the narration. `film-squad.js` stages actors without advancing
+  the match. `film-print.js` draws localized titles and objective marks.
+  `film-sound.js` clocks the 20.35-second sequence. Mix speech, orchestra
+  and staged effects through one mono optical track with gentle speed drift.
+  Keep the quiet projector loop separate. Release every source on skip or exit.
+  `command-map.js` draws
   the shared mission preview, command map and minimap. `compass.js` rotates
   the round map to face forward. Both maps show allies and the last position
   of opponents seen by a teammate within 30 seconds. Keep each report fixed
@@ -287,6 +304,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   tactical calls and captions first and avoid speech across team switches.
   `tunnel-voices.js` plays nearby world speech around the midpoint once per
   crossing, five shared lines plus one for the crypt or maze per language.
+  A local fight replaces those asides with alternating, unfiltered German
+  and English taunts from living participants, six per side. Stop on death,
+  exit or radio priority. Never acquire a target from a voice.
   Keep both on the presentation clock, independent of simulation randomness.
   Use the original CC0 effects for shots, launches and explosions. Preserve
   role-based selection, per-actor pitch, close gain and the 92 ms room return.
@@ -300,6 +320,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `audio.js` owns gesture-gated playback, mixing and cleanup. `footsteps.js`
   aligns recorded boot contacts, matches their energy and varies the sound
   independently of left and right. Keep the original buffers for other effects.
+  `action-audio.js` mixes contacts, movement, kit, work and objective sounds
+  separately from gunfire. Use actual hit and landing positions, one shower
+  per affected blast and one flyby per passing rocket. Never advertise a
+  hidden mine. Gate track and wagon loops by motion. Drop stale cues on a
+  camera switch, pause, leg reset or closure.
   `mechanical.js` follows armed and reload clocks in snapshots. Alternate
   local ticks below 5.5 m. Mix three reload cues with cached metal and
   switch recordings and discard pending phases on interruption. Mix quiet
@@ -567,9 +592,14 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Keep one positional engine loop through stops and repairs. Silence disabled
   vehicles, fade the motor on parking and stop it on mission changes.
 - Show the selected site as live monochrome 1940s newsreel footage behind
-  the briefing. Limit projection effects to the lobby, including on WebGL
-  fallback. With reduced motion, hold the opening composition and stop film
-  animation. Keep the controls in colour. Use the actual roster for the
+  the briefing. Limit projection effects to the lobby and mission film on
+  both backends. Reduced motion holds each camera and suppresses film weave.
+  `store.js` remembers completed or skipped films per map for objective play
+  (including campaign and stopwatch), survival and launcher-only play.
+  Hold the worker at tick zero until the film ends. Replay from the menu
+  without a running worker. Use German narration for German and English
+  elsewhere. Localize the on-screen orders in every language.
+  Keep the controls in colour. Use the actual roster for the
   `{players}` placeholder in every launcher briefing.
 - Start the title after user activation. The menu music button controls only the
   theme. Keep one loop across selection changes and fade it out on deployment.
@@ -655,7 +685,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   geometry, motion settings, fire lifetimes, climbing, falling, revival, removal of stains with their supporting floor,
   audio priority, automatic startup, pool placement, fragment lifetimes and effects across switches.
   Check clearance and loop continuity across all aerial paths and stationary
-  shots under reduced motion. Verify the default 16 per side and removal of
+  shots under reduced motion. Check the first full film, replay, skipping,
+  silent playback and return to the menu. Verify the default 16 per side and removal of
   the film treatment on deployment. Browser checks exercise roster switching,
   the last observer slot and scores for
   32 actors, independent checkpoint size, launcher-only play, knife and mortar selection,
@@ -690,7 +721,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   match after the smoke views so gameplay cannot advance past the input checks.
   Surveys, benchmarks and native pointer checks keep their full graphics settings.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 230 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 282 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

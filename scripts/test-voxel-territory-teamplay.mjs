@@ -1,7 +1,9 @@
 import { completeRevive } from './test-voxel-territory-fieldwork.mjs';
 import assert from 'node:assert/strict';
 import { breach, streetHeight } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
-import { createMatch } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { createMatch, snapshot } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { crossingRoute } from '../ui/js/desktop/apps/voxel-territory/flank.js';
+import { roadHeight } from '../ui/js/desktop/apps/voxel-territory/frostpass.js';
 import { dist } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { think, steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
 import { cover } from '../ui/js/desktop/apps/voxel-territory/teamplay.js';
@@ -294,7 +296,48 @@ function flanks() {
     assert.ok(next.g.flanks[relief.team]?.runner == null && next.b.job !== 'flank');
 }
 
+function tunnelContacts() {
+    for (const [index, left, right, z] of [[0, -7, 2, -16], [4, -23, -15, -4], [6, -24, -10, -4], [6, -24, -10, 13]]) {
+        const g = street(index);
+        const bots = [place(g, 5, left, z), place(g, g.teamSize + 5, right, z)];
+        for (const a of bots) {
+            a.y = a.apex = index === 6 ? roadHeight(a.x) : -4.8;
+            if (g.world.tunnel) a.passageTrip = crossingRoute(g.world.tunnel, a.team).slice(1);
+        }
+        const pending = bots.map(a => a.passageTrip?.[0]);
+        run(g, bots, 1);
+        const view = snapshot(g);
+        for (const a of bots) {
+            assert.equal(a.job, 'defendTunnel');
+            assert.ok(view.actors[a.id].fighting);
+            if (index !== 6) assert.ok(a.defense.screened, 'missed connected recess');
+        }
+        run(g, bots, 96);
+        assert.ok(g.events.some(e => e.type === 'shot'), 'never peeked to fire');
+        assert.ok(bots[0].x < left + 1 && bots[1].x > right - 1, 'charged through contact');
+        for (const [i, a] of bots.entries()) assert.equal(a.passageTrip?.[0], pending[i]);
+        // The last observed point survives a short interruption. Do not
+        // keep tracking the opponent while the two ends are screened.
+        const a = bots[0], b = bots[1];
+        const memory = a.memory.x;
+        g.world.smoke.push({ x: (left + right) / 2, y: a.y + 1, z, radius: 5 });
+        b.x += 0.45;
+        run(g, [a], 18);
+        assert.equal(a.target, null);
+        assert.equal(a.memory.x, memory);
+        assert.equal(a.job, 'defendTunnel');
+        b.hp = 0;
+        run(g, [a], 124);
+        assert.ok(!a.defense);
+        if (index !== 6) {
+            assert.equal(a.job, 'passage');
+            assert.equal(a.passageTrip[0], pending[0]);
+        }
+    }
+}
+
 export function checkTeamplay() {
+    tunnelContacts();
     checkPerception();
     checkGroups();
     craterCrossing();

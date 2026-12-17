@@ -23,6 +23,7 @@ export const bindings = {
 export function defaults() {
     return {
         version: 1,
+        films: 0,
         options: {
             quality: AUTO,
             volume: 0.7,
@@ -55,6 +56,8 @@ export async function profile() {
             r.onerror = no;
         });
         if (saved?.version === 1) {
+            if (Number.isInteger(saved.films) && saved.films >= 0 && saved.films < 2 ** 21)
+                initial.films = saved.films;
             const options = saved.options || {};
             if (teamSizes.includes(options.teamSize)) initial.options.teamSize = options.teamSize;
             for (const [id, lo, hi] of [

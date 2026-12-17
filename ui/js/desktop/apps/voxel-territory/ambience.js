@@ -5,6 +5,7 @@ import { intensity } from './heat.js';
 // while decoding, so a busy render loop never starts a chorus of engines.
 export function ambience(context, output, buffer) {
     const beds = new Map(), drops = new Set();
+    let railTravel;
     function bed(id, amount, side = 0, speed = 1, ease = 0.13) {
         let entry = beds.get(id);
         const now = context.currentTime;
@@ -17,7 +18,12 @@ export function ambience(context, output, buffer) {
             entry = { source, gain: gain.gain, side: pan.pan };
             beds.set(id, entry);
             buffer('foley/' + id).then(data => {
-                if (!data || beds.get(id) !== entry) return;
+                if (beds.get(id) !== entry) return;
+                if (!data) {
+                    beds.delete(id);
+                    source.disconnect();
+                    return;
+                }
                 source.buffer = data;
                 source.start();
                 entry.started = true;
@@ -47,8 +53,25 @@ export function ambience(context, output, buffer) {
         if (world.pass && tank?.tank && !tank.broken) {
             const dx = tank.x - p.x, dz = tank.z - p.z, d = Math.hypot(dx, dz, p.y - (tank.y ?? 0) - 1);
             const level = (tank.moving ? 0.77 : 0.43) * (inside ? 1.15 : 1);
-            bed('motor', level / (1 + d * d * 0.017), pan(dx, dz, d), tank.moving ? 1.21 : 0.88);
-        } else bed('motor', 0);
+            const falloff = 1 / (1 + d * d * 0.017);
+            bed('motor', level * falloff, pan(dx, dz, d), tank.moving ? 1.21 : 0.88);
+            bed('tracks', tank.moving && d < 36 ? 0.29 * falloff : 0, pan(dx, dz, d), 0.87);
+        } else {
+            bed('motor', 0);
+            bed('tracks', 0);
+        }
+        if (tank?.path && !tank.tank && !tank.broken) {
+            const dx = tank.x - p.x, dz = tank.z - p.z, d = Math.hypot(dx, dz, p.y);
+            if (!railTravel || railTravel.stage !== s.stage) railTravel = { stage: s.stage };
+            else if (Math.hypot(tank.x - railTravel.x, tank.z - railTravel.z) > 0.0001) railTravel.until = time + 0.14;
+            railTravel.x = tank.x;
+            railTravel.z = tank.z;
+            const gain = railTravel.until > time && d < 32 ? (inside ? 0.06 : 0.45) / (1 + d * d * 0.025) : 0;
+            bed('wheels', gain, pan(dx, dz, d), 0.81);
+        } else {
+            railTravel = null;
+            bed('wheels', 0);
+        }
 
         let loudest = 0, firePan = 0;
         for (const fires of [world.burning, world.debris]) {
@@ -95,6 +118,7 @@ export function ambience(context, output, buffer) {
             source.disconnect();
         }
         beds.clear();
+        railTravel = null;
         drops.clear();
     }
     return { update, clear };

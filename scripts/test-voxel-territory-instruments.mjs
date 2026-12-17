@@ -113,7 +113,35 @@ function tunnelSpeech(team, index) {
     assert.equal(speech.update(s, ear, t), undefined);
 }
 
+function exchange() {
+    const speech = tunnelVoices(() => 0), t = passages(0);
+    const ear = { ...t.via, yaw: 0 };
+    const actors = [0, 1].map(id => ({ ...ear, z: ear.z + (id ? 1 : -1), id, life: 0, hp: 80, team: id, fighting: true }));
+    const s = { actors, time: 0 };
+    assert.equal(speech.update(s, { ...ear, y: 0 }, t), undefined);
+    const heard = new Set();
+    for (let i = 0; i < 12; i++) {
+        assert.equal(speech.update(s, ear, t, true), undefined);
+        const line = speech.update(s, ear, t);
+        assert.equal(line.id, i % 2);
+        assert.equal(Math.sign(line.pan), i % 2 ? 1 : -1);
+        assert.ok(line.path.includes('-fight-'));
+        heard.add(line.path);
+        s.time += 2;
+        assert.equal(speech.update(s, ear, t), undefined);
+        s.time += 2;
+    }
+    assert.equal(heard.size, 12);
+    actors[0].hp = 0;
+    actors[1].fighting = false;
+    assert.equal(speech.update(s, ear, t), undefined);
+    speech.reset();
+    Object.assign(actors[1], { x: -18, y: 1, z: 13, fighting: true });
+    assert.ok(speech.update(s, actors[1], null, false, true).combat);
+}
+
 export function checkInstruments() {
+    exchange();
     instruments();
     for (const team of [0, 1]) {
         fieldRadio(team);

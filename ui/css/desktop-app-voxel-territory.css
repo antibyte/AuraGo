@@ -155,10 +155,10 @@
         radial-gradient(ellipse 2px 6px at 73% 80%, #ccc, transparent);
     transform: rotate(0.13deg);
 }
-.vt-game .vt-lobby:not(.vt-still) .vt-grain {
+.vt-game :is(.vt-lobby,.vt-reel):not(.vt-still) .vt-grain {
     animation: vt-grain 0.62s steps(2) infinite;
 }
-.vt-game .vt-lobby:not(.vt-still) .vt-scratches {
+.vt-game :is(.vt-lobby,.vt-reel):not(.vt-still) .vt-scratches {
     animation: vt-splice 4.7s steps(1) infinite;
 }
 @keyframes vt-gate {
@@ -493,6 +493,50 @@
     letter-spacing: 0.13em;
     text-transform: uppercase;
     color: #e4d8b8;
+}
+.vt-game .vt-kicker .vt-replay {
+    display: inline-block;
+    color: #fff3d4;
+    font: 0.88em VTType, monospace;
+    margin-inline-start: 1.15em;
+    padding: 0.35em 0.55em 0.21em;
+    border: 1px solid #e6d9ba94;
+    background: #100e0977;
+    vertical-align: 0.06em;
+}
+.vt-game .vt-kicker .vt-replay:hover { background: #504739df; }
+.vt-game:has(.vt-reel) > .vt-canvas {
+    filter: grayscale(1) contrast(1.16) brightness(1.09);
+}
+.vt-game:has(.vt-reel:is([data-mood="night"],[data-mood="ember"])) > .vt-canvas {
+    filter: grayscale(1) brightness(1.61) contrast(1.12);
+}
+.vt-game .vt-reel {
+    overflow: hidden;
+    background: radial-gradient(ellipse at center, transparent 37%, #0908064a 68%, #030300c9 96%);
+    cursor: default;
+}
+.vt-game .vt-projector, .vt-game .vt-titles {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+.vt-game:has(.vt-reel:not(.vt-still)) > .vt-canvas,
+.vt-game .vt-reel:not(.vt-still) .vt-projector {
+    animation: vt-gate 2.4s steps(2) infinite;
+}
+.vt-game .vt-reel .vt-grain { opacity: 0.115; }
+.vt-game .vt-reel .vt-scratches { opacity: 0.17; }
+.vt-game .vt-reel .vt-skipFilm {
+    position: absolute;
+    bottom: 1.15cqh;
+    right: 2cqw;
+    padding: 0.32em 0.5em 0.15em;
+    color: #f0eee3;
+    font: clamp(12px, 1.85cqh, 20px) VTType, monospace;
+    text-shadow: 0 1px 5px #000;
 }
 .vt-game .vt-mission {
     font: clamp(38px, 5.2cqw, 98px)/1 VTHead, sans-serif;

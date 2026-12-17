@@ -6,3 +6,4 @@ The recordings are delivered as stereo Ogg Vorbis.
 - Die letzte Wache (3 min 21 s) plays in the menu.
 - Break of Dawn (15 s) celebrates an Allied victory.
 - Iron and Snow (15 s) celebrates an Axis victory.
+- The mission film march (20.3 s) accompanies the narrated briefings.

@@ -6,7 +6,7 @@ Ship the same-origin figure kit, printed artwork, effects, faction and wounded v
 
 ## Ownership
 
-`kit.json` contains the indexed voxel parts. `foley/`, `music/`, `radio/` and `tunnel/`
+`kit.json` contains the indexed voxel parts. `foley/`, `music/`, `briefing/`, `radio/` and `tunnel/`
 contain Vorbis assets and their applicable credits. `pain/` ships sixteen mono
 Ogg Opus takes (40 kbit/s VBR) and their credit. Source records and preparation
 live in `assets/voxel-territory/`.
@@ -29,13 +29,18 @@ live in `assets/voxel-territory/`.
   suffixes `-2`, `-3` and `-4`. Keep `pain/1.ogg` through `pain/16.ogg`
   available on demand to both teams. Ship the necessary credits with the files.
 - Ship ten additional `radio/en-aside-*` and ten `radio/de-aside-*` lines,
-  plus seven mono `tunnel/` lines per language. Credit both sets in `radio/LICENSE.md`.
-- Ship 230 clips, including eight original CC0 effects and 222 ElevenLabs
+  plus seven travel and six combat `tunnel/` lines per language. Credit both sets in `radio/LICENSE.md`.
+- Keep nine mono `briefing/` narrations per language (seven maps and two
+  alternative rule sets), credited in `radio/LICENSE.md`. Ship a stereo
+  `music/briefing.ogg` and a looping mono `foley/projector.ogg`.
+- Ship 282 clips, including eight original CC0 effects and 274 ElevenLabs
   recordings. Keep the 201-second `music/theme.ogg`, 15-second
   `music/dawn.ogg` and `music/iron.ogg`, seven outdoor and two indoor beds in
   stereo. Verify the coda and quiet loop boundary. Keep positional effects
   and voices mono, including the six distant `foley/far-*.ogg` one-shots.
   Keep the trunk fracture, pressure hit and two pack throws distinct and mono.
+  Keep vehicle wheel and track loops positional, and retain separate contact,
+  movement, kit, treatment, tool, smoke, map and projectile effects.
   Keep the mono ratchet, handsaw and hammer loops equal in length and the
   helmet cue below a quarter second. Keep the three original shots, crack, splash, `shot-hit`,
   `blast-metal` and `blast-stone` separate from footsteps and other effects.

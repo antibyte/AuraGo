@@ -13,6 +13,10 @@ add `AURAGO_VT_PREVIEW=1` to the browser test environment.
 
 The main menu shows a live black-and-white flyover of the selected mission. Pick another map to change the footage and orders. Turn on reduced motion in Settings to hold a still view. The game returns to full colour when you deploy.
 
+The first time you enter a map, a 20-second training film shows the route, the objectives and your team's orders. The match waits for you. Press **Space**, **Enter**, **Esc** or click to skip. Use **Watch film** in the mission panel to replay it without starting a round. Each browser profile remembers films you finish or skip. Campaign, single map and stopwatch share a film for each site. Last team standing and launcher-only matches each have their own introduction.
+
+The narration is in German for German settings and in English for the other languages. Orders on screen follow your selected language. The narrator, march and action share a narrow mono soundtrack with slight speed variation. A quiet mechanical projector runs underneath. The film treatment ends when you deploy.
+
 New profiles start at **16 × 16**. Choose **8 × 8** beside the team buttons for smaller matches. The game remembers your choice. This works with all seven sites and every format. One slot is yours and bots fill the others. Both legs of a stopwatch match use the same size. Press **Tab** to compare the two rosters.
 
 Use the arrows to switch campaigns. **Campaign** starts on the highlighted mission. Choose a side, class and bot difficulty before deploying. After a win or loss, the results show the next mission and a 15-second countdown. Select **Next mission** to start immediately or return to the menu and resume later. The countdown pauses while the game is in the background. The campaign ends after its last mission.
@@ -201,6 +205,8 @@ Above ground, blasts can punch holes in floors, roofs and raised walkways. A sec
 
 Buildings and landmarks account for the weight and position of remaining material. One-sided damage can leave enough wall area but concentrate too much pressure on one side. The game also checks how much weight the remaining walls support between storeys. Upper floors can break away above an intact ground floor. Heavy debris can punch through the next floor on impact. Only fragments that reach the street contribute to new ground cover after a partial floor collapse. When a wall, floor, piece of furniture or street object takes damage, the game checks its remaining material in 12.5 cm cells. Adjacent cells share loads through their faces. Thin connections can break under the weight of an overhang and cause further failures. Intact parts sleep and larger falling sections travel in groups to keep the simulation responsive. Up to 32 large fragments can roll and bounce against the surroundings after impact. Smaller debris follows simpler paths. Settled rubble provides the same cover at every graphics setting. Loose stones, branches and undergrowth respond when a new crater removes their support. Fresh rubble settles against the crater floor or rim.
 
+Raised footbridges need both uprights, a supporting stair and a continuous path through the planks. A railing cannot hold a broken span up. Destroying a support or blasting a crater beneath a post can bring down the walkway.
+
 Within 10 metres an unobstructed explosion can push you or the bots off balance. At a distance of one metre, a launcher, mortar or bomb blast throws a standing character about two metres over level ground. A nearby grenade knocks you over with a much shorter shove. After a knockdown you lie still for 0.7 to 1.5 seconds from landing. Getting back up takes another 1.65 to 2.05 seconds. Under low cover you can finish in a crouch. Walls interrupt the flight and falling from a ledge can cause extra damage. Bodies on the ground slide a shorter distance. The revival and respawn timers keep running.
 
 Falling sections can injure or incapacitate you and the bots. Damage depends on the size of the piece and how far it has fallen. You can move clear before impact, and intact floors overhead can stop falling debris. The same rules apply with reduced motion enabled.
@@ -298,7 +304,11 @@ The Allies speak English and the Axis speak German, with localized captions. Eac
 
 Near the middle of the crypt and the factory maze, listen for a nearby bot speaking without a handset. Each route has six possible lines in each language, including one specific to that tunnel.
 
-All 230 clips play locally. Eight are original CC0 effects for shots and explosions. The other 222 recordings, including the voices and score, were generated with ElevenLabs. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
+In both underground routes and the Frostpass mountain tunnels, bots interrupt their march to defend the passage. They fall back to a recess, step out of cover to shoot or crouch to one side in a straight corridor. Tank escorts look for cover close to the vehicle. Bots resume their route after 4.2 seconds without sight of an opponent, or after 0.45 seconds if they see the last opponent fall. Listen for six combat taunts per side, traded in German and English by nearby fighters.
+
+The sound of a passing rocket follows its flight. A smoke canister hisses at the landing point. Listen for falling plaster, bullet impacts on different materials, cartridge cases, ladder rungs, clothing and heavy breathing after a sprint. Equipment, first aid, engineering work and the command map have separate cues. Tank tracks and wagon wheels follow the vehicle and fade when it stops.
+
+All 282 clips play locally. Eight are original CC0 effects for shots and explosions. The other 274 recordings, including the voices and score, were generated with ElevenLabs. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
 
 ## Build and verification
 

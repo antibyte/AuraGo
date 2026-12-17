@@ -36,13 +36,10 @@ export function frames(w) {
             parts.filter(b => b.kind === 'pillar'), parts, [s.lift]).index;
     }
     for (const d of w.decks) {
-        const parts = w.walls.filter(b => ['support', 'stairs', 'trim'].includes(b.kind) &&
-            inside(b, d.x, d.z, d.length, 2.8));
-        const l = w.ladders.find(a => a.z === d.z && Math.abs(a.x - d.start - d.length) < 1);
-        d.walkway = parts.find(b => b.kind === 'trim' && b.d === 2.8);
-        d.stairs = parts.find(b => b.kind === 'stairs');
-        d.frame = add('bridge', d.x, d.z, d.length, 2.8, 4.4,
-            parts.filter(b => b.kind === 'support'), parts, [l]).index;
+        const frame = add('bridge', d.x, d.z, d.length, 2.8, 4.4, d.supports,
+            [...d.supports, d.stairs, d.walkway, ...d.rails], [d.lift]);
+        d.frame = frame.index;
+        frame.deck = d;
     }
     const [x, z, type] = w.site.landmark;
     const base = w.walls.find(b => b.kind === 'base');
@@ -71,13 +68,13 @@ export function frames(w) {
 
 // Evaluate the weakest continuous cross-section of each support. Measure
 // both lost area and how far the remaining reaction force is off centre.
-export function stability(f) {
+export function stability(f, seated) {
     const pads = f.kind === 'building' || f.kind === 'landmark' ? [] : null;
     let area = 0, initial = 0, x = 0, z = 0, intact = 0;
     for (const b of f.supports) {
         const full = b.w * b.d;
         let weight = full, cx = b.x, cz = b.z, section = b.y;
-        if (b.gone || b.solids?.length === 0) weight = 0;
+        if (b.gone || b.solids?.length === 0 || (seated && !seated(b))) weight = 0;
         else if (b.solids) {
             // The section is constant between consecutive horizontal faces.
             const rows = new Set([b.y]);
@@ -121,9 +118,29 @@ export function stability(f) {
         z -= (load.z - f.z) * area;
     }
     const failed = f.kind === 'gate' ? intact < 2 || severedBeam(f.beam) :
-        f.kind === 'tower' ? intact < 3 : f.kind === 'bridge' ? !intact :
+        f.kind === 'tower' ? intact < 3 : f.kind === 'bridge' ? intact < 2 || !spansBearings(f.deck) :
         capacity < (f.kind === 'landmark' ? 0.51 : 0.43);
     return { failed, x: -x, z: -z, capacity, pressure };
+}
+
+// Neither the ladder nor a handrail can carry a footbridge. Trace the load
+// from the grounded last stair through the planks to both upright sockets.
+// The stair collider includes air above the slope, so restrict the search
+// to the actual high end of the ramp.
+function spansBearings({ stairs, walkway, supports }) {
+    const pieces = a => a.gone ? [] : a.solids || [[a.x0, a.y, a.z0, a.x1, a.y + a.h, a.z1]];
+    function connected(boxes, seed) {
+        const reached = new Set(boxes.filter(seed));
+        for (const b of reached)
+            for (const c of boxes) if (!reached.has(c) && contact(b, c)) reached.add(c);
+        return [...reached];
+    }
+    const foot = connected(pieces(stairs).filter(b => b[3] > stairs.x1 - 0.3),
+        b => b[1] < 0.001);
+    const span = connected(pieces(walkway), b => foot.some(c => contact(b, c)));
+    if (!span.length) return false;
+    return supports.every(p => connected(pieces(p), b => b[1] < 0.001)
+        .some(b => span.some(c => contact(b, c))));
 }
 
 // Check the actual span between the sockets. Small notches are harmless,

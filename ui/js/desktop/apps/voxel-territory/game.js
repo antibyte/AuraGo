@@ -9,6 +9,8 @@ import { createPanels, createHud, el, clockText } from './panels.js';
 import { aftermathFlight } from './outro.js';
 import { observerControls } from './observer.js';
 import { playback, follow } from './playback.js';
+import { filmShot, programme, runningTime } from './briefing.js';
+import { printFilm } from './film-print.js';
 
 // Both victory tracks and the closing camera flight last fifteen seconds.
 const intermissionSeconds = 15;
@@ -66,6 +68,7 @@ export async function mountGame(host, ctx) {
         observer = null,
         outro = null,
         intermission = null,
+        reel = null,
         state = null,
         worker = null,
         active = true,
@@ -97,17 +100,54 @@ export async function mountGame(host, ctx) {
         hudRoot.hidden = false;
         canvas.focus({ preventScroll: true });
         send('pause', { paused: false });
+        if (document.pointerLockElement !== canvas) capture();
+    }
+    function capture() {
         pointerWanted = true;
         const request = ++attempt;
         if (!ctx.testing) {
             try {
                 const result = canvas.requestPointerLock();
                 result?.catch(() => {
-                    if (request === attempt && pointerWanted) show('pause');
+                    if (request === attempt && pointerWanted && mode === 'play') show('pause');
                 });
             } catch {
-                show('pause');
+                if (mode === 'play') show('pause');
             }
+        }
+    }
+    function screening(replay = false) {
+        const info = programme(m.index, m.mode, document.documentElement.lang);
+        if (!replay && (store.data.films & info.bit)) {
+            sound.start(m.index);
+            play();
+            return;
+        }
+        mode = 'film';
+        hudRoot.hidden = true;
+        menuFrame = 0;
+        const print = printFilm(layer, m, info, tr, opts.reduced, finishFilm, observer);
+        reel = { ...info, replay, print, time: 0, clock: sound.film(info) };
+        canvas.focus({ preventScroll: true });
+        // The deployment click carries transient activation. The worker has
+        // only received start and stays paused until the last frame.
+        if (!replay) capture();
+    }
+    function finishFilm() {
+        if (!reel || mode !== 'film' || dead) return;
+        const { bit, replay } = reel;
+        reel = null;
+        menuFrame = 0;
+        if (!(store.data.films & bit)) {
+            store.data.films |= bit;
+            store.save();
+        }
+        if (replay) {
+            menu();
+            menuMusic(m.music ?? true, false);
+        } else {
+            sound.start(m.index);
+            play();
         }
     }
     function show(which) {
@@ -115,10 +155,14 @@ export async function mountGame(host, ctx) {
         stopInput();
         mode = which;
         panels.modal(which, observer ? (state ? observer.view(state) : { botsOnly: true }) : state);
-        sound.pause(true);
+        sound.pause(true, which);
     }
     function menu() {
         stopInput();
+        if (reel) {
+            reel = null;
+            sound.menu(m.music ?? true, false);
+        }
         worker?.terminate();
         worker = null;
         if (mode === 'result' && m.campaign && !intermission) m.index = chapterStart(m.index);
@@ -255,14 +299,14 @@ export async function mountGame(host, ctx) {
             };
             store.save();
         }
-        sound.start(m.index);
-        play();
+        screening();
     }
     const panels = createPanels(
         layer,
         tr,
         {
             launch: () => launch(),
+            film: () => screening(true),
             observe: () => launch(null, true),
             watch(id) {
                 if (observer?.watch(state, id)) play();
@@ -314,6 +358,14 @@ export async function mountGame(host, ctx) {
     });
     function keyboard(e, down) {
         if (!focus() || dead || ended) return;
+        if (mode === 'film') {
+            if (['Escape', 'Space', 'Enter'].includes(e.code)) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (down && !e.repeat) finishFilm();
+            }
+            return;
+        }
         if (mode === 'settings' && e.code === 'Escape' && down && !e.target?.classList?.contains('vt-bind')) {
             e.preventDefault();
             e.stopPropagation();
@@ -390,6 +442,11 @@ export async function mountGame(host, ctx) {
         { once: true },
     );
     on(canvas, 'mousedown', (e) => {
+        if (mode === 'film' && e.button === 0) {
+            e.preventDefault();
+            finishFilm();
+            return;
+        }
         if (mode !== 'play') return;
         if (!state) return;
         if (observer) {
@@ -431,6 +488,11 @@ export async function mountGame(host, ctx) {
     });
     function suspend() {
         if (mode === 'play') show('pause');
+        if (mode === 'film') {
+            menuFrame = 0;
+            stopInput();
+            active = false;
+        }
         if (mode === 'result') menuFrame = 0;
         sound.pause(true);
     }
@@ -447,10 +509,23 @@ export async function mountGame(host, ctx) {
     let frames = 0;
     function update(now) {
         if (dead) return;
-        const visible = !document.hidden && focus();
+        const visible = !document.hidden && focus() && (mode !== 'film' || document.hasFocus());
         if (!visible && active) suspend();
-        if (visible && !active && (mode === 'menu' || mode === 'result')) sound.pause(false);
+        if (visible && !active && (mode === 'menu' || mode === 'result' || mode === 'film')) sound.pause(false);
         active = visible;
+        if (visible && reel && mode === 'film' && view.ready() && now - menuFrame >= 1000 / 24) {
+            const dt = menuFrame ? (now - menuFrame) / 1000 : 0;
+            menuFrame = now;
+            // First warm the GPU and scene before starting the optical track.
+            if (reel.ready) reel.time = reel.clock?.() ?? reel.time + dt;
+            if (reel.time >= runningTime) finishFilm();
+            else {
+                const shot = filmShot(m, reel, reel.time, opts.reduced);
+                view.draw(shot, opts, reel.time, [], true);
+                reel.print(shot, reel.time);
+                reel.ready = true;
+            }
+        }
         if (visible && mode === 'menu' && view.ready() && now - menuFrame > 1000 / (opts.reduced ? 3 : 25)) {
             menuFrame = now;
             view.draw(m, opts, now / 1000, [], true);
@@ -519,6 +594,7 @@ export async function mountGame(host, ctx) {
                 teamSize: m.teamSize,
                 role: m.role,
                 worker: !!worker,
+                film: reel && { time: reel.time, voice: reel.voice, replay: reel.replay },
                 outro: outro?.inspect(),
                 wasm: { view: !!kernel, simulation: state?.wasm ?? null },
                 locked: pointerBound,

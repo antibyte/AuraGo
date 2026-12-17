@@ -430,6 +430,33 @@ function throughCeiling() {
     });
 }
 
+function bridgeBearings() {
+    for (let index = 0; index < 7; index++) for (const side of [0, 1]) {
+        const w = makeWorld(index), d = w.decks[side], slab = d.walkway;
+        const g = createMatch({ index, botsOnly: true });
+        const frame = g.world.frames[d.frame], post = d.supports[side];
+        const cut = (b, x0, y0, x1, y1, type = 2) =>
+            applyCut(g.world, [x0, y0, b.z0, x1, y1, b.z1, type === PAVING ? -1 : b.serial, type]);
+        const rail = d.rails[0];
+        cut(rail, rail.x - 0.1, 3.8, rail.x + 0.1, 4.1);
+        advance(g, 2);
+        assert.ok(!frame.failing, 'handrail was treated as a bearing');
+        switch ((index + side) % 4) {
+            case 0: cut(post, post.x0, 1, post.x1, 1.25, 0); break;
+            case 1: cut(d.stairs, d.stairs.x1 - 0.7, 0, d.stairs.x1, 3.3); break;
+            case 2: cut(slab, slab.x - 0.1, 2.9, slab.x + 0.1, 3.3); break;
+            default: cut(post, post.x0, -0.5, post.x1, 0.1, PAVING); break;
+        }
+        advance(g, 1);
+        assert.ok(frame.failing && !frame.gone, 'missing bridge strain on site ' + index);
+        advance(g, 22);
+        assert.ok(frame.gone && frame.parts.every(b => b.gone));
+        for (const c of g.world.cuts) applyCut(w, c);
+        assert.ok(!w.ladders.includes(d.lift) && d.rails.every(p => p.gone));
+        assert.ok(floorAt(w, slab.x, slab.z, 3.2) < 3 && !w.frames[w.decks[1 - side].frame].gone);
+    }
+}
+
 function structuralReplay() {
     for (let index = 0; index < 6; index++) {
         const g = createMatch({ index, botsOnly: true }), w = g.world;
@@ -830,6 +857,7 @@ function deepCrater() {
 }
 
 export function checkCollapse() {
+    bridgeBearings();
     deepCrater();
     groundedRubble();
     wallFittings();

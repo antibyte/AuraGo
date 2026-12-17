@@ -183,6 +183,7 @@ function spawn(g, a) {
         convoyPath: null,
         crossing: null,
         passageTrip: null,
+        defense: null,
         wellDirection: 0,
         strideX: 0,
         strideZ: 0,
@@ -421,6 +422,10 @@ export function fire(g, a, spread = 0, intended) {
     if (a.slot !== 2 && a.slot !== 3) return;
     if (!(a.slot === 2 ? a.pistol : a.ammo)) {
         reload(a);
+        if (a.human && !a.reload && !(a.dryAt > g.time)) {
+            a.dryAt = g.time + 0.4;
+            event(g, 'action', a, 'empty');
+        }
         return;
     }
     const gun = profile(a);
@@ -542,6 +547,7 @@ export function move(g, a, dx, dz, dt, climb = 0) {
     if (a.y <= floor) {
         const drop = a.apex - floor;
         a.apex = a.y = floor;
+        if (drop > 0.42 && drop <= 1.65) event(g, 'action', a, 'land');
         if (drop > 1.65) {
             const loss = drop >= 7.6 ? a.hp : Math.max(1, Math.round((drop - 1.65) * (8 + drop * 1.52)));
             a.hp = Math.max(0, a.hp - loss);
@@ -588,6 +594,7 @@ function control(g, p, c) {
     if (c.jump && p.energy >= 0.15 && p.vy === 0 && p.y <= floorAt(g.world, p.x, p.z, p.y, false, 0.34) + 0.05) {
         // Clear the 0.91 m window ledge even with discrete gravity at 120 Hz.
         p.vy = 6.1;
+        event(g, 'action', p, 'jump');
         p.energy -= 0.15;
         p.prone = false;
     }
@@ -734,7 +741,7 @@ function objectiveTick(g, dt) {
     o.working = work > 0;
     const power = clamp((work > 0 ? Math.sqrt(work) : 0) / (1 + enemies * 0.8), 0, 1.8);
     // Each site's objective clock accounts for travel time and contested work.
-    const pacing = [5.05, 4.75, 4.0, 5.35, 4.05, 7.05][g.index];
+    const pacing = [4.65, 4.75, 4.0, 5.35, 4.05, 7.05][g.index];
     if (g.world.pass) {
         if (!(o.tank ? escortStep(g, dt, blast) : depotStep(g, dt, activate, blast))) return;
         g.progress = 1;
@@ -931,6 +938,8 @@ export function snapshot(g, cutOffset = 0) {
         ranks: [rank(a.xp[a.role]), rank(a.xp[SENSE]), rank(a.xp[ACCURACY])],
         human: a.human,
         job: a.job,
+        fighting: a.job === 'defendTunnel' && a.defense?.until > g.time &&
+            (a.target != null || g.time - a.defense.last?.at < 1.5),
         reload: a.reload,
         braced: a.braced,
         mark: a.mark,

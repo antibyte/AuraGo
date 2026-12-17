@@ -62,6 +62,7 @@ export function incapacitate(g, b, attacker, head) {
     }
     if (!b.shock?.topple) b.fall = { from: b.hitYaw, speed: b.speed, vy: b.vy, using: b.using };
     b.response = b.pain = null;
+    b.defense = null;
     b.down = g.time + REVIVE_TIME;
     b.respawn = 0;
     b.deaths++;

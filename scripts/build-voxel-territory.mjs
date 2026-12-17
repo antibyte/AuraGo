@@ -39,16 +39,20 @@ const tracks = {
         ...chatterCodes.flatMap((codes, team) => codes.map(code => chatterClip(team, code))),
     ],
     foley: [
+        'projector',
         ...Object.keys(originals),
         'ratchet handsaw hammer helmet',
         'trunk-snap pressure pack-ammo pack-medical',
+        'kit draw rung body brass chip deflect glass-chip plaster pin vent flyby',
+        'pliers first-aid syringe tracks wheels winded map-fold latch',
         'click hit metal sand1 sand2 stone1 stone2',
         'snow1 snow2 wood1 wood2 glass smash whip rubble',
         'airfall switch strain timber fall branches impact static sea',
         'wind ridge rain works rail frost crypt passage motor prop fire',
         'far-booms far-rumble far-bursts far-echo far-flight far-formation',
     ].join(' ').split(' '),
-    music: ['theme', 'dawn', 'iron'],
+    briefing: ['de', 'en'].flatMap(lang => Array.from({ length: 9 }, (_, i) => lang + '-' + i)),
+    music: ['theme', 'dawn', 'iron', 'briefing'],
     pain: Array.from({ length: painTakes }, (_, i) => String(i + 1)),
 };
 if (Object.keys(mixes).length !== Object.values(tracks).flat().length)
@@ -83,7 +87,7 @@ for (const [area, names] of Object.entries(tracks)) {
         if (info?.sha256 !== sha256 || !(info.duration_seconds > 0) || !(info.peak_4x > 0 && info.peak_4x <= 0.9) ||
             info.master_sha256 !== digest(await fs.readFile(library + master)))
             throw Error('Source manifest mismatch: ' + path);
-        if (area === 'radio' || area === 'pain' || area === 'tunnel') {
+        if (area === 'radio' || area === 'pain' || area === 'tunnel' || area === 'briefing') {
             if (!info.voice_id || info.gender !== 'male') throw Error('Missing male performance: ' + path);
             if (info.channels !== 1 || performances.has(info.master_sha256) || performances.has(sha256))
                 throw Error('Expected a distinct mono voice: ' + path);

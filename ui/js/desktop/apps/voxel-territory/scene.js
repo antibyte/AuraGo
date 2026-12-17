@@ -26,6 +26,7 @@ import { gpuLight, nativeRenderer } from './webgpu.js';
 import { fieldStores, handTools } from './equipment.js';
 import { flyover } from './flyover.js';
 import { newsreelCamera } from './newsreel.js';
+import { stagedSquad } from './film-squad.js';
 
 function disposeTree(root) {
     const list = new Set();
@@ -342,12 +343,13 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
     const floor = (x, z, y) => floorAt(world, x, z, y);
     const bodies = bodyContacts(floor);
     const room = (x, z, y) => clear(world, x, z, y, 0.28, 0.55);
+    const extras = new T.Group(), cast = stagedSquad(extras, rig, floor, room);
     function load(index, ultra, reset) {
         if (!rebuildView && !reset && world?.index === index && !!post === ultra) return;
         rebuildView = false;
         if (reset || world?.index !== index) history = {};
         if (scene) {
-            scene.remove(unitRoot, flashes.world);
+            scene.remove(unitRoot, flashes.world, extras);
             disposeTree(scene);
         }
         if (ultra) post ??= gpu ? gpuLight() : lens(renderer);
@@ -409,7 +411,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         sun.shadow.bias = ultra ? -0.00015 : -0.00032;
         sun.shadow.normalBias = ultra ? 0.019 : 0.034;
         sun.shadow.camera.updateProjectionMatrix();
-        scene.add(sun, sun.target, unitRoot, flashes.world);
+        scene.add(sun, sun.target, unitRoot, flashes.world, extras);
         spots = Array.from({ length: 4 }, () => {
             const l = ultra
                 ? new T.PointLight(0xffaf58, night ? 24 : 9.3, 10, 1.46)
@@ -494,7 +496,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         if (climbing) zoom = false;
         const binoculars = !menu && !free && !climbing && s.actors[s.player].slot === 7;
         const scoped = !menu && !free && zoom && s.actors[s.player].role === 4 && s.actors[s.player].slot === 3;
-        camera.fov = menu || s.aerial
+        camera.fov = menu && s.camera ? s.camera.fov : menu || s.aerial
             ? 55
             : scoped
               ? options.fov * 0.255
@@ -507,10 +509,16 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         const reduced = options.reduced;
         const shake = pulse(s, events, reduced || menu || free || s.aerial);
         flashes.begin(s, events, menu || reduced);
+        extras.visible = menu && !!s.camera && s.shot > 0 && s.shot < 4;
+        if (extras.visible) cast(s, world, clock, reduced);
         if (menu) {
             impactShake = lightFlash = lamp.intensity = 0;
             if (post) rim.color.setHex(0xa8d7fc);
-            flight(camera, s.index, dt, reduced, canvas.clientWidth);
+            if (s.camera) {
+                const { x, y, z, tx, ty, tz } = s.camera;
+                camera.position.set(x, y, z);
+                camera.lookAt(tx, ty, tz);
+            } else flight(camera, s.index, dt, reduced, canvas.clientWidth);
             tools(null);
             if (arms) arms.root.visible = false;
             unitRoot.visible = false;
@@ -683,7 +691,8 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         return v.z < 1 && v.z > 0 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 ? [(v.x + 1) * 0.5, (1 - v.y) * 0.5] : null;
     }
     function dispose() {
-        scene?.remove(unitRoot);
+        scene?.remove(unitRoot, extras);
+        extras.clear();
         wounds.dispose();
         unitRoot.clear();
         if (scene) disposeTree(scene);

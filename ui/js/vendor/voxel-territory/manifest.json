@@ -3,12 +3,12 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1030936,
-      "sha256": "f0ed23f409c8481a149e49372cea433c85ac8ae015e2e1b7ee63b671283d2eea"
+      "bytes": 1047932,
+      "sha256": "df3b3f892068bce03694130de425387dc7008a4ae255d0801aaf3a4b59d0bb1c"
     },
     "simulation.js": {
-      "bytes": 212273,
-      "sha256": "5a8777e1feeb8943930510727fc90afab511df7b028c8cef42025742baddd076"
+      "bytes": 216142,
+      "sha256": "5f01b36fdec2bd682f9f5fdf5a7bc0588b94d1b6c88f9e1c5735577c6ba7ce5b"
     }
   },
   "audio": {
@@ -23,6 +23,30 @@
     "tunnel/de-echo.ogg": {
       "bytes": 28413,
       "sha256": "a5daa2ec21c58dd7a0121eeb88644f2427d89d7e5a2ed026c49641e9005806df"
+    },
+    "tunnel/de-fight-1.ogg": {
+      "bytes": 23470,
+      "sha256": "07d4989b06cb5bf09a0c77eff8591aedf19536420c96a26a311fb001a4dde781"
+    },
+    "tunnel/de-fight-2.ogg": {
+      "bytes": 23584,
+      "sha256": "a11e0581a28b31c434010bfc3cdef99e2ad395b9c6fce78a543b5c6d791189ee"
+    },
+    "tunnel/de-fight-3.ogg": {
+      "bytes": 19549,
+      "sha256": "01f2c9caa78ee94b77aefa91a599a9ed8efb80d7b7d7f98a5ae635332ffd49cd"
+    },
+    "tunnel/de-fight-4.ogg": {
+      "bytes": 27962,
+      "sha256": "748bccc4141bdfe51f0a9d7ee491cb16f9b22baf423bb2c49d0c4156ff39d88b"
+    },
+    "tunnel/de-fight-5.ogg": {
+      "bytes": 24226,
+      "sha256": "80938a0161b84f2c4e029ea97c301716a786fdd786d0da18d1e8fe8ed06c6f64"
+    },
+    "tunnel/de-fight-6.ogg": {
+      "bytes": 33739,
+      "sha256": "4c27eb10639804ee59166344e516456c225c744d3aa9bdc3586e7abb227bafb5"
     },
     "tunnel/de-game.ogg": {
       "bytes": 21687,
@@ -51,6 +75,30 @@
     "tunnel/en-echo.ogg": {
       "bytes": 30437,
       "sha256": "8dbc5a099aae6d0807be940817693a39198b897f27d7c35f9a85916d5f3f261d"
+    },
+    "tunnel/en-fight-1.ogg": {
+      "bytes": 22674,
+      "sha256": "4394f8343c43f0187097bcd38a19eef1a616b7c3dbd3072cbf32080d37542343"
+    },
+    "tunnel/en-fight-2.ogg": {
+      "bytes": 23602,
+      "sha256": "3f15b2d7195e1e8be5bd0d2763cea025d193d780f1c0b0f9130b66d9d1a0c459"
+    },
+    "tunnel/en-fight-3.ogg": {
+      "bytes": 24480,
+      "sha256": "64bb13696fe6ba51a64efe4ecbb287fc4d9bda417212ecaaccbdfca8cb272853"
+    },
+    "tunnel/en-fight-4.ogg": {
+      "bytes": 29040,
+      "sha256": "786a1e4d4eb1ef3b1c6a8151868d1e638d89d6d3a0bf2f1c8722bf4ae897a080"
+    },
+    "tunnel/en-fight-5.ogg": {
+      "bytes": 27805,
+      "sha256": "5ee75efe33c56b66df52bb1e696dd9bbb33c6d9ee9fa65ceb72a00cc673ea2bb"
+    },
+    "tunnel/en-fight-6.ogg": {
+      "bytes": 23423,
+      "sha256": "8a93bdc315f9043bfe6801b57acf4feb5b0ae734f6b1fabf4841d4dae8f8e552"
     },
     "tunnel/en-game.ogg": {
       "bytes": 21564,
@@ -640,9 +688,21 @@
       "bytes": 7431,
       "sha256": "0beaab49edef8dd4d7a38b79048727e94f07fd5b230dc31910cdcd2adede9fd5"
     },
+    "foley/body.ogg": {
+      "bytes": 12048,
+      "sha256": "312e70f02b739a1880c7e0f2b2658f999cee94074a29cacea90ee5d88d9efcb4"
+    },
     "foley/branches.ogg": {
       "bytes": 22181,
       "sha256": "cc9f5e4dc5e3573eda416143173f2839bd5d32c1538b75dfa6a66dd23ff63a34"
+    },
+    "foley/brass.ogg": {
+      "bytes": 10920,
+      "sha256": "e2eb7a8c860b18ab16d012001f18339478f9d9c7eddfb6d08d0545f31f687c04"
+    },
+    "foley/chip.ogg": {
+      "bytes": 9790,
+      "sha256": "12dee26719465d57a63c16dd01be7a255f71b21523c633207f3a17e8e1bcffac"
     },
     "foley/click.ogg": {
       "bytes": 8587,
@@ -655,6 +715,14 @@
     "foley/crypt.ogg": {
       "bytes": 211909,
       "sha256": "fa887d93580f70bf6e0305ded1301bb78236bef2eaba16a6a961f699c3630def"
+    },
+    "foley/deflect.ogg": {
+      "bytes": 10429,
+      "sha256": "37c0a0170d8b12c6b7212450cd96f913c5b4382e984d8443aeb61d6830b30c91"
+    },
+    "foley/draw.ogg": {
+      "bytes": 9309,
+      "sha256": "3956c50e0f3b03d964197f5bc3da51e1818f779127fd193ec37b407bb3f0f300"
     },
     "foley/fall.ogg": {
       "bytes": 32587,
@@ -688,9 +756,21 @@
       "bytes": 103044,
       "sha256": "f6731e1b8ebe143b6be68f97a62a9e6b2659a05c9502be9bdb728df2543a4079"
     },
+    "foley/first-aid.ogg": {
+      "bytes": 12590,
+      "sha256": "20b666cbede5a18436552c819fba90e0e9903cf33731eea76a06bc4231fb6bad"
+    },
+    "foley/flyby.ogg": {
+      "bytes": 11330,
+      "sha256": "91bd4bda46a9ad3178be280bfc6b1817af258db3a09154b28bc5eee438441c5e"
+    },
     "foley/frost.ogg": {
       "bytes": 260290,
       "sha256": "1f20a466135dd947c8bdd4f3c279819e421f91bcd46b9ec7da55197b388055c1"
+    },
+    "foley/glass-chip.ogg": {
+      "bytes": 10687,
+      "sha256": "04ba7c9cf794bbfae8a94cd357c24ea8cff21dbd9e2931c306589b6902c83d5e"
     },
     "foley/glass.ogg": {
       "bytes": 21121,
@@ -716,6 +796,18 @@
       "bytes": 23388,
       "sha256": "84d78ccc9ab139b9b2d0737a2fa4c1e95c433816e3ae350d3ef3f0d67f4e9e82"
     },
+    "foley/kit.ogg": {
+      "bytes": 10216,
+      "sha256": "a908c63298198551232b9ef30e94eb635b6b9ef9ab46b3510d5ee2ad2067c01b"
+    },
+    "foley/latch.ogg": {
+      "bytes": 11005,
+      "sha256": "f890fd4dafbe476d047f563e94a73fcb78a20a3861ec7cdb4010e38340debdc2"
+    },
+    "foley/map-fold.ogg": {
+      "bytes": 10433,
+      "sha256": "a10f9a79b464b04c9d4109ff81372623c5119e5770be3605bea80b8764915d5f"
+    },
     "foley/metal.ogg": {
       "bytes": 9002,
       "sha256": "30f22fdbbf4b0d27d3101758990c8a786080ac8db7d6499fe58f0eb2975af9a8"
@@ -736,9 +828,25 @@
       "bytes": 174419,
       "sha256": "30c62c70d04fc300565958a01b2048e7ccd2b51217706465233f6ffd2d98b14a"
     },
+    "foley/pin.ogg": {
+      "bytes": 8791,
+      "sha256": "927481cf01347af760ce57518a34c99909f38fc8632540c24aebf00128a9b51c"
+    },
+    "foley/plaster.ogg": {
+      "bytes": 15252,
+      "sha256": "80474005ca124501aab926930fb8d4078ce0dc7c0d98f442f4c79549bfef3438"
+    },
+    "foley/pliers.ogg": {
+      "bytes": 7353,
+      "sha256": "2b6784aae2566fe6e95d82352995991a66bb5e744950c989c0c841b51425df58"
+    },
     "foley/pressure.ogg": {
       "bytes": 9765,
       "sha256": "52fbedb32863b56983c7baaa0ded780135fbd090850534a7d5da72dee6c5ab6f"
+    },
+    "foley/projector.ogg": {
+      "bytes": 62416,
+      "sha256": "d78b44902cd36a742d0332888b4230cffd9590c0a145ac28f43968cc69b34a03"
     },
     "foley/prop.ogg": {
       "bytes": 71082,
@@ -763,6 +871,10 @@
     "foley/rubble.ogg": {
       "bytes": 23136,
       "sha256": "37883afd4456f714d58d9492796764363cf5a6ef764ed3cdc55ae8b8d0082bf6"
+    },
+    "foley/rung.ogg": {
+      "bytes": 8872,
+      "sha256": "703f0bea04150656d5f8d36f57964383f899039affc2bc70e53218483ff7ae71"
     },
     "foley/sand1.ogg": {
       "bytes": 7951,
@@ -828,13 +940,29 @@
       "bytes": 8517,
       "sha256": "4be39789c94998c196cfecd9da0caefc085a75f3f45d688a04fad969cd3cb6c6"
     },
+    "foley/syringe.ogg": {
+      "bytes": 9376,
+      "sha256": "df775bc73fbabdbabb5779b8981f47a573d7fe328cf70371c867c8f564f57bfd"
+    },
     "foley/timber.ogg": {
       "bytes": 18242,
       "sha256": "d33e7f2dd6f42eaf81500b7b6e5abd8c5837f1fb1a7a3efa91e25761ff1c38c6"
     },
+    "foley/tracks.ogg": {
+      "bytes": 30871,
+      "sha256": "15924d5c316bb1ded8d48eb65c248600ca6d5efba66942ba764ccb29cdc0845b"
+    },
     "foley/trunk-snap.ogg": {
       "bytes": 16683,
       "sha256": "ff3fd94fb1c1dcdd7c915f573bef85b990ce90b78eb0ae3362b0fc6400c24246"
+    },
+    "foley/vent.ogg": {
+      "bytes": 37672,
+      "sha256": "533bcebf54cc67014810c1796173e3ab5b15caec7e48c71f1bc54f93532faa00"
+    },
+    "foley/wheels.ogg": {
+      "bytes": 30436,
+      "sha256": "53db2c973711ec3bf0a88dd33fa00020ee9a1ec8c0463abb42e81225d76b5e71"
     },
     "foley/whip.ogg": {
       "bytes": 7769,
@@ -843,6 +971,10 @@
     "foley/wind.ogg": {
       "bytes": 248389,
       "sha256": "f5abe2e64b699fc32e6bc1a8c3e4f308c3aa12427d93c7b619b8f22214079888"
+    },
+    "foley/winded.ogg": {
+      "bytes": 28583,
+      "sha256": "d7edaee4bbc355744e79377b53bfab3331734a230f4d4b6fce2b3c9fe83ee9fa"
     },
     "foley/wood1.ogg": {
       "bytes": 8501,
@@ -855,6 +987,82 @@
     "foley/works.ogg": {
       "bytes": 228049,
       "sha256": "47da0656d320b885a3bd6a3790a3c0af85eae80f7cd0b038034de73dde7dc274"
+    },
+    "briefing/de-0.ogg": {
+      "bytes": 109368,
+      "sha256": "8269b80eabfd44bc669a22942a817f317f8abb65ec0cad47d074b08ee16d617c"
+    },
+    "briefing/de-1.ogg": {
+      "bytes": 110842,
+      "sha256": "9da7134eee1cbd058989403cff50bfee82b22a9ca0d4b07ee0a74b9f85dde213"
+    },
+    "briefing/de-2.ogg": {
+      "bytes": 116048,
+      "sha256": "2fb8313eb64635d1ce558e887c7ac31e48ec17800e7d109a6f3e3acf34fff3f8"
+    },
+    "briefing/de-3.ogg": {
+      "bytes": 107452,
+      "sha256": "57940b6de0ed0074d4300789aac157e05e72e80d66a0f32ab06d32d3218e1820"
+    },
+    "briefing/de-4.ogg": {
+      "bytes": 112635,
+      "sha256": "14b4e2d0b94b6b85ac8c82a16401d8dfee0ba1b524a11e43637a541012f05c54"
+    },
+    "briefing/de-5.ogg": {
+      "bytes": 121407,
+      "sha256": "b1f19e6c18f128f17de401613e16218a741bbec56ffce86829617fb1240c85b3"
+    },
+    "briefing/de-6.ogg": {
+      "bytes": 116075,
+      "sha256": "b6dcb63b68994c6d391fe4fcd0131e316011ff9586a0f3f5d77dac4f14017b22"
+    },
+    "briefing/de-7.ogg": {
+      "bytes": 104301,
+      "sha256": "b5118b30917f112dd548a7716ddbcb36e9de9116f00fe9adfe8f1b4ec43ac685"
+    },
+    "briefing/de-8.ogg": {
+      "bytes": 116849,
+      "sha256": "97db3038b046c3ac59071caf6c6d711aeaba98d056192a8e26519e73020c33de"
+    },
+    "briefing/en-0.ogg": {
+      "bytes": 105331,
+      "sha256": "fcdc9cecf702054368b7794f8f577a9912c2750c512d1a507559daec8c0acd77"
+    },
+    "briefing/en-1.ogg": {
+      "bytes": 123845,
+      "sha256": "0061deca1f8eb2ca3395ea43ece006f2c0c199a4ea99eeea74fa43445b286a44"
+    },
+    "briefing/en-2.ogg": {
+      "bytes": 132268,
+      "sha256": "1ce7d0425e66881ef1bd8632063d5a41cf0fd227aa6c7c2621a7bbe921ae7c09"
+    },
+    "briefing/en-3.ogg": {
+      "bytes": 116759,
+      "sha256": "1b8b8db1fb94e84542a17ef9496197815b1b02226ebf0d44083863e0d5439ca3"
+    },
+    "briefing/en-4.ogg": {
+      "bytes": 109509,
+      "sha256": "6f19cce6e802b5944f9faf5cc7caad23d6b598280987e7b356ff601d845a9e84"
+    },
+    "briefing/en-5.ogg": {
+      "bytes": 129643,
+      "sha256": "37a1dd860d4af2050036869e5c241aced23ef9034407a0347b4e778e59bb68e2"
+    },
+    "briefing/en-6.ogg": {
+      "bytes": 114291,
+      "sha256": "d8112c0cd3dec87d97bb5d6f844154b5584c53c82cacef1e62bd1e2d68aa3bd6"
+    },
+    "briefing/en-7.ogg": {
+      "bytes": 103101,
+      "sha256": "f8b19f617d6caf2736a8932f8d4c1bd64ac101e2bd6fd771f3873e6f6b0225b5"
+    },
+    "briefing/en-8.ogg": {
+      "bytes": 112219,
+      "sha256": "4efeec44f671910916b175e519d64ca081f10f7d535a9fba892a41b1239f6731"
+    },
+    "music/briefing.ogg": {
+      "bytes": 257026,
+      "sha256": "8ac50713cccf22780d9ff3a54cc8613e9d30f4e65114a29f9586c0edc5a0ba33"
     },
     "music/dawn.ogg": {
       "bytes": 319188,

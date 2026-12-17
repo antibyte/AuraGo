@@ -184,6 +184,7 @@ export function revive(g, a) {
     b.review = g.time + 30;
     b.dealt = b.taken = b.frag = false;
     // Never queue a team-wide voice line for bot-to-bot revivals.
+    event(g, 'action', b, 'revive');
     if ((a.human || b.human) && !(g.reviveRadioAt > g.time)) {
         event(g, 'radio', a, 'revived');
         g.reviveRadioAt = g.time + 35;
