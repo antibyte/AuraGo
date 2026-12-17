@@ -72,7 +72,7 @@
     AD.carPaint = function (T, hex, gl, vertexColors, ghost, rim, src) {
         const maps = src && src.isTexture ? { map: src } : (src || {});
         const map = maps.map || null, physical = !!gl.clearcoat;
-        const base = { color: hex, vertexColors: vertexColors, map: map, roughness: physical ? 0.235 : 0.26, metalness: physical ? 0.25 : 0.20 };
+        const base = { color: hex, vertexColors: vertexColors, map: map, roughness: physical ? 0.17 : 0.22, metalness: physical ? 0.35 : 0.30 };
         if (map && maps.normalMap) {
             base.normalMap = maps.normalMap;
             base.normalScale = maps.normalScale ? maps.normalScale.clone() : new T.Vector2(1, 1);
@@ -80,7 +80,7 @@
         if (map && maps.roughnessMap) base.roughnessMap = maps.roughnessMap;
         if (map && maps.metalnessMap) base.metalnessMap = maps.metalnessMap;
         const m = physical
-            ? new T.MeshPhysicalMaterial(Object.assign(base, { clearcoat: .85, clearcoatRoughness: 0.115 }))
+            ? new T.MeshPhysicalMaterial(Object.assign(base, { clearcoat: 1, clearcoatRoughness: 0.07 }))
             : new T.MeshStandardMaterial(base);
         m.envMapIntensity = physical ? 1.0 : 1.35;
         if (ghost) { m.transparent = true; m.opacity = 0.35; m.depthWrite = false; } else if (rim && AD.carShade) AD.carShade(m, rim);
@@ -92,7 +92,9 @@
                 f = f.replace('#include <map_fragment>', [
                     'vec4 agTexel = texture2D(map, vMapUv);',
                     'float agMask = clamp((agTexel.a - 0.5) * 2.0, 0.0, 1.0);',
-                    'diffuseColor.rgb = mix(agTexel.rgb, diffuseColor.rgb * agTexel.rgb, agMask);'
+                    'vec3 agPaint = diffuseColor.rgb * agTexel.rgb;',
+                    'agPaint = mix(vec3(dot(agPaint, vec3(0.2126, 0.7152, 0.0722))), agPaint, 1.2);',
+                    'diffuseColor.rgb = mix(agTexel.rgb, agPaint, agMask);'
                 ].join('\n'));
                 /* The material's roughness and metalness are the lacquer; the maps rule everything outside the mask. */
                 f = f.replace('#include <roughnessmap_fragment>', [
@@ -113,6 +115,30 @@
             m.customProgramCacheKey = () => key + '/paint-pbr' + (maps.normalMap ? 'n' : '') + (maps.roughnessMap ? 'r' : '') + (maps.metalnessMap ? 'm' : '');
         }
         return m;
+    };
+
+    /* The 2048 px atlases are halved on the lean tiers (low, medium: no clearcoat). The shared template textures swap their
+       image for a half-size canvas (and back when a rich tier asks again); the GPU copy is recreated. */
+    AD.carTextureScale = function (root, half) {
+        const seen = new Set();
+        root.traverse(o => {
+            const m = o.isMesh ? o.material : null;
+            if (!m || Array.isArray(m)) return;
+            for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) {
+                const t = m[key];
+                if (!t || !t.isTexture || seen.has(t)) continue;
+                seen.add(t);
+                const img = t.image, d = t.userData;
+                if (half && !d.adFull && img && img.width >= 512 && typeof document !== 'undefined') {
+                    const c = document.createElement('canvas');
+                    c.width = img.width >> 1; c.height = img.height >> 1;
+                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                    d.adFull = img; t.dispose(); t.image = c; t.needsUpdate = true;
+                } else if (!half && d.adFull) {
+                    t.dispose(); t.image = d.adFull; d.adFull = null; t.needsUpdate = true;
+                }
+            }
+        });
     };
 
     /* Shared template materials are tuned once, by their GLB name. */
@@ -253,13 +279,13 @@
                     for (let k = 0; k < 2; k++) {
                         const side = k ? 1 : -1;
                         const h = anchors ? anchors.head[k] : null, t = anchors ? anchors.tail[k] : null;
-                        const hx = h ? h.x + c * 0.12 : v.x + c * (half + 0.12) - s * wid * side;
-                        const hz = h ? h.z + s * 0.12 : v.y + s * (half + 0.12) + c * wid * side;
-                        const tx = t ? t.x - c * 0.12 : v.x - c * (half + 0.1) - s * wid * side;
-                        const tz = t ? t.z - s * 0.12 : v.y - s * (half + 0.1) + c * wid * side;
-                        if (night) put(glows, gi++, hx, h ? h.y : lift, hz, camera.quaternion, 0.68, 0.68, 1, 1.8 * headK * headK2, 1.65 * headK * headK2, 1.3 * headK * headK2);
+                        const hx = h ? h.x + c * 0.04 : v.x + c * (half + 0.12) - s * wid * side;
+                        const hz = h ? h.z + s * 0.04 : v.y + s * (half + 0.12) + c * wid * side;
+                        const tx = t ? t.x - c * 0.04 : v.x - c * (half + 0.1) - s * wid * side;
+                        const tz = t ? t.z - s * 0.04 : v.y - s * (half + 0.1) + c * wid * side;
+                        if (night) put(glows, gi++, hx, h ? h.y : lift, hz, camera.quaternion, 0.45, 0.45, 1, 1.8 * headK * headK2, 1.65 * headK * headK2, 1.3 * headK * headK2);
                         if (night || braking) {
-                            const big = braking ? 0.9 : 0.52;
+                            const big = braking ? 0.46 : 0.28;
                             put(glows, gi++, tx, t ? t.y : lift, tz, camera.quaternion, big, big, 1, (braking ? 2.4 : 1.5) * tailK, (braking ? 0.18 : 0.09) * tailK, (braking ? 0.1 : 0.05) * tailK);
                         }
                         if (!anchors && reversing && tailK > 0.05 && gi < MAX * 6) {

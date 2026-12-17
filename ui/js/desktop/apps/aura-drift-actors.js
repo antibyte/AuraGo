@@ -19,6 +19,8 @@
         }
     }
 
+    const EXHAUST_DIR = { default: [-1, 0, 0], maehkoenig: [0, 1, 0], bertha: [0, 1, 0], couch: [-0.5, 0.85, 0] };
+
     /* A car in the scene. opts: { livery, ghost, gl, night }. */
     AD.createCarRig = function (T, carDef, opts) {
         opts = opts || {};
@@ -74,6 +76,7 @@
         let lookKey = '';
         function applyPaint(gl) {
             lookKey = '';
+            if (AD.carTextureScale) AD.carTextureScale(template, !gl.clearcoat);
             for (const [list, hex] of [[paintMeshes, paintHex], [accentMeshes, accentHex]]) {
                 if (!list.length) continue;
                 const old = list[0].material;
@@ -107,6 +110,10 @@
         if (wInst) owned.push(wInst.mesh);
         rig.parts = { cone: pick('cone'), gnome: pick('gnome'), lamp: pick('lamp') };
         /* Lamp anchors of the template, [left, right] each: the centre of the head and tail lenses. */
+        rig.exhausts = [pick('anchor_exhaust_l'), pick('anchor_exhaust_r')];
+        /* Pipe direction in car space: the stacks of the mower and the monster truck stand upright, the sofa's pipes
+           rise behind the backrest, every other exhaust points straight back. */
+        rig.exhaustDir = EXHAUST_DIR[carDef.id] || EXHAUST_DIR.default;
         rig.lamps = { head: [pick('anchor_head_l'), pick('anchor_head_r')], tail: [pick('anchor_tail_l'), pick('anchor_tail_r')] };
 
         /* Body-centre pivot and the true size, measured once. */
@@ -120,7 +127,7 @@
 
         rig.setLights = function (night) {
             rig.night = !!night;
-            if (headMat) headMat.emissiveIntensity = night ? 3.6 : 1.1;
+            if (headMat) headMat.emissiveIntensity = night ? 5 : 1.1;
         };
         rig.setLights(rig.night);
         rig.setGl = applyPaint;
@@ -221,7 +228,7 @@
             if (brakeMat) {
                 const on = (v.brake > 0.1 || v.handbrake || v.vx < -0.5) ? 1 : 0;
                 st.brake += (on - st.brake) * (1 - Math.exp(-(on ? 30 : 9) * Math.max(dt, 0.016)));
-                brakeMat.emissiveIntensity = 0.5 + 2.4 * st.brake;
+                brakeMat.emissiveIntensity = 0.6 + 4.4 * st.brake;
             }
             if (ctx && ctx.night !== rig.night) rig.setLights(ctx.night);
         };
@@ -1067,6 +1074,24 @@
                     cone.getWorldPosition(out.cone);
                     out.cone.y += 0.45 * s.rig.scale;
                 }
+                return out;
+            },
+            /* Exhausts of car `slot` for flames and smoke: { pos: [Vector3, Vector3], dir: [Vector3, Vector3], halfWidth, tail }
+               ([left, right]; world positions and unit directions the gas leaves along; halfWidth and tail, the distance
+               from the centre to the rear, in world metres). Null without the anchors. The vectors are reused between calls. */
+            carExhausts(slot) {
+                const s = slots[slot || 0];
+                if (!s) return null;
+                const E = s.rig.exhausts;
+                if (!E || !E[0] || !E[1]) return null;
+                const out = s.exhPts || (s.exhPts = { pos: [new T.Vector3(), new T.Vector3()], dir: [new T.Vector3(), new T.Vector3()], halfWidth: 0, tail: 0 });
+                const d = s.rig.exhaustDir;
+                for (let k = 0; k < 2; k++) {
+                    E[k].getWorldPosition(out.pos[k]);
+                    out.dir[k].set(d[0], d[1], d[2]).transformDirection(s.rig.group.matrixWorld);
+                }
+                out.halfWidth = s.rig.size.w / 2;
+                out.tail = s.rig.size.l / 2;
                 return out;
             },
             stats() {
