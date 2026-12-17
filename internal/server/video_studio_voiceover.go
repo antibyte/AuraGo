@@ -101,7 +101,7 @@ func videoStudioConfiguredVoice(ctx context.Context, cfg *config.Config, provide
 	}
 	for _, id := range storymakerCloudVoiceIDs {
 		if id == provider {
-			return storymakerCloudVoiceRow(ctx, cfg, provider, nil).DefaultVoice
+			return storymakerCloudVoiceRow(ctx, cfg, provider).DefaultVoice
 		}
 	}
 	return ""
@@ -114,7 +114,7 @@ func videoStudioVoiceoverTTSConfig(cfg *config.Config, provider, voice string) t
 	tc := tools.BuildTTSConfig(cfg, videoStudioPlanTTSRoute, "")
 	tc.NoProviderFallback = true
 	if provider == "supertonic" {
-		tc.Supertonic.ResponseFormat = "wav" // the assembly reads WAV or MP3 only (storymakerTTSConfig does the same)
+		tc.Supertonic.ResponseFormat = "wav" // the assembly reads WAV or MP3 only
 	}
 	if voice == "" {
 		return tc
@@ -203,7 +203,7 @@ func (s *Server) videoStudioVoices(ctx context.Context, cfg *config.Config) vide
 		row = videoStudioVoiceRow(ctx, cfg, provider)
 		list.Ready = list.Ready && row.Ready
 	case "openai":
-		row = storymakerCloudVoiceRow(ctx, cfg, provider, nil)
+		row = storymakerCloudVoiceRow(ctx, cfg, provider)
 	}
 	for _, option := range row.Voices {
 		if storymakerVoiceUsable(row, option) { // phonon: installed only

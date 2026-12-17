@@ -36,7 +36,6 @@ const storymakerMaxQueuedAgentJobs = 8
 // catalog, the browser resolver, the render job manager and its runner.
 type storymakerRuntime struct {
 	dataDir  string
-	voices   *storymakerVoiceCache
 	store    *storymakerStore
 	projects *storymaker.ProjectStore
 	catalog  *storymaker.Catalog
@@ -55,6 +54,11 @@ type storymakerRuntime struct {
 	// only for short store and queue steps, never during Prepare, a provider call or a wait. It is
 	// not reentrant, so no gated section may call another gated function.
 	gate sync.Mutex
+
+	// deleting holds the ids of projects whose delete started, guarded by gate. A successful delete
+	// leaves the id in the set: project ids are random UUIDs and never reused, so a render that
+	// prepared before the delete cannot queue afterwards. A refused or failed delete removes it.
+	deleting map[string]struct{}
 
 	musicMu      sync.Mutex
 	musicResults map[string]string // project id + music key -> result path, for a paid result whose pending file was not written
@@ -151,7 +155,6 @@ func (s *Server) newStorymakerRuntime(dataDir string) (*storymakerRuntime, error
 		catalog:  catalog,
 		browsers: render.NewBrowsers(dir),
 		ffmpeg:   newStorymakerFFmpegCache(),
-		voices:   newStorymakerVoiceCache(),
 		usage:    newStorymakerNarrationUsage(filepath.Join(dir, "narrate")),
 	}
 	rt.agentUsage = newStorymakerAgentUsage(filepath.Join(dir, "agent"))
@@ -296,6 +299,52 @@ func (rt *storymakerRuntime) initialJobs(projectID string) []render.Job {
 	return out
 }
 
+// errStorymakerProjectDeleting is returned by an enqueue for a project whose delete has started.
+var errStorymakerProjectDeleting = errors.New("storymaker: the project is being deleted")
+
+// storymakerDeleteWait bounds each of the two waits of a project delete; a variable so tests can lower it.
+var storymakerDeleteWait = 15 * time.Second
+
+// markDeleting marks the project as being deleted; every later enqueue for it is refused. It answers
+// false when a delete of the project already runs, so a second one cannot lift the mark of the first.
+func (rt *storymakerRuntime) markDeleting(projectID string) bool {
+	rt.gate.Lock()
+	defer rt.gate.Unlock()
+	if rt.isDeletingLocked(projectID) {
+		return false
+	}
+	if rt.deleting == nil {
+		rt.deleting = map[string]struct{}{}
+	}
+	rt.deleting[projectID] = struct{}{}
+	return true
+}
+
+// unmarkDeleting lifts the mark of a delete that was refused or failed.
+func (rt *storymakerRuntime) unmarkDeleting(projectID string) {
+	rt.gate.Lock()
+	defer rt.gate.Unlock()
+	delete(rt.deleting, projectID)
+}
+
+// isDeletingLocked reports whether the project is marked. The caller holds rt.gate.
+func (rt *storymakerRuntime) isDeletingLocked(projectID string) bool {
+	_, marked := rt.deleting[projectID]
+	return marked
+}
+
+// enqueueGated checks the delete mark and queues the job as one step under the gate. Enqueue only
+// takes the manager's own lock and never calls back into gated code. It must not be called with the
+// gate held.
+func (rt *storymakerRuntime) enqueueGated(m *render.Manager, req render.EnqueueRequest) (render.Job, bool, error) {
+	rt.gate.Lock()
+	defer rt.gate.Unlock()
+	if rt.isDeletingLocked(req.ProjectID) {
+		return render.Job{}, false, errStorymakerProjectDeleting
+	}
+	return m.Enqueue(req)
+}
+
 // cancelProject cancels every unfinished job of a project in all queues. The agent job goes first,
 // because it can queue a narrate job.
 func (rt *storymakerRuntime) cancelProject(projectID string) {
@@ -304,18 +353,27 @@ func (rt *storymakerRuntime) cancelProject(projectID string) {
 	rt.narrate.CancelProject(projectID)
 }
 
-// storymakerDeleteWait bounds how long a project delete waits for the project's jobs to stop.
-const storymakerDeleteWait = 15 * time.Second
-
-// waitProject waits until the project has no unfinished job in any queue. A job that was cancelled
-// can still hold a file open or write one, so a delete waits before it removes the folder. A job that
-// outlasts the bound does not block the delete, so the outcome of the wait is not returned.
-func (rt *storymakerRuntime) waitProject(ctx context.Context, projectID string) {
-	ctx, cancel := context.WithTimeout(ctx, storymakerDeleteWait)
-	defer cancel()
-	_ = rt.agent.WaitProject(ctx, projectID)
-	_ = rt.jobs.WaitProject(ctx, projectID)
-	_ = rt.narrate.WaitProject(ctx, projectID)
+// stopProject stops every job of a project and reports whether all of them have ended. A job that was
+// cancelled can still hold a file open or write one, so a delete waits before it removes the folder.
+// The agent queue goes first and is waited for alone, because its job can still queue a narration or
+// a music job; those are cancelled again afterwards. The agent wait and the second wait each get their
+// own storymakerDeleteWait budget. The jobs stay cancelled when this answers false, so a retry works.
+func (rt *storymakerRuntime) stopProject(ctx context.Context, projectID string) bool {
+	rt.cancelProject(projectID)
+	agentCtx, cancelAgent := context.WithTimeout(ctx, storymakerDeleteWait)
+	err := rt.agent.WaitProject(agentCtx, projectID)
+	cancelAgent()
+	if err != nil {
+		return false
+	}
+	rt.jobs.CancelProject(projectID)
+	rt.narrate.CancelProject(projectID)
+	restCtx, cancelRest := context.WithTimeout(ctx, storymakerDeleteWait)
+	defer cancelRest()
+	if err := rt.jobs.WaitProject(restCtx, projectID); err != nil {
+		return false
+	}
+	return rt.narrate.WaitProject(restCtx, projectID) == nil
 }
 
 // close stops the managers. The agent queue goes first, because its job can wait on the narrate queue.

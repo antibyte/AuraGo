@@ -23,7 +23,7 @@ func (j *storymakerAgentJob) prepareTrack(ctx context.Context) string {
 		return ""
 	}
 	id := j.job.ProjectID
-	queued, joined, err := j.rt.narrate.Enqueue(render.EnqueueRequest{ProjectID: id, Kind: render.KindMusic, Coalesce: true, Payload: storymakerMusicPayload{ProjectID: id}})
+	queued, joined, err := j.rt.enqueueGated(j.rt.narrate, render.EnqueueRequest{ProjectID: id, Kind: render.KindMusic, Coalesce: true, Payload: storymakerMusicPayload{ProjectID: id}})
 	if err != nil || j.waitNarration(ctx, queued.ID, storymakerAgentNarrateWait, joined) != "" {
 		return render.CodeMusicIncomplete
 	}

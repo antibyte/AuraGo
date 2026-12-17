@@ -178,28 +178,9 @@ func storymakerTTSConfig(cfg *config.Config, v storymaker.Voice) tools.TTSConfig
 	// BuildTTSConfig replaces the language for phonon and sanotts (tts_config.go:62-68).
 	tc.Language = v.Language
 	tc.NoProviderFallback = true
-	switch storymaker.NormalizeProvider(v.Provider) {
-	case "phonon":
+	// storymakerSynth refuses every other provider before this config is used.
+	if storymaker.NormalizeProvider(v.Provider) == "phonon" {
 		tc.Phonon.VoiceID = v.Voice
-	case "piper":
-		tc.Piper.Voice = v.Voice
-	case "supertonic":
-		tc.Supertonic.Voice = v.Voice
-		tc.Supertonic.ResponseFormat = "wav"
-	case "xai":
-		tc.XAI.VoiceID = v.Voice
-	case "openai":
-		tc.OpenAI.VoiceID = v.Voice
-	case "stepfun":
-		tc.StepFun.VoiceID = v.Voice
-	case "elevenlabs":
-		tc.ElevenLabs.VoiceID = v.Voice
-	case "minimax":
-		tc.MiniMax.VoiceID = v.Voice
-	case "mistral":
-		tc.Mistral.VoiceID = v.Voice
-	case "resemble":
-		tc.Resemble.VoiceID = v.Voice
 	}
 	return tc
 }

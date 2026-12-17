@@ -170,23 +170,11 @@ func TestStorymakerTTSConfigFollowsTheVoice(t *testing.T) {
 		get      func(tools.TTSConfig) string
 	}{
 		{"phonon", func(c tools.TTSConfig) string { return c.Phonon.VoiceID }},
-		{"piper", func(c tools.TTSConfig) string { return c.Piper.Voice }},
-		{"supertonic", func(c tools.TTSConfig) string { return c.Supertonic.Voice }},
-		{"xai", func(c tools.TTSConfig) string { return c.XAI.VoiceID }},
-		{"openai", func(c tools.TTSConfig) string { return c.OpenAI.VoiceID }},
-		{"stepfun", func(c tools.TTSConfig) string { return c.StepFun.VoiceID }},
-		{"elevenlabs", func(c tools.TTSConfig) string { return c.ElevenLabs.VoiceID }},
-		{"minimax", func(c tools.TTSConfig) string { return c.MiniMax.VoiceID }},
-		{"mistral", func(c tools.TTSConfig) string { return c.Mistral.VoiceID }},
-		{"resemble", func(c tools.TTSConfig) string { return c.Resemble.VoiceID }},
 	} {
 		got := storymakerTTSConfig(cfg, storymaker.Voice{Provider: tc.provider, Voice: "voice-1", Language: "de"})
 		if got.Provider != tc.provider || got.Language != "de" || !got.NoProviderFallback || tc.get(got) != "voice-1" {
 			t.Errorf("%s: %+v", tc.provider, got)
 		}
-	}
-	if got := storymakerTTSConfig(cfg, storymaker.Voice{Provider: "supertonic", Language: "de"}); got.Supertonic.ResponseFormat != "wav" {
-		t.Errorf("supertonic format = %q", got.Supertonic.ResponseFormat)
 	}
 	// BuildTTSConfig answers cfg.TTS.Language ("en") for sanotts (tts_config.go:62-68), so "de" proves the second set.
 	if got := storymakerTTSConfig(cfg, storymaker.Voice{Provider: "phonon", Voice: phonon.DefaultVoiceForGender("de", ""), Language: "de"}); got.Language != "de" {

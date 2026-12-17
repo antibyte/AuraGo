@@ -200,10 +200,14 @@ func writeStorymakerRefusal(w http.ResponseWriter, refusal *storymakerRefusal) {
 	writeStorymakerError(w, refusal.Status, refusal.Code, refusal.Message, refusal.Issues)
 }
 
+const storymakerProjectDeletingMessage = "This project is being deleted."
+
 // storymakerStoreRefusal maps a project store error to its refusal.
 func storymakerStoreRefusal(err error, notFoundCode string) *storymakerRefusal {
 	var decode *storymaker.DecodeError
 	switch {
+	case errors.Is(err, errStorymakerProjectDeleting):
+		return &storymakerRefusal{Status: http.StatusConflict, Code: "project_deleting", Message: storymakerProjectDeletingMessage}
 	case errors.Is(err, storymaker.ErrInvalidID):
 		return &storymakerRefusal{Status: http.StatusBadRequest, Code: "invalid_id", Message: err.Error()}
 	case errors.Is(err, storymaker.ErrInvalidArgument):
@@ -302,41 +306,6 @@ func handleStorymakerStatus(s *Server, w http.ResponseWriter, r *http.Request) {
 	status["agent"] = s.storymakerAgentStatus(cfg)
 	w.Header().Set("Cache-Control", "no-store")
 	writeStorymakerJSON(w, http.StatusOK, status)
-}
-
-// storymakerDefaultVoiceFor is the default voice of a provider for a language, for
-// ResolveProjectVoice. A list voice of that language wins, the provider's own default first, so
-// piper does not start a German story with a voice of another language.
-func storymakerDefaultVoiceFor(cfg *config.Config, providers []storymaker.VoiceProvider) func(provider, language string) string {
-	return func(provider, language string) string {
-		id := storymaker.NormalizeProvider(provider)
-		if id == "phonon" {
-			return phonon.DefaultVoiceForGender(language, "")
-		}
-		base := storymaker.LanguageBase(language)
-		for _, row := range providers {
-			if row.ID != id {
-				continue
-			}
-			first := ""
-			for _, option := range row.Voices {
-				if storymaker.LanguageBase(option.Language) != base {
-					continue
-				}
-				if option.ID == row.DefaultVoice {
-					return option.ID
-				}
-				if first == "" {
-					first = option.ID
-				}
-			}
-			if first != "" {
-				return first
-			}
-			return row.DefaultVoice
-		}
-		return ""
-	}
 }
 
 type storymakerCreateRequest struct {
@@ -467,9 +436,18 @@ func handleStorymakerProject(s *Server, w http.ResponseWriter, r *http.Request, 
 			mapStorymakerError(w, err, "project_not_found")
 			return
 		}
-		acc.rt.cancelProject(id)
-		acc.rt.waitProject(r.Context(), id)
+		// The mark first: from here no enqueue is accepted, and it stays after a successful delete.
+		if !acc.rt.markDeleting(id) {
+			mapStorymakerError(w, errStorymakerProjectDeleting, "project_not_found")
+			return
+		}
+		if !acc.rt.stopProject(r.Context(), id) {
+			acc.rt.unmarkDeleting(id)
+			writeStorymakerError(w, http.StatusConflict, "project_busy", "A job of this project is still stopping. Try again in a moment.", nil)
+			return
+		}
 		if err := acc.rt.projects.Delete(r.Context(), id); err != nil {
+			acc.rt.unmarkDeleting(id)
 			mapStorymakerError(w, err, "project_not_found")
 			return
 		}
@@ -708,6 +686,9 @@ func (s *Server) storymakerEnqueueRender(ctx context.Context, acc *storymakerAcc
 	}
 	acc.rt.gate.Lock()
 	defer acc.rt.gate.Unlock()
+	if acc.rt.isDeletingLocked(id) {
+		return render.Job{}, false, storymakerStoreRefusal(errStorymakerProjectDeleting, "project_not_found")
+	}
 	if active, running := storymakerRunningAgentJob(acc.rt, id); running {
 		return render.Job{}, false, &storymakerRefusal{Status: http.StatusConflict, Code: "agent_job_active", Message: storymakerAgentActiveMessage, Extra: map[string]any{"job_id": active.ID}}
 	}

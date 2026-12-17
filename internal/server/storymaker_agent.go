@@ -1205,7 +1205,7 @@ func (j *storymakerAgentJob) narrate(runCtx, jobCtx context.Context) string {
 	if refusal := storymakerNarrateRefusal(read, j.s, acc, storymakerBlocksToSynthesize(&story, answer), answer); refusal != nil {
 		return storymakerAgentRefusalCheck(refusal.Code)
 	}
-	queued, joined, err := j.rt.narrate.Enqueue(render.EnqueueRequest{ProjectID: id, Kind: render.KindNarrate, Coalesce: true, Payload: storymakerNarratePayload{ProjectID: id}})
+	queued, joined, err := j.rt.enqueueGated(j.rt.narrate, render.EnqueueRequest{ProjectID: id, Kind: render.KindNarrate, Coalesce: true, Payload: storymakerNarratePayload{ProjectID: id}})
 	switch {
 	case errors.Is(err, render.ErrBusy):
 		return storymakerCheckNarrationPending
@@ -1274,7 +1274,9 @@ func (j *storymakerAgentJob) readStory(ctx context.Context) *storymaker.Story {
 // blocking model-fixable issue after the last fix round, so that case gets one more check loop and narrates again.
 // Craft findings never block, so they do not start that loop.
 // A story that still has no outline ends here as failed. The final state is read through a detached
-// context, so an outcome is still reached after a timeout.
+// context, so an outcome is still reached after a timeout. The two final checks run on runCtx: it has
+// no deadline (only jobCtx has), so a check after a job timeout still runs in full, while a user stop
+// or a project delete interrupts it at once instead of after up to three minutes.
 func (j *storymakerAgentJob) finish(runCtx, jobCtx context.Context) (render.Output, error) {
 	final := context.WithoutCancel(runCtx)
 	// The drafts are read before they are dropped, so a draft that was never saved stays an open check.
@@ -1290,14 +1292,14 @@ func (j *storymakerAgentJob) finish(runCtx, jobCtx context.Context) (render.Outp
 	}
 	narration := j.narrate(runCtx, jobCtx)
 	music := j.prepareTrack(jobCtx)
-	report, err := j.finalCheck(final)
+	report, err := j.finalCheck(runCtx)
 	if err == nil && jobCtx.Err() == nil && storymaker.HasBlockingIssue(report.Issues) && report.RoundsLeft > 0 {
 		answer, _ := j.runPhase(jobCtx, storymakerAgentLoop{phase: storymaker.PhaseCheck})
 		j.keepAnswer(answer)
 		open, _ = j.studio.Progress(final)
 		j.studio.DropDrafts()
 		narration = j.narrate(runCtx, jobCtx)
-		report, err = j.finalCheck(final)
+		report, err = j.finalCheck(runCtx)
 	}
 	if runCtx.Err() == context.Canceled {
 		return render.Output{}, storymakerAgentStopped()

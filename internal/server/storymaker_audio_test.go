@@ -16,7 +16,6 @@ import (
 	"path"
 	"path/filepath"
 	"reflect"
-	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -26,7 +25,6 @@ import (
 	"aurago/internal/budget"
 	"aurago/internal/config"
 	"aurago/internal/phonon"
-	"aurago/internal/realtimespeech"
 	"aurago/internal/security"
 	"aurago/internal/storymaker"
 	"aurago/internal/storymaker/render"
@@ -381,13 +379,9 @@ func TestStorymakerVoicesEndpoint(t *testing.T) {
 	s.Cfg.TTS.OpenAI.APIKey = openAIKey
 	s.Cfg.TTS.XAI.APIKey = xaiKey
 
-	rt, err := s.storymakerRuntime()
-	if err != nil {
+	if _, err := s.storymakerRuntime(); err != nil {
 		t.Fatal(err)
 	}
-	now := time.Date(2026, 11, 4, 12, 0, 0, 0, time.UTC)
-	rt.voices.client = &realtimespeech.Client{HTTPClient: xai.Client(), XAIBaseURL: xai.URL}
-	rt.voices.now = func() time.Time { return now }
 
 	get := func() ([]storymaker.VoiceProvider, *httptest.ResponseRecorder) {
 		t.Helper()
@@ -428,7 +422,6 @@ func TestStorymakerVoicesEndpoint(t *testing.T) {
 	if rows[0].Ready || len(rows[0].Voices) < 10 || !rows[0].Active {
 		t.Errorf("Phonon ready=%v active=%v voices=%d", rows[0].Ready, rows[0].Active, len(rows[0].Voices))
 	}
-	now = now.Add(6 * time.Minute)
 	get()
 	if fetches.Load() != 0 {
 		t.Fatalf("voice discovery contacted a cloud provider %d times", fetches.Load())
@@ -510,39 +503,6 @@ func TestStorymakerPiperListFailureIsNotReady(t *testing.T) {
 	if !reflect.DeepEqual(got, []string{"de", "en"}) {
 		t.Errorf("piper languages = %v", got)
 	}
-}
-
-func TestStorymakerSanoListsNoHindiOrChinese(t *testing.T) {
-	row := storymakerSanoRow(&config.Config{})
-	for _, language := range []string{"hi", "zh"} {
-		if slices.Contains(row.Languages, language) {
-			t.Errorf("sanotts lists %s, but sanotts.Voice speaks it in English", language)
-		}
-	}
-	if !row.Ready || row.ChunkLimit != 2000 || !slices.Contains(row.Languages, "de") {
-		t.Errorf("sanotts row = %+v", row)
-	}
-}
-
-func TestStorymakerVoiceNotesHoldFactsOnly(t *testing.T) {
-	t.Setenv("AURAGO_PHONON_DIR", t.TempDir())
-	cfg := &config.Config{}
-	cfg.Directories.DataDir = t.TempDir()
-	cfg.TTS.Piper.Enabled = true
-	cfg.TTS.Piper.ContainerPort = storymakerClosedPort(t)
-	cfg.TTS.Supertonic.URL = "http://127.0.0.1:" + strconv.Itoa(storymakerClosedPort(t))
-	rows := (&Server{}).storymakerLocalVoiceRows(context.Background(), cfg)
-	if got := storymakerVoiceIDs(rows); !reflect.DeepEqual(got, []string{"phonon", "piper", "sanotts", "supertonic", "speech_lab"}) {
-		t.Fatalf("local rows = %v", got)
-	}
-	// Here phonon has no files, piper and supertonic have failing lists and sanotts has its limit.
-	// speech_lab is switched off, so it has nothing to report.
-	for _, row := range rows[:4] {
-		if row.Note == "" {
-			t.Errorf("%s has no note", row.ID)
-		}
-	}
-	assertStorymakerVoiceNotesAreFacts(t, rows)
 }
 
 // musicRouteWAV builds a silent 8 kHz mono PCM16 WAV. The route reads its header only. The job's meter reads silence, so

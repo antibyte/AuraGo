@@ -180,6 +180,9 @@ func (s *Server) storymakerStartAgentJob(ctx context.Context, acc *storymakerAcc
 	// The check and the enqueue are one step against an export or a narration (rule R4).
 	acc.rt.gate.Lock()
 	defer acc.rt.gate.Unlock()
+	if acc.rt.isDeletingLocked(p.ProjectID) {
+		return render.Job{}, &storymakerAgentRefusal{Status: http.StatusConflict, Code: "project_deleting", Message: storymakerProjectDeletingMessage}
+	}
 	if active, busy := storymakerProjectActiveJob(acc.rt, p.ProjectID); busy {
 		return render.Job{}, storymakerAgentBusy(active.ID)
 	}
@@ -408,6 +411,9 @@ func storymakerMakeSilent(ctx context.Context, acc *storymakerAccess, projectID,
 	// check before it touches the backup the first one depends on.
 	acc.rt.gate.Lock()
 	defer acc.rt.gate.Unlock()
+	if acc.rt.isDeletingLocked(projectID) {
+		return "", storymaker.Story{}, 0, errStorymakerProjectDeleting
+	}
 	data, etag, err := acc.rt.projects.LoadStory(ctx, projectID)
 	if err != nil {
 		return "", storymaker.Story{}, 0, err

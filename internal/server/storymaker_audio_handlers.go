@@ -10,13 +10,10 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-	"sync"
 	"time"
 
 	"aurago/internal/config"
 	"aurago/internal/phonon"
-	"aurago/internal/realtimespeech"
-	"aurago/internal/speechlab"
 	"aurago/internal/storymaker"
 	"aurago/internal/storymaker/render"
 	"aurago/internal/tools"
@@ -27,10 +24,6 @@ const storymakerVoiceListTimeout = 5 * time.Second
 
 // storymakerPhononLanguages are the bases phonon.Language accepts (internal/phonon/catalog.go:63-70).
 var storymakerPhononLanguages = []string{"de", "en", "es", "fr", "pt"}
-
-// storymakerSanoLanguages are the languages sanotts.Voice has a voice for. hi, ne and zh fall back
-// to English there (internal/sanotts/sanotts.go:46-65), so they are left out.
-var storymakerSanoLanguages = []string{"ar", "cs", "de", "en", "es", "fr", "id", "it", "pt", "ro", "ru", "tr", "vi"}
 
 // storymakerCodeVoiceUnknown answers a voice that is not on its provider's list or cannot run here.
 const storymakerCodeVoiceUnknown = "voice_unknown"
@@ -131,6 +124,11 @@ func handleStorymakerNarrate(s *Server, w http.ResponseWriter, r *http.Request, 
 		return
 	}
 	acc.rt.gate.Lock()
+	if acc.rt.isDeletingLocked(id) {
+		acc.rt.gate.Unlock()
+		writeStorymakerRefusal(w, storymakerStoreRefusal(errStorymakerProjectDeleting, "project_not_found"))
+		return
+	}
 	if refuseStorymakerWhileAgentRuns(w, acc.rt, id) {
 		acc.rt.gate.Unlock()
 		return
@@ -326,46 +324,6 @@ func handleStorymakerVoices(s *Server, w http.ResponseWriter, r *http.Request) {
 // storymakerCloudVoiceIDs are the cloud ids, sorted. google joins only when it is the active provider.
 var storymakerCloudVoiceIDs = []string{"elevenlabs", "google", "minimax", "mistral", "openai", "resemble", "stepfun", "xai"}
 
-// storymakerXAIVoiceTTL is how long a fetched xAI list stays valid.
-const storymakerXAIVoiceTTL = 5 * time.Minute
-
-// storymakerVoiceCache holds the xAI voice list, the only list that costs a network call to a
-// provider. A failed fetch is cached too, so the voice panel cannot hammer the endpoint.
-type storymakerVoiceCache struct {
-	mu      sync.Mutex
-	client  *realtimespeech.Client
-	now     func() time.Time
-	key     string
-	fetched time.Time
-	voices  []realtimespeech.Voice
-	err     error
-}
-
-func newStorymakerVoiceCache() *storymakerVoiceCache {
-	return &storymakerVoiceCache{client: realtimespeech.NewClient(), now: time.Now}
-}
-
-// xai returns the list for this API key. A caller that went away does not fill the cache, because
-// its cancelled request says nothing about xAI.
-func (c *storymakerVoiceCache) xai(ctx context.Context, apiKey string) ([]realtimespeech.Voice, error) {
-	if c == nil {
-		return nil, errors.New("the voice cache is not available")
-	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.key == apiKey && !c.fetched.IsZero() && c.now().Sub(c.fetched) < storymakerXAIVoiceTTL {
-		return c.voices, c.err
-	}
-	fetchCtx, cancel := context.WithTimeout(ctx, storymakerVoiceListTimeout)
-	defer cancel()
-	voices, err := c.client.FetchXAIVoices(fetchCtx, apiKey)
-	if err != nil && ctx.Err() != nil {
-		return nil, err
-	}
-	c.key, c.fetched, c.voices, c.err = apiKey, c.now(), voices, err
-	return voices, err
-}
-
 // storymakerConfiguredVoice is the configured voice, or the provider's built-in default.
 func storymakerConfiguredVoice(configured, fallback string) string {
 	if voice := strings.TrimSpace(configured); voice != "" {
@@ -376,7 +334,7 @@ func storymakerConfiguredVoice(configured, fallback string) string {
 
 // storymakerCloudVoiceRow builds one cloud row. The fallbacks are the defaults of the synthesis code
 // in internal/tools (tts.go:478, tts.go:793, tts_cloud.go:21-24, tts_cloud.go:37).
-func storymakerCloudVoiceRow(ctx context.Context, cfg *config.Config, id string, cache *storymakerVoiceCache) storymaker.VoiceProvider {
+func storymakerCloudVoiceRow(ctx context.Context, cfg *config.Config, id string) storymaker.VoiceProvider {
 	row := storymakerVoiceRow(cfg, id)
 	switch id {
 	case "elevenlabs":
@@ -406,15 +364,10 @@ func storymakerCloudVoiceRow(ctx context.Context, cfg *config.Config, id string,
 		if !row.Ready {
 			break
 		}
-		voices, err := cache.xai(ctx, strings.TrimSpace(cfg.TTS.XAI.APIKey))
-		if err != nil {
-			row.Ready = false
-			row.Note = "The xAI voice list could not be read."
-			break
-		}
-		for _, voice := range voices {
-			row.Voices = append(row.Voices, storymaker.VoiceOption{ID: voice.ID, Name: voice.Label})
-		}
+		// Only Video Studio builds this row, and it has never fetched the live xAI list: a ready row
+		// has no voice list and says so.
+		row.Ready = false
+		row.Note = "The xAI voice list could not be read."
 	case "google":
 		row.Note = "Language only, with no voice choice. It uses an unofficial endpoint."
 	}
@@ -422,15 +375,6 @@ func storymakerCloudVoiceRow(ctx context.Context, cfg *config.Config, id string,
 		row.Note = "Needs an API key."
 	}
 	return row
-}
-
-// storymakerActiveVoiceProvider is the provider the tool route would use, as a list id.
-func storymakerActiveVoiceProvider(cfg *config.Config) string {
-	id := storymaker.NormalizeProvider(tools.BuildTTSConfig(cfg, tools.TTSRouteTool, "").Provider)
-	if id == "s2s" || id == "s2s-lab" {
-		return "speech_lab"
-	}
-	return id
 }
 
 // storymakerVoiceProviders keeps Storymaker on bundled offline speech, independently of chat TTS.
@@ -564,13 +508,6 @@ func storymakerPiperRow(ctx context.Context, cfg *config.Config) storymaker.Voic
 	return row
 }
 
-func storymakerSanoRow(cfg *config.Config) storymaker.VoiceProvider {
-	row := storymakerVoiceRow(cfg, "sanotts")
-	row.Languages = storymakerSanoLanguages
-	row.Note = "The voice follows the language. hi, ne and zh have no voice here, so they are not offered."
-	return row
-}
-
 func storymakerSupertonicRow(ctx context.Context, cfg *config.Config) storymaker.VoiceProvider {
 	row := storymakerVoiceRow(cfg, "supertonic")
 	row.DefaultVoice = strings.TrimSpace(cfg.TTS.Supertonic.Voice)
@@ -592,51 +529,6 @@ func storymakerSupertonicRow(ctx context.Context, cfg *config.Config) storymaker
 		row.Voices = append(row.Voices, storymaker.VoiceOption{ID: style.Name, Name: style.Name})
 	}
 	return row
-}
-
-// storymakerSpeechLabRow lists the one voice of the running stack. Speech Lab has no per-call voice,
-// so the /ready snapshot is the whole list.
-func (s *Server) storymakerSpeechLabRow(ctx context.Context, cfg *config.Config) storymaker.VoiceProvider {
-	row := storymakerVoiceRow(cfg, "speech_lab")
-	if base := storymaker.LanguageBase(cfg.SpeechLab.Language); base != "" && base != "auto" {
-		row.Languages = []string{base}
-	}
-	if !row.Ready {
-		return row
-	}
-	client := s.SpeechLab
-	if client == nil {
-		created, err := speechlab.NewClient(cfg.SpeechLab)
-		if err != nil {
-			row.Ready = false
-			row.Note = "The Speech Lab configuration is not valid."
-			return row
-		}
-		client = created
-	}
-	ctx, cancel := context.WithTimeout(ctx, storymakerVoiceListTimeout)
-	defer cancel()
-	ready, err := client.Require(ctx, false, true)
-	if err != nil {
-		row.Ready = false
-		row.Note = "Speech Lab reports no ready voice."
-		return row
-	}
-	row.DefaultVoice = ready.Voice
-	row.Voices = []storymaker.VoiceOption{{ID: ready.Voice, Name: ready.Voice}}
-	row.Note = "The voice comes from the running Speech Lab stack."
-	return row
-}
-
-// storymakerLocalVoiceRows returns the local providers in the order of the provider list.
-func (s *Server) storymakerLocalVoiceRows(ctx context.Context, cfg *config.Config) []storymaker.VoiceProvider {
-	return []storymaker.VoiceProvider{
-		storymakerPhononRow(cfg),
-		storymakerPiperRow(ctx, cfg),
-		storymakerSanoRow(cfg),
-		storymakerSupertonicRow(ctx, cfg),
-		s.storymakerSpeechLabRow(ctx, cfg),
-	}
 }
 
 // handleStorymakerMusic answers POST /projects/{id}/music: it checks the source before any job exists and queues a job
@@ -728,6 +620,11 @@ func handleStorymakerMusic(s *Server, w http.ResponseWriter, r *http.Request, id
 		payload.GenerateKey = key
 	}
 	acc.rt.gate.Lock()
+	if acc.rt.isDeletingLocked(id) {
+		acc.rt.gate.Unlock()
+		writeStorymakerRefusal(w, storymakerStoreRefusal(errStorymakerProjectDeleting, "project_not_found"))
+		return
+	}
 	if refuseStorymakerWhileAgentRuns(w, acc.rt, id) {
 		acc.rt.gate.Unlock()
 		return
