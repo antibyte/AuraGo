@@ -30,6 +30,7 @@
     const ASSET_ERRORS = { 400: 'bad_path', 404: 'not_found', 413: 'too_large' };
     const EXIT_STATUSES = ['done', 'error', 'stopped', 'trap'];
     const SHORTCUTS = ['F5', 'Shift+F5'];
+    const DEVICE_KINDS = ['mic', 'cam'];
     // The program store (P4c Part K): GET loads it before a run, PUT saves each wb:store of the run.
     const SAVE_URL = '/api/wasbas/save?root=';
 
@@ -125,7 +126,19 @@
                 if (!isInt(msg.reqId) || msg.reqId < 1 || msg.reqId > REQ_ID_MAX || typeof msg.path !== 'string') return null;
                 return Object.assign(base, { reqId: msg.reqId, path: msg.path.slice(0, ASSET_PATH_MAX + 1) });
             case 'wb:audio-blocked':
+            case 'wb:cam-ack':
                 return base;
+            case 'wb:device-request':
+            case 'wb:device-release': {
+                if (DEVICE_KINDS.indexOf(msg.kind) < 0) return null;
+                const device = Object.assign(base, { kind: msg.kind });
+                if (msg.type === 'wb:device-request' && msg.kind === 'cam') {
+                    if (!isInt(msg.width) || !isInt(msg.height) || msg.width < 16 || msg.width > 1280 || msg.height < 16 || msg.height > 960) return null;
+                    device.width = msg.width;
+                    device.height = msg.height;
+                }
+                return device;
+            }
             case 'wb:store':
                 return isStore(msg.store) ? Object.assign(base, { store: msg.store }) : null;
             default:
@@ -152,102 +165,14 @@
     }
 
     // createRunner({host, api, t, onStdout, onStatus, onExit, onThreads?, onShortcut?, onBuild?, assetRoot?, onAudioBlocked?,
-    // onStoreError?}) → {run, stop, restart, focus, fullscreen, isRunning, dispose} (Part 0 §6.4). The iframe is
+    // onStoreError?, micButton?, camButton?, native?, onMicError?, onCamError?}) → {run, stop, restart, focus, fullscreen, isRunning, dispose} (Part 0 §6.4). The iframe is
     // created at once, so it loads while the user edits; run() waits at most READY_TIMEOUT_MS for its wb:ready.
     // assetRoot() names the project folder (WasBas/<name>) that asset requests read from and whose store a run loads
     // and saves (P4c Part K), or null. onAudioBlocked() fires once per run when the runner reports blocked sound
     // (P3 Part 0 §6.2); onStoreError() once per run when the store could not be loaded or saved.
-    // The sandbox never gets a MediaStream, device list or permission API.
-    // Only a trusted click in the desktop can opt the current run in.
-    function microphone(button, t, send, failed) {
-        let session = null;
-        function state(value) {
-            button.dataset.mic = value;
-            button.setAttribute('aria-pressed', String(value === 'on'));
-            button.title = t('wasbas.toolbar.mic_' + value);
-            button.setAttribute('aria-label', button.title);
-        }
-        function stop() {
-            const s = session;
-            if (!s) return;
-            session = null;
-            clearInterval(s.timer);
-            if (s.stream) for (const track of s.stream.getTracks()) track.stop();
-            if (s.ctx) s.ctx.close().catch(() => {});
-            state('off');
-            send(null);
-        }
-        function watch(s, meter) {
-            meter.fftSize = 1024;
-            meter.smoothingTimeConstant = 0.55;
-            meter.maxDecibels = -12;
-            meter.minDecibels = -78;
-            const wave = new Float32Array(meter.fftSize);
-            const bins = new Uint8Array(meter.frequencyBinCount);
-            s.timer = setInterval(() => {
-                if (session !== s) return;
-                if (document.hidden || !button.isConnected) return stop();
-                meter.getFloatTimeDomainData(wave);
-                meter.getByteFrequencyData(bins);
-                let energy = 0;
-                for (const x of wave) energy += x * x;
-                const levels = [Math.min(255, Math.round(255 * Math.sqrt(energy / wave.length))), 0, 0, 0];
-                for (let i = 1; i < bins.length; i++) {
-                    const hz = i * s.ctx.sampleRate / meter.fftSize;
-                    const band = hz < 250 ? 1 : hz < 2500 ? 2 : 3;
-                    levels[band] = Math.max(levels[band], bins[i]);
-                }
-                send(levels.map(v => v / 255));
-            }, 40);
-        }
-        async function toggle(event) {
-            if (!event.isTrusted || button.hidden || document.hidden) return;
-            if (session) return stop();
-            const s = {};
-            session = s;
-            state('pending');
-            try {
-                s.ctx = new AudioContext();
-                await s.ctx.resume();
-                if (session !== s) return;
-                const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-                if (session !== s) {
-                    for (const track of stream.getTracks()) track.stop();
-                    return;
-                }
-                s.stream = stream;
-                for (const track of stream.getTracks()) {
-                    track.addEventListener('ended', () => { if (session === s) stop(); });
-                }
-                const meter = s.ctx.createAnalyser();
-                s.source = s.ctx.createMediaStreamSource(stream);
-                s.source.connect(meter); // Never monitor the microphone on the speakers.
-                watch(s, meter);
-                state('on');
-            } catch (_) {
-                if (session === s) {
-                    stop();
-                    failed();
-                }
-            }
-        }
-        function hidden() { if (document.hidden) stop(); }
-        button.hidden = true;
-        state('off');
-        button.addEventListener('click', toggle);
-        window.addEventListener('pagehide', stop);
-        document.addEventListener('visibilitychange', hidden);
-        return {
-            enable() { button.hidden = false; },
-            reset() { button.hidden = true; stop(); },
-            dispose() {
-                stop();
-                button.removeEventListener('click', toggle);
-                window.removeEventListener('pagehide', stop);
-                document.removeEventListener('visibilitychange', hidden);
-            }
-        };
-    }
+    // The sandbox never gets a MediaStream, device list or permission API. wasbas-devices.js owns capture in the
+    // parent: only a trusted click or a trusted Allow in the consent bar opens the microphone or the camera for the
+    // current run, and the runner receives 16 kHz sound blocks and camera frames as messages (wb:mic, wb:cam).
 
     // The sandbox only requests actions. Validate and authorize before loading
     // the transport, with one permission per verb and origin for this run.
@@ -484,9 +409,16 @@
         let kept = null; // {root, runId, store, saved}: the newest store a run posted, kept for the next run of that project
         let saving = false; // a PUT is in flight
         let storeErrorRunId = '';
-        const mic = o.micButton && microphone(o.micButton, t, levels => {
-            if (running) post({ type: 'wb:levels', runId: currentRunId, levels });
-        }, () => emit('onMicError'));
+        const devices = IDE.createDevices({
+            host, t, micButton: o.micButton, camButton: o.camButton, native: !!o.native,
+            send: (msg, transfer) => running && post(Object.assign({}, msg, { runId: currentRunId }), transfer),
+            levels: levels => {
+                if (running) post({ type: 'wb:levels', runId: currentRunId, levels });
+            },
+            onMicError: () => emit('onMicError'),
+            onCamError: () => emit('onCamError'),
+            focus: () => frame && frame.focus(),
+        });
 
         function emit(name, value) {
             const fn = o[name];
@@ -542,7 +474,7 @@
 
         function endRun(fields) {
             closeNetwork();
-            if (mic) mic.reset();
+            devices.reset();
             running = false;
             building = false;
             currentRunId = '';
@@ -595,6 +527,9 @@
             } else if (msg.type === 'wb:status') emit('onStatus', msg.state);
             else if (msg.type === 'wb:threads') emit('onThreads', { running: msg.running, total: msg.total, mode: msg.mode });
             else if (msg.type === 'wb:exit') endRun(Object.assign({ status: msg.status, exitCode: msg.exitCode, error: msg.error, detail: msg.detail }, msg.threads ? { threads: msg.threads } : {}));
+            else if (msg.type === 'wb:device-request') devices.request(msg);
+            else if (msg.type === 'wb:device-release') devices.release(msg.kind);
+            else if (msg.type === 'wb:cam-ack') devices.ack();
             else if (msg.type === 'wb:asset-request') answerAsset(msg.runId, msg.reqId, msg.path).catch((err) => console.error('wasbas runner: asset reply failed', err));
             else if (msg.type === 'wb:audio-blocked' && audioBlockedRunId !== msg.runId) {
                 audioBlockedRunId = msg.runId;
@@ -818,7 +753,7 @@
             runStoreRoot = loaded.mirror ? root : null;
             lastRunId = currentRunId;
             running = true;
-            if (mic && Array.isArray(resp.imports) && resp.imports.includes('wb_snd.mic_level')) mic.enable();
+            devices.enable(resp.imports);
             const debugMap = isObject(resp.debug_map) ? resp.debug_map : {};
             const profile = PROFILES.indexOf(resp.profile) >= 0 ? resp.profile : req.profile;
             post({ type: 'wb:run', runId: currentRunId, wasm: wasm, debugMap: debugMap, profile: profile, fuel: RUN_FUEL, ...(hostInfo ? { hostInfo } : {}), store: loaded.store }, [wasm]);
@@ -831,7 +766,7 @@
         function stop() {
             closeNetwork();
             if (disposed) return Promise.resolve();
-            if (mic) mic.reset();
+            devices.reset();
             if (stopping) return stopping.promise;
             if (!running) {
                 if (building) {
@@ -883,7 +818,7 @@
         function dispose() {
             if (disposed) return;
             closeNetwork();
-            if (mic) mic.dispose();
+            devices.dispose();
             if (running) post({ type: 'wb:stop', runId: currentRunId });
             disposed = true;
             seq++;

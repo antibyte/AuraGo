@@ -108,7 +108,9 @@ func TestWasBasTranslations(t *testing.T) {
 				t.Errorf("%s: missing text or mismatched placeholders for %s", locale, key)
 			}
 		}
-		for _, key := range []string{"wasbas.toolbar.mic_off", "wasbas.toolbar.mic_pending", "wasbas.toolbar.mic_on", "wasbas.run.mic_failed"} {
+		for _, key := range []string{"wasbas.toolbar.mic_off", "wasbas.toolbar.mic_pending", "wasbas.toolbar.mic_on", "wasbas.run.mic_failed",
+			"wasbas.toolbar.cam", "wasbas.toolbar.cam_off", "wasbas.toolbar.cam_pending", "wasbas.toolbar.cam_on", "wasbas.run.cam_failed",
+			"wasbas.consent.mic", "wasbas.consent.cam", "wasbas.consent.allow", "wasbas.consent.deny"} {
 			if locale != "en" && values[key] == en[key] {
 				t.Errorf("%s: localize microphone access text %s", locale, key)
 			}
