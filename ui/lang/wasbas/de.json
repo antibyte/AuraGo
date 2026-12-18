@@ -524,7 +524,6 @@
   "wasbas.models.remote_notice": "Diese App nutzt das KI-Modell {name} ({size}). Von huggingface.co herunterladen? Die Datei wird vor der Nutzung geprüft.",
   "wasbas.models.remote_offline": "Keine Verbindung zu huggingface.co: Das KI-Modell {name} konnte nicht geladen werden.",
   "wasbas.models.no_cache": "Diese Seite kann KI-Modelle nicht speichern. Der nächste Start lädt sie erneut.",
-  "wasbas.export.ai_later": "Programme mit KI-Modellen lassen sich noch nicht exportieren.",
   "wasbas.network.title": "Netzwerkzugriff erlauben?",
   "wasbas.network.scope": "Das Programm kann mit dieser Methode bis zum Programmende Daten an dieses Ziel senden und Antworten lesen. Bei Ablehnung werden weitere Anfragen blockiert.",
   "wasbas.network.cookies": "Bei WebSockets kann der Browser Cookies des Ziels mitsenden.",

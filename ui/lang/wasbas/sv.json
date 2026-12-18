@@ -524,7 +524,6 @@
   "wasbas.models.remote_notice": "Den här appen använder AI-modellen {name} ({size}). Hämta den från huggingface.co? Filen kontrolleras före användning.",
   "wasbas.models.remote_offline": "Ingen anslutning till huggingface.co: AI-modellen {name} kunde inte laddas.",
   "wasbas.models.no_cache": "Den här sidan kan inte spara AI-modeller. Nästa start hämtar dem igen.",
-  "wasbas.export.ai_later": "Program som använder AI-modeller kan inte exporteras ännu.",
   "wasbas.network.title": "Tillåta nätverksåtkomst?",
   "wasbas.network.scope": "Programmet kan skicka och läsa data på den här adressen med den här metoden tills det stoppas. Ett nej blockerar ytterligare förfrågningar.",
   "wasbas.network.cookies": "Vid WebSocket kan webbläsaren skicka kakor för den här adressen.",

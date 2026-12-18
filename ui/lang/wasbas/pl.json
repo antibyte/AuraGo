@@ -524,7 +524,6 @@
   "wasbas.models.remote_notice": "Ta aplikacja używa modelu AI {name} ({size}). Pobrać go z huggingface.co? Plik jest sprawdzany przed użyciem.",
   "wasbas.models.remote_offline": "Brak połączenia z huggingface.co: nie udało się wczytać modelu AI {name}.",
   "wasbas.models.no_cache": "Ta strona nie może przechowywać modeli AI. Przy następnym uruchomieniu zostaną pobrane ponownie.",
-  "wasbas.export.ai_later": "Programów używających modeli AI nie można jeszcze eksportować.",
   "wasbas.network.title": "Zezwolić na dostęp do sieci?",
   "wasbas.network.scope": "Do czasu zakończenia program może wysyłać i odczytywać dane pod tym adresem za pomocą tej metody. Odmowa zablokuje kolejne żądania.",
   "wasbas.network.cookies": "W przypadku WebSocket przeglądarka może wysłać pliki cookie tego adresu.",

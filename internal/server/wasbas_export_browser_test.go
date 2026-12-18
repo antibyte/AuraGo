@@ -166,21 +166,75 @@ Print "</script><script>window.injected = true</script>"
 		}
 	})
 
-	// Programs that use the AI models cannot be exported until stage 4: the dialog shows the refusal text and
-	// no file is produced.
+	// A program that uses the AI models exports: the dialog lists the models and their size, the exporter packs
+	// the engine and the worker sources into the page, and the mode decides the policy. This needs no model file:
+	// remote mode packs nothing but names, sizes and checksums.
 	t.Run("ai", func(t *testing.T) {
 		click("view-code")
-		wbnbSetText(t, page, "ai program", "Print AiReady()\n")
-		before := page.MustEval(`()=>downloads.length`).Int()
+		wbnbSetText(t, page, "ai program", "Dim v() As Single\nv = Embed(\"hello\")\nPrint UBound(v)\n")
 		click("export")
-		page.MustEval(`()=>document.querySelector('.wb-export input').value='AiRefused'`)
-		click("download")
-		wbnbWait(t, page, "the refusal text is shown", `()=>{
-			const status=document.querySelector('.wb-export [data-error="true"]');
-			return !!status && status.textContent.length>0 && !status.textContent.includes('wasbas.export.ai_later');
+		page.MustEval(`()=>document.querySelector('.wb-export input').value='AiRemote'`)
+		wbnbWait(t, page, "the models fieldset names needle3", `()=>{
+			const box=document.querySelector('.wb-export [data-wb=models]');
+			return !!box && !box.hidden && document.querySelector('.wb-export [data-wb=models-size]').textContent.includes('needle3') &&
+				document.querySelector('.wb-export [data-wb=models-note]').textContent.length>0;
 		}`)
-		if page.MustEval(`()=>downloads.length`).Int() != before || page.MustEval(`()=>downloads.some(d=>d.name==='AiRefused.html')`).Bool() {
-			t.Fatal("an AI program must not produce an export file")
+		shot := func(name string) {
+			dir := os.Getenv("WASBAS_SHOTS_DIR")
+			if dir == "" {
+				return
+			}
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			page.MustElement(".wb-export").MustScreenshot(filepath.Join(dir, name))
 		}
+		shot("export-models-default.png")
+		page.MustEval(`()=>{
+			const d=document.querySelector('.wb-export');
+			d.style.setProperty('--vd-theme-app-bg','#f6f7f9');d.style.setProperty('--vd-text','#16181d');
+			d.style.setProperty('--vd-theme-muted','#555b66');d.style.setProperty('--wb-line','#c9ced6');
+		}`)
+		shot("export-models-light.png")
+		page.MustEval(`()=>{
+			const d=document.querySelector('.wb-export');
+			d.style.setProperty('--vd-theme-app-bg','#14161b');d.style.setProperty('--vd-text','#e8eaee');
+			d.style.setProperty('--vd-theme-muted','#9aa1ad');d.style.setProperty('--wb-line','#343944');
+		}`)
+		shot("export-models-dark.png")
+		page.MustEval(`()=>{
+			const r=document.querySelector('.wb-export [name=wb-models][value=remote]');
+			r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}));
+		}`)
+		click("download")
+		wbnbWait(t, page, "capture the remote AI export", `()=>!!downloads.find(d=>d.name==='AiRemote.html')?.payload`)
+		if !page.MustEval(`()=>{
+			const item=downloads.find(d=>d.name==='AiRemote.html');
+			const m=item.payload.models;
+			const csp=h=>h.match(/Content-Security-Policy" content="([^"]*)"/)[1];
+			const hosts='https://huggingface.co https://*.huggingface.co https://*.hf.co';
+			return Array.isArray(m) && m.length===1 && m[0].name==='needle3' && m[0].mode==='remote' && m[0].size===35335380 &&
+				/^[0-9a-f]{64}$/.test(m[0].sha256) &&
+				item.html.includes('id="wb-engine"') && !item.html.includes('wb-model-needle3') &&
+				csp(item.html).includes('connect-src data: blob: '+hosts+';') && csp(item.html).includes('worker-src blob:') &&
+				item.payload.document.includes('aiWorkerSources') && item.payload.document.includes('worker-src blob:') &&
+				!csp(item.payload.document).includes('huggingface') && !!item.payload.labels['wasbas.models.remote_notice'];
+		}`).Bool() {
+			t.Fatal("the remote AI export must carry the engine, the worker sources, the model entry and the widened policy")
+		}
+		// The type decides the modes: a native app always includes its models.
+		click("export")
+		wbnbWait(t, page, "the dialog is ready again", `()=>!!document.querySelector('.wb-export [data-wb=models]:not([hidden])')`)
+		page.MustEval(`()=>{
+			const s=document.querySelector('.wb-export [data-wb=type]');
+			s.value='native';s.dispatchEvent(new Event('change'));
+		}`)
+		if !page.MustEval(`()=>{
+			const radio=v=>document.querySelector('.wb-export [name=wb-models][value='+v+']');
+			return radio('remote').disabled && !radio('embed').disabled && radio('embed').checked;
+		}`).Bool() {
+			t.Fatal("a native export must offer the embed mode only")
+		}
+		click("cancel-export")
 	})
 }

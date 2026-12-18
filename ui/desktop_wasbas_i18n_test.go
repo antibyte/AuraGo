@@ -112,7 +112,7 @@ func TestWasBasTranslations(t *testing.T) {
 			"wasbas.toolbar.cam", "wasbas.toolbar.cam_off", "wasbas.toolbar.cam_pending", "wasbas.toolbar.cam_on", "wasbas.run.cam_failed",
 			"wasbas.consent.mic", "wasbas.consent.cam", "wasbas.consent.send", "wasbas.consent.allow", "wasbas.consent.deny",
 			"wasbas.models.ask", "wasbas.models.not_now", "wasbas.models.progress", "wasbas.models.ready", "wasbas.models.working",
-			"wasbas.models.failed", "wasbas.models.offline", "wasbas.models.declined", "wasbas.export.ai_later"} {
+			"wasbas.models.failed", "wasbas.models.offline", "wasbas.models.declined"} {
 			if locale != "en" && values[key] == en[key] {
 				t.Errorf("%s: localize microphone access text %s", locale, key)
 			}

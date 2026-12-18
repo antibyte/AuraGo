@@ -10,9 +10,12 @@
         'done', 'stopped', 'error', 'trap', 'ready_timeout', 'audio_blocked', 'store_failed', 'mic_failed', 'cam_failed', 'threads', 'threads_stopped'];
     const TOOL_LABELS = ['restart', 'stop', 'fullscreen', 'mic', 'mic_off', 'mic_on', 'mic_pending', 'cam', 'cam_off', 'cam_on', 'cam_pending'];
     const CONSENT_LABELS = ['mic', 'cam', 'send', 'allow', 'deny'];
+    const MODEL_LABELS = ['ask', 'download', 'not_now', 'progress', 'ready', 'working', 'failed', 'offline', 'declined',
+        'remote_notice', 'remote_offline', 'no_cache'];
+    const mb = n => Math.round(n / 1048576) + ' MB';
     const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; " +
         "frame-src about:; connect-src data: blob:; media-src data: blob:; img-src data: blob:; base-uri 'none'; form-action 'none'";
-    // Only programs with threads may start blob: Workers; every other export keeps POLICY unchanged.
+    // Only programs with threads or AI models may start blob: Workers; every other export keeps POLICY unchanged.
     const policyFor = threads => threads ? POLICY.replace('base-uri', 'worker-src blob:; base-uri') : POLICY;
 
     // The server still authorizes each operation independently. This list is
@@ -115,7 +118,7 @@
     }
 
     // Mirror the runner's import families. A 2D app must not carry Three.js or Rapier.
-    async function runtime(imports, signal, native) {
+    async function runtime(imports, signal, native, t) {
         const data = imports.some(name => name.startsWith('wb_data.'));
         const net = imports.some(name => name.startsWith('wb_net.'));
         const threads = imports.some(name => name.startsWith('wb_par.'));
@@ -130,6 +133,8 @@
         if (uses('wb_speech')) extra.push('speech');
         if (uses('wb_mic')) extra.push('mic');
         if (uses('wb_cam')) extra.push('cam');
+        const ai = uses('wb_ai');
+        if (ai) extra.push('ai');
         if (uses('wb_mod')) {
             vendor.push('openmpt.iife');
             extra.push('mod');
@@ -156,7 +161,16 @@
             const mark = preload ? '\n;WasBasRuntime.loadedScripts.add("' + folder + '/' + file + '");' : '';
             return inline(code + mark);
         }
-        const [css, scripts, devices, bridge, player, style, licenses, transport] = await Promise.all([
+        // The engine files are checked against their pins before they go into the page (the page checks again).
+        async function engineFile(name, signal) {
+            const pin = IDE.modelsUtil.MODELS.engine.files[name];
+            const buf = await (await read(VENDOR + name, signal)).arrayBuffer();
+            if (buf.byteLength !== pin.size || !await IDE.modelsUtil.verify(buf, pin.sha256)) {
+                throw new Error(t('wasbas.models.failed', { name: 'cactus' }));
+            }
+            return buf;
+        }
+        const [css, scripts, devices, bridge, player, style, licenses, transport, engine] = await Promise.all([
             Promise.all([source('/css/wasbas-runner.css'), forms ? source('/css/wasbas-forms.css') : '']).then(parts => parts.join('\n')),
             Promise.all([
                 ...BASE.map(name => script(name, 'runtime')),
@@ -174,27 +188,54 @@
             source('/js/wasbas/standalone.js'),
             source('/css/wasbas-standalone.css'),
             vendor.length ? source(VENDOR + 'LICENSES.txt') : '',
-            net ? script('transport', 'runtime') : ''
+            net ? script('transport', 'runtime') : '',
+            ai ? Promise.all([engineFile('cactus.js', signal), engineFile('cactus.wasm', signal),
+                source(RUNTIME + 'ai-worker.js'), source('/js/desktop/apps/wasbas/wasbas-models.js')]) : null
         ]);
+        let engineB64 = '';
+        let aiWorkers = '';
+        let modelsScript = '';
+        if (ai) {
+            const [glue, wasm, worker, models] = engine;
+            engineB64 = await IDE.modelsUtil.toBase64(new Uint8Array(wasm));
+            modelsScript = models;
+            // Not part of workerSources: par.js joins every value of that table into each thread worker (G1).
+            aiWorkers = inline('WasBasRuntime.aiWorkerSources = ' + JSON.stringify([new TextDecoder().decode(glue), worker])
+                .replace(/</g, '\x5cu003c') + ';');
+        }
         // The Worker script is built from these texts (par.js workerSources: core, data, par); the page has no origin to load from.
         const workers = threads ? inline('WasBasRuntime.workerSources = ' + JSON.stringify(Object.fromEntries(
             [['core', 'runtime/core.js'], ['data', data && 'runtime/data.js'], ['par', 'runtime/par.js']]
                 .filter(([, key]) => key).map(([name, key]) => [name, raw[key]]))).replace(/</g, '\x5cu003c') + ';') : '';
         const doc = '<!doctype html><html data-wb-parent="*"' + (native ? ' data-wb-native' : '') + '><head><meta charset="utf-8">' +
-            '<meta http-equiv="Content-Security-Policy" content="' + policyFor(threads) + '"><style>' + css +
-            '</style>' + scripts.join('') + workers + '</head><body><div id="wb-screen" class="wb-screen" tabindex="0"></div></body></html>';
-        return { doc, devices, bridge, player, style, licenses, transport, threads };
+            '<meta http-equiv="Content-Security-Policy" content="' + policyFor(threads || ai) + '"><style>' + css +
+            '</style>' + scripts.join('') + workers + aiWorkers + '</head><body><div id="wb-screen" class="wb-screen" tabindex="0"></div></body></html>';
+        return { doc, devices, bridge, player, style, licenses, transport, threads, ai, engineB64, modelsScript };
     }
 
-    function application(title, lang, data, resources, t, esc) {
+    // A model element holds base64 text in a non-executing script element: the alphabet has no "<", so nothing can end
+    // the element, and nothing ever evaluates or inserts the text as markup.
+    function modelElement(id, text) {
+        if (!/^[A-Za-z0-9+/]*={0,2}$/.test(text)) throw new Error(id);
+        return ['<script type="application/octet-stream" id="' + id + '">', text, '</script>'];
+    }
+
+    function application(title, lang, data, resources, t, esc, embedded = {}) {
         const labels = { 'desktop.app_wasbas': 'WasBas' };
         for (const key of RUN_LABELS) labels['wasbas.run.' + key] = t('wasbas.run.' + key);
         for (const key of TOOL_LABELS) labels['wasbas.toolbar.' + key] = t('wasbas.toolbar.' + key);
-        let policy = resources.transport ? policyFor(resources.threads).replace('connect-src data: blob:', 'connect-src data: blob: https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*') : policyFor(resources.threads);
+        const workers = resources.threads || resources.ai;
+        let policy = resources.transport ? policyFor(workers).replace('connect-src data: blob:', 'connect-src data: blob: https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*') : policyFor(workers);
         if (data.backend) {
             policy = policy.replace('connect-src data:', "connect-src 'self' data:");
             labels['wasbas.toolbar.logout'] = t('wasbas.export.logout');
         }
+        // Only the remote mode may reach huggingface.co; a transport page already allows https:. The embed mode
+        // keeps the policy as tight as before: its models are page text.
+        if (resources.ai && data.models?.[0]?.mode === 'remote' && !resources.transport) {
+            policy = policy.replace(/(connect-src [^;]*?blob:)/, (_, head) => head + ' ' + IDE.modelsUtil.REMOTE_HOSTS);
+        }
+        if (resources.ai) for (const key of MODEL_LABELS) labels['wasbas.models.' + key] = t('wasbas.models.' + key);
         for (const key of CONSENT_LABELS) labels['wasbas.consent.' + key] = t('wasbas.consent.' + key);
         if (resources.transport) {
             for (const key of ['title','scope','cookies','allow','deny']) labels['wasbas.network.' + key] = t('wasbas.network.' + key);
@@ -220,7 +261,11 @@
             '<!-- WasBas runtime · AuraGo · GPL-3.0 · https://github.com/antibyte/AuraGo -->',
             toolbar, '<div role="status" id="notice"></div><main id="stage"></main>',
             '<script type="application/json" id="package">', payload, '</script>',
-            inline(resources.devices), inline(resources.bridge), inline(resources.player), '</body></html>'
+            ...(resources.ai ? modelElement('wb-engine', resources.engineB64) : []),
+            ...(resources.ai ? (data.models || []).filter(m => m.mode === 'embed' && typeof embedded[m.name] === 'string')
+                .flatMap(m => modelElement('wb-model-' + m.name, embedded[m.name])) : []),
+            inline(resources.devices), resources.ai ? inline(resources.modelsScript) : '',
+            inline(resources.bridge), inline(resources.player), '</body></html>'
         ], { type: 'text/html;charset=utf-8' });
     }
 
@@ -302,6 +347,10 @@
                     ' · ' + cpu.toUpperCase() + '</option>')).join('') + '</select></label>' +
                 '<p data-wb="requirements" hidden></p><p data-wb="grants" hidden></p>' +
                 '<fieldset hidden><legend>' + word('assets') + '</legend><div class="wb-asset-list"></div></fieldset>' +
+                '<fieldset data-wb="models" hidden><legend>' + word('models') + '</legend>' +
+                '<label class="wb-models-opt"><input type="radio" name="wb-models" value="embed" checked> ' + word('models_embed') + '</label>' +
+                '<label class="wb-models-opt"><input type="radio" name="wb-models" value="remote"> ' + word('models_remote') + '</label>' +
+                '<p data-wb="models-size"></p><p data-wb="models-note"></p></fieldset>' +
                 (install ? '<p data-update hidden>' + esc(t('wasbas.install.replace')) + '</p>' +
                     '<label data-review class="wb-agent-consent" hidden><input type="checkbox"><span>' +
                     esc(t('wasbas.agent.risk')) + '<code></code></span></label>' : '') +
@@ -316,6 +365,11 @@
             const grants = find('[data-wb="grants"]');
             const requirements = find('[data-wb="requirements"]');
             const android = new Option('Android · APK', 'android');
+            // The models the program needs, known from a quiet build that starts when the dialog opens (G3).
+            let lastResult = null;
+            let required = [];
+            let blocked = false;
+            let busy = false;
             mode.onchange = target.onchange = () => {
                 const backend = mode.value === 'backend';
                 const native = mode.value === 'native';
@@ -334,6 +388,7 @@
                     unavailable.length ? t('wasbas.rt.73') + ' · ' + unavailable.join(', ') : ''
                 ].filter(Boolean).join(' ');
                 name.value = appName(name.value) + (native ? ext : backend ? '.zip' : '.html');
+                if (lastResult) updateModels(lastResult);
             };
             if (install) {
                 mode.closest('label').hidden = true;
@@ -348,6 +403,10 @@
                 status.dataset.error = String(failed);
             };
             const failed = err => setStatus(t('wasbas.export.failed', { error: err.message || err.code || String(err) }), true);
+            const modelStatus = IDE.createModelStatus(find('form'), status, t);
+            const modelsBox = find('[data-wb="models"]');
+            const modelsNote = find('[data-wb="models-note"]');
+            const selectedBytes = () => assets.filter(item => item.box.checked).reduce((sum, item) => sum + item.size, 0);
             find('[data-wb="cancel-export"]').onclick = close;
             dialog.oncancel = event => { event.preventDefault(); close(); };
             dialog.onkeydown = event => {
@@ -376,10 +435,51 @@
                     find('.wb-asset-list').appendChild(row);
                 }
                 setStatus('');
-                submit.disabled = false;
+                submit.disabled = blocked;
+                find('.wb-asset-list').onchange = () => { if (lastResult) updateModels(lastResult); };
             } catch (err) {
                 failed(err);
                 return;
+            }
+            const early = compile(false, true).catch(() => null);
+            early.then(result => {
+                if (signal.aborted) return;
+                lastResult = result;
+                updateModels(result);
+            });
+            modelsBox.onchange = () => updateModels(lastResult);
+
+            // Show which models the program needs, their size and what each kind of export does with them.
+            function updateModels(result) {
+                const util = IDE.modelsUtil;
+                required = result ? util.requiredModels(result.imports) : [];
+                modelsBox.hidden = required.length === 0;
+                const was = blocked;
+                blocked = false;
+                modelsNote.dataset.error = 'false';
+                modelsNote.textContent = '';
+                if (required.length) {
+                    const kind = install ? 'install' : mode.value;
+                    const modes = util.modelModes(kind);
+                    const radios = [...modelsBox.querySelectorAll('[name=wb-models]')];
+                    for (const radio of radios) {
+                        radio.closest('label').hidden = install;
+                        radio.disabled = !modes.includes(radio.value);
+                    }
+                    if (!install && radios.find(radio => radio.checked)?.disabled) radios.find(radio => !radio.disabled).checked = true;
+                    const chosen = install ? 'host' : radios.find(radio => radio.checked).value;
+                    const estimate = util.embedEstimate(required, selectedBytes());
+                    find('[data-wb="models-size"]').textContent = t('wasbas.export.models_size',
+                        { names: required.join(', '), size: mb(util.modelSize(required)) });
+                    if (install) modelsNote.textContent = t('wasbas.export.models_host');
+                    else if (kind === 'native') {
+                        blocked = estimate > util.NATIVE_MAX;
+                        modelsNote.textContent = t('wasbas.export.models_embed_only') + ' ' +
+                            t(blocked ? 'wasbas.export.models_too_big' : 'wasbas.export.models_total', { size: mb(estimate) });
+                        modelsNote.dataset.error = String(blocked);
+                    } else if (chosen === 'embed') modelsNote.textContent = t('wasbas.export.models_total', { size: mb(estimate) });
+                }
+                if (blocked !== was && !install && !busy) submit.disabled = blocked;
             }
 
             if (install) return prepareInstallation();
@@ -503,13 +603,14 @@
                 };
             }
 
-            async function compile(vector) {
+            async function compile(vector, quiet) {
                 const request = { profile: 'release', files:files.filter(file => !file.path.startsWith('server/')) };
                 if (vector) request.simd = true;
                 const result = await api('/api/wasbas/build', { method: 'POST', signal,
                     headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request) });
                 signal.throwIfAborted();
                 if (!result.ok || !result.wasm_b64) {
+                    if (quiet) return null;
                     const diagnostics = result.diagnostics || [];
                     close();
                     onErrors(diagnostics);
@@ -521,8 +622,10 @@
             find('form').onsubmit = async event => {
                 event.preventDefault();
                 if (submit.disabled) return;
-                submit.disabled = mode.disabled = target.disabled = name.disabled = find('fieldset').disabled = true;
+                busy = true;
+                submit.disabled = mode.disabled = target.disabled = name.disabled = find('fieldset').disabled = modelsBox.disabled = true;
                 setStatus(t('wasbas.run.building'));
+                let embedded = {};
                 try {
                     const backend = mode.value === 'backend';
                     const native = mode.value === 'native';
@@ -531,22 +634,50 @@
                     if (selected.some(item => item.size > 16 * MiB) || selected.reduce((sum, item) => sum + item.size, 0) > 64 * MiB) {
                         throw new Error(t('wasbas.export.limit'));
                     }
-                    const scalar = await compile(false);
+                    const scalar = (await early) || await compile(false);
                     if (!scalar) return;
-                    // Stage 4 packs the models; until then a program that uses them cannot leave the IDE (§12).
-                    if (scalar.imports.some(name => name.startsWith('wb_ai.'))) throw new Error(t('wasbas.export.ai_later'));
+                    // The dialog's model list is the one of this build; a second build may have just supplied it.
+                    if (scalar !== lastResult) { lastResult = scalar; updateModels(scalar); }
+                    const util = IDE.modelsUtil;
+                    const need = util.requiredModels(scalar.imports);
+                    const modelMode = !need.length ? '' : native ? 'embed' : find('[name=wb-models]:checked').value;
+                    if (need.length && !util.modelModes(native ? 'native' : backend ? 'backend' : 'html').includes(modelMode)) {
+                        throw new Error(t('wasbas.export.models_declined'));
+                    }
+                    if (native && need.length && util.embedEstimate(need, selectedBytes()) > util.NATIVE_MAX) {
+                        throw new Error(t('wasbas.export.models_too_big', { size: mb(util.embedEstimate(need, selectedBytes())) }));
+                    }
                     const vector = IDE.supportsSIMD() ? await compile(true) : scalar;
                     if (!vector) return;
                     const simd = scalar.wasm_b64 === vector.wasm_b64 ? null : vector;
                     setStatus(t('wasbas.run.loading'));
-                    const resources = await runtime(scalar.imports.concat(vector.imports), signal, native);
+                    const resources = await runtime(scalar.imports.concat(vector.imports), signal, native, t);
                     const encoded = await encodeAssets(root, selected, signal, t);
                     signal.throwIfAborted();
+                    // Each model is sourced from this server's store (asked once, checked by size and SHA-256). The
+                    // page gets the base64 text; a backend export only makes sure the server holds the file.
+                    for (const model of need) {
+                        if (modelMode !== 'embed') break;
+                        const size = util.MODELS.models[model].size;
+                        const got = await util.serverModel({ api, status: modelStatus, name: model, bytes: !backend, signal,
+                            asked: new Map(), live: () => !signal.aborted,
+                            progress: n => setStatus(t('wasbas.models.progress', { percent: Math.floor(100 * n / size) })) });
+                        if (!got.ok) {
+                            signal.throwIfAborted();
+                            throw new Error(t(got.reason === 'declined' ? 'wasbas.export.models_declined' : 'wasbas.models.failed', { name: model }));
+                        }
+                        if (!backend) embedded[model] = await util.toBase64(new Uint8Array(got.bytes));
+                    }
+                    modelStatus.clear();
+                    const models = need.map(model => ({ name: model, size: util.MODELS.models[model].size,
+                        sha256: util.MODELS.models[model].sha256, mode: backend && modelMode === 'embed' ? 'host' : modelMode }));
+                    setStatus(t('wasbas.run.loading'));
                     const link = document.createElement('a');
                     const title = appName(name.value);
                     link.download = title + (native ? nativeTarget(platform)[0] : backend ? '.zip' : '.html');
-                    let file = application(title, lang, { scalar, simd, assets: encoded,
-                        ...(backend ? {backend:true} : native ? {native:true} : {}) }, resources, t, esc);
+                    let file = application(title, lang, { scalar, simd, assets: encoded, ...(models.length ? { models } : {}),
+                        ...(backend ? {backend:true} : native ? {native:true} : {}) }, resources, t, esc, embedded);
+                    embedded = null; // the page is a Blob now; drop the large strings
                     if (native) {
                         const res = await fetch('/api/wasbas/export?format=native&target=' + encodeURIComponent(platform), {
                             method: 'POST', signal, body: file, credentials: 'same-origin', redirect: 'error',
@@ -562,8 +693,13 @@
                         const form = new FormData();
                         form.append('files', JSON.stringify(files));
                         form.append('page', file, 'index.html');
+                        if (modelMode === 'embed') form.append('models', JSON.stringify(need)); // after the page
                         const res = await fetch('/api/wasbas/export?target=' + platform, { method:'POST', signal, body:form });
-                        if (!res.ok) throw new Error((await res.json()).error || 'export_failed');
+                        if (!res.ok) {
+                            const body = await res.json().catch(() => ({}));
+                            throw new Error(res.status === 409 && body.error === 'model_missing' ?
+                                t('wasbas.export.models_missing', { name: String(body.name || '') }) : body.error || 'export_failed');
+                        }
                         file = await res.blob();
                         setStatus('app.wbpack · SHA-256 ' + res.headers.get('X-WasBas-SHA256'));
                         mode.onchange();
@@ -582,7 +718,10 @@
                     if (signal.aborted) return;
                     failed(err);
                 } finally {
-                    submit.disabled = mode.disabled = target.disabled = name.disabled = find('fieldset').disabled = false;
+                    busy = false;
+                    modelStatus.clear();
+                    modelsBox.disabled = find('fieldset').disabled = mode.disabled = target.disabled = name.disabled = false;
+                    submit.disabled = blocked;
                 }
             };
         }

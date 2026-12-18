@@ -524,7 +524,6 @@
   "wasbas.models.remote_notice": "यह ऐप AI मॉडल {name} ({size}) इस्तेमाल करता है। इसे huggingface.co से डाउनलोड करें? इस्तेमाल से पहले फ़ाइल की जाँच की जाती है।",
   "wasbas.models.remote_offline": "huggingface.co से कनेक्शन नहीं: AI मॉडल {name} लोड नहीं हो सका।",
   "wasbas.models.no_cache": "यह पेज AI मॉडल सहेजकर नहीं रख सकता। अगली बार शुरू करने पर वे फिर से डाउनलोड होंगे।",
-  "wasbas.export.ai_later": "AI मॉडल इस्तेमाल करने वाले प्रोग्राम अभी एक्सपोर्ट नहीं किए जा सकते।",
   "wasbas.network.title": "नेटवर्क की अनुमति दें?",
   "wasbas.network.scope": "प्रोग्राम बंद होने तक इस विधि से इस पते पर डेटा भेज और पढ़ सकता है। मना करने पर आगे के अनुरोध रोक दिए जाएँगे।",
   "wasbas.network.cookies": "WebSocket के लिए ब्राउज़र इस पते की कुकी भेज सकता है।",

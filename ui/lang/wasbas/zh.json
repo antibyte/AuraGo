@@ -524,7 +524,6 @@
   "wasbas.models.remote_notice": "此应用使用 AI 模型 {name} ({size})。要从 huggingface.co 下载吗? 文件在使用前会经过校验。",
   "wasbas.models.remote_offline": "无法连接 huggingface.co: 无法加载 AI 模型 {name}。",
   "wasbas.models.no_cache": "此页面无法保存 AI 模型。下次启动时会重新下载。",
-  "wasbas.export.ai_later": "使用 AI 模型的程序暂时无法导出。",
   "wasbas.network.title": "允许访问网络吗？",
   "wasbas.network.scope": "程序结束前可通过此方法向该地址发送数据并读取响应。拒绝后将阻止后续请求。",
   "wasbas.network.cookies": "使用 WebSocket 时，浏览器可能会发送该地址的 Cookie。",

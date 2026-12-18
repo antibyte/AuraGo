@@ -524,7 +524,6 @@
   "wasbas.models.remote_notice": "Este aplicativo usa o modelo de IA {name} ({size}). Baixar de huggingface.co? O arquivo é verificado antes do uso.",
   "wasbas.models.remote_offline": "Sem conexão com huggingface.co: não foi possível carregar o modelo de IA {name}.",
   "wasbas.models.no_cache": "Esta página não pode guardar modelos de IA. A próxima inicialização os baixa de novo.",
-  "wasbas.export.ai_later": "Programas que usam modelos de IA ainda não podem ser exportados.",
   "wasbas.network.title": "Permitir acesso à rede?",
   "wasbas.network.scope": "Até terminar, o programa pode enviar e ler dados neste destino com este método. Recusar bloqueia os próximos pedidos.",
   "wasbas.network.cookies": "Com WebSocket, o navegador pode enviar cookies deste destino.",

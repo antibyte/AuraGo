@@ -524,7 +524,6 @@
   "wasbas.models.remote_notice": "Deze app gebruikt het AI-model {name} ({size}). Downloaden van huggingface.co? Het bestand wordt vóór gebruik gecontroleerd.",
   "wasbas.models.remote_offline": "Geen verbinding met huggingface.co: het AI-model {name} kon niet worden geladen.",
   "wasbas.models.no_cache": "Deze pagina kan AI-modellen niet bewaren. Bij de volgende start worden ze opnieuw gedownload.",
-  "wasbas.export.ai_later": "Programma’s die AI-modellen gebruiken kunnen nog niet worden geëxporteerd.",
   "wasbas.network.title": "Netwerktoegang toestaan?",
   "wasbas.network.scope": "Het programma kan met deze methode op dit adres gegevens verzenden en lezen totdat het stopt. Weigeren blokkeert verdere verzoeken.",
   "wasbas.network.cookies": "Bij WebSocket kan de browser cookies voor dit adres meesturen.",

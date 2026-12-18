@@ -524,7 +524,6 @@
   "wasbas.models.remote_notice": "Tato aplikace používá model AI {name} ({size}). Stáhnout z huggingface.co? Soubor se před použitím ověří.",
   "wasbas.models.remote_offline": "Bez spojení s huggingface.co: model AI {name} se nepodařilo načíst.",
   "wasbas.models.no_cache": "Tato stránka si modely AI nemůže uložit. Příští spuštění je stáhne znovu.",
-  "wasbas.export.ai_later": "Programy, které používají modely AI, zatím nelze exportovat.",
   "wasbas.network.title": "Povolit přístup k síti?",
   "wasbas.network.scope": "Program může touto metodou odesílat a číst data na této adrese až do ukončení. Odmítnutí zablokuje další požadavky.",
   "wasbas.network.cookies": "U připojení WebSocket může prohlížeč odeslat soubory cookie cílové adresy.",

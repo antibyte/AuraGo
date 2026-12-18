@@ -209,6 +209,12 @@
 .wb-asset-list label { display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; padding: 5px 0; cursor: pointer; }
 .wb-asset-list small { margin-left: auto; white-space: nowrap; color: var(--vd-theme-muted); }
 .wb-asset-list input { accent-color: var(--vd-accent); }
+.wb-models-opt { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; cursor: pointer; }
+.wb-models-opt input { margin-top: 3px; accent-color: var(--vd-accent); }
+.wb-models-opt:has(input:disabled) { opacity: .55; cursor: default; }
+.wb-export fieldset[data-wb="models"] p { margin-top: 6px; font-size: 13px; }
+.wb-export fieldset[data-wb="models"] p:empty { display: none; }
+.wb-export [data-wb="models-note"][data-error="true"] { color: var(--wb-err); }
 .wb-progress:empty { display: none; }
 .wb-progress[data-error="true"] { color: var(--wb-err); }
 .wb-export .wb-actions, .wb-agent .wb-actions { justify-content: flex-end; }

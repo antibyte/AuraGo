@@ -7,6 +7,9 @@
     const status = byId('status');
     const stop = byId('stop');
     const notice = byId('notice');
+    // An AI export names its models in the payload; the mode (embed, remote or host) decides where the bytes come from.
+    const ai = Array.isArray(data.models) && data.models.length > 0;
+    const modelStatus = ai && window.WasBasIDE.createModelStatus ? window.WasBasIDE.createModelStatus(document.body, notice, t) : undefined;
     let hint = 0;
     function warn(key) {
         clearTimeout(hint);
@@ -17,7 +20,8 @@
     }
     const runner = window.WasBasIDE.createRunner({
         host: byId('stage'), embedded: data, assetRoot: () => data.storage, t,
-        micButton: byId('mic'), camButton: byId('cam'), native: data.native === true,
+        micButton: byId('mic'), camButton: byId('cam'), native: data.native === true, modelStatus,
+        modelSource: ai ? { mode: data.models[0].mode, backend: data.backend === true, page: document } : undefined,
         onShortcut: key => key === 'Shift+F5' ? runner.stop() : play(),
         onStoreError: () => warn('store_failed'),
         onMicError: () => warn('mic_failed'),
