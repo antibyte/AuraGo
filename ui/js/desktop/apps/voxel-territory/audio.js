@@ -344,7 +344,7 @@ export function createAudio(asset, options) {
             ears?.clear();
             radioTeam = p.team;
             if (context && !dead && options.volume && radioTeam != null) {
-                for (const code of ['thirty', 'win', 'defeat'])
+                for (const code of ['airstrike', 'thirty', 'win', 'defeat'])
                     buffer('radio/' + chooseRadio.peek((radioTeam ? 'de-' : 'en-') + code));
             }
             leg = s.leg;
@@ -422,7 +422,9 @@ export function createAudio(asset, options) {
                     radioUntil = asideUntil = 0;
                 }
                 const wait = Math.max(e.delay || 0, radioUntil - e.time, 0);
-                if (wait > 3) continue;
+                // A long HQ order can occupy the channel for over three seconds.
+                // Keep the warning queued during the ten-second approach.
+                if (wait > 3 && e.code !== 'airstrike') continue;
                 // An incoming tactical call always takes the channel immediately.
                 if (e.time < asideUntil) {
                     radio?.clear();

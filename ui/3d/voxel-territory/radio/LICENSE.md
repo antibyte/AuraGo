@@ -1,5 +1,9 @@
 # Field radio
 
+Six airstrike warnings were generated with ElevenLabs Eleven v4 for Voxel Territory.
+The three English lines use the Harry, Adam and Chris voices. The three
+German lines use Marek, Christoph and Christian Plasa.
+
 Twenty quiet medic lines in `medic/` were generated with ElevenLabs
 Eleven v4. Ten lines in each language use the male voices from the
 objective orders below. These performances play without radio processing.

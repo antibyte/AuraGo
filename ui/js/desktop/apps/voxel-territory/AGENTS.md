@@ -208,6 +208,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   the turn and forward weight shift on the pose clock. Follow the patient's
   position in the spectator camera only, preserving player aim.
   `airstrike.js` owns binocular marking and aircraft and payload simulation.
+  Once `requestFlight` succeeds, `devices.js` emits one team radio warning
+  attributed to the caller. Queue it even behind a long HQ order.
   `flyover.js` renders those snapshots on both backends. Match its high-altitude
   fog transition to `gpu-compose.js` so descending objects blend into street mist.
   `supplies.js` owns racks, packs, revives and radio posts. Match the first-aid
@@ -409,8 +411,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `receiver.js` schedules a shared ducking envelope, separate
   static and switch transients over the narrow-band German and English radio.
   Use five takes per language for the 30-second warning, victory and defeat,
-  four for other tactical messages. Preload only the next take for each
-  closing call. Exhaust each shuffle before repeating. Preserve
+  three for airstrikes and four for other tactical messages. Preload only the
+  next take for airstrikes and each closing call. Exhaust each shuffle before repeating. Preserve
   rotation across maps, including result calls. Time queued calls and captions
   with the chosen clip duration plus the carrier lead and tail. The static
   should be clearest at both ends and quieter under the words.
@@ -958,7 +960,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Add `AURAGO_VT_COMIC=1` to check the comic pass in play, including
   recovery from native device loss and saved settings on reopen.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 431 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 437 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

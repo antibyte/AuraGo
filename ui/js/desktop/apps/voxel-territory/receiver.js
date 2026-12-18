@@ -1,7 +1,8 @@
 import { fourTakes, takeRotation } from './audio-takes.js';
 
-// The deadline and both outcomes have a fifth reading in each language.
+// Each side has three distinct airstrike warnings and five closing calls per outcome.
 export function radioClips(id) {
+    if (id.endsWith('-airstrike')) return [id, id + '-2', id + '-3'];
     const clips = fourTakes(id);
     if (/-(thirty|win|defeat)$/.test(id)) clips.push(id + '-5');
     return clips;

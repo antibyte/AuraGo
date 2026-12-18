@@ -75,8 +75,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `node scripts/build-voxel-territory-physics.mjs --compile-physics` from the root
   with Rust 1.96.0 and the `wasm32-unknown-unknown` target, then re-bundle.
   The normal build needs no Rust installation. Hash the portrait and two print atlases
-  and the figure kit and embed all four in the offline preview. Verify the 431
-  outputs against `assets/voxel-territory/soundtrack.json`. Check the 413
+  and the figure kit and embed all four in the offline preview. Verify the 437
+  outputs against `assets/voxel-territory/soundtrack.json`. Check the 419
   ElevenLabs masters, eight original CC0 effects, two rendered outdoor blast mixes
   and eight supplied mono clips for four hand grenade blasts, landing, launcher,
   mortar impact and smoke. Check immediate normal-speed grenade playback, all
@@ -105,7 +105,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   teardown separately from MG overheating.
   Embed actual film, tunnel, warning and radio durations for cue timing.
   Check independent four-voice warning cycles and protection of the longest shout.
-  Check four distinct mono takes per tactical call and language. Verify
+  Verify three team-only airstrike lines per language and four takes for
+  standard tactical calls. Only accepted flight requests trigger a call. Verify
   twenty radio asides, seven travel remarks and six tunnel combat lines per language. Preserve
   mono Opus for 24 wounded voices, three fall cries and ten efforts.
   Use Vorbis elsewhere, including ten medic lines per language. Embed the

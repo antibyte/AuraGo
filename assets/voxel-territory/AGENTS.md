@@ -18,8 +18,10 @@ Maintain offline source material and reproducible preparation for the original g
   face. Keep the 16 crops aligned with `instruments.js`. See [portraits.md](portraits.md)
   for the generation prompt and row order.
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
-- `masters/` contains 413 ElevenLabs MP3 deliveries, including 48 objective
-  transmissions and 30 closing calls in `radio/`. Keep five distinct readings
+- `masters/` contains 419 ElevenLabs MP3 deliveries, including 48 objective
+  transmissions, six airstrike warnings and 30 closing calls in `radio/`.
+  Record three distinct airstrike lines with different male voices per side.
+  Keep five distinct readings
   per language for the 30-second warning and each outcome. Keep the three subdued body thuds with their
   short air lead and the separate private bullet pass in the foley mix. Use four distinct urgent male voices per language
   for each vehicle and depot order. Preserve the wording of the captions.
@@ -77,7 +79,7 @@ for a read-only comparison. The reference render uses Python 3.12, SoundFile 0.1
 NumPy 2.5.4, SciPy 1.18.1, pyloudnorm 0.2.0 and FFmpeg 8.1.1 with libvorbis and
 libopus. Preserve stereo ambience, speech consonants, the music release and
 single-contact boot sounds. Check the decoded fourfold oversampled peak before
-publishing. Keep four distinct readings per tactical message and language, with the
+publishing. Keep four distinct readings per standard tactical message and language, with the
 original filename and suffixes `-2`, `-3` and `-4`. Apply the 435–2680 Hz
 handset filter and microphone saturation only to radio. The runtime adds
 switch clicks and a stronger burst of static around each line. Keep twenty

@@ -30,7 +30,8 @@ these blasts. Source credits are in `foley/CREDITS.md`.
 - `portraits.webp` is a transparent 4 × 4 head atlas. Preserve the crop coordinates
   in `instruments.js`, manifest digest and offline preview.
 - Keep audio filenames aligned with `audio.js` and the radio event identifiers.
-  Each faction has 19 four-take calls and three five-take calls. Use the base
+  Each faction has three airstrike warnings, 19 four-take calls and three
+  five-take calls. Use only the base, `-2` and `-3` for `airstrike`. Use the base
   name and suffixes `-2`, `-3` and `-4`, adding `-5` for `thirty`, `win` and `defeat`. Keep `pain/1.ogg` through `pain/16.ogg`
   available on demand to both teams. Keep three falling cries and ten
   recovery efforts in `pain/`, ten quiet lines per faction in `medic/` and
@@ -40,7 +41,7 @@ these blasts. Source credits are in `foley/CREDITS.md`.
 - Keep nine mono `briefing/` narrations per language (seven maps and two
   alternative rule sets), credited in `radio/LICENSE.md`. Ship a stereo
   `music/briefing.ogg` and a looping mono `foley/projector.ogg`.
-- Ship 431 clips, including ten CC0 effects, 413 ElevenLabs recordings
+- Ship 437 clips, including ten CC0 effects, 419 ElevenLabs recordings
   (including four distinct male grenade shouts per language in `warning/` and
   48 urgent mission reports in `radio/`), with voice credits in `radio/LICENSE.md`,
   six supplied effects for the launcher, four hand grenade blasts and landing,

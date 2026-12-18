@@ -185,6 +185,8 @@ function wave() {
 
 function sortie(size) {
     const [g, a] = fixture(3, 0, size);
+    const calls = () => g.events.filter(e => e.type === 'radio' && e.code === 'airstrike')
+        .map(e => [e.id, e.team]);
     assert.equal(activate(g, a, 'support'), false);
     step(g, { slot: 9 });
     assert.ok(airTarget(g.world, a));
@@ -194,10 +196,12 @@ function sortie(size) {
     a.pitch = 1.1;
     step(g, { shoot: true });
     assert.equal(g.strikesUsed, 0);
+    assert.deepEqual(calls(), [], 'invalid mark announced a strike');
     a.pitch = -0.15;
     const preview = snapshot(g).airMark;
     step(g, { shoot: true });
     const f = g.flights[0];
+    assert.deepEqual(calls(), [[a.id, a.team]], 'announce the caller once at confirmation');
     assert.equal(f.arrival - g.time, 10);
     assert.ok(!g.shells.length && f.bombs.length >= 4 && f.bombs.length <= 6);
     assert.equal(snapshot(g).remainingCalls, 1);
@@ -231,12 +235,14 @@ function sortie(size) {
     planes(snapshot(g), g.time, false);
     assert.ok(!g.flights.length && scene.children.every(o => !o.visible));
     const other = g.actors[size + 3];
-    Object.assign(other, { x: -56, z: 0, y: 0, hp: 100, human: true, slot: 7, pitch: -0.15, yaw: 0, charge: 1 });
+    Object.assign(other, { x: -56, z: 0, y: 0, hp: 100, human: false, showSlot: 7, showUntil: g.time + 0.5,
+        pitch: -0.15, yaw: 0, charge: 1 });
     assert.ok(activate(g, other, 'support'));
     other.charge = 1;
     other.next = 0;
     assert.equal(activate(g, other, 'support'), false);
     assert.equal(other.charge, 1);
+    assert.deepEqual(calls(), [[other.id, other.team]], 'only the accepted bot strike should be reported');
     assert.equal(snapshot(g).remainingCalls, 0);
 }
 

@@ -325,9 +325,9 @@ await start();window.loaded=true;
             const endings=['music/dawn.ogg','music/iron.ogg'];
             if(!endings.every(path=>audio[path])||audio[endings[0]].sha256===audio[endings[1]].sha256)
                 throw Error('missing distinct victory cues');
-            const calls='start medic supply here help yes no done lost revived thanks win defeat last thirty contact tank-repair tank-stop wagon-repair wagon-stop depot-guard depot-defuse'.split(' ');
+            const calls='start medic supply here help yes no done lost revived thanks win defeat last thirty contact airstrike tank-repair tank-stop wagon-repair wagon-stop depot-guard depot-defuse'.split(' ');
             for(const lang of ['en','de'])for(const code of calls){
-                const count=['thirty','win','defeat'].includes(code)?5:4;
+                const count=code==='airstrike'?3:['thirty','win','defeat'].includes(code)?5:4;
                 const variants=Array.from({length:count},(_,i)=>audio['radio/'+lang+'-'+code+(i?'-'+(i+1):'')+'.ogg']?.sha256);
                 if(!variants.every(Boolean)||new Set(variants).size!==count)throw Error('missing radio variants '+lang+' '+code);
             }
@@ -371,8 +371,8 @@ await start();window.loaded=true;
             }));
             return files.length;
         }`).Int()
-		if decoded != 431 {
-			t.Fatalf("expected 431 audio clips, got %d", decoded)
+		if decoded != 437 {
+			t.Fatalf("expected 437 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}

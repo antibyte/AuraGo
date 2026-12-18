@@ -3,12 +3,12 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1115870,
-      "sha256": "f33571c616f6fc4867cc177cb6e6bbbdafdd67e541c6c3707c75b1fba7ea2556"
+      "bytes": 1116092,
+      "sha256": "b05f64046e0c3df53ad92335d6c1522621e5c7705f292f819c33d8c47ce65da7"
     },
     "simulation.js": {
-      "bytes": 240390,
-      "sha256": "cd71518ef2793fe6d54bc203b490439976cfaaf49806189a89c4be822c2fad21"
+      "bytes": 240417,
+      "sha256": "a86ace3e454b1ce271905fd5972dc2ac392a1f1df3df6bb079fee07c00c93126"
     }
   },
   "audio": {
@@ -147,6 +147,18 @@
     "warning/en-grenade.ogg": {
       "bytes": 11900,
       "sha256": "ff5f9a8c91019bf727c5d08c3625fd60c3896ffe8a5c6dafc5092d7016af35b8"
+    },
+    "radio/de-airstrike-2.ogg": {
+      "bytes": 18184,
+      "sha256": "c92a643e9251a2b4ca06c7b221188d00fef7052903a25aa9413e90895ad11af5"
+    },
+    "radio/de-airstrike-3.ogg": {
+      "bytes": 14981,
+      "sha256": "f44c4066430ec63a7278a4e309b73f70a028041cddd66a73f7fe7f7b94b05df7"
+    },
+    "radio/de-airstrike.ogg": {
+      "bytes": 17962,
+      "sha256": "5c1035e35e3f76dad000578686e9dad4a67e572dbdea81f05482ac2a85dd77c5"
     },
     "radio/de-aside-bahn.ogg": {
       "bytes": 19186,
@@ -591,6 +603,18 @@
     "radio/de-yes.ogg": {
       "bytes": 9292,
       "sha256": "bfe17b2a9a45d85eb93fe19fd9274ec1956ce7512d62e5fde8a9b52edd071dea"
+    },
+    "radio/en-airstrike-2.ogg": {
+      "bytes": 16764,
+      "sha256": "ec3176410358ec4039304580a14b157277f60472ee7b5aa1332d4481ad046c08"
+    },
+    "radio/en-airstrike-3.ogg": {
+      "bytes": 14204,
+      "sha256": "1e04c2304d6d5802d14f24ad32561ef9fd0b6be810a6c07fbefad7966f145ceb"
+    },
+    "radio/en-airstrike.ogg": {
+      "bytes": 15134,
+      "sha256": "efe9942eb140a3372afaedd53b6b2eaeb4dbe36912b0f40b612a329ad7208483"
     },
     "radio/en-aside-ball.ogg": {
       "bytes": 19136,

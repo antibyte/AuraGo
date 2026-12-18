@@ -286,6 +286,7 @@ export function activate(g, a, item = gear(a), target = null) {
     const p = { owner: a.id, team: a.team, kind: item, x: a.x, z: a.z, y: a.y + 0.11, height: 0.21 };
     if (item === 'support') {
         if (!requestFlight(g, a)) return false;
+        event(g, 'radio', a, 'airstrike');
     } else if (['mine', 'bomb', 'satchel'].includes(item)) {
         if ((item === 'mine' || item === 'bomb') && (a.role !== 2 || a.climbing || a.scan)) return false;
         if (a.vy) return false;

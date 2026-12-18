@@ -45,7 +45,7 @@ const supplied = {
     'foley/mortar-impact': [6055, '0fa67c8726d997c3f20fe3c0269ce6d1c4d71d2996163d083bb6d8658aca84e9'],
     'foley/gas-grenade': [95255, 'db3f346476802061aebf3bcb2310689c3561e287b2e8ace6cea7ccb8c059621e'],
 };
-const calls = 'start medic supply here help yes no done lost revived thanks win defeat last thirty contact'.split(' ').concat(missionCalls);
+const calls = 'start medic supply here help yes no done lost revived thanks win defeat last thirty contact airstrike'.split(' ').concat(missionCalls);
 const tracks = {
     tunnel: ['de', 'en'].flatMap(lang => tunnelLines.map(code => lang + '-' + code)),
     warning: ['de', 'en'].flatMap(lang => fourTakes(lang + '-grenade')),

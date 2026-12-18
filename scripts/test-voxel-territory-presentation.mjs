@@ -2110,7 +2110,7 @@ async function sound() {
         const previousSpeech = globalThis.VT_SPEECH_SECONDS;
         try {
             const clips = ['en-medic', 'en-contact', 'de-medic', 'en-tank-repair', 'de-tank-stop',
-                'en-thirty', 'de-thirty'].flatMap(radioClips);
+                'en-thirty', 'de-thirty', 'en-airstrike', 'de-airstrike'].flatMap(radioClips);
             globalThis.VT_RADIO_SECONDS = Object.fromEntries(clips.map((id, i) => [id, 1.1 + (i % 4) * 0.21]));
             const captions = [];
             const message = (code, time) => ({ type: 'radio', code, time });
@@ -2142,6 +2142,30 @@ async function sound() {
                 const expected = new Set(['', '-2', '-3', '-4'].map(suffix => 'radio/' + id + suffix + '.ogg'));
                 for (let i = 0; i < names.length; i += 4) assert.deepEqual(new Set(names.slice(i, i + 4)), expected);
                 assert.ok(names.every((file, i) => file !== names[i - 1]));
+            }
+            // A successful request must reach the caller's side even behind a long HQ report.
+            for (const team of [0, 1]) {
+                const lang = team ? 'de' : 'en', picks = [];
+                const hq = team ? 'tank-stop' : 'tank-repair';
+                for (const id of radioClips(lang + '-' + hq)) VT_RADIO_SECONDS[id] = 3.2;
+                for (let i = 0; i < 6; i++) {
+                    const time = 106 + i * 10, start = played.length, lines = [];
+                    const strike = { ...message('airstrike', time), team, id: 3 };
+                    const order = { ...message(hq, time), team, command: true };
+                    calls.consume([order, { ...strike, team: 1 - team }, strike],
+                        { ...scene, time, camera: { ...actors[1], team } }, world,
+                        (e, delay) => { if (e.code === 'airstrike') lines.push([e.clip, e.id, delay]); });
+                    await flush();
+                    const voice = played.slice(start).map(label).filter(n => n.includes('-airstrike'));
+                    assert.equal(lines.length, 1);
+                    const [clip, caller, delay] = lines[0];
+                    assert.ok(clip.startsWith(lang + '-airstrike') && caller === 3 && delay > 3 && delay < 4);
+                    assert.deepEqual(voice, ['radio/' + clip + '.ogg']);
+                    picks.push(clip);
+                }
+                const expected = ['', '-2', '-3'].map(suffix => lang + '-airstrike' + suffix);
+                for (const i of [0, 3]) assert.deepEqual(picks.slice(i, i + 3).sort(), expected);
+                assert.notEqual(picks[2], picks[3]);
             }
             const listener = { ...actors[1], team: 1, y: 0 };
             const sample = { ...scene, time: 130, camera: listener };
