@@ -8,14 +8,14 @@ Compile BASIC projects to validated WebAssembly with a scalar interpreter as the
 
 - `compiler` orchestrates checking, lowering, optimization, resume lowering, code generation and validation. `service` adapts results for the server. `cmd/wasbas-dev` owns the local CLI.
 - `analysis`, `ir` and `opt` own facts, verifiers and transformation passes. `codegen` selects WebAssembly instructions. `wasm` owns binary encoding, decoding and validation. `interp` executes scalar IR and `rtlib` builds runtime helpers.
-- `examples` and `testdata` own the gallery, reference programs and goldens. Keep the 47 gallery IDs and order aligned with metadata and the IDE categories. GUI examples use the designer's checksummed source format and the `gui` tag. Test headless termination and the live forms in Chrome. See `documentation/wasbas.md` for CLI flags, profiles, runtime behavior and benchmarks.
+- `examples` and `testdata` own the gallery, reference programs and goldens. Keep the 48 gallery IDs and order aligned with metadata and the IDE categories. GUI examples use the designer's checksummed source format and the `gui` tag. Test headless termination and the live forms in Chrome. See `documentation/wasbas.md` for CLI flags, profiles, runtime behavior and benchmarks.
 
 ## Local Contracts
 
 - The offline gallery embeds `examples/gallery.zip`. Edit the example sources and media, then run `go generate ./internal/wasbas/examples` and commit the regenerated archive alongside those changes. Keep the BASIC files, metadata and assets byte-identical to their source files. Exclude test expectations.
 
 - Keep the 265 earlier imports fixed. `host.Services` defines `wb_host` from index 265. Align builtins, the interpreter, `runtime/host.js`, F1 and Node checks. Never record prompts, service arguments or results in command logs.
-- The worker serializes verified L1 only. Bump the image version on incompatible IR changes and check both decode and execution through `../wbapp`. The ten application demos in `../server/wasbas_apps/` have separate IDs from the 47 compiler examples. `backend` belongs to `../wbapp` and is valid manifest metadata. Test both profiles with `TestWasBasApplicationProjects`.
+- The worker serializes verified L1 only. Bump the image version on incompatible IR changes and check both decode and execution through `../wbapp`. The ten application demos in `../server/wasbas_apps/` have separate IDs from the 48 compiler examples. `backend` belongs to `../wbapp` and is valid manifest metadata. Test both profiles with `TestWasBasApplicationProjects`.
 
 - Keep L0 executable before optimization and L1/L2 independently verifiable. Preserve checked errors, evaluation order, UTF-16 semantics, statement locations and Debug/IDE fuel and resume behavior.
 - Lower verifies L0 and Resume verifies L2 before returning. Report IR failures as WB9002 with the producing stage. Keep the optimizer's pass checks and validate the encoded Wasm. Reuse reverse postorder only while the graph is unchanged.
@@ -46,6 +46,8 @@ Compile BASIC projects to validated WebAssembly with a scalar interpreter as the
 - For browser or service changes run `go test ./internal/server ./ui -run WasBas` with `AURAGO_RUN_BROWSER_SMOKE=1` and Chrome.
 - Gallery entry 46, Phase Rift, loads self-contained skies, the Starling mesh and the 96-second Periapsis MOD. See `../../scripts/AGENTS.md` for regeneration. Check both phases, all three camera projections and the moving title model in Chrome. The interpreter checks commands only and cannot catch obscured controls, invalid normals or audio clipping.
 - Gallery entry 47, `c64`, runs its own 6510, Mini BASIC and Night Flight. F8 boots Aura BASIC and KERNAL, F6 cold-boots their public diagnostic PRG, F4 returns to the monitor. F5 belongs to the IDE. Regenerate `examples/c64/openrom.bas` from `c64rom/` before packing the gallery. Keep private ROMs and PRGs out of the gallery and ZIP. Run `python internal/wasbas/c64rom/diagnose.py`, `TestDemos/all/c64` and `TestWasBasC64Browser` for CPU, ROM, display, audio and break coverage.
+- Gallery entry 48, `raycores`, renders every frame with one `Parallel For`. Its recorded frame must not depend on `CpuCount()` or on measured times: the first frame is a coarse preview, and the HUD prints `--` while the clock is virtual.
+- A thread is another instance of the same module with its own heap; values travel as copies. Keep the scheduler in `prelude/threads.bas` (procedures `__Thr…`; the `__Par…` names are intrinsics), the `wb_par` rows 307–314, `interp/par.go` and `runtime/par.js` in step. The `thread_*` and `parallel_*` conformance cases must print the same on every level and in Node, with one core and with many. Design: `../../docs/superpowers/specs/2026-12-18-wasbas-threads-design.md`.
 
 ## Child DOX Index
 
