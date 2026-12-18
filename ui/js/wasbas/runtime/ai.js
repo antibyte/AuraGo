@@ -167,12 +167,15 @@
       const state = r === 1 ? 'ready' : r === 0 ? 'failed' : 'loading';
       const busy = running !== 0;
       // The first failed model in catalogue order (the keys are the catalogue names), only with the state failed.
-      let name = '';
-      if (state === 'failed') for (const [n, m] of models) if (m.state === 'failed') { name = n; break; }
-      const sig = state + (busy ? '!' : '') + name;
+      // Every failed model in catalogue order (the keys are the catalogue names), only with the state failed: the
+      // parent's model line names each of them, so one message per model.
+      const names = [];
+      if (state === 'failed') for (const [n, m] of models) if (m.state === 'failed') names.push(n);
+      const sig = state + (busy ? '!' : '') + names.join(',');
       if (sig === lastStatus) return;
       lastStatus = sig;
-      post(name ? { type: 'wb:ai-status', state, busy, name } : { type: 'wb:ai-status', state, busy });
+      if (names.length === 0) post({ type: 'wb:ai-status', state, busy });
+      else for (const name of names) post({ type: 'wb:ai-status', state, busy, name });
     }
     function terminal(job) {
       return !job || job.state >= DONE;
@@ -245,7 +248,10 @@
       const transfer = [];
       if (job.kind === 'transcribe' || job.kind === 'describe') {
         Object.assign(msg, job.media);
-        transfer.push((job.media.pcm || job.media.rgb).buffer);
+        // The copy of the sound is made here, when the job is sent (S1): a queued job holds only a reference to the
+        // sound's PCM array, which nothing mutates after the sound exists (audio.js addSound, mic.js copy, wav16k).
+        if (job.kind === 'transcribe') msg.pcm = job.media.pcm.slice();
+        transfer.push((msg.pcm || msg.rgb).buffer);
         job.media = null;
       } else {
         Object.assign(msg, { system: job.system, tools: job.tools, text: job.input });
@@ -263,6 +269,7 @@
       const m = models.get(model);
       if (mode === 'script') {
         runScripted(job);
+        job.media = null; // a finished job keeps no media (S9)
       } else if (mode === 'none' || !m || m.state === 'failed') {
         finish(job, UNAVAILABLE, m ? m.reason : 'missing');
       } else {
@@ -283,8 +290,8 @@
       const pcm = host.snd && typeof host.snd.pcmOf === 'function' ? host.snd.pcmOf(handle) : null;
       if (!(pcm instanceof Float32Array) || pcm.length < 1 || pcm.length > PCM_MAX) throw new R.WasBasRuntimeError(5, stmt);
       const o = rowOptions(optionsText, ['language', 'keywords'], []);
-      if (!o || typeof o.keywords !== 'string' || o.keywords.length > TEXT_MAX) throw new R.WasBasRuntimeError(5, stmt);
-      return newJob('transcribe', '', '', { pcm: pcm.slice(), language: o.language, keywords: o.keywords });
+      if (!o || typeof o.keywords !== 'string' || o.keywords.length > TEXT_MAX || o.keywords.indexOf('\x00') >= 0) throw new R.WasBasRuntimeError(5, stmt);
+      return newJob('transcribe', '', '', { pcm, language: o.language, keywords: o.keywords });
     }
     function startDescribe(handle, optionsText, stmt) {
       if (jobs.size >= MAX_LIVE) throw new R.WasBasRuntimeError(7, stmt);
@@ -292,11 +299,13 @@
       const im = g && g.images ? g.images.get(handle) : null;
       if (!im || !Number.isInteger(im.w) || !Number.isInteger(im.h) || im.w < 1 || im.h < 1) throw new R.WasBasRuntimeError(5, stmt);
       if (typeof g.materialize === 'function') g.materialize(im);
-      if (!im.pixels || im.pixels.length < im.w * im.h) throw new R.WasBasRuntimeError(5, stmt);
+      // Every image of the browser runtime (CreateImage, a loaded picture, the camera image and its snapshot) has a
+      // pixel mirror; an image without one has no content and counts as black, like ImageRGB in the Go host.
+      const pixels = im.pixels && im.pixels.length >= im.w * im.h ? im.pixels : new Int32Array(im.w * im.h);
       const o = rowOptions(optionsText, ['language'], ['sections']);
       const engine = o ? sectionsOf(o) : null;
       if (engine === null) throw new R.WasBasRuntimeError(5, stmt);
-      const small = R.downscaleRGB(im.w, im.h, im.pixels, IMAGE_SIDE);
+      const small = R.downscaleRGB(im.w, im.h, pixels, IMAGE_SIDE);
       return newJob('describe', '', '', { rgb: small.rgb, width: small.w, height: small.h, options: engine, language: o.language });
     }
 

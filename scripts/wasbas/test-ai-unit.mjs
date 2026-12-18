@@ -705,11 +705,21 @@ check('media rows: 7 before 5, bad sound or image before bad options, bad option
   t.host.snd.pcmOf = (h) => (h === 1 ? t.pcm : null);
   for (const o of ['', 'x', '[]', 'null', '{}', '{"language":""}', '{"keywords":""}', '{"language":"xx","keywords":""}', '{"language":"","keywords":5}', '{"language":"","keywords":""' + ',"extra":1}', '{"language":"","keywords":"' + 'k'.repeat(4001) + '"}', '{"__proto__":{},"language":"","keywords":""}']) assert.throws(() => t.tr(1, o), code(5), o);
   for (const o of ['', '{}', '{"language":"xx"}', '{"language":"","sections":[]}', '{"language":"","sections":"objects"}', '{"language":"","sections":["scene","objects"]}', '{"language":"","sections":["text","text"]}', '{"language":"","sections":["objects","text","scene"]}', '{"language":"","sections":["bogus"]}', '{"language":"","other":1}']) assert.throws(() => t.ds(2, o), code(5), o);
-  t.host.gfx.images.set(4, { w: 4, h: 4, pixels: new Int32Array(3) });
-  assert.throws(() => t.ds(4), code(5), 'short pixel array');
+  t.host.snd.pcmOf = () => new Float32Array(1920000);
+  assert.equal(t.imp.state(t.tr(1)), 2, 'exactly 1,920,000 samples (120 s) are accepted');
+  t.host.snd.pcmOf = (h) => (h === 1 ? t.pcm : null);
+  // The keyword limit counts UTF-16 units: a code point outside the BMP is two.
+  const smile = String.fromCodePoint(0x1f600);
+  const kw = (text) => JSON.stringify({ language: '', keywords: text });
+  assert.equal(t.imp.state(t.tr(1, kw('k'.repeat(3998) + smile))), 2, '3998 + 2 units = 4000 are accepted');
+  assert.throws(() => t.tr(1, kw('k'.repeat(3999) + smile)), code(5), '3999 + 2 units = 4001 (4000 code points) are refused');
+  assert.throws(() => t.tr(1, kw(smile.repeat(2001))), code(5), '2001 pairs');
+  assert.equal(t.imp.state(t.tr(1, kw(smile.repeat(2000)))), 2, '2000 pairs = 4000 units');
+  assert.throws(() => t.tr(1, kw('a' + String.fromCharCode(0) + 'b')), code(5), 'a NUL character in the keywords');
+  assert.throws(() => t.tr(1, kw(String.fromCharCode(0))), code(5));
   assert.equal(t.imp.state(t.tr(1, '{"language":"pl","keywords":"' + 'k'.repeat(4000) + '"}')), 2, 'scripted text answer for transcribe');
   assert.equal(t.imp.state(t.ds(2)), 2, 'scripted text answer for describe');
-  for (let i = 0; i < 62; i++) t.tr(1);
+  for (let i = 0; i < 59; i++) t.tr(1); // 5 jobs above + 59 = 64 live
   assert.throws(() => t.tr(9), code(7), 'the live limit comes first');
   assert.throws(() => t.ds(9), code(7));
 });
@@ -745,7 +755,116 @@ check('a failed whistle leaves a queued complete job running, names the model an
   t.host.aiDev.message({ type: 'wb:ai-model', name: 'mirage', error: 'offline' });
   w.emit({ type: 'done', id: c, result: '{}' });
   assert.equal(t.imp.state(t.ds(2)), 4);
-  assert.deepEqual(t.sent.at(-1), { type: 'wb:ai-status', state: 'failed', busy: true, name: 'whistle' }, 'the first failed model in catalogue order; the fourth job runs now');
+  assert.deepEqual(t.sent.slice(-2), [{ type: 'wb:ai-status', state: 'failed', busy: true, name: 'whistle' }, { type: 'wb:ai-status', state: 'failed', busy: true, name: 'mirage' }], 'one status per failed model in catalogue order; the fourth job runs now');
+});
+
+check('the status names every failed model: the second and third one with the first one declined', () => {
+  const t = mediaAi(null);
+  t.host.aiDev.message({ type: 'wb:ai-model', name: 'needle3', error: 'declined' });
+  assert.deepEqual(t.sent.at(-1), { type: 'wb:ai-status', state: 'failed', busy: false, name: 'needle3' });
+  t.host.aiDev.message({ type: 'wb:ai-model', name: 'mirage', error: 'checksum' });
+  assert.deepEqual(t.sent.slice(-2).map((m) => m.name), ['needle3', 'mirage']);
+  t.host.aiDev.message({ type: 'wb:ai-model', name: 'whistle', error: 'network' });
+  assert.deepEqual(t.sent.slice(-3).map((m) => [m.state, m.name]), [['failed', 'needle3'], ['failed', 'whistle'], ['failed', 'mirage']]);
+  const names = t.sent.filter((m) => m.name !== undefined).map((m) => m.name);
+  assert.ok(names.includes('whistle') && names.includes('mirage'), 'the models behind the declined one are named too');
+  const n = t.sent.length;
+  t.host.aiDev.message({ type: 'wb:ai-model', name: 'whistle', error: 'failed' });
+  assert.equal(t.sent.length, n, 'a model that failed already posts nothing new');
+});
+
+check('S1: queued transcribe jobs hold the sound, not a copy; a sound freed after the start is still transcribed', () => {
+  const t = mediaAi(['needle3']); // whistle is not loaded: the jobs stay queued
+  const orig = Float32Array.from(t.pcm);
+  let copies = 0;
+  const slice = t.pcm.slice;
+  t.pcm.slice = function () {
+    copies++;
+    return slice.apply(this, arguments);
+  };
+  const ids = [];
+  for (let i = 0; i < 40; i++) ids.push(t.tr(1, '{"language":"","keywords":"k' + i + '"}'));
+  assert.equal(copies, 0, '40 queued jobs on one sound make no copy');
+  assert.ok(ids.every((id) => t.imp.state(id) === 0));
+  t.host.snd.pcmOf = () => null; // the sound is freed
+  const w = t.worker();
+  w.emit({ type: 'loaded', name: 'whistle' });
+  let m = w.posted.at(-1);
+  assert.deepEqual([m.kind, m.id, m.keywords], ['transcribe', ids[0], 'k0']);
+  assert.equal(copies, 1, 'the copy is made when the job is sent');
+  assert.notEqual(m.pcm.buffer, t.pcm.buffer);
+  assert.deepEqual(Array.from(m.pcm), Array.from(orig), 'the freed sound is transcribed as it was at the call');
+  assert.equal(t.pcm.length, orig.length, 'the sound keeps its own array');
+  w.emit({ type: 'done', id: ids[0], result: '{}' });
+  m = w.posted.at(-1);
+  assert.equal(m.id, ids[1]);
+  assert.equal(copies, 2);
+  assert.deepEqual(Array.from(m.pcm), Array.from(orig));
+  t.imp.cancel(ids[2]);
+  t.imp.free(ids[3]);
+  w.emit({ type: 'done', id: ids[1], result: '{}' });
+  assert.equal(w.posted.at(-1).id, ids[4], 'a cancelled and a freed queued job are skipped');
+  assert.equal(copies, 3);
+});
+
+check('S7: an image without a pixel mirror counts as black, a camera-style stale image is materialized first', () => {
+  const t = mediaAi(['needle3', 'whistle', 'mirage']);
+  t.host.gfx.images.set(4, { w: 4, h: 4 });
+  t.host.gfx.images.set(5, { w: 4, h: 4, pixels: new Int32Array(3) });
+  const w = t.worker();
+  for (const h of [4, 5]) {
+    const id = t.ds(h);
+    const m = w.posted.at(-1);
+    assert.deepEqual([m.id, m.width, m.height, m.rgb.length], [id, 4, 4, 48]);
+    assert.ok(m.rgb.every((v) => v === 0), 'black');
+    w.emit({ type: 'done', id, result: '{}' });
+  }
+  const live = { w: 2, h: 2, pixels: new Int32Array(4), stale: true };
+  t.host.gfx.materialize = (im) => {
+    if (im.stale) {
+      im.pixels = Int32Array.of(0xff0000, 0xff0000, 0xff0000, 0xff0000);
+      im.stale = false;
+    }
+  };
+  t.host.gfx.images.set(6, live);
+  t.ds(6);
+  assert.deepEqual(Array.from(w.posted.at(-1).rgb.subarray(0, 3)), [255, 0, 0], 'the real pixels of the newest frame reach the model');
+});
+
+check('worker loop: an unknown job kind is an error and never a text job; language and NUL are refused', async () => {
+  const log = [];
+  const posts = [];
+  const saved = { importScripts: globalThis.importScripts, postMessage: globalThis.postMessage, createCactus: globalThis.createCactus, onmessage: globalThis.onmessage };
+  globalThis.importScripts = () => {};
+  globalThis.postMessage = (msg) => posts.push(msg);
+  globalThis.createCactus = fakeCactus(log);
+  try {
+    vm.runInThisContext('(function (module) {' + readFileSync(workerFile, 'utf8') + '\n})', { filename: workerFile })(undefined);
+    const send = async (data) => {
+      globalThis.onmessage({ data });
+      await new Promise((r) => setTimeout(r, 5));
+    };
+    await send({ type: 'init', wasm: wasmBytes });
+    await send({ type: 'load', name: 'needle3', bytes: new Uint8Array(10) });
+    await send({ type: 'job', id: 1, kind: 'bogus', text: 'hello', system: '', tools: '' });
+    await send({ type: 'job', id: 2, kind: undefined, text: 'hello' });
+    await send({ type: 'job', id: 3, kind: 'transcribe', pcm: Float32Array.of(1), language: 'xx', keywords: '' });
+    await send({ type: 'job', id: 4, kind: 'transcribe', pcm: Float32Array.of(1), language: 'de', keywords: 'a' + String.fromCharCode(0) });
+    await send({ type: 'job', id: 5, kind: 'describe', rgb: new Uint8Array(3), width: 1, height: 1, options: '{}' + String.fromCharCode(0), language: '' });
+    await send({ type: 'job', id: 6, kind: 'complete', text: 'hello', system: '', tools: '' });
+    const byId = (id) => posts.find((m) => m.id === id);
+    assert.deepEqual([byId(1).type, byId(1).text], ['error', 'unknown job kind']);
+    assert.equal(byId(2).type, 'error');
+    for (const id of [3, 4, 5]) assert.deepEqual([byId(id).type, byId(id).text], ['error', 'bad input']);
+    assert.equal(byId(6).type, 'done');
+    assert.equal(log.filter((l) => l.startsWith('complete')).length, 1, 'only the complete job ran as a text job');
+    assert.equal(log.filter((l) => l.startsWith('transcribe') || l.startsWith('describe')).length, 0);
+  } finally {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete globalThis[key];
+      else globalThis[key] = value;
+    }
+  }
 });
 
 check('cancel and a worker error apply to the media kinds like complete', () => {
