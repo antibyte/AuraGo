@@ -48,7 +48,7 @@ const supplied = {
 const calls = 'start medic supply here help yes no done lost revived thanks win defeat last contact'.split(' ').concat(missionCalls);
 const tracks = {
     tunnel: ['de', 'en'].flatMap(lang => tunnelLines.map(code => lang + '-' + code)),
-    warning: ['de-grenade', 'de-grenade-2', 'en-grenade', 'en-grenade-2'],
+    warning: ['de', 'en'].flatMap(lang => fourTakes(lang + '-grenade')),
     radio: [
         ...['de', 'en'].flatMap(lang => calls.flatMap(code => radioClips(lang + '-' + code))),
         ...chatterCodes.flatMap((codes, team) => codes.map(code => chatterClip(team, code))),
@@ -124,7 +124,7 @@ for (const [area, names] of Object.entries(tracks)) {
             info.duration_seconds < (id === 'music/theme' ? 200 : 14)))
             throw Error('Incomplete stereo score: ' + path);
         if (area === 'radio') durations[file.slice(0, -4)] = info.duration_seconds;
-        if (area === 'tunnel' || area === 'briefing') speech[id] = info.duration_seconds;
+        if (area === 'tunnel' || area === 'briefing' || area === 'warning') speech[id] = info.duration_seconds;
         manifest.audio[path] = { bytes: bytes.length, sha256 };
     }
 }

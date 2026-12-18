@@ -574,8 +574,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   spending one. `evacuation.js` treats landed grenades as local threats
   until detonation. Respect cover, friendly fire and the safety of the route.
   Relay a warning once per endangered side and grenade with a 2.5 s team
-  cooldown. Use nearby unfiltered voices and a local subtitle, independent
-  of the simulation's hearing checks and listener settings.
+  cooldown. Shuffle four urgent, unfiltered male shouts per side independently.
+  Keep the full clip and its local subtitle clear of the next shout for at least
+  1.15 s. Preserve the simulation's hearing checks regardless of listener settings.
 - `missionRadio` emits paired orders by attacking side only on tank or
   wagon disablement and successful arming of a depot charge. Prioritize
   the order over queued traffic. Ordinary charges remain off this channel.
@@ -838,7 +839,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   match after the smoke views so gameplay cannot advance past the input checks.
   Surveys, benchmarks and native pointer checks keep their full graphics settings.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 346 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 350 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

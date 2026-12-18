@@ -294,7 +294,8 @@ await start();window.loaded=true;
                 for(let id=0;id<9;id++)if(!audio['briefing/'+lang+'-'+id+'.ogg'])throw Error('missing mission film');
                 if(files.filter(p=>p.startsWith('tunnel/'+lang+'-')).length!==13 ||
                    files.filter(p=>p.startsWith('tunnel/'+lang+'-fight-')).length!==6)throw Error('missing tunnel voices');
-                if(!audio['warning/'+lang+'-grenade.ogg'] || !audio['warning/'+lang+'-grenade-2.ogg'])throw Error('missing grenade warning');
+                const warnings=['','-2','-3','-4'].map(suffix=>audio['warning/'+lang+'-grenade'+suffix+'.ogg']);
+                if(!warnings.every(Boolean)||new Set(warnings.map(w=>w.sha256)).size!==4)throw Error('missing or duplicate grenade warning');
                 if(files.filter(p=>p.startsWith('radio/'+lang+'-aside-')).length!==10)throw Error('missing radio chatter');
             }
             const tools=['ratchet','handsaw','hammer'].map(id=>'foley/'+id+'.ogg');
@@ -341,8 +342,8 @@ await start();window.loaded=true;
             }
             return files.length;
         }`).Int()
-		if decoded != 346 {
-			t.Fatalf("expected 346 audio clips, got %d", decoded)
+		if decoded != 350 {
+			t.Fatalf("expected 350 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}

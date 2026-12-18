@@ -3,8 +3,8 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1085148,
-      "sha256": "1a395c2b87707248c6954976fa14ba5a34753d3a3de38f4d3c6c82fc717699ff"
+      "bytes": 1085387,
+      "sha256": "1b1ff6d53b1556d6c0a5aa55322b1b7d7ed4d0c82225bc433c535b04b5f56548"
     },
     "simulation.js": {
       "bytes": 230546,
@@ -117,20 +117,36 @@
       "sha256": "097f5bf08e21ac2bac00325d0ba4cc1693e10f6ac49e93ea522c208165eee5f4"
     },
     "warning/de-grenade-2.ogg": {
-      "bytes": 10401,
-      "sha256": "8589c414e374a7d31c634d942c45a20c7c02e3ef2fad6416ce956871f1155f75"
+      "bytes": 17829,
+      "sha256": "1e4804c15508b7fbcf03b0966e7103ccbe86c516d443b58b9f7726e301629e9d"
+    },
+    "warning/de-grenade-3.ogg": {
+      "bytes": 13073,
+      "sha256": "d495c2fa5754194d71b672797667b9f2b4ac1a04dd6de39ae0fa210660b25108"
+    },
+    "warning/de-grenade-4.ogg": {
+      "bytes": 13413,
+      "sha256": "c96953db99160c603256ba5015cac6bec1cf9c9cc45f25774815c9c644b6a4d8"
     },
     "warning/de-grenade.ogg": {
-      "bytes": 11865,
-      "sha256": "14abbd1c98f1dc1ed09a6fd00c713c65b3e06aa4ad4d31021085a45e4b48be75"
+      "bytes": 13048,
+      "sha256": "003a648005875850206449138b4bb0a951b6fabde9080fbff56f49c539514326"
     },
     "warning/en-grenade-2.ogg": {
-      "bytes": 9621,
-      "sha256": "c34aa93f1fdc704a8f4379c9185e1d47fba344ace04ae2104ee3126c32ec065a"
+      "bytes": 13059,
+      "sha256": "8f7df866ba9df0f5e2bf6579b73c1351825723ee8c4ecebef6f353a9d5a4acb6"
+    },
+    "warning/en-grenade-3.ogg": {
+      "bytes": 11180,
+      "sha256": "d1209ebf508589a3cf12e202e36b72a95d068e17e5d64d4e60a3d67e6be332b9"
+    },
+    "warning/en-grenade-4.ogg": {
+      "bytes": 13121,
+      "sha256": "4ba86bd976550f167381f4c3df50623a73aad8e9fbbc7f20455276c9023e6ba5"
     },
     "warning/en-grenade.ogg": {
-      "bytes": 10731,
-      "sha256": "db636dc15c7fb8068a25e616353f9f0553d06e11307afdc83a3a0cc278af2ddc"
+      "bytes": 11900,
+      "sha256": "ff5f9a8c91019bf727c5d08c3625fd60c3896ffe8a5c6dafc5092d7016af35b8"
     },
     "radio/de-aside-bahn.ogg": {
       "bytes": 19186,

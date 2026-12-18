@@ -36,9 +36,9 @@ these blasts. Source credits are in `foley/CREDITS.md`.
 - Keep nine mono `briefing/` narrations per language (seven maps and two
   alternative rule sets), credited in `radio/LICENSE.md`. Ship a stereo
   `music/briefing.ogg` and a looping mono `foley/projector.ogg`.
-- Ship 346 clips, including ten CC0 effects, 276 ElevenLabs recordings,
-  48 Supertonic 3 mission reports and four local `warning/` calls,
-  credited in `radio/LICENSE.md`,
+- Ship 350 clips, including ten CC0 effects, 284 ElevenLabs recordings
+  (including four distinct male grenade shouts per language in `warning/`),
+  48 Supertonic 3 mission reports, with voice credits in `radio/LICENSE.md`,
   six supplied effects for the launcher, four hand grenade blasts and landing,
   and two Pixabay effects for mortar and smoke. Keep `rocket-launch`, the four
   `hand-grenade` takes (base name and suffixes `-2`, `-3`, `-4`),

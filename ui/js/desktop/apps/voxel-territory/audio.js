@@ -73,7 +73,7 @@ export function createAudio(asset, options) {
     const pool = (limit) => Object.assign(new Set(), { limit });
     const details = pool(18), handling = pool(10), controls = pool(2);
     const banter = tunnelVoices(), speech = pool(1), chatter = radioChatter();
-    const warnings = pool(1), warningTake = [0, 0];
+    const warnings = pool(1), warningTake = ['en', 'de'].map(lang => takeRotation('warning/' + lang + '-grenade'));
     let warningUntil = 0, asideUntil = 0, asideTeam;
     const active = pool(24), personal = pool(16), feedback = pool(10);
     const nearby = pool(24), distant = pool(24);
@@ -279,10 +279,7 @@ export function createAudio(asset, options) {
         buffer('foley/mortar-impact');
         buffer('foley/grenade-impact');
         buffer('foley/grenade-soft');
-        for (const lang of ['en', 'de']) {
-            buffer('warning/' + lang + '-grenade');
-            buffer('warning/' + lang + '-grenade-2');
-        }
+        for (const lang of ['en', 'de']) for (const clip of fourTakes('warning/' + lang + '-grenade')) buffer(clip);
         for (const name of ['ratchet', 'handsaw', 'hammer']) buffer('foley/' + name);
         buffer('foley/rocket-launch');
         buffer('foley/rocket-impact');
@@ -495,11 +492,12 @@ export function createAudio(asset, options) {
         if (audible || subtitle) {
             if (warning) {
                 const { e, distance, pan } = warning;
-                warningUntil = s.time + 1.15;
+                const path = warningTake[e.team]();
+                const duration = Math.max(1.15, typeof VT_SPEECH_SECONDS === 'undefined' ? 0 : VT_SPEECH_SECONDS[path] ?? 0);
+                warningUntil = s.time + duration;
                 stopSpeech();
-                subtitle?.({ ...e, time: s.time, duration: 1.15 }, 0);
+                subtitle?.({ ...e, time: s.time, duration }, 0);
                 if (audible) {
-                    const path = 'warning/' + (e.team ? 'de' : 'en') + '-grenade' + (warningTake[e.team]++ % 2 ? '-2' : '');
                     play(path, reportGain(distance, false, 1.55, 10) * Math.min(1, (24 - distance) / 6),
                         pan, false, 0, 1, indoor, false, warnings);
                 }

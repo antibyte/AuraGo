@@ -1862,6 +1862,7 @@ async function sound() {
         assert.ok(motor.stopped);
         const flush = () => new Promise(resolve => setImmediate(resolve));
         const previousDurations = globalThis.VT_RADIO_SECONDS;
+        const previousSpeech = globalThis.VT_SPEECH_SECONDS;
         try {
             const clips = ['en-medic', 'en-contact', 'de-medic', 'en-tank-repair', 'de-tank-stop'].flatMap(radioClips);
             globalThis.VT_RADIO_SECONDS = Object.fromEntries(clips.map((id, i) => [id, 1.1 + (i % 4) * 0.21]));
@@ -1911,11 +1912,41 @@ async function sound() {
             assert.deepEqual(received, [['tank-stop', 0], ['grenade', 0]]);
             const sources = played.slice(before).map(label);
             assert.equal(sources.filter(x => x.startsWith('warning/')).length, 1);
-            assert.ok(sources.includes('warning/de-grenade.ogg'));
+            assert.ok(sources.some(x => x.startsWith('warning/de-grenade')));
             assert.ok(sources.some(x => x.startsWith('radio/de-tank-stop')));
             assert.ok(!sources.some(x => x.startsWith('radio/en-tank-repair')));
+            // Alternating nearby teams must not share or reset the warning rotation.
+            const firstWarning = played.slice(before).find(n => label(n).startsWith('warning/'));
+            const warnings = [[], [label(firstWarning)]];
+            // The mock has no audio clock to retire one-shots.
+            const finishWarning = n => { n.stop(); n.onended(); };
+            finishWarning(firstWarning);
+            const expected = ['en', 'de'].map(lang =>
+                ['', '-2', '-3', '-4'].map(suffix => 'warning/' + lang + '-grenade' + suffix));
+            globalThis.VT_SPEECH_SECONDS = Object.fromEntries(expected.flat().map(id => [id, 1.52]));
+            for (let i = 0; i < 15; i++) {
+                const team = i % 2, time = 133 + i * 3, start = played.length, durations = [];
+                const shout = { ...warning, time, team };
+                const caption = e => durations.push(e.duration);
+                calls.consume([shout], { ...sample, time }, world, caption);
+                calls.consume([{ ...shout, time: time + 1.25 }], { ...sample, time: time + 1.25 }, world, caption);
+                await flush();
+                assert.deepEqual(durations, [1.52], 'a second shout interrupted a long warning');
+                const voices = played.slice(start).filter(n => label(n).startsWith('warning/'));
+                assert.equal(voices.length, 1);
+                assert.equal(voices[0].playbackRate.value, 1);
+                warnings[team].push(label(voices[0]));
+                finishWarning(voices[0]);
+            }
+            for (const [team, names] of warnings.entries()) {
+                const files = new Set(expected[team].map(id => id + '.ogg'));
+                for (const i of [0, 4]) assert.deepEqual(new Set(names.slice(i, i + 4)), files);
+                assert.ok(names.every((file, i) => file !== names[i - 1]));
+            }
             calls.dispose();
         } finally {
+            if (previousSpeech === undefined) delete globalThis.VT_SPEECH_SECONDS;
+            else globalThis.VT_SPEECH_SECONDS = previousSpeech;
             if (previousDurations === undefined) delete globalThis.VT_RADIO_SECONDS;
             else globalThis.VT_RADIO_SECONDS = previousDurations;
         }
