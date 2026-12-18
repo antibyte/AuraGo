@@ -46,6 +46,14 @@ func (f *fakeAI) Complete(_ context.Context, system, tools, text string) (string
 func (f *fakeAI) Embed(_ context.Context, text string) ([]float32, error) { return f.vec, f.err }
 func (f *fakeAI) Close()                                                  { f.closed++ }
 
+// reasonAI is a fakeAI that also implements the optional Reason method.
+type reasonAI struct {
+	fakeAI
+	why map[string]string
+}
+
+func (r *reasonAI) Reason(model string) string { return r.why[model] }
+
 // aiRig is an interpreter shell that only runs AI rows. needs lists the registry
 // rows the module imports.
 type aiRig struct {
@@ -348,6 +356,97 @@ func TestAIDescribeEngineOptions(t *testing.T) {
 	sig := catchStop(func() { r.call(host.IdxAiDescribe, img, r.str(`{"language":""}`), int64(3)) })
 	if sig == nil || sig.err == nil || sig.err.Number != 5 {
 		t.Fatalf("nil machine: %+v, want error 5", sig)
+	}
+}
+
+// speechRig is a mediaRig that also holds a one-second file sound.
+func speechRig(p AI, needs ...int) (*aiRig, int64, int64) {
+	b := []byte("RIFF\x00\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00\x80\x3e\x00\x00\x00\x7d\x00\x00\x02\x00\x10\x00data")
+	b = append(b, 0x00, 0x7d, 0, 0)
+	b = append(b, make([]byte, 32000)...)
+	r := newAIRig(p, needs...)
+	r.mc = host.NewMachine(host.MachineOptions{Assets: func(string) ([]byte, bool) { return b, true }})
+	img, _ := r.mc.Media.CreateImage(8, 4)
+	snd, _ := r.mc.Media.LoadSound("assets/a.wav")
+	return r, int64(snd), int64(img)
+}
+
+// C3: an unavailable model gives state 4 and the provider's reason when it has the
+// optional Reason method; an empty answer or no method means "missing".
+func TestAIUnavailableReason(t *testing.T) {
+	opts := `{"language":"","keywords":""}`
+	check := func(p AI, want string) {
+		t.Helper()
+		r, snd, img := speechRig(p, host.IdxAiTranscribe, host.IdxAiDescribe)
+		tr := r.call(host.IdxAiTranscribe, snd, r.str(opts), int64(3))[0].(int64)
+		ds := r.call(host.IdxAiDescribe, img, r.str(`{"language":""}`), int64(3))[0].(int64)
+		for _, id := range []int64{tr, ds} {
+			if r.state(id) != 4 || r.errText(id) != want {
+				t.Errorf("job %d: state %d reason %q, want 4/%q", id, r.state(id), r.errText(id), want)
+			}
+		}
+	}
+	check(&fakeAI{models: map[string]bool{"needle3": true}}, "missing")
+	check(&reasonAI{fakeAI: fakeAI{models: map[string]bool{}}, why: map[string]string{"whistle": "", "mirage": ""}}, "missing")
+	// Each model gets its own reason.
+	p := &reasonAI{fakeAI: fakeAI{models: map[string]bool{}}, why: map[string]string{"whistle": "checksum", "mirage": "failed"}}
+	r, snd, img := speechRig(p, host.IdxAiTranscribe, host.IdxAiDescribe)
+	tr := r.call(host.IdxAiTranscribe, snd, r.str(opts), int64(3))[0].(int64)
+	ds := r.call(host.IdxAiDescribe, img, r.str(`{"language":""}`), int64(3))[0].(int64)
+	if r.errText(tr) != "checksum" || r.errText(ds) != "failed" {
+		t.Errorf("reasons %q %q, want checksum and failed", r.errText(tr), r.errText(ds))
+	}
+	// A complete job asks for needle3.
+	c := &reasonAI{fakeAI: fakeAI{models: map[string]bool{}}, why: map[string]string{"needle3": "no engine"}}
+	if rr := newAIRig(c, host.IdxAiComplete); rr.errText(rr.complete("x")) != "no engine" {
+		t.Error("complete job reason")
+	}
+}
+
+// C6: keywords with U+0000 give error 5 at the call; the 4000-unit limit counts
+// UTF-16 units, so 2000 characters outside the BMP pass and 2001 do not.
+func TestAITranscribeKeywordRules(t *testing.T) {
+	f := &fakeAI{avail: true, models: map[string]bool{"whistle": true}, text: "{}"}
+	r, snd, _ := speechRig(f, host.IdxAiTranscribe)
+	opts := func(k string) *strObj { return &strObj{u: host.UTF16(`{"language":"","keywords":` + k + `}`)} }
+	emoji := func(n int) string { return `"` + strings.Repeat("\xf0\x9f\x98\x80", n) + `"` }
+	if id := r.call(host.IdxAiTranscribe, snd, opts(emoji(2000)), int64(3))[0].(int64); r.state(id) != 2 {
+		t.Fatalf("2000 emoji (4000 units): state %d, want 2", r.state(id))
+	}
+	for name, k := range map[string]string{"2001 emoji": emoji(2001), "NUL escape": `"a\u0000b"`, "only NUL": `"\u0000"`} {
+		before := len(r.it.ai().jobs)
+		sig := catchStop(func() { r.call(host.IdxAiTranscribe, snd, opts(k), int64(3)) })
+		if sig == nil || sig.err == nil || sig.err.Number != 5 || len(r.it.ai().jobs) != before {
+			t.Errorf("%s: %+v, want error 5 and no job", name, sig)
+		}
+	}
+	if len(f.trans) != 1 {
+		t.Fatalf("the engine saw %d jobs, want 1", len(f.trans))
+	}
+}
+
+// C10: complete and embed texts are 1 to 4000 units (parity with ai.js).
+func TestAIStartTextLength(t *testing.T) {
+	f := &fakeAI{avail: true, text: "{}", vec: []float32{1}}
+	r := newAIRig(f, host.IdxAiComplete, host.IdxAiEmbed)
+	for _, n := range []int{0, 4001} {
+		sig := catchStop(func() { r.complete(strings.Repeat("x", n)) })
+		if sig == nil || sig.err == nil || sig.err.Number != 5 {
+			t.Errorf("%d units: %+v, want error 5", n, sig)
+		}
+		sig = catchStop(func() { r.embed(strings.Repeat("x", n)) })
+		if sig == nil || sig.err == nil || sig.err.Number != 5 {
+			t.Errorf("embed %d units: %+v, want error 5", n, sig)
+		}
+	}
+	if len(r.it.ai().jobs) != 0 {
+		t.Fatal("a refused start must not create a job")
+	}
+	if id := r.complete(strings.Repeat("x", 4000)); r.state(id) != 2 {
+		t.Fatalf("4000 units: state %d", r.state(id))
+	}
+	if id := r.embed("y"); id != 2 {
+		t.Fatalf("ids are not consumed by refused starts: got %d", id)
 	}
 }
 

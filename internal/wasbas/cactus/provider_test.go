@@ -191,6 +191,44 @@ func TestAvailable(t *testing.T) {
 	}
 }
 
+// statusStore is a store whose Status is fixed.
+type statusStore struct{ st models.Status }
+
+func (s statusStore) Status(name string) models.Status   { return s.st }
+func (s statusStore) Open(name string) (*os.File, error) { return nil, os.ErrNotExist }
+
+// Reason names why a model is unavailable (C3, X9): missing, checksum, failed, no engine.
+func TestReason(t *testing.T) {
+	if !Supported() {
+		t.Skip("engine needs amd64 or arm64")
+	}
+	wasm := readVendor(t, "cactus.wasm")
+	want := func(p *Provider, reason string) {
+		t.Helper()
+		if got := p.Reason("whistle"); got != reason {
+			t.Errorf("Reason = %q, want %q", got, reason)
+		}
+	}
+	want(NewProvider(wasm, statusStore{models.Status{State: "missing"}}), "missing")
+	want(NewProvider(wasm, statusStore{models.Status{State: "downloading"}}), "missing")
+	want(NewProvider(wasm, statusStore{models.Status{State: "failed", Reason: "checksum"}}), "checksum")
+	want(NewProvider(wasm, statusStore{models.Status{State: "failed", Reason: "network"}}), "failed")
+	want(NewProvider(wasm, nil), "missing")
+	bad := append([]byte(nil), wasm...)
+	bad[0] ^= 1
+	want(NewProvider(bad, statusStore{models.Status{State: "ready"}}), "no engine")
+	// A model that failed to load keeps its own reason, whatever the store says.
+	p := NewProvider(wasm, statusStore{models.Status{State: "ready"}})
+	p.failed["whistle"], p.why["whistle"] = true, "checksum"
+	p.failed["mirage"] = true
+	want(p, "checksum")
+	if got := p.Reason("mirage"); got != "failed" {
+		t.Errorf("Reason(mirage) = %q, want failed", got)
+	}
+	p.Close()
+	want(p, "no engine")
+}
+
 // engineProvider makes a provider that has the pinned engine, in the interruptible mode.
 func engineProvider(t *testing.T, st Store, o Options) *Provider {
 	t.Helper()

@@ -61,10 +61,12 @@ type Provider struct {
 	inst     *instance
 	want     []string // models loaded or to reload, catalogue order
 	failed   map[string]bool
+	why      map[string]string // reason of a failed model: checksum or failed
 	aborts   int
 }
 
 var _ interp.AI = (*Provider)(nil)
+var _ interp.AIReasoner = (*Provider)(nil)
 
 // NewProvider makes an interruptible provider: a call whose context ends is stopped and its instance is replaced.
 // It copies nothing; the engine bytes are verified and compiled on first use.
@@ -74,7 +76,7 @@ func NewProvider(engine []byte, store Store) *Provider {
 
 // NewProviderWith makes a provider in the mode of o.
 func NewProviderWith(engine []byte, store Store, o Options) *Provider {
-	return &Provider{engine: engine, store: store, opts: o, start: time.Now(), failed: map[string]bool{}}
+	return &Provider{engine: engine, store: store, opts: o, start: time.Now(), failed: map[string]bool{}, why: map[string]string{}}
 }
 
 func aiErr(code int, detail string) *interp.AIError {
@@ -98,6 +100,32 @@ func (p *Provider) Available(model string) bool {
 		return false
 	}
 	return p.store.Status(model).State == "ready"
+}
+
+// Reason says why Available is false for the model: missing, checksum, failed or no engine (the optional
+// interp reason interface, X9). The reasons only a browser can give (declined, offline) do not occur here.
+func (p *Provider) Reason(model string) string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.closed || !Supported() || p.engineOK() != nil {
+		return "no engine"
+	}
+	if p.store == nil {
+		return "missing"
+	}
+	if w := p.why[model]; w != "" {
+		return w
+	}
+	if p.failed[model] {
+		return "failed"
+	}
+	if st := p.store.Status(model); st.State == "failed" {
+		if st.Reason == "checksum" {
+			return "checksum"
+		}
+		return "failed"
+	}
+	return "missing"
 }
 
 // acquire takes the engine slot for this provider (once).
@@ -257,6 +285,7 @@ func (p *Provider) load(ctx context.Context, in *instance, name string) error {
 			return ferr
 		}
 		p.failed[name] = true
+		p.why[name] = "checksum"
 		return aiErr(92, "checksum")
 	}
 	r, err := in.call(ctx, xLoad, uint64(ptr), uint64(size))
@@ -268,6 +297,7 @@ func (p *Provider) load(ctx context.Context, in *instance, name string) error {
 	}
 	if i32(r) < 0 {
 		p.failed[name] = true
+		p.why[name] = "failed"
 		return aiErr(92, "failed")
 	}
 	in.loaded[name] = true

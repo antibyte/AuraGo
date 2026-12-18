@@ -30,6 +30,14 @@ type AI interface {
 	Close()
 }
 
+// AIReasoner is optional: a provider that also has Reason(model) supplies the
+// reason text of a job whose model is unavailable (missing, checksum, failed, no
+// engine). An empty answer, or a provider without the method, means "missing".
+// Reasons only a browser can give (declined, offline) never come from here.
+type AIReasoner interface {
+	Reason(model string) string
+}
+
 // AIError is the error of a provider call. Code 92 makes the job unavailable
 // (state 4), every other error fails it (state 3).
 type AIError struct {
@@ -231,6 +239,16 @@ func (it *interp) aiModelOK(kind int) bool {
 	return p != nil && p.Available(aiModelOf(kind))
 }
 
+// aiReason is the reason text of a job whose model is unavailable.
+func (it *interp) aiReason(kind int) string {
+	if r, ok := it.opts.AI.(AIReasoner); ok {
+		if s := cutRunes(r.Reason(aiModelOf(kind)), aiMaxReason); s != "" {
+			return s
+		}
+	}
+	return "missing"
+}
+
 // aiFinish records the outcome of a provider call in the job.
 func aiFinish(j *aiJob, err error) {
 	if err == nil {
@@ -249,13 +267,17 @@ func aiFinish(j *aiJob, err error) {
 // (args: text, stmt) and runs it to the end. It returns the id, or raises error 7
 // at the statement when 64 jobs are live.
 func (it *interp) aiStart(args []any, kind int) []any {
-	id, j, ok := it.aiAlloc()
-	if !ok {
+	if len(it.ai().jobs) >= aiMaxJobs {
 		return it.stmtValue(0, 7, args)
 	}
+	// Parity with ai.js (unreachable from BASIC): the text is 1 to 4000 UTF-16 units.
+	if n := len(argU16(args, 0)); n < 1 || n > aiMaxContext {
+		return it.stmtValue(0, 5, args)
+	}
+	id, j, _ := it.aiAlloc()
 	text := argStr(args, 0)
 	if !it.aiModelOK(kind) {
-		j.state, j.reason = aiUnavailable, "missing"
+		j.state, j.reason = aiUnavailable, it.aiReason(kind)
 		return resI32(id)
 	}
 	var err error
@@ -309,7 +331,7 @@ func (it *interp) aiMediaStart(mc *host.Machine, args []any, kind int) []any {
 	}
 	id, j, _ := it.aiAlloc()
 	if !it.aiModelOK(kind) {
-		j.state, j.reason = aiUnavailable, "missing"
+		j.state, j.reason = aiUnavailable, it.aiReason(kind)
 		return resI32(id)
 	}
 	var err error
@@ -379,6 +401,9 @@ func parseTranscribeOptions(s string) (language, keywords string, ok bool) {
 	language, lok := optString(lraw, lp)
 	keywords, kok := optString(kraw, kp)
 	if !lok || !kok || !validLanguage(language) || len(host.UTF16(keywords)) > aiMaxKeywords {
+		return "", "", false
+	}
+	if strings.ContainsRune(keywords, 0) { // C6: the engine takes a C string
 		return "", "", false
 	}
 	return language, keywords, true
