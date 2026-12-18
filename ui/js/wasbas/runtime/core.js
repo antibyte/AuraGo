@@ -48,6 +48,9 @@
     [80, 'Thread was cancelled'],
     [81, 'Deadlock'],
     [91, 'Object variable not set'],
+    [92, 'AI model not available'],
+    [93, 'AI request failed'],
+    [94, 'AI job was cancelled'],
     [1000, 'Unhandled exception'],
   ]);
 
@@ -496,7 +499,7 @@
     if (!table) throw new Error('wasbas: unknown import module ' + module);
     const call = sig.indexOf('t') < 0 ? fn : stmtGuard(host, fn);
     // Never copy document contents, URLs, request headers or messages into the command trace.
-    const trace = host.recordCommands && module !== 'wb_data' && module !== 'wb_net' && module !== 'wb_speech' && module !== 'wb_host' && module !== 'wb_par' && module !== 'wb_mic' && module !== 'wb_cam';
+    const trace = host.recordCommands && module !== 'wb_data' && module !== 'wb_net' && module !== 'wb_speech' && module !== 'wb_host' && module !== 'wb_par' && module !== 'wb_mic' && module !== 'wb_cam' && module !== 'wb_ai';
     if (!trace && sig.indexOf('s') < 0) {
       table[name] = call;
       return;
@@ -595,6 +598,10 @@
     wb_cam: {
       requires: [], vendor: [],
       runtime: [{ file: 'cam.js', realOnly: false }],
+    },
+    wb_ai: {
+      requires: [], vendor: [],
+      runtime: [{ file: 'ai.js', realOnly: false }],
     },
     wb_g3d: {
       requires: [],
