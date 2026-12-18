@@ -87,6 +87,8 @@ type parWrite struct {
 	root   *Symbol
 	obj    bool
 	bad    bool
+	byRef  bool    // a ByRef argument
+	arrRef bool    // a ByRef argument that is an array element (WB2609)
 	red    *parRed // set for a reduction candidate
 }
 
@@ -157,7 +159,7 @@ func (c *checker) parallelRules(k *ParKind) {
 		if call := c.info.Calls[n]; call != nil {
 			for i, out := range call.ByRefOut {
 				if out && i < len(call.Args) && call.Args[i] != nil {
-					writes = append(writes, &parWrite{node: n, target: call.Args[i], kind: parOther})
+					writes = append(writes, &parWrite{node: n, target: call.Args[i], kind: parOther, byRef: true})
 				}
 			}
 		}
@@ -179,8 +181,16 @@ func (c *checker) parallelRules(k *ParKind) {
 			continue
 		}
 		switch {
-		case w.obj:
+		case w.obj || w.root.Kind == SymMember || w.root.Storage == StorageStatic:
+			// Fields, Shared members and Statics are not plain variables
+			// for the lowering: no reduction, array or For variable.
 			w.bad = true
+		case w.byRef:
+			if c.parElement(w.target) {
+				w.arrRef = true
+			} else {
+				w.bad = true
+			}
 		case w.kind == parFor:
 			if id, ok := w.target.(*ast.Ident); ok && c.info.Uses[id] == w.root && w.root != vsym && w.root.Kind == SymVar {
 				if !forVars[w.root] {
@@ -208,7 +218,7 @@ func (c *checker) parallelRules(k *ParKind) {
 				w.bad = true
 			}
 		}
-		if w.bad {
+		if w.bad || w.arrRef {
 			badSym[w.root] = true
 		}
 	}
@@ -216,7 +226,7 @@ func (c *checker) parallelRules(k *ParKind) {
 	// A reduction variable must be combined in one way only and be read
 	// nowhere else, in the body or in the code it calls.
 	w := &threadWalk{c: c, root: p, loop: true, seen: map[*Proc]bool{}, via: map[*Proc]hop{}, members: map[*types.Member]bool{},
-		reads: map[*Symbol]bool{}, calleeReads: map[*Symbol]bool{}}
+		reads: map[*Symbol]bool{}, calleeReads: map[*Symbol]bool{}, calleeUse: map[*Symbol]source.Span{}}
 	w.run()
 	uses := map[*Symbol]int{}
 	inspectBody(s.Body, func(n ast.Node) bool {
@@ -269,12 +279,20 @@ func (c *checker) parallelRules(k *ParKind) {
 		arrName = arrays[0].Name
 	}
 	for _, wr := range writes {
+		if wr.arrRef {
+			place("WB2609", wr.target.Span(), "arr", wr.root.Name, "var", vsym.Name)
+		}
 		if wr.bad {
 			place("WB2607", wr.node.Span(), "name", wr.root.Name, "arr", arrName, "var", vsym.Name)
 		}
 	}
 
 	c.parArrayUses(s, arrays, vsym, place)
+	for _, a := range arrays {
+		if at, ok := w.calleeUse[a]; ok {
+			place("WB2609", at, "arr", a.Name, "var", vsym.Name)
+		}
+	}
 
 	k.Arrays, k.Reductions, k.Locals = arrays, reductions, locals
 	k.Captures = c.parCaptures(s, p, vsym, arrays, locals)
@@ -610,4 +628,25 @@ func numberParallel(k *ParKind) {
 	if k.Proc.Decl != nil && k.Proc.Decl.Name != nil {
 		k.Proc.Decl.Name.Name = k.Proc.Name
 	}
+}
+
+// parElement reports whether target is an array element, optionally followed
+// by TYPE fields.
+func (c *checker) parElement(target ast.Expr) bool {
+	x := target
+	for {
+		switch t := x.(type) {
+		case *ast.ParenExpr:
+			x = t.X
+			continue
+		case *ast.SelectorExpr:
+			if c.info.Fields[t] != nil {
+				x = t.X
+				continue
+			}
+		}
+		break
+	}
+	ce, ok := x.(*ast.CallExpr)
+	return ok && c.info.Indexes[ce] != nil
 }

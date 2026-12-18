@@ -162,6 +162,9 @@ type threadWalk struct {
 	// calleeReads holds the globals that procedures other than the root read.
 	loop        bool
 	calleeReads map[*Symbol]bool
+	// calleeUse is the first use (read or write) of a global in a procedure
+	// other than the root.
+	calleeUse map[*Symbol]source.Span
 }
 
 // hop says from where a procedure was first reached.
@@ -340,7 +343,7 @@ func (w *threadWalk) visit(n ast.Node) bool {
 		}
 	case *ast.Ident:
 		if sym := info.Uses[n]; sym != nil {
-			w.read(sym)
+			w.read(sym, n.Span())
 		}
 	}
 	if call := info.Calls[n]; call != nil {
@@ -353,7 +356,7 @@ func (w *threadWalk) visit(n ast.Node) bool {
 	}
 	if e, ok := n.(ast.Expr); ok {
 		if ref := info.Members[e]; ref != nil && ref.Sym != nil {
-			w.read(ref.Sym)
+			w.read(ref.Sym, e.Span())
 		}
 		if pr := info.Props[e]; pr != nil {
 			if pr.Get != nil {
@@ -373,7 +376,7 @@ func (w *threadWalk) mainOnly(n ast.Node, name string) {
 }
 
 // read notes a read of a module-level variable or Shared member.
-func (w *threadWalk) read(sym *Symbol) {
+func (w *threadWalk) read(sym *Symbol, at source.Span) {
 	if sym.Kind != SymVar && sym.Kind != SymMember || sym.Storage != StorageGlobal {
 		return
 	}
@@ -383,6 +386,7 @@ func (w *threadWalk) read(sym *Symbol) {
 	w.reads[sym] = true
 	if w.calleeReads != nil && w.cur != w.root {
 		w.calleeReads[sym] = true
+		w.noteUse(sym, at)
 	}
 }
 
@@ -394,6 +398,9 @@ func (w *threadWalk) write(x ast.Expr, n ast.Node) {
 	}
 	if w.cur.Module != nil && w.cur.Module.isPrelude() || (w.loop && w.cur == w.root) {
 		return
+	}
+	if w.calleeUse != nil && w.cur != w.root {
+		w.noteUse(sym, x.Span())
 	}
 	w.find("WB2602", x, "'"+sym.Name+"' is written here", "proc", w.rootName(), "name", sym.Name)
 }
@@ -657,4 +664,14 @@ func (w *threadWalk) rootName() string {
 		return "Parallel For"
 	}
 	return w.root.Name
+}
+
+// noteUse remembers the first use of sym in a procedure other than the root.
+func (w *threadWalk) noteUse(sym *Symbol, at source.Span) {
+	if w.calleeUse == nil {
+		return
+	}
+	if _, ok := w.calleeUse[sym]; !ok {
+		w.calleeUse[sym] = at
+	}
 }

@@ -32,3 +32,53 @@ Parallel For i = 0 To 9
     s += i ' expect: WB2607 @32:5
     Print s
 Next
+Sub Bump(ByRef n As Integer)
+    n += 1
+End Sub
+Dim ga(9) As Integer
+Function ReadsGa(n As Integer) As Integer
+    Return ga(n) ' expect: WB2609 @40:12
+End Function
+Sub Gaps()
+    Dim r As Integer
+    Dim c As Integer
+    Dim x As Integer
+    Dim ba(9) As Integer
+    Parallel For x = 0 To 9
+        r += 1 ' expect: WB2607 @48:9
+        Bump r ' expect: WB2607 @49:9
+    Next
+    Parallel For x = 0 To 9
+        Bump c ' expect: WB2607 @52:9
+    Next
+    Parallel For x = 0 To 9
+        Bump ba(x) ' expect: WB2609 @55:14
+    Next
+    Parallel For x = 0 To 9
+        ga(x) = ReadsGa(0)
+    Next
+End Sub
+Class Fld
+    Public count As Integer
+    Public rows(9) As Integer
+    Public Shared total As Integer
+    Sub Run()
+        Static st As Integer
+        Dim x As Integer
+        Parallel For x = 0 To 9
+            count += 1 ' expect: WB2607 @69:13
+        Next
+        Parallel For x = 0 To 9
+            Me.count += 1 ' expect: WB2607 @72:13
+        Next
+        Parallel For x = 0 To 9
+            rows(x) = 1 ' expect: WB2607 @75:13
+        Next
+        Parallel For x = 0 To 9
+            total += 1 ' expect: WB2607 @78:13
+        Next
+        Parallel For x = 0 To 9
+            st += 1 ' expect: WB2607 @81:13
+        Next
+    End Sub
+End Class
