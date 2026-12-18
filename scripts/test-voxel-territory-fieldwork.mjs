@@ -126,8 +126,9 @@ function work() {
     e.role = 4;
     run(120, { slot: 5, use: true });
     assert.equal(e.scan, 0);
+    assert.equal(e.slot, 3, 'empty smoke slot should be rejected');
     e.role = 2;
-    run(120, { use: true });
+    run(120, { slot: 5, use: true });
     assert.ok(e.scan > 0);
     step(h);
     assert.equal(e.scan, 0);

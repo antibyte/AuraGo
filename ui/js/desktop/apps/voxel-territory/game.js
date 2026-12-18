@@ -1,10 +1,12 @@
 import { kernel } from './physics.js';
 import { chapterStart, nextMission } from './maps.js';
 import { slots as itemSlots } from './loadout.js';
+import { emptyExplosive } from './devices.js';
 import { createView } from './scene.js';
 import { prepareWebGPU } from './webgpu.js';
 import { profile } from './store.js';
 import { createAudio } from './audio.js';
+import { radioPadding } from './receiver.js';
 import { createPanels, createHud, el, clockText } from './panels.js';
 import { aftermathFlight } from './outro.js';
 import { observerControls } from './observer.js';
@@ -13,8 +15,7 @@ import { mouseAim } from './player-input.js';
 import { filmShot, programme, runningTime } from './briefing.js';
 import { printFilm } from './film-print.js';
 
-// Both victory tracks and the closing camera flight last fifteen seconds.
-const intermissionSeconds = 15;
+const anthemSeconds = 15;
 
 export async function mountGame(host, ctx) {
     const prefix = 'voxel_territory.';
@@ -223,7 +224,10 @@ export async function mountGame(host, ctx) {
         menuFrame = 0;
         hudRoot.hidden = true;
         const won = state.winner === state.team;
-        const report = sound.end(state.winner, observer ? null : state.team);
+        const side = observer ? state.actors[lastSubject]?.team : state.team;
+        const report = sound.end(state.winner, side);
+        const intermissionSeconds = anthemSeconds +
+            (report && opts.volume ? Math.ceil(VT_RADIO_SECONDS[report] + radioPadding + 0.08) : 0);
         const next = m.campaign ? nextMission(state.index) : undefined;
         if (!observer) {
             const p = state.actors[state.player];
@@ -250,6 +254,7 @@ export async function mountGame(host, ctx) {
     }
     function launch(saved, spectate = false) {
         observer = spectate ? observerControls(view.eye) : null;
+        lastSubject = -1;
         const valid = saved?.xp ? saved : null;
         if (valid)
             Object.assign(m, {
@@ -468,7 +473,13 @@ export async function mountGame(host, ctx) {
             if (!p.hp || state.mode === 'panzerfaust') return;
             const slots = itemSlots(p.role, state.xp);
             const i = slots.indexOf(p.slot === 8 ? 5 : p.slot);
-            const slot = slots[(i + slots.length + Math.sign(e.deltaY)) % slots.length];
+            // Skip empty pockets so scrolling cannot get stuck on one.
+            if (!e.deltaY) return;
+            let j = i, slot;
+            do {
+                j = (j + slots.length + Math.sign(e.deltaY)) % slots.length;
+                slot = slots[j];
+            } while (emptyExplosive(p, slot, state.xp, state.remote));
             send('slot', { slot: slot === 7 ? 9 : slot, at: performance.timeOrigin + e.timeStamp });
         },
         { passive: false },

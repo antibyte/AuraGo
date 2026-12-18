@@ -19,7 +19,7 @@ The narration is in German for German settings and in English for the other lang
 
 New profiles start at **16 × 16**. Choose **8 × 8** beside the team buttons for smaller matches. The game remembers your choice. This works with all seven sites and every format. One slot is yours and bots fill the others. Both legs of a stopwatch match use the same size. Press **Tab** to compare the two rosters.
 
-Use the arrows to switch campaigns. **Campaign** starts on the highlighted mission. Choose a side, class and bot difficulty before deploying. After a win or loss, the results show the next mission and a 15-second countdown. Select **Next mission** to start immediately or return to the menu and resume later. The countdown pauses while the game is in the background. The campaign ends after its last mission.
+Use the arrows to switch campaigns. **Campaign** starts on the highlighted mission. Choose a side, class and bot difficulty before deploying. After a win or loss, the results show the next mission and a countdown that allows time for the radio report and the 15-second score. Select **Next mission** to start immediately or return to the menu and resume later. The countdown pauses while the game is in the background. The campaign ends after its last mission.
 
 Choose **Single map** to play only the selected site. **Stopwatch** runs two legs on one map. Teams switch duties automatically. The second attack must beat the first time. If both attacks run out of time, the result is a draw. **Last team standing** allows three minutes, one life per player, revives and supplies. There are no objectives, reinforcements or experience awards. The last active team wins. At timeout the team with more survivors wins.
 
@@ -162,6 +162,8 @@ Nearby mortar and airstrike impacts briefly shake your view. Reduced motion disa
 ### Class equipment
 
 The numbers in the class panel select items. Left click activates the selected item. Equipment, charge and ammunition are separate. The sidearm and primary keep independent magazines when you switch.
+
+If you select an empty grenade or explosive slot, you hear a short blip and see a message while your current weapon stays in hand. The mouse wheel skips these slots. Smoke, timed charges and remote charges become available again when your class bar reaches the displayed threshold. You can still trigger a remote charge you already placed.
 
 | Class | 3 | 5 | 6 | 7 |
 | --- | --- | --- | --- | --- |
@@ -314,10 +316,11 @@ The browser stores settings, total rounds, wins, eliminations, revives, medals a
 The **Die letzte Wache** button beside Settings switches menu music on and off.
 In a new browser tab, click the button to start playback. The full 3-minute,
 21-second theme repeats after a short pause and fades out on deployment. Changing
-maps or classes keeps the same playback position. At the end of a match, everyone
-hears the winning team's 15-second orchestral theme. **Break of Dawn** plays for
-the Allies and **Iron and Snow** for the Axis. A draw ends in silence. Spectators
-hear the same music without a personal radio result.
+maps or classes keeps the same playback position. At the end of a match you hear
+your team's result over the radio. Spectators hear the report for the bot they
+follow, or the winners in free flight. The winning team's 15-second theme starts
+after the report. **Break of Dawn** plays for the Allies and **Iron and Snow**
+for the Axis. A draw ends in silence.
 
 An armed charge ticks quietly within 5.5 metres. The three sounds of a reload follow the actual action and stop on interruption. You hear your own ratchet, saw and hammer during repairs. Nearby repairs are audible within 13 metres, with priority for the clearest sound. These effects follow the listener in spectator mode.
 

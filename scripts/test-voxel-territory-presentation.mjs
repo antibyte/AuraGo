@@ -1644,13 +1644,13 @@ async function localVoices(context, played) {
     assert.equal(lines.length, 1);
     assert.match(lines[0], /^medic\/de-/);
     const level = played.at(-1).next.gain;
-    assert.ok(level.value > 0.54 && level.value < 0.60, 'medic too faint at treatment distance');
+    assert.ok(level.value > 1.25 && level.value < 1.32, 'medic too faint at treatment distance');
     ear.x = 2;
     await step();
-    assert.ok(level.target > 0.39 && level.target < level.value);
+    assert.ok(level.target > 0.92 && level.target < level.value);
     ear.x = 2.75;
     await step();
-    assert.ok(level.target < 0.015 && level.target > 0);
+    assert.ok(level.target < 0.025 && level.target > 0);
     ear.x = 2.85;
     await step();
     assert.ok(played.at(-1).stopped);
@@ -1662,7 +1662,7 @@ async function localVoices(context, played) {
     a.work.patient = 8;
     await step();
     assert.match(lines.at(-1), /^medic\/en-/);
-    assert.ok(played.at(-1).next.gain.value > 0.55);
+    assert.ok(played.at(-1).next.gain.value > 1.25);
     a.work = null;
     a.plunge = true;
     await step();
@@ -2261,21 +2261,28 @@ async function sound() {
             }
             const anthem = winner ? 'music/iron.ogg' : 'music/dawn.ogg';
             assert.equal(notes.filter(n => label(n) === anthem && !n.loop).length, 1);
-            if (team == null) {
-                assert.equal(notes.length, 1);
-                continue;
-            }
-            const id = (team ? 'de-' : 'en-') + (team === winner ? 'win' : 'defeat');
+            const side = team ?? winner;
+            const id = (side ? 'de-' : 'en-') + (side === winner ? 'win' : 'defeat');
             const choices = radioClips(id).map(clip => 'radio/' + clip + '.ogg');
             const voice = notes.find(n => choices.includes(label(n)));
             const carrier = notes.find(n => label(n) === 'foley/static.ogg');
             assert.ok(carrier.loop && carrier.offset > 0 && carrier.at < voice.at);
             assert.ok(carrier.until > voice.at + voice.buffer.duration);
+            assert.ok(notes.find(n => label(n) === anthem).at > carrier.until, 'anthem masks the result');
             assert.ok(Math.abs(carrier.until - carrier.at - voice.buffer.duration - radioPadding) < 1e-6);
             assert.equal(notes.filter(n => label(n) === 'foley/switch.ogg').length, 2);
             const duck = notes.find(n => label(n) === anthem).next.next.gain.moves;
             assert.deepEqual(duck.slice(-2).map(([v]) => v), [0.54, 1]);
         }
+        const from = played.length;
+        const empty = { type: 'empty', code: 'grenade', id: frame.player };
+        audio.consume([empty, { ...empty, id: -1 }], frame, world);
+        await flush();
+        const blips = played.slice(from).filter(n => n.buffer.sampleRate === 24000 &&
+            n.buffer.getChannelData(0).length === 2400);
+        assert.equal(blips.length, 1, 'one private rejection blip');
+        const wave = blips[0].buffer.getChannelData(0);
+        assert.ok(wave.some(n => n > 0.6) && Math.abs(wave.at(-1)) < 0.0001);
         audio.dispose();
         assert.ok(played.every((n) => n.stopped));
         checkMechanical();

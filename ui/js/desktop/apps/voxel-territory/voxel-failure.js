@@ -134,6 +134,17 @@ export function voxelFailure(w, a, backend) {
     const [compression, bending] = a.assembly ? (a.assembly.wood ? timber : metal) :
         a.kind === 'spire' ? core : a.kind === 'arch' || a.kind === 'roof' ? [1580, 13000] : wood.has(a.kind) ? timber : stone;
     const failed = solveGrid(cells, row, layer, compression * 16, bending * 16, backend);
+    // A wide floor can shed one cell every tick for seconds. If the
+    // redistributed load breaks a second bond, shear the cracked half-metre
+    // panels together. Existing holes and anchored cells stay untouched.
+    if (failed && !a.assembly && (a.kind === 'loft' || a.kind === 'roof') &&
+        solveGrid(cells, row, layer, compression * 16, bending * 16, backend)) {
+        const panels = Math.ceil(size[0] / 4);
+        const cracked = new Uint8Array(panels * Math.ceil(size[2] / 4));
+        const panel = i => ((i % row - 1) >> 2) + ((Math.floor(i % layer / row) - 1) >> 2) * panels;
+        for (let i = layer; i < cells.length - layer; i++) if (cells[i] === 3) cracked[panel(i)] = 1;
+        for (let i = layer; i < cells.length - layer; i++) if (cells[i] === 1 && cracked[panel(i)]) cells[i] = 3;
+    }
     return failed ? fragments(cells, row, layer, box, solid, a, raster) : [];
 }
 

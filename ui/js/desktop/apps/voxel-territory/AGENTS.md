@@ -18,8 +18,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `missions()` and `nextMission()` for the two itineraries. Frostpass is second in
   Sandsturm and Salzpfanne closes Winterlinie. Selecting a mission keeps the
   chosen format. In Campaign, deploy or spectate from that mission and advance
-  after either outcome. Show the next site and a 15-second countdown over the
-  closing flight. Allow immediate advance or return to the menu. Count only
+  after either outcome. Show the next site over the closing flight. Allow
+  time for the result call and 15-second score in the countdown. Allow
+  immediate advance or return to the menu. Count only
   active foreground time and stop at the chapter boundary. Spectators advance
   independently of the player's saved campaign and statistics.
   `world.js` owns collision, sight lines,
@@ -101,6 +102,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   time at 1/8 m pitch. `lattice.js` and the WASM kernel share six face bonds,
   integer load splitting, compression and bending limits, and a second
   connectivity pass. Preserve exact outside faces of detached thin solids.
+  If a second load pass continues a roof or floor crack, release affected
+  half-metre panels together. Preserve holes and anchored cells.
   Coalesce failed cells into replayable solid or assembly cuts. Small chips
   use a quiet spall event. Group large moving sections to bound contact work.
   `bearing-load.js` integrates remaining material mass and compression at the
@@ -140,6 +143,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   and trim of each wall fitting on one masonry pin. Replay panel loss from the
   broken-ID list even when the cut log is unchanged. Place loose stones on
   a real course or the ground. Recheck ground connectivity on each cut pile.
+  Keep the pile registered across earlier paving cuts. An absent solids list
+  means the core is intact. An empty list releases every remaining slat.
   `inscriptions.js` places posters, newspapers, paintings and enamel signs. `paintings.js` generates the six landscape studies.
   `rooms.js` places furniture, solid volumes and wall art. Use the actual window
   bays for wall fittings. `interior.js` adds household details. `civilian.js`
@@ -473,7 +478,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   spectator camera. Clear captions on cancellation.
   `field-voices.js` owns the three fall cries, ten quiet recovery efforts
   and ten reassuring lines per team. Roll once per treatment at 30%, with
-  a 2.85 m range. Keep speech clear across the normal treatment gap and
+  a 2.85 m range. Use 1.48 gain before distance falloff for treatment only and
   taper it smoothly beyond 1.6 m. Fade on interruption, mute, landing or leaving earshot.
   Commit a cue and its take only on playback. Retry failed decodes and give
   a nearby casualty priority over a distant one within 23 m. Only play recent
@@ -653,6 +658,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   preview. Run at 30 Hz relative to release. Detonate after three seconds
   of match time, even in flight. Impacts never reset or shorten the fuse.
 - Issue two hand grenades per actor and mission, none in launcher-only mode.
+  Check stock or class charge before selecting grenades, smoke, timed or
+  remote charges. Keep the current slot and reload, play one private blip
+  and show the localized reason. Scroll past unavailable items. An existing
+  remote stays usable regardless of charge.
   Preserve the count through resupply, revival, respawn, class changes and
   stopwatch halves. Bots confirm contact and a worthwhile target before
   spending one. `evacuation.js` treats landed grenades as local threats
@@ -823,8 +832,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Start the title after user activation. The menu music button controls only the
   theme. Keep one loop across selection changes and fade it out on deployment.
   Use the actual round winner for the orchestral ending, including in spectator
-  mode. Team 0 gets Dawn, team 1 gets Iron, draws stay silent. Only participants
-  get the personal radio result. Invalidate queued decodes on scene changes.
+  mode. Team 0 gets Dawn, team 1 gets Iron, draws stay silent. Play the
+  complete radio result first, including its carrier tail. Use the player's
+  own side, the followed bot's side or the winning side in free flight.
+  Invalidate queued decodes on scene changes.
 - After changing `scripts/voxel-territory-physics.rs`, regenerate the embedded
   module with `node scripts/build-voxel-territory-physics.mjs --compile-physics`.
   Normal builds check the source and module hashes without invoking Rust.

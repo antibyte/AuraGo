@@ -153,6 +153,16 @@ export function createAudio(asset, options) {
         if (options.volume && selected && !loop) select(selected);
     }
     function buffer(path) {
+        if (path === 'empty' && !cache.has(path)) {
+            // Short descending blip, with both edges faded to zero.
+            const tone = context.createBuffer(1, 2400, 24000);
+            const wave = tone.getChannelData(0);
+            for (let i = 0; i < wave.length; i++) {
+                const t = i / 24000;
+                wave[i] = Math.sin(2 * Math.PI * t * (820 - 2200 * t)) * Math.min(1, t * 250) * (1 - 10 * t) ** 2;
+            }
+            cache.set(path, Promise.resolve(tone));
+        }
         if (path.startsWith('mechanical/') && !cache.has(path)) {
             const name = path.slice(11);
             const layers = name === 'tick' || name === 'tock' ? [] : [buffer('foley/metal'), buffer('foley/switch')];
@@ -375,6 +385,11 @@ export function createAudio(asset, options) {
             inside || world.site.blocks.some(([x, z, w, d]) => Math.abs(p.x - x) < w / 2 && Math.abs(p.z - z) < d / 2);
         let thump = 0, warning;
         for (const e of events) {
+            if (e.type === 'empty') {
+                if (!s.camera && !s.botsOnly && e.id === s.player)
+                    play('empty', 0.32, 0, false, 0, 1, false, false, controls);
+                continue;
+            }
             const dx = e.x - p.x,
                 dz = e.z - p.z,
                 dist = Math.hypot(dx, dz, s.camera ? p.y - e.y : 0);
@@ -618,15 +633,19 @@ export function createAudio(asset, options) {
         end(winner, team) {
             select('', true);
             if (winner !== 0 && winner !== 1) return;
-            let clip;
-            // Everyone hears the winning side's orchestra, even in free flight.
-            // Only a participant gets a personal radio result.
-            if (team != null) {
-                const code = (team ? 'de-' : 'en-') + (team === winner ? 'win' : 'defeat');
-                clip = chooseRadio(code);
-                if (options.volume) radio?.call(clip, 0);
+            const side = team ?? winner;
+            const clip = chooseRadio((side ? 'de-' : 'en-') + (side === winner ? 'win' : 'defeat'));
+            if (options.volume && radio) {
+                const id = generation, anthem = winner === 0 ? 'music/dawn' : 'music/iron';
+                // Decode in parallel, then use the actual end of the transmission.
+                // A missing recording must still allow the score to play.
+                buffer(anthem);
+                radio.call(clip, 0).then(until => {
+                    if (dead || id !== generation) return;
+                    const delay = until ? Math.max(0, until + 0.08 - context.currentTime) : 0;
+                    play(anthem, 0.77, 0, false, delay);
+                });
             }
-            if (options.volume) play(winner === 0 ? 'music/dawn' : 'music/iron', 0.77, 0, false, team == null ? 0 : 0.37);
             return clip;
         },
         pause(value, panel) {

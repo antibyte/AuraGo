@@ -13,7 +13,7 @@ import { fell } from './timber.js';
 import { applyCut, chipAt, breach, streetHeight, burstGlass } from './erosion.js';
 import { rank, clamp, dist } from './maps.js';
 import { event, points, SENSE } from './rules.js';
-import { gear, LAUNCH_INTERVAL } from './loadout.js';
+import { gear, items, LAUNCH_INTERVAL } from './loadout.js';
 import { softGround } from './verges.js';
 import { floorAt, rebuild, visible, trace, clear, withinReach } from './world.js';
 import { opening, vaultBottom } from './passages.js';
@@ -35,6 +35,18 @@ const effects = {
 const costs = { mine: 0.5, bomb: 1, satchel: 0.75, launcher: 1, mortar: 0.6, grenade: 0, smoke: 0.5, support: 1 };
 export const costFor = (item, level) => costs[item] * (level >= 3 ? 0.75 : 1);
 const pocket = (g, a, kind) => g.devices.find((m) => m.owner === a.id && m.kind === kind);
+// The detonator belongs to a charge already on the ground. It remains
+// selectable while the next charge is replenishing.
+export function emptyExplosive(a, slot, xp, remote) {
+    if (slot === 4) return a.grenades ? null : 'grenade';
+    const item = items[a.role][slot];
+    if (item !== 'bomb' && item !== 'smoke' && !(item === 'satchel' && !remote)) return null;
+    return a.charge < costFor(item, rank(xp[a.role])) ? item : null;
+}
+
+export function unavailable(g, a, slot) {
+    return emptyExplosive(a, slot, a.xp, slot === 6 && a.role === 4 && pocket(g, a, 'satchel'));
+}
 
 // Resolve cover before changing connectivity. Every observer sees the same
 // world revision, even when a single effect removes several voxel sections.

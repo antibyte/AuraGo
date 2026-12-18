@@ -82,12 +82,31 @@ function controls() {
 }
 
 function explosives() {
+    for (const [role, slot, kind] of [[0, 4, 'grenade'], [2, 6, 'bomb'], [4, 5, 'smoke'], [4, 6, 'satchel']]) {
+        const { g, p, advance } = fixture(role);
+        p.charge = p.grenades = 0;
+        const ammo = p.ammo;
+        advance(4, { slot, shoot: true });
+        const state = snapshot(g);
+        assert.equal(state.actors[0].slot, 3, 'empty ' + kind + ' equipped');
+        assert.equal(p.ammo, ammo, 'accidental shot from the retained weapon');
+        assert.equal(state.events.filter(e => e.type === 'empty' && e.code === kind && e.id === p.id).length, 1);
+        assert.equal(g.devices.length + g.shells.length, 0);
+        p.reload = 1;
+        advance(1, { slot });
+        assert.ok(p.reload > 0, 'denied selection interrupted reload');
+        p.charge = p.grenades = 1;
+        advance(1, { slot });
+        assert.equal(p.slot, slot);
+    }
     const { g, p, advance } = fixture(4);
     advance(1, { slot: 5, shoot: true });
     advance(1, { slot: 6 });
     const hint = () => chargeHint(snapshot(g), p, 'satchel', tr);
-    assert.match(hint(), /readyIn 8 s/);
+    assert.equal(p.slot, 3);
+    assert.equal(g.events.find(e => e.type === 'empty').code, 'satchel');
     advance(910);
+    advance(1, { slot: 6 });
     assert.ok(snapshot(g).placement.ready);
     assert.match(hint(), /placeCharge/);
     advance(1, { shoot: true });
@@ -96,8 +115,12 @@ function explosives() {
     assert.equal(snapshot(g).placement, null);
     assert.match(hint(), /detonate/);
     assert.equal(g.devices.length, 1);
+    advance(1, { slot: 2 });
+    advance(1, { slot: 6 });
+    assert.equal(p.slot, 6, 'empty charge blocked remote');
     advance(6, { shoot: true });
     assert.equal(g.devices.length, 0);
+    assert.equal(p.slot, 3);
     const f = fixture(2);
     f.advance(1, { slot: 6 });
     assert.match(chargeHint(snapshot(f.g), f.p, 'bomb', tr), /Hold leftClick.*7 s/);

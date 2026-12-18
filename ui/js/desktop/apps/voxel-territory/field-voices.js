@@ -98,7 +98,7 @@ export function fieldVoices(context, bus, buffer, random = Math.random) {
             if (aid && (aid.patient !== state.patient || aid.left > state.left + 0.15)) {
                 if (aid.left > 2.7 && random() < 0.3) {
                     const path = 'medic/' + (a.team ? 'de-' : 'en-') + phrases[a.team]();
-                    say(a, ear, 'medic', path, 0.64, 2.85, subtitle);
+                    say(a, ear, 'medic', path, 1.48, 2.85, subtitle);
                 }
             }
             state.patient = aid?.patient;

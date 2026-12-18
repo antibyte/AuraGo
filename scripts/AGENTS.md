@@ -90,7 +90,10 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   out-of-order input, pause and releases during a display stall.
   Check joint trunk and crown rebound in the collapse suite. Presentation
   tests cover weather volumes in both draw paths and medic gain at the
-  patient's side and at the edge of earshot.
+  patient's side and at the edge of earshot. Check the private empty-slot
+  tone and the end of the result call before the anthem in both spectator
+  views and regular play. Exercise gate and stone piles after an earlier
+  crater, both live and during replay, in the collapse suite.
   `test-voxel-territory-grenades.mjs` covers mission stock, selective throws,
   warning relay, bot evasion, wagon sabotage and non-objective charges.
   `test-voxel-territory-bullets.mjs` checks shot direction, collision, localized
@@ -144,7 +147,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   signed bends and articulated falls with secondary impulses and edge release.
   It runs `test-voxel-territory-joints.mjs` for rendered hinge axes and bend
   direction, twist and neck limits, crater contacts, recovery and replay across frame rates, and
-  `test-voxel-territory-voxels.mjs` for material failure, thin props, shelter,
+  `test-voxel-territory-voxels.mjs` for material failure, settling floor and
+  roof cracks on short bearings, thin props, shelter,
   pressure, recovery and casualty slides. Use `--bench-physics` for paired
   CPU timings outside the pass/fail checks.
   The offline suite also runs `test-voxel-territory-presentation.mjs`, `test-voxel-territory-rules.mjs`,

@@ -817,6 +817,31 @@ function wallFittings() {
 }
 
 function groundedRubble() {
+    // A crater anywhere on the map causes a footing check at registration,
+    // before an intact pile has a list of individual collision fragments.
+    for (const gate of [true, false]) for (const replay of [false, true]) {
+        const map = makeWorld(4), root = new Scene(), mat = new MeshLambertMaterial();
+        const carving = map.carving = excavation(map, Batch, root, mat);
+        const edits = [
+            [12, -1.5, 12, 14, 0.1, 14, -1, PAVING],
+            [-0.62, 0, -0.84, 0.62, 1.4, 0.84, gate ? map.gate.frame.serial : -1, RUBBLE],
+        ];
+        if (!replay) carving.sync(edits);
+        edits.push([-3, 0.29, -3, 3, 0.57, 3, map.rubble[0]?.serial ?? map.walls.length, 2]);
+        const masonry = { first: 2, end: 3 };
+        carving.sync(edits, [{ masonry }]);
+        assert.ok(masonry.pieces.some(b => b[1] >= 0.57), 'upper courses stayed suspended after a prior crater');
+        let visible = 0;
+        for (const { geometry: g } of root.children) {
+            for (const i of g.index.array) if (i) {
+                assert.ok(g.attributes.position.getY(i) < 0.291, 'floating gate or rubble');
+                visible++;
+            }
+            g.dispose();
+        }
+        assert.ok(visible, 'supported base disappeared');
+        mat.dispose();
+    }
     const w = makeWorld(0), scene = new Scene();
     const log = [[-1.1, 0, -0.85, 1.1, 1.2, 0.85, -1, RUBBLE]];
     w.carving = excavation(w, Batch, scene, new MeshLambertMaterial());

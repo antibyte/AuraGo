@@ -150,6 +150,7 @@ export function excavation(world, Batch, scene, material) {
         const loose = cut[7] !== FALL && world.walls[cut[6]]?.kind === 'rubble';
         if (loose) {
             const a = world.walls[cut[6]];
+            if (piles.has(owner)) disturbed.set(owner, masonry);
             // Clear loose chips and projecting beams with their last support.
             if (a.solids?.length === 0)
                 cut = [a.x0 - 1.6, -0.1, a.z0 - 1.6, a.x1 + 1.6, a.h + 0.4, a.z1 + 1.6, a.serial, cut[7]];
@@ -213,7 +214,6 @@ export function excavation(world, Batch, scene, material) {
                 }
                 if (e.prop) checkProps.set(e.prop, masonry);
                 replace(e, subtract(pieces, cut));
-                if (loose && piles.has(owner)) disturbed.set(owner, masonry);
             }
             entries.length = live;
         });
@@ -378,12 +378,16 @@ export function excavation(world, Batch, scene, material) {
         // Recheck only heaps touched by this batch of cuts. Detached pieces
         // feed the same falling debris pool as the initial impact.
         for (const [serial, hit] of disturbed) {
-            if (world.walls[serial].gone) {
+            const pile = world.walls[serial];
+            // A prior crater triggers this check on registration. An intact
+            // core has no solids list yet. Only an explicit empty list means
+            // the last support was removed, including projecting gate slats.
+            if (pile.gone || pile.solids?.length === 0) {
                 for (const e of piles.get(serial) || []) discard(e, hit);
+                piles.delete(serial);
             } else {
                 for (const [e, loose] of looseTrim(null, piles.get(serial), world)) discard(e, hit, loose);
             }
-            if (!world.walls[serial].solids?.length) piles.delete(serial);
         }
         disturbed.clear();
         for (const group of dirty) refresh(group);

@@ -38,7 +38,7 @@ import { seconds, workView } from './fieldwork.js';
 import { climbAccess, approach } from './landscape.js';
 import { ladderLayout } from './rungs.js';
 import { loadout, profile, slots, finishReload, reload, LAUNCH_INTERVAL } from './loadout.js';
-import { activate, blast, equipmentView, equipmentTick, projectileTick, impactCover } from './devices.js';
+import { activate, blast, equipmentView, equipmentTick, projectileTick, impactCover, unavailable } from './devices.js';
 const names = [
     ['Rook', 'Moss', 'Pierce', 'Hollis', 'Cass', 'Ward', 'Ash', 'Byrd',
         'Reed', 'Doyle', 'Walsh', 'Hale', 'Finch', 'Stone', 'Pike', 'Lane'],
@@ -681,16 +681,24 @@ function control(g, p, c) {
         if (c.shoot) fire(g, p);
         return;
     }
+    if (p.slot >= 4 && p.slot <= 6 && unavailable(g, p, p.slot)) p.slot = 3;
     if (c.slot) {
         const request = c.slot === 7 && p.role === 2 ? 10 : c.slot === 9 || (c.slot === 5 && p.role === 3) ? 7 : c.slot;
         if (request === 5 && p.role === 1 && p.slot === 5 && rank(p.xp[1]) >= 4) p.slot = 8;
         else if (slots(p.role, p.xp).includes(request)) {
-            if (p.slot !== request) p.reload = 0;
-            p.slot = request === 7 && p.slot === 7 ? 3 : request;
+            const missing = unavailable(g, p, request);
+            if (missing) {
+                event(g, 'empty', p, missing);
+                // A simultaneous click must not fire the retained weapon.
+                if (c.shoot) p.releaseFire = true;
+            } else {
+                if (p.slot !== request) p.reload = 0;
+                p.slot = request === 7 && p.slot === 7 ? 3 : request;
+            }
         }
         c.slot = 0;
     }
-    p.using = !!c.use || (p.role === 2 && p.slot === 5 && !!c.shoot && !p.lean);
+    p.using = !!c.use || (p.role === 2 && p.slot === 5 && !!c.shoot && !p.lean && !p.releaseFire);
     if (!c.shoot) p.releaseFire = false;
     if (c.shoot && !p.lean && !p.releaseFire) {
         if (p.slot === 1 || p.slot === 2 || p.slot === 3)

@@ -21,6 +21,23 @@ function failure(w, a) {
 }
 
 function bonds() {
+    // A wide, thin floor left on two short bearings used to keep breaking
+    // one voxel at a time, rebuilding navigation on every physics tick.
+    for (const kind of ['loft', 'roof']) {
+        const w = makeWorld(4);
+        const floor = w.box(0, 0, 12, 12, 0.23, kind, 3.29);
+        const supports = [-5.76, 5.76].map(x => w.box(x, 0, 0.4, 2, 3.29, 'wall'));
+        const parts = [floor, ...supports];
+        for (const p of parts) p.member = w.frames.length;
+        w.frames.push({ parts });
+        for (let pass = 0; pass <= 8; pass++) {
+            const loose = failure(w, floor);
+            if (!loose.length) break;
+            assert.ok(pass < 8, kind + ' did not settle');
+            for (const { b } of loose) applyCut(w, [...b, floor.serial, 2]);
+        }
+        assert.ok(floor.solids?.length && floor.solids.length < 60, kind + ' failed to preserve compact supported ends');
+    }
     // All authored structures and complete street assemblies start stable.
     for (let i = 0; i < sites.length; i++) {
         const w = makeWorld(i);

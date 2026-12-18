@@ -682,7 +682,7 @@ export function createHud(root, tr, opts, portraits, kit) {
     root.append(map);
     const tags = teamTags(root, el, tr);
     const speech = captions(labels.radioText, labels.dialogue, el, tr);
-    let next = 0, lastFps = 0;
+    let next = 0, lastFps = 0, empty;
     function update(s, view, zoom = false, events = []) {
         root.classList.toggle('vt-observing', !!s.botsOnly);
         const write = (id, t) => {
@@ -962,6 +962,13 @@ export function createHud(root, tr, opts, portraits, kit) {
         }
         labels.count.classList.toggle('vt-hotBar', !!self.mounted && m?.heat > 0.7);
         if (self.hp && !action && !self.climbing) action = aidHint(s, a, w, tr, use);
+        for (const e of events) if (e.type === 'empty' && e.id === self.id) empty = e;
+        if (empty && (!self.hp || s.time < empty.time - 0.2 || s.time >= empty.time + 1.65)) empty = null;
+        if (empty) {
+            action = tr('empty_' + empty.code);
+            if (empty.code !== 'grenade')
+                action += '   ·   ' + tr('charge') + ' ≥ ' + Math.ceil(costFor(empty.code, rank(s.xp[a.role])) * 100) + '%';
+        }
         write('notice', self.hp ? action : '');
         if (watching) write('guide', survival || panzer ? '' : key('classes') + '  ' + tr('classes'));
         cues.update(s, self, events);
@@ -981,6 +988,7 @@ export function createHud(root, tr, opts, portraits, kit) {
         caption: speech.add,
         reset() {
             labels.flash.style.opacity = '0';
+            empty = null;
             tags.reset();
             next = 0;
             speech.reset();

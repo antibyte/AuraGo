@@ -84,7 +84,9 @@ export function receiver(context, bus, world, buffer) {
             emit(speech, start + lead, 0.96);
             emit(click, end, 0.28, 0.145);
             next = end + tail;
+            return next;
         });
+        return queue;
     }
 
     function clear() {
