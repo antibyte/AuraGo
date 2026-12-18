@@ -95,6 +95,16 @@ func (c *checker) aiTools() {
 			return true
 		})
 		for _, d := range decls {
+			if c.qbAt(d.S) {
+				// Tool and When are not part of QB (spec 2.11).
+				if d.Tool {
+					c.report("WB4103", d.ToolSpan, "feature", "Tool")
+				}
+				if d.WhenSpan.IsValid() {
+					c.report("WB4103", d.WhenSpan, "feature", "When")
+				}
+				continue
+			}
 			if !d.Tool {
 				c.report("WB2619", d.WhenSpan)
 				continue

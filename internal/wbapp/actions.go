@@ -119,7 +119,7 @@ func safeModule(m *ir.Module) (bool, string) {
 		if h.Module == "wb_par" {
 			return false, "threads are not available in server actions"
 		}
-		if h.Module == "wb_mic" || h.Module == "wb_cam" {
+		if h.Module == "wb_mic" || h.Module == "wb_cam" || h.Module == "wb_ai" {
 			return false, "the microphone, the camera and AI models are not available in server actions"
 		}
 	}

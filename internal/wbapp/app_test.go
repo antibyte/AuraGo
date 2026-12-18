@@ -197,3 +197,20 @@ End Function
 		t.Error("changed archive accepted")
 	}
 }
+
+func TestAIRejectedInServerActions(t *testing.T) {
+	_, e := Compile(t.Context(), []service.File{
+		{Path: "wasbas.json", Text: `{"entry":"src/main.bas","backend":{"actions":{"act":{"function":"Act","fields":{}}}}}`},
+		{Path: "src/main.bas", Text: "Print 42\n"},
+		{Path: "server/api.bas", Text: `Function Act(payload As String) As String
+ If AiReady() Then Return "{}"
+ Return "{}"
+End Function
+`}})
+	if e == nil {
+		t.Fatal("Compile accepted an AI call in a server action")
+	}
+	if !strings.Contains(e.Error(), "the microphone, the camera and AI models are not available in server actions") || strings.Contains(e.Error(), "forbidden server import") {
+		t.Fatalf("unexpected error: %v", e)
+	}
+}
