@@ -62,6 +62,7 @@ type parInst struct {
 	exited   chan struct{}
 	killed   bool
 	deadlock bool
+	posts    int
 	// waitStmt is the statement of the instance's pending wait(1); main raises error 81 there.
 	waitStmt int
 }
@@ -80,6 +81,7 @@ type parSched struct {
 	nextID   int
 	gone     []chan struct{} // exited channels of ended instances whose goroutine may still be unwinding
 	fatal    *stopSignal
+	spawned  int
 	stopping bool
 }
 
@@ -132,6 +134,11 @@ func (it *interp) parCall(h *ir.HostImport, args []any) ([]any, bool) {
 	case host.IdxParPost:
 		s, in := it.self()
 		s.post(in, int(argI32(args, 0)), args[1].(*strObj).u)
+		if in.id != 0 && it.opts.ParWorkerLife > 0 {
+			if in.posts++; in.posts >= it.opts.ParWorkerLife {
+				panic(stopSignal{reason: StopDone})
+			}
+		}
 	case host.IdxParRecv:
 		_, in := it.self()
 		if len(in.q) == 0 {
@@ -172,6 +179,10 @@ func (it *interp) parSpawn() int {
 	if len(s.live)-1 >= parMaxLive {
 		return 0
 	}
+	if lim := it.opts.ParSpawnLimit; lim > 0 && s.spawned >= lim {
+		return 0
+	}
+	s.spawned++
 	// Forget the goroutines that have unwound by now.
 	kept := s.gone[:0]
 	for _, ch := range s.gone {

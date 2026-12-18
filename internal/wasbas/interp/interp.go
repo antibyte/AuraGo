@@ -44,6 +44,11 @@ type Options struct {
 	Assets     host.AssetLoader  // nil: every asset is missing
 	CallCounts map[string]uint64 // optional caller-owned profile of user function entries
 	Cores      int               // wb_par.cores; 0 means 4
+	// ParSpawnLimit and ParWorkerLife are test hooks for hosts that cannot start or keep workers:
+	// at most ParSpawnLimit spawns succeed (0: no limit) and a worker ends, as a normal end, after
+	// it posted ParWorkerLife messages (0: it lives on).
+	ParSpawnLimit int
+	ParWorkerLife int
 }
 
 // RuntimeError is a BASIC runtime error that stopped the program.

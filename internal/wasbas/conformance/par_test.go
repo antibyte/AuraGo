@@ -76,3 +76,22 @@ func TestParCores(t *testing.T) {
 		t.Fatalf("default cores: %q (%s %q)", r.Stdout, r.Stop, r.Internal)
 	}
 }
+
+// TestParLoopWithoutWorkers makes the workers of a Parallel For disappear: spawn stops after two
+// workers and each worker ends once it has answered its first chunk. The other chunks then run
+// inline on main through __ThrLoopHere, with and without a nested loop and with a chunk that
+// fails there; every run gives what the same program gives on four cores.
+func TestParLoopWithoutWorkers(t *testing.T) {
+	nested := "Dim nested As Integer\nDim k As Integer\nDim m As Integer\nParallel For k = 1 To 8\n    Parallel For m = 1 To 3\n        nested += k * m\n    Next\nNext\nPrint nested\n"
+	failing := "Function Check(y As Integer) As Integer\n    If y = 5 Then Return 1 \\ (y - y)\n    Return y\nEnd Function\n" +
+		"Dim total As Integer\nDim y As Integer\nTry\n    Parallel For y = 1 To 8\n        total += Check(y)\n    Next\nCatch e As RuntimeError\n    Print \"failed \" & e.Number\nEnd Try\n" +
+		"Parallel For y = 1 To 8\n    total += y\nNext\nPrint total\n"
+	for _, c := range []struct{ name, src, want string }{{"nested", nested, " 216\n"}, {"failing", failing, "failed 11\n 36\n"}} {
+		for _, o := range []interp.Options{{}, {Cores: 2, ParSpawnLimit: 2, ParWorkerLife: 1}} {
+			r := parRun(t, "par_"+c.name, c.src, o)
+			if r.Stop != interp.StopDone || r.Stdout != c.want {
+				t.Fatalf("%s %+v: stop %s %q, stdout %q, want %q", c.name, o, r.Stop, r.Internal, r.Stdout, c.want)
+			}
+		}
+	}
+}
