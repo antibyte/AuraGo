@@ -249,7 +249,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   and drives third-person joints and first-person hands.
   `bullet-response.js` sweeps surviving players and bots a few centimetres along
   the shot ray at 120 Hz. Keep mounted and climbing characters anchored.
-  `hit-reaction.js` drives the struck side of the rig and a short view twitch.
+  `hit-reaction.js` drives the struck side of the rig and a short view twitch
+  with a shared 1.1 visual multiplier independent of the physics shove.
   Leave actual aim untouched and suppress both animations in reduced motion.
   `recovery.js` layers a short upper-body flinch onto the solved casualty pose
   for each distinct downed bullet hit, including the final one. Keep the
@@ -490,7 +491,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   On a damaging knife hit, play one of four short excerpts of the pain
   recordings at the victim. Shuffle separately from the wounded voice and
   finish before the next swing. Misses and protected teammates get no cry.
-  Rotate the three close body impacts on direct bullet hits. Keep helmet
+  Shuffle all five cloth impacts on direct bullet hits without adjacent
+  repeats. Each includes its own short air lead. Keep helmet
   hits distinct. Test a passing ray against the local stance before the
   first obstruction. Only the live human hears a miss closer than 0.5 m.
   Play a pressure thump only for a recorded strike on the current listener.
@@ -969,7 +971,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Add `AURAGO_VT_COMIC=1` to check the comic pass in play, including
   recovery from native device loss and saved settings on reopen.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 437 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 439 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

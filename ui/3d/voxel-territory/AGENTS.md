@@ -10,8 +10,8 @@ Ship the same-origin figure kit, printed artwork, effects, faction and wounded v
 contain Vorbis assets and their applicable credits. `pain/` ships 24 mono
 Ogg Opus takes (40 kbit/s VBR) and their credit. Source records and preparation
 live in `assets/voxel-territory/`. Share the first 16 voices and keep two
-spoken pleas and two breathless reactions per language. Preserve all three
-body impacts and the separate near miss in `foley/`.
+spoken pleas and two breathless reactions per language. Preserve all five
+cloth impacts and the separate near miss in `foley/`.
 The additional `foley/blast-heavy` and `foley/blast-dry` clips mix CC0
 demolition, outdoor cracks, thunder and stone scatter. Keep metallic ringing out of
 these blasts. Source credits are in `foley/CREDITS.md`.
@@ -41,7 +41,7 @@ these blasts. Source credits are in `foley/CREDITS.md`.
 - Keep nine mono `briefing/` narrations per language (seven maps and two
   alternative rule sets), credited in `radio/LICENSE.md`. Ship a stereo
   `music/briefing.ogg` and a looping mono `foley/projector.ogg`.
-- Ship 437 clips, including ten CC0 effects, 419 ElevenLabs recordings
+- Ship 439 clips, including ten CC0 effects, 421 ElevenLabs recordings
   (including four distinct male grenade shouts per language in `warning/` and
   48 urgent mission reports in `radio/`), with voice credits in `radio/LICENSE.md`,
   six supplied effects for the launcher, four hand grenade blasts and landing,

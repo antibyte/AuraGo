@@ -3,8 +3,8 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1116407,
-      "sha256": "4d637b4cf265f67bd38dc79937aa54ade256dd69a4c670fdaee06c0c0af0050c"
+      "bytes": 1116391,
+      "sha256": "86a82ea6c0103170ba8d5b43f13101e0cca22f5bbee17877c196d795855838d9"
     },
     "simulation.js": {
       "bytes": 240721,
@@ -1081,16 +1081,24 @@
       "sha256": "0beaab49edef8dd4d7a38b79048727e94f07fd5b230dc31910cdcd2adede9fd5"
     },
     "foley/body-hit-1.ogg": {
-      "bytes": 5681,
-      "sha256": "59b7f00c0ab38d5565754ee4a82fcb5310f731cb14ca0c3ac63ade2f054914f2"
+      "bytes": 5479,
+      "sha256": "504a777c686cf95bc6ab3512ea9a66f41bb2340bcee3063f90aec92907c592df"
     },
     "foley/body-hit-2.ogg": {
-      "bytes": 5388,
-      "sha256": "7913742d7fdf06f1d898c5660f4bb8728e87fece5fc54356f93646d49be0634a"
+      "bytes": 5712,
+      "sha256": "9b3642cd1287ed2f1aa6ba6cc4b10baca1077476f5e7f35065df5404869bd065"
     },
     "foley/body-hit-3.ogg": {
-      "bytes": 5657,
-      "sha256": "d38f707f84bc796a3f47eeff70e5553c0c2c95d00fc4cc77e8928940456b644d"
+      "bytes": 5665,
+      "sha256": "f2567a83b783f69fe96e31a0bbf9c8bcf749039f420c57a680a4f1ea0ff19e2f"
+    },
+    "foley/body-hit-4.ogg": {
+      "bytes": 5793,
+      "sha256": "6f27237bb002d5910e6068a8852b97f6bb7653891352833b02ca5d316fd9cd64"
+    },
+    "foley/body-hit-5.ogg": {
+      "bytes": 5724,
+      "sha256": "218d34f200c76fec23fb3de1b173117ad411b04d23655b307f435c3db1ef466a"
     },
     "foley/body.ogg": {
       "bytes": 12048,

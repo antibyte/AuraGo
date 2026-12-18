@@ -178,22 +178,28 @@ def master(path, clips, supplied=None):
         cutoff = 900 if name in ("far-booms", "far-rumble") else 1850 if aircraft else 2350
         x = filter_band(x, cutoff, "lowpass")
     if not take.get("loop") and not music:
-        if speech or path in GRENADES or name.startswith(PERCUSSIVE):
+        if name.startswith("body-hit-"):
+            # Cut each delivery just before the first tight cloth snap. The
+            # fourth take has a long scrape before the jacket finally tears.
+            onset = (0.102, 0.044, 0, 0.248, 0.071)[int(name[9:]) - 1]
+            x = x[round(RATE * onset):round(RATE * (onset + 0.18))]
+            x = filter_band(x, 8500, "lowpass")
+            x[:44] *= np.linspace(0, 1, 44)
+            # Let the air peak just ahead of contact, within the same cue.
+            # A real near miss still plays its own longer, directional pass.
+            air = read_master("foley/bullet-pass", clips).mean(axis=1)
+            air = air[round(RATE * 0.183):round(RATE * 0.247)]
+            air = filter_band(air, (1350, 8100), "bandpass")
+            air *= np.sin(np.linspace(0, np.pi, len(air))) ** 2
+            air *= 0.115 * np.max(np.abs(x)) / np.max(np.abs(air))
+            x = np.pad(x, (round(RATE * 0.032), 0))
+            x[:len(air)] += air
+        elif speech or path in GRENADES or name.startswith(PERCUSSIVE):
             x = trim(x, speech)
         if name == "helmet":
             x = x[:round(RATE * 0.19)]
         if name == "bullet-pass":
             x = trim(filter_band(x, 7900, "lowpass"), False)[:round(RATE * 0.175)]
-        if name.startswith("body-hit-"):
-            # Keep a soft air lead just ahead of the padded impact, even on a
-            # close hit where the separate near-miss cue must stay silent.
-            thud = trim(filter_band(x, 1550, "lowpass"), False)[:round(RATE * 0.21)]
-            air = read_master("foley/bullet-pass", clips).mean(axis=1)
-            air = trim(filter_band(air, 6300, "lowpass"), False)[:round(RATE * 0.11)]
-            air *= 0.075 * np.max(np.abs(thud)) / np.max(np.abs(air))
-            air *= np.sin(np.linspace(0, np.pi, len(air))) ** 2
-            x = np.pad(thud, (round(RATE * 0.043), 0))
-            x[:len(air)] += air
         if area == "radio":
             if path == "radio/de-medic-4":
                 # Restore the missing initial S of "Sanitäter" from the same

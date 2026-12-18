@@ -1,6 +1,6 @@
 import { mechanicalBuffer, mechanicalCues, repairTools } from './mechanical.js';
 import { actionAudio } from './action-audio.js';
-import { fourTakes, takeRotation } from './audio-takes.js';
+import { bodyHits, fourTakes, takeRotation } from './audio-takes.js';
 import { airstrikeReport, hearing } from './airstrike-audio.js';
 import { maxActors } from './maps.js';
 import { distantLayers } from './horizon.js';
@@ -336,7 +336,7 @@ export function createAudio(asset, options) {
         for (const id of ['tick', 'tock', 'release', 'seat', 'slide']) buffer('mechanical/' + id);
         for (const lang of ['en', 'de']) for (const clip of radioClips(lang + '-start')) buffer('radio/' + clip);
         for (const id of painFiles) buffer('pain/' + id);
-        for (const clip of ['body-hit-1', 'body-hit-2', 'body-hit-3', 'bullet-pass']) buffer('foley/' + clip);
+        for (const clip of [...bodyHits, 'bullet-pass']) buffer('foley/' + clip);
     }
     function consume(events, s, world, subtitle) {
         const p = s.camera ?? s.actors[s.player];

@@ -1,4 +1,4 @@
-import { takeRotation } from './audio-takes.js';
+import { bodyHits, takeRotation } from './audio-takes.js';
 
 // Small world sounds share a bounded secondary channel. Keep their clock
 // and pitch variations out of the simulation and its random stream.
@@ -20,7 +20,7 @@ const wood = new Set(['crate', 'tree', 'timber', 'log', 'shed', 'furniture', 'wo
 const metal = new Set(['gate', 'vehicle', 'rail', 'steel', 'tank', 'barrel', 'wagon']);
 
 export function actionAudio() {
-    const bodyHit = takeRotation(['body-hit-1', 'body-hit-2', 'body-hit-3']);
+    const bodyHit = takeRotation(bodyHits);
     const poses = new Map(), next = new Map(), rockets = new Map();
     let last = -1, listener, stage, point, post, flag, broken;
     function reset() {

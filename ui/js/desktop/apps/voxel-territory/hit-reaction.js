@@ -27,7 +27,8 @@ function reaction(a, time, yaw, rise, end) {
     if (!b || !a.hp || a.fall?.launch) return null;
     const t = time - b.at;
     if (t <= 0 || t >= end) return null;
-    const w = b.strength * ease(t, 0, rise) * (1 - ease(t, rise, end));
+    // Scale the visible response together, independent of the physics shove.
+    const w = 1.1 * b.strength * ease(t, 0, rise) * (1 - ease(t, rise, end));
     const c = Math.cos(yaw), s = Math.sin(yaw);
     return {
         part: b.part, side: b.side, weight: w,

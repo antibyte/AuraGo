@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { bulletHit, bulletPass, bulletStep } from '../ui/js/desktop/apps/voxel-territory/bullet-response.js';
-import { damageOpacity, stepView, viewHit } from '../ui/js/desktop/apps/voxel-territory/hit-reaction.js';
+import { bodyHit, damageOpacity, stepView, viewHit } from '../ui/js/desktop/apps/voxel-territory/hit-reaction.js';
 import { createMatch, fire, snapshot, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { STEP } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
@@ -71,6 +71,9 @@ function ballistics() {
     const angles = [victim.pitch, victim.yaw];
     const peak = viewHit(victim, 10.023);
     assert.ok(peak.yaw < -0.006 && Math.abs(peak.roll) < 0.012);
+    const rig = bodyHit(victim, 10.045, victim.yaw);
+    assert.ok(Math.abs(rig.weight - 1.1 * b.strength) < 1e-8);
+    assert.ok(Math.abs(peak.yaw + 1.65 * 0.007 * rig.right) < 1e-8);
     assert.equal(viewHit({ ...victim, yaw: Math.PI }, 10.023).yaw, -peak.yaw);
     assert.equal(viewHit(victim, 10.2), null);
     assert.deepEqual(angles, [victim.pitch, victim.yaw]);

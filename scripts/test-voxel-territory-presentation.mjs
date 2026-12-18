@@ -1520,12 +1520,25 @@ async function actionSounds(played) {
         const shot = { ...p, type: 'shot', tx: 1, ty: 1, tz: 2, surface: 'wall' };
         p.human = true;
         const incoming = { ...shot, id: 1, victim: 0, surface: null, slot: 0 };
-        const hits = new Set();
-        for (let i = 0; i < 3; i++)
-            for (const clip of await hear(incoming)) if (clip.startsWith('foley/body-hit-')) hits.add(clip);
-        assert.equal(hits.size, 3, 'personal body sounds did not rotate');
-        const near = { ...incoming, victim: undefined, pass: 0.4 };
         const flyby = 'foley/bullet-pass.ogg';
+        const isBody = clip => clip.startsWith('foley/body-hit-');
+        let last;
+        for (let cycle = 0; cycle < 2; cycle++) {
+            const hits = [];
+            for (let i = 0; i < 5; i++) {
+                const clips = await hear({ ...incoming, pass: 0.1 }, incoming);
+                assert.ok(!clips.includes(flyby), 'direct hit doubled the baked-in air lead');
+                const body = clips.filter(isBody);
+                assert.equal(body.length, 1, 'coincident hits should share a cue');
+                assert.notEqual(body[0], last, 'repeated body hit across shuffles');
+                hits.push(last = body[0]);
+            }
+            assert.deepEqual(hits.sort(), [1, 2, 3, 4, 5].map(i => 'foley/body-hit-' + i + '.ogg'));
+        }
+        const helmet = await hear({ ...incoming, helmetHit: true });
+        assert.ok(helmet.includes('foley/helmet.ogg') && !helmet.some(isBody));
+        assert.ok(!(await hear({ ...incoming, victim: other.id })).some(isBody));
+        const near = { ...incoming, victim: undefined, pass: 0.4 };
         assert.equal((await hear(near, near)).filter(c => c === flyby).length, 1);
         assert.ok(!(await hear({ ...near, id: 0 })).includes(flyby));
         p.human = false;

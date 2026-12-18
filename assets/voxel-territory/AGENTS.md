@@ -18,12 +18,13 @@ Maintain offline source material and reproducible preparation for the original g
   face. Keep the 16 crops aligned with `instruments.js`. See [portraits.md](portraits.md)
   for the generation prompt and row order.
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
-- `masters/` contains 419 ElevenLabs MP3 deliveries, including 48 objective
+- `masters/` contains 421 ElevenLabs MP3 deliveries, including 48 objective
   transmissions, six airstrike warnings and 30 closing calls in `radio/`.
   Record three distinct airstrike lines with different male voices per side.
   Keep five distinct readings
-  per language for the 30-second warning and each outcome. Keep the three subdued body thuds with their
-  short air lead and the separate private bullet pass in the foley mix. Use four distinct urgent male voices per language
+  per language for the 30-second warning and each outcome. Keep five fabric
+  impacts with individual cuts and a quiet 32 ms air lead. Preserve the
+  separate private bullet pass. Use four distinct urgent male voices per language
   for each vehicle and depot order. Preserve the wording of the captions.
   Keep four different male voices per
   language in `warning/`. Use short, frightened shouts, check the German

@@ -4715,30 +4715,48 @@
   },
   "foley/body-hit-1": {
     "model": "eleven_text_to_sound_v3",
-    "prompt": "One low punchy padded thud in a soft heavy bag of fine sand. A short deep dry woody thump with a tiny puff, muffled and dead. Single contact, low frequency.",
-    "master_sha256": "9e4561e9136b28dcf880511e77f5b3d3a4517facfa9ec1e0b58928727889f781",
-    "sha256": "59b7f00c0ab38d5565754ee4a82fcb5310f731cb14ca0c3ac63ade2f054914f2",
-    "duration_seconds": 0.253,
+    "prompt": "Close Foley. One sudden tightly muffled ballistic hit through a thick wool field jacket. A sharp zipper-like tear of woven threads, then a short firm padded impact. Dry, tactile and very close to the microphone. Only fabric and impact, no gunshot or music.",
+    "master_sha256": "8d3629b8971f3fda8f9ccc1018466f9838f8f6226cc2acf8c9229ee5aef7feb1",
+    "sha256": "504a777c686cf95bc6ab3512ea9a66f41bb2340bcee3063f90aec92907c592df",
+    "duration_seconds": 0.212,
     "channels": 1,
-    "peak_4x": 0.71776
+    "peak_4x": 0.75577
   },
   "foley/body-hit-2": {
     "model": "eleven_text_to_sound_v3",
-    "prompt": "Single dry foley hit in a quiet booth. A fast short puff of air and a heavy muted thwump of a small stone driven hard into thick canvas full of damp sand. Soft low granular texture, no gunshot or reverb.",
-    "master_sha256": "99ea2a8dbe9542ded63618a037d7526197f2b6cd7663e5f9c7418fb5869f770e",
-    "sha256": "7913742d7fdf06f1d898c5660f4bb8728e87fece5fc54356f93646d49be0634a",
-    "duration_seconds": 0.253,
+    "prompt": "A single tiny projectile punching a hole in two layers of taut cotton canvas in a dead recording booth. A sharp crunchy cloth snap and a tight low pap in one beat, faint flutter of loose fibers. No metal, no voice, no gun report.",
+    "master_sha256": "ba535d78c1b55cfd10f43b05b0e1d102d0ee70976e21f0dc085c84c58101a4dc",
+    "sha256": "9b3642cd1287ed2f1aa6ba6cc4b10baca1077476f5e7f35065df5404869bd065",
+    "duration_seconds": 0.212,
     "channels": 1,
-    "peak_4x": 0.79775
+    "peak_4x": 0.78215
   },
   "foley/body-hit-3": {
     "model": "eleven_text_to_sound_v3",
-    "prompt": "One very short meaty padded impact, like punching a taut heavy sandbag through wool. Tiny breath of air, blunt low firm thud, instantly damped. Close dry foley, no high crack, no tail.",
-    "master_sha256": "7095bd92ee82125e60407768fed4cafdaaa9dd18c2ba5322759478f337f3641d",
-    "sha256": "d38f707f84bc796a3f47eeff70e5553c0c2c95d00fc4cc77e8928940456b644d",
-    "duration_seconds": 0.253,
+    "prompt": "Single bullet impact on the heavy cloth of a uniform at point blank range. Dry sharp rip of dense wool over a very short soft weighty thump. Crisp tearing fibers, immediate stop. Close production Foley, no gun firing, no ambience.",
+    "master_sha256": "e2b1c49d558cd808fc26a741d03d4d0a490520755a5cea4f5e2319f2cd732de3",
+    "sha256": "f2567a83b783f69fe96e31a0bbf9c8bcf749039f420c57a680a4f1ea0ff19e2f",
+    "duration_seconds": 0.212,
     "channels": 1,
-    "peak_4x": 0.80813
+    "peak_4x": 0.83046
+  },
+  "foley/body-hit-4": {
+    "model": "eleven_text_to_sound_v3",
+    "prompt": "One fast needle-like object rips cleanly through stretched coarse denim and strikes a padded backing. A split-second gritty fabric crack with a compact soft low punch underneath. Close mic, isolated contact only, no music, no echo.",
+    "master_sha256": "1db69544eb0c178fb91371811b10f8bbca37bc6906f8a77c89f465553ef0da35",
+    "sha256": "6f27237bb002d5910e6068a8852b97f6bb7653891352833b02ca5d316fd9cd64",
+    "duration_seconds": 0.212,
+    "channels": 1,
+    "peak_4x": 0.74514
+  },
+  "foley/body-hit-5": {
+    "model": "eleven_text_to_sound_v3",
+    "prompt": "Cinematic Foley close to the ear, a bullet tearing through a heavy cotton coat with a dull compact body thwack. Brief raspy shredding cloth texture. One very short impact, dry and intimate. No shooter, no metallic ring, no room tone.",
+    "master_sha256": "cae0eea462a2e4f33f28c3cc50e34028677c08b2215e1b5de794a10f4f07220d",
+    "sha256": "218d34f200c76fec23fb3de1b173117ad411b04d23655b307f435c3db1ef466a",
+    "duration_seconds": 0.212,
+    "channels": 1,
+    "peak_4x": 0.81284
   },
   "foley/bullet-pass": {
     "model": "eleven_text_to_sound_v3",

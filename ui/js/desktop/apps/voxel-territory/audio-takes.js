@@ -1,5 +1,6 @@
-// Keep the build, preload list and runtime in sync for each four-take sound.
+// Keep the build, preload list and runtime in sync.
 export const fourTakes = id => [id, id + '-2', id + '-3', id + '-4'];
+export const bodyHits = Array.from({ length: 5 }, (_, i) => 'body-hit-' + (i + 1));
 
 // Each sound has its own shuffle bag, including across map changes. Never
 // repeat the last take when refilling it. This uses presentation randomness.

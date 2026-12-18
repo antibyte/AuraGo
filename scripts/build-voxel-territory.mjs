@@ -1,5 +1,5 @@
 import './build-voxel-territory-physics.mjs';
-import { fourTakes } from '../ui/js/desktop/apps/voxel-territory/audio-takes.js';
+import { bodyHits, fourTakes } from '../ui/js/desktop/apps/voxel-territory/audio-takes.js';
 import { missionCalls, radioClips } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
 import { chatterClip, chatterCodes } from '../ui/js/desktop/apps/voxel-territory/radio-chatter.js';
 import { tunnelLines } from '../ui/js/desktop/apps/voxel-territory/tunnel-voices.js';
@@ -58,7 +58,7 @@ const tracks = {
         'projector grenade-impact grenade-soft mortar-impact gas-grenade rocket-launch rocket-impact',
         ...Object.keys(originals),
         'ratchet handsaw hammer helmet mine-pressure fall-thud',
-        'body-hit-1 body-hit-2 body-hit-3 bullet-pass',
+        ...bodyHits, 'bullet-pass',
         'trunk-snap pressure pack-ammo pack-medical',
         'kit draw rung body brass chip deflect glass-chip plaster pin vent flyby',
         'pliers first-aid syringe tracks wheels winded map-fold latch',

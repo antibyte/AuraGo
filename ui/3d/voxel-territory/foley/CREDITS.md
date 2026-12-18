@@ -1,6 +1,6 @@
 # Voxel Territory sound design
 
-Three body impacts and the short bullet pass were generated for Voxel
+Five cloth impacts and the short bullet pass were generated for Voxel
 Territory with ElevenLabs Text to Sound v3. Each impact also mixes a
 quiet lead from the pass recording.
 
