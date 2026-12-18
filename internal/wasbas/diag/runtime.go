@@ -44,6 +44,10 @@ func RuntimeMessage(number int) string {
 		return "Too many files"
 	case 73:
 		return "Advanced feature unavailable"
+	case 80:
+		return "Thread was cancelled"
+	case 81:
+		return "Deadlock"
 	case 91:
 		return "Object variable not set"
 	case 1000:

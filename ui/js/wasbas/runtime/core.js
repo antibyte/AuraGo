@@ -45,6 +45,8 @@
     [64, 'Bad file name'],
     [67, 'Too many files'],
     [73, 'Advanced feature unavailable'],
+    [80, 'Thread was cancelled'],
+    [81, 'Deadlock'],
     [91, 'Object variable not set'],
     [1000, 'Unhandled exception'],
   ]);

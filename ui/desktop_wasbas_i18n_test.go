@@ -35,6 +35,8 @@ var wasbasFrozenText = map[string][2]string{
 	"wasbas.run.build_failed":      {"Build failed with {count} errors", "Übersetzung mit {count} Fehlern gescheitert"},
 	"wasbas.run.ready_timeout":     {"The runner did not start", "Der Runner ist nicht gestartet"},
 	"wasbas.run.network_error":     {"The server could not be reached", "Der Server ist nicht erreichbar"},
+	"wasbas.run.threads":           {"Threads: {running}/{total}", "Threads: {running}/{total}"},
+	"wasbas.run.threads_stopped":   {"The program ended while {count} threads were running; they were stopped", "Das Programm endete, während {count} Threads liefen; sie wurden beendet"},
 	"wasbas.editor.checking":       {"Checking…", "Prüfe…"},
 	"wasbas.editor.problems":       {"{count} problems", "{count} Probleme"},
 	"wasbas.editor.no_definition":  {"No definition found", "Keine Definition gefunden"},

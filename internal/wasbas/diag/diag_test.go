@@ -141,6 +141,8 @@ func TestRuntimeMessage(t *testing.T) {
 		{53, "File not found"},
 		{62, "Input past end of file"},
 		{73, "Advanced feature unavailable"},
+		{80, "Thread was cancelled"},
+		{81, "Deadlock"},
 		{91, "Object variable not set"},
 		{1000, "Unhandled exception"},
 		{1234, "Runtime error 1234"},

@@ -80,6 +80,10 @@ Private Function __RuntimeText(number As Integer) As String
             Return "Too many files"
         Case 73
             Return "Advanced feature unavailable"
+        Case 80
+            Return "Thread was cancelled"
+        Case 81
+            Return "Deadlock"
         Case 91
             Return "Object variable not set"
         Case 1000
