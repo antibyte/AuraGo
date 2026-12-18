@@ -22,6 +22,8 @@ const BUDGET_FILES = [
   path.join(ROOT, 'scripts', 'wasbas', 'node-host.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-runtime-unit.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-media-unit.mjs'),
+  path.join(ROOT, 'scripts', 'wasbas', 'test-devices-unit.mjs'),
+  path.join(RUNTIME_DIR, 'mic.js'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-editor-unit.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'feature-probe.mjs'),
   path.join(RUNTIME_DIR, 'screen-view.js'),
@@ -521,6 +523,7 @@ async function main() {
     process.exit(1);
   }
   if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-media-unit.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: media unit tests failed'); process.exit(1); }
+  if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-devices-unit.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: devices unit tests failed'); process.exit(1); }
   if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-runner-unit.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: runner unit tests failed'); process.exit(1); }
   if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-g3d-unit.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: g3d unit tests failed'); process.exit(1); }
   if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-studio.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: studio tests failed'); process.exit(1); }
