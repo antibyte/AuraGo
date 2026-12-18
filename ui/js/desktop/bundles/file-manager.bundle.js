@@ -3937,9 +3937,16 @@
         if (!zipPath) return;
         let dest = currentPath;
         if (!extractHere) {
-            const destPrompt = await promptDialog(t('desktop.fm.extract_zip_to'), currentPath);
-            if (!destPrompt || !isLiveInstance(instance)) return;
-            dest = destPrompt;
+            const dialogs = window.AuraDesktopFileDialogs;
+            let chosen = '';
+            if (dialogs && typeof dialogs.open === 'function') {
+                const result = await dialogs.open({ mode: 'select-folder', app: 'files', title: t('desktop.fm.extract_zip_to'), initialPath: currentPath });
+                chosen = result && !result.canceled ? (String(result.path || '') || '.') : '';
+            } else {
+                chosen = await promptDialog(t('desktop.fm.extract_zip_to'), currentPath);
+            }
+            if (!chosen || !isLiveInstance(instance)) return;
+            dest = chosen;
         }
         if (!isLiveInstance(instance)) return;
 
@@ -4699,6 +4706,20 @@
             fm = next.done ? createInstance() : next.value;
         }
     }
+
+    // The central file picker edits the same favourites list; every open file manager reloads and redraws it.
+    window.addEventListener('aurago:fm-favorites', () => {
+        instances.forEach(instance => {
+            if (!isLiveInstance(instance)) return;
+            try {
+                const stored = JSON.parse(localStorage.getItem('aurago.fm.favorites') || '[]');
+                instance.favorites = Array.isArray(stored) ? stored : [];
+            } catch (_) {
+                instance.favorites = [];
+            }
+            withInstance(instance, renderAll);
+        });
+    });
 
     // Expose the module
     window.FileManager = { render, navigateTo, dropDesktopFiles, refreshLocalInstances, dispose,

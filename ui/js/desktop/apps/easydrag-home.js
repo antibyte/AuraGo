@@ -93,8 +93,8 @@
             '<button type="button" class="ed-btn" data-ed-approval-inbox>' + core.icon('check') + '<span>' + esc(t('easydrag.ui.approval_inbox')) + '</span></button>' +
             '<button type="button" class="ed-btn" data-ed-authoring>' + core.icon('sparkles') + '<span>' + esc(t('easydrag.ui.authoring_title')) + '</span></button>' +
             '<button type="button" class="ed-btn ed-btn--primary" data-ed-new>' + core.icon('plus') + '<span>' + esc(t('easydrag.ui.home_new')) + '</span></button>' +
-            '<input type="file" accept=".json,.easydrag.json,application/json" hidden data-ed-import-file>' +
-            '<input type="file" accept=".easydrag-pack.json,.json,application/json" hidden data-ed-pack-import-file></div></header>' +
+            '<input type="file" accept=".json,.easydrag.json,application/json" hidden data-ed-import-file data-vd-picker="easydrag" data-vd-picker-path="Documents">' +
+            '<input type="file" accept=".easydrag-pack.json,.json,application/json" hidden data-ed-pack-import-file data-vd-picker="easydrag" data-vd-picker-path="Documents"></div></header>' +
             '<div class="ed-pack-status" data-ed-pack-status hidden role="status" aria-live="polite"></div>' +
             '<div class="ed-home-toolbar"><div class="ed-search">' + core.icon('search') + '<input type="search" maxlength="4000" placeholder="' + esc(t('easydrag.ui.home_search')) + '" aria-label="' + esc(t('easydrag.ui.home_search')) + '" enterkeyhint="search" inputmode="search" data-ed-home-search></div>' +
             '<div class="ed-seg ed-seg--small" role="radiogroup" aria-label="' + esc(t('easydrag.ui.home_filter')) + '">' +

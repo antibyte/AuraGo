@@ -284,7 +284,7 @@
             dialog.innerHTML = '<form><h2>' + esc(t(prefix + 'title')) + '</h2><p>' + esc(t(prefix + 'description')) + '</p>' +
                 '<label class="wb-export-name">' + esc(t(prefix + 'name')) + '<input data-wb="filename" maxlength="105" required></label>' +
                 (install ? '<div class="wb-install-icon"><img alt="" width="56" height="56" draggable="false">' +
-                    '<input hidden type="file" accept="image/png,image/jpeg,image/webp">' +
+                    '<input hidden type="file" accept="image/png,image/jpeg,image/webp" data-vd-picker="wasbas" data-vd-picker-path="Pictures">' +
                     '<div><button type="button" class="wb-btn" data-wb="choose-icon">' + esc(t('wasbas.install.choose_icon')) + '</button>' +
                     '<button type="button" class="wb-btn" data-wb="auto-icon" hidden>' + esc(t('wasbas.install.auto_icon')) + '</button>' +
                     '<small>PNG · JPEG · WebP · ≤ 5 MiB</small></div></div>' : '') +

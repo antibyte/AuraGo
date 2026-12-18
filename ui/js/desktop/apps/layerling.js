@@ -93,7 +93,7 @@
         }
         async function chooseSave(name) {
             const ext='.'+name.split('.').pop().toLowerCase();
-            const result=await ctx.saveFileDialog({signal,filesEndpoint:API+'files',title:t('save_as'),initialPath:s.path.split('/').slice(0,-1).join('/')||'Documents/Layerling',defaultName:name.split('/').pop(),defaultExtension:ext,filters:[{label:'Layerling',extensions:[ext]}]});
+            const result=await ctx.saveFileDialog({signal,confirmOverwrite:false,filesEndpoint:API+'files',title:t('save_as'),initialPath:s.path.split('/').slice(0,-1).join('/')||'Documents/Layerling',defaultName:name.split('/').pop(),defaultExtension:ext,filters:[{label:'Layerling',extensions:[ext]}]});
             return result?.canceled ? null : result?.path;
         }
         function makeQueue() {

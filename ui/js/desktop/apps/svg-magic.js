@@ -421,6 +421,7 @@
         local.type = 'file';
         local.accept = 'image/png,image/jpeg,.png,.jpg,.jpeg';
         local.hidden = true;
+        local.dataset.vdPicker = 'svg-magic'; local.dataset.vdPickerPath = 'Pictures';
         root.append(local);
 
         function stateLabel(code) {

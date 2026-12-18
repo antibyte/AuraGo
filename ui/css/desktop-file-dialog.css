@@ -1,0 +1,891 @@
+/* desktop-file-dialog.css - the central file picker (open, save, folder, embed). Colours come from the shell tokens only,
+   so every theme and colour scheme applies; per-theme files keep matching the vd-file-dialog* class names. */
+
+/* ---- backdrop: a native modal <dialog>, so it sits above app dialogs and fullscreen ---- */
+dialog.vd-file-dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 16px;
+    border: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+    color: var(--vd-text);
+}
+
+dialog.vd-file-dialog-backdrop:not([open]) {
+    display: none;
+}
+
+dialog.vd-file-dialog-backdrop::backdrop {
+    background: transparent;
+}
+
+.vd-file-dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--vd-z-modal);
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(4, 7, 12, 0.62);
+    backdrop-filter: blur(9px);
+}
+
+dialog.vd-file-dialog-backdrop[open] {
+    display: grid;
+    place-items: center;
+    animation: vd-file-dialog-fade 140ms ease-out;
+}
+
+.vd-file-dialog {
+    /* One radius family for every control and box of the picker; square themes redefine these three. */
+    --vd-fd-r: 8px;
+    --vd-fd-r-sm: 6px;
+    --vd-fd-r-box: 10px;
+    --vd-fd-cols: 28px minmax(0, 1fr) 148px 88px 76px;
+    width: min(1080px, calc(100vw - 32px));
+    height: min(720px, calc(100vh - 32px));
+    height: min(720px, calc(100dvh - 32px));
+    max-height: calc(100vh - 32px);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: hidden;
+    border: 1px solid var(--vd-border);
+    border-radius: 12px;
+    background: var(--vd-surface-strong);
+    box-shadow: var(--vd-shadow);
+    animation: vd-file-dialog-rise 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes vd-file-dialog-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vd-file-dialog-rise { from { opacity: 0; transform: translateY(8px) scale(0.99); } to { opacity: 1; transform: none; } }
+
+/* ---- header and footer ---- */
+.vd-file-dialog-header,
+.vd-file-dialog-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--vd-border);
+    background: var(--vd-theme-chrome-bg);
+}
+
+.vd-file-dialog-header { min-height: 58px; box-sizing: border-box; }
+
+.vd-file-dialog-footer {
+    flex-wrap: wrap;
+    border-top: 1px solid var(--vd-border);
+    border-bottom: 0;
+}
+
+.vd-file-dialog-heading { min-width: 0; }
+
+.vd-file-dialog-title {
+    font-size: 14px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vd-file-dialog-status:empty { display: none; }
+
+.vd-file-dialog-status {
+    min-height: 18px;
+    margin-top: 3px;
+    color: var(--vd-muted);
+    font-size: 0.82rem;
+}
+
+.vd-file-dialog-close {
+    width: 34px;
+    height: 34px;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    border: 1px solid var(--vd-border);
+    border-radius: var(--vd-fd-r);
+    background: var(--ds-color-control-bg);
+    color: var(--vd-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.vd-file-dialog-close:hover { background: var(--ds-color-control-hover); }
+
+.vd-file-dialog-glyph { width: 16px; height: 16px; flex: none; }
+.vd-file-dialog-glyph-text { display: inline-grid; place-items: center; font-size: 12px; line-height: 1; }
+
+/* ---- layout ---- */
+.vd-file-dialog-viewhost { min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+
+.vd-file-dialog-layout {
+    min-height: 0;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 208px minmax(0, 1fr);
+}
+
+.vd-file-dialog-layout.is-compact { grid-template-columns: 168px minmax(0, 1fr); height: 100%; min-height: 240px; }
+
+.vd-file-dialog-sidebar {
+    min-height: 0;
+    overflow: auto;
+    padding: 10px 8px 12px;
+    border-right: 1px solid var(--vd-border);
+    background: var(--vd-theme-panel-bg);
+    scrollbar-width: thin;
+}
+
+.vd-file-dialog-sidebar-group + .vd-file-dialog-sidebar-group { margin-top: 12px; }
+
+.vd-file-dialog-sidebar-head {
+    padding: 2px 10px 4px;
+    color: var(--vd-fd-head, var(--vd-muted));
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.vd-file-dialog-sidebar-item {
+    width: 100%;
+    min-height: 34px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--vd-fd-r);
+    background: transparent;
+    color: var(--vd-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 110ms ease;
+}
+
+.vd-file-dialog-sidebar-icon { flex: none; width: 18px; height: 18px; display: inline-grid; place-items: center; }
+.vd-file-dialog-sidebar-icon > * { max-width: 100%; max-height: 100%; }
+.vd-file-dialog-sidebar-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.vd-file-dialog-sidebar-item:hover,
+.vd-file-dialog-sidebar-item.active {
+    background: var(--ds-color-control-hover);
+}
+
+.vd-file-dialog-sidebar-item.active {
+    background: rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.16);
+}
+
+.vd-file-dialog-sidebar-item.is-current:not(.active) { background: rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.1); }
+
+.vd-file-dialog-device {
+    border: 1px dashed rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.55);
+    background: rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.08);
+    font-weight: 600;
+}
+
+.vd-file-dialog-main {
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    background: var(--vd-theme-app-bg);
+}
+
+/* ---- toolbar ---- */
+.vd-file-dialog-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px 8px;
+}
+
+.vd-file-dialog-navgroup,
+.vd-file-dialog-tools {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.vd-file-dialog-tool {
+    width: 32px;
+    height: 32px;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    border: 1px solid transparent;
+    border-radius: var(--vd-fd-r);
+    background: transparent;
+    color: var(--vd-text);
+    cursor: pointer;
+    transition: background-color 110ms ease, border-color 110ms ease;
+}
+
+.vd-file-dialog-tool:hover:not(:disabled) { background: var(--ds-color-control-hover); }
+.vd-file-dialog-tool:disabled { opacity: 0.38; cursor: default; }
+.vd-file-dialog-tool[aria-pressed="true"],
+.vd-file-dialog-tool[aria-expanded="true"] {
+    border-color: rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.5);
+    background: rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.16);
+}
+
+.vd-file-dialog-tool.is-on .vd-file-dialog-glyph { color: var(--vd-accent, currentColor); }
+
+.vd-file-dialog-breadcrumbs {
+    flex: 1 1 220px;
+    min-width: 0;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 6px;
+    overflow-x: auto;
+    border: 1px solid var(--vd-border);
+    border-radius: var(--vd-fd-r);
+    background: var(--ds-color-control-bg);
+    color: var(--vd-muted);
+    white-space: nowrap;
+    scrollbar-width: none;
+    cursor: text;
+}
+
+.vd-file-dialog-breadcrumbs::-webkit-scrollbar { display: none; }
+
+.vd-file-dialog-breadcrumbs button {
+    flex: none;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 3px 7px;
+    border: 0;
+    border-radius: var(--vd-fd-r-sm);
+    background: transparent;
+    color: var(--vd-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.vd-file-dialog-breadcrumbs button:hover { background: var(--ds-color-control-hover); }
+.vd-file-dialog-breadcrumbs button[aria-current="page"] { font-weight: 600; }
+.vd-file-dialog-crumb-sep { flex: none; opacity: 0.55; }
+.vd-file-dialog-crumb-fill { flex: 1 0 24px; align-self: stretch; }
+
+.vd-file-dialog-pathfield {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--vd-text);
+    font: inherit;
+    outline: none;
+}
+
+.vd-file-dialog-search,
+.vd-file-dialog-filter,
+.vd-file-dialog-name input {
+    min-height: 34px;
+    border: 1px solid var(--vd-border);
+    border-radius: var(--vd-fd-r);
+    background: var(--ds-color-control-bg);
+    color: var(--vd-text);
+    font: inherit;
+}
+
+.vd-file-dialog-search { width: 168px; padding: 0 10px; margin-right: 4px; }
+.vd-file-dialog-name input { width: 100%; padding: 0 11px; }
+.vd-file-dialog-filter {
+    max-width: 220px;
+    padding: 0 30px 0 10px;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    /* A caret drawn from two gradients follows the text colour in every theme. */
+    /* !important: theme rules set the whole background shorthand and would wipe the caret. */
+    background-image:
+        linear-gradient(45deg, transparent 50%, currentColor 50%),
+        linear-gradient(135deg, currentColor 50%, transparent 50%) !important;
+    background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50% !important;
+    background-size: 5px 5px, 5px 5px !important;
+    background-repeat: no-repeat !important;
+}
+.vd-file-dialog-filter:disabled { cursor: default; opacity: 0.6; }
+
+/* sort menu */
+.vd-file-dialog-menu {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 4px);
+    right: 0;
+    min-width: 188px;
+    padding: 4px;
+    border: 1px solid var(--vd-border);
+    border-radius: var(--vd-fd-r-box);
+    background: var(--vd-surface-strong);
+    box-shadow: var(--vd-shadow);
+    animation: vd-file-dialog-fade 110ms ease-out;
+}
+
+.vd-file-dialog-menu hr { height: 1px; margin: 4px 2px; border: 0; background: var(--vd-border); }
+
+.vd-file-dialog-menu button {
+    width: 100%;
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px 0 6px;
+    border: 0;
+    border-radius: var(--vd-fd-r-sm);
+    background: transparent;
+    color: var(--vd-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.vd-file-dialog-menu button:hover,
+.vd-file-dialog-menu button:focus-visible { background: var(--ds-color-control-hover); }
+
+.vd-file-dialog-menu-check { width: 14px; height: 14px; flex: none; position: relative; }
+.vd-file-dialog-menu button[aria-checked="true"] .vd-file-dialog-menu-check::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 1px;
+    width: 4px;
+    height: 8px;
+    border: solid var(--vd-accent, currentColor);
+    border-width: 0 2px 2px 0;
+    transform: rotate(40deg);
+}
+
+/* ---- list and grid ---- */
+.vd-file-dialog-body {
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 0 12px;
+}
+
+.vd-file-dialog-layout[data-preview="true"] .vd-file-dialog-body { grid-template-columns: minmax(0, 1fr) 264px; gap: 10px; }
+
+.vd-file-dialog-listwrap {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--vd-border);
+    border-radius: var(--vd-fd-r-box);
+    background: var(--ds-color-control-bg);
+}
+
+.vd-file-dialog-colhead {
+    display: grid;
+    grid-template-columns: var(--vd-fd-cols);
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--vd-border);
+    background: var(--vd-theme-chrome-bg, var(--vd-surface-strong));
+    scrollbar-gutter: stable;
+}
+
+.vd-file-dialog-colhead[hidden] { display: none; }
+
+.vd-file-dialog-colhead button {
+    min-height: 30px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--vd-muted);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vd-file-dialog-colhead button:hover,
+.vd-file-dialog-colhead button.is-active { color: var(--vd-text); }
+.vd-file-dialog-colhead button.is-active::after { content: " \2191"; }
+.vd-file-dialog-colhead button.is-active[aria-sort="descending"]::after { content: " \2193"; }
+
+.vd-file-dialog-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    outline: none;
+}
+
+.vd-file-dialog-list.is-dropping { outline: 2px dashed var(--vd-accent, currentColor); outline-offset: -6px; }
+
+.vd-file-dialog-row {
+    position: relative;
+    width: 100%;
+    min-height: var(--vd-menu-row-height, 36px);
+    display: grid;
+    grid-template-columns: var(--vd-fd-cols);
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+    border: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--vd-border) 55%, transparent);
+    border-radius: 0;
+    background: transparent;
+    color: var(--vd-text);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 90ms ease;
+}
+
+.vd-file-dialog-row:hover,
+.vd-file-dialog-row.selected {
+    background: rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.13);
+}
+
+.vd-file-dialog-row.selected { background: rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.22); }
+.vd-file-dialog-row:focus-visible { outline: 2px solid var(--vd-accessibility-focus, var(--vd-accent, currentColor)); outline-offset: -2px; }
+.vd-file-dialog-row.is-dim { opacity: 0.45; cursor: default; }
+
+.vd-file-dialog-entry-icon {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    display: inline-grid;
+    place-items: center;
+    color: var(--vd-muted);
+}
+
+.vd-file-dialog-entry-icon > :not(img) { max-width: 100%; max-height: 100%; }
+
+.vd-file-dialog-thumb {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: var(--vd-fd-r-sm);
+    background: var(--ds-color-control-bg);
+    opacity: 0;
+    transition: opacity 140ms ease;
+}
+
+.vd-file-dialog-thumb.is-loaded { opacity: 1; }
+
+.vd-file-dialog-entry-name { min-width: 0; display: flex; align-items: center; gap: 8px; overflow: hidden; }
+.vd-file-dialog-entry-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vd-file-dialog-entry-where { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--vd-muted); font-size: 11px; }
+.vd-file-dialog-entry-date,
+.vd-file-dialog-entry-type,
+.vd-file-dialog-entry-size { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; opacity: 0.7; font-size: 12px; }
+.vd-file-dialog-entry-size { text-align: right; font-variant-numeric: tabular-nums; }
+
+.vd-file-dialog-badge {
+    flex: none;
+    align-self: center;
+    padding: 1px 6px;
+    border-radius: var(--vd-fd-r-sm);
+    background: rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.18);
+    color: var(--vd-text);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.vd-file-dialog-check { display: none; }
+
+.vd-file-dialog-divider {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 6px 12px;
+    background: var(--vd-theme-chrome-bg, var(--vd-surface-strong));
+    border-bottom: 1px solid var(--vd-border);
+    color: var(--vd-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.vd-file-dialog-note { padding: 10px 12px; color: var(--vd-muted); font-size: 12px; }
+
+/* grid view */
+.vd-file-dialog .vd-file-dialog-list[data-view="grid"] {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+    grid-auto-rows: min-content;
+    align-content: start;
+    gap: 8px;
+    padding: 10px;
+}
+
+.vd-file-dialog .vd-file-dialog-list[data-view="grid"] > .vd-file-dialog-divider,
+.vd-file-dialog .vd-file-dialog-list[data-view="grid"] > .vd-file-dialog-note,
+.vd-file-dialog .vd-file-dialog-list[data-view="grid"] > .vd-file-dialog-empty,
+.vd-file-dialog .vd-file-dialog-list[data-view="grid"] > .vd-file-dialog-skeleton,
+.vd-file-dialog .vd-file-dialog-list[data-view="grid"] > .vd-file-dialog-sentinel { grid-column: 1 / -1; }
+
+.vd-file-dialog .vd-file-dialog-list[data-view="grid"] .vd-file-dialog-row {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 6px 8px;
+    border: 1px solid transparent;
+    border-radius: var(--vd-fd-r-box);
+    text-align: center;
+}
+
+.vd-file-dialog .vd-file-dialog-list[data-view="grid"] .vd-file-dialog-row.selected {
+    border-color: rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.7);
+    box-shadow: none;
+}
+
+.vd-file-dialog .vd-file-dialog-list[data-view="grid"] .vd-file-dialog-entry-icon { width: 80px; height: 64px; }
+.vd-file-dialog .vd-file-dialog-list[data-view="grid"] .vd-file-dialog-thumb { border-radius: var(--vd-fd-r-sm); }
+.vd-file-dialog .vd-file-dialog-list[data-view="grid"] .vd-file-dialog-entry-name { width: 100%; flex-direction: column; align-items: center; gap: 2px; }
+.vd-file-dialog .vd-file-dialog-list[data-view="grid"] .vd-file-dialog-entry-label {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+}
+
+.vd-file-dialog .vd-file-dialog-list[data-view="grid"] :is(.vd-file-dialog-entry-date, .vd-file-dialog-entry-type, .vd-file-dialog-entry-size) { display: none; }
+
+.vd-file-dialog .vd-file-dialog-list[data-view="grid"] .vd-file-dialog-check {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    width: 18px;
+    height: 18px;
+    display: block;
+    border-radius: 50%;
+    background: var(--vd-accent, currentColor);
+    transform: scale(0);
+    transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.vd-file-dialog .vd-file-dialog-list[data-view="grid"] .vd-file-dialog-check::after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 3px;
+    width: 4px;
+    height: 8px;
+    border: solid var(--vd-accent-ink, #fff);
+    border-width: 0 2px 2px 0;
+    transform: rotate(40deg);
+}
+
+.vd-file-dialog .vd-file-dialog-list[data-view="grid"] .vd-file-dialog-row.selected .vd-file-dialog-check { transform: scale(1); }
+
+/* loading, empty, error */
+.vd-file-dialog-empty {
+    min-height: 100%;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 12px;
+    padding: 24px;
+    color: var(--vd-muted);
+    text-align: center;
+}
+
+.vd-file-dialog-empty.is-error { color: var(--vd-text); }
+
+.vd-file-dialog-skeleton { display: grid; gap: 1px; padding: 6px 10px; }
+.vd-file-dialog-skeleton i {
+    height: 30px;
+    border-radius: var(--vd-fd-r-sm);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--vd-text) 9%, transparent), transparent), color-mix(in srgb, var(--vd-text) 5%, transparent);
+    background-size: 220px 100%, auto;
+    background-repeat: no-repeat;
+    animation: vd-file-dialog-shimmer 1.2s linear infinite;
+}
+
+@keyframes vd-file-dialog-shimmer { from { background-position: -220px 0, 0 0; } to { background-position: calc(100% + 220px) 0, 0 0; } }
+
+.vd-file-dialog-drop {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--vd-surface-strong) 82%, transparent);
+    color: var(--vd-text);
+    font-weight: 600;
+    pointer-events: none;
+}
+
+.vd-file-dialog-drop[hidden] { display: none; }
+
+/* ---- preview pane ---- */
+.vd-file-dialog-preview {
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--vd-border);
+    border-radius: var(--vd-fd-r-box);
+    background: var(--ds-color-control-bg);
+}
+
+.vd-file-dialog-preview-stage {
+    min-height: 150px;
+    max-height: 240px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: var(--vd-fd-r);
+    background: color-mix(in srgb, var(--vd-text) 5%, transparent);
+}
+
+.vd-file-dialog-preview-stage.is-loading { animation: vd-file-dialog-pulse 1s ease-in-out infinite alternate; }
+.vd-file-dialog-preview-stage.is-text { place-items: stretch; align-items: start; overflow: auto; }
+@keyframes vd-file-dialog-pulse { from { opacity: 0.55; } to { opacity: 1; } }
+
+.vd-file-dialog-preview-image { max-width: 100%; max-height: 240px; object-fit: contain; }
+.vd-file-dialog-preview-video { width: 100%; max-height: 240px; }
+.vd-file-dialog-preview-audio { width: calc(100% - 16px); }
+.vd-file-dialog-preview-icon { width: 64px; height: 64px; display: inline-grid; place-items: center; }
+.vd-file-dialog-preview-icon > * { max-width: 100%; max-height: 100%; }
+.vd-file-dialog-preview-count { font-size: 40px; font-weight: 700; color: var(--vd-muted); }
+.vd-file-dialog-preview-text { margin: 0; padding: 8px; overflow: auto; color: var(--vd-text); font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.vd-file-dialog-preview-name { font-weight: 600; overflow-wrap: anywhere; }
+.vd-file-dialog-preview-empty { margin: auto; padding: 16px; color: var(--vd-muted); text-align: center; }
+
+.vd-file-dialog-preview-meta { margin: 0; display: grid; gap: 6px; font-size: 12px; }
+.vd-file-dialog-preview-meta div { display: flex; justify-content: space-between; gap: 10px; }
+.vd-file-dialog-preview-meta div[hidden] { display: none; }
+.vd-file-dialog-preview-meta dt { color: var(--vd-muted); }
+.vd-file-dialog-preview-meta dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+
+/* ---- status bar ---- */
+.vd-file-dialog-statusbar {
+    min-height: 34px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 14px 6px;
+    color: var(--vd-muted);
+    font-size: 12px;
+}
+
+.vd-file-dialog-message { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vd-file-dialog-message.is-error { color: var(--vd-danger, var(--vd-text)); }
+.vd-file-dialog-progress { width: 120px; height: 6px; accent-color: var(--vd-accent, currentColor); }
+.vd-file-dialog-progress[hidden] { display: none; }
+
+/* ---- footer fields ---- */
+.vd-file-dialog-name {
+    flex: 1 1 280px;
+    min-width: min(280px, 100%);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 10px;
+    color: var(--vd-muted);
+}
+
+.vd-file-dialog-name-hint { grid-column: 2; min-height: 0; font-size: 12px; color: var(--vd-danger, var(--vd-text)); }
+.vd-file-dialog-name-hint:empty { display: none; }
+.vd-file-dialog-name.is-hidden,
+.vd-file-dialog-selection.is-hidden { display: none; }
+
+.vd-file-dialog-selection {
+    flex: 1 1 160px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--vd-muted);
+    font-size: 12px;
+}
+
+.vd-file-dialog-actions { display: flex; flex: none; justify-content: flex-end; gap: 8px; margin-left: auto; }
+.vd-file-dialog-actions [hidden] { display: none; }
+
+/* ---- mobile: a full-screen sheet ---- */
+@media (max-width: 680px) {
+    dialog.vd-file-dialog-backdrop { padding: 0; }
+
+    .vd-file-dialog {
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+        max-height: none;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .vd-file-dialog-layout,
+    .vd-file-dialog-layout.is-compact { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+
+    .vd-file-dialog-sidebar {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding: 8px 10px;
+        border-right: 0;
+        border-bottom: 1px solid var(--vd-border);
+    }
+
+    .vd-file-dialog-sidebar-group { display: contents; }
+    .vd-file-dialog-sidebar-head { display: none; }
+
+    .vd-file-dialog-sidebar-item {
+        width: auto;
+        flex: none;
+        min-height: 36px;
+        border: 1px solid var(--vd-border);
+        border-radius: 999px;
+    }
+
+    .vd-file-dialog-layout[data-preview="true"] .vd-file-dialog-body { grid-template-columns: minmax(0, 1fr); }
+    .vd-file-dialog-preview { display: none; }
+    .vd-file-dialog-search { width: 128px; }
+    .vd-file-dialog-tool[data-fd-action="preview"],
+    .vd-file-dialog-colhead { display: none; }
+
+    .vd-file-dialog { --vd-fd-cols: 28px minmax(0, 1fr) auto; }
+    .vd-file-dialog-row { min-height: 44px; }
+    .vd-file-dialog-entry-date,
+    .vd-file-dialog-entry-type { display: none; }
+    .vd-file-dialog .vd-file-dialog-list[data-view="grid"] { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+
+    .vd-file-dialog-footer { align-items: stretch; }
+    .vd-file-dialog-name { grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
+    .vd-file-dialog-name-hint { grid-column: 1; }
+    .vd-file-dialog-actions { width: 100%; }
+    .vd-file-dialog-actions .vd-button { flex: 1; min-height: 44px; }
+}
+
+/* Full-screen sheet: the selectors out-rank the shell, accessibility and theme rules for the dialog box, so no
+   !important is needed. Touch targets are 44 px and the edges respect the safe areas. */
+@media (max-width: 680px) {
+    .desktop-body.desktop-body > dialog.vd-file-dialog-backdrop,
+    dialog.vd-file-dialog-backdrop { padding: 0; }
+
+    .desktop-body.desktop-body > dialog.vd-file-dialog-backdrop > form.vd-file-dialog,
+    dialog.vd-file-dialog-backdrop > form.vd-file-dialog {
+        width: 100vw;
+        max-width: none;
+        height: 100vh;
+        height: 100dvh;
+        max-height: none;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+        box-sizing: border-box;
+        overflow: hidden;
+    }
+
+    .vd-file-dialog-footer { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+    .vd-file-dialog-close,
+    .vd-file-dialog-tool { width: 44px; height: 44px; }
+    .vd-file-dialog-search,
+    .vd-file-dialog-filter,
+    .vd-file-dialog-name input,
+    .vd-file-dialog-breadcrumbs { min-height: 44px; height: 44px; }
+    .vd-file-dialog-tools { flex: 1 1 100%; min-width: 0; gap: 2px; }
+    .vd-file-dialog-search { flex: 1 1 0; width: auto; min-width: 0; margin-right: 6px; }
+    .vd-file-dialog-filter { max-width: none; flex: 1 1 100%; }
+    .vd-file-dialog-sidebar-item { min-height: 44px; }
+    .vd-file-dialog-sidebar { scrollbar-width: none; }
+    .vd-file-dialog-toolbar { padding: 8px 10px 6px; }
+    .vd-file-dialog-body { padding: 0 8px; }
+    .vd-file-dialog-menu button { min-height: 44px; }
+}
+
+@media (max-width: 880px) {
+    .vd-file-dialog-layout[data-preview="true"] .vd-file-dialog-body { grid-template-columns: minmax(0, 1fr); }
+    .vd-file-dialog-preview { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    dialog.vd-file-dialog-backdrop[open],
+    .vd-file-dialog,
+    .vd-file-dialog-menu { animation: none; }
+    .vd-file-dialog-skeleton i,
+    .vd-file-dialog-preview-stage.is-loading { animation: none; }
+    .vd-file-dialog-row,
+    .vd-file-dialog-tool,
+    .vd-file-dialog-thumb,
+    .vd-file-dialog-check { transition: none; }
+}
+
+@media (forced-colors: active) {
+    .vd-file-dialog-row.selected { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+    .vd-file-dialog-row:focus-visible { outline-color: Highlight; }
+    .vd-file-dialog-tool[aria-pressed="true"] { outline: 2px solid Highlight; }
+    .vd-file-dialog-check { background: Highlight; }
+}
+
+/* A question asked inside the picker (overwrite, rename) only dims the list lightly: no blur, the list stays readable. */
+.desktop-body.desktop-body > dialog.vd-file-dialog-backdrop .vd-modal-backdrop {
+    background: rgba(0, 0, 0, 0.18);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+/* Square themes: the whole picker follows the theme's own corner radius, controls and boxes alike. */
+.desktop-body[data-theme="amiga"] .vd-file-dialog { --vd-fd-r: 0; --vd-fd-r-sm: 0; --vd-fd-r-box: 0; }
+.desktop-body[data-theme="windows_xp"] .vd-file-dialog { --vd-fd-r: 2px; --vd-fd-r-sm: 2px; --vd-fd-r-box: 3px; --vd-fd-head: #fff; }
+.desktop-body[data-theme="voxel_world"] .vd-file-dialog { --vd-fd-r: 0; --vd-fd-r-sm: 0; --vd-fd-r-box: 0; }
+.desktop-body[data-theme="cyberpunk"] .vd-file-dialog { --vd-fd-r: 0; --vd-fd-r-sm: 0; --vd-fd-r-box: 0; }
+.desktop-body[data-theme="minimal"] .vd-file-dialog { --vd-fd-r: 6px; --vd-fd-r-sm: 5px; --vd-fd-r-box: 8px; }
+.desktop-body[data-theme="orbit"] .vd-file-dialog { --vd-fd-r: 10px; --vd-fd-r-sm: 8px; --vd-fd-r-box: 12px; }
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog { --vd-fd-r: 5px; --vd-fd-r-sm: 4px; --vd-fd-r-box: 6px; }
+.desktop-body[data-theme="green_slime"] .vd-file-dialog { --vd-fd-r: 12px; --vd-fd-r-sm: 8px; --vd-fd-r-box: 14px; }
+.desktop-body[data-theme="amiga"] .vd-file-dialog { --vd-fd-head: #000; }
+
+@media (max-width: 680px) {
+    .desktop-body.desktop-body > dialog.vd-file-dialog-backdrop > form.vd-file-dialog .vd-file-dialog-breadcrumbs { padding-left: 8px; overflow-x: hidden; }
+    /* Crumbs shrink with an ellipsis instead of scrolling, so the first one never starts cut off at the field's edge. */
+    .desktop-body.desktop-body > dialog.vd-file-dialog-backdrop > form.vd-file-dialog .vd-file-dialog-breadcrumbs button { flex: 0 1 auto; min-width: 0; padding: 0 8px; }
+    .desktop-body.desktop-body > dialog.vd-file-dialog-backdrop > form.vd-file-dialog .vd-file-dialog-breadcrumbs button[aria-current="page"] { flex: none; }
+}
+
+/* Larger text: wider date, type and size columns so headers and values keep their own space. */
+.desktop-body[data-text-size="125"] .vd-file-dialog { --vd-fd-cols: 28px minmax(0, 1fr) 176px 92px 88px; }
+.desktop-body[data-text-size="150"] .vd-file-dialog { --vd-fd-cols: 28px minmax(0, 1fr) 186px 84px 96px; }
+.desktop-body[data-text-size="150"] .vd-file-dialog-layout[data-preview="true"] .vd-file-dialog-body { grid-template-columns: minmax(0, 1fr) 210px; }
+
+/* Keep the focus ring of a row inside the scrolling list (the accessibility rule offsets it outwards and the list clips it). */
+.desktop-body > .vd-file-dialog-backdrop > .vd-file-dialog .vd-file-dialog-row:focus-visible,
+.desktop-body[data-high-contrast="true"] > .vd-file-dialog-backdrop > .vd-file-dialog .vd-file-dialog-row:focus-visible {
+    outline-offset: -2px;
+}

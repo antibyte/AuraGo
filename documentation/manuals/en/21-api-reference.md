@@ -3807,6 +3807,7 @@ write protection rules are described in the
 | `POST` | `/api/desktop/upload` | Desktop:write | Uploads a file (`multipart/form-data`: `file`, `path`, `unique`) |
 | `GET` | `/api/desktop/download?path=` | Desktop:read | Downloads a file (`?inline=1` shows it in the browser) |
 | `GET` | `/api/desktop/preview?path=` | Desktop:read | Returns a preview file (also `HEAD`) |
+| `GET` | `/api/desktop/thumbnail?path=&size=` | Desktop:read | Returns a scaled thumbnail (64-1024 px, JPEG or PNG, cached, ETag) |
 
 ### Desktop Looper API
 

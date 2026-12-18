@@ -114,9 +114,16 @@
         if (!zipPath) return;
         let dest = currentPath;
         if (!extractHere) {
-            const destPrompt = await promptDialog(t('desktop.fm.extract_zip_to'), currentPath);
-            if (!destPrompt || !isLiveInstance(instance)) return;
-            dest = destPrompt;
+            const dialogs = window.AuraDesktopFileDialogs;
+            let chosen = '';
+            if (dialogs && typeof dialogs.open === 'function') {
+                const result = await dialogs.open({ mode: 'select-folder', app: 'files', title: t('desktop.fm.extract_zip_to'), initialPath: currentPath });
+                chosen = result && !result.canceled ? (String(result.path || '') || '.') : '';
+            } else {
+                chosen = await promptDialog(t('desktop.fm.extract_zip_to'), currentPath);
+            }
+            if (!chosen || !isLiveInstance(instance)) return;
+            dest = chosen;
         }
         if (!isLiveInstance(instance)) return;
         

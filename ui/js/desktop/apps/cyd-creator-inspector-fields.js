@@ -249,7 +249,7 @@
                     h('label', { class: 'cydc-chip cydc-upload' + (uploading ? ' is-busy' : '') }, P.render.icon('upload'), h('span', {}, t.or('cyd_creator.designer.asset_upload', 'Upload image')),
                         h('input', {
                             type: 'file', class: 'cydc-sr-only', disabled: !!uploading, accept: '.png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml', 'aria-describedby': statusId,
-                            'data-cc-field': key + ':upload', 'data-cc-focus': key + ':upload',
+                            'data-cc-field': key + ':upload', 'data-cc-focus': key + ':upload', 'data-vd-picker': 'cyd-creator', 'data-vd-picker-path': 'Pictures',
                             on: { change: e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) onUpload(f); } }
                         })),
                     extra || null),

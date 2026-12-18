@@ -107,7 +107,7 @@
             + '<p class="tw-status" role="status" aria-live="polite"></p><div class="tw-body">'
             + `<nav class="tw-side" id="${uid}-side" aria-label="${esc(tr('channels'))}"></nav>`
             + `<section class="tw-list" aria-label="${esc(tr('videos'))}"><div class="tw-tools"></div><p class="tw-sr" role="status" aria-live="polite"></p><div class="tw-items"></div></section></div>`
-            + '<div class="tw-layer" hidden></div><input type="file" class="tw-file" accept=".csv,text/csv" hidden></div>';
+            + '<div class="tw-layer" hidden></div><input type="file" class="tw-file" accept=".csv,text/csv" hidden data-vd-picker="tubewatch" data-vd-picker-path="Documents"></div>';
         const app = host.firstElementChild;
         const pick = selector => app.querySelector(selector);
         const bar = pick('.tw-bar'), banners = pick('.tw-banners'), toast = pick('.tw-status'), side = pick('.tw-side');

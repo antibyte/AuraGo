@@ -198,7 +198,7 @@
                     <div class="hpb-pick-drop" data-drop>
                         <button type="button" data-upload>${ed.Ic?.svg('upload', { size: 16 }) || ''}${esc(label('pickUpload'))}</button>
                         <span>${esc(label('pickDrop'))}</span>
-                        <input type="file" hidden data-file accept="image/jpeg,image/png,image/webp">
+                        <input type="file" hidden data-file accept="image/jpeg,image/png,image/webp" data-vd-picker="homepage-studio" data-vd-picker-path="Pictures">
                     </div>
                     ${withAI ? `<button type="button" class="hpb-pick-ai" data-ai-open><span aria-hidden="true">✦</span> ${esc(label('ai'))}</button>` : ''}
                 </div>

@@ -1199,6 +1199,7 @@
                 fileInput.type = 'file';
                 fileInput.accept = '.rbs,.RBS';
                 fileInput.hidden = true;
+                fileInput.dataset.vdPicker = 'synth-studio'; fileInput.dataset.vdPickerPath = 'Music';
                 fileInput.addEventListener('change', () => { const f = fileInput.files && fileInput.files[0]; fileInput.value = ''; if (f) openFile(f); }, { signal: sig });
                 section.appendChild(fileInput);
             }

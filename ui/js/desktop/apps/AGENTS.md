@@ -3463,6 +3463,7 @@ buttons and menu popovers remain excluded from those gestures.
   older request, the shown path changes only after a successful listing, rows carry their absolute
   `data-path` for every action, and closing the panel or window disposes the navigator. Verify with
   `npm run test:ui-regressions`.
+- SFTP copy and move pick their destination with the central save dialog over an absolute SFTP source (`chooseSFTPDestination`, `remember: false`). Keep `nav.dialogController` aborted on dispose, as `quickconnect-sftp-navigator.js` does.
 - `quickconnect-serial.js` owns the serial session controller: profiles, bounded
   in-memory RX/TX capture, ANSI/hex display and the browser/host connection
   lifecycle. `quickconnect-serial-model.js` (profile schema, hex codec, error
@@ -6123,6 +6124,7 @@ registration lives in `internal/desktop/types.go`.
   `git_identity_required` retains the draft and offers repository-local identity.
   File and history filters, async results and mutation progress belong to the
   window and current workspace activation. Recheck access after every dialog.
+- The SSH folder dialog hosts `embed()` in `[data-wsd-embed]` (`code-studio/workspace.js`). The host stays hidden while a host-key or error card shows, and `onError` returns `true` so that card is the only error surface.
 - Only explicit actions contact a remote. Show tracking counts from local
   refs. Confirm the branch, tip and destination before push or publication.
   Pull is fast-forward only. Confirm stash save (including new files) and
@@ -6840,6 +6842,7 @@ registration lives in `internal/desktop/types.go`.
   keys. The static checks resolve those calls in every locale and skip the
   bare prefix. Verify `TestFrontend_StaticI18nKeysExistInEnglishBundle` and
   `TestDesktopUsedI18nKeysExistInAllLanguages`.
+- Never add an app-owned file or folder chooser. A native file input opts in with `data-vd-picker="<appid>"` (plus `-title` and `-path`) or goes through `window.AuraDesktopFileDialogs.pickFiles`; the guard test `ui/desktop_file_input_picker_test.go` enforces it. A native input that must stay native (SSH key, certificate, camera, vault import, remote or file-manager upload) needs an allowlist entry with a reason. A save caller that asks about overwrite itself passes `confirmOverwrite: false`. See `../../../../documentation/desktop-file-picker.md`.
 - Files exceeding 1100 lines must be added to `knownOversizedContinuations` in
   `ui/desktop_js_line_budget_test.go`; use the map there as the current
   source of truth for oversized continuation files.

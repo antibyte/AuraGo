@@ -4909,6 +4909,36 @@ async function testQuickConnectSFTPMutationsBindDevice() {
   assert.equal(refreshes.length, 6, 'successful actions refresh their SFTP listing');
 }
 
+async function testZipperPickerResults() {
+  const source = read('ui/js/desktop/apps/zipper.js');
+  const helpers = sourceBetween(source, '        function pickerSave()', '        async function createArchiveFromPaths(');
+  const newArchive = sourceBetween(source, '        async function newArchive()', "        host.querySelector('[data-action=\"open\"]')");
+  const packed = [];
+  const run = async (picked) => {
+    const calls = [];
+    const context = {
+      ctx: {}, window: {}, calls,
+      t: key => key, normalizePath: p => String(p || '').replace(/^\/+|\/+$/g, ''),
+      openFileDialog: async options => { calls.push(options); return picked(options); },
+      packPaths: async paths => { packed.push(paths); }
+    };
+    vm.runInNewContext(helpers + newArchive + '\nthis.chooseExtractFolder = chooseExtractFolder; this.newArchive = newArchive;', context);
+    return context;
+  };
+  let zip = await run(() => ({ canceled: false, path: 'A/B', folder: { path: 'A/B', name: 'B' } }));
+  assert.equal(await zip.chooseExtractFolder('Documents'), 'A/B', 'folder result uses the path string');
+  zip = await run(() => ({ canceled: false, path: '', folder: { path: '', name: '' } }));
+  assert.equal(await zip.chooseExtractFolder('Documents'), '.', 'workspace root is a real choice');
+  zip = await run(() => ({ canceled: true }));
+  assert.equal(await zip.chooseExtractFolder('Documents'), '', 'cancel stays empty');
+  zip = await run(() => ({ canceled: false, path: 'Documents/a.zip', paths: ['Documents/a.zip', 'Documents/b.txt'] }));
+  await zip.newArchive();
+  assert.equal(JSON.stringify(packed), JSON.stringify([['Documents/a.zip', 'Documents/b.txt']]), 'new archive packs every chosen file, even a single archive');
+  zip = await run(() => ({ canceled: true }));
+  await zip.newArchive();
+  assert.equal(packed.length, 1, 'cancelled file choice does nothing');
+}
+
 async function testInvasionNestFormSendsExportNestSecret() {
   const source = read('ui/js/invasion/main.js');
   const saveSource = sourceBetween(source, 'async function saveNest()', 'async function saveEgg()');
@@ -5794,6 +5824,7 @@ globalThis.helpers = { toLocalDateInput, fromLocalDateInput, todoDueDateForSave 
 const tests = [
   ['Knowledge todo editor keeps an unchanged due time', testKnowledgeTodoKeepsUnchangedDueTime],
   ['Quick Connect SFTP mutations bind the authorized device', testQuickConnectSFTPMutationsBindDevice],
+  ['Zipper handles picker folder results and new archive', testZipperPickerResults],
   ['Desktop recent files exclude directory contexts', testDesktopRecentFilesExcludeDirectoryContexts],
   ['Store operation failures survive rollback and bootstrap errors', testStoreOperationFailuresRemainVisible],
   ['Setup keyboard navigation, skip link and language text', testSetupKeyboardSkipLinkAndLanguageText],

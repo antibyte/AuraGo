@@ -18,7 +18,7 @@
             </header>
             <div class="cheater-attach-drop" data-drop>
                 <p>${esc(t('cheater.attach_drop_hint'))}</p>
-                <input type="file" data-file hidden>
+                <input type="file" data-file hidden data-vd-picker="cheater" data-vd-picker-path="Documents">
             </div>
             <ul class="cheater-attach-list" data-list role="list"></ul>
         `;

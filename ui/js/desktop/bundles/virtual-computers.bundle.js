@@ -918,7 +918,7 @@
     function uploadModal(state, modal) {
         const c = state.context;
         const body = `<p>${esc(txv(c, 'desktop.virtual_computers_upload_limit', { size: formatBytes(uploadLimitBytes, c) }))}</p><strong class="vc-confirm-target">${esc(modal.label || '')}</strong>
-            <label><span>${esc(tx(c, 'desktop.virtual_computers_upload_file'))}</span><input type="file" data-role="upload-file" data-autofocus></label>`;
+            <label><span>${esc(tx(c, 'desktop.virtual_computers_upload_file'))}</span><input type="file" data-role="upload-file" data-autofocus data-vd-picker="virtual-computers" data-vd-picker-path="Documents"></label>`;
         return modalShell(state, tx(c, 'desktop.virtual_computers_upload_title'), body, modalButtons(state, 'confirm-upload', 'desktop.virtual_computers_upload'));
     }
 

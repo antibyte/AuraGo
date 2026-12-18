@@ -143,7 +143,7 @@
         const hint = list.length && Fx().cropAnimated(clip) ? `<p class="vs-hint vs-fx-hint" data-fx-hint>${v.icon('info', 14)}<span>${v.esc(v.tr('effectsCropAnimatedHint', 'While the crop is animated, the effects work on the whole picture and the crop is applied after them.'))}</span></p>` : '';
         const stack = list.length ? `<ol class="vs-fx-stack" data-fx-stack>${list.map((_, index) => entryMarkup(v, clip, index)).join('')}</ol>` : `<p class="vs-hint" data-fx-empty>${v.esc(v.tr('effectsEmpty', 'No effects yet. Add one; the stack works from top to bottom.'))}</p>`;
         const add = `<button type="button" class="vs-chip-button vs-fx-add" data-fx-action="add" aria-haspopup="menu"${full ? ` disabled title="${v.esc(v.tr('effectsFull', REASON_TEXT.effectsFull))}"` : ''}>${v.icon('plus', 14)}<span>${v.esc(v.tr('effectAdd', 'Add effect'))}</span></button>`;
-        return `<section class="vs-insp-section vs-fx-section" data-fx-section><h3>${v.icon('effects', 14)}${v.esc(v.tr('effects', 'Effects'))}<span class="vs-fx-count">${list.length}/${limit}</span></h3>${hint}${stack}<div class="vs-fx-actions">${add}</div><input type="file" data-fx-lut-file accept=".cube" hidden></section>`;
+        return `<section class="vs-insp-section vs-fx-section" data-fx-section><h3>${v.icon('effects', 14)}${v.esc(v.tr('effects', 'Effects'))}<span class="vs-fx-count">${list.length}/${limit}</span></h3>${hint}${stack}<div class="vs-fx-actions">${add}</div><input type="file" data-fx-lut-file accept=".cube" hidden data-vd-picker="video-studio" data-vd-picker-path="Documents"></section>`;
     }
 
     // ---- App parts.

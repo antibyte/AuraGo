@@ -1971,13 +1971,10 @@
             }
             return;
         }
-        const input = document.createElement('input');
-        input.type = 'file';
-        input.multiple = true;
-        input.addEventListener('change', bind(async () => {
+        const dialogs = window.AuraDesktopFileDialogs;
+        const upload = bind(async (files) => {
             const target = state;
             if (!canWrite(target)) return;
-            const files = Array.from(input.files || []);
             if (!files.length) return;
             try {
                 for (const file of files) {
@@ -1990,7 +1987,16 @@
             } catch (err) {
                 if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
             }
-        }), { once: true });
+        });
+        if (dialogs && typeof dialogs.pickFiles === 'function') {
+            const picked = await dialogs.pickFiles({ multiple: true, app: 'code-studio', initialPath: 'Documents' });
+            if (picked && picked.length) await upload(picked);
+            return;
+        }
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.multiple = true;
+        input.addEventListener('change', () => upload(Array.from(input.files || [])), { once: true });
         input.click();
     }
 

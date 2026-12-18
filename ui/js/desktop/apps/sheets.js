@@ -349,7 +349,7 @@
                 if(action==='retry'){if(loadingFailed)await load(path);else await save();return;}
                 if(action==='save'){await save();return;}if(action==='saveAs'){await saveAs();return;}
                 if(action==='new'){if(await guard())await load(newPath(),'blank');return;}
-                if(action==='open'){if(!await guard())return;const result=await ctx.openFileDialog({title:tr('open'),filters:[{label:'Excel / CSV',extensions:['.xlsx','.xlsm','.csv']}]});if(result)await load(typeof result==='string'?result:result.path);return;}
+                if(action==='open'){if(!await guard())return;const result=await ctx.openFileDialog({title:tr('open'),filters:[{label:'Excel / CSV',extensions:['.xlsx','.xlsm','.csv']}]});if(result&&!result.canceled)await load(typeof result==='string'?result:result.path);return;}
                 if(!book||loading)return;
                 if(action==='qr'){await insertQR();return;}
                 if(action==='chartSelected'){rightPanel='chart';panels.showRight('chart');syncViewState();return;}

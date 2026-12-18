@@ -56,6 +56,20 @@
         }
     }
 
+    // The central file picker edits the same favourites list; every open file manager reloads and redraws it.
+    window.addEventListener('aurago:fm-favorites', () => {
+        instances.forEach(instance => {
+            if (!isLiveInstance(instance)) return;
+            try {
+                const stored = JSON.parse(localStorage.getItem('aurago.fm.favorites') || '[]');
+                instance.favorites = Array.isArray(stored) ? stored : [];
+            } catch (_) {
+                instance.favorites = [];
+            }
+            withInstance(instance, renderAll);
+        });
+    });
+
     // Expose the module
     window.FileManager = { render, navigateTo, dropDesktopFiles, refreshLocalInstances, dispose,
         storageReady: id => isLiveInstance(instanceForWindow(id)),

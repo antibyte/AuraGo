@@ -952,10 +952,18 @@
             await ensureWebampMusic(currentTracks, id, { setStatus, notifyEmpty: false });
         };
 
+        // Central folder picker; the prompt stays only where the picker is missing (test fixtures).
+        const chooseMusicFolder = async () => {
+            const start = currentFolder || 'Music';
+            if (typeof openDesktopFileDialog !== 'function') return promptDialog(t('desktop.winamp_load_folder'), start);
+            const result = await openDesktopFileDialog({ mode: 'select-folder', app: 'music', title: t('desktop.winamp_load_folder'), initialPath: start });
+            return result && !result.canceled ? (String(result.path || '') || '.') : null;
+        };
+
         const showMusicPlayerContextMenu = event => {
             showContextMenu(event.clientX, event.clientY, [
                 { labelKey: 'desktop.menu_load_folder', icon: 'folder-open', action: async () => {
-                    const folder = await promptDialog(t('desktop.winamp_load_folder'), currentFolder || 'Music');
+                    const folder = await chooseMusicFolder();
                     if (folder != null) loadMusicLibrary(folder).catch(notifyError);
                 } },
                 { labelKey: 'desktop.context_refresh', icon: 'refresh', action: () => loadMusicLibrary('Music').catch(notifyError) },
@@ -973,7 +981,7 @@
         setMusicPlayerMenus(id, host, {
             refresh: () => loadMusicLibrary('Music').catch(notifyError),
             loadFolder: async () => {
-                const folder = await promptDialog(t('desktop.winamp_load_folder'), currentFolder || 'Music');
+                const folder = await chooseMusicFolder();
                 if (folder == null) return;
                 loadMusicLibrary(folder).catch(notifyError);
             },

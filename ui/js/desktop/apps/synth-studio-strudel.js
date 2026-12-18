@@ -276,6 +276,7 @@
         const refToggle = el('button', tr('strudel_ref'));
         refToggle.type = 'button'; refToggle.dataset.strudelRefToggle = ''; refToggle.setAttribute('aria-expanded', 'false');
         const file = el('input'); file.type = 'file'; file.accept = '.strudel,.txt,text/plain'; file.hidden = true;
+        file.dataset.vdPicker = 'synth-studio'; file.dataset.vdPickerPath = 'Music';
         const guide = el('a', tr('strudel_guide')); guide.href = 'https://strudel.cc/workshop/getting-started/'; guide.target = '_blank'; guide.rel = 'noopener noreferrer';
         const source = el('a', tr('strudel_source')); source.href = '/js/vendor/strudel/sources.zip'; source.download = 'strudel-1.3.0-sources.zip';
         tools.append(run, stopButton);

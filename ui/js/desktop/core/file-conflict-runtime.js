@@ -1,3 +1,26 @@
+    // A user who confirmed "replace" in the file dialog is not asked a second time by the write that follows.
+    // The confirmation belongs to one exact path and expires after a minute.
+    const desktopOverwriteConfirmations = new Map();
+    function overwriteConfirmationKey(path) {
+        return String(path || '').replace(/\\/g, '/').replace(/\/+/g, '/').replace(/^\/+|\/+$/g, '');
+    }
+
+    function rememberDesktopOverwrite(path) {
+        const key = overwriteConfirmationKey(path);
+        if (key) desktopOverwriteConfirmations.set(key, Date.now() + 60000);
+    }
+
+    function forgetDesktopOverwrite(path) {
+        desktopOverwriteConfirmations.delete(overwriteConfirmationKey(path));
+    }
+
+    function consumeDesktopOverwrite(path) {
+        const key = overwriteConfirmationKey(path);
+        const until = desktopOverwriteConfirmations.get(key);
+        desktopOverwriteConfirmations.delete(key);
+        return !!until && until > Date.now();
+    }
+
     // Versions belong to the editor/SDK client that read the bytes, never to a
     // global path cache (another window may have read a newer revision).
     function prepareDesktopFileMutation(url, options) {
@@ -24,7 +47,8 @@
         if (!mutation || !['file_conflict', 'directory_conflict'].includes(body.code)) return false;
         if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
         const conflict = body.conflict || {};
-        const decision = mutation.copying ? 'copy' : await modalDialog({
+        const confirmed = !mutation.copying && !mutation.trash && !!conflict.version && !!(consumeDesktopOverwrite(mutation.originalPath) | consumeDesktopOverwrite(conflict.path));
+        const decision = confirmed ? 'replace' : mutation.copying ? 'copy' : await modalDialog({
             title: t('desktop.file_conflict_title'),
             message: t('desktop.file_conflict_message').replace('{{path}}', conflict.path || mutation.originalPath),
             signal: options.signal,

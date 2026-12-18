@@ -560,6 +560,7 @@ func (s *Server) run(shutdownCh chan struct{}) error {
 	mux.HandleFunc("/api/desktop/trash", handleDesktopTrash(s))
 	mux.HandleFunc("/api/desktop/file-undo", handleDesktopFileUndo(s))
 	mux.HandleFunc("/api/desktop/preview", handleDesktopPreview(s))
+	mux.HandleFunc("/api/desktop/thumbnail", handleDesktopThumbnail(s))
 	mux.HandleFunc("/api/desktop/archive", handleDesktopArchive(s))
 	mux.HandleFunc("/api/desktop/archive/list", handleDesktopArchiveList(s))
 	mux.HandleFunc("/api/desktop/archive/entry", handleDesktopArchiveEntry(s))

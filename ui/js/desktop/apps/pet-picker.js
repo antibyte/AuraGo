@@ -42,7 +42,7 @@
                 </div>
                 <div class="vd-pet-picker-actions">
                     <button type="button" class="vd-pet-picker-import vd-btn-primary">${esc(t('desktop.pet_import'))}</button>
-                    <input type="file" class="vd-pet-picker-file" accept=".zip" hidden>
+                    <input type="file" class="vd-pet-picker-file" accept=".zip" hidden data-vd-picker="pet-picker" data-vd-picker-path="Downloads">
                 </div>
             </div>
         `;

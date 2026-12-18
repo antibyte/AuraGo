@@ -399,7 +399,7 @@
                     const number = b.type === 'gallery' ? ' ' + (suffix || '1') : '';
                     out += `<div class="hpi-photo"><div class="hpi-thumb${src ? '' : ' is-blank'}"${url ? ` style="background-image:url(&quot;${esc(url)}&quot;)"` : ''}>${src ? '' : Ic.svg('image', { size: 20 })}</div>` +
                         `<div class="hpi-photo-actions"><button type="button" class="hpi-wide" data-act="pick:${suffix}" data-fid="pick:${suffix}">${Ic.svg('image', { size: 15 })}<span>${esc(L('chooseImage') + number)}</span></button>` +
-                        `<label class="hpi-btn" title="${esc(L('upload'))}" aria-label="${esc(L('upload'))}">${Ic.svg('upload', { size: 15 })}<input type="file" hidden data-image="${suffix}" accept="image/jpeg,image/png,image/webp"></label>` +
+                        `<label class="hpi-btn" title="${esc(L('upload'))}" aria-label="${esc(L('upload'))}">${Ic.svg('upload', { size: 15 })}<input type="file" hidden data-image="${suffix}" data-vd-picker="homepage-studio" data-vd-picker-title="${esc(L('upload'))}" data-vd-picker-path="Pictures" accept="image/jpeg,image/png,image/webp"></label>` +
                         `<button type="button" data-ai="${suffix}" title="${esc(L('ai'))}" aria-label="${esc(L('ai'))}"${ed.media?.ready() ? '' : ' hidden'}>${Ic.svg('sparkles', { size: 15 })}</button>` +
                         (src ? button('clear' + suffix, 'x', 'delete') : '') + '</div>' +
                         (src ? text('alt' + suffix, b['alt' + suffix], 'text', 'alt') : '') + '</div>';

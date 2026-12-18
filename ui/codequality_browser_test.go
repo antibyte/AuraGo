@@ -97,6 +97,10 @@ func TestCodeQualityBrowserBoundaries(t *testing.T) {
   window.api=async (_,opts)=>{if(opts && opts.method==='PUT'){writePending=true;return new Promise(resolve=>window.completeWrite=resolve)}return {entries:[]}};
  }`)
 	load("js/desktop/core/file-dialog-runtime.js")
+	load("js/desktop/core/file-dialog-sources.js")
+	load("js/desktop/core/file-dialog-preview.js")
+	load("js/desktop/core/file-dialog-view.js")
+	load("js/desktop/core/file-dialog-inputs.js")
 	page.MustEval(`() => {window.AuraDesktopFileDialogs.save({filename:'safe.txt',content:'synthetic',confirmOverwrite:false}).then(value=>window.fileResult=value);}`)
 	page.MustEval(`() => document.querySelector('.vd-file-dialog').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))`)
 	page.MustWait(`() => window.writePending`)

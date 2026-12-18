@@ -35,7 +35,7 @@
             progressWrite: Promise.resolve(), progressWriter: null, reader: null, readerToken: 0, readerRevision: '', renditionRevision: '', shelfScrollTop: 0,
             readerData: null, readerPrefs: Object.assign({}, defaultPrefs), readerReady: false, thumbnailObserver: null, thumbnailURLs: new Map(), thumbnailCount: 48,
             toc: [], annotations: [], searchResults: [], details: false, modalResolver: null,
-            folderChooser: null, bookLoadGeneration: 0, passwordResolver: null, releaseThumbnails: null
+            bookLoadGeneration: 0, passwordResolver: null, releaseThumbnails: null
         };
         state.progressWriter = window.BookshelfProgress.createWriter((item, expectedRevision) =>
             request(api.saveProgress, item.bookId, item.progress, expectedRevision));
@@ -401,7 +401,7 @@
             const readable = canReadDirectly(book) || converted;
             const memberships = new Set((Array.isArray(book.collections) ? book.collections : []).map(item => typeof item === 'string' ? item : item.id).filter(Boolean));
             const cacheSummary = state.cache ? `<small>${esc(t('cache_usage').replace('{used}', formatBytes(state.cache.used_bytes)).replace('{pinned}', formatBytes(state.cache.pinned_bytes)).replace('{limit}', formatBytes(state.cache.limit_bytes)))}</small>` : '';
-            panel.innerHTML = `<button type="button" class="bs-details-close" data-action="details-close" aria-label="${esc(t('close'))}">×</button><div class="bs-detail-cover">${cover(book)}</div><span class="bs-eyebrow">${esc(t('book_details'))}</span><h2>${esc(book.title || t('untitled'))}</h2><p class="bs-detail-author">${esc(book.author || t('unknown_author'))}</p><dl><dt>${esc(t('format'))}</dt><dd>${esc(format || '—')}</dd><dt>${esc(t('source'))}</dt><dd>${esc(sourceLabel(book))}</dd><dt>${esc(t('availability'))}</dt><dd>${esc(book.available === false ? t('unavailable') : t('available'))}</dd>${book.series ? `<dt>${esc(t('series'))}</dt><dd>${esc(book.series)}</dd>` : ''}${book.tags?.length ? `<dt>${esc(t('tags'))}</dt><dd>${book.tags.map(esc).join(', ')}</dd>` : ''}</dl>${book.description ? `<p class="bs-detail-description" dir="auto">${esc(book.description)}</p>` : ''}<section class="bs-cache-card"><div><strong>${esc(t('keep_on_server'))}</strong><small>${esc(book.cache_pinned ? t('cache_pinned') : t('cache_not_pinned'))}</small></div><button type="button" data-pin-toggle ${readOnly() ? 'disabled' : ''}>${esc(book.cache_pinned ? t('remove_pin') : t('pin_copy'))}</button>${cacheSummary}</section>${state.collections.length ? `<label class="bs-detail-collection">${esc(t('add_to_collection'))}<select data-membership><option value="">${esc(t('choose_collection'))}</option>${state.collections.filter(item => !memberships.has(item.id) && !(item.book_ids || []).includes(book.id)).map(item => `<option value="${esc(item.id)}">${esc(item.name)}</option>`).join('')}</select></label>` : ''}${memberships.size ? `<div class="bs-membership-list"><span>${esc(t('in_collections'))}</span>${Array.from(memberships).map(id => { const item = state.collections.find(value => value.id === id); return item ? `<button type="button" data-remove-membership="${esc(id)}" ${readOnly() ? 'disabled' : ''}>${esc(item.name)} <span aria-hidden="true">×</span></button>` : ''; }).join('')}</div>` : ''}<label class="bs-cover-upload">${esc(t('replace_cover'))}<input type="file" accept="image/png,image/jpeg" data-cover-upload ${readOnly() ? 'disabled' : ''}><small>${esc(t('cover_upload_help'))}</small></label>${converted ? `<p class="bs-conversion-note">${esc(t('converted_copy_notice'))}</p>` : convertible ? `<p class="bs-conversion-note">${esc(t('conversion_copy_notice'))}</p>` : `<p class="bs-conversion-note">${esc(t('conversion_unavailable'))}</p>`}<div class="bs-detail-actions">${converted ? `<button type="button" class="bs-primary" data-read="${esc(book.id)}" data-read-format="epub" ${book.available === false ? 'disabled' : ''}>${esc(t('read_converted'))}</button>` : `<button type="button" class="bs-primary" data-read="${esc(book.id)}" ${book.available === false || !readable ? 'disabled' : ''}>${esc(Number(book.progress?.fraction) > 0 ? t('continue_reading') : t('read_book'))}</button>`}${convertible && !converted ? `<button type="button" class="bs-text-button" data-convert="${esc(book.id)}" ${readOnly() ? 'disabled' : ''}>${esc(t('convert_book'))}</button>` : ''}<button type="button" class="bs-text-button" data-action="edit-details" ${readOnly() ? 'disabled' : ''}>${esc(t('edit_metadata'))}</button><button type="button" class="bs-text-button bs-danger" data-action="forget-book" ${readOnly() ? 'disabled' : ''}>${esc(t('forget_book'))}</button></div>`;
+            panel.innerHTML = `<button type="button" class="bs-details-close" data-action="details-close" aria-label="${esc(t('close'))}">×</button><div class="bs-detail-cover">${cover(book)}</div><span class="bs-eyebrow">${esc(t('book_details'))}</span><h2>${esc(book.title || t('untitled'))}</h2><p class="bs-detail-author">${esc(book.author || t('unknown_author'))}</p><dl><dt>${esc(t('format'))}</dt><dd>${esc(format || '—')}</dd><dt>${esc(t('source'))}</dt><dd>${esc(sourceLabel(book))}</dd><dt>${esc(t('availability'))}</dt><dd>${esc(book.available === false ? t('unavailable') : t('available'))}</dd>${book.series ? `<dt>${esc(t('series'))}</dt><dd>${esc(book.series)}</dd>` : ''}${book.tags?.length ? `<dt>${esc(t('tags'))}</dt><dd>${book.tags.map(esc).join(', ')}</dd>` : ''}</dl>${book.description ? `<p class="bs-detail-description" dir="auto">${esc(book.description)}</p>` : ''}<section class="bs-cache-card"><div><strong>${esc(t('keep_on_server'))}</strong><small>${esc(book.cache_pinned ? t('cache_pinned') : t('cache_not_pinned'))}</small></div><button type="button" data-pin-toggle ${readOnly() ? 'disabled' : ''}>${esc(book.cache_pinned ? t('remove_pin') : t('pin_copy'))}</button>${cacheSummary}</section>${state.collections.length ? `<label class="bs-detail-collection">${esc(t('add_to_collection'))}<select data-membership><option value="">${esc(t('choose_collection'))}</option>${state.collections.filter(item => !memberships.has(item.id) && !(item.book_ids || []).includes(book.id)).map(item => `<option value="${esc(item.id)}">${esc(item.name)}</option>`).join('')}</select></label>` : ''}${memberships.size ? `<div class="bs-membership-list"><span>${esc(t('in_collections'))}</span>${Array.from(memberships).map(id => { const item = state.collections.find(value => value.id === id); return item ? `<button type="button" data-remove-membership="${esc(id)}" ${readOnly() ? 'disabled' : ''}>${esc(item.name)} <span aria-hidden="true">×</span></button>` : ''; }).join('')}</div>` : ''}<label class="bs-cover-upload">${esc(t('replace_cover'))}<input type="file" accept="image/png,image/jpeg" data-vd-picker="bookshelf" data-cover-upload ${readOnly() ? 'disabled' : ''}><small>${esc(t('cover_upload_help'))}</small></label>${converted ? `<p class="bs-conversion-note">${esc(t('converted_copy_notice'))}</p>` : convertible ? `<p class="bs-conversion-note">${esc(t('conversion_copy_notice'))}</p>` : `<p class="bs-conversion-note">${esc(t('conversion_unavailable'))}</p>`}<div class="bs-detail-actions">${converted ? `<button type="button" class="bs-primary" data-read="${esc(book.id)}" data-read-format="epub" ${book.available === false ? 'disabled' : ''}>${esc(t('read_converted'))}</button>` : `<button type="button" class="bs-primary" data-read="${esc(book.id)}" ${book.available === false || !readable ? 'disabled' : ''}>${esc(Number(book.progress?.fraction) > 0 ? t('continue_reading') : t('read_book'))}</button>`}${convertible && !converted ? `<button type="button" class="bs-text-button" data-convert="${esc(book.id)}" ${readOnly() ? 'disabled' : ''}>${esc(t('convert_book'))}</button>` : ''}<button type="button" class="bs-text-button" data-action="edit-details" ${readOnly() ? 'disabled' : ''}>${esc(t('edit_metadata'))}</button><button type="button" class="bs-text-button bs-danger" data-action="forget-book" ${readOnly() ? 'disabled' : ''}>${esc(t('forget_book'))}</button></div>`;
             const readingControl = document.createElement('label');
             readingControl.className = 'bs-reading-state';
             readingControl.innerHTML = `${esc(t('reading_state'))}<select data-reading-state ${readOnly() ? 'disabled' : ''}><option value="unread">${esc(t('unread'))}</option><option value="reading">${esc(t('reading'))}</option><option value="finished">${esc(t('finished'))}</option></select>`;
@@ -454,11 +454,6 @@
                 state.passwordResolver = null;
                 resolve(null);
             }
-            if (state.folderChooser) {
-                const chooser = state.folderChooser;
-                state.folderChooser = null;
-                if (!chooser.inline) chooser.resolve(null);
-            }
         }
 
         function openAddDialog() {
@@ -466,7 +461,7 @@
             const providerOptions = providers.map(item => `<option value="${esc(item.provider)}" ${item.available === false ? 'disabled' : ''}>${esc(t('provider_' + item.provider))}${item.available === false ? ' — ' + esc(item.reason || t('unavailable')) : ''}</option>`).join('');
             const roots = Array.isArray(state.capabilities.local_roots) ? state.capabilities.local_roots : [];
             const mounts = providers.flatMap(item => (item.mounts || []).map(mount => Object.assign({ provider: item.provider }, mount)));
-            showDialog(t('add_books'), t('source_setup'), `<p>${esc(t('source_setup_copy'))}</p><div class="bs-form-grid"><label>${esc(t('source_provider'))}<select name="provider" required><option value="">${esc(t('choose_provider'))}</option>${providerOptions}</select></label><label>${esc(t('source_name'))}<input name="name" maxlength="120" required></label><label class="bs-provider-fields" data-provider="local" hidden>${esc(t('location'))}<select name="root_id">${roots.map(rootItem => `<option value="${esc(rootItem.id)}">${esc(rootItem.label)}</option>`).join('')}</select></label><label class="bs-provider-fields" data-provider="cloud" hidden>${esc(t('location'))}<select name="mount_id">${mounts.map(mount => `<option value="${esc(mount.id)}" data-provider="${esc(mount.provider)}">${esc(mount.name || mount.label || mount.id)}</option>`).join('')}</select></label><label class="bs-folder-field">${esc(t('folder_path'))}<div class="bs-folder-value"><input name="path" value="" readonly aria-describedby="bs-folder-help"><input type="hidden" name="path_selected" value="false"><button type="button" data-pick-folder>${esc(t('choose_folder'))}</button></div><small id="bs-folder-help" data-folder-help>${esc(t('folder_picker_help'))}</small></label><label class="bs-provider-fields" data-provider="smb" hidden>${esc(t('smb_server'))}<input name="server" autocomplete="url" required></label><label class="bs-provider-fields" data-provider="smb" hidden>${esc(t('smb_share'))}<input name="share" autocomplete="off" required></label><label class="bs-provider-fields" data-provider="smb" hidden>${esc(t('username'))}<input name="username" autocomplete="username"></label><label class="bs-provider-fields" data-provider="smb" hidden>${esc(t('domain'))}<input name="domain" autocomplete="organization"></label><label class="bs-provider-fields" data-provider="smb" hidden>${esc(t('password'))}<input type="password" name="password" autocomplete="new-password"></label><label class="bs-check"><input type="checkbox" name="recursive" checked><span>${esc(t('include_subfolders'))}</span></label><label>${esc(t('refresh_schedule'))}<select name="refresh_minutes"><option value="0">${esc(t('refresh_manual'))}</option><option value="60">${esc(t('refresh_hourly'))}</option><option value="360">${esc(t('refresh_six_hours'))}</option><option value="1440">${esc(t('refresh_daily'))}</option></select><small>${esc(t('refresh_opt_in_help'))}</small></label></div><div data-folder-picker class="bs-folder-picker" hidden></div><div data-selected-folder-preview hidden></div><p class="bs-form-error" data-form-error role="alert" hidden></p><footer class="bs-dialog-actions"><button type="button" data-dialog-close>${esc(t('cancel'))}</button><button type="submit" class="bs-primary">${esc(t('add_and_scan'))}</button></footer>`, async (form, formElement) => {
+            showDialog(t('add_books'), t('source_setup'), `<p>${esc(t('source_setup_copy'))}</p><div class="bs-form-grid"><label>${esc(t('source_provider'))}<select name="provider" required><option value="">${esc(t('choose_provider'))}</option>${providerOptions}</select></label><label>${esc(t('source_name'))}<input name="name" maxlength="120" required></label><label class="bs-provider-fields" data-provider="local" hidden>${esc(t('location'))}<select name="root_id">${roots.map(rootItem => `<option value="${esc(rootItem.id)}">${esc(rootItem.label)}</option>`).join('')}</select></label><label class="bs-provider-fields" data-provider="cloud" hidden>${esc(t('location'))}<select name="mount_id">${mounts.map(mount => `<option value="${esc(mount.id)}" data-provider="${esc(mount.provider)}">${esc(mount.name || mount.label || mount.id)}</option>`).join('')}</select></label><label class="bs-folder-field">${esc(t('folder_path'))}<div class="bs-folder-value"><input name="path" value="" readonly aria-describedby="bs-folder-help"><input type="hidden" name="path_selected" value="false"><button type="button" data-pick-folder>${esc(t('choose_folder'))}</button></div><small id="bs-folder-help" data-folder-help>${esc(t('folder_picker_help'))}</small></label><label class="bs-provider-fields" data-provider="smb" hidden>${esc(t('smb_server'))}<input name="server" autocomplete="url" required></label><label class="bs-provider-fields" data-provider="smb" hidden>${esc(t('smb_share'))}<input name="share" autocomplete="off" required></label><label class="bs-provider-fields" data-provider="smb" hidden>${esc(t('username'))}<input name="username" autocomplete="username"></label><label class="bs-provider-fields" data-provider="smb" hidden>${esc(t('domain'))}<input name="domain" autocomplete="organization"></label><label class="bs-provider-fields" data-provider="smb" hidden>${esc(t('password'))}<input type="password" name="password" autocomplete="new-password"></label><label class="bs-check"><input type="checkbox" name="recursive" checked><span>${esc(t('include_subfolders'))}</span></label><label>${esc(t('refresh_schedule'))}<select name="refresh_minutes"><option value="0">${esc(t('refresh_manual'))}</option><option value="60">${esc(t('refresh_hourly'))}</option><option value="360">${esc(t('refresh_six_hours'))}</option><option value="1440">${esc(t('refresh_daily'))}</option></select><small>${esc(t('refresh_opt_in_help'))}</small></label></div><div data-selected-folder-preview hidden></div><p class="bs-form-error" data-form-error role="alert" hidden></p><footer class="bs-dialog-actions"><button type="button" data-dialog-close>${esc(t('cancel'))}</button><button type="submit" class="bs-primary">${esc(t('add_and_scan'))}</button></footer>`, async (form, formElement) => {
                 const provider = String(form.get('provider') || '');
                 if (!provider) throw new Error(t('choose_provider'));
                 const source = { provider, name: String(form.get('name') || '').trim(), path: String(form.get('path') || '').trim(), recursive: form.has('recursive'), refresh_minutes: Number(form.get('refresh_minutes')) || 0 };
@@ -512,8 +507,6 @@
                 });
                 by('[data-dialog] [name=path]').value = '';
                 by('[data-dialog] [name=path_selected]').value = 'false';
-                by('[data-dialog] [data-folder-picker]').hidden = true;
-                state.folderChooser = null;
                 const mountSelect = by('[data-dialog] [name=mount_id]');
                 if (mountSelect) {
                     Array.from(mountSelect.options).forEach(option => option.hidden = option.dataset.provider !== value);
@@ -524,7 +517,6 @@
                 if (picker) picker.disabled = value === 'smb' || !value || (value === 'koofr' && !mountSelect?.value);
                 by('[data-dialog] [data-folder-help]').textContent = value === 'smb' ? t('smb_folder_after_connect') : t('folder_picker_help');
                 by('[data-dialog] [data-selected-folder-preview]').hidden = true;
-                if (value === 'webdav') openInlineFolderPicker();
                 if (value === 'koofr' && mountSelect && !Array.from(mountSelect.options).some(option => option.dataset.provider === value)) {
                     mountSelect.disabled = true;
                     request(api.browse, value, '', '').then(result => {
@@ -545,14 +537,12 @@
                                 mountSelect.selectedIndex = 0;
                                 mountSelect.value = providerMounts[0].value;
                                 if (picker) picker.disabled = false;
-                                openInlineFolderPicker();
                             }
                         }
                     });
                 }
                 if (value === 'koofr' && mountSelect?.value && picker) {
                     picker.disabled = false;
-                    openInlineFolderPicker();
                 }
             });
             by('[data-dialog] [name=root_id]')?.addEventListener('change', () => by('[data-dialog] [name=path_selected]').value = 'false');
@@ -560,63 +550,65 @@
                 by('[data-dialog] [name=path_selected]').value = 'false';
                 const picker = by('[data-dialog] [data-pick-folder]');
                 if (picker) picker.disabled = !event.target.value;
-                if (providerSelect.value === 'koofr' && event.target.value) openInlineFolderPicker();
             });
         }
 
-        function openInlineFolderPicker() {
+        function folderSource(options) {
+            const listings = new Map();
+            return {
+                id: 'bookshelf-source',
+                label: t('folder_path'),
+                icon: '📁',
+                rootLabel: t('root_folder'),
+                style: 'relative',
+                listings,
+                async list(path) {
+                    const key = String(path || '');
+                    const result = options.sourceId
+                        ? await request(api.browseSource, options.sourceId, key)
+                        : await request(api.browse, options.provider, options.mountId, key);
+                    const items = Array.isArray(result?.items) ? result.items : [];
+                    listings.set(key, items);
+                    return items.map(item => ({
+                        name: item.name || String(item.path || '').split('/').pop() || t('unnamed_folder'),
+                        path: item.path,
+                        type: item.is_dir ? 'directory' : 'file',
+                        size: item.size,
+                        modified: item.modified || item.modified_at || item.mod_time
+                    }));
+                }
+            };
+        }
+
+        async function chooseFolder(options) {
+            const dialogs = window.AuraDesktopFileDialogs;
+            if (!dialogs?.open) { inform(t('browse_failed'), true); return null; }
+            const source = options?.source || folderSource(options || {});
+            const result = await dialogs.open({ mode: 'select-folder', title: t('choose_folder'), source, initialPath: options?.startPath || '', app: 'bookshelf', remember: false });
+            if (!result || result.canceled) return null;
+            const path = String(result.path ?? result.folder?.path ?? '');
+            return path;
+        }
+
+        async function pickSourceFolder() {
             const form = by('[data-dialog] form');
             const provider = String(form.elements.provider?.value || '');
             const mountId = provider === 'local' ? String(form.elements.root_id?.value || '') : provider === 'koofr' ? String(form.elements.mount_id?.value || '') : '';
             if (!provider || (provider === 'koofr' && !mountId) || provider === 'smb') return;
-            const panel = by('[data-dialog] [data-folder-picker]');
-            panel.hidden = false;
-            state.folderChooser = { inline: true, provider, mountId, current: '' };
-            loadFolderPage();
-        }
-
-        function parentFolder(path) {
-            const clean = String(path || '').replace(/\\/g, '/').replace(/\/+$/, '');
-            if (!clean || clean === '.') return '';
-            const slash = clean.lastIndexOf('/');
-            return slash < 0 ? '' : clean.slice(0, slash);
-        }
-
-        function chooseFolder(options) {
-            return new Promise(resolve => {
-                state.folderChooser = Object.assign({ current: options?.startPath || '', resolve }, options || {});
-                showDialog(t('choose_folder'), t('source_setup'), `<div data-folder-picker></div><p class="bs-form-error" data-form-error role="alert" hidden></p><footer class="bs-dialog-actions"><button type="button" data-dialog-close>${esc(t('cancel'))}</button><button type="submit" class="bs-primary">${esc(t('use_this_folder'))}</button></footer>`, async () => {
-                    const chooser = state.folderChooser;
-                    if (!chooser) return;
-                    state.folderChooser = null;
-                    closeDialog();
-                    chooser.resolve(chooser.current || '');
-                });
-                loadFolderPage();
-            });
-        }
-
-        async function loadFolderPage() {
-            const chooser = state.folderChooser;
-            if (!chooser || state.disposed) return;
-            const picker = by('[data-folder-picker]');
-            if (picker) picker.innerHTML = `<div class="bs-folder-loading"><span class="bs-spinner" aria-hidden="true"></span>${esc(t('loading'))}</div>`;
-            try {
-                const result = chooser.sourceId
-                    ? await request(api.browseSource, chooser.sourceId, chooser.current)
-                    : await request(api.browse, chooser.provider, chooser.mountId, chooser.current);
-                if (state.folderChooser !== chooser || state.disposed) return;
-                chooser.items = Array.isArray(result.items) ? result.items : [];
-                const folders = (Array.isArray(result.items) ? result.items : []).filter(item => item.is_dir);
-                const path = chooser.current || '';
-                const rows = folders.length ? folders.map(item => `<button type="button" class="bs-folder-row" data-folder-enter="${esc(item.path)}"><span aria-hidden="true">📁</span><span>${esc(item.name || item.path || t('unnamed_folder'))}</span><span aria-hidden="true">›</span></button>`).join('') : `<p class="bs-folder-empty">${esc(t('no_subfolders'))}</p>`;
-                const form = by('[data-dialog] form');
-                const recursive = Boolean(form?.elements.recursive?.checked);
-                const preview = folderPreviewMarkup(chooser.items, recursive);
-                by('[data-folder-picker]').innerHTML = `<div class="bs-folder-path"><button type="button" data-folder-up ${path ? '' : 'disabled'}>↑ ${esc(t('up_one_level'))}</button><span title="${esc(path || t('root_folder'))}">${esc(path || t('root_folder'))}</span></div><div class="bs-folder-list" role="list">${rows}</div>${preview}<p class="bs-folder-help">${esc(t('folder_picker_help'))}</p><button type="button" data-folder-use class="bs-primary">${esc(t('use_this_folder'))}</button>`;
-            } catch (error) {
-                if (state.folderChooser !== chooser) return;
-                by('[data-folder-picker]').innerHTML = `<p class="bs-folder-error" role="alert">${esc(readableError(error, t('browse_failed')))}</p><button type="button" data-folder-retry>${esc(t('try_again'))}</button>`;
+            const source = folderSource({ provider, mountId });
+            const path = await chooseFolder({ source });
+            if (path == null || state.disposed || !by('[data-dialog]').open) return;
+            by('[data-dialog] [name=path]').value = path;
+            by('[data-dialog] [name=path_selected]').value = 'true';
+            by('[data-dialog] [data-folder-help]').textContent = path || t('root_folder');
+            let items = source.listings.get(path);
+            if (!items) {
+                try { items = (await request(api.browse, provider, mountId, path))?.items; } catch (_) { items = null; }
+            }
+            const preview = by('[data-dialog] [data-selected-folder-preview]');
+            if (preview && Array.isArray(items)) {
+                preview.innerHTML = folderPreviewMarkup(items, by('[data-dialog] [name=recursive]')?.checked);
+                preview.hidden = false;
             }
         }
 
@@ -751,7 +743,7 @@
         function uploadDialog() {
             let imported = 0;
             let maxBytes = Number(state.capabilities.limits?.max_book_bytes) || 0;
-            showDialog(t('upload_books'), t('browser_upload'), `<p>${esc(t('upload_copy_notice'))}</p><p data-upload-limit ${maxBytes > 0 ? '' : 'hidden'}>${esc(t('upload_limit').replace('{limit}', formatBytes(maxBytes)))}</p><label class="bs-upload-drop">${esc(t('choose_files'))}<input type="file" name="files" accept=".epub,.pdf,.mobi,.azw,.azw3,.fb2,.fb2.zip,.cbz,.txt,.txt.gz,.html,.htm,.cbr,.rtf,.docx,.odt,.djvu,.lit,.pdb,.lrf" multiple required><small data-upload-label>${esc(t('no_files_chosen'))}</small></label><p class="bs-form-error" data-form-error role="alert" hidden></p><footer class="bs-dialog-actions"><button type="button" data-dialog-close>${esc(t('cancel'))}</button><button type="submit" class="bs-primary">${esc(t('upload'))}</button></footer>`, async (form, formEl) => {
+            showDialog(t('upload_books'), t('browser_upload'), `<p>${esc(t('upload_copy_notice'))}</p><p data-upload-limit ${maxBytes > 0 ? '' : 'hidden'}>${esc(t('upload_limit').replace('{limit}', formatBytes(maxBytes)))}</p><label class="bs-upload-drop">${esc(t('choose_files'))}<input type="file" name="files" data-vd-picker="bookshelf" accept=".epub,.pdf,.mobi,.azw,.azw3,.fb2,.fb2.zip,.cbz,.txt,.txt.gz,.html,.htm,.cbr,.rtf,.docx,.odt,.djvu,.lit,.pdb,.lrf" multiple required><small data-upload-label>${esc(t('no_files_chosen'))}</small></label><p class="bs-form-error" data-form-error role="alert" hidden></p><footer class="bs-dialog-actions"><button type="button" data-dialog-close>${esc(t('cancel'))}</button><button type="submit" class="bs-primary">${esc(t('upload'))}</button></footer>`, async (form, formEl) => {
                 const button = formEl.querySelector('[type=submit]');
                 if (button.disabled) return;
                 const input = formEl.querySelector('[name=files]');
@@ -1298,29 +1290,7 @@
                 }
                 return;
             }
-            const folderEnter = event.target.closest('[data-folder-enter]')?.dataset.folderEnter;
-            const folderUse = event.target.closest('[data-folder-use]');
-            const folderChooser = state.folderChooser;
-            if (folderEnter !== undefined && folderChooser) { folderChooser.current = folderEnter; loadFolderPage(); return; }
-            if (event.target.closest('[data-folder-up]') && folderChooser) { folderChooser.current = parentFolder(folderChooser.current); loadFolderPage(); return; }
-            if (event.target.closest('[data-folder-retry]') && folderChooser) { loadFolderPage(); return; }
-            if (event.target.closest('[data-pick-folder]')) { openInlineFolderPicker(); return; }
-            if (folderUse && folderChooser) {
-                const selectedPath = folderChooser.current || '';
-                state.folderChooser = null;
-                if (folderChooser.inline) {
-                    by('[data-dialog] [name=path]').value = selectedPath;
-                    by('[data-dialog] [name=path_selected]').value = 'true';
-                    by('[data-dialog] [data-folder-help]').textContent = selectedPath || t('root_folder');
-                    by('[data-dialog] [data-folder-picker]').hidden = true;
-                    const preview = by('[data-selected-folder-preview]');
-                    if (preview) { preview.innerHTML = folderPreviewMarkup(folderChooser.items, by('[data-dialog] [name=recursive]')?.checked); preview.hidden = false; }
-                } else {
-                    closeDialog();
-                    folderChooser.resolve(selectedPath);
-                }
-                return;
-            }
+            if (event.target.closest('[data-pick-folder]')) { pickSourceFolder().catch(error => inform(readableError(error, t('browse_failed')), true)); return; }
             const action = event.target.closest('[data-action]')?.dataset.action;
             const bookId = event.target.closest('[data-book]')?.dataset.book;
             const readId = event.target.closest('[data-read]')?.dataset.read;

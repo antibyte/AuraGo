@@ -475,6 +475,7 @@ func readAllDesktopCSS(t *testing.T) string {
 		"css/desktop-widget-fritzbox.css",
 		"css/desktop-widget-cameras.css",
 		"css/desktop-modals.css",
+		"css/desktop-file-dialog.css",
 		"css/desktop-sdk.css",
 		"css/desktop-shell-overrides.css",
 	}

@@ -3788,6 +3788,7 @@ Schreibschutzregeln stehen im [Desktop-HTTP- und SDK-Vertrag](../../desktop-api.
 | `POST` | `/api/desktop/upload` | Desktop:write | Lädt eine Datei hoch (`multipart/form-data`: `file`, `path`, `unique`) |
 | `GET` | `/api/desktop/download?path=` | Desktop:read | Lädt eine Datei herunter (`?inline=1` zeigt sie im Browser) |
 | `GET` | `/api/desktop/preview?path=` | Desktop:read | Liefert eine Vorschaudatei (auch `HEAD`) |
+| `GET` | `/api/desktop/thumbnail?path=&size=` | Desktop:read | Liefert eine skalierte Vorschaugrafik (64-1024 px, JPEG oder PNG, gecacht, ETag) |
 
 ### Desktop-Looper API
 

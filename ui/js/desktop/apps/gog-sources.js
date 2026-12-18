@@ -191,7 +191,7 @@
             return () => ({ account_id: account.value, resource_id: mode === 'import' ? resource.value.trim() : '', parent_id: mode === 'export' ? resource.value.trim() : '' });
         }, signal);
         if (!choice) return;
-        if (mode === 'import') { const ext = service === 'docs' ? '.docx' : service === 'sheets' ? '.xlsx' : '.pdf'; const selected = await ctx.saveFileDialog({ title: tr('import'), defaultName: 'Google-' + crypto.randomUUID().slice(0, 8) + ext, defaultExtension: ext, filters: [{ label: ext, extensions: [ext] }] }); if (!selected) return; path = typeof selected === 'string' ? selected : selected.path; }
+        if (mode === 'import') { const ext = service === 'docs' ? '.docx' : service === 'sheets' ? '.xlsx' : '.pdf'; const selected = await ctx.saveFileDialog({ confirmOverwrite: false, title: tr('import'), defaultName: 'Google-' + crypto.randomUUID().slice(0, 8) + ext, defaultExtension: ext, filters: [{ label: ext, extensions: [ext] }] }); if (!selected || selected.canceled) return; path = typeof selected === 'string' ? selected : selected.path; }
         return request('office/' + mode, { ...choice, service, path }, signal);
     }
     window.AuraGogDesktop = { attachSources, office };

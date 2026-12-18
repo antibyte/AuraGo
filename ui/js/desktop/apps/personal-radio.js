@@ -196,7 +196,7 @@
             '<div class="pr-library-actions"><button type="button" data-action="upload">'+e(t('upload'))+'</button><button type="button" data-action="desktop_file">'+e(t('desktop_file'))+'</button><button type="button" data-action="existing">'+e(t('existing'))+'</button><button type="button" data-action="folder">'+e(t('folder'))+'</button></div>'+
             '<p class="pr-hint">'+e(t('import_hint'))+'</p>'+
             '<div class="pr-storage"><button type="button" class="pr-quiet" data-action="cleanup">'+e(t('cleanup'))+'</button></div>'+
-            '<div data-pr-tracks class="pr-tracks"><div class="pr-loading" role="status">'+e(t('loading'))+'</div></div><input type="file" data-pr-upload multiple accept=".mp3,.wav" hidden>';
+            '<div data-pr-tracks class="pr-tracks"><div class="pr-loading" role="status">'+e(t('loading'))+'</div></div><input type="file" data-pr-upload multiple accept=".mp3,.wav" hidden data-vd-picker="personal-radio" data-vd-picker-path="Music">';
         host.querySelector('[data-pr-upload]').addEventListener('change',e=>uploads(s,Array.from(e.target.files||[])).catch(err=>notice(s,err)));
         const genreSelect=host.querySelector('[data-pr-import-genre]');
         if(genreSelect)genreSelect.addEventListener('change',e=>{s.importGenre=e.target.value;});

@@ -39,7 +39,7 @@
             '<button data-action="wordGoal" data-goal hidden></button><span class="writer-status-spacer"></span><span data-language title="' + esc(tr('language_unknown')) + '"></span>' +
             button('focus') + '<button data-action="zoomOut" aria-label="' + esc(tr('zoom_out')) + '">−</button><button data-action="zoomMenu" data-zoom aria-haspopup="menu" title="' + esc(tr('zoom')) + '">100%</button><button data-action="zoomIn" aria-label="' + esc(tr('zoom_in')) + '">+</button></footer>' +
             '<button class="writer-focus-exit" data-action="focus" hidden title="' + esc(tr('focus_exit')) + '" aria-label="' + esc(tr('focus_exit')) + '">' + icon('restore','⛶') + '</button>' +
-            '<input data-image type="file" accept="image/png,image/jpeg,image/webp" hidden><input data-image-replace type="file" accept="image/png,image/jpeg,image/webp" hidden></div>';
+            '<input data-image type="file" accept="image/png,image/jpeg,image/webp" hidden data-vd-picker="writer" data-vd-picker-path="Pictures"><input data-image-replace type="file" accept="image/png,image/jpeg,image/webp" hidden data-vd-picker="writer" data-vd-picker-path="Pictures"></div>';
         const root = host.firstElementChild, find = selector => root.querySelector(selector), mount = find('[data-editor]');
         // The page box moves with the canvas and the zoom, so the ruler follows the engine's layout.
         const rulerResize=new ResizeObserver(()=>{rulerSignature='';if(editor&&!loading)syncRuler(editor.snapshot().pageSetup);});
@@ -408,14 +408,14 @@
             const choice=await ctx.saveFileDialog({title:tr('save_as'),initialPath:path.split('/').slice(0,-1).join('/'),defaultName:basename(path),defaultExtension:'.docx',filters:[{label:'DOCX',extensions:['.docx']}]});
             if(!choice?.path || choice.canceled || editor!==sourceEditor || disposed)return;
             if(choice.path===path)return queue.save();
-            await commitCopy(choice.path);
+            await commitCopy(choice.path, choice.overwrite ? {confirmed:true} : undefined);
         }
         async function commitCopy(target, preset) {
             if(!editor || ctx.readonly || fileOperation || disposed)return;
             const sourceEditor=editor;
             fileOperation=true;
             const activeQueue=queue;activeQueue.suspend();
-            const probed=!!preset?.probed;
+            const probed=!!preset?.probed,confirmed=!!preset?.confirmed;
             let expected=probed?preset.expected:null, decided=probed;
             try {
                 await activeQueue.pending?.catch(()=>{});
@@ -429,7 +429,7 @@
                         await probe.body?.cancel().catch(()=>{});
                         if(!expected){const error=new Error(tr('conflict'));error.status=412;throw error;}
                         const name=basename(target);
-                        const replace=await ctx.confirmDialog(ctx.t?.('desktop.file_dialog_overwrite_title') || tr('save_as'), ctx.t?.('desktop.file_dialog_overwrite_message',{name}) || name);
+                        const replace=confirmed||await ctx.confirmDialog(ctx.t?.('desktop.file_dialog_overwrite_title') || tr('save_as'), ctx.t?.('desktop.file_dialog_overwrite_message',{name}) || name);
                         if(!replace || disposed || editor!==sourceEditor){retrySaveAs=null;return;}
                         decided=true;
                     } else await responseOK(probe);
@@ -722,14 +722,14 @@
         // The server renders the document's print pages to a PDF. With a target the PDF becomes that file in the
         // workspace and an existing file is asked about first; without one the response carries the PDF. null means
         // the user kept the existing file.
-        async function renderPdf(target) {
+        async function renderPdf(target, confirmed) {
             const html=await panels.pdf(await editor.save(),lib,documentFonts,basename(path).replace(/\.docx$/i,''));
             // The server takes 50 MiB. It would cut a larger page off mid-upload, which a browser reports as a network
             // failure, so such a document goes the way of "no renderer": the print dialog, which has no such limit.
             if(html.length>48*1024*1024)throw new Error('pdf_unavailable');
             const send=overwrite=>fetch('/api/desktop/office/pdf'+(target?'?path='+encodeURIComponent(target)+(overwrite?'&overwrite=1':''):''),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'text/html; charset=utf-8'},body:html,signal:documentLife.signal});
-            let response=await send(false);
-            if(target && response.status===409) {
+            let response=await send(!!confirmed);
+            if(target && response.status===409 && !confirmed) {
                 await response.body?.cancel().catch(()=>{});
                 const name=basename(target);
                 if(!await ctx.confirmDialog(ctx.t?.('desktop.file_dialog_overwrite_title') || tr('pdf_save'), ctx.t?.('desktop.file_dialog_overwrite_message',{name}) || name))return null;
@@ -763,7 +763,7 @@
             if(!choice?.path || choice.canceled || editor!==sourceEditor || disposed || pdfBusy)return;
             pdfBusy=true;notice(tr('pdf_working'));
             try {
-                const response=await renderPdf(choice.path);
+                const response=await renderPdf(choice.path,choice.overwrite);
                 if(!response){pdfIdle();return;}
                 await response.body?.cancel().catch(()=>{});
                 notice(tr('pdf_saved'));ctx.loadBootstrap?.();

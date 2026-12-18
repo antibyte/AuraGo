@@ -217,9 +217,9 @@
         if (desktopReadonly() || !entry || !entry.path) return;
         let dest = pathDir(entry.path) || 'Desktop';
         if (!extractHere) {
-            const destPrompt = await promptDialog(t('desktop.fm.extract_zip_to'), dest);
-            if (!destPrompt) return;
-            dest = destPrompt;
+            const choice = await openDesktopFileDialog({ title: t('desktop.fm.extract_zip_to'), mode: 'select-folder', initialPath: dest, app: 'files' });
+            if (!choice || choice.canceled || typeof choice.path !== 'string') return;
+            dest = choice.path;
         }
         try {
             await api('/api/desktop/extract', {
@@ -722,17 +722,19 @@
         return modalDialog({ title, message, confirmOnly: true });
     }
 
-    function desktopFileDialogContext() {
+    function desktopFileDialogContext(appId) {
+        // The app id names the remembered folder of the picker; an explicit option of the app wins.
+        const withApp = options => (appId ? Object.assign({ app: appId }, options || {}) : (options || {}));
         return {
-            openFileDialog: options => openDesktopFileDialog(options || {}),
-            saveFileDialog: options => saveDesktopFileDialog(options || {}),
+            openFileDialog: options => openDesktopFileDialog(withApp(options)),
+            saveFileDialog: options => saveDesktopFileDialog(withApp(options)),
             importFilesFromHost: options => importHostFiles(options || {}),
             exportDesktopFile: options => exportWorkspaceFile(options || {})
         };
     }
 
     function withDesktopFileDialogs(context, extras) {
-        return Object.assign({}, context || {}, desktopFileDialogContext(), extras || {});
+        return Object.assign({}, context || {}, desktopFileDialogContext(context && context.fileDialogApp), extras || {});
     }
 
     function desktopReadonly() {
@@ -1576,6 +1578,7 @@
     function renderAppContent(id, appId, context) {
         if (!contentEl(id)) return;
         context = context || {};
+        context.fileDialogApp = appId;
         context.emailExport = options => desktopEmailExport(id, options);
         clearWindowMenus(id);
         clearDesktopFileWindowDropState(id);
@@ -1922,7 +1925,7 @@ if (appId === 'system-info') {
                 window.AuraDesktopModules.loadAppScript('tresor').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
                 return;
             }
-            return window.TresorApp.render(contentEl(id), id, { esc, t, openFileDialog: options => openDesktopFileDialog(options || {}), registerSessionAction: registerWindowSessionAction, decideSessionAction: decideDesktopSessionAction, setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; } });
+            return window.TresorApp.render(contentEl(id), id, { esc, t, openFileDialog: options => openDesktopFileDialog(Object.assign({ app: appId }, options || {})), registerSessionAction: registerWindowSessionAction, decideSessionAction: decideDesktopSessionAction, setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; } });
         }
         if (appId === 'openscad') {
             if (!window.OpenSCADApp) {
@@ -1982,7 +1985,7 @@ if (appId === 'zipper') {
                 window.AuraDesktopModules.loadAppScript('zipper').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
                 return;
             }
-            if (typeof window.ZipperApp.render === 'function') return window.ZipperApp.render(contentEl(id), id, Object.assign({}, context || {}, { esc, api, t, iconMarkup, notify: showDesktopNotification, setWindowMenus, clearWindowMenus, wireContextMenuBoundary, promptDialog, openFileDialog: options => openDesktopFileDialog(options || {}), openApp, loadBootstrap, fileOps: window.AuraDesktopFileOps }));
+            if (typeof window.ZipperApp.render === 'function') return window.ZipperApp.render(contentEl(id), id, Object.assign({}, context || {}, { esc, api, t, iconMarkup, notify: showDesktopNotification, setWindowMenus, clearWindowMenus, wireContextMenuBoundary, promptDialog, openFileDialog: options => openDesktopFileDialog(Object.assign({ app: appId }, options || {})), openApp, loadBootstrap, fileOps: window.AuraDesktopFileOps }));
         }
 if (appId === 'pixel') {
             if (!window.PixelApp) {

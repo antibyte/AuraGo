@@ -68,7 +68,7 @@
         }
         async function folderForSave(files) {
             if (!project.folder) await project.mkdir('Shared/Ziro Designer');
-            const result = await saveFileDialog({ initialPath: project.folder ? project.folder.slice(0, project.folder.lastIndexOf('/')) : 'Shared/Ziro Designer',
+            const result = await saveFileDialog({ confirmOverwrite: false, initialPath: project.folder ? project.folder.slice(0, project.folder.lastIndexOf('/')) : 'Shared/Ziro Designer',
                 filename: files.find(file => /\.kicad_pro$/i.test(file.name)).name.split('/').pop(), defaultExtension: 'kicad_pro',
                 filters: [{ label: 'KiCad', extensions: ['kicad_pro'] }], signal: abort.signal });
             if (!alive() || result.canceled) throw new DOMException('Cancelled', 'AbortError');

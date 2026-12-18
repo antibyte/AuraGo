@@ -14388,7 +14388,10 @@ function wireWindow(win, id) {
 
     function mountDesktopDialog(overlay) {
         const mount = () => {
-            const host = document.fullscreenElement || document.body;
+            // Above an open picker (a native modal dialog) only its own subtree is interactive.
+            const pickers = document.querySelectorAll('dialog.vd-file-dialog-backdrop[open]');
+            const picker = pickers.length ? pickers[pickers.length - 1] : null;
+            const host = (picker && picker !== overlay && !picker.contains(overlay) ? picker : null) || document.fullscreenElement || document.body;
             if (overlay.parentElement === host) return;
             const focused = overlay.contains(document.activeElement) ? document.activeElement : null;
             host.appendChild(overlay);
@@ -14445,8 +14448,10 @@ function wireWindow(win, id) {
     }
 
     function fileDialogHasExtension(name) {
-        const base = fileDialogBaseName(name);
-        return /\.[^./\\]+$/.test(base);
+        // A suffix is an extension only when it is 1-10 letters or digits with at least one letter:
+        // "Meeting 2.5" and "Dr. Smith" have none, ".mp3" and ".7z" do.
+        const match = /\.([a-z0-9]{1,10})$/i.exec(fileDialogBaseName(name));
+        return !!match && /[a-z]/i.test(match[1]);
     }
 
     function normalizeFileDialogExtension(ext) {
@@ -14519,52 +14524,39 @@ function wireWindow(win, id) {
         return candidates;
     }
 
-    async function fileDialogList(path, options) {
-        const endpoint = options.filesEndpoint || '/api/desktop/files';
-        const body = await api(endpoint + '?path=' + encodeURIComponent(normalizeFileDialogPath(path)), options.signal ? { signal: options.signal } : undefined);
-        return fileDialogSortEntries(Array.isArray(body.files) ? body.files : []);
-    }
-
     function fileDialogReadonly(options) {
         return !!(options && options.readonly) || !!((state.bootstrap || {}).readonly);
     }
 
-    function ensureFileDialogExtension(name, defaultExtension) {
+    function ensureFileDialogExtension(name, defaultExtension, force) {
         const ext = normalizeFileDialogExtension(defaultExtension);
         const value = String(name || '').trim();
-        if (!value || !ext || fileDialogHasExtension(value)) return value;
+        if (!value || !ext) return value;
+        if (force) return value.toLowerCase().endsWith(ext) ? value : value + ext;
+        if (fileDialogHasExtension(value)) return value;
         return value + ext;
-    }
-
-    async function confirmOverwrite(path, options) {
-        if (options && options.confirmOverwrite === false) return true;
-        const parent = fileDialogDirName(path);
-        const name = fileDialogBaseName(path).toLowerCase();
-        try {
-            const entries = await fileDialogList(parent, options || {});
-            const exists = entries.some(entry => !fileDialogIsDirectory(entry) && String(entry.name || fileDialogBaseName(entry.path)).toLowerCase() === name);
-            if (!exists) return true;
-        } catch (_) {
-            return true;
-        }
-        if (typeof confirmDialog === 'function') {
-            return !!(await confirmDialog(
-                fileDialogText('desktop.file_dialog_overwrite_title', 'Overwrite file?'),
-                fileDialogText('desktop.file_dialog_overwrite_message', 'A file named "{{name}}" already exists. Replace it?', { name: fileDialogBaseName(path) })
-            ));
-        }
-        return false;
     }
 
     function fileDialogTopPath(path) {
         return normalizeFileDialogPath(path).split('/').filter(Boolean)[0] || '';
     }
 
-    function fileDialogIcon(entry) {
+    function fileDialogIcon(entry, size) {
+        const dir = fileDialogIsDirectory(entry);
         if (typeof iconForFile === 'function' && typeof iconMarkup === 'function') {
-            return iconMarkup(iconForFile(entry), fileDialogIsDirectory(entry) ? 'D' : 'F', 'vd-file-dialog-entry-icon-img', 18, fileDialogIsDirectory(entry) ? 'folder' : 'icon');
+            return iconMarkup(iconForFile(entry), dir ? 'D' : 'F', 'vd-file-dialog-entry-icon-img', size || 18, dir ? 'folder' : 'icon');
         }
-        return fileDialogIsDirectory(entry) ? 'D' : 'F';
+        return dir ? 'D' : 'F';
+    }
+
+    // Asks once before an existing file is replaced. The caller has already looked the name up.
+    async function confirmOverwrite(path, options, signal) {
+        if (options && options.confirmOverwrite === false) return true;
+        const title = fileDialogText('desktop.file_dialog_overwrite_title', 'Overwrite file?');
+        const message = fileDialogText('desktop.file_dialog_overwrite_message', 'A file named "{{name}}" already exists. Replace it?', { name: fileDialogBaseName(path) });
+        if (typeof modalDialog === 'function') return !!(await modalDialog({ title, message, confirmOnly: true, signal }));
+        if (typeof confirmDialog === 'function') return !!(await confirmDialog(title, message));
+        return false;
     }
 
     function openDesktopFileDialog(options) {
@@ -14577,300 +14569,390 @@ function wireWindow(win, id) {
         return showDesktopFileDialog(Object.assign({}, options || {}, { mode: 'save-file' }));
     }
 
+    function fileDialogStartCandidates(options, source, mode) {
+        const isSave = mode === 'save-file';
+        const rootPath = source.style === 'absolute' ? '/' : '';
+        const explicitRaw = typeof options.initialPath === 'string' ? options.initialPath
+            : (typeof options.path === 'string' && options.path ? (isSave && fileDialogHasExtension(options.path) ? fileDialogDirName(options.path) : options.path) : '');
+        const explicit = explicitRaw ? fileDialogStylePath(explicitRaw, source.style) : '';
+        if (!source.workspace) {
+            return [explicit, source.home, rootPath].filter((item, index, all) => typeof item === 'string' && all.indexOf(item) === index && (item || index === all.length - 1))
+                .map(item => ({ path: item }));
+        }
+        const prefs = fileDialogReadPrefs();
+        const remembered = options.remember !== false && options.app ? prefs.lastByApp[String(options.app)] : '';
+        const fromFile = !isSave && options.initialFile ? fileDialogDirName(options.initialFile) : '';
+        // A folder chooser starts where the caller points it (next to the archive, the current music folder).
+        const ordered = isSave
+            ? [{ path: explicit, missingOk: !!explicit }, { path: remembered }, { path: 'Documents' }]
+            : mode === 'select-folder'
+                ? [{ path: fromFile }, { path: explicit }, { path: remembered }, { path: 'Documents' }]
+                : [{ path: fromFile }, { path: remembered }, { path: explicit }, { path: 'Documents' }];
+        const seen = new Set();
+        return ordered.filter(item => {
+            const value = item.path ? normalizeFileDialogPath(item.path) : '';
+            item.path = value;
+            if (!value || seen.has(value)) return false;
+            seen.add(value);
+            return true;
+        });
+    }
+
     function showDesktopFileDialog(options) {
         options = options || {};
         const mode = options.mode || 'open-file';
         const isSave = mode === 'save-file';
         const isMulti = mode === 'open-files';
         const isFolder = mode === 'select-folder';
+        const device = !!options.device;
         const filters = normalizeFileDialogFilters(options.filters);
-        let currentPath = normalizeFileDialogPath(options.initialPath || options.path || state.filesPath || 'Documents');
-        if (!currentPath) currentPath = 'Documents';
-        if (!isSave && options.initialFile) currentPath = fileDialogDirName(options.initialFile);
-        let entries = [];
-        let selected = new Set();
-        let activeFilterIndex = '';
-        let search = '';
+        const source = fileDialogNormalizeSource(options.source, options);
+        const readonly = fileDialogReadonly(options) || source.readonly;
+        const app = options.app ? String(options.app) : '';
+        const remember = options.remember !== false && source.workspace;
+        const accept = fileDialogAcceptFromFilters(filters, options.accept);
+        const ac = new AbortController();
+        const opener = document.activeElement;
+        let activeFilterIndex = filters.length && !isSave && !isFolder ? '0' : '';
+        const confirmKey = isSave ? 'desktop.file_dialog_save' : (isFolder ? 'desktop.file_dialog_select_folder' : 'desktop.file_dialog_open');
+        const confirmFallback = isSave ? 'Save' : (isFolder ? 'Select folder' : 'Open');
+        const title = options.title || fileDialogText(confirmKey, confirmFallback);
 
-        const overlay = document.createElement('div');
+        const overlay = document.createElement('dialog');
         overlay.className = 'vd-file-dialog-backdrop';
-        overlay.innerHTML = `<form class="vd-file-dialog" role="dialog" aria-modal="true">
+        overlay.setAttribute('role', 'presentation');
+        overlay.innerHTML = `<form class="vd-file-dialog" role="dialog" aria-modal="true" aria-labelledby="vd-file-dialog-title" data-file-dialog-mode="${fileDialogEscape(mode)}" data-file-dialog-multi-select="${isMulti ? 'true' : 'false'}" novalidate>
             <header class="vd-file-dialog-header">
-                <div>
-                    <div class="vd-file-dialog-title">${fileDialogEscape(options.title || fileDialogText(isSave ? 'desktop.file_dialog_save' : (isFolder ? 'desktop.file_dialog_select_folder' : 'desktop.file_dialog_open'), isSave ? 'Save' : (isFolder ? 'Select folder' : 'Open')))}</div>
-                    <div class="vd-file-dialog-status" data-file-dialog-status></div>
+                <div class="vd-file-dialog-heading">
+                    <div class="vd-file-dialog-title" id="vd-file-dialog-title">${fileDialogEscape(title)}</div>
+                    <div class="vd-file-dialog-status" data-file-dialog-status role="status" aria-live="polite"></div>
                 </div>
-                <button type="button" class="vd-file-dialog-close" data-file-dialog-cancel aria-label="${fileDialogEscape(fileDialogText('desktop.cancel', 'Cancel'))}">&times;</button>
+                <button type="button" class="vd-file-dialog-close" data-file-dialog-cancel aria-label="${fileDialogEscape(fileDialogText('desktop.cancel', 'Cancel'))}">${fileDialogGlyph('x', 'x')}</button>
             </header>
-            <div class="vd-file-dialog-layout">
-                <aside class="vd-file-dialog-sidebar" data-file-dialog-sidebar></aside>
-                <section class="vd-file-dialog-main">
-                    <nav class="vd-file-dialog-breadcrumbs" data-file-dialog-breadcrumbs></nav>
-                    <div class="vd-file-dialog-tools">
-                        <input class="vd-file-dialog-search" data-file-dialog-search type="search" placeholder="${fileDialogEscape(fileDialogText('desktop.file_dialog_search', 'Search'))}" autocomplete="off" inputmode="search" enterkeyhint="search" autocapitalize="off">
-                        <select class="vd-file-dialog-filter" data-file-dialog-filter></select>
-                    </div>
-                    <div class="vd-file-dialog-list" data-file-dialog-list data-file-dialog-multi-select="${isMulti ? 'true' : 'false'}" role="listbox"></div>
-                </section>
-            </div>
+            <div class="vd-file-dialog-viewhost" data-file-dialog-view></div>
             <footer class="vd-file-dialog-footer">
-                <label class="vd-file-dialog-name ${isSave ? '' : 'is-hidden'}">
-                    <span>${fileDialogEscape(fileDialogText('desktop.file_dialog_name', 'File name'))}</span>
-                    <input data-file-dialog-filename type="text" autocomplete="off" enterkeyhint="done" value="${fileDialogEscape(options.defaultName || options.filename || fileDialogBaseName(options.path))}">
-                </label>
+                <div class="vd-file-dialog-name ${isSave ? '' : 'is-hidden'}">
+                    <label for="vd-file-dialog-filename">${fileDialogEscape(fileDialogText('desktop.file_dialog_name', 'File name'))}</label>
+                    <input id="vd-file-dialog-filename" data-file-dialog-filename type="text" autocomplete="off" inputmode="text" enterkeyhint="done" aria-describedby="vd-file-dialog-name-hint" value="${fileDialogEscape(options.defaultName || options.filename || fileDialogBaseName(options.path))}">
+                    <div class="vd-file-dialog-name-hint" id="vd-file-dialog-name-hint" data-file-dialog-name-hint role="alert"></div>
+                </div>
+                <div class="vd-file-dialog-selection ${isSave ? 'is-hidden' : ''}" data-file-dialog-selection aria-hidden="true"></div>
+                <select class="vd-file-dialog-filter" data-file-dialog-filter aria-label="${fileDialogEscape(fileDialogText('desktop.file_dialog_filter', 'Filter'))}"></select>
                 <div class="vd-file-dialog-actions">
                     <button type="button" class="vd-button" data-file-dialog-import>${fileDialogEscape(fileDialogText('desktop.file_dialog_import', 'Import'))}</button>
                     <button type="button" class="vd-button" data-file-dialog-cancel>${fileDialogEscape(fileDialogText('desktop.cancel', 'Cancel'))}</button>
-                    <button type="submit" class="vd-button vd-button-primary" data-file-dialog-confirm>${fileDialogEscape(fileDialogText(isSave ? 'desktop.file_dialog_save' : (isFolder ? 'desktop.file_dialog_select_folder' : 'desktop.file_dialog_open'), isSave ? 'Save' : (isFolder ? 'Select folder' : 'Open')))}</button>
+                    <button type="submit" class="vd-button vd-button-primary" data-file-dialog-confirm>${fileDialogEscape(fileDialogText(confirmKey, confirmFallback))}</button>
                 </div>
             </footer>
         </form>`;
-        const unmount = mountDesktopDialog(overlay);
+        document.body.appendChild(overlay);
 
         const form = overlay.querySelector('form');
-        const list = overlay.querySelector('[data-file-dialog-list]');
-        const sidebar = overlay.querySelector('[data-file-dialog-sidebar]');
-        const breadcrumbs = overlay.querySelector('[data-file-dialog-breadcrumbs]');
-        const searchInput = overlay.querySelector('[data-file-dialog-search]');
         const filterSelect = overlay.querySelector('[data-file-dialog-filter]');
         const filenameInput = overlay.querySelector('[data-file-dialog-filename]');
+        const nameHint = overlay.querySelector('[data-file-dialog-name-hint]');
+        const selectionEl = overlay.querySelector('[data-file-dialog-selection]');
         const statusEl = overlay.querySelector('[data-file-dialog-status]');
         const importButton = overlay.querySelector('[data-file-dialog-import]');
         const confirmButton = overlay.querySelector('[data-file-dialog-confirm]');
-        const readonly = fileDialogReadonly(options);
-        if (readonly && (isSave || options.importDisabled)) {
-            statusEl.textContent = fileDialogText('desktop.file_dialog_readonly', 'Read-only mode: saving and importing are disabled.');
-        }
-        importButton.disabled = readonly;
-        if (isSave && readonly) confirmButton.disabled = true;
+        const cancelButtons = overlay.querySelectorAll('[data-file-dialog-cancel]');
+        const readonlyText = fileDialogText('desktop.file_dialog_readonly', 'Read-only mode: saving and importing are disabled.');
+        let view = null;
+        let saving = false;
+        let busy = false;
+        let settled = false;
+        let focusedOnce = false;
+        let lastFilled = '';
+        // A selected search hit from a subfolder saves next to itself while the name is the hit's name.
+        let hit = null;
+        let seenPath = '';
+        const hitFolder = () => (hit && filenameInput.value.trim() === hit.name && hit.folder !== view.path ? hit.folder : '');
+        const saveFolder = () => hitFolder() || view.path;
+        let resolveDialog;
+        const promise = new Promise(resolve => { resolveDialog = resolve; });
 
-        function setStatus(message) {
-            statusEl.textContent = message || '';
-        }
+        function setStatus(message) { statusEl.textContent = message || ''; }
+        if (readonly && (isSave || options.importDisabled)) setStatus(readonlyText);
+        importButton.hidden = !source.workspace || device;
+        importButton.disabled = readonly;
 
         function currentFilter() {
-            const index = activeFilterIndex === '' ? -1 : Number(activeFilterIndex);
-            return index >= 0 ? filters[index] : null;
-        }
-
-        function renderSidebar() {
-            sidebar.innerHTML = fileDialogRoots().map(root => {
-                const active = fileDialogTopPath(currentPath).toLowerCase() === root.toLowerCase() ? ' active' : '';
-                return `<button type="button" class="vd-file-dialog-sidebar-item${active}" data-root="${fileDialogEscape(root)}">${fileDialogEscape(fileDialogBaseName(root) || root)}</button>`;
-            }).join('');
-            sidebar.querySelectorAll('[data-root]').forEach(btn => {
-                btn.addEventListener('click', () => navigate(btn.dataset.root || ''));
-            });
-        }
-
-        function renderBreadcrumbs() {
-            const parts = currentPath.split('/').filter(Boolean);
-            const crumbs = [''].concat(parts);
-            breadcrumbs.innerHTML = crumbs.map((_, index) => {
-                const path = parts.slice(0, index).join('/');
-                const label = index === 0 ? fileDialogText('desktop.file_dialog_workspace', 'Workspace') : parts[index - 1];
-                return `<button type="button" data-crumb="${fileDialogEscape(path)}">${fileDialogEscape(label)}</button>`;
-            }).join('<span>/</span>');
-            breadcrumbs.querySelectorAll('[data-crumb]').forEach(btn => {
-                btn.addEventListener('click', () => navigate(btn.dataset.crumb || ''));
-            });
+            return activeFilterIndex === '' ? null : filters[Number(activeFilterIndex)] || null;
         }
 
         function renderFilters() {
             filterSelect.innerHTML = `<option value="">${fileDialogEscape(fileDialogText('desktop.file_dialog_all_files', 'All files'))}</option>` +
                 filters.map((filter, index) => `<option value="${index}">${fileDialogEscape(filter.label)}</option>`).join('');
             filterSelect.value = activeFilterIndex;
-            filterSelect.disabled = !filters.length;
+            filterSelect.hidden = !filters.length || isFolder;
         }
 
-        function filteredEntries() {
-            const filter = currentFilter();
-            const query = search.trim().toLowerCase();
-            return entries.filter(entry => {
-                if (!fileDialogEntryMatchesFilter(entry, filter)) return false;
-                if (!query) return true;
-                return String(entry.name || fileDialogBaseName(entry.path)).toLowerCase().includes(query);
-            });
+        function nameInfo() {
+            const name = ensureFileDialogExtension(filenameInput.value, options.defaultExtension, options.forceExtension === true);
+            const problem = fileDialogNameProblem(name);
+            if (problem) return { name, problem, message: filenameInput.value.trim() && problem === 'invalid' ? fileDialogText('desktop.file_dialog_name_invalid', 'A name cannot contain / or \\ and cannot be . or ..') : '' };
+            const clash = view && !hitFolder() && view.entries.find(entry => fileDialogIsDirectory(entry) && String(entry.name).toLowerCase() === name.toLowerCase());
+            if (clash) return { name, problem: 'exists', message: fileDialogText('desktop.file_dialog_name_exists', 'An item with this name already exists.') };
+            return { name, problem: '', message: '' };
         }
 
-        function selectedEntries() {
-            return entries.filter(entry => selected.has(fileDialogEntryPath(entry, currentPath)));
-        }
-
-        function renderList() {
-            const visible = filteredEntries();
-            if (!visible.length) {
-                list.innerHTML = `<div class="vd-file-dialog-empty">${fileDialogEscape(search ? fileDialogText('desktop.file_dialog_no_match', 'No matching files') : fileDialogText('desktop.file_dialog_empty', 'This folder is empty'))}</div>`;
-                return;
-            }
-            list.innerHTML = visible.map((entry, index) => {
-                const path = fileDialogEntryPath(entry, currentPath);
-                const selectedClass = selected.has(path) ? ' selected' : '';
-                const type = fileDialogIsDirectory(entry) ? fileDialogText('desktop.file_dialog_folder', 'Folder') : (entry.media_kind || fileDialogEntryMime(entry) || fileDialogText('desktop.file_dialog_file', 'File'));
-                return `<button type="button" class="vd-file-dialog-row${selectedClass}" data-entry-index="${index}" data-path="${fileDialogEscape(path)}" role="option" aria-selected="${selected.has(path) ? 'true' : 'false'}">
-                    <span class="vd-file-dialog-entry-icon">${fileDialogIcon(entry)}</span>
-                    <span class="vd-file-dialog-entry-name">${fileDialogEscape(entry.name || fileDialogBaseName(path))}</span>
-                    <span class="vd-file-dialog-entry-type">${fileDialogEscape(type)}</span>
-                    <span class="vd-file-dialog-entry-size">${fileDialogEscape(entry.size_human || entry.sizeHuman || '')}</span>
-                </button>`;
-            }).join('');
-            list.querySelectorAll('[data-entry-index]').forEach((btn, index) => {
-                const entry = visible[index];
-                btn.addEventListener('click', event => selectEntry(entry, event));
-                btn.addEventListener('dblclick', () => activateEntry(entry));
-            });
-        }
-
-        function render() {
-            renderSidebar();
-            renderBreadcrumbs();
-            renderFilters();
-            renderList();
-        }
-
-        async function reload() {
-            try {
-                setStatus(fileDialogText('desktop.loading', 'Loading...'));
-                entries = await fileDialogList(currentPath, options);
-                selected = new Set([...selected].filter(path => entries.some(entry => fileDialogEntryPath(entry, currentPath) === path)));
-                setStatus(readonly && isSave ? fileDialogText('desktop.file_dialog_readonly', 'Read-only mode: saving and importing are disabled.') : '');
-                render();
-            } catch (err) {
-                setStatus(err.message || fileDialogText('desktop.file_dialog_error', 'Could not load folder.'));
-                entries = [];
-                render();
-            }
-        }
-
-        function navigate(path) {
-            currentPath = normalizeFileDialogPath(path);
-            selected.clear();
-            reload();
-        }
-
-        function selectEntry(entry, event) {
-            const path = fileDialogEntryPath(entry, currentPath);
-            if (fileDialogIsDirectory(entry) && !isFolder) {
-                if (isSave) {
-                    selected = new Set([path]);
-                    filenameInput.value = entry.name || fileDialogBaseName(path);
-                } else if (!event || !event.ctrlKey) {
-                    selected = new Set([path]);
-                }
-            } else if (isMulti && event && (event.ctrlKey || event.metaKey)) {
-                selected.has(path) ? selected.delete(path) : selected.add(path);
-            } else {
-                selected = new Set([path]);
-                if (isSave && !fileDialogIsDirectory(entry)) filenameInput.value = entry.name || fileDialogBaseName(path);
-            }
-            renderList();
-        }
-
-        function activateEntry(entry) {
-            if (fileDialogIsDirectory(entry)) {
-                navigate(fileDialogEntryPath(entry, currentPath));
-                return;
-            }
-            if (!isSave) finishSelection();
-        }
-
-        let saving = false;
-        let settled = false;
-        async function finishSelection() {
-            if (saving || settled) return;
+        function updateControls() {
+            const info = view ? view.selection : [];
+            let canConfirm = !busy;
             if (isSave) {
-                const filename = ensureFileDialogExtension(filenameInput.value, options.defaultExtension);
-                if (!filename) {
-                    setStatus(fileDialogText('desktop.file_dialog_name_required', 'Enter a file name.'));
-                    filenameInput.focus();
-                    return;
-                }
-                let path = fileDialogJoinPath(currentPath, filename);
-                if (settled) return;
-                if (typeof options.content === 'string') {
-                    saving = true;
-                    confirmButton.disabled = true;
-                    overlay.querySelectorAll('[data-file-dialog-cancel]').forEach(btn => { btn.disabled = true; });
-                    setStatus(fileDialogText('desktop.loading', 'Loading...'));
-                    try { const saved = await api(options.fileEndpoint || '/api/desktop/file', {
-                        method: 'PUT',
-                        signal: options.signal,
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ path, content: options.content })
-                    });
-                        if (options.signal && options.signal.aborted) return;
-                        path = saved.path || path;
-                    } finally {
-                        saving = false;
-                        confirmButton.disabled = false;
-                        overlay.querySelectorAll('[data-file-dialog-cancel]').forEach(btn => { btn.disabled = false; });
-                    }
-                }
-                finish({ canceled: false, path, name: fileDialogBaseName(path) });
-                return;
+                const check = nameInfo();
+                nameHint.textContent = check.message;
+                filenameInput.setAttribute('aria-invalid', check.message ? 'true' : 'false');
+                canConfirm = canConfirm && !readonly && !check.problem;
+                const away = hitFolder();
+                selectionEl.classList.toggle('is-hidden', !away);
+                selectionEl.textContent = away ? away : '';
+            } else if (!isFolder) {
+                canConfirm = canConfirm && info.some(entry => !fileDialogIsDirectory(entry));
+                selectionEl.textContent = info.length > 1 ? fileDialogText('desktop.file_dialog_selected_count', '{{count}} selected', { count: info.length }) : (info[0] ? info[0].name : '');
+            } else {
+                canConfirm = canConfirm && !(view && view.failed);
+                const folder = info.find(fileDialogIsDirectory);
+                confirmButton.textContent = fileDialogText(folder ? 'desktop.file_dialog_select_folder' : 'desktop.file_dialog_select_here', folder ? 'Select folder' : 'Use this folder');
+                selectionEl.textContent = folder ? folder.name : (view ? (fileDialogBaseName(view.path) || view.path) : '');
             }
-            if (isFolder) {
-                const picked = selectedEntries().find(fileDialogIsDirectory);
-                const path = picked ? fileDialogEntryPath(picked, currentPath) : currentPath;
-                finish({ canceled: false, path, folder: { path, name: fileDialogBaseName(path) || path } });
-                return;
-            }
-            const files = selectedEntries().filter(entry => !fileDialogIsDirectory(entry));
-            if (!files.length) {
-                setStatus(fileDialogText('desktop.file_dialog_no_file_selected', 'Select a file.'));
-                return;
-            }
-            const mapped = files.map(entry => Object.assign({}, entry, { path: fileDialogEntryPath(entry, currentPath) }));
-            finish({ canceled: false, file: mapped[0] || null, files: isMulti ? mapped : mapped.slice(0, 1), path: mapped[0] ? mapped[0].path : '', paths: mapped.map(item => item.path) });
+            confirmButton.disabled = !canConfirm;
+        }
+
+        function setBusy(on) {
+            busy = on;
+            updateControls();
         }
 
         function finish(result) {
             if (settled) return;
             settled = true;
-            document.removeEventListener('keydown', onKeydown);
+            document.removeEventListener('keydown', onDocumentKeydown);
             if (options.signal) options.signal.removeEventListener('abort', onAbort);
-            unmount();
+            ac.abort();
+            if (view) view.destroy();
+            // A confirmation of another module that is still open must outlive this dialog.
+            overlay.querySelectorAll(':scope > .vd-modal-backdrop').forEach(node => document.body.appendChild(node));
+            try { if (overlay.open) overlay.close(); } catch (_) { /* already closed */ }
             overlay.remove();
+            if (opener && typeof opener.focus === 'function' && opener.isConnected) { try { opener.focus({ preventScroll: true }); } catch (_) { /* gone */ } }
             resolveDialog(result);
         }
 
-        let resolveDialog;
-        const promise = new Promise(resolve => { resolveDialog = resolve; });
         const cancel = () => { if (!saving) finish({ canceled: true }); };
         const onAbort = () => finish({ canceled: true });
-        const onKeydown = event => { if (event.key === 'Escape') cancel(); };
-        document.addEventListener('keydown', onKeydown);
-        if (options.signal) {
-            if (options.signal.aborted) onAbort();
-            else options.signal.addEventListener('abort', onAbort, { once: true });
+        const onDocumentKeydown = event => { if (event.key === 'Escape') cancel(); };
+
+        function finishDevice(files) {
+            const accepted = files.filter(file => fileDialogFileMatchesAccept(file, accept));
+            if (!accepted.length) { setStatus(fileDialogText('desktop.file_dialog_no_match', 'No matching files')); return; }
+            const chosen = isMulti ? accepted : accepted.slice(0, 1);
+            finish({ canceled: false, device: true, fileObjects: chosen, file: null, files: [], path: '', paths: [] });
         }
-        overlay.querySelectorAll('[data-file-dialog-cancel]').forEach(btn => btn.addEventListener('click', cancel));
-        overlay.addEventListener('click', event => { if (event.target === overlay) cancel(); });
+
+        async function finishSelection() {
+            if (busy || settled) return;
+            setBusy(true);
+            try { await finishSelectionNow(); } finally { if (!settled) setBusy(false); }
+        }
+
+        async function finishSelectionNow() {
+            await view.whenReady();
+            if (settled) return;
+            if (isSave) {
+                if (readonly) { setStatus(readonlyText); return; }
+                const check = nameInfo();
+                if (check.problem === 'required') {
+                    setStatus(fileDialogText('desktop.file_dialog_name_required', 'Enter a file name.'));
+                    filenameInput.focus();
+                    return;
+                }
+                if (check.problem) { setStatus(check.message); filenameInput.focus(); return; }
+                const folder = saveFolder();
+                let path = fileDialogStyleJoin(folder, check.name, source.style);
+                let existing = folder === view.path
+                    ? view.entries.find(entry => String(entry.name).toLowerCase() === check.name.toLowerCase())
+                    : (view.selection.find(entry => entry.path === path) || undefined);
+                if (options.confirmOverwrite !== false) {
+                    try {
+                        existing = (await fileDialogSourceList(source, folder, ac.signal)).entries.find(entry => String(entry.name).toLowerCase() === check.name.toLowerCase());
+                    } catch (_) { /* the view's listing has to do */ }
+                    if (settled) return;
+                }
+                if (existing && fileDialogIsDirectory(existing)) { setStatus(fileDialogText('desktop.file_dialog_name_exists', 'An item with this name already exists.')); return; }
+                const overwrite = !!existing;
+                if (overwrite && options.confirmOverwrite !== false) {
+                    const replace = await confirmOverwrite(path, options, ac.signal);
+                    if (settled) return;
+                    if (!replace) { filenameInput.focus(); return; }
+                    if (source.workspace) rememberDesktopOverwrite(path);
+                }
+                if (typeof options.content === 'string' && source.workspace) {
+                    saving = true;
+                    cancelButtons.forEach(btn => { btn.disabled = true; });
+                    setStatus(fileDialogText('desktop.loading', 'Loading...'));
+                    let wrote = false;
+                    try {
+                        const saved = await api(options.fileEndpoint || '/api/desktop/file', {
+                            method: 'PUT',
+                            signal: options.signal,
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ path, content: options.content })
+                        });
+                        wrote = true;
+                        if (options.signal && options.signal.aborted) return;
+                        path = saved.path || path;
+                    } finally {
+                        // A confirmation belongs to a write that happened; a failed one must not excuse a later write.
+                        if (!wrote && source.workspace && typeof forgetDesktopOverwrite === 'function') forgetDesktopOverwrite(path);
+                        saving = false;
+                        cancelButtons.forEach(btn => { btn.disabled = false; });
+                        setStatus('');
+                    }
+                }
+                if (remember) fileDialogRememberFolder(app, fileDialogDirName(path));
+                finish({ canceled: false, path, name: fileDialogBaseName(path), overwrite });
+                return;
+            }
+            if (isFolder) {
+                const path = view.target;
+                if (remember) fileDialogRememberFolder(app, view.path);
+                finish({ canceled: false, path, folder: { path, name: fileDialogBaseName(path) || path } });
+                return;
+            }
+            const files = view.selection.filter(entry => !fileDialogIsDirectory(entry));
+            if (!files.length) {
+                setStatus(fileDialogText('desktop.file_dialog_no_file_selected', 'Select a file.'));
+                return;
+            }
+            const mapped = files.map(entry => Object.assign({}, entry, { path: entry.path }));
+            const result = { canceled: false, file: mapped[0] || null, files: isMulti ? mapped : mapped.slice(0, 1), path: mapped[0] ? mapped[0].path : '', paths: mapped.map(item => item.path) };
+            if (options.asFiles) {
+                const objects = [];
+                for (const entry of (isMulti ? mapped : mapped.slice(0, 1))) {
+                    setStatus(fileDialogText('desktop.file_dialog_reading', 'Reading {{name}}', { name: entry.name }));
+                    try { objects.push(await fileDialogFetchFile(entry, ac.signal)); } catch (err) {
+                        if (settled) return;
+                        setStatus(fileDialogText('desktop.file_dialog_read_error', 'Could not read {{name}}.', { name: entry.name }));
+                        return;
+                    }
+                    if (settled) return;
+                }
+                result.fileObjects = objects;
+                setStatus('');
+            }
+            if (remember) fileDialogRememberFolder(app, view.path);
+            finish(result);
+        }
+
+        const viewHost = overlay.querySelector('[data-file-dialog-view]');
+        view = createFileDialogView(viewHost, {
+            source, mode, readonly, device,
+            getFilter: currentFilter,
+            onStatus: message => { if (message || !readonly) setStatus(message); },
+            onChange: () => {
+                if (view && view.path !== seenPath) { seenPath = view.path; hit = null; }
+                if (!focusedOnce && view && view.reported) { focusedOnce = true; if (!isSave) view.focus(); }
+                if (isSave && view.selection.length === 1 && !fileDialogIsDirectory(view.selection[0]) && view.selection[0].path !== lastFilled) {
+                    lastFilled = view.selection[0].path;
+                    filenameInput.value = view.selection[0].name;
+                    hit = { name: view.selection[0].name, folder: fileDialogStyleParent(view.selection[0].path, source.style) };
+                }
+                updateControls();
+            },
+            onActivate: () => { if (!busy) finishSelection().catch(err => setStatus(err.message || fileDialogText('desktop.file_dialog_error', 'File dialog failed.'))); },
+            onDevice: async () => {
+                const files = await fileDialogPickNative({ accept, multiple: isMulti, signal: ac.signal });
+                if (files.length && !settled) finishDevice(files);
+            },
+            onDropFiles: files => { if (!settled && files.length) finishDevice(files); }
+        });
+
+        renderFilters();
+        updateControls();
+        // A cancelled <input type=file> inside the overlay bubbles its own cancel event: only the dialog's counts,
+        // and not while a confirmation of another module is open above the picker.
+        overlay.addEventListener('cancel', event => {
+            if (event.target !== overlay) return;
+            event.preventDefault();
+            if (!overlay.querySelector(':scope > .vd-modal-backdrop')) cancel();
+        });
+        let downOnBackdrop = false;
+        overlay.addEventListener('pointerdown', event => { downOnBackdrop = event.target === overlay; });
+        overlay.addEventListener('click', event => { if (event.target === overlay && downOnBackdrop) cancel(); });
+        // Keys typed here belong to the picker: apps and shell shortcuts underneath must not see them.
+        form.addEventListener('keydown', event => {
+            if (event.key === 'Escape') { event.preventDefault(); cancel(); }
+            event.stopPropagation();
+        });
+        overlay.addEventListener('keydown', event => event.stopPropagation());
+        overlay.addEventListener('keyup', event => event.stopPropagation());
+        overlay.addEventListener('keypress', event => event.stopPropagation());
+        // A file dropped beside the list must not navigate the page to it.
+        overlay.addEventListener('dragover', event => event.preventDefault());
+        overlay.addEventListener('drop', event => { if (!event.defaultPrevented) event.preventDefault(); });
+        document.addEventListener('keydown', onDocumentKeydown);
+        if (options.signal) {
+            if (options.signal.aborted) { finish({ canceled: true }); return promise; }
+            options.signal.addEventListener('abort', onAbort, { once: true });
+        }
+        cancelButtons.forEach(btn => btn.addEventListener('click', cancel));
         form.addEventListener('submit', event => {
             event.preventDefault();
-            finishSelection().catch(err => setStatus(err.message || fileDialogText('desktop.file_dialog_error', 'File dialog failed.')));
-        });
-        searchInput.addEventListener('input', () => {
-            search = searchInput.value || '';
-            renderList();
+            finishSelection().catch(err => { setStatus(err.message || fileDialogText('desktop.file_dialog_error', 'File dialog failed.')); });
         });
         filterSelect.addEventListener('change', () => {
             activeFilterIndex = filterSelect.value || '';
-            renderList();
+            view.rerender();
         });
+        filenameInput.addEventListener('input', () => { lastFilled = ''; updateControls(); });
         importButton.addEventListener('click', async () => {
-            if (readonly) {
-                setStatus(fileDialogText('desktop.file_dialog_readonly', 'Read-only mode: saving and importing are disabled.'));
-                return;
-            }
-            const result = await importHostFiles(Object.assign({}, options, { path: currentPath, accept: fileDialogAcceptFromFilters(filters, options.accept) }));
-            if (!result || result.canceled) return;
-            await reload();
+            if (readonly) { setStatus(readonlyText); return; }
+            const files = await fileDialogPickNative({ accept, multiple: true, signal: ac.signal });
+            if (files.length && !settled) view.uploadFiles(files);
         });
-        render();
-        reload();
-        window.setTimeout(() => (isSave ? filenameInput : searchInput).focus(), 0);
+
+        try { overlay.showModal(); } catch (_) { overlay.setAttribute('open', ''); }
+        view.startSoon(fileDialogStartCandidates(Object.assign({}, options, { app }), source, mode));
+        if (isSave) {
+            window.setTimeout(() => {
+                if (settled) return;
+                filenameInput.focus();
+                const base = filenameInput.value;
+                const dot = base.lastIndexOf('.');
+                filenameInput.setSelectionRange(0, dot > 0 ? dot : base.length);
+            }, 0);
+        }
         return promise;
+    }
+
+    // Inline picker body for apps that have their own surrounding UI (for example a folder step of a wizard).
+    function embedDesktopFilePicker(host, options) {
+        options = options || {};
+        const requested = String(options.mode || 'open-file');
+        const mode = /folder/.test(requested) ? 'select-folder' : (/files|multi/.test(requested) ? 'open-files' : (/save/.test(requested) ? 'save-file' : 'open-file'));
+        const source = fileDialogNormalizeSource(options.source, options);
+        const recent = (Array.isArray(options.recent) ? options.recent : []).filter(item => item && typeof item.path === 'string')
+            .map(item => ({ path: fileDialogStylePath(item.path, source.style), label: String(item.label || fileDialogBaseName(item.path) || item.path) }));
+        const guard = fn => typeof fn === 'function' ? (...args) => { try { return fn(...args); } catch (err) { console.warn('File picker callback failed', err); return undefined; } } : undefined;
+        const view = createFileDialogView(host, {
+            source, mode, embed: true, compact: options.compact !== false && !!options.compact, recent: recent.length ? recent : undefined,
+            readonly: !!options.readonly || fileDialogReadonly(options), noUpload: true,
+            getFilter: () => null,
+            onChange: guard(options.onChange), onActivate: guard(options.onActivate), onError: guard(options.onError)
+        });
+        const rootPath = source.style === 'absolute' ? '/' : '';
+        const candidates = [options.initialPath, source.home, rootPath].filter(item => typeof item === 'string')
+            .map(item => ({ path: item })).filter((item, index, all) => all.findIndex(other => other.path === item.path) === index);
+        view.startSoon(candidates);
+        return {
+            get path() { return view.path; },
+            get selection() { return view.selection; },
+            get target() { return view.target; },
+            navigate: target => view.navigate(target),
+            refresh: () => view.refresh(),
+            destroy: () => view.destroy()
+        };
     }
 
     function importHostFiles(options) {
@@ -14956,8 +15038,1625 @@ function wireWindow(win, id) {
         open: openDesktopFileDialog,
         save: saveDesktopFileDialog,
         importHostFiles,
-        exportWorkspaceFile
+        exportWorkspaceFile,
+        embed: embedDesktopFilePicker
     };
+
+;
+/* ui/js/desktop/core/file-dialog-sources.js */
+    // Sources and storage helpers of the central file picker: workspace and app-supplied sources, remembered
+    // preferences, favourites shared with the file manager, recursive search, upload with progress.
+    const FILE_DIALOG_PREFS_KEY = 'aurago.fileDialog.v1';
+    const FILE_DIALOG_FAVORITES_KEY = 'aurago.fm.favorites';
+    const FILE_DIALOG_THUMB_PATTERN = /\.(png|jpe?g|gif|webp)$/i;
+    const FILE_DIALOG_TEXT_EXTENSIONS = new Set(['txt', 'md', 'markdown', 'json', 'js', 'mjs', 'ts', 'go', 'py', 'css', 'html', 'htm', 'xml', 'yaml', 'yml', 'csv', 'tsv', 'log', 'ini', 'toml', 'sh', 'bat', 'c', 'h', 'cpp', 'hpp', 'java', 'rs', 'sql', 'conf', 'cfg', 'env', 'svg', 'tex', 'rb', 'php', 'lua']);
+
+    function fileDialogReadPrefs() {
+        let raw = {};
+        try { raw = JSON.parse(localStorage.getItem(FILE_DIALOG_PREFS_KEY) || '{}') || {}; } catch (_) { raw = {}; }
+        const lastByApp = raw.lastByApp && typeof raw.lastByApp === 'object' && !Array.isArray(raw.lastByApp) ? raw.lastByApp : {};
+        return {
+            view: raw.view === 'grid' ? 'grid' : 'list',
+            sortBy: ['name', 'date', 'size', 'type'].includes(raw.sortBy) ? raw.sortBy : 'name',
+            sortAsc: raw.sortAsc !== false,
+            preview: raw.preview !== false,
+            hidden: raw.hidden === true,
+            recent: (Array.isArray(raw.recent) ? raw.recent : []).filter(item => typeof item === 'string' && item).slice(0, 5),
+            lastByApp
+        };
+    }
+
+    function fileDialogWritePrefs(patch) {
+        const prefs = Object.assign(fileDialogReadPrefs(), patch || {});
+        try { localStorage.setItem(FILE_DIALOG_PREFS_KEY, JSON.stringify(prefs)); } catch (_) { /* private mode or quota */ }
+        return prefs;
+    }
+
+    function fileDialogRememberFolder(app, path) {
+        const folder = normalizeFileDialogPath(path);
+        const prefs = fileDialogReadPrefs();
+        const lastByApp = Object.assign({}, prefs.lastByApp);
+        if (app) lastByApp[String(app)] = folder;
+        const recent = [folder].concat(prefs.recent.filter(item => item !== folder)).filter(Boolean).slice(0, 5);
+        fileDialogWritePrefs({ lastByApp, recent });
+    }
+
+    function fileDialogReadFavorites() {
+        try {
+            const value = JSON.parse(localStorage.getItem(FILE_DIALOG_FAVORITES_KEY) || '[]');
+            return Array.isArray(value) ? value : [];
+        } catch (_) { return []; }
+    }
+
+    // A favourite is a string or a storage object; only local ones belong to the workspace picker.
+    function fileDialogFavoritePath(item) {
+        if (typeof item === 'string') return normalizeFileDialogPath(item);
+        if (item && typeof item === 'object' && (!item.provider || item.provider === 'local') && !item.mount_id && typeof item.path === 'string') {
+            return normalizeFileDialogPath(item.path);
+        }
+        return null;
+    }
+
+    function fileDialogLocalFavorites() {
+        const seen = new Set();
+        return fileDialogReadFavorites().map(fileDialogFavoritePath).filter(path => {
+            if (!path || seen.has(path)) return false;
+            seen.add(path);
+            return true;
+        });
+    }
+
+    function fileDialogToggleFavorite(path) {
+        const target = normalizeFileDialogPath(path);
+        if (!target) return false;
+        const list = fileDialogReadFavorites();
+        const index = list.findIndex(item => fileDialogFavoritePath(item) === target);
+        const added = index < 0;
+        if (added) list.push({ provider: 'local', mount_id: '', path: target });
+        else list.splice(index, 1);
+        try { localStorage.setItem(FILE_DIALOG_FAVORITES_KEY, JSON.stringify(list)); } catch (_) { return !added; }
+        try { window.dispatchEvent(new CustomEvent('aurago:fm-favorites')); } catch (_) { /* no CustomEvent */ }
+        return added;
+    }
+
+    // ---- paths of relative ('a/b') and absolute ('/a/b') sources ----
+    function fileDialogStylePath(path, style) {
+        const clean = normalizeFileDialogPath(path);
+        return style === 'absolute' ? '/' + clean : clean;
+    }
+
+    function fileDialogStyleParent(path, style) {
+        return fileDialogStylePath(fileDialogDirName(path), style);
+    }
+
+    function fileDialogStyleJoin(base, name, style) {
+        return fileDialogStylePath(fileDialogJoinPath(base, name), style);
+    }
+
+    function fileDialogSegments(path) {
+        return normalizeFileDialogPath(path).split('/').filter(Boolean);
+    }
+
+    // ---- sources ----
+    function fileDialogWorkspaceSource(options) {
+        options = options || {};
+        return {
+            id: 'workspace',
+            workspace: true,
+            style: 'relative',
+            label: fileDialogText('desktop.file_dialog_workspace', 'Workspace'),
+            rootLabel: fileDialogText('desktop.file_dialog_workspace', 'Workspace'),
+            icon: 'folder',
+            readonly: false,
+            places: [],
+            recent: [],
+            async list(path, ctx) {
+                const endpoint = options.filesEndpoint || '/api/desktop/files';
+                const body = await api(endpoint + '?path=' + encodeURIComponent(normalizeFileDialogPath(path)), ctx && ctx.signal ? { signal: ctx.signal } : undefined);
+                return { entries: Array.isArray(body && body.files) ? body.files : [], path: normalizeFileDialogPath(path) };
+            },
+            async mkdir(path) {
+                await api('/api/desktop/directory', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ path: normalizeFileDialogPath(path) })
+                });
+            }
+        };
+    }
+
+    function fileDialogNormalizeSource(source, options) {
+        if (!source || typeof source.list !== 'function') return fileDialogWorkspaceSource(options);
+        const style = source.style === 'absolute' ? 'absolute' : 'relative';
+        const labelled = list => (Array.isArray(list) ? list : []).filter(item => item && typeof item.path === 'string')
+            .map(item => ({ path: fileDialogStylePath(item.path, style), label: String(item.label || fileDialogBaseName(item.path) || item.path) }));
+        return {
+            id: String(source.id || 'custom'),
+            workspace: false,
+            style,
+            label: String(source.label || source.id || ''),
+            rootLabel: String(source.rootLabel || source.label || '/'),
+            icon: source.icon || 'folder',
+            readonly: !!source.readonly,
+            home: typeof source.home === 'string' && source.home ? fileDialogStylePath(source.home, style) : '',
+            places: labelled(source.places),
+            recent: labelled(source.recent),
+            async list(path, ctx) {
+                const result = await source.list(path, ctx || {});
+                const entries = Array.isArray(result) ? result : (result && Array.isArray(result.entries) ? result.entries : []);
+                const resolved = result && !Array.isArray(result) && typeof result.path === 'string' ? result.path : path;
+                return { entries, path: fileDialogStylePath(resolved, style) };
+            },
+            mkdir: typeof source.mkdir === 'function' ? async path => { await source.mkdir(path); } : null
+        };
+    }
+
+    // Entries keep every field the app supplied; only the contract fields are normalised.
+    function fileDialogNormalizeEntry(raw, dirPath, style) {
+        const entry = Object.assign({}, raw);
+        const dir = fileDialogIsDirectory(raw);
+        entry.type = dir ? 'directory' : 'file';
+        entry.name = String(raw.name || fileDialogBaseName(raw.path || raw.full_path) || '');
+        const path = raw.path || raw.full_path || fileDialogJoinPath(dirPath, entry.name);
+        entry.path = fileDialogStylePath(path, style);
+        entry.size = Number(raw.size) >= 0 ? Number(raw.size) : 0;
+        if (raw.modified == null && (raw.mod_time || raw.mtime)) entry.modified = raw.mod_time || raw.mtime;
+        return entry;
+    }
+
+    async function fileDialogSourceList(source, path, signal) {
+        const result = await source.list(path, { signal });
+        return {
+            path: result.path,
+            entries: (result.entries || []).filter(Boolean).map(raw => fileDialogNormalizeEntry(raw, result.path, source.style))
+        };
+    }
+
+    // ---- search below the current folder ----
+    async function fileDialogSearchSubfolders(query, path, signal) {
+        const body = await api('/api/desktop/search?query=' + encodeURIComponent(query) + '&path=' + encodeURIComponent(normalizeFileDialogPath(path)) + '&limit=100', { signal });
+        return { files: Array.isArray(body && body.files) ? body.files : [], truncated: !!(body && (body.truncated || body.has_more)) };
+    }
+
+    // ---- presentation helpers ----
+    function fileDialogExtension(name) {
+        const base = fileDialogBaseName(name);
+        const dot = base.lastIndexOf('.');
+        return dot > 0 ? base.slice(dot + 1).toLowerCase() : '';
+    }
+
+    function fileDialogHasThumbnail(entry) {
+        return !fileDialogIsDirectory(entry) && FILE_DIALOG_THUMB_PATTERN.test(String(entry.name || ''));
+    }
+
+    function fileDialogThumbnailURL(entry, size) {
+        return '/api/desktop/thumbnail?path=' + encodeURIComponent(normalizeFileDialogPath(entry.path)) + '&size=' + size + '&v=' + encodeURIComponent(String(entry.modified || entry.size || ''));
+    }
+
+    function fileDialogIsTextLike(entry) {
+        const mime = fileDialogEntryMime(entry);
+        return mime.startsWith('text/') || mime === 'application/json' || mime === 'application/xml' || FILE_DIALOG_TEXT_EXTENSIONS.has(fileDialogExtension(entry.name));
+    }
+
+    function fileDialogFormatSize(bytes) {
+        const value = Number(bytes);
+        if (!(value >= 0)) return '';
+        if (value < 1024) return value + ' B';
+        const units = ['KB', 'MB', 'GB', 'TB'];
+        let size = value / 1024;
+        let unit = 0;
+        while (size >= 1024 && unit < units.length - 1) { size /= 1024; unit += 1; }
+        const digits = size >= 100 || size % 1 === 0 ? 0 : 1;
+        let formatted;
+        try {
+            formatted = size.toLocaleString(document.documentElement.lang || undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+        } catch (_) { formatted = size.toFixed(digits); }
+        return formatted + ' ' + units[unit];
+    }
+
+    function fileDialogFormatDate(value) {
+        if (!value) return '';
+        const time = typeof value === 'number' ? value * (value < 1e11 ? 1000 : 1) : Date.parse(value);
+        if (!Number.isFinite(time)) return '';
+        try { return new Date(time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }); } catch (_) { return new Date(time).toISOString().slice(0, 16).replace('T', ' '); }
+    }
+
+    function fileDialogTime(value) {
+        if (!value) return 0;
+        const time = typeof value === 'number' ? value * (value < 1e11 ? 1000 : 1) : Date.parse(value);
+        return Number.isFinite(time) ? time : 0;
+    }
+
+    function fileDialogTypeLabel(entry) {
+        if (fileDialogIsDirectory(entry)) return fileDialogText('desktop.file_dialog_folder', 'Folder');
+        const ext = fileDialogExtension(entry.name);
+        if (ext) return ext.toUpperCase();
+        return entry.media_kind || fileDialogEntryMime(entry) || fileDialogText('desktop.file_dialog_file', 'File');
+    }
+
+    // ---- a File from the accept attribute's point of view ----
+    function fileDialogFileMatchesAccept(file, accept) {
+        const tokens = String(accept || '').split(',').map(token => token.trim().toLowerCase()).filter(Boolean);
+        if (!tokens.length) return true;
+        const name = String(file.name || '').toLowerCase();
+        const type = String(file.type || '').toLowerCase();
+        return tokens.some(token => token.startsWith('.') ? name.endsWith(token)
+            : token.endsWith('/*') ? type.startsWith(token.slice(0, -1)) : token === type);
+    }
+
+    // ---- workspace file -> File, upload with progress ----
+    async function fileDialogFetchFile(entry, signal) {
+        const resp = await fetch('/api/desktop/download?path=' + encodeURIComponent(normalizeFileDialogPath(entry.path)), { credentials: 'same-origin', signal });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const blob = await resp.blob();
+        const modified = fileDialogTime(entry.modified);
+        return new File([blob], entry.name || fileDialogBaseName(entry.path), { type: blob.type || fileDialogEntryMime(entry), lastModified: modified || Date.now() });
+    }
+
+    function fileDialogSendUpload(url, options, onProgress) {
+        return new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            const signal = options.signal;
+            const onAbort = () => xhr.abort();
+            const done = (fn, value) => { if (signal) signal.removeEventListener('abort', onAbort); fn(value); };
+            xhr.open('POST', url);
+            xhr.withCredentials = true;
+            options.headers.forEach((value, name) => xhr.setRequestHeader(name, value));
+            xhr.upload.onprogress = event => { if (event.lengthComputable && onProgress) onProgress(event.loaded / event.total); };
+            xhr.onload = () => {
+                let body = {};
+                try { body = JSON.parse(xhr.responseText || '{}') || {}; } catch (_) { body = {}; }
+                done(resolve, { ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, body, etag: xhr.getResponseHeader('ETag') || '' });
+            };
+            xhr.onerror = () => done(reject, new Error(fileDialogText('desktop.file_dialog_upload_error', 'Import failed.')));
+            xhr.onabort = () => done(reject, new DOMException('Aborted', 'AbortError'));
+            if (signal) {
+                if (signal.aborted) { xhr.abort(); return; }
+                signal.addEventListener('abort', onAbort, { once: true });
+            }
+            xhr.send(options.body);
+        });
+    }
+
+    // The upload goes through the same create-only and conflict handling as api(): a 412 asks once.
+    async function fileDialogUploadFile(file, destPath, config) {
+        config = config || {};
+        const form = new FormData();
+        form.append('path', normalizeFileDialogPath(destPath));
+        form.append('file', file);
+        const url = '/api/desktop/upload';
+        const request = { method: 'POST', body: form, signal: config.signal, headers: new Headers() };
+        const mutation = prepareDesktopFileMutation(url, request);
+        for (;;) {
+            const result = await fileDialogSendUpload(url, request, config.onProgress);
+            if (result.ok) {
+                const saved = result.body || {};
+                if (result.etag) saved.version = result.etag;
+                return saved;
+            }
+            if (await resolveDesktopFileConflict(mutation, request, result.body || {})) continue;
+            throw new Error((result.body && (result.body.error || result.body.message)) || ('HTTP ' + result.status));
+        }
+    }
+
+    // The browser's own chooser, for "This device" and Import. The input is ours and never carries data-vd-picker.
+    function fileDialogPickNative(config) {
+        config = config || {};
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.hidden = true;
+        input.multiple = config.multiple !== false;
+        if (config.accept) input.accept = String(config.accept);
+        (document.querySelector('dialog.vd-file-dialog-backdrop[open]') || document.body).appendChild(input);
+        return new Promise(resolve => {
+            let settled = false;
+            const finish = files => {
+                if (settled) return;
+                settled = true;
+                window.removeEventListener('focus', onFocus);
+                if (config.signal) config.signal.removeEventListener('abort', onAbort);
+                input.remove();
+                resolve(files);
+            };
+            const onAbort = () => finish([]);
+            // Older engines send no cancel event: after the chooser closes the window regains focus.
+            const onFocus = () => window.setTimeout(() => { if (!settled && !(input.files && input.files.length)) finish([]); }, 600);
+            input.addEventListener('change', () => finish(Array.from(input.files || [])), { once: true });
+            input.addEventListener('cancel', () => finish([]), { once: true });
+            window.addEventListener('focus', onFocus);
+            if (config.signal) {
+                if (config.signal.aborted) { finish([]); return; }
+                config.signal.addEventListener('abort', onAbort, { once: true });
+            }
+            input.click();
+        });
+    }
+
+;
+/* ui/js/desktop/core/file-dialog-preview.js */
+    // Preview pane of the central file picker: image, audio/video, text excerpt or icon and metadata.
+    // Everything it starts (request, media element) is stopped by clear() and destroy().
+    const FILE_DIALOG_TEXT_LIMIT = 256 * 1024;
+    const FILE_DIALOG_TEXT_CHARS = 4000;
+
+    function createFileDialogPreview(container, config) {
+        config = config || {};
+        const workspace = !!config.workspace;
+        let abort = null;
+        let media = null;
+        let objectURL = '';
+        let token = 0;
+
+        function clear() {
+            token += 1;
+            if (abort) { abort.abort(); abort = null; }
+            if (media) {
+                try { media.pause(); media.removeAttribute('src'); media.load(); } catch (_) { /* element already detached */ }
+                media = null;
+            }
+            container.replaceChildren();
+            if (objectURL) { URL.revokeObjectURL(objectURL); objectURL = ''; }
+        }
+
+        function row(label, value) {
+            return value ? `<div><dt>${fileDialogEscape(label)}</dt><dd>${fileDialogEscape(value)}</dd></div>` : '';
+        }
+
+        function meta(entry) {
+            return '<dl class="vd-file-dialog-preview-meta">' +
+                row(fileDialogText('desktop.file_dialog_sort_type', 'Type'), fileDialogTypeLabel(entry)) +
+                (fileDialogIsDirectory(entry) ? '' : row(fileDialogText('desktop.file_dialog_sort_size', 'Size'), fileDialogFormatSize(entry.size))) +
+                row(fileDialogText('desktop.file_dialog_sort_date', 'Date modified'), fileDialogFormatDate(entry.modified)) +
+                '<div data-fd-dimensions hidden><dt>' + fileDialogEscape(fileDialogText('desktop.file_dialog_dimensions', 'Dimensions')) + '</dt><dd></dd></div>' +
+                '</dl>';
+        }
+
+        function frame(entry, inner) {
+            container.innerHTML = `<div class="vd-file-dialog-preview-stage">${inner}</div>` +
+                `<div class="vd-file-dialog-preview-name" title="${fileDialogEscape(entry.name)}">${fileDialogEscape(entry.name)}</div>` + meta(entry);
+        }
+
+        function iconStage(entry) {
+            return `<span class="vd-file-dialog-preview-icon">${fileDialogIcon(entry, 64)}</span>`;
+        }
+
+        function inlineURL(entry) {
+            return '/api/desktop/download?path=' + encodeURIComponent(normalizeFileDialogPath(entry.path)) + '&inline=1';
+        }
+
+        function showImage(entry, mine) {
+            const thumbnail = fileDialogHasThumbnail(entry);
+            frame(entry, '<img class="vd-file-dialog-preview-image" alt="" decoding="async" draggable="false">');
+            const img = container.querySelector('img');
+            const stage = container.querySelector('.vd-file-dialog-preview-stage');
+            stage.classList.add('is-loading');
+            const showSize = (width, height) => {
+                const cell = container.querySelector('[data-fd-dimensions]');
+                if (!cell || !(width > 0 && height > 0)) return;
+                cell.hidden = false;
+                cell.querySelector('dd').textContent = width + ' ' + String.fromCodePoint(215) + ' ' + height;
+            };
+            const failed = () => {
+                if (mine !== token) return;
+                stage.classList.remove('is-loading');
+                stage.innerHTML = iconStage(entry);
+            };
+            img.addEventListener('load', () => {
+                if (mine !== token) return;
+                stage.classList.remove('is-loading');
+                if (!thumbnail) showSize(img.naturalWidth, img.naturalHeight);
+            });
+            img.addEventListener('error', failed);
+            if (!thumbnail) { img.src = inlineURL(entry); return; }
+            // The thumbnail is fetched so that the original's size (after EXIF turning) can be read from its headers.
+            abort = new AbortController();
+            const src = '/api/desktop/thumbnail?path=' + encodeURIComponent(normalizeFileDialogPath(entry.path)) + '&size=640&v=' + encodeURIComponent(String(entry.modified || entry.size || ''));
+            fetch(src, { credentials: 'same-origin', signal: abort.signal }).then(async resp => {
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                const width = Number(resp.headers.get('X-Image-Width'));
+                const height = Number(resp.headers.get('X-Image-Height'));
+                const blob = await resp.blob();
+                if (mine !== token) return;
+                objectURL = URL.createObjectURL(blob);
+                showSize(width, height);
+                img.src = objectURL;
+            }).catch(err => { if (!(err && err.name === 'AbortError')) failed(); });
+        }
+
+        function showMedia(entry, kind) {
+            frame(entry, '');
+            const element = document.createElement(kind);
+            element.className = 'vd-file-dialog-preview-' + kind;
+            element.controls = true;
+            element.preload = 'metadata';
+            element.src = inlineURL(entry);
+            container.querySelector('.vd-file-dialog-preview-stage').appendChild(element);
+            media = element;
+        }
+
+        async function showText(entry, mine) {
+            frame(entry, iconStage(entry));
+            abort = new AbortController();
+            const signal = abort.signal;
+            try {
+                const resp = await fetch(inlineURL(entry), { credentials: 'same-origin', signal });
+                if (!resp.ok || !resp.body) return;
+                const reader = resp.body.getReader();
+                const chunks = [];
+                let received = 0;
+                while (received < FILE_DIALOG_TEXT_LIMIT) {
+                    const part = await reader.read();
+                    if (part.done) break;
+                    chunks.push(part.value);
+                    received += part.value.length;
+                }
+                reader.cancel().catch(() => {});
+                if (mine !== token) return;
+                const bytes = new Uint8Array(Math.min(received, FILE_DIALOG_TEXT_LIMIT));
+                let offset = 0;
+                for (const chunk of chunks) {
+                    const take = Math.min(chunk.length, bytes.length - offset);
+                    if (take <= 0) break;
+                    bytes.set(chunk.subarray(0, take), offset);
+                    offset += take;
+                }
+                const text = new TextDecoder('utf-8').decode(bytes);
+                if (text.includes(String.fromCharCode(0))) return;
+                const pre = document.createElement('pre');
+                pre.className = 'vd-file-dialog-preview-text';
+                pre.textContent = text.slice(0, FILE_DIALOG_TEXT_CHARS);
+                const stage = container.querySelector('.vd-file-dialog-preview-stage');
+                stage.replaceChildren(pre);
+                stage.classList.add('is-text');
+            } catch (_) { /* aborted or unreadable: the icon stays */ }
+        }
+
+        function show(entries) {
+            clear();
+            const mine = token;
+            const list = (entries || []).filter(Boolean);
+            if (!list.length) {
+                container.innerHTML = `<div class="vd-file-dialog-preview-empty">${fileDialogEscape(fileDialogText('desktop.file_dialog_no_preview', 'No preview available'))}</div>`;
+                return;
+            }
+            if (list.length > 1) {
+                const total = list.reduce((sum, item) => sum + (fileDialogIsDirectory(item) ? 0 : (Number(item.size) || 0)), 0);
+                container.innerHTML = `<div class="vd-file-dialog-preview-stage"><span class="vd-file-dialog-preview-count">${list.length}</span></div>` +
+                    `<div class="vd-file-dialog-preview-name">${fileDialogEscape(fileDialogText('desktop.file_dialog_selected_count', '{{count}} selected', { count: list.length }))}</div>` +
+                    `<dl class="vd-file-dialog-preview-meta">${row(fileDialogText('desktop.file_dialog_sort_size', 'Size'), fileDialogFormatSize(total))}</dl>`;
+                return;
+            }
+            const entry = list[0];
+            if (fileDialogIsDirectory(entry) || !workspace) { frame(entry, iconStage(entry)); return; }
+            const kind = entry.media_kind || '';
+            const ext = fileDialogExtension(entry.name);
+            if (kind === 'image' || fileDialogHasThumbnail(entry) || ext === 'svg' || ext === 'avif') showImage(entry, mine);
+            else if (kind === 'audio') showMedia(entry, 'audio');
+            else if (kind === 'video') showMedia(entry, 'video');
+            else if (fileDialogIsTextLike(entry) && (Number(entry.size) || 0) > 0) showText(entry, mine);
+            else frame(entry, iconStage(entry));
+        }
+
+        return { show, clear, destroy: clear };
+    }
+
+;
+/* ui/js/desktop/core/file-dialog-view.js */
+    // The picker body of the central file dialog: sidebar, toolbar, list/grid, preview pane, keyboard.
+    // The modal dialog and embed() both mount it; it owns every listener, timer, observer and request it starts
+    // and releases them in destroy().
+    const FILE_DIALOG_CHUNK = 300;
+    const FILE_DIALOG_COLLATOR = typeof Intl !== 'undefined' ? new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }) : null;
+
+    function fileDialogGlyph(name, fallback) {
+        if (typeof iconMarkup === 'function') {
+            try {
+                const markup = iconMarkup(name, fallback, 'vd-file-dialog-glyph', 16, 'action');
+                if (markup) return markup;
+            } catch (_) { /* fall back to text */ }
+        }
+        return `<span class="vd-file-dialog-glyph vd-file-dialog-glyph-text" aria-hidden="true">${fileDialogEscape(fallback)}</span>`;
+    }
+
+    // '' when fine, otherwise the reason. Shared by the save field, new folder and rename.
+    function fileDialogNameProblem(name) {
+        const value = String(name == null ? '' : name).trim();
+        if (!value) return 'required';
+        if (/[\\/]/.test(value) || value === '.' || value === '..' || /[\x00-\x1f\x7f]/.test(value)) return 'invalid';
+        return '';
+    }
+
+    function createFileDialogView(host, cfg) {
+        const source = cfg.source;
+        const mode = cfg.mode;
+        const isMulti = mode === 'open-files';
+        const isFolder = mode === 'select-folder';
+        const isSave = mode === 'save-file';
+        const readonly = !!cfg.readonly || !!source.readonly;
+        const compact = !!cfg.compact;
+        const canMkdir = !readonly && (source.workspace || !!source.mkdir) && !cfg.noMkdir;
+        const canRename = !readonly && source.workspace;
+        const canUpload = !readonly && source.workspace && !cfg.device && !cfg.noUpload;
+        const canFavorite = source.workspace && !compact;
+        const hasPreview = !compact && cfg.preview !== false;
+        const rootPath = source.style === 'absolute' ? '/' : '';
+        const life = new AbortController();
+        const timers = new Set();
+        const prefs = fileDialogReadPrefs();
+        let viewMode = prefs.view;
+        let sortBy = prefs.sortBy;
+        let sortAsc = prefs.sortAsc;
+        let showHidden = prefs.hidden;
+        let previewOn = hasPreview && prefs.preview;
+
+        let path = rootPath;
+        let entries = [];
+        let shown = [];
+        let firstExtra = -1;
+        let searchExtras = [];
+        let searchTruncated = false;
+        let selected = new Set();
+        let anchor = -1;
+        let activeIndex = -1;
+        let query = '';
+        let rendered = 0;
+        let rowEls = [];
+        let loading = false;
+        let loadError = null;
+        let listingFailed = false;
+        let missing = false;
+        let loadGen = 0;
+        let loadAbort = null;
+        let pending = null;
+        let searchAbort = null;
+        let searchGen = 0;
+        let hist = [];
+        let histIdx = -1;
+        let starting = false;
+        let destroyed = false;
+        let firstReported = false;
+        let uploading = false;
+        let typeBuffer = '';
+        let typeTimer = 0;
+        let previewTimer = 0;
+        let observer = null;
+        let rootNames = null;
+        let sortMenu = null;
+        let dragDepth = 0;
+        let readyResolve;
+        const readyPromise = new Promise(resolve => { readyResolve = resolve; });
+
+        const text = (key, fallback, vars) => fileDialogText('desktop.file_dialog_' + key, fallback, vars);
+        const esc = fileDialogEscape;
+        const later = (fn, ms) => {
+            const id = window.setTimeout(() => { timers.delete(id); if (!destroyed) fn(); }, ms);
+            timers.add(id);
+            return id;
+        };
+        const stop = id => { if (id) { window.clearTimeout(id); timers.delete(id); } };
+        const tool = (action, glyph, fallback, label, extra) => `<button type="button" class="vd-file-dialog-tool" data-fd-action="${action}" title="${esc(label)}" aria-label="${esc(label)}"${extra || ''}>${fileDialogGlyph(glyph, fallback)}</button>`;
+
+        host.innerHTML = `<div class="vd-file-dialog-layout${compact ? ' is-compact' : ''}${hasPreview ? '' : ' no-preview'}" data-view="${viewMode}" data-preview="${previewOn ? 'true' : 'false'}">
+            <aside class="vd-file-dialog-sidebar" data-file-dialog-sidebar aria-label="${esc(text('places', 'Places'))}"></aside>
+            <section class="vd-file-dialog-main">
+                <div class="vd-file-dialog-toolbar">
+                    <div class="vd-file-dialog-navgroup">
+                        ${tool('back', 'chevron-left', '<', text('back', 'Back'))}${tool('forward', 'chevron-right', '>', text('forward', 'Forward'))}${tool('up', 'arrow-up', '^', text('up', 'Parent folder'))}
+                    </div>
+                    <nav class="vd-file-dialog-breadcrumbs" data-file-dialog-breadcrumbs aria-label="${esc(text('path_label', 'Folder path'))}"></nav>
+                    <div class="vd-file-dialog-tools">
+                        <input class="vd-file-dialog-search" data-file-dialog-search type="search" placeholder="${esc(text('search', 'Search'))}" aria-label="${esc(text('search', 'Search'))}" autocomplete="off" inputmode="search" enterkeyhint="search" autocapitalize="off">
+                        ${canMkdir ? tool('newfolder', 'folder-plus', '+', text('new_folder', 'New folder')) : ''}
+                        ${tool('sort', 'sort', 'S', text('sort', 'Sort'), ' aria-haspopup="menu" aria-expanded="false"')}
+                        ${tool('view', 'grid', '#', text('view_grid', 'Grid view'))}
+                        ${hasPreview ? tool('preview', 'columns', '|', text('preview', 'Preview'), ' aria-pressed="false"') : ''}
+                        ${tool('hidden', 'eye', 'H', text('hidden_files', 'Show hidden files'), ' aria-pressed="false"')}
+                        ${canFavorite ? tool('favorite', 'star', '*', text('favorite_add', 'Add to favorites'), ' aria-pressed="false"') : ''}
+                    </div>
+                </div>
+                <div class="vd-file-dialog-body">
+                    <div class="vd-file-dialog-listwrap">
+                        <div class="vd-file-dialog-colhead" data-file-dialog-colhead>
+                            <span></span>
+                            <button type="button" data-fd-sort="name">${esc(text('sort_name', 'Name'))}</button>
+                            <button type="button" data-fd-sort="date">${esc(text('sort_date', 'Date modified'))}</button>
+                            <button type="button" data-fd-sort="type">${esc(text('sort_type', 'Type'))}</button>
+                            <button type="button" data-fd-sort="size">${esc(text('sort_size', 'Size'))}</button>
+                        </div>
+                        <div class="vd-file-dialog-list" data-file-dialog-list data-view="${viewMode}" data-file-dialog-multi-select="${isMulti ? 'true' : 'false'}" role="listbox" tabindex="-1" aria-multiselectable="${isMulti ? 'true' : 'false'}" aria-label="${esc(text('items_count', '{{count}} items', { count: 0 }))}"></div>
+                        <div class="vd-file-dialog-drop" hidden><span>${esc(text('drop_hint', 'Drop files here'))}</span></div>
+                    </div>
+                    ${hasPreview ? '<aside class="vd-file-dialog-preview" data-file-dialog-preview></aside>' : ''}
+                </div>
+                <div class="vd-file-dialog-statusbar">
+                    <span class="vd-file-dialog-count" data-fd-count role="status" aria-live="polite"></span>
+                    <span class="vd-file-dialog-message" data-fd-message role="status" aria-live="polite"></span>
+                    <progress class="vd-file-dialog-progress" data-fd-progress max="100" value="0" hidden></progress>
+                </div>
+            </section>
+        </div>`;
+        const root = host.firstElementChild;
+        const sidebar = root.querySelector('[data-file-dialog-sidebar]');
+        const crumbs = root.querySelector('[data-file-dialog-breadcrumbs]');
+        const searchInput = root.querySelector('[data-file-dialog-search]');
+        const list = root.querySelector('[data-file-dialog-list]');
+        const colhead = root.querySelector('[data-file-dialog-colhead]');
+        const dropEl = root.querySelector('.vd-file-dialog-drop');
+        const countEl = root.querySelector('[data-fd-count]');
+        const messageEl = root.querySelector('[data-fd-message]');
+        const progressEl = root.querySelector('[data-fd-progress]');
+        const previewHost = root.querySelector('[data-file-dialog-preview]');
+        const preview = previewHost ? createFileDialogPreview(previewHost, { workspace: source.workspace }) : null;
+        const toolButton = action => root.querySelector(`[data-fd-action="${action}"]`);
+        const collator = (a, b) => FILE_DIALOG_COLLATOR ? FILE_DIALOG_COLLATOR.compare(a, b) : a.localeCompare(b);
+
+        // ---- helpers ----
+        const isDir = entry => fileDialogIsDirectory(entry);
+        const selectable = entry => !entry.disabled && (isFolder ? isDir(entry) : !isDir(entry));
+        const parentOf = value => fileDialogStyleParent(value, source.style);
+        const stylePath = value => fileDialogStylePath(value, source.style);
+        const entryAt = index => shown[index];
+        const indexOfPath = value => shown.findIndex(entry => entry.path === value);
+        const selectedEntries = () => shown.filter(entry => selected.has(entry.path));
+
+        function targetPath() {
+            if (isFolder) {
+                const folder = shown.find(entry => selected.has(entry.path) && isDir(entry));
+                if (folder) return folder.path;
+            }
+            return path;
+        }
+
+        function say(message, isError) {
+            messageEl.textContent = message || '';
+            messageEl.classList.toggle('is-error', !!isError);
+            if (cfg.onStatus) cfg.onStatus(message || '', !!isError);
+        }
+
+        function currentFilter() {
+            return isFolder || !cfg.getFilter ? null : cfg.getFilter();
+        }
+
+        function computeShown() {
+            const filter = currentFilter();
+            const q = query.trim().toLowerCase();
+            const visible = entry => (showHidden || !String(entry.name).startsWith('.')) && fileDialogEntryMatchesFilter(entry, filter);
+            const local = entries.filter(entry => visible(entry) && (!q || String(entry.name).toLowerCase().includes(q)));
+            const direction = sortAsc ? 1 : -1;
+            const compare = (a, b) => {
+                const ad = isDir(a) ? 0 : 1;
+                const bd = isDir(b) ? 0 : 1;
+                if (ad !== bd) return ad - bd;
+                let result = 0;
+                if (sortBy === 'size') result = (Number(a.size) || 0) - (Number(b.size) || 0);
+                else if (sortBy === 'date') result = fileDialogTime(a.modified) - fileDialogTime(b.modified);
+                else if (sortBy === 'type') result = collator(fileDialogExtension(a.name), fileDialogExtension(b.name));
+                return (result || collator(String(a.name), String(b.name))) * direction;
+            };
+            local.sort(compare);
+            const known = new Set(local.map(entry => entry.path));
+            const extra = q ? searchExtras.filter(entry => !known.has(entry.path) && visible(entry)).sort(compare) : [];
+            firstExtra = extra.length ? local.length : -1;
+            shown = local.concat(extra);
+        }
+
+        // ---- sidebar ----
+        function sidebarItem(item, kind, activePath) {
+            const entry = { name: fileDialogBaseName(item.path) || item.label, type: 'directory', path: item.path };
+            const active = kind === 'place' && activePath === item.path;
+            const current = kind !== 'place' && item.path === path;
+            return `<button type="button" class="vd-file-dialog-sidebar-item${active ? ' active' : ''}${current ? ' is-current' : ''}" data-root="${esc(item.path)}" data-fd-kind="${kind}" title="${esc(item.path || item.label)}"${current ? ' aria-current="true"' : ''}>` +
+                `<span class="vd-file-dialog-sidebar-icon">${fileDialogIcon(entry, 16)}</span><span class="vd-file-dialog-sidebar-label">${esc(item.label)}</span></button>`;
+        }
+
+        function placeItems() {
+            if (source.workspace) {
+                const names = rootNames;
+                let roots = fileDialogRoots();
+                if (names && names.size) {
+                    const existing = roots.filter(root => names.has(root.toLowerCase()));
+                    if (existing.length) roots = existing;
+                }
+                return roots.map(root => ({ path: root, label: fileDialogBaseName(root) || root }));
+            }
+            const items = [{ path: rootPath, label: source.rootLabel }];
+            if (source.home) items.push({ path: source.home, label: fileDialogBaseName(source.home) || source.home });
+            return items.concat(source.places);
+        }
+
+        function renderSidebar() {
+            const places = placeItems();
+            let best = '';
+            places.forEach(item => {
+                const own = item.path;
+                const inside = own === path || (own === rootPath ? source.workspace === false && path === rootPath : path.startsWith(own === '/' ? '/' : own + '/'));
+                if (inside && own.length >= best.length) best = own;
+            });
+            if (source.workspace) best = fileDialogTopPath(path);
+            const section = (heading, body) => body ? `<div class="vd-file-dialog-sidebar-group"><div class="vd-file-dialog-sidebar-head">${esc(heading)}</div>${body}</div>` : '';
+            const recentItems = source.workspace ? fileDialogReadPrefs().recent.map(item => ({ path: item, label: fileDialogBaseName(item) || item })) : (cfg.recent || source.recent);
+            const favorites = source.workspace && canFavorite ? fileDialogLocalFavorites().map(item => ({ path: item, label: fileDialogBaseName(item) || item })) : [];
+            let html = '';
+            if (cfg.device) {
+                html += section(text('this_device', 'This device'), `<button type="button" class="vd-file-dialog-sidebar-item vd-file-dialog-device" data-fd-action="device"><span class="vd-file-dialog-sidebar-icon">${fileDialogGlyph('monitor', 'D')}</span><span class="vd-file-dialog-sidebar-label">${esc(text('choose_device', 'Choose from this device'))}</span></button>`);
+            }
+            html += section(text('recent', 'Recent'), (recentItems || []).slice(0, 5).map(item => sidebarItem(item, 'recent', best)).join(''));
+            html += section(text('favorites', 'Favorites'), favorites.map(item => sidebarItem(item, 'favorite', best)).join(''));
+            html += section(source.workspace ? text('places', 'Places') : (source.label || text('sources', 'Sources')), places.map(item => sidebarItem(item, 'place', best)).join(''));
+            sidebar.innerHTML = html;
+        }
+
+        // ---- toolbar ----
+        function renderCrumbs() {
+            const parts = fileDialogSegments(path);
+            const items = [{ path: rootPath, label: source.rootLabel }].concat(parts.map((part, index) => ({
+                path: stylePath(parts.slice(0, index + 1).join('/')), label: part
+            })));
+            crumbs.innerHTML = items.map((item, index) => {
+                const last = index === items.length - 1;
+                return `<button type="button" data-crumb="${esc(item.path)}"${last ? ' aria-current="page"' : ''}>${esc(item.label)}</button>${last ? '' : '<span class="vd-file-dialog-crumb-sep" aria-hidden="true">/</span>'}`;
+            }).join('') + '<span class="vd-file-dialog-crumb-fill"></span>';
+            crumbs.scrollLeft = crumbs.scrollWidth;
+        }
+
+        function setPressed(action, pressed, label) {
+            const button = toolButton(action);
+            if (!button) return;
+            button.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+            if (label) { button.title = label; button.setAttribute('aria-label', label); }
+        }
+
+        function updateToolbar() {
+            toolButton('back').disabled = histIdx <= 0;
+            toolButton('forward').disabled = histIdx >= hist.length - 1;
+            toolButton('up').disabled = path === rootPath;
+            const viewButton = toolButton('view');
+            const grid = viewMode === 'grid';
+            const label = grid ? text('view_list', 'List view') : text('view_grid', 'Grid view');
+            viewButton.title = label;
+            viewButton.setAttribute('aria-label', label);
+            viewButton.innerHTML = fileDialogGlyph(grid ? 'list' : 'grid', grid ? '=' : '#');
+            setPressed('preview', previewOn);
+            setPressed('hidden', showHidden);
+            const hidden = toolButton('hidden');
+            if (hidden) hidden.innerHTML = fileDialogGlyph(showHidden ? 'eye' : 'eye-off', 'H');
+            const favorite = toolButton('favorite');
+            if (favorite) {
+                const on = !!path && fileDialogLocalFavorites().includes(path);
+                favorite.disabled = !path || !!loadError;
+                setPressed('favorite', on, on ? text('favorite_remove', 'Remove from favorites') : text('favorite_add', 'Add to favorites'));
+                favorite.classList.toggle('is-on', on);
+            }
+            const newFolder = toolButton('newfolder');
+            if (newFolder) newFolder.disabled = !!loadError || loading && !entries.length;
+            root.dataset.view = viewMode;
+            root.dataset.preview = previewOn ? 'true' : 'false';
+            list.dataset.view = viewMode;
+            colhead.hidden = viewMode === 'grid';
+            colhead.querySelectorAll('[data-fd-sort]').forEach(button => {
+                const active = button.dataset.fdSort === sortBy;
+                button.classList.toggle('is-active', active);
+                button.setAttribute('aria-sort', active ? (sortAsc ? 'ascending' : 'descending') : 'none');
+            });
+        }
+
+        // ---- rows ----
+        function rowHTML(entry, index) {
+            const dir = isDir(entry);
+            const dim = !selectable(entry) && (entry.disabled || (isFolder && !dir));
+            const isSelected = selected.has(entry.path);
+            const grid = viewMode === 'grid';
+            const px = grid ? 48 : 18;
+            let thumb = '';
+            if (source.workspace && fileDialogHasThumbnail(entry)) {
+                thumb = `<img class="vd-file-dialog-thumb" alt="" loading="lazy" decoding="async" draggable="false" src="${esc(fileDialogThumbnailURL(entry, grid ? 256 : 64))}">`;
+            }
+            const where = index >= firstExtra && firstExtra >= 0 ? parentOf(entry.path) : '';
+            const badge = entry.badge && entry.badge.text ? `<span class="vd-file-dialog-badge" title="${esc(entry.badge.title || '')}">${esc(entry.badge.text)}</span>` : '';
+            const divider = index === firstExtra && firstExtra >= 0
+                ? `<div class="vd-file-dialog-divider" role="presentation">${esc(text('search_subfolders', 'From subfolders'))}</div>` : '';
+            return divider + `<button type="button" class="vd-file-dialog-row${isSelected ? ' selected' : ''}${dir ? ' is-dir' : ''}${dim ? ' is-dim' : ''}" role="option" tabindex="-1" data-entry-index="${index}" data-path="${esc(entry.path)}" aria-selected="${isSelected ? 'true' : 'false'}"${dim ? ' aria-disabled="true"' : ''} title="${esc(entry.name)}">` +
+                `<span class="vd-file-dialog-entry-icon">${fileDialogIcon(entry, px)}${thumb}</span>` +
+                `<span class="vd-file-dialog-entry-name"><span class="vd-file-dialog-entry-label">${esc(entry.name)}</span>${badge}${where ? `<small class="vd-file-dialog-entry-where">${esc(where || '/')}</small>` : ''}</span>` +
+                `<span class="vd-file-dialog-entry-date">${esc(fileDialogFormatDate(entry.modified))}</span>` +
+                `<span class="vd-file-dialog-entry-type">${esc(fileDialogTypeLabel(entry))}</span>` +
+                `<span class="vd-file-dialog-entry-size">${dir ? '' : esc(fileDialogFormatSize(entry.size))}</span>` +
+                '<span class="vd-file-dialog-check" aria-hidden="true"></span></button>';
+        }
+
+        function appendChunk() {
+            const sentinel = list.querySelector('.vd-file-dialog-sentinel');
+            const end = Math.min(shown.length, rendered + FILE_DIALOG_CHUNK);
+            let html = '';
+            for (let index = rendered; index < end; index += 1) html += rowHTML(shown[index], index);
+            const before = rowEls.length;
+            if (sentinel) sentinel.insertAdjacentHTML('beforebegin', html); else list.insertAdjacentHTML('beforeend', html);
+            rowEls = rowEls.concat(Array.from(list.querySelectorAll('.vd-file-dialog-row')).slice(before));
+            rendered = end;
+            if (rendered >= shown.length) {
+                if (observer) { observer.disconnect(); observer = null; }
+                sentinel?.remove();
+                if (searchTruncated && query.trim() && !list.querySelector('.vd-file-dialog-note')) {
+                    list.insertAdjacentHTML('beforeend', `<div class="vd-file-dialog-note">${esc(text('search_truncated', 'Only the first results are shown.'))}</div>`);
+                }
+            }
+            refreshRoving();
+        }
+
+        function refreshRoving() {
+            if (!rowEls.length) return;
+            const target = activeIndex >= 0 && activeIndex < rowEls.length ? activeIndex : (rowEls.findIndex(el => el.classList.contains('selected')) >= 0 ? rowEls.findIndex(el => el.classList.contains('selected')) : 0);
+            rowEls.forEach((el, index) => { el.tabIndex = index === target ? 0 : -1; });
+        }
+
+        function renderList() {
+            if (observer) { observer.disconnect(); observer = null; }
+            computeShown();
+            rowEls = [];
+            rendered = 0;
+            list.setAttribute('aria-busy', loading ? 'true' : 'false');
+            list.setAttribute('aria-label', text('items_count', '{{count}} items', { count: shown.length }));
+            if (loadError && !shown.length) {
+                list.innerHTML = `<div class="vd-file-dialog-empty is-error" role="alert"><span>${esc(loadError.message || text('error', 'Could not load folder.'))}</span><button type="button" class="vd-button" data-fd-action="retry">${esc(text('retry', 'Retry'))}</button></div>`;
+            } else if (loading && !entries.length) {
+                list.innerHTML = '<div class="vd-file-dialog-skeleton" aria-hidden="true">' + '<i></i>'.repeat(9) + '</div>';
+            } else if (!shown.length) {
+                const message = missing ? text('folder_missing', 'This folder does not exist yet. It is created when you save.')
+                    : (query.trim() ? text('no_match', 'No matching files') : text('empty', 'This folder is empty'));
+                list.innerHTML = `<div class="vd-file-dialog-empty"><span>${esc(message)}</span></div>`;
+            } else {
+                list.innerHTML = '<div class="vd-file-dialog-sentinel" aria-hidden="true"></div>';
+                appendChunk();
+                if (rendered < shown.length && typeof IntersectionObserver === 'function') {
+                    observer = new IntersectionObserver(items => { if (items.some(item => item.isIntersecting)) appendChunk(); }, { root: list, rootMargin: '300px' });
+                    observer.observe(list.querySelector('.vd-file-dialog-sentinel'));
+                } else {
+                    while (rendered < shown.length) appendChunk();
+                }
+            }
+            updateCount();
+        }
+
+        function updateSelectionDOM() {
+            rowEls.forEach((el, index) => {
+                const entry = shown[index];
+                if (!entry) return;
+                const on = selected.has(entry.path);
+                el.classList.toggle('selected', on);
+                el.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+            refreshRoving();
+        }
+
+        function updateCount() {
+            const picked = selectedEntries();
+            let message = text('items_count', '{{count}} items', { count: shown.length });
+            if (picked.length) {
+                const total = picked.reduce((sum, item) => sum + (isDir(item) ? 0 : (Number(item.size) || 0)), 0);
+                message = text('selected_count', '{{count}} selected', { count: picked.length }) + (total ? ' \u00b7 ' + fileDialogFormatSize(total) : '');
+            }
+            countEl.textContent = loading && !entries.length ? '' : message;
+        }
+
+        function snapshot() {
+            return { path, selection: selectedEntries(), target: listingFailed ? '' : targetPath(), failed: listingFailed };
+        }
+
+        function notify() {
+            updateCount();
+            updateToolbar();
+            if (preview && previewOn) {
+                stop(previewTimer);
+                previewTimer = later(() => preview.show(selectedEntries()), 70);
+            }
+            if (cfg.onChange) cfg.onChange(snapshot());
+        }
+
+        // ---- loading ----
+        function recordHistory(target) {
+            if (hist[histIdx] === target) return;
+            hist = hist.slice(0, histIdx + 1);
+            hist.push(target);
+            histIdx = hist.length - 1;
+        }
+
+        async function load(target, options) {
+            options = options || {};
+            if (!options.fromStart) starting = false;
+            target = stylePath(target);
+            const gen = ++loadGen;
+            pending = { target, options: { history: options.history, strict: options.strict, silent: options.silent } };
+            if (loadAbort) loadAbort.abort();
+            loadAbort = new AbortController();
+            const signal = loadAbort.signal;
+            loading = true;
+            const slow = options.keepRows ? 0 : later(() => { if (gen === loadGen) { renderList(); } }, 150);
+            let result;
+            try {
+                result = await fileDialogSourceList(source, target, signal);
+            } catch (err) {
+                stop(slow);
+                if (destroyed || gen !== loadGen) return false;
+                pending = null;
+                loading = false;
+                if (options.strict) {
+                    if (!options.silent) { renderList(); say(err.status === 404 ? text('folder_not_found', 'Folder not found.') : (err.message || text('error', 'Could not load folder.')), true); }
+                    return false;
+                }
+                path = target;
+                if (options.history !== false) recordHistory(path);
+                entries = [];
+                loadError = err;
+                listingFailed = true;
+                selected.clear();
+                searchExtras = [];
+                renderSidebar(); renderCrumbs();
+                if (cfg.onError && cfg.onError(err, target) === true) loadError = null;
+                renderList();
+                notify();
+                return false;
+            }
+            stop(slow);
+            if (destroyed || gen !== loadGen) return false;
+            pending = null;
+            loading = false;
+            const folderChanged = result.path !== path;
+            path = result.path;
+            if (options.history !== false) recordHistory(path);
+            entries = result.entries;
+            loadError = null;
+            listingFailed = false;
+            missing = false;
+            if (folderChanged) {
+                query = '';
+                searchInput.value = '';
+                searchExtras = [];
+                searchTruncated = false;
+                selected.clear();
+                anchor = -1;
+                activeIndex = -1;
+                stopSearch();
+            } else {
+                const present = new Set(entries.map(entry => entry.path));
+                searchExtras.forEach(entry => present.add(entry.path));
+                selected = new Set([...selected].filter(item => present.has(item)));
+            }
+            say('');
+            renderSidebar(); renderCrumbs();
+            renderList();
+            if (folderChanged) list.scrollTop = 0;
+            else if (source.workspace && query.trim()) {
+                // The folder changed under an active search: the subfolder hits have to be found again.
+                await searchNow(query.trim(), gen);
+                if (destroyed || gen !== loadGen) return false;
+            }
+            firstReported = true;
+            notify();
+            return true;
+        }
+
+        function navigate(target, options) {
+            return load(target, options);
+        }
+
+        async function start(candidates) {
+            try { await startNow(candidates); } finally { readyResolve(); }
+        }
+
+        async function startNow(candidates) {
+            starting = true;
+            const alive = () => starting && !destroyed;
+            for (const candidate of candidates) {
+                if (!alive()) return;
+                if (await load(candidate.path, { strict: true, silent: true, fromStart: true })) return;
+                if (!alive()) return;
+                if (candidate.missingOk) {
+                    path = stylePath(candidate.path);
+                    entries = [];
+                    missing = true;
+                    loading = false;
+                    recordHistory(path);
+                    renderSidebar(); renderCrumbs(); renderList();
+                    notify();
+                    return;
+                }
+            }
+            let probe = stylePath((candidates[0] || { path: rootPath }).path);
+            while (alive() && probe !== rootPath) {
+                probe = parentOf(probe);
+                if (await load(probe, { strict: true, silent: true, fromStart: true })) return;
+            }
+            if (alive()) await load(rootPath, { fromStart: true });
+        }
+
+        function refresh() {
+            // A navigation that is still running is reloaded, not aborted.
+            if (pending) return load(pending.target, Object.assign({}, pending.options, { keepRows: true }));
+            return load(path, { history: false, keepRows: true });
+        }
+
+        // ---- search ----
+        function stopSearch() {
+            searchGen += 1;
+            if (searchAbort) { searchAbort.abort(); searchAbort = null; }
+            stop(searchTimer);
+        }
+        let searchTimer = 0;
+
+        function onSearchInput() {
+            query = searchInput.value || '';
+            searchExtras = [];
+            searchTruncated = false;
+            stopSearch();
+            activeIndex = -1;
+            renderList();
+            if (!source.workspace || !query.trim()) return;
+            const term = query.trim();
+            searchTimer = later(() => { searchNow(term); }, 300);
+        }
+
+        async function searchNow(term, loadToken) {
+            stopSearch();
+            const gen = searchGen;
+            searchAbort = new AbortController();
+            try {
+                const found = await fileDialogSearchSubfolders(term, path, searchAbort.signal);
+                if (destroyed || gen !== searchGen || (loadToken != null && loadToken !== loadGen)) return;
+                searchExtras = found.files.map(raw => fileDialogNormalizeEntry(raw, path, 'relative'));
+                searchTruncated = found.truncated;
+                // Hits that vanished (renamed, moved, deleted) leave the selection.
+                const present = new Set(entries.concat(searchExtras).map(entry => entry.path));
+                selected = new Set([...selected].filter(item => present.has(item)));
+                renderList();
+            } catch (_) { /* aborted or search unavailable: the folder filter stays */ }
+        }
+
+        // ---- selection and focus ----
+        function setActive(index, focus) {
+            if (!rowEls.length) return;
+            index = Math.max(0, Math.min(shown.length - 1, index));
+            while (index >= rendered && rendered < shown.length) appendChunk();
+            activeIndex = index;
+            rowEls.forEach((el, i) => { el.tabIndex = i === index ? 0 : -1; });
+            const el = rowEls[index];
+            if (el && focus) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' }); }
+        }
+
+        function select(paths, options) {
+            selected = new Set(paths);
+            if (options && options.anchor != null) anchor = options.anchor;
+            updateSelectionDOM();
+            notify();
+        }
+
+        function rangePaths(from, to) {
+            const out = [];
+            for (let index = Math.min(from, to); index <= Math.max(from, to); index += 1) {
+                if (shown[index] && selectable(shown[index])) out.push(shown[index].path);
+            }
+            return out;
+        }
+
+        function pick(index, event) {
+            const entry = entryAt(index);
+            if (!entry) return;
+            setActive(index, false);
+            const touch = event && (event.pointerType === 'touch' || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && event.detail === 1 && event.type === 'click'));
+            if (isDir(entry) && !isFolder && !entry.disabled && touch && event.type === 'click') { navigate(entry.path); return; }
+            if (isDir(entry) && isFolder && touch && event.type === 'click' && selected.has(entry.path)) { navigate(entry.path); return; }
+            if (!selectable(entry)) {
+                if (!isMulti || !(event && (event.ctrlKey || event.metaKey || event.shiftKey))) select([], { anchor: index });
+                return;
+            }
+            const additive = isMulti && event && (event.ctrlKey || event.metaKey);
+            if (isMulti && event && event.shiftKey && anchor >= 0) {
+                select(additive ? [...selected, ...rangePaths(anchor, index)] : rangePaths(anchor, index));
+            } else if (additive || (isMulti && touch)) {
+                const next = new Set(selected);
+                if (next.has(entry.path)) next.delete(entry.path); else next.add(entry.path);
+                select(next, { anchor: index });
+            } else {
+                select([entry.path], { anchor: index });
+            }
+        }
+
+        function activate(index) {
+            const entry = entryAt(index);
+            if (!entry || entry.disabled) return;
+            if (isDir(entry)) { navigate(entry.path); return; }
+            if (isFolder) return;
+            if (cfg.onActivate) cfg.onActivate(Object.assign({}, entry));
+        }
+
+        function columns() {
+            if (viewMode !== 'grid' || !rowEls.length) return 1;
+            const top = rowEls[0].offsetTop;
+            let count = 0;
+            while (count < rowEls.length && rowEls[count].offsetTop === top) count += 1;
+            return Math.max(1, count);
+        }
+
+        function moveTo(index, event) {
+            if (!shown.length) return;
+            index = Math.max(0, Math.min(shown.length - 1, index));
+            setActive(index, true);
+            const entry = entryAt(index);
+            if (event.ctrlKey || event.metaKey) return;
+            if (isMulti && event.shiftKey && anchor >= 0) select(rangePaths(anchor, index));
+            else if (entry && selectable(entry)) select([entry.path], { anchor: index });
+            else if (selected.size) select([], { anchor: index });
+        }
+
+        function typeAhead(char) {
+            typeBuffer += char.toLowerCase();
+            stop(typeTimer);
+            typeTimer = later(() => { typeBuffer = ''; }, 700);
+            const same = typeBuffer.split('').every(item => item === typeBuffer[0]);
+            const needle = same ? typeBuffer[0] : typeBuffer;
+            const from = same ? activeIndex + 1 : Math.max(0, activeIndex);
+            for (let step = 0; step < shown.length; step += 1) {
+                const index = (from + step) % shown.length;
+                if (String(shown[index].name).toLowerCase().startsWith(needle)) { moveTo(index, {}); return; }
+            }
+        }
+
+        // ---- path field ----
+        function startPathEdit() {
+            if (crumbs.querySelector('input')) return;
+            const input = document.createElement('input');
+            input.className = 'vd-file-dialog-pathfield';
+            input.type = 'text';
+            input.value = path;
+            input.setAttribute('aria-label', text('path_label', 'Folder path'));
+            input.autocomplete = 'off';
+            input.spellcheck = false;
+            crumbs.replaceChildren(input);
+            input.focus();
+            input.select();
+            let closed = false;
+            const close = () => { if (closed) return; closed = true; renderCrumbs(); };
+            input.addEventListener('keydown', async event => {
+                if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); focusList(); }
+                else if (event.key === 'Enter') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    const target = stylePath(input.value);
+                    if (target === path) { close(); focusList(); return; }
+                    if (await navigate(target, { strict: true })) { close(); focusList(); }
+                    else if (!destroyed) input.focus();
+                }
+            });
+            input.addEventListener('blur', () => later(close, 0));
+        }
+
+        function focusList() {
+            if (!rowEls.length) { list.focus({ preventScroll: true }); return; }
+            setActive(activeIndex >= 0 ? activeIndex : 0, true);
+        }
+
+        // ---- sort menu ----
+        function closeSortMenu() {
+            if (!sortMenu) return;
+            sortMenu.remove();
+            sortMenu = null;
+            toolButton('sort').setAttribute('aria-expanded', 'false');
+        }
+
+        function openSortMenu() {
+            if (sortMenu) { closeSortMenu(); return; }
+            const button = toolButton('sort');
+            const item = (kind, value, label, checked) => `<button type="button" role="menuitemradio" aria-checked="${checked ? 'true' : 'false'}" data-fd-menu="${kind}" data-value="${value}"><span class="vd-file-dialog-menu-check" aria-hidden="true"></span>${esc(label)}</button>`;
+            sortMenu = document.createElement('div');
+            sortMenu.className = 'vd-file-dialog-menu';
+            sortMenu.setAttribute('role', 'menu');
+            sortMenu.innerHTML = [['name', text('sort_name', 'Name')], ['date', text('sort_date', 'Date modified')], ['size', text('sort_size', 'Size')], ['type', text('sort_type', 'Type')]]
+                .map(([value, label]) => item('by', value, label, sortBy === value)).join('') + '<hr>' +
+                item('dir', 'asc', text('sort_asc', 'Ascending'), sortAsc) + item('dir', 'desc', text('sort_desc', 'Descending'), !sortAsc);
+            button.parentElement.appendChild(sortMenu);
+            button.setAttribute('aria-expanded', 'true');
+            sortMenu.querySelector('[aria-checked="true"]').focus();
+        }
+
+        function applySort(by, asc) {
+            sortBy = by;
+            sortAsc = asc;
+            fileDialogWritePrefs({ sortBy, sortAsc });
+            const keep = selectedEntries().map(entry => entry.path);
+            renderList();
+            selected = new Set(keep);
+            updateSelectionDOM();
+            updateToolbar();
+        }
+
+        // ---- file operations ----
+        async function promptName(titleKey, titleFallback, value) {
+            if (typeof modalDialog !== 'function') return '';
+            const name = await modalDialog({ title: text(titleKey, titleFallback), message: titleKey === 'new_folder' ? text('new_folder_name', 'Folder name') : '', input: true, value, signal: life.signal, host: cfg.embed ? root : undefined });
+            return name ? String(name).trim() : '';
+        }
+
+        async function createFolder() {
+            if (!canMkdir || loadError) return;
+            const name = await promptName('new_folder', 'New folder', text('new_folder', 'New folder'));
+            if (!name || destroyed) return;
+            if (fileDialogNameProblem(name)) { say(text('name_invalid', 'A name cannot contain / or \\ and cannot be . or ..'), true); return; }
+            if (entries.some(entry => String(entry.name).toLowerCase() === name.toLowerCase())) { say(text('name_exists', 'An item with this name already exists.'), true); return; }
+            const target = fileDialogStyleJoin(path, name, source.style);
+            try {
+                await source.mkdir(target);
+                if (destroyed) return;
+                await refresh();
+                const folder = entries.find(entry => entry.path === target);
+                if (folder && isFolder) select([target]);
+                if (folder) { const index = indexOfPath(target); if (index >= 0) setActive(index, true); }
+            } catch (err) { if (!destroyed) say(err.message || text('error', 'File dialog failed.'), true); }
+        }
+
+        async function renameActive() {
+            const entry = entryAt(activeIndex);
+            if (!canRename || !entry || entry.disabled) return;
+            const name = await promptName('rename', 'Rename', entry.name);
+            if (!name || name === entry.name || destroyed) return;
+            if (fileDialogNameProblem(name)) { say(text('name_invalid', 'A name cannot contain / or \\ and cannot be . or ..'), true); return; }
+            const target = fileDialogStyleJoin(parentOf(entry.path), name, source.style);
+            try {
+                await api('/api/desktop/file', { method: 'PATCH', signal: life.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ old_path: entry.path, new_path: target }) });
+                if (destroyed) return;
+                selected.delete(entry.path);
+                await refresh();
+                const index = indexOfPath(target);
+                if (index >= 0) { setActive(index, true); if (selectable(shown[index])) select([target], { anchor: index }); }
+            } catch (err) { if (!destroyed && !(err && err.name === 'AbortError')) say(err.message || text('error', 'File dialog failed.'), true); }
+        }
+
+        async function uploadFiles(files) {
+            files = Array.from(files || []);
+            if (!canUpload || uploading || !files.length) return [];
+            uploading = true;
+            const uploaded = [];
+            try {
+                for (const file of files) {
+                    progressEl.hidden = false;
+                    progressEl.value = 0;
+                    say(text('uploading', 'Uploading {{name}}: {{percent}} %', { name: file.name, percent: 0 }));
+                    const saved = await fileDialogUploadFile(file, path, {
+                        signal: life.signal,
+                        onProgress: ratio => {
+                            const percent = Math.round(ratio * 100);
+                            progressEl.value = percent;
+                            say(text('uploading', 'Uploading {{name}}: {{percent}} %', { name: file.name, percent }));
+                        }
+                    });
+                    uploaded.push(saved.path || fileDialogJoinPath(path, file.name));
+                }
+                say('');
+            } catch (err) {
+                if (!destroyed && !(err && err.name === 'AbortError')) say(err.message || text('upload_error', 'Import failed.'), true);
+            } finally {
+                uploading = false;
+                if (!destroyed) progressEl.hidden = true;
+            }
+            if (destroyed) return uploaded;
+            if (typeof loadBootstrap === 'function') loadBootstrap().catch(() => {});
+            await refresh();
+            const fresh = uploaded.filter(item => shown.some(entry => entry.path === item && selectable(entry)));
+            if (fresh.length) select(isMulti ? fresh : fresh.slice(0, 1));
+            return uploaded;
+        }
+
+        // ---- events ----
+        function onClick(event) {
+            const target = event.target;
+            const action = target.closest('[data-fd-action]');
+            const row = target.closest('.vd-file-dialog-row');
+            if (sortMenu && !target.closest('.vd-file-dialog-menu') && !(action && action.dataset.fdAction === 'sort')) closeSortMenu();
+            const menuItem = target.closest('[data-fd-menu]');
+            if (menuItem) {
+                if (menuItem.dataset.fdMenu === 'by') applySort(menuItem.dataset.value, sortAsc);
+                else applySort(sortBy, menuItem.dataset.value === 'asc');
+                closeSortMenu();
+                toolButton('sort').focus();
+                return;
+            }
+            const sortButton = target.closest('[data-fd-sort]');
+            if (sortButton) { applySort(sortButton.dataset.fdSort, sortButton.dataset.fdSort === sortBy ? !sortAsc : true); return; }
+            if (action) {
+                const name = action.dataset.fdAction;
+                if (name === 'back' && histIdx > 0) { histIdx -= 1; navigate(hist[histIdx], { history: false }); }
+                else if (name === 'forward' && histIdx < hist.length - 1) { histIdx += 1; navigate(hist[histIdx], { history: false }); }
+                else if (name === 'up' && path !== rootPath) navigate(parentOf(path));
+                else if (name === 'newfolder') createFolder();
+                else if (name === 'sort') openSortMenu();
+                else if (name === 'view') setView(viewMode === 'grid' ? 'list' : 'grid');
+                else if (name === 'preview') setPreview(!previewOn);
+                else if (name === 'hidden') { showHidden = !showHidden; fileDialogWritePrefs({ hidden: showHidden }); renderList(); updateToolbar(); }
+                else if (name === 'favorite') { fileDialogToggleFavorite(path); renderSidebar(); updateToolbar(); }
+                else if (name === 'retry') refresh();
+                else if (name === 'device' && cfg.onDevice) cfg.onDevice();
+                return;
+            }
+            const place = target.closest('[data-root]');
+            if (place && sidebar.contains(place)) { navigate(place.dataset.root || rootPath); return; }
+            const crumb = target.closest('[data-crumb]');
+            if (crumb) { navigate(crumb.dataset.crumb); return; }
+            if (target === crumbs || target.classList.contains('vd-file-dialog-crumb-fill')) { startPathEdit(); return; }
+            if (row) pick(Number(row.dataset.entryIndex), event);
+        }
+
+        function setView(next) {
+            viewMode = next;
+            fileDialogWritePrefs({ view: viewMode });
+            const keep = activeIndex;
+            renderList();
+            updateToolbar();
+            if (keep >= 0) setActive(keep, false);
+        }
+
+        function setPreview(on) {
+            previewOn = hasPreview && on;
+            fileDialogWritePrefs({ preview: previewOn });
+            updateToolbar();
+            if (previewOn && preview) preview.show(selectedEntries()); else if (preview) preview.clear();
+        }
+
+        function onKeydown(event) {
+            const target = event.target;
+            const inField = target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement;
+            const mod = event.ctrlKey || event.metaKey;
+            const consume = () => { event.preventDefault(); event.stopPropagation(); };
+            if (sortMenu && target.closest('.vd-file-dialog-menu')) {
+                const items = [...sortMenu.querySelectorAll('button')];
+                const at = items.indexOf(target);
+                if (event.key === 'Escape') { consume(); closeSortMenu(); toolButton('sort').focus(); }
+                else if (event.key === 'ArrowDown') { consume(); items[(at + 1) % items.length].focus(); }
+                else if (event.key === 'ArrowUp') { consume(); items[(at - 1 + items.length) % items.length].focus(); }
+                else if (event.key === 'Tab') closeSortMenu();
+                return;
+            }
+            if (mod && !event.altKey && event.key.toLowerCase() === 'l') { consume(); startPathEdit(); return; }
+            if (mod && !event.altKey && event.key.toLowerCase() === 'f') { consume(); searchInput.focus(); searchInput.select(); return; }
+            if (target === searchInput) {
+                if (event.key === 'Escape' && searchInput.value) { consume(); searchInput.value = ''; onSearchInput(); }
+                else if (event.key === 'Enter') { consume(); if (rowEls.length) { setActive(0, true); } }
+                else if (event.key === 'ArrowDown' && rowEls.length) { consume(); setActive(0, true); }
+                return;
+            }
+            if (inField) return;
+            if (event.key === 'Escape') {
+                if (query) { consume(); searchInput.value = ''; onSearchInput(); }
+                return;
+            }
+            if (event.altKey && event.key === 'ArrowUp') { consume(); toolButton('up').click(); return; }
+            if (event.altKey && event.key === 'ArrowLeft') { consume(); toolButton('back').click(); return; }
+            if (event.altKey && event.key === 'ArrowRight') { consume(); toolButton('forward').click(); return; }
+            if (!target.closest('.vd-file-dialog-list')) {
+                if (event.key === '/' && !mod) { consume(); searchInput.focus(); }
+                return;
+            }
+            const grid = viewMode === 'grid';
+            const cols = columns();
+            const page = Math.max(1, Math.floor(list.clientHeight / (rowEls[0] ? rowEls[0].offsetHeight || 32 : 32)) - 1) * (grid ? cols : 1);
+            switch (event.key) {
+                case 'ArrowDown': consume(); moveTo(activeIndex + (grid ? cols : 1), event); return;
+                case 'ArrowUp': consume(); moveTo(activeIndex - (grid ? cols : 1), event); return;
+                case 'ArrowRight': if (grid) { consume(); moveTo(activeIndex + 1, event); } return;
+                case 'ArrowLeft': if (grid) { consume(); moveTo(activeIndex - 1, event); } return;
+                case 'Home': consume(); moveTo(0, event); return;
+                case 'End': consume(); moveTo(shown.length - 1, event); return;
+                case 'PageDown': consume(); moveTo(activeIndex + page, event); return;
+                case 'PageUp': consume(); moveTo(activeIndex - page, event); return;
+                case 'Backspace': consume(); toolButton('up').click(); return;
+                case 'F2': consume(); renameActive(); return;
+                case 'Enter': {
+                    consume();
+                    if (isFolder && mod) { if (cfg.onActivate) cfg.onActivate(targetPath()); return; }
+                    if (activeIndex >= 0) {
+                        const entry = entryAt(activeIndex);
+                        if (entry && !isDir(entry) && selectable(entry) && !selected.has(entry.path)) select([entry.path], { anchor: activeIndex });
+                        activate(activeIndex);
+                    }
+                    return;
+                }
+                case ' ': {
+                    consume();
+                    const entry = entryAt(activeIndex);
+                    if (entry && selectable(entry)) {
+                        const next = new Set(isMulti ? selected : []);
+                        if (selected.has(entry.path) && isMulti) next.delete(entry.path); else next.add(entry.path);
+                        select(next, { anchor: activeIndex });
+                    }
+                    return;
+                }
+                default:
+            }
+            if (mod && event.key.toLowerCase() === 'a' && isMulti) { consume(); select(shown.filter(selectable).map(entry => entry.path), { anchor: 0 }); return; }
+            if (event.key.length === 1 && !mod && !event.altKey && event.key !== ' ') { event.stopPropagation(); typeAhead(event.key); }
+        }
+
+        function onKeyup(event) {
+            // A button would click itself on Space/Enter release; the row handlers already acted on keydown.
+            if ((event.key === ' ' || event.key === 'Enter') && event.target.closest && event.target.closest('.vd-file-dialog-row')) event.preventDefault();
+        }
+
+        function hasFiles(event) {
+            return Array.from((event.dataTransfer && event.dataTransfer.types) || []).includes('Files');
+        }
+
+        function setDrop(on) {
+            const active = on && (cfg.device || canUpload);
+            dropEl.hidden = !active;
+            list.classList.toggle('is-dropping', !!active);
+        }
+
+        function wireDrop() {
+            const opts = { signal: life.signal };
+            root.addEventListener('dragenter', event => { if (!hasFiles(event)) return; event.preventDefault(); dragDepth += 1; setDrop(true); }, opts);
+            root.addEventListener('dragover', event => {
+                if (!hasFiles(event)) return;
+                event.preventDefault();
+                event.dataTransfer.dropEffect = cfg.device || canUpload ? 'copy' : 'none';
+            }, opts);
+            root.addEventListener('dragleave', event => { if (!hasFiles(event)) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) setDrop(false); }, opts);
+            root.addEventListener('drop', event => {
+                if (!hasFiles(event)) return;
+                event.preventDefault();
+                event.stopPropagation();
+                dragDepth = 0;
+                setDrop(false);
+                const files = Array.from(event.dataTransfer.files || []);
+                if (cfg.device && cfg.onDropFiles) cfg.onDropFiles(files);
+                else uploadFiles(files);
+            }, opts);
+        }
+
+        function wireEvents() {
+            const opts = { signal: life.signal };
+            root.addEventListener('click', onClick, opts);
+            root.addEventListener('dblclick', event => {
+                const row = event.target.closest('.vd-file-dialog-row');
+                if (row) activate(Number(row.dataset.entryIndex));
+            }, opts);
+            root.addEventListener('keydown', onKeydown, opts);
+            root.addEventListener('keyup', onKeyup, opts);
+            searchInput.addEventListener('input', onSearchInput, opts);
+            list.addEventListener('focusin', event => {
+                const row = event.target.closest && event.target.closest('.vd-file-dialog-row');
+                if (row) { activeIndex = Number(row.dataset.entryIndex); rowEls.forEach((el, i) => { el.tabIndex = i === activeIndex ? 0 : -1; }); }
+            }, opts);
+            // Image errors and loads do not bubble: capture them on the list. A failed thumbnail leaves the icon beneath.
+            list.addEventListener('error', event => { if (event.target.classList && event.target.classList.contains('vd-file-dialog-thumb')) event.target.remove(); }, Object.assign({ capture: true }, opts));
+            list.addEventListener('load', event => { if (event.target.classList && event.target.classList.contains('vd-file-dialog-thumb')) event.target.classList.add('is-loaded'); }, Object.assign({ capture: true }, opts));
+            document.addEventListener('pointerdown', event => { if (sortMenu && !sortMenu.contains(event.target) && !toolButton('sort').contains(event.target)) closeSortMenu(); }, opts);
+            const refreshSide = () => { renderSidebar(); updateToolbar(); };
+            window.addEventListener('aurago:fm-favorites', refreshSide, opts);
+            window.addEventListener('storage', event => { if (event.key === FILE_DIALOG_FAVORITES_KEY || event.key === FILE_DIALOG_PREFS_KEY) refreshSide(); }, opts);
+            wireDrop();
+        }
+
+        function destroy() {
+            if (destroyed) return;
+            destroyed = true;
+            starting = false;
+            readyResolve();
+            life.abort();
+            if (loadAbort) loadAbort.abort();
+            if (searchAbort) searchAbort.abort();
+            timers.forEach(id => window.clearTimeout(id));
+            timers.clear();
+            if (observer) observer.disconnect();
+            if (preview) preview.destroy();
+            closeSortMenu();
+            host.replaceChildren();
+        }
+
+        // ---- initial state ----
+        wireEvents();
+        renderSidebar();
+        renderCrumbs();
+        renderList();
+        updateToolbar();
+        if (preview && previewOn) preview.show([]);
+        if (source.workspace) {
+            // Hide default places that do not exist; a failed or empty root listing keeps them all.
+            fileDialogSourceList(source, '', life.signal).then(result => {
+                if (destroyed) return;
+                rootNames = new Set(result.entries.filter(isDir).map(entry => String(entry.name).toLowerCase()));
+                renderSidebar();
+            }).catch(() => {});
+        }
+
+        return {
+            get path() { return path; },
+            get selection() { return selectedEntries(); },
+            get target() { return targetPath(); },
+            get entries() { return entries; },
+            get busy() { return uploading; },
+            get failed() { return !!loadError; },
+            get reported() { return firstReported; },
+            start,
+            whenReady: () => readyPromise,
+            startSoon(candidates) { later(() => start(candidates), 0); },
+            navigate: target => navigate(target, { strict: false }),
+            refresh,
+            rerender() { const keep = selectedEntries().map(entry => entry.path); renderList(); selected = new Set(keep); updateSelectionDOM(); },
+            selectPaths(paths) { select(paths); },
+            uploadFiles,
+            focus: focusList,
+            focusSearch() { searchInput.focus(); },
+            destroy
+        };
+    }
+
+;
+/* ui/js/desktop/core/file-dialog-inputs.js */
+    // Entry points for apps that only need a File: pickFiles, pickInto and the data-vd-picker opt-in for native
+    // file inputs. A chosen workspace file is read into a File, a file from this device is returned as it is.
+    const fileDialogPickerPending = new WeakSet();
+
+    function fileDialogFiltersFromAccept(accept) {
+        const tokens = String(accept || '').split(',').map(token => token.trim()).filter(Boolean);
+        if (!tokens.length) return [];
+        return [{
+            label: tokens.join(', '),
+            extensions: tokens.filter(token => token.startsWith('.')),
+            mimeTypes: tokens.filter(token => !token.startsWith('.'))
+        }];
+    }
+
+    function pickDesktopFiles(options) {
+        options = options || {};
+        const accept = options.accept ? String(options.accept) : '';
+        const filters = Array.isArray(options.filters) && options.filters.length ? options.filters : fileDialogFiltersFromAccept(accept);
+        return showDesktopFileDialog({
+            title: options.title,
+            mode: options.multiple ? 'open-files' : 'open-file',
+            filters,
+            accept,
+            initialPath: options.initialPath,
+            app: options.app,
+            signal: options.signal,
+            remember: options.remember,
+            device: true,
+            asFiles: true
+        }).then(result => (result && !result.canceled && Array.isArray(result.fileObjects) ? result.fileObjects : []));
+    }
+
+    async function pickDesktopFilesInto(input, options) {
+        const files = await pickDesktopFiles(Object.assign({
+            accept: input.accept,
+            multiple: input.multiple,
+            title: input.dataset.vdPickerTitle || undefined,
+            initialPath: input.dataset.vdPickerPath || undefined,
+            app: input.dataset.vdPicker || undefined
+        }, options || {}));
+        if (!files.length) return [];
+        try {
+            const transfer = new DataTransfer();
+            files.forEach(file => transfer.items.add(file));
+            input.files = transfer.files;
+        } catch (_) {
+            return files;
+        }
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        return files;
+    }
+
+    function interceptDesktopFileInput(event) {
+        if (event.defaultPrevented) return;
+        const origin = typeof event.composedPath === 'function' ? event.composedPath()[0] : event.target;
+        if (!(origin instanceof HTMLInputElement) || origin.type !== 'file' || !origin.hasAttribute('data-vd-picker')) return;
+        if (origin.disabled || origin.hasAttribute('capture') || fileDialogPickerPending.has(origin)) {
+            if (fileDialogPickerPending.has(origin)) event.preventDefault();
+            return;
+        }
+        event.preventDefault();
+        fileDialogPickerPending.add(origin);
+        pickDesktopFilesInto(origin).catch(err => console.warn('File picker failed', err)).finally(() => fileDialogPickerPending.delete(origin));
+    }
+
+    document.addEventListener('click', interceptDesktopFileInput, true);
+    Object.assign(window.AuraDesktopFileDialogs, { pickFiles: pickDesktopFiles, pickInto: pickDesktopFilesInto });
 
 ;
 /* ui/js/desktop/core/email-export-runtime.js */
@@ -15178,6 +16877,29 @@ function wireWindow(win, id) {
 
 ;
 /* ui/js/desktop/core/file-conflict-runtime.js */
+    // A user who confirmed "replace" in the file dialog is not asked a second time by the write that follows.
+    // The confirmation belongs to one exact path and expires after a minute.
+    const desktopOverwriteConfirmations = new Map();
+    function overwriteConfirmationKey(path) {
+        return String(path || '').replace(/\\/g, '/').replace(/\/+/g, '/').replace(/^\/+|\/+$/g, '');
+    }
+
+    function rememberDesktopOverwrite(path) {
+        const key = overwriteConfirmationKey(path);
+        if (key) desktopOverwriteConfirmations.set(key, Date.now() + 60000);
+    }
+
+    function forgetDesktopOverwrite(path) {
+        desktopOverwriteConfirmations.delete(overwriteConfirmationKey(path));
+    }
+
+    function consumeDesktopOverwrite(path) {
+        const key = overwriteConfirmationKey(path);
+        const until = desktopOverwriteConfirmations.get(key);
+        desktopOverwriteConfirmations.delete(key);
+        return !!until && until > Date.now();
+    }
+
     // Versions belong to the editor/SDK client that read the bytes, never to a
     // global path cache (another window may have read a newer revision).
     function prepareDesktopFileMutation(url, options) {
@@ -15204,7 +16926,8 @@ function wireWindow(win, id) {
         if (!mutation || !['file_conflict', 'directory_conflict'].includes(body.code)) return false;
         if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
         const conflict = body.conflict || {};
-        const decision = mutation.copying ? 'copy' : await modalDialog({
+        const confirmed = !mutation.copying && !mutation.trash && !!conflict.version && !!(consumeDesktopOverwrite(mutation.originalPath) | consumeDesktopOverwrite(conflict.path));
+        const decision = confirmed ? 'replace' : mutation.copying ? 'copy' : await modalDialog({
             title: t('desktop.file_conflict_title'),
             message: t('desktop.file_conflict_message').replace('{{path}}', conflict.path || mutation.originalPath),
             signal: options.signal,
@@ -20983,7 +22706,7 @@ function renderNetworkCamerasWidget(container, widget) {
             return () => ({ account_id: account.value, resource_id: mode === 'import' ? resource.value.trim() : '', parent_id: mode === 'export' ? resource.value.trim() : '' });
         }, signal);
         if (!choice) return;
-        if (mode === 'import') { const ext = service === 'docs' ? '.docx' : service === 'sheets' ? '.xlsx' : '.pdf'; const selected = await ctx.saveFileDialog({ title: tr('import'), defaultName: 'Google-' + crypto.randomUUID().slice(0, 8) + ext, defaultExtension: ext, filters: [{ label: ext, extensions: [ext] }] }); if (!selected) return; path = typeof selected === 'string' ? selected : selected.path; }
+        if (mode === 'import') { const ext = service === 'docs' ? '.docx' : service === 'sheets' ? '.xlsx' : '.pdf'; const selected = await ctx.saveFileDialog({ confirmOverwrite: false, title: tr('import'), defaultName: 'Google-' + crypto.randomUUID().slice(0, 8) + ext, defaultExtension: ext, filters: [{ label: ext, extensions: [ext] }] }); if (!selected || selected.canceled) return; path = typeof selected === 'string' ? selected : selected.path; }
         return request('office/' + mode, { ...choice, service, path }, signal);
     }
     window.AuraGogDesktop = { attachSources, office };
@@ -23359,6 +25082,8 @@ function renderNetworkCamerasWidget(container, widget) {
             if (nav.controller) nav.controller.abort();
             nav.controller = null;
             nav.loading = false;
+            if (nav.dialogController) nav.dialogController.abort();
+            nav.dialogController = null;
         };
         return nav;
     }
@@ -25351,9 +27076,9 @@ function renderNetworkCamerasWidget(container, widget) {
         if (desktopReadonly() || !entry || !entry.path) return;
         let dest = pathDir(entry.path) || 'Desktop';
         if (!extractHere) {
-            const destPrompt = await promptDialog(t('desktop.fm.extract_zip_to'), dest);
-            if (!destPrompt) return;
-            dest = destPrompt;
+            const choice = await openDesktopFileDialog({ title: t('desktop.fm.extract_zip_to'), mode: 'select-folder', initialPath: dest, app: 'files' });
+            if (!choice || choice.canceled || typeof choice.path !== 'string') return;
+            dest = choice.path;
         }
         try {
             await api('/api/desktop/extract', {
@@ -25856,17 +27581,19 @@ function renderNetworkCamerasWidget(container, widget) {
         return modalDialog({ title, message, confirmOnly: true });
     }
 
-    function desktopFileDialogContext() {
+    function desktopFileDialogContext(appId) {
+        // The app id names the remembered folder of the picker; an explicit option of the app wins.
+        const withApp = options => (appId ? Object.assign({ app: appId }, options || {}) : (options || {}));
         return {
-            openFileDialog: options => openDesktopFileDialog(options || {}),
-            saveFileDialog: options => saveDesktopFileDialog(options || {}),
+            openFileDialog: options => openDesktopFileDialog(withApp(options)),
+            saveFileDialog: options => saveDesktopFileDialog(withApp(options)),
             importFilesFromHost: options => importHostFiles(options || {}),
             exportDesktopFile: options => exportWorkspaceFile(options || {})
         };
     }
 
     function withDesktopFileDialogs(context, extras) {
-        return Object.assign({}, context || {}, desktopFileDialogContext(), extras || {});
+        return Object.assign({}, context || {}, desktopFileDialogContext(context && context.fileDialogApp), extras || {});
     }
 
     function desktopReadonly() {
@@ -26710,6 +28437,7 @@ function renderNetworkCamerasWidget(container, widget) {
     function renderAppContent(id, appId, context) {
         if (!contentEl(id)) return;
         context = context || {};
+        context.fileDialogApp = appId;
         context.emailExport = options => desktopEmailExport(id, options);
         clearWindowMenus(id);
         clearDesktopFileWindowDropState(id);
@@ -27056,7 +28784,7 @@ if (appId === 'system-info') {
                 window.AuraDesktopModules.loadAppScript('tresor').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
                 return;
             }
-            return window.TresorApp.render(contentEl(id), id, { esc, t, openFileDialog: options => openDesktopFileDialog(options || {}), registerSessionAction: registerWindowSessionAction, decideSessionAction: decideDesktopSessionAction, setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; } });
+            return window.TresorApp.render(contentEl(id), id, { esc, t, openFileDialog: options => openDesktopFileDialog(Object.assign({ app: appId }, options || {})), registerSessionAction: registerWindowSessionAction, decideSessionAction: decideDesktopSessionAction, setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; } });
         }
         if (appId === 'openscad') {
             if (!window.OpenSCADApp) {
@@ -27116,7 +28844,7 @@ if (appId === 'zipper') {
                 window.AuraDesktopModules.loadAppScript('zipper').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
                 return;
             }
-            if (typeof window.ZipperApp.render === 'function') return window.ZipperApp.render(contentEl(id), id, Object.assign({}, context || {}, { esc, api, t, iconMarkup, notify: showDesktopNotification, setWindowMenus, clearWindowMenus, wireContextMenuBoundary, promptDialog, openFileDialog: options => openDesktopFileDialog(options || {}), openApp, loadBootstrap, fileOps: window.AuraDesktopFileOps }));
+            if (typeof window.ZipperApp.render === 'function') return window.ZipperApp.render(contentEl(id), id, Object.assign({}, context || {}, { esc, api, t, iconMarkup, notify: showDesktopNotification, setWindowMenus, clearWindowMenus, wireContextMenuBoundary, promptDialog, openFileDialog: options => openDesktopFileDialog(Object.assign({ app: appId }, options || {})), openApp, loadBootstrap, fileOps: window.AuraDesktopFileOps }));
         }
 if (appId === 'pixel') {
             if (!window.PixelApp) {
@@ -28993,10 +30721,18 @@ if (appId === 'pixel') {
             await ensureWebampMusic(currentTracks, id, { setStatus, notifyEmpty: false });
         };
 
+        // Central folder picker; the prompt stays only where the picker is missing (test fixtures).
+        const chooseMusicFolder = async () => {
+            const start = currentFolder || 'Music';
+            if (typeof openDesktopFileDialog !== 'function') return promptDialog(t('desktop.winamp_load_folder'), start);
+            const result = await openDesktopFileDialog({ mode: 'select-folder', app: 'music', title: t('desktop.winamp_load_folder'), initialPath: start });
+            return result && !result.canceled ? (String(result.path || '') || '.') : null;
+        };
+
         const showMusicPlayerContextMenu = event => {
             showContextMenu(event.clientX, event.clientY, [
                 { labelKey: 'desktop.menu_load_folder', icon: 'folder-open', action: async () => {
-                    const folder = await promptDialog(t('desktop.winamp_load_folder'), currentFolder || 'Music');
+                    const folder = await chooseMusicFolder();
                     if (folder != null) loadMusicLibrary(folder).catch(notifyError);
                 } },
                 { labelKey: 'desktop.context_refresh', icon: 'refresh', action: () => loadMusicLibrary('Music').catch(notifyError) },
@@ -29014,7 +30750,7 @@ if (appId === 'pixel') {
         setMusicPlayerMenus(id, host, {
             refresh: () => loadMusicLibrary('Music').catch(notifyError),
             loadFolder: async () => {
-                const folder = await promptDialog(t('desktop.winamp_load_folder'), currentFolder || 'Music');
+                const folder = await chooseMusicFolder();
                 if (folder == null) return;
                 loadMusicLibrary(folder).catch(notifyError);
             },
@@ -30671,7 +32407,7 @@ if (appId === 'pixel') {
                     <div class="vd-qc-sftp-actions">
                         <label class="vd-qc-btn vd-qc-btn-sm vd-qc-sftp-upload-btn" title="${esc(t('desktop.qc_sftp_upload'))}">
                             ${iconMarkup('upload', 'U', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_sftp_upload'))}</span>
-                            <input type="file" multiple hidden data-sftp-file-input>
+                            <input type="file" multiple hidden data-sftp-file-input data-vd-picker="quick-connect" data-vd-picker-path="Downloads">
                         </label>
                         <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-action="mkdir" title="${esc(t('desktop.qc_sftp_mkdir'))}">${iconMarkup('folder', 'N', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_sftp_mkdir'))}</span></button>
                         <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-action="sftp-refresh" title="${esc(t('desktop.qc_sftp_refresh'))}">${iconMarkup('refresh', 'R', 'vd-qc-btn-icon', 14)}</button>
@@ -30912,8 +32648,57 @@ if (appId === 'pixel') {
             }
         }
 
+        // Destination chooser for copy and move: the central save dialog over an SFTP source.
+        // Returns the chosen absolute remote path or '' (cancelled, same as an empty prompt).
+        async function chooseSFTPDestination(nav, deviceId, srcPath, promptKey) {
+            const title = t(promptKey);
+            if (typeof saveDesktopFileDialog !== 'function') {
+                return String(await promptDialog(title, srcPath) || '').trim();
+            }
+            const controller = new AbortController();
+            nav.dialogController = controller;
+            const encodedDevice = encodeURIComponent(deviceId);
+            const source = {
+                id: 'sftp-' + deviceId,
+                label: nav.rootLabel || 'SFTP',
+                icon: 'folder',
+                rootLabel: nav.rootLabel || '/',
+                style: 'absolute',
+                home: '/',
+                async list(dirPath, opts) {
+                    const target = dirPath || '/';
+                    const resp = await api('/api/desktop/sftp/list?device_id=' + encodedDevice + '&path=' + encodeURIComponent(target), { signal: opts && opts.signal });
+                    const entries = (Array.isArray(resp && resp.entries) ? resp.entries : []).map(entry => ({
+                        name: entry.name,
+                        path: joinSFTPPath(target, entry.name),
+                        type: entry.is_dir ? 'directory' : 'file',
+                        size: entry.is_dir ? 0 : Number(entry.size) || 0,
+                        modified: entry.mod_time || ''
+                    }));
+                    return { entries, path: target };
+                },
+                async mkdir(dirPath) {
+                    await api('/api/desktop/sftp/mkdir?device_id=' + encodedDevice, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, path: dirPath }) });
+                }
+            };
+            try {
+                const result = await saveDesktopFileDialog({
+                    title,
+                    source,
+                    signal: controller.signal,
+                    remember: false,
+                    initialPath: parentSFTPPath(srcPath),
+                    defaultName: String(srcPath).split('/').filter(Boolean).pop() || ''
+                });
+                if (!result || result.canceled || !result.path) return '';
+                return String(result.path);
+            } finally {
+                if (nav.dialogController === controller) nav.dialogController = null;
+            }
+        }
+
         async function sftpCopy(nav, deviceId, srcPath, els) {
-            const dstPath = await promptDialog(t('desktop.qc_sftp_copy_prompt'), srcPath);
+            const dstPath = await chooseSFTPDestination(nav, deviceId, srcPath, 'desktop.qc_sftp_copy_prompt');
             if (!dstPath || dstPath === srcPath) return;
             try {
                 await api('/api/desktop/sftp/copy?device_id=' + encodeURIComponent(deviceId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, src_path: srcPath, dst_path: dstPath }) });
@@ -30924,7 +32709,7 @@ if (appId === 'pixel') {
         }
 
         async function sftpMove(nav, deviceId, srcPath, els) {
-            const dstPath = await promptDialog(t('desktop.qc_sftp_move_prompt'), srcPath);
+            const dstPath = await chooseSFTPDestination(nav, deviceId, srcPath, 'desktop.qc_sftp_move_prompt');
             if (!dstPath || dstPath === srcPath) return;
             try {
                 await api('/api/desktop/sftp/move?device_id=' + encodeURIComponent(deviceId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, src_path: srcPath, dst_path: dstPath }) });
@@ -31821,6 +33606,21 @@ if (appId === 'pixel') {
         }
     }
 
+
+    // Sandboxed apps must not steer endpoints, sources or the remembered folder of another app.
+    function sdkFileDialogOptions(client, payload, signal, kind) {
+        const clean = Object.assign({}, payload || {});
+        ['filesEndpoint', 'fileEndpoint', 'uploadURL', 'uploadEndpoint', 'source', 'app', 'device', 'asFiles', 'confirmOverwrite', 'readonly', 'importDisabled'].forEach(key => { delete clean[key]; });
+        if (kind === 'open') {
+            // Reading permission must not be able to write: the open action only opens, whatever the payload says.
+            delete clean.content;
+            if (!['open-file', 'open-files', 'select-folder'].includes(clean.mode)) clean.mode = 'open-file';
+        }
+        clean.app = String((client && client.appId) || '');
+        clean.signal = signal;
+        return clean;
+    }
+
     async function runSDKAction(client, action, payload, assertCurrent) {
         const guard = typeof assertCurrent === 'function' ? assertCurrent : function () {};
         const signal = client.abortController && client.abortController.signal;
@@ -31904,13 +33704,13 @@ if (appId === 'pixel') {
             }
             case 'dialog:open-file':
                 requirePermission(client, ['files:read', 'filesystem:read']);
-                guard(); { const result = await openDesktopFileDialog(Object.assign({}, payload || {}, { signal })); guard(); return result; }
+                guard(); { const result = await openDesktopFileDialog(sdkFileDialogOptions(client, payload, signal, 'open')); guard(); return result; }
             case 'dialog:save-file':
                 requirePermission(client, ['files:write', 'filesystem:write']);
-                guard(); { const result = await saveDesktopFileDialog(Object.assign({}, payload || {}, { signal })); guard(); return result; }
+                guard(); { const result = await saveDesktopFileDialog(sdkFileDialogOptions(client, payload, signal, 'save')); guard(); return result; }
             case 'dialog:import-files':
                 requirePermission(client, ['files:write', 'filesystem:write']);
-                guard(); { const result = await importHostFiles(Object.assign({}, payload || {}, { signal })); guard(); return result; }
+                guard(); { const result = await importHostFiles(sdkFileDialogOptions(client, payload, signal, 'import')); guard(); return result; }
             case 'dialog:export-file':
                 requirePermission(client, ['files:read', 'filesystem:read']);
                 guard(); { const result = await exportWorkspaceFile(payload || {}); guard(); return result; }

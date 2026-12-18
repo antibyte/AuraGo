@@ -164,6 +164,11 @@
           const q = p || {};
           const doc = root.document;
           if (!doc) return Promise.resolve(null);
+          const dialogs = root.AuraDesktopFileDialogs;
+          if (dialogs && typeof dialogs.pickFiles === 'function') {
+              return dialogs.pickFiles({ multiple: !!q.multiple, accept: q.accept || '', app: 'synth-studio', initialPath: 'Music' })
+                  .then((files) => (files && files.length ? Promise.all(files.map((f) => fileBytes(f, q.maxBytes))) : null));
+          }
           const input = doc.createElement('input');
           input.type = 'file';
           input.hidden = true;

@@ -19,7 +19,7 @@
             '<fieldset><legend data-t="target"></legend><label><span data-t="board"></span><select class="tf-board"><option value="" data-t="select_board"></option></select></label>' +
             '<p class="tf-wiring"></p><div class="tf-device-row"><button type="button" class="tf-select" data-t="choose"></button>' +
             '<output class="tf-device"></output></div><p class="tf-policy"></p></fieldset>' +
-            '<fieldset class="tf-drop"><legend data-t="firmware"></legend><button type="button" class="tf-browse" data-t="files"></button><input type="file" class="tf-files" hidden>' +
+            '<fieldset class="tf-drop"><legend data-t="firmware"></legend><button type="button" class="tf-browse" data-t="files"></button><input type="file" class="tf-files" hidden data-vd-picker="turboflash" data-vd-picker-path="Downloads">' +
             '<ul class="tf-images"></ul><div class="tf-plan" hidden><h3 data-t="ranges"></h3><ul></ul></div>' +
             '<p class="tf-input-error" role="status"></p></fieldset></div>' +
             '<div class="tf-art" aria-hidden="true"><img alt="" decoding="async" draggable="false"></div></div>' +

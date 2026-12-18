@@ -58,6 +58,9 @@ func TestDesktopSDKExposesFileDialogsWithPermissions(t *testing.T) {
 		"dialog:save-file",
 		"dialog:import-files",
 		"dialog:export-file",
+		"sdkFileDialogOptions(client, payload, signal, 'open')",
+		"'confirmOverwrite'",
+		"if (!['open-file', 'open-files', 'select-folder'].includes(clean.mode)) clean.mode = 'open-file'",
 		"requirePermission(client, ['files:read', 'filesystem:read'])",
 		"requirePermission(client, ['files:write', 'filesystem:write'])",
 	} {

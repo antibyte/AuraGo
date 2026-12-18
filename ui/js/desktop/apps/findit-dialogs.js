@@ -21,7 +21,7 @@
         } else if (field.type === 'checkbox') {
             control = `<input type="checkbox" ${common} ${value ? 'checked' : ''}>`;
         } else if (field.type === 'file') {
-            control = `<input type="file" ${common} accept="${esc(field.accept || '*/*')}" ${field.capture ? 'capture="environment"' : ''}>`;
+            control = `<input type="file" ${common} data-vd-picker="findit" data-vd-picker-title="${esc(label)}" data-vd-picker-path="Documents" accept="${esc(field.accept || '*/*')}" ${field.capture ? 'capture="environment"' : ''}>`;
         } else {
             const type = ['text', 'number', 'url', 'email', 'date', 'search'].includes(field.type) ? field.type : 'text';
             control = `<input type="${type}" ${common} value="${esc(value ?? '')}" ${field.inputmode ? `inputmode="${esc(field.inputmode)}"` : ''}>`;

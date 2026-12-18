@@ -98,6 +98,21 @@
         }
     }
 
+
+    // Sandboxed apps must not steer endpoints, sources or the remembered folder of another app.
+    function sdkFileDialogOptions(client, payload, signal, kind) {
+        const clean = Object.assign({}, payload || {});
+        ['filesEndpoint', 'fileEndpoint', 'uploadURL', 'uploadEndpoint', 'source', 'app', 'device', 'asFiles', 'confirmOverwrite', 'readonly', 'importDisabled'].forEach(key => { delete clean[key]; });
+        if (kind === 'open') {
+            // Reading permission must not be able to write: the open action only opens, whatever the payload says.
+            delete clean.content;
+            if (!['open-file', 'open-files', 'select-folder'].includes(clean.mode)) clean.mode = 'open-file';
+        }
+        clean.app = String((client && client.appId) || '');
+        clean.signal = signal;
+        return clean;
+    }
+
     async function runSDKAction(client, action, payload, assertCurrent) {
         const guard = typeof assertCurrent === 'function' ? assertCurrent : function () {};
         const signal = client.abortController && client.abortController.signal;
@@ -181,13 +196,13 @@
             }
             case 'dialog:open-file':
                 requirePermission(client, ['files:read', 'filesystem:read']);
-                guard(); { const result = await openDesktopFileDialog(Object.assign({}, payload || {}, { signal })); guard(); return result; }
+                guard(); { const result = await openDesktopFileDialog(sdkFileDialogOptions(client, payload, signal, 'open')); guard(); return result; }
             case 'dialog:save-file':
                 requirePermission(client, ['files:write', 'filesystem:write']);
-                guard(); { const result = await saveDesktopFileDialog(Object.assign({}, payload || {}, { signal })); guard(); return result; }
+                guard(); { const result = await saveDesktopFileDialog(sdkFileDialogOptions(client, payload, signal, 'save')); guard(); return result; }
             case 'dialog:import-files':
                 requirePermission(client, ['files:write', 'filesystem:write']);
-                guard(); { const result = await importHostFiles(Object.assign({}, payload || {}, { signal })); guard(); return result; }
+                guard(); { const result = await importHostFiles(sdkFileDialogOptions(client, payload, signal, 'import')); guard(); return result; }
             case 'dialog:export-file':
                 requirePermission(client, ['files:read', 'filesystem:read']);
                 guard(); { const result = await exportWorkspaceFile(payload || {}); guard(); return result; }

@@ -138,7 +138,7 @@
             '</section>' +
             '<div class="ss-tour" data-tour hidden></div>' +
             '<footer class="ss-footer"><span data-save-state role="status"></span><span class="ss-footer-hint" data-footer-hint>' + esc(tr('shortcuts')) + '</span><span data-footer-count></span><button type="button" class="ss-tour-button" data-action="tour">' + esc(tr('tour')) + '</button></footer>' +
-            '<input type="file" data-midi-file accept=".mid,.midi,audio/midi" hidden>' +
+            '<input type="file" data-midi-file accept=".mid,.midi,audio/midi" hidden data-vd-picker="synth-studio" data-vd-picker-path="Music">' +
             '</div>';
 
         const root = host.firstElementChild, find = q => root.querySelector(q);

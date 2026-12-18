@@ -582,7 +582,7 @@
         const isChannel = type === 'add-channel', d = dialog(s, isChannel ? 'add_channel' : 'add_contact', isChannel ? 'hash' : 'user-plus');
         const invite = field(s, d.body, 'invitation');
         if ('BarcodeDetector' in window) {
-            const file = field(s, d.body, 'scan_qr', 'file'); file.accept = 'image/*';
+            const file = field(s, d.body, 'scan_qr', 'file'); file.accept = 'image/*'; file.dataset.vdPicker = 'meshcore'; file.dataset.vdPickerPath = 'Pictures';
             file.addEventListener('change', async () => { const selected = file.files[0]; if (!selected) return; let bitmap; try { if (selected.size > 5 * 1024 * 1024) throw Error('image_size'); bitmap = await createImageBitmap(selected); const codes = await new BarcodeDetector({ formats: ['qr_code'] }).detect(bitmap); if (!codes.length) throw Error('qr_missing'); invite.value = codes[0].rawValue; } catch (_) { d.error.hidden = false; d.error.textContent = tr(s, 'error_invalid_invitation'); } finally { bitmap?.close(); file.value = ''; } });
         }
         const name = field(s, d.body, 'name'); name.maxLength = 31;

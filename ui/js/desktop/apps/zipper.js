@@ -472,6 +472,52 @@
             }
         }
 
+        // Central dialogs; ctx has openFileDialog only, so the global route covers save mode.
+        // The prompt stays as a fallback where no picker exists (test fixtures).
+        function pickerSave() {
+            if (typeof ctx.saveFileDialog === 'function') return ctx.saveFileDialog;
+            const dialogs = window.AuraDesktopFileDialogs;
+            return dialogs && typeof dialogs.save === 'function' ? options => dialogs.save(options) : null;
+        }
+
+        function pickerOpen() {
+            if (openFileDialog) return openFileDialog;
+            const dialogs = window.AuraDesktopFileDialogs;
+            return dialogs && typeof dialogs.open === 'function' ? options => dialogs.open(options) : null;
+        }
+
+        // Returns the chosen archive path, or '' when cancelled. The dialog asks about overwriting
+        // an existing file (the archive endpoint replaces it silently), so nothing asks twice.
+        async function chooseArchiveDestination(initialDir, defaultName) {
+            const save = pickerSave();
+            if (!save) {
+                const prompt = ctx.promptDialog || (async () => null);
+                const typed = await prompt(t('zipper.new_archive'), joinPath(initialDir, defaultName));
+                return typed ? ensureZipExtension(typed) : '';
+            }
+            const result = await save({
+                app: 'zipper',
+                title: t('zipper.new_archive'),
+                initialPath: initialDir,
+                defaultName: defaultName,
+                defaultExtension: '.zip',
+                forceExtension: true,
+                filters: [{ label: t('desktop.file_dialog_zip'), extensions: ['zip'] }]
+            });
+            return result && !result.canceled && result.path ? ensureZipExtension(result.path) : '';
+        }
+
+        async function chooseExtractFolder(initialDir) {
+            const open = pickerOpen();
+            if (!open) {
+                const prompt = ctx.promptDialog || (async () => null);
+                return String(await prompt(t('zipper.extract_to'), initialDir) || '').trim();
+            }
+            const result = await open({ mode: 'select-folder', app: 'zipper', title: t('zipper.extract_to'), initialPath: initialDir });
+            if (!result || result.canceled) return '';
+            return String(result.path || '') || '.';
+        }
+
         async function createArchiveFromPaths(paths) {
             const cleanPaths = [...new Set((paths || []).map(normalizePath).filter(Boolean))];
             if (!cleanPaths.length) return false;
@@ -479,11 +525,15 @@
                 openZipPath(cleanPaths[0]);
                 return true;
             }
-            const prompt = ctx.promptDialog || (async () => null);
+            return packPaths(cleanPaths);
+        }
+
+        // Shared by drops and "New archive": asks for the destination, creates and opens the archive.
+        async function packPaths(cleanPaths) {
+            if (!cleanPaths.length) return false;
             const defaultDir = dirName(cleanPaths[0]) || 'Documents';
-            let dest = await prompt(t('zipper.new_archive'), joinPath(defaultDir, defaultArchiveName(cleanPaths)));
+            const dest = await chooseArchiveDestination(defaultDir, defaultArchiveName(cleanPaths));
             if (!dest) return false;
-            dest = ensureZipExtension(dest);
             setStatus(t('zipper.creating'));
             try {
                 await api('/api/desktop/archive', {
@@ -512,8 +562,7 @@
         async function extractTo(dest) {
             if (!zipPath) return;
             if (!dest) {
-                const prompt = ctx.promptDialog || (async () => null);
-                dest = await prompt(t('zipper.extract_to'), zipPath.split('/').slice(0, -1).join('/') || 'Documents');
+                dest = await chooseExtractFolder(zipPath.split('/').slice(0, -1).join('/') || 'Documents');
                 if (!dest) return;
             }
             setStatus(t('zipper.extracting'));
@@ -536,23 +585,12 @@
         }
 
         async function newArchive() {
-            const prompt = ctx.promptDialog || (async () => null);
-            const name = await prompt(t('zipper.new_archive'), 'Documents/archive.zip');
-            if (!name) return;
-            setStatus(t('zipper.creating'));
-            try {
-                await api('/api/desktop/archive', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ paths: [], dest: String(name).trim() })
-                });
-                setStatus(t('zipper.created'));
-                notify({ type: 'success', message: t('zipper.created') });
-                if (typeof ctx.loadBootstrap === 'function') await ctx.loadBootstrap();
-            } catch (err) {
-                setStatus(t('zipper.error_create'));
-                notify({ type: 'error', message: err.message || String(err) });
-            }
+            const open = pickerOpen();
+            if (!open) return;
+            const picked = await open({ multiple: true, app: 'zipper', title: t('zipper.add_files'), initialPath: 'Documents' });
+            if (!picked || picked.canceled) return;
+            const chosen = Array.isArray(picked.paths) ? picked.paths : (Array.isArray(picked.files) ? picked.files.map(f => f && f.path) : [picked.path]);
+            await packPaths([...new Set(chosen.map(normalizePath).filter(Boolean))]);
         }
 
         host.querySelector('[data-action="open"]').addEventListener('click', () => openFile());

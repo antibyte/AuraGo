@@ -52,6 +52,8 @@
             if (nav.controller) nav.controller.abort();
             nav.controller = null;
             nav.loading = false;
+            if (nav.dialogController) nav.dialogController.abort();
+            nav.dialogController = null;
         };
         return nav;
     }

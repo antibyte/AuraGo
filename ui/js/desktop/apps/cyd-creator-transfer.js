@@ -102,6 +102,11 @@
     // pickFile opens the file chooser; it resolves with the file, or null when the chooser was
     // cancelled (the input's cancel event, Chrome 113+).
     function pickFile(accept) {
+        // The central picker has no native 'cancel' event: it resolves with an empty list instead.
+        const dialogs = window.AuraDesktopFileDialogs;
+        if (dialogs && typeof dialogs.pickFiles === 'function') {
+            return dialogs.pickFiles({ accept, app: 'cyd-creator', initialPath: 'Downloads' }).then(files => (files && files[0]) || null);
+        }
         return new Promise(resolve => {
             const input = document.createElement('input');
             input.type = 'file';

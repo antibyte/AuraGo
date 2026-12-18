@@ -1182,7 +1182,7 @@
                     <div class="vd-qc-sftp-actions">
                         <label class="vd-qc-btn vd-qc-btn-sm vd-qc-sftp-upload-btn" title="${esc(t('desktop.qc_sftp_upload'))}">
                             ${iconMarkup('upload', 'U', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_sftp_upload'))}</span>
-                            <input type="file" multiple hidden data-sftp-file-input>
+                            <input type="file" multiple hidden data-sftp-file-input data-vd-picker="quick-connect" data-vd-picker-path="Downloads">
                         </label>
                         <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-action="mkdir" title="${esc(t('desktop.qc_sftp_mkdir'))}">${iconMarkup('folder', 'N', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_sftp_mkdir'))}</span></button>
                         <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-action="sftp-refresh" title="${esc(t('desktop.qc_sftp_refresh'))}">${iconMarkup('refresh', 'R', 'vd-qc-btn-icon', 14)}</button>
@@ -1423,8 +1423,57 @@
             }
         }
 
+        // Destination chooser for copy and move: the central save dialog over an SFTP source.
+        // Returns the chosen absolute remote path or '' (cancelled, same as an empty prompt).
+        async function chooseSFTPDestination(nav, deviceId, srcPath, promptKey) {
+            const title = t(promptKey);
+            if (typeof saveDesktopFileDialog !== 'function') {
+                return String(await promptDialog(title, srcPath) || '').trim();
+            }
+            const controller = new AbortController();
+            nav.dialogController = controller;
+            const encodedDevice = encodeURIComponent(deviceId);
+            const source = {
+                id: 'sftp-' + deviceId,
+                label: nav.rootLabel || 'SFTP',
+                icon: 'folder',
+                rootLabel: nav.rootLabel || '/',
+                style: 'absolute',
+                home: '/',
+                async list(dirPath, opts) {
+                    const target = dirPath || '/';
+                    const resp = await api('/api/desktop/sftp/list?device_id=' + encodedDevice + '&path=' + encodeURIComponent(target), { signal: opts && opts.signal });
+                    const entries = (Array.isArray(resp && resp.entries) ? resp.entries : []).map(entry => ({
+                        name: entry.name,
+                        path: joinSFTPPath(target, entry.name),
+                        type: entry.is_dir ? 'directory' : 'file',
+                        size: entry.is_dir ? 0 : Number(entry.size) || 0,
+                        modified: entry.mod_time || ''
+                    }));
+                    return { entries, path: target };
+                },
+                async mkdir(dirPath) {
+                    await api('/api/desktop/sftp/mkdir?device_id=' + encodedDevice, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, path: dirPath }) });
+                }
+            };
+            try {
+                const result = await saveDesktopFileDialog({
+                    title,
+                    source,
+                    signal: controller.signal,
+                    remember: false,
+                    initialPath: parentSFTPPath(srcPath),
+                    defaultName: String(srcPath).split('/').filter(Boolean).pop() || ''
+                });
+                if (!result || result.canceled || !result.path) return '';
+                return String(result.path);
+            } finally {
+                if (nav.dialogController === controller) nav.dialogController = null;
+            }
+        }
+
         async function sftpCopy(nav, deviceId, srcPath, els) {
-            const dstPath = await promptDialog(t('desktop.qc_sftp_copy_prompt'), srcPath);
+            const dstPath = await chooseSFTPDestination(nav, deviceId, srcPath, 'desktop.qc_sftp_copy_prompt');
             if (!dstPath || dstPath === srcPath) return;
             try {
                 await api('/api/desktop/sftp/copy?device_id=' + encodeURIComponent(deviceId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, src_path: srcPath, dst_path: dstPath }) });
@@ -1435,7 +1484,7 @@
         }
 
         async function sftpMove(nav, deviceId, srcPath, els) {
-            const dstPath = await promptDialog(t('desktop.qc_sftp_move_prompt'), srcPath);
+            const dstPath = await chooseSFTPDestination(nav, deviceId, srcPath, 'desktop.qc_sftp_move_prompt');
             if (!dstPath || dstPath === srcPath) return;
             try {
                 await api('/api/desktop/sftp/move?device_id=' + encodeURIComponent(deviceId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, src_path: srcPath, dst_path: dstPath }) });

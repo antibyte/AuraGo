@@ -855,7 +855,7 @@
                         ${button('guides','ruler')}
                     </div>
                     <div class="hpb-tg hpb-tg-out">
-                        ${button('import','upload')}<input type="file" hidden data-import accept=".html,text/html">
+                        ${button('import','upload')}<input type="file" hidden data-import accept=".html,text/html" data-vd-picker="homepage-studio" data-vd-picker-path="Documents">
                         ${button('export','download')}${button('zip','file-archive')}${button('preview','eye','preview',true)}${button('save','save','save',true)}
                         ${button('publish','rocket','publish',true)}
                     </div>

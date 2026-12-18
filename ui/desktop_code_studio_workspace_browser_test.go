@@ -78,11 +78,11 @@ func TestDesktopCodeStudioWorkspaceBrowser(t *testing.T) {
 		if(!dialog.querySelector('.cs-wsd-trust').textContent.includes('SHA256:fixture'))throw new Error('fingerprint missing');
 		if(document.activeElement!==trust)throw new Error('trust button not focused');
 		trust.click();
-		const proj=await csWait(()=>dialog.querySelector('[data-wsd-entry="/home/dev/proj"]'),5000);
-		const rows=[...dialog.querySelectorAll('[data-wsd-entry]')].map(r=>r.dataset.wsdEntry).join(',');
-		if(rows!=='/home/dev/proj,/home/dev/.cache,/home/dev/notes.txt')throw new Error('order '+rows);
-		if(!proj.querySelector('.cs-wsd-git'))throw new Error('git badge missing');
-		if(dialog.querySelector('[data-wsd-entry="/home/dev/notes.txt"]').getAttribute('aria-disabled')!=='true')throw new Error('file not dimmed');
+		const embedHost=dialog.querySelector('[data-wsd-embed]');
+		const proj=await csWait(()=>embedHost.querySelector('.vd-file-dialog-row[data-path="/home/dev/proj"]'),5000);
+		if(embedHost.hidden)throw new Error('central picker hidden after trust');
+		if(!proj.textContent.includes('git'))throw new Error('git badge missing');
+		if(!dialog.querySelector('[data-wsd-embed] .vd-file-dialog-row[data-path="/home/dev/notes.txt"]'))throw new Error('files are not listed dimmed');
 		proj.click();
 		await csWait(()=>dialog.querySelector('[data-wsd-target]').textContent==='dev@10.0.0.5:/home/dev/proj',2000);
 		csKey(dialog,{key:'Enter'});

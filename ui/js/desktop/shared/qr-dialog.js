@@ -176,7 +176,7 @@
         function group(title, html) { return '<fieldset class="vd-qr-group"><legend>' + esc(tr(title)) + '</legend>' + html + '</fieldset>'; }
         function buttons(actions) { return '<div class="vd-qr-inline">' + actions.map(action => '<button type="button" data-action="' + action + '">' + esc(tr(action)) + '</button>').join('') + '</div>'; }
         function resourceControls(kind) {
-            return '<div class="vd-qr-field vd-qr-wide"><label><span class="vd-qr-label">' + esc(tr(kind === 'logo' ? 'logo' : 'background_image')) + '</span><span class="vd-qr-resource"><input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" data-resource="' + kind + '"><button type="button" data-remove-resource="' + kind + '" aria-label="' + esc(common('remove')) + '">×</button></span></label>' +
+            return '<div class="vd-qr-field vd-qr-wide"><label><span class="vd-qr-label">' + esc(tr(kind === 'logo' ? 'logo' : 'background_image')) + '</span><span class="vd-qr-resource"><input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" data-vd-picker="qr" data-vd-picker-path="Pictures" data-resource="' + kind + '"><button type="button" data-remove-resource="' + kind + '" aria-label="' + esc(common('remove')) + '">×</button></span></label>' +
                 '<div class="vd-qr-inline"><input type="url" data-image-url="' + kind + '" autocomplete="off" placeholder="https://" aria-label="' + esc(tr('image_url')) + '"><button type="button" data-import-url="' + kind + '">' + esc(tr('import_url')) + '</button></div></div>';
         }
         function renderControls() {
@@ -202,7 +202,7 @@
                     group('frame', '<div class="vd-qr-fields">' + control(field('position', 'select', { options: ['none', ...catalog.frame_positions] }), 'frame') +
                     '<div class="vd-qr-field"><label><span class="vd-qr-label">' + esc(tr('frame_presets')) + '</span><select data-frame-preset><option value="">' + esc(tr('choose_preset')) + '</option>' + ['label', 'ticket', 'sidebar'].map(key => '<option value="' + key + '">' + esc(tr('frame_preset_' + key)) + '</option>').join('') + '</select></label></div>' +
                     frameFields.map(def => control(def, 'frame', true)).join('') + resourceControls('background') + '</div>') +
-                    group('configuration', buttons(['save_config', 'load_config']) + '<input type="file" accept=".json,.qr.json,application/json" data-config-file hidden><p class="vd-qr-help">' + esc(tr('config_privacy')) + '</p>') +
+                    group('configuration', buttons(['save_config', 'load_config']) + '<input type="file" accept=".json,.qr.json,application/json" data-config-file hidden data-vd-picker="qr" data-vd-picker-path="Documents"><p class="vd-qr-help">' + esc(tr('config_privacy')) + '</p>') +
                     group('output', '<div class="vd-qr-fields">' + outputFields.map(def => control(def, 'output', true)).join('') + '</div>');
                 const position = settings.querySelector('[data-field="frame.position"]'); position.value = spec.frame ? frameDraft.position : 'none';
                 settings.querySelector('[data-preset]').value = presetID;
@@ -210,7 +210,7 @@
                 applySimpleView();
             } else if (tab === 'batch') {
                 settings.innerHTML = '<div class="vd-qr-fields"><div class="vd-qr-field"><label><span class="vd-qr-label">' + esc(tr('csv_template')) + '</span><select data-batch-type>' + ['text', 'url', 'vcard'].map(type => '<option value="' + type + '"' + (type === batchType ? ' selected' : '') + '>' + esc(tr('type_' + type)) + '</option>').join('') + '</select></label></div>' +
-                    '<div class="vd-qr-field"><label><span class="vd-qr-label">' + esc(tr('upload_csv')) + '</span><input type="file" accept=".csv,text/csv" data-csv-file></label></div>' +
+                    '<div class="vd-qr-field"><label><span class="vd-qr-label">' + esc(tr('upload_csv')) + '</span><input type="file" accept=".csv,text/csv" data-csv-file data-vd-picker="qr" data-vd-picker-path="Documents"></label></div>' +
                     '<div class="vd-qr-field vd-qr-wide"><label><span class="vd-qr-label">CSV</span><textarea rows="7" data-csv autocomplete="off" spellcheck="false">' + esc(batchCSV) + '</textarea></label></div></div>' +
                     '<p class="vd-qr-help">' + esc(tr('csv_help')) + '</p>' + buttons(['csv_template_download', 'validate_batch', 'export_zip', 'cancel_operation']) + '<div data-batch-results></div>';
                 renderBatchResults();
@@ -409,7 +409,7 @@
             finally { exportSignal?.removeEventListener('abort',cancelExport); if (!dead && operation === controller) { busy = false; syncButtons(); } }
         }
         function renderScanner() {
-            settings.innerHTML = '<div class="vd-qr-scan"><div class="vd-qr-drop" data-drop><p class="vd-qr-help">' + esc(tr('drop_image')) + '</p><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-scan-file aria-label="' + esc(tr('scan_upload')) + '">' + buttons(['camera', 'clipboard']) + '</div>' +
+            settings.innerHTML = '<div class="vd-qr-scan"><div class="vd-qr-drop" data-drop><p class="vd-qr-help">' + esc(tr('drop_image')) + '</p><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-scan-file data-vd-picker="qr" data-vd-picker-path="Pictures" aria-label="' + esc(tr('scan_upload')) + '">' + buttons(['camera', 'clipboard']) + '</div>' +
                 '<video class="vd-qr-camera" data-camera playsinline muted hidden></video><button type="button" data-action="camera_stop" hidden>' + esc(tr('camera_stop')) + '</button>' +
                 '<p class="vd-qr-help">' + esc(tr('scan_safety')) + '</p><p data-scan-type></p><ul class="vd-qr-diagnostics" data-scan-diagnostics></ul><pre class="vd-qr-scan-result" data-scan-result' + (scanText ? '' : ' hidden') + '></pre>' + buttons(['copy_result', 'use_result']) + '</div>';
             find('[data-scan-result]').textContent = scanText;
