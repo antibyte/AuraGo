@@ -271,33 +271,36 @@ function wellAt(w, a) {
     if (!w.tunnel?.ports[0].well) return;
     return w.tunnel.ports.find((p) => {
         const d = (a.x - p.x) * p.side;
-        return Math.abs(a.z - p.z) < 0.72 && d >= -0.02 && d <= (a.y < -0.04 ? 1.48 : 2.08);
+        return Math.abs(a.z - p.z) < 0.72 && d >= -0.02 && d <= (a.y < -0.04 ? 1.48 : 2);
     });
 }
 
 export function approach(w, a, forward, manual) {
     if (!forward || a.prone || a.vy > 0) return 0;
-    if (a.rungs?.well) return forward * a.wellDirection;
+    if (a.rungs) return a.rungs.well ? forward * a.wellDirection : forward;
+    if (a.vy < 0 && !manual) return 0;
+    const cos = Math.cos(a.yaw), sin = Math.sin(a.yaw), alignment = manual ? 0.6 : 0.8;
     const well = wellAt(w, a);
     if (well && a.y <= 0.08) {
         const descending = a.y > -0.04;
         const sign = descending ? -1 : 1;
-        if (manual || forward * Math.cos(a.yaw) * well.side * sign > 0.6) {
+        if (forward * cos * well.side * sign > alignment) {
             a.wellDirection = sign * forward;
             return sign;
         }
     }
     if (a.y < -0.06) return 0;
-    if (manual || a.rungs) return forward;
-    const cos = Math.cos(a.yaw),
-        sin = Math.sin(a.yaw);
     const facing = (l) => {
         if (!reachable(a, l)) return false;
-        const x = ladderLayout(l).x - a.x,
-            z = l.z - a.z;
-        if (forward < 0) return a.y > 0.08;
-        if (l.side && (a.x - l.x) * l.side > 0.18) return false;
-        return cos * x + sin * z > Math.hypot(x, z) * 0.56 && (a.y < l.levels.at(-1) - 0.001 || a.topOut === l);
+        // The reach box also covers the walkway above and the space behind
+        // the rungs. Enter only through the front, between the two rails.
+        const { x, rail, facing } = ladderLayout(l), z = l.z - a.z;
+        if (Math.abs(z) > rail || cos * facing < alignment) return false;
+        if (forward < 0) return l.levels.some(y => Math.abs(a.y - y) < 0.15);
+        const gap = (l.x - a.x) * facing;
+        if (gap < -0.1 || (a.y < 0.08 && gap > 0.38)) return false;
+        const dx = x - a.x;
+        return cos * dx + sin * z > Math.hypot(dx, z) * 0.56 && (a.y < l.levels.at(-1) - 0.001 || a.topOut === l);
     };
     return w.access.some(facing) || w.ladders.some(facing) ? forward : 0;
 }
@@ -307,18 +310,43 @@ export function approach(w, a, forward, manual) {
 const rungSpeed = climb => climb > 0 ? 1.55 : 1.8;
 const rimSpeed = 2.1;
 
+// Walk onto the rung line and across landings at most one stride per tick.
+// The rail remains held during a transfer so release, reversal and damage
+// work just as they do during the vertical part of the climb.
+function transfer(a, x, z, dt) {
+    const dx = x - a.x, dz = z - a.z, d = Math.hypot(dx, dz);
+    const stride = 5.8 * dt;
+    if (d <= stride) {
+        a.x = x;
+        a.z = z;
+        return true;
+    }
+    a.x += dx * stride / d;
+    a.z += dz * stride / d;
+    return false;
+}
+
 // The ladder is on the outside wall. Ease across its rim before lowering
 // the climber, and leave the shaft facing the direction of travel.
 function climbWell(a, p, climb, dt) {
     const up = climb > 0;
     a.rungs = p;
     a.vy = 0;
-    a.z = p.z;
     // The camera can follow forward input over the rim. A descending bot
     // backs down the same rungs it faced on ascent.
     a.ladderYaw = p.side * (a.human ? a.wellDirection : 1) < 0 ? Math.PI : 0;
     const d = (a.x - p.x) * p.side;
-    if (a.y > -0.04 && ((!up && d > 0.91) || (up && d < 2))) {
+    if (a.human) {
+        const x = a.y > -0.04 && d >= 0.9 ? a.x : p.x + p.side * 0.9;
+        if (a.x !== x || a.z !== p.z) {
+            transfer(a, x, p.z, dt);
+            return true;
+        }
+    }
+    a.z = p.z;
+    // At the outer edge reversing the first downward step exits the well.
+    // Falling through to the vertical branch would pull the player 1.1 m in.
+    if (a.y > -0.04 && (up ? a.human || d < 2 : d > 0.91)) {
         a.x = p.x + p.side * Math.max(0.9, Math.min(2, d + Math.sign(climb) * rimSpeed * dt));
         a.apex = a.y = up ? -0.025 : 0;
         if (!up || (a.x - p.x) * p.side < 1.999) return true;
@@ -350,7 +378,7 @@ export function climbAccess(w, a, climb, dt) {
     }
     const test = (l) =>
         reachable(a, l) && (climb > 0 ? a.y < l.levels.at(-1) - 0.001 : a.y > 0.001 && a.y <= l.levels.at(-1) + 0.15);
-    const ladder = a.crossing?.ladder || w.access.find(test) || w.ladders.find(test);
+    const ladder = a.crossing?.ladder || (a.human && a.rungs) || w.access.find(test) || w.ladders.find(test);
     if (!ladder || !test(ladder)) {
         a.rungs = a.crossing = null;
         return false;
@@ -365,11 +393,14 @@ export function climbAccess(w, a, climb, dt) {
     a.vy = 0;
     const previous = a.y;
     const rise = dt * rungSpeed(climb);
-    a.z = ladder.z;
+    if (!a.human) a.z = ladder.z;
+    const landingX = ladder.side ? (next > 0 ? ladder.exitX : ladder.x + ladder.side * 0.32)
+        : ladder.x - (ladder.deck ? (next > 0 ? 0.91 : 0) : 1.29);
     // Keep hold of the last rung until both feet have crossed the lip.
     // Using the current position allows pausing and reversing halfway across.
     const lip = ladder.levels[0] - 0.025;
     if (ladder.side && (climb > 0 ? a.y + rise >= lip : a.y >= lip)) {
+        if (a.human && !transfer(a, a.x, ladder.z, dt)) return true;
         const dx = (climb > 0 ? ladder.exitX : ladder.x) - a.x;
         const stride = rimSpeed * dt;
         if (Math.abs(dx) > stride) {
@@ -378,14 +409,16 @@ export function climbAccess(w, a, climb, dt) {
             return true;
         }
         if (climb > 0) a.y = next;
+    } else if (a.human) {
+        const landing = Math.abs(next - a.y) <= rise + 0.001;
+        if (!transfer(a, landing ? landingX : ladder.x, ladder.z, dt)) return true;
     }
     a.y += Math.sign(climb) * Math.min(Math.abs(a.y - next), rise);
     a.x = ladder.x;
     if (Math.abs(a.y - next) < 0.001) {
         a.y = next;
         a.rungs = null;
-        if (ladder.side) a.x = next > 0 ? ladder.exitX : ladder.x + ladder.side * 0.32;
-        else if (!ladder.deck || next > 0) a.x -= ladder.deck ? 0.91 : 1.29;
+        a.x = landingX;
         if (a.crossing) {
             // The foot of a walkway can round to the upper grid cell.
             if (ladder.deck && next === 0) a.x = ladder.foot;

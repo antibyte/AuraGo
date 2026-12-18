@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { approach, climbAccess } from '../ui/js/desktop/apps/voxel-territory/landscape.js';
-import { createMatch, fire } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { createMatch, fire, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { breath } from '../ui/js/desktop/apps/voxel-territory/marksmanship.js';
 import { contactZone } from '../ui/js/desktop/apps/voxel-territory/rules.js';
 import { steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
@@ -91,8 +91,47 @@ function ladder() {
     const [g, a] = setup(0);
     const w = g.world;
     const rail = w.ladders[0];
+    // Run under the walkway and out past the back of the ladder, then
+    // across its face. Neither trajectory should give control to the rail.
+    for (const [x, z, yaw, input] of [
+        [-1.7, 0, 0, { up: true, sprint: true }],
+        [0, -1.5, Math.PI / 2, { up: true, sprint: true }],
+        [0.35, 0.1, Math.PI, { up: true, right: true }],
+    ]) {
+        Object.assign(a, { x: rail.x + x, y: 0, z: rail.z + z, yaw });
+        for (let i = 0; i < 60; i++) {
+            const { x, z } = a;
+            step(g, input);
+            assert.ok(!a.climbing && a.y === 0, 'grabbed the ladder while running past');
+            assert.ok(Math.cos(a.yaw - yaw) > 0.999999, 'turned without mouse input');
+            assert.ok(Math.hypot(a.x - x, a.z - z) <= 8.6 / 120 + 1e-8, 'jumped to the rail');
+        }
+    }
+    Object.assign(a, { x: rail.x - 0.91, y: rail.levels[0], z: rail.z, yaw: Math.PI / 2 });
+    step(g, { down: true });
+    assert.ok(!a.climbing, 'backpedalling across the deck caught the ladder');
+    Object.assign(a, { x: rail.x + 0.28, y: 0, z: rail.z + 0.08, yaw: Math.PI + 0.17, vy: 0 });
+    step(g, { up: true });
+    assert.ok(a.climbing);
+    step(g, { lookX: 0.36, lookY: -0.14 });
+    for (let i = 0; i < 50; i++) step(g, { up: true });
+    assert.ok(Math.cos(a.yaw - Math.PI - 0.53) > 0.999999 && a.pitch === -0.14, 'ladder overrode mouse aim');
+    // Reversing immediately at the well entrance must retrace the rim,
+    // even while the player is still lining up with the shaft.
+    for (const p of w.tunnel.ports) {
+        const yaw = p.side < 0 ? 0 : Math.PI;
+        Object.assign(a, { x: p.x + 2.02 * p.side, y: 0, z: p.z, yaw, vy: 0, rungs: null, climbing: false });
+        for (let i = 0; i < 5 && !a.climbing; i++) step(g, { up: true });
+        assert.ok(a.climbing);
+        for (let i = 0; i < 10 && a.climbing; i++) {
+            const x = a.x;
+            step(g, { down: true });
+            assert.ok((a.x - x) * p.side >= 0 && Math.abs(a.x - x) <= 2.1 / 120 + 1e-8, 'jumped into the well');
+        }
+        assert.ok(!a.climbing && a.y === 0 && Math.cos(a.yaw - yaw) > 0.999999);
+    }
     const y = w.tunnel.via.y;
-    Object.assign(a, { x: rail.x, y, z: rail.z, vy: 0 });
+    Object.assign(a, { x: rail.x, y, z: rail.z, vy: 0, rungs: null });
     for (const human of [true, false]) {
         a.human = human;
         assert.equal(approach(w, a, 1, true), 0);

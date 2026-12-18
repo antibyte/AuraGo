@@ -551,7 +551,7 @@ function destruction() {
     assert.equal(snapshot(remote.g).remote, false);
 }
 function automaticClimbing() {
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 7; i++) {
         const { g, p, w } = setup(4, i);
         for (const b of g.actors.slice(1)) b.hp = 0;
         for (const l of [...w.access, ...w.ladders]) {
@@ -561,8 +561,14 @@ function automaticClimbing() {
             step(g, { up: true });
             assert.ok(!p.climbing, 'caught a ladder while moving away');
             Object.assign(p, start, { yaw });
-            // Exterior approaches include the short walk to the first rung.
-            for (let n = 0; n < (l.side ? 86 : 68); n++) step(g, { up: true });
+            const onLadder = (input) => {
+                const { x, z } = p;
+                step(g, input);
+                assert.ok(Math.hypot(p.x - x, p.z - z) <= 5.8 / 120 + 1e-8, 'snapped to a rung or landing');
+                assert.ok(Math.cos(p.yaw - yaw) > 0.999999, 'turned on the ladder');
+            };
+            // Include the walk to the first rung on every type of ladder.
+            for (let n = 0; n < 86; n++) onLadder({ up: true });
             assert.ok(p.y > 0.7 && snapshot(g).actors[0].climbing, 'forward alone must climb');
             const grip = p.y;
             assert.ok(grip <= 1.13, 'player climbed too fast');
@@ -570,11 +576,6 @@ function automaticClimbing() {
             assert.equal(p.y, grip, 'sliding while idle');
             step(g, { down: true });
             assert.ok(p.y < grip);
-            const onLadder = (input) => {
-                const before = p.x;
-                step(g, input);
-                if (l.side && p.y > 12) assert.ok(Math.abs(before - p.x) < 0.06, 'snapped across the roof edge');
-            };
             for (let n = 0; n < 1400 && p.y < l.levels.at(-1) - 0.001; n++) onLadder({ up: true });
             assert.equal(p.y, l.levels.at(-1));
             assert.ok(!p.climbing && clear(w, p.x, p.z, p.y));

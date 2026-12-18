@@ -618,9 +618,9 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                 );
                 const held = tools(climbing || fall || p.mounted ? null : p, s.time, bob, reduced);
                 arms.root.visible = !fall && !held && !!p.hp && !binoculars && !scoped;
-                // The view weapon normally uses a fixed FOV. At an emplacement
-                // the grips are in world space and must stay put during zoom.
-                const ratio = p.mounted ? Math.tan(hud.fov * Math.PI / 360) / Math.tan(camera.fov * Math.PI / 360) : 1;
+                // World-space grips follow the scene FOV, including during zoom.
+                const ratio = p.mounted || climbing
+                    ? Math.tan(hud.fov * Math.PI / 360) / Math.tan(camera.fov * Math.PI / 360) : 1;
                 arms.root.scale.set(ratio, ratio, 1);
                 lamp.position.set(0.23, 0.05, -0.8);
                 lamp.intensity = lightFlash;

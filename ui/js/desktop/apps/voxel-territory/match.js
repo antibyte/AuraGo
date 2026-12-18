@@ -645,14 +645,13 @@ function control(g, p, c) {
         (cos * forward - sin * side) * speed,
         (sin * forward + cos * side) * speed,
         STEP,
-        p.detached ? 0 : approach(g.world, p, forward, c.use),
+        p.detached || side ? 0 : approach(g.world, p, forward, c.use),
     );
     if (p.climbing) {
         p.lean = 0;
         p.using = false;
         p.crouched = p.prone = false;
         p.height = 1.75;
-        p.yaw = wrap(p.yaw + clamp(wrap(p.ladderYaw - p.yaw), -0.072, 0.072));
         p.reload = 0;
         c.slot = 0;
         c.skill = c.reload = false;

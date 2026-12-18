@@ -156,8 +156,10 @@ function checkRoads(g) {
         Object.assign(p, { x: l.x, z: l.z, y: 0 });
         for (let i = 0; i < 120; i++) move(g, p, 0, 0, 1 / 120, 1);
         assert.ok(Math.abs(p.y - 1.55) < 0.001, 'one second of climbing');
-        for (let i = 0; i < 130; i++) move(g, p, 0, 0, 1 / 120, 1);
+        // Include the step over the lip before releasing the ladder.
+        for (let i = 0; i < 150 && p.climbing; i++) move(g, p, 0, 0, 1 / 120, 1);
         assert.equal(p.y, 3.2);
+        assert.ok(!p.climbing);
         assert.ok(clear(w, p.x, p.z, p.y));
     }
     for (const [,,,path] of w.site.route) for (let i = 1; i < path?.length; i++) {

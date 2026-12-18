@@ -508,9 +508,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Keep two open houses with three upper floors each, two towers and three walkable hills
   on every map. Preserve ladder access and window openings in collision and rendering.
   Only well ladders accept access below street level.
-  Forward movement facing a ladder attaches automatically. Use the same rung pitch for
-  figures and first-person hands, driven by height. Stop on release and dismount on
-  solid floor. Track the apex through a drop and reset it on the ladder or at contact.
+  Start automatic climbs from the front between the rails. Passing behind a
+  ladder, strafing or backing across a landing must leave the player in control.
+  Keep mouse aim independent of the grip direction. Bound horizontal travel
+  onto rungs and landings to walking speed. Use the same height-driven rung pitch
+  for figures and first-person hands. Stop on release and dismount on solid floor.
+  Track the apex through a drop and reset it on the ladder or at contact.
   Use the horizontal body radius for landing on parapets and sills, including
   surviving sections after a cut. Allow a short crouch under a window lintel
   only once the player clears the sill. Keep the standing clearance check.

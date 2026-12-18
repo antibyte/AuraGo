@@ -346,7 +346,9 @@ function hands(rig, a, m, reduced) {
     }
     if (a.climbing) {
         body.position.set(0, 0, 0);
-        body.rotation.set(0, 0, 0);
+        // Undo the view's yaw and pitch in reverse order so a glance
+        // along or away from the ladder leaves the grips on the rungs.
+        body.rotation.set(-a.pitch, a.yaw - a.ladderYaw, 0, 'XYZ');
         climbingHands(sleeves, a);
         return;
     }

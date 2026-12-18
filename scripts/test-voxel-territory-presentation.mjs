@@ -1112,6 +1112,16 @@ function climbing() {
         assert.ok(before.hand.distanceTo(after.hand) > 0.08, 'hands did not change rungs');
         if (!first) assert.ok(Math.abs(before.knee - after.knee) > 0.2, 'knee did not flex on the next rung');
         assert.ok(before.hand.distanceTo(sample(1.04, 8).hand) < 1e-6, 'idle climb or reverse changed pose');
+        if (first) {
+            const eye = new PerspectiveCamera();
+            const grip = (yaw, pitch) => {
+                eye.rotation.set(pitch, -yaw - Math.PI / 2, 0, 'YXZ');
+                update({ ...p, yaw, pitch, y: 1.04, climbing: true, ladderYaw: Math.PI }, 8.5, false);
+                return hand.getWorldPosition(new Vector3()).applyQuaternion(eye.quaternion);
+            };
+            const fixed = grip(Math.PI, 0);
+            assert.ok(fixed.distanceTo(grip(-2.76, 0.32)) < 1e-6, 'looking around moved the grip off the rung');
+        }
         update(p, 9, false);
         assert.ok(prop.visible, 'item missing after dismount');
     }
