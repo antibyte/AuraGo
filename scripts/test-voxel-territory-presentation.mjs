@@ -15,7 +15,10 @@ import { undergroundView } from '../ui/js/desktop/apps/voxel-territory/undergrou
 import { bed, vaultBottom } from '../ui/js/desktop/apps/voxel-territory/passages.js';
 import { highGround } from '../ui/js/desktop/apps/voxel-territory/landview.js';
 import { lightField } from '../ui/js/desktop/apps/voxel-territory/lighting.js';
-import { meshCache } from '../ui/js/desktop/apps/voxel-territory/gpu-batches.js';
+import { drawLists, meshCache } from '../ui/js/desktop/apps/voxel-territory/gpu-batches.js';
+import { windDrift } from '../ui/js/desktop/apps/voxel-territory/wind.js';
+import { exposure } from '../ui/js/desktop/apps/voxel-territory/precipitation.js';
+import { turbulenceTexture } from '../ui/js/desktop/apps/voxel-territory/smoke.js';
 import { gpuLight, prepareWebGPU, reverseCameraDepth } from '../ui/js/desktop/apps/voxel-territory/webgpu.js';
 import { lens } from '../ui/js/desktop/apps/voxel-territory/postprocess.js';
 import { cutBounce } from '../ui/js/desktop/apps/voxel-territory/radiance.js';
@@ -880,7 +883,50 @@ function effects() {
     }
 }
 
+function groundDrift() {
+    const vp = new Matrix4().makeScale(0.01, 0.01, 0.01), gather = drawLists({});
+    const field = turbulenceTexture(), overlay = new Scene();
+    for (const index of [1, 3, 5, 6]) {
+        const w = createMatch({ index }).world, scene = new Scene(), camera = new PerspectiveCamera();
+        w.exposure = exposure(w);
+        camera.position.set(0, 1.6, 12);
+        const update = windDrift(w, scene, field, index % 2 === 0);
+        const bank = scene.getObjectByName('Wind drift');
+        assert.ok(!bank.visible && bank.material.transparent && !bank.material.depthWrite);
+        assert.equal(bank.material.uniforms.field.value, field);
+        let visible = 0, peak = 0;
+        for (let t = 0; t < 45; t += 0.125) {
+            update(t, camera, false);
+            if (!bank.visible) continue;
+            const lists = gather(scene, overlay, { openings: [] }, null, vp, vp, camera.position, t);
+            assert.equal(lists.solid.length + lists.transparent.length + lists.sprites, 0);
+            assert.equal(lists.volumes.length, bank.count / bank.material.defines.INTERVALS);
+            for (const v of lists.volumes) {
+                assert.ok(v[3] === 5 && v[5] < 0.5 && v[4] > v[5] * 2 && v[7] <= 0.30);
+                assert.ok(index === 1 ? v[8] > v[10] : v[8] < v[10]);
+                peak = Math.max(peak, v[7]);
+            }
+            visible++;
+        }
+        assert.ok(visible > 5 && visible < 150 && peak > 0.08, 'missing or persistent gust on ' + index);
+        for (const condition of ['underground', 'covered', 'reduced']) {
+            camera.position.y = condition === 'underground' ? -2 : 1.6;
+            w.exposure.ceiling = () => condition === 'covered' ? 8 : 0;
+            for (let t = 0; t < 20; t += 0.25) {
+                update(t, camera, condition === 'reduced');
+                assert.ok(!bank.visible && !bank.count);
+            }
+        }
+        w.exposure.texture.dispose();
+        bank.geometry.dispose();
+        bank.material.dispose();
+        bank.dispose();
+    }
+    field.dispose();
+}
+
 function smokeScreens() {
+    groundDrift();
     const g = createMatch({ index: 0 });
     const snapshotWithClouds = snapshot(g);
     const cloud = { x: -40, y: 1.2, z: 2, born: 4, until: 14, radius: 3.8 };
@@ -1592,7 +1638,15 @@ async function localVoices(context, played) {
     await step();
     assert.equal(lines.length, 1);
     assert.match(lines[0], /^medic\/de-/);
-    ear.x = 2.86;
+    const level = played.at(-1).next.gain;
+    assert.ok(level.value > 0.54 && level.value < 0.60, 'medic too faint at treatment distance');
+    ear.x = 2;
+    await step();
+    assert.ok(level.target > 0.39 && level.target < level.value);
+    ear.x = 2.75;
+    await step();
+    assert.ok(level.target < 0.015 && level.target > 0);
+    ear.x = 2.85;
     await step();
     assert.ok(played.at(-1).stopped);
     a.team = 0;
@@ -1603,6 +1657,7 @@ async function localVoices(context, played) {
     a.work.patient = 8;
     await step();
     assert.match(lines.at(-1), /^medic\/en-/);
+    assert.ok(played.at(-1).next.gain.value > 0.55);
     a.work = null;
     a.plunge = true;
     await step();

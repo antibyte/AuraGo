@@ -155,12 +155,15 @@ export function drawLists(cache) {
         }
         if (u?.sustained) {
             const { x, y, z } = node.position;
-            if (m.defines.DUST) {
+            if (m.defines.DUST || m.defines.DRIFT) {
                 const a = node.instanceMatrix.array;
+                // Ambient gusts use the three extra parameters for albedo.
+                // The native volume pass marches each ellipsoid only once.
+                const tint = u.tint?.value;
                 for (let j = 0; j < node.count; j += m.defines.INTERVALS) {
                     const k = j * 16;
-                    cloud(3, x + a[k + 12], y + a[k + 13], z + a[k + 14],
-                        a[k], a[k + 5], a[k + 10], u.opacity.value, u.age.value);
+                    cloud(tint ? 5 : 3, x + a[k + 12], y + a[k + 13], z + a[k + 14],
+                        a[k], a[k + 5], a[k + 10], u.opacity.value, tint?.r ?? u.age.value, tint?.g, tint?.b);
                 }
             } else {
                 const s = node.scale;

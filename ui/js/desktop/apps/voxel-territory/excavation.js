@@ -274,7 +274,7 @@ export function excavation(world, Batch, scene, material) {
         if (!log || world.cuts.length === log.length) return;
         // Replaying the edit log on a tier change must not replay old blasts.
         const impacts = events.filter((e) => e.masonry);
-        let pile;
+        let pile, pileRoot;
         for (let i = world.cuts.length; i < log.length; i++) {
             applyCut(world, log[i]);
             const kind = log[i][7];
@@ -285,10 +285,19 @@ export function excavation(world, Batch, scene, material) {
             }
             if (kind === RUBBLE) {
                 if (scene && material) {
+                    // A single impact can also drop rubble from the building
+                    // next to a tree. Only move logs belonging to that trunk.
+                    const piece = world.rubble.at(-1);
+                    const parent = piece.timber?.[2] > 0 && world.logRoot?.(world.walls[log[i][6]]) || scene;
+                    if (pile && parent !== pileRoot) {
+                        pile.finish(pileRoot, material);
+                        pile = null;
+                    }
+                    pileRoot = parent;
                     pile ??= new Batch(null, world.carving);
-                    rubbleMesh(pile, world.rubble.at(-1), world.site, log[i][6] === world.gate.frame.serial);
+                    rubbleMesh(pile, piece, world.site, log[i][6] === world.gate.frame.serial);
                     if (log[i + 1]?.[7] !== RUBBLE) {
-                        pile.finish(scene, material);
+                        pile.finish(pileRoot, material);
                         pile = null;
                     }
                 }

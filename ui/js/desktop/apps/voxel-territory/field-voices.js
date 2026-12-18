@@ -26,7 +26,12 @@ export function fieldVoices(context, bus, buffer, random = Math.random) {
         const x = a.x - ear.x, z = a.z - ear.z;
         const d = Math.hypot(x, a.y - ear.y, z);
         if (!(d < v.radius)) return false;
-        v.level = v.volume * (1 - (d / v.radius) ** 2) ** 2 / (1 + d * 0.13);
+        if (v.kind === 'medic') {
+            // The medic and the patient's origins are often 1.5 m apart.
+            // Keep the words clear across that gap, then fade at the edge.
+            const fade = Math.max(0, (d - 1.6) / (v.radius - 1.6));
+            v.level = v.volume * (1 - fade * fade * (3 - 2 * fade)) / (1 + d * 0.1);
+        } else v.level = v.volume * (1 - (d / v.radius) ** 2) ** 2 / (1 + d * 0.13);
         v.pan = (z * Math.cos(ear.yaw) - x * Math.sin(ear.yaw)) / (d + 0.32);
         if (v.source) {
             v.gain.setTargetAtTime(v.level, context.currentTime, 0.025);
@@ -93,7 +98,7 @@ export function fieldVoices(context, bus, buffer, random = Math.random) {
             if (aid && (aid.patient !== state.patient || aid.left > state.left + 0.15)) {
                 if (aid.left > 2.7 && random() < 0.3) {
                     const path = 'medic/' + (a.team ? 'de-' : 'en-') + phrases[a.team]();
-                    say(a, ear, 'medic', path, 0.28, 2.85, subtitle);
+                    say(a, ear, 'medic', path, 0.64, 2.85, subtitle);
                 }
             }
             state.patient = aid?.patient;

@@ -29,6 +29,32 @@ export function settleBranches(world, boxes) {
     }
 }
 
+// The landing cut already owns the wood and its collision. Move its actual
+// meshes about the snapped end so later cuts also remove moving branches.
+function rebound(tree, time, reduced) {
+    const { crown, origin, axis, contact, speed, span } = tree.landing;
+    const age = Math.max(0, time - contact);
+    const done = reduced || age >= 0.72;
+    // The crown compresses on contact. Its first rebound and a much smaller
+    // second one follow gravity, with most of the lift at the free end.
+    let t = Math.max(0, age - 0.055), v = speed;
+    if (t > 2 * v / 9.81) {
+        t -= 2 * v / 9.81;
+        v *= 0.39;
+    }
+    const height = done ? 0 : Math.max(0, t * (v - 4.905 * t));
+    const flex = done ? 0 : Math.sin(age * 28) * Math.exp(-7 * age) * Math.min(1, (0.72 - age) * 7);
+    const angle = Math.atan2(0.78 * height, span);
+    crown.scale.y = 1 - 0.18 * flex;
+    for (const part of [tree.logs, crown]) {
+        if (!part) continue;
+        part.quaternion.setFromAxisAngle(axis, angle);
+        part.position.copy(origin).applyQuaternion(part.quaternion).negate().add(origin);
+        part.position.y += 0.22 * height;
+    }
+    if (done) tree.landing = null;
+}
+
 // Retain each authored bough, frond and snow cap. Only the trunk is replaced
 // by collision-backed short log sections when it reaches the street.
 export function grove(world, root, material, Batch, ground) {
@@ -68,10 +94,21 @@ export function grove(world, root, material, Batch, ground) {
         for (const mesh of tree.node.children) mesh.geometry.translate(-8, 0, -8);
     }
 
+    world.logRoot = a => {
+        const tree = trees.get(a);
+        if (!tree) return;
+        if (!tree.logs) {
+            tree.logs = new Group();
+            tree.logs.name = 'Fallen trunk ' + tree.i;
+            root.add(tree.logs);
+        }
+        return tree.logs;
+    };
+
     world.landCrown = a => {
         const tree = trees.get(a);
         if (!tree || !tree.crown) return;
-        const [, ux, uz, extent, pivot] = a.fall;
+        const [start, ux, uz, extent, pivot] = a.fall;
         const length = a.h - pivot;
         const batch = new Batch(null, world.carving);
         batch.decor = true;
@@ -102,6 +139,17 @@ export function grove(world, root, material, Batch, ground) {
         resting.name = 'Fallen crown ' + tree.i;
         root.add(resting);
         batch.finish(resting, material);
+        // The last angle is clamped at the ground. Use the preceding full
+        // step for tip speed. Soft snow absorbs more of the impact.
+        const arc = tree.arc ?? hinge(length);
+        const span = Math.max(0.6, extent - 0.56);
+        const speed = 60 * (arc.at(-2) - arc.at(-3)) * span;
+        tree.landing = {
+            crown: resting, span, contact: start + (arc.length - 1) / 60,
+            speed: Math.min(1.82, speed * (world.site.mood === 'snow' ? 0.105 : 0.14)),
+            origin: new Vector3(a.x + ux * 0.56, 0, a.z + uz * 0.56),
+            axis: new Vector3(-uz, 0, ux),
+        };
         release(tree);
         tree.node.visible = false;
         tree.crown = tree.stem = tree.arc = null;
@@ -109,12 +157,14 @@ export function grove(world, root, material, Batch, ground) {
 
     function finish() {
         for (const tree of trees.values()) build(tree, 0);
-        world.animateTrees = time => {
+        world.animateTrees = (time, reduced = false) => {
             for (const tree of trees.values()) {
                 const { a, node } = tree;
+                if (tree.landing) rebound(tree, time, reduced);
                 if (!a.fall || !tree.crown) continue;
                 if (a.settled) {
                     world.landCrown(a);
+                    rebound(tree, time, reduced);
                     continue;
                 }
                 const [start, ux, uz, extent, pivot] = a.fall;

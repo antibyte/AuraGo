@@ -27,5 +27,8 @@ export function simulationClock() {
         fraction -= ticks;
         return game.botsOnly ? ticks : Math.min(ticks, Math.max(0, drawn + lead - game.tick));
     }
-    return { reset, resume, presented, due };
+    function boundary(remaining) {
+        return last - (fraction + remaining) * 1000 * STEP;
+    }
+    return { reset, resume, presented, due, boundary };
 }

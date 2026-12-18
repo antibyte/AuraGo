@@ -1,5 +1,6 @@
 import { createMatch, step, snapshot, giveOrder } from './match.js';
 import { simulationClock } from './simulation-clock.js';
+import { controlQueue } from './player-input.js';
 const clock = simulationClock();
 let game,
     paused = true,
@@ -9,12 +10,19 @@ let game,
     cutOffset = 0,
     published = 0,
     outstanding = 0;
+const controls = controlQueue(applyInput);
+function releaseInput() {
+    controls.clear();
+    keys = {};
+    tap = false;
+    lastForward = -1;
+}
 self.onmessage = ({ data }) => {
     if (data.kind === 'start') {
         game = createMatch(data.options);
         paused = true;
         clock.reset(performance.now());
-        keys = {};
+        releaseInput();
         cutOffset = 0;
         published = 0;
         outstanding = 1;
@@ -24,9 +32,7 @@ self.onmessage = ({ data }) => {
     } else if (data.kind === 'pause') {
         paused = data.paused;
         clock.resume(performance.now());
-        keys = {};
-        tap = false;
-        lastForward = -1;
+        releaseInput();
     } else if (!game || game.botsOnly) {
         // Observers may start or pause but never act for any roster slot.
         return;
@@ -37,9 +43,14 @@ self.onmessage = ({ data }) => {
     } else if (data.kind === 'role') {
         game.role = data.role;
         game.baseSpawn = !!data.baseSpawn;
-    } else if (data.kind === 'slot' && !paused) keys.slot = data.slot;
-    else if (data.kind === 'order') giveOrder(game, data.code, data.x, data.z);
-    else if (data.kind === 'input' && !paused) {
+    } else if (data.kind === 'order') giveOrder(game, data.code, data.x, data.z);
+    else if (!paused && (data.kind === 'input' || data.kind === 'look' || data.kind === 'slot')) {
+        controls.push(data, performance.timeOrigin + performance.now());
+    }
+};
+function applyInput(data) {
+    if (data.kind === 'slot') keys.slot = data.slot;
+    else if (data.kind === 'input') {
         // A complete key press can land between worker callbacks.
         if (data.action === 'use' && data.down && !keys.use) keys.usePressed = true;
         if (data.action === 'shoot' && data.down) tap = true;
@@ -48,11 +59,11 @@ self.onmessage = ({ data }) => {
             lastForward = game.time;
         }
         if (data.down || !['jump', 'prone', 'toggleDuck', 'skill', 'reload'].includes(data.action)) keys[data.action] = data.down;
-    } else if (data.kind === 'look' && !paused) {
+    } else if (data.kind === 'look') {
         keys.lookX = (keys.lookX || 0) + data.dx;
         keys.lookY = (keys.lookY || 0) + data.dy;
     }
-};
+}
 setInterval(() => {
     if (!game || paused || game.winner !== -1) return;
     const now = performance.now();
@@ -61,14 +72,14 @@ setInterval(() => {
     // render limit. Flush the pending pose even without another step.
     if (!ticks && published === game.tick) return;
     for (let i = 0; i < ticks; i++) {
+        if (!game.botsOnly) controls.advance(performance.timeOrigin + clock.boundary(ticks - 1 - i), performance.timeOrigin + now);
         const held = keys.shoot;
         if (tap) keys.shoot = true;
         const leg = game.leg;
         step(game, keys);
         if (game.leg !== leg) {
             cutOffset = 0;
-            keys = {};
-            tap = false;
+            releaseInput();
             clock.reset(now);
             break;
         }

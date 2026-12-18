@@ -122,7 +122,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   A direct launcher or mortar impact fells it immediately.
   `timber.js` records a seeded break height and the fall curve, then emits
   the solid stump and cuttable logs. `tree-view.js` pivots the original trunk
-  and crown together. Leave roots in place and settle overlapping boughs
+  and crown together. At first contact keep the cuttable logs and canopy
+  on the same damped rebound, with less lift in snow. Keep collision and
+  landing sounds on the first contact. Reset to the rest pose on late
+  replay or reduced motion. Leave roots in place and settle overlapping boughs
   against current pavement heights. Recheck underbrush, branches and rubble
   after paving cuts. Resolve new pile heights identically on live and replayed cuts.
   `projectile-view.js` draws world-space launcher bodies and short exhaust trails.
@@ -217,6 +220,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `worker.js` schedules the simulation. Keep one unacknowledged snapshot in
   normal play. Accumulate cuts and events until delivery, flushing on a winner
   or a large event backlog. Keep tap edges across worker intervals.
+  `game.js` requests unadjusted pointer lock with an ordinary lock fallback.
+  `player-input.js` filters isolated mouse jumps before combining device
+  samples. Count each movement once. Timestamp look, key, trigger and slot
+  changes on the shared window/worker timeline and consume them at their
+  fixed-step boundaries. Preserve releases across stalls, discard old turns
+  and clear pending controls on pause, match start and leg changes.
   `simulation-clock.js` bounds participants to six fixed steps beyond the last
   presented tick for this leg. Receipt only frees the queue. Drop excess
   wall time during a display stall, flush pending poses at the cap and leave
@@ -264,6 +273,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   after the first-person overlay, before the HTML interface. Release its
   render target when disabled. `wind.js` keeps occasional weather-specific
   drifts on exposed ground, out of tunnels and off under reduced motion.
+  Render gusts as shallow, translucent turbulent volumes. Share the smoke
+  field in WebGL and send one kind-5 ellipsoid per wisp with RGB tint in
+  the WebGPU cloud parameters. Keep weather separate from smoke occlusion.
 - `webgpu.js` requests a hardware adapter, validates pipelines and submits frames.
   `gpu-batches.js` packs Three.js geometry, uploads changed indices for both shadow
   and colour passes, and collects lights and volumes. `gpu-targets.js` owns texture
@@ -456,7 +468,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   spectator camera. Clear captions on cancellation.
   `field-voices.js` owns the three fall cries, ten quiet recovery efforts
   and ten reassuring lines per team. Roll once per treatment at 30%, with
-  a 2.85 m range. Fade on interruption, mute, landing or leaving earshot.
+  a 2.85 m range. Keep speech clear across the normal treatment gap and
+  taper it smoothly beyond 1.6 m. Fade on interruption, mute, landing or leaving earshot.
   Commit a cue and its take only on playback. Retry failed decodes and give
   a nearby casualty priority over a distant one within 23 m. Only play recent
   cues from settled, revivable actors. Recheck eligibility after decoding,
@@ -836,6 +849,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   overloaded storeys, impact timing, trim replay, thin surfaces, hinge direction,
   occluded impulses, equipment, moving and resting bodies losing floors and
   pose consistency at 30 and 144 Hz. Chrome checks `wasm.view` and `wasm.simulation`.
+  Check rapid strafing and turning together in the cathedral and compare
+  the displayed eye with the worker heading after a synthetic cursor warp.
   Check crouch bindings, spray recovery, charge prompts, repair and escort
   resumption, health pickup, deployment and both render paths in the feedback suite.
   The rule checks cover hit zones, shared supplies, revival and respawn deadlines,

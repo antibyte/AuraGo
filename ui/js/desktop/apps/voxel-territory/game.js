@@ -9,6 +9,7 @@ import { createPanels, createHud, el, clockText } from './panels.js';
 import { aftermathFlight } from './outro.js';
 import { observerControls } from './observer.js';
 import { playback, follow } from './playback.js';
+import { mouseAim } from './player-input.js';
 import { filmShot, programme, runningTime } from './briefing.js';
 import { printFilm } from './film-print.js';
 
@@ -84,11 +85,19 @@ export async function mountGame(host, ctx) {
         pointerBound = false,
         relockAfterExit = false,
         attempt = 0;
+    const aim = mouseAim();
+    let pointer = null, promiseLock = false;
     const send = (kind, data = {}) => worker?.postMessage({ kind, ...data });
+    const input = (e, action, down) => send('input', { action, down, at: performance.timeOrigin + e.timeStamp });
+    const turn = (dx, dy, at) => {
+        if (observer) observer.look(dx, dy);
+        else send('look', { dx, dy, at: performance.timeOrigin + at });
+    };
     const on = (target, type, fn, options = {}) => target.addEventListener(type, fn, { ...options, signal });
     const focus = () => !ctx.isActive || ctx.isActive();
     function stopInput() {
         observer?.stop();
+        pointer = null;
         view.suspend();
         zoom = false;
         relockAfterExit = false;
@@ -99,6 +108,7 @@ export async function mountGame(host, ctx) {
     }
     function play() {
         if (!worker || dead || ended) return;
+        aim.reset(performance.now());
         panels.clear();
         mode = 'play';
         sound.pause(false);
@@ -112,16 +122,22 @@ export async function mountGame(host, ctx) {
     function capture() {
         pointerWanted = true;
         const request = ++attempt;
-        if (!ctx.testing) {
+        if (ctx.testing) return;
+        function lock(raw) {
+            const failed = (error) => {
+                if (request !== attempt || !pointerWanted || mode !== 'play') return;
+                if (raw && (error?.name === 'NotSupportedError' || error instanceof TypeError)) lock(false);
+                else show('pause');
+            };
             try {
-                const result = canvas.requestPointerLock();
-                result?.catch(() => {
-                    if (request === attempt && pointerWanted && mode === 'play') show('pause');
-                });
-            } catch {
-                if (mode === 'play') show('pause');
+                const result = raw ? canvas.requestPointerLock({ unadjustedMovement: true }) : canvas.requestPointerLock();
+                promiseLock = !!result?.catch;
+                result?.catch(failed);
+            } catch (error) {
+                failed(error);
             }
         }
+        lock(true);
     }
     function screening(replay = false) {
         const info = programme(m.index, m.mode, document.documentElement.lang);
@@ -355,6 +371,8 @@ export async function mountGame(host, ctx) {
         store,
     );
     on(document, 'pointerlockchange', () => {
+        pointer = null;
+        aim.reset(performance.now());
         if (document.pointerLockElement === canvas) {
             if (!pointerWanted) document.exitPointerLock();
             else pointerBound = true;
@@ -367,7 +385,9 @@ export async function mountGame(host, ctx) {
         }
     });
     on(document, 'pointerlockerror', () => {
-        if (mode === 'play' && pointerWanted) show('pause');
+        // A raw-input rejection also fires this event. The promise handles
+        // that failure and can retry the ordinary lock without opening a menu.
+        if (!promiseLock && mode === 'play' && pointerWanted) show('pause');
     });
     function keyboard(e, down) {
         if (!focus() || dead || ended) return;
@@ -408,7 +428,7 @@ export async function mountGame(host, ctx) {
             e.preventDefault();
             e.stopPropagation();
             if (!observer && down && !e.repeat && state?.actors[state.player].hp)
-                send('slot', { slot: e.code === 'KeyB' ? 9 : Number(e.code.slice(5)) || 3 });
+                send('slot', { slot: e.code === 'KeyB' ? 9 : Number(e.code.slice(5)) || 3, at: performance.timeOrigin + e.timeStamp });
             return;
         }
         if (!action) return;
@@ -430,7 +450,7 @@ export async function mountGame(host, ctx) {
         if (state?.mode === 'panzerfaust' && action === 'classes') return;
         if (['map', 'scores', 'radio', 'classes'].includes(action)) {
             if (down) show(action);
-        } else if (!down || action === 'jump' || state?.actors[state.player].hp) send('input', { action, down });
+        } else if (!down || action === 'jump' || state?.actors[state.player].hp) input(e, action, down);
     }
     on(window, 'keydown', (e) => keyboard(e, true), { capture: true });
     on(window, 'keyup', (e) => keyboard(e, false), { capture: true });
@@ -449,7 +469,7 @@ export async function mountGame(host, ctx) {
             const slots = itemSlots(p.role, state.xp);
             const i = slots.indexOf(p.slot === 8 ? 5 : p.slot);
             const slot = slots[(i + slots.length + Math.sign(e.deltaY)) % slots.length];
-            send('slot', { slot: slot === 7 ? 9 : slot });
+            send('slot', { slot: slot === 7 ? 9 : slot, at: performance.timeOrigin + e.timeStamp });
         },
         { passive: false },
     );
@@ -478,34 +498,36 @@ export async function mountGame(host, ctx) {
             if (e.button === 0 || e.button === 2) watching = follow(state, watching, e.button === 0 ? 1 : -1);
             return;
         }
-        if (e.button === 0) send('input', { action: 'shoot', down: true });
+        if (e.button === 0) input(e, 'shoot', true);
         if (e.button === 2) {
             zoom = true;
-            send('input', { action: 'zoom', down: true });
+            input(e, 'zoom', true);
         }
     });
     on(window, 'mouseup', (e) => {
         if (mode !== 'play' || observer) return;
-        if (e.button === 0) send('input', { action: 'shoot', down: false });
+        if (e.button === 0) input(e, 'shoot', false);
         if (e.button === 2) {
             zoom = false;
-            send('input', { action: 'zoom', down: false });
+            input(e, 'zoom', false);
         }
+    });
+    // Only mousemove commits motion. Use its matching pointer event for
+    // individual samples where available, without counting a movement twice.
+    on(document, 'pointermove', (e) => {
+        if (mode === 'play' && e.pointerType === 'mouse') pointer = e;
     });
     on(document, 'mousemove', (e) => {
         if (mode !== 'play' || (document.pointerLockElement !== canvas && !ctx.testing)) return;
-        if (observer) {
-            const factor = 0.0022 * opts.sensitivity;
-            observer.look(e.movementX * factor, -e.movementY * factor);
-            return;
-        }
+        const samples = pointer?.timeStamp === e.timeStamp ? pointer.getCoalescedEvents?.() : null;
+        pointer = null;
         const p = state?.actors[state.player];
-        if (!p?.hp) return;
+        if (!observer && !p?.hp) return;
         const factor =
             0.0022 *
             opts.sensitivity *
-            (p?.slot === 7 ? 0.34 : zoom ? (p?.role === 4 && p?.slot === 3 ? 0.255 : 0.62) : 1);
-        send('look', { dx: e.movementX * factor, dy: -e.movementY * factor });
+            (observer ? 1 : p.slot === 7 ? 0.34 : zoom ? (p.role === 4 && p.slot === 3 ? 0.255 : 0.62) : 1);
+        aim.read(e, samples, factor, turn);
     });
     function suspend() {
         if (mode === 'play') show('pause');
@@ -642,6 +664,7 @@ export async function mountGame(host, ctx) {
                           observing: !!observer,
                           watching: spectator?.watching ?? watching,
                           camera: spectator?.camera ? { ...spectator.camera } : null,
+                          eye: view.eye(),
                           cuts: state.cuts.length,
                           player: observer ? null : state.actors[state.player],
                           order: state.order,

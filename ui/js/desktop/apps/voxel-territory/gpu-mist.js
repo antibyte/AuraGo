@@ -55,10 +55,11 @@ fn curl(q:vec3f) -> f32 { return textureSampleLevel(turbulence,repeatNoise,q,0.)
     let fire=kind==2;
     let smoke=kind==0;
     let dust=kind==3;
+    let drift=kind==5;
     let speed=select(0.12,0.52,hot);
-    let flow=vec3f(0.047,-speed,0.036)*f.eye.w;
+    let flow=select(vec3f(0.047,-speed,0.036),vec3f(-0.19,-0.032,0.021),drift)*f.eye.w;
     var steps=select(7,select(14,22,smoke || hot),f.counts.y>=2.);
-    if(dust || kind==4 || near>31.){steps=select(4,8,f.counts.y>=2.);}
+    if(dust || drift || kind==4 || near>31.){steps=select(4,8,f.counts.y>=2.);}
     let ds=(end-near)/f32(steps);
     let jitter=hash(vec3f(floor(v.pos.xy),2.));
     var trans=1.;
@@ -88,6 +89,9 @@ fn curl(q:vec3f) -> f32 { return textureSampleLevel(turbulence,repeatNoise,q,0.)
         let noise=(billow-0.5)*1.27+(eddy-0.5)*0.89+(fine-0.5)*0.36;
         let radius=length(p);
         var density=smoothstep(-0.15,0.39,0.88-radius+noise)*(1.-smoothstep(0.81,1.18,radius));
+        if(drift){
+            density=smoothstep(-0.19,0.44,0.66-radius+noise-0.21*p.y)*(1.-smoothstep(0.64,1.,radius));
+        }
         if(density<0.003){continue;}
         let sky=curl(q+lightDir*0.17);
         var transmission=1.;
@@ -106,6 +110,9 @@ fn curl(q:vec3f) -> f32 { return textureSampleLevel(turbulence,repeatNoise,q,0.)
         var sigma=select(0.95,2.38,smoke);
         if(smoke){sigma*=mix(0.38+1.24*eddy,1.,strength);}
         if(dust){colour*=vec3f(1.13,0.86,0.61);sigma=0.72;}
+        if(drift){
+            colour=c.params.rgb*(0.34+illumination*(0.66+0.69*scatter+0.36*silver))+tint*0.19;
+        }
         if(kind==4){colour*=select(vec3f(0.41),vec3f(1.34),c.params.y>0.5);sigma=0.57;}
         if(hot){
             let taper=select(0.,max(0.,p.y+0.78)*0.29,fire);

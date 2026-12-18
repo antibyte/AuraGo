@@ -1,6 +1,5 @@
 import * as T from 'three';
 import { comicGL } from './comic.js';
-import { windDrift } from './wind.js';
 import { breath } from './marksmanship.js';
 import { sites, random, clamp, arena } from './maps.js';
 import { makeWorld, floorAt, clear } from './world.js';
@@ -158,7 +157,6 @@ function atmosphere(w, scene, post) {
           );
     weather.frustumCulled = false;
     scene.add(weather);
-    const drift = windDrift(w, scene);
     const water = [];
     if (s.water) {
         const surface = new T.Mesh(
@@ -191,7 +189,6 @@ function atmosphere(w, scene, post) {
         item = new T.Object3D(),
         color = new T.Color();
     return (time, dt, camera, events, reduced, stage) => {
-        drift(time, camera, reduced);
         weather.visible = !reduced && camera.position.y >= 0;
         // Wrap around the observer, but keep the wind and drops fixed in world space.
         if (!reduced) {
@@ -714,7 +711,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         world.open = s.stage >= 2 || arena(s.mode);
         world.smoke = menu ? [] : s.smoke;
         world.refreshLights();
-        land(s, t, events, menu, reduced);
+        land(s, t, events, menu, reduced, camera);
         soot(events, menu || t < (history.sootTime ?? 0), 1.2);
         history.sootTime = t;
         world.debris = menu ? [] : s.debris;

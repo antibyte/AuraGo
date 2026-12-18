@@ -21,7 +21,7 @@ const vertexShader = `
 `;
 const fragmentShader = `
     uniform highp sampler3D field;
-    uniform vec3 seed, haze;
+    uniform vec3 seed, haze, tint;
     uniform vec2 axis;
     uniform float age, clock, fuel, opacity, flash, fogDensity;
     uniform bool sustained;
@@ -32,6 +32,19 @@ const fragmentShader = `
     // Evaluate radiance and extinction in a fixed, advected 3D noise field.
     // The hot front curls outwards while dense, cooler pockets rise through it.
     vec4 medium(vec3 p) {
+        #ifdef DRIFT
+            // Stretch the folds along the wind and let the loose upper edge
+            // travel faster than the denser layer brushing the street.
+            vec3 flow = vec3(axis.x, .17, axis.y) * clock * (.19 + .065 * p.y);
+            vec3 q = p * vec3(.54,.44,.69) + seed - flow;
+            float roll = texture(field,q).r;
+            float eddy = texture(field,q.zxy*1.93 + .65*roll - flow.yzx*.63).r;
+            float grain = texture(field,q*3.47 + .48*eddy - flow).r;
+            float folds = (roll-.5)*1.3 + (eddy-.5)*.84 + (grain-.5)*.43;
+            float r = length(p);
+            float wisp = smoothstep(-.19,.44,.66-r+folds-.21*p.y)*(1.-smoothstep(.64,1.,r));
+            return vec4(tint*(.70+.48*eddy+.17*p.y), wisp*opacity);
+        #else
         float rise = p.y * .5 + .5;
         float speed = sustained ? .53 : .29;
         vec3 drift = clock * vec3(.064, speed, -.046);
@@ -94,6 +107,7 @@ const fragmentShader = `
         #endif
         vec3 color = mix(soot, glow * flash, smoothstep(-.12,.26,heat));
         return vec4(color, mass * opacity * (1.14 + .98*curl));
+        #endif
     }
 
     void main() {
@@ -128,6 +142,39 @@ const fragmentShader = `
     }
 `;
 
+// All local volumes integrate through the same depth-tested intervals.
+// The smoke pass owns the shared turbulence texture for this scene.
+export function volumeMaterial(scene, field, ultra, haze, defines) {
+    return new T.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: T.BackSide,
+        defines: { ...defines, ...(ultra && { HDR: 1 }) },
+        uniforms: {
+            field: { value: field },
+            haze: { value: haze },
+            fogDensity: { value: scene.fog?.density ?? 0.016 },
+            seed: { value: new T.Vector3() },
+            axis: { value: new T.Vector2() },
+            clock: { value: 0 },
+            age: { value: 0 },
+            fuel: { value: 0 },
+            opacity: { value: 1 },
+            flash: { value: 1 },
+            sustained: { value: false },
+        },
+        ...(ultra && {
+            blending: T.CustomBlending,
+            blendSrc: T.SrcAlphaFactor,
+            blendDst: T.OneMinusSrcAlphaFactor,
+            blendSrcAlpha: T.ZeroFactor,
+            blendDstAlpha: T.OneMinusSrcAlphaFactor,
+        }),
+        vertexShader,
+        fragmentShader,
+    });
+}
+
 export function blastVolumes(scene, world, field, ultra) {
     const cube = new T.BoxGeometry(2, 2, 2);
     const pool = [],
@@ -139,38 +186,10 @@ export function blastVolumes(scene, world, field, ultra) {
     const puffs = ultra ? 13 : 7;
     const layers = 3;
     function allocate(dustPass = false) {
-        const material = new T.ShaderMaterial({
-            transparent: true,
-            depthWrite: false,
-            side: T.BackSide,
-            defines: {
-                INTERVALS: dustPass ? layers : intervals,
-                SAMPLES: dustPass ? 2 : ultra ? 4 : 3,
-                ...(dustPass && { DUST: 1 }),
-                ...(ultra && { HDR: 1 }),
-            },
-            uniforms: {
-                field: { value: field },
-                haze: { value: haze },
-                fogDensity: { value: scene.fog?.density ?? 0.016 },
-                seed: { value: new T.Vector3() },
-                axis: { value: new T.Vector2() },
-                clock: { value: 0 },
-                age: { value: 0 },
-                fuel: { value: 0 },
-                opacity: { value: 1 },
-                flash: { value: 1 },
-                sustained: { value: false },
-            },
-            ...(ultra && {
-                blending: T.CustomBlending,
-                blendSrc: T.SrcAlphaFactor,
-                blendDst: T.OneMinusSrcAlphaFactor,
-                blendSrcAlpha: T.ZeroFactor,
-                blendDstAlpha: T.OneMinusSrcAlphaFactor,
-            }),
-            vertexShader,
-            fragmentShader,
+        const material = volumeMaterial(scene, field, ultra, haze, {
+            INTERVALS: dustPass ? layers : intervals,
+            SAMPLES: dustPass ? 2 : ultra ? 4 : 3,
+            ...(dustPass && { DUST: 1 }),
         });
         const mesh = new T.InstancedMesh(cube, material, dustPass ? puffs * layers : intervals);
         mesh.renderOrder = dustPass ? 5 : 6;

@@ -1,4 +1,5 @@
 import { completeRevive } from './test-voxel-territory-fieldwork.mjs';
+import { checkPlayerInput } from './test-voxel-territory-input.mjs';
 import assert from 'node:assert/strict';
 import { spawns } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { createMatch, step, fire, giveOrder, snapshot } from '../ui/js/desktop/apps/voxel-territory/match.js';
@@ -474,6 +475,7 @@ function finalWarning() {
 }
 
 export function checkTeamRules() {
+    checkPlayerInput();
     cathedralSprint();
     finalWarning();
     panzerfaust();

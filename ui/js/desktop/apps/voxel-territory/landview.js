@@ -5,6 +5,7 @@ import { yardView } from './yard-view.js';
 import { projectileView } from './projectile-view.js';
 import { aftermath } from './aftermath.js';
 import { smokeScreens, turbulenceTexture } from './smoke.js';
+import { windDrift } from './wind.js';
 import { Batch } from './scenery.js';
 import { exposedBrick, fracture } from './ruins.js';
 import { random } from './maps.js';
@@ -432,14 +433,14 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
         return { intact, rubble, a };
     });
     const fx = effects(scene, w, !!field, history);
-    return (s, t, events, menu, reduced = false) => {
-        w.animateTrees?.(t);
+    return (s, t, events, menu, reduced = false, camera) => {
+        w.animateTrees?.(t, reduced);
         syncBreaks(w, menu ? [] : s.broken);
         for (const { intact, rubble, a } of barriers) {
             intact.visible = !a.gone;
             rubble.visible = a.gone && !w.frames[a.member]?.gone;
         }
-        fx(s, t, events, menu, reduced);
+        fx(s, t, events, menu, reduced, camera);
     };
 }
 
@@ -459,7 +460,8 @@ function effects(scene, w, ultra, history) {
     const solid = pool(1200),
         lights = pool(1024, true),
         field = turbulenceTexture(),
-        smoke = smokeScreens(scene, w.site, ultra, field);
+        smoke = smokeScreens(scene, w.site, ultra, field),
+        drift = windDrift(w, scene, field, ultra);
     const dummy = new T.Object3D(),
         color = new T.Color(),
         groups = [solid, lights];
@@ -494,7 +496,8 @@ function effects(scene, w, ultra, history) {
     }
     const flight = projectileView(pool);
     const battle = aftermath(scene, w, pool, voxel, solid, lights, ultra, history, field);
-    return (s, t, events, menu, reduced = false) => {
+    return (s, t, events, menu, reduced = false, camera) => {
+        if (camera) drift(t, camera, reduced);
         for (const g of groups) g.count = 0;
         flight(s, t, events, menu, reduced);
         if (!menu) {

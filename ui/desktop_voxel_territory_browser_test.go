@@ -544,6 +544,28 @@ await start();window.loaded=true;
 		// frames. Start input checks with a fresh, controllable player.
 		restartMatch()
 	}
+	// Deliver both pointer and compatibility mouse events, with a cursor
+	// warp between two genuine reports. Only the latter should affect aim.
+	page.MustEval(`() => {
+        window.beforeTurn=vt().player;
+        key('ShiftLeft');key('KeyW');key('KeyD');
+        const pointer=new PointerEvent('pointermove',{pointerType:'mouse',movementX:1044});
+        const mouse=new MouseEvent('mousemove',{movementX:1044});
+        Object.defineProperty(pointer,'timeStamp',{value:mouse.timeStamp});
+        Object.defineProperty(pointer,'getCoalescedEvents',{value:()=>[28,1024,-8].map(movementX=>
+            ({movementX,movementY:0,timeStamp:mouse.timeStamp}))});
+        document.dispatchEvent(pointer);
+        document.dispatchEvent(mouse);
+        key('KeyD',false);key('KeyA');
+        document.dispatchEvent(new MouseEvent('mousemove',{movementX:-1270,movementY:720}));
+        for(const code of ['KeyA','KeyW','ShiftLeft'])key(code,false);
+    }`)
+	page.Timeout(inputTimeout).MustWait(`() => {
+        const {player:p,eye}=vt(), diff=a=>Math.atan2(Math.sin(a),Math.cos(a));
+        return Math.abs(diff(p.yaw-beforeTurn.yaw)-.044)<1e-6&&Math.abs(p.pitch-beforeTurn.pitch)<1e-6&&
+            Math.abs(diff(eye.yaw-p.yaw))<.001&&Math.hypot(eye.x-p.x,eye.z-p.z)<.1;
+    }`)
+	t.Log("Rapid sprint reversal preserved the intended turn in the worker and displayed camera")
 	page.MustEval(`()=>{key("KeyC");key("KeyC",false)}`)
 	page.Timeout(inputTimeout).MustWait(`()=>vt().player.height===1.18`)
 	page.MustEval(`()=>{key("KeyC");key("KeyC",false)}`)

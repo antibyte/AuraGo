@@ -85,6 +85,12 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   Verify two five-take radio cycles per team and closing call. Exercise
   sprinting through the cathedral during a display stall, angled approaches
   to its nearby tower and climbs on all seven maps.
+  `test-voxel-territory-input.mjs` compares batched and individual steps
+  during a sprint reversal, including cursor jumps, intentional fast turns,
+  out-of-order input, pause and releases during a display stall.
+  Check joint trunk and crown rebound in the collapse suite. Presentation
+  tests cover weather volumes in both draw paths and medic gain at the
+  patient's side and at the edge of earshot.
   `test-voxel-territory-grenades.mjs` covers mission stock, selective throws,
   warning relay, bot evasion, wagon sabotage and non-objective charges.
   `test-voxel-territory-bullets.mjs` checks shot direction, collision, localized
