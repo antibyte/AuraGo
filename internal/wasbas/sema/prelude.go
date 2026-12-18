@@ -342,8 +342,7 @@ func (c *checker) intrinsic(node ast.Node, id *ast.Ident, args []ast.Expr, inExp
 	case "__pardispatch":
 		ok = c.parArgs(args, t, types.TString) && ok
 	case "__parencode":
-		// The copyability check (WB2605) belongs to the thread rules.
-		ok = ok && c.parEncodeArg(id, args[0], t)
+		ok = ok && c.parEncodeArg(args[0], t)
 	case "__pardecode":
 		// __ParDecode(sample As T, blob As String, pos As Integer) As T.
 		ok = c.parArgs(args, t, t, types.TString, types.TInteger) && ok
@@ -383,10 +382,19 @@ func (c *checker) parArgs(args []ast.Expr, t types.Type, want ...types.Type) boo
 	return ok
 }
 
-// parEncodeArg accepts any value type for __ParEncode(v).
-func (c *checker) parEncodeArg(id *ast.Ident, x ast.Expr, t types.Type) bool {
+// parEncodeArg checks the argument of __ParEncode(v): any value type, but one
+// that cannot be copied to a thread is WB2605 at the user's site (the
+// instantiation inside an instance), not wrapped as WB2301.
+func (c *checker) parEncodeArg(x ast.Expr, t types.Type) bool {
 	if bad(t) || t.Kind() == types.Void {
 		return false
+	}
+	if !c.copyable(t) {
+		span := x.Span()
+		if c.inst != nil {
+			span = c.inst.root().site
+		}
+		c.add(diag.New("WB2605", span, "type", t.String()))
 	}
 	return true
 }

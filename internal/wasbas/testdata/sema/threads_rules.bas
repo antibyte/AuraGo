@@ -43,3 +43,11 @@ Dim ok = Thread Pure(1)
 Thread b.Bump() ' expect: WB2601 @43:1
 Dim v As Integer
 Thread Bad(v) ' expect: WB2601 @45:1
+Dim w = Thread Deep(2) ' expect: WB2602 @46:9
+Dim d = Thread Draws(3) ' expect: WB2603 @47:9
+Dim n = Thread Nested(4) ' expect: WB2604 @48:9
+Dim f = Thread TakesFn(Function(k) k) ' expect: WB2605 @49:9
+Dim h = Thread UsesHook(5) ' expect: WB2605 @50:9
+Dim r = Thread Reads(6) ' expect: WB2603 @51:9
+Print ok.Result
+Data 1
