@@ -265,6 +265,7 @@
     .wb-flash { max-width: 19cqw; }
 }
 @container (max-width: 770px) {
+    .wb-model-status { width: 120px; max-width: 16cqw; }
     .wb-toolbar .wb-btn span, .wb-cursor, .wb-console-status, .wb-ready kbd { display: none; }
     .wb-controls, .wb-views, .wb-meta { gap: 2px; }
     .wb-toolbar .wb-btn { padding: 0 7px; }
@@ -331,4 +332,21 @@
 .wb-consent + .wb-consent { bottom: 48px; }
 .wb-consent-text { flex: 1 1 220px; margin: 0; font-size: 12px; }
 .wb-consent-btn[data-act="allow"] { border-color: transparent; background: var(--vd-accent); color: var(--vd-accent-contrast, var(--vd-text)); }
+/* Model line (AI models): a quiet chip after the run status. Fixed width and a single ellipsised line, so neither the
+   toolbar nor a narrow window jumps when the text changes. The ask itself is the consent bar above. */
+.wb-model-status { position: relative; display: inline-block; flex: 0 1 auto; width: 250px; max-width: 24cqw; min-width: 0; height: 22px; padding: 0 9px 0 22px; overflow: hidden; border: 1px solid var(--wb-line); border-radius: var(--ds-radius-full); background: color-mix(in srgb, var(--vd-theme-muted) 7%, transparent); color: var(--vd-theme-muted); font-size: 12px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.wb-model-status::before { content: ""; position: absolute; left: 9px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: currentColor; }
+.wb-model-status[data-state="progress"] { color: var(--vd-text); border-color: color-mix(in srgb, var(--wb-info) 35%, var(--wb-line)); }
+.wb-model-status[data-state="progress"]::before { background: var(--wb-info); }
+.wb-model-status[data-state="progress"]::after { content: ""; position: absolute; left: 0; bottom: 0; width: var(--wb-model-pct, 0%); height: 2px; background: var(--wb-info); }
+.wb-model-status[data-state="ready"] { color: var(--wb-ok); border-color: color-mix(in srgb, var(--wb-ok) 40%, var(--wb-line)); background: color-mix(in srgb, var(--wb-ok) 9%, transparent); }
+.wb-model-status[data-state="working"]::before { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 28%, transparent); }
+.wb-model-status[data-state="working"] { color: var(--vd-accent-text, var(--vd-accent)); border-color: color-mix(in srgb, var(--vd-accent) 45%, var(--wb-line)); background: var(--vd-theme-accent-soft); }
+.wb-model-status:is([data-state="failed"]) { color: var(--wb-err); border-color: color-mix(in srgb, var(--wb-err) 40%, var(--wb-line)); background: color-mix(in srgb, var(--wb-err) 9%, transparent); }
+.wb-model-status[data-state="offline"] { color: var(--wb-warn); border-color: color-mix(in srgb, var(--wb-warn) 40%, var(--wb-line)); background: color-mix(in srgb, var(--wb-warn) 9%, transparent); }
+.wb-model-status[data-state="declined"] { border-style: dashed; }
+.wb-model-status[data-state="declined"]::before { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+@media (prefers-reduced-motion: no-preference) {
+    .wb-model-status[data-state="progress"]::after { transition: width .3s ease; }
+}
 .wb-cam-video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }

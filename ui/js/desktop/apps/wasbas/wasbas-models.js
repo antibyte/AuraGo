@@ -245,8 +245,14 @@
             else if (next === 'declined') text = tr('wasbas.models.declined');
             else state = '';
             chip.textContent = text;
+            chip.title = text;
             chip.hidden = !text;
             chip.dataset.state = state;
+            // The thin bar under a progress line follows this custom property (no layout change).
+            if (chip.style) {
+                if (state === 'progress') chip.style.setProperty('--wb-model-pct', Math.max(0, Math.min(100, Number(i.percent) || 0)) + '%');
+                else chip.style.removeProperty('--wb-model-pct');
+            }
         }
         function clear() {
             if (bar) {
@@ -255,8 +261,10 @@
             }
             state = '';
             chip.textContent = '';
+            chip.title = '';
             chip.hidden = true;
             delete chip.dataset.state;
+            if (chip.style) chip.style.removeProperty('--wb-model-pct');
         }
         function ask(name, size) {
             if (bar) bar.remove();
