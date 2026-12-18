@@ -12,7 +12,7 @@
         music: ['velvetkeys', 'nighttrain', 'coppertide', 'arcadefx', 'voicelink'],
         sprites: ['koigarden', 'prismpass', 'silksky'],
         network: ['webjson', 'webxml', 'socketlab'],
-        performance: ['pulse', 'swarm', 'cascade'],
+        performance: ['pulse', 'swarm', 'cascade', 'raycores'],
         games: ['phaserift', 'snake', 'catcher', 'breaker', 'cave', 'adventure', 'glowdigger'],
         world: ['orrery', 'neoncity', 'voxelflight', 'raytracer'],
         graphics: ['mandelbrot', 'life', 'stargarden', 'zxspectrum', 'c64'],
