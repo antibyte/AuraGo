@@ -103,6 +103,8 @@ type lowerer struct {
 	stopped  bool
 	cdc      *codecState // thread copy codec globals, nil until first use
 	thr      *thrState   // thread state, nil unless the threads prelude is part of the program
+	// aiRecs holds the record Types that Extract fills, in first-use order.
+	aiRecs []*types.StructType
 }
 
 func newLowerer(res *sema.Result) *lowerer {
@@ -168,6 +170,7 @@ func (l *lowerer) run() {
 	l.lowerParBodies()
 	l.fillStmtTables()
 	l.fillThreads()
+	l.fillAI()
 	l.unwindPass()
 	l.seedRNG()
 }
