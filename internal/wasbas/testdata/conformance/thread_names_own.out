@@ -1,0 +1,12 @@
+3 base 2 7
+cores 2
+all
+all
+any 1
+thread 5
+thread 6
+thread 4
+thread 5
+par
+par
+par

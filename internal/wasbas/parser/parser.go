@@ -47,6 +47,7 @@ type parser struct {
 	qb         bool   // a QB file (P4b-3): qb_stmt.go and qb_decl.go apply
 	optionBase int    // the first OPTION BASE value plus one; 0 before it (A4)
 	qbNeeds    uint32 // the QBNeed bits the QB statements of this file set (P4c)
+	ownThread  bool   // the file declares its own Sub or Function Thread, so Thread is no contextual word
 }
 
 // ParseFile parses one file. It always returns a non-nil *ast.File (with BadStmt/BadExpr
@@ -57,7 +58,7 @@ func ParseFile(f *source.File) (*ast.File, []diag.Diagnostic) {
 	if qb {
 		toks = splitNext(toks)
 	}
-	p := &parser{f: f, toks: toks, errAt: map[int]bool{}, qb: qb}
+	p := &parser{f: f, toks: toks, errAt: map[int]bool{}, qb: qb, ownThread: declaresThread(toks)}
 	p.diags = append(p.diags, lexDiags...)
 	file := &ast.File{Source: f, Dialect: f.Dialect}
 	file.Body = p.parseBlock()
@@ -65,6 +66,18 @@ func ParseFile(f *source.File) (*ast.File, []diag.Diagnostic) {
 	file.S = f.SpanAt(0, len(f.Text))
 	diag.Sort(p.diags)
 	return file, p.diags
+}
+
+// declaresThread reports a Sub or Function named Thread in toks. A program that does so
+// compiled before Thread starts existed, so there "Thread name" stays a call of its own
+// procedure with the argument name.
+func declaresThread(toks []lexer.Token) bool {
+	for i := 1; i < len(toks); i++ {
+		if (toks[i-1].Kind == lexer.SUB || toks[i-1].Kind == lexer.FUNCTION) && isWord(toks[i], "thread") {
+			return true
+		}
+	}
+	return false
 }
 
 func (p *parser) cur() lexer.Token { return p.toks[p.pos] }

@@ -99,9 +99,10 @@ func (p *parser) parseStmt() ast.Stmt {
 }
 
 // threadStart reports "Thread <name>": the contextual word Thread (no suffix)
-// followed by a name. "Thread(5)" and "Call Thread(6)" stay ordinary calls.
+// followed by a name. "Thread(5)" and "Call Thread(6)" stay ordinary calls, and so does
+// every use of Thread in a file that declares its own Sub or Function Thread.
 func (p *parser) threadStart() bool {
-	return isWord(p.cur(), "thread") && p.peekKind(1) == lexer.IDENT
+	return !p.ownThread && isWord(p.cur(), "thread") && p.peekKind(1) == lexer.IDENT
 }
 
 // parseThreadCall consumes "Thread" and parses the call after it. The call must
