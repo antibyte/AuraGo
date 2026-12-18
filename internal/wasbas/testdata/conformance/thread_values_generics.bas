@@ -39,3 +39,25 @@ la.Add(d1)
 Dim t27 = Thread Zoo(la)
 Dim lz As List(Of Animal) = t27.Result
 Print "zoo " & lz(0).Name & " " & (lz(0) Is lz(1)) & " orig " & d1.Name
+Function Squares(n As Integer) As Integer()
+    Dim r(n) As Integer
+    Dim i As Integer
+    For i = 0 To n
+        r(i) = i * i
+    Next
+    Return r
+End Function
+Function Fresh() As Animal
+    Dim a As New Animal()
+    a.Name = "once"
+    Return a
+End Function
+Dim ts = Thread Squares(4)
+Dim tf = Thread Fresh()
+Dim sq As String = ""
+Dim q As Integer
+For q = 0 To 4
+    sq &= " " & ts.Result(q)
+Next
+Print "squares" & sq
+Print "once " & (tf.Result Is tf.Result) & " " & (tf.Result Is Nothing) & " " & tf.Result.Name

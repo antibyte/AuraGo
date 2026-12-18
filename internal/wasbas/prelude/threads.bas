@@ -57,6 +57,10 @@ Public Class ThreadBase
         Return __ThrTake(__id)
     End Function
 
+    Protected Sub __Drop()
+        __ThrDrop(__id)
+    End Sub
+
     Private Sub __Start(kind As Integer, payload As String)
         __id = __ThrStart(kind, payload)
     End Sub
@@ -67,10 +71,20 @@ Public Class Thread(Of R)
 
     ' Result waits for the thread and returns its value; a failure or a
     ' cancel is raised as a ThreadError at the reading statement.
+    ' The first successful read decodes the reply and drops it; later reads
+    ' return the stored value. A failure raises on every read.
+    Private __val As R
+    Private __has As Boolean
+
     ReadOnly Property Result As R
         Get
-            Dim sample As R
-            Return __ParDecode(sample, __Take(), 3)
+            If Not __has Then
+                Dim sample As R
+                __val = __ParDecode(sample, __Take(), 3)
+                __has = True
+                __Drop()
+            End If
+            Return __val
         End Get
     End Property
 End Class
@@ -634,6 +648,12 @@ Private Function __ThrTake(id As Integer) As String
     If t.st(id) = 4 Then __ParRaise(t.num(id), t.stmt(id), t.text(id))
     Return t.body(id)
 End Function
+
+' __ThrDrop frees the stored reply of thread id once its Result was decoded.
+Private Sub __ThrDrop(id As Integer)
+    Dim t As __ParTab = __ThrTab()
+    t.body(id) = ""
+End Sub
 
 ' __ParPump is the pump hook: it drains and routes the messages of main and
 ' never waits.
