@@ -23,6 +23,9 @@ const BUDGET_FILES = [
   path.join(ROOT, 'scripts', 'wasbas', 'test-runtime-unit.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-media-unit.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-devices-unit.mjs'),
+  path.join(ROOT, 'scripts', 'wasbas', 'test-ai-unit.mjs'),
+  path.join(RUNTIME_DIR, 'ai.js'),
+  path.join(RUNTIME_DIR, 'ai-worker.js'),
   path.join(RUNTIME_DIR, 'mic.js'),
   path.join(RUNTIME_DIR, 'cam.js'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-editor-unit.mjs'),
@@ -144,6 +147,7 @@ async function runSuite(suiteDir, failures) {
       }
       const module = await WebAssembly.compile(bytes);
       const base = { stdin: c.stdin, keys: c.keys, fuel: manifest.fuel, debugMap };
+      if (c.ai) base.aiScript = JSON.parse(c.ai);
       if (c.assets) {
         base.assets = Object.fromEntries(Object.entries(c.assets).map(([p, b64]) => [p, new Uint8Array(Buffer.from(b64, 'base64'))]));
       }
@@ -525,6 +529,7 @@ async function main() {
   }
   if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-media-unit.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: media unit tests failed'); process.exit(1); }
   if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-devices-unit.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: devices unit tests failed'); process.exit(1); }
+  if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-ai-unit.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: ai unit tests failed'); process.exit(1); }
   if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-runner-unit.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: runner unit tests failed'); process.exit(1); }
   if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-g3d-unit.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: g3d unit tests failed'); process.exit(1); }
   if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-studio.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: studio tests failed'); process.exit(1); }
