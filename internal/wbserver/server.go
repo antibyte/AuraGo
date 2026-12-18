@@ -1,6 +1,7 @@
 package wbserver
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -120,7 +121,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.hook(w, r, ip)
 		return
 	}
-	if r.Method != "GET" && r.Header.Get("Origin") != cfg.Origin {
+	if r.Method != "GET" && r.Method != "HEAD" && r.Header.Get("Origin") != cfg.Origin {
 		w.WriteHeader(403)
 		return
 	}
@@ -144,6 +145,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if session == nil {
 		w.WriteHeader(401)
+		return
+	}
+	if (r.Method == http.MethodGet || r.Method == http.MethodHead) && strings.HasPrefix(r.URL.Path, "/wb/models/") {
+		h.serveModel(w, r)
 		return
 	}
 	if r.Method == "GET" && r.URL.Path == "/wb/info" {
@@ -205,6 +210,28 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("WasBas request refused", "capability", q.Capability(), "code", reply.Error)
 	}
 	send(w, reply)
+}
+
+// serveModel serves one AI model file of the loaded pack. Only names that are
+// keys of the pack's Models are served; the bytes are a slice of the archive
+// and are never copied. The long write deadline keeps the server's general
+// write timeout from cutting a slow transfer.
+func (h *Handler) serveModel(w http.ResponseWriter, r *http.Request) {
+	name := strings.TrimPrefix(r.URL.Path, "/wb/models/")
+	data, ok := h.app.Models[name]
+	pin, pinOK := wbapp.ModelLookup(name)
+	if !ok || !pinOK {
+		http.NotFound(w, r)
+		return
+	}
+	// Not every ResponseWriter supports deadlines (tests); ignore that error.
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(10 * time.Minute))
+	head := w.Header()
+	head.Set("Content-Type", "application/octet-stream")
+	head.Set("Cache-Control", "no-store")
+	head.Set("X-Content-Type-Options", "nosniff")
+	head.Set("ETag", `"`+pin.SHA256+`"`)
+	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(data))
 }
 func (h *Handler) info(s *session) wbapp.Info {
 	caps := h.cfg.grants()
