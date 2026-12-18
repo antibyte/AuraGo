@@ -510,7 +510,7 @@
   "wasbas.models.working": "AI working",
   "wasbas.models.failed": "AI model {name} is not available.",
   "wasbas.models.offline": "No network: place {name}.cact in the data directory under wasbas-models.",
-  "wasbas.models.declined": "AI models are off for this run.",
+  "wasbas.models.declined": "AI model {name} is off for this run.",
   "wasbas.export.models": "AI models",
   "wasbas.export.models_embed": "Include in the app (works offline, larger file)",
   "wasbas.export.models_remote": "Download from huggingface.co on first start",

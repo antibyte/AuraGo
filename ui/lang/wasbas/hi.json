@@ -510,7 +510,7 @@
   "wasbas.models.working": "AI काम कर रहा है",
   "wasbas.models.failed": "AI मॉडल {name} उपलब्ध नहीं है।",
   "wasbas.models.offline": "नेटवर्क नहीं: {name}.cact को डेटा डायरेक्टरी में wasbas-models के अंतर्गत रखें।",
-  "wasbas.models.declined": "इस रन के लिए AI मॉडल बंद हैं।",
+  "wasbas.models.declined": "इस रन के लिए AI मॉडल {name} बंद है।",
   "wasbas.export.models": "AI मॉडल",
   "wasbas.export.models_embed": "ऐप में शामिल करें (ऑफ़लाइन चलता है, फ़ाइल बड़ी होती है)",
   "wasbas.export.models_remote": "पहली बार शुरू होने पर huggingface.co से डाउनलोड करें",

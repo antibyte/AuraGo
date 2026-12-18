@@ -510,7 +510,7 @@
   "wasbas.models.working": "AI 処理中",
   "wasbas.models.failed": "AI モデル {name} は利用できません。",
   "wasbas.models.offline": "ネットワークなし: {name}.cact をデータディレクトリの wasbas-models に置いてください。",
-  "wasbas.models.declined": "この実行では AI モデルはオフです。",
+  "wasbas.models.declined": "この実行では AI モデル {name} はオフです。",
   "wasbas.export.models": "AI モデル",
   "wasbas.export.models_embed": "アプリに含める (オフラインで動作、ファイルは大きめ)",
   "wasbas.export.models_remote": "初回起動時に huggingface.co からダウンロード",

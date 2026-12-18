@@ -510,7 +510,7 @@
   "wasbas.models.working": "AI pracuje",
   "wasbas.models.failed": "Model AI {name} jest niedostępny.",
   "wasbas.models.offline": "Brak sieci: umieść {name}.cact w katalogu danych, w wasbas-models.",
-  "wasbas.models.declined": "Modele AI są wyłączone dla tego uruchomienia.",
+  "wasbas.models.declined": "Model AI {name} jest wyłączony dla tego uruchomienia.",
   "wasbas.export.models": "Modele AI",
   "wasbas.export.models_embed": "Dołącz do aplikacji (działa offline, większy plik)",
   "wasbas.export.models_remote": "Pobierz z huggingface.co przy pierwszym uruchomieniu",

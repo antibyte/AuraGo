@@ -144,8 +144,8 @@
         const delay = o.delay || (ms => new Promise(resolve => setTimeout(resolve, ms)));
         const subtle = o.subtle;
         const cache = new Map(); // verified bytes for the session: 'engine' and the model names
-        const asked = new Map(); // model name → {promise, yes}: one question per model and run; only "Download" outlives a run
-        const dropPending = () => { for (const [name, q] of asked) if (!q.yes) asked.delete(name); };
+        const asked = new Map(); // model name → {promise, yes}: the question of the attempt in progress; a yes covers that attempt only
+        const dropAsked = () => asked.clear();
         let current = null;
 
         async function getBytes(url) {
@@ -209,7 +209,7 @@
             // 2. The models, one after the other: a question is awaited before the next model starts, so two
             // questions never overlap (ask() would clear the open one). A failed model does not stop the others:
             // each model answers its own jobs (V3).
-            for (const name of required) await (async () => {
+            const attempt = async (name, own) => {
                 if (!live()) return;
                 const model = MODELS.models[name];
                 let bytes = cache.get(name);
@@ -250,6 +250,7 @@
                                 q.promise = Promise.resolve().then(() => status.ask(name, sizes[name])).then(v => (q.yes = !!v), () => false);
                                 asked.set(name, q);
                             }
+                            own.q = q;
                             const yes = await q.promise;
                             if (!live()) return;
                             if (!yes) {
@@ -282,7 +283,16 @@
                 loaded[name] = sizes[name];
                 post({ type: 'wb:ai-model', name, bytes: bytes.slice(0) }, undefined, true);
                 report();
-            })();
+            };
+            // The yes covers one attempt: it ends with the attempt, whether it finished, failed or was stopped (S3).
+            for (const name of required) {
+                const own = { q: null };
+                try {
+                    await attempt(name, own);
+                } finally {
+                    if (own.q && asked.get(name) === own.q) asked.delete(name);
+                }
+            }
         }
 
         return {
@@ -291,7 +301,7 @@
                 const required = requiredModels(imports);
                 const job = { runId, post: (msg, transfer, own) => post(msg, own ? [msg.wasm || msg.bytes] : transfer) };
                 current = job;
-                dropPending();
+                dropAsked();
                 if (required.length === 0) return Promise.resolve();
                 return run(job, required).catch(() => {
                     if (current === job) for (const name of required) job.post({ type: 'wb:ai-model', name, error: 'failed' });
@@ -299,7 +309,7 @@
             },
             stop() {
                 current = null;
-                dropPending();
+                dropAsked();
             },
         };
     }
@@ -312,22 +322,40 @@
         chip.hidden = true;
         if (node && node.parentNode) node.parentNode.insertBefore(chip, node.nextSibling);
         let state = '';
+        const problems = new Map(); // model name → 'failed' | 'offline' | 'declined': what the line must keep naming this run
         let bar = null;
         let pending = null; // resolves the open question
 
+        // One model's state never hides another model's failure: every failed, offline or declined model stays named
+        // until the run ends, in catalogue order. The first reason for a model is the specific one and stays.
+        function problemLines() {
+            const lines = [];
+            for (const name of Object.keys(MODELS.models)) {
+                if (problems.has(name)) lines.push(tr('wasbas.models.' + problems.get(name), { name }));
+            }
+            return lines;
+        }
         function show(next, info) {
             const i = info || {};
-            if (next === 'failed' && (state === 'offline' || state === 'declined' || state === 'failed')) return;
-            state = next;
+            const bad = next === 'failed' || next === 'offline' || next === 'declined';
+            if (bad && Object.prototype.hasOwnProperty.call(MODELS.models, i.name) && !problems.has(i.name)) problems.set(i.name, next);
             let text = '';
-            if (next === 'progress') text = tr('wasbas.models.progress', { percent: i.percent });
-            else if (next === 'working') text = tr('wasbas.models.working');
-            else if (next === 'ready') text = tr('wasbas.models.ready');
-            else if (next === 'failed' || next === 'offline') text = tr('wasbas.models.' + next, { name: i.name });
-            else if (next === 'declined') text = tr('wasbas.models.declined');
-            else state = '';
+            let lines = [];
+            if (problems.size > 0) {
+                const reasons = new Set(problems.values());
+                state = reasons.has('failed') ? 'failed' : reasons.has('offline') ? 'offline' : 'declined';
+                lines = problemLines();
+                text = lines.join(' ');
+            } else {
+                state = next;
+                if (next === 'progress') text = tr('wasbas.models.progress', { percent: i.percent });
+                else if (next === 'working') text = tr('wasbas.models.working');
+                else if (next === 'ready') text = tr('wasbas.models.ready');
+                else if (bad) text = tr('wasbas.models.' + next, { name: i.name });
+                else state = '';
+            }
             chip.textContent = text;
-            chip.title = text;
+            chip.title = lines.length > 1 ? lines.join('\n') : text;
             chip.hidden = !text;
             chip.dataset.state = state;
             // The thin bar under a progress line follows this custom property (no layout change).
@@ -347,6 +375,7 @@
                 settle(false); // a cleared question counts as "not in this run"
             }
             state = '';
+            problems.clear();
             chip.textContent = '';
             chip.title = '';
             chip.hidden = true;

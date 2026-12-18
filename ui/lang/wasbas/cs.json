@@ -510,7 +510,7 @@
   "wasbas.models.working": "AI pracuje",
   "wasbas.models.failed": "Model AI {name} není k dispozici.",
   "wasbas.models.offline": "Bez sítě: ulož {name}.cact do datového adresáře ve složce wasbas-models.",
-  "wasbas.models.declined": "Modely AI jsou pro toto spuštění vypnuty.",
+  "wasbas.models.declined": "AI model {name} je pro toto spuštění vypnutý.",
   "wasbas.export.models": "Modely AI",
   "wasbas.export.models_embed": "Přibalit do aplikace (funguje offline, větší soubor)",
   "wasbas.export.models_remote": "Při prvním spuštění stáhnout z huggingface.co",

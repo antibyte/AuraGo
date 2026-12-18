@@ -510,7 +510,7 @@
   "wasbas.models.working": "KI arbeitet",
   "wasbas.models.failed": "KI-Modell {name} ist nicht verfügbar.",
   "wasbas.models.offline": "Kein Netz: Lege {name}.cact im Datenverzeichnis unter wasbas-models ab.",
-  "wasbas.models.declined": "KI-Modelle sind für diesen Lauf aus.",
+  "wasbas.models.declined": "KI-Modell {name} ist für diesen Lauf aus.",
   "wasbas.export.models": "KI-Modelle",
   "wasbas.export.models_embed": "In die App packen (läuft offline, größere Datei)",
   "wasbas.export.models_remote": "Beim ersten Start von huggingface.co laden",

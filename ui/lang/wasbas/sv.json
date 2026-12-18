@@ -510,7 +510,7 @@
   "wasbas.models.working": "AI arbetar",
   "wasbas.models.failed": "AI-modellen {name} är inte tillgänglig.",
   "wasbas.models.offline": "Inget nätverk: lägg {name}.cact i datamappen under wasbas-models.",
-  "wasbas.models.declined": "AI-modeller är avstängda för den här körningen.",
+  "wasbas.models.declined": "AI-modellen {name} är avstängd för den här körningen.",
   "wasbas.export.models": "AI-modeller",
   "wasbas.export.models_embed": "Ta med i appen (fungerar offline, större fil)",
   "wasbas.export.models_remote": "Hämta från huggingface.co vid första start",

@@ -510,7 +510,7 @@
   "wasbas.models.working": "AI bezig",
   "wasbas.models.failed": "AI-model {name} is niet beschikbaar.",
   "wasbas.models.offline": "Geen netwerk: plaats {name}.cact in de gegevensmap onder wasbas-models.",
-  "wasbas.models.declined": "AI-modellen staan uit voor deze run.",
+  "wasbas.models.declined": "AI-model {name} staat uit voor deze run.",
   "wasbas.export.models": "AI-modellen",
   "wasbas.export.models_embed": "In de app opnemen (werkt offline, groter bestand)",
   "wasbas.export.models_remote": "Bij de eerste start downloaden van huggingface.co",

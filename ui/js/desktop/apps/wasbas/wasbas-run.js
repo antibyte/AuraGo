@@ -437,8 +437,21 @@
         const models = IDE.createModelSource ? IDE.createModelSource({ api, t, status: modelLine }) : null;
         let runImports = [];
         let aiRunId = '';
+        // Without a model source every model the program needs is answered "no engine", so its jobs end in state 4.
+        const AI_IMPORT_MODEL = { 'wb_ai.complete': 'needle3', 'wb_ai.embed': 'needle3', 'wb_ai.transcribe': 'whistle', 'wb_ai.describe': 'mirage' };
         function aiStatus(msg) {
-            if (!models) return;
+            if (stopping) return; // nothing new starts while the run ends
+            if (!models) {
+                if (aiRunId === msg.runId) return;
+                aiRunId = msg.runId;
+                const need = new Set(runImports.map(name => AI_IMPORT_MODEL[name]));
+                for (const name of AI_MODEL_NAMES) {
+                    if (!need.has(name)) continue;
+                    if (running && currentRunId === msg.runId) post({ type: 'wb:ai-model', name, error: 'no engine', runId: msg.runId });
+                    modelLine.show('failed', { name });
+                }
+                return;
+            }
             if (aiRunId !== msg.runId) {
                 aiRunId = msg.runId;
                 models.start(runImports, msg.runId, (m, transfer) => {
@@ -823,6 +836,7 @@
             closeNetwork();
             if (disposed) return Promise.resolve();
             devices.reset();
+            if (models) models.stop();
             if (stopping) return stopping.promise;
             if (!running) {
                 if (building) {

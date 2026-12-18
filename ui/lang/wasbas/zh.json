@@ -510,7 +510,7 @@
   "wasbas.models.working": "AI 工作中",
   "wasbas.models.failed": "AI 模型 {name} 不可用。",
   "wasbas.models.offline": "无网络: 请把 {name}.cact 放在数据目录的 wasbas-models 下。",
-  "wasbas.models.declined": "本次运行已关闭 AI 模型。",
+  "wasbas.models.declined": "本次运行已关闭 AI 模型 {name}。",
   "wasbas.export.models": "AI 模型",
   "wasbas.export.models_embed": "打包进应用 (可离线运行，文件较大)",
   "wasbas.export.models_remote": "首次启动时从 huggingface.co 下载",

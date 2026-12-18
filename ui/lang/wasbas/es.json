@@ -510,7 +510,7 @@
   "wasbas.models.working": "IA trabajando",
   "wasbas.models.failed": "El modelo de IA {name} no está disponible.",
   "wasbas.models.offline": "Sin red: coloca {name}.cact en el directorio de datos, en wasbas-models.",
-  "wasbas.models.declined": "Los modelos de IA están desactivados para esta ejecución.",
+  "wasbas.models.declined": "El modelo de IA {name} está desactivado para esta ejecución.",
   "wasbas.export.models": "Modelos de IA",
   "wasbas.export.models_embed": "Incluir en la aplicación (funciona sin conexión, archivo más grande)",
   "wasbas.export.models_remote": "Descargar de huggingface.co al primer inicio",

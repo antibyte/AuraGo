@@ -272,6 +272,65 @@ test('the model line resolves a cleared question as not in this run', async () =
   delete globalThis.document;
 });
 
+test('C1: needle3 declined and mirage failing its checksum name both models', async () => {
+  const MIRAGE = MODELS.models.mirage;
+  const shown = [];
+  const status = { show: (state, info) => shown.push([state, info.name]), clear() {}, ask: async name => name !== 'needle3' };
+  const sub = { async digest(alg, buf) { const v = new Uint8Array(buf); return hexBytes(v[0] === 1 && buf.byteLength === WASM.size ? WASM.sha256 : '00'.repeat(32)).buffer; } };
+  const api = async url => (url === '/api/wasbas/models/download' ? { started: true } : { downloads: true, models: [{ name: 'mirage', state: 'ready' }, { name: 'needle3', state: 'missing' }] });
+  const doFetch = async url => ({ status: 200, arrayBuffer: async () => bytesOf(url.includes('cactus.wasm') ? WASM.size : MIRAGE.size, 1) });
+  const source = IDE.createModelSource({ api, t: k => k, status, fetch: doFetch, subtle: sub, pollMs: 0 });
+  const posted = [];
+  await source.start(['wb_ai.describe', 'wb_ai.complete'], 'run-c1', m => posted.push(m));
+  assert.deepEqual(posted.filter(m => m.type === 'wb:ai-model').map(m => [m.name, m.error]), [['needle3', 'declined'], ['mirage', 'checksum']]);
+  assert.deepEqual(shown, [['declined', 'needle3'], ['failed', 'mirage']]);
+  class El {
+    constructor() { this.children = []; this.dataset = {}; this.hidden = false; this.textContent = ''; this.parentNode = null; }
+    setAttribute() {}
+    appendChild(e) { e.parentNode = this; this.children.push(e); return e; }
+    insertBefore(e) { return this.appendChild(e); }
+  }
+  globalThis.document = { createElement: () => new El() };
+  const host = new El();
+  const node = host.appendChild(new El());
+  const line = IDE.createModelStatus(host, node, (k, v) => k.replace('wasbas.models.', '') + ' ' + v.name);
+  const chip = host.children.find(c => c !== node);
+  for (const [state, name] of shown) line.show(state, { name });
+  assert.equal(chip.textContent, 'declined needle3 failed mirage');
+  delete globalThis.document;
+});
+
+test('S3: a yes covers one attempt: stop during the download, the next run asks again', async () => {
+  let downloading = false;
+  let asks = 0;
+  const status = { show() {}, clear() {}, ask: async () => { asks++; return true; } };
+  const api = async url => {
+    if (url === '/api/wasbas/models/download') { downloading = true; return { started: true }; }
+    return { downloads: true, models: [{ name: 'needle3', state: downloading ? 'downloading' : 'missing', loaded: 10 }] };
+  };
+  const doFetch = async () => ({ status: 200, arrayBuffer: async () => bytesOf(WASM.size, 1) });
+  const source = IDE.createModelSource({ api, t: k => k, status, fetch: doFetch, subtle, pollMs: 5 });
+  const first = source.start(['wb_ai.complete'], 'run-s3a', () => {});
+  await new Promise(r => setTimeout(r, 40));
+  assert.equal(asks, 1);
+  assert.equal(downloading, true, 'the download runs');
+  source.stop(); // stop during the download
+  await first;
+  downloading = false; // the server dropped it
+  const second = source.start(['wb_ai.complete'], 'run-s3b', () => {});
+  await new Promise(r => setTimeout(r, 40));
+  assert.equal(asks, 2, 'the accepted question did not carry over');
+  source.stop();
+  await second;
+  // Stopped again: still no carry-over.
+  downloading = false;
+  const third = source.start(['wb_ai.complete'], 'run-s3c', () => {});
+  await new Promise(r => setTimeout(r, 40));
+  assert.equal(asks, 3);
+  source.stop();
+  await third;
+});
+
 test('downloads off posts offline', async () => {
   const h = harness({ downloads: false });
   const posted = await h.run();
@@ -338,9 +397,25 @@ test('the model line asks with two buttons and only a trusted click agrees', asy
   line.show('progress', { percent: 40 });
   assert.equal(chip.hidden, false);
   assert.match(chip.textContent, /wasbas\.models\.progress/);
-  line.show('declined');
+  line.show('declined', { name: 'needle3' });
   line.show('failed', { name: 'needle3' });
   assert.match(chip.textContent, /declined/, 'a failed status keeps the more specific reason');
+  assert.equal(chip.dataset.state, 'declined');
+  line.show('progress', { percent: 50 });
+  line.show('ready');
+  assert.match(chip.textContent, /declined/, 'a later state of another model does not hide the failure');
+  line.show('failed', { name: 'mirage' });
+  assert.equal(chip.dataset.state, 'failed');
+  assert.match(chip.textContent, /declined.*needle3.*failed.*mirage|needle3.*declined.*mirage/s);
+  assert.ok(chip.textContent.indexOf('needle3') < chip.textContent.indexOf('mirage'), 'catalogue order');
+  line.clear();
+  line.show('failed', { name: 'mirage' });
+  line.show('offline', { name: 'whistle' });
+  line.show('declined', { name: 'needle3' });
+  assert.deepEqual(['needle3', 'whistle', 'mirage'].map(n => chip.textContent.indexOf(n)).every((at, i, a) => at >= 0 && (i === 0 || at > a[i - 1])), true, 'three models, catalogue order, arrival order does not matter');
+  assert.equal(chip.title.split('\n').length, 3, 'the title lists one model per line');
+  assert.equal(chip.dataset.state, 'failed');
+  line.clear();
   const answer = line.ask('needle3', NEEDLE.size);
   const bar = host.children.find(c => c.attrs.role === 'alertdialog');
   assert.ok(bar);
