@@ -23,7 +23,8 @@ import (
 // list ($par_marks, $par_cids), so a negative cid is a back-reference. $par_unmark puts every cid
 // back. The decoder numbers the objects in the same order and keeps them in $par_tab. Both lists
 // belong to one top-level value: every top-level encode ends with $par_unmark (also before the
-// error 5 raise), and every top-level decode starts with $par_ntab = 0. Error 7 (a message above
+// error 5 raise), and every top-level decode starts with $par_ntab = 0 and ends with $par_untab.
+// Both clear the entries they used, so the side lists do not keep the last graph reachable. Error 7 (a message above
 // rtlib.MaxLen) comes from rt_sb_add* and is always fatal, so it needs no unmarking.
 
 // codecState holds the module globals of the side lists, made on first use.
@@ -148,6 +149,9 @@ func (fs *fnState) encTop(v *ir.Value, t types.Type, sb *ir.Value) {
 func (fs *fnState) decTop(rd *ir.Value, t types.Type) *ir.Value {
 	if hasObjects(t, map[types.Type]bool{}) {
 		fs.gset(fs.l.codec().ntab, fs.i32(0))
+		v := fs.decV(rd, t)
+		fs.callVoid(fs.l.untabFunc())
+		return v
 	}
 	return fs.decV(rd, t)
 }
@@ -465,7 +469,7 @@ func (l *lowerer) markFunc() *ir.Func {
 }
 
 // unmarkFunc is $par_unmark(): it gives every marked object its class id back and empties the
-// side list.
+// side list, so the list does not keep the copied graph reachable.
 func (l *lowerer) unmarkFunc() *ir.Func {
 	c := l.codec()
 	obj := l.objectHeap()
@@ -475,8 +479,23 @@ func (l *lowerer) unmarkFunc() *ir.Func {
 			o := fs.dop(ir.OpDataGet, ir.Ref(obj), c.dObj, fs.gget(c.marks), k)
 			cid := fs.dop(ir.OpDataGet, ir.I32, c.dInt, fs.gget(c.cids), k)
 			fs.sset(obj, o, 0, cid)
+			fs.dop(ir.OpDataSet, ir.Void, c.dObj, fs.gget(c.marks), k, fs.dop(ir.OpConstNull, ir.Ref(obj), obj))
 		})
 		fs.gset(c.nmarks, fs.i32(0))
+		fs.cur().SetReturn()
+	})
+}
+
+// untabFunc is $par_untab(): the decoder drops the objects of its table once a top-level value
+// is complete.
+func (l *lowerer) untabFunc() *ir.Func {
+	c := l.codec()
+	obj := l.objectHeap()
+	return l.genFunc("$par_untab", nil, nil, func(fs *fnState) {
+		fs.loopN(fs.gget(c.ntab), func(k *ir.Value) {
+			fs.dop(ir.OpDataSet, ir.Void, c.dObj, fs.gget(c.tab), k, fs.dop(ir.OpConstNull, ir.Ref(obj), obj))
+		})
+		fs.gset(c.ntab, fs.i32(0))
 		fs.cur().SetReturn()
 	})
 }
