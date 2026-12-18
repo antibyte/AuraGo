@@ -89,6 +89,7 @@ import (
 	"aurago/internal/vaultprompt"
 	"aurago/internal/virtualcomputers"
 	"aurago/internal/warnings"
+	"aurago/internal/wasbas/models"
 	"aurago/internal/webhooks"
 	"aurago/internal/whatsapp"
 
@@ -369,6 +370,8 @@ type Server struct {
 	DesktopMu                 sync.Mutex
 	desktopClosed             bool // shutdown closed Desktop storage; guarded by DesktopMu
 	desktopRuns               desktopRunRegistry
+	wasbasModelFetch          models.Fetcher // test seam for the WasBas model download; nil = public client
+	wasbasModels              wasbasModelStore
 	systemGuard               systemGuardRuntime
 	dockerTerminalRuns        desktopRunRegistry
 	storageRuns               desktopRunRegistry
