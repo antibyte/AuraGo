@@ -6,8 +6,18 @@
      through POST /api/wasbas/models/download, polls the server, reads GET /api/wasbas/models/file, checks the bytes
      against the catalogue checksum and posts wb:ai-model with a copy. wb:ai-progress follows the loaded bytes.
      Nothing from the runner selects a URL: a model is named by the catalogue only.
-   - createModelStatus(root, node, t) → {show(state, info), ask(name, size) → Promise<boolean>, clear()}: a status
-     chip (role="status") next to the run status and the consent bar with two buttons.
+   - Model modes (option mode): 'host' (default) is the flow above; with backend: true the exported app's own server
+     serves GET /wb/models/<name> and nothing is asked. 'embed' decodes base64 from the page elements #wb-engine and
+     #wb-model-<name>: no question, no cache. 'remote' asks once (name, size, huggingface.co) and then fetches only
+     the pinned URL built from the catalogue, with a bounded read.
+   - Cache API: host and remote keep verified bytes in CacheStorage ('wasbas-models-v1'), found by trial (caches.open
+     inside try). The cache of a page is shared with every other page of its origin and any of them can write into
+     it, so a hit is never trusted: size and SHA-256 are checked before use, and a bad hit is deleted and fetched again.
+     The note wasbas.models.no_cache appears only when the trial fails.
+   - Bound: the session Map keeps the engine and the models of the current run only; start() drops the others.
+   - Stopping a run aborts every network read of the source (AbortController, one signal for all reads).
+   - createModelStatus(root, node, t) → {show(state, info), ask(name, size, key) → Promise<boolean>, note(key),
+     clear()}: a status chip (role="status") next to the run status and the consent bar with two buttons.
    Publishes WasBasIDE.createModelSource, createModelStatus and modelsUtil. */
 (function () {
     'use strict';
@@ -47,6 +57,102 @@
     const POLL_MS = 500;
     const MAX_MISSING_POLLS = 6;
     const SERVER_REASONS = { network: 'network', checksum: 'checksum', io: 'failed' };
+    const CACHE_NAME = 'wasbas-models-v1';
+    const CACHE_KEY = 'https://wasbas-models.invalid/';
+    const REMOTE_HOSTS = 'https://huggingface.co https://*.huggingface.co https://*.hf.co';
+    const NATIVE_MAX = 128 * 1048576;
+    const PAGE_OVERHEAD = 4 * 1048576;
+    const ENGINE_BYTES = 1409412; // the pinned size of cactus.wasm, for the export size estimate
+    const ASK_KEYS = ['wasbas.models.ask', 'wasbas.models.remote_notice'];
+    const B64_STEP = 4 << 20; // characters per atob call (a multiple of 4)
+
+    // remoteURL(name) → the one URL a remote model is fetched from, built from the catalogue only.
+    function remoteURL(name, catalog) {
+        const m = (catalog || MODELS).models[name];
+        if (!m) return '';
+        return 'https://huggingface.co/' + m.repo.split('/').map(encodeURIComponent).join('/') + '/resolve/' +
+            encodeURIComponent(m.revision) + '/' + encodeURIComponent(m.file);
+    }
+
+    // decodeBase64(text, size) → Uint8Array of exactly size bytes, or null. The element's content is never trusted:
+    // the text length must be what size implies (no line breaks), a bad character fails, and the result is allocated
+    // from size, never from the text length.
+    function decodeBase64(text, size) {
+        if (typeof text !== 'string' || !Number.isInteger(size) || size < 0) return null;
+        const s = text.trim();
+        if (s.length !== 4 * Math.ceil(size / 3)) return null;
+        try {
+            if (typeof Uint8Array.fromBase64 === 'function') {
+                const out = Uint8Array.fromBase64(s, { lastChunkHandling: 'strict' });
+                if (out.length !== size) return null;
+                return out.byteOffset === 0 && out.buffer.byteLength === size ? out : out.slice();
+            }
+            const out = new Uint8Array(size);
+            let at = 0;
+            for (let i = 0; i < s.length; i += B64_STEP) {
+                const bin = atob(s.slice(i, i + B64_STEP));
+                if (at + bin.length > size) return null;
+                for (let j = 0; j < bin.length; j++) out[at + j] = bin.charCodeAt(j);
+                at += bin.length;
+            }
+            return at === size ? out : null;
+        } catch (err) {
+            return null;
+        }
+    }
+
+    // toBase64(bytes) → Promise<string> (standard alphabet, padded).
+    function toBase64(bytes) {
+        const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+        if (typeof view.toBase64 === 'function') return Promise.resolve(view.toBase64());
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result).slice(String(reader.result).indexOf(',') + 1));
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(new Blob([view]));
+        });
+    }
+
+    const MODES = { html: ['embed', 'remote'], backend: ['embed', 'remote'], native: ['embed'], install: ['host'] };
+    function modelModes(kind) {
+        return (MODES[kind] || []).slice();
+    }
+    function modelSize(names, catalog) {
+        let sum = 0;
+        for (const n of names) sum += (catalog || MODELS).models[n].size;
+        return sum;
+    }
+    function embedEstimate(names, assetBytes) {
+        return Math.ceil((modelSize(names) + ENGINE_BYTES) * 4 / 3) + Math.ceil((assetBytes || 0) * 4 / 3) + PAGE_OVERHEAD;
+    }
+
+    // readBounded(res, size, onBytes) → {bytes: ArrayBuffer} | {reason}: reads into a buffer allocated from size and
+    // stops as soon as more than size bytes arrive ('checksum'); fewer end with 'network'.
+    async function readBounded(res, size, onBytes) {
+        const body = res && res.body;
+        if (!body || typeof body.getReader !== 'function') {
+            const buf = await res.arrayBuffer();
+            if (buf.byteLength > size) return { reason: 'checksum' };
+            if (buf.byteLength < size) return { reason: 'network' };
+            if (onBytes) onBytes(size);
+            return { bytes: buf };
+        }
+        const reader = body.getReader();
+        const out = new Uint8Array(size);
+        let at = 0;
+        for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (at + value.length > size) {
+                try { reader.cancel().catch(() => {}); } catch (err) { /* the answer is already known */ }
+                return { reason: 'checksum' };
+            }
+            out.set(value, at);
+            at += value.length;
+            if (onBytes) onBytes(at);
+        }
+        return at < size ? { reason: 'network' } : { bytes: out.buffer };
+    }
 
     function fill(text, vars) {
         let out = String(text);
@@ -137,38 +243,173 @@
         return hex === sha;
     }
 
-    function createModelSource(options) {
-        const o = options || {};
-        const { api, t, status } = o;
+    async function getBytes(doFetch, url, signal) {
+        const res = await doFetch(url, { credentials: 'same-origin', cache: 'no-store', signal });
+        if (!res || res.status !== 200) return null;
+        return res.arrayBuffer();
+    }
+
+    // askOnce asks the user once per attempt: the question of a model is shared by the callers of one run, a yes covers
+    // one attempt (the caller clears it when the attempt ends) and a decline holds for the run.
+    function askOnce(asked, status, name, size, key, own) {
+        let q = asked.get(name);
+        if (!q) {
+            q = { yes: false };
+            q.promise = Promise.resolve().then(() => (key ? status.ask(name, size, key) : status.ask(name, size))).then(v => (q.yes = !!v), () => false);
+            asked.set(name, q);
+        }
+        own.q = q;
+        return q;
+    }
+
+    // serverModel: the AuraGo host flow for one model (list, ask, POST download, poll, and with bytes: true the GET and
+    // the check). It resolves {ok: true, bytes?} or {ok: false, reason, line}; reason null means the run moved on
+    // (stopped or replaced) and nothing is to be reported. Every network read carries o.signal.
+    async function serverModel(o) {
+        const { api, status, name, signal } = o;
+        const catalog = o.catalog || MODELS;
+        const model = catalog.models[name];
         const doFetch = o.fetch || ((...args) => globalThis.fetch(...args));
         const delay = o.delay || (ms => new Promise(resolve => setTimeout(resolve, ms)));
-        const subtle = o.subtle;
-        const cache = new Map(); // verified bytes for the session: 'engine' and the model names
-        const asked = new Map(); // model name → {promise, yes}: the question of the attempt in progress; a yes covers that attempt only
-        const dropAsked = () => asked.clear();
-        let current = null;
-
-        async function getBytes(url) {
-            const res = await doFetch(url, { credentials: 'same-origin', cache: 'no-store' });
-            if (!res || res.status !== 200) return null;
-            return res.arrayBuffer();
-        }
-
-        async function listModels() {
-            const body = await api(LIST_URL);
+        const live = o.live || (() => true);
+        const progress = o.progress || (() => {});
+        const seen = o.visible || (() => {});
+        const asked = o.asked || new Map();
+        const own = o.own || {};
+        const pollMs = o.pollMs === undefined ? POLL_MS : o.pollMs;
+        const stale = { ok: false, reason: null };
+        const bad = (reason, line) => ({ ok: false, reason, line });
+        const list = async () => {
+            const body = await api(LIST_URL, { signal });
             const entries = {};
             if (body && Array.isArray(body.models)) for (const e of body.models) if (e && typeof e.name === 'string') entries[e.name] = e;
             return { entries, downloads: !!(body && body.downloads) };
+        };
+        let missingPolls = 0;
+        let started = false;
+        let ready = false;
+        while (!ready) {
+            if (!live()) return stale;
+            let info;
+            try {
+                info = await list();
+            } catch (err) {
+                return bad('network');
+            }
+            if (!live()) return stale;
+            const entry = info.entries[name] || { state: 'missing' };
+            if (entry.state === 'ready' || entry.state === 'downloading') seen();
+            if (entry.state === 'ready') {
+                ready = true;
+            } else if (entry.state === 'downloading') {
+                started = true;
+                progress(Math.min(Number(entry.loaded) || 0, model.size));
+                await delay(pollMs);
+            } else if (started && entry.state === 'failed') {
+                return bad(SERVER_REASONS[entry.reason] || 'failed');
+            } else if (started && entry.state === 'missing' && ++missingPolls >= MAX_MISSING_POLLS) {
+                return bad('failed');
+            } else if (started) {
+                await delay(pollMs);
+            } else {
+                if (!info.downloads) return bad('offline', 'offline');
+                const q = askOnce(asked, status, name, model.size, null, own);
+                const yes = await q.promise;
+                if (!live()) return stale;
+                if (!yes) {
+                    // A decline holds for this run only: the next run asks again.
+                    if (asked.get(name) === q) asked.delete(name);
+                    return bad('declined', 'declined');
+                }
+                seen();
+                if (o.ready) o.ready();
+                try {
+                    await api(DOWNLOAD_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }), signal });
+                } catch (err) {
+                    return bad('missing');
+                }
+                started = true;
+            }
+        }
+        if (!live()) return stale;
+        if (!o.bytes) return { ok: true };
+        let bytes;
+        try {
+            bytes = await getBytes(doFetch, FILE_URL + encodeURIComponent(name), signal);
+        } catch (err) {
+            bytes = null;
+        }
+        if (!live()) return stale;
+        if (!bytes) return bad('network');
+        if (bytes.byteLength !== model.size || !await verify(bytes, model.sha256, o.subtle)) return bad('checksum');
+        return { ok: true, bytes };
+    }
+
+    function createModelSource(options) {
+        const o = options || {};
+        const { api, t, status } = o;
+        const catalog = o.catalog || MODELS;
+        const mode = o.mode === 'embed' || o.mode === 'remote' ? o.mode : 'host';
+        const backend = !!o.backend;
+        const page = o.page || null;
+        const doFetch = o.fetch || ((...args) => globalThis.fetch(...args));
+        const delay = o.delay || (ms => new Promise(resolve => setTimeout(resolve, ms)));
+        const subtle = o.subtle;
+        const cache = new Map(); // verified bytes for the session: 'engine' and the models of the current run
+        const asked = new Map(); // model name → {promise, yes}: the question of the attempt in progress; a yes covers that attempt only
+        const dropAsked = () => asked.clear();
+        let current = null;
+        let storePromise = null; // the CacheStorage trial, made once
+
+        // The cache is found by trial, never inferred from the page address.
+        function openCache() {
+            if (!storePromise) {
+                storePromise = (async () => {
+                    try {
+                        const ct = o.caches || globalThis.caches;
+                        return ct ? (await ct.open(CACHE_NAME)) || null : null;
+                    } catch (err) {
+                        return null;
+                    }
+                })();
+            }
+            return storePromise;
+        }
+
+        // A hit is never trusted: any page of the same origin can write into this cache. It must have the pinned size
+        // and SHA-256; a bad one is deleted and counts as a miss.
+        async function fromCache(store, model) {
+            if (!store) return null;
+            const key = CACHE_KEY + model.sha256;
+            let bytes = null;
+            try {
+                const res = await store.match(key);
+                if (!res) return null;
+                const got = await readBounded(res, model.size);
+                bytes = got.bytes || null;
+            } catch (err) {
+                bytes = null;
+            }
+            if (bytes && bytes.byteLength === model.size && await verify(bytes, model.sha256, subtle)) return bytes;
+            try { await store.delete(key); } catch (err) { /* the entry stays; it is checked again next time */ }
+            return null;
+        }
+        async function toCache(store, model, bytes) {
+            if (!store) return;
+            try {
+                await store.put(CACHE_KEY + model.sha256, new Response(bytes.slice(0), { headers: { 'Content-Type': 'application/octet-stream' } }));
+            } catch (err) { /* a full or refused cache is not an error */ }
         }
 
         async function run(job, required) {
-            const { runId, post } = job;
+            const { runId, post, abort } = job;
+            const signal = abort.signal;
             const live = () => current === job;
             const sizes = {};
             const loaded = {};
             let total = 0;
             for (const name of required) {
-                sizes[name] = MODELS.models[name].size;
+                sizes[name] = catalog.models[name].size;
                 loaded[name] = 0;
                 total += sizes[name];
             }
@@ -189,12 +430,22 @@
                 post({ type: 'wb:ai-model', name, error: reason });
                 status.show(line || 'failed', { name });
             };
+            const pageText = id => {
+                const el = page && typeof page.getElementById === 'function' ? page.getElementById(id) : null;
+                return el ? el.textContent : null;
+            };
 
-            // 1. The engine bytes, in every mode (H1).
+            // 1. The engine bytes, in every mode (H1): the page element when there is one, else the page's own origin.
             try {
                 if (!cache.has('engine')) {
-                    const bytes = await getBytes(WASM_URL);
-                    const pin = MODELS.engine.files['cactus.wasm'];
+                    const pin = catalog.engine.files['cactus.wasm'];
+                    let bytes;
+                    if (page && pageText('wb-engine') !== null) {
+                        const view = decodeBase64(pageText('wb-engine'), pin.size);
+                        bytes = view ? view.buffer : null;
+                    } else {
+                        bytes = await getBytes(doFetch, WASM_URL, signal);
+                    }
                     if (!bytes || bytes.byteLength !== pin.size || !await verify(bytes, pin.sha256, subtle)) throw new Error('engine');
                     cache.set('engine', bytes);
                 }
@@ -206,80 +457,115 @@
             post({ type: 'wb:ai-engine', wasm: cache.get('engine').slice(0) }, undefined, true);
             report();
 
+            // The remote download: only the pinned URL of the catalogue, a simple CORS request, a bounded read.
+            const remoteModel = async (name, own) => {
+                const model = catalog.models[name];
+                const q = askOnce(asked, status, name, model.size, 'wasbas.models.remote_notice', own);
+                const yes = await q.promise;
+                if (!live()) return { ok: false, reason: null };
+                if (!yes) {
+                    if (asked.get(name) === q) asked.delete(name);
+                    return { ok: false, reason: 'declined', line: 'declined' };
+                }
+                visible = true;
+                report();
+                const offline = () => (typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'network');
+                let res;
+                try {
+                    res = await doFetch(remoteURL(name, catalog), { mode: 'cors', credentials: 'omit', redirect: 'follow', referrerPolicy: 'no-referrer', signal });
+                } catch (err) {
+                    return { ok: false, reason: offline(), line: 'remote_offline' };
+                }
+                if (!live()) return { ok: false, reason: null };
+                if (!res || res.status !== 200) return { ok: false, reason: 'network', line: 'remote_offline' };
+                let got;
+                try {
+                    got = await readBounded(res, model.size, n => { loaded[name] = n; report(); });
+                } catch (err) {
+                    return { ok: false, reason: live() ? offline() : null, line: 'remote_offline' };
+                }
+                if (!live()) return { ok: false, reason: null };
+                if (!got.bytes) return { ok: false, reason: got.reason, line: got.reason === 'network' ? 'remote_offline' : undefined };
+                if (!await verify(got.bytes, model.sha256, subtle)) return { ok: false, reason: 'checksum' };
+                return { ok: true, bytes: got.bytes };
+            };
+            // The portable server of an exported app serves its pack models itself; nothing is asked.
+            const backendModel = async name => {
+                const model = catalog.models[name];
+                let res;
+                try {
+                    res = await doFetch('/wb/models/' + encodeURIComponent(name), { credentials: 'same-origin', cache: 'no-store', signal });
+                } catch (err) {
+                    return { ok: false, reason: 'network' };
+                }
+                if (!live()) return { ok: false, reason: null };
+                if (!res || res.status !== 200) return { ok: false, reason: 'missing' };
+                let got;
+                try {
+                    got = await readBounded(res, model.size, n => { loaded[name] = n; report(); });
+                } catch (err) {
+                    return { ok: false, reason: 'network' };
+                }
+                if (!live()) return { ok: false, reason: null };
+                if (!got.bytes) return { ok: false, reason: got.reason };
+                if (!await verify(got.bytes, model.sha256, subtle)) return { ok: false, reason: 'checksum' };
+                return { ok: true, bytes: got.bytes };
+            };
             // 2. The models, one after the other: a question is awaited before the next model starts, so two
             // questions never overlap (ask() would clear the open one). A failed model does not stop the others:
             // each model answers its own jobs (V3).
             const attempt = async (name, own) => {
                 if (!live()) return;
-                const model = MODELS.models[name];
+                const model = catalog.models[name];
+                if (mode === 'embed') {
+                    // The bytes are in the page: decoded on every run, checked, never kept in the session Map.
+                    const view = decodeBase64(pageText('wb-model-' + name), model.size);
+                    if (!view) return fail(name, 'missing');
+                    const buf = view.buffer;
+                    if (!await verify(buf, model.sha256, subtle)) return fail(name, 'checksum');
+                    if (!live()) return;
+                    loaded[name] = sizes[name];
+                    post({ type: 'wb:ai-model', name, bytes: buf }, undefined, true);
+                    report();
+                    return;
+                }
                 let bytes = cache.get(name);
                 if (bytes) visible = true;
+                let store = null;
                 if (!bytes) {
-                    let missingPolls = 0;
-                    let started = false;
-                    let result = null;
-                    while (!result) {
-                        if (!live()) return;
-                        let info;
-                        try {
-                            info = await listModels();
-                        } catch (err) {
-                            return fail(name, 'network');
-                        }
-                        if (!live()) return;
-                        const entry = info.entries[name] || { state: 'missing' };
-                        if (entry.state === 'ready' || entry.state === 'downloading') visible = true;
-                        if (entry.state === 'ready') {
-                            result = { ready: true };
-                        } else if (entry.state === 'downloading') {
-                            started = true;
-                            loaded[name] = Math.min(Number(entry.loaded) || 0, sizes[name]);
-                            report();
-                            await delay(o.pollMs === undefined ? POLL_MS : o.pollMs);
-                        } else if (started && entry.state === 'failed') {
-                            return fail(name, SERVER_REASONS[entry.reason] || 'failed');
-                        } else if (started && entry.state === 'missing' && ++missingPolls >= MAX_MISSING_POLLS) {
-                            return fail(name, 'failed');
-                        } else if (started) {
-                            await delay(o.pollMs === undefined ? POLL_MS : o.pollMs);
-                        } else {
-                            if (!info.downloads) return fail(name, 'offline', 'offline');
-                            let q = asked.get(name);
-                            if (!q) {
-                                q = { yes: false };
-                                q.promise = Promise.resolve().then(() => status.ask(name, sizes[name])).then(v => (q.yes = !!v), () => false);
-                                asked.set(name, q);
-                            }
-                            own.q = q;
-                            const yes = await q.promise;
-                            if (!live()) return;
-                            if (!yes) {
-                                // A decline holds for this run only: the next run asks again.
-                                if (asked.get(name) === q) asked.delete(name);
-                                return fail(name, 'declined', 'declined');
-                            }
-                            visible = true;
-                            report();
-                            try {
-                                await api(DOWNLOAD_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
-                            } catch (err) {
-                                return fail(name, 'missing');
-                            }
-                            started = true;
-                        }
-                    }
+                    store = await openCache();
                     if (!live()) return;
-                    try {
-                        bytes = await getBytes(FILE_URL + encodeURIComponent(name));
-                    } catch (err) {
-                        bytes = null;
-                    }
+                    bytes = await fromCache(store, model);
                     if (!live()) return;
-                    if (!bytes) return fail(name, 'network');
-                    if (bytes.byteLength !== model.size || !await verify(bytes, model.sha256, subtle)) return fail(name, 'checksum');
-                    cache.set(name, bytes);
+                    if (bytes) {
+                        visible = true;
+                        cache.set(name, bytes);
+                    }
                 }
-                if (!live()) return;
+                if (!bytes) {
+                    let got;
+                    if (mode === 'remote') {
+                        got = await remoteModel(name, own);
+                    } else if (backend) {
+                        got = await backendModel(name);
+                    } else {
+                        got = await serverModel({
+                            api, status, name, signal, catalog, fetch: doFetch, delay, subtle, pollMs: o.pollMs, bytes: true,
+                            asked, own, live, visible: () => { visible = true; }, ready: report,
+                            progress: n => { loaded[name] = n; report(); },
+                        });
+                    }
+                    if (!live()) return;
+                    if (!got.ok) {
+                        if (got.reason) fail(name, got.reason, got.line);
+                        return;
+                    }
+                    bytes = got.bytes;
+                    cache.set(name, bytes);
+                    await toCache(store, model, bytes);
+                    if (!live()) return;
+                    if (!store && (mode === 'remote' || backend) && status.note) status.note('wasbas.models.no_cache');
+                }
                 loaded[name] = sizes[name];
                 post({ type: 'wb:ai-model', name, bytes: bytes.slice(0) }, undefined, true);
                 report();
@@ -299,17 +585,24 @@
             // start(imports, runId, post): post(msg, transferList) posts to the runner of this run.
             start(imports, runId, post) {
                 const required = requiredModels(imports);
-                const job = { runId, post: (msg, transfer, own) => post(msg, own ? [msg.wasm || msg.bytes] : transfer) };
+                const job = { runId, abort: new AbortController(), post: (msg, transfer, own) => post(msg, own ? [msg.wasm || msg.bytes] : transfer) };
+                if (current) current.abort.abort();
                 current = job;
                 dropAsked();
+                // The bound (G10): the session keeps the engine and the models of this run only.
+                for (const key of [...cache.keys()]) if (key !== 'engine' && !required.includes(key)) cache.delete(key);
                 if (required.length === 0) return Promise.resolve();
                 return run(job, required).catch(() => {
                     if (current === job) for (const name of required) job.post({ type: 'wb:ai-model', name, error: 'failed' });
                 });
             },
             stop() {
+                if (current) current.abort.abort();
                 current = null;
                 dropAsked();
+            },
+            held() {
+                return [...cache.keys()];
             },
         };
     }
@@ -322,9 +615,11 @@
         chip.hidden = true;
         if (node && node.parentNode) node.parentNode.insertBefore(chip, node.nextSibling);
         let state = '';
-        const problems = new Map(); // model name → 'failed' | 'offline' | 'declined': what the line must keep naming this run
+        const problems = new Map(); // model name → 'failed' | 'offline' | 'remote_offline' | 'declined': what the line must keep naming this run
         let bar = null;
         let pending = null; // resolves the open question
+        let noteText = ''; // a short remark after the chip text (no_cache); the next clear() drops it
+        let last = ['', null]; // the latest show() call, so note() can redraw the line
 
         // One model's state never hides another model's failure: every failed, offline or declined model stays named
         // until the run ends, in catalogue order. The first reason for a model is the specific one and stays.
@@ -337,13 +632,14 @@
         }
         function show(next, info) {
             const i = info || {};
-            const bad = next === 'failed' || next === 'offline' || next === 'declined';
+            const bad = next === 'failed' || next === 'offline' || next === 'remote_offline' || next === 'declined';
+            last = [next, info];
             if (bad && Object.prototype.hasOwnProperty.call(MODELS.models, i.name) && !problems.has(i.name)) problems.set(i.name, next);
             let text = '';
             let lines = [];
             if (problems.size > 0) {
                 const reasons = new Set(problems.values());
-                state = reasons.has('failed') ? 'failed' : reasons.has('offline') ? 'offline' : 'declined';
+                state = reasons.has('failed') ? 'failed' : reasons.has('offline') ? 'offline' : reasons.has('remote_offline') ? 'remote_offline' : 'declined';
                 lines = problemLines();
                 text = lines.join(' ');
             } else {
@@ -353,6 +649,10 @@
                 else if (next === 'ready') text = tr('wasbas.models.ready');
                 else if (bad) text = tr('wasbas.models.' + next, { name: i.name });
                 else state = '';
+            }
+            if (noteText) {
+                text = text ? text + ' \u00b7 ' + noteText : noteText;
+                if (lines.length) lines = lines.concat(noteText);
             }
             chip.textContent = text;
             chip.title = lines.length > 1 ? lines.join('\n') : text;
@@ -376,13 +676,19 @@
             }
             state = '';
             problems.clear();
+            noteText = '';
+            last = ['', null];
             chip.textContent = '';
             chip.title = '';
             chip.hidden = true;
             delete chip.dataset.state;
             if (chip.style) chip.style.removeProperty('--wb-model-pct');
         }
-        function ask(name, size) {
+        function note(key) {
+            noteText = tr(key);
+            show(last[0], last[1]);
+        }
+        function ask(name, size, key) {
             clear();
             return new Promise(resolve => {
                 pending = resolve;
@@ -393,7 +699,7 @@
                 const text = document.createElement('p');
                 text.className = 'wb-consent-text';
                 text.id = 'wb-consent-models-text';
-                text.textContent = tr('wasbas.models.ask', { name, size: Math.round(size / 1048576) + ' MB' });
+                text.textContent = tr(ASK_KEYS.includes(key) ? key : ASK_KEYS[0], { name, size: Math.round(size / 1048576) + ' MB' });
                 el.setAttribute('aria-labelledby', text.id);
                 const yes = document.createElement('button');
                 yes.type = 'button';
@@ -431,10 +737,13 @@
                 no.focus(); // the declining button gets the focus: a stray key must not agree to a download
             });
         }
-        return { show, ask, clear };
+        return { show, ask, note, clear };
     }
 
     IDE.createModelSource = createModelSource;
     IDE.createModelStatus = createModelStatus;
-    IDE.modelsUtil = { MODELS, requiredModels, verify, sha256Hex };
+    IDE.modelsUtil = {
+        MODELS, requiredModels, verify, sha256Hex, REMOTE_HOSTS, NATIVE_MAX, remoteURL, decodeBase64, toBase64,
+        modelModes, modelSize, embedEstimate, serverModel,
+    };
 })();

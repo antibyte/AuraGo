@@ -140,7 +140,7 @@
     if (script) {
       mode = 'script';
       for (const m of models.values()) m.state = 'loaded';
-    } else if (required.length > 0 && send && typeof Worker === 'function' && typeof Blob === 'function' && opts.scriptBase) {
+    } else if (required.length > 0 && send && typeof Worker === 'function' && typeof Blob === 'function' && (opts.scriptBase || Array.isArray(R.aiWorkerSources))) {
       mode = 'worker';
     } else {
       // Headless runs have no engine to name (K13: missing); with a parent but no worker it is "no engine".
@@ -356,9 +356,15 @@
       }
     }
     function startWorker(wasm) {
-      const base = String(opts.scriptBase);
-      const vendor = base.replace(/\/js\/wasbas\/runtime\/$/, '/js/vendor/wasbas/');
-      const body = 'importScripts(' + JSON.stringify(vendor + 'cactus.js') + ', ' + JSON.stringify(base + 'ai-worker.js') + ');\n';
+      const ws = R.aiWorkerSources; // pages without a script base carry the engine glue and the worker as text
+      let body;
+      if (Array.isArray(ws) && ws.length === 2 && ws.every((s) => typeof s === 'string')) {
+        body = ws.join('\n;\n') + '\n';
+      } else {
+        const base = String(opts.scriptBase);
+        const vendor = base.replace(/\/js\/wasbas\/runtime\/$/, '/js/vendor/wasbas/');
+        body = 'importScripts(' + JSON.stringify(vendor + 'cactus.js') + ', ' + JSON.stringify(base + 'ai-worker.js') + ');\n';
+      }
       try {
         workerUrl = URL.createObjectURL(new Blob([body], { type: 'text/javascript' }));
         worker = new Worker(workerUrl);

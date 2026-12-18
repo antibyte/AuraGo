@@ -434,7 +434,7 @@
         // The model source (wasbas-models.js) starts on the first wb:ai-status of a run and sources the engine and the
         // models for the host imports of that build. Without a model line the ask is answered "not now".
         const modelLine = o.modelStatus || { show() {}, clear() {}, ask: () => Promise.resolve(false) };
-        const models = IDE.createModelSource ? IDE.createModelSource({ api, t, status: modelLine }) : null;
+        const models = IDE.createModelSource ? IDE.createModelSource({ api, t, status: modelLine, ...(o.modelSource || {}) }) : null;
         let runImports = [];
         let aiRunId = '';
         // Without a model source every model the program needs is answered "no engine", so its jobs end in state 4.
