@@ -12,7 +12,7 @@ import (
 )
 
 // scriptAnswer is one entry of a NAME.ai.json sidecar (K13): text answers a
-// complete job, vector an embed job, error fails the job.
+// complete, transcribe or describe job, vector an embed job, error fails the job.
 type scriptAnswer struct {
 	Text      *string    `json:"text"`
 	Vector    *[]float64 `json:"vector"`
@@ -32,7 +32,8 @@ type scriptAI struct {
 }
 
 // NewScriptAI parses a NAME.ai.json sidecar into the scripted provider. With a
-// sidecar, needle3 counts as available. Unknown fields are refused.
+// sidecar, all three models (needle3, whistle, mirage) count as available.
+// Unknown fields are refused.
 func NewScriptAI(data []byte) (interp.AI, error) {
 	var f scriptFile
 	dec := json.NewDecoder(bytes.NewReader(data))
@@ -57,7 +58,9 @@ func NewScriptAI(data []byte) (interp.AI, error) {
 	return &scriptAI{answers: f.Answers}, nil
 }
 
-func (s *scriptAI) Available(model string) bool { return model == "needle3" }
+func (s *scriptAI) Available(model string) bool {
+	return model == "needle3" || model == "whistle" || model == "mirage"
+}
 
 func (s *scriptAI) Close() {}
 
@@ -82,6 +85,19 @@ func (a *scriptAnswer) fail() error {
 }
 
 func (s *scriptAI) Complete(_ context.Context, _, _, _ string) (string, error) {
+	return s.text()
+}
+
+func (s *scriptAI) Transcribe(_ context.Context, _ []float32, _, _ string) (string, error) {
+	return s.text()
+}
+
+func (s *scriptAI) Describe(_ context.Context, _ []byte, _, _ int, _, _ string) (string, error) {
+	return s.text()
+}
+
+// text takes the next answer for a job that wants a text.
+func (s *scriptAI) text() (string, error) {
 	a := s.take()
 	switch {
 	case a == nil || (a.Text == nil && a.Error == nil):

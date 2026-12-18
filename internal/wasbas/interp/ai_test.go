@@ -13,14 +13,32 @@ import (
 // fakeAI answers from fixed values; it is the provider the AI row tests use.
 type fakeAI struct {
 	avail   bool
+	models  map[string]bool // when set, per-model availability instead of avail
 	text    string
 	vec     []float32
 	err     error
 	closed  int
 	systems []string
+	descOpt []string // engine options of each Describe call
+	descLng []string
+	trans   [][2]string // language, keywords of each Transcribe call
 }
 
-func (f *fakeAI) Available(model string) bool { return f.avail && model == "needle3" }
+func (f *fakeAI) Available(model string) bool {
+	if f.models != nil {
+		return f.models[model]
+	}
+	return f.avail && model == "needle3"
+}
+func (f *fakeAI) Transcribe(_ context.Context, _ []float32, language, keywords string) (string, error) {
+	f.trans = append(f.trans, [2]string{language, keywords})
+	return f.text, f.err
+}
+func (f *fakeAI) Describe(_ context.Context, _ []byte, _, _ int, options, language string) (string, error) {
+	f.descOpt = append(f.descOpt, options)
+	f.descLng = append(f.descLng, language)
+	return f.text, f.err
+}
 func (f *fakeAI) Complete(_ context.Context, system, tools, text string) (string, error) {
 	f.systems = append(f.systems, system)
 	return f.text, f.err
@@ -32,6 +50,7 @@ func (f *fakeAI) Close()                                                  { f.cl
 // rows the module imports.
 type aiRig struct {
 	it *interp
+	mc *host.Machine // nil unless a test needs sounds or images
 }
 
 func newAIRig(p AI, needs ...int) *aiRig {
@@ -44,7 +63,7 @@ func newAIRig(p AI, needs ...int) *aiRig {
 }
 
 func (r *aiRig) call(idx int, args ...any) []any {
-	res, ok := r.it.aiCall(&ir.HostImport{Registry: idx, Module: "wb_ai"}, args)
+	res, ok := r.it.aiCall(r.mc, &ir.HostImport{Registry: idx, Module: "wb_ai"}, args)
 	if !ok {
 		panic("aiCall refused a row")
 	}
@@ -216,7 +235,7 @@ func TestAIContextIsCapturedAndBounded(t *testing.T) {
 
 func TestAIOtherRowsAreNotHandled(t *testing.T) {
 	r := newAIRig(nil)
-	if _, ok := r.it.aiCall(&ir.HostImport{Registry: host.IdxCamHeight}, nil); ok {
+	if _, ok := r.it.aiCall(nil, &ir.HostImport{Registry: host.IdxCamHeight}, nil); ok {
 		t.Fatal("aiCall took a media row")
 	}
 }
@@ -227,6 +246,108 @@ func TestAIRunClosesProvider(t *testing.T) {
 	Run(context.Background(), m, Options{AI: f}) // no entry: returns early, provider untouched
 	if f.closed != 0 {
 		t.Fatalf("closed %d times on an empty module", f.closed)
+	}
+}
+
+func TestAIOptionsParser(t *testing.T) {
+	trOK := map[string][2]string{
+		`{"language":"","keywords":""}`:                  {"", ""},
+		`{"keywords":"Aurora, Polaris","language":"de"}`: {"de", "Aurora, Polaris"},
+	}
+	for in, want := range trOK {
+		if l, k, ok := parseTranscribeOptions(in); !ok || l != want[0] || k != want[1] {
+			t.Errorf("transcribe %s = %q %q %v", in, l, k, ok)
+		}
+	}
+	for _, in := range []string{``, `[]`, `null`, `{}`, `{"language":"en"}`, `{"language":"xx","keywords":""}`,
+		`{"language":"EN","keywords":""}`, `{"language":"en","keywords":"","x":1}`, `{"language":1,"keywords":""}`,
+		`{"language":null,"keywords":""}`, `{"language":"en","keywords":""} {}`, `{"Language":"en","keywords":""}`,
+		`{"language":"en","keywords":"` + strings.Repeat("k", 4001) + `"}`} {
+		if _, _, ok := parseTranscribeOptions(in); ok {
+			t.Errorf("transcribe accepted %s", in)
+		}
+	}
+	if _, _, ok := parseTranscribeOptions(`{"language":"en","keywords":"` + strings.Repeat("k", 4000) + `"}`); !ok {
+		t.Error("4000 units must pass")
+	}
+	dsOK := map[string]string{
+		`{"language":""}`:                               "{}",
+		`{"language":"fr","sections":["objects"]}`:      `{"sections":["objects"]}`,
+		`{"language":"","sections":["objects","text"]}`: `{"sections":["objects","text"]}`,
+		`{"language":"","sections":["text","scene"]}`:   `{"sections":["text","scene"]}`,
+		`{"sections":["scene"],"language":"it"}`:        `{"sections":["scene"]}`,
+	}
+	for in, want := range dsOK {
+		if _, secs, ok := parseDescribeOptions(in); !ok || engineDescribeOptions(secs) != want {
+			t.Errorf("describe %s = %v %v, want %s", in, secs, ok, want)
+		}
+	}
+	for _, in := range []string{``, `{}`, `{"sections":["objects"]}`, `{"language":"zz"}`, `{"language":"","sections":[]}`,
+		`{"language":"","sections":["text","objects"]}`, `{"language":"","sections":["objects","objects"]}`,
+		`{"language":"","sections":["objects","text","scene"]}`, `{"language":"","sections":["faces"]}`,
+		`{"language":"","sections":null}`, `{"language":"","sections":"objects"}`, `{"language":"","x":[]}`,
+		`{"language":"","sections":["objects"],"y":1}`} {
+		if _, _, ok := parseDescribeOptions(in); ok {
+			t.Errorf("describe accepted %s", in)
+		}
+	}
+}
+
+// mediaRig is a rig with a machine that has one 8x4 image.
+func mediaRig(p AI, needs ...int) (*aiRig, int64) {
+	r := newAIRig(p, needs...)
+	r.mc = host.NewMachine(host.MachineOptions{})
+	id, _ := r.mc.Media.CreateImage(8, 4)
+	return r, int64(id)
+}
+
+func TestAIDeclinedWhistleStillRunsComplete(t *testing.T) {
+	f := &fakeAI{models: map[string]bool{"needle3": true, "mirage": true}, text: "{}"}
+	r, img := mediaRig(f, host.IdxAiComplete, host.IdxAiTranscribe, host.IdxAiDescribe)
+	if r.call(host.IdxAiReady)[0].(int64) != 0 {
+		t.Fatal("AiReady covers every required model")
+	}
+	c := r.complete("x")
+	if r.state(c) != 2 {
+		t.Fatalf("complete with a declined whistle: state %d, want 2", r.state(c))
+	}
+	d := r.call(host.IdxAiDescribe, img, r.str(`{"language":""}`), int64(3))[0].(int64)
+	if r.state(d) != 2 {
+		t.Fatalf("describe: state %d, want 2", r.state(d))
+	}
+	// A transcribe job needs a sound; a bad handle is 5 before the model is looked at.
+	sig := catchStop(func() { r.call(host.IdxAiTranscribe, int64(9), r.str(`{"language":"","keywords":""}`), int64(3)) })
+	if sig == nil || sig.err == nil || sig.err.Number != 5 {
+		t.Fatalf("bad sound: %+v, want error 5", sig)
+	}
+}
+
+func TestAIDescribeEngineOptions(t *testing.T) {
+	f := &fakeAI{avail: true, models: map[string]bool{"mirage": true}, text: "{}"}
+	r, img := mediaRig(f, host.IdxAiDescribe)
+	for _, o := range []string{`{"language":""}`, `{"language":"de","sections":["objects","text"]}`} {
+		if id := r.call(host.IdxAiDescribe, img, r.str(o), int64(3))[0].(int64); r.state(id) != 2 {
+			t.Fatalf("%s: state %d", o, r.state(id))
+		}
+	}
+	if len(f.descOpt) != 2 || f.descOpt[0] != "{}" || f.descOpt[1] != `{"sections":["objects","text"]}` || f.descLng[1] != "de" {
+		t.Fatalf("engine options %q languages %q", f.descOpt, f.descLng)
+	}
+	// J24: bad image 5 comes before bad options 5, both before any job exists.
+	before := len(r.it.ai().jobs)
+	for _, args := range [][]any{{int64(99), r.str(`{"language":""}`), int64(3)}, {img, r.str(`{"language":"zz"}`), int64(3)}} {
+		sig := catchStop(func() { r.call(host.IdxAiDescribe, args...) })
+		if sig == nil || sig.err == nil || sig.err.Number != 5 {
+			t.Fatalf("args %v: %+v, want error 5", args, sig)
+		}
+	}
+	if len(r.it.ai().jobs) != before {
+		t.Fatal("a refused start must not create a job")
+	}
+	r.mc = nil
+	sig := catchStop(func() { r.call(host.IdxAiDescribe, img, r.str(`{"language":""}`), int64(3)) })
+	if sig == nil || sig.err == nil || sig.err.Number != 5 {
+		t.Fatalf("nil machine: %+v, want error 5", sig)
 	}
 }
 

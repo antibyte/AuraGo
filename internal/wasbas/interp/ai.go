@@ -1,21 +1,31 @@
 package interp
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
+	"strings"
 
 	"aurago/internal/wasbas/host"
 	"aurago/internal/wasbas/ir"
 )
 
 // AI is the engine behind the wb_ai rows (K13). A nil Options.AI means that no
-// engine exists: every job is unavailable. Stage 2 has the scripted provider of
-// the conformance package only; Transcribe and Describe join in stage 3.
+// engine exists: every job is unavailable. The scripted provider of the
+// conformance package is the only implementation. The models are needle3
+// (complete, embed), whistle (transcribe) and mirage (describe). The host has
+// already parsed and checked the options of a transcribe or describe job: the
+// provider gets plain parameters (language "" and keywords "" mean none, options
+// are the engine options of a describe job, "{}" or {"sections":[...]}).
 type AI interface {
-	// Available reports whether the named model ("needle3") can run.
+	// Available reports whether the named model ("needle3", "whistle", "mirage") can run.
 	Available(model string) bool
 	Complete(ctx context.Context, system, tools, text string) (string, error)
 	Embed(ctx context.Context, text string) ([]float32, error)
+	Transcribe(ctx context.Context, pcm []float32, language, keywords string) (string, error)
+	Describe(ctx context.Context, rgb []byte, w, h int, options, language string) (string, error)
 	// Close is called once when the run ends.
 	Close()
 }
@@ -69,21 +79,34 @@ func (it *interp) ai() *aiState {
 	return it.aiSt
 }
 
-// aiNeeded lists the models the module's imports require: complete or embed
-// need needle3.
+// aiNeeded lists the models the module's imports require, in catalogue order:
+// complete or embed need needle3, transcribe whistle, describe mirage.
 func (it *interp) aiNeeded() []string {
 	s := it.ai()
 	if !s.scanned {
 		s.scanned = true
+		var n, w, m bool
 		for _, h := range it.m.Hosts {
-			if h.Registry == host.IdxAiComplete || h.Registry == host.IdxAiEmbed {
-				s.needed = []string{"needle3"}
-				break
+			switch h.Registry {
+			case host.IdxAiComplete, host.IdxAiEmbed:
+				n = true
+			case host.IdxAiTranscribe:
+				w = true
+			case host.IdxAiDescribe:
+				m = true
+			}
+		}
+		for i, on := range []bool{n, w, m} {
+			if on {
+				s.needed = append(s.needed, aiModels[i])
 			}
 		}
 	}
 	return s.needed
 }
+
+// aiModels is the model catalogue in order.
+var aiModels = [3]string{"needle3", "whistle", "mirage"}
 
 // aiReady is true only with a provider that has every needed model.
 func (it *interp) aiReady() bool {
@@ -106,10 +129,11 @@ func boolI32(b bool) int64 {
 	return 0
 }
 
-// aiCall performs one AI row 336-347 and reports false for any other import.
-// The AI rows never enter the command log.
-func (it *interp) aiCall(h *ir.HostImport, args []any) ([]any, bool) {
-	if h.Registry < host.IdxAiReadyWait || h.Registry > host.IdxAiFree {
+// aiCall performs one AI row 336-349 and reports false for any other import.
+// The AI rows never enter the command log. mc may be nil in tests; the rows
+// that read a sound or an image then raise 5.
+func (it *interp) aiCall(mc *host.Machine, h *ir.HostImport, args []any) ([]any, bool) {
+	if h.Registry < host.IdxAiReadyWait || h.Registry > host.IdxAiDescribe {
 		return nil, false
 	}
 	s := it.ai()
@@ -129,9 +153,13 @@ func (it *interp) aiCall(h *ir.HostImport, args []any) ([]any, bool) {
 		s.context = host.UTF8(u)
 		return resI32(0), true
 	case host.IdxAiComplete:
-		return it.aiStart(args, false), true
+		return it.aiStart(args, aiKindComplete), true
 	case host.IdxAiEmbed:
-		return it.aiStart(args, true), true
+		return it.aiStart(args, aiKindEmbed), true
+	case host.IdxAiTranscribe:
+		return it.aiMediaStart(mc, args, aiKindTranscribe), true
+	case host.IdxAiDescribe:
+		return it.aiMediaStart(mc, args, aiKindDescribe), true
 	case host.IdxAiWait, host.IdxAiCancel, host.IdxAiFree:
 		j := s.jobs[argI32(args, 0)]
 		switch {
@@ -164,44 +192,246 @@ func (it *interp) aiCall(h *ir.HostImport, args []any) ([]any, bool) {
 	return nil, false
 }
 
-// aiStart starts a complete job (args: text, tools, stmt) or an embed job
-// (args: text, stmt) and runs it to the end. It returns the id, or raises error 7
-// at the statement when 64 jobs are live.
-func (it *interp) aiStart(args []any, embed bool) []any {
+// Job kinds, in model order of aiModels for complete/embed (needle3), whistle, mirage.
+const (
+	aiKindComplete = iota
+	aiKindEmbed
+	aiKindTranscribe
+	aiKindDescribe
+)
+
+// aiModelOf is the model a job kind runs on (V3).
+func aiModelOf(kind int) string {
+	switch kind {
+	case aiKindTranscribe:
+		return "whistle"
+	case aiKindDescribe:
+		return "mirage"
+	}
+	return "needle3"
+}
+
+// aiAlloc takes the next job id, or reports false when 64 jobs are live.
+func (it *interp) aiAlloc() (int32, *aiJob, bool) {
 	s := it.ai()
 	if len(s.jobs) >= aiMaxJobs {
-		return it.stmtValue(0, 7, args)
+		return 0, nil, false
 	}
 	id := s.next
 	s.next++
 	j := &aiJob{}
 	s.jobs[id] = j
-	text := argStr(args, 0)
-	if !it.aiReady() {
-		j.state, j.reason = aiUnavailable, "missing"
-		return resI32(id)
-	}
-	var err error
-	if embed {
-		var v []float32
-		if v, err = it.opts.AI.Embed(it.ctx, text); err == nil {
-			j.blob = host.SamplesBlob(v)
-		}
-	} else {
-		j.text, err = it.opts.AI.Complete(it.ctx, s.context, argStr(args, 1), text)
-	}
+	return id, j, true
+}
+
+// aiModelOK is true when the provider has the model of the kind (J4: each job
+// depends on its own model only).
+func (it *interp) aiModelOK(kind int) bool {
+	p := it.opts.AI
+	return p != nil && p.Available(aiModelOf(kind))
+}
+
+// aiFinish records the outcome of a provider call in the job.
+func aiFinish(j *aiJob, err error) {
 	if err == nil {
 		j.state = aiDone
-		return resI32(id)
+		return
 	}
 	j.state, j.text, j.blob = aiFailed, "", nil
 	var ae *AIError
 	if errors.As(err, &ae) && ae.Code == 92 {
 		j.state = aiUnavailable
 	}
-	j.reason = err.Error()
-	j.reason = cutRunes(j.reason, aiMaxReason)
+	j.reason = cutRunes(err.Error(), aiMaxReason)
+}
+
+// aiStart starts a complete job (args: text, tools, stmt) or an embed job
+// (args: text, stmt) and runs it to the end. It returns the id, or raises error 7
+// at the statement when 64 jobs are live.
+func (it *interp) aiStart(args []any, kind int) []any {
+	id, j, ok := it.aiAlloc()
+	if !ok {
+		return it.stmtValue(0, 7, args)
+	}
+	text := argStr(args, 0)
+	if !it.aiModelOK(kind) {
+		j.state, j.reason = aiUnavailable, "missing"
+		return resI32(id)
+	}
+	var err error
+	if kind == aiKindEmbed {
+		var v []float32
+		if v, err = it.opts.AI.Embed(it.ctx, text); err == nil {
+			j.blob = host.SamplesBlob(v)
+		}
+	} else {
+		j.text, err = it.opts.AI.Complete(it.ctx, it.ai().context, argStr(args, 1), text)
+	}
+	aiFinish(j, err)
 	return resI32(id)
+}
+
+// aiMediaStart starts a transcribe or describe job (args: handle, options, stmt).
+// Order of checks (J24): 64 live jobs raise 7, a bad sound or image raises 5, bad
+// options raise 5, then the job runs.
+func (it *interp) aiMediaStart(mc *host.Machine, args []any, kind int) []any {
+	if len(it.ai().jobs) >= aiMaxJobs {
+		return it.stmtValue(0, 7, args)
+	}
+	handle, opts := argI32(args, 0), args[1].(*strObj).u
+	var (
+		pcm            []float32
+		rgb            []byte
+		tw, th         int
+		rc             int32
+		language, keys string
+		sections       []string
+	)
+	if mc == nil || mc.Media == nil {
+		return it.stmtValue(0, 5, args)
+	}
+	if kind == aiKindTranscribe {
+		pcm, rc = mc.Media.SoundPCM(handle)
+	} else {
+		rgb, tw, th, _, _, rc = mc.Media.ImageRGB(handle, aiImageMax)
+	}
+	if rc != 0 {
+		return it.stmtValue(0, rc, args)
+	}
+	var ok bool
+	if kind == aiKindTranscribe {
+		language, keys, ok = parseTranscribeOptions(host.UTF8(opts))
+	} else {
+		language, sections, ok = parseDescribeOptions(host.UTF8(opts))
+	}
+	if !ok {
+		return it.stmtValue(0, 5, args)
+	}
+	id, j, _ := it.aiAlloc()
+	if !it.aiModelOK(kind) {
+		j.state, j.reason = aiUnavailable, "missing"
+		return resI32(id)
+	}
+	var err error
+	if kind == aiKindTranscribe {
+		j.text, err = it.opts.AI.Transcribe(it.ctx, pcm, language, keys)
+	} else {
+		j.text, err = it.opts.AI.Describe(it.ctx, rgb, tw, th, engineDescribeOptions(sections), language)
+	}
+	aiFinish(j, err)
+	return resI32(id)
+}
+
+// aiImageMax is the long side an image is reduced to before a vision job.
+const aiImageMax = 512
+
+var (
+	aiLanguages    = []string{"", "en", "de", "fr", "es", "it", "nl", "pl"}
+	aiSectionNames = []string{"objects", "text", "scene"}
+)
+
+const aiMaxKeywords = 4000
+
+// parseOptionObject reads a JSON object with exact key names into raw values.
+// Anything that is not one object (also trailing data) is refused.
+func parseOptionObject(s string) (map[string]json.RawMessage, bool) {
+	dec := json.NewDecoder(strings.NewReader(s))
+	var m map[string]json.RawMessage
+	if err := dec.Decode(&m); err != nil || m == nil {
+		return nil, false
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return nil, false
+	}
+	return m, true
+}
+
+// optString decodes a raw value that must be a JSON string.
+func optString(raw json.RawMessage, present bool) (string, bool) {
+	if !present || len(raw) == 0 || raw[0] != '"' {
+		return "", false
+	}
+	var v string
+	if json.Unmarshal(raw, &v) != nil {
+		return "", false
+	}
+	return v, true
+}
+
+func validLanguage(l string) bool {
+	for _, c := range aiLanguages {
+		if l == c {
+			return true
+		}
+	}
+	return false
+}
+
+// parseTranscribeOptions checks {"language":L,"keywords":K} (V2): exactly those
+// two keys, L "" or a catalogue code, K at most 4000 UTF-16 units.
+func parseTranscribeOptions(s string) (language, keywords string, ok bool) {
+	m, ok := parseOptionObject(s)
+	if !ok || len(m) != 2 {
+		return "", "", false
+	}
+	lraw, lp := m["language"]
+	kraw, kp := m["keywords"]
+	language, lok := optString(lraw, lp)
+	keywords, kok := optString(kraw, kp)
+	if !lok || !kok || !validLanguage(language) || len(host.UTF16(keywords)) > aiMaxKeywords {
+		return "", "", false
+	}
+	return language, keywords, true
+}
+
+// parseDescribeOptions checks {"language":L} or {"language":L,"sections":S} (V2):
+// S holds 1 or 2 distinct names of objects, text, scene in that order.
+func parseDescribeOptions(s string) (language string, sections []string, ok bool) {
+	m, ok := parseOptionObject(s)
+	if !ok || len(m) < 1 || len(m) > 2 {
+		return "", nil, false
+	}
+	lraw, lp := m["language"]
+	language, lok := optString(lraw, lp)
+	if !lok || !validLanguage(language) {
+		return "", nil, false
+	}
+	if len(m) == 1 {
+		return language, nil, true
+	}
+	raw, sp := m["sections"]
+	if !sp || len(raw) == 0 || raw[0] != '[' {
+		return "", nil, false
+	}
+	var names []string
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if dec.Decode(&names) != nil || len(names) < 1 || len(names) > 2 {
+		return "", nil, false
+	}
+	last := -1
+	for _, n := range names {
+		at := -1
+		for i, c := range aiSectionNames {
+			if n == c {
+				at = i
+			}
+		}
+		if at <= last {
+			return "", nil, false
+		}
+		last = at
+	}
+	return language, names, true
+}
+
+// engineDescribeOptions builds the engine options of a describe job from the
+// parsed sections (V2): "{}" or {"sections":[...]}, compact.
+func engineDescribeOptions(sections []string) string {
+	if len(sections) == 0 {
+		return "{}"
+	}
+	return `{"sections":["` + strings.Join(sections, `","`) + `"]}`
 }
 
 // cutRunes shortens s to at most n code points (the JS host cuts the same way).

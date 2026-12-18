@@ -16,8 +16,8 @@ func TestAIScriptAnswersInStartOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := context.Background()
-	if !p.Available("needle3") || p.Available("whistle") {
-		t.Fatal("only needle3 is available")
+	if !p.Available("needle3") || !p.Available("whistle") || !p.Available("mirage") || p.Available("other") {
+		t.Fatal("the three catalogue models are available")
 	}
 	if s, err := p.Complete(ctx, "", "[]", "q"); err != nil || s != `{"a":1}` {
 		t.Fatalf("complete = %q, %v", s, err)
@@ -38,6 +38,27 @@ func TestAIScriptAnswersInStartOrder(t *testing.T) {
 	}
 	if _, err := p.Complete(ctx, "", "[]", "q"); !errors.As(err, &ae) || ae.Detail != "script" {
 		t.Fatalf("exhausted error = %v", err)
+	}
+}
+
+func TestAIScriptTranscribeAndDescribeTakeText(t *testing.T) {
+	p, err := NewScriptAI([]byte(`{"answers":[{"text":"spoken"},{"text":"seen"},{"vector":[1]},{"error":"nope"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if s, err := p.Transcribe(ctx, []float32{0}, "en", ""); err != nil || s != "spoken" {
+		t.Fatalf("transcribe = %q, %v", s, err)
+	}
+	if s, err := p.Describe(ctx, []byte{0, 0, 0}, 1, 1, "{}", ""); err != nil || s != "seen" {
+		t.Fatalf("describe = %q, %v", s, err)
+	}
+	var ae *interp.AIError
+	if _, err := p.Transcribe(ctx, []float32{0}, "", ""); !errors.As(err, &ae) || ae.Detail != "script" {
+		t.Fatalf("vector for transcribe = %v, want script", err)
+	}
+	if _, err := p.Describe(ctx, []byte{0, 0, 0}, 1, 1, "{}", ""); !errors.As(err, &ae) || ae.Code != 93 || ae.Detail != "nope" {
+		t.Fatalf("error answer for describe = %v", err)
 	}
 }
 
