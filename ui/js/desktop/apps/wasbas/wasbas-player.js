@@ -40,6 +40,7 @@
                 runner = window.WasBasIDE.createRunner({
                     host: root.querySelector('.wb-runner-pane'), api, t, assetRoot: () => storage,
                     installed: { id, revision, client }, micButton: control('mic'), camButton: control('cam'),
+                    modelStatus: window.WasBasIDE.createModelStatus(root, root.querySelector('[role=status]'), t),
                     onShortcut: key => key === 'Shift+F5' ? runner.stop() : play(),
                     onStoreError: () => warn(t('wasbas.run.store_failed')),
                     onMicError: () => warn(t('wasbas.run.mic_failed')),

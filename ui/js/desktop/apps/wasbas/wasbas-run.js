@@ -31,6 +31,7 @@
     const EXIT_STATUSES = ['done', 'error', 'stopped', 'trap'];
     const SHORTCUTS = ['F5', 'Shift+F5'];
     const DEVICE_KINDS = ['mic', 'cam'];
+    const AI_STATES = ['loading', 'ready', 'failed'];
     // The program store (P4c Part K): GET loads it before a run, PUT saves each wb:store of the run.
     const SAVE_URL = '/api/wasbas/save?root=';
 
@@ -128,6 +129,8 @@
             case 'wb:audio-blocked':
             case 'wb:cam-ack':
                 return base;
+            case 'wb:ai-status':
+                return AI_STATES.indexOf(msg.state) >= 0 && typeof msg.busy === 'boolean' ? Object.assign(base, { state: msg.state, busy: msg.busy }) : null;
             case 'wb:device-request':
             case 'wb:device-release': {
                 if (DEVICE_KINDS.indexOf(msg.kind) < 0) return null;
@@ -420,6 +423,25 @@
             focus: () => frame && frame.focus(),
         });
 
+        // The model source (wasbas-models.js) starts on the first wb:ai-status of a run and sources the engine and the
+        // models for the host imports of that build. Without a model line the ask is answered "not now".
+        const modelLine = o.modelStatus || { show() {}, clear() {}, ask: () => Promise.resolve(false) };
+        const models = IDE.createModelSource ? IDE.createModelSource({ api, t, status: modelLine }) : null;
+        let runImports = [];
+        let aiRunId = '';
+        function aiStatus(msg) {
+            if (!models) return;
+            if (aiRunId !== msg.runId) {
+                aiRunId = msg.runId;
+                models.start(runImports, msg.runId, (m, transfer) => {
+                    if (running && currentRunId === msg.runId) post(Object.assign({}, m, { runId: msg.runId }), transfer);
+                });
+            }
+            const name = IDE.modelsUtil.requiredModels(runImports)[0];
+            if (msg.state === 'ready') modelLine.show(msg.busy ? 'working' : 'ready', { name });
+            else if (msg.state === 'failed') modelLine.show('failed', { name });
+        }
+
         function emit(name, value) {
             const fn = o[name];
             if (typeof fn !== 'function') return;
@@ -475,6 +497,8 @@
         function endRun(fields) {
             closeNetwork();
             devices.reset();
+            if (models) models.stop();
+            modelLine.clear();
             running = false;
             building = false;
             currentRunId = '';
@@ -530,6 +554,7 @@
             else if (msg.type === 'wb:device-request') devices.request(msg);
             else if (msg.type === 'wb:device-release') devices.release(msg.kind);
             else if (msg.type === 'wb:cam-ack') devices.ack();
+            else if (msg.type === 'wb:ai-status') aiStatus(msg);
             else if (msg.type === 'wb:asset-request') answerAsset(msg.runId, msg.reqId, msg.path).catch((err) => console.error('wasbas runner: asset reply failed', err));
             else if (msg.type === 'wb:audio-blocked' && audioBlockedRunId !== msg.runId) {
                 audioBlockedRunId = msg.runId;
@@ -754,6 +779,9 @@
             lastRunId = currentRunId;
             running = true;
             devices.enable(resp.imports);
+            runImports = Array.isArray(resp.imports) ? resp.imports : [];
+            aiRunId = '';
+            modelLine.clear();
             const debugMap = isObject(resp.debug_map) ? resp.debug_map : {};
             const profile = PROFILES.indexOf(resp.profile) >= 0 ? resp.profile : req.profile;
             post({ type: 'wb:run', runId: currentRunId, wasm: wasm, debugMap: debugMap, profile: profile, fuel: RUN_FUEL, ...(hostInfo ? { hostInfo } : {}), store: loaded.store }, [wasm]);
@@ -819,6 +847,7 @@
             if (disposed) return;
             closeNetwork();
             devices.dispose();
+            if (models) models.stop();
             if (running) post({ type: 'wb:stop', runId: currentRunId });
             disposed = true;
             seq++;

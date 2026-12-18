@@ -311,6 +311,7 @@ func TestDesktopWasBasRegistration(t *testing.T) {
 		"/js/desktop/apps/wasbas/wasbas-editor.js",
 		"/js/desktop/apps/wasbas/wasbas-check.js",
 		"/js/desktop/apps/wasbas/wasbas-devices.js",
+		"/js/desktop/apps/wasbas/wasbas-models.js",
 		"/js/desktop/apps/wasbas/wasbas-run.js",
 		"/js/desktop/apps/wasbas/wasbas-project.js",
 		"/js/desktop/apps/wasbas/wasbas-console.js",

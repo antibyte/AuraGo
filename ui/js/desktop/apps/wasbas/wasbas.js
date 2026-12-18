@@ -182,9 +182,9 @@
         });
         const panel = IDE.createServerPanel({ api, root, t, esc, readonly, util, state, syncCurrent, findBuffer, syncButtons,
             notifyError, showBuffer, projectFiles, assetRoot, errorText, examples });
-        const threads = IDE.createThreadStatus(root, nodes.status, t);
+        const threads = IDE.createThreadStatus(root, nodes.status, t), models = IDE.createModelStatus(root, nodes.status, t);
         const runner = IDE.createRunner({ host: nodes.runner, api, t, onStdout, onStatus, onExit, onShortcut, onBuild, assetRoot, onAudioBlocked, onStoreError,
-            agentTools: panel.tools, onThreads: info => threads.show(info), micButton: nodes.mic, onMicError: () => onStdout('\n' + t('wasbas.run.mic_failed') + '\n'), camButton: nodes.cam, onCamError: () => onStdout('\n' + t('wasbas.run.cam_failed') + '\n') });
+            agentTools: panel.tools, onThreads: info => threads.show(info), micButton: nodes.mic, onMicError: () => onStdout('\n' + t('wasbas.run.mic_failed') + '\n'), camButton: nodes.cam, onCamError: () => onStdout('\n' + t('wasbas.run.cam_failed') + '\n'), modelStatus: models });
 
         const layout = IDE.createLayout(root, { readStore, writeStore, showcase: examples.showcase });
         const library = IDE.createLibrary({ root, nodes, ctx, state, projects, t, esc, readonly, readStore, writeStore,

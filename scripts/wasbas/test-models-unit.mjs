@@ -1,0 +1,220 @@
+// Unit tests of the parent model source and model line (ui/js/desktop/apps/wasbas/wasbas-models.js, S2-T11).
+// A fake api, fetch and crypto.subtle stand in for the server: nothing is downloaded.
+// Run: node scripts/wasbas/test-models-unit.mjs
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+globalThis.window = globalThis;
+const filename = path.join(ROOT, 'ui', 'js', 'desktop', 'apps', 'wasbas', 'wasbas-models.js');
+vm.runInThisContext(readFileSync(filename, 'utf8'), { filename });
+const IDE = globalThis.WasBasIDE;
+const { MODELS, requiredModels, verify } = IDE.modelsUtil;
+const NEEDLE = MODELS.models.needle3;
+const WASM = MODELS.engine.files['cactus.wasm'];
+
+const hexBytes = hex => Uint8Array.from(hex.match(/../g), h => parseInt(h, 16));
+// The fake digest answers the pinned checksum of the buffer's size when the first byte is 1, else zeros.
+const subtle = {
+  async digest(alg, buf) {
+    assert.equal(alg, 'SHA-256');
+    const view = new Uint8Array(buf);
+    if (view[0] !== 1) return new Uint8Array(32).buffer;
+    return hexBytes(buf.byteLength === WASM.size ? WASM.sha256 : NEEDLE.sha256).buffer;
+  },
+};
+function bytesOf(size, first) {
+  const buf = new ArrayBuffer(size);
+  new Uint8Array(buf)[0] = first;
+  return buf;
+}
+
+function harness({ downloads = true, answer = true, good = true, listStates } = {}) {
+  const calls = { fetch: [], api: [], posts: [], show: [], asks: [] };
+  let listN = 0;
+  const states = listStates || [
+    { state: 'missing' },
+    { state: 'downloading', loaded: 1000 },
+    { state: 'downloading', loaded: 5000000 },
+    { state: 'ready' },
+  ];
+  const api = async (url, opts) => {
+    calls.api.push([url, opts && opts.method || 'GET']);
+    if (url === '/api/wasbas/models/download') return { started: true };
+    const entry = states[Math.min(listN++, states.length - 1)];
+    return { downloads, models: [Object.assign({ name: 'needle3', size: NEEDLE.size, sha256: NEEDLE.sha256 }, entry)] };
+  };
+  const doFetch = async url => {
+    calls.fetch.push(url);
+    if (url === '/js/vendor/wasbas/cactus.wasm') return { status: 200, arrayBuffer: async () => bytesOf(WASM.size, 1) };
+    if (url.startsWith('/api/wasbas/models/file?name=needle3')) return { status: 200, arrayBuffer: async () => bytesOf(NEEDLE.size, good ? 1 : 2) };
+    return { status: 404 };
+  };
+  const status = {
+    show: (state, info) => calls.show.push([state, info]),
+    ask: async (name, size) => { calls.asks.push([name, size]); return answer; },
+    clear() {},
+  };
+  const source = IDE.createModelSource({ api, t: k => k, status, fetch: doFetch, subtle, pollMs: 0 });
+  const run = async () => {
+    const posted = [];
+    await source.start(['wb_ai.complete', 'wb.print'], 'run-1', (m, transfer) => posted.push({ m, transfer }));
+    return posted;
+  };
+  return { calls, source, run };
+}
+
+const tests = [];
+const test = (name, fn) => tests.push([name, fn]);
+
+test('requiredModels reads the host imports', () => {
+  assert.deepEqual(requiredModels(['wb_ai.complete']), ['needle3']);
+  assert.deepEqual(requiredModels(['wb.x', 'wb_ai.embed']), ['needle3']);
+  assert.deepEqual(requiredModels(['wb_ai.ready']), []);
+  assert.deepEqual(requiredModels(null), []);
+});
+
+test('verify compares the SHA-256 with the real crypto.subtle', async () => {
+  const buf = new TextEncoder().encode('abc').buffer;
+  const sha = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+  assert.equal(await verify(buf, sha), true);
+  assert.equal(await verify(buf, sha.replace('ba', 'bb')), false);
+});
+
+test('ask, download, progress and ready post the engine and a model copy', async () => {
+  const h = harness();
+  const posted = await h.run();
+  assert.deepEqual(h.calls.asks, [['needle3', NEEDLE.size]]);
+  assert.deepEqual(h.calls.api.filter(c => c[1] === 'POST'), [['/api/wasbas/models/download', 'POST']]);
+  assert.equal(posted[0].m.type, 'wb:ai-engine');
+  assert.equal(posted[0].m.wasm.byteLength, WASM.size);
+  assert.deepEqual(posted[0].transfer, [posted[0].m.wasm]);
+  const model = posted.find(p => p.m.type === 'wb:ai-model');
+  assert.equal(model.m.name, 'needle3');
+  assert.equal(model.m.bytes.byteLength, NEEDLE.size);
+  assert.deepEqual(model.transfer, [model.m.bytes]);
+  const progress = posted.filter(p => p.m.type === 'wb:ai-progress').map(p => p.m);
+  assert.ok(progress.length >= 2);
+  let prev = 0;
+  for (const p of progress) {
+    assert.ok(Number.isInteger(p.loaded) && p.loaded >= prev && p.loaded <= p.total, JSON.stringify(p));
+    assert.equal(p.total, NEEDLE.size);
+    prev = p.loaded;
+  }
+  assert.equal(progress.at(-1).loaded, NEEDLE.size);
+  assert.ok(h.calls.show.some(([s]) => s === 'progress'));
+  assert.equal(posted.indexOf(model) > posted.findIndex(p => p.m.type === 'wb:ai-progress'), true);
+});
+
+test('Not now posts declined and downloads nothing', async () => {
+  const h = harness({ answer: false });
+  const posted = await h.run();
+  assert.deepEqual(posted.filter(p => p.m.type === 'wb:ai-model').map(p => p.m), [{ type: 'wb:ai-model', name: 'needle3', error: 'declined' }]);
+  assert.ok(h.calls.show.some(([s]) => s === 'declined'));
+  assert.equal(h.calls.api.filter(c => c[1] === 'POST').length, 0);
+  // The answer is remembered for the session: no second ask.
+  await h.run();
+  assert.equal(h.calls.asks.length, 1);
+});
+
+test('downloads off posts offline', async () => {
+  const h = harness({ downloads: false });
+  const posted = await h.run();
+  assert.deepEqual(posted.filter(p => p.m.type === 'wb:ai-model').map(p => p.m.error), ['offline']);
+  assert.ok(h.calls.show.some(([s, i]) => s === 'offline' && i.name === 'needle3'));
+  assert.equal(h.calls.asks.length, 0);
+});
+
+test('a checksum mismatch posts checksum and keeps no copy', async () => {
+  const h = harness({ good: false, listStates: [{ state: 'ready' }] });
+  const posted = await h.run();
+  assert.deepEqual(posted.filter(p => p.m.type === 'wb:ai-model').map(p => p.m.error), ['checksum']);
+  assert.equal(posted.some(p => p.m.bytes), false);
+});
+
+test('a second run reuses the session copy without fetching', async () => {
+  const h = harness({ listStates: [{ state: 'ready' }] });
+  await h.run();
+  const fetches = h.calls.fetch.length, apis = h.calls.api.length;
+  const posted = await h.run();
+  assert.equal(h.calls.fetch.length, fetches);
+  assert.equal(h.calls.api.length, apis);
+  const [engine, model] = posted.filter(p => p.m.type === 'wb:ai-engine' || p.m.type === 'wb:ai-model');
+  assert.equal(engine.m.wasm.byteLength, WASM.size);
+  assert.equal(model.m.bytes.byteLength, NEEDLE.size);
+});
+
+test('a program without text jobs sources nothing, and stop drops a run', async () => {
+  const h = harness();
+  const none = [];
+  await h.source.start(['wb_ai.ready'], 'run-2', m => none.push(m));
+  assert.deepEqual(none, []);
+  assert.equal(h.calls.fetch.length, 0);
+  const posted = [];
+  const running = h.source.start(['wb_ai.complete'], 'run-3', m => posted.push(m));
+  h.source.stop();
+  await running;
+  assert.equal(posted.some(m => m.type === 'wb:ai-model' || m.type === 'wb:ai-progress'), false);
+});
+
+test('the model line asks with two buttons and only a trusted click agrees', async () => {
+  class FakeElement {
+    constructor(tag) { this.tag = tag; this.children = []; this.dataset = {}; this.attrs = {}; this.listeners = {}; this.hidden = false; this.textContent = ''; this.parentNode = null; }
+    setAttribute(k, v) { this.attrs[k] = v; }
+    append(...els) { for (const e of els) this.appendChild(e); }
+    appendChild(e) { e.parentNode = this; this.children.push(e); return e; }
+    insertBefore(e) { e.parentNode = this; this.children.push(e); return e; }
+    addEventListener(type, fn) { this.listeners[type] = fn; }
+    remove() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter(c => c !== this); this.parentNode = null; }
+    contains(e) { return e === this || this.children.some(c => c.contains(e)); }
+    closest() { return this; }
+    focus() { this.focused = true; }
+    querySelector() { return null; }
+  }
+  globalThis.Element = FakeElement;
+  globalThis.document = { createElement: tag => new FakeElement(tag) };
+  const host = new FakeElement('div');
+  const node = new FakeElement('span');
+  host.appendChild(node);
+  const line = IDE.createModelStatus(host, node, (k, v) => k + (v ? JSON.stringify(v) : ''));
+  const chip = host.children.find(c => c !== node);
+  assert.equal(chip.attrs.role, 'status');
+  assert.equal(chip.hidden, true);
+  line.show('progress', { percent: 40 });
+  assert.equal(chip.hidden, false);
+  assert.match(chip.textContent, /wasbas\.models\.progress/);
+  line.show('declined');
+  line.show('failed', { name: 'needle3' });
+  assert.match(chip.textContent, /declined/, 'a failed status keeps the more specific reason');
+  const answer = line.ask('needle3', NEEDLE.size);
+  const bar = host.children.find(c => c.attrs.role === 'alertdialog');
+  assert.ok(bar);
+  const buttons = bar.children.filter(c => c.tag === 'button');
+  assert.equal(buttons.length, 2);
+  assert.equal(buttons[0].focused, true);
+  bar.listeners.click({ isTrusted: false, target: buttons[0] });
+  assert.equal(host.children.includes(bar), true, 'an untrusted click does nothing');
+  bar.listeners.click({ isTrusted: true, target: buttons[0] });
+  assert.equal(await answer, true);
+  assert.equal(host.children.includes(bar), false);
+  line.clear();
+  assert.equal(chip.hidden, true);
+  delete globalThis.document;
+  delete globalThis.Element;
+});
+
+let failed = 0;
+for (const [name, fn] of tests) {
+  try {
+    await fn();
+    console.log('ok   ' + name);
+  } catch (err) {
+    failed++;
+    console.log('FAIL ' + name + '\n  ' + (err && err.stack || err));
+  }
+}
+if (failed) process.exit(1);
+console.log('models unit: ' + tests.length + ' tests passed');
