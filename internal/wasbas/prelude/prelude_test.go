@@ -141,6 +141,8 @@ func TestInclusionScan(t *testing.T) {
 			"        Set(x As Integer)\n            v = x\n        End Set\n    End Property\nEnd Class\n" +
 			"Dim b As Box = New Box()\nb.Value = 2\nPrint b.Value\n", "main"},
 		{"Dim v As Vec2 = Vec2(1, 2)\nPrint v.X\n", "@prelude/vec main"},
+		// A name that the program declares itself is no mention of the ai module (H11).
+		{"Dim job As Integer = 3\nPrint job\n", "main"},
 	}
 	for _, tc := range cases {
 		res := sema.CheckSource("main.bas", tc.src, sema.DefaultOptions())

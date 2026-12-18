@@ -43,6 +43,7 @@ func (m *Module) isPrelude() bool { return m != nil && strings.HasPrefix(m.Key, 
 // "__" are reserved for the prelude: WB2001 in user code.
 func (c *checker) preludeModules(files []*ast.File) []*Module {
 	idents, exc := c.scanIdents(files, true)
+	declared := declaredNames(files)
 	qb, needs := hasQBFile(files), qbNeeds(files)
 	if c.fs == nil {
 		return nil
@@ -52,7 +53,7 @@ func (c *checker) preludeModules(files []*ast.File) []*Module {
 	for changed := true; changed; {
 		changed = false
 		for i, pm := range all {
-			need := mentions(pm, idents, exc) || (qb && pm.AnyQB) || needs&pm.Need != 0
+			need := mentions(pm, idents, exc, declared) || (qb && pm.AnyQB) || needs&pm.Need != 0
 			if parsed[i] != nil || !need {
 				continue
 			}
@@ -133,17 +134,58 @@ func (c *checker) scanIdents(files []*ast.File, user bool) (map[string]bool, boo
 }
 
 // mentions reports whether prelude module pm is needed: one of its Public
-// names is among idents, or it is the exceptions module and exc is set.
-func mentions(pm prelude.Module, idents map[string]bool, exc bool) bool {
+// names is among idents, or it is the exceptions module and exc is set. For
+// the module ai only, a name that a user file declares itself (declared) is no
+// mention, so a program's own variable "job" does not pull the module in.
+func mentions(pm prelude.Module, idents map[string]bool, exc bool, declared map[string]bool) bool {
 	if exc && pm.Name == "exceptions" {
 		return true
 	}
 	for _, n := range pm.Names {
+		if pm.Name == "ai" && declared[fold(n)] {
+			continue
+		}
 		if idents[fold(n)] {
 			return true
 		}
 	}
 	return false
+}
+
+// declaredNames collects the case-folded names that the user files declare
+// themselves: procedures, types, classes, interfaces, enums, constants,
+// variables and fields at any level (H11 of the AI plan).
+func declaredNames(files []*ast.File) map[string]bool {
+	out := map[string]bool{}
+	add := func(id *ast.Ident) {
+		if id != nil {
+			out[fold(id.Name)] = true
+		}
+	}
+	for _, f := range files {
+		ast.Inspect(f, func(n ast.Node) bool {
+			switch n := n.(type) {
+			case *ast.ProcDecl:
+				add(n.Name)
+			case *ast.TypeDecl:
+				add(n.Name)
+			case *ast.ClassDecl:
+				add(n.Name)
+			case *ast.InterfaceDecl:
+				add(n.Name)
+			case *ast.EnumDecl:
+				add(n.Name)
+			case *ast.ConstItem:
+				add(n.Name)
+			case *ast.DimVar:
+				add(n.Name)
+			case *ast.FieldDecl:
+				add(n.Name)
+			}
+			return true
+		})
+	}
+	return out
 }
 
 // hasQBFile reports a user file in the QB dialect; the program then needs the

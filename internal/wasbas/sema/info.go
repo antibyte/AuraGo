@@ -249,6 +249,10 @@ type Program struct {
 	// the thread and loop kinds, numbered from 1 in source order.
 	Threads  bool
 	ParKinds []*ParKind
+	// Ai describes the Tool Subs and tool sets of the program (K6 of the AI
+	// plan); set by the checker, with an empty tool list when the program
+	// declares no Tool Sub.
+	Ai *AiInfo
 }
 
 // ThreadStart is a checked thread start. Call is the call of the thread
