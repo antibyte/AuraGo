@@ -64,19 +64,20 @@ func WAV16k(b []byte) ([]float32, bool) {
 	if frames > maxWAVSeconds*rate {
 		return nil, false
 	}
-	mono := make([]float64, frames)
-	for i := range mono {
+	// One mono frame at a time: only the 16 kHz result is allocated (at most
+	// 120 s), never the source-rate mix.
+	monoAt := func(i int64) float64 {
 		var sum float64
 		for c := 0; c < channels; c++ {
-			o := (i*channels + c) * width
+			o := (int(i)*channels + c) * width
 			sum += wavSample(tag, bits, data[o:o+width])
 		}
-		mono[i] = sum / float64(channels)
+		return sum / float64(channels)
 	}
 	if rate == 16000 {
 		out := make([]float32, frames)
-		for i, v := range mono {
-			out[i] = float32(v)
+		for i := range out {
+			out[i] = float32(monoAt(int64(i)))
 		}
 		return out, true
 	}
@@ -86,12 +87,12 @@ func WAV16k(b []byte) ([]float32, bool) {
 		pos := float64(i*rate) / 16000
 		j := int64(math.Floor(pos))
 		f := pos - float64(j)
-		a := mono[j]
+		a := monoAt(j)
 		k := j + 1
 		if k > frames-1 {
 			k = frames - 1
 		}
-		out[i] = float32(a + (mono[k]-a)*f)
+		out[i] = float32(a + (monoAt(k)-a)*f)
 	}
 	return out, true
 }

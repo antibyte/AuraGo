@@ -346,22 +346,26 @@
   }
 
   // readPixels returns {w, h, data: Int32Array} (the raw values), or null unless the blob is rank 2 with both
-  // lower bounds 0 and an exact length.
-  function readPixels(s) {
+  // lower bounds 0 and an exact length. With wantW and wantH the header must also match that size: the check
+  // runs before anything is allocated.
+  function readPixels(s, wantW, wantH) {
     if (typeof s !== 'string' || s.length < 10 || blobI32(s, 0) !== 2 || blobI32(s, 2) !== 0 || blobI32(s, 6) !== 0) return null;
     const h = blobI32(s, 4);
     const w = blobI32(s, 8);
     if (h < 0 || w < 0 || h * w > BLOB_MAX || s.length !== 10 + 2 * h * w) return null;
+    if (wantW !== undefined && (w !== wantW || h !== wantH)) return null;
     const data = new Int32Array(h * w);
     for (let i = 0; i < data.length; i++) data[i] = blobI32(s, 10 + 2 * i);
     return { w: w, h: h, data: data };
   }
 
-  // readPoints returns Float64Array(2n) of x0, y0, x1, y1, ... or null. The lower bound may be anything.
-  function readPoints(s) {
+  // readPoints returns Float64Array(2n) of x0, y0, x1, y1, ... or null. The lower bound may be anything. A blob
+  // with more than maxPoints points (when given) is null, before anything is allocated.
+  function readPoints(s, maxPoints) {
     if (typeof s !== 'string' || s.length < 6 || blobI32(s, 0) !== 1) return null;
     const n = blobI32(s, 4);
     if (n < 0 || n > BLOB_MAX || s.length !== 6 + 8 * n) return null;
+    if (maxPoints !== undefined && n > maxPoints) return null;
     const out = new Float64Array(2 * n);
     for (let i = 0; i < out.length; i++) {
       for (let k = 0; k < 4; k++) f64Scratch.setUint16(2 * k, s.charCodeAt(6 + 4 * i + k), true);
@@ -381,8 +385,12 @@
       return s.length === 6 + 2 * n || s.length === 6 + 8 * n ? n : -1;
     }
     if (rank === 2) {
-      const px = readPixels(s);
-      return px ? px.data.length : -1;
+      // From the header alone: nothing is decoded or allocated.
+      if (s.length < 10 || blobI32(s, 2) !== 0 || blobI32(s, 6) !== 0) return -1;
+      const h = blobI32(s, 4);
+      const w = blobI32(s, 8);
+      if (h < 0 || w < 0 || h * w > BLOB_MAX || s.length !== 10 + 2 * h * w) return -1;
+      return h * w;
     }
     return -1;
   }
@@ -441,21 +449,25 @@
     const block = channels * width;
     const frames = Math.floor(dataLen / block);
     if (frames > 120 * rate) return null;
-    const mono = new Float64Array(frames);
-    for (let i = 0; i < frames; i++) {
+    // One mono frame at a time: only the 16 kHz result is allocated (at most 120 s), never the source-rate mix.
+    const monoAt = function (i) {
       let sum = 0;
       for (let c = 0; c < channels; c++) sum += wavSample(dv, tag, bits, dataAt + (i * channels + c) * width);
-      mono[i] = sum / channels;
+      return sum / channels;
+    };
+    if (rate === 16000) {
+      const same = new Float32Array(frames);
+      for (let i = 0; i < frames; i++) same[i] = monoAt(i);
+      return same;
     }
-    if (rate === 16000) return Float32Array.from(mono);
     const nOut = Math.floor(frames * 16000 / rate);
     const out = new Float32Array(nOut);
     for (let i = 0; i < nOut; i++) {
       const pos = (i * rate) / 16000;
       const j = Math.floor(pos);
       const f = pos - j;
-      const a = mono[j];
-      const b = mono[Math.min(j + 1, frames - 1)];
+      const a = monoAt(j);
+      const b = monoAt(Math.min(j + 1, frames - 1));
       out[i] = a + (b - a) * f;
     }
     return out;

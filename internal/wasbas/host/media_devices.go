@@ -76,8 +76,8 @@ func (md *Media) SetImagePixels(h int32, u []uint16) int32 {
 	if img == nil {
 		return 5
 	}
-	w, hh, pix, ok := ReadPixels(u)
-	if !ok || w != img.w || hh != img.h {
+	_, _, pix, ok := ReadPixels(u, img.w, img.h)
+	if !ok {
 		return 5
 	}
 	if img.pix == nil {
@@ -99,8 +99,8 @@ func (md *Media) SetImagePixels(h int32, u []uint16) int32 {
 // opens the screen, even then, like Triangle. Fewer than 3 points draw nothing.
 func (md *Media) Polygon(u []uint16) int32 {
 	md.open = true
-	xy, ok := ReadPoints(u)
-	if !ok || len(xy)/2 > maxPolygonPoints {
+	_, ok := ReadPoints(u, maxPolygonPoints)
+	if !ok {
 		return 5
 	}
 	return 0

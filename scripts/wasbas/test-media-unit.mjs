@@ -55,6 +55,16 @@ check('malformed blobs give null and -1', () => {
   assert.equal(R.blob.count(fromUnits([3, 0, 0, 0])), -1);
 });
 
+check('readers bound the size before allocating', () => {
+  const px = R.blob.pixels(2, 3, new Int32Array(6));
+  assert.equal(R.blob.readPixels(px, 2, 3).data.length, 6);
+  assert.equal(R.blob.readPixels(px, 3, 2), null);
+  assert.equal(R.blob.count(px), 6);
+  const pts = fromUnits([1, 0, 0, 0, 5, 0].concat(new Array(40).fill(0)));
+  assert.equal(R.blob.readPoints(pts, 5).length, 10);
+  assert.equal(R.blob.readPoints(pts, 4), null);
+});
+
 check('readPixels returns raw values, large blobs survive chunking', () => {
   const data = new Int32Array(300 * 40);
   for (let i = 0; i < data.length; i++) data[i] = i % 7 === 0 ? -1 : (i * 2654435) & 0xffffff;

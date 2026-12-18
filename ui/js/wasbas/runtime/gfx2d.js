@@ -207,8 +207,8 @@
     });
     def('polygon', 'sii', function (blob, color, filled) {
       g.open = true;
-      const xy = R.blob.readPoints(blob);
-      if (!xy || xy.length > 2 * POLYGON_MAX) return 5;
+      const xy = R.blob.readPoints(blob, POLYGON_MAX);
+      if (!xy) return 5;
       const n = xy.length / 2;
       if (n < 3 || !dev) return 0;
       const xs = new Array(n);
@@ -280,8 +280,8 @@
     def('set_image_pixels', 'is', function (img, blob) {
       const im = images.get(img);
       if (!im) return 5;
-      const px = R.blob.readPixels(blob);
-      if (!px || px.w !== im.w || px.h !== im.h) return 5;
+      const px = R.blob.readPixels(blob, im.w, im.h);
+      if (!px) return 5;
       const data = px.data;
       for (let i = 0; i < data.length; i++) data[i] = data[i] < 0 ? -1 : data[i] & RGB_MASK;
       im.pixels = data;

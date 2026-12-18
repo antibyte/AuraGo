@@ -64,7 +64,7 @@ func TestBlobVectors(t *testing.T) {
 			if got := PixelsBlob(bv.W, bv.H, pix); !unitsEqual(got, bv.Units) {
 				t.Fatalf("PixelsBlob units differ: %v vs %v", got, bv.Units)
 			}
-			w, h, back, ok := ReadPixels(bv.Units)
+			w, h, back, ok := ReadPixels(bv.Units, -1, -1)
 			if !ok || w != bv.W || h != bv.H || len(back) != len(pix) {
 				t.Fatalf("ReadPixels failed: %d %d %v", w, h, ok)
 			}
@@ -76,7 +76,7 @@ func TestBlobVectors(t *testing.T) {
 			if BlobCount(bv.Units) != len(pix) {
 				t.Fatalf("BlobCount pixels = %d", BlobCount(bv.Units))
 			}
-			if _, _, _, ok := ReadPixels(bv.Units[:len(bv.Units)-1]); ok {
+			if _, _, _, ok := ReadPixels(bv.Units[:len(bv.Units)-1], -1, -1); ok {
 				t.Fatal("truncated pixels accepted")
 			}
 			if BlobCount(bv.Units[:len(bv.Units)-1]) != -1 {
@@ -93,14 +93,14 @@ func TestBlobVectors(t *testing.T) {
 			if BlobCount(bv.Units) != len(s) {
 				t.Fatalf("BlobCount samples = %d", BlobCount(bv.Units))
 			}
-			if _, _, _, ok := ReadPixels(bv.Units); ok {
+			if _, _, _, ok := ReadPixels(bv.Units, -1, -1); ok {
 				t.Fatal("rank-1 blob accepted as pixels")
 			}
 			if BlobCount(bv.Units[:len(bv.Units)-1]) != -1 {
 				t.Fatal("BlobCount accepted truncated samples")
 			}
 		case "points":
-			xy, ok := ReadPoints(bv.Units)
+			xy, ok := ReadPoints(bv.Units, -1)
 			if !ok || len(xy) != len(bv.Values) {
 				t.Fatalf("ReadPoints failed: %v %v", xy, ok)
 			}
@@ -112,10 +112,10 @@ func TestBlobVectors(t *testing.T) {
 			if BlobCount(bv.Units) != len(xy)/2 {
 				t.Fatalf("BlobCount points = %d", BlobCount(bv.Units))
 			}
-			if _, ok := ReadPoints(bv.Units[:len(bv.Units)-1]); ok {
+			if _, ok := ReadPoints(bv.Units[:len(bv.Units)-1], -1); ok {
 				t.Fatal("truncated points accepted")
 			}
-			if _, ok := ReadPoints(PixelsBlob(1, 1, []int32{0})); ok {
+			if _, ok := ReadPoints(PixelsBlob(1, 1, []int32{0}), -1); ok {
 				t.Fatal("pixels blob accepted as points")
 			}
 		default:
@@ -128,27 +128,27 @@ func TestBlobRejectsHeaders(t *testing.T) {
 	// Negative length, nonzero lower bound, and an oversized count.
 	neg := PixelsBlob(1, 1, []int32{0})
 	neg[4], neg[5] = 0xFFFF, 0xFFFF
-	if _, _, _, ok := ReadPixels(neg); ok {
+	if _, _, _, ok := ReadPixels(neg, -1, -1); ok {
 		t.Fatal("negative height accepted")
 	}
 	lb := PixelsBlob(1, 1, []int32{0})
 	lb[2] = 1
-	if _, _, _, ok := ReadPixels(lb); ok {
+	if _, _, _, ok := ReadPixels(lb, -1, -1); ok {
 		t.Fatal("nonzero lower bound accepted")
 	}
 	huge := PixelsBlob(1, 1, []int32{0})
 	huge[4], huge[5] = 0xFFFF, 0x7FFF
-	if _, _, _, ok := ReadPixels(huge); ok {
+	if _, _, _, ok := ReadPixels(huge, -1, -1); ok {
 		t.Fatal("oversized pixels accepted")
 	}
 	pts := []uint16{1, 0, 0, 0, 0xFFFF, 0x7FFF}
-	if _, ok := ReadPoints(pts); ok {
+	if _, ok := ReadPoints(pts, -1); ok {
 		t.Fatal("oversized points accepted")
 	}
 	if BlobCount(nil) != -1 || BlobCount(pts) != -1 {
 		t.Fatal("BlobCount accepted a bad blob")
 	}
-	if _, _, pix, ok := ReadPixels(PixelsBlob(0, 0, nil)); !ok || len(pix) != 0 {
+	if _, _, pix, ok := ReadPixels(PixelsBlob(0, 0, nil), -1, -1); !ok || len(pix) != 0 {
 		t.Fatal("empty pixels rejected")
 	}
 	if got := SamplesBlob(nil); len(got) != 6 || BlobCount(got) != 0 {
@@ -156,5 +156,29 @@ func TestBlobRejectsHeaders(t *testing.T) {
 	}
 	if got := math.Float32bits(1); got != 0x3F800000 {
 		t.Fatal("float bits")
+	}
+}
+
+func TestBlobReadersBoundBeforeAllocating(t *testing.T) {
+	px := PixelsBlob(2, 3, make([]int32, 6))
+	if _, _, _, ok := ReadPixels(px, 2, 3); !ok {
+		t.Fatal("ReadPixels rejected the wanted size")
+	}
+	if _, _, _, ok := ReadPixels(px, 3, 2); ok {
+		t.Fatal("ReadPixels accepted another size")
+	}
+	pts := make([]uint16, 0, 6+8*5)
+	pts = putI32(pts, 1)
+	pts = putI32(pts, 0)
+	pts = putI32(pts, 5)
+	pts = append(pts, make([]uint16, 8*5)...)
+	if _, ok := ReadPoints(pts, 5); !ok {
+		t.Fatal("ReadPoints rejected the limit")
+	}
+	if _, ok := ReadPoints(pts, 4); ok {
+		t.Fatal("ReadPoints accepted more than the limit")
+	}
+	if BlobCount(px) != 6 {
+		t.Fatalf("BlobCount pixels = %d", BlobCount(px))
 	}
 }

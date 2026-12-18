@@ -55,13 +55,17 @@ func SamplesBlob(s []float32) []uint16 {
 
 // ReadPixels parses a pixels blob. It rejects a wrong rank, a negative length,
 // a lower bound other than 0, a total length that differs from the header and
-// more than 2^24 pixels.
-func ReadPixels(u []uint16) (w, h int, pix []int32, ok bool) {
+// more than 2^24 pixels. With wantW and wantH both non-negative the header must
+// also match that size; the check runs before the pixels are allocated.
+func ReadPixels(u []uint16, wantW, wantH int) (w, h int, pix []int32, ok bool) {
 	if len(u) < 10 || getI32(u, 0) != 2 || getI32(u, 2) != 0 || getI32(u, 6) != 0 {
 		return 0, 0, nil, false
 	}
 	hh, ww := int64(getI32(u, 4)), int64(getI32(u, 8))
 	if hh < 0 || ww < 0 || hh*ww > maxBlobCount || int64(len(u)) != 10+2*hh*ww {
+		return 0, 0, nil, false
+	}
+	if wantW >= 0 && (ww != int64(wantW) || hh != int64(wantH)) {
 		return 0, 0, nil, false
 	}
 	pix = make([]int32, hh*ww)
@@ -72,13 +76,17 @@ func ReadPixels(u []uint16) (w, h int, pix []int32, ok bool) {
 }
 
 // ReadPoints parses a points blob into x0, y0, x1, y1, ... The lower bound may
-// be anything.
-func ReadPoints(u []uint16) (xy []float64, ok bool) {
+// be anything. A blob with more than maxPoints points is rejected before
+// anything is allocated (maxPoints below 0 means no limit beyond maxBlobCount).
+func ReadPoints(u []uint16, maxPoints int) (xy []float64, ok bool) {
 	if len(u) < 6 || getI32(u, 0) != 1 {
 		return nil, false
 	}
 	n := int64(getI32(u, 4))
 	if n < 0 || n > maxBlobCount || int64(len(u)) != 6+8*n {
+		return nil, false
+	}
+	if maxPoints >= 0 && n > int64(maxPoints) {
 		return nil, false
 	}
 	xy = make([]float64, 2*n)
@@ -109,9 +117,15 @@ func BlobCount(u []uint16) int {
 			return int(n)
 		}
 	case 2:
-		if _, _, pix, ok := ReadPixels(u); ok {
-			return len(pix)
+		// From the header alone: nothing is decoded or allocated.
+		if len(u) < 10 || getI32(u, 2) != 0 || getI32(u, 6) != 0 {
+			return -1
 		}
+		hh, ww := int64(getI32(u, 4)), int64(getI32(u, 8))
+		if hh < 0 || ww < 0 || hh*ww > maxBlobCount || int64(len(u)) != 10+2*hh*ww {
+			return -1
+		}
+		return int(hh * ww)
 	}
 	return -1
 }
