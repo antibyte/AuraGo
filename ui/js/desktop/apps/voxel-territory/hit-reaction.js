@@ -1,4 +1,5 @@
 import { ease } from './motion.js';
+import { heartTint } from './heartbeat.js';
 
 // Use the same contacts as the arms and boots. No free-running oscillator
 // or accumulated camera angles, so stopping also settles the horizon.
@@ -13,9 +14,10 @@ export function stepView(gait) {
 }
 
 export function damageOpacity(a, time, since, reduced) {
-    if (!a || !(a.hit > 0) || a.hit < since || a.hit > time) return 0;
+    const tint = heartTint(a, time, since, reduced);
+    if (!a || !(a.hit > 0) || a.hit < since || a.hit > time) return tint;
     const pulse = 1 - Math.min(1, (time - a.hit) / 0.3);
-    return pulse * pulse * (3 - 2 * pulse) * (reduced ? 0.2 : 0.82);
+    return Math.max(tint, pulse * pulse * (3 - 2 * pulse) * (reduced ? 0.2 : 0.82));
 }
 
 // Project the incoming ray into the current pelvis or camera frame. The

@@ -53,6 +53,14 @@ if(window.GPUAdapter){
 // cover actual cloud lifetime, surrender, revival and respawn ticks.
 window.Worker=class extends Worker {
     postMessage(data,...rest){
+        if(data.kind==='presented'){
+            if(window.holdPose){
+                window.heldWorker=this;
+                window.heldFrame=data;
+                return;
+            }
+            window.presentedTick=data.tick;
+        }
         if(window.radioTest && ['order','slot'].includes(data.kind))radioTest.push(data.code || data.kind);
         if(data.kind==='start'){
             window.lastDeployment=data.options;
@@ -95,6 +103,11 @@ window.Worker=class extends Worker {
             }
             if(!window.casualty)return;
             const p=s.actors[s.player], down=window.casualty==='down';
+            if(window.casualty==='critical'){
+                window.firstCritical??=s.time;
+                Object.assign(p,{hp:5,down:0,respawn:0,hit:window.firstCritical-1.12});
+                return;
+            }
             if(['hit','fading','faded'].includes(window.casualty)){
                 const age={hit:0,fading:0.15,faded:1.2}[window.casualty];
                 Object.assign(p,{hp:70,down:0,respawn:0,hit:s.time-age});
@@ -109,7 +122,7 @@ window.Worker=class extends Worker {
         });
     }
 };
-// Only the wounded voices use Ogg Opus. Track decoded game buffers,
+// Track the Opus performances in the pain bank using decoded game buffers,
 // independently of the offline format check and unrelated long effects.
 const wounded=new WeakSet(), decode=AudioContext.prototype.decodeAudioData;
 AudioContext.prototype.decodeAudioData=async function(data,...args){
@@ -123,6 +136,10 @@ AudioBufferSourceNode.prototype.start=function(...args){
     if(window.casualty==='down'&&wounded.has(this.buffer)){
         window.woundedSource=this;
         this.addEventListener('ended',()=>window.woundedEnded=true,{once:true});
+    }
+    if(window.casualty==='critical'&&this.loop&&Math.abs(this.buffer.duration-1.12)<.001){
+        window.heartSource=this;
+        this.addEventListener('ended',()=>window.heartEnded=true,{once:true});
     }
     if(this.loop&&this.buffer.duration>30)menuTracks.push({source:this,at:this.context.currentTime});
     return startSource.apply(this,args);
@@ -308,10 +325,11 @@ await start();window.loaded=true;
             const endings=['music/dawn.ogg','music/iron.ogg'];
             if(!endings.every(path=>audio[path])||audio[endings[0]].sha256===audio[endings[1]].sha256)
                 throw Error('missing distinct victory cues');
-            const calls='start medic supply here help yes no done lost revived thanks win defeat last contact tank-repair tank-stop wagon-repair wagon-stop depot-guard depot-defuse'.split(' ');
+            const calls='start medic supply here help yes no done lost revived thanks win defeat last thirty contact tank-repair tank-stop wagon-repair wagon-stop depot-guard depot-defuse'.split(' ');
             for(const lang of ['en','de'])for(const code of calls){
-                const variants=['','-2','-3','-4'].map(take=>audio['radio/'+lang+'-'+code+take+'.ogg']?.sha256);
-                if(!variants.every(Boolean)||new Set(variants).size!==4)throw Error('missing radio variants '+lang+' '+code);
+                const count=['thirty','win','defeat'].includes(code)?5:4;
+                const variants=Array.from({length:count},(_,i)=>audio['radio/'+lang+'-'+code+(i?'-'+(i+1):'')+'.ogg']?.sha256);
+                if(!variants.every(Boolean)||new Set(variants).size!==count)throw Error('missing radio variants '+lang+' '+code);
             }
             for(let i=1;i<=16;i++)if(!audio['pain/'+i+'.ogg'])throw Error('missing wounded voice '+i);
             // Overlap fetch and decode while the flyover is rendering. Keep
@@ -321,7 +339,10 @@ await start();window.loaded=true;
                 if(!response.ok)throw Error(path);
                 const clip=await ctx.decodeAudioData(await response.arrayBuffer());
                 if(path.startsWith('briefing/')&&(clip.duration<10||clip.duration>17.6))throw Error('film speech length '+path);
-                if(path.startsWith('pain/')&&(clip.duration<1.2||clip.duration>9))throw Error('invalid voice '+path);
+                if(path.startsWith('pain/rise-')){
+                    if(clip.duration<0.4||clip.duration>1.5)throw Error('invalid recovery effort '+path);
+                }else if(path.startsWith('pain/')&&(clip.duration<1.2||clip.duration>9))throw Error('invalid voice '+path);
+                if(path.startsWith('medic/')&&clip.duration>3.5)throw Error('medic line outlasts treatment '+path);
                 const stereo=path.startsWith('music/')||beds.has(path);
                 if(clip.duration<.01||clip.numberOfChannels!==(stereo?2:1))throw Error('audio format '+path);
                 for(let ch=0;ch<clip.numberOfChannels;ch++){
@@ -350,8 +371,8 @@ await start();window.loaded=true;
             }));
             return files.length;
         }`).Int()
-		if decoded != 382 {
-			t.Fatalf("expected 382 audio clips, got %d", decoded)
+		if decoded != 431 {
+			t.Fatalf("expected 431 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}
@@ -373,6 +394,13 @@ await start();window.loaded=true;
 		t.Fatal("WebGL fallback not selected")
 	}
 	shot("graphics")
+	comic := os.Getenv("AURAGO_VT_COMIC") == "1"
+	if !page.MustEval(`on=>{const box=document.querySelector('.vt-comic');
+        if(!box||box.checked||!box.labels[0].textContent.includes('Comic'))return false;
+        box.labels[0].click();if(!box.checked)return false;
+        if(!on)box.click();return box.checked===on}`, comic).Bool() {
+		t.Fatal("expected a switchable comic renderer, off by default")
+	}
 	if !page.MustEval(`()=>{const box=document.querySelector('.vt-showFps');
         if(!box||box.checked||!box.labels[0].textContent.includes('FPS'))return false;
         box.labels[0].click();return box.checked}`).Bool() {
@@ -472,6 +500,27 @@ await start();window.loaded=true;
         return fps?.offsetWidth>0&&fps.getBoundingClientRect().top>=time.bottom&&
             vt().graphics.fps>0&&fps.textContent===vt().graphics.fps+' FPS'}`)
 	shot("play")
+	// Withhold only the presentation signal. The normal receipt messages
+	// must not allow stale sprint input to advance during a rendering stall.
+	page.MustWait(`()=>window.presentedTick>0`)
+	page.MustEval(`()=>{window.heldFrame=null;window.holdPose=true}`)
+	page.Timeout(10 * time.Second).MustWait(`()=>!!window.heldFrame`)
+	time.Sleep(350 * time.Millisecond)
+	if !page.MustEval(`() => {
+        const ahead=vt().tick-window.presentedTick;
+        window.holdPose=false;
+        window.heldWorker.postMessage(window.heldFrame);
+        window.resumeTick=window.heldFrame.tick;
+        window.heldWorker=window.heldFrame=null;
+        return ahead>0 && ahead<=6;
+    }`).Bool() {
+		t.Fatal("simulation exceeded the six-step presentation budget")
+	}
+	page.Timeout(10 * time.Second).MustWait(`()=>vt().tick>window.resumeTick+6`)
+	t.Log("Simulation bounded during display stall and resumed after presentation")
+	if comic {
+		shot("comic")
+	}
 	for i, name := range []string{"smoke", "smoke-inside"} {
 		page.MustEval(`d=>{window.screenDistance=d; window.cloudTick=0}`, 8-8*i)
 		page.Timeout(12 * time.Second).MustWait(`()=>window.cloudTick>0&&vt().tick>=window.cloudTick`)
@@ -562,6 +611,14 @@ await start();window.loaded=true;
     }`)
 	page.MustEval(`()=>{window.casualty='faded'}`)
 	page.Timeout(10 * time.Second).MustWait(`()=>getComputedStyle(document.querySelector('.vt-flash')).opacity==='0' && document.querySelector('.vt-bearing').hidden`)
+	page.MustEval(`()=>{window.casualty='critical'}`)
+	page.Timeout(10 * time.Second).MustWait(`()=>window.heartSource?.loop&&
+        Number(getComputedStyle(document.querySelector('.vt-flash')).opacity)>.08`)
+	shot("heartbeat")
+	page.MustEval(`()=>{window.casualty='faded'}`)
+	page.Timeout(10 * time.Second).MustWait(`()=>window.heartEnded&&
+        getComputedStyle(document.querySelector('.vt-flash')).opacity==='0'`)
+	t.Log("Verified 5 HP heartbeat and vignette, including recovery")
 	page.MustEval(`()=>{window.casualty='down'}`)
 	page.Timeout(8 * time.Second).MustWait(`()=>vt().watching===-1&&/30 s[\s\S]*Leertaste/.test(document.querySelector('.vt-status').textContent)`)
 	shot("wounded")
@@ -777,10 +834,16 @@ await start();window.loaded=true;
 		if !page.MustEval(`()=>vt().graphics.backend==='WebGPU'&&vt().graphics.completed>0&&!document.querySelector('[data-fallback]')`).Bool() {
 			t.Fatal("WebGPU stopped before the device loss test")
 		}
+		if comic {
+			shot("comic-gpu")
+		}
 		page.MustEval(`()=>{window.beforeLoss=vt();window.vtDevice.destroy();click('.vt-modal button')}`)
 		page.Timeout(20 * time.Second).MustWait(`()=>vt().graphics.backend==='WebGL 2'&&vt().mode==='play'&&
             vt().observing&&vt().index===beforeLoss.index&&vt().tick>beforeLoss.tick&&vt().frames>beforeLoss.frames+2&&
             document.querySelector('[data-fallback]')?.getContext('webgl2')!=null`)
+		if comic {
+			shot("comic-gl")
+		}
 		page.MustEval(`()=>key('Escape')`)
 		page.MustWait(`()=>vt().mode==='pause'`)
 		check()
@@ -815,8 +878,12 @@ await start();window.loaded=true;
 	}
 	page.MustEval(`()=>click('.vt-gear')`)
 	if !page.MustEval(`()=>{const box=document.querySelector('.vt-showFps');
-        if(!box.checked)return false;box.click();click('.vt-launch');return true}`).Bool() {
+        if(!box.checked)return false;box.click();return true}`).Bool() {
 		t.Fatal("frame counter preference lost on reopen")
+	}
+	if !page.MustEval(`on=>{const box=document.querySelector('.vt-comic');
+        if(box.checked!==on)return false;if(on)box.click();click('.vt-launch');return true}`, comic).Bool() {
+		t.Fatal("comic preference lost on reopen")
 	}
 	page.MustEval(`()=>click('.vt-resume')`)
 	page.Timeout(15 * time.Second).MustWait(`()=>vt().tick>5&&vt().actors===16&&vt().player.role===2&&vt().index===0&&vt().team===0`)

@@ -3,12 +3,12 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1095279,
-      "sha256": "9185926138d64f48b6c7df5dd9a521862d7f639db92e3353500d91c319c60439"
+      "bytes": 1108209,
+      "sha256": "057476eeb1d4678d9b05610e6043c9c4296f1a526f5457af40c6f24f8e4dc358"
     },
     "simulation.js": {
-      "bytes": 237564,
-      "sha256": "20aa4ac6f6f91ff0fd170e323901a0a78b50ee23d184fa52e1538a756f50c70c"
+      "bytes": 239067,
+      "sha256": "8b4a827d49f00342efb060c14503834e47888aa14f5567ec0feed11d570bec66"
     }
   },
   "audio": {
@@ -245,20 +245,24 @@
       "sha256": "ad99664c7c37ecbefd96def50f83cd28ff487ff89f41e6247489564bf214d290"
     },
     "radio/de-defeat-2.ogg": {
-      "bytes": 15300,
-      "sha256": "2b247de11b21425b4febb9cae36a8de6bf76ef78b5790982958ac3b0783b1aac"
+      "bytes": 16581,
+      "sha256": "bc016bb936c7f5694ab10eb5ca7d624b5bcbaad4da595d0fcbb3badd512dbfbf"
     },
     "radio/de-defeat-3.ogg": {
-      "bytes": 11917,
-      "sha256": "7a138c6c7e51ef0dea75159d58349d203766f703bc74de85d5de9329653eb890"
+      "bytes": 18583,
+      "sha256": "d0bd01c6c31dd24fd0bc53268c5eb6ebd3982d5a367cc6c9fda5b074430aacca"
     },
     "radio/de-defeat-4.ogg": {
-      "bytes": 13123,
-      "sha256": "f2a52eca5bb357631fd0730ba66b281094e67093c3998a75079816c7fa354b91"
+      "bytes": 17501,
+      "sha256": "75086f7c41505fb1c091be30323122c1f36e6bdf90bf8053abd941afb7336981"
+    },
+    "radio/de-defeat-5.ogg": {
+      "bytes": 22685,
+      "sha256": "5a29752341ef7c84bdf2df8a2df9f1e6fb73f62e990a8f8e92201b64c47e51a8"
     },
     "radio/de-defeat.ogg": {
-      "bytes": 10414,
-      "sha256": "34782bd6c9a45bcfd80892f8fb012a98f1ec28bec2d0dbf4eefd61859416db5b"
+      "bytes": 15745,
+      "sha256": "78fc23daf93b54ba5065a2952838f1852db5223f759a71ea72d0c4a14fb9ab33"
     },
     "radio/de-depot-defuse-2.ogg": {
       "bytes": 20163,
@@ -500,6 +504,26 @@
       "bytes": 11036,
       "sha256": "fa4301c75a147173f74f4140baca0fd7a3366f91097924347faf1f049881ff77"
     },
+    "radio/de-thirty-2.ogg": {
+      "bytes": 15214,
+      "sha256": "b662e4e463b26f1476ee3b6fbab302037b1d2771b7b17a62759f8bee14e075e3"
+    },
+    "radio/de-thirty-3.ogg": {
+      "bytes": 16708,
+      "sha256": "3f81aff00e00dec91592e65b59e194c3620827b5a4eb77b4bd5ab8488a67ad9d"
+    },
+    "radio/de-thirty-4.ogg": {
+      "bytes": 15494,
+      "sha256": "1846c6436c1975c5e6ea498e9a9cc2397a936aa5f5fdccfcc8caf40415ce7dbe"
+    },
+    "radio/de-thirty-5.ogg": {
+      "bytes": 18210,
+      "sha256": "396ae132ff743075911ce5fa14b93dc04f6ae493e833b17afdd69db6a487d029"
+    },
+    "radio/de-thirty.ogg": {
+      "bytes": 15295,
+      "sha256": "8cc516bed38115d3d68f9773e0ff24984339a500cc5ee9935f945d749f5d9196"
+    },
     "radio/de-wagon-repair-2.ogg": {
       "bytes": 20065,
       "sha256": "f8c46dfacb7b757e25cc0a8be3e3473759c7d77c4b40d6586e29a95e121b801d"
@@ -533,20 +557,24 @@
       "sha256": "498ae401fc572c80c8d23013b760fe388ee0a71e6869bfeb17248592fe9d4c5d"
     },
     "radio/de-win-2.ogg": {
-      "bytes": 13917,
-      "sha256": "09b6f7f0148e30e795020912e7fcb1c3f336974b12fccb954fb71f299fcadf9b"
+      "bytes": 18009,
+      "sha256": "a8aeb8f85a6a5e6aae996a984f69653c7a344a3bb94fda78ba8df7ecc98aef05"
     },
     "radio/de-win-3.ogg": {
-      "bytes": 17640,
-      "sha256": "a21d69c703789ab45cc1668b8d10eb1be9a1a67c642beb63bbd62debef44ac21"
+      "bytes": 15235,
+      "sha256": "7bdea3d691d9f5a1ffc24eb384e32d4dfc1a3ca41a7606d1b673661fb13e1aec"
     },
     "radio/de-win-4.ogg": {
-      "bytes": 10426,
-      "sha256": "94cc14d840f697e7f4d48d4859fff659911a6ba7148f07c05cbd9c082758ab47"
+      "bytes": 18584,
+      "sha256": "2c6291791a1759778414e719a8c10e63a1d1897cea1e8871ac1e6b970f8b90d8"
+    },
+    "radio/de-win-5.ogg": {
+      "bytes": 17732,
+      "sha256": "9966f881499787919819440084cb8649b5079e5ad9188f0293efe54db48afbbb"
     },
     "radio/de-win.ogg": {
-      "bytes": 11140,
-      "sha256": "bd9bfec0da40242b98d7cf429301740d5703f91fd599bb2809492a9c09444475"
+      "bytes": 16894,
+      "sha256": "a6c0dd70520f53c14c27b67fc5a9a19fe97fc03173a7cb990b0e51162011e8dd"
     },
     "radio/de-yes-2.ogg": {
       "bytes": 12105,
@@ -661,20 +689,24 @@
       "sha256": "6bdf4731450deea3b524105af98a97d1eaa20583cd4b94718b8b34e1054ed8e7"
     },
     "radio/en-defeat-2.ogg": {
-      "bytes": 13542,
-      "sha256": "4d8cfe14a4c537b7fdcf0d3585b3b7f501336161cad11445448a6c485428bf38"
+      "bytes": 16073,
+      "sha256": "8bd58cd281c57d5da4c30767918945dedaa387c1146d695f4b67e2e069180f02"
     },
     "radio/en-defeat-3.ogg": {
-      "bytes": 11798,
-      "sha256": "72f0487834d696596aa311db1d38181a805675873c455433492de3bfc474f8e5"
+      "bytes": 15682,
+      "sha256": "a7482f259a55676d5a167bdc1c801ff380b5e37e12c650d56918c200eaa6c82c"
     },
     "radio/en-defeat-4.ogg": {
-      "bytes": 11457,
-      "sha256": "ccc3e9bc628f210aff245b5a05bdf18b07ecbad3a217d68a2e0b36bdbbf64a88"
+      "bytes": 16744,
+      "sha256": "4025d62c0eb1ce58b956b93d98665b0325a6daba6ad574e0938442838bf33507"
+    },
+    "radio/en-defeat-5.ogg": {
+      "bytes": 20426,
+      "sha256": "d1d7d462b8c105f7d32b77e5cc0477fb33af0a498d3256f19eca8f8f32072e9a"
     },
     "radio/en-defeat.ogg": {
-      "bytes": 12484,
-      "sha256": "1eada8170106d862b1d1936a82df4cfebd1fd414693f5a4bd2772f88e0d653cc"
+      "bytes": 11949,
+      "sha256": "54928a36b9cd72862d80c3af73a2cd67d30682baf7f52290a7d5874dcd6bb88e"
     },
     "radio/en-depot-defuse-2.ogg": {
       "bytes": 20240,
@@ -916,6 +948,26 @@
       "bytes": 14740,
       "sha256": "1e5dcc4da3b74412af250c0d8cf462c8f1cb4686d05b4808c40114685cea8cd3"
     },
+    "radio/en-thirty-2.ogg": {
+      "bytes": 15271,
+      "sha256": "4b5b38055f4a9773c0d6408604632583c8378f6ba739a1d18df0e695a6ef9793"
+    },
+    "radio/en-thirty-3.ogg": {
+      "bytes": 15309,
+      "sha256": "d63779627ff1534bc19aca29ea4dd63a2cedb37f33bcd766df691344e5e932af"
+    },
+    "radio/en-thirty-4.ogg": {
+      "bytes": 13910,
+      "sha256": "6141f7720abbc9d66c005ad4a6d838e4d8e41490b844c1afe6a3f78af2d19c6c"
+    },
+    "radio/en-thirty-5.ogg": {
+      "bytes": 15886,
+      "sha256": "bb5a138f8b8a1d231eb95a1f0dde3be3a8c472472ce90f662968735dab2cff7c"
+    },
+    "radio/en-thirty.ogg": {
+      "bytes": 13689,
+      "sha256": "58bbbe39a1ea0a8e5a1304a11762aee4051d29f19ef1411addbfa89dbfbde5a4"
+    },
     "radio/en-wagon-repair-2.ogg": {
       "bytes": 18802,
       "sha256": "d0b33b15a3e53697e03392f7343102d3c22066f7010bcd58fcb7fac53e21b686"
@@ -949,20 +1001,24 @@
       "sha256": "997e33c3ac83935e33b45987ad50f0b0f0428d302169d923017899af2e17cdf5"
     },
     "radio/en-win-2.ogg": {
-      "bytes": 13107,
-      "sha256": "e3abdf8cc79c4d62f78854296fcde4ae60422bbb86d8c82ed1b7877ded3bafac"
+      "bytes": 17049,
+      "sha256": "60e56743b7148480f81f6b99c385e2114df386fc101b0cd377e66fa8d6f169e3"
     },
     "radio/en-win-3.ogg": {
-      "bytes": 16470,
-      "sha256": "a30c5dee9e550623dac8f231167452a26ffcb9cc5b2bb2b60884d759b73f8ee9"
+      "bytes": 16304,
+      "sha256": "e803667cafd21b635fc012f24ff11ff7492c19a1cc9cc9730e55a962d9bfdfe4"
     },
     "radio/en-win-4.ogg": {
-      "bytes": 10399,
-      "sha256": "25e03c983eb6d59fc69c2c95c9056dbac69f3d3b95eb050cbaee4356ef6a54ba"
+      "bytes": 15954,
+      "sha256": "ca920b015f8e5a8f0d9baf44559413a247d51fd9f77d79133a1f447f7315da6c"
+    },
+    "radio/en-win-5.ogg": {
+      "bytes": 20484,
+      "sha256": "9a4903d06e096f00047637b253b91eba4b47b76239750bb580608e8a57b7ce1a"
     },
     "radio/en-win.ogg": {
-      "bytes": 9054,
-      "sha256": "3a897d8d9470feb21fa984a9d001c03dcb4724d4759b0419765cadb384f8a073"
+      "bytes": 15478,
+      "sha256": "17a32178a6355da76563a7b19c3e9090c0dc573dda736c5986f766c0cb05154c"
     },
     "radio/en-yes-2.ogg": {
       "bytes": 11822,
@@ -1051,6 +1107,10 @@
     "foley/draw.ogg": {
       "bytes": 9309,
       "sha256": "3956c50e0f3b03d964197f5bc3da51e1818f779127fd193ec37b407bb3f0f300"
+    },
+    "foley/fall-thud.ogg": {
+      "bytes": 10856,
+      "sha256": "f66e99d969595fe532b33a1ed6f766ec8159ea7e9f49d8f0c083195f6277e640"
     },
     "foley/fall.ogg": {
       "bytes": 32587,
@@ -1167,6 +1227,10 @@
     "foley/metal.ogg": {
       "bytes": 9002,
       "sha256": "30f22fdbbf4b0d27d3101758990c8a786080ac8db7d6499fe58f0eb2975af9a8"
+    },
+    "foley/mine-pressure.ogg": {
+      "bytes": 9395,
+      "sha256": "421c8b97568ef3db61bbb1453e7a622fab4d52373703861849779045dfb78c7a"
     },
     "foley/mortar-impact.ogg": {
       "bytes": 13811,
@@ -1539,6 +1603,138 @@
     "pain/en-20.ogg": {
       "bytes": 30310,
       "sha256": "5aea0211ffe467ec20929b180a3c2611c289088a41025c3519ed5cab57522b5e"
+    },
+    "pain/fall-1.ogg": {
+      "bytes": 13709,
+      "sha256": "666d26192a8b1b42dc744beef7e71c9c631f9af304746ffa482b4d56dd94ca19"
+    },
+    "pain/fall-2.ogg": {
+      "bytes": 12805,
+      "sha256": "96d14fb77352e67a60223d0213e20cc5fa7f7b0cc71c27b75e8c5e9b8c24930d"
+    },
+    "pain/fall-3.ogg": {
+      "bytes": 8179,
+      "sha256": "849f5c1114c42c1f669638d1736d9865820f2b03f49a7e2b035c2548e047a47e"
+    },
+    "pain/rise-1.ogg": {
+      "bytes": 3351,
+      "sha256": "6269fedd4663ecec48997c1db3a0cb5bb4c5a26725baf5ebea25c52b11fa3acf"
+    },
+    "pain/rise-10.ogg": {
+      "bytes": 3768,
+      "sha256": "86a5558c16dd87874ee53bbfa7514722cd0167c56afa277a43d1dd22ac00c09b"
+    },
+    "pain/rise-2.ogg": {
+      "bytes": 5109,
+      "sha256": "d9b0fdbc3879c0f7db95c02d5057b55bc4b05ae9404925e1741113833b6fcf0b"
+    },
+    "pain/rise-3.ogg": {
+      "bytes": 5177,
+      "sha256": "0330c7e00c5b2c34728a93b2ff26445afcd460051f5ab0becacfaacd28d02420"
+    },
+    "pain/rise-4.ogg": {
+      "bytes": 5904,
+      "sha256": "db9b2c8c077e421f4db84f0b1dce750eec48eadc03b897ebf86fd7dc7016a00d"
+    },
+    "pain/rise-5.ogg": {
+      "bytes": 5454,
+      "sha256": "9ad21ee17ecec6532db116560f25624d4d5f470ee2593d2975fa1a236f35d5e9"
+    },
+    "pain/rise-6.ogg": {
+      "bytes": 7127,
+      "sha256": "78b204acb297b70cbc5bb6e94f4d5fc8af67a4074f1679aeebd634ce8f69e6b9"
+    },
+    "pain/rise-7.ogg": {
+      "bytes": 4394,
+      "sha256": "b1ad6f3b235a8d04666827d8e09cc6d50268c0520ce348bab07605f138aa5f1d"
+    },
+    "pain/rise-8.ogg": {
+      "bytes": 4655,
+      "sha256": "7eee2ac72d6e4ad70f600bcbe4316725f6d825d0778db6dc3f1befbb3ca6a0f0"
+    },
+    "pain/rise-9.ogg": {
+      "bytes": 5083,
+      "sha256": "e59abf5e52d248805292832cf9c0cdfe74307673b06ce106845836530c79421b"
+    },
+    "medic/de-1.ogg": {
+      "bytes": 16881,
+      "sha256": "4aa888ef92795f57cd7b30fa5da1768dfecb1011cfa05f4b019a266c95f010ae"
+    },
+    "medic/de-10.ogg": {
+      "bytes": 28842,
+      "sha256": "2a20e49233847a9d8cb51042fcd300d6ef9bc2141ce4d3ed7e194d39a55fd33b"
+    },
+    "medic/de-2.ogg": {
+      "bytes": 26185,
+      "sha256": "c0fe943c797066e6913e96117159d2b6fba4175aa41a187604dd7d61d25ecfdf"
+    },
+    "medic/de-3.ogg": {
+      "bytes": 23802,
+      "sha256": "47d356bca0f8ad5d33307438bb7da96d8e3f83697d12ab4b32b96deb5345f7be"
+    },
+    "medic/de-4.ogg": {
+      "bytes": 27975,
+      "sha256": "0cc8ae8a538e300061597b8b1a77b8ebd7fa2f4548c50d3f498a549656f48b4a"
+    },
+    "medic/de-5.ogg": {
+      "bytes": 17873,
+      "sha256": "71cd5b7e4cc668d1f209f65e667c32bd2f6b74870d0f97f9c11601e8ae9fe8d5"
+    },
+    "medic/de-6.ogg": {
+      "bytes": 27876,
+      "sha256": "84e25a9301df595d5470ec6044d26031a311142c29423af2fb56251ffdf59544"
+    },
+    "medic/de-7.ogg": {
+      "bytes": 21042,
+      "sha256": "ae42181a217d35b5001e8684d0259eb6dbe81a4e0aa592b8099f4cff2dc54257"
+    },
+    "medic/de-8.ogg": {
+      "bytes": 19829,
+      "sha256": "7795ce7c6a5f0e2853c00ce55a78326207804d2409f94faf0387a5fa77be0f1b"
+    },
+    "medic/de-9.ogg": {
+      "bytes": 20091,
+      "sha256": "ef60093bb4c87fefee644aaadce8ca211ee48cb0c62d3ed8baa33c3c48e85623"
+    },
+    "medic/en-1.ogg": {
+      "bytes": 16672,
+      "sha256": "cd10079ee1564f3a59dbd9aa506d35964e55777821275cd0b92c956022eb9972"
+    },
+    "medic/en-10.ogg": {
+      "bytes": 27049,
+      "sha256": "4a9f24f250b0bc917b1a9bddae766a6a28c2b4e5e1b76609ab7d2e449c9e01d2"
+    },
+    "medic/en-2.ogg": {
+      "bytes": 22896,
+      "sha256": "131b4bbd271d386ca9b17ae439ff6bcf4045835b1b7b7b668c6f32737037ac84"
+    },
+    "medic/en-3.ogg": {
+      "bytes": 21441,
+      "sha256": "693477a55b56f558185b8d621698b6fdc96d45ff9e891e32f13df63c03f83be3"
+    },
+    "medic/en-4.ogg": {
+      "bytes": 20533,
+      "sha256": "d8ee8ea6bacadccc55243cb691a2d926dee69b2667cd897dc7d1ed91c8862624"
+    },
+    "medic/en-5.ogg": {
+      "bytes": 22771,
+      "sha256": "5f66c31264a27f0863d0f865df395757b24e0f9e6f57ab7e709ff7487ddf95a8"
+    },
+    "medic/en-6.ogg": {
+      "bytes": 27376,
+      "sha256": "5962a240879698206182d5a0e0f7d7297824c0919843d089bdf97d7060b49f4a"
+    },
+    "medic/en-7.ogg": {
+      "bytes": 17229,
+      "sha256": "644c402863a4d1dc4bd06e710f0ce535ffafd1fee49d074e7c3a35937e3f7109"
+    },
+    "medic/en-8.ogg": {
+      "bytes": 17359,
+      "sha256": "7fd5a73dfc0c14a15c9dc27f21c08f44ff3522a404316779349600e177c6678b"
+    },
+    "medic/en-9.ogg": {
+      "bytes": 17398,
+      "sha256": "d2c8e9f774d2ec9fc15f5bc3b165a9afa12f912e37b07470138085c83b451c39"
     }
   },
   "kit": "63fdddaa2b12ca92bb54ffaa2a7e5a27f63c5e72012b615554f7fa64ce946646",

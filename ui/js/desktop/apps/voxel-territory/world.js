@@ -1,5 +1,5 @@
 import { treatment } from './fieldwork.js';
-import { liftTag } from './rungs.js';
+import { ladderLayout, liftTag } from './rungs.js';
 import { routeField } from './physics.js';
 import { frames } from './stability.js';
 import { solidEntry, streetHeight, windowRows, indexWindows, throughWindow } from './erosion.js';
@@ -248,6 +248,17 @@ export function clear(w, x, z, y = 0, r = 0.38, h = 1.77) {
 // A window is lower than a standing player. Tuck under the lintel only
 // after the jump clears an actual sill. Solid posts still block the move.
 function passable(w, p, x, z) {
+    // Let the player slide along an intact ladder when strafing or coming
+    // from behind. Only the climb transfer may cross the rung plane.
+    if (p.human && x !== p.x && !p.rungs && p.y + p.height > 0) {
+        for (const l of w.rungSets) {
+            if (l.gaps || Math.abs(l.x - x) > 1 || Math.abs(z - l.z) > 0.7 || p.y >= l.levels.at(-1) - 0.03) continue;
+            const rail = ladderLayout(l);
+            if (Math.abs(z - l.z) > rail.rail + 0.12) continue;
+            const side = Math.sign(p.x - rail.x);
+            if (side && (x - rail.x) * side < Math.min(0.22, Math.abs(p.x - rail.x))) return false;
+        }
+    }
     if (clear(w, x, z, p.y, 0.34, p.height)) return true;
     if (!p.human || p.height <= 1.18 || p.y < 3 || !clear(w, x, z, p.y, 0.34, 1.18)) return false;
     for (const b of w.bins[cell(x, z)]) {

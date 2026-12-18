@@ -2,6 +2,7 @@ import { completeRevive } from './test-voxel-territory-fieldwork.mjs';
 import assert from 'node:assert/strict';
 import { spawns } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { createMatch, step, fire, giveOrder, snapshot } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { simulationClock } from '../ui/js/desktop/apps/voxel-territory/simulation-clock.js';
 import { collect, dropPack, revive, postTick } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
 import { activate } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { incapacitate, damage, refresh, health, points, contactZone, SENSE } from '../ui/js/desktop/apps/voxel-territory/rules.js';
@@ -414,7 +415,67 @@ function panzerfaust() {
     assert.ok(normal.actors[normal.player].ammo > 0);
 }
 
+function cathedralSprint() {
+    for (const teamSize of [8, 16]) for (const sprint of [true, false]) {
+        const g = createMatch({ index: 0, seed: 123, teamSize });
+        const p = g.actors[g.player], c = g.world.cathedral, portal = c.z + c.end;
+        Object.assign(p, { x: c.x, y: 0, z: portal - 3, yaw: Math.PI / 2 });
+        const input = { up: true, sprint }, clock = simulationClock();
+        const advance = (frame, render) => {
+            const count = clock.due(g, frame * 1000 / 60);
+            for (let n = 0; n < count; n++) step(g, input);
+            if (render) clock.presented(g, g.tick, g.leg);
+        };
+        for (let frame = 1; frame <= 5; frame++) advance(frame, true);
+        const before = p.z, tick = g.tick;
+        assert.ok(Math.abs(before - (portal - 3) - (sprint ? 8.6 : 5.8) * 5 / 60) < 1e-6);
+        // The worker still receives timer callbacks while the renderer stalls.
+        // A delivery acknowledgement is not proof of a new displayed pose.
+        for (let frame = 6; frame <= 60; frame++) advance(frame, false);
+        assert.equal(g.tick - tick, 6);
+        assert.ok(p.z > before && p.z - before <= 0.43001 && p.z < portal);
+        const stopped = p.z;
+        input.up = false;
+        clock.presented(g, g.tick, g.leg);
+        advance(61, true);
+        assert.equal(g.tick, tick + 8);
+        assert.equal(p.z, stopped);
+        input.up = true;
+        for (let frame = 62; frame <= 96; frame++) advance(frame, true);
+        assert.ok(p.z > portal && p.life === 1 && p.hp > 0);
+        clock.reset(1800);
+        const next = { leg: 1, tick: 0 };
+        clock.presented(next, 1000, 0);
+        assert.equal(clock.due(next, 3000), 6);
+        next.tick = 6;
+        clock.presented(next, 5, 0);
+        clock.presented(next, 700, 1);
+        assert.equal(clock.due(next, 3020), 0);
+    }
+}
+
+function finalWarning() {
+    for (const mode of ['objective', 'stopwatch', 'survival', 'panzerfaust']) {
+        const g = createMatch({ mode });
+        if (mode === 'stopwatch') {
+            g.leg = 1;
+            g.duration = 8951 / 120;
+        }
+        g.tick = Math.round(g.duration * 120) - 30 * 120 - 2;
+        const warnings = () => g.events.filter(e => e.code === 'thirty');
+        step(g);
+        assert.equal(warnings().length, 0);
+        step(g);
+        assert.deepEqual(warnings().map(e => e.team), [0, 1]);
+        assert.ok(warnings().every(e => e.command && e.id === -1 && Math.abs(e.time + 30 - g.duration) < 1e-6));
+        step(g);
+        assert.equal(warnings().length, 2);
+    }
+}
+
 export function checkTeamRules() {
+    cathedralSprint();
+    finalWarning();
     panzerfaust();
     observerIsolation();
     hits();

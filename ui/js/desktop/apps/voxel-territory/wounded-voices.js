@@ -39,7 +39,7 @@ export function woundedVoices(context, bus, buffer, random = Math.random) {
         buffer('pain/' + painName(pending.take, pending.team)).then(data => { pending.data = data; }, () => { pending.data = null; });
     }
 
-    function update(s, listener, tunnel, radioUntil, subtitle) {
+    function update(s, listener, tunnel, radioUntil, subtitle, volume = 1) {
         const { time, actors } = s;
         if (leg !== s.leg || time < last) {
             reset();
@@ -121,10 +121,6 @@ export function woundedVoices(context, bus, buffer, random = Math.random) {
             voice.level.value = level;
             voice.pan.value = pan;
             voice.started = time;
-            if (voice.take === 17 || voice.take === 18) {
-                voice.cancel = subtitle?.({ type: 'pain', time, duration: voice.data.duration,
-                    path: voice.take === 17 ? 'pain-help' : 'pain-die' });
-            }
             source.onended = () => {
                 source.disconnect();
                 if (voice?.source === source) {
@@ -140,6 +136,25 @@ export function woundedVoices(context, bus, buffer, random = Math.random) {
         } else {
             voice.level.setTargetAtTime(level * Math.min(1, (current.down - time) / 0.28), now, 0.045);
             voice.pan.setTargetAtTime(pan, now, 0.045);
+        }
+        // A faint cry can carry further than intelligible speech. Check
+        // the current listener on every frame, including spectator changes.
+        // Hysteresis prevents flicker while hovering near the cutoff.
+        if (voice.take !== 17 && voice.take !== 18) return;
+        const mixed = level * volume * Math.min(1, (current.down - time) / 0.28);
+        const clear = !separated && distance <= (voice.captioned ? 9 : 8) &&
+            mixed >= (voice.captioned ? 0.078 : 0.095);
+        if (!clear && voice.captioned) {
+            voice.cancel?.();
+            voice.cancel = null;
+            voice.captioned = false;
+        }
+        const remaining = voice.data.duration - (time - voice.started);
+        if (clear && !voice.captioned && subtitle && remaining >= 0.55) {
+            voice.captioned = true;
+            const cancel = subtitle({ type: 'pain', time, duration: remaining,
+                path: voice.take === 17 ? 'pain-help' : 'pain-die' });
+            if (typeof cancel === 'function') voice.cancel = cancel;
         }
     }
 

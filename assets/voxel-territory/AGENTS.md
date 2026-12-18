@@ -18,8 +18,9 @@ Maintain offline source material and reproducible preparation for the original g
   face. Keep the 16 crops aligned with `instruments.js`. See [portraits.md](portraits.md)
   for the generation prompt and row order.
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
-- `masters/` contains 364 ElevenLabs MP3 deliveries, including 48 objective
-  transmissions in `radio/`. Keep the three subdued body thuds with their
+- `masters/` contains 413 ElevenLabs MP3 deliveries, including 48 objective
+  transmissions and 30 closing calls in `radio/`. Keep five distinct readings
+  per language for the 30-second warning and each outcome. Keep the three subdued body thuds with their
   short air lead and the separate private bullet pass in the foley mix. Use four distinct urgent male voices per language
   for each vehicle and depot order. Preserve the wording of the captions.
   Keep four different male voices per
@@ -28,6 +29,9 @@ Maintain offline source material and reproducible preparation for the original g
   `soundtrack.json`
   records prompts, models, generation and voice IDs, source and encoded hashes,
   channel counts, peaks and exact durations. `master.py` prepares the local Ogg pack.
+  Keep ten male lines per language in `masters/medic/`. Retain one effort
+  per `rise-*` and one continuous cry per `fall-*` in `masters/pain/`.
+  The mine switch adds a seeded air release after the mechanical click.
   Trim the leading silence on the pressure hit, trunk fracture and both pack throws.
   Trim the `foley/grenade-soft` onset and roll off above 1550 Hz to retain the soil scuff.
   For `foley/rocket-impact`, keep the fifth take and skip its 48 ms lead

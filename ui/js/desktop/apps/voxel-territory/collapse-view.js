@@ -131,15 +131,15 @@ export function fallingMasonry(pool, history, world, stones) {
                     .filter(p => p.energy > 0.035).slice(0, e.whole ? 6 : 2) : [];
                 falls.push({ time: e.time, duration, whole: e.whole, chunks, rigid, impacts });
                 if (e.type === 'collapse') dust.push({ x: e.x, y: e.y + 0.6, z: e.z, time: e.time,
-                    scale: e.whole ? 0.72 : 0.41 });
+                    scale: e.whole ? 0.88 : 0.5 });
             }
-            if (e.type === 'settle') dust.push({ ...e, scale: e.whole ? 1.07 : e.code === 'timber' ? 0.43 : 0.84 });
+            if (e.type === 'settle') dust.push({ ...e, scale: e.whole ? 1.29 : e.code === 'timber' ? 0.43 : 1.01 });
         }
         for (const fall of falls) for (const p of fall.impacts) {
             if (p.emitted || t < fall.time + p.at) continue;
             p.emitted = true;
             dust.push({ x: p.x, y: p.y + 0.12, z: p.z, time: fall.time + p.at,
-                scale: Math.min(1.16, 0.31 + Math.cbrt(p.energy) * 0.32) });
+                scale: Math.min(1.38, 0.38 + Math.cbrt(p.energy) * 0.38) });
         }
         while (dust.length && (dust.length > 8 || t - dust[0].time > 1.74)) dust.shift();
         while (falls.length && (falls.length > 6 || t - falls[0].time > falls[0].duration + 1.15)) falls.shift();

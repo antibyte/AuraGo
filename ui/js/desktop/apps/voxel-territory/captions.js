@@ -3,6 +3,7 @@
 import { missionCalls } from './receiver.js';
 
 export function speechKey(clip) {
+    if (clip.startsWith('medic/')) return 'speech_medic_' + clip.split('-').at(-1);
     // All four HQ voices read the same order. Teams swap roles at halftime.
     const order = clip.slice(3).replace(/-[2-4]$/, '');
     if (missionCalls.includes(order)) return 'call_' + order.replaceAll('-', '_');

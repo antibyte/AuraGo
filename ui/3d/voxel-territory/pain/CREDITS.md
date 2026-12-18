@@ -7,3 +7,7 @@ are quieter whimpers. Takes 15 and 16 are intense double and guttural cries.
 The additional English and German sets each contain two spoken calls for
 help and two choking reactions. Each team uses its own four recordings
 alongside the sixteen shared takes.
+
+Three falling screams and ten short recovery efforts were generated with
+ElevenLabs Eleven v4 for Voxel Territory. Each clip contains one performance.
+They play separately from the wounded voice rotation.

@@ -65,6 +65,7 @@ export async function mountGame(host, ctx) {
         mode = 'menu',
         motion = playback(),
         watching = -1,
+        drawnTick = -1,
         lastSubject = -1,
         viewSince = 0,
         observer = null,
@@ -249,6 +250,7 @@ export async function mountGame(host, ctx) {
         watching = -1;
         motion = playback();
         let cuts = [];
+        drawnTick = -1;
         ended = false;
         pending = [];
         hud.reset();
@@ -261,6 +263,7 @@ export async function mountGame(host, ctx) {
                 hud.reset();
                 pending = [];
                 cuts = [];
+                drawnTick = -1;
                 watching = -1;
                 zoom = false;
             }
@@ -583,6 +586,10 @@ export async function mountGame(host, ctx) {
                 zoom || pov.actors[pov.player]?.slot === 7,
             );
             events.push(...contacts);
+            if (!observer && drawnTick !== s.tick) {
+                drawnTick = s.tick;
+                send('presented', { tick: s.tick, leg: s.leg });
+            }
             frames++;
             sound.consume(events, pov, view.world(), hud.caption);
             hud.update(s, view, zoom, events);

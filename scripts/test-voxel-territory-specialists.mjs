@@ -377,7 +377,14 @@ function mines() {
     assert.ok(equipmentView(g, p).placement.valid, 'test needs an otherwise free spot');
     assert.equal(activate(g, p, 'mine'), false);
     g.time = 4;
-    Object.assign(foe, { x: g.devices[0].x, z: g.devices[0].z });
+    Object.assign(foe, { x: g.devices[0].x, z: g.devices[0].z, shield: 0 });
+    equipmentTick(g, 1 / 30);
+    foe.yaw += 1;
+    advanceReactions(g, 300);
+    assert.equal(g.events.filter(e => e.code === 'mine-pressure').length, 1);
+    assert.equal(foe.hp, foe.max);
+    assert.equal(g.devices.length, mineLimit);
+    foe.x += 0.24;
     equipmentTick(g, 1 / 30);
     assert.ok(foe.hp < foe.max);
     assert.equal(g.devices.length, mineLimit - 1);

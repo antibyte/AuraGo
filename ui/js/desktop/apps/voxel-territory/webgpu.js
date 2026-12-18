@@ -3,6 +3,8 @@ import { bindings, pipelines } from './gpu-pipelines.js';
 import { drawLists, meshCache } from './gpu-batches.js';
 import { mapTextures, targets } from './gpu-targets.js';
 
+import { comicGPU } from './comic.js';
+
 // The existing voxel baker writes these textures on both rendering paths.
 // No WebGL context, WebGL render targets or pixel transfers on this path.
 export function gpuLight() {
@@ -120,8 +122,8 @@ export function nativeRenderer(canvas, { device, format, pipes, adapter, error }
 
     // Bound the queue on high-refresh screens. Leave input, events and
     // motion sampling in the game loop until another frame can be submitted.
-    let pending = 0, millis = 0, completed = 0, stalled;
-    function draw(scene, camera, overlay, hud, sun, lamp, mat, world, soot, post, time, quality, scale, started) {
+    let pending = 0, millis = 0, completed = 0, stalled, comic;
+    function draw(scene, camera, overlay, hud, sun, lamp, mat, world, soot, post, time, quality, scale, started, illustrated) {
         if (error() || stalled) throw Error(error() || stalled);
         const w = canvas.width, h = canvas.height;
         if (map !== world) {
@@ -225,7 +227,13 @@ export function nativeRenderer(canvas, { device, format, pipes, adapter, error }
             bounce.dispatchWorkgroups(Math.ceil(buffer.rw / 8), Math.ceil(buffer.rh / 8));
             bounce.end();
         }
-        const screen = context.getCurrentTexture().createView();
+        if (illustrated) comic ??= comicGPU(device, format);
+        else if (comic) {
+            comic.dispose();
+            comic = null;
+        }
+        const output = context.getCurrentTexture().createView();
+        const screen = comic ? comic.begin(w, h) : output;
         const compose = begin([colour(screen)]);
         compose.setPipeline(pipes.present);
         compose.setBindGroup(1, current.resolve);
@@ -238,6 +246,7 @@ export function nativeRenderer(canvas, { device, format, pipes, adapter, error }
             hands.draw(4, items.overlay, 0, items.first + items.sprites);
         }
         hands.end();
+        comic?.finish(encoder, output);
         device.queue.submit([encoder.finish()]);
         pending++;
         serial++;
@@ -263,6 +272,7 @@ export function nativeRenderer(canvas, { device, format, pipes, adapter, error }
         reset() { history = false; millis = 0; },
         dispose() {
             geometry.dispose();
+            comic?.dispose();
             textures?.dispose();
             buffer?.dispose();
             context.unconfigure();

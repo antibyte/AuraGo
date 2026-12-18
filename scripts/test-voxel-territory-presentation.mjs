@@ -49,6 +49,8 @@ import { createAudio } from '../ui/js/desktop/apps/voxel-territory/audio.js';
 import { programme, runningTime } from '../ui/js/desktop/apps/voxel-territory/briefing.js';
 import { radioClips, radioPadding } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
 import { distantLayers } from '../ui/js/desktop/apps/voxel-territory/horizon.js';
+import { heartbeat } from '../ui/js/desktop/apps/voxel-territory/heartbeat.js';
+import { fieldVoices } from '../ui/js/desktop/apps/voxel-territory/field-voices.js';
 import { painFiles, painName, painTakes, woundedVoices } from '../ui/js/desktop/apps/voxel-territory/wounded-voices.js';
 import { cameraPulse, fallingPlaster } from '../ui/js/desktop/apps/voxel-territory/concussion.js';
 import { createMatch, fire, snapshot, ability } from '../ui/js/desktop/apps/voxel-territory/match.js';
@@ -1356,7 +1358,39 @@ async function background(context, played) {
     layers.clear();
 }
 
+async function audiblePleas(context, played) {
+    for (const [take, phrase] of [[17, 'pain-help'], [18, 'pain-die']]) {
+        const a = { id: 0, team: 0, hp: 0, painAt: 4, down: 30, x: 0, y: 0, z: 0 };
+        const frame = { time: 4, actors: [a], leg: 0 };
+        const voices = woundedVoices(context, context.destination, async () => ({ duration: 3 }),
+            () => (take - 0.5) / painTakes);
+        let text, remaining;
+        const caption = e => {
+            text = e.path;
+            remaining = e.duration;
+            return () => { text = null; };
+        };
+        async function hear(distance, volume = 0.7, y = 0) {
+            frame.time += 0.1;
+            voices.update(frame, { x: distance, z: 0, y, yaw: 0 }, true, 0, caption, volume);
+            await Promise.resolve();
+            return text;
+        }
+        assert.ok(!await hear(16));
+        assert.ok(!await hear(16), 'barely audible source produced a distant caption');
+        assert.equal(await hear(4), phrase);
+        assert.ok(remaining < 3);
+        assert.ok(!await hear(13), 'caption stayed after the viewer moved away');
+        assert.ok(!await hear(1, 0.7, -3), 'caption passed through tunnel ceiling');
+        assert.ok(!await hear(1, 0.01), 'inaudible master level');
+        assert.equal(await hear(2), phrase);
+        voices.reset();
+        assert.ok(!text);
+    }
+}
+
 async function voiceRaces(context, played) {
+    await audiblePleas(context, played);
     const sources = played.length, clips = [];
     const lead = { id: 0, x: 0, y: 0, z: 0, yaw: 0, hp: 100 };
     const remote = { id: 1, x: 12, y: 0, z: 0, hp: 0, down: 30, painAt: 6 };
@@ -1510,6 +1544,86 @@ async function actionSounds(played) {
     }
 }
 
+function criticalAudio(context, played) {
+    const start = played.length, heart = heartbeat(context, context.destination);
+    const a = { hp: 6, id: 2, life: 3, hit: 8 };
+    heart.update(a, 8);
+    assert.equal(played.length, start);
+    a.hp = 5;
+    heart.update(a, 8);
+    heart.update(a, 8.04);
+    assert.equal(played.length, start + 1);
+    const first = played.at(-1), samples = first.buffer.getChannelData(0);
+    assert.ok(first.loop && samples.some(v => v > 0.15) && samples.every(v => Math.abs(v) < 1));
+    assert.equal(samples.at(-1), 0);
+    a.hp = 6;
+    heart.update(a, 8.1);
+    assert.ok(first.stopped);
+    a.hp = 1;
+    heart.update(a, 8.15);
+    heart.update(null, 8.2);
+    assert.ok(played.at(-1).stopped);
+    heart.update(a, 8.25);
+    a.hp = 0;
+    heart.update(a, 8.3);
+    assert.ok(played.at(-1).stopped);
+    played.length = start;
+}
+
+async function localVoices(context, played) {
+    criticalAudio(context, played);
+    const a = { id: 0, hp: 100, life: 3, team: 1, x: 0, y: 0, z: 0 };
+    const ear = { x: 1.5, y: 0, z: 0, yaw: 0 }, s = { actors: [a], time: 0 };
+    const offset = played.length, lines = [];
+    let roll = 0.30;
+    const field = fieldVoices(context, context.destination, async path => ({ path, duration: 1 }), () => roll);
+    const step = async () => {
+        s.time += 0.05;
+        field.update(s, ear, e => { lines.push(e.path); });
+        await Promise.resolve();
+    };
+    a.work = { kind: 'syringe', left: 3.5, patient: 5 };
+    await step();
+    roll = 0.29;
+    await step();
+    assert.equal(played.length, offset, 'no repeat rolls within the same treatment');
+    a.work.patient = 6;
+    await step();
+    await step();
+    assert.equal(lines.length, 1);
+    assert.match(lines[0], /^medic\/de-/);
+    ear.x = 2.86;
+    await step();
+    assert.ok(played.at(-1).stopped);
+    a.team = 0;
+    a.work.patient = 7;
+    await step();
+    assert.equal(lines.length, 1);
+    ear.x = 1;
+    a.work.patient = 8;
+    await step();
+    assert.match(lines.at(-1), /^medic\/en-/);
+    a.work = null;
+    a.plunge = true;
+    await step();
+    await step();
+    assert.match(played.at(-1).buffer.path, /^pain\/fall-/);
+    a.plunge = false;
+    await step();
+    assert.ok(played.at(-1).stopped);
+    const takes = new Set();
+    for (let i = 0; i < 10; i++) {
+        a.fall = { launch: { riseAt: s.time } };
+        await step();
+        await step();
+        takes.add(played.at(-1).buffer.path);
+    }
+    assert.equal(takes.size, 10);
+    assert.equal(played.length, offset + 13);
+    field.reset();
+    played.length = offset;
+}
+
 async function physicalAudio(played) {
     const audio = createAudio(path => path, { volume: 0.7 });
     const fetched = [], original = globalThis.fetch;
@@ -1529,7 +1643,7 @@ async function physicalAudio(played) {
         audio.start(2);
         await flush();
         assert.deepEqual(new Set(fetched.filter(path => path.startsWith('pain/'))),
-            new Set(painFiles.map(name => 'pain/' + name + '.ogg')));
+            new Set([...painFiles, 'fall-1', 'fall-2', 'fall-3'].map(name => 'pain/' + name + '.ogg')));
         audio.consume([blast, blast, { type: 'timber', x: 3, y: 0, z: 2 },
             ...['ammo', 'health'].map(code => ({ ...actors[1], type: 'skill', code }))], s, world);
         await flush();
@@ -1934,7 +2048,8 @@ async function sound() {
         const previousDurations = globalThis.VT_RADIO_SECONDS;
         const previousSpeech = globalThis.VT_SPEECH_SECONDS;
         try {
-            const clips = ['en-medic', 'en-contact', 'de-medic', 'en-tank-repair', 'de-tank-stop'].flatMap(radioClips);
+            const clips = ['en-medic', 'en-contact', 'de-medic', 'en-tank-repair', 'de-tank-stop',
+                'en-thirty', 'de-thirty'].flatMap(radioClips);
             globalThis.VT_RADIO_SECONDS = Object.fromEntries(clips.map((id, i) => [id, 1.1 + (i % 4) * 0.21]));
             const captions = [];
             const message = (code, time) => ({ type: 'radio', code, time });
@@ -2013,6 +2128,29 @@ async function sound() {
                 for (const i of [0, 4]) assert.deepEqual(new Set(names.slice(i, i + 4)), files);
                 assert.ok(names.every((file, i) => file !== names[i - 1]));
             }
+            for (const team of [0, 1]) for (const code of ['thirty', 'win', 'defeat']) {
+                const id = (team ? 'de-' : 'en-') + code;
+                const takes = [];
+                for (let i = 0; i < 10; i++) {
+                    const start = played.length, time = 200 + i * 7;
+                    let clip;
+                    if (code === 'thirty') {
+                        const heard = [];
+                        calls.consume([{ ...message('medic', time), team }, { ...report(team, code), time }],
+                            { ...sample, time, camera: { ...listener, team } }, world,
+                            (e, wait) => heard.push([e.clip, wait]));
+                        [clip] = heard.at(-1);
+                        assert.equal(heard.at(-1)[1], 0);
+                    } else clip = calls.end(code === 'win' ? team : 1 - team, team);
+                    await flush();
+                    const speech = played.slice(start).map(label).filter(n => n.startsWith('radio/'));
+                    assert.deepEqual(speech, ['radio/' + clip + '.ogg']);
+                    assert.notEqual(clip, takes.at(-1));
+                    takes.push(clip);
+                }
+                const expected = new Set(['', '-2', '-3', '-4', '-5'].map(suffix => id + suffix));
+                for (const i of [0, 5]) assert.deepEqual(new Set(takes.slice(i, i + 5)), expected);
+            }
             calls.dispose();
         } finally {
             if (previousSpeech === undefined) delete globalThis.VT_SPEECH_SECONDS;
@@ -2082,6 +2220,7 @@ async function sound() {
         checkMechanical();
         await checkWoundedAudio(played);
         await voiceRaces(context, played);
+        await localVoices(context, played);
         await physicalAudio(played);
         await actionSounds(played);
         await background(context, played);

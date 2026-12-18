@@ -4,19 +4,26 @@ import { fallMotion, heading } from './fall.js';
 
 // All randomness is cosmetic. Derive trajectories once from world coordinates,
 // then sample on the match clock so pauses and graphics switches preserve motion.
-function spray(world, target, time, x, y, z, fromX, fromZ, fragment = 0) {
+function spray(world, target, time, x, y, z, fromX, fromZ, fragment = 0, blade = false) {
     const rnd = random(Math.floor(x * 307 + z * 557 + time * 120));
     const direction = Math.atan2(fromZ - z, fromX - x);
+    // A melee trace ends inside the torso. Start at the near surface
+    // and let a few fine drops break sideways across the silhouette.
+    if (blade) {
+        const reach = Math.min(0.27, Math.hypot(fromX - x, fromZ - z) * 0.53);
+        x += Math.cos(direction) * reach;
+        z += Math.sin(direction) * reach;
+    }
     const floor = floorAt(world, x, z, y);
     const drops = [];
-    for (let i = 0; i < (fragment ? 76 : 15); i++) {
-        const angle = direction + (rnd() - 0.5) * (fragment ? 6.28 : 3.3);
-        const speed = 0.45 + rnd() * (fragment ? 4.8 : 2.2);
+    for (let i = 0; i < (fragment ? 76 : blade ? 9 : 15); i++) {
+        const angle = direction + (blade ? (i % 2 ? 0.72 : -0.72) : 0) + (rnd() - 0.5) * (fragment ? 6.28 : 3.3);
+        const speed = (blade ? 0.86 : 0.45) + rnd() * (fragment ? 4.8 : 2.2);
         drops.push({
             vx: Math.cos(angle) * speed,
             vz: Math.sin(angle) * speed,
             vy: rnd() * (fragment ? 5.2 : 2.6) - 0.42,
-            size: 0.022 + rnd() * (fragment ? 0.05 : 0.029),
+            size: blade ? 0.016 + rnd() * 0.016 : 0.022 + rnd() * (fragment ? 0.05 : 0.029),
             color: [0x8a090f, 0xcb171b, 0x990711, 0xed3630][i % 4],
         });
     }
@@ -260,7 +267,7 @@ export function impactEffects(world, pool, voxel, history, stones) {
         } else
             for (const e of events) {
                 if ((e.type === 'shot' || e.type === 'swing') && e.hit)
-                    sprays.push(spray(world, e.victim, e.time, e.tx, e.ty, e.tz, e.x, e.z));
+                    sprays.push(spray(world, e.victim, e.time, e.tx, e.ty, e.tz, e.x, e.z, 0, e.type === 'swing'));
                 if (e.type === 'crush') sprays.push(spray(world, e.id, e.time, e.tx, e.ty, e.tz, e.x, e.z));
                 if (e.type === 'overrun') {
                     const x = e.x - e.side * e.dz * 0.24, z = e.z + e.side * e.dx * 0.24;

@@ -201,7 +201,7 @@ export function createPanels(root, tr, actions, profile) {
         }
         describeQuality();
         panel.append(label(tr('quality'), quality), description);
-        for (const id of ['showFps', 'reduced', 'hdFace']) {
+        for (const id of ['comic', 'showFps', 'reduced', 'hdFace']) {
             const row = el('label', 'row');
             const input = el('input', id);
             input.type = 'checkbox';

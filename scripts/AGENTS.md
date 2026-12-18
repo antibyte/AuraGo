@@ -57,6 +57,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
 - `node scripts/wasbas/test-desktop-projects.mjs` checks project I/O, explicit preview names, collisions and read-only folder actions. The live Desktop handlers are covered by `TestWasBasProjectLibraryBrowser`.
 - Load `gui.js`, `data.js` and `net.js` after storage in the WasBas Node host. Keep property defaults, form theme names, invalid-theme errors and the headless close event aligned with the interpreter. Verify the frozen module list, window ownership, independent radio groups and per-form limits in `node scripts/wasbas/test-runtime-unit.mjs`. Test offline networking and bounded document parsing through `data_web_documents` without fetching external resources. Use `node scripts/wasbas/test-editor-unit.mjs` for multi-form round trips and event generation.
 - `wasbas/test-live-audio.mjs` uses simulated media devices from the runner unit suite. Keep microphone tests independent of hardware and permissions. `node scripts/wasbas/bench-pulse.mjs` compiles the gallery's own engine twice and validates every measurement against the JavaScript checksum.
+- `build-wasbas-vendor.mjs` also vendors the pinned Cactus 4.2.2 engine for the AI models: `cactus.js`, `cactus.wasm` and `cactus-LICENSE.txt` in `ui/js/vendor/wasbas/`. It checks their size and SHA-256 against the pinned download record and lists them in `manifest.json`. Keep the pins in step with `internal/wasbas/models` and check them with `npm run check:wasbas-vendor`.
 - `build-wasbas-vendor.mjs` embeds the tracked libopenmpt engine and Tracker ABI, includes the reviewed Bfxr DSP and writes `LICENSES.txt` for 3D and music exports. Verify with `npm run check:wasbas-vendor`. Recreate Night Train and Copper Bars with `node scripts/wasbas/make-music.mjs`. `test-studio.mjs` checks the real decoders, MIDI timing and local speech lifecycle offline as part of `npm run test:wasbas`.
 - Regenerate the original Phase Rift assets with `node scripts/wasbas/make-phaserift-art.mjs` (Chrome and the browser sidecar's Playwright Core or `AURAGO_PLAYWRIGHT`) and `node scripts/wasbas/make-phaserift-music.mjs`. Only the generated GLBs and MOD ship with the example. Check playback with `node scripts/wasbas/test-studio.mjs`.
 
@@ -74,13 +75,16 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `node scripts/build-voxel-territory-physics.mjs --compile-physics` from the root
   with Rust 1.96.0 and the `wasm32-unknown-unknown` target, then re-bundle.
   The normal build needs no Rust installation. Hash the portrait and two print atlases
-  and the figure kit and embed all four in the offline preview. Verify the 382
-  outputs against `assets/voxel-territory/soundtrack.json`. Check the 364
+  and the figure kit and embed all four in the offline preview. Verify the 431
+  outputs against `assets/voxel-territory/soundtrack.json`. Check the 413
   ElevenLabs masters, eight original CC0 effects, two rendered outdoor blast mixes
   and eight supplied mono clips for four hand grenade blasts, landing, launcher,
   mortar impact and smoke. Check immediate normal-speed grenade playback, all
   four takes per shuffle and no repeats across cycles. Test both landing surfaces
   separately from the three-second fuse and the mortar report.
+  Verify two five-take radio cycles per team and closing call. Exercise
+  sprinting through the cathedral during a display stall, angled approaches
+  to its nearby tower and climbs on all seven maps.
   `test-voxel-territory-grenades.mjs` covers mission stock, selective throws,
   warning relay, bot evasion, wagon sabotage and non-objective charges.
   `test-voxel-territory-bullets.mjs` checks shot direction, collision, localized
@@ -92,7 +96,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   Check independent four-voice warning cycles and protection of the longest shout.
   Check four distinct mono takes per tactical call and language. Verify
   twenty radio asides, seven travel remarks and six tunnel combat lines per language. Preserve
-  mono Opus for 24 wounded voices and Vorbis elsewhere. Embed the
+  mono Opus for 24 wounded voices, three fall cries and ten efforts.
+  Use Vorbis elsewhere, including ten medic lines per language. Embed the
   four active audio credits. Exercise radio priority, winner selection, panning,
   repair loops, hit and collapse priority, interruption, distant layer rotation,
   shot levels by distance, track effects and delayed decoding in the presentation

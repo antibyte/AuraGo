@@ -1,33 +1,37 @@
 import { createMatch, step, snapshot, giveOrder } from './match.js';
+import { simulationClock } from './simulation-clock.js';
+const clock = simulationClock();
 let game,
     paused = true,
-    last = 0,
-    remainder = 0,
     keys = {},
     tap = false,
     lastForward = -1,
     cutOffset = 0,
+    published = 0,
     outstanding = 0;
 self.onmessage = ({ data }) => {
     if (data.kind === 'start') {
         game = createMatch(data.options);
         paused = true;
-        remainder = 0;
+        clock.reset(performance.now());
         keys = {};
         cutOffset = 0;
+        published = 0;
         outstanding = 1;
         postMessage(snapshot(game));
     } else if (data.kind === 'received') {
         outstanding = Math.max(0, outstanding - 1);
     } else if (data.kind === 'pause') {
         paused = data.paused;
-        last = performance.now();
+        clock.resume(performance.now());
         keys = {};
         tap = false;
         lastForward = -1;
     } else if (!game || game.botsOnly) {
         // Observers may start or pause but never act for any roster slot.
         return;
+    } else if (data.kind === 'presented') {
+        clock.presented(game, data.tick, data.leg);
     } else if (game.mode === 'panzerfaust' && (data.kind === 'role' || data.kind === 'slot')) {
         return;
     } else if (data.kind === 'role') {
@@ -52,10 +56,11 @@ self.onmessage = ({ data }) => {
 setInterval(() => {
     if (!game || paused || game.winner !== -1) return;
     const now = performance.now();
-    remainder += Math.min(120, now - last) * 0.12;
-    last = now;
-    if (remainder < 1) return;
-    while (remainder >= 1) {
+    const ticks = clock.due(game, now);
+    // An acknowledgement may arrive while the clock is already at its
+    // render limit. Flush the pending pose even without another step.
+    if (!ticks && published === game.tick) return;
+    for (let i = 0; i < ticks; i++) {
         const held = keys.shoot;
         if (tap) keys.shoot = true;
         const leg = game.leg;
@@ -64,18 +69,18 @@ setInterval(() => {
             cutOffset = 0;
             keys = {};
             tap = false;
-            remainder = 0;
+            clock.reset(now);
             break;
         }
         keys.shoot = game.actors[game.player].hp ? held : false;
         tap = false;
-        remainder--;
     }
     // Do not fill the UI thread's queue with stale 32-player poses while
     // it compiles a shader or rebuilds a damaged block. Cuts and events
     // stay in the simulation until the next complete snapshot.
     if (outstanding && game.winner === -1 && game.events.length < 80) return;
     outstanding++;
+    published = game.tick;
     postMessage(snapshot(game, cutOffset));
     cutOffset = game.world.cuts.length;
 }, 1000 / 60);

@@ -3,6 +3,7 @@ import { takeRotation } from './audio-takes.js';
 // Small world sounds share a bounded secondary channel. Keep their clock
 // and pitch variations out of the simulation and its random stream.
 const gestures = {
+    'mine-pressure': ['mine-pressure', 0.96, 7, 1],
     jump: ['kit', 0.19, 6, 1.14],
     land: ['body', 0.26, 10, 1.25],
     empty: ['switch', 0.38, 4, 0.81],

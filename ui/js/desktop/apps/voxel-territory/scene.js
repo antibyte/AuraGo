@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { comicGL } from './comic.js';
+import { windDrift } from './wind.js';
 import { breath } from './marksmanship.js';
 import { sites, random, clamp, arena } from './maps.js';
 import { makeWorld, floorAt, clear } from './world.js';
@@ -156,6 +158,7 @@ function atmosphere(w, scene, post) {
           );
     weather.frustumCulled = false;
     scene.add(weather);
+    const drift = windDrift(w, scene);
     const water = [];
     if (s.water) {
         const surface = new T.Mesh(
@@ -188,6 +191,7 @@ function atmosphere(w, scene, post) {
         item = new T.Object3D(),
         color = new T.Color();
     return (time, dt, camera, events, reduced, stage) => {
+        drift(time, camera, reduced);
         weather.visible = !reduced && camera.position.y >= 0;
         // Wrap around the observer, but keep the wind and drops fixed in world space.
         if (!reduced) {
@@ -270,7 +274,7 @@ function atmosphere(w, scene, post) {
 }
 export function createView(canvas, kit, posters, native = null, newspapers = null) {
     let output = canvas, renderer, gpu, graphics, mat, rebuildView = false;
-    let post = null, history, instances;
+    let post = null, history, instances, comic;
     function webgl(error) {
         if (error) {
             console.warn('Voxel Territory switching to WebGL 2', error.message);
@@ -722,16 +726,22 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         if (gpu) {
             try {
                 gpu.draw(scene, camera, overlay, hud, sun, lamp, mat, world, soot.texture, post?.uniforms,
-                    reduced ? 0 : t, level, scale, started);
+                    reduced ? 0 : t, level, scale, started, options.comic);
             } catch (error) {
                 webgl(error);
             }
             return contacts;
         }
+        if (options.comic) comic ??= comicGL(renderer);
+        else if (comic) {
+            comic.dispose();
+            comic = null;
+        }
+        const target = comic?.begin();
         instances ??= uniformInstances(unitRoot);
         try {
             instances.prepare();
-            if (post && level === ULTRA) post.draw(scene, camera);
+            if (post && level === ULTRA) post.draw(scene, camera, target);
             else {
                 renderer.clear();
                 renderer.render(scene, camera);
@@ -741,6 +751,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         }
         renderer.clearDepth();
         renderer.render(overlay, hud);
+        comic?.finish();
         return contacts;
     }
     function project(x, y, z) {
@@ -752,6 +763,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         scene?.remove(unitRoot, extras);
         extras.clear();
         instances?.dispose();
+        comic?.dispose();
         wounds.dispose();
         unitRoot.clear();
         if (scene) disposeTree(scene);

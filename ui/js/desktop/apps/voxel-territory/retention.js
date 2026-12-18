@@ -69,7 +69,7 @@ export function settledStones(world, pool, history) {
     const mesh = pool(4096), records = history.stones ??= [];
     mesh.name = 'Settled masonry';
     const matrix = new Matrix4(), color = new Color();
-    let dirty = false, cuts = world.cuts.length;
+    let dirty = false, cuts = -1;
     function append(b) {
         mesh.setMatrixAt(mesh.count, b.matrix);
         mesh.setColorAt(mesh.count++, b.color);
@@ -83,7 +83,11 @@ export function settledStones(world, pool, history) {
         const radius = matrix.getMaxScaleOnAxis() * 0.87;
         if (!history.inView(x, y, z, radius)) return false;
         const floor = floorAt(world, x, z, y);
-        if (y - floor > radius + 0.055 || y < floor - radius) return false;
+        // The visibility sphere of a long horizontal plank reaches far
+        // below it. Only the rotated box itself can touch the support.
+        const m = matrix.elements;
+        const height = 0.5 * (Math.abs(m[1]) + Math.abs(m[5]) + Math.abs(m[9]));
+        if (y - height > floor + 0.022 || y + height < floor) return false;
         source.getColorAt(source.count - 1, color);
         const b = { x, y, z, radius, floor, matrix: matrix.clone(), color: color.clone() };
         records.push(b);
@@ -96,7 +100,7 @@ export function settledStones(world, pool, history) {
         for (let i = records.length - 1; i >= 0; i--) {
             const b = records[i];
             if (history.inView(b.x, b.y, b.z, b.radius) && (cuts === world.cuts.length ||
-                Math.abs(floorAt(world, b.x, b.z, b.floor) - b.floor) < 0.065)) continue;
+                Math.abs(floorAt(world, b.x, b.z, b.floor) - b.floor) < 0.022)) continue;
             const last = records.pop();
             mesh.count--;
             if (i < records.length) {

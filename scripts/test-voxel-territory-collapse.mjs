@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { BoxGeometry, InstancedMesh, MeshBasicMaterial, MeshLambertMaterial, Raycaster, Scene, Vector3 } from 'three';
 import { ladderLayout } from '../ui/js/desktop/apps/voxel-territory/rungs.js';
 import { fell } from '../ui/js/desktop/apps/voxel-territory/timber.js';
+import { looseTrim } from '../ui/js/desktop/apps/voxel-territory/trim-support.js';
+import { settledStones } from '../ui/js/desktop/apps/voxel-territory/retention.js';
 import { detached } from '../ui/js/desktop/apps/voxel-territory/stability.js';
 import { structureSound } from '../ui/js/desktop/apps/voxel-territory/collapse-sound.js';
 import { projectileView } from '../ui/js/desktop/apps/voxel-territory/projectile-view.js';
@@ -856,7 +858,38 @@ function deepCrater() {
     material.dispose();
 }
 
+function detachedTrim() {
+    const group = { changed: new Map() };
+    const post = { box: [0, 0, 0, 1, 1, 1], group };
+    const platform = { box: [0, 1.01, 0, 2, 1.16, 1], group };
+    const rim = { box: [2, 1.16, 1, 2.8, 1.4, 2], group };
+    const frame = { parts: [{ solids: [[0, 1.06, 0, 1, 1.16, 1]] }] };
+    assert.deepEqual([...looseTrim(frame, [post, platform, rim]).keys()], [rim]);
+    group.changed.set(post, []);
+    assert.ok(looseTrim(frame, [post, platform]).has(platform), 'unrooted collision proxy');
+
+    const w = makeWorld(1), history = { inView: () => true };
+    const geo = new BoxGeometry(), material = new MeshBasicMaterial();
+    const pool = n => Object.assign(new InstancedMesh(geo, material, n), { count: 0 });
+    const stones = settledStones(w, pool, history), source = pool(1);
+    source.count = 1;
+    source.setColorAt(0, material.color);
+    source.matrix.makeScale(2, 0.1, 0.6).setPosition(0, 1, 0);
+    source.setMatrixAt(0, source.matrix);
+    assert.ok(!stones.keep(source), 'a bounding sphere cannot hold a horizontal plank in the air');
+    source.matrix.setPosition(0, 0.05, 0);
+    source.setMatrixAt(0, source.matrix);
+    assert.ok(stones.keep(source));
+    stones.update(false);
+    applyCut(w, [-1, -1.5, -1, 1, 0.2, 1, -1, PAVING]);
+    stones.update(false);
+    assert.equal(history.stones.length, 0, 'retained piece over crater');
+    geo.dispose();
+    material.dispose();
+}
+
 export function checkCollapse() {
+    detachedTrim();
     bridgeBearings();
     deepCrater();
     groundedRubble();

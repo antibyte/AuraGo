@@ -388,9 +388,13 @@ export function structureTick(g) {
             }
             if (c[7] === TREE || c[7] === LADDER) changed = true;
             if (c[7] > 2 && c[7] !== FALL) continue;
-            if (a?.member !== undefined && (c[7] === 2 || c[7] === FALL || a.frame !== undefined ||
-                w.frames[a.member].kind === 'bridge'))
-                frames.add(w.frames[a.member]);
+            if (c[7] === FALL && c[9] === undefined) {
+                // Unscoped falls cut every intersected structure, even a
+                // neighbouring platform with a different owner.
+                for (const f of w.frames) if (!f.gone && f.parts.some(b => !b.gone &&
+                    b.x0 < c[3] && b.x1 > c[0] && b.z0 < c[5] && b.z1 > c[2] &&
+                    b.y < c[4] && b.y + b.h > c[1])) frames.add(f);
+            } else if (a?.member !== undefined && c[7] !== 1) frames.add(w.frames[a.member]);
             if (c[7] === FALL || a?.bearing === undefined || a.failed || a.gone) continue;
             if (!touched.has(a)) touched.set(a, new Set());
             touched.get(a).add((c[1] + c[4]) / 2);
@@ -404,7 +408,8 @@ export function structureTick(g) {
             }
             checkExits(g, frame);
         }
-        w.checkedCuts = w.cuts.length;
+        // Leave the secondary cuts from shed() in the journal. A widened
+        // slab cut can sever a second support below the original fracture.
         for (const [a, rows] of touched) {
             if (w.frames[a.bearing].failing) continue;
             const gap = unsupported(a, rows);

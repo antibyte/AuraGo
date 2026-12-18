@@ -35,6 +35,14 @@ function ballistics() {
     fire(miss.g, miss.shooter);
     assert.ok(miss.g.events.some(e => e.type === 'shot' && e.pass != null));
     assert.equal(miss.victim.hp, 100);
+    for (const hp of [0, 6, 100]) assert.equal(damageOpacity({ hp }, 4, 3, false), 0);
+    for (const hp of [1, 5]) {
+        const critical = { hp, hit: 2 };
+        const peak = damageOpacity(critical, 3.34, 1, false);
+        assert.ok(peak > 0.35 && peak > damageOpacity(critical, 3.95, 1, false));
+        assert.ok(damageOpacity(critical, 3.34, 1, true) < 0.2);
+        assert.equal(damageOpacity(critical, 2, 1, false), 0.82);
+    }
     const hurt = { hit: 4 };
     assert.equal(damageOpacity(hurt, 4, 3, false), 0.82);
     assert.equal(damageOpacity(hurt, 4.1, 4.05, false), 0, 'old hit after changing POV');
