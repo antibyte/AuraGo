@@ -1,0 +1,16 @@
+{"answers": [
+  {"text": "{\"objects\":[{\"name\":\"neg\",\"bbox\":[-50,-20,1500,2000],\"score\":2},{\"name\":\"rev\",\"bbox\":[800,800,200,200],\"score\":-1},{\"name\":\"odd\",\"bbox\":[0,0,1000,1000],\"mask\":[[10,20,30,40,50]]},{\"name\":\"ring0\",\"bbox\":[1,1,2,2],\"mask\":[[]]},{\"name\":\"nested\",\"bbox\":[1,1,2,2],\"mask\":[[[1,2],[3,4]]]},{\"name\":\"strmask\",\"bbox\":[1,1,2,2],\"mask\":[\"a\",\"b\"]},{\"name\":\"flat1\",\"bbox\":[1,1,2,2],\"mask\":[500]},{\"name\":\"huge\",\"bbox\":[1e300,-1e300,2e300,3e300],\"score\":\"x\"},{},1,\"a\",null,[],true],\"text\":[{},{\"string\":5,\"bbox\":\"zz\"},7],\"scene\":{\"background\":5,\"style\":null}}"},
+  {"text": "[]"},
+  {"text": "\"x\""},
+  {"text": "{\"objects\":5}"},
+  {"text": "{\"objects\":{\"a\":1},\"text\":\"s\",\"scene\":7}"},
+  {"text": "5"},
+  {"text": "null"},
+  {"text": ""},
+  {"text": "{\"text\":5,\"language\":null,\"words\":[{},1,\"x\",null,[],{\"word\":\" a \",\"start\":\"1\",\"end\":2.5,\"probability\":0.5}]}"},
+  {"text": "[]"},
+  {"text": "{\"words\":5}"},
+  {"text": "\"x\""},
+  {"text": "{\"words\":{\"a\":1}}"},
+  {"text": "{\"words\":[]}"}
+]}

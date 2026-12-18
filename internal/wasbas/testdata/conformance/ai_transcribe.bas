@@ -39,3 +39,21 @@ Try
 Catch e As RuntimeError
     Print "caught " & e.Number & " " & AiReason() & " " & AiConfidence()
 End Try
+Dim emoji As String
+For i = 1 To 2000
+    emoji = emoji & "😀"
+Next
+t = Transcribe(snd, "", emoji)
+Print "2000 emoji = " & Len(emoji) & " units: [" & t.Text & "]"
+Try
+    t = Transcribe(snd, "", emoji & "😀")
+    Print "no error"
+Catch e As RuntimeError
+    Print "2001 emoji " & e.Number
+End Try
+Try
+    t = Transcribe(snd, "", "a" & Chr(0) & "b")
+    Print "no error"
+Catch e As RuntimeError
+    Print "NUL " & e.Number
+End Try
