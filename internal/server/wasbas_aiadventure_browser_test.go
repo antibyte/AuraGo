@@ -257,7 +257,7 @@ func wbadvLoadBench(t *testing.T) []wbadvCase {
 	return cases
 }
 
-// wbadvGroup is one row of measure.txt: a language and a set.
+// wbadvGroup is one row of adventure-measure.txt: a language and a set.
 type wbadvGroup struct {
 	Name  string
 	Match func(c wbadvCase) bool
@@ -401,7 +401,7 @@ func wbadvPartsText(parts []wbadvPart) string {
 // TestWasBasAIAdventureShots runs the Text Adventure with AI Parser gallery demo in the real IDE and runner in
 // Chrome: screenshots of the classic parser without a model, and, with WASBAS_AI_MODELS set to a folder with
 // needle3.cact, screenshots with the model and the parser bench (80 probe sentences, scored on the transcript lines
-// in lens mode; measure.txt goes to WASBAS_SHOTS_DIR). Nothing is downloaded: the test seam of the model store
+// in lens mode; adventure-measure.txt goes to WASBAS_SHOTS_DIR). Nothing is downloaded: the test seam of the model store
 // streams the local file. Gated by AURAGO_RUN_BROWSER_SMOKE=1 and WASBAS_SHOTS_DIR:
 //
 //	AURAGO_RUN_BROWSER_SMOKE=1 WASBAS_SHOTS_DIR=C:/disposable/wasbas/cactus/shots WASBAS_AI_MODELS=C:/disposable/wasbas/cactus/dl/models go test ./internal/server/... -count=1 -timeout 30m -run TestWasBasAIAdventureShots -v
@@ -542,11 +542,11 @@ func TestWasBasAIAdventureShots(t *testing.T) {
 			report.WriteString("\n\n" + text)
 			gate, gateTool, gateAI = counts, toolPct, aiParts
 			t.Logf("pass 2\n%s", text)
-			if err := os.WriteFile(filepath.Join(dir, "measure.txt"), []byte(report.String()), 0o644); err != nil {
+			if err := os.WriteFile(filepath.Join(dir, "adventure-measure.txt"), []byte(report.String()), 0o644); err != nil {
 				t.Fatal(err)
 			}
 			raw, _ := json.MarshalIndent(results, "", " ")
-			_ = os.WriteFile(filepath.Join(dir, "measure-model-only.json"), raw, 0o644)
+			_ = os.WriteFile(filepath.Join(dir, "adventure-measure-model-only.json"), raw, 0o644)
 			for _, th := range []struct {
 				group string
 				need  int

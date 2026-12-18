@@ -221,7 +221,7 @@ func TestWasBasMirrorsShots(t *testing.T) {
 	}
 	dir := os.Getenv("WASBAS_SHOTS_DIR")
 	if dir == "" {
-		t.Skip("set WASBAS_SHOTS_DIR to a folder for the screenshots and measure.txt")
+		t.Skip("set WASBAS_SHOTS_DIR to a folder for the screenshots and mirrors-measure.txt")
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
@@ -297,7 +297,7 @@ func TestWasBasMirrorsShots(t *testing.T) {
 	}
 	report.WriteString("\n640x480: not measured. The demo is built for a fixed 320x240 working size (scene, fold tables and centres are sized for it);\n")
 	report.WriteString("doubling SW and SH fails with runtime error 9. The pixel loops scale with the pixel count (about 4x).\n")
-	if err := os.WriteFile(filepath.Join(dir, "measure.txt"), []byte(report.String()), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "mirrors-measure.txt"), []byte(report.String()), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	t.Log("\n" + report.String())
