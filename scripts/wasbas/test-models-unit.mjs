@@ -76,6 +76,48 @@ test('requiredModels reads the host imports', () => {
   assert.deepEqual(requiredModels(['wb.x', 'wb_ai.embed']), ['needle3']);
   assert.deepEqual(requiredModels(['wb_ai.ready']), []);
   assert.deepEqual(requiredModels(null), []);
+  assert.deepEqual(requiredModels(['wb_ai.describe', 'wb_ai.transcribe', 'wb_ai.complete']), ['needle3', 'whistle', 'mirage']);
+  assert.deepEqual(requiredModels(['wb_ai.describe', 'wb_ai.ready', 'wb_ai.embed', 'wb_ai.complete']), ['needle3', 'mirage']);
+  assert.deepEqual(requiredModels(['wb_ai.transcribe', 'wb.print']), ['whistle']);
+});
+
+test('two models ask twice, in order and one at a time; a declined whistle fails whistle only', async () => {
+  const WHISTLE = MODELS.models.whistle;
+  const sub = { async digest(alg, buf) { const v = new Uint8Array(buf); return hexBytes(v[0] === 1 ? (buf.byteLength === WASM.size ? WASM.sha256 : NEEDLE.sha256) : '00'.repeat(32)).buffer; } };
+  const downloaded = new Set();
+  const releases = [];
+  const asks = [];
+  const status = { show() {}, clear() {}, ask: name => { asks.push(name); return new Promise(resolve => releases.push(resolve)); } };
+  const api = async (url, opts) => {
+    if (url === '/api/wasbas/models/download') { downloaded.add(JSON.parse(opts.body).name); return { started: true }; }
+    return { downloads: true, models: ['needle3', 'whistle'].map(name => ({ name, state: downloaded.has(name) ? 'ready' : 'missing' })) };
+  };
+  const doFetch = async url => ({ status: 200, arrayBuffer: async () => bytesOf(url.includes('cactus.wasm') ? WASM.size : NEEDLE.size, 1) });
+  const source = IDE.createModelSource({ api, t: k => k, status, fetch: doFetch, subtle: sub, pollMs: 0 });
+  const posted = [];
+  const done = source.start(['wb_ai.transcribe', 'wb_ai.complete'], 'run-2m', m => posted.push(m));
+  await new Promise(r => setTimeout(r, 5));
+  assert.deepEqual(asks, ['needle3'], 'the second question waits for the first answer');
+  releases[0](true);
+  await new Promise(r => setTimeout(r, 10));
+  assert.deepEqual(asks, ['needle3', 'whistle']);
+  releases[1](false);
+  await done;
+  const models = posted.filter(m => m.type === 'wb:ai-model');
+  assert.deepEqual(models.map(m => [m.name, m.error || 'bytes']), [['needle3', 'bytes'], ['whistle', 'declined']]);
+  assert.equal(posted.find(m => m.type === 'wb:ai-progress').total, NEEDLE.size + WHISTLE.size);
+});
+
+test('a declined first model does not stop the second question', async () => {
+  const asks = [];
+  const status = { show() {}, clear() {}, ask: async name => { asks.push(name); return false; } };
+  const api = async () => ({ downloads: true, models: [] });
+  const doFetch = async () => ({ status: 200, arrayBuffer: async () => bytesOf(WASM.size, 1) });
+  const source = IDE.createModelSource({ api, t: k => k, status, fetch: doFetch, subtle, pollMs: 0 });
+  const posted = [];
+  await source.start(['wb_ai.describe', 'wb_ai.complete'], 'run-3', m => posted.push(m));
+  assert.deepEqual(asks, ['needle3', 'mirage']);
+  assert.deepEqual(posted.filter(m => m.type === 'wb:ai-model').map(m => [m.name, m.error]), [['needle3', 'declined'], ['mirage', 'declined']]);
 });
 
 test('verify compares the SHA-256 with the real crypto.subtle', async () => {

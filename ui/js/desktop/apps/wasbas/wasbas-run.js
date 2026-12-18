@@ -33,6 +33,7 @@
     const SHORTCUTS = ['F5', 'Shift+F5'];
     const DEVICE_KINDS = ['mic', 'cam'];
     const AI_STATES = ['loading', 'ready', 'failed'];
+    const AI_MODEL_NAMES = ['needle3', 'whistle', 'mirage'];
     // The program store (P4c Part K): GET loads it before a run, PUT saves each wb:store of the run.
     const SAVE_URL = '/api/wasbas/save?root=';
 
@@ -133,7 +134,9 @@
             case 'wb:mic-ack':
                 return isInt(msg.seq) && msg.seq >= 1 && msg.seq <= SEQ_MAX ? Object.assign(base, { seq: msg.seq }) : null;
             case 'wb:ai-status':
-                return AI_STATES.indexOf(msg.state) >= 0 && typeof msg.busy === 'boolean' ? Object.assign(base, { state: msg.state, busy: msg.busy }) : null;
+                if (AI_STATES.indexOf(msg.state) < 0 || typeof msg.busy !== 'boolean') return null;
+                if (msg.name === undefined) return Object.assign(base, { state: msg.state, busy: msg.busy });
+                return AI_MODEL_NAMES.indexOf(msg.name) >= 0 ? Object.assign(base, { state: msg.state, busy: msg.busy, name: msg.name }) : null;
             case 'wb:device-request':
             case 'wb:device-release': {
                 if (DEVICE_KINDS.indexOf(msg.kind) < 0) return null;
@@ -442,7 +445,7 @@
                     if (running && currentRunId === msg.runId) post(Object.assign({}, m, { runId: msg.runId }), transfer);
                 });
             }
-            const name = IDE.modelsUtil.requiredModels(runImports)[0];
+            const name = msg.name || IDE.modelsUtil.requiredModels(runImports)[0];
             if (msg.state === 'ready') modelLine.show(msg.busy ? 'working' : 'ready', { name });
             else if (msg.state === 'failed') modelLine.show('failed', { name });
         }

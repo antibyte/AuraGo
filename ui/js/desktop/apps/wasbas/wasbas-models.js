@@ -54,10 +54,12 @@
         return out;
     }
 
-    // requiredModels names the models that a program's host imports need (H12): text jobs need needle3.
+    // requiredModels names the models that a program's host imports need (V3), in catalogue order: complete and embed
+    // need needle3, transcribe whistle, describe mirage.
+    const MODEL_OF = { 'wb_ai.complete': 'needle3', 'wb_ai.embed': 'needle3', 'wb_ai.transcribe': 'whistle', 'wb_ai.describe': 'mirage' };
     function requiredModels(imports) {
-        const list = Array.isArray(imports) ? imports : [];
-        return list.some(name => name === 'wb_ai.complete' || name === 'wb_ai.embed') ? ['needle3'] : [];
+        const need = new Set((Array.isArray(imports) ? imports : []).map(name => MODEL_OF[name]));
+        return Object.keys(MODELS.models).filter(name => need.has(name));
     }
 
     // Pure-JS SHA-256 for pages without crypto.subtle (plain HTTP on the LAN is not a secure context). It hashes in
@@ -204,8 +206,10 @@
             post({ type: 'wb:ai-engine', wasm: cache.get('engine').slice(0) }, undefined, true);
             report();
 
-            // 2. The models, one after the other.
-            for (const name of required) {
+            // 2. The models, one after the other: a question is awaited before the next model starts, so two
+            // questions never overlap (ask() would clear the open one). A failed model does not stop the others:
+            // each model answers its own jobs (V3).
+            for (const name of required) await (async () => {
                 if (!live()) return;
                 const model = MODELS.models[name];
                 let bytes = cache.get(name);
@@ -278,7 +282,7 @@
                 loaded[name] = sizes[name];
                 post({ type: 'wb:ai-model', name, bytes: bytes.slice(0) }, undefined, true);
                 report();
-            }
+            })();
         }
 
         return {
