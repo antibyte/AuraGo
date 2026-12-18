@@ -6,6 +6,7 @@
 // - rapier.iife.js (global WasBasRapier): @dimforge/rapier3d-compat. Its init() decodes the wasm the package embeds
 //   as base64 and instantiates it from those bytes. The fetch and new URL fallbacks of the wasm-bindgen glue run only
 //   when init gets no bytes, which never happens, so esbuild needs no define and the runner CSP nothing new;
+// - cactus.js and cactus.wasm: the pinned Cactus 4.2.2 WebAssembly engine, copied byte for byte and checked here;
 // plus manifest.json (pins; bytes and SHA-256 per file) and LICENSES.txt. No bundle reads document.currentScript, so
 // scripts/wasbas/node-host.mjs loads them with vm. Any installed version other than the pins is refused.
 // Run: npm run build:wasbas-vendor (writes), npm run check:wasbas-vendor (--check: rebuilds in memory and compares
@@ -19,6 +20,15 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = path.join(ROOT, 'ui', 'js', 'vendor', 'wasbas');
 const CHECK = process.argv.includes('--check');
 const PINS = { three: '0.187.0', rapier: '0.21.0', esbuild: '0.28.2' };
+// Cactus engine files are vendored as they are; size and SHA-256 come from the pinned download record.
+const CACTUS = {
+  version: '4.2.2',
+  revision: 'd5ad8824d2f5305114f9b2eceb1e7c682b4edfc1',
+  files: {
+    'cactus.js': { bytes: 62319, sha256: '5c86183d227d5a4a82f7cc80079fff3d85543841c7086a357953218a4a7f0912' },
+    'cactus.wasm': { bytes: 1409412, sha256: '97e7cd983709da956bd9a9baf53ca452d4c82c78a128ca04ec5676310e554b39' },
+  },
+};
 const PACKAGES = { three: 'three', rapier: '@dimforge/rapier3d-compat', esbuild: 'esbuild' };
 // A bundle over its cap means that an unexpected dependency came in.
 const CAPS = { 'three-core.iife.js': 1.25 * 1024 * 1024, 'three-loaders.iife.js': 512 * 1024, 'rapier.iife.js': 6 * 1024 * 1024 };
@@ -138,6 +148,16 @@ const openmpt = Buffer.from(trackerABI + '\nglobalThis.WasBasOpenMPT = "' + engi
 const trackerNotices = await Promise.all(['libopenmpt-BSD-3-Clause', 'miniz-MIT', 'minimp3-CC0-1.0', 'stb_vorbis-MIT-or-Unlicense']
   .map(name => localText(tracker + 'licenses/' + name + '.txt')));
 const bfxr = await localText('ui/js/vendor/wasbas/bfxr.iife.js');
+const cactusFiles = new Map();
+for (const [name, pin] of Object.entries(CACTUS.files)) {
+  const data = await readFile(path.join(OUT_DIR, name)).catch(() => null);
+  if (!data) fail(`${name} is missing in ${OUT_DIR}`);
+  if (data.length !== pin.bytes) fail(`${name} has ${data.length} bytes, pinned ${pin.bytes}`);
+  const sum = createHash('sha256').update(data).digest('hex');
+  if (sum !== pin.sha256) fail(`${name} has SHA-256 ${sum}, pinned ${pin.sha256}`);
+  cactusFiles.set(name, data);
+}
+const cactusLicense = await localText('ui/js/vendor/wasbas/cactus-LICENSE.txt');
 const licenses = [
   '# WasBas vendor licenses',
   '',
@@ -182,6 +202,14 @@ const licenses = [
   await packageText('@dimforge/rapier3d-compat/LICENSE'),
   FENCE,
   '',
+  `## Cactus ${CACTUS.version} engine (Apache-2.0)`,
+  '',
+  `In \`cactus.js\` and \`cactus.wasm\`, from Cactus-Compute/cactus revision ${CACTUS.revision}. Licence text copied as \`cactus-LICENSE.txt\`.`,
+  '',
+  FENCE + 'text',
+  cactusLicense,
+  FENCE,
+  '',
 ].join('\n');
 
 const outputs = new Map([
@@ -190,13 +218,14 @@ const outputs = new Map([
   ['three-loaders.iife.js', loaders.data],
   ['rapier.iife.js', rapier.data],
   ['LICENSES.txt', Buffer.from(licenses)],
+  ...cactusFiles,
 ]);
 const files = { 'bfxr.iife.js': { bytes: Buffer.byteLength(bfxr + '\n'), sha256: createHash('sha256').update(bfxr + '\n').digest('hex') } };
 for (const name of [...outputs.keys()].sort()) {
   const data = outputs.get(name);
   files[name] = { bytes: data.length, sha256: createHash('sha256').update(data).digest('hex') };
 }
-outputs.set('manifest.json', Buffer.from(JSON.stringify({ ...PINS, files }, null, 2) + '\n'));
+outputs.set('manifest.json', Buffer.from(JSON.stringify({ ...PINS, cactus: CACTUS.version, files }, null, 2) + '\n'));
 
 if (CHECK) {
   const stale = [];
