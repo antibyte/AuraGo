@@ -6,6 +6,9 @@ import { bodyHit, damageOpacity, stepView, viewHit } from '../ui/js/desktop/apps
 import { createMatch, fire, snapshot, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { STEP } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
+import { clear, floorAt } from '../ui/js/desktop/apps/voxel-territory/world.js';
+import { crawlCycle, crawls } from '../ui/js/desktop/apps/voxel-territory/crawl-pace.js';
+import { fallenContact } from '../ui/js/desktop/apps/voxel-territory/fallen-contact.js';
 
 function range() {
     const g = createMatch({ index: 0, friendly: false });
@@ -165,12 +168,43 @@ function woundedShots() {
         assert.equal(a.hit, 6);
         assert.equal(a.down, i < 2 ? 36 : 0);
         assert.equal(delta(a, g.time - 0.01, [shot]), 0, 'queued hit played early');
-        const kick = delta(a, g.time + 0.036, []);
-        assert.ok(kick > 0.012 && kick < 0.043, 'missing or excessive flinch ' + kick);
-        assert.ok(Math.abs(delta(a, g.time + 0.036, [shot]) - kick) < 1e-7, 'one shot counted twice');
-        assert.ok(delta(a, g.time + 0.2, []) < 1e-7, 'flinch left pose drift');
-        assert.equal(delta(a, g.time + 0.25, [{ ...shot, time: g.time + 0.22, victim: shooter.id }]), 0);
-        assert.equal(delta(a, g.time + 0.28, [{ ...shot, time: g.time + 0.25 }], true), 0);
+        const kick = delta(a, g.time + 0.05, []);
+        assert.ok(kick > 0.048 && kick < 0.10, 'missing or excessive flinch ' + kick);
+        assert.ok(Math.abs(delta(a, g.time + 0.05, [shot]) - kick) < 1e-7, 'one shot counted twice');
+        assert.ok(delta(a, g.time + 0.27, []) < 1e-7, 'flinch left pose drift');
+        assert.equal(delta(a, g.time + 0.29, [{ ...shot, time: g.time + 0.26, victim: shooter.id }]), 0);
+        assert.equal(delta(a, g.time + 0.32, [{ ...shot, time: g.time + 0.29 }], true), 0);
+    }
+    // Aim at the actual mesh, independent of how the worker approximates it.
+    const lane = range();
+    const target = lane.victim, gunner = lane.shooter, world = lane.g.world;
+    const ground = (x, z, y) => floorAt(world, x, z, y);
+    const room = (x, z, y) => clear(world, x, z, y, 0.28, 0.55);
+    const position = node => node.getWorldPosition(new Vector3());
+    function checkPose(height, fall, x = -56) {
+        Object.assign(target, { hp: 0, down: 40, hitAt: 6, life: 1, deaths: 1, integrity: 1000, x, height, fall });
+        const a = snapshot(lane.g).actors[target.id], rig = kit.soldier(0, 0, 0);
+        rig.update(a, 10, false, ground, room, false, world, []);
+        const pelvis = position(rig.body), neck = head(rig);
+        for (const to of [pelvis, pelvis.clone().lerp(neck, 0.68), neck]) {
+            const ray = to.clone().sub(new Vector3(gunner.x, gunner.height * 0.9, gunner.z)).normalize();
+            assert.equal(fallenContact(lane.g, gunner, target, ray.x, ray.y, ray.z, 1), undefined, 'through cover');
+            gunner.yaw = Math.atan2(ray.z, ray.x);
+            gunner.pitch = Math.asin(ray.y);
+            gunner.next = 0;
+            gunner.pistol = 8;
+            lane.g.events = [];
+            fire(lane.g, gunner);
+            assert.ok(lane.g.events.some(e => e.hit && e.victim === target.id && e.code === 'down'),
+                'missed visible casualty at ' + [height, fall.from, fall.speed, fall.crawl?.style, ...to.toArray()]);
+        }
+        assert.equal(fallenContact(lane.g, gunner, target, 0, 0, 1, 10), undefined, 'overhead');
+    }
+    for (const height of [1.75, 1.22, 0.51]) for (const speed of [0, 5.8])
+        for (const from of [0, 0.9, 1.57, 2.4, 3.14, -1.57]) checkPose(height, { from, speed, vy: 0 });
+    for (const [style, pace] of crawls.entries()) {
+        const crawl = { x: -56, y: 0, z: 0, yaw: 0, style, start: 7, stop: 12, end: 13 };
+        checkPose(1.75, { from: 0, speed: 0, vy: 0, crawl }, crawl.x + pace.stride * crawlCycle(crawl, 10));
     }
     kit.dispose();
 }

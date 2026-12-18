@@ -5,6 +5,7 @@ import { trackContact } from './overrun.js';
 import { spaceStep, waitForRungs } from './spacing.js';
 import { pressureStep } from './pressure.js';
 import { bulletHit, bulletStep, bulletPass } from './bullet-response.js';
+import { fallenContact } from './fallen-contact.js';
 import { crawlTick } from './crawl.js';
 import { kernel } from './physics.js';
 import { teamSizeOf, missionMinutes, roles, STEP, rank, random, clamp, dist, wrap, spawns, arena, PANZER_SECONDS } from './maps.js';
@@ -456,7 +457,7 @@ export function fire(g, a, spread = 0, intended, zoom = false) {
         zone;
     for (const b of g.actors) {
         if (b === a || (!b.hp && b.down <= g.time) || b.shield > g.time) continue;
-        const contact = b.hp ? contactZone(a, b, dx, dy, dz, range) : fallenContact(a, b, dx, dy, dz, range);
+        const contact = b.hp ? contactZone(a, b, dx, dy, dz, range) : fallenContact(g, a, b, dx, dy, dz, range);
         if (!contact) continue;
         range = contact.range;
         zone = contact.zone;
@@ -495,15 +496,6 @@ export function fire(g, a, spread = 0, intended, zoom = false) {
             bulletHit(victim, g.time, zone, contact, dx, dy, dz, hp - victim.hp);
         else if (!victim.hp) victim.bullet = null;
     } else if ((victim.integrity -= 18) <= 0) joinWave(g, victim);
-}
-
-function fallenContact(a, b, dx, dy, dz, range) {
-    const rx = b.x - a.x,
-        rz = b.z - a.z,
-        ry = b.y + 0.19 - a.y - a.height * 0.9;
-    const t = rx * dx + ry * dy + rz * dz;
-    if (t > 0 && t < range && (rx - dx * t) ** 2 + (rz - dz * t) ** 2 + ((ry - dy * t) * 2) ** 2 < 0.48 ** 2)
-        return { zone: 'down', range: t };
 }
 
 export function ability(g, a) {

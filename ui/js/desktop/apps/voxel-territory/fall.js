@@ -1,5 +1,8 @@
 import * as T from 'three';
 import { clamp } from './maps.js';
+import { fallDirection, heading } from './fallen-contact.js';
+
+export { heading };
 
 const mix = (a, b, t) => a + (b - a) * t;
 function ease(t, start, end) {
@@ -13,12 +16,7 @@ function ease(t, start, end) {
 export function fallMotion(a, time, ground) {
     const launch = a.fall?.launch;
     const age = Math.max(0, time - (launch?.at ?? a.hit));
-    const prone = a.height < 1;
-    const run = clamp((a.fall?.speed || 0) / 5.8, 0, 1);
-    const angle = (a.fall?.from ?? a.yaw) - a.yaw;
-    const variation = (a.id * 7 + a.deaths * 3) % 11;
-    const side = Math.abs(Math.sin(angle)) > 0.18 ? -Math.sign(Math.sin(angle)) : variation % 2 ? 1 : -1;
-    const back = !prone && Math.cos(angle) > run * 0.72 - 0.08;
+    const { prone, run, variation, side, back } = fallDirection(a);
     const floor = ground ? ground(a.x, a.z, a.y) : a.y;
     const y = launch ? a.y : Math.max(floor, a.y + Math.min(0, a.fall?.vy || 0) * age - 9.5 * age * age);
     const t = age * (a.height < 1.6 ? 1.22 : 1 + run * 0.16) * (0.94 + variation * 0.012);
@@ -28,25 +26,6 @@ export function fallMotion(a, time, ground) {
     const settle = ease(t, 0.73, 1.12);
     const bounce = ease(t, 0.74, 0.82) * (1 - ease(t, 0.82, 0.99));
     return { t, y, floor, side, prone, back, run, variation, buckle, drop, land, settle, bounce };
-}
-
-// Prefer the direction of impact, but roll along a wall instead of through it.
-// Both the head and the boots must fit on the same level of a walkway.
-export function heading(a, motion, ground, clear) {
-    const { floor, side, back, run } = motion;
-    const angle = (a.fall?.from ?? a.yaw) - a.yaw;
-    const turn = (back ? 1 : -1) * side * (0.17 + Math.abs(Math.sin(angle)) * 0.74 + run * 0.12);
-    if (!clear) return turn;
-    for (const offset of [0, 0.36, -0.36, 0.77, -0.77, 1.17, -1.17, 1.55, -1.55]) {
-        const yaw = a.yaw - turn - offset;
-        const fits = (d) => {
-            const x = a.x + Math.cos(yaw) * d, z = a.z + Math.sin(yaw) * d;
-            const y = ground(x, z, floor);
-            return Math.abs(y - floor) < 0.58 && clear(x, z, y);
-        };
-        if (fits(0.52) && fits(-0.52) && fits(0.95) && fits(-0.95)) return turn + offset;
-    }
-    return turn;
 }
 
 const down = new T.Vector3(0, -1, 0);

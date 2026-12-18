@@ -11,3 +11,7 @@ alongside the sixteen shared takes.
 Three falling screams and ten short recovery efforts were generated with
 ElevenLabs Eleven v4 for Voxel Territory. Each clip contains one performance.
 They play separately from the wounded voice rotation.
+
+Eight male bullet-hit reflexes (`hit-1` through `hit-8`) were generated for
+Voxel Territory with ElevenLabs Eleven v4. Each mono Opus clip contains
+a single unfiltered vocal reaction, separate from knife hits and longer cries.

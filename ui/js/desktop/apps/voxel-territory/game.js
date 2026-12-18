@@ -96,29 +96,36 @@ export async function mountGame(host, ctx) {
     };
     const on = (target, type, fn, options = {}) => target.addEventListener(type, fn, { ...options, signal });
     const focus = () => !ctx.isActive || ctx.isActive();
-    function stopInput() {
-        observer?.stop();
+    const live = () => mode === 'play' || mode === 'radio';
+    function releasePointer() {
         pointer = null;
-        view.suspend();
         zoom = false;
         relockAfterExit = false;
         pointerWanted = false;
         attempt++;
         if (document.pointerLockElement === canvas) document.exitPointerLock();
+    }
+    function stopInput() {
+        observer?.stop();
+        view.suspend();
+        releasePointer();
         send('pause', { paused: true });
     }
     function play() {
         if (!worker || dead || ended) return;
+        // Even a redundant worker resume resets its clock and clears held keys.
+        if (mode !== 'radio') {
+            sound.pause(false);
+            send('pause', { paused: false });
+        }
         aim.reset(performance.now());
         panels.clear();
         mode = 'play';
-        sound.pause(false);
         hudRoot.hidden = false;
         canvas.focus({ preventScroll: true });
-        send('pause', { paused: false });
-        if (document.pointerLockElement !== canvas) capture();
-        // A fast V + digit can beat the asynchronous exit requested by stopInput.
-        else if (!pointerWanted) relockAfterExit = true;
+        // A fast V + digit can beat the asynchronous pointer release event.
+        if (!pointerWanted && (pointerBound || document.pointerLockElement === canvas)) relockAfterExit = true;
+        else if (document.pointerLockElement !== canvas) capture();
     }
     function capture() {
         pointerWanted = true;
@@ -174,12 +181,18 @@ export async function mountGame(host, ctx) {
             play();
         }
     }
-    function show(which) {
+    function show(which, e) {
         if (ended || (!state && which !== 'pause')) return;
-        stopInput();
+        if (which === 'radio') {
+            // Free the cursor for the buttons without interrupting movement or the match.
+            releasePointer();
+            for (const action of ['shoot', 'zoom', 'use']) input(e, action, false);
+        } else {
+            stopInput();
+            sound.pause(true, which);
+        }
         mode = which;
         panels.modal(which, observer ? (state ? observer.view(state) : { botsOnly: true }) : state);
-        sound.pause(true, which);
     }
     function menu() {
         stopInput();
@@ -437,9 +450,10 @@ export async function mountGame(host, ctx) {
             return;
         }
         if (!action) return;
-        if (mode !== 'play') {
+        if (!live() || mode === action) {
             if (down && !e.repeat && mode === action) {
                 e.preventDefault();
+                e.stopPropagation();
                 play();
             }
             return;
@@ -453,8 +467,9 @@ export async function mountGame(host, ctx) {
             return;
         }
         if (state?.mode === 'panzerfaust' && action === 'classes') return;
+        if (mode === 'radio' && down && (action === 'use' || action === 'skill' || !state?.actors[state.player].hp)) return;
         if (['map', 'scores', 'radio', 'classes'].includes(action)) {
-            if (down) show(action);
+            if (down) show(action, e);
         } else if (!down || action === 'jump' || state?.actors[state.player].hp) input(e, action, down);
     }
     on(window, 'keydown', (e) => keyboard(e, true), { capture: true });
@@ -541,7 +556,7 @@ export async function mountGame(host, ctx) {
         aim.read(e, samples, factor, turn);
     });
     function suspend() {
-        if (mode === 'play') show('pause');
+        if (live()) show('pause');
         if (mode === 'film') {
             menuFrame = 0;
             stopInput();
@@ -598,7 +613,7 @@ export async function mountGame(host, ctx) {
                 else if (before !== seconds) intermission.timer.textContent = clockText(seconds);
             }
         }
-        if (visible && mode === 'play' && state && view.ready()) {
+        if (visible && live() && state && view.ready()) {
             const events = pending;
             pending = [];
             const sample = motion.sample(now);

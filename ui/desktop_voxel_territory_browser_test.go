@@ -61,7 +61,7 @@ window.Worker=class extends Worker {
             }
             window.presentedTick=data.tick;
         }
-        if(window.radioTest && ['order','slot'].includes(data.kind))radioTest.push(data.code || data.kind);
+        if(window.radioTest && ['order','slot','pause'].includes(data.kind))radioTest.push(data.code || data.kind);
         if(data.kind==='start'){
             window.lastDeployment=data.options;
             this.observing=!!data.options.botsOnly;
@@ -332,6 +332,7 @@ await start();window.loaded=true;
                 if(!variants.every(Boolean)||new Set(variants).size!==count)throw Error('missing radio variants '+lang+' '+code);
             }
             for(let i=1;i<=16;i++)if(!audio['pain/'+i+'.ogg'])throw Error('missing wounded voice '+i);
+            for(let i=1;i<=8;i++)if(!audio['pain/hit-'+i+'.ogg'])throw Error('missing hit voice '+i);
             // Overlap fetch and decode while the flyover is rendering. Keep
             // the number of decoded buffers in flight bounded on CI.
             async function checkClip(path){
@@ -339,7 +340,9 @@ await start();window.loaded=true;
                 if(!response.ok)throw Error(path);
                 const clip=await ctx.decodeAudioData(await response.arrayBuffer());
                 if(path.startsWith('briefing/')&&(clip.duration<10||clip.duration>17.6))throw Error('film speech length '+path);
-                if(path.startsWith('pain/rise-')){
+                if(path.startsWith('pain/hit-')){
+                    if(clip.duration<0.18||clip.duration>0.35)throw Error('invalid hit reflex '+path);
+                }else if(path.startsWith('pain/rise-')){
                     if(clip.duration<0.4||clip.duration>1.5)throw Error('invalid recovery effort '+path);
                 }else if(path.startsWith('pain/')&&(clip.duration<1.2||clip.duration>9))throw Error('invalid voice '+path);
                 if(path.startsWith('medic/')&&clip.duration>3.5)throw Error('medic line outlasts treatment '+path);
@@ -371,8 +374,8 @@ await start();window.loaded=true;
             }));
             return files.length;
         }`).Int()
-		if decoded != 439 {
-			t.Fatalf("expected 439 audio clips, got %d", decoded)
+		if decoded != 447 {
+			t.Fatalf("expected 447 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}
@@ -598,10 +601,14 @@ await start();window.loaded=true;
 	shot("supplies")
 	page.MustElement(".vt-fullmap").MustClick()
 	page.Timeout(10 * time.Second).MustWait(`()=>vt().mode==='play'&&vt().order?.ids.length===2`)
-	page.MustEval(`()=>key('KeyV')`)
-	page.MustWait(`()=>vt().mode==='radio'`)
+	page.MustEval(`()=>{window.radioTest=[];window.beforeV=vt();key('KeyW');key('KeyV')}`)
+	// Advance beyond the worker's six-tick presentation limit with the menu still open.
+	page.Timeout(inputTimeout).MustWait(`()=>vt().mode==='radio'&&vt().tick>beforeV.tick+12&&
+        vt().frames>beforeV.frames+1&&Math.hypot(vt().player.x-beforeV.player.x,vt().player.z-beforeV.player.z)>.1`)
+	page.MustEval(`()=>key('KeyW',false)`)
+	page.Timeout(inputTimeout).MustWait(`()=>vt().mode==='radio'&&vt().player.speed<.05`)
+	shot("live-radio")
 	page.MustEval(`()=>{
-        window.radioTest=[];
         const digits=()=>Array.from(document.querySelectorAll('.vt-modal kbd'),k=>k.textContent).join('');
         key('Digit5');key('Digit5',false);
         if(digits()!=='1234') throw Error('radio shortcuts or invalid choice');
@@ -958,6 +965,15 @@ await start();window.loaded=true;
 			t.Fatal("failed to obtain pointer lock")
 		}
 		t.Log("Pointer captured")
+		// The pointer can lock before the worker has sent its first playable frame.
+		page.Timeout(10 * time.Second).MustWait(`()=>vt().mode==='play'&&vt().tick>5&&vt().frames>1`)
+		page.MustEval(`()=>{window.beforeV=vt();key('KeyV');key('KeyV',false)}`)
+		page.Timeout(10 * time.Second).MustWait(`()=>vt().mode==='radio'&&!vt().locked&&vt().tick>beforeV.tick+12`)
+		page.MustElement("[data-radio-key='1']").MustClick()
+		page.Timeout(10 * time.Second).MustWait(`()=>vt().mode==='play'&&vt().locked`)
+		page.MustEval(`()=>{window.beforeV=vt();key('KeyV');key('Digit1');key('Digit1',false);key('KeyV',false)}`)
+		page.Timeout(10 * time.Second).MustWait(`()=>vt().mode==='play'&&vt().locked&&vt().tick>beforeV.tick+30`)
+		t.Log("Radio kept the match running and returned mouse control after click and shortcut")
 		page.MustEval(`()=>document.exitPointerLock()`)
 		page.Timeout(10 * time.Second).MustWait(`()=>vt().mode==='pause'`)
 		page.MustElement(".vt-modal button").MustClick()

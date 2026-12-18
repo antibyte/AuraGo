@@ -1,6 +1,6 @@
 import { mechanicalBuffer, mechanicalCues, repairTools } from './mechanical.js';
 import { actionAudio } from './action-audio.js';
-import { bodyHits, fourTakes, takeRotation } from './audio-takes.js';
+import { bodyHits, fourTakes, hitVoices, takeRotation } from './audio-takes.js';
 import { airstrikeReport, hearing } from './airstrike-audio.js';
 import { maxActors } from './maps.js';
 import { distantLayers } from './horizon.js';
@@ -336,6 +336,7 @@ export function createAudio(asset, options) {
         for (const id of ['tick', 'tock', 'release', 'seat', 'slide']) buffer('mechanical/' + id);
         for (const lang of ['en', 'de']) for (const clip of radioClips(lang + '-start')) buffer('radio/' + clip);
         for (const id of painFiles) buffer('pain/' + id);
+        for (const id of hitVoices) buffer('pain/' + id);
         for (const clip of [...bodyHits, 'bullet-pass']) buffer('foley/' + clip);
     }
     function consume(events, s, world, subtitle) {
@@ -560,7 +561,7 @@ export function createAudio(asset, options) {
         if (thump > 0) play('foley/pressure', thump * 1.28, 0, false, 0, 1, false, false, pressure);
         const audible = options.volume && !dead && context?.state === 'running';
         heart?.update(audible && !s.camera ? p : null, s.time, s.viewSince);
-        if (audible) field.update(s, p, subtitle);
+        if (audible) field.update(s, p, subtitle, events, world.tunnel);
         if (audible) actions.update(s, p, world, events, indoor, (path, gain, pan, delay, rate, room, own) =>
             play(path, gain, pan, false, delay, rate, room, own, details));
         if (audible || subtitle) {

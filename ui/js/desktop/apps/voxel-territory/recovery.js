@@ -62,7 +62,7 @@ export function woundedHit(rig, a, time, events, reduced) {
     if (hits && (hits.life !== a.life || hits.hit !== a.hit || time < hits.time || a.hp || reduced))
         hits = rig.flinches = null;
     if (a.hp || reduced || !a.fall || a.fall.overrun) return;
-    const duration = 0.19;
+    const duration = 0.25;
     if (events) for (const e of events) {
         if (e.type !== 'shot' || e.code !== 'down' || !e.hit || e.victim !== a.id ||
             e.time < a.hit || time - e.time >= duration) continue;
@@ -83,7 +83,7 @@ export function woundedHit(rig, a, time, events, reduced) {
             hits.shots.splice(i, 1);
             continue;
         }
-        const w = pulse(age, 0, 0.036, 0.036, duration);
+        const w = pulse(age, 0, 0.045, 0.062, duration);
         along.x += shot.x * w;
         along.y += w;
         along.z += shot.z * w;
@@ -91,14 +91,17 @@ export function woundedHit(rig, a, time, events, reduced) {
     if (!hits.shots.length) rig.flinches = null;
     if (!along.y) return;
     const { body, root } = rig;
-    const weight = Math.min(1.25, along.y);
-    along.multiplyScalar(weight / along.y).applyQuaternion(inverse.copy(root.quaternion).invert());
-    // Pivot at the hips, with a small upward reflex even on a vertical
-    // shot. Leave loose gear, joint velocities and stacked supports alone.
+    const weight = Math.min(1.2, along.y);
+    // Lift away from the floor even when the shot travels along the spine.
+    // The shot selects the direction, not how much of the twitch is visible.
+    along.y *= 1.6;
+    along.applyQuaternion(inverse.copy(root.quaternion).invert());
     spine.copy(up).applyQuaternion(body.quaternion);
     axis.crossVectors(spine, along);
-    const angle = axis.length() * (rig.fall ? 0.044 : 0.025);
-    if (angle < 1e-6) return;
+    if (axis.lengthSq() < 1e-12) return;
+    // Pivot at the hips after solving contacts. Leave held supports, joint
+    // velocities and the dropped weapon unchanged, including during bursts.
+    const angle = weight * (rig.fall?.sleeping ? 0.145 : 0.106);
     itemInRoot(rig);
     body.quaternion.premultiply(lift.setFromAxisAngle(axis.normalize(), angle));
     attachItem(rig);

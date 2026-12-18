@@ -529,7 +529,7 @@ export function createPanels(root, tr, actions, profile) {
         }
         if (which !== 'pause') add('back', actions.play);
         root.replaceChildren(panel);
-        root.className = 'vt-layer vt-modal';
+        root.className = which === 'radio' ? 'vt-layer vt-modal vt-liveRadio' : 'vt-layer vt-modal';
     }
     function result(s, next, seconds, report) {
         const p = s.actors[s.player], panzer = s.mode === 'panzerfaust';

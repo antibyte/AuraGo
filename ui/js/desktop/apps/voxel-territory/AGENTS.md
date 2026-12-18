@@ -255,10 +255,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `hit-reaction.js` drives the struck side of the rig and a short view twitch
   with a shared 1.1 visual multiplier independent of the physics shove.
   Leave actual aim untouched and suppress both animations in reduced motion.
-  `recovery.js` layers a short upper-body flinch onto the solved casualty pose
-  for each distinct downed bullet hit, including the final one. Keep the
-  support solver, score, revive window and reduced motion unaffected.
-  `recovery.js` layers
+  `fallen-contact.js` shares fall direction and wall clearance with the rig.
+  Trace bullets against low volumes along the body, including prone and
+  crawling poses. Stop at nearer cover or actors. `recovery.js` adds a 250 ms
+  upper-body flinch per downed hit, including the final one. Leave support
+  contacts, score, revive timing and reduced motion unaffected. Layer
   breathing and four help gestures onto resting, revivable bodies. On revival
   or recovery from a knockdown,
   capture the visible pose and use the shared leg solver for four staggered
@@ -407,7 +408,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   rebindable. Label physical keys with the keyboard layout where available.
   Number only available radio commands in display order. While radio is open,
   top-row and keypad digits activate the corresponding button once per press.
-  Preserve the mouse and weapon bindings outside the panel.
+  Keep simulation, frame acknowledgements, HUD, audio and movement live.
+  Release fire, zoom, use and pointer capture, then reacquire the pointer
+  on return. Keep other pause screens and focus loss independent.
   Styles live in
   `ui/css/desktop-app-voxel-territory.css`. `store.js` owns the local profile.
   `equipment.js` renders held tools, racks and drops from the same supply layouts.
@@ -489,9 +492,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   spectator camera. Clear captions on cancellation.
   `field-voices.js` owns the three fall cries, ten quiet recovery efforts
   and ten reassuring lines per team. Roll once per treatment at 30%, with
-  a 2.85 m range. Use 1.48 gain before distance falloff for treatment only and
+  a 2.85 m range. Use 1.32 gain before distance falloff for treatment only and
   taper it smoothly beyond 1.6 m. Fade on interruption, mute, landing or leaving earshot.
-  Commit a cue and its take only on playback. Retry failed decodes and give
+  Play eight shuffled hit reflexes from
+  the struck actor for confirmed shots on active soldiers. Center the player
+  or followed bot, cut off at two metres, and space bursts per actor by 360 ms.
+  Keep these separate from knife, recovery and downed voices.
+  For wounded voices, commit a cue and its take only on playback. Retry failed decodes and give
   a nearby casualty priority over a distant one within 23 m. Only play recent
   cues from settled, revivable actors. Recheck eligibility after decoding,
   soften the first three metres, attenuate across floors, duck under radio
@@ -940,6 +947,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   cover, rubble damage and edit replay,
   mesh subtraction, camera cycling, pose interpolation, planted feet, ramps,
   rapid reversals, stepping off ledges, mid-gesture revival from either side,
+  shots at the posed pelvis, chest and neck during falls and crawls, visible flinches,
+  hit voice range and rotation, medic levels, live radio movement and pointer recapture,
   turning during recovery, motionless dead actors, synchronized step sounds, district
   geometry, motion settings, fire lifetimes, climbing, falling, revival, removal of stains with their supporting floor,
   audio priority, automatic startup, pool placement, fragment lifetimes and effects across switches.
@@ -982,7 +991,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Add `AURAGO_VT_COMIC=1` to check the comic pass in play, including
   recovery from native device loss and saved settings on reopen.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 439 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 447 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

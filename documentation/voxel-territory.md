@@ -110,7 +110,9 @@ Hafenfeuer, Salzpfanne and Regental each have a fixed heavy machine gun overlook
 
 Panzerfaust, mortar and airstrike blasts can disable an exposed gun. An engineer can hold **F** or use the repair tool beside the wreck for twelve uninterrupted seconds. The launcher-only mode has no emplacements.
 
-The map, radio, scores and class screens pause the local match. Use the same key or the return button to continue. Losing focus pauses the game. Click **Resume** to recapture the pointer. In settings, click a binding and press the desired key. Reusing an assigned key swaps the bindings. Escape cancels a binding change. Graphics quality, motion, volume, mouse sensitivity and field of view are adjustable.
+The radio menu leaves the match running. You can keep moving while you choose a call. Firing, aiming and using an item stop when the menu opens. Press **V** again to close it without sending a call.
+
+The map, scores and class screens pause the local match. Use the same key or the return button to continue. Losing focus pauses the game. Click **Resume** to recapture the pointer. In settings, click a binding and press the desired key. Reusing an assigned key swaps the bindings. Escape cancels a binding change. Graphics quality, motion, volume, mouse sensitivity and field of view are adjustable.
 
 ### Field display
 
@@ -280,6 +282,8 @@ Each medic adds ten team health points, up to 125 before skill bonuses. Damage d
 
 At **1 to 5 HP**, a soft heartbeat accompanies a slow red pulse at the screen edges. Reduced motion keeps a steady tint. Healing above five, going down or entering free flight stops the warning. In spectator view it follows the soldier you are watching.
 
+You hear a short pain grunt when a bullet hits you or the bot you are watching. Other soldiers are audible within two metres. Eight recordings rotate, with a short gap during bursts. Shooting a wounded soldier produces a brief upper-body flinch unless reduced motion is enabled.
+
 A hard fall has a distinct landing sound. Longer drops can trigger one of three screams. Knocked-down soldiers make a brief, quiet effort as they get up. Medics sometimes reassure the person they are treating. Their words carry less than three metres. Subtitles for a wounded soldier’s pleas follow the current listener and clear when the voice becomes too faint.
 
 At zero health, you and the bots normally have 30 seconds for a medic to revive you. A lethal throw very close to a powerful explosion can cause immediate death. A separated voxel limb or head and the additional blood spray appear only with reduced motion off. Use **V** to call for help. A red cross marks a teammate who can be revived. Further damage can finish a casualty sooner. To give up, press the jump key (**Space** by default).
@@ -368,7 +372,7 @@ In both underground routes and the Frostpass mountain tunnels, bots interrupt th
 
 The sound of a passing rocket follows its flight. A smoke canister hisses at the landing point. Listen for falling plaster, bullet impacts on different materials, cartridge cases, ladder rungs, clothing and heavy breathing after a sprint. Equipment, first aid, engineering work and the command map have separate cues. Tank tracks and wagon wheels follow the vehicle and fade when it stops.
 
-All 439 clips play locally. The Panzerfaust plays a shoulder launch recording at the muzzle and a separate explosion at the impact point. Hand grenades use two landing sounds and four explosion recordings. The game plays each recording once in random order at its original speed, then reshuffles without repeating the last sound. The mortar impact uses [Explosion](https://pixabay.com/sound-effects/film-special-effects-explosion-6055/) and the smoke grenade uses [Gas Grenade](https://pixabay.com/sound-effects/film-special-effects-gas-grenade-95255/) from Pixabay. Ten effects use CC0 recordings. ElevenLabs generated 421 recordings, including 30 closing calls, 48 urgent orders for damaged vehicles and armed depot charges, the eight grenade warnings, the Panzerfaust impact, other voices and score. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
+All 447 clips play locally. The Panzerfaust plays a shoulder launch recording at the muzzle and a separate explosion at the impact point. Hand grenades use two landing sounds and four explosion recordings. The game plays each recording once in random order at its original speed, then reshuffles without repeating the last sound. The mortar impact uses [Explosion](https://pixabay.com/sound-effects/film-special-effects-explosion-6055/) and the smoke grenade uses [Gas Grenade](https://pixabay.com/sound-effects/film-special-effects-gas-grenade-95255/) from Pixabay. Ten effects use CC0 recordings. ElevenLabs generated 429 recordings, including 30 closing calls, 48 urgent orders for damaged vehicles and armed depot charges, the eight grenade warnings, the Panzerfaust impact, other voices and score. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
 
 ## Build and verification
 

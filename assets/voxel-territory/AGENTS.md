@@ -18,7 +18,7 @@ Maintain offline source material and reproducible preparation for the original g
   face. Keep the 16 crops aligned with `instruments.js`. See [portraits.md](portraits.md)
   for the generation prompt and row order.
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
-- `masters/` contains 421 ElevenLabs MP3 deliveries, including 48 objective
+- `masters/` contains 429 ElevenLabs MP3 deliveries, including 48 objective
   transmissions, six airstrike warnings and 30 closing calls in `radio/`.
   Record three distinct airstrike lines with different male voices per side.
   Keep five distinct readings
@@ -34,6 +34,8 @@ Maintain offline source material and reproducible preparation for the original g
   channel counts, peaks and exact durations. `master.py` prepares the local Ogg pack.
   Keep ten male lines per language in `masters/medic/`. Retain one effort
   per `rise-*` and one continuous cry per `fall-*` in `masters/pain/`.
+  For `hit-1` through `hit-8`, preserve eight distinct male voices. Use each
+  catalog entry's `cut_ms` bounds to retain one short pain reflex, with no second breath.
   The mine switch adds a seeded air release after the mechanical click.
   Trim the leading silence on the pressure hit, trunk fracture and both pack throws.
   Trim the `foley/grenade-soft` onset and roll off above 1550 Hz to retain the soil scuff.

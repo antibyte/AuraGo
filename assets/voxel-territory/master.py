@@ -178,7 +178,11 @@ def master(path, clips, supplied=None):
         cutoff = 900 if name in ("far-booms", "far-rumble") else 1850 if aircraft else 2350
         x = filter_band(x, cutoff, "lowpass")
     if not take.get("loop") and not music:
-        if name.startswith("body-hit-"):
+        if area == "pain" and name.startswith("hit-"):
+            # Isolate a single reflex, before the next breath or second sound.
+            start, end = take["cut_ms"]
+            x = x[round(RATE * start / 1000):round(RATE * end / 1000)]
+        elif name.startswith("body-hit-"):
             # Cut each delivery just before the first tight cloth snap. The
             # fourth take has a long scrape before the jacket finally tears.
             onset = (0.102, 0.044, 0, 0.248, 0.071)[int(name[9:]) - 1]

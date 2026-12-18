@@ -722,6 +722,28 @@
     background: #b89a56;
     color: #202720;
 }
+.vt-game .vt-liveRadio {
+    background: transparent;
+    backdrop-filter: none;
+    padding: clamp(8px, 2cqw, 28px);
+}
+.vt-game .vt-liveRadio .vt-dialog {
+    margin-inline: 0 auto;
+    width: min(310px, 42cqw);
+    gap: 5px;
+    padding: 10px;
+    background: #101b1be6;
+    border-left: 3px solid var(--gold);
+    box-shadow: 0 4px 16px #0005;
+    font-size: clamp(13px, 2.4cqh, 17px);
+}
+.vt-game .vt-liveRadio .vt-heading {
+    font-size: 1.4em;
+    margin: 0 0 2px;
+}
+.vt-game .vt-liveRadio .vt-option {
+    padding: 5px 8px;
+}
 .vt-game .vt-dialog [data-radio-key] {
     display: flex;
     align-items: center;

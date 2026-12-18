@@ -5626,5 +5626,165 @@
     "duration_seconds": 2.396,
     "channels": 1,
     "peak_4x": 0.65004
+  },
+  "pain/hit-1": {
+    "model": "eleven_v4",
+    "generation_id": "2eJeUlpr8Xtv96G8MTzu",
+    "prompt": "[yelps in pain] Ah!",
+    "voice_id": "VatflTWtrbEh3nBzvwpy",
+    "gender": "male",
+    "language_code": "de",
+    "seed": 97421,
+    "stability": 0,
+    "similarity_boost": 0.75,
+    "master_sha256": "9fff95e58ffca9f9bb808e34dba8119f0a1c5e15e0a3bf1e564c5a1292890735",
+    "cut_ms": [
+      85,
+      412
+    ],
+    "sha256": "3f55b4210018b0b9eab5b635c109d5d3d9160bada4eea5ca09366d5fcb55fe94",
+    "duration_seconds": 0.327,
+    "channels": 1,
+    "peak_4x": 0.38502
+  },
+  "pain/hit-2": {
+    "model": "eleven_v4",
+    "generation_id": "ryMSZRwmhS3QDm8mhlI3",
+    "prompt": "[sharp pained grunt] Ugh!",
+    "voice_id": "Bjh5gxvjDIOKaVNd4cq1",
+    "gender": "male",
+    "language_code": "de",
+    "seed": 97422,
+    "stability": 0,
+    "similarity_boost": 0.75,
+    "master_sha256": "5bdf2ddaed7081f44f4c1d21a12c703eea5e00ed0caec773d3b8c54f3e01077f",
+    "cut_ms": [
+      84,
+      410
+    ],
+    "sha256": "29e8e307a38d17274099fa1c7e0d6e65c63c7ca3a4f467288cc4d9f9c5d50fd2",
+    "duration_seconds": 0.326,
+    "channels": 1,
+    "peak_4x": 0.42528
+  },
+  "pain/hit-3": {
+    "model": "eleven_v4",
+    "generation_id": "dm4XpnwzAumx8Qi9AVnX",
+    "prompt": "[grunts sharply in pain] Ngh!",
+    "voice_id": "ndyktyz9kUWVz5ifOP2H",
+    "gender": "male",
+    "language_code": "de",
+    "seed": 97423,
+    "stability": 0,
+    "similarity_boost": 0.75,
+    "master_sha256": "112e838a9cdafcad2e79f0e2286ed9dce15b2408a639b69630f49aaa04d3da29",
+    "cut_ms": [
+      85,
+      406
+    ],
+    "sha256": "2ab8092df661cea2a13ebab591a651417207568f7f1beadf36c5a00a91d3b23b",
+    "duration_seconds": 0.321,
+    "channels": 1,
+    "peak_4x": 0.49143
+  },
+  "pain/hit-4": {
+    "model": "eleven_v4",
+    "generation_id": "cPiXX2irGKJ6IIHL3LX4",
+    "prompt": "[sudden pain] Agh!",
+    "voice_id": "4Xg9AicinH9mkjyX3jai",
+    "gender": "male",
+    "language_code": "de",
+    "seed": 97424,
+    "stability": 0,
+    "similarity_boost": 0.75,
+    "master_sha256": "e157994e3932f6766cfd3c6867d38e5da5d55ee835a8c92adfb760da1d4a14c7",
+    "cut_ms": [
+      71,
+      394
+    ],
+    "sha256": "3ecbe2f0ba8a65500917ae110c29322c98ed89271e652748381dd475c96f4a5b",
+    "duration_seconds": 0.323,
+    "channels": 1,
+    "peak_4x": 0.54737
+  },
+  "pain/hit-5": {
+    "model": "eleven_v4",
+    "generation_id": "PouldjJ4fpghn3UZhjBx",
+    "prompt": "[grunts in pain, wind knocked out] Oof!",
+    "voice_id": "SOYHLrjzK2X1ezoPC6cr",
+    "gender": "male",
+    "language_code": "en",
+    "seed": 97425,
+    "stability": 0,
+    "similarity_boost": 0.75,
+    "master_sha256": "8692ae33068c59699e1140556ba89620e915cacde9cbc33072574a7b04325274",
+    "cut_ms": [
+      1136,
+      1456
+    ],
+    "sha256": "a7c1e4f2698c6f97eb74362045554f16170ae2287142b1ec898d02fe6b3ed618",
+    "duration_seconds": 0.32,
+    "channels": 1,
+    "peak_4x": 0.53924
+  },
+  "pain/hit-6": {
+    "model": "eleven_v4",
+    "generation_id": "jI2c8pQNDebeyjakQ8qw",
+    "prompt": "[short pained gasp] Hah!",
+    "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+    "gender": "male",
+    "language_code": "en",
+    "seed": 97426,
+    "stability": 0,
+    "similarity_boost": 0.75,
+    "master_sha256": "ff4bbc9419e68f76c585d129cc72fc31ae7c6716a7fb776a23fbe617df0086bd",
+    "cut_ms": [
+      62,
+      341
+    ],
+    "sha256": "cb8d44039b0acadfc89e08fc1129f8fc163085cd8acd3aee524054c9283e0040",
+    "duration_seconds": 0.279,
+    "channels": 1,
+    "peak_4x": 0.66126
+  },
+  "pain/hit-7": {
+    "model": "eleven_v4",
+    "generation_id": "vmIm47aAhvQkH07qXcWQ",
+    "prompt": "[sharp grunt of pain] Gah!",
+    "voice_id": "pNInz6obpgDQGcFmaJgB",
+    "gender": "male",
+    "language_code": "en",
+    "seed": 97427,
+    "stability": 0,
+    "similarity_boost": 0.75,
+    "master_sha256": "b027ab8cb59221d8f26f39d9186085e7207e27e8e8e80f44dbde31e1bbe249b3",
+    "cut_ms": [
+      140,
+      462
+    ],
+    "sha256": "7f7bf50b44c851bfe3b4f803a162e37efa510b63e0c0ac0d6bf997ca35a9e751",
+    "duration_seconds": 0.322,
+    "channels": 1,
+    "peak_4x": 0.46706
+  },
+  "pain/hit-8": {
+    "model": "eleven_v4",
+    "generation_id": "xWGEbuqJZQT7nPgwSQUr",
+    "prompt": "[winces in pain] Argh!",
+    "voice_id": "iP95p4xoKVk53GoZ742B",
+    "gender": "male",
+    "language_code": "en",
+    "seed": 97428,
+    "stability": 0,
+    "similarity_boost": 0.75,
+    "master_sha256": "bb8ccc9b79780b02a7142a58f15f33250eb68fcc16a3f553b1690d0a6f10da73",
+    "cut_ms": [
+      62,
+      390
+    ],
+    "sha256": "59b194e04933471a672d3c81f97e4c65471026d48c13075564a229d18daf98f9",
+    "duration_seconds": 0.328,
+    "channels": 1,
+    "peak_4x": 0.58062
   }
 }

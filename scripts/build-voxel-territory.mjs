@@ -1,5 +1,5 @@
 import './build-voxel-territory-physics.mjs';
-import { bodyHits, fourTakes } from '../ui/js/desktop/apps/voxel-territory/audio-takes.js';
+import { bodyHits, fourTakes, hitVoices } from '../ui/js/desktop/apps/voxel-territory/audio-takes.js';
 import { missionCalls, radioClips } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
 import { chatterClip, chatterCodes } from '../ui/js/desktop/apps/voxel-territory/radio-chatter.js';
 import { tunnelLines } from '../ui/js/desktop/apps/voxel-territory/tunnel-voices.js';
@@ -70,7 +70,7 @@ const tracks = {
     ].join(' ').split(' '),
     briefing: ['de', 'en'].flatMap(lang => Array.from({ length: 9 }, (_, i) => lang + '-' + i)),
     music: ['theme', 'dawn', 'iron', 'briefing'],
-    pain: [...painFiles, ...Array.from({ length: 10 }, (_, i) => 'rise-' + (i + 1)), 'fall-1', 'fall-2', 'fall-3'],
+    pain: [...painFiles, ...hitVoices, ...Array.from({ length: 10 }, (_, i) => 'rise-' + (i + 1)), 'fall-1', 'fall-2', 'fall-3'],
     medic: ['en', 'de'].flatMap(lang => Array.from({ length: 10 }, (_, i) => lang + '-' + (i + 1))),
 };
 if (Object.keys(mixes).length !== Object.values(tracks).flat().length)

@@ -3,12 +3,12 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1117376,
-      "sha256": "831eec620a92eddba40cd9ce1ff927cd462c8f1de05a5a0442b85825b58a41d5"
+      "bytes": 1118558,
+      "sha256": "42fbb9b7a9718f0657af9d8231e5e459a1e20e01296e123cf6478984b30e713c"
     },
     "simulation.js": {
-      "bytes": 241328,
-      "sha256": "824cbb28331f5cc486ecdd444830ab392ffa28d4254ec42f8abe12d8331bb91f"
+      "bytes": 242960,
+      "sha256": "117e00419cd1eccf497ae46a61f5f515de4b3b40bfa1bb9e3d2619e46b30a430"
     }
   },
   "audio": {
@@ -1647,6 +1647,38 @@
     "pain/fall-3.ogg": {
       "bytes": 8179,
       "sha256": "849f5c1114c42c1f669638d1736d9865820f2b03f49a7e2b035c2548e047a47e"
+    },
+    "pain/hit-1.ogg": {
+      "bytes": 1978,
+      "sha256": "3f55b4210018b0b9eab5b635c109d5d3d9160bada4eea5ca09366d5fcb55fe94"
+    },
+    "pain/hit-2.ogg": {
+      "bytes": 1948,
+      "sha256": "29e8e307a38d17274099fa1c7e0d6e65c63c7ca3a4f467288cc4d9f9c5d50fd2"
+    },
+    "pain/hit-3.ogg": {
+      "bytes": 1958,
+      "sha256": "2ab8092df661cea2a13ebab591a651417207568f7f1beadf36c5a00a91d3b23b"
+    },
+    "pain/hit-4.ogg": {
+      "bytes": 1908,
+      "sha256": "3ecbe2f0ba8a65500917ae110c29322c98ed89271e652748381dd475c96f4a5b"
+    },
+    "pain/hit-5.ogg": {
+      "bytes": 1914,
+      "sha256": "a7c1e4f2698c6f97eb74362045554f16170ae2287142b1ec898d02fe6b3ed618"
+    },
+    "pain/hit-6.ogg": {
+      "bytes": 1686,
+      "sha256": "cb8d44039b0acadfc89e08fc1129f8fc163085cd8acd3aee524054c9283e0040"
+    },
+    "pain/hit-7.ogg": {
+      "bytes": 1971,
+      "sha256": "7f7bf50b44c851bfe3b4f803a162e37efa510b63e0c0ac0d6bf997ca35a9e751"
+    },
+    "pain/hit-8.ogg": {
+      "bytes": 2002,
+      "sha256": "59b194e04933471a672d3c81f97e4c65471026d48c13075564a229d18daf98f9"
     },
     "pain/rise-1.ogg": {
       "bytes": 3351,

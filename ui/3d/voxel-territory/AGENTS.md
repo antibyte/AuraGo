@@ -7,9 +7,9 @@ Ship the same-origin figure kit, printed artwork, effects, faction and wounded v
 ## Ownership
 
 `kit.json` contains the indexed voxel parts. `foley/`, `music/`, `briefing/`, `radio/`, `warning/` and `tunnel/`
-contain Vorbis assets and their applicable credits. `pain/` ships 24 mono
-Ogg Opus takes (40 kbit/s VBR) and their credit. Source records and preparation
-live in `assets/voxel-territory/`. Share the first 16 voices and keep two
+contain Vorbis assets and their applicable credits. `pain/` ships 45 male performances
+in mono Ogg Opus (40 kbit/s VBR) and their credit. Source records and preparation
+live in `assets/voxel-territory/`. For the 24 wounded lines, share the first 16 and keep two
 spoken pleas and two breathless reactions per language. Preserve all five
 cloth impacts and the separate near miss in `foley/`.
 The additional `foley/blast-heavy` and `foley/blast-dry` clips mix CC0
@@ -33,15 +33,16 @@ these blasts. Source credits are in `foley/CREDITS.md`.
   Each faction has three airstrike warnings, 19 four-take calls and three
   five-take calls. Use only the base, `-2` and `-3` for `airstrike`. Use the base
   name and suffixes `-2`, `-3` and `-4`, adding `-5` for `thirty`, `win` and `defeat`. Keep `pain/1.ogg` through `pain/16.ogg`
-  available on demand to both teams. Keep three falling cries and ten
-  recovery efforts in `pain/`, ten quiet lines per faction in `medic/` and
-  the switch and body landing in `foley/`. Ship the necessary credits with the files.
+  available on demand to both teams. Keep three falling cries, ten
+  recovery efforts and eight short `hit-*` reflexes in `pain/`, separate from
+  the wounded rotation. Keep ten quiet lines per faction in `medic/` and the
+  switch and body landing in `foley/`. Ship the necessary credits with the files.
 - Ship twenty `radio/en-aside-*` and twenty `radio/de-aside-*` lines,
   plus seven travel and six combat `tunnel/` lines per language. Credit both sets in `radio/LICENSE.md`.
 - Keep nine mono `briefing/` narrations per language (seven maps and two
   alternative rule sets), credited in `radio/LICENSE.md`. Ship a stereo
   `music/briefing.ogg` and a looping mono `foley/projector.ogg`.
-- Ship 439 clips, including ten CC0 effects, 421 ElevenLabs recordings
+- Ship 447 clips, including ten CC0 effects, 429 ElevenLabs recordings
   (including four distinct male grenade shouts per language in `warning/` and
   48 urgent mission reports in `radio/`), with voice credits in `radio/LICENSE.md`,
   six supplied effects for the launcher, four hand grenade blasts and landing,

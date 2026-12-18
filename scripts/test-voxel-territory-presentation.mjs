@@ -1543,6 +1543,41 @@ async function actionSounds(played) {
         assert.ok(!(await hear({ ...near, id: 0 })).includes(flyby));
         p.human = false;
         assert.ok(!(await hear(near)).includes(flyby), 'spectator heard private near miss');
+        const voices = async (target, extra = {}) => {
+            const event = { ...incoming, victim: target.id, id: 1 - target.id, x: -72, time: s.time + 0.3,
+                hit: true, code: 'body', ...extra };
+            const clips = await hear(event, event);
+            return clips.filter(path => path.startsWith('pain/hit-'));
+        };
+        let previous;
+        for (const human of [true, false]) {
+            p.human = human;
+            const rotation = new Set();
+            for (let i = 0; i < 8; i++) {
+                s.time += 0.12;
+                const clips = await voices(p);
+                assert.equal(clips.length, 1, 'one reflex from the player or followed bot');
+                assert.notEqual(clips[0], previous);
+                rotation.add(previous = clips[0]);
+            }
+            assert.equal(rotation.size, 8);
+        }
+        assert.deepEqual(await voices(p), [], 'overlapping burst');
+        assert.deepEqual(await voices(p, { hit: false }), [], 'protected teammate');
+        assert.deepEqual(await voices(p, { code: 'down' }), [], 'already down');
+        assert.deepEqual(await voices(p, { time: s.time - 1 }), [], 'stale event');
+        other.y = p.y;
+        assert.deepEqual(await voices(other), [], 'audible at two metres');
+        other.z = -1.5;
+        s.time += 0.12;
+        assert.equal((await voices(other)).length, 1, 'nearby hit from a distant shooter');
+        const close = played.findLast(n => n.buffer.path?.startsWith('pain/hit-'));
+        assert.ok(close.next.gain.value > 0.2 && close.next.gain.value < 0.3);
+        other.z = -2;
+        other.y = 0;
+        s.camera = { x: 0, y: 1.5, z: 0, yaw: 0 };
+        assert.deepEqual(await voices(other), [], 'free flight inherited the previous subject');
+        delete s.camera;
         const impact = await hear(shot, shot);
         for (const id of ['brass', 'chip']) assert.equal(impact.filter(path => path === 'foley/' + id + '.ogg').length, 1);
         assert.ok((await hear({ ...shot, cut: 'cracked' })).includes('foley/glass-chip.ogg'));
@@ -1657,10 +1692,10 @@ async function localVoices(context, played) {
     assert.equal(lines.length, 1);
     assert.match(lines[0], /^medic\/de-/);
     const level = played.at(-1).next.gain;
-    assert.ok(level.value > 1.25 && level.value < 1.32, 'medic too faint at treatment distance');
+    assert.ok(Math.abs(level.value - 1.32 / 1.15) < 1e-6, 'medic level at treatment distance');
     ear.x = 2;
     await step();
-    assert.ok(level.target > 0.92 && level.target < level.value);
+    assert.ok(Math.abs(level.target - 0.83417) < 1e-5, 'medic level at two metres');
     ear.x = 2.75;
     await step();
     assert.ok(level.target < 0.025 && level.target > 0);
@@ -1675,7 +1710,7 @@ async function localVoices(context, played) {
     a.work.patient = 8;
     await step();
     assert.match(lines.at(-1), /^medic\/en-/);
-    assert.ok(played.at(-1).next.gain.value > 1.25);
+    assert.ok(Math.abs(played.at(-1).next.gain.value - 1.2) < 1e-6);
     a.work = null;
     a.plunge = true;
     await step();
@@ -1693,6 +1728,16 @@ async function localVoices(context, played) {
     }
     assert.equal(takes.size, 10);
     assert.equal(played.length, offset + 13);
+    field.reset();
+    const shot = { type: 'shot', hit: true, victim: a.id, time: s.time, code: 'head' };
+    field.update(s, a, null, [shot]);
+    await Promise.resolve();
+    const local = played.at(-1);
+    assert.match(local.buffer.path, /^pain\/hit-/);
+    assert.equal(local.next.gain.value, 0.82);
+    ear.x = 2;
+    await step();
+    assert.ok(local.stopped, 'switching away must silence a close voice');
     field.reset();
     played.length = offset;
 }
@@ -1716,7 +1761,8 @@ async function physicalAudio(played) {
         audio.start(2);
         await flush();
         assert.deepEqual(new Set(fetched.filter(path => path.startsWith('pain/'))),
-            new Set([...painFiles, 'fall-1', 'fall-2', 'fall-3'].map(name => 'pain/' + name + '.ogg')));
+            new Set([...painFiles, 'fall-1', 'fall-2', 'fall-3',
+                ...Array.from({ length: 8 }, (_, i) => 'hit-' + (i + 1))].map(name => 'pain/' + name + '.ogg')));
         audio.consume([blast, blast, { type: 'timber', x: 3, y: 0, z: 2 },
             ...['ammo', 'health'].map(code => ({ ...actors[1], type: 'skill', code }))], s, world);
         await flush();
