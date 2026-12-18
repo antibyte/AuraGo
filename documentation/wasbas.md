@@ -510,6 +510,8 @@ P4c adds QBasic's graphics, sound and file statements to QB files. For programme
     - 413 `too_large`;
     - 500.
   - **The flow.** The IDE loads the store before a run. The runner posts `wb:store` at most every 500 ms and at exit, and the IDE saves it. A failed save shows the console hint `wasbas.run.store_failed`.
+- **AI demo.** Gallery demo 50 uses `Tool Sub`, `StartUnderstand` and jobs.
+  - 50, Text Adventure with AI Parser (`aiadventure`): a hall and a tavern in a painted 640 x 480 picture. You type English or German sentences. A verb table reads exact commands; otherwise `StartUnderstand` offers three `Tool Sub`s per scene (`Go`, `Take`, `Look` in the hall; `Talk`, `Give`, `Go` in the tavern) while a thinking animation runs, and the Tool Subs check every noun against the scene. `/lens` shows what the parser understood without acting, `/reset hall|tavern` restarts, `/help` explains. Without a model (error 92) a banner says so and a classic parser plays the whole game. Each part prints `> part | verb, ai or none | actions` (prefix `dry` in lens mode). The gallery test takes the 92 path.
 - **Known limits.**
   - **Lost changes.** Up to 500 ms of the last changes are lost when the runner page is replaced during a run: Stop of a release loop that never yields, closing the window, or a new run.
   - **Lone surrogates** become U+FFFD on the server.

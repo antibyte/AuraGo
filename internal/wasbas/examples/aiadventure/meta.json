@@ -1,0 +1,16 @@
+{
+  "id": "aiadventure",
+  "order": 50,
+  "tags": [
+    "ai",
+    "game"
+  ],
+  "title": {
+    "en": "Text Adventure with AI Parser",
+    "de": "Textabenteuer mit KI-Parser"
+  },
+  "description": {
+    "en": "Return a wizard's lost ring in a hall and a tavern, typing free sentences in English or German. The AI model needle3 reads them by choosing one of three tools per scene, and a parser lens shows what it understood. Without the model, a classic word-table parser plays the same game.",
+    "de": "Bring einem Zauberer seinen verlorenen Ring zurück, in einer Halle und einer Schenke, mit freien Sätzen auf Deutsch oder Englisch. Das KI-Modell needle3 liest sie, indem es pro Szene eines von drei Werkzeugen wählt, und eine Parser-Lupe zeigt, was es verstanden hat. Ohne Modell spielt ein klassischer Wortlisten-Parser dasselbe Spiel."
+  }
+}

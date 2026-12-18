@@ -1,0 +1,7 @@
+> look | verb | look:room
+> take lantern | verb | take:lantern
+> n | verb | go:north
+> i | verb | inventory
+> I would like to speak with the old woman | verb | talk:woman
+dry > nimm die laterne | verb | take:lantern
+> sprich mit dem wirt | verb | talk:innkeeper
