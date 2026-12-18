@@ -1,0 +1,8 @@
+sums 500500 2001000
+scaled 21 main 100
+ring 13 original 13
+sub True
+thread error 11 line 29 Division by zero
+cancelled 80 line 59 Thread was cancelled
+waitall True True 265
+waitany 0 6

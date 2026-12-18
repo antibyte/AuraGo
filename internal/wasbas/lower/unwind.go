@@ -86,9 +86,10 @@ func rtThrows(f *ir.Func, seen map[*ir.Func]bool) bool {
 	return false
 }
 
-// excHelper reports whether f is $wb_rterr or $wb_uncaught.
+// excHelper reports whether f is $wb_rterr, $wb_uncaught or the worker root $par_root, which
+// tests $wb_exc itself.
 func excHelper(f *ir.Func) bool {
-	return f.Kind == ir.FuncGen && (f.Name == "$wb_rterr" || f.Name == "$wb_uncaught")
+	return f.Kind == ir.FuncGen && (f.Name == "$wb_rterr" || f.Name == "$wb_uncaught" || f.Name == "$par_root")
 }
 
 // isCheck reports whether op is a check op, one that has a test op.

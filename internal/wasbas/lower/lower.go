@@ -101,6 +101,8 @@ type lowerer struct {
 	exc      *excProg
 	ctx      context.Context
 	stopped  bool
+	cdc      *codecState // thread copy codec globals, nil until first use
+	thr      *thrState   // thread state, nil unless the threads prelude is part of the program
 }
 
 func newLowerer(res *sema.Result) *lowerer {
@@ -144,6 +146,7 @@ func (l *lowerer) run() {
 		l.funcs[p] = f
 	}
 	l.declareLambdas()
+	l.declareThreads()
 	if l.cancelled() {
 		return
 	}
@@ -163,6 +166,7 @@ func (l *lowerer) run() {
 		l.lowerProc(p, l.funcs[p])
 	}
 	l.fillStmtTables()
+	l.fillThreads()
 	l.unwindPass()
 	l.seedRNG()
 }

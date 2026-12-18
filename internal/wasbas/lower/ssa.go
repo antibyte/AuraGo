@@ -342,6 +342,7 @@ func (fs *fnState) host(name string, args ...*ir.Value) *ir.Value {
 	if fs.exc != nil && host.Registry[h.Registry].Stmt {
 		fs.takeErr()
 	}
+	fs.pumpAfter(name)
 	return v
 }
 

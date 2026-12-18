@@ -191,6 +191,9 @@ func checkOutput(t *testing.T, name string, p ir.Profile, m *ir.Module, out *Out
 	if m.QBFlush != nil {
 		exports = 9 // wb_qb_flush (P4c F.5)
 	}
+	if m.ParRoot() != nil {
+		exports += 2 // wb_par_worker and wb_par_resume (threads C10)
+	}
 	if !hasErr || len(out.Modules) == 0 || out.Modules[0] != "core" || len(out.Exports) != exports || (m.QBFlush != nil && out.Exports[8] != "wb_qb_flush") {
 		t.Errorf("%s %s: imports %v modules %v exports %v", name, p, out.Imports, out.Modules, out.Exports)
 	}

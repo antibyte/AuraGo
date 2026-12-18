@@ -87,6 +87,8 @@ func (fs *fnState) statement(s ast.Stmt) {
 		fs.tryStmt(s)
 	case *ast.ThrowStmt:
 		fs.throwStmt(s)
+	case *ast.ThreadStmt:
+		fs.threadStart(s)
 	case *ast.OnErrorStmt:
 		fs.onErrorStmt(s)
 	case *ast.ResumeStmt:

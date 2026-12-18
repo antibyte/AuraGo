@@ -19,6 +19,7 @@ func (fs *fnState) callFunc(f *ir.Func, args ...*ir.Value) *ir.Value {
 	default:
 		t = ir.Tuple(f.Results...)
 	}
+	fs.noteThreadCall(f)
 	call := fs.v(ir.OpCall, t, args...)
 	call.Func = f
 	if fs.exc != nil && mayThrow(f) {

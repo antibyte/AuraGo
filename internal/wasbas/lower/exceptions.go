@@ -341,6 +341,9 @@ func (l *lowerer) uncaughtFunc() *ir.Func {
 		e := fs.gget(x.global)
 		fs.gset(x.global, fs.null(x.exc))
 		st := fs.fieldGet(e, x.exc, x.stmtField)
+		if l.thr != nil && l.thr.errClass != nil {
+			l.uncaughtThreadError(fs, e, st)
+		}
 		rt, other := fs.f.NewBlock(), fs.f.NewBlock()
 		fs.branch(fs.instanceOf(e, x.rt), rt, other)
 		fs.start(rt)

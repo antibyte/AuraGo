@@ -81,6 +81,8 @@ func (fs *fnState) natural(e ast.Expr) (*ir.Value, types.Type) {
 		return fs.arrayLit(e)
 	case *ast.LambdaExpr:
 		return fs.closure(e)
+	case *ast.ThreadExpr:
+		return fs.threadStart(e)
 	case *ast.BoolLit:
 		if e.Value {
 			return fs.i32(-1), types.TBoolean

@@ -103,7 +103,6 @@ func TestStore(t *testing.T) {
 }
 
 func TestThreadsRejectedInServerActions(t *testing.T) {
-	t.Skip("needs T8")
 	_, e := Compile(t.Context(), []service.File{
 		{Path: "wasbas.json", Text: `{"entry":"src/main.bas","backend":{"actions":{"act":{"function":"Act","fields":{}}}}}`},
 		{Path: "src/main.bas", Text: "Print 42\n"},
