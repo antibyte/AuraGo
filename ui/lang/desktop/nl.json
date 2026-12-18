@@ -91,6 +91,7 @@
   "voxel_territory.volume": "Volume",
   "voxel_territory.sensitivity": "Muisgevoeligheid",
   "voxel_territory.fov": "Gezichtsveld",
+  "voxel_territory.showFps": "FPS tonen",
   "voxel_territory.reduced": "Minder beweging",
   "voxel_territory.controls": "Besturing",
   "voxel_territory.leanLeft": "Naar links leunen",

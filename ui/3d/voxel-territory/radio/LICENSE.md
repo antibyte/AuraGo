@@ -1,9 +1,9 @@
 # Field radio
 
-48 objective radio performances were
-generated locally for Voxel Territory using [Supertonic 3](https://huggingface.co/Supertone/supertonic-3).
-The tank, wagon and fuel depot orders use male voices M1 through M4 in
-English and German.
+48 objective radio performances were generated with ElevenLabs Eleven v4 for Voxel Territory.
+Each tank, railcar and fuel depot order has four readings per language.
+Marek, Christoph, Christian Plasa and Hans voice the German orders.
+Harry, Adam, Chris and Callum voice the English orders.
 
 Eight grenade warnings were generated with ElevenLabs Eleven v4 for this game.
 Marek, Christian Plasa, Hans and Christoph shout “Granate!” in German.

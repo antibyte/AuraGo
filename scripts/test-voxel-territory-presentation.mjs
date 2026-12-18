@@ -7,6 +7,7 @@ import { checkCollapse } from './test-voxel-territory-collapse.mjs';
 import { checkContact } from './test-voxel-territory-contact.mjs';
 import { checkCrawling } from './test-voxel-territory-crawl.mjs';
 import { checkCasualties } from './test-voxel-territory-casualties.mjs';
+import { checkBullets } from './test-voxel-territory-bullets.mjs';
 import { readFileSync } from 'node:fs';
 import { Matrix4, PerspectiveCamera, PointLight, Box3, Raycaster, Vector3, Scene, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { undergroundView } from '../ui/js/desktop/apps/voxel-territory/underground.js';
@@ -158,6 +159,10 @@ function graphics() {
         return device.status();
     }
     const best = { choice: AUTO, level: ULTRA, scale: 1, fps: 0, ultraAvailable: true };
+    const manual = graphicsControl(false);
+    run(3, 37, 1, false, manual);
+    assert.equal(manual.frameRate(), 37, 'manual frame counter reported the automatic target');
+    assert.equal(manual.frameRate(), manual.status().fps);
     assert.deepEqual(run(12, 3, AUTO, true), best, 'menu timing affected play');
     assert.deepEqual(run(8, 60), { ...best, fps: 60 });
     time += 1.4;
@@ -2704,6 +2709,7 @@ function concussion() {
 }
 
 export async function checkPresentation() {
+    checkBullets();
     concussion();
     checkInstruments();
     checkCollapse();

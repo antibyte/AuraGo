@@ -199,21 +199,19 @@ export function createPanels(root, tr, actions, profile) {
         }
         describeQuality();
         panel.append(label(tr('quality'), quality), description);
-        const reduce = el('input');
-        reduce.type = 'checkbox';
-        reduce.checked = opts.reduced;
-        reduce.onchange = () => {
-            opts.reduced = reduce.checked;
-            profile.save();
-        };
-        const hd = el('input');
-        hd.type = 'checkbox';
-        hd.checked = opts.hdFace;
-        hd.onchange = () => {
-            opts.hdFace = hd.checked;
-            profile.save();
-        };
-        panel.append(label(tr('reduced'), reduce), label(tr('hdFace'), hd), el('h3', 'sub', tr('controls')));
+        for (const id of ['showFps', 'reduced', 'hdFace']) {
+            const row = el('label', 'row');
+            const input = el('input', id);
+            input.type = 'checkbox';
+            input.checked = opts[id];
+            input.onchange = () => {
+                opts[id] = input.checked;
+                profile.save();
+            };
+            row.append(el('span', 'label', tr(id)), input);
+            panel.append(row);
+        }
+        panel.append(el('h3', 'sub', tr('controls')));
         const keys = el('div', 'keys');
         for (const name of Object.keys(bindings)) {
             const key = button(
@@ -644,6 +642,7 @@ export function createHud(root, tr, opts, portraits, kit) {
         'marker',
         'reticle',
         'timer',
+        'fps',
         'roster',
         'notice',
         'aid',
@@ -658,6 +657,9 @@ export function createHud(root, tr, opts, portraits, kit) {
     const mission = el('section', 'missionStrip');
     mission.append(labels.objective, labels.meter);
     root.append(mission);
+    const clock = el('section', 'clock');
+    clock.append(labels.timer, labels.fps);
+    root.append(clock);
     const comms = el('div', 'comms');
     comms.append(labels.radioText, labels.gain, labels.aid);
     root.append(comms);
@@ -674,7 +676,7 @@ export function createHud(root, tr, opts, portraits, kit) {
         return tag;
     });
     const speech = captions(labels.radioText, labels.dialogue, el, tr);
-    let next = 0;
+    let next = 0, lastFps = 0;
     function update(s, view, zoom = false, events = []) {
         root.classList.toggle('vt-observing', !!s.botsOnly);
         const write = (id, t) => {
@@ -714,6 +716,11 @@ export function createHud(root, tr, opts, portraits, kit) {
             write('meter', progressLine(s, tr, key('use')));
         }
         write('timer', tr('roundTime') + '  ' + clockText(Math.ceil(s.remaining)));
+        const fps = opts.showFps ? view.frameRate() : 0;
+        if (fps !== lastFps) {
+            write('fps', fps ? fps + ' FPS' : '');
+            lastFps = fps;
+        }
         const subject = s.watching >= 0 ? s.watching : s.player;
         const replacingMarker = repairs.update(s, view, s.actors[subject]);
         labels.marker.hidden = survival || panzer || replacingMarker;

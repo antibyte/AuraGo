@@ -91,6 +91,7 @@
   "voxel_territory.volume": "Lautstärke",
   "voxel_territory.sensitivity": "Mausempfindlichkeit",
   "voxel_territory.fov": "Sichtfeld",
+  "voxel_territory.showFps": "FPS anzeigen",
   "voxel_territory.reduced": "Weniger Bewegung",
   "voxel_territory.controls": "Steuerung",
   "voxel_territory.leanLeft": "Nach links lehnen",

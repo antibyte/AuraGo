@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Vector3 } from 'three';
+import { bulletHit, bulletStep } from '../ui/js/desktop/apps/voxel-territory/bullet-response.js';
+import { viewHit } from '../ui/js/desktop/apps/voxel-territory/hit-reaction.js';
+import { createMatch, fire, snapshot, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { STEP } from '../ui/js/desktop/apps/voxel-territory/maps.js';
+import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
+
+function range() {
+    const g = createMatch({ index: 0, friendly: false });
+    g.time = 10;
+    g.tick = 1200;
+    for (const a of g.actors) a.hp = a.down = a.respawn = 0;
+    const place = (a, z) => Object.assign(a, {
+        z, x: -56, y: 0, vy: 0, yaw: 0, pitch: 0, hp: 100, height: 1.75, shield: 0, next: 0, slot: 2, pistol: 8,
+    });
+    const victim = place(g.actors[g.player], 0);
+    const shooter = place(g.actors.find(a => a.team !== victim.team), -4);
+    shooter.yaw = Math.PI / 2;
+    shooter.pitch = Math.atan2(1.05 - shooter.height * 0.9, 4);
+    return { g, shooter, victim };
+}
+
+function ballistics() {
+    const { g, shooter, victim } = range();
+    const team = shooter.team;
+    victim.shield = 11;
+    fire(g, shooter);
+    assert.ok(!victim.bullet && victim.hp === 100, 'spawn protection');
+    victim.shield = 0;
+    shooter.next = 0;
+    shooter.team = victim.team;
+    fire(g, shooter);
+    assert.ok(!victim.bullet && victim.hp === 100, 'friendly fire disabled');
+    shooter.team = team;
+    shooter.next = 0;
+    fire(g, shooter);
+    const b = snapshot(g).actors[victim.id].bullet;
+    assert.ok(b.dz > 0.98 && b.dy < 0 && b.part === 'arm' && b.side === -1);
+    assert.ok(!shooter.bullet);
+    const angles = [victim.pitch, victim.yaw];
+    const peak = viewHit(victim, 10.023);
+    assert.ok(peak.yaw < -0.003 && Math.abs(peak.roll) < 0.008);
+    assert.equal(viewHit({ ...victim, yaw: Math.PI }, 10.023).yaw, -peak.yaw);
+    assert.equal(viewHit(victim, 10.16), null);
+    assert.deepEqual(angles, [victim.pitch, victim.yaw]);
+    shooter.hp = 0;
+    for (let i = 0; i < 12; i++) step(g);
+    assert.ok(Math.abs(victim.x + 56) < 1e-8 && victim.z > 0.025 && victim.z < 0.05, 'lateral push');
+    assert.ok(Math.abs(victim.z - 0.05 * b.strength * b.dz) < 1e-8);
+    const z = victim.z;
+    for (let i = 0; i < 22; i++) step(g);
+    assert.equal(victim.z, z);
+    assert.equal(victim.bullet, null);
+    assert.deepEqual(angles, [victim.pitch, victim.yaw]);
+}
+
+function shove() {
+    const { g, victim: a } = range();
+    function travel(changes) {
+        Object.assign(a, { human: false, height: 1.75, x: -56, z: 0, mounted: false, climbing: false, ...changes });
+        const x = a.x;
+        const start = g.time;
+        for (let n = 0; n < 6; n++) bulletHit(a, start, 'body', { tx: x, tz: 0 }, -1, 0, 0, 60);
+        for (let i = 1; i <= 12; i++) {
+            g.time = start + i * STEP;
+            if (a.bullet) bulletStep(g, a);
+        }
+        return x - a.x;
+    }
+    const standing = travel({}), low = travel({ height: 1.23 }), prone = travel({ height: 0.51 });
+    assert.ok(standing < 0.06 && standing > low && low > prone && prone > 0, 'bounded impulse and stance');
+    assert.equal(travel({ mounted: true }), 0);
+    assert.equal(travel({ climbing: true }), 0);
+    assert.equal(travel({ x: -58.5 }), 0, 'pushed beyond the map');
+    assert.equal(travel({ hp: 0 }), 0);
+    assert.equal(a.bullet, null);
+}
+
+function poses() {
+    const { g } = range();
+    const actor = snapshot(g).actors[g.player];
+    const kit = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
+    const pos = n => n.getWorldPosition(new Vector3());
+    for (const side of [-1, 1]) {
+        function sample(zone, reduced = false, age = 0.045) {
+            const a = { ...actor, hit: 10, yaw: Math.PI / 2 };
+            const rig = kit.soldier(0, 0, 0);
+            if (zone) bulletHit(a, 10, zone, { tx: a.x - side * 0.24, tz: 0 }, 0, 0, 1, 35);
+            const draw = () => rig.update(a, 10 + age, false, () => 0, undefined, reduced);
+            draw();
+            const arm = rig.body.children[side < 0 ? 3 : 4];
+            const other = rig.body.children[side < 0 ? 4 : 3];
+            const boot = rig.root.children[side < 0 ? 1 : 2].children[0].children[0];
+            const first = pos(arm);
+            draw();
+            assert.ok(first.distanceTo(pos(arm)) < 1e-8, 'repeated pose drift');
+            return { arm: pos(arm).z, other: pos(other).z, boot: pos(boot).z, head: rig.body.children[2].rotation.x };
+        }
+        const rest = sample(null);
+        const arm = sample('body');
+        assert.ok(arm.arm - rest.arm > arm.other - rest.other + 0.024, 'wrong shoulder');
+        assert.ok(sample('legs').boot > rest.boot + 0.036, 'boot did not recoil');
+        assert.ok(sample('head').head < rest.head - 0.08, 'head did not recoil');
+        assert.deepEqual(sample('body', true), sample(null, true));
+        assert.deepEqual(sample('body', false, 0.32), sample(null, false, 0.32));
+    }
+    kit.dispose();
+}
+
+export function checkBullets() {
+    ballistics();
+    shove();
+    poses();
+}

@@ -91,6 +91,7 @@
   "voxel_territory.volume": "Volum",
   "voxel_territory.sensitivity": "Musefølsomhet",
   "voxel_territory.fov": "Synsfelt",
+  "voxel_territory.showFps": "Vis FPS",
   "voxel_territory.reduced": "Redusert bevegelse",
   "voxel_territory.controls": "Kontroller",
   "voxel_territory.leanLeft": "Len mot venstre",

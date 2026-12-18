@@ -4,6 +4,7 @@ import { tryLedgeFall, ledgeStep } from './ledge.js';
 import { trackContact } from './overrun.js';
 import { spaceStep, waitForRungs } from './spacing.js';
 import { pressureStep } from './pressure.js';
+import { bulletHit, bulletStep } from './bullet-response.js';
 import { crawlTick } from './crawl.js';
 import { kernel } from './physics.js';
 import { teamSizeOf, missionMinutes, roles, STEP, rank, random, clamp, dist, wrap, spawns, arena, PANZER_SECONDS } from './maps.js';
@@ -212,6 +213,7 @@ function spawn(g, a) {
         fall: null,
         crawlAt: 0,
         shock: null,
+        bullet: null,
         releaseFire: false,
         crouched: false, recoil: null, reachUntil: 0, directional: false,
         ...loadout(a, extra),
@@ -482,8 +484,12 @@ export function fire(g, a, spread = 0, intended, zoom = false) {
         helmetHit: !!(canHit && zone === 'head' && victim.helmet), victim: canHit ? victim.id : undefined });
     if (!canHit) return;
     if (victim.hp) {
+        const hp = victim.hp;
         damage(g, victim, a, zone, range);
         if (victim.hp <= 10) tryLedgeFall(g, victim, a);
+        if (victim.hp && victim.hp < hp && !victim.shock?.topple)
+            bulletHit(victim, g.time, zone, contact, dx, dy, dz, hp - victim.hp);
+        else if (!victim.hp) victim.bullet = null;
     } else if ((victim.integrity -= 18) <= 0) joinWave(g, victim);
 }
 
@@ -812,6 +818,7 @@ export function step(g, c = {}) {
         if (!a.hp && a.down && a.crawlAt && g.time >= a.crawlAt) crawlTick(g, a);
         // Even a small impulse displaces the actor without taking over
         // control. Resolve it here, before the next stride is measured.
+        if (a.bullet) bulletStep(g, a);
         const pushed = !!a.shock;
         const tipping = a.fall?.ledge && ledgeStep(g, a);
         const knocked = tipping || (pushed && pressureStep(g, a));
@@ -936,6 +943,7 @@ export function snapshot(g, cutOffset = 0) {
         speed: a.speed,
         shot: a.lastShot,
         hit: a.hitAt,
+        bullet: a.hp && !a.shock?.topple ? a.bullet : null,
         fall: a.hp && !a.shock?.topple ? null : a.fall,
         down: a.down,
         painAt: a.pain?.at || 0,

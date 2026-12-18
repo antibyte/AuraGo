@@ -91,6 +91,7 @@
   "voxel_territory.volume": "Ένταση",
   "voxel_territory.sensitivity": "Ευαισθησία ποντικιού",
   "voxel_territory.fov": "Οπτικό πεδίο",
+  "voxel_territory.showFps": "Εμφάνιση FPS",
   "voxel_territory.reduced": "Λιγότερη κίνηση",
   "voxel_territory.controls": "Χειρισμός",
   "voxel_territory.leanLeft": "Κλίση αριστερά",

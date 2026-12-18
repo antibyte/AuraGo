@@ -91,6 +91,7 @@
   "voxel_territory.volume": "音量",
   "voxel_territory.sensitivity": "マウス感度",
   "voxel_territory.fov": "視野角",
+  "voxel_territory.showFps": "FPSを表示",
   "voxel_territory.reduced": "動きを抑える",
   "voxel_territory.controls": "操作",
   "voxel_territory.leanLeft": "左に傾く",

@@ -91,6 +91,7 @@
   "voxel_territory.volume": "音量",
   "voxel_territory.sensitivity": "鼠标灵敏度",
   "voxel_territory.fov": "视野",
+  "voxel_territory.showFps": "显示帧率（FPS）",
   "voxel_territory.reduced": "减少动态效果",
   "voxel_territory.controls": "操作",
   "voxel_territory.leanLeft": "向左倾身",

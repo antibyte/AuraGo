@@ -7,6 +7,7 @@ import { ragdoll } from './ragdoll.js';
 import { limitPose } from './joint-limits.js';
 import { fallMotion, poseFall } from './fall.js';
 import { movement, ease } from './motion.js';
+import { bodyHit } from './hit-reaction.js';
 import { heldItem, swingPose } from './equipment.js';
 import { footwork } from './footwork.js';
 import { startRise, woundedMotion } from './recovery.js';
@@ -58,6 +59,7 @@ const downAxis = new T.Vector3(0, -1, 0),
     bendDir = new T.Vector3();
 const parentInverse = new T.Quaternion();
 const treatment = new T.Vector3();
+const deflection = new T.Vector3();
 function poseArm(upper, arm, sign, prop, release = 0, compact = false, aid = 0, press = 0) {
     wrist
         .set(sign * 0.022, compact ? -0.099 : -0.042, compact ? (sign < 0 ? -0.066 : 0) : sign < 0 ? -0.275 : -0.055)
@@ -208,7 +210,8 @@ function alive(rig, a, m, ground, reduced, clear) {
         if (step && (!clear || clear(x, z, a.y)) && Math.abs(ground(x, z, a.y) - a.y) < 0.15)
             root.position.set(x, a.y, z);
     }
-    footwork(rig, m, ground);
+    const hit = reduced ? null : bodyHit(a, m.time, m.pelvis);
+    footwork(rig, m, ground, hit);
     const { move, run, prone, crouch, turn, inhale, loading, work, step, support, air, land, kick, flinch } = m;
     const free = 1 - prone;
     const quiet = reduced ? 0 : (1 - move) * (1 - work) * (1 - m.aid) * (1 - air) * ease(m.time - (a.shot ?? -8), 0.45, 1.3);
@@ -229,17 +232,24 @@ function alive(rig, a, m, ground, reduced, clear) {
     const twist = m.twist * 0.76 + 0.021 * turn + (0.084 + 0.08 * run) * step + 0.31 * look - 0.11 * loading;
     const { aid } = m;
     const press = aid && !reduced ? 0.045 * (1 + Math.cos(still * 5.2)) : 0;
-    const stance = -dip + 0.31 * pitch + 0.011 * inhale + 0.045 * kick - 0.11 * flinch;
+    const bend = a.bullet ? 0 : flinch;
+    const stance = -dip + 0.31 * pitch + 0.011 * inhale + 0.045 * kick - 0.11 * bend;
     const high = aid ? clamp(m.py - a.y - 0.3, 0, 0.54) : 0;
     const bow = free * T.MathUtils.lerp(stance, -1.08 + press * 0.32 + high * 0.75, aid) - prone * 1.46;
     body.position.set(m.sway + shift + 0.4 * lean, m.hip + 0.036 * free + 0.006 * inhale, m.depth);
     body.rotation.set(bow, twist, roll + 0.09 * prone * step, 'YXZ');
+    if (hit) {
+        const yieldAngle = (hit.part === 'body' ? 0.092 : 0.038) * (1 - 0.6 * aid);
+        body.rotation.x += yieldAngle * (prone * hit.up - free * hit.forward);
+        body.rotation.z -= yieldAngle * free * hit.right;
+        body.rotation.y -= yieldAngle * (prone * hit.right - 0.5 * hit.side * hit.forward);
+    }
     // The straps constrain the pack but it has a little inertia at contact.
     pack.position.set(-0.005 * support, 0.006 * m.bob + 0.01 * land, 0.006 * move);
     pack.rotation.set(0.026 * m.brake + 0.034 * land, -0.036 * step, 0.03 * m.curve);
     head.rotation.set(
         clamp(
-            pitch - bow * 0.83 - 0.042 * work - 0.23 * loading - 0.05 * flinch + 0.016 * quiet * Math.sin(still * 2),
+            pitch - bow * 0.83 - 0.042 * work - 0.23 * loading - 0.05 * bend + 0.016 * quiet * Math.sin(still * 2),
             -0.86,
             1.52,
         ),
@@ -258,6 +268,15 @@ function alive(rig, a, m, ground, reduced, clear) {
             clamp(Math.atan2(link.y, Math.hypot(link.x, link.z)), -0.86, 0.94),
             clamp(Math.atan2(-link.x, -link.z), -0.8, 0.8), 0, 'YXZ'));
         head.quaternion.slerp(target, aid);
+    }
+    // Apply the extra deflection in the chest frame, including when prone.
+    // Re-solve both arms below so the weapon stays in the hands.
+    if (hit && (hit.part === 'arm' || hit.part === 'head')) {
+        deflection.set(hit.right, hit.up, -hit.forward).applyQuaternion(parentInverse.copy(body.quaternion).invert());
+        if (hit.part === 'head') {
+            head.rotation.x = clamp(head.rotation.x + deflection.z * 0.14, -0.86, 1.52);
+            head.rotation.z -= deflection.x * 0.14;
+        }
     }
     prop.visible = work < 0.56 && aid < 0.2;
     prop.position.set(
@@ -286,6 +305,7 @@ function alive(rig, a, m, ground, reduced, clear) {
     }
     for (const { upper, arm, sign } of limbs) {
         upper.position.set(sign * 0.23, 0.47 + sign * support * 0.009, sign * 0.018 * step);
+        if (hit?.part === 'arm' && hit.side === sign) upper.position.addScaledVector(deflection, 0.033);
         if (a.mounted) {
             gunGrip(wrist, a, sign, m.time, reduced).applyAxisAngle(upAxis, m.pelvis - a.yaw)
                 .sub(body.position).applyQuaternion(parentInverse.copy(body.quaternion).invert());

@@ -3,12 +3,12 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1085387,
-      "sha256": "1b1ff6d53b1556d6c0a5aa55322b1b7d7ed4d0c82225bc433c535b04b5f56548"
+      "bytes": 1086853,
+      "sha256": "518a894d036010a20d07b8c586c92c6b31ef7359cdef0254d29ac9f5561168e1"
     },
     "simulation.js": {
-      "bytes": 230546,
-      "sha256": "2827b5b768ff57b2cd0a9d39a1ba1d19bf108324a5995d5d475ed0ddb006861f"
+      "bytes": 231256,
+      "sha256": "d7ede41cb079d16071985d04f9cd96f791e4a199cdceddea9d8554f222a9e6cd"
     }
   },
   "audio": {
@@ -221,36 +221,36 @@
       "sha256": "34782bd6c9a45bcfd80892f8fb012a98f1ec28bec2d0dbf4eefd61859416db5b"
     },
     "radio/de-depot-defuse-2.ogg": {
-      "bytes": 22801,
-      "sha256": "0f1684d55de8ac03f22498d72025dc19d613b190507619120b2942ebf488d896"
+      "bytes": 20163,
+      "sha256": "4cee5c87ee185e5fa58ff5ed5ec8f12fca524289e34b989c67132af155a1d681"
     },
     "radio/de-depot-defuse-3.ogg": {
-      "bytes": 21387,
-      "sha256": "1ada9967626d5fa5e82095452861e7d0722fda21f3c94d261eb613b16685357b"
+      "bytes": 21760,
+      "sha256": "8efc5144f5f08a7d271e293e14bdc6d0aa6d7fc59715ef3063e99555c2ce7f2b"
     },
     "radio/de-depot-defuse-4.ogg": {
-      "bytes": 22020,
-      "sha256": "6f1a7bfc83dd7dfc374f5eb15eebef720597986daa9c04c8b3b97fb624f67b53"
+      "bytes": 20056,
+      "sha256": "9b7ac02afcd980f1f5bd173336a6e26eee38b196dc6da0a993a5b964c8558964"
     },
     "radio/de-depot-defuse.ogg": {
-      "bytes": 21998,
-      "sha256": "6a168e6d0f49fa8278bd2667b531e6b94533b78ea06d0a40904b4a181ae5b8db"
+      "bytes": 20322,
+      "sha256": "42e9f1de836bfa22bf7e954db0c280d52e9d0ef6abd27138607165adf9101f09"
     },
     "radio/de-depot-guard-2.ogg": {
-      "bytes": 23881,
-      "sha256": "52e9addcb8a4b884a1bb4bab13c088bbaae471f0170ca919363d2a5a39b8d8e3"
+      "bytes": 16609,
+      "sha256": "c378fc28d7f7f7cc3b9c6ad1b3595f3e4cd00638530a19d0a9ba100c56da12e1"
     },
     "radio/de-depot-guard-3.ogg": {
-      "bytes": 20083,
-      "sha256": "6cab8f41cbf2c28f5ac26e5c985dd5bc66eabde6bc960a84525a4ae1482fd239"
+      "bytes": 18484,
+      "sha256": "8fe3c54bd81dc3b81d69906f4a43edad81affa8f33f0700e43bd8bbd9c23be57"
     },
     "radio/de-depot-guard-4.ogg": {
-      "bytes": 20653,
-      "sha256": "c2378678e60886b25dfaa13ab6379c7d30aa6d98fc8374c9ff6da30ae292d331"
+      "bytes": 17456,
+      "sha256": "07b22b8928c7a4a6bbc7a705a9e8896d7dd45a7e10195c7fbae54c2020880f26"
     },
     "radio/de-depot-guard.ogg": {
-      "bytes": 21857,
-      "sha256": "64cbe30c71c50e59067aea5c55956189c4f6a38f67016b592ffb88b33a3081e1"
+      "bytes": 16430,
+      "sha256": "c62f8119a40c28805d95441b8414fd59e920c575e9df5cc2acc7526a9fbeda7a"
     },
     "radio/de-done-2.ogg": {
       "bytes": 10788,
@@ -413,36 +413,36 @@
       "sha256": "4f723c17b99a52988fc6308bcb8cb323be8d3a1f4581241e465c71df50a041c0"
     },
     "radio/de-tank-repair-2.ogg": {
-      "bytes": 22770,
-      "sha256": "f5e5493b930bbd7af6715a2461fa0831265a0b2cc7dcdc2f2d6eb1b1d8865d47"
+      "bytes": 19999,
+      "sha256": "2693120f4ec679834a94679c9fb5d4350f0cd1df732793a59aa1856baae227b7"
     },
     "radio/de-tank-repair-3.ogg": {
-      "bytes": 19099,
-      "sha256": "a6d9751f26e48d5c1992800b941cfb3420203a9ae3928c5cfff7c9b46ced56e1"
+      "bytes": 20930,
+      "sha256": "03d160c6b9694aa50340b906ecb51a4c7b8cd0bb92db67cb3c30f1caa8e8f965"
     },
     "radio/de-tank-repair-4.ogg": {
-      "bytes": 20850,
-      "sha256": "dde851ddaa0c756e487da01637bd50ee91bfc9136427e93b86bebb4f31e2e47c"
+      "bytes": 20194,
+      "sha256": "608ac6ac3a1a6a2d92cf4eb5760a6c20920ebcad34bcae03367ecf1d0a00acdf"
     },
     "radio/de-tank-repair.ogg": {
-      "bytes": 22899,
-      "sha256": "78d4c3911a893937315d2e5996cb7de236a961f7d2f4054da6d419262e2f3396"
+      "bytes": 22368,
+      "sha256": "62e15d62645b55bba2b5eab26b57aa479b98a8866ee516a25d34c9b6cbe68046"
     },
     "radio/de-tank-stop-2.ogg": {
-      "bytes": 25040,
-      "sha256": "265735c7064d61b6b08a735d0278c0773ca80dfa893996aab264cc8bce9ced5b"
+      "bytes": 17597,
+      "sha256": "91c26a4f64038e133599246f84cda0308f0f72b652818f86d895e127fead18c6"
     },
     "radio/de-tank-stop-3.ogg": {
-      "bytes": 18508,
-      "sha256": "bf716a380f9f8f135a108ebeb961fbdb1f1442ed8a9c8458723c3e92e6c27a48"
+      "bytes": 19407,
+      "sha256": "befd7f8ba8fc4ae41ef888fce58d693ce54839dbfd9334fe92b85dee34255233"
     },
     "radio/de-tank-stop-4.ogg": {
-      "bytes": 22622,
-      "sha256": "621a077aca235eabd690429f34e2ab02e36799dd46e38614c7070502388c4b8b"
+      "bytes": 19141,
+      "sha256": "d03e952cd35c9f442d1d27c9e05eb7bc56c27aacd54895233f7413e9927367f5"
     },
     "radio/de-tank-stop.ogg": {
-      "bytes": 21962,
-      "sha256": "d5a0da194254f7047586c729fdd020331461e74865572da4af090c28b7e14d09"
+      "bytes": 19946,
+      "sha256": "bb445fe8ce2128f837b1a046a4ad7bc26e195bceda36bd927f3fca9eabe061d5"
     },
     "radio/de-thanks-2.ogg": {
       "bytes": 10621,
@@ -461,36 +461,36 @@
       "sha256": "fa4301c75a147173f74f4140baca0fd7a3366f91097924347faf1f049881ff77"
     },
     "radio/de-wagon-repair-2.ogg": {
-      "bytes": 22131,
-      "sha256": "1154034d4f742c5668561fe73353d8c0b08ea0fed7b41963ab3810a2577a6f72"
+      "bytes": 20065,
+      "sha256": "f8c46dfacb7b757e25cc0a8be3e3473759c7d77c4b40d6586e29a95e121b801d"
     },
     "radio/de-wagon-repair-3.ogg": {
-      "bytes": 20501,
-      "sha256": "e607a81431a82ac098a6332473a3568e2bfc999584e4058a1400c77f0b52d0aa"
+      "bytes": 21166,
+      "sha256": "3d772834c5d4d3d479f04c6eff2ad4a61af0d543c72ac7d370eef5c4784d9a7f"
     },
     "radio/de-wagon-repair-4.ogg": {
-      "bytes": 20976,
-      "sha256": "4760b23acfa836411155a60357abeed72516d76b0992160ad7d55661908f3cc8"
+      "bytes": 21402,
+      "sha256": "78248c449ca2c0dc54168f9043a322f6d2d3c651a1688b3dda4532302137350e"
     },
     "radio/de-wagon-repair.ogg": {
-      "bytes": 19958,
-      "sha256": "f82c16fe347089acc86d236a20b6a0a84ff26e74b3b9ad102661b43053e7ce8c"
+      "bytes": 20209,
+      "sha256": "da4f2a1b3e00af51db385b6a915ebee83b37142bfd8ef44338de739be9f9108a"
     },
     "radio/de-wagon-stop-2.ogg": {
-      "bytes": 20618,
-      "sha256": "c496ceb15cbc2208639ed69bac06b47cde574e1890f34538a2e37afebaf022aa"
+      "bytes": 16782,
+      "sha256": "74bcef04a9ee06ee90a75c442bd6c1062d56b3a7a0e7d21eff90dbcc21c31d14"
     },
     "radio/de-wagon-stop-3.ogg": {
-      "bytes": 18090,
-      "sha256": "48705364da5cabeb977b962695d483f92e285bb437aecbea8b4e6278a2f5a542"
+      "bytes": 17676,
+      "sha256": "4be0f40fa19a59c1afe76a9779fb07f6617221512d5e06fe241df12d3200d53d"
     },
     "radio/de-wagon-stop-4.ogg": {
-      "bytes": 20336,
-      "sha256": "2f867012b57a4c11f1e56f21a67c19cb7b2e793b0440c31662e48b582de93362"
+      "bytes": 18005,
+      "sha256": "4650b1460d78fe812eb6defba0a112ce7aaaa13c39abea254f9c44acc1954b6a"
     },
     "radio/de-wagon-stop.ogg": {
-      "bytes": 20479,
-      "sha256": "e1a61537634b4a3cc602cbc04c4a6544bdd14bc0a6b30254c2f03495491b7bd6"
+      "bytes": 17095,
+      "sha256": "498ae401fc572c80c8d23013b760fe388ee0a71e6869bfeb17248592fe9d4c5d"
     },
     "radio/de-win-2.ogg": {
       "bytes": 13917,
@@ -597,36 +597,36 @@
       "sha256": "1eada8170106d862b1d1936a82df4cfebd1fd414693f5a4bd2772f88e0d653cc"
     },
     "radio/en-depot-defuse-2.ogg": {
-      "bytes": 24254,
-      "sha256": "6ba6041c4bf9b74f45543046feb5e7bf27997c9492b6a5de6c671d5ea2d15b00"
+      "bytes": 20240,
+      "sha256": "fdc9612bfe6c89b94e503eda801d182fdc54c5642312eb4146cdfb75a0785fcc"
     },
     "radio/en-depot-defuse-3.ogg": {
-      "bytes": 20757,
-      "sha256": "fa9f6c0493708f9a12b4e6e48669fb98603c1dd1ebc7230424241036a2ddb91a"
+      "bytes": 19628,
+      "sha256": "80befddb41edfecfe9b7a93b13476ecefdaa3ffb045a523d0a70ae6ba55bb944"
     },
     "radio/en-depot-defuse-4.ogg": {
-      "bytes": 22376,
-      "sha256": "0c3108a17ae30ddfb93dc9f26e1ffeb3cad99f7063c367e343225bfcb7e8f10a"
+      "bytes": 22631,
+      "sha256": "7f208cde9d5ef6acfb6f2ec1c9fb672f64cfa682a9221aeb35082ac9a3bc773f"
     },
     "radio/en-depot-defuse.ogg": {
-      "bytes": 25031,
-      "sha256": "2cc68164c9a5d0d19e4342f395c9f46a562d618d3aeccb85009dd3f9a8a2221a"
+      "bytes": 19762,
+      "sha256": "ec1f3982d06d97d6ea6dfb30f4856095bd901d605be7df0f0af50c64330d8ca0"
     },
     "radio/en-depot-guard-2.ogg": {
-      "bytes": 20457,
-      "sha256": "115e786f436d1188f5b99372e765190769a33a87cec9b3582695c9d835955f46"
+      "bytes": 15571,
+      "sha256": "4d90d69f8d87d19792ea3213ca83c089d5f7da4eeb7b79a0e0782817fb7540dd"
     },
     "radio/en-depot-guard-3.ogg": {
-      "bytes": 15662,
-      "sha256": "74b74bb66f4da5964887763b2610a90d7a7b390cc44311a2d18bc88d4e35f6ec"
+      "bytes": 15193,
+      "sha256": "fe4d83ef0c6409d29a1f427b928a4616b0d0c6388458ea5df46ff263dabc326c"
     },
     "radio/en-depot-guard-4.ogg": {
-      "bytes": 20074,
-      "sha256": "33f29d089e153672e47eb19b90463b10d24be948a588b390b826911041ce1e85"
+      "bytes": 16486,
+      "sha256": "e244a9dc4248f5c1e344cc85ab5cc66f502b3ba727faab342e1f23d9821d0967"
     },
     "radio/en-depot-guard.ogg": {
-      "bytes": 19802,
-      "sha256": "bd5178f3ec2472f7485efd27341d6c255d9603bb31592e4619b670b293fecf2b"
+      "bytes": 15756,
+      "sha256": "1dcd48efb76832ddd5352a546d1210d1f99ad809ef145973e2bcee650d86d740"
     },
     "radio/en-done-2.ogg": {
       "bytes": 10694,
@@ -789,36 +789,36 @@
       "sha256": "443f2119fdef331d1e8ba390a5c60fecaa3528c3f71b884e11277f99a2ba60ca"
     },
     "radio/en-tank-repair-2.ogg": {
-      "bytes": 23585,
-      "sha256": "30dbbd3f140414ae9609196fb8c5c78447a21ffc2acdaa62fdf3329e63bcbfaf"
+      "bytes": 20460,
+      "sha256": "84ef489e8706cc5a8cd61ee2161a49890155bca59138f1a303741dff80db5392"
     },
     "radio/en-tank-repair-3.ogg": {
-      "bytes": 17123,
-      "sha256": "e343c211935af8eee83494ba8e28e76700d09f918cf3a90ad2cf5cfd5edad93a"
+      "bytes": 18641,
+      "sha256": "b0f63fd8864cabb763631e4906ba33423919e047f6319cb78fe9006e7ee61994"
     },
     "radio/en-tank-repair-4.ogg": {
-      "bytes": 21842,
-      "sha256": "611f7b6cd227a309bef554f382af2414e3ae83c1876623ff51852deec3bd187c"
+      "bytes": 19461,
+      "sha256": "f84008a3226cd5c14949f376a3acb5311b82d1d402287bbc6e677776198127e8"
     },
     "radio/en-tank-repair.ogg": {
-      "bytes": 22834,
-      "sha256": "c830ba5a94667d318a42daf08d0d189aebd877c2ae3989ad51f21189ab687dad"
+      "bytes": 19427,
+      "sha256": "2626188957cbf3338970e1b43c4c5d8fc114f022afdd5f15fc62277ccd8c439c"
     },
     "radio/en-tank-stop-2.ogg": {
-      "bytes": 21615,
-      "sha256": "224509ec82715f3c13f99f0fadd996cb4080e3a588f1d3ef9c85d09b3ffbb95d"
+      "bytes": 18009,
+      "sha256": "b2adb4c25a310a77775c952c2257985257e9151dc3267719058b7c988551bf59"
     },
     "radio/en-tank-stop-3.ogg": {
-      "bytes": 20280,
-      "sha256": "73d6db6e85a578c8f80e3afbc8e57c2e6ec86938528bb0b24e19d12875d71101"
+      "bytes": 16977,
+      "sha256": "191cf305aff0aee02b78db745c35ad32ffebf76d4e08f390cdf844935d3c39a7"
     },
     "radio/en-tank-stop-4.ogg": {
-      "bytes": 20461,
-      "sha256": "bdb1f8fc8dde426d0b079727d6b534cca30dd1c3f96dd43518419b8c53cdbbfd"
+      "bytes": 18818,
+      "sha256": "86bff6e44266e26289619890d984bc03752bd13613fa511bd77a3d89d0d238f6"
     },
     "radio/en-tank-stop.ogg": {
-      "bytes": 22083,
-      "sha256": "6cd288b1f36476029faaf109ba7a19199506efc89c97d24f5dbd3e89237112fd"
+      "bytes": 18102,
+      "sha256": "ff8f6c320e5a099dbecec0b41be6a19886bf6fdccb7d0d2a8eda96e9398813ae"
     },
     "radio/en-thanks-2.ogg": {
       "bytes": 11115,
@@ -837,36 +837,36 @@
       "sha256": "1e5dcc4da3b74412af250c0d8cf462c8f1cb4686d05b4808c40114685cea8cd3"
     },
     "radio/en-wagon-repair-2.ogg": {
-      "bytes": 22110,
-      "sha256": "ae76b3bfbc25f385b736d559a170b29306446d877e147c7b3468c67943ae593d"
+      "bytes": 18802,
+      "sha256": "d0b33b15a3e53697e03392f7343102d3c22066f7010bcd58fcb7fac53e21b686"
     },
     "radio/en-wagon-repair-3.ogg": {
-      "bytes": 17591,
-      "sha256": "3b5a2d7d8221778fb0a493437a0c8f5c30127c02266f6ee8c00a4ca2279357bb"
+      "bytes": 19012,
+      "sha256": "572c95fff0c48fcc3fcbb14361e1fbf34a719cc21469eb038e8f6d312df3a8f8"
     },
     "radio/en-wagon-repair-4.ogg": {
-      "bytes": 20522,
-      "sha256": "b4767f999154e3c8559d365e6fae2f09cff9d27bed1ec4eda69d338deaafc4fe"
+      "bytes": 20327,
+      "sha256": "b50a8edb4950dfe0c6d6a87a0b6d0013417cf05972daa221d1e4bf6f4d22d6c5"
     },
     "radio/en-wagon-repair.ogg": {
-      "bytes": 18832,
-      "sha256": "5e69806793584c3bae67bcf317bab7c5394147127ce2495f24b92e63113a41ea"
+      "bytes": 18119,
+      "sha256": "f5432412430771bb81b61500bea19c77c230ebee3b75e5cfac34a098207265aa"
     },
     "radio/en-wagon-stop-2.ogg": {
-      "bytes": 22609,
-      "sha256": "d7c60c7e34bc9afd71724330d1aaf933ce588e8bd9a76edce554087671848196"
+      "bytes": 19052,
+      "sha256": "7413da08ec997aee098fe633a6adbbda3ec7b64367646ded7b6de2ba7033f29c"
     },
     "radio/en-wagon-stop-3.ogg": {
-      "bytes": 18524,
-      "sha256": "497b00795370947dc421c6f59e5196a81f7bafae93e3a7a7f6eaf57c41156046"
+      "bytes": 18867,
+      "sha256": "c805fb848900d33a409d7f3d4e76ba8fbf6241ec3033dc7bf9b1e61222609ab6"
     },
     "radio/en-wagon-stop-4.ogg": {
-      "bytes": 20484,
-      "sha256": "cd74f48cf81353f54f1cc4879dfbba4b42d75d21afe791d33a2dd7c7b3f28c18"
+      "bytes": 20489,
+      "sha256": "0f3142021e3fa0d011d8a6971850d44a0fc1bd38df59c273ae0b6df9c2225495"
     },
     "radio/en-wagon-stop.ogg": {
-      "bytes": 22232,
-      "sha256": "243ab4a20854ddee5f071ca9fa7b5fa175f9fb984fe0717901ed5843ff0c9b2b"
+      "bytes": 19572,
+      "sha256": "997e33c3ac83935e33b45987ad50f0b0f0428d302169d923017899af2e17cdf5"
     },
     "radio/en-win-2.ogg": {
       "bytes": 13107,

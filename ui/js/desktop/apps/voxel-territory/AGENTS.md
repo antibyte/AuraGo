@@ -209,7 +209,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `motion.js` derives gait, weight transfer, breathing and contact timing from
   each interpolated pose. `footwork.js` plants the boots in world space and
   solves the legs against the local floor. `units.js` blends support changes
-  and drives third-person joints and first-person hands. `recovery.js` layers
+  and drives third-person joints and first-person hands.
+  `bullet-response.js` sweeps surviving players and bots a few centimetres along
+  the shot ray at 120 Hz. Keep mounted and climbing characters anchored.
+  `hit-reaction.js` drives the struck side of the rig and a short view twitch.
+  Leave actual aim untouched and suppress both animations in reduced motion.
+  `recovery.js` layers
   breathing and four help gestures onto resting, revivable bodies. On revival
   or recovery from a knockdown,
   capture the visible pose and use the shared leg solver for four staggered
@@ -532,6 +537,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   pressure on hardware and one for severe pressure on software. Reduce resolution before
   dropping effects and wait for sustained recovery before increasing quality.
   Keep HUD text at display resolution and gameplay independent of rendering.
+  Persist `showFps` as an opt-in boolean. In play and Spectate, show the measured
+  frame rate under the clock on every quality setting. Reuse the controller's
+  active-play samples and update the text only when the rounded value changes.
   Start Automatic on Ultra when supported. Limit Automatic to about 3.32 million
   internal pixels and reuse existing town geometry across adaptive quality changes.
   Manual settings retain up to 160% scale on high-DPI screens.
@@ -580,6 +588,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - `missionRadio` emits paired orders by attacking side only on tank or
   wagon disablement and successful arming of a depot charge. Prioritize
   the order over queued traffic. Ordinary charges remain off this channel.
+  Keep four urgent male ElevenLabs readings for each order in German and English.
   The escorted tank travels at 0.63 m/s while operational and accompanied.
 - In class modes keep the knife on 1 and the soldier mortar on 6. Share swing
   timing across first-person and world rigs. Use one fixed-step arc for the marker

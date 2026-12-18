@@ -91,6 +91,7 @@
   "voxel_territory.volume": "आवाज़",
   "voxel_territory.sensitivity": "माउस संवेदनशीलता",
   "voxel_territory.fov": "दृष्टि क्षेत्र",
+  "voxel_territory.showFps": "FPS दिखाएँ",
   "voxel_territory.reduced": "कम गति",
   "voxel_territory.controls": "नियंत्रण",
   "voxel_territory.leanLeft": "बाएँ झुकें",

@@ -170,7 +170,7 @@ function place(m, limb, floor, busy, c, s) {
     f.rz += joint.z;
 }
 
-export function footwork(rig, m, floor) {
+export function footwork(rig, m, floor, hit) {
     const { limbs } = rig;
     const c = Math.cos(m.pelvis),
         s = Math.sin(m.pelvis);
@@ -186,6 +186,13 @@ export function footwork(rig, m, floor) {
     for (const limb of limbs) {
         const f = limb.foot;
         place(m, limb, floor, limbs[limb.sign < 0 ? 1 : 0].foot.pivot, c, s);
+        if (hit?.part === 'legs' && hit.side === limb.sign) {
+            // Pull just this boot off its plant. Solve hip height and both
+            // joints against the new target rather than bending a fixed knee.
+            f.rx += hit.right * 0.049;
+            f.rz -= hit.forward * 0.049;
+            f.ry += hit.weight * 0.018;
+        }
         const x = f.rx - sway - limb.sign * 0.111,
             z = f.rz - depth;
         limit = Math.min(limit, f.ry + Math.sqrt(Math.max(0.15, reachLimit ** 2 - x * x - z * z)));

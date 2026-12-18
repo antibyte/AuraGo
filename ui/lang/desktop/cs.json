@@ -91,6 +91,7 @@
   "voxel_territory.volume": "Hlasitost",
   "voxel_territory.sensitivity": "Citlivost myši",
   "voxel_territory.fov": "Zorné pole",
+  "voxel_territory.showFps": "Zobrazit FPS",
   "voxel_territory.reduced": "Omezit pohyb",
   "voxel_territory.controls": "Ovládání",
   "voxel_territory.leanLeft": "Vyklonit vlevo",

@@ -91,6 +91,7 @@
   "voxel_territory.volume": "Volume",
   "voxel_territory.sensitivity": "Sensibilidade do rato",
   "voxel_territory.fov": "Campo de visão",
+  "voxel_territory.showFps": "Mostrar FPS",
   "voxel_territory.reduced": "Reduzir movimento",
   "voxel_territory.controls": "Controlos",
   "voxel_territory.leanLeft": "Inclinar à esquerda",

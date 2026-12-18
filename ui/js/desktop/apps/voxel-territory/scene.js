@@ -6,6 +6,7 @@ import { mountedWeapon } from './heavy-mg-view.js';
 import { exposure } from './precipitation.js';
 import { edgeView } from './edge-pose.js';
 import { cameraPulse } from './concussion.js';
+import { viewHit } from './hit-reaction.js';
 import { fallMotion } from './fall.js';
 import { crawls, crawlCycle } from './crawl-pace.js';
 import { ease } from './motion.js';
@@ -608,10 +609,11 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                 const pitch = gait.aid ? T.MathUtils.lerp(p.pitch, Math.atan2(gait.py - camera.position.y,
                     Math.hypot(gait.px - p.x, gait.pz - p.z)), gait.aid) : p.pitch;
                 const sway = scoped && p.hp && !fall ? breath(p, s.time) : null;
+                const jolt = reduced || fall ? null : viewHit(p, s.time);
                 camera.rotation.set(
-                    (pitch + (sway?.pitch ?? 0)) * (1 - dip) - dip + recoil + (shake?.pitch ?? 0),
-                    -(gait.aid ? gait.facing : p.yaw) - (sway?.yaw ?? 0) - Math.PI / 2 + (shake?.yaw ?? 0),
-                    reduced ? 0 : tilt - p.lean * 0.32 + recoil * 0.57 + (shake?.roll ?? 0),
+                    (pitch + (sway?.pitch ?? 0)) * (1 - dip) - dip + recoil + (shake?.pitch ?? 0) + (jolt?.pitch ?? 0),
+                    -(gait.aid ? gait.facing : p.yaw) - (sway?.yaw ?? 0) - Math.PI / 2 + (shake?.yaw ?? 0) + (jolt?.yaw ?? 0),
+                    reduced ? 0 : tilt - p.lean * 0.32 + recoil * 0.57 + (shake?.roll ?? 0) + (jolt?.roll ?? 0),
                     'YXZ',
                 );
                 const held = tools(climbing || fall || p.mounted ? null : p, s.time, bob, reduced);
@@ -745,6 +747,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
     return {
         draw, project, dispose, world: () => world,
         ready: () => !gpu || gpu.ready(),
+        frameRate: () => graphics.frameRate(),
         suspend() { graphics.suspend(); gpu?.reset(); },
         graphics: () => ({ ...graphics.status(), ...(gpu?.status() ?? { backend: 'WebGL 2' }) }),
     };

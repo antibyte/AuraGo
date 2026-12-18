@@ -1081,13 +1081,28 @@
         #0e1716db;
 }
 .vt-game .vt-receding { --bar: #ef7852; color: #ffbea4; }
-.vt-game .vt-timer {
+.vt-game .vt-clock {
+    position: absolute;
     top: calc(2% + var(--compass) + .4em);
     right: 1.5%;
+    display: grid;
+    justify-items: end;
+    gap: .22em;
+    font-variant-numeric: tabular-nums;
+}
+.vt-game .vt-timer {
     padding: .18em .64em;
     border: 1px solid #fff4cf66;
-    font-variant-numeric: tabular-nums;
     letter-spacing: .06em;
+}
+.vt-game .vt-fps:empty { display: none; }
+.vt-game .vt-fps {
+    background: #101817ce;
+    color: #b6efda;
+    font-size: max(12px, .82em);
+    letter-spacing: .055em;
+    padding: .12em .52em;
+    border-right: 2px solid #b6efda99;
 }
 .vt-game .vt-mini {
     right: 1.5%;
@@ -1571,7 +1586,7 @@
     .vt-game .vt-transmission:not(:last-child) { display: none; }
     .vt-game .vt-hud .vt-dialogue:not(:empty) { max-width: 88%; bottom: max(27%, 120px); }
     .vt-game .vt-mini { top: 12%; }
-    .vt-game .vt-timer { top: calc(12% + var(--compass) + .3em); }
+    .vt-game .vt-clock { top: calc(12% + var(--compass) + .3em); }
     .vt-game .vt-roster { display: none; }
     .vt-game .vt-count { max-width: 46%; }
     .vt-game .vt-missionStrip { width: 55%; font-size: .85em; }

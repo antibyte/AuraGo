@@ -365,6 +365,11 @@ await start();window.loaded=true;
 		t.Fatal("WebGL fallback not selected")
 	}
 	shot("graphics")
+	if !page.MustEval(`()=>{const box=document.querySelector('.vt-showFps');
+        if(!box||box.checked||!box.labels[0].textContent.includes('FPS'))return false;
+        box.labels[0].click();return box.checked}`).Bool() {
+		t.Fatal("expected an opt-in frame counter with a clickable label")
+	}
 	quality := func(value, level int) {
 		t.Helper()
 		page.MustEval(`value=>{const q=document.querySelector('.vt-quality');
@@ -444,6 +449,10 @@ await start();window.loaded=true;
         }`).Bool() {
 		t.Fatal("expected a round compass, stage counter and voxel portrait with an opaque face")
 	}
+	page.Timeout(20 * time.Second).MustWait(`()=>{const fps=document.querySelector('.vt-fps');
+        const time=document.querySelector('.vt-timer').getBoundingClientRect();
+        return fps?.offsetWidth>0&&fps.getBoundingClientRect().top>=time.bottom&&
+            vt().graphics.fps>0&&fps.textContent===vt().graphics.fps+' FPS'}`)
 	shot("play")
 	for i, name := range []string{"smoke", "smoke-inside"} {
 		page.MustEval(`d=>{window.screenDistance=d; window.cloudTick=0}`, 8-8*i)
@@ -766,8 +775,16 @@ await start();window.loaded=true;
 	if !page.MustEval(`()=>document.querySelector('.vt-size[aria-pressed=true]').textContent==='16 × 16'`).Bool() {
 		t.Fatal("team size preference lost on reopen")
 	}
+	page.MustEval(`()=>click('.vt-gear')`)
+	if !page.MustEval(`()=>{const box=document.querySelector('.vt-showFps');
+        if(!box.checked)return false;box.click();click('.vt-launch');return true}`).Bool() {
+		t.Fatal("frame counter preference lost on reopen")
+	}
 	page.MustEval(`()=>click('.vt-resume')`)
 	page.Timeout(15 * time.Second).MustWait(`()=>vt().tick>5&&vt().actors===16&&vt().player.role===2&&vt().index===0&&vt().team===0`)
+	if page.MustEval(`()=>document.querySelector('.vt-fps').offsetWidth`).Int() != 0 {
+		t.Fatal("disabled frame counter still visible")
+	}
 	t.Log("Stored campaign resumed")
 	// Complete only the current snapshot. The next map must get a real new worker.
 	page.MustEval(`()=>{window.finishRound={winner:1,xp:[0,0,57,0,0,11,6]}}`)

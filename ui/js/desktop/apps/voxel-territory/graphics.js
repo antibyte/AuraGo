@@ -117,6 +117,7 @@ export function graphicsControl(ultraAvailable, software = false) {
         }
         return { level, scale };
     }
-    const status = () => ({ choice, level, scale, fps: Math.round(fps), ultraAvailable });
-    return { frame, status, suspend };
+    const frameRate = () => Math.round(fps);
+    const status = () => ({ choice, level, scale, fps: frameRate(), ultraAvailable });
+    return { frame, status, frameRate, suspend };
 }

@@ -18,8 +18,10 @@ Maintain offline source material and reproducible preparation for the original g
   face. Keep the 16 crops aligned with `instruments.js`. See [portraits.md](portraits.md)
   for the generation prompt and row order.
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
-- `masters/` contains 284 ElevenLabs MP3 deliveries and 48 local Supertonic 3
-  objective transmissions in `radio/`. Keep four different male voices per
+- `masters/` contains 332 ElevenLabs MP3 deliveries, including 48 objective
+  transmissions in `radio/`. Use four distinct urgent male voices per language
+  for each vehicle and depot order. Preserve the wording of the captions.
+  Keep four different male voices per
   language in `warning/`. Use short, frightened shouts, check the German
   stress on the second syllable of “Granate!” and retain the whole release.
   `soundtrack.json`
