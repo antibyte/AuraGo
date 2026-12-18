@@ -1,0 +1,20 @@
+3 1
+cup 60 60 240 180 score 0.75 [red]
+  outline 4 first 60 60
+table 1 2 598 297 score 0.5 []
+  outline 3 first 0 0
+lamp 540 270 60 30 score 0.25 []
+  outline 1 first 6 6
+last of table 300 300
+OPEN 150 150 300 30 score 0.875
+[wall] [photo]
+conf 0.5 []
+door 150 0 300 300 [] 0 []
+no mask -1
+True 0 [Hintergrund] [Skizze] conf 0
+faces 5
+empty 5
+repeat 5
+language 5
+handle 5
+cam frame 0 0 640 480 0

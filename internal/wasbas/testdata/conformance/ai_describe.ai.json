@@ -1,0 +1,6 @@
+{"answers": [
+  {"text": "{\"objects\":[{\"name\":\"cup\",\"bbox\":[100,200,500,800],\"score\":0.75,\"description\":{\"color\":\"red\"},\"mask\":[100,200,500,200,500,800,100,800]},{\"name\":\"table\",\"bbox\":[1,5,999,995],\"score\":0.5,\"mask\":[[0,0,1000,0,500,1000]]},{\"name\":\"lamp\",\"bbox\":[900,900,1100,1000],\"score\":0.25,\"mask\":[10,20,30]}],\"text\":[{\"string\":\"OPEN\",\"bbox\":[250,500,750,600],\"score\":0.875}],\"scene\":{\"background\":\"wall\",\"style\":\"photo\"}}"},
+  {"text": "{\"objects\":[{\"name\":\"door\",\"bbox\":[250,0,750,1000],\"score\":0.5}]}"},
+  {"text": "{\"objects\":[],\"text\":[],\"scene\":{\"background\":\"Hintergrund\",\"style\":\"Skizze\"}}"},
+  {"text": "{\"objects\":[{\"name\":\"frame\",\"bbox\":[0,0,1000,1000],\"score\":1}],\"text\":[],\"scene\":{}}"}
+]}
