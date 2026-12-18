@@ -7,7 +7,7 @@
     "de": "Spiegelkabinett"
   },
   "description": {
-    "en": "Your camera bent through six mirrors in a gold frame: kaleidoscope, thermal, funhouse, slit-scan echo, neon edges and a hex mosaic, with photos you can keep. Press C for the camera; without one, a chrome ball and a walking silhouette play the part.",
-    "de": "Deine Kamera, durch sechs Spiegel in einem Goldrahmen gebogen: Kaleidoskop, Wärmebild, Zerrspiegel, Zeitversatz, Neonkanten und ein Sechseck-Mosaik, mit Fotos zum Behalten. C schaltet die Kamera ein; ohne Kamera spielen eine Chromkugel und ein Schattenriss mit."
+    "en": "Your camera bent through six mirrors in a gold frame: kaleidoscope, thermal, funhouse, slit-scan echo, neon edges and a hex mosaic, with photos you can keep. The demo asks for the camera when it starts, and C turns it on and off; without one, a chrome ball and a walking silhouette play the part.",
+    "de": "Deine Kamera, durch sechs Spiegel in einem Goldrahmen gebogen: Kaleidoskop, Wärmebild, Zerrspiegel, Zeitversatz, Neonkanten und ein Sechseck-Mosaik, mit Fotos zum Behalten. Die Demo fragt beim Start nach der Kamera, C schaltet sie ein und aus; ohne Kamera spielen eine Chromkugel und ein Schattenriss mit."
   }
 }

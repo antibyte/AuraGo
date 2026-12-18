@@ -1,8 +1,10 @@
 ' main.bas - Hall of Mirrors: your camera, bent through six mirrors.
-' Keys: C camera on or off, 1-6 choose an effect, SPACE auto-cycle, F freeze the picture, P take a photo.
+' Keys: C camera on or off, 1-6 choose an effect, SPACE auto-cycle, F freeze the picture, P take a photo,
+' M print the frame time of the current effect to the output.
 ' Each frame the source (the camera, or an animated scene when there is none) becomes a 320 x 240 pixel array,
 ' an effect (fx.bas) turns it into a new array, and DrawImage scales that into the gold frame (chrome.bas).
-' Without a camera, which is what the gallery test sees, the scene in scene.bas is the subject; the HUD numbers show
+' Without a camera, which is what the gallery test sees, the scene in scene.bas is the subject (the effects then work
+' at 160 x 120 when there is no clock, see UseRes); the HUD numbers show
 ' "--" without a clock. Switching effects cross-fades for six frames.
 Import Scene
 Import Fx
@@ -54,15 +56,25 @@ Sub UseRes(small As Boolean)
     MakeImages
 End Sub
 
-' GrabSource fills src from the live camera image (mirrored, like a real mirror) or from the scene.
+' GrabSource fills src from the live camera image or from the scene. The camera image is mirrored, like a real mirror;
+' the drawn subject is not, on purpose. A camera that is not 4:3 (most are 16:9) is copied with one scale for both
+' directions and cropped at the centre, so faces keep their proportions.
 Sub GrabSource()
-    Dim x As Integer, y As Integer, rw As Integer, rh As Integer
+    Dim x As Integer, y As Integer, rw As Integer, rh As Integer, cw As Integer, ch As Integer, ox As Integer, oy As Integer
     If CamOn() And CamFrame() > 0 Then
         Dim raw(,) As Integer = ImagePixels(CamImage())
         rh = UBound(raw, 1) + 1: rw = UBound(raw, 2) + 1
+        If rw * SH >= rh * SW Then
+            ch = rh: cw = rh * SW \ SH
+        Else
+            cw = rw: ch = rw * SH \ SW
+        End If
+        ox = (rw - cw) \ 2: oy = (rh - ch) \ 2
+        ' No moving ball to follow here: the kaleidoscope turns around the middle of the picture.
+        ballX = SW \ 2: ballY = SH \ 2
         For y = 0 To SH - 1
             For x = 0 To SW - 1
-                src(y, x) = raw(y * rh \ SH, (SW - 1 - x) * rw \ SW)
+                src(y, x) = raw(oy + y * ch \ SH, ox + (SW - 1 - x) * cw \ SW)
             Next
         Next
     Else
@@ -134,7 +146,7 @@ Do
     If KeyHit(KEY_6) Then SetEffect 6: auto = False
     If KeyHit(KEY_SPACE) Then auto = Not auto: held = 0
     If KeyHit(KEY_F) Then frozen = Not frozen
-    ' M prints the frame cost of the current effect (for measurements).
+    ' M prints the frame time of the current effect to the output (the timing test of the screenshot harness uses it).
     If KeyHit(KEY_M) Then Print names(cur - 1) & " " & CInt(ms * 10) & " tenths of ms"
     If KeyHit(KEY_C) Then
         If CamOn() Then CamOff Else If CamRequest(SW, SH) Then frozen = False

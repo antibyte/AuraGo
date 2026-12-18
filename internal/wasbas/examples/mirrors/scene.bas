@@ -114,7 +114,7 @@ Public Sub SceneInit()
 End Sub
 
 ' Backdrop fills src with a plasma of four sine waves, brightest at the top and darkest at the floor. It is
-' computed once per bsz x bsz block (2 normally, 4 in the cheap headless mode).
+' computed once per bsz x bsz block (2 normally, 8 in the cheap headless mode).
 Sub Backdrop(t As Integer)
     Dim cx As Integer, cy As Integer, a As Integer, d2 As Integer, band As Integer, c As Integer
     Dim px As Integer, py As Integer, i As Integer, j As Integer

@@ -120,7 +120,7 @@ Public Sub Kaleido(ft As Integer)
             t = rT(y, x) * zf \ 256
             u = (t * sn((idx + 256) And 1023)) \ 4096 + ox
             v = (t * sn(idx)) \ 4096 + oy
-            dst(y, x) = src(foldY(v), foldX(u))
+            dst(y, x) = src((foldY(v) \ pstep) * pstep, (foldX(u) \ pstep) * pstep)
         Next
     Next
 End Sub
@@ -150,7 +150,7 @@ Public Sub Funhouse(ft As Integer)
     Next
     For y = 0 To eh - 1
         For x = 0 To ew - 1
-            dst(y, x) = src(foldY(y * kk + colDy(x)), foldX(x * kk + rowDx(y)))
+            dst(y, x) = src((foldY(y * kk + colDy(x)) \ pstep) * pstep, (foldX(x * kk + rowDx(y)) \ pstep) * pstep)
         Next
     Next
 End Sub
