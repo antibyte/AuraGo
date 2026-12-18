@@ -2,6 +2,7 @@
 // A fake api, fetch and crypto.subtle stand in for the server: nothing is downloaded.
 // Run: node scripts/wasbas/test-models-unit.mjs
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -12,7 +13,7 @@ globalThis.window = globalThis;
 const filename = path.join(ROOT, 'ui', 'js', 'desktop', 'apps', 'wasbas', 'wasbas-models.js');
 vm.runInThisContext(readFileSync(filename, 'utf8'), { filename });
 const IDE = globalThis.WasBasIDE;
-const { MODELS, requiredModels, verify } = IDE.modelsUtil;
+const { MODELS, requiredModels, verify, sha256Hex } = IDE.modelsUtil;
 const NEEDLE = MODELS.models.needle3;
 const WASM = MODELS.engine.files['cactus.wasm'];
 
@@ -82,6 +83,38 @@ test('verify compares the SHA-256 with the real crypto.subtle', async () => {
   const sha = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
   assert.equal(await verify(buf, sha), true);
   assert.equal(await verify(buf, sha.replace('ba', 'bb')), false);
+});
+
+test('the pure-JS SHA-256 matches known digests, crypto and padding edges', async () => {
+  const sha = data => createHash('sha256').update(data).digest('hex');
+  assert.equal(await sha256Hex(new Uint8Array(0)), 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
+  assert.equal(await sha256Hex(new TextEncoder().encode('abc')), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  const pattern = Uint8Array.from({ length: 1 << 20 }, (_, i) => (i * 31 + (i >> 8)) & 255);
+  assert.equal(await sha256Hex(pattern.buffer), sha(pattern));
+  for (const n of [1, 55, 56, 63, 64, 65, 119, 120, 128, 1000]) {
+    const d = Uint8Array.from({ length: n }, (_, i) => (i * 7 + 3) & 255);
+    assert.equal(await sha256Hex(d), sha(d), 'length ' + n);
+  }
+  let yields = 0;
+  await sha256Hex(pattern, async () => { yields++; });
+  assert.ok(yields >= 1, 'it yields between chunks');
+});
+
+test('verify and the model source work through the fallback when crypto.subtle is missing', async () => {
+  const data = new TextEncoder().encode('abc').buffer;
+  const sha = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+  assert.equal(await verify(data, sha, 'js'), true);
+  assert.equal(await verify(data, sha.replace('ba', 'bb'), 'js'), false);
+  const wasm = Uint8Array.from({ length: WASM.size }, (_, i) => i & 255);
+  const calls = [];
+  const api = async url => ({ downloads: true, models: [] });
+  const doFetch = async url => { calls.push(url); return { status: 200, arrayBuffer: async () => wasm.buffer.slice(0) }; };
+  const source = IDE.createModelSource({ api, t: k => k, status: { show() {}, ask: async () => false, clear() {} }, fetch: doFetch, subtle: 'js', pollMs: 0 });
+  const posted = [];
+  await source.start(['wb_ai.complete'], 'run-js', m => posted.push(m));
+  // The test bytes are not the pinned engine: the fallback must reject them like crypto.subtle would.
+  assert.equal(posted.some(m => m.type === 'wb:ai-engine'), false);
+  assert.equal(posted.filter(m => m.type === 'wb:ai-model')[0].error, 'failed');
 });
 
 test('ask, download, progress and ready post the engine and a model copy', async () => {
