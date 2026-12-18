@@ -1,0 +1,15 @@
+1 2 0 0
+-1 -1
+16744448 5 -1
+-1 16711935 0
+1193046 -1 16777215
+bounds 5
+lower bound 5
+bad handle 5
+640 480 True 640 480
+479 639 0 0
+0 0 False
+free live 5
+True 640 0
+draw bad handle 5
+done
