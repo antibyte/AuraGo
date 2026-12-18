@@ -387,6 +387,8 @@ rows 0 505 999
 
 The inner loop variable `x` keeps its value 0 from before the loop, and `y` holds the end value 100.
 
+The gallery demo *Ray Cores* is a worked example of `Parallel For`. It draws a ray-traced scene of spheres over a checkered floor. In every frame, one `Parallel For` loop traces the 180 rows of the picture, and each pass calls `Shade`, a pure function that only reads the scene and returns a colour. Press the keys 1 to 8 to choose the number of cores, B to measure the one-core baseline, and Space to pause the animation. Watch the render time and the speed-up on the screen change as you switch the number of cores. The numbers depend on your computer.
+
 ## CpuCount and UseCores
 
 `CpuCount()` gives the number of cores that the host reports. In the browser it is the number of logical processors, and the Go interpreter uses 4. The number differs from one computer to another, so do not print it in a program whose output you compare.

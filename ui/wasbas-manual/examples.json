@@ -16293,7 +16293,7 @@
       "id": "threads-18",
       "chapter": "threads",
       "source": "en/51-threads.md",
-      "line": 396,
+      "line": 398,
       "title": "UseCores changes the speed, not the result",
       "files": [
         {
@@ -16315,7 +16315,7 @@
       "id": "threads-19",
       "chapter": "threads",
       "source": "en/51-threads.md",
-      "line": 453,
+      "line": 455,
       "title": "The error of a thread, raised by Result",
       "files": [
         {
@@ -16337,7 +16337,7 @@
       "id": "threads-20",
       "chapter": "threads",
       "source": "en/51-threads.md",
-      "line": 477,
+      "line": 479,
       "title": "An error inside a Parallel For",
       "files": [
         {
@@ -16359,7 +16359,7 @@
       "id": "threads-21",
       "chapter": "threads",
       "source": "en/51-threads.md",
-      "line": 536,
+      "line": 538,
       "title": "Thread in a QB file",
       "files": [
         {
