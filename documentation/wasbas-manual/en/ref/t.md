@@ -1031,7 +1031,7 @@ Transcribe(sound As Integer [, language As String] [, keywords As String]) As Tr
 Turns the speech in a sound into a [[Transcript]]: the text, the language that the engine heard and one [[Word]] for each recognised word. The call waits for the result. The model is whistle, and it runs on the device. [[StartTranscribe]] does the same in the background.
 
 #### Parameters
-- *sound* — the handle of a sound with samples: a WAV file from [[LoadSound]] or a clip from [[MicRecord]].
+- *sound* — the handle of a sound with samples: a WAV file from [[LoadSound]] or a microphone clip from [[MicRecord]]. The microphone works in the IDE and in exported apps, which run in a browser. The Go interpreter has no microphone, see the Remarks.
 - *language* — `""` for automatic detection, or one of `en`, `de`, `fr`, `es`, `it`, `nl` or `pl`. Upper case and spaces around the code do not matter, so `" DE "` is German.
 - *keywords* — words that the engine should expect, such as names, as a hint. `""` for none. At most 4000 UTF-16 units, the unit that [[Len]] counts in.
 
@@ -1039,12 +1039,12 @@ Turns the speech in a sound into a [[Transcript]]: the text, the language that t
 A [[Transcript]].
 
 #### Errors
-- [[rt5]] when *sound* is not a sound with samples, when it is longer than 120 seconds, when *language* is not in the list, or when *keywords* is longer than 4000 units.
+- [[rt5]] when *sound* is not a sound with samples, when it is longer than 120 seconds, when *language* is not in the list, or when *keywords* is longer than 4000 units or contains the character with code 0 (this is checked right after the length).
 - [[rt7]] when 64 jobs are already live.
 - [[rt92]] when the whistle model is not available and [[rt93]] when the engine fails. [[AiReason]] gives the reason.
 
 #### Remarks
-- **Sounds.** A WAV file from [[LoadSound]] and a microphone clip work. A generated sound, such as one from [[Bfxr]], has no samples and gives error 5. The sound is not changed.
+- **Sounds.** A WAV file from [[LoadSound]] works. A microphone clip from [[MicRecord]] works in the IDE and in exported apps, which run in a browser. In the Go interpreter, [[MicRecord]] returns 0, which is not a sound, so the call raises error 5. A generated sound, such as one from [[Bfxr]], has no samples and gives error 5. The sound is not changed.
 - **Length.** A sound may be at most 120 seconds long. Cut a longer recording first.
 - **Times.** [[Word.Start]] and [[Word.Finish]] are in seconds.
 - **Silence.** A sound without speech gives an empty [[Transcript.Text]] and no words. The call still succeeds, so [[Job.Success]] is True.
@@ -1080,6 +1080,7 @@ The result of [[Transcribe]] and of a [[StartTranscribe]] job: the text, the lan
 #### Remarks
 - **Model output.** [[Transcript.Text]] is text that a speech model wrote. A program must treat [[Transcript.Text]] and [[SceneText.Text]] as untrusted input: show it, or compare it with the program's own lists. Never run it, use it as a file name or an asset path, as an index without a range check, or as code.
 - Reading the members does not call the model again.
+- If a program declares its own class named `Transcript`, the program's class wins. The AI procedures still work, but their result cannot be stored in a variable declared with that name: `Dim t As Transcript = Transcribe(snd)` and `Dim j As Job(Of Transcript) = StartTranscribe(snd)` fail with WB2104, a type mismatch between two types of the same name. Reading the result directly compiles, for example `Print Transcribe(snd).Text` and `Transcribe(snd).Words.Count`. Give the own class another name.
 
 #### Example
 ```basic no-run
@@ -1151,7 +1152,7 @@ Print "heard " & t.Language
 *transcript*.Words
 ```
 
-A `List(Of Word)`: one [[Word]] for each recognised word, in the order that the engine gave them. It is empty for silence.
+A `List(Of Word)`: one [[Word]] for each recognised word, in the order that the engine gave them. It is empty for silence. A transcript keeps at most 1024 words; words that the engine gives beyond that are dropped.
 
 #### Example
 ```basic no-run

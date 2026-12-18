@@ -129,6 +129,8 @@ The result of [[Describe]] and of a [[StartDescribe]] job: the objects, the piec
 #### Remarks
 - The model is asked only for the parts named in the call. A part that is missing from its answer is empty: its list is empty and its text is `""`.
 - Reading the members does not call the model again.
+- A scene keeps at most 256 objects and at most 256 texts. Further objects or texts that the model gives are dropped.
+- If a program declares its own class named `Scene`, the program's class wins. The AI procedures still work, but their result cannot be stored in a variable declared with that name: the compiler reports WB2104, a type mismatch between two types of the same name. For example, `Dim d As Scene = Describe(img)` fails, while `Describe(img).Objects.Count` compiles. Give the own class another name.
 
 #### Example
 ```basic no-run
@@ -164,7 +166,7 @@ If sc.Objects.Count > 0 Then sc = Describe(LoadImage("assets/kitchen.jpg"))
 *scene*.Objects
 ```
 
-A `List(Of SceneObject)`: the objects that the model found, in the order that it gave them. It is empty when nothing was found or the answer has no objects.
+A `List(Of SceneObject)`: the objects that the model found, in the order that it gave them. It is empty when nothing was found or the answer has no objects. At most 256 objects are kept; further objects that the model gives are dropped.
 
 #### Example
 ```basic no-run
@@ -184,7 +186,7 @@ Next
 *scene*.Texts
 ```
 
-A `List(Of SceneText)`: the pieces of text that the model read in the picture. It is empty when nothing was read or the answer has no text.
+A `List(Of SceneText)`: the pieces of text that the model read in the picture. It is empty when nothing was read or the answer has no text. At most 256 texts are kept; further texts that the model gives are dropped.
 
 #### Example
 ```basic no-run
@@ -393,7 +395,7 @@ If sc.Objects.Count > 0 Then Print "colour " & sc.Objects.Item(0).Color
 *object*.Outline
 ```
 
-A `Vec2()` array: the outline of the object as points in pixels of the picture, in the order that the model gave them. It is an empty array when the model gave no outline. An outline has at most 4096 points. The points are not rounded, so their X and Y parts can be fractions.
+A `Vec2()` array: the outline of the object as points in pixels of the picture, in the order that the model gave them. It is an empty array when the model gave no outline. An outline keeps at most 4096 points; further points that the model gives are dropped. The points are not rounded, so their X and Y parts can be fractions.
 
 #### Example
 ```basic no-run
@@ -3389,7 +3391,7 @@ The background form of [[Transcribe]], with the same arguments and checks. It re
 A `Job(Of Transcript)`.
 
 #### Errors
-- [[rt5]] at the call for an invalid sound, language or keywords.
+- [[rt5]] at the call for an invalid sound, language or keywords, including keywords that contain the character with code 0.
 - [[rt7]] at the call when 64 jobs are already live.
 - [[rt92]], [[rt93]] and [[rt94]] when the result is read with [[Job.Result]]: the whistle model is not available, the engine failed or the job was cancelled.
 

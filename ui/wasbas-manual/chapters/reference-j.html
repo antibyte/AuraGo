@@ -66,7 +66,8 @@ j.Wait()
 <section class="wbm-entry" data-anchor="cls-job-result">
 <h3 id="cls-job-result">Job.Result</h3>
 <pre class="wbm-syntax"><var>job</var>.Result</pre>
-<p>A read-only property of type <em>T</em>. It waits until the job has finished and returns its value: the <a class="wbm-xref" href="#cls-understanding" data-anchor="cls-understanding">Understanding</a>, the record or the vector.</p>
+<p>A read-only property of type <em>T</em>. It waits until the job has finished and returns its value: the <a class="wbm-xref" href="#cls-understanding" data-anchor="cls-understanding">Understanding</a>, the <a class="wbm-xref" href="#cls-transcript" data-anchor="cls-transcript">Transcript</a>, the <a class="wbm-xref" href="#cls-scene" data-anchor="cls-scene">Scene</a>, the record or the vector.</p>
+<p>For a <a class="wbm-xref" href="#ref-startembed" data-anchor="ref-startembed">StartEmbed</a> job the value is an array, and every read of <code>Result</code> returns the same array. <code>Dim a() As Single = j.Result</code> does not copy it: <code>a</code> and the next read are one array. A program that changes it, with <code>a(0) = 99</code> or <code>ReDim a(1)</code>, changes what the next read returns (<code>ReDim</code> without <code>Preserve</code> also empties the values). Copy the values into an array of your own, element by element, if you need to change them.</p>
 <h4 id="cls-job-result--errors">Errors</h4>
 <ul>
 <li><a class="wbm-xref" href="#rt-92" data-anchor="rt-92">rt92</a> when no model is available, <a class="wbm-xref" href="#rt-93" data-anchor="rt-93">rt93</a> when the engine failed and <a class="wbm-xref" href="#rt-94" data-anchor="rt-94">rt94</a> when the job was cancelled. Every read raises the error again.</li>

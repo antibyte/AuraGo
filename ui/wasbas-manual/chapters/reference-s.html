@@ -128,6 +128,8 @@ negation of -128 is -128 again. With <code>Option Checked On</code>, an overflow
 <ul>
 <li>The model is asked only for the parts named in the call. A part that is missing from its answer is empty: its list is empty and its text is <code>&quot;&quot;</code>.</li>
 <li>Reading the members does not call the model again.</li>
+<li>A scene keeps at most 256 objects and at most 256 texts. Further objects or texts that the model gives are dropped.</li>
+<li>If a program declares its own class named <code>Scene</code>, the program's class wins. The AI procedures still work, but their result cannot be stored in a variable declared with that name: the compiler reports WB2104, a type mismatch between two types of the same name. For example, <code>Dim d As Scene = Describe(img)</code> fails, while <code>Describe(img).Objects.Count</code> compiles. Give the own class another name.</li>
 </ul>
 <h4 id="cls-scene--example">Example</h4>
 <figure class="wbm-example" data-example="reference-s-4" data-mode="no-run">
@@ -155,7 +157,7 @@ negation of -128 is -128 again. With <code>Option Checked On</code>, an overflow
 <section class="wbm-entry" data-anchor="cls-scene-objects">
 <h3 id="cls-scene-objects">Scene.Objects</h3>
 <pre class="wbm-syntax"><var>scene</var>.Objects</pre>
-<p>A <code>List(Of SceneObject)</code>: the objects that the model found, in the order that it gave them. It is empty when nothing was found or the answer has no objects.</p>
+<p>A <code>List(Of SceneObject)</code>: the objects that the model found, in the order that it gave them. It is empty when nothing was found or the answer has no objects. At most 256 objects are kept; further objects that the model gives are dropped.</p>
 <h4 id="cls-scene-objects--example">Example</h4>
 <figure class="wbm-example" data-example="reference-s-6" data-mode="no-run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -171,7 +173,7 @@ negation of -128 is -128 again. With <code>Option Checked On</code>, an overflow
 <section class="wbm-entry" data-anchor="cls-scene-texts">
 <h3 id="cls-scene-texts">Scene.Texts</h3>
 <pre class="wbm-syntax"><var>scene</var>.Texts</pre>
-<p>A <code>List(Of SceneText)</code>: the pieces of text that the model read in the picture. It is empty when nothing was read or the answer has no text.</p>
+<p>A <code>List(Of SceneText)</code>: the pieces of text that the model read in the picture. It is empty when nothing was read or the answer has no text. At most 256 texts are kept; further texts that the model gives are dropped.</p>
 <h4 id="cls-scene-texts--example">Example</h4>
 <figure class="wbm-example" data-example="reference-s-7" data-mode="no-run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -336,7 +338,7 @@ negation of -128 is -128 again. With <code>Option Checked On</code>, an overflow
 <section class="wbm-entry" data-anchor="cls-sceneobject-outline">
 <h3 id="cls-sceneobject-outline">SceneObject.Outline</h3>
 <pre class="wbm-syntax"><var>object</var>.Outline</pre>
-<p>A <code>Vec2()</code> array: the outline of the object as points in pixels of the picture, in the order that the model gave them. It is an empty array when the model gave no outline. An outline has at most 4096 points. The points are not rounded, so their X and Y parts can be fractions.</p>
+<p>A <code>Vec2()</code> array: the outline of the object as points in pixels of the picture, in the order that the model gave them. It is an empty array when the model gave no outline. An outline keeps at most 4096 points; further points that the model gives are dropped. The points are not rounded, so their X and Y parts can be fractions.</p>
 <h4 id="cls-sceneobject-outline--example">Example</h4>
 <figure class="wbm-example" data-example="reference-s-18" data-mode="no-run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -3166,7 +3168,7 @@ j.Wait()
 <p>A <code>Job(Of Transcript)</code>.</p>
 <h4 id="ref-starttranscribe--errors">Errors</h4>
 <ul>
-<li><a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> at the call for an invalid sound, language or keywords.</li>
+<li><a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> at the call for an invalid sound, language or keywords, including keywords that contain the character with code 0.</li>
 <li><a class="wbm-xref" href="#rt-7" data-anchor="rt-7">rt7</a> at the call when 64 jobs are already live.</li>
 <li><a class="wbm-xref" href="#rt-92" data-anchor="rt-92">rt92</a>, <a class="wbm-xref" href="#rt-93" data-anchor="rt-93">rt93</a> and <a class="wbm-xref" href="#rt-94" data-anchor="rt-94">rt94</a> when the result is read with <a class="wbm-xref" href="#cls-job-result" data-anchor="cls-job-result">Job.Result</a>: the whistle model is not available, the engine failed or the job was cancelled.</li>
 </ul>

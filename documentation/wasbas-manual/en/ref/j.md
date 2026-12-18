@@ -90,7 +90,9 @@ True
 *job*.Result
 ```
 
-A read-only property of type *T*. It waits until the job has finished and returns its value: the [[Understanding]], the record or the vector.
+A read-only property of type *T*. It waits until the job has finished and returns its value: the [[Understanding]], the [[Transcript]], the [[Scene]], the record or the vector.
+
+For a [[StartEmbed]] job the value is an array, and every read of `Result` returns the same array. `Dim a() As Single = j.Result` does not copy it: `a` and the next read are one array. A program that changes it, with `a(0) = 99` or `ReDim a(1)`, changes what the next read returns (`ReDim` without `Preserve` also empties the values). Copy the values into an array of your own, element by element, if you need to change them.
 
 #### Errors
 - [[rt92]] when no model is available, [[rt93]] when the engine failed and [[rt94]] when the job was cancelled. Every read raises the error again.

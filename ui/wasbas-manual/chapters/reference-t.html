@@ -969,7 +969,7 @@ row of the screen. A screen 180 pixels high has the rows 0 to 179.</li>
 <p>Turns the speech in a sound into a <a class="wbm-xref" href="#cls-transcript" data-anchor="cls-transcript">Transcript</a>: the text, the language that the engine heard and one <a class="wbm-xref" href="#cls-word" data-anchor="cls-word">Word</a> for each recognised word. The call waits for the result. The model is whistle, and it runs on the device. <a class="wbm-xref" href="#ref-starttranscribe" data-anchor="ref-starttranscribe">StartTranscribe</a> does the same in the background.</p>
 <h4 id="ref-transcribe--parameters">Parameters</h4>
 <ul>
-<li><em>sound</em> — the handle of a sound with samples: a WAV file from <a class="wbm-xref" href="#ref-loadsound" data-anchor="ref-loadsound">LoadSound</a> or a clip from <a class="wbm-xref" href="#ref-micrecord" data-anchor="ref-micrecord">MicRecord</a>.</li>
+<li><em>sound</em> — the handle of a sound with samples: a WAV file from <a class="wbm-xref" href="#ref-loadsound" data-anchor="ref-loadsound">LoadSound</a> or a microphone clip from <a class="wbm-xref" href="#ref-micrecord" data-anchor="ref-micrecord">MicRecord</a>. The microphone works in the IDE and in exported apps, which run in a browser. The Go interpreter has no microphone, see the Remarks.</li>
 <li><em>language</em> — <code>&quot;&quot;</code> for automatic detection, or one of <code>en</code>, <code>de</code>, <code>fr</code>, <code>es</code>, <code>it</code>, <code>nl</code> or <code>pl</code>. Upper case and spaces around the code do not matter, so <code>&quot; DE &quot;</code> is German.</li>
 <li><em>keywords</em> — words that the engine should expect, such as names, as a hint. <code>&quot;&quot;</code> for none. At most 4000 UTF-16 units, the unit that <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> counts in.</li>
 </ul>
@@ -977,13 +977,13 @@ row of the screen. A screen 180 pixels high has the rows 0 to 179.</li>
 <p>A <a class="wbm-xref" href="#cls-transcript" data-anchor="cls-transcript">Transcript</a>.</p>
 <h4 id="ref-transcribe--errors">Errors</h4>
 <ul>
-<li><a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> when <em>sound</em> is not a sound with samples, when it is longer than 120 seconds, when <em>language</em> is not in the list, or when <em>keywords</em> is longer than 4000 units.</li>
+<li><a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> when <em>sound</em> is not a sound with samples, when it is longer than 120 seconds, when <em>language</em> is not in the list, or when <em>keywords</em> is longer than 4000 units or contains the character with code 0 (this is checked right after the length).</li>
 <li><a class="wbm-xref" href="#rt-7" data-anchor="rt-7">rt7</a> when 64 jobs are already live.</li>
 <li><a class="wbm-xref" href="#rt-92" data-anchor="rt-92">rt92</a> when the whistle model is not available and <a class="wbm-xref" href="#rt-93" data-anchor="rt-93">rt93</a> when the engine fails. <a class="wbm-xref" href="#ref-aireason" data-anchor="ref-aireason">AiReason</a> gives the reason.</li>
 </ul>
 <h4 id="ref-transcribe--remarks">Remarks</h4>
 <ul>
-<li><strong>Sounds.</strong> A WAV file from <a class="wbm-xref" href="#ref-loadsound" data-anchor="ref-loadsound">LoadSound</a> and a microphone clip work. A generated sound, such as one from <a class="wbm-xref" href="#ref-bfxr" data-anchor="ref-bfxr">Bfxr</a>, has no samples and gives error 5. The sound is not changed.</li>
+<li><strong>Sounds.</strong> A WAV file from <a class="wbm-xref" href="#ref-loadsound" data-anchor="ref-loadsound">LoadSound</a> works. A microphone clip from <a class="wbm-xref" href="#ref-micrecord" data-anchor="ref-micrecord">MicRecord</a> works in the IDE and in exported apps, which run in a browser. In the Go interpreter, <a class="wbm-xref" href="#ref-micrecord" data-anchor="ref-micrecord">MicRecord</a> returns 0, which is not a sound, so the call raises error 5. A generated sound, such as one from <a class="wbm-xref" href="#ref-bfxr" data-anchor="ref-bfxr">Bfxr</a>, has no samples and gives error 5. The sound is not changed.</li>
 <li><strong>Length.</strong> A sound may be at most 120 seconds long. Cut a longer recording first.</li>
 <li><strong>Times.</strong> <a class="wbm-xref" href="#cls-word-start" data-anchor="cls-word-start">Word.Start</a> and <a class="wbm-xref" href="#cls-word-finish" data-anchor="cls-word-finish">Word.Finish</a> are in seconds.</li>
 <li><strong>Silence.</strong> A sound without speech gives an empty <a class="wbm-xref" href="#cls-transcript-text" data-anchor="cls-transcript-text">Transcript.Text</a> and no words. The call still succeeds, so <a class="wbm-xref" href="#cls-job-success" data-anchor="cls-job-success">Job.Success</a> is True.</li>
@@ -1015,6 +1015,7 @@ row of the screen. A screen 180 pixels high has the rows 0 to 179.</li>
 <ul>
 <li><strong>Model output.</strong> <a class="wbm-xref" href="#cls-transcript-text" data-anchor="cls-transcript-text">Transcript.Text</a> is text that a speech model wrote. A program must treat <a class="wbm-xref" href="#cls-transcript-text" data-anchor="cls-transcript-text">Transcript.Text</a> and <a class="wbm-xref" href="#cls-scenetext-text" data-anchor="cls-scenetext-text">SceneText.Text</a> as untrusted input: show it, or compare it with the program's own lists. Never run it, use it as a file name or an asset path, as an index without a range check, or as code.</li>
 <li>Reading the members does not call the model again.</li>
+<li>If a program declares its own class named <code>Transcript</code>, the program's class wins. The AI procedures still work, but their result cannot be stored in a variable declared with that name: <code>Dim t As Transcript = Transcribe(snd)</code> and <code>Dim j As Job(Of Transcript) = StartTranscribe(snd)</code> fail with WB2104, a type mismatch between two types of the same name. Reading the result directly compiles, for example <code>Print Transcribe(snd).Text</code> and <code>Transcribe(snd).Words.Count</code>. Give the own class another name.</li>
 </ul>
 <h4 id="cls-transcript--example">Example</h4>
 <figure class="wbm-example" data-example="reference-t-31" data-mode="no-run">
@@ -1070,7 +1071,7 @@ row of the screen. A screen 180 pixels high has the rows 0 to 179.</li>
 <section class="wbm-entry" data-anchor="cls-transcript-words">
 <h3 id="cls-transcript-words">Transcript.Words</h3>
 <pre class="wbm-syntax"><var>transcript</var>.Words</pre>
-<p>A <code>List(Of Word)</code>: one <a class="wbm-xref" href="#cls-word" data-anchor="cls-word">Word</a> for each recognised word, in the order that the engine gave them. It is empty for silence.</p>
+<p>A <code>List(Of Word)</code>: one <a class="wbm-xref" href="#cls-word" data-anchor="cls-word">Word</a> for each recognised word, in the order that the engine gave them. It is empty for silence. A transcript keeps at most 1024 words; words that the engine gives beyond that are dropped.</p>
 <h4 id="cls-transcript-words--example">Example</h4>
 <figure class="wbm-example" data-example="reference-t-35" data-mode="no-run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.35</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>

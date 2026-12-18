@@ -323,6 +323,7 @@ One recognised word of a [[Transcript]]: its text, its start and finish in secon
 #### Remarks
 - A program gets a `Word` only from the words of a [[Transcript]], which the prelude makes for [[Transcribe]] and [[StartTranscribe]].
 - [[Word.Text]] is model output. See [[Transcript]] for how a program treats it.
+- If a program declares its own class named `Word`, the program's class wins. A word of a transcript cannot be stored in a variable declared with that name: `Dim w As Word = t.Words.Item(0)` fails with WB2104, a type mismatch between two types of the same name. Reading the members of the words directly compiles, for example `t.Words.Item(0).Text` and `t.Words.Count`, and `Dim t As Transcript = Transcribe(snd)` still works. Give the own class another name.
 
 #### Example
 ```basic no-run

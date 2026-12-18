@@ -7871,7 +7871,7 @@
       "kind": "ref",
       "title": "AiReason",
       "text": "Function Returns the reason of the last Understand or Extract call that finished, or of the last job that failed. A String. The reasons are: after Understand: \"\" when at least one call ran, refused: <text> for the first refused call, withheld when only suppressed calls came back, and no call otherw…",
-      "words": "otherwise see understanding record not grounded fields model could ground field in negated request transcribe describe result gave an answer also with empty objects error 92 missing declined offline checksum network engine 93 restarted stopped repeated failures s own cut to 200 characters none each replaces read it right aiconfidence rt92 rt93"
+      "words": "otherwise see understanding record not grounded fields model could ground field in negated request transcribe describe result gave an answer also with empty objects error 92 browser missing declined offline checksum network engine go interpreter which agent s tool wasbas dev use gives occur 93 restarted stopped repeated failures own cut to 200 characters none each replaces read it right aiconfidence rt92 rt93"
     },
     {
       "id": "ref-aiwait",
@@ -10078,8 +10078,8 @@
       "chapter": "reference-j",
       "kind": "cls",
       "title": "Job.Result",
-      "text": "A read-only property of type T. It waits until the job has finished and returns its value: the Understanding, the record or the vector. rt92 when no model is available, rt93 when the engine failed and rt94 when the job was cancelled. Every read raises the error again. Job.Success · AiReason · Job.D…",
-      "words": "done"
+      "text": "A read-only property of type T. It waits until the job has finished and returns its value: the Understanding, the Transcript, the Scene, the record or the vector. For a StartEmbed job the value is an array, and every read of Result returns the same array. Dim a() As Single = j.Result does not copy…",
+      "words": "next are one program that changes with 0 99 redim 1 what without preserve also empties values into your own element by if you need to change them rt92 when no model available rt93 engine failed rt94 was cancelled raises error again success aireason done"
     },
     {
       "id": "cls-job-success",
@@ -11743,7 +11743,7 @@
       "kind": "cls",
       "title": "Scene",
       "text": "Class The result of Describe and of a StartDescribe job: the objects, the pieces of text, and the background and the style of the picture. The model is asked only for the parts named in the call. A part that is missing from its answer is empty: its list is empty and its text is \"\". Reading the memb…",
-      "words": "members does not again sceneobject scenetext"
+      "words": "members does not again keeps at most 256 texts further or gives are dropped if program declares own s wins ai procedures still work but their cannot be stored variable declared with name compiler reports wb2104 type mismatch between two types same example dim d as img fails while count compiles give another sceneobject scenetext"
     },
     {
       "id": "cls-scene-new",
@@ -11758,7 +11758,7 @@
       "chapter": "reference-s",
       "kind": "cls",
       "title": "Scene.Objects",
-      "text": "A List(Of SceneObject): the objects that the model found, in the order that it gave them. It is empty when nothing was found or the answer has no objects. SceneObject · Scene.Texts · Describe",
+      "text": "A List(Of SceneObject): the objects that the model found, in the order that it gave them. It is empty when nothing was found or the answer has no objects. At most 256 objects are kept; further objects that the model gives are dropped. SceneObject · Scene.Texts · Describe",
       "words": ""
     },
     {
@@ -11766,7 +11766,7 @@
       "chapter": "reference-s",
       "kind": "cls",
       "title": "Scene.Texts",
-      "text": "A List(Of SceneText): the pieces of text that the model read in the picture. It is empty when nothing was read or the answer has no text. SceneText · Scene.Objects · Describe",
+      "text": "A List(Of SceneText): the pieces of text that the model read in the picture. It is empty when nothing was read or the answer has no text. At most 256 texts are kept; further texts that the model gives are dropped. SceneText · Scene.Objects · Describe",
       "words": ""
     },
     {
@@ -11854,8 +11854,8 @@
       "chapter": "reference-s",
       "kind": "cls",
       "title": "SceneObject.Outline",
-      "text": "A Vec2() array: the outline of the object as points in pixels of the picture, in the order that the model gave them. It is an empty array when the model gave no outline. An outline has at most 4096 points. The points are not rounded, so their X and Y parts can be fractions. Vec2 · SceneObject · Ima…",
-      "words": "imagepixels"
+      "text": "A Vec2() array: the outline of the object as points in pixels of the picture, in the order that the model gave them. It is an empty array when the model gave no outline. An outline keeps at most 4096 points; further points that the model gives are dropped. The points are not rounded, so their X and…",
+      "words": "y parts can be fractions imagepixels"
     },
     {
       "id": "cls-scenetext",
@@ -12790,8 +12790,8 @@
       "chapter": "reference-s",
       "kind": "ref",
       "title": "StartTranscribe",
-      "text": "Function The background form of Transcribe, with the same arguments and checks. It returns a Job whose result is a Transcript. sound, language and keywords — as for Transcribe. The sound is read when the job starts. A Job(Of Transcript). rt5 at the call for an invalid sound, language or keywords. r…",
-      "words": "rt7 64 jobs are already live rt92 rt93 rt94 whistle model not available engine failed was cancelled run one time in order they were started waits its own finished once done true reading raises aiconfidence aireason set by success wait"
+      "text": "Function The background form of Transcribe, with the same arguments and checks. It returns a Job whose result is a Transcript. sound, language and keywords — as for Transcribe. The sound is read when the job starts. A Job(Of Transcript). rt5 at the call for an invalid sound, language or keywords, i…",
+      "words": "including that contain character code 0 rt7 64 jobs are already live rt92 rt93 rt94 whistle model not available engine failed was cancelled run one time in order they were started waits its own finished once done true reading raises aiconfidence aireason set by success wait"
     },
     {
       "id": "ref-startunderstand",
@@ -13199,7 +13199,7 @@
       "kind": "ref",
       "title": "Transcribe",
       "text": "Function Turns the speech in a sound into a Transcript: the text, the language that the engine heard and one Word for each recognised word. The call waits for the result. The model is whistle, and it runs on the device. StartTranscribe does the same in the background. sound — the handle of a sound…",
-      "words": "with samples wav file from loadsound or clip micrecord automatic detection en de fr es nl pl upper case spaces around code do not matter so german keywords words should expect such as names hint none at most 4000 utf 16 units unit len counts rt5 when longer than 120 seconds list rt7 64 jobs are already live rt92 available rt93 fails aireason gives reason sounds microphone work generated bfxr has no error 5 changed length may be long cut recording first times start finish silence without an empty still succeeds job success true confidence aiconfidence mean probability 0 after gave answer speed test returned turn off kitchen lights set timer 10 minutes 12 timed 3 second english about 1 2 s chrome needs only missing raises this read calls need other models affected privacy nothing leaves processed"
+      "words": "with samples wav file from loadsound or microphone clip micrecord works ide exported apps which run browser go interpreter has no see remarks automatic detection en de fr es nl pl upper case spaces around code do not matter so german keywords words should expect such as names hint none at most 4000 utf 16 units unit len counts rt5 when longer than 120 seconds list contains character 0 this checked right after length rt7 64 jobs are already live rt92 available rt93 fails aireason gives reason sounds returns raises error 5 generated bfxr changed may be long cut recording first times start finish silence without an empty still succeeds job success true confidence aiconfidence mean probability gave answer speed test returned turn off kitchen lights set timer 10 minutes 12 timed 3 second english about 1 2 s chrome needs only missing read calls need other models affected privacy nothing leaves processed"
     },
     {
       "id": "cls-transcript",
@@ -13207,7 +13207,7 @@
       "kind": "cls",
       "title": "Transcript",
       "text": "Class The result of Transcribe and of a StartTranscribe job: the text, the language that the engine heard and the words. Model output. Transcript.Text is text that a speech model wrote. A program must treat Transcript.Text and SceneText.Text as untrusted input: show it, or compare it with the progr…",
-      "words": "s own lists never run use file name an asset path index without range check code reading members does not call again word aiconfidence"
+      "words": "s own lists never run use file name an asset path index without range check code reading members does not call again if declares its named wins ai procedures still work but their cannot be stored in variable declared dim t snd j fail wb2104 type mismatch between two types same directly compiles for example print count give another word aiconfidence"
     },
     {
       "id": "cls-transcript-new",
@@ -13238,7 +13238,7 @@
       "chapter": "reference-t",
       "kind": "cls",
       "title": "Transcript.Words",
-      "text": "A List(Of Word): one Word for each recognised word, in the order that the engine gave them. It is empty for silence. Word · Transcript.Text · Transcribe",
+      "text": "A List(Of Word): one Word for each recognised word, in the order that the engine gave them. It is empty for silence. A transcript keeps at most 1024 words; words that the engine gives beyond that are dropped. Word · Transcript.Text · Transcribe",
       "words": ""
     },
     {
@@ -13679,7 +13679,7 @@
       "kind": "cls",
       "title": "Word",
       "text": "Class One recognised word of a Transcript: its text, its start and finish in seconds, and the probability that the engine gave it. A program gets a Word only from the words of a Transcript, which the prelude makes for Transcribe and StartTranscribe. Word.Text is model output. See Transcript for how…",
-      "words": "treats"
+      "words": "treats if declares own named s wins cannot be stored variable declared with name dim w as t item 0 fails wb2104 type mismatch between two types same reading members directly compiles example count snd still works give another"
     },
     {
       "id": "cls-word-text",

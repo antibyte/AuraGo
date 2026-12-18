@@ -296,6 +296,7 @@ ready</pre>
 <ul>
 <li>A program gets a <code>Word</code> only from the words of a <a class="wbm-xref" href="#cls-transcript" data-anchor="cls-transcript">Transcript</a>, which the prelude makes for <a class="wbm-xref" href="#ref-transcribe" data-anchor="ref-transcribe">Transcribe</a> and <a class="wbm-xref" href="#ref-starttranscribe" data-anchor="ref-starttranscribe">StartTranscribe</a>.</li>
 <li><a class="wbm-xref" href="#cls-word-text" data-anchor="cls-word-text">Word.Text</a> is model output. See <a class="wbm-xref" href="#cls-transcript" data-anchor="cls-transcript">Transcript</a> for how a program treats it.</li>
+<li>If a program declares its own class named <code>Word</code>, the program's class wins. A word of a transcript cannot be stored in a variable declared with that name: <code>Dim w As Word = t.Words.Item(0)</code> fails with WB2104, a type mismatch between two types of the same name. Reading the members of the words directly compiles, for example <code>t.Words.Item(0).Text</code> and <code>t.Words.Count</code>, and <code>Dim t As Transcript = Transcribe(snd)</code> still works. Give the own class another name.</li>
 </ul>
 <h4 id="cls-word--example">Example</h4>
 <figure class="wbm-example" data-example="reference-w-9" data-mode="no-run">

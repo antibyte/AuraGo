@@ -431,7 +431,7 @@ A `String`. The reasons are:
 - after [[Understand]]: `""` when at least one call ran, `refused: <text>` for the first refused call, `withheld` when only suppressed calls came back, and `no call` otherwise (see [[Understanding.Reason]]);
 - after [[Extract]]: `no record`, `not grounded: <fields>` when the model could not ground a field in the text, or `negated request`;
 - after [[Transcribe]] and [[Describe]]: `""` when the result gave an answer, also with empty text or no objects;
-- error 92: `missing`, `declined`, `offline`, `checksum`, `network`, `failed` or `no engine`;
+- error 92 in a browser: `missing`, `declined`, `offline`, `checksum`, `network`, `failed` or `no engine`. The Go interpreter, which the agent's tool and `wasbas-dev` use, gives one of `missing`, `checksum`, `failed` or `no engine`. `declined`, `offline` and `network` occur only in a browser;
 - error 93: `engine restarted`, `engine stopped after repeated failures`, or the engine's own text cut to 200 characters.
 
 #### Errors
