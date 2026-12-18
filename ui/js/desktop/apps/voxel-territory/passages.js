@@ -176,8 +176,11 @@ export function passagePlan(index, box) {
         // Match the stair rail's inside face to the lining below. Otherwise a
         // descending shoulder can enter a 9 cm lip before the floor snap.
         const inset = well ? 0 : wallDepth / 2 - offsetFromEdge;
+        // Continue through the pavement so even a prone actor stays against
+        // the same face when their head drops below street level.
+        const base = well ? 0 : vaultBottom;
         for (const sign of [-1, 1]) {
-            box(x, z + sign * (1.63 - inset / 2), half * 2 + 0.52, 0.26 + inset, 0.86, 'tunnel');
+            box(x, z + sign * (1.63 - inset / 2), half * 2 + 0.52, 0.26 + inset, 0.86 - base, 'tunnel', base);
             if (well) box(x + side * 1.62, z + sign * 1.19, 0.26, 1, 0.86, 'tunnel');
         }
         box(x - side * (half + 0.13), z, 0.26, 3, 0.86, 'tunnel');

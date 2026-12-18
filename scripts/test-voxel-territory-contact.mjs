@@ -261,12 +261,12 @@ function stairEdges() {
     const g = createMatch({ index: 4 }), a = g.actors[0];
     for (const other of g.actors.slice(1)) other.hp = 0;
     for (const p of g.world.tunnel.ports) for (const side of [-1, 1]) for (const dir of [-1, 1]) {
-        for (const dt of [1 / 120, 1 / 30]) {
+        for (const dt of [1 / 120, 1 / 30]) for (const [height, speed] of [[1.75, 4], [1.18, 2.7], [0.68, 1.85]]) {
             const y = dir === 1 ? bed : 0;
-            Object.assign(a, { x: p.x - p.side * dir * 4.8, z: p.z + side * 0.94, y, apex: y, vy: 0 });
+            Object.assign(a, { x: p.x - p.side * dir * 4.48, z: p.z + side * 1.04, y, apex: y, vy: 0, height });
             // Hold forward and strafe into the wall for the entire flight.
-            for (let i = 0; i < Math.round(2.5 / dt); i++) {
-                move(g, a, dir * p.side * 4, side * 1.6, dt);
+            for (let i = 0; i < Math.ceil(9.2 / (speed * dt)); i++) {
+                move(g, a, dir * p.side * speed, side * 0.5, dt);
                 assert.ok(clear(g.world, a.x, a.z, a.y, 0.34, a.height), 'stair edge penetrated the tunnel lining');
             }
             assert.ok((a.x - p.x) * p.side * dir > 4.5, 'blocked on the stair edge');

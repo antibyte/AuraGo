@@ -45,8 +45,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   sight extends the 4.2 second hold. Release a visibly downed target after
   0.45 seconds and resume the saved trip when the passage is clear. Keep
   ordinary sight, disguise, fire discipline and emergency evacuation checks.
-  Align both stair rails with the tunnel lining. Test both edges in each
-  direction at player and bot rates without jumping.
+  Align both stair rails with the tunnel lining through the full pavement
+  depth. Test both edges in each direction standing, crouched and prone
+  at player and bot rates without jumping.
   Keep the openings in the pavement and sight slab identical. Connect separate
   route layers only at the two landings. `underground.js` draws wells, stairs,
   vaults and local lighting. Restore street lights on exit and hold the flames
