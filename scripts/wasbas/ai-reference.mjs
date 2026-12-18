@@ -1,9 +1,11 @@
-// Opt-in real-model reference check for needle3 (plan S2-T12). Not part of `npm run test:wasbas`.
+// Opt-in real-model reference check for needle3 (plan S2-T12), whistle and mirage (plan S3-T11). Not part of `npm run test:wasbas`.
 // Runs the real Cactus engine as WebAssembly in Node, through ai-worker.js createEngine, under `node --permission`:
 // read-only access to the vendor folder, the worker file, the test data folder and the models folder; no network,
 // no child processes. `--write` additionally lets the child write internal/wasbas/testdata/ai/reference.json (it
 // stores the anchor vectors on the first run).
 // Needs WASBAS_AI_MODELS=<folder with needle3.cact>. Without it the script prints a skip line and exits 0.
+// whistle.cact, mirage.cact and en5.wav (a local clip, never in the repository) in the same folder add the speech and
+// vision checks; a missing one prints a skip line.
 // Run: WASBAS_AI_MODELS=<folder> npm run test:wasbas-ai [-- --write]
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -94,10 +96,43 @@ const cosine = (a, b) => {
 };
 const toB64 = (f32) => Buffer.from(f32.buffer, f32.byteOffset, f32.byteLength).toString('base64');
 const fromB64 = (s) => { const b = Buffer.from(s, 'base64'); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
+// A 16-bit mono 16 kHz WAV as Float32 samples (sample / 32768), as R.wav16k does.
+const wavToF32 = (file) => {
+  const b = fs.readFileSync(file);
+  let at = 12, data = null, fmt = null;
+  while (at + 8 <= b.length) {
+    const id = b.toString('latin1', at, at + 4), sz = b.readUInt32LE(at + 4);
+    if (id === 'fmt ') fmt = { ch: b.readUInt16LE(at + 10), rate: b.readUInt32LE(at + 12), bits: b.readUInt16LE(at + 22) };
+    if (id === 'data') data = b.subarray(at + 8, at + 8 + sz);
+    at += 8 + sz + (sz & 1);
+  }
+  if (!fmt || !data || fmt.bits !== 16 || fmt.ch !== 1 || fmt.rate !== 16000) throw new Error('unexpected wav format ' + JSON.stringify(fmt));
+  const out = new Float32Array(data.length >> 1);
+  for (let i = 0; i < out.length; i++) out[i] = data.readInt16LE(i * 2) / 32768;
+  return out;
+};
+// The synthetic picture of the probe (plan V9): 256x256, a red box, otherwise (x, y, (x+y)>>1).
+const synthImage = () => {
+  const w = 256, h = 256, rgb = new Uint8Array(w * h * 3);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 3;
+    if (x >= 64 && x < 192 && y >= 96 && y < 160) { rgb[i] = 255; rgb[i + 1] = 0; rgb[i + 2] = 0; }
+    else { rgb[i] = x; rgb[i + 1] = y; rgb[i + 2] = (x + y) >> 1; }
+  }
+  return { rgb, w, h };
+};
+// First differing position of two strings, with a little context.
+const firstDiff = (a, b) => {
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  return 'first difference at ' + i + ': got ' + JSON.stringify(a.slice(Math.max(0, i - 20), i + 40)) + ' want ' + JSON.stringify(b.slice(Math.max(0, i - 20), i + 40));
+};
 const calls = (text) => (JSON.parse(text).function_calls || []).map((c) => c.name);
 
 let failed = 0;
+let ran = 0;
 const report = (name, ok, ms, detail) => {
+  ran++;
   if (!ok) failed++;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name} (${Math.round(ms)} ms)${detail ? ' ' + detail : ''}`);
 };
@@ -114,6 +149,14 @@ const check = async (name, fn) => {
 const t0 = performance.now();
 const engine = await createEngine(createCactus, fs.readFileSync(path.join(VENDOR, 'cactus.wasm')));
 await engine.load('needle3', new Uint8Array(fs.readFileSync(path.join(process.env.WASBAS_AI_MODELS, 'needle3.cact'))));
+const hasWhistle = fs.existsSync(path.join(process.env.WASBAS_AI_MODELS, 'whistle.cact'));
+const hasMirage = fs.existsSync(path.join(process.env.WASBAS_AI_MODELS, 'mirage.cact'));
+const hasClip = fs.existsSync(path.join(process.env.WASBAS_AI_MODELS, 'en5.wav'));
+if (hasWhistle) await engine.load('whistle', new Uint8Array(fs.readFileSync(path.join(process.env.WASBAS_AI_MODELS, 'whistle.cact'))));
+else console.log('wasbas-ai: skip speech check: whistle.cact missing');
+if (hasMirage) await engine.load('mirage', new Uint8Array(fs.readFileSync(path.join(process.env.WASBAS_AI_MODELS, 'mirage.cact'))));
+else console.log('wasbas-ai: skip vision checks: mirage.cact missing');
+if (hasWhistle && !hasClip) console.log('wasbas-ai: skip speech check: en5.wav missing');
 console.log(`engine ready (${Math.round(performance.now() - t0)} ms)`);
 
 const q1 = reference.q1;
@@ -164,6 +207,33 @@ await check('restart: invalid trigger restarts the engine, Q1 is canonical again
   return { ok: out === q1.canonical };
 });
 
+if (hasWhistle && hasClip) {
+  await check('speech: en5 canonical equals the probe', async () => {
+    const out = await engine.transcribe(wavToF32(path.join(process.env.WASBAS_AI_MODELS, 'en5.wav')), null, null);
+    return { ok: out === reference.en5.canonical && out === canonical(out), detail: out === reference.en5.canonical ? '' : firstDiff(out, reference.en5.canonical) };
+  });
+}
+if (hasMirage) {
+  const img = synthImage();
+  await check('vision: synthetic picture canonical equals the probe', async () => {
+    const out = await engine.describe(img.rgb, img.w, img.h, reference.synth.options, null);
+    return { ok: out === reference.synth.canonical && out === canonical(out), detail: out === reference.synth.canonical ? '' : firstDiff(out, reference.synth.canonical) };
+  });
+  // Informational (J15): is {"sections":["scene"]} accepted? Printed, never failing, not counted.
+  try {
+    const out = await engine.describe(img.rgb, img.w, img.h, '{"sections":["scene"]}', null);
+    console.log('info sections ["scene"]: accepted ' + out.slice(0, 300));
+  } catch (e) {
+    console.log('info sections ["scene"]: rejected ' + JSON.stringify({ text: e && e.text, restarted: e && e.restarted, message: e && e.message }));
+  }
+}
+if (hasWhistle || hasMirage) {
+  await check('Q1 is still canonical after the speech and vision calls', async () => {
+    const out = await runQ1();
+    return { ok: out === q1.canonical, detail: out === q1.canonical ? '' : firstDiff(out, q1.canonical) };
+  });
+}
+
 engine.close();
-console.log(failed ? `wasbas-ai: ${failed} check(s) FAILED` : 'wasbas-ai: all 5 checks passed');
+console.log(failed ? `wasbas-ai: ${failed} check(s) FAILED` : `wasbas-ai: all ${ran} checks passed`);
 process.exit(failed ? 1 : 0);
