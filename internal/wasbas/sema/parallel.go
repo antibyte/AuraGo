@@ -117,11 +117,20 @@ func (c *checker) parallelRules(k *ParKind) {
 		c.add(d)
 	}
 
+	// placeStale reports a variable that the loop owns and a called procedure
+	// reads at span read.
+	placeStale := func(at source.Span, sym *Symbol, read source.Span) {
+		d := diag.New("WB2607", at, "name", sym.Name, "arr", "a", "var", vsym.Name)
+		d.Related = append([]diag.Related{{Span: read, Message: "'" + sym.Name + "' is read here by a procedure that the loop calls"}}, rel...)
+		c.add(d)
+	}
+
 	c.parExits(s, place)
 
 	// Write sites.
 	var writes []*parWrite
 	forVars := map[*Symbol]bool{}
+	forNode := map[*Symbol]ast.Node{}
 	var locals []*Symbol
 	inspectBody(s.Body, func(n ast.Node) bool {
 		switch n := n.(type) {
@@ -195,6 +204,7 @@ func (c *checker) parallelRules(k *ParKind) {
 			if id, ok := w.target.(*ast.Ident); ok && c.info.Uses[id] == w.root && w.root != vsym && w.root.Kind == SymVar {
 				if !forVars[w.root] {
 					forVars[w.root] = true
+					forNode[w.root] = w.node
 					locals = append(locals, w.root)
 				}
 			} else {
@@ -226,7 +236,7 @@ func (c *checker) parallelRules(k *ParKind) {
 	// A reduction variable must be combined in one way only and be read
 	// nowhere else, in the body or in the code it calls.
 	w := &threadWalk{c: c, root: p, loop: true, seen: map[*Proc]bool{}, via: map[*Proc]hop{}, members: map[*types.Member]bool{},
-		reads: map[*Symbol]bool{}, calleeReads: map[*Symbol]bool{}, calleeUse: map[*Symbol]source.Span{}}
+		reads: map[*Symbol]bool{}, calleeReads: map[*Symbol]bool{}, calleeUse: map[*Symbol]source.Span{}, calleeReadAt: map[*Symbol]source.Span{}}
 	w.run()
 	uses := map[*Symbol]int{}
 	inspectBody(s.Body, func(n ast.Node) bool {
@@ -283,7 +293,43 @@ func (c *checker) parallelRules(k *ParKind) {
 			place("WB2609", wr.target.Span(), "arr", wr.root.Name, "var", vsym.Name)
 		}
 		if wr.bad {
+			if at, ok := w.calleeReadAt[wr.root]; ok && wr.root.Storage == StorageGlobal && wr.root.Kind == SymVar {
+				// A reduction variable that a called procedure reads.
+				placeStale(wr.node.Span(), wr.root, at)
+				continue
+			}
 			place("WB2607", wr.node.Span(), "name", wr.root.Name, "arr", arrName, "var", vsym.Name)
+		}
+	}
+
+	// A call that changes an outer object: its receiver chain starts at a
+	// variable that is not declared in the body.
+	seenRecv := map[recvKey]bool{}
+	inspectBody(s.Body, func(n ast.Node) bool {
+		if _, ok := n.(*ast.LambdaExpr); ok {
+			return false
+		}
+		for _, rc := range c.recvCalls(n) {
+			root := c.recvRoot(rc.call, p.Me)
+			key := recvKey{rc.call.Recv, rc.call.Member}
+			if root == nil || c.parLocal(root, p) || seenRecv[key] || !c.callChanges(rc.call, rc.acc) {
+				continue
+			}
+			seenRecv[key] = true
+			place("WB2607", n.Span(), "name", root.Name, "arr", arrName, "var", vsym.Name)
+		}
+		return true
+	})
+
+	// A module-level loop variable or inner For variable that a called
+	// procedure reads: the body works on private stand-ins, so the procedure
+	// would see a stale value. Reduction variables are reported above.
+	if at, ok := w.calleeReadAt[vsym]; ok && vsym.Storage == StorageGlobal && s.Var != nil {
+		placeStale(s.Var.Span(), vsym, at)
+	}
+	for _, sym := range locals {
+		if at, ok := w.calleeReadAt[sym]; ok && sym.Storage == StorageGlobal {
+			placeStale(forNode[sym].Span(), sym, at)
 		}
 	}
 
@@ -410,18 +456,34 @@ func (c *checker) parReduction(w *parWrite, vsym *Symbol) *parRed {
 		}
 		return nil
 	}
+	// An integer variable combines integer operands only: each chunk rounds a
+	// fractional operand on its own, so the result would differ from the
+	// sequential loop.
+	intOK := func(operand ast.Expr) bool {
+		if !types.IsInteger(sym.Type) {
+			return true
+		}
+		t := c.info.Types[operand]
+		return t != nil && types.IsInteger(t)
+	}
 	switch as.Op {
 	case ast.AssignAdd, ast.AssignSub:
+		if !intOK(as.Value) {
+			return nil
+		}
 		return &parRed{class: "sum"}
 	case ast.AssignMul:
+		if !intOK(as.Value) {
+			return nil
+		}
 		return &parRed{class: "mul"}
 	case ast.Assign:
 		switch v := as.Value.(type) {
 		case *ast.BinaryExpr:
-			if i := same(v.X); i != nil && v.Op == ast.BinAdd {
+			if i := same(v.X); i != nil && v.Op == ast.BinAdd && intOK(v.Y) {
 				return &parRed{class: "sum", operand: i}
 			}
-			if i := same(v.X); i != nil && v.Op == ast.BinMul {
+			if i := same(v.X); i != nil && v.Op == ast.BinMul && intOK(v.Y) {
 				return &parRed{class: "mul", operand: i}
 			}
 		case *ast.CallExpr:
@@ -430,7 +492,7 @@ func (c *checker) parReduction(w *parWrite, vsym *Symbol) *parRed {
 				return nil
 			}
 			name := strings.ToLower(call.Builtin.Name)
-			if i := same(v.Args[0]); i != nil && (name == "min" || name == "max") {
+			if i := same(v.Args[0]); i != nil && (name == "min" || name == "max") && intOK(v.Args[1]) {
 				return &parRed{class: name, operand: i}
 			}
 		}

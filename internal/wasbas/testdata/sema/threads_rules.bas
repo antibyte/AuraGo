@@ -86,5 +86,114 @@ Dim q1 = Thread SetX(1) ' expect: WB2602 @85:10
 Dim q2 = Thread SetP(2) ' expect: WB2602 @86:10
 Dim q3 = Thread SetDeep(3) ' expect: WB2602 @87:10
 Dim q4 = Thread AddX(4) ' expect: WB2602 @88:10
-Dim q5 = Thread CallsMethod(5)
+Dim q5 = Thread CallsMethod(5) ' expect: WB2602 @89:10
 Dim q6 = Thread LocalObj(6)
+' Calls of methods that change their object (threads design section 2.4)
+Class Tally
+    Public N As Integer
+    Public Items(3) As Integer
+    Public Inner As Box
+    Sub Bump()
+        N = N + 1
+    End Sub
+    Sub Put(i As Integer)
+        Items(i) = 1
+    End Sub
+    Sub Deepen()
+        Inner.Bump()
+    End Sub
+    Function Peek() As Integer
+        Return N
+    End Function
+End Class
+Class Shape
+    Public Sides As Integer
+    Overridable Sub Touch()
+    End Sub
+End Class
+Class Sticky
+    Inherits Shape
+    Overrides Sub Touch()
+        Sides = Sides + 1
+    End Sub
+End Class
+Class Slot
+    Private v As Integer
+    Public Property Level As Integer
+        Get
+            Return v
+        End Get
+        Set(x As Integer)
+            v = x
+        End Set
+    End Property
+End Class
+Dim gt As New Tally()
+Dim gl As New List(Of Integer)()
+Dim gs As Shape = New Sticky()
+Dim gsl As New Slot()
+Dim gc As New Channel(Of Integer)()
+Function AddList(n As Integer) As Integer
+    gl.Add(n)
+    Return n
+End Function
+Function BumpTally(n As Integer) As Integer
+    gt.Bump()
+    Return n
+End Function
+Function PutTally(n As Integer) As Integer
+    gt.Put(1)
+    Return n
+End Function
+Function DeepTally(n As Integer) As Integer
+    gt.Deepen()
+    Return n
+End Function
+Function ChainTally(n As Integer) As Integer
+    gt.Inner.Bump()
+    Return n
+End Function
+Function TouchShape(n As Integer) As Integer
+    gs.Touch()
+    Return n
+End Function
+Function SetLevel(n As Integer) As Integer
+    gsl.Level = n
+    Return n
+End Function
+Function StaticTally(n As Integer) As Integer
+    Static cache As Tally
+    cache.Bump()
+    Return n
+End Function
+Function PeekTally(n As Integer) As Integer
+    Return gt.Peek() + n
+End Function
+Function UseChannel(n As Integer) As Integer
+    gc.Send(n)
+    If gc.Available Then n = n + 1
+    Return n
+End Function
+Function OwnObjects(n As Integer) As Integer
+    Dim l As New List(Of Integer)()
+    l.Add(n)
+    Dim t As New Tally()
+    t.Bump()
+    Return l.Count + t.N
+End Function
+Function ParamObject(t As Tally) As Integer
+    t.Bump()
+    Return t.N
+End Function
+Dim m1 = Thread AddList(1) ' expect: WB2602 @188:10
+Dim m2 = Thread BumpTally(2) ' expect: WB2602 @189:10
+Dim m3 = Thread PutTally(3) ' expect: WB2602 @190:10
+Dim m4 = Thread DeepTally(4) ' expect: WB2602 @191:10
+Dim m5 = Thread ChainTally(5) ' expect: WB2602 @192:10
+Dim m6 = Thread TouchShape(6) ' expect: WB2602 @193:10
+Dim m7 = Thread SetLevel(7) ' expect: WB2602 @194:10
+Dim m8 = Thread StaticTally(8) ' expect: WB2602 @195:10
+Dim m9 = Thread PeekTally(9)
+Dim m10 = Thread UseChannel(10)
+Dim m11 = Thread OwnObjects(11)
+Dim m12 = Thread ParamObject(New Tally())

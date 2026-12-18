@@ -82,3 +82,95 @@ Class Fld
         Next
     End Sub
 End Class
+' Calls that change an outer object, integer reductions and stale reads of owned variables
+Class Hoard
+    Public Count As Integer
+    Public Inner As Hoard
+    Sub Bump()
+        Count += 1
+    End Sub
+End Class
+Class Gauge
+    Private v As Integer
+    Public Property Level As Integer
+        Get
+            Return v
+        End Get
+        Set(x As Integer)
+            v = x
+        End Set
+    End Property
+End Class
+Dim results As New List(Of Integer)()
+Dim hoard As New Hoard()
+Dim gauge As New Gauge()
+Dim chn As New Channel(Of Integer)()
+Dim dsum As Double
+Dim isum As Integer
+Dim unrelated As Integer
+Function AddResult(n As Integer) As Integer
+    results.Add(n)
+    Return n
+End Function
+Function ReadUnrelated() As Integer
+    Return unrelated
+End Function
+Parallel For i = 1 To 100
+    results.Add(i * i) ' expect: WB2607 @119:5
+Next
+Parallel For i = 1 To 100
+    hoard.Bump() ' expect: WB2607 @122:5
+Next
+Parallel For i = 1 To 100
+    hoard.Inner.Bump() ' expect: WB2607 @125:5
+Next
+Parallel For i = 1 To 100
+    gauge.Level = i ' expect: WB2607 @128:5
+Next
+Parallel For i = 1 To 100
+    Dim own As New List(Of Integer)()
+    own.Add(i)
+    Dim h As New Hoard()
+    h.Bump()
+    chn.Send(i)
+Next
+Parallel For i = 1 To 100 ' expect: WB2602 @137:1
+    Dim t = AddResult(i)
+Next
+Parallel For i = 1 To 100
+    Dim t = ReadUnrelated()
+Next
+Parallel For i = 1 To 100
+    dsum += i * 0.5
+    isum += i
+Next
+Parallel For i = 1 To 100
+    isum -= 0.5 ' expect: WB2607 @148:5
+Next
+Parallel For i = 1 To 100
+    isum = isum + i / 2 ' expect: WB2607 @151:5
+Next
+Dim lv As Integer
+Dim rs As Integer
+Dim kk As Integer
+Function ShowLv() As Integer
+    Return lv
+End Function
+Function ShowRs() As Integer
+    Return rs
+End Function
+Function ShowKk() As Integer
+    Return kk
+End Function
+Parallel For lv = 1 To 3 ' expect: WB2607 @165:14
+    Dim t = ShowLv()
+Next
+Parallel For i = 1 To 3
+    rs += 1 ' expect: WB2607 @169:5
+    Dim t = ShowRs()
+Next
+Parallel For i = 1 To 3
+    For kk = 0 To 1 ' expect: WB2607 @173:5
+        Dim t = ShowKk()
+    Next
+Next

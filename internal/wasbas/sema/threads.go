@@ -22,6 +22,7 @@ import (
 type threadState struct {
 	voidCall ast.Node
 	copyMemo map[types.Type]bool
+	changing map[*Proc]bool // member procedures that change their own object
 }
 
 func init() {
@@ -165,6 +166,10 @@ type threadWalk struct {
 	// calleeUse is the first use (read or write) of a global in a procedure
 	// other than the root.
 	calleeUse map[*Symbol]source.Span
+	// calleeReadAt is the first read of a global in a procedure other than the
+	// root; recvSeen keeps one finding per receiver of a changing call.
+	calleeReadAt map[*Symbol]source.Span
+	recvSeen     map[recvKey]bool
 }
 
 // hop says from where a procedure was first reached.
@@ -354,6 +359,9 @@ func (w *threadWalk) visit(n ast.Node) bool {
 			}
 		}
 	}
+	for _, rc := range w.c.recvCalls(n) {
+		w.receiver(rc)
+	}
 	if e, ok := n.(ast.Expr); ok {
 		if ref := info.Members[e]; ref != nil && ref.Sym != nil {
 			w.read(ref.Sym, e.Span())
@@ -387,6 +395,9 @@ func (w *threadWalk) read(sym *Symbol, at source.Span) {
 	if w.calleeReads != nil && w.cur != w.root {
 		w.calleeReads[sym] = true
 		w.noteUse(sym, at)
+		if _, ok := w.calleeReadAt[sym]; !ok && w.calleeReadAt != nil {
+			w.calleeReadAt[sym] = at
+		}
 	}
 }
 
