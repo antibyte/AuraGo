@@ -1,0 +1,13 @@
+{
+  "id": "raycores",
+  "order": 48,
+  "tags": ["graphics", "math", "performance", "threads"],
+  "title": {
+    "en": "Ray Cores",
+    "de": "Ray Cores"
+  },
+  "description": {
+    "en": "A ray tracer that renders every frame on several CPU cores at once with Parallel For: chrome and coloured spheres, soft shadows and reflections over a checkered floor. Keys 1 to 8 pick the number of cores and show the speed-up live, B measures the one-core baseline, space pauses the animation.",
+    "de": "Ein Raytracer, der jedes Bild mit Parallel For auf mehreren CPU-Kernen gleichzeitig rechnet: Chrom- und Farbkugeln, weiche Schatten und Spiegelungen über einem Schachbrettboden. Die Tasten 1 bis 8 wählen die Kernzahl und zeigen den Speed-up live, B misst die Ein-Kern-Basis, die Leertaste pausiert die Animation."
+  }
+}
