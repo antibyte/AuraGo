@@ -62,16 +62,48 @@ export function checkRetention() {
     assert.ok(!frame.contains(-52, 1, 0, 0.1), 'zoom not applied');
 
     const tags = [], labels = teamTags({ append(tag) { tags.push(tag); } },
-        () => ({ style: {}, classList: { toggle(name, on) { this.mask = on; } }, removeAttribute() {} }), k => k);
+        () => ({ style: {}, classList: { toggle(name, on) { this[name] = on; } },
+            removeAttribute(name) { delete this[name]; } }), k => k);
     const a = { id: 0, x: -56, y: 0, z: 0, height: 1.75, hp: 100, team: 0 };
     const b = { ...a, id: 1, z: 2, disguise: 9 };
     const s = { actors: [a, b], time: 4, botsOnly: true };
     const view = { world: () => world, project: () => [0.4, 0.4] };
     labels.update(s, view, a);
-    assert.ok(!tags[1].hidden && tags[1].classList.mask);
+    assert.ok(!tags[1].hidden && tags[1].classList['vt-infiltrator']);
     a.team = 1;
     labels.update(s, view, a);
     assert.ok(tags[1].hidden, 'disguise exposed to opponent');
+    s.botsOnly = false;
+    b.coverName = 'Patrol';
+    labels.update(s, view, a);
+    assert.ok(!tags[1].hidden && tags[1].textContent.includes('Patrol') && !tags[1].classList['vt-unmasked']);
+    Object.assign(b, { disguise: 0, name: 'Finn', exposedUntil: 8, mark: 8 });
+    labels.update(s, view, a);
+    assert.ok(!tags[1].hidden && tags[1].classList['vt-unmasked'] && !tags[1].classList['vt-infiltrator']);
+    assert.equal(tags[1].title, 'exposed · Finn');
+    const zoom = { ...view, project: (_, y) => y > 1.3 ? null : [0.5, 0.5] };
+    labels.update(s, zoom, a);
+    assert.ok(!tags[1].hidden && parseFloat(tags[1].style.top) < 45, 'close binocular view lost the badge');
+    labels.update(s, { ...view, project: () => null }, a);
+    assert.ok(tags[1].hidden, 'offscreen scout');
+    world.smoke.push({ x: -56, z: 1, y: 1.2, radius: 3 });
+    labels.update(s, view, a);
+    assert.ok(tags[1].hidden, 'badge visible through smoke');
+    world.smoke.pop();
+    s.botsOnly = true;
+    labels.update(s, view, a);
+    assert.ok(!tags[1].hidden, 'followed scout lost the badge');
     labels.update(s, view, null);
     assert.ok(tags.every(tag => tag.hidden), 'free camera leaked team tags');
+    a.team = 0;
+    labels.update(s, view, a);
+    assert.ok(tags[1].hidden, 'badge leaked to the other team');
+    a.team = 1;
+    s.botsOnly = false;
+    s.time = 8;
+    labels.update(s, view, a);
+    assert.ok(tags[1].hidden, 'expired exposure');
+    b.mark = 12;
+    labels.update(s, view, a);
+    assert.ok(!tags[1].hidden && !tags[1].classList['vt-unmasked'] && !tags[1].title && tags[1].textContent === '◆');
 }

@@ -713,8 +713,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   cotton boxers on the same skeleton. Hide gear and release its contacts.
   Restore the regular meshes on revival or respawn.
   Preserve the true team for scoring, supplies and allied identification.
-  A shot, offensive explosive, casualty or visible enemy scout reveal ends it.
-  Ordinary bot perception, proximity and previous marks cannot expose a disguise.
+  A shot, offensive explosive, casualty or enemy scout reveal ends it. Require
+  clear forward sight within 2.5 m in 3D for both automatic and manual reveals.
+  Keep ordinary spotting at its existing range. Show the revealing side a red
+  crossed-out mask for four seconds while the exposed scout is in sight.
+  Other classes, footsteps and previous marks cannot expose a disguise.
+  Bot fire discipline treats a stolen uniform like a friendly one, including
+  at mounted guns. Keep actual projectile damage and friendly fire rules.
 - Use the projected soft-ground point and clearance in `devices.js` for both
   engineers and the placement preview. Refuse hard paving and upper floors
   without spending charge. Use the same rule for bot detours.

@@ -11,7 +11,7 @@ import { teamSizeOf, missionMinutes, roles, STEP, rank, random, clamp, dist, wra
 import { makeWorld, rebuild, nearest, point, floorAt, sweep, clear, trace, visible, withinReach, onStreet } from './world.js';
 import { placeConvoy, separateConvoy } from './convoy.js';
 import { startLeg, escortStep, depotStep, serviceVehicle, vehicleAccess, missionRadio } from './escort.js';
-import { changeUniform, expose } from './scouting.js';
+import { changeUniform, expose, looksFriendly } from './scouting.js';
 import { boostMedic } from './tactics.js';
 import { heatTick } from './heat.js';
 import { think, steer } from './squad.js';
@@ -465,7 +465,7 @@ export function fire(g, a, spread = 0, intended, zoom = false) {
         victim = b;
     }
     // A bot answering a sound must wait if another actor crosses its path.
-    if (intended && (a.mounted ? victim?.team === a.team : victim !== intended)) return;
+    if (intended && (a.mounted ? victim && looksFriendly(a, victim, g.time) : victim !== intended)) return;
     if (a.human) impulse(a, gun, g.time, zoom);
     a.mgKey = gun.key;
     a.mgHeat = heat;

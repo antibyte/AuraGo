@@ -125,7 +125,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   posture, gaze, hand reach and return to idle.
   The offline
   `test-voxel-territory-retention.mjs` checks the camera, respawn poses,
-  empty bags, landed debris and the friendly uniform marker. Exercise
+  empty bags, landed debris and both team-specific uniform markers. Test
+  close-range exposure, smoke, elevation, ordinary spotting and bot fire
+  discipline with handheld and mounted guns in the specialist suite. Exercise
   blocked walkers, severed ladders, tactical plants and charge reserves in
   `test-voxel-territory-groups.mjs`.
   `test-voxel-territory.mjs` accepts a positive integer of rounds per map

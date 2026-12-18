@@ -1012,7 +1012,7 @@
 .vt-game .vt-observer,
 .vt-game .vt-observing > div:not(.vt-objective, .vt-meter, .vt-timer, .vt-vitals, .vt-comms, .vt-dialogue, .vt-flash),
 .vt-game .vt-observing .vt-comms :is(.vt-gain,.vt-aid),
-.vt-game .vt-observing > .vt-tag:not(.vt-infiltrator) {
+.vt-game .vt-observing > .vt-tag:not(.vt-infiltrator, .vt-unmasked) {
     display: none;
 }
 .vt-game .vt-observing .vt-observer {
@@ -1508,7 +1508,8 @@
     background: linear-gradient(90deg, transparent, #092420d6 20% 80%, transparent);
     padding: .2em 2em;
 }
-.vt-game .vt-infiltrator {
+.vt-game :is(.vt-infiltrator, .vt-unmasked) {
+    --mask-base: #0b211f;
     width: clamp(22px, 1.75cqw, 32px);
     aspect-ratio: 1;
     border: 1px solid currentColor;
@@ -1516,14 +1517,28 @@
     background: #0b211fe8;
     box-shadow: 0 1px 5px #000b;
 }
-.vt-game .vt-infiltrator::before {
+.vt-game :is(.vt-infiltrator, .vt-unmasked)::before {
     content: '';
     display: block;
     margin: 18% 9% 0;
     height: 66%;
-    background: radial-gradient(ellipse 14% 12% at 27% 47%, #0b211f 85%, transparent 100%),
-        radial-gradient(ellipse 14% 12% at 73% 47%, #0b211f 85%, transparent 100%), currentColor;
+    background: radial-gradient(ellipse 14% 12% at 27% 47%, var(--mask-base) 85%, transparent 100%),
+        radial-gradient(ellipse 14% 12% at 73% 47%, var(--mask-base) 85%, transparent 100%), currentColor;
     clip-path: polygon(0 10%, 50% 24%, 100% 10%, 90% 68%, 64% 85%, 50% 68%, 36% 85%, 10% 68%);
+}
+.vt-game .vt-unmasked {
+    --mask-base: #310f0b;
+    background: #310f0bf2;
+    border-width: 2px;
+    z-index: 1;
+}
+.vt-game .vt-unmasked::after {
+    content: '';
+    position: absolute;
+    inset: 45% 0;
+    transform: rotate(-45deg);
+    background: #ffedd1;
+    box-shadow: 0 0 0 1px var(--mask-base);
 }
 .vt-game .vt-tag {
     position: absolute;

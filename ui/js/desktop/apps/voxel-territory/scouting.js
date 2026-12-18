@@ -1,8 +1,15 @@
 import { dist } from './maps.js';
+import { inView } from './perception.js';
 import { event, points } from './rules.js';
 import { visible } from './world.js';
 
 export const uniformSeconds = 1.8;
+const revealRange = 2.5;
+
+// Use the visible uniform for fire discipline and labels, never for damage.
+export function looksFriendly(observer, actor, time) {
+    return actor.team === observer.team || (actor.hp > 0 && actor.disguise > time);
+}
 
 // Keep the same body available during revival and until respawn.
 export function uniformSource(world, actors, a, time, range = 1.9) {
@@ -50,11 +57,11 @@ export function changeUniform(g, a, dt, interacting) {
 export function expose(g, a, b) {
     if (a.role !== 4 || !a.hp || !b.hp || a.team === b.team || b.disguise <= g.time) return false;
     const d = dist(a, b);
+    if (d * d + (b.y - a.y) ** 2 > revealRange ** 2) return false;
     const facing = (b.x - a.x) * Math.cos(a.yaw) + (b.z - a.z) * Math.sin(a.yaw);
-    if (d > 35 || facing < d * 0.86 || !visible(g.world, a, b)) return false;
+    if (facing < d * 0.86 || !inView(g.world, a, b) || !visible(g.world, a, b)) return false;
     b.disguise = 0;
-    b.mark = g.time + 4;
-    b.exposedUntil = g.time + 2;
+    b.exposedUntil = b.mark = g.time + 4;
     event(g, 'uniform', a, 'exposed', { source: b.id });
     return true;
 }

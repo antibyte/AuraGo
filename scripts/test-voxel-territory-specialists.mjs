@@ -140,11 +140,20 @@ function undercover() {
     think(g, guard);
     assert.ok(p.disguise > g.time, 'spotted through smoke');
     w.smoke.length = 0;
+    guard.x = p.x + 2.51;
+    think(g, guard);
+    assert.ok(p.disguise > g.time && !guard.target, 'remote scout revealed the uniform');
+    Object.assign(guard, { x: p.x + 2.4, y: 1 });
+    think(g, guard);
+    assert.ok(p.disguise > g.time, 'reveal distance ignored elevation');
+    Object.assign(guard, { x: p.x + 2.5, y: 0 });
     think(g, guard);
     assert.equal(p.disguise, 0);
     assert.equal(guard.target, p);
-    assert.ok(p.mark > g.time);
-    assert.equal(g.events.filter((e) => e.type === 'uniform' && e.code === 'exposed').length, 1);
+    assert.equal(p.mark, g.time + 4);
+    const revealed = snapshot(g);
+    assert.equal(revealed.actors[p.id].exposedUntil, p.mark);
+    assert.equal(revealed.events.filter((e) => e.type === 'uniform' && e.code === 'exposed').length, 1);
     const other = stolenUniform(true);
     other.p.slot = 1;
     fire(other.g, other.p);
@@ -155,8 +164,45 @@ function undercover() {
     assert.equal(other.p.disguise, 0, 'shot kept disguise');
     const player = setup(4);
     const masked = Object.assign(player.g.actors[8], { x: -46, disguise: 100 });
+    const regular = Object.assign(player.g.actors[9], { x: -47 });
+    assert.ok(ability(player.g, player.p));
+    assert.ok(regular.mark > player.g.time, 'normal spotting lost range');
+    assert.equal(masked.disguise, 100, 'long-range scan broke the disguise');
+    assert.equal(masked.mark, 0);
+    player.g.time += 2;
+    player.p.charge = 1;
+    masked.x = player.p.x + 2.5;
     assert.ok(ability(player.g, player.p));
     assert.equal(masked.disguise, 0);
+    for (const mounted of [false, true]) uniformInLine(mounted);
+}
+
+function uniformInLine(mounted) {
+    const { g, p } = stolenUniform();
+    const guard = Object.assign(g.actors[9], {
+        x: -51.8, yaw: Math.PI, hp: 100, role: 0, slot: 3, ammo: 30, deviceAt: 200,
+    });
+    const target = Object.assign(g.actors[1], { x: -58.1, hp: 100 });
+    g.random = () => 0.5;
+    think(g, guard);
+    assert.equal(guard.target, target);
+    g.time = guard.ready + 0.01;
+    Object.assign(guard, { job: 'guard', goal: { x: guard.x, z: 0 }, pitch: -0.07, mounted });
+    if (mounted) g.gun = {
+        x: guard.x - 0.84, y: 0, z: 0, home: Math.PI, yaw: Math.PI, pitch: guard.pitch,
+        user: guard.id, heat: 0, unlock: 0, contact: g.time,
+    };
+    const hp = p.hp;
+    const shot = () => g.events.find(e => e.type === 'shot' && e.id === guard.id);
+    steer(g, guard, 1 / 30);
+    assert.ok(!shot(), 'bot fired through an apparent teammate');
+    // A human pulling the trigger can still hit the scout, just as a
+    // bullet aimed at somebody else can hit a crossing actor.
+    guard.human = true;
+    guard.next = 0;
+    fire(g, guard);
+    assert.equal(shot()?.victim, p.id);
+    assert.ok(p.hp < hp && p.disguise > g.time);
 }
 
 function kits() {

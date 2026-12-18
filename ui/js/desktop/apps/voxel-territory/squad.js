@@ -1,4 +1,4 @@
-import { expose, uniformSource } from './scouting.js';
+import { expose, looksFriendly, uniformSource } from './scouting.js';
 import { bed } from './passages.js';
 import { crossingRoute, flankOrder, sighting } from './flank.js';
 import { dist, wrap, clamp, arena } from './maps.js';
@@ -735,7 +735,7 @@ export function steer(g, a, dt) {
                 let blocked = false;
                 if (g.friendly)
                     for (const peer of g.actors) {
-                        if (peer === a || peer.team !== a.team || !peer.hp) continue;
+                        if (peer === a || !peer.hp || !looksFriendly(a, peer, g.time)) continue;
                         const x = peer.x - a.x,
                             z = peer.z - a.z,
                             s = Math.sin(a.yaw),
