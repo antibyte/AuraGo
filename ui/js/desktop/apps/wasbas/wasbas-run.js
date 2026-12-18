@@ -921,18 +921,39 @@
 
     // createThreadStatus(root, node, t) shows "Threads: running/total" in the status bar node while threads run (C11)
     // and marks the app root with the mode that runs them. show(info) takes a wb:threads payload; sync(state) follows
-    // the run state: idle and building clear the threads, any other state shows the last payload again.
+    // the run state: idle and building clear the threads at once, any other state shows the last payload again. A
+    // program that runs one Parallel For per frame drops to zero running threads between the loops, so the last
+    // "Threads" text stays THREADS_HOLD_MS after the count reaches zero and a new non-zero count cancels the fallback.
     function createThreadStatus(root, node, t) {
+        const THREADS_HOLD_MS = 500;
         let last = null;
+        let held = '';
+        let timer = 0;
+        function plain() {
+            node.textContent = t('wasbas.run.' + node.dataset.state);
+        }
         function show(info) {
             last = info;
             if (!info) {
+                clearTimeout(timer);
+                timer = 0;
+                held = '';
                 delete root.dataset.threadsMode;
             } else if (info.running > 0 && node.dataset.state === 'running') {
-                node.textContent = t('wasbas.run.threads', { running: info.running, total: info.total });
+                clearTimeout(timer);
+                timer = 0;
+                held = t('wasbas.run.threads', { running: info.running, total: info.total });
+                node.textContent = held;
                 root.dataset.threadsMode = info.mode;
+            } else if (held && node.dataset.state === 'running') {
+                node.textContent = held;
+                if (!timer) timer = setTimeout(() => {
+                    timer = 0;
+                    held = '';
+                    plain();
+                }, THREADS_HOLD_MS);
             } else {
-                node.textContent = t('wasbas.run.' + node.dataset.state);
+                plain();
             }
         }
         return { show, sync: value => show(value === 'idle' || value === 'building' ? null : last) };

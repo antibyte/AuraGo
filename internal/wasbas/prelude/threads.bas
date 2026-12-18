@@ -428,9 +428,12 @@ Private Function __ThrTab() As __ParTab
     Return __ps
 End Function
 
-' __ThrStat tells the host how many threads are pending and how many started.
+' __ThrStat tells the host how many threads are pending and how many started. The workers
+' of a running Parallel For count as running and started threads while the loop holds them.
 Private Sub __ThrStat(t As __ParTab)
-    __ParStat(t.queued + t.live, t.n)
+    Dim lw As Integer
+    If Not (t.lw Is Nothing) Then lw = __ThrLoopWorkers(t)
+    __ParStat(t.queued + t.live + lw, t.n + lw)
 End Sub
 
 ' __ThrStart registers a thread and hands it to a worker when one is free. It
@@ -775,6 +778,7 @@ Private Function __ThrLoopOpen(kind As Integer, chunks As Integer) As __ParLoop
     If __ThrLoopGrow(t, want) = 0 Then Return lp
     lp.mode = 1
     t.lw = lp
+    __ThrStat(t)
     Return lp
 End Function
 
@@ -816,6 +820,7 @@ Private Sub __ThrLoopRelease(t As __ParTab)
         End If
     Next
     t.lw = Nothing
+    __ThrStat(t)
 End Sub
 
 ' __ThrLoopChunk hands chunk c to the loop: inline it runs at once with self -1, with

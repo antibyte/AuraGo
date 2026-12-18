@@ -68,6 +68,25 @@ For k = 1 To 3
 Next
 `
 
+const wbThreadsParallel = `' Parallel For smoke: one loop per frame, 64 rows each, a sum reduction and a filled array
+Dim row(63) As Long
+Dim total As Long
+Dim y As Integer
+Dim frame As Integer
+For frame = 1 To 40
+    Parallel For y = 0 To 63
+        Dim acc As Long = 0
+        Dim k As Long
+        For k = 1 To 100000
+            acc += 1
+        Next
+        row(y) = acc + y
+        total += acc + y
+    Next
+Next
+Print "total " & total & " last " & row(63)
+`
+
 // TestWasBasThreadsBrowser runs thread programs in the real IDE: two worker threads count primes and the status bar
 // shows them, and a program that ends while a thread still spins prints the stopped hint. Gated by
 // AURAGO_RUN_BROWSER_SMOKE=1:
@@ -140,6 +159,46 @@ func TestWasBasThreadsBrowser(t *testing.T) {
 		}
 		if !found {
 			t.Fatalf("no status text matched ^Threads: [12]/2$: %v\ninfo: %s", seen.Texts, info())
+		}
+		if len(seen.Modes) != 1 || seen.Modes[0] != "workers" {
+			t.Fatalf("data-threads-mode = %v, want workers\ninfo: %s", seen.Modes, info())
+		}
+	})
+
+	// One Parallel For per frame: the workers of each loop show as running threads, and the status text must not
+	// flicker back to "Running" between two loops. 40 frames of 64 rows of 100,000 additions: the total is
+	// 40 * (64 * 100000 + 2016) = 256080640 and the last row is 100000 + 63.
+	t.Run("parallel", func(t *testing.T) {
+		start := time.Now()
+		run("parallel program", wbThreadsParallel)
+		wbnbWait(t, page, "the program ends", `()=>Number(document.querySelector(`+wbnbJS(wbnbRoot)+`).dataset.exitSeq)>window.wbSeq`)
+		t.Logf("parallel subtest wall time %s; observer: %s", time.Since(start).Round(time.Millisecond), info())
+		out := page.MustEval(`(sel)=>document.querySelector(sel)?.textContent||''`, wbnbWin+` [data-wb="console-out"]`).String()
+		if !strings.Contains(out, "total 256080640 last 100063") {
+			t.Fatalf("console output = %q, want total 256080640 last 100063\ninfo: %s\nstate: %s", out, info(), wbnbDump(page))
+		}
+		var seen struct {
+			Texts []string `json:"texts"`
+			Modes []string `json:"modes"`
+		}
+		if err := json.Unmarshal([]byte(info()), &seen); err != nil {
+			t.Fatal(err)
+		}
+		threads, plain := 0, 0
+		for _, text := range seen.Texts {
+			switch {
+			case strings.HasPrefix(text, "Threads: "):
+				threads++
+			case text == "Running" && threads > 0:
+				plain++
+			}
+		}
+		if threads == 0 {
+			t.Fatalf("the status bar never showed a Threads text: %v", seen.Texts)
+		}
+		// Only the fallback after the last loop may show "Running" once the first Threads text was there.
+		if plain > 1 {
+			t.Fatalf("the status text flickered back to Running %d times: %v", plain, seen.Texts)
 		}
 		if len(seen.Modes) != 1 || seen.Modes[0] != "workers" {
 			t.Fatalf("data-threads-mode = %v, want workers\ninfo: %s", seen.Modes, info())
