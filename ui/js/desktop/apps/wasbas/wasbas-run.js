@@ -17,6 +17,7 @@
     const STOP_FALLBACK_MS = 500;
     const RUN_FUEL = 1000000;
     const MAX_STDOUT = 1 << 20;
+    const THREADS_MAX = 1000000; // C11: running and total of wb:threads, threads of wb:exit
     const MAX_TEXT = 2000;
     const PROFILES = ['debug', 'ide', 'release'];
     const STATES = ['running', 'input', 'sleeping', 'waiting_key', 'loading'];
@@ -109,9 +110,15 @@
                 return typeof msg.text === 'string' ? Object.assign(base, { text: msg.text.slice(0, MAX_STDOUT) }) : null;
             case 'wb:status':
                 return STATES.indexOf(msg.state) >= 0 ? Object.assign(base, { state: msg.state }) : null;
-            case 'wb:exit':
+            case 'wb:exit': {
                 if (EXIT_STATUSES.indexOf(msg.status) < 0) return null;
-                return Object.assign(base, { status: msg.status, exitCode: isInt(msg.exitCode) ? msg.exitCode : 0, error: cleanError(msg.error), detail: clip(msg.detail, MAX_TEXT) });
+                const exit = Object.assign(base, { status: msg.status, exitCode: isInt(msg.exitCode) ? msg.exitCode : 0, error: cleanError(msg.error), detail: clip(msg.detail, MAX_TEXT) });
+                if (isInt(msg.threads) && msg.threads > 0 && msg.threads <= THREADS_MAX) exit.threads = msg.threads;
+                return exit;
+            }
+            case 'wb:threads':
+                if (!isInt(msg.running) || !isInt(msg.total) || msg.running < 0 || msg.total < 0 || msg.running > THREADS_MAX || msg.total > THREADS_MAX) return null;
+                return Object.assign(base, { running: msg.running, total: msg.total, mode: msg.mode === 'workers' ? 'workers' : 'inline' });
             case 'wb:key-shortcut':
                 return SHORTCUTS.indexOf(msg.key) >= 0 ? Object.assign(base, { key: msg.key }) : null;
             case 'wb:asset-request':
@@ -144,7 +151,7 @@
         };
     }
 
-    // createRunner({host, api, t, onStdout, onStatus, onExit, onShortcut?, onBuild?, assetRoot?, onAudioBlocked?,
+    // createRunner({host, api, t, onStdout, onStatus, onExit, onThreads?, onShortcut?, onBuild?, assetRoot?, onAudioBlocked?,
     // onStoreError?}) → {run, stop, restart, focus, fullscreen, isRunning, dispose} (Part 0 §6.4). The iframe is
     // created at once, so it loads while the user edits; run() waits at most READY_TIMEOUT_MS for its wb:ready.
     // assetRoot() names the project folder (WasBas/<name>) that asset requests read from and whose store a run loads
@@ -586,7 +593,8 @@
             else if (msg.type === 'wb:stdout') {
                 if (msg.text) emit('onStdout', msg.text);
             } else if (msg.type === 'wb:status') emit('onStatus', msg.state);
-            else if (msg.type === 'wb:exit') endRun({ status: msg.status, exitCode: msg.exitCode, error: msg.error, detail: msg.detail });
+            else if (msg.type === 'wb:threads') emit('onThreads', { running: msg.running, total: msg.total, mode: msg.mode });
+            else if (msg.type === 'wb:exit') endRun(Object.assign({ status: msg.status, exitCode: msg.exitCode, error: msg.error, detail: msg.detail }, msg.threads ? { threads: msg.threads } : {}));
             else if (msg.type === 'wb:asset-request') answerAsset(msg.runId, msg.reqId, msg.path).catch((err) => console.error('wasbas runner: asset reply failed', err));
             else if (msg.type === 'wb:audio-blocked' && audioBlockedRunId !== msg.runId) {
                 audioBlockedRunId = msg.runId;

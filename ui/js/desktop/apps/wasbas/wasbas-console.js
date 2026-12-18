@@ -259,6 +259,8 @@
             const stick = nearBottom();
             exitLine.dataset.status = exit.status;
             exitLine.replaceChildren(el('span', 'wb-console-exit-text', exit.text));
+            const threads = info && Number(info.threads) > 0 ? Math.floor(Number(info.threads)) : 0;
+            if (threads > 0) exitLine.append(el('span', 'wb-console-exit-threads', t('wasbas.run.threads_stopped', { count: threads })));
             if (exit.jump) {
                 const jump = el('button', 'wb-link', t('wasbas.console.jump', { line: exit.jump.line }));
                 jump.type = 'button';

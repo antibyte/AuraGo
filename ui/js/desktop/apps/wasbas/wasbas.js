@@ -182,7 +182,7 @@
         });
         const panel = IDE.createServerPanel({ api, root, t, esc, readonly, util, state, syncCurrent, findBuffer, syncButtons,
             notifyError, showBuffer, projectFiles, assetRoot, errorText, examples });
-        const runner = IDE.createRunner({ host: nodes.runner, api, t, onStdout, onStatus, onExit, onShortcut, onBuild, assetRoot, onAudioBlocked, onStoreError,
+        const runner = IDE.createRunner({ host: nodes.runner, api, t, onStdout, onStatus, onExit, onThreads, onShortcut, onBuild, assetRoot, onAudioBlocked, onStoreError,
             agentTools: panel.tools, micButton: nodes.mic, onMicError: () => onStdout('\n' + t('wasbas.run.mic_failed') + '\n') });
 
         const layout = IDE.createLayout(root, { readStore, writeStore, showcase: examples.showcase });
@@ -509,7 +509,30 @@
             consolePanel.setStatus(value);
             nodes.status.dataset.state = value;
             nodes.status.textContent = t('wasbas.run.' + value);
+            if (value === 'idle' || value === 'building') showThreads(null);
+            else if (threadInfo) showThreads(threadInfo);
             syncButtons();
+        }
+
+        // onThreads shows "Threads: running/total" in the status bar while threads run (C11) and marks the app with the
+        // mode that runs them. A run without threads, or one whose threads ended, leaves the plain state text.
+        let threadInfo = null;
+        function showThreads(info) {
+            if (state.disposed) return;
+            threadInfo = info;
+            const live = info && info.running > 0 && nodes.status.dataset.state === 'running';
+            if (live) {
+                nodes.status.textContent = t('wasbas.run.threads', { running: info.running, total: info.total });
+                root.dataset.threadsMode = info.mode;
+            } else if (info) {
+                nodes.status.textContent = t('wasbas.run.' + nodes.status.dataset.state);
+            } else {
+                delete root.dataset.threadsMode;
+            }
+        }
+
+        function onThreads(info) {
+            showThreads(info);
         }
 
         // onExit runs after the runner's own onStatus('idle'). lastExit and runReplaced are set before exitSeq moves,
