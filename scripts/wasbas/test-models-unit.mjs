@@ -194,7 +194,8 @@ test('the model line asks with two buttons and only a trusted click agrees', asy
   assert.ok(bar);
   const buttons = bar.children.filter(c => c.tag === 'button');
   assert.equal(buttons.length, 2);
-  assert.equal(buttons[0].focused, true);
+  assert.equal(buttons[1].focused, true, "Not now gets the focus");
+  assert.notEqual(buttons[0].focused, true);
   bar.listeners.click({ isTrusted: false, target: buttons[0] });
   assert.equal(host.children.includes(bar), true, 'an untrusted click does nothing');
   bar.listeners.click({ isTrusted: true, target: buttons[0] });

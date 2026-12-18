@@ -323,14 +323,17 @@ func TestWasBasAIBrowser(t *testing.T) {
 		if !strings.Contains(text, "needle3") || buttons != 2 {
 			t.Fatalf("ask text = %q with %d buttons, want it to name needle3 and have two buttons", text, buttons)
 		}
+		if act := page.MustEval(`()=>document.activeElement?.dataset?.act||''`).String(); act != "deny" {
+			t.Fatalf("the focus is on %q when the question appears, want the Not now button", act)
+		}
 		wbdevBar(t, page, "models", "deny")
 		wbaiWatch(t, page, shots, "the line shows declined", 60*time.Second, func(state, _ string) bool { return state == "declined" })
 		out := wbaiFlat(wbaiOutput(t, page, 1))
 		if want := "False / False / 92"; !strings.Contains(out, want) {
 			t.Fatalf("console output = %q, want it to contain %q\nstate: %s", out, want, wbnbDump(page))
 		}
-		if states := wbaiStates(wbaiLog(t, page)); !strings.HasSuffix(states, "declined") || strings.Contains(states, "ready") || strings.Contains(states, "failed") {
-			t.Fatalf("the model line went through %q, want it to end with declined", states)
+		if states := wbaiStates(wbaiLog(t, page)); states != "declined" {
+			t.Fatalf("the model line went through %q, want declined", states)
 		}
 		if got := page.MustEval(`()=>JSON.stringify(window.fixtureErrors)`).String(); got != "[]" {
 			t.Fatalf("script errors in the page: %s", got)

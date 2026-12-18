@@ -105,6 +105,7 @@
                 total += sizes[name];
             }
             let lastPosted = -1;
+            let visible = false; // the line stays empty until the user has answered the download question
             const report = () => {
                 if (!live()) return;
                 let sum = 0;
@@ -112,7 +113,7 @@
                 if (sum === lastPosted) return;
                 lastPosted = sum;
                 post({ type: 'wb:ai-progress', loaded: sum, total });
-                status.show('progress', { percent: total > 0 ? Math.floor(100 * sum / total) : 100 });
+                if (visible) status.show('progress', { percent: total > 0 ? Math.floor(100 * sum / total) : 100 });
             };
             const fail = (name, reason, line) => {
                 if (!live()) return;
@@ -141,6 +142,7 @@
                 if (!live()) return;
                 const model = MODELS.models[name];
                 let bytes = cache.get(name);
+                if (bytes) visible = true;
                 if (!bytes) {
                     let missingPolls = 0;
                     let started = false;
@@ -155,6 +157,7 @@
                         }
                         if (!live()) return;
                         const entry = info.entries[name] || { state: 'missing' };
+                        if (entry.state === 'ready' || entry.state === 'downloading') visible = true;
                         if (entry.state === 'ready') {
                             result = { ready: true };
                         } else if (entry.state === 'downloading') {
@@ -182,6 +185,8 @@
                                 return fail(name, 'declined', 'declined');
                             }
                             if (!live()) return;
+                            visible = true;
+                            report();
                             try {
                                 await api(DOWNLOAD_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
                             } catch (err) {
@@ -310,7 +315,7 @@
                     answer(false);
                 });
                 (root.querySelector('.wb-runner-pane') || root).appendChild(el);
-                yes.focus();
+                no.focus(); // the declining button gets the focus: a stray key must not agree to a download
             });
         }
         return { show, ask, clear };
