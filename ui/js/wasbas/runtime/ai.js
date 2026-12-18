@@ -21,6 +21,40 @@
   function isBuffer(v, min) {
     return Object.prototype.toString.call(v) === '[object ArrayBuffer]' && v.byteLength >= min && v.byteLength <= BYTES_MAX;
   }
+  // cutReason shortens a reason to REASON_MAX code points (the Go host cuts the same way).
+  function cutReason(text) {
+    const s = String(text);
+    if (s.length <= REASON_MAX) return s;
+    const points = Array.from(s);
+    return points.length <= REASON_MAX ? s : points.slice(0, REASON_MAX).join('');
+  }
+  // checkScript applies the rules of the Go reader (conformance/aiscript.go): only the known keys, an answers list, and
+  // exactly one of text, vector, error per answer. A bad sidecar throws, like NewScriptAI fails.
+  function checkScript(sc) {
+    const bad = (why) => { throw new Error('ai script: ' + why); };
+    if (!sc || typeof sc !== 'object' || Array.isArray(sc)) bad('not an object');
+    for (const key of Object.keys(sc)) if (key !== 'answers') bad('unknown field ' + key);
+    if (!Array.isArray(sc.answers)) bad('missing answers');
+    sc.answers.forEach((a, i) => {
+      if (!a || typeof a !== 'object' || Array.isArray(a)) bad('answer ' + i + ' is not an object');
+      let n = 0;
+      for (const key of Object.keys(a)) {
+        const v = a[key];
+        if (key === 'restarted') {
+          if (v !== null && typeof v !== 'boolean') bad('answer ' + i + ': restarted must be a boolean');
+        } else if (key === 'text' || key === 'error') {
+          if (v !== null && typeof v !== 'string') bad('answer ' + i + ': ' + key + ' must be a string');
+          if (v !== null) n++;
+        } else if (key === 'vector') {
+          if (v !== null && !(Array.isArray(v) && v.every((x) => typeof x === 'number' && Number.isFinite(x)))) bad('answer ' + i + ': vector must be numbers');
+          if (v !== null) n++;
+        } else {
+          bad('unknown field ' + key);
+        }
+      }
+      if (n !== 1) bad('answer ' + i + ' must have exactly one of text, vector, error');
+    });
+  }
   function isCount(v) {
     return typeof v === 'number' && Number.isInteger(v) && v >= 0;
   }
@@ -39,7 +73,8 @@
         if (imp.module === 'wb_ai' && (imp.name === 'complete' || imp.name === 'embed') && required.indexOf('needle3') < 0) required.push('needle3');
       }
     }
-    const script = opts && opts.aiScript && Array.isArray(opts.aiScript.answers) ? opts.aiScript : null;
+    if (opts && opts.aiScript) checkScript(opts.aiScript);
+    const script = opts && opts.aiScript ? opts.aiScript : null;
     const send = opts && typeof opts.device === 'function' ? opts.device : typeof host.device === 'function' ? host.device : null;
     const models = new Map(); // name -> {state: 'wait' | 'loaded' | 'failed', reason}
     for (const name of required) models.set(name, { state: 'wait', reason: '' });
@@ -143,7 +178,7 @@
     function runScripted(job) {
       const a = script.answers[scriptAt++];
       if (!a || typeof a !== 'object') return finish(job, FAILED, 'script');
-      if (typeof a.error === 'string') return finish(job, FAILED, a.restarted === true ? 'engine restarted' : a.error.slice(0, REASON_MAX));
+      if (typeof a.error === 'string') return finish(job, FAILED, a.restarted === true ? 'engine restarted' : cutReason(a.error));
       if (job.kind === 'complete' && typeof a.text === 'string') {
         job.state = DONE;
         job.text = a.text;
@@ -218,7 +253,7 @@
         if (d.id === running) running = 0;
         if (job && job.state === RUNNING) {
           if (d.type === 'error') {
-            finish(job, FAILED, d.restarted === true ? 'engine restarted' : String(d.text === undefined ? '' : d.text).slice(0, REASON_MAX));
+            finish(job, FAILED, d.restarted === true ? 'engine restarted' : cutReason(d.text === undefined ? '' : d.text));
           } else if (job.kind === 'complete' && typeof d.result === 'string') {
             job.state = DONE;
             job.text = d.result;

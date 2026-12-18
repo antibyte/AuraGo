@@ -481,12 +481,13 @@ check('canonical drops timing keys at any depth and keeps order and text', () =>
 
 // createEngine with a fake Cactus: call sequence, init cache, restart.
 function fakeCactus(log, options) {
-  const o = Object.assign({ abortInit: 0, abortLoad: 0 }, options || {});
+  const o = Object.assign({ abortInit: 0, abortLoad: 0, abortComplete: 0, abortInitAlways: false }, options || {});
   let instances = 0;
   return async () => {
     const id = ++instances;
     log.push('boot ' + id);
     const heap = new Uint8Array(1 << 20);
+    let aborted = false; // a free on an aborted instance throws, like a trapped wasm instance
     let top = 16;
     const cstr = (p) => {
       let e = p;
@@ -505,7 +506,9 @@ function fakeCactus(log, options) {
         top = p + n + 8;
         return p;
       },
-      _free() {},
+      _free() {
+        if (aborted) throw new Error('free on an aborted instance');
+      },
       UTF8ToString: cstr,
       _cactus_last_error: () => 0,
       _cactus_load(p, len) {
@@ -516,7 +519,10 @@ function fakeCactus(log, options) {
       },
       _cactus_init(a, b) {
         log.push('init ' + id + ' ' + (a ? cstr(a) : 'null') + ' | ' + (b ? cstr(b) : 'null'));
-        if (o.abortInit === id) throw new WebAssembly.RuntimeError('unreachable');
+        if (o.abortInitAlways || o.abortInit === id) {
+          aborted = true;
+          throw new WebAssembly.RuntimeError('unreachable');
+        }
         return 0;
       },
       _cactus_reset() {
@@ -524,6 +530,10 @@ function fakeCactus(log, options) {
       },
       _cactus_complete(input, a, b, max, out) {
         log.push('complete ' + id + ' ' + cstr(input) + ' ' + max);
+        if (o.abortComplete === id) {
+          aborted = true;
+          throw new WebAssembly.RuntimeError('unreachable');
+        }
         put(out, '{"function_calls":[],"total_time_ms":5.5,"decode_tps":9}');
         return 0;
       },
@@ -566,6 +576,55 @@ check('createEngine: a second abort while reloading marks the models failed', as
   await e.load('needle3', new Uint8Array(10));
   await assert.rejects(e.complete('s', 't', 'hi'), (err) => err.restarted === true && err.failed.join() === 'needle3');
   await assert.rejects(e.complete('s', 't', 'hi'), (err) => err.restarted === false && err.text === 'no engine');
+});
+
+check('createEngine: an abort inside complete keeps the original error and frees nothing on the dead instance', async () => {
+  const log = [];
+  const e = await worker.createEngine(fakeCactus(log, { abortComplete: 1 }), wasmBytes);
+  await e.load('needle3', new Uint8Array(10));
+  await assert.rejects(e.complete('s', 't', 'hi'), (err) => err.restarted === true && err.text === 'engine restarted');
+  assert.equal(await e.complete('s', 't', 'again'), '{"function_calls":[]}');
+});
+
+check('createEngine: three aborts in a row stop the restarts, a finished job resets the count', async () => {
+  const log = [];
+  const e = await worker.createEngine(fakeCactus(log, { abortInitAlways: true }), wasmBytes);
+  await e.load('needle3', new Uint8Array(10));
+  const stopped = (err) => err.restarted === false && err.text === 'engine stopped after repeated failures' && (err.failed || []).length === 0;
+  await assert.rejects(e.complete('s', 'a', 'hi'), (err) => err.restarted === true);
+  await assert.rejects(e.complete('s', 'b', 'hi'), (err) => err.restarted === true);
+  await assert.rejects(e.complete('s', 'c', 'hi'), stopped);
+  const boots = log.filter((l) => l.startsWith('boot')).length;
+  assert.equal(boots, 3, 'no fourth engine is booted');
+  await assert.rejects(e.complete('s', 'd', 'hi'), stopped);
+  await assert.rejects(e.embed('x'), stopped);
+  assert.equal(log.filter((l) => l.startsWith('boot')).length, 3);
+
+  // With a finished job between the aborts the count starts again.
+  const log2 = [];
+  const f = await worker.createEngine(fakeCactus(log2, { abortInit: 1 }), wasmBytes);
+  await f.load('needle3', new Uint8Array(10));
+  await assert.rejects(f.complete('s', 'a', 'hi'), (err) => err.restarted === true);
+  assert.equal(await f.complete('s', 'ok', 'hi'), '{"function_calls":[]}');
+});
+
+check('reasons are cut at 200 code points on both hosts, and a bad scripted sidecar is refused like the Go reader does', () => {
+  const t = newAi({ device: false, script: { answers: [{ error: '\u00e4'.repeat(300) }, { error: '\u{1F600}'.repeat(250) }] } });
+  const a = t.complete('x');
+  assert.equal(t.error(a), '\u00e4'.repeat(200));
+  const b = t.complete('y');
+  assert.equal(Array.from(t.error(b)).length, 200);
+  for (const bad of [
+    { answers: [{ text: 'a', extra: 1 }] },
+    { answers: [{ text: 'a', vector: [1] }] },
+    { answers: [{}] },
+    { answers: [{ restarted: true }] },
+    { answers: [{ text: 5 }] },
+    { answers: [{ vector: ['x'] }] },
+    { answers: [], other: 1 },
+    { nothing: [] },
+  ]) assert.throws(() => newAi({ device: false, script: bad }), /ai script/, JSON.stringify(bad));
+  newAi({ device: false, script: { answers: [{ text: 'a', error: null }, { error: 'x', restarted: true }] } });
 });
 
 let failed = 0;

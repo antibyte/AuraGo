@@ -200,19 +200,21 @@ func (it *interp) aiStart(args []any, embed bool) []any {
 		j.state = aiUnavailable
 	}
 	j.reason = err.Error()
-	if len(j.reason) > aiMaxReason {
-		j.reason = cutUTF8(j.reason, aiMaxReason)
-	}
+	j.reason = cutRunes(j.reason, aiMaxReason)
 	return resI32(id)
 }
 
-// cutUTF8 shortens s to at most n bytes without splitting a rune.
-func cutUTF8(s string, n int) string {
+// cutRunes shortens s to at most n code points (the JS host cuts the same way).
+func cutRunes(s string, n int) string {
 	if len(s) <= n {
 		return s
 	}
-	for n > 0 && s[n]&0xC0 == 0x80 {
-		n--
+	count := 0
+	for i := range s {
+		if count == n {
+			return s[:i]
+		}
+		count++
 	}
-	return s[:n]
+	return s
 }

@@ -120,6 +120,12 @@ func TestAITextVectorAndErrorReasons(t *testing.T) {
 	if r.state(d) != 3 || len(r.errText(d)) != 200 {
 		t.Fatalf("long reason: state %d length %d, want 3/200", r.state(d), len(r.errText(d)))
 	}
+	// The cut counts code points, not bytes: 300 two-byte letters keep 200 whole letters.
+	f.err = &AIError{Code: 93, Detail: strings.Repeat("\u00e4", 300)}
+	e := r.embed("z")
+	if got := r.errText(e); r.state(e) != 3 || got != strings.Repeat("\u00e4", 200) {
+		t.Fatalf("non-ASCII reason: state %d, %d bytes, want 200 letters", r.state(e), len(got))
+	}
 }
 
 func TestAIUnavailableModelFailsJobsOnly(t *testing.T) {

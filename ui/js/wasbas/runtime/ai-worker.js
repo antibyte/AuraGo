@@ -4,12 +4,15 @@
 //
 // An engine abort (a RuntimeError out of a wasm call, for example from an invalid trigger pattern in cactus_init) kills
 // that instance. createEngine then boots a new one from the wasm bytes, reloads every model from the bytes it keeps and
-// throws {restarted: true, text} so the caller fails the running job (spec 4.6, steps 1-6).
+// throws {restarted: true, text} so the caller fails the running job (spec 4.6, steps 1-6). After MAX_ABORTS aborts in
+// a row with no job finished in between it stops restarting: every call then fails with STOPPED_TEXT (error 93).
 (function (root) {
   'use strict';
   const TEXT_MAX = 200;
   const OUT_CAP = 65536;
   const MAX_TOKENS = 256;
+  const MAX_ABORTS = 3;
+  const STOPPED_TEXT = 'engine stopped after repeated failures';
   // Timing and memory fields that differ from run to run; the probe's list plus every key ending in one of the suffixes.
   const TIMING_KEYS = new Set(['prefill_tps', 'decode_tps', 'ttft_ms', 'pass_ms', 'peak_ram_mb', 'total_time_ms', 'time_to_first_token_ms', 'prefill_tokens_per_second', 'decode_tokens_per_second', 'ram_usage_mb', 'ms', 'elapsed_ms', 'latency_ms']);
   const TIMING_SUFFIX = /_(ms|tps|mb|sec|seconds)$/;
@@ -46,6 +49,8 @@
     const models = new Map(); // name -> Uint8Array, kept for a restart
     let M = null;
     let initKey = null;
+    let aborts = 0; // aborts since the last finished job
+    let stopped = false;
 
     async function boot() {
       // The glue prints to the console; the worker has no use for it.
@@ -65,14 +70,23 @@
       const p = M._cactus_last_error();
       return p ? M.UTF8ToString(p) : '';
     }
+    // A thrown value out of a wasm call (not one of our own fail() objects) means the instance is aborted: its
+    // memory is not touched again, so the cleanup in the finally blocks skips the free.
+    function isAbort(err) {
+      return !(err && err.engineFailure);
+    }
     function loadInto(bytes) {
       const p = M._malloc(Math.max(1, bytes.length));
       if (!p) throw new Error('out of memory');
+      let dead = false;
       try {
         M.HEAPU8.set(bytes, p);
         return M._cactus_load(p, BigInt(bytes.length));
+      } catch (err) {
+        dead = isAbort(err);
+        throw err;
       } finally {
-        M._free(p);
+        if (!dead) M._free(p);
       }
     }
     // Every engine call runs inside guarded. A thrown value is an abort (an ordinary failure is a negative return
@@ -87,6 +101,13 @@
     }
     async function restart(cause) {
       initKey = null;
+      if (++aborts >= MAX_ABORTS) {
+        // The models stay listed as loaded for the parent: jobs fail with 93 and this text, not with 92.
+        stopped = true;
+        M = null;
+        models.clear();
+        return { restarted: false, text: STOPPED_TEXT, failed: [], cause: message(cause) };
+      }
       const failed = [];
       const names = [...models.keys()];
       M = null;
@@ -115,6 +136,7 @@
       return err;
     }
     function ready() {
+      if (stopped) throw fail(STOPPED_TEXT);
       if (!M) throw fail('no engine');
     }
 
@@ -146,6 +168,7 @@
           const input = str(text);
           const out = M._malloc(OUT_CAP);
           if (!out) throw fail('out of memory');
+          let dead = false;
           try {
             M.HEAPU8[out] = 0;
             const rc = M._cactus_complete(input, 0, 0, MAX_TOKENS, out, OUT_CAP);
@@ -154,14 +177,22 @@
             let end = out;
             while (end < out + OUT_CAP && h[end]) end++;
             const raw = dec.decode(h.subarray(out, end));
+            let answer;
             try {
-              return canonical(raw);
+              answer = canonical(raw);
             } catch (err) {
               throw fail('unreadable answer');
             }
+            aborts = 0; // a finished job ends the streak
+            return answer;
+          } catch (err) {
+            dead = isAbort(err);
+            throw err;
           } finally {
-            if (input) M._free(input);
-            M._free(out);
+            if (!dead) {
+              if (input) M._free(input);
+              M._free(out);
+            }
           }
         });
       },
@@ -169,6 +200,7 @@
         ready();
         return guarded(() => {
           const a = str(text);
+          let dead = false;
           try {
             const dim = M._cactus_embed(a, 0, 0, 0, 0);
             if (!(dim > 0)) throw fail(lastError() || 'embed failed');
@@ -177,12 +209,20 @@
             try {
               const rc = M._cactus_embed(a, 0, 0, o, dim);
               if (rc < 0) throw fail(lastError() || 'embed failed');
-              return Float32Array.from(new Float32Array(M.HEAPU8.buffer, o, dim));
+              const vec = Float32Array.from(new Float32Array(M.HEAPU8.buffer, o, dim));
+              aborts = 0; // a finished job ends the streak
+              return vec;
+            } catch (err) {
+              dead = isAbort(err);
+              throw err;
             } finally {
-              M._free(o);
+              if (!dead) M._free(o);
             }
+          } catch (err) {
+            dead = dead || isAbort(err);
+            throw err;
           } finally {
-            if (a) M._free(a);
+            if (a && !dead) M._free(a);
           }
         });
       },
@@ -215,10 +255,7 @@
         }
         return;
       }
-      if (m.type === 'cancel') {
-        cancelled.add(m.id);
-        return;
-      }
+      if (m.type === 'cancel') return; // taken in onmessage, ahead of the chain
       if (!engine) {
         if (m.type === 'job') post({ type: 'error', id: m.id, text: 'no engine', restarted: false });
         else if (m.type === 'load') post({ type: 'failed', name: m.name, text: 'no engine' });
@@ -246,6 +283,8 @@
         } catch (err) {
           post({ type: 'error', id: m.id, text: message(err), restarted: !!(err && err.restarted) });
           for (const name of failures(err)) post({ type: 'failed', name, text: 'engine restarted' });
+        } finally {
+          cancelled.delete(m.id); // a cancel that arrived while the job ran is spent
         }
       }
     }
@@ -253,6 +292,7 @@
     self.onmessage = function (ev) {
       const m = ev.data;
       if (!m || typeof m.type !== 'string') return;
+      if (m.type === 'cancel') cancelled.add(m.id); // at once: it also reaches a job that is queued behind the running one
       chain = chain.then(() => handle(m)).catch((err) => post({ type: 'error', id: m.id | 0, text: message(err), restarted: false }));
     };
   }
