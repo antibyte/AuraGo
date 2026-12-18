@@ -199,6 +199,15 @@ check('earClip triangulates convex, concave and degenerate polygons', () => {
   assert.equal(R.earClip([0, 0], [0, 0]).tris.length, 0);
 });
 
+for (const [i, v] of vectors.downscale.entries()) {
+  check('downscale vector ' + i, () => {
+    const got = R.downscaleRGB(v.w, v.h, Int32Array.from(v.pix), v.max);
+    assert.equal(got.w, v.want.w);
+    assert.equal(got.h, v.want.h);
+    assert.deepEqual(Array.from(got.rgb), v.want.rgb);
+  });
+}
+
 let failed = 0;
 for (const { name, fn } of checks) {
   try {

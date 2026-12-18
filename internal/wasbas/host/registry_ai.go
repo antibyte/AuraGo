@@ -3,7 +3,7 @@ package host
 // FirstAI is the registry index of the first AI row; the AI rows follow the media rows.
 const FirstAI = 336
 
-// Registry indexes of the AI rows: readiness, text jobs and job control.
+// Registry indexes of the AI rows: readiness, text jobs, job control, then the speech and vision jobs.
 const (
 	IdxAiReadyWait = FirstAI + iota
 	IdxAiReady
@@ -17,9 +17,11 @@ const (
 	IdxAiError
 	IdxAiCancel
 	IdxAiFree
+	IdxAiTranscribe
+	IdxAiDescribe
 )
 
-// aiImports are the 12 AI rows appended after the media rows. Blobs are opaque String values.
+// aiImports are the 14 AI rows appended after the media rows. Blobs are opaque String values.
 var aiImports = []Import{
 	{Module: "wb_ai", Name: "ready_wait", Results: []ValType{VI32}, Suspends: true, Fetch: "res_i32", JSFile: "ai.js", Phase: 7, Doc: "Waits until every model the program needs is loaded (-1) or one failed (0)."},
 	{Module: "wb_ai", Name: "ready", Results: []ValType{VI32}, JSFile: "ai.js", Phase: 7, Doc: "Returns -1 when every needed model is loaded, else 0."},
@@ -33,4 +35,6 @@ var aiImports = []Import{
 	{Module: "wb_ai", Name: "error", Params: []ValType{VI32}, Results: []ValType{VStr}, JSFile: "ai.js", Phase: 7, Doc: "Returns the reason of a failed or unavailable job, or \"\"."},
 	{Module: "wb_ai", Name: "cancel", Params: []ValType{VI32}, JSFile: "ai.js", Phase: 7, Doc: "Cancels a queued or running job; a finished job is unchanged."},
 	{Module: "wb_ai", Name: "free", Params: []ValType{VI32}, JSFile: "ai.js", Phase: 7, Doc: "Drops a job id; later calls with it see state -1."},
+	{Module: "wb_ai", Name: "transcribe", Params: []ValType{VI32, VStr, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "ai.js", Phase: 7, Doc: "Starts a speech job on a sound with 16 kHz PCM and an options JSON; returns its id. 5 for a sound without PCM, above 120 s, or bad options; 7 when 64 jobs are live."},
+	{Module: "wb_ai", Name: "describe", Params: []ValType{VI32, VStr, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "ai.js", Phase: 7, Doc: "Starts a vision job on an image and an options JSON; returns its id. 5 for an invalid image or bad options; 7 when 64 jobs are live."},
 }

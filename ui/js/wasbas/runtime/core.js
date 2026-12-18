@@ -404,6 +404,43 @@
     return dv.getInt32(o, true) / 2147483648;
   }
 
+  // downscaleRGB converts packed 0xRRGGBB pixels (negative = transparent = black) to 8-bit RGB, reducing a side above
+  // max by an integer area average. Identical to the other host, Go host.DownscaleRGB (plan V4).
+  function downscaleRGB(w, h, pix, max) {
+    const long = Math.max(w, h);
+    const side = (n) => (n === long ? max : Math.max(1, Math.floor((n * max + Math.floor(long / 2)) / long)));
+    const tw = long <= max ? w : side(w);
+    const th = long <= max ? h : side(h);
+    const rgb = new Uint8Array(tw * th * 3);
+    for (let oy = 0; oy < th; oy++) {
+      const y0 = Math.floor((oy * h) / th);
+      const y1 = Math.floor(((oy + 1) * h) / th);
+      for (let ox = 0; ox < tw; ox++) {
+        const x0 = Math.floor((ox * w) / tw);
+        const x1 = Math.floor(((ox + 1) * w) / tw);
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        for (let y = y0; y < y1; y++) {
+          for (let x = x0; x < x1; x++) {
+            const p = pix[y * w + x];
+            if (p >= 0) {
+              r += (p >> 16) & 255;
+              g += (p >> 8) & 255;
+              b += p & 255;
+            }
+          }
+        }
+        const n = (x1 - x0) * (y1 - y0);
+        const o = (oy * tw + ox) * 3;
+        rgb[o] = Math.floor((r + Math.floor(n / 2)) / n);
+        rgb[o + 1] = Math.floor((g + Math.floor(n / 2)) / n);
+        rgb[o + 2] = Math.floor((b + Math.floor(n / 2)) / n);
+      }
+    }
+    return { rgb: rgb, w: tw, h: th };
+  }
+
   // wav16k decodes a RIFF/WAVE file to mono Float32 PCM at 16 kHz, or null for anything unusable (plan C6).
   function wav16k(bytes) {
     if (!bytes) return null;
@@ -960,6 +997,7 @@
   R.mathPow = goPow;
   R.blob = { pixels: pixelsBlob, samples: samplesBlob, readPixels: readPixels, readPoints: readPoints, count: blobCount };
   R.wav16k = wav16k;
+  R.downscaleRGB = downscaleRGB;
   R.createHost = createHost;
   R.importModules = importModules;
   R.ON_DEMAND = ON_DEMAND;

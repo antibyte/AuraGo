@@ -7,6 +7,7 @@ package host
 const (
 	maxPolygonPoints = 4096
 	maxMicSamples    = 16000
+	maxSoundPCM      = 1920000 // 120 s at 16 kHz
 	liveImageW       = 640
 	liveImageH       = 480
 )
@@ -117,9 +118,9 @@ func (md *Media) DrawImageRect(h int32, w, hh float64) int32 {
 	return 0
 }
 
-// SoundSamples returns the 16 kHz samples of a file sound as a samples blob.
-// A bad handle, a generated sound or a file that has no PCM gives 5.
-func (md *Media) SoundSamples(h int32) ([]uint16, int32) {
+// soundPCM returns the 16 kHz samples of a file sound. A bad handle, a
+// generated sound or a file that has no PCM gives 5.
+func (md *Media) soundPCM(h int32) ([]float32, int32) {
 	path, ok := md.soundPaths[h]
 	if !ok || !md.sounds[h] {
 		return nil, 5
@@ -132,7 +133,49 @@ func (md *Media) SoundSamples(h int32) ([]uint16, int32) {
 	if !ok {
 		return nil, 5
 	}
+	return pcm, 0
+}
+
+// SoundSamples returns the 16 kHz samples of a file sound as a samples blob.
+// A bad handle, a generated sound or a file that has no PCM gives 5.
+func (md *Media) SoundSamples(h int32) ([]uint16, int32) {
+	pcm, rc := md.soundPCM(h)
+	if rc != 0 {
+		return nil, rc
+	}
 	return SamplesBlob(pcm), 0
+}
+
+// SoundPCM returns the 16 kHz samples of a file sound for a speech job: 1 to
+// 1,920,000 samples (120 s). Anything else, as for SoundSamples, gives 5.
+func (md *Media) SoundPCM(h int32) ([]float32, int32) {
+	pcm, rc := md.soundPCM(h)
+	if rc != 0 {
+		return nil, rc
+	}
+	if len(pcm) < 1 || len(pcm) > maxSoundPCM {
+		return nil, 5
+	}
+	return pcm, 0
+}
+
+// ImageRGB returns an image as 8-bit RGB triples for a vision job, reduced to
+// at most max on the long side by DownscaleRGB (plan V4), with the target size
+// and the source size. An unknown handle gives 5; missing pixels count as black.
+func (md *Media) ImageRGB(h int32, max int) (rgb []byte, tw, th, w, ht int, rc int32) {
+	img := md.liveImage(h)
+	if img == nil {
+		return nil, 0, 0, 0, 0, 5
+	}
+	pix := img.pix
+	if pix == nil {
+		pix = make([]int32, img.w*img.h)
+	}
+	rgb, tw, th = DownscaleRGB(img.w, img.h, pix, max)
+	if rgb == nil {
+		return nil, 0, 0, 0, 0, 5
+	}
+	return rgb, tw, th, img.w, img.h, 0
 }
 
 // MicSamples returns count samples of silence: count must be 1..16000, else 5.
