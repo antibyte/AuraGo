@@ -61,7 +61,7 @@ The approved user-facing shape:
 | Member | Meaning |
 |---|---|
 | `Done As Boolean` (read-only property) | True when finished, failed or cancelled. When nothing is pending it yields one event-loop turn, so polling loops make progress. |
-| `Wait()` | Waits until Done. Never raises. |
+| `Wait()` | Waits until Done. Never raises the thread's own error (that is what `Result` does). A deadlock still ends the program with error 81 here. |
 | `Cancel()` | Stops the thread at once, even in an endless loop. The thread becomes cancelled. |
 
 **`Thread(Of R)`** adds `Result As R`. Result waits for the thread, returns its value, and re-raises a failure as a `ThreadError`.
