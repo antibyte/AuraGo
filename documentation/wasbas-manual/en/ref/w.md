@@ -45,6 +45,93 @@ NEXT f%
 #### See also
 [[Flip]] · [[Screen]] · [[WB4101]]
 
+## WaitAll {#ref-waitall}
+
+*Statement*
+
+```syntax
+WaitAll *thread1*, *thread2*, ...
+```
+
+Waits until every thread in the list has finished, failed or been cancelled. It does not raise the errors of the
+threads. Use [[Thread.Result]] to read the values. `WaitAll` is a prelude procedure, so a program calls it without an
+`Import`.
+
+#### Parameters
+- *thread1*, *thread2*, ... — thread handles of type [[ThreadBase]]. A `Nothing` entry is skipped.
+
+#### Returns
+Nothing.
+
+#### Errors
+- Runtime error [[rt81]] (Deadlock) when a thread can never finish. The Go interpreter reports it.
+
+#### Example
+```basic
+Function SumTo(n As Long) As Long
+    Dim s As Long = 0
+    Dim i As Long
+    For i = 1 To n
+        s += i
+    Next
+    Return s
+End Function
+Dim w1 = Thread SumTo(10)
+Dim w2 = Thread SumTo(20)
+WaitAll w1, w2
+Print "waitall " & w1.Done & " " & w2.Done & " " & w1.Result + w2.Result
+```
+```output
+waitall True True 265
+```
+
+#### See also
+[[WaitAny]] · [[ThreadBase.Wait]] · [[threads]]
+
+## WaitAny {#ref-waitany}
+
+*Function*
+
+```syntax
+WaitAny(*thread1*, *thread2*, ...) As Integer
+```
+
+Waits until one thread in the list has finished, failed or been cancelled. It returns the position of that thread in the
+list, counted from 0. `WaitAny` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *thread1*, *thread2*, ... — thread handles of type [[ThreadBase]]. A `Nothing` entry is skipped.
+
+#### Returns
+An `Integer`: the 0-based position of the first thread that finished, or -1 when no entry is a thread.
+
+#### Errors
+- Runtime error [[rt81]] (Deadlock) when no thread can finish. The Go interpreter reports it.
+
+#### Remarks
+- When several threads finish at the same time, the one that `WaitAny` reports is not fixed.
+- `WaitAny` does not raise the errors of the threads. Use [[Thread.Result]] to read the value.
+
+#### Example
+```basic
+Function SumTo(n As Long) As Long
+    Dim s As Long = 0
+    Dim i As Long
+    For i = 1 To n
+        s += i
+    Next
+    Return s
+End Function
+Dim only = Thread SumTo(3)
+Print "waitany " & WaitAny(only) & " " & only.Result
+```
+```output
+waitany 0 6
+```
+
+#### See also
+[[WaitAll]] · [[ThreadBase.Done]] · [[threads]]
+
 ## Wend {#ref-wend}
 
 *Keyword*

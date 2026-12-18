@@ -1,7 +1,7 @@
 ---
 id: reference-t
 title: TAB to TypeOf
-summary: The keywords, builtins, constants and the Texture class from TAB to TypeOf, with their forms, rules and examples.
+summary: The keywords, builtins, constants and the Texture and thread classes from TAB to TypeOf, with their forms, rules and examples.
 ---
 
 This part of the reference covers every keyword, builtin and prelude class whose name starts with T, from the `TAB`
@@ -392,6 +392,291 @@ score 72
 
 #### See also
 [[If]] · [[ElseIf]] · [[Else]] · [[decisions]]
+
+## Thread {#cls-thread}
+
+*Class*
+
+```syntax
+Dim *name* = Thread *procedure*(*arguments*)
+```
+
+A handle to a function or a Sub that runs in a thread. The statement starts the call and returns at once. The class
+`Thread(Of R)` inherits the members of [[ThreadBase]]. A Function gives a `Thread(Of R)`, where *R* is its result type.
+Chapter [[threads]] describes threads.
+
+#### Parameters
+- *procedure* — a module-level Function or Sub with no `ByRef` parameter. See [[WB2601]].
+- *arguments* — copies of the values that the call gets.
+
+#### Remarks
+- The thread runs on a copy of the program. Its changes are not seen by the main program. See [[threads]].
+- A thread handle cannot be copied into another thread. A thread cannot start another thread. See [[WB2604]].
+
+#### Example
+```basic
+Function SumTo(n As Long) As Long
+    Dim s As Long = 0
+    Dim i As Long
+    For i = 1 To n
+        s += i
+    Next
+    Return s
+End Function
+Dim t = Thread SumTo(1000)
+Print "sum " & t.Result
+```
+```output
+sum 500500
+```
+
+#### See also
+[[ThreadBase]] · [[ThreadError]] · [[threads]]
+
+### Thread.Result {#cls-thread-result}
+
+```syntax
+*thread*.Result
+```
+
+A read-only property of type *R*. It waits until the thread has finished and returns the value that the thread returned.
+
+#### Returns
+The value of the thread's Function, of type *R*.
+
+#### Errors
+- A thread that failed raises a [[ThreadError]]. It carries the number, the message and the line of the original error.
+- A thread that [[ThreadBase.Cancel]] stopped raises a `ThreadError` with the number 80. See [[rt80]].
+
+#### Remarks
+- The first read takes the value from the thread and keeps it. Later reads return the same object, and the value is not copied again.
+- A Sub thread gives True as its result.
+
+#### Example
+```basic
+Function Twice(n As Integer) As Integer
+    Return n * 2
+End Function
+Dim t = Thread Twice(21)
+Print "result " & t.Result
+```
+```output
+result 42
+```
+
+#### See also
+[[ThreadError]] · [[ThreadBase.Wait]] · [[WaitAll]]
+
+## ThreadBase {#cls-threadbase}
+
+*Class*
+
+```syntax
+Dim *name* As New ThreadBase()
+```
+
+The base class of every thread handle. It holds the members that do not depend on the result type. You rarely create a
+`ThreadBase` directly. Use it as the parameter type when a procedure takes any thread, as [[WaitAll]] does.
+
+#### Remarks
+- Use [[Thread]] to start a thread. A `ThreadBase` made with `New` is not connected to any thread.
+
+#### Example
+```basic
+Dim none As New ThreadBase()
+Print "made"
+```
+```output
+made
+```
+
+#### See also
+[[Thread]] · [[ThreadBase.Done]] · [[ThreadBase.Wait]] · [[ThreadBase.Cancel]]
+
+### ThreadBase.New {#cls-threadbase-new}
+
+```syntax
+New ThreadBase()
+```
+
+The constructor. It takes no parameters and creates a handle that is not connected to a thread.
+
+#### Example
+```basic
+Dim handle As New ThreadBase()
+Print "handle ready"
+```
+```output
+handle ready
+```
+
+#### See also
+[[ThreadBase]]
+
+### ThreadBase.Done {#cls-threadbase-done}
+
+```syntax
+*thread*.Done
+```
+
+A read-only `Boolean` property. It is True when the thread has finished, failed or been cancelled.
+
+#### Remarks
+- Each read gives other threads a turn to run, so a loop that waits with `Done` makes progress.
+- The moment at which `Done` turns True is not fixed.
+
+#### Example
+```basic
+Function Twice(n As Integer) As Integer
+    Return n * 2
+End Function
+Dim t = Thread Twice(4)
+t.Wait()
+Print "done " & t.Done
+```
+```output
+done True
+```
+
+#### See also
+[[ThreadBase.Wait]] · [[WaitAny]]
+
+### ThreadBase.Wait {#cls-threadbase-wait}
+
+```syntax
+*thread*.Wait()
+```
+
+Waits until the thread has finished, failed or been cancelled. It does not raise the error of the thread. Only
+[[Thread.Result]] does that.
+
+#### Errors
+- Runtime error [[rt81]] (Deadlock) when the thread can never finish. The Go interpreter reports it. A browser with real workers cannot see the deadlock, so the run waits until it is stopped.
+
+#### Remarks
+- `Wait` does not raise the error of the thread. Only [[Thread.Result]] does that.
+
+#### Example
+```basic
+Function Twice(n As Integer) As Integer
+    Return n * 2
+End Function
+Dim t = Thread Twice(5)
+t.Wait()
+Print "waited " & t.Done
+```
+```output
+waited True
+```
+
+#### See also
+[[ThreadBase.Done]] · [[WaitAll]] · [[WaitAny]]
+
+### ThreadBase.Cancel {#cls-threadbase-cancel}
+
+```syntax
+*thread*.Cancel()
+```
+
+Stops the thread at once, even inside a loop. The thread gives no value. Its `Result` raises error 80.
+
+#### Remarks
+- Cancelling a thread that has finished does nothing.
+
+#### Example
+```basic
+Function Twice(n As Integer) As Integer
+    Return n * 2
+End Function
+Dim t = Thread Twice(50)
+t.Cancel()
+Try
+    Print t.Result
+Catch e As RuntimeError
+    Print "cancelled " & e.Number & " " & e.Message
+End Try
+```
+```output
+cancelled 80 Thread was cancelled
+```
+
+#### See also
+[[rt80]] · [[Thread.Result]] · [[threads]]
+
+## ThreadError {#cls-threaderror}
+
+*Class*
+
+```syntax
+Throw New ThreadError(*number*, *message*)
+```
+
+The error that `Result` raises when a thread failed or was cancelled. It inherits from [[RuntimeError]], so it has the
+members `Number`, `Line` and `File` of that class. Its `Message` is the message of the original error.
+
+#### Remarks
+- A `Catch` clause for `ThreadError` or for `RuntimeError` receives it.
+- A program may also create and throw a `ThreadError` itself, as the example shows.
+
+#### Example
+```basic
+Try
+    Throw New ThreadError(80, "stopped early")
+Catch e As ThreadError
+    Print "error " & e.Number & " " & e.Message
+End Try
+```
+```output
+error 80 stopped early
+```
+
+#### See also
+[[Thread.Result]] · [[RuntimeError]] · [[threads]]
+
+### ThreadError.New {#cls-threaderror-new}
+
+```syntax
+New ThreadError(*number* As Integer, *message* As String)
+```
+
+The constructor. *number* is the error number and *message* is the text of the error.
+
+#### Parameters
+- *number* — the error number, such as 80.
+- *message* — the text that `Message` returns.
+
+#### Example
+```basic
+Dim err As New ThreadError(80, "stopped early")
+Print "error " & err.Number & " " & err.Message
+```
+```output
+error 80 stopped early
+```
+
+#### See also
+[[ThreadError]]
+
+### ThreadError.Message {#cls-threaderror-message}
+
+```syntax
+*error*.Message
+```
+
+A read-only `String` property. It returns the text given to the constructor, or the message of the original error when
+the error came from a thread.
+
+#### Example
+```basic
+Dim err As New ThreadError(81, "no answer")
+Print err.Message
+```
+```output
+no answer
+```
+
+#### See also
+[[ThreadError]] · [[ThreadError.New]]
 
 ## Throw {#ref-throw}
 

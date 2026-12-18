@@ -1,5 +1,5 @@
 <article class="wbm-chapter" data-chapter="reference-t" data-part="reference">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference T</p><h1 id="reference-t">TAB to TypeOf</h1><p class="wbm-chapter-summary">The keywords, builtins, constants and the Texture class from TAB to TypeOf, with their forms, rules and examples.</p></header>
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference T</p><h1 id="reference-t">TAB to TypeOf</h1><p class="wbm-chapter-summary">The keywords, builtins, constants and the Texture and thread classes from TAB to TypeOf, with their forms, rules and examples.</p></header>
 <p>This part of the reference covers every keyword, builtin and prelude class whose name starts with T, from the <code>TAB</code>
 constant to the <code>TypeOf</code> operator. Each entry gives the form, the rules and an example. The statements <code>Try</code>, <code>Type</code>
 and <code>Throw</code> and the operators <code>TypeOf</code> and <code>TryCast</code> belong to the exception and class features of <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a> and
@@ -397,6 +397,238 @@ score 72</pre>
 <h4 id="ref-then--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-if" data-anchor="ref-if">If</a> · <a class="wbm-xref" href="#ref-elseif" data-anchor="ref-elseif">ElseIf</a> · <a class="wbm-xref" href="#ref-else" data-anchor="ref-else">Else</a> · <a class="wbm-xref" href="#decisions" data-anchor="decisions">decisions</a></p>
 </section>
+<section class="wbm-entry" data-anchor="cls-thread">
+<h2 id="cls-thread">Thread</h2>
+<p><em>Class</em></p>
+<pre class="wbm-syntax">Dim <var>name</var> = Thread <var>procedure</var>(<var>arguments</var>)</pre>
+<p>A handle to a function or a Sub that runs in a thread. The statement starts the call and returns at once. The class
+<code>Thread(Of R)</code> inherits the members of <a class="wbm-xref" href="#cls-threadbase" data-anchor="cls-threadbase">ThreadBase</a>. A Function gives a <code>Thread(Of R)</code>, where <em>R</em> is its result type.
+Chapter <a class="wbm-xref" href="#threads" data-anchor="threads">threads</a> describes threads.</p>
+<h4 id="cls-thread--parameters">Parameters</h4>
+<ul>
+<li><em>procedure</em> — a module-level Function or Sub with no <code>ByRef</code> parameter. See <a class="wbm-xref" href="#wb-2601" data-anchor="wb-2601">WB2601</a>.</li>
+<li><em>arguments</em> — copies of the values that the call gets.</li>
+</ul>
+<h4 id="cls-thread--remarks">Remarks</h4>
+<ul>
+<li>The thread runs on a copy of the program. Its changes are not seen by the main program. See <a class="wbm-xref" href="#threads" data-anchor="threads">threads</a>.</li>
+<li>A thread handle cannot be copied into another thread. A thread cannot start another thread. See <a class="wbm-xref" href="#wb-2604" data-anchor="wb-2604">WB2604</a>.</li>
+</ul>
+<h4 id="cls-thread--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> SumTo(n <span class="hl-kw">As</span> <span class="hl-type">Long</span>) <span class="hl-kw">As</span> <span class="hl-type">Long</span>
+    <span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
+    <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Long</span>
+    <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> n
+        s <span class="hl-op">+=</span> i
+    <span class="hl-kw">Next</span>
+    <span class="hl-kw">Return</span> s
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> t <span class="hl-op">=</span> Thread SumTo(<span class="hl-num">1000</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;sum &quot;</span> <span class="hl-op">&amp;</span> t.Result</code></pre>
+<pre class="wbm-output">sum 500500</pre>
+</figure>
+<h4 id="cls-thread--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-threadbase" data-anchor="cls-threadbase">ThreadBase</a> · <a class="wbm-xref" href="#cls-threaderror" data-anchor="cls-threaderror">ThreadError</a> · <a class="wbm-xref" href="#threads" data-anchor="threads">threads</a></p>
+<section class="wbm-entry" data-anchor="cls-thread-result">
+<h3 id="cls-thread-result">Thread.Result</h3>
+<pre class="wbm-syntax"><var>thread</var>.Result</pre>
+<p>A read-only property of type <em>R</em>. It waits until the thread has finished and returns the value that the thread returned.</p>
+<h4 id="cls-thread-result--returns">Returns</h4>
+<p>The value of the thread's Function, of type <em>R</em>.</p>
+<h4 id="cls-thread-result--errors">Errors</h4>
+<ul>
+<li>A thread that failed raises a <a class="wbm-xref" href="#cls-threaderror" data-anchor="cls-threaderror">ThreadError</a>. It carries the number, the message and the line of the original error.</li>
+<li>A thread that <a class="wbm-xref" href="#cls-threadbase-cancel" data-anchor="cls-threadbase-cancel">ThreadBase.Cancel</a> stopped raises a <code>ThreadError</code> with the number 80. See <a class="wbm-xref" href="#rt-80" data-anchor="rt-80">rt80</a>.</li>
+</ul>
+<h4 id="cls-thread-result--remarks">Remarks</h4>
+<ul>
+<li>The first read takes the value from the thread and keeps it. Later reads return the same object, and the value is not copied again.</li>
+<li>A Sub thread gives True as its result.</li>
+</ul>
+<h4 id="cls-thread-result--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Twice(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> n <span class="hl-op">*</span> <span class="hl-num">2</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> t <span class="hl-op">=</span> Thread Twice(<span class="hl-num">21</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;result &quot;</span> <span class="hl-op">&amp;</span> t.Result</code></pre>
+<pre class="wbm-output">result 42</pre>
+</figure>
+<h4 id="cls-thread-result--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-threaderror" data-anchor="cls-threaderror">ThreadError</a> · <a class="wbm-xref" href="#cls-threadbase-wait" data-anchor="cls-threadbase-wait">ThreadBase.Wait</a> · <a class="wbm-xref" href="#ref-waitall" data-anchor="ref-waitall">WaitAll</a></p>
+</section>
+</section>
+<section class="wbm-entry" data-anchor="cls-threadbase">
+<h2 id="cls-threadbase">ThreadBase</h2>
+<p><em>Class</em></p>
+<pre class="wbm-syntax">Dim <var>name</var> As New ThreadBase()</pre>
+<p>The base class of every thread handle. It holds the members that do not depend on the result type. You rarely create a
+<code>ThreadBase</code> directly. Use it as the parameter type when a procedure takes any thread, as <a class="wbm-xref" href="#ref-waitall" data-anchor="ref-waitall">WaitAll</a> does.</p>
+<h4 id="cls-threadbase--remarks">Remarks</h4>
+<ul>
+<li>Use <a class="wbm-xref" href="#cls-thread" data-anchor="cls-thread">Thread</a> to start a thread. A <code>ThreadBase</code> made with <code>New</code> is not connected to any thread.</li>
+</ul>
+<h4 id="cls-threadbase--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> none <span class="hl-kw">As</span> <span class="hl-kw">New</span> ThreadBase()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;made&quot;</span></code></pre>
+<pre class="wbm-output">made</pre>
+</figure>
+<h4 id="cls-threadbase--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-thread" data-anchor="cls-thread">Thread</a> · <a class="wbm-xref" href="#cls-threadbase-done" data-anchor="cls-threadbase-done">ThreadBase.Done</a> · <a class="wbm-xref" href="#cls-threadbase-wait" data-anchor="cls-threadbase-wait">ThreadBase.Wait</a> · <a class="wbm-xref" href="#cls-threadbase-cancel" data-anchor="cls-threadbase-cancel">ThreadBase.Cancel</a></p>
+<section class="wbm-entry" data-anchor="cls-threadbase-new">
+<h3 id="cls-threadbase-new">ThreadBase.New</h3>
+<pre class="wbm-syntax">New ThreadBase()</pre>
+<p>The constructor. It takes no parameters and creates a handle that is not connected to a thread.</p>
+<h4 id="cls-threadbase-new--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> handle <span class="hl-kw">As</span> <span class="hl-kw">New</span> ThreadBase()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;handle ready&quot;</span></code></pre>
+<pre class="wbm-output">handle ready</pre>
+</figure>
+<h4 id="cls-threadbase-new--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-threadbase" data-anchor="cls-threadbase">ThreadBase</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-threadbase-done">
+<h3 id="cls-threadbase-done">ThreadBase.Done</h3>
+<pre class="wbm-syntax"><var>thread</var>.Done</pre>
+<p>A read-only <code>Boolean</code> property. It is True when the thread has finished, failed or been cancelled.</p>
+<h4 id="cls-threadbase-done--remarks">Remarks</h4>
+<ul>
+<li>Each read gives other threads a turn to run, so a loop that waits with <code>Done</code> makes progress.</li>
+<li>The moment at which <code>Done</code> turns True is not fixed.</li>
+</ul>
+<h4 id="cls-threadbase-done--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Twice(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> n <span class="hl-op">*</span> <span class="hl-num">2</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> t <span class="hl-op">=</span> Thread Twice(<span class="hl-num">4</span>)
+t.Wait()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;done &quot;</span> <span class="hl-op">&amp;</span> t.Done</code></pre>
+<pre class="wbm-output">done True</pre>
+</figure>
+<h4 id="cls-threadbase-done--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-threadbase-wait" data-anchor="cls-threadbase-wait">ThreadBase.Wait</a> · <a class="wbm-xref" href="#ref-waitany" data-anchor="ref-waitany">WaitAny</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-threadbase-wait">
+<h3 id="cls-threadbase-wait">ThreadBase.Wait</h3>
+<pre class="wbm-syntax"><var>thread</var>.Wait()</pre>
+<p>Waits until the thread has finished, failed or been cancelled. It does not raise the error of the thread. Only
+<a class="wbm-xref" href="#cls-thread-result" data-anchor="cls-thread-result">Thread.Result</a> does that.</p>
+<h4 id="cls-threadbase-wait--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-81" data-anchor="rt-81">rt81</a> (Deadlock) when the thread can never finish. The Go interpreter reports it. A browser with real workers cannot see the deadlock, so the run waits until it is stopped.</li>
+</ul>
+<h4 id="cls-threadbase-wait--remarks">Remarks</h4>
+<ul>
+<li><code>Wait</code> does not raise the error of the thread. Only <a class="wbm-xref" href="#cls-thread-result" data-anchor="cls-thread-result">Thread.Result</a> does that.</li>
+</ul>
+<h4 id="cls-threadbase-wait--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Twice(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> n <span class="hl-op">*</span> <span class="hl-num">2</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> t <span class="hl-op">=</span> Thread Twice(<span class="hl-num">5</span>)
+t.Wait()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;waited &quot;</span> <span class="hl-op">&amp;</span> t.Done</code></pre>
+<pre class="wbm-output">waited True</pre>
+</figure>
+<h4 id="cls-threadbase-wait--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-threadbase-done" data-anchor="cls-threadbase-done">ThreadBase.Done</a> · <a class="wbm-xref" href="#ref-waitall" data-anchor="ref-waitall">WaitAll</a> · <a class="wbm-xref" href="#ref-waitany" data-anchor="ref-waitany">WaitAny</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-threadbase-cancel">
+<h3 id="cls-threadbase-cancel">ThreadBase.Cancel</h3>
+<pre class="wbm-syntax"><var>thread</var>.Cancel()</pre>
+<p>Stops the thread at once, even inside a loop. The thread gives no value. Its <code>Result</code> raises error 80.</p>
+<h4 id="cls-threadbase-cancel--remarks">Remarks</h4>
+<ul>
+<li>Cancelling a thread that has finished does nothing.</li>
+</ul>
+<h4 id="cls-threadbase-cancel--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Twice(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> n <span class="hl-op">*</span> <span class="hl-num">2</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> t <span class="hl-op">=</span> Thread Twice(<span class="hl-num">50</span>)
+t.Cancel()
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Print</span> t.Result
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;cancelled &quot;</span> <span class="hl-op">&amp;</span> e.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> e.Message
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">cancelled 80 Thread was cancelled</pre>
+</figure>
+<h4 id="cls-threadbase-cancel--see-also">See also</h4>
+<p><a class="wbm-xref" href="#rt-80" data-anchor="rt-80">rt80</a> · <a class="wbm-xref" href="#cls-thread-result" data-anchor="cls-thread-result">Thread.Result</a> · <a class="wbm-xref" href="#threads" data-anchor="threads">threads</a></p>
+</section>
+</section>
+<section class="wbm-entry" data-anchor="cls-threaderror">
+<h2 id="cls-threaderror">ThreadError</h2>
+<p><em>Class</em></p>
+<pre class="wbm-syntax">Throw New ThreadError(<var>number</var>, <var>message</var>)</pre>
+<p>The error that <code>Result</code> raises when a thread failed or was cancelled. It inherits from <a class="wbm-xref" href="#cls-runtimeerror" data-anchor="cls-runtimeerror">RuntimeError</a>, so it has the
+members <code>Number</code>, <code>Line</code> and <code>File</code> of that class. Its <code>Message</code> is the message of the original error.</p>
+<h4 id="cls-threaderror--remarks">Remarks</h4>
+<ul>
+<li>A <code>Catch</code> clause for <code>ThreadError</code> or for <code>RuntimeError</code> receives it.</li>
+<li>A program may also create and throw a <code>ThreadError</code> itself, as the example shows.</li>
+</ul>
+<h4 id="cls-threaderror--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Try</span>
+    <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> ThreadError(<span class="hl-num">80</span>, <span class="hl-str">&quot;stopped early&quot;</span>)
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> ThreadError
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;error &quot;</span> <span class="hl-op">&amp;</span> e.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> e.Message
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">error 80 stopped early</pre>
+</figure>
+<h4 id="cls-threaderror--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-thread-result" data-anchor="cls-thread-result">Thread.Result</a> · <a class="wbm-xref" href="#cls-runtimeerror" data-anchor="cls-runtimeerror">RuntimeError</a> · <a class="wbm-xref" href="#threads" data-anchor="threads">threads</a></p>
+<section class="wbm-entry" data-anchor="cls-threaderror-new">
+<h3 id="cls-threaderror-new">ThreadError.New</h3>
+<pre class="wbm-syntax">New ThreadError(<var>number</var> As Integer, <var>message</var> As String)</pre>
+<p>The constructor. <em>number</em> is the error number and <em>message</em> is the text of the error.</p>
+<h4 id="cls-threaderror-new--parameters">Parameters</h4>
+<ul>
+<li><em>number</em> — the error number, such as 80.</li>
+<li><em>message</em> — the text that <code>Message</code> returns.</li>
+</ul>
+<h4 id="cls-threaderror-new--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> err <span class="hl-kw">As</span> <span class="hl-kw">New</span> ThreadError(<span class="hl-num">80</span>, <span class="hl-str">&quot;stopped early&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;error &quot;</span> <span class="hl-op">&amp;</span> err.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> err.Message</code></pre>
+<pre class="wbm-output">error 80 stopped early</pre>
+</figure>
+<h4 id="cls-threaderror-new--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-threaderror" data-anchor="cls-threaderror">ThreadError</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-threaderror-message">
+<h3 id="cls-threaderror-message">ThreadError.Message</h3>
+<pre class="wbm-syntax"><var>error</var>.Message</pre>
+<p>A read-only <code>String</code> property. It returns the text given to the constructor, or the message of the original error when
+the error came from a thread.</p>
+<h4 id="cls-threaderror-message--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> err <span class="hl-kw">As</span> <span class="hl-kw">New</span> ThreadError(<span class="hl-num">81</span>, <span class="hl-str">&quot;no answer&quot;</span>)
+<span class="hl-kw">Print</span> err.Message</code></pre>
+<pre class="wbm-output">no answer</pre>
+</figure>
+<h4 id="cls-threaderror-message--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-threaderror" data-anchor="cls-threaderror">ThreadError</a> · <a class="wbm-xref" href="#cls-threaderror-new" data-anchor="cls-threaderror-new">ThreadError.New</a></p>
+</section>
+</section>
 <section class="wbm-entry" data-anchor="ref-throw">
 <h2 id="ref-throw">Throw</h2>
 <p><em>Statement</em></p>
@@ -434,8 +666,8 @@ exception.</li>
 Basic .NET.</p>
 </aside>
 <h4 id="ref-throw--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-12" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-22" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A function throws when the amount is too large; the caller catches it</span>
 <span class="hl-kw">Function</span> Withdraw(balance <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, amount <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">If</span> amount <span class="hl-op">&gt;</span> balance <span class="hl-kw">Then</span> <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;not enough money&quot;</span>)
@@ -480,8 +712,8 @@ program waits with <a class="wbm-xref" href="#ref-sleep" data-anchor="ref-sleep"
 <li>The chapter <a class="wbm-xref" href="#time" data-anchor="time">time</a> explains the clock and the waiting functions.</li>
 </ul>
 <h4 id="ref-timer--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-13" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-23" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Timer tells the time in seconds; Sleep moves the clock forward</span>
 <span class="hl-kw">Dim</span> start <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-fn">Timer</span>
 <span class="hl-fn">Sleep</span> <span class="hl-num">500</span>
@@ -509,8 +741,8 @@ indexes 0 to 4. Chapter <a class="wbm-xref" href="#arrays" data-anchor="arrays">
 <li>A <code>Case</code> range includes both of its ends. <code>Case 70 To 99</code> matches the values 70 and 99, and every value between them.</li>
 </ul>
 <h4 id="ref-to--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-14" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-24" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' To joins the two ends of a range: in an array bound, in a loop and in Case</span>
 <span class="hl-kw">Dim</span> days(<span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
 days(<span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;Mon&quot;</span>
@@ -561,8 +793,8 @@ is still on the screen.</li>
 <li>The chapter <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a> shows the keyboard, mouse, gamepad and touch functions together.</li>
 </ul>
 <h4 id="ref-touchcount--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-15" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-25" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.25</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Report every touch on the screen; a headless run reports none</span>
 <span class="hl-kw">Dim</span> count <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">TouchCount</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;touches: &quot;</span> <span class="hl-op">&amp;</span> count
@@ -606,8 +838,8 @@ of it reads as the last pixel column of the screen. A screen 320 pixels wide has
 <li><a class="wbm-xref" href="#ref-touchy" data-anchor="ref-touchy">TouchY</a> gives the vertical position of the same touch.</li>
 </ul>
 <h4 id="ref-touchx--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-16" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-26" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.26</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Without a touch, and for a touch number that does not exist, the position is 0</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;x: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">TouchX</span>(<span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, y: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">TouchY</span>(<span class="hl-num">1</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;touch 0 at: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">TouchX</span>(<span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">TouchY</span>(<span class="hl-num">0</span>)</code></pre>
@@ -646,8 +878,8 @@ row of the screen. A screen 180 pixels high has the rows 0 to 179.</li>
 <li>Read <code>TouchX</code> and <code>TouchY</code> for the same <em>i</em> in the same frame, so that both values belong to the same touch.</li>
 </ul>
 <h4 id="ref-touchy--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-17" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-27" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.27</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Make a point from the first touch, which reads 0, 0 in a headless run</span>
 <span class="hl-kw">Dim</span> px <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">TouchX</span>(<span class="hl-num">1</span>)
 <span class="hl-kw">Dim</span> py <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">TouchY</span>(<span class="hl-num">1</span>)
@@ -688,8 +920,8 @@ the next <a class="wbm-xref" href="#ref-physicsstep" data-anchor="ref-physicsste
 <li>The interpreter and the Node model mode compute the move exactly as the browser does.</li>
 </ul>
 <h4 id="ref-translateentity--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-18" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-28" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.28</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Turned to a yaw of 90 degrees, TranslateEntity still moves along the world's -Z</span>
 <span class="hl-kw">Dim</span> tank <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
 <span class="hl-fn">RotateEntity</span> tank, <span class="hl-num">0</span>, <span class="hl-num">90</span>, <span class="hl-num">0</span>
@@ -733,7 +965,7 @@ drawn as an outline when <em>filled</em> is <code>False</code>.</p>
 <li>The chapter <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a> lists the drawing commands together.</li>
 </ul>
 <h4 id="ref-triangle--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-19" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-t-29" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A filled and an outlined triangle</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
 <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
@@ -775,8 +1007,8 @@ drawn as an outline when <em>filled</em> is <code>False</code>.</p>
 <li>To remove one side only, use <a class="wbm-xref" href="#ref-ltrim" data-anchor="ref-ltrim">LTrim</a> for the leading spaces and <a class="wbm-xref" href="#ref-rtrim" data-anchor="ref-rtrim">RTrim</a> for the trailing spaces.</li>
 </ul>
 <h4 id="ref-trim--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-20" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-30" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.30</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Trim removes the spaces at both ends; LTrim and RTrim remove one side</span>
 <span class="hl-kw">Dim</span> padded <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;   Ada Lovelace   &quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Trim</span>(padded) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
@@ -811,8 +1043,8 @@ drawn as an outline when <em>filled</em> is <code>False</code>.</p>
 QBasic numbers: converted to a number, <code>True</code> is -1.</p>
 </aside>
 <h4 id="ref-true--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-21" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-31" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.31</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' True is -1 as a number; Xor gives True when exactly one side is True</span>
 <span class="hl-kw">Dim</span> ready <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">True</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;ready is &quot;</span> <span class="hl-op">&amp;</span> ready
@@ -883,8 +1115,8 @@ outside. An error that nothing catches ends the program.</li>
 Visual Basic .NET.</p>
 </aside>
 <h4 id="ref-try--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-22" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-32" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.32</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The first Catch whose type matches handles each error</span>
 <span class="hl-kw">Function</span> Half(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">If</span> n <span class="hl-kw">Mod</span> <span class="hl-num">2</span> <span class="hl-op">&lt;&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;odd number &quot;</span> <span class="hl-op">&amp;</span> n)
@@ -944,8 +1176,8 @@ not a class or interface value.</li>
 <p>QBasic has no classes and no <code>TryCast</code>. Visual Basic .NET has the same operator, and it works in the same way.</p>
 </aside>
 <h4 id="ref-trycast--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-23" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-33" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.33</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' TryCast gives a Dog reference, or Nothing when the object is not a Dog</span>
 <span class="hl-kw">Class</span> Animal
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
@@ -997,8 +1229,8 @@ rolls, as the second line of the example shows.</li>
 <li>The interpreter and the Node model mode compute rotations exactly as the browser does.</li>
 </ul>
 <h4 id="ref-turnentity--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-24" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-34" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.34</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Turns happen around the entity's own axes</span>
 <span class="hl-kw">Dim</span> drone <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
 <span class="hl-fn">RotateEntity</span> drone, <span class="hl-num">0</span>, <span class="hl-num">90</span>, <span class="hl-num">0</span>
@@ -1060,8 +1292,8 @@ The chapter <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a
 operators. Visual Basic .NET calls the same idea a <code>Structure</code>.</p>
 </aside>
 <h4 id="ref-type--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-25" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.25</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-35" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.35</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A Type groups fields into one value; copying a Type copies every field</span>
 <span class="hl-kw">Type</span> Cell
     row <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -1123,8 +1355,8 @@ and then the <code>Boolean</code>.</li>
 <p>QBasic has no classes, so it has no <code>TypeOf</code>. Visual Basic .NET has <code>TypeOf … Is</code> with the same meaning.</p>
 </aside>
 <h4 id="ref-typeof--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-26" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.26</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-36" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.36</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' TypeOf tests the class of an object, including the classes it inherits from</span>
 <span class="hl-kw">Class</span> Vehicle
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>

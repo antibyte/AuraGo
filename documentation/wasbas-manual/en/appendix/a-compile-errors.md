@@ -59,6 +59,7 @@ are not used by any code.
 | WB2301 | expanding generics | an error inside one use of a generic class or function |
 | WB2401–WB2405 | checking exceptions | `Throw`, `Catch`, jumps into or out of `Try` blocks, and `Resume` without `On Error` |
 | WB2501 | checking 3D arguments | a light kind, body kind, body shape or texture slot that is not one of the allowed words |
+| WB2601–WB2609 | checking threads | the call that starts a thread, what thread code may write and use, and the body of a `Parallel For` loop |
 | WB3001–WB3204 | looking for likely mistakes | the warnings: unused variables, unreachable code, implicit rounding, `ByRef` aliasing |
 | WB4001–WB4108 | checking the language level | features this version of WasBas does not support, the structure of modules, QB-only forms, QBasic features WasBas does not have |
 | WB5001–WB5009 | checking limits | nesting depth, source size, program size, compile time |
@@ -3802,6 +3803,301 @@ The compiler checks only a string literal that is written in the call. A word in
 such as [[Light]] passes on, is checked when the program runs, and a wrong one raises runtime error [[rt5]]. The
 chapters [[3d-scenes]] and [[physics]] list the words of each builtin.
 
+## WB2601 {#wb-2601}
+
+{{diagnostic WB2601}}
+
+#### Cause
+`Thread` must be followed by a call of a Function or a Sub that is declared at the top level of the module. The checker
+reports the call when it is a method, such as `b.Bump()`, or when the procedure has a `ByRef` parameter. The error points
+at the `Thread` word. Chapter [[threads]] describes the thread statement.
+
+```basic error=WB2601 title="A thread call with a ByRef parameter"
+Sub Bump(ByRef n As Integer)
+    n += 1
+End Sub
+Dim v As Integer
+Dim t = Thread Bump(v)
+```
+
+#### Fix
+Pass the value, and return the new value as the result:
+
+```basic title="Return the value instead of changing it"
+Function Bumped(n As Integer) As Integer
+    Return n + 1
+End Function
+Dim t = Thread Bumped(4)
+Print "bumped " & t.Result
+```
+```output
+bumped 5
+```
+
+## WB2602 {#wb-2602}
+
+{{diagnostic WB2602}}
+
+#### Cause
+A procedure that a thread runs, directly or through the procedures it calls, writes a module-level variable, a `Shared`
+field or a `Static` variable. The placeholder `{proc}` names the procedure that makes the write, and `{name}` names the
+variable. Each thread has its own copy of every variable, so the write would change only the copy and would be lost.
+The error points at the `Thread` word, and a related note points at the write. Assigning a field of an object that a
+module-level variable holds, such as `gh.X = n`, is also WB2602. So is a call of a method that changes such an object, such as `seen.Add(n)` on a module-level list. The compiler follows only a direct chain of names; an alias such as `Dim x = seen` is not followed. Chapter [[threads]] explains the fix in its section on the most common mistake.
+
+```basic error=WB2602 title="A thread that writes a module-level variable"
+Dim Counter As Integer
+Function Store(n As Integer) As Integer
+    Counter = n
+    Return n
+End Function
+Dim t = Thread Store(3)
+```
+
+#### Fix
+Return the value, and let the main program store it:
+
+```basic title="Store the result in the main program"
+Function Store(n As Integer) As Integer
+    Return n
+End Function
+Dim counter As Integer
+Dim t = Thread Store(3)
+counter = t.Result
+Print "counter " & counter
+```
+```output
+counter 3
+```
+
+## WB2603 {#wb-2603}
+
+{{diagnostic WB2603}}
+
+#### Cause
+A procedure that a thread runs uses a builtin that only the main program may use. The placeholder `{proc}` names the
+procedure and `{builtin}` names the builtin. The main-only builtins are the drawing, sound, input, window, file, network
+and host builtins, and `Sleep`, `Timer`, `Cls`, `Locate`, `Color`, `Width`, `Input`, `InKey` and `End`. `Read` and
+`Restore` are main-only too. `Print` is allowed in a thread.
+
+```basic error=WB2603 title="Cls in a thread"
+Function Draw(n As Integer) As Integer
+    Cls
+    Return n
+End Function
+Dim d = Thread Draw(3)
+```
+
+#### Fix
+Keep the thread to computing, and return the values. Use the main-only builtins in the main program:
+
+```basic title="Compute in the thread and print in the main program"
+Function Triple(n As Integer) As Integer
+    Return n * 3
+End Function
+Dim d = Thread Triple(3)
+Print "tripled " & d.Result
+```
+```output
+tripled 9
+```
+
+## WB2604 {#wb-2604}
+
+{{diagnostic WB2604}}
+
+#### Cause
+A procedure that a thread runs starts another thread with `Thread`. Only the main program starts threads. The error points
+at the `Thread` word of the call that starts the second thread, and a related note points at the call of the first
+thread.
+
+```basic error=WB2604 title="A thread that starts a thread"
+Function Pure(n As Integer) As Integer
+    Return n + 1
+End Function
+Function Nested(n As Integer) As Integer
+    Dim t = Thread Pure(n)
+    Return t.Result
+End Function
+Dim outer = Thread Nested(4)
+```
+
+#### Fix
+Start both threads in the main program:
+
+```basic title="Start the thread in the main program"
+Function Pure(n As Integer) As Integer
+    Return n + 1
+End Function
+Dim inner = Thread Pure(4)
+Print "inner " & inner.Result
+```
+```output
+inner 5
+```
+
+## WB2605 {#wb-2605}
+
+{{diagnostic WB2605}}
+
+#### Cause
+A value of a type that contains a function type cannot be copied to a thread or back from one. The placeholder `{type}`
+names the type. The rule covers the parameters and the result of a thread procedure, and the global variables that it
+reads. A function value cannot be copied, so the compiler stops the program before it runs.
+
+```basic error=WB2605 title="A function value passed to a thread"
+Function Plus1(f As Function(Integer) As Integer) As Integer
+    Return f(1)
+End Function
+Dim t = Thread Plus1(Function(k) k)
+```
+
+#### Fix
+Call the function in the main program, and pass the thread only the numbers:
+
+```basic title="Pass the number, not the function"
+Function Plus1(n As Integer) As Integer
+    Return n + 1
+End Function
+Dim t = Thread Plus1(1)
+Print "plus one " & t.Result
+```
+```output
+plus one 2
+```
+
+## WB2606 {#wb-2606}
+
+{{diagnostic WB2606}}
+
+#### Cause
+The body of a `Parallel For` loop leaves the loop with `Exit For`, `Return`, `GoTo` or `End`, or it contains a lambda.
+The placeholder `{stmt}` names the statement. The chunks of the loop run at the same time, so one chunk cannot stop the
+others. The error points at the statement in the body.
+
+```basic error=WB2606 title="Exit For inside a Parallel For"
+Dim i As Integer
+Parallel For i = 0 To 9
+    If i = 5 Then Exit For
+Next
+```
+
+#### Fix
+Let every pass run, and store the value of each pass in an element of an array:
+
+```basic title="Run every pass and store its value"
+Dim seen(9) As Integer
+Dim i As Integer
+Parallel For i = 0 To 9
+    seen(i) = i * 2
+Next
+Print "last " & seen(9)
+```
+```output
+last 18
+```
+
+## WB2607 {#wb-2607}
+
+{{diagnostic WB2607}}
+
+#### Cause
+The body of a `Parallel For` loop writes a place that is not allowed. The allowed places are a variable that the body
+declares, the loop variable of an inner `For` loop, a reduction such as `s += e`, and an element `a(v, ...)` whose first
+index is the loop variable. The placeholder `{name}` names the place. A plain module-level variable, a field, a `Shared`
+member and a whole array are not allowed. The error points at the write, and a related note points at the `Parallel` word.
+
+The same code is also reported for three other cases. A call of a method that changes an object declared outside the
+body, such as `results.Add(i * i)`, is reported at the call. A reduction of an integer variable by a fraction, such as
+`isum -= 0.5`, is reported at the reduction. A call of a procedure that reads the loop variable, an inner `For` variable
+or a reduction variable is reported at the owning place. Chapter [[threads]] lists these rules with fixes.
+
+```basic error=WB2607 title="A plain variable written in a Parallel For"
+Dim g As Integer
+Dim i As Integer
+Parallel For i = 0 To 9
+    g = i
+Next
+```
+
+#### Fix
+Write the result as a reduction, which every chunk may update:
+
+```basic title="Add up in a reduction"
+Dim total As Integer
+Dim i As Integer
+Parallel For i = 0 To 9
+    total += i
+Next
+Print "total " & total
+```
+```output
+total 45
+```
+
+## WB2608 {#wb-2608}
+
+{{diagnostic WB2608}}
+
+#### Cause
+The loop variable of a `Parallel For` loop is not an `Integer` or a `Long`. A `Double`, a `Single` or a `String` is not
+allowed. The error points at the `Parallel` word.
+
+```basic error=WB2608 title="A Double loop variable"
+Dim d As Double
+Dim count As Integer
+Parallel For d = 0 To 9
+    count += 1
+Next
+```
+
+#### Fix
+Use an `Integer` loop variable. The `Step` of the loop may be any value:
+
+```basic title="An Integer loop variable"
+Dim i As Integer
+Dim count As Integer
+Parallel For i = 0 To 9
+    count += 1
+Next
+Print "count " & count
+```
+```output
+count 10
+```
+
+## WB2609 {#wb-2609}
+
+{{diagnostic WB2609}}
+
+#### Cause
+A written array is used in a `Parallel For` body in a way that is not allowed. The placeholder `{arr}` names the array, and
+`{var}` names the loop variable. The array may appear only as `{arr}({var}, ...)`. Reading or writing it with another
+first index, such as `a(i - 1)`, passing it on, or using it as a whole is an error.
+
+```basic error=WB2609 title="A written array read with another index"
+Dim a(9) As Integer
+Dim i As Integer
+Parallel For i = 1 To 9
+    a(i) = a(i - 1)
+Next
+```
+
+#### Fix
+Compute each element from the loop variable only:
+
+```basic title="Each element from its own index"
+Dim a(9) As Integer
+Dim i As Integer
+Parallel For i = 0 To 9
+    a(i) = i * i
+Next
+Print "a(9) " & a(9)
+```
+```output
+a(9) 81
+```
+
 ## WB3001 {#wb-3001}
 
 {{diagnostic WB3001}}
@@ -4254,7 +4550,8 @@ features are:
 - `CLEAR`, `TRON`, `TROFF`, `IOCTL`, `VIEW PRINT` and the metacommand `'$INCLUDE`;
 - the `KEY` statements that define or list the function keys, such as `KEY 1, text` and `KEY LIST`;
 - `DATE$`, `TIME$`, `PEN`, `STRIG` and `STICK`;
-- the functions `ENVIRON$`, `COMMAND$`, `FRE`, `ERDEV`, `ERDEV$`, `IOCTL$`, `CSRLIN` and `POS`.
+- the functions `ENVIRON$`, `COMMAND$`, `FRE`, `ERDEV`, `ERDEV$`, `IOCTL$`, `CSRLIN` and `POS`;
+- the thread statements `Thread` and `Parallel For`, which exist only in the default dialect (chapter [[threads]]).
 
 `KEY ON` and `KEY OFF` are allowed and do nothing. `KEY(n)` gives [[WB4104]].
 

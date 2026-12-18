@@ -215,6 +215,47 @@ a%2Fb%20c
 #### See also
 [[UrlDecode]] · [[HttpGet]]
 
+## UseCores {#ref-usecores}
+
+*Statement*
+
+```syntax
+UseCores *n*
+```
+
+Sets how many cores a `Parallel For` loop may use. The value is kept between 1 and [[CpuCount]]. The default is
+[[CpuCount]]. `UseCores` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *n* — the number of cores, an `Integer`. A value below 1 becomes 1, and a value above [[CpuCount]] becomes [[CpuCount]].
+
+#### Returns
+Nothing.
+
+#### Errors
+None.
+
+#### Remarks
+- `UseCores` changes the speed of a `Parallel For` loop, not its result. Chapter [[threads]] explains why.
+- With one core, `Parallel For` runs its chunks one after another on the main program. The chunks still work on copies, so the result is the same as on many cores.
+
+#### Example
+```basic
+Dim total As Long
+Dim i As Integer
+UseCores 1
+Parallel For i = 1 To 100
+    total += i
+Next
+Print "one core " & total
+```
+```output
+one core 5050
+```
+
+#### See also
+[[CpuCount]] · [[threads]]
+
 ## UShort {#ref-ushort}
 
 *Type*

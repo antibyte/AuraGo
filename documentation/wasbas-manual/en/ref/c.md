@@ -1,11 +1,12 @@
 ---
 id: reference-c
 title: Call to CUShort
-summary: The keywords and builtins from Call to CUShort, with their forms, rules and examples.
+summary: The keywords, builtins and prelude names from Call to CUShort, with their forms, rules and examples.
 ---
 
 This part of the reference covers every keyword and builtin whose name starts with C. Each entry gives the form, the
-rules and an example.
+rules and an example. The prelude class [[Channel]] and the procedure [[CpuCount]] are C names too, and chapter
+[[threads]] explains them.
 
 ## Call {#ref-call}
 
@@ -851,6 +852,168 @@ CDbl(True) = -1
 
 #### See also
 [[CSng]] · [[CInt]] · [[CLng]] · [[Val]] · [[math]]
+
+## Channel {#cls-channel}
+
+*Class*
+
+```syntax
+Dim *name* As New Channel(Of *T*)
+```
+
+A `Channel(Of T)` is an unlimited first-in, first-out queue of values of type *T*. A thread sends values to the main
+program through a channel, and the main program sends values to a thread the same way. `Channel` is part of the prelude,
+so a program uses it without an `Import`. It is a generic class, described in [[generics]].
+
+The builtins whose names begin with `Channel`, such as [[ChannelBroadcast]], publish room messages of server actions.
+They are a different feature, and they are not this class.
+
+#### Remarks
+- A channel is not copied when it is passed to a thread. The thread and the program then share one queue.
+- The values are copied in and out. The type *T* must be a type that can be copied, so a function type is not allowed.
+- Values come out in the order in which they were sent. With several senders, the order between them is not fixed.
+- A `Receive` that no thread can answer raises runtime error [[rt81]].
+- Chapter [[threads]] describes the threads that use channels.
+
+#### Example
+```basic
+Dim pipe As New Channel(Of String)
+pipe.Send "hello"
+Print pipe.Receive()
+```
+```output
+hello
+```
+
+#### See also
+[[Channel.New]] · [[Channel.Send]] · [[Channel.Receive]] · [[Channel.Available]] · [[threads]] · [[generics]]
+
+### Channel.New {#cls-channel-new}
+
+```syntax
+New Channel(Of *T*)()
+```
+
+The constructor. It creates an empty channel. A `Dim` with `As New` does the same.
+
+#### Parameters
+None. The type *T* is given in the `Of` list, as in `New Channel(Of Integer)`.
+
+#### Returns
+A new `Channel(Of T)` with no values in it.
+
+#### Errors
+None.
+
+#### Example
+```basic
+Dim ch As New Channel(Of Integer)
+Print "ready " & ch.Available
+```
+```output
+ready False
+```
+
+#### See also
+[[Channel]] · [[Channel.Available]]
+
+### Channel.Send {#cls-channel-send}
+
+```syntax
+*channel*.Send(*value*)
+```
+
+Puts a copy of *value* at the end of the channel. It does not wait.
+
+#### Parameters
+- *value* — the value to send, of type *T*.
+
+#### Returns
+Nothing.
+
+#### Errors
+None.
+
+#### Remarks
+- The value is copied. A later change to the variable does not change the value in the channel.
+- The channel has no limit on its size, so `Send` never waits.
+
+#### Example
+```basic
+Dim ch As New Channel(Of String)
+Dim word As String = "first"
+ch.Send word
+word = "second"
+ch.Send word
+Print ch.Receive() & " " & ch.Receive()
+```
+```output
+first second
+```
+
+#### See also
+[[Channel]] · [[Channel.Receive]]
+
+### Channel.Receive {#cls-channel-receive}
+
+```syntax
+*channel*.Receive()
+```
+
+Takes the oldest value out of the channel and returns it. When the channel is empty, it waits until a value arrives.
+
+#### Returns
+A value of type *T*.
+
+#### Errors
+- Runtime error [[rt81]] (Deadlock) when no value can ever arrive. The Go interpreter reports it. A browser with real
+  workers waits until the run is stopped.
+
+#### Remarks
+- Each value is taken once. The next `Receive` takes the value after it.
+- When several receivers wait on one channel, they are served in the order in which they started to wait. The main program counts as a receiver too.
+
+#### Example
+```basic
+Dim numbers As New Channel(Of Integer)
+numbers.Send 5
+numbers.Send 6
+Print "first " & numbers.Receive()
+Print "second " & numbers.Receive()
+```
+```output
+first 5
+second 6
+```
+
+#### See also
+[[Channel.Send]] · [[Channel.Available]] · [[threads]]
+
+### Channel.Available {#cls-channel-available}
+
+```syntax
+*channel*.Available
+```
+
+A read-only `Boolean` property. It is True when `Receive` would not wait, which means that a value is in the channel.
+
+#### Remarks
+- Reading `Available` does not take a value out of the channel.
+
+#### Example
+```basic
+Dim ch As New Channel(Of Integer)
+Print "before " & ch.Available
+ch.Send 3
+Print "after " & ch.Available
+```
+```output
+before False
+after True
+```
+
+#### See also
+[[Channel]] · [[Channel.Receive]]
 
 ## ChannelBroadcast {#ref-channelbroadcast}
 
@@ -1808,6 +1971,43 @@ cos(pi) rounded = -1
 
 #### See also
 [[Sin]] · [[Tan]] · [[Atn]] · [[math]]
+
+## CpuCount {#ref-cpucount}
+
+*Function*
+
+```syntax
+CpuCount()
+```
+
+Returns the number of cores that the host reports. In the browser it is the number of logical processors that
+`navigator.hardwareConcurrency` gives. The Go interpreter uses 4 by default. `CpuCount` is a prelude procedure, so a
+program calls it without an `Import`.
+
+#### Parameters
+None. Write it with empty parentheses, as `CpuCount()`.
+
+#### Returns
+An `Integer` of 1 or more.
+
+#### Errors
+None.
+
+#### Remarks
+- The number differs from one computer to another. Do not print it in a program whose output must stay the same.
+- [[UseCores]] limits how many cores a `Parallel For` loop uses. Its default is the value of `CpuCount`.
+- Chapter [[threads]] describes the cores and the threads.
+
+#### Example
+```basic
+Print "cores ok " & (CpuCount() >= 1)
+```
+```output
+cores ok True
+```
+
+#### See also
+[[UseCores]] · [[threads]]
 
 ## CreateCamera {#ref-createcamera}
 

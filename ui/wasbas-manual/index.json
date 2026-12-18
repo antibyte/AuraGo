@@ -3445,6 +3445,78 @@
       "chapter": "performance",
       "title": "Exercise 5"
     },
+    "threads": {
+      "chapter": "threads",
+      "title": "Threads"
+    },
+    "threads--what-a-thread-is": {
+      "chapter": "threads",
+      "title": "What a thread is"
+    },
+    "threads--starting-a-thread-and-reading-result": {
+      "chapter": "threads",
+      "title": "Starting a thread and reading Result"
+    },
+    "threads--done-wait-cancel-waitall-and-waitany": {
+      "chapter": "threads",
+      "title": "Done, Wait, Cancel, WaitAll and WaitAny"
+    },
+    "threads--what-is-copied": {
+      "chapter": "threads",
+      "title": "What is copied"
+    },
+    "threads--the-most-common-mistake-changing-an-object-from-outside": {
+      "chapter": "threads",
+      "title": "The most common mistake: changing an object from outside"
+    },
+    "threads--channels": {
+      "chapter": "threads",
+      "title": "Channels"
+    },
+    "threads--parallel-for": {
+      "chapter": "threads",
+      "title": "Parallel For"
+    },
+    "threads--cpucount-and-usecores": {
+      "chapter": "threads",
+      "title": "CpuCount and UseCores"
+    },
+    "threads--rules-for-code-in-a-thread": {
+      "chapter": "threads",
+      "title": "Rules for code in a thread"
+    },
+    "threads--what-only-the-main-program-may-do": {
+      "chapter": "threads",
+      "title": "What only the main program may do"
+    },
+    "threads--print-in-a-thread": {
+      "chapter": "threads",
+      "title": "Print in a thread"
+    },
+    "threads--errors-in-a-thread": {
+      "chapter": "threads",
+      "title": "Errors in a thread"
+    },
+    "threads--determinism": {
+      "chapter": "threads",
+      "title": "Determinism"
+    },
+    "threads--limits": {
+      "chapter": "threads",
+      "title": "Limits"
+    },
+    "threads--exports-and-browsers-without-workers": {
+      "chapter": "threads",
+      "title": "Exports and browsers without workers"
+    },
+    "threads--qb-mode-files": {
+      "chapter": "threads",
+      "title": "QB-mode files"
+    },
+    "threads--summary": {
+      "chapter": "threads",
+      "title": "Summary"
+    },
     "3d-scenes": {
       "chapter": "3d-scenes",
       "title": "3D scenes"
@@ -4869,6 +4941,114 @@
       "chapter": "reference-c",
       "title": "See also"
     },
+    "cls-channel": {
+      "chapter": "reference-c",
+      "title": "Channel"
+    },
+    "cls-channel--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "cls-channel--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "cls-channel--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "cls-channel-new": {
+      "chapter": "reference-c",
+      "title": "Channel.New"
+    },
+    "cls-channel-new--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "cls-channel-new--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "cls-channel-new--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "cls-channel-new--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "cls-channel-new--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "cls-channel-send": {
+      "chapter": "reference-c",
+      "title": "Channel.Send"
+    },
+    "cls-channel-send--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "cls-channel-send--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "cls-channel-send--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "cls-channel-send--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "cls-channel-send--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "cls-channel-send--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "cls-channel-receive": {
+      "chapter": "reference-c",
+      "title": "Channel.Receive"
+    },
+    "cls-channel-receive--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "cls-channel-receive--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "cls-channel-receive--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "cls-channel-receive--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "cls-channel-receive--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "cls-channel-available": {
+      "chapter": "reference-c",
+      "title": "Channel.Available"
+    },
+    "cls-channel-available--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "cls-channel-available--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "cls-channel-available--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
     "ref-channelbroadcast": {
       "chapter": "reference-c",
       "title": "ChannelBroadcast"
@@ -5438,6 +5618,34 @@
       "title": "Example"
     },
     "ref-cos--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-cpucount": {
+      "chapter": "reference-c",
+      "title": "CpuCount"
+    },
+    "ref-cpucount--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-cpucount--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-cpucount--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-cpucount--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-cpucount--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-cpucount--see-also": {
       "chapter": "reference-c",
       "title": "See also"
     },
@@ -16021,6 +16229,174 @@
       "chapter": "reference-t",
       "title": "See also"
     },
+    "cls-thread": {
+      "chapter": "reference-t",
+      "title": "Thread"
+    },
+    "cls-thread--parameters": {
+      "chapter": "reference-t",
+      "title": "Parameters"
+    },
+    "cls-thread--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "cls-thread--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "cls-thread--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "cls-thread-result": {
+      "chapter": "reference-t",
+      "title": "Thread.Result"
+    },
+    "cls-thread-result--returns": {
+      "chapter": "reference-t",
+      "title": "Returns"
+    },
+    "cls-thread-result--errors": {
+      "chapter": "reference-t",
+      "title": "Errors"
+    },
+    "cls-thread-result--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "cls-thread-result--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "cls-thread-result--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "cls-threadbase": {
+      "chapter": "reference-t",
+      "title": "ThreadBase"
+    },
+    "cls-threadbase--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "cls-threadbase--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "cls-threadbase--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "cls-threadbase-new": {
+      "chapter": "reference-t",
+      "title": "ThreadBase.New"
+    },
+    "cls-threadbase-new--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "cls-threadbase-new--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "cls-threadbase-done": {
+      "chapter": "reference-t",
+      "title": "ThreadBase.Done"
+    },
+    "cls-threadbase-done--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "cls-threadbase-done--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "cls-threadbase-done--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "cls-threadbase-wait": {
+      "chapter": "reference-t",
+      "title": "ThreadBase.Wait"
+    },
+    "cls-threadbase-wait--errors": {
+      "chapter": "reference-t",
+      "title": "Errors"
+    },
+    "cls-threadbase-wait--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "cls-threadbase-wait--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "cls-threadbase-wait--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "cls-threadbase-cancel": {
+      "chapter": "reference-t",
+      "title": "ThreadBase.Cancel"
+    },
+    "cls-threadbase-cancel--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "cls-threadbase-cancel--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "cls-threadbase-cancel--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "cls-threaderror": {
+      "chapter": "reference-t",
+      "title": "ThreadError"
+    },
+    "cls-threaderror--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "cls-threaderror--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "cls-threaderror--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "cls-threaderror-new": {
+      "chapter": "reference-t",
+      "title": "ThreadError.New"
+    },
+    "cls-threaderror-new--parameters": {
+      "chapter": "reference-t",
+      "title": "Parameters"
+    },
+    "cls-threaderror-new--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "cls-threaderror-new--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "cls-threaderror-message": {
+      "chapter": "reference-t",
+      "title": "ThreadError.Message"
+    },
+    "cls-threaderror-message--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "cls-threaderror-message--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
     "ref-throw": {
       "chapter": "reference-t",
       "title": "Throw"
@@ -16514,6 +16890,34 @@
       "title": "Example"
     },
     "ref-urlencode--see-also": {
+      "chapter": "reference-u",
+      "title": "See also"
+    },
+    "ref-usecores": {
+      "chapter": "reference-u",
+      "title": "UseCores"
+    },
+    "ref-usecores--parameters": {
+      "chapter": "reference-u",
+      "title": "Parameters"
+    },
+    "ref-usecores--returns": {
+      "chapter": "reference-u",
+      "title": "Returns"
+    },
+    "ref-usecores--errors": {
+      "chapter": "reference-u",
+      "title": "Errors"
+    },
+    "ref-usecores--remarks": {
+      "chapter": "reference-u",
+      "title": "Remarks"
+    },
+    "ref-usecores--example": {
+      "chapter": "reference-u",
+      "title": "Example"
+    },
+    "ref-usecores--see-also": {
       "chapter": "reference-u",
       "title": "See also"
     },
@@ -17046,6 +17450,58 @@
       "title": "Example"
     },
     "ref-wait--see-also": {
+      "chapter": "reference-w",
+      "title": "See also"
+    },
+    "ref-waitall": {
+      "chapter": "reference-w",
+      "title": "WaitAll"
+    },
+    "ref-waitall--parameters": {
+      "chapter": "reference-w",
+      "title": "Parameters"
+    },
+    "ref-waitall--returns": {
+      "chapter": "reference-w",
+      "title": "Returns"
+    },
+    "ref-waitall--errors": {
+      "chapter": "reference-w",
+      "title": "Errors"
+    },
+    "ref-waitall--example": {
+      "chapter": "reference-w",
+      "title": "Example"
+    },
+    "ref-waitall--see-also": {
+      "chapter": "reference-w",
+      "title": "See also"
+    },
+    "ref-waitany": {
+      "chapter": "reference-w",
+      "title": "WaitAny"
+    },
+    "ref-waitany--parameters": {
+      "chapter": "reference-w",
+      "title": "Parameters"
+    },
+    "ref-waitany--returns": {
+      "chapter": "reference-w",
+      "title": "Returns"
+    },
+    "ref-waitany--errors": {
+      "chapter": "reference-w",
+      "title": "Errors"
+    },
+    "ref-waitany--remarks": {
+      "chapter": "reference-w",
+      "title": "Remarks"
+    },
+    "ref-waitany--example": {
+      "chapter": "reference-w",
+      "title": "Example"
+    },
+    "ref-waitany--see-also": {
       "chapter": "reference-w",
       "title": "See also"
     },
@@ -19077,6 +19533,114 @@
       "chapter": "compile-errors",
       "title": "Fix"
     },
+    "wb-2601": {
+      "chapter": "compile-errors",
+      "title": "WB2601"
+    },
+    "wb-2601--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2601--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2602": {
+      "chapter": "compile-errors",
+      "title": "WB2602"
+    },
+    "wb-2602--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2602--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2603": {
+      "chapter": "compile-errors",
+      "title": "WB2603"
+    },
+    "wb-2603--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2603--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2604": {
+      "chapter": "compile-errors",
+      "title": "WB2604"
+    },
+    "wb-2604--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2604--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2605": {
+      "chapter": "compile-errors",
+      "title": "WB2605"
+    },
+    "wb-2605--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2605--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2606": {
+      "chapter": "compile-errors",
+      "title": "WB2606"
+    },
+    "wb-2606--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2606--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2607": {
+      "chapter": "compile-errors",
+      "title": "WB2607"
+    },
+    "wb-2607--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2607--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2608": {
+      "chapter": "compile-errors",
+      "title": "WB2608"
+    },
+    "wb-2608--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2608--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2609": {
+      "chapter": "compile-errors",
+      "title": "WB2609"
+    },
+    "wb-2609--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2609--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
     "wb-3001": {
       "chapter": "compile-errors",
       "title": "WB3001"
@@ -19717,6 +20281,30 @@
       "chapter": "runtime-errors",
       "title": "Fix"
     },
+    "rt-80": {
+      "chapter": "runtime-errors",
+      "title": "80 · Thread was cancelled"
+    },
+    "rt-80--cause": {
+      "chapter": "runtime-errors",
+      "title": "Cause"
+    },
+    "rt-80--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
+    },
+    "rt-81": {
+      "chapter": "runtime-errors",
+      "title": "81 · Deadlock"
+    },
+    "rt-81--cause": {
+      "chapter": "runtime-errors",
+      "title": "Cause"
+    },
+    "rt-81--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
+    },
     "rt-91": {
       "chapter": "runtime-errors",
       "title": "91 · Object variable not set"
@@ -20019,6 +20607,11 @@
     "catch": "ref-catch",
     "cbyte": "ref-cbyte",
     "cdbl": "ref-cdbl",
+    "channel": "cls-channel",
+    "channel.available": "cls-channel-available",
+    "channel.new": "cls-channel-new",
+    "channel.receive": "cls-channel-receive",
+    "channel.send": "cls-channel-send",
     "channelbroadcast": "ref-channelbroadcast",
     "channelclose": "ref-channelclose",
     "channelopen": "ref-channelopen",
@@ -20043,6 +20636,7 @@
     "continue": "ref-continue",
     "copyentity": "ref-copyentity",
     "cos": "ref-cos",
+    "cpucount": "ref-cpucount",
     "createcamera": "ref-createcamera",
     "createcone": "ref-createcone",
     "createcube": "ref-createcube",
@@ -20514,6 +21108,8 @@
     "rt67": "rt-67",
     "rt7": "rt-7",
     "rt73": "rt-73",
+    "rt80": "rt-80",
+    "rt81": "rt-81",
     "rt9": "rt-9",
     "rt91": "rt-91",
     "rtrim": "ref-rtrim",
@@ -20660,6 +21256,16 @@
     "texture.repeat": "cls-texture-repeat",
     "texturerepeat": "ref-texturerepeat",
     "then": "ref-then",
+    "thread": "cls-thread",
+    "thread.result": "cls-thread-result",
+    "threadbase": "cls-threadbase",
+    "threadbase.cancel": "cls-threadbase-cancel",
+    "threadbase.done": "cls-threadbase-done",
+    "threadbase.new": "cls-threadbase-new",
+    "threadbase.wait": "cls-threadbase-wait",
+    "threaderror": "cls-threaderror",
+    "threaderror.message": "cls-threaderror-message",
+    "threaderror.new": "cls-threaderror-new",
     "throw": "ref-throw",
     "timer": "ref-timer",
     "to": "ref-to",
@@ -20682,6 +21288,7 @@
     "until": "ref-until",
     "urldecode": "ref-urldecode",
     "urlencode": "ref-urlencode",
+    "usecores": "ref-usecores",
     "ushort": "ref-ushort",
     "val": "ref-val",
     "vec2": "cls-vec2",
@@ -20705,6 +21312,8 @@
     "velocityz": "ref-velocityz",
     "vertexcolor": "ref-vertexcolor",
     "wait": "ref-wait",
+    "waitall": "ref-waitall",
+    "waitany": "ref-waitany",
     "wb1001": "wb-1001",
     "wb1002": "wb-1002",
     "wb1003": "wb-1003",
@@ -20818,6 +21427,15 @@
     "wb2404": "wb-2404",
     "wb2405": "wb-2405",
     "wb2501": "wb-2501",
+    "wb2601": "wb-2601",
+    "wb2602": "wb-2602",
+    "wb2603": "wb-2603",
+    "wb2604": "wb-2604",
+    "wb2605": "wb-2605",
+    "wb2606": "wb-2606",
+    "wb2607": "wb-2607",
+    "wb2608": "wb-2608",
+    "wb2609": "wb-2609",
     "wb3001": "wb-3001",
     "wb3002": "wb-3002",
     "wb3003": "wb-3003",

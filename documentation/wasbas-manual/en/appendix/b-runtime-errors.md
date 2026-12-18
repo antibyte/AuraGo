@@ -18,8 +18,8 @@ statement, so the same line may work with one value and stop with another.
 
 A runtime error stops the program at the statement that raised it. No later statement runs. A `Try` block can catch
 most runtime errors, as chapter [[errors]] describes, and then the program goes on in the `Catch` clause. Two numbers
-cannot be caught: 7 (Out of memory) and 28 (Out of stack space), when the program raises them directly. Those stop the
-program even inside a `Try` block.
+cannot be caught: 7 (Out of memory) and 28 (Out of stack space), when the program raises them directly, and 81 (Deadlock),
+which a thread program can raise. Those stop the program even inside a `Try` block.
 
 In QB mode, an `On Error GoTo` handler traps runtime errors as well, as the entries [[On]] and [[Resume]] describe.
 It cannot trap 7 and 28 either.
@@ -35,7 +35,8 @@ reason instead:
 
 The table below lists the runtime error numbers in order. The numbers 52 to 67 come from the file statements of QB
 mode and from the store builtins [[SaveData]] and [[DeleteData]]; 52 and 53 also come from the asset loaders.
-Number 73 comes only from the 3D builtins in the browser.
+Number 73 comes only from the 3D builtins in the browser. Numbers 80 and 81 come from threads, as chapter [[threads]]
+describes.
 
 | Number | Message | Catchable |
 |---|---|---|
@@ -58,6 +59,8 @@ Number 73 comes only from the 3D builtins in the browser.
 | [[rt64]] | Bad file name | Yes |
 | [[rt67]] | Too many files | Yes |
 | [[rt73]] | Advanced feature unavailable | Yes |
+| [[rt80]] | Thread was cancelled | Yes |
+| [[rt81]] | Deadlock | No |
 | [[rt91]] | Object variable not set | Yes |
 | [[rt1000]] | Unhandled exception | Yes |
 
@@ -628,6 +631,78 @@ Print "camera " & cam
 - For WebGL2, use a current browser and turn its hardware acceleration on.
 - For a model, export it again as one binary `.glb` file, without Draco or KTX2 compression. Meshopt compression
   works.
+
+## 80 · Thread was cancelled {#rt-80}
+
+{{runtime 80}}
+
+#### Cause
+`Result` of a thread that [[ThreadBase.Cancel]] stopped raises 80. The thread may have been cancelled before it started,
+or while it ran. The error is a [[ThreadError]], so both `Catch e As ThreadError` and `Catch e As RuntimeError` receive
+it. `Done` is True for a cancelled thread, and `Wait` does not raise the error. Chapter [[threads]] describes threads.
+
+```basic runtime-error=80 title="Reading the result of a cancelled thread"
+Function Twice(n As Integer) As Integer
+    Return n * 2
+End Function
+Dim x = Thread Twice(50)
+x.Cancel()
+Print "before the read"
+Print x.Result
+Print "never printed"
+```
+```output
+before the read
+```
+
+#### Fix
+Read the result only of a thread that was not cancelled. The thread below is waited for, and then its result is read:
+
+```basic title="Wait for the thread, then read its result"
+Function Twice(n As Integer) As Integer
+    Return n * 2
+End Function
+Dim t = Thread Twice(21)
+t.Wait()
+Print "result " & t.Result
+```
+```output
+result 42
+```
+
+## 81 · Deadlock {#rt-81}
+
+{{runtime 81}}
+
+#### Cause
+The main program waits for something that cannot happen. The usual case is a `Receive` on a [[Channel]] that no thread
+sends to, while every thread is blocked or finished. `Wait` on a thread can raise it too. The Go interpreter reports
+the error at the statement that waits. A browser with real workers cannot see that the workers are blocked, so the run
+does not stop. It waits until you stop it. Error 81 cannot be caught.
+
+```basic runtime-error=81 title="A Receive that no thread answers"
+Sub Idle(ch As Channel(Of Integer))
+    Dim v As Integer = ch.Receive()
+End Sub
+Dim ch As New Channel(Of Integer)
+Thread Idle(ch): Print "waiting"
+Print ch.Receive()
+```
+```output
+waiting
+```
+
+#### Fix
+Send the value before the program receives it, or start the thread that sends it. The next program sends first:
+
+```basic title="Send the value before it is received"
+Dim ch As New Channel(Of Integer)
+ch.Send 7
+Print "got " & ch.Receive()
+```
+```output
+got 7
+```
 
 ## 91 · Object variable not set {#rt-91}
 

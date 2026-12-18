@@ -11,8 +11,8 @@ statement, so the same line may work with one value and stop with another.</p>
 <h2 id="runtime-errors--stopping-and-catching">Stopping and catching</h2>
 <p>A runtime error stops the program at the statement that raised it. No later statement runs. A <code>Try</code> block can catch
 most runtime errors, as chapter <a class="wbm-xref" href="#errors" data-anchor="errors">errors</a> describes, and then the program goes on in the <code>Catch</code> clause. Two numbers
-cannot be caught: 7 (Out of memory) and 28 (Out of stack space), when the program raises them directly. Those stop the
-program even inside a <code>Try</code> block.</p>
+cannot be caught: 7 (Out of memory) and 28 (Out of stack space), when the program raises them directly, and 81 (Deadlock),
+which a thread program can raise. Those stop the program even inside a <code>Try</code> block.</p>
 <p>In QB mode, an <code>On Error GoTo</code> handler traps runtime errors as well, as the entries <a class="wbm-xref" href="#ref-on" data-anchor="ref-on">On</a> and <a class="wbm-xref" href="#ref-resume" data-anchor="ref-resume">Resume</a> describe.
 It cannot trap 7 and 28 either.</p>
 <p>Some ends of a run are not runtime errors, and they have no number in this appendix. The console reports them as a stop
@@ -41,7 +41,8 @@ reason instead:</p>
 </table></div>
 <p>The table below lists the runtime error numbers in order. The numbers 52 to 67 come from the file statements of QB
 mode and from the store builtins <a class="wbm-xref" href="#ref-savedata" data-anchor="ref-savedata">SaveData</a> and <a class="wbm-xref" href="#ref-deletedata" data-anchor="ref-deletedata">DeleteData</a>; 52 and 53 also come from the asset loaders.
-Number 73 comes only from the 3D builtins in the browser.</p>
+Number 73 comes only from the 3D builtins in the browser. Numbers 80 and 81 come from threads, as chapter <a class="wbm-xref" href="#threads" data-anchor="threads">threads</a>
+describes.</p>
 <div class="wbm-table-wrap"><table class="wbm-table">
 <thead>
 <tr>
@@ -145,6 +146,16 @@ Number 73 comes only from the 3D builtins in the browser.</p>
 <td><a class="wbm-xref" href="#rt-73" data-anchor="rt-73">rt73</a></td>
 <td>Advanced feature unavailable</td>
 <td>Yes</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#rt-80" data-anchor="rt-80">rt80</a></td>
+<td>Thread was cancelled</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#rt-81" data-anchor="rt-81">rt81</a></td>
+<td>Deadlock</td>
+<td>No</td>
 </tr>
 <tr>
 <td><a class="wbm-xref" href="#rt-91" data-anchor="rt-91">rt91</a></td>
@@ -740,6 +751,74 @@ browser without WebGL2:</p>
 works.</li>
 </ul>
 </section>
+<section class="wbm-entry" data-anchor="rt-80">
+<h2 id="rt-80">80 · Thread was cancelled</h2>
+<div class="wbm-rt">
+<p><code class="wbm-code-badge">80</code> <span class="wbm-severity">Runtime error</span></p>
+<p class="wbm-template">Thread was cancelled</p>
+</div>
+<h4 id="rt-80--cause">Cause</h4>
+<p><code>Result</code> of a thread that <a class="wbm-xref" href="#cls-threadbase-cancel" data-anchor="cls-threadbase-cancel">ThreadBase.Cancel</a> stopped raises 80. The thread may have been cancelled before it started,
+or while it ran. The error is a <a class="wbm-xref" href="#cls-threaderror" data-anchor="cls-threaderror">ThreadError</a>, so both <code>Catch e As ThreadError</code> and <code>Catch e As RuntimeError</code> receive
+it. <code>Done</code> is True for a cancelled thread, and <code>Wait</code> does not raise the error. Chapter <a class="wbm-xref" href="#threads" data-anchor="threads">threads</a> describes threads.</p>
+<figure class="wbm-example" data-example="runtime-errors-32" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Reading the result of a cancelled thread</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Twice(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> n <span class="hl-op">*</span> <span class="hl-num">2</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> x <span class="hl-op">=</span> Thread Twice(<span class="hl-num">50</span>)
+x.Cancel()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;before the read&quot;</span>
+<span class="hl-kw">Print</span> x.Result
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;never printed&quot;</span></code></pre>
+<pre class="wbm-output">before the read</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-80" data-anchor="rt-80">Error 80</a>: Thread was cancelled.</p>
+</figure>
+<h4 id="rt-80--fix">Fix</h4>
+<p>Read the result only of a thread that was not cancelled. The thread below is waited for, and then its result is read:</p>
+<figure class="wbm-example" data-example="runtime-errors-33" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Wait for the thread, then read its result</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Twice(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> n <span class="hl-op">*</span> <span class="hl-num">2</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> t <span class="hl-op">=</span> Thread Twice(<span class="hl-num">21</span>)
+t.Wait()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;result &quot;</span> <span class="hl-op">&amp;</span> t.Result</code></pre>
+<pre class="wbm-output">result 42</pre>
+</figure>
+</section>
+<section class="wbm-entry" data-anchor="rt-81">
+<h2 id="rt-81">81 · Deadlock</h2>
+<div class="wbm-rt">
+<p><code class="wbm-code-badge">81</code> <span class="wbm-severity">Runtime error</span></p>
+<p class="wbm-template">Deadlock</p>
+</div>
+<h4 id="rt-81--cause">Cause</h4>
+<p>The main program waits for something that cannot happen. The usual case is a <code>Receive</code> on a <a class="wbm-xref" href="#cls-channel" data-anchor="cls-channel">Channel</a> that no thread
+sends to, while every thread is blocked or finished. <code>Wait</code> on a thread can raise it too. The Go interpreter reports
+the error at the statement that waits. A browser with real workers cannot see that the workers are blocked, so the run
+does not stop. It waits until you stop it. Error 81 cannot be caught.</p>
+<figure class="wbm-example" data-example="runtime-errors-34" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A Receive that no thread answers</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Idle(ch <span class="hl-kw">As</span> Channel(Of <span class="hl-type">Integer</span>))
+    <span class="hl-kw">Dim</span> v <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ch.Receive()
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> ch <span class="hl-kw">As</span> <span class="hl-kw">New</span> Channel(Of <span class="hl-type">Integer</span>)
+Thread Idle(ch): <span class="hl-kw">Print</span> <span class="hl-str">&quot;waiting&quot;</span>
+<span class="hl-kw">Print</span> ch.Receive()</code></pre>
+<pre class="wbm-output">waiting</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-81" data-anchor="rt-81">Error 81</a>: Deadlock.</p>
+</figure>
+<h4 id="rt-81--fix">Fix</h4>
+<p>Send the value before the program receives it, or start the thread that sends it. The next program sends first:</p>
+<figure class="wbm-example" data-example="runtime-errors-35" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Send the value before it is received</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> ch <span class="hl-kw">As</span> <span class="hl-kw">New</span> Channel(Of <span class="hl-type">Integer</span>)
+ch.Send <span class="hl-num">7</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;got &quot;</span> <span class="hl-op">&amp;</span> ch.Receive()</code></pre>
+<pre class="wbm-output">got 7</pre>
+</figure>
+</section>
 <section class="wbm-entry" data-anchor="rt-91">
 <h2 id="rt-91">91 · Object variable not set</h2>
 <div class="wbm-rt">
@@ -750,8 +829,8 @@ works.</li>
 <p>A member is used through a variable that holds <code>Nothing</code>. A variable of a class type holds no object until an object is
 created for it, as chapter <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> describes. The error happens when the program uses a member, such as a field, a
 property or a method, of such a variable. It also happens when <code>Throw</code> is used with <code>Nothing</code>.</p>
-<figure class="wbm-example" data-example="runtime-errors-32" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.32</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="runtime-errors-36" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.36</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Counter
     Public Count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
@@ -762,8 +841,8 @@ property or a method, of such a variable. It also happens when <code>Throw</code
 </figure>
 <h4 id="rt-91--fix">Fix</h4>
 <p>Create the object before using it. <code>Dim c As New Counter</code> creates the object in the same statement:</p>
-<figure class="wbm-example" data-example="runtime-errors-33" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.33</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="runtime-errors-37" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.37</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Counter
     Public Count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
@@ -784,15 +863,15 @@ property or a method, of such a variable. It also happens when <code>Throw</code
 <code>Exception</code>. The console reports the number 1000 with this message, and the text that the exception was created with is
 kept in its <code>Message</code> member. A <code>Catch</code> clause, bare or with a type, catches the exception. Inside a <code>Catch</code> clause,
 <code>Err.Number</code> gives 1000 for an exception of this kind, and <code>Err.Description</code> gives the message. See <a class="wbm-xref" href="#errors" data-anchor="errors">errors</a>.</p>
-<figure class="wbm-example" data-example="runtime-errors-34" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.34</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="runtime-errors-38" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.38</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;bad input&quot;</span>)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-1000" data-anchor="rt-1000">Error 1000</a>: Unhandled exception.</p>
 </figure>
 <h4 id="rt-1000--fix">Fix</h4>
 <p>Catch the exception and handle it in the <code>Catch</code> clause:</p>
-<figure class="wbm-example" data-example="runtime-errors-35" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.35</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="runtime-errors-39" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.39</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Try</span>
     <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;bad input&quot;</span>)
 <span class="hl-kw">Catch</span> ex <span class="hl-kw">As</span> Exception

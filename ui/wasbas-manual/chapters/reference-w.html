@@ -39,6 +39,82 @@ written as <code>&amp;H3DA</code> or <code>986</code>, and the mask as <code>8</
 <h4 id="ref-wait--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> · <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> · <a class="wbm-xref" href="#wb-4101" data-anchor="wb-4101">WB4101</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-waitall">
+<h2 id="ref-waitall">WaitAll</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">WaitAll <var>thread1</var>, <var>thread2</var>, ...</pre>
+<p>Waits until every thread in the list has finished, failed or been cancelled. It does not raise the errors of the
+threads. Use <a class="wbm-xref" href="#cls-thread-result" data-anchor="cls-thread-result">Thread.Result</a> to read the values. <code>WaitAll</code> is a prelude procedure, so a program calls it without an
+<code>Import</code>.</p>
+<h4 id="ref-waitall--parameters">Parameters</h4>
+<ul>
+<li><em>thread1</em>, <em>thread2</em>, ... — thread handles of type <a class="wbm-xref" href="#cls-threadbase" data-anchor="cls-threadbase">ThreadBase</a>. A <code>Nothing</code> entry is skipped.</li>
+</ul>
+<h4 id="ref-waitall--returns">Returns</h4>
+<p>Nothing.</p>
+<h4 id="ref-waitall--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-81" data-anchor="rt-81">rt81</a> (Deadlock) when a thread can never finish. The Go interpreter reports it.</li>
+</ul>
+<h4 id="ref-waitall--example">Example</h4>
+<figure class="wbm-example" data-example="reference-w-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> SumTo(n <span class="hl-kw">As</span> <span class="hl-type">Long</span>) <span class="hl-kw">As</span> <span class="hl-type">Long</span>
+    <span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
+    <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Long</span>
+    <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> n
+        s <span class="hl-op">+=</span> i
+    <span class="hl-kw">Next</span>
+    <span class="hl-kw">Return</span> s
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> w1 <span class="hl-op">=</span> Thread SumTo(<span class="hl-num">10</span>)
+<span class="hl-kw">Dim</span> w2 <span class="hl-op">=</span> Thread SumTo(<span class="hl-num">20</span>)
+WaitAll w1, w2
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;waitall &quot;</span> <span class="hl-op">&amp;</span> w1.Done <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> w2.Done <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> w1.Result <span class="hl-op">+</span> w2.Result</code></pre>
+<pre class="wbm-output">waitall True True 265</pre>
+</figure>
+<h4 id="ref-waitall--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-waitany" data-anchor="ref-waitany">WaitAny</a> · <a class="wbm-xref" href="#cls-threadbase-wait" data-anchor="cls-threadbase-wait">ThreadBase.Wait</a> · <a class="wbm-xref" href="#threads" data-anchor="threads">threads</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-waitany">
+<h2 id="ref-waitany">WaitAny</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">WaitAny(<var>thread1</var>, <var>thread2</var>, ...) As Integer</pre>
+<p>Waits until one thread in the list has finished, failed or been cancelled. It returns the position of that thread in the
+list, counted from 0. <code>WaitAny</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-waitany--parameters">Parameters</h4>
+<ul>
+<li><em>thread1</em>, <em>thread2</em>, ... — thread handles of type <a class="wbm-xref" href="#cls-threadbase" data-anchor="cls-threadbase">ThreadBase</a>. A <code>Nothing</code> entry is skipped.</li>
+</ul>
+<h4 id="ref-waitany--returns">Returns</h4>
+<p>An <code>Integer</code>: the 0-based position of the first thread that finished, or -1 when no entry is a thread.</p>
+<h4 id="ref-waitany--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-81" data-anchor="rt-81">rt81</a> (Deadlock) when no thread can finish. The Go interpreter reports it.</li>
+</ul>
+<h4 id="ref-waitany--remarks">Remarks</h4>
+<ul>
+<li>When several threads finish at the same time, the one that <code>WaitAny</code> reports is not fixed.</li>
+<li><code>WaitAny</code> does not raise the errors of the threads. Use <a class="wbm-xref" href="#cls-thread-result" data-anchor="cls-thread-result">Thread.Result</a> to read the value.</li>
+</ul>
+<h4 id="ref-waitany--example">Example</h4>
+<figure class="wbm-example" data-example="reference-w-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> SumTo(n <span class="hl-kw">As</span> <span class="hl-type">Long</span>) <span class="hl-kw">As</span> <span class="hl-type">Long</span>
+    <span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
+    <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Long</span>
+    <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> n
+        s <span class="hl-op">+=</span> i
+    <span class="hl-kw">Next</span>
+    <span class="hl-kw">Return</span> s
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> only <span class="hl-op">=</span> Thread SumTo(<span class="hl-num">3</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;waitany &quot;</span> <span class="hl-op">&amp;</span> WaitAny(only) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> only.Result</code></pre>
+<pre class="wbm-output">waitany 0 6</pre>
+</figure>
+<h4 id="ref-waitany--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-waitall" data-anchor="ref-waitall">WaitAll</a> · <a class="wbm-xref" href="#cls-threadbase-done" data-anchor="cls-threadbase-done">ThreadBase.Done</a> · <a class="wbm-xref" href="#threads" data-anchor="threads">threads</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-wend">
 <h2 id="ref-wend">Wend</h2>
 <p><em>Keyword</em></p>
@@ -55,8 +131,8 @@ Wend</pre>
 <li>The <code>Do While … Loop</code> form in <a class="wbm-xref" href="#ref-do" data-anchor="ref-do">Do</a> does the same work, and closes with <code>Loop</code>.</li>
 </ul>
 <h4 id="ref-wend--example">Example</h4>
-<figure class="wbm-example" data-example="reference-w-2" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Wend closes the loop; the program goes on after it</span>
 <span class="hl-kw">Dim</span> seconds <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">3</span>
 <span class="hl-kw">While</span> seconds <span class="hl-op">&gt;</span> <span class="hl-num">0</span>
@@ -107,8 +183,8 @@ all when the condition is false from the start.</p>
 <code>End While</code> instead of <code>Wend</code>.</p>
 </aside>
 <h4 id="ref-while--example">Example</h4>
-<figure class="wbm-example" data-example="reference-w-3" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Halve a value until the loop has halved it three times; Exit While stops it early</span>
 <span class="hl-kw">Dim</span> value <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">100</span>
 <span class="hl-kw">Dim</span> halvings <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -155,8 +231,8 @@ the last column of the screen starts a new line instead. With 40 columns the zon
 <p>QBasic's <code>WIDTH</code> also sets the columns and the lines of the text screen, with the same kind of values.</p>
 </aside>
 <h4 id="ref-width--example">Example</h4>
-<figure class="wbm-example" data-example="reference-w-4" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Width 40 gives a narrower text screen; a comma starts a new line after the third zone</span>
 <span class="hl-fn">Width</span> <span class="hl-num">40</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;a&quot;</span>, <span class="hl-str">&quot;b&quot;</span>, <span class="hl-str">&quot;c&quot;</span>, <span class="hl-str">&quot;d&quot;</span>
@@ -165,8 +241,8 @@ the last column of the screen starts a new line instead. With 40 columns the zon
 d
 ready</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-w-5" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-7" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Only 40 and 80 columns exist, so 60 stops the program</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;before&quot;</span>
 <span class="hl-fn">Width</span> <span class="hl-num">60</span>
@@ -215,8 +291,8 @@ White needs an intensity of 2.5 or more at a threshold of 1.5. See <a class="wbm
 <li>The interpreter and the Node model mode check the values only.</li>
 </ul>
 <h4 id="ref-worldbloom--example">Example</h4>
-<figure class="wbm-example" data-example="reference-w-6" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A night scene: a dark sky, a low threshold and a glowing lamp</span>
 <span class="hl-fn">WorldSky</span> <span class="hl-fn">RGB</span>(<span class="hl-num">5</span>, <span class="hl-num">8</span>, <span class="hl-num">20</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">20</span>, <span class="hl-num">25</span>, <span class="hl-num">50</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">5</span>, <span class="hl-num">5</span>, <span class="hl-num">10</span>)
 <span class="hl-fn">WorldBloom</span> <span class="hl-num">0.6</span>, <span class="hl-num">0.5</span>, <span class="hl-num">0.9</span>
@@ -225,8 +301,8 @@ White needs an intensity of 2.5 or more at a threshold of 1.5. See <a class="wbm
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;lamp &quot;</span> <span class="hl-op">&amp;</span> lamp</code></pre>
 <pre class="wbm-output">lamp 1</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-w-7" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-9" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The radius runs from 0 to 1</span>
 <span class="hl-fn">WorldBloom</span> <span class="hl-num">0.5</span>, <span class="hl-num">1.5</span>, <span class="hl-num">1</span></code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
@@ -258,8 +334,8 @@ White needs an intensity of 2.5 or more at a threshold of 1.5. See <a class="wbm
 <li>The interpreter and the Node model mode keep no world settings.</li>
 </ul>
 <h4 id="ref-worldclearcolor--example">Example</h4>
-<figure class="wbm-example" data-example="reference-w-8" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Deep space: a dark blue background without a sky</span>
 <span class="hl-fn">WorldClearColor</span> <span class="hl-fn">RGB</span>(<span class="hl-num">5</span>, <span class="hl-num">5</span>, <span class="hl-num">20</span>)
 <span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
@@ -298,16 +374,16 @@ stays visible.</li>
 <li>The interpreter and the Node model mode check the value only.</li>
 </ul>
 <h4 id="ref-worldenvironment--example">Example</h4>
-<figure class="wbm-example" data-example="reference-w-9" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A bright sky that lights the scene only half as strongly</span>
 <span class="hl-fn">WorldSky</span> <span class="hl-fn">RGB</span>(<span class="hl-num">90</span>, <span class="hl-num">140</span>, <span class="hl-num">220</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">210</span>, <span class="hl-num">230</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">80</span>, <span class="hl-num">70</span>, <span class="hl-num">60</span>)
 <span class="hl-fn">WorldEnvironment</span> <span class="hl-num">0.5</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;sky light at half strength&quot;</span></code></pre>
 <pre class="wbm-output">sky light at half strength</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-w-10" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-12" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The strength cannot be negative</span>
 <span class="hl-fn">WorldEnvironment</span> <span class="hl-op">-</span><span class="hl-num">1</span></code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
@@ -343,8 +419,8 @@ light first: 2 makes the picture about one camera stop brighter, and 0.5 one sto
 <li>The interpreter and the Node model mode check the value only.</li>
 </ul>
 <h4 id="ref-worldexposure--example">Example</h4>
-<figure class="wbm-example" data-example="reference-w-11" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A moonlit scene, one stop brighter than normal</span>
 <span class="hl-fn">WorldExposure</span> <span class="hl-num">2</span>
 <span class="hl-kw">Dim</span> moon <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;directional&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">180</span>, <span class="hl-num">200</span>, <span class="hl-num">255</span>), <span class="hl-num">0.5</span>)
@@ -352,8 +428,8 @@ light first: 2 makes the picture about one camera stop brighter, and 0.5 one sto
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;exposure 2 for light &quot;</span> <span class="hl-op">&amp;</span> moon</code></pre>
 <pre class="wbm-output">exposure 2 for light 1</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-w-12" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-14" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' An exposure of 0 would make everything black</span>
 <span class="hl-fn">WorldExposure</span> <span class="hl-num">0</span></code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
@@ -392,16 +468,16 @@ light first: 2 makes the picture about one camera stop brighter, and 0.5 one sto
 <li>The interpreter and the Node model mode check the values only.</li>
 </ul>
 <h4 id="ref-worldfog--example">Example</h4>
-<figure class="wbm-example" data-example="reference-w-13" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A misty valley: clear up to 20 m, all grey at 80 m, with a matching background</span>
 <span class="hl-fn">WorldClearColor</span> <span class="hl-fn">RGB</span>(<span class="hl-num">170</span>, <span class="hl-num">180</span>, <span class="hl-num">190</span>)
 <span class="hl-fn">WorldFog</span> <span class="hl-fn">RGB</span>(<span class="hl-num">170</span>, <span class="hl-num">180</span>, <span class="hl-num">190</span>), <span class="hl-num">20</span>, <span class="hl-num">80</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;fog from 20 m to 80 m&quot;</span></code></pre>
 <pre class="wbm-output">fog from 20 m to 80 m</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-w-14" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-16" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The far distance must be beyond the near one</span>
 <span class="hl-fn">WorldFog</span> <span class="hl-fn">RGB</span>(<span class="hl-num">170</span>, <span class="hl-num">180</span>, <span class="hl-num">190</span>), <span class="hl-num">50</span>, <span class="hl-num">10</span></code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
@@ -439,16 +515,16 @@ everything is fog. So a density of 0.04 hides most things beyond 50 m.</li>
 <li>The interpreter and the Node model mode check the value only.</li>
 </ul>
 <h4 id="ref-worldfogdensity--example">Example</h4>
-<figure class="wbm-example" data-example="reference-w-15" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Thick haze: about two thirds fog at 25 m, almost all at 50 m</span>
 <span class="hl-fn">WorldClearColor</span> <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">190</span>, <span class="hl-num">170</span>)
 <span class="hl-fn">WorldFogDensity</span> <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">190</span>, <span class="hl-num">170</span>), <span class="hl-num">0.04</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;haze with density 0.04&quot;</span></code></pre>
 <pre class="wbm-output">haze with density 0.04</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-w-16" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-18" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The density cannot be negative</span>
 <span class="hl-fn">WorldFogDensity</span> <span class="hl-fn">RGB</span>(<span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>), <span class="hl-op">-</span><span class="hl-num">0.1</span></code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
@@ -481,8 +557,8 @@ and receive shadows. New shapes do both, and <a class="wbm-xref" href="#ref-enti
 <li>The interpreter and the Node model mode keep no world settings.</li>
 </ul>
 <h4 id="ref-worldshadows--example">Example</h4>
-<figure class="wbm-example" data-example="reference-w-17" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Shadows on for the world, then a spot light that casts them</span>
 <span class="hl-fn">WorldShadows</span> <span class="hl-kw">True</span>
 <span class="hl-kw">Dim</span> lamp <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;spot&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">240</span>, <span class="hl-num">220</span>), <span class="hl-num">60</span>)
@@ -492,8 +568,8 @@ and receive shadows. New shapes do both, and <a class="wbm-xref" href="#ref-enti
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;shadows from lamp &quot;</span> <span class="hl-op">&amp;</span> lamp</code></pre>
 <pre class="wbm-output">shadows from lamp 1</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-w-18" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-20" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The argument is a Boolean, so 1 is not allowed</span>
 <span class="hl-fn">WorldShadows</span> <span class="hl-num">1</span></code></pre>
 <p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2011" data-anchor="wb-2011">WB2011</a>.</p>
@@ -528,8 +604,8 @@ and receive shadows. New shapes do both, and <a class="wbm-xref" href="#ref-enti
 <li>The interpreter and the Node model mode keep no world settings.</li>
 </ul>
 <h4 id="ref-worldsky--example">Example</h4>
-<figure class="wbm-example" data-example="reference-w-19" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A clear day: deep blue above, pale at the horizon, brown below</span>
 <span class="hl-fn">WorldSky</span> <span class="hl-fn">RGB</span>(<span class="hl-num">60</span>, <span class="hl-num">110</span>, <span class="hl-num">200</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">190</span>, <span class="hl-num">210</span>, <span class="hl-num">235</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">90</span>, <span class="hl-num">75</span>, <span class="hl-num">60</span>)
 <span class="hl-fn">WorldBloom</span> <span class="hl-num">0.4</span>, <span class="hl-num">0.4</span>, <span class="hl-num">0.9</span>
@@ -574,8 +650,8 @@ threshold of 1.5 under <code>WorldSun</code>.</li>
 <li>The interpreter and the Node model mode check the value only.</li>
 </ul>
 <h4 id="ref-worldsun--example">Example</h4>
-<figure class="wbm-example" data-example="reference-w-20" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-22" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Evening sun in the west-south-west, with its light and a glow around it</span>
 <span class="hl-kw">Dim</span> elevation <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">15</span>
 <span class="hl-kw">Dim</span> azimuth <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">250</span>
@@ -587,8 +663,8 @@ threshold of 1.5 under <code>WorldSun</code>.</li>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;light pitch &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityPitch</span>(sun)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, yaw &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityYaw</span>(sun))</code></pre>
 <pre class="wbm-output">light pitch -15, yaw -70</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-w-21" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-23" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The turbidity runs from 1 to 20</span>
 <span class="hl-fn">WorldSun</span> <span class="hl-num">30</span>, <span class="hl-num">90</span>, <span class="hl-num">25</span></code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
@@ -617,8 +693,8 @@ without the spaces that <a class="wbm-xref" href="#ref-print" data-anchor="ref-p
 <a class="wbm-xref" href="#ref-open" data-anchor="ref-open">Open</a>). <code>WRITE #n,</code> alone writes an empty line.</li>
 </ul>
 <h4 id="ref-write--example">Example</h4>
-<figure class="wbm-example" data-example="reference-w-22" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-24" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' WRITE separates items with commas, quotes strings and adds no spaces</span>
 a% <span class="hl-op">=</span> <span class="hl-num">5</span>: b <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">2.5</span>: c$ <span class="hl-op">=</span> <span class="hl-str">&quot;hi&quot;</span>

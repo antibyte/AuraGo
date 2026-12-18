@@ -4499,6 +4499,100 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "threads",
+          "label": "51",
+          "title": "Threads",
+          "summary": "Run a function on a second copy of the program with Thread, pass values with Channel, split a loop over the cores with Parallel For, and follow the rules that code in a thread must keep.",
+          "file": "chapters/threads.html",
+          "sections": [
+            {
+              "id": "threads--what-a-thread-is",
+              "title": "What a thread is",
+              "level": 2
+            },
+            {
+              "id": "threads--starting-a-thread-and-reading-result",
+              "title": "Starting a thread and reading Result",
+              "level": 2
+            },
+            {
+              "id": "threads--done-wait-cancel-waitall-and-waitany",
+              "title": "Done, Wait, Cancel, WaitAll and WaitAny",
+              "level": 2
+            },
+            {
+              "id": "threads--what-is-copied",
+              "title": "What is copied",
+              "level": 2
+            },
+            {
+              "id": "threads--the-most-common-mistake-changing-an-object-from-outside",
+              "title": "The most common mistake: changing an object from outside",
+              "level": 2
+            },
+            {
+              "id": "threads--channels",
+              "title": "Channels",
+              "level": 2
+            },
+            {
+              "id": "threads--parallel-for",
+              "title": "Parallel For",
+              "level": 2
+            },
+            {
+              "id": "threads--cpucount-and-usecores",
+              "title": "CpuCount and UseCores",
+              "level": 2
+            },
+            {
+              "id": "threads--rules-for-code-in-a-thread",
+              "title": "Rules for code in a thread",
+              "level": 2
+            },
+            {
+              "id": "threads--what-only-the-main-program-may-do",
+              "title": "What only the main program may do",
+              "level": 2
+            },
+            {
+              "id": "threads--print-in-a-thread",
+              "title": "Print in a thread",
+              "level": 2
+            },
+            {
+              "id": "threads--errors-in-a-thread",
+              "title": "Errors in a thread",
+              "level": 2
+            },
+            {
+              "id": "threads--determinism",
+              "title": "Determinism",
+              "level": 2
+            },
+            {
+              "id": "threads--limits",
+              "title": "Limits",
+              "level": 2
+            },
+            {
+              "id": "threads--exports-and-browsers-without-workers",
+              "title": "Exports and browsers without workers",
+              "level": 2
+            },
+            {
+              "id": "threads--qb-mode-files",
+              "title": "QB-mode files",
+              "level": 2
+            },
+            {
+              "id": "threads--summary",
+              "title": "Summary",
+              "level": 2
+            }
+          ]
         }
       ]
     },
@@ -5166,7 +5260,7 @@
           "id": "reference-c",
           "label": "Reference C",
           "title": "Call to CUShort",
-          "summary": "The keywords and builtins from Call to CUShort, with their forms, rules and examples.",
+          "summary": "The keywords, builtins and prelude names from Call to CUShort, with their forms, rules and examples.",
           "file": "chapters/reference-c.html",
           "sections": [
             {
@@ -5268,6 +5362,31 @@
               "id": "ref-cdbl",
               "title": "CDbl",
               "level": 2
+            },
+            {
+              "id": "cls-channel",
+              "title": "Channel",
+              "level": 2
+            },
+            {
+              "id": "cls-channel-new",
+              "title": "Channel.New",
+              "level": 3
+            },
+            {
+              "id": "cls-channel-send",
+              "title": "Channel.Send",
+              "level": 3
+            },
+            {
+              "id": "cls-channel-receive",
+              "title": "Channel.Receive",
+              "level": 3
+            },
+            {
+              "id": "cls-channel-available",
+              "title": "Channel.Available",
+              "level": 3
             },
             {
               "id": "ref-channelbroadcast",
@@ -5382,6 +5501,11 @@
             {
               "id": "ref-cos",
               "title": "Cos",
+              "level": 2
+            },
+            {
+              "id": "ref-cpucount",
+              "title": "CpuCount",
               "level": 2
             },
             {
@@ -7974,7 +8098,7 @@
           "id": "reference-t",
           "label": "Reference T",
           "title": "TAB to TypeOf",
-          "summary": "The keywords, builtins, constants and the Texture class from TAB to TypeOf, with their forms, rules and examples.",
+          "summary": "The keywords, builtins, constants and the Texture and thread classes from TAB to TypeOf, with their forms, rules and examples.",
           "file": "chapters/reference-t.html",
           "sections": [
             {
@@ -8036,6 +8160,56 @@
               "id": "ref-then",
               "title": "Then",
               "level": 2
+            },
+            {
+              "id": "cls-thread",
+              "title": "Thread",
+              "level": 2
+            },
+            {
+              "id": "cls-thread-result",
+              "title": "Thread.Result",
+              "level": 3
+            },
+            {
+              "id": "cls-threadbase",
+              "title": "ThreadBase",
+              "level": 2
+            },
+            {
+              "id": "cls-threadbase-new",
+              "title": "ThreadBase.New",
+              "level": 3
+            },
+            {
+              "id": "cls-threadbase-done",
+              "title": "ThreadBase.Done",
+              "level": 3
+            },
+            {
+              "id": "cls-threadbase-wait",
+              "title": "ThreadBase.Wait",
+              "level": 3
+            },
+            {
+              "id": "cls-threadbase-cancel",
+              "title": "ThreadBase.Cancel",
+              "level": 3
+            },
+            {
+              "id": "cls-threaderror",
+              "title": "ThreadError",
+              "level": 2
+            },
+            {
+              "id": "cls-threaderror-new",
+              "title": "ThreadError.New",
+              "level": 3
+            },
+            {
+              "id": "cls-threaderror-message",
+              "title": "ThreadError.Message",
+              "level": 3
             },
             {
               "id": "ref-throw",
@@ -8144,6 +8318,11 @@
             {
               "id": "ref-urlencode",
               "title": "UrlEncode",
+              "level": 2
+            },
+            {
+              "id": "ref-usecores",
+              "title": "UseCores",
               "level": 2
             },
             {
@@ -8277,6 +8456,16 @@
             {
               "id": "ref-wait",
               "title": "Wait",
+              "level": 2
+            },
+            {
+              "id": "ref-waitall",
+              "title": "WaitAll",
+              "level": 2
+            },
+            {
+              "id": "ref-waitany",
+              "title": "WaitAny",
               "level": 2
             },
             {
@@ -9021,6 +9210,51 @@
               "level": 2
             },
             {
+              "id": "wb-2601",
+              "title": "WB2601",
+              "level": 2
+            },
+            {
+              "id": "wb-2602",
+              "title": "WB2602",
+              "level": 2
+            },
+            {
+              "id": "wb-2603",
+              "title": "WB2603",
+              "level": 2
+            },
+            {
+              "id": "wb-2604",
+              "title": "WB2604",
+              "level": 2
+            },
+            {
+              "id": "wb-2605",
+              "title": "WB2605",
+              "level": 2
+            },
+            {
+              "id": "wb-2606",
+              "title": "WB2606",
+              "level": 2
+            },
+            {
+              "id": "wb-2607",
+              "title": "WB2607",
+              "level": 2
+            },
+            {
+              "id": "wb-2608",
+              "title": "WB2608",
+              "level": 2
+            },
+            {
+              "id": "wb-2609",
+              "title": "WB2609",
+              "level": 2
+            },
+            {
               "id": "wb-3001",
               "title": "WB3001",
               "level": 2
@@ -9297,6 +9531,16 @@
             {
               "id": "rt-73",
               "title": "73 · Advanced feature unavailable",
+              "level": 2
+            },
+            {
+              "id": "rt-80",
+              "title": "80 · Thread was cancelled",
+              "level": 2
+            },
+            {
+              "id": "rt-81",
+              "title": "81 · Deadlock",
               "level": 2
             },
             {

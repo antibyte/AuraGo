@@ -15916,6 +15916,468 @@
       "image": ""
     },
     {
+      "id": "threads-1",
+      "chapter": "threads",
+      "source": "en/51-threads.md",
+      "line": 28,
+      "title": "Two threads and their results",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function SumTo(n As Long) As Long\n    Dim s As Long = 0\n    Dim i As Long\n    For i = 1 To n\n        s += i\n    Next\n    Return s\nEnd Function\nDim a = Thread SumTo(1000)\nDim b = Thread SumTo(2000)\nPrint \"sums \" & a.Result & \" \" & b.Result\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "sums 500500 2001000\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "threads-2",
+      "chapter": "threads",
+      "source": "en/51-threads.md",
+      "line": 63,
+      "title": "Waiting for several threads",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function SumTo(n As Long) As Long\n    Dim s As Long = 0\n    Dim i As Long\n    For i = 1 To n\n        s += i\n    Next\n    Return s\nEnd Function\nDim w1 = Thread SumTo(10)\nDim w2 = Thread SumTo(20)\nWaitAll w1, w2\nPrint \"waitall \" & w1.Done & \" \" & w2.Done & \" \" & w1.Result + w2.Result\nDim only = Thread SumTo(3)\nPrint \"waitany \" & WaitAny(only) & \" \" & only.Result\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "waitall True True 265\nwaitany 0 6\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "threads-3",
+      "chapter": "threads",
+      "source": "en/51-threads.md",
+      "line": 86,
+      "title": "Cancelling a thread",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Twice(n As Integer) As Integer\n    Return n * 2\nEnd Function\nDim x = Thread Twice(50)\nx.Cancel()\nTry\n    Print x.Result\nCatch e As RuntimeError\n    Print \"cancelled \" & e.Number & \" \" & e.Message\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "cancelled 80 Thread was cancelled\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "threads-4",
+      "chapter": "threads",
+      "source": "en/51-threads.md",
+      "line": 115,
+      "title": "A thread works on a copy of the objects",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Node\n    Public Value As Integer\n    Public Link As Node\nEnd Class\nFunction RingSum(head As Node) As Integer\n    Dim s As Integer = 0\n    Dim p As Node = head\n    Do\n        s += p.Value\n        p.Value = 0\n        p = p.Link\n    Loop Until p Is head\n    Return s\nEnd Function\nDim n1 As New Node()\nDim n2 As New Node()\nn1.Value = 5\nn2.Value = 8\nn1.Link = n2\nn2.Link = n1\nDim r = Thread RingSum(n1)\nPrint \"ring \" & r.Result & \" original \" & n1.Value + n2.Value\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "ring 13 original 13\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "threads-5",
+      "chapter": "threads",
+      "source": "en/51-threads.md",
+      "line": 145,
+      "title": "The thread gets the value at its start",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim Scale As Integer = 3\nFunction Scaled(x As Integer) As Integer\n    Return x * Scale\nEnd Function\nDim c = Thread Scaled(7)\nScale = 100\nPrint \"scaled \" & c.Result & \" main \" & Scale\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "scaled 21 main 100\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "threads-6",
+      "chapter": "threads",
+      "source": "en/51-threads.md",
+      "line": 166,
+      "title": "A list that a Parallel For body adds to",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim results As New List(Of Integer)()\nDim i As Integer\nParallel For i = 1 To 100\n    results.Add(i * i)\nNext\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2607",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "threads-7",
+      "chapter": "threads",
+      "source": "en/51-threads.md",
+      "line": 176,
+      "title": "Fill an array element by element",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim squares(99) As Integer\nDim i As Integer\nParallel For i = 0 To 99\n    squares(i) = i * i\nNext\nPrint \"squares \" & squares(9) & \" \" & squares(99)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "squares 81 9801\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "threads-8",
+      "chapter": "threads",
+      "source": "en/51-threads.md",
+      "line": 190,
+      "title": "A thread that adds to a list outside it",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim seen As New List(Of Integer)()\nFunction Collect(n As Integer) As Integer\n    seen.Add(n)\n    Return n\nEnd Function\nDim t = Thread Collect(4)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2602",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "threads-9",
+      "chapter": "threads",
+      "source": "en/51-threads.md",
+      "line": 201,
+      "title": "Return the value and add it in the main program",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim seen As New List(Of Integer)()\nFunction Collect(n As Integer) As Integer\n    Return n\nEnd Function\nDim t = Thread Collect(4)\nseen.Add(t.Result)\nPrint \"seen \" & seen.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "seen 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "threads-10",
+      "chapter": "threads",
+      "source": "en/51-threads.md",
+      "line": 228,
+      "title": "A producer thread and the main program",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Producer(ch As Channel(Of String), n As Integer)\n    Dim i As Integer\n    For i = 1 To n\n        ch.Send \"item \" & i\n    Next\n    ch.Send \"\"\nEnd Sub\nDim words As New Channel(Of String)\nDim p = Thread Producer(words, 3)\nDim k As Integer\nFor k = 1 To 3\n    Print words.Receive()\nNext\nPrint \"producer \" & p.Result\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "item 1\nitem 2\nitem 3\nproducer True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "threads-11",
+      "chapter": "threads",
+      "source": "en/51-threads.md",
+      "line": 253,
+      "title": "Available and Receive in one program",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim local As New Channel(Of Integer)\nlocal.Send 41\nPrint \"local \" & local.Available & \" \" & (local.Receive() + 1) & \" \" & local.Available\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "local True 42 False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "threads-12",
+      "chapter": "threads",
+      "source": "en/51-threads.md",
+      "line": 264,
+      "title": "Receivers are served in the order in which they wait",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Taker(ch As Channel(Of String)) As String\n    Return ch.Receive()\nEnd Function\nSub Feeder(ch As Channel(Of String))\n    ch.Send \"one\"\n    ch.Send \"two\"\nEnd Sub\nDim ch As New Channel(Of String)\nDim t = Thread Taker(ch)\nDim f = Thread Feeder(ch)\nDim first As String = ch.Receive()\nPrint \"main \" & first\nPrint \"worker \" & t.Result\nPrint \"empty \" & ch.Available\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "main one\nworker two\nempty False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "threads-13",
+      "chapter": "threads",
+      "source": "en/51-threads.md",
+      "line": 317,
+      "title": "A procedure that reads the loop variable",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim lv As Integer\nFunction ShowLv() As Integer\n    Return lv\nEnd Function\nParallel For lv = 1 To 3\n    Dim t = ShowLv()\nNext\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2607",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "threads-14",
+      "chapter": "threads",
+      "source": "en/51-threads.md",
+      "line": 327,
+      "title": "Pass the loop variable as an argument",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim lv As Integer\nFunction Show(n As Integer) As Integer\n    Return n\nEnd Function\nParallel For lv = 1 To 3\n    Dim t = Show(lv)\nNext\nPrint \"after \" & lv\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "after 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "threads-15",
+      "chapter": "threads",
+      "source": "en/51-threads.md",
+      "line": 341,
+      "title": "A whole number reduced by a fraction",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim isum As Integer\nDim i As Integer\nParallel For i = 1 To 10\n    isum -= 0.5\nNext\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2607",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "threads-16",
+      "chapter": "threads",
+      "source": "en/51-threads.md",
+      "line": 349,
+      "title": "A Double reduction accepts a fraction",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim dsum As Double\nDim i As Integer\nParallel For i = 1 To 10\n    dsum += i * 0.5\nNext\nPrint \"half \" & dsum\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "half 27.5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "threads-17",
+      "chapter": "threads",
+      "source": "en/51-threads.md",
+      "line": 363,
+      "title": "A Parallel For that sums and fills a grid",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Cell(y As Integer, x As Integer) As Integer\n    Return y * 10 + x\nEnd Function\nDim grid(99, 9) As Integer\nDim total As Long\nDim best As Integer\nDim y As Integer\nDim x As Integer\nbest = -1\nParallel For y = 0 To 99\n    For x = 0 To 9\n        grid(y, x) = Cell(y, x)\n        total += grid(y, x)\n        best = Max(best, grid(y, x))\n    Next\nNext\nPrint \"total \" & total & \" best \" & best & \" y \" & y & \" x \" & x\nPrint \"rows \" & grid(0, 0) & \" \" & grid(50, 5) & \" \" & grid(99, 9)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "total 499500 best 999 y 100 x 0\nrows 0 505 999\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "threads-18",
+      "chapter": "threads",
+      "source": "en/51-threads.md",
+      "line": 396,
+      "title": "UseCores changes the speed, not the result",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total As Long\nDim i As Integer\nUseCores 1\nParallel For i = 1 To 100\n    total += i\nNext\nPrint \"one core \" & total\nUseCores CpuCount()\ntotal = 0\nParallel For i = 1 To 100\n    total += i\nNext\nPrint \"all cores \" & total\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "one core 5050\nall cores 5050\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "threads-19",
+      "chapter": "threads",
+      "source": "en/51-threads.md",
+      "line": 453,
+      "title": "The error of a thread, raised by Result",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Divide(a As Integer, b As Integer) As Integer\n    Return a \\ b\nEnd Function\nDim d = Thread Divide(1, 0)\nTry\n    Print d.Result\nCatch e As ThreadError\n    Print \"thread error \" & e.Number & \" line \" & e.Line & \" \" & e.Message\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "thread error 11 line 2 Division by zero\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "threads-20",
+      "chapter": "threads",
+      "source": "en/51-threads.md",
+      "line": 477,
+      "title": "An error inside a Parallel For",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Check(y As Integer) As Integer\n    If y = 70 Or y = 30 Then Return 1 \\ (y - y)\n    Return y\nEnd Function\nDim total As Long\nDim y As Integer\nTry\n    Parallel For y = 0 To 99\n        total += Check(y)\n    Next\nCatch e As RuntimeError\n    Print \"failed \" & e.Number & \" line \" & e.Line\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "failed 11 line 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "threads-21",
+      "chapter": "threads",
+      "source": "en/51-threads.md",
+      "line": 536,
+      "title": "Thread in a QB file",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "'$DIALECT: QB\nSUB Hello (n%)\n    PRINT n%\nEND SUB\nTHREAD Hello(3)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB4103",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "3d-scenes-1",
       "chapter": "3d-scenes",
       "source": "en/41-3d-scenes.md",
@@ -17943,7 +18405,7 @@
       "id": "reference-c-1",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 42,
+      "line": 43,
       "title": "Example C.1",
       "files": [
         {
@@ -17965,7 +18427,7 @@
       "id": "reference-c-2",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 90,
+      "line": 91,
       "title": "Camera on a world point",
       "files": [
         {
@@ -17987,7 +18449,7 @@
       "id": "reference-c-3",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 102,
+      "line": 103,
       "title": "Example C.3",
       "files": [
         {
@@ -18009,7 +18471,7 @@
       "id": "reference-c-4",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 141,
+      "line": 142,
       "title": "Example C.4",
       "files": [
         {
@@ -18031,7 +18493,7 @@
       "id": "reference-c-5",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 178,
+      "line": 179,
       "title": "Example C.5",
       "files": [
         {
@@ -18053,7 +18515,7 @@
       "id": "reference-c-6",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 206,
+      "line": 207,
       "title": "Example C.6",
       "files": [
         {
@@ -18075,7 +18537,7 @@
       "id": "reference-c-7",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 235,
+      "line": 236,
       "title": "Example C.7",
       "files": [
         {
@@ -18097,7 +18559,7 @@
       "id": "reference-c-8",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 264,
+      "line": 265,
       "title": "Example C.8",
       "files": [
         {
@@ -18119,7 +18581,7 @@
       "id": "reference-c-9",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 301,
+      "line": 302,
       "title": "Example C.9",
       "files": [
         {
@@ -18141,7 +18603,7 @@
       "id": "reference-c-10",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 330,
+      "line": 331,
       "title": "Example C.10",
       "files": [
         {
@@ -18163,7 +18625,7 @@
       "id": "reference-c-11",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 363,
+      "line": 364,
       "title": "Example C.11",
       "files": [
         {
@@ -18185,7 +18647,7 @@
       "id": "reference-c-12",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 396,
+      "line": 397,
       "title": "Example C.12",
       "files": [
         {
@@ -18207,7 +18669,7 @@
       "id": "reference-c-13",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 406,
+      "line": 407,
       "title": "Example C.13",
       "files": [
         {
@@ -18229,7 +18691,7 @@
       "id": "reference-c-14",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 433,
+      "line": 434,
       "title": "Camera off again",
       "files": [
         {
@@ -18251,7 +18713,7 @@
       "id": "reference-c-15",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 467,
+      "line": 468,
       "title": "Example C.15",
       "files": [
         {
@@ -18273,7 +18735,7 @@
       "id": "reference-c-16",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 509,
+      "line": 510,
       "title": "Example C.16",
       "files": [
         {
@@ -18295,7 +18757,7 @@
       "id": "reference-c-17",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 558,
+      "line": 559,
       "title": "Example C.17",
       "files": [
         {
@@ -18317,7 +18779,7 @@
       "id": "reference-c-18",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 601,
+      "line": 602,
       "title": "Example C.18",
       "files": [
         {
@@ -18339,7 +18801,7 @@
       "id": "reference-c-19",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 611,
+      "line": 612,
       "title": "Example C.19",
       "files": [
         {
@@ -18361,7 +18823,7 @@
       "id": "reference-c-20",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 658,
+      "line": 659,
       "title": "Example C.20",
       "files": [
         {
@@ -18383,7 +18845,7 @@
       "id": "reference-c-21",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 688,
+      "line": 689,
       "title": "Example C.21",
       "files": [
         {
@@ -18405,7 +18867,7 @@
       "id": "reference-c-22",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 738,
+      "line": 739,
       "title": "Example C.22",
       "files": [
         {
@@ -18427,7 +18889,7 @@
       "id": "reference-c-23",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 788,
+      "line": 789,
       "title": "Example C.23",
       "files": [
         {
@@ -18449,7 +18911,7 @@
       "id": "reference-c-24",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 799,
+      "line": 800,
       "title": "Example C.24",
       "files": [
         {
@@ -18471,7 +18933,7 @@
       "id": "reference-c-25",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 809,
+      "line": 810,
       "title": "Example C.25",
       "files": [
         {
@@ -18493,7 +18955,7 @@
       "id": "reference-c-26",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 841,
+      "line": 842,
       "title": "Example C.26",
       "files": [
         {
@@ -18515,8 +18977,118 @@
       "id": "reference-c-27",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 869,
+      "line": 879,
       "title": "Example C.27",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim pipe As New Channel(Of String)\npipe.Send \"hello\"\nPrint pipe.Receive()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "hello\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-28",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 909,
+      "title": "Example C.28",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim ch As New Channel(Of Integer)\nPrint \"ready \" & ch.Available\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "ready False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-29",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 942,
+      "title": "Example C.29",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim ch As New Channel(Of String)\nDim word As String = \"first\"\nch.Send word\nword = \"second\"\nch.Send word\nPrint ch.Receive() & \" \" & ch.Receive()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "first second\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-30",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 977,
+      "title": "Example C.30",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim numbers As New Channel(Of Integer)\nnumbers.Send 5\nnumbers.Send 6\nPrint \"first \" & numbers.Receive()\nPrint \"second \" & numbers.Receive()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "first 5\nsecond 6\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-31",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 1004,
+      "title": "Example C.31",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim ch As New Channel(Of Integer)\nPrint \"before \" & ch.Available\nch.Send 3\nPrint \"after \" & ch.Available\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "before False\nafter True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-32",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 1032,
+      "title": "Example C.32",
       "files": [
         {
           "name": "main.bas",
@@ -18534,11 +19106,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-28",
+      "id": "reference-c-33",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 889,
-      "title": "Example C.28",
+      "line": 1052,
+      "title": "Example C.33",
       "files": [
         {
           "name": "main.bas",
@@ -18556,11 +19128,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-29",
+      "id": "reference-c-34",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 909,
-      "title": "Example C.29",
+      "line": 1072,
+      "title": "Example C.34",
       "files": [
         {
           "name": "main.bas",
@@ -18578,11 +19150,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-30",
+      "id": "reference-c-35",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 929,
-      "title": "Example C.30",
+      "line": 1092,
+      "title": "Example C.35",
       "files": [
         {
           "name": "main.bas",
@@ -18600,11 +19172,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-31",
+      "id": "reference-c-36",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 950,
-      "title": "Example C.31",
+      "line": 1113,
+      "title": "Example C.36",
       "files": [
         {
           "name": "main.bas",
@@ -18622,11 +19194,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-32",
+      "id": "reference-c-37",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 982,
-      "title": "Example C.32",
+      "line": 1145,
+      "title": "Example C.37",
       "files": [
         {
           "name": "main.bas",
@@ -18644,11 +19216,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-33",
+      "id": "reference-c-38",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 994,
-      "title": "Example C.33",
+      "line": 1157,
+      "title": "Example C.38",
       "files": [
         {
           "name": "main.bas",
@@ -18666,11 +19238,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-34",
+      "id": "reference-c-39",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1037,
-      "title": "Example C.34",
+      "line": 1200,
+      "title": "Example C.39",
       "files": [
         {
           "name": "main.bas",
@@ -18688,11 +19260,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-35",
+      "id": "reference-c-40",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1053,
-      "title": "Example C.35",
+      "line": 1216,
+      "title": "Example C.40",
       "files": [
         {
           "name": "main.bas",
@@ -18710,10 +19282,10 @@
       "image": ""
     },
     {
-      "id": "reference-c-36",
+      "id": "reference-c-41",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1090,
+      "line": 1253,
       "title": "Filled and outlined circles",
       "files": [
         {
@@ -18732,11 +19304,11 @@
       "image": "img/ex-b6913ba6fed4fe83.png"
     },
     {
-      "id": "reference-c-37",
+      "id": "reference-c-42",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1161,
-      "title": "Example C.37",
+      "line": 1324,
+      "title": "Example C.42",
       "files": [
         {
           "name": "main.bas",
@@ -18754,11 +19326,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-38",
+      "id": "reference-c-43",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1184,
-      "title": "Example C.38",
+      "line": 1347,
+      "title": "Example C.43",
       "files": [
         {
           "name": "main.bas",
@@ -18776,11 +19348,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-39",
+      "id": "reference-c-44",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1197,
-      "title": "Example C.39",
+      "line": 1360,
+      "title": "Example C.44",
       "files": [
         {
           "name": "main.bas",
@@ -18798,11 +19370,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-40",
+      "id": "reference-c-45",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1229,
-      "title": "Example C.40",
+      "line": 1392,
+      "title": "Example C.45",
       "files": [
         {
           "name": "main.bas",
@@ -18820,11 +19392,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-41",
+      "id": "reference-c-46",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1241,
-      "title": "Example C.41",
+      "line": 1404,
+      "title": "Example C.46",
       "files": [
         {
           "name": "main.bas",
@@ -18842,11 +19414,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-42",
+      "id": "reference-c-47",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1273,
-      "title": "Example C.42",
+      "line": 1436,
+      "title": "Example C.47",
       "files": [
         {
           "name": "main.bas",
@@ -18864,11 +19436,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-43",
+      "id": "reference-c-48",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1313,
-      "title": "Example C.43",
+      "line": 1476,
+      "title": "Example C.48",
       "files": [
         {
           "name": "main.bas",
@@ -18886,10 +19458,10 @@
       "image": ""
     },
     {
-      "id": "reference-c-44",
+      "id": "reference-c-49",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1353,
+      "line": 1516,
       "title": "Cls with a colour",
       "files": [
         {
@@ -18908,11 +19480,11 @@
       "image": "img/ex-82249a29e85f6893.png"
     },
     {
-      "id": "reference-c-45",
+      "id": "reference-c-50",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1384,
-      "title": "Example C.45",
+      "line": 1547,
+      "title": "Example C.50",
       "files": [
         {
           "name": "main.bas",
@@ -18930,11 +19502,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-46",
+      "id": "reference-c-51",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1416,
-      "title": "Example C.46",
+      "line": 1579,
+      "title": "Example C.51",
       "files": [
         {
           "name": "main.bas",
@@ -18952,11 +19524,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-47",
+      "id": "reference-c-52",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1448,
-      "title": "Example C.47",
+      "line": 1611,
+      "title": "Example C.52",
       "files": [
         {
           "name": "main.bas",
@@ -18974,11 +19546,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-48",
+      "id": "reference-c-53",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1456,
-      "title": "Example C.48",
+      "line": 1619,
+      "title": "Example C.53",
       "files": [
         {
           "name": "main.bas",
@@ -18996,11 +19568,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-49",
+      "id": "reference-c-54",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1507,
-      "title": "Example C.49",
+      "line": 1670,
+      "title": "Example C.54",
       "files": [
         {
           "name": "main.bas",
@@ -19018,11 +19590,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-50",
+      "id": "reference-c-55",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1534,
-      "title": "Example C.50",
+      "line": 1697,
+      "title": "Example C.55",
       "files": [
         {
           "name": "main.bas",
@@ -19040,11 +19612,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-51",
+      "id": "reference-c-56",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1546,
-      "title": "Example C.51",
+      "line": 1709,
+      "title": "Example C.56",
       "files": [
         {
           "name": "main.bas",
@@ -19062,11 +19634,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-52",
+      "id": "reference-c-57",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1579,
-      "title": "Example C.52",
+      "line": 1742,
+      "title": "Example C.57",
       "files": [
         {
           "name": "main.bas",
@@ -19084,11 +19656,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-53",
+      "id": "reference-c-58",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1631,
-      "title": "Example C.53",
+      "line": 1794,
+      "title": "Example C.58",
       "files": [
         {
           "name": "main.bas",
@@ -19106,11 +19678,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-54",
+      "id": "reference-c-59",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1642,
-      "title": "Example C.54",
+      "line": 1805,
+      "title": "Example C.59",
       "files": [
         {
           "name": "main.bas",
@@ -19128,11 +19700,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-55",
+      "id": "reference-c-60",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1683,
-      "title": "Example C.55",
+      "line": 1846,
+      "title": "Example C.60",
       "files": [
         {
           "name": "main.bas",
@@ -19150,11 +19722,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-56",
+      "id": "reference-c-61",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1705,
-      "title": "Example C.56",
+      "line": 1868,
+      "title": "Example C.61",
       "files": [
         {
           "name": "main.bas",
@@ -19172,11 +19744,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-57",
+      "id": "reference-c-62",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1748,
-      "title": "Example C.57",
+      "line": 1911,
+      "title": "Example C.62",
       "files": [
         {
           "name": "main.bas",
@@ -19194,11 +19766,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-58",
+      "id": "reference-c-63",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1765,
-      "title": "Example C.58",
+      "line": 1928,
+      "title": "Example C.63",
       "files": [
         {
           "name": "main.bas",
@@ -19216,11 +19788,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-59",
+      "id": "reference-c-64",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1797,
-      "title": "Example C.59",
+      "line": 1960,
+      "title": "Example C.64",
       "files": [
         {
           "name": "main.bas",
@@ -19238,11 +19810,33 @@
       "image": ""
     },
     {
-      "id": "reference-c-60",
+      "id": "reference-c-65",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1836,
-      "title": "Example C.60",
+      "line": 2002,
+      "title": "Example C.65",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"cores ok \" & (CpuCount() >= 1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "cores ok True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-66",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 2036,
+      "title": "Example C.66",
       "files": [
         {
           "name": "main.bas",
@@ -19260,11 +19854,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-61",
+      "id": "reference-c-67",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1872,
-      "title": "Example C.61",
+      "line": 2072,
+      "title": "Example C.67",
       "files": [
         {
           "name": "main.bas",
@@ -19282,11 +19876,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-62",
+      "id": "reference-c-68",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1906,
-      "title": "Example C.62",
+      "line": 2106,
+      "title": "Example C.68",
       "files": [
         {
           "name": "main.bas",
@@ -19304,11 +19898,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-63",
+      "id": "reference-c-69",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1943,
-      "title": "Example C.63",
+      "line": 2143,
+      "title": "Example C.69",
       "files": [
         {
           "name": "main.bas",
@@ -19326,11 +19920,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-64",
+      "id": "reference-c-70",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1954,
-      "title": "Example C.64",
+      "line": 2154,
+      "title": "Example C.70",
       "files": [
         {
           "name": "main.bas",
@@ -19348,11 +19942,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-65",
+      "id": "reference-c-71",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1998,
-      "title": "Example C.65",
+      "line": 2198,
+      "title": "Example C.71",
       "files": [
         {
           "name": "main.bas",
@@ -19370,11 +19964,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-66",
+      "id": "reference-c-72",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2010,
-      "title": "Example C.66",
+      "line": 2210,
+      "title": "Example C.72",
       "files": [
         {
           "name": "main.bas",
@@ -19392,11 +19986,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-67",
+      "id": "reference-c-73",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2045,
-      "title": "Example C.67",
+      "line": 2245,
+      "title": "Example C.73",
       "files": [
         {
           "name": "main.bas",
@@ -19414,11 +20008,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-68",
+      "id": "reference-c-74",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2058,
-      "title": "Example C.68",
+      "line": 2258,
+      "title": "Example C.74",
       "files": [
         {
           "name": "main.bas",
@@ -19436,11 +20030,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-69",
+      "id": "reference-c-75",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2105,
-      "title": "Example C.69",
+      "line": 2305,
+      "title": "Example C.75",
       "files": [
         {
           "name": "main.bas",
@@ -19458,11 +20052,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-70",
+      "id": "reference-c-76",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2116,
-      "title": "Example C.70",
+      "line": 2316,
+      "title": "Example C.76",
       "files": [
         {
           "name": "main.bas",
@@ -19480,11 +20074,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-71",
+      "id": "reference-c-77",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2148,
-      "title": "Example C.71",
+      "line": 2348,
+      "title": "Example C.77",
       "files": [
         {
           "name": "main.bas",
@@ -19502,11 +20096,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-72",
+      "id": "reference-c-78",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2189,
-      "title": "Example C.72",
+      "line": 2389,
+      "title": "Example C.78",
       "files": [
         {
           "name": "main.bas",
@@ -19524,11 +20118,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-73",
+      "id": "reference-c-79",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2233,
-      "title": "Example C.73",
+      "line": 2433,
+      "title": "Example C.79",
       "files": [
         {
           "name": "main.bas",
@@ -19546,11 +20140,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-74",
+      "id": "reference-c-80",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2244,
-      "title": "Example C.74",
+      "line": 2444,
+      "title": "Example C.80",
       "files": [
         {
           "name": "main.bas",
@@ -19568,11 +20162,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-75",
+      "id": "reference-c-81",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2275,
-      "title": "Example C.75",
+      "line": 2475,
+      "title": "Example C.81",
       "files": [
         {
           "name": "main.bas",
@@ -19590,11 +20184,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-76",
+      "id": "reference-c-82",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2288,
-      "title": "Example C.76",
+      "line": 2488,
+      "title": "Example C.82",
       "files": [
         {
           "name": "main.bas",
@@ -19612,11 +20206,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-77",
+      "id": "reference-c-83",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2318,
-      "title": "Example C.77",
+      "line": 2518,
+      "title": "Example C.83",
       "files": [
         {
           "name": "main.bas",
@@ -19634,11 +20228,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-78",
+      "id": "reference-c-84",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2331,
-      "title": "Example C.78",
+      "line": 2531,
+      "title": "Example C.84",
       "files": [
         {
           "name": "main.bas",
@@ -19656,11 +20250,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-79",
+      "id": "reference-c-85",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2365,
-      "title": "Example C.79",
+      "line": 2565,
+      "title": "Example C.85",
       "files": [
         {
           "name": "main.bas",
@@ -19678,11 +20272,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-80",
+      "id": "reference-c-86",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2412,
-      "title": "Example C.80",
+      "line": 2612,
+      "title": "Example C.86",
       "files": [
         {
           "name": "main.bas",
@@ -19700,11 +20294,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-81",
+      "id": "reference-c-87",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2423,
-      "title": "Example C.81",
+      "line": 2623,
+      "title": "Example C.87",
       "files": [
         {
           "name": "main.bas",
@@ -19722,11 +20316,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-82",
+      "id": "reference-c-88",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2450,
-      "title": "Example C.82",
+      "line": 2650,
+      "title": "Example C.88",
       "files": [
         {
           "name": "main.bas",
@@ -19744,11 +20338,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-83",
+      "id": "reference-c-89",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2484,
-      "title": "Example C.83",
+      "line": 2684,
+      "title": "Example C.89",
       "files": [
         {
           "name": "main.bas",
@@ -19766,11 +20360,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-84",
+      "id": "reference-c-90",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2518,
-      "title": "Example C.84",
+      "line": 2718,
+      "title": "Example C.90",
       "files": [
         {
           "name": "main.bas",
@@ -19788,11 +20382,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-85",
+      "id": "reference-c-91",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2556,
-      "title": "Example C.85",
+      "line": 2756,
+      "title": "Example C.91",
       "files": [
         {
           "name": "main.bas",
@@ -19810,11 +20404,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-86",
+      "id": "reference-c-92",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2604,
-      "title": "Example C.86",
+      "line": 2804,
+      "title": "Example C.92",
       "files": [
         {
           "name": "main.bas",
@@ -19832,11 +20426,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-87",
+      "id": "reference-c-93",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2624,
-      "title": "Example C.87",
+      "line": 2824,
+      "title": "Example C.93",
       "files": [
         {
           "name": "main.bas",
@@ -19854,11 +20448,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-88",
+      "id": "reference-c-94",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2658,
-      "title": "Example C.88",
+      "line": 2858,
+      "title": "Example C.94",
       "files": [
         {
           "name": "main.bas",
@@ -30395,8 +30989,228 @@
       "id": "reference-t-12",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 434,
+      "line": 417,
       "title": "Example T.12",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function SumTo(n As Long) As Long\n    Dim s As Long = 0\n    Dim i As Long\n    For i = 1 To n\n        s += i\n    Next\n    Return s\nEnd Function\nDim t = Thread SumTo(1000)\nPrint \"sum \" & t.Result\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "sum 500500\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-13",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 456,
+      "title": "Example T.13",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Twice(n As Integer) As Integer\n    Return n * 2\nEnd Function\nDim t = Thread Twice(21)\nPrint \"result \" & t.Result\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "result 42\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-14",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 485,
+      "title": "Example T.14",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim none As New ThreadBase()\nPrint \"made\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "made\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-15",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 505,
+      "title": "Example T.15",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim handle As New ThreadBase()\nPrint \"handle ready\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "handle ready\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-16",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 529,
+      "title": "Example T.16",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Twice(n As Integer) As Integer\n    Return n * 2\nEnd Function\nDim t = Thread Twice(4)\nt.Wait()\nPrint \"done \" & t.Done\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "done True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-17",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 560,
+      "title": "Example T.17",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Twice(n As Integer) As Integer\n    Return n * 2\nEnd Function\nDim t = Thread Twice(5)\nt.Wait()\nPrint \"waited \" & t.Done\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "waited True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-18",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 587,
+      "title": "Example T.18",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Twice(n As Integer) As Integer\n    Return n * 2\nEnd Function\nDim t = Thread Twice(50)\nt.Cancel()\nTry\n    Print t.Result\nCatch e As RuntimeError\n    Print \"cancelled \" & e.Number & \" \" & e.Message\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "cancelled 80 Thread was cancelled\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-19",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 622,
+      "title": "Example T.19",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Try\n    Throw New ThreadError(80, \"stopped early\")\nCatch e As ThreadError\n    Print \"error \" & e.Number & \" \" & e.Message\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "error 80 stopped early\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-20",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 649,
+      "title": "Example T.20",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim err As New ThreadError(80, \"stopped early\")\nPrint \"error \" & err.Number & \" \" & err.Message\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "error 80 stopped early\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-21",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 670,
+      "title": "Example T.21",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim err As New ThreadError(81, \"no answer\")\nPrint err.Message\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "no answer\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-22",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 719,
+      "title": "Example T.22",
       "files": [
         {
           "name": "main.bas",
@@ -30414,11 +31228,11 @@
       "image": ""
     },
     {
-      "id": "reference-t-13",
+      "id": "reference-t-23",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 477,
-      "title": "Example T.13",
+      "line": 762,
+      "title": "Example T.23",
       "files": [
         {
           "name": "main.bas",
@@ -30436,11 +31250,11 @@
       "image": ""
     },
     {
-      "id": "reference-t-14",
+      "id": "reference-t-24",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 512,
-      "title": "Example T.14",
+      "line": 797,
+      "title": "Example T.24",
       "files": [
         {
           "name": "main.bas",
@@ -30458,11 +31272,11 @@
       "image": ""
     },
     {
-      "id": "reference-t-15",
+      "id": "reference-t-25",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 561,
-      "title": "Example T.15",
+      "line": 846,
+      "title": "Example T.25",
       "files": [
         {
           "name": "main.bas",
@@ -30480,11 +31294,11 @@
       "image": ""
     },
     {
-      "id": "reference-t-16",
+      "id": "reference-t-26",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 602,
-      "title": "Example T.16",
+      "line": 887,
+      "title": "Example T.26",
       "files": [
         {
           "name": "main.bas",
@@ -30502,11 +31316,11 @@
       "image": ""
     },
     {
-      "id": "reference-t-17",
+      "id": "reference-t-27",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 638,
-      "title": "Example T.17",
+      "line": 923,
+      "title": "Example T.27",
       "files": [
         {
           "name": "main.bas",
@@ -30524,11 +31338,11 @@
       "image": ""
     },
     {
-      "id": "reference-t-18",
+      "id": "reference-t-28",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 673,
-      "title": "Example T.18",
+      "line": 958,
+      "title": "Example T.28",
       "files": [
         {
           "name": "main.bas",
@@ -30546,10 +31360,10 @@
       "image": ""
     },
     {
-      "id": "reference-t-19",
+      "id": "reference-t-29",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 713,
+      "line": 998,
       "title": "A filled and an outlined triangle",
       "files": [
         {
@@ -30568,11 +31382,11 @@
       "image": "img/ex-785fa31b734ee519.png"
     },
     {
-      "id": "reference-t-20",
+      "id": "reference-t-30",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 749,
-      "title": "Example T.20",
+      "line": 1034,
+      "title": "Example T.30",
       "files": [
         {
           "name": "main.bas",
@@ -30590,11 +31404,11 @@
       "image": ""
     },
     {
-      "id": "reference-t-21",
+      "id": "reference-t-31",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 790,
-      "title": "Example T.21",
+      "line": 1075,
+      "title": "Example T.31",
       "files": [
         {
           "name": "main.bas",
@@ -30612,11 +31426,11 @@
       "image": ""
     },
     {
-      "id": "reference-t-22",
+      "id": "reference-t-32",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 865,
-      "title": "Example T.22",
+      "line": 1150,
+      "title": "Example T.32",
       "files": [
         {
           "name": "main.bas",
@@ -30634,11 +31448,11 @@
       "image": ""
     },
     {
-      "id": "reference-t-23",
+      "id": "reference-t-33",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 930,
-      "title": "Example T.23",
+      "line": 1215,
+      "title": "Example T.33",
       "files": [
         {
           "name": "main.bas",
@@ -30656,11 +31470,11 @@
       "image": ""
     },
     {
-      "id": "reference-t-24",
+      "id": "reference-t-34",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 976,
-      "title": "Example T.24",
+      "line": 1261,
+      "title": "Example T.34",
       "files": [
         {
           "name": "main.bas",
@@ -30678,11 +31492,11 @@
       "image": ""
     },
     {
-      "id": "reference-t-25",
+      "id": "reference-t-35",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 1042,
-      "title": "Example T.25",
+      "line": 1327,
+      "title": "Example T.35",
       "files": [
         {
           "name": "main.bas",
@@ -30700,11 +31514,11 @@
       "image": ""
     },
     {
-      "id": "reference-t-26",
+      "id": "reference-t-36",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 1109,
-      "title": "Example T.26",
+      "line": 1394,
+      "title": "Example T.36",
       "files": [
         {
           "name": "main.bas",
@@ -30857,8 +31671,30 @@
       "id": "reference-u-7",
       "chapter": "reference-u",
       "source": "en/ref/u.md",
-      "line": 235,
+      "line": 243,
       "title": "Example U.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total As Long\nDim i As Integer\nUseCores 1\nParallel For i = 1 To 100\n    total += i\nNext\nPrint \"one core \" & total\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "one core 5050\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-u-8",
+      "chapter": "reference-u",
+      "source": "en/ref/u.md",
+      "line": 276,
+      "title": "Example U.8",
       "files": [
         {
           "name": "main.bas",
@@ -31407,8 +32243,52 @@
       "id": "reference-w-2",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 68,
+      "line": 70,
       "title": "Example W.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function SumTo(n As Long) As Long\n    Dim s As Long = 0\n    Dim i As Long\n    For i = 1 To n\n        s += i\n    Next\n    Return s\nEnd Function\nDim w1 = Thread SumTo(10)\nDim w2 = Thread SumTo(20)\nWaitAll w1, w2\nPrint \"waitall \" & w1.Done & \" \" & w2.Done & \" \" & w1.Result + w2.Result\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "waitall True True 265\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-w-3",
+      "chapter": "reference-w",
+      "source": "en/ref/w.md",
+      "line": 116,
+      "title": "Example W.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function SumTo(n As Long) As Long\n    Dim s As Long = 0\n    Dim i As Long\n    For i = 1 To n\n        s += i\n    Next\n    Return s\nEnd Function\nDim only = Thread SumTo(3)\nPrint \"waitany \" & WaitAny(only) & \" \" & only.Result\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "waitany 0 6\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-w-4",
+      "chapter": "reference-w",
+      "source": "en/ref/w.md",
+      "line": 155,
+      "title": "Example W.4",
       "files": [
         {
           "name": "main.bas",
@@ -31426,11 +32306,11 @@
       "image": ""
     },
     {
-      "id": "reference-w-3",
+      "id": "reference-w-5",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 123,
-      "title": "Example W.3",
+      "line": 210,
+      "title": "Example W.5",
       "files": [
         {
           "name": "main.bas",
@@ -31448,11 +32328,11 @@
       "image": ""
     },
     {
-      "id": "reference-w-4",
+      "id": "reference-w-6",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 165,
-      "title": "Example W.4",
+      "line": 252,
+      "title": "Example W.6",
       "files": [
         {
           "name": "main.bas",
@@ -31470,11 +32350,11 @@
       "image": ""
     },
     {
-      "id": "reference-w-5",
+      "id": "reference-w-7",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 177,
-      "title": "Example W.5",
+      "line": 264,
+      "title": "Example W.7",
       "files": [
         {
           "name": "main.bas",
@@ -31492,11 +32372,11 @@
       "image": ""
     },
     {
-      "id": "reference-w-6",
+      "id": "reference-w-8",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 219,
-      "title": "Example W.6",
+      "line": 306,
+      "title": "Example W.8",
       "files": [
         {
           "name": "main.bas",
@@ -31514,11 +32394,11 @@
       "image": ""
     },
     {
-      "id": "reference-w-7",
+      "id": "reference-w-9",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 231,
-      "title": "Example W.7",
+      "line": 318,
+      "title": "Example W.9",
       "files": [
         {
           "name": "main.bas",
@@ -31536,11 +32416,11 @@
       "image": ""
     },
     {
-      "id": "reference-w-8",
+      "id": "reference-w-10",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 255,
-      "title": "Example W.8",
+      "line": 342,
+      "title": "Example W.10",
       "files": [
         {
           "name": "main.bas",
@@ -31558,11 +32438,11 @@
       "image": ""
     },
     {
-      "id": "reference-w-9",
+      "id": "reference-w-11",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 288,
-      "title": "Example W.9",
+      "line": 375,
+      "title": "Example W.11",
       "files": [
         {
           "name": "main.bas",
@@ -31580,11 +32460,11 @@
       "image": ""
     },
     {
-      "id": "reference-w-10",
+      "id": "reference-w-12",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 298,
-      "title": "Example W.10",
+      "line": 385,
+      "title": "Example W.12",
       "files": [
         {
           "name": "main.bas",
@@ -31602,11 +32482,11 @@
       "image": ""
     },
     {
-      "id": "reference-w-11",
+      "id": "reference-w-13",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 325,
-      "title": "Example W.11",
+      "line": 412,
+      "title": "Example W.13",
       "files": [
         {
           "name": "main.bas",
@@ -31624,11 +32504,11 @@
       "image": ""
     },
     {
-      "id": "reference-w-12",
+      "id": "reference-w-14",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 336,
-      "title": "Example W.12",
+      "line": 423,
+      "title": "Example W.14",
       "files": [
         {
           "name": "main.bas",
@@ -31646,11 +32526,11 @@
       "image": ""
     },
     {
-      "id": "reference-w-13",
+      "id": "reference-w-15",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 366,
-      "title": "Example W.13",
+      "line": 453,
+      "title": "Example W.15",
       "files": [
         {
           "name": "main.bas",
@@ -31668,11 +32548,11 @@
       "image": ""
     },
     {
-      "id": "reference-w-14",
+      "id": "reference-w-16",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 376,
-      "title": "Example W.14",
+      "line": 463,
+      "title": "Example W.16",
       "files": [
         {
           "name": "main.bas",
@@ -31690,11 +32570,11 @@
       "image": ""
     },
     {
-      "id": "reference-w-15",
+      "id": "reference-w-17",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 405,
-      "title": "Example W.15",
+      "line": 492,
+      "title": "Example W.17",
       "files": [
         {
           "name": "main.bas",
@@ -31712,11 +32592,11 @@
       "image": ""
     },
     {
-      "id": "reference-w-16",
+      "id": "reference-w-18",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 415,
-      "title": "Example W.16",
+      "line": 502,
+      "title": "Example W.18",
       "files": [
         {
           "name": "main.bas",
@@ -31734,11 +32614,11 @@
       "image": ""
     },
     {
-      "id": "reference-w-17",
+      "id": "reference-w-19",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 440,
-      "title": "Example W.17",
+      "line": 527,
+      "title": "Example W.19",
       "files": [
         {
           "name": "main.bas",
@@ -31756,11 +32636,11 @@
       "image": ""
     },
     {
-      "id": "reference-w-18",
+      "id": "reference-w-20",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 453,
-      "title": "Example W.18",
+      "line": 540,
+      "title": "Example W.20",
       "files": [
         {
           "name": "main.bas",
@@ -31778,11 +32658,11 @@
       "image": ""
     },
     {
-      "id": "reference-w-19",
+      "id": "reference-w-21",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 480,
-      "title": "Example W.19",
+      "line": 567,
+      "title": "Example W.21",
       "files": [
         {
           "name": "main.bas",
@@ -31800,11 +32680,11 @@
       "image": ""
     },
     {
-      "id": "reference-w-20",
+      "id": "reference-w-22",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 519,
-      "title": "Example W.20",
+      "line": 606,
+      "title": "Example W.22",
       "files": [
         {
           "name": "main.bas",
@@ -31822,11 +32702,11 @@
       "image": ""
     },
     {
-      "id": "reference-w-21",
+      "id": "reference-w-23",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 534,
-      "title": "Example W.21",
+      "line": 621,
+      "title": "Example W.23",
       "files": [
         {
           "name": "main.bas",
@@ -31844,11 +32724,11 @@
       "image": ""
     },
     {
-      "id": "reference-w-22",
+      "id": "reference-w-24",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 565,
-      "title": "Example W.22",
+      "line": 652,
+      "title": "Example W.24",
       "files": [
         {
           "name": "main.bas",
@@ -32155,7 +33035,7 @@
       "id": "compile-errors-1",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 90,
+      "line": 91,
       "title": "Example A.1",
       "files": [
         {
@@ -32177,7 +33057,7 @@
       "id": "compile-errors-2",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 98,
+      "line": 99,
       "title": "Example A.2",
       "files": [
         {
@@ -32199,7 +33079,7 @@
       "id": "compile-errors-3",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 115,
+      "line": 116,
       "title": "Example A.3",
       "files": [
         {
@@ -32221,7 +33101,7 @@
       "id": "compile-errors-4",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 122,
+      "line": 123,
       "title": "Example A.4",
       "files": [
         {
@@ -32243,7 +33123,7 @@
       "id": "compile-errors-5",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 140,
+      "line": 141,
       "title": "Example A.5",
       "files": [
         {
@@ -32265,7 +33145,7 @@
       "id": "compile-errors-6",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 147,
+      "line": 148,
       "title": "Example A.6",
       "files": [
         {
@@ -32287,7 +33167,7 @@
       "id": "compile-errors-7",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 165,
+      "line": 166,
       "title": "Example A.7",
       "files": [
         {
@@ -32309,7 +33189,7 @@
       "id": "compile-errors-8",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 172,
+      "line": 173,
       "title": "Example A.8",
       "files": [
         {
@@ -32331,7 +33211,7 @@
       "id": "compile-errors-9",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 189,
+      "line": 190,
       "title": "Example A.9",
       "files": [
         {
@@ -32353,7 +33233,7 @@
       "id": "compile-errors-10",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 198,
+      "line": 199,
       "title": "Example A.10",
       "files": [
         {
@@ -32375,7 +33255,7 @@
       "id": "compile-errors-11",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 216,
+      "line": 217,
       "title": "Example A.11",
       "files": [
         {
@@ -32397,7 +33277,7 @@
       "id": "compile-errors-12",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 224,
+      "line": 225,
       "title": "Example A.12",
       "files": [
         {
@@ -32419,7 +33299,7 @@
       "id": "compile-errors-13",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 241,
+      "line": 242,
       "title": "Example A.13",
       "files": [
         {
@@ -32441,7 +33321,7 @@
       "id": "compile-errors-14",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 249,
+      "line": 250,
       "title": "Example A.14",
       "files": [
         {
@@ -32463,7 +33343,7 @@
       "id": "compile-errors-15",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 269,
+      "line": 270,
       "title": "Example A.15",
       "files": [
         {
@@ -32485,7 +33365,7 @@
       "id": "compile-errors-16",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 277,
+      "line": 278,
       "title": "Example A.16",
       "files": [
         {
@@ -32507,7 +33387,7 @@
       "id": "compile-errors-17",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 294,
+      "line": 295,
       "title": "Example A.17",
       "files": [
         {
@@ -32529,7 +33409,7 @@
       "id": "compile-errors-18",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 303,
+      "line": 304,
       "title": "Example A.18",
       "files": [
         {
@@ -32551,7 +33431,7 @@
       "id": "compile-errors-19",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 321,
+      "line": 322,
       "title": "Example A.19",
       "files": [
         {
@@ -32573,7 +33453,7 @@
       "id": "compile-errors-20",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 329,
+      "line": 330,
       "title": "Example A.20",
       "files": [
         {
@@ -32595,7 +33475,7 @@
       "id": "compile-errors-21",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 348,
+      "line": 349,
       "title": "Example A.21",
       "files": [
         {
@@ -32617,7 +33497,7 @@
       "id": "compile-errors-22",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 358,
+      "line": 359,
       "title": "Example A.22",
       "files": [
         {
@@ -32639,7 +33519,7 @@
       "id": "compile-errors-23",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 378,
+      "line": 379,
       "title": "Example A.23",
       "files": [
         {
@@ -32661,7 +33541,7 @@
       "id": "compile-errors-24",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 387,
+      "line": 388,
       "title": "Example A.24",
       "files": [
         {
@@ -32683,7 +33563,7 @@
       "id": "compile-errors-25",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 408,
+      "line": 409,
       "title": "Example A.25",
       "files": [
         {
@@ -32705,7 +33585,7 @@
       "id": "compile-errors-26",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 418,
+      "line": 419,
       "title": "Example A.26",
       "files": [
         {
@@ -32727,7 +33607,7 @@
       "id": "compile-errors-27",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 439,
+      "line": 440,
       "title": "Example A.27",
       "files": [
         {
@@ -32749,7 +33629,7 @@
       "id": "compile-errors-28",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 449,
+      "line": 450,
       "title": "Example A.28",
       "files": [
         {
@@ -32771,7 +33651,7 @@
       "id": "compile-errors-29",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 468,
+      "line": 469,
       "title": "Example A.29",
       "files": [
         {
@@ -32793,7 +33673,7 @@
       "id": "compile-errors-30",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 481,
+      "line": 482,
       "title": "Example A.30",
       "files": [
         {
@@ -32815,7 +33695,7 @@
       "id": "compile-errors-31",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 503,
+      "line": 504,
       "title": "Example A.31",
       "files": [
         {
@@ -32837,7 +33717,7 @@
       "id": "compile-errors-32",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 517,
+      "line": 518,
       "title": "Example A.32",
       "files": [
         {
@@ -32859,7 +33739,7 @@
       "id": "compile-errors-33",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 541,
+      "line": 542,
       "title": "Example A.33",
       "files": [
         {
@@ -32881,7 +33761,7 @@
       "id": "compile-errors-34",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 550,
+      "line": 551,
       "title": "Example A.34",
       "files": [
         {
@@ -32903,7 +33783,7 @@
       "id": "compile-errors-35",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 583,
+      "line": 584,
       "title": "Example A.35",
       "files": [
         {
@@ -32925,7 +33805,7 @@
       "id": "compile-errors-36",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 596,
+      "line": 597,
       "title": "Example A.36",
       "files": [
         {
@@ -32947,7 +33827,7 @@
       "id": "compile-errors-37",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 618,
+      "line": 619,
       "title": "Example A.37",
       "files": [
         {
@@ -32969,7 +33849,7 @@
       "id": "compile-errors-38",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 632,
+      "line": 633,
       "title": "Example A.38",
       "files": [
         {
@@ -32991,7 +33871,7 @@
       "id": "compile-errors-39",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 654,
+      "line": 655,
       "title": "Example A.39",
       "files": [
         {
@@ -33013,7 +33893,7 @@
       "id": "compile-errors-40",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 664,
+      "line": 665,
       "title": "Example A.40",
       "files": [
         {
@@ -33035,7 +33915,7 @@
       "id": "compile-errors-41",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 683,
+      "line": 684,
       "title": "Example A.41",
       "files": [
         {
@@ -33057,7 +33937,7 @@
       "id": "compile-errors-42",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 694,
+      "line": 695,
       "title": "Example A.42",
       "files": [
         {
@@ -33079,7 +33959,7 @@
       "id": "compile-errors-43",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 713,
+      "line": 714,
       "title": "Example A.43",
       "files": [
         {
@@ -33101,7 +33981,7 @@
       "id": "compile-errors-44",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 721,
+      "line": 722,
       "title": "Example A.44",
       "files": [
         {
@@ -33123,7 +34003,7 @@
       "id": "compile-errors-45",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 742,
+      "line": 743,
       "title": "Example A.45",
       "files": [
         {
@@ -33145,7 +34025,7 @@
       "id": "compile-errors-46",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 750,
+      "line": 751,
       "title": "Example A.46",
       "files": [
         {
@@ -33167,7 +34047,7 @@
       "id": "compile-errors-47",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 766,
+      "line": 767,
       "title": "Example A.47",
       "files": [
         {
@@ -33189,7 +34069,7 @@
       "id": "compile-errors-48",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 774,
+      "line": 775,
       "title": "Example A.48",
       "files": [
         {
@@ -33211,7 +34091,7 @@
       "id": "compile-errors-49",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 792,
+      "line": 793,
       "title": "Example A.49",
       "files": [
         {
@@ -33233,7 +34113,7 @@
       "id": "compile-errors-50",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 800,
+      "line": 801,
       "title": "Example A.50",
       "files": [
         {
@@ -33255,7 +34135,7 @@
       "id": "compile-errors-51",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 816,
+      "line": 817,
       "title": "Example A.51",
       "files": [
         {
@@ -33277,7 +34157,7 @@
       "id": "compile-errors-52",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 827,
+      "line": 828,
       "title": "Example A.52",
       "files": [
         {
@@ -33299,7 +34179,7 @@
       "id": "compile-errors-53",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 846,
+      "line": 847,
       "title": "Example A.53",
       "files": [
         {
@@ -33321,7 +34201,7 @@
       "id": "compile-errors-54",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 856,
+      "line": 857,
       "title": "Example A.54",
       "files": [
         {
@@ -33343,7 +34223,7 @@
       "id": "compile-errors-55",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 877,
+      "line": 878,
       "title": "An Import after a statement",
       "files": [
         {
@@ -33365,7 +34245,7 @@
       "id": "compile-errors-56",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 887,
+      "line": 888,
       "title": "Example A.56",
       "files": [
         {
@@ -33391,7 +34271,7 @@
       "id": "compile-errors-57",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 913,
+      "line": 914,
       "title": "Example A.57",
       "files": [
         {
@@ -33413,7 +34293,7 @@
       "id": "compile-errors-58",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 923,
+      "line": 924,
       "title": "Example A.58",
       "files": [
         {
@@ -33435,7 +34315,7 @@
       "id": "compile-errors-59",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 944,
+      "line": 945,
       "title": "Example A.59",
       "files": [
         {
@@ -33457,7 +34337,7 @@
       "id": "compile-errors-60",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 954,
+      "line": 955,
       "title": "Example A.60",
       "files": [
         {
@@ -33479,7 +34359,7 @@
       "id": "compile-errors-61",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 974,
+      "line": 975,
       "title": "Example A.61",
       "files": [
         {
@@ -33501,7 +34381,7 @@
       "id": "compile-errors-62",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 986,
+      "line": 987,
       "title": "Example A.62",
       "files": [
         {
@@ -33523,7 +34403,7 @@
       "id": "compile-errors-63",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1006,
+      "line": 1007,
       "title": "Example A.63",
       "files": [
         {
@@ -33545,7 +34425,7 @@
       "id": "compile-errors-64",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1015,
+      "line": 1016,
       "title": "Example A.64",
       "files": [
         {
@@ -33567,7 +34447,7 @@
       "id": "compile-errors-65",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1034,
+      "line": 1035,
       "title": "Example A.65",
       "files": [
         {
@@ -33589,7 +34469,7 @@
       "id": "compile-errors-66",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1042,
+      "line": 1043,
       "title": "Example A.66",
       "files": [
         {
@@ -33611,7 +34491,7 @@
       "id": "compile-errors-67",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1060,
+      "line": 1061,
       "title": "Example A.67",
       "files": [
         {
@@ -33633,7 +34513,7 @@
       "id": "compile-errors-68",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1069,
+      "line": 1070,
       "title": "Example A.68",
       "files": [
         {
@@ -33655,7 +34535,7 @@
       "id": "compile-errors-69",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1087,
+      "line": 1088,
       "title": "Example A.69",
       "files": [
         {
@@ -33677,7 +34557,7 @@
       "id": "compile-errors-70",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1095,
+      "line": 1096,
       "title": "Example A.70",
       "files": [
         {
@@ -33699,7 +34579,7 @@
       "id": "compile-errors-71",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1114,
+      "line": 1115,
       "title": "Example A.71",
       "files": [
         {
@@ -33721,7 +34601,7 @@
       "id": "compile-errors-72",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1123,
+      "line": 1124,
       "title": "Example A.72",
       "files": [
         {
@@ -33743,7 +34623,7 @@
       "id": "compile-errors-73",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1140,
+      "line": 1141,
       "title": "Example A.73",
       "files": [
         {
@@ -33765,7 +34645,7 @@
       "id": "compile-errors-74",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1151,
+      "line": 1152,
       "title": "Example A.74",
       "files": [
         {
@@ -33787,7 +34667,7 @@
       "id": "compile-errors-75",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1171,
+      "line": 1172,
       "title": "Example A.75",
       "files": [
         {
@@ -33809,7 +34689,7 @@
       "id": "compile-errors-76",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1179,
+      "line": 1180,
       "title": "Example A.76",
       "files": [
         {
@@ -33831,7 +34711,7 @@
       "id": "compile-errors-77",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1195,
+      "line": 1196,
       "title": "Example A.77",
       "files": [
         {
@@ -33853,7 +34733,7 @@
       "id": "compile-errors-78",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1205,
+      "line": 1206,
       "title": "Example A.78",
       "files": [
         {
@@ -33875,7 +34755,7 @@
       "id": "compile-errors-79",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1224,
+      "line": 1225,
       "title": "Example A.79",
       "files": [
         {
@@ -33897,7 +34777,7 @@
       "id": "compile-errors-80",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1234,
+      "line": 1235,
       "title": "Example A.80",
       "files": [
         {
@@ -33919,7 +34799,7 @@
       "id": "compile-errors-81",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1254,
+      "line": 1255,
       "title": "Example A.81",
       "files": [
         {
@@ -33941,7 +34821,7 @@
       "id": "compile-errors-82",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1262,
+      "line": 1263,
       "title": "Example A.82",
       "files": [
         {
@@ -33963,7 +34843,7 @@
       "id": "compile-errors-83",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1280,
+      "line": 1281,
       "title": "Example A.83",
       "files": [
         {
@@ -33985,7 +34865,7 @@
       "id": "compile-errors-84",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1290,
+      "line": 1291,
       "title": "Example A.84",
       "files": [
         {
@@ -34007,7 +34887,7 @@
       "id": "compile-errors-85",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1309,
+      "line": 1310,
       "title": "Example A.85",
       "files": [
         {
@@ -34029,7 +34909,7 @@
       "id": "compile-errors-86",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1317,
+      "line": 1318,
       "title": "Example A.86",
       "files": [
         {
@@ -34051,7 +34931,7 @@
       "id": "compile-errors-87",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1334,
+      "line": 1335,
       "title": "Example A.87",
       "files": [
         {
@@ -34073,7 +34953,7 @@
       "id": "compile-errors-88",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1343,
+      "line": 1344,
       "title": "Example A.88",
       "files": [
         {
@@ -34095,7 +34975,7 @@
       "id": "compile-errors-89",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1366,
+      "line": 1367,
       "title": "Example A.89",
       "files": [
         {
@@ -34117,7 +34997,7 @@
       "id": "compile-errors-90",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1375,
+      "line": 1376,
       "title": "Example A.90",
       "files": [
         {
@@ -34139,7 +35019,7 @@
       "id": "compile-errors-91",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1394,
+      "line": 1395,
       "title": "Example A.91",
       "files": [
         {
@@ -34161,7 +35041,7 @@
       "id": "compile-errors-92",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1404,
+      "line": 1405,
       "title": "Example A.92",
       "files": [
         {
@@ -34183,7 +35063,7 @@
       "id": "compile-errors-93",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1424,
+      "line": 1425,
       "title": "Example A.93",
       "files": [
         {
@@ -34205,7 +35085,7 @@
       "id": "compile-errors-94",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1435,
+      "line": 1436,
       "title": "Example A.94",
       "files": [
         {
@@ -34227,7 +35107,7 @@
       "id": "compile-errors-95",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1455,
+      "line": 1456,
       "title": "Example A.95",
       "files": [
         {
@@ -34249,7 +35129,7 @@
       "id": "compile-errors-96",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1464,
+      "line": 1465,
       "title": "Example A.96",
       "files": [
         {
@@ -34271,7 +35151,7 @@
       "id": "compile-errors-97",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1488,
+      "line": 1489,
       "title": "Example A.97",
       "files": [
         {
@@ -34293,7 +35173,7 @@
       "id": "compile-errors-98",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1499,
+      "line": 1500,
       "title": "Example A.98",
       "files": [
         {
@@ -34315,7 +35195,7 @@
       "id": "compile-errors-99",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1521,
+      "line": 1522,
       "title": "Example A.99",
       "files": [
         {
@@ -34337,7 +35217,7 @@
       "id": "compile-errors-100",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1534,
+      "line": 1535,
       "title": "Example A.100",
       "files": [
         {
@@ -34359,7 +35239,7 @@
       "id": "compile-errors-101",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1566,
+      "line": 1567,
       "title": "Example A.101",
       "files": [
         {
@@ -34381,7 +35261,7 @@
       "id": "compile-errors-102",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1578,
+      "line": 1579,
       "title": "Example A.102",
       "files": [
         {
@@ -34403,7 +35283,7 @@
       "id": "compile-errors-103",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1602,
+      "line": 1603,
       "title": "Example A.103",
       "files": [
         {
@@ -34425,7 +35305,7 @@
       "id": "compile-errors-104",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1610,
+      "line": 1611,
       "title": "Example A.104",
       "files": [
         {
@@ -34447,7 +35327,7 @@
       "id": "compile-errors-105",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1628,
+      "line": 1629,
       "title": "Example A.105",
       "files": [
         {
@@ -34469,7 +35349,7 @@
       "id": "compile-errors-106",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1636,
+      "line": 1637,
       "title": "Example A.106",
       "files": [
         {
@@ -34491,7 +35371,7 @@
       "id": "compile-errors-107",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1657,
+      "line": 1658,
       "title": "Example A.107",
       "files": [
         {
@@ -34513,7 +35393,7 @@
       "id": "compile-errors-108",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1665,
+      "line": 1666,
       "title": "Example A.108",
       "files": [
         {
@@ -34535,7 +35415,7 @@
       "id": "compile-errors-109",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1688,
+      "line": 1689,
       "title": "Example A.109",
       "files": [
         {
@@ -34557,7 +35437,7 @@
       "id": "compile-errors-110",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1697,
+      "line": 1698,
       "title": "Example A.110",
       "files": [
         {
@@ -34579,7 +35459,7 @@
       "id": "compile-errors-111",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1715,
+      "line": 1716,
       "title": "Example A.111",
       "files": [
         {
@@ -34601,7 +35481,7 @@
       "id": "compile-errors-112",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1723,
+      "line": 1724,
       "title": "Example A.112",
       "files": [
         {
@@ -34623,7 +35503,7 @@
       "id": "compile-errors-113",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1741,
+      "line": 1742,
       "title": "Example A.113",
       "files": [
         {
@@ -34645,7 +35525,7 @@
       "id": "compile-errors-114",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1749,
+      "line": 1750,
       "title": "Example A.114",
       "files": [
         {
@@ -34667,7 +35547,7 @@
       "id": "compile-errors-115",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1767,
+      "line": 1768,
       "title": "Example A.115",
       "files": [
         {
@@ -34689,7 +35569,7 @@
       "id": "compile-errors-116",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1775,
+      "line": 1776,
       "title": "Example A.116",
       "files": [
         {
@@ -34711,7 +35591,7 @@
       "id": "compile-errors-117",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1795,
+      "line": 1796,
       "title": "Example A.117",
       "files": [
         {
@@ -34733,7 +35613,7 @@
       "id": "compile-errors-118",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1804,
+      "line": 1805,
       "title": "Example A.118",
       "files": [
         {
@@ -34755,7 +35635,7 @@
       "id": "compile-errors-119",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1827,
+      "line": 1828,
       "title": "Example A.119",
       "files": [
         {
@@ -34777,7 +35657,7 @@
       "id": "compile-errors-120",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1839,
+      "line": 1840,
       "title": "Example A.120",
       "files": [
         {
@@ -34799,7 +35679,7 @@
       "id": "compile-errors-121",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1862,
+      "line": 1863,
       "title": "Example A.121",
       "files": [
         {
@@ -34821,7 +35701,7 @@
       "id": "compile-errors-122",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1870,
+      "line": 1871,
       "title": "Example A.122",
       "files": [
         {
@@ -34843,7 +35723,7 @@
       "id": "compile-errors-123",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1888,
+      "line": 1889,
       "title": "Example A.123",
       "files": [
         {
@@ -34865,7 +35745,7 @@
       "id": "compile-errors-124",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1897,
+      "line": 1898,
       "title": "Example A.124",
       "files": [
         {
@@ -34887,7 +35767,7 @@
       "id": "compile-errors-125",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1916,
+      "line": 1917,
       "title": "Example A.125",
       "files": [
         {
@@ -34909,7 +35789,7 @@
       "id": "compile-errors-126",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1924,
+      "line": 1925,
       "title": "Example A.126",
       "files": [
         {
@@ -34931,7 +35811,7 @@
       "id": "compile-errors-127",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1941,
+      "line": 1942,
       "title": "Example A.127",
       "files": [
         {
@@ -34953,7 +35833,7 @@
       "id": "compile-errors-128",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1949,
+      "line": 1950,
       "title": "Example A.128",
       "files": [
         {
@@ -34975,7 +35855,7 @@
       "id": "compile-errors-129",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1966,
+      "line": 1967,
       "title": "Example A.129",
       "files": [
         {
@@ -34997,7 +35877,7 @@
       "id": "compile-errors-130",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1976,
+      "line": 1977,
       "title": "Example A.130",
       "files": [
         {
@@ -35019,7 +35899,7 @@
       "id": "compile-errors-131",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 1997,
+      "line": 1998,
       "title": "Example A.131",
       "files": [
         {
@@ -35041,7 +35921,7 @@
       "id": "compile-errors-132",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2005,
+      "line": 2006,
       "title": "Example A.132",
       "files": [
         {
@@ -35063,7 +35943,7 @@
       "id": "compile-errors-133",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2025,
+      "line": 2026,
       "title": "Example A.133",
       "files": [
         {
@@ -35085,7 +35965,7 @@
       "id": "compile-errors-134",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2033,
+      "line": 2034,
       "title": "Example A.134",
       "files": [
         {
@@ -35107,7 +35987,7 @@
       "id": "compile-errors-135",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2053,
+      "line": 2054,
       "title": "Example A.135",
       "files": [
         {
@@ -35129,7 +36009,7 @@
       "id": "compile-errors-136",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2063,
+      "line": 2064,
       "title": "Example A.136",
       "files": [
         {
@@ -35151,7 +36031,7 @@
       "id": "compile-errors-137",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2089,
+      "line": 2090,
       "title": "Example A.137",
       "files": [
         {
@@ -35181,7 +36061,7 @@
       "id": "compile-errors-138",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2108,
+      "line": 2109,
       "title": "Example A.138",
       "files": [
         {
@@ -35211,7 +36091,7 @@
       "id": "compile-errors-139",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2139,
+      "line": 2140,
       "title": "Example A.139",
       "files": [
         {
@@ -35237,7 +36117,7 @@
       "id": "compile-errors-140",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2150,
+      "line": 2151,
       "title": "Example A.140",
       "files": [
         {
@@ -35263,7 +36143,7 @@
       "id": "compile-errors-141",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2170,
+      "line": 2171,
       "title": "Example A.141",
       "files": [
         {
@@ -35289,7 +36169,7 @@
       "id": "compile-errors-142",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2185,
+      "line": 2186,
       "title": "Example A.142",
       "files": [
         {
@@ -35315,7 +36195,7 @@
       "id": "compile-errors-143",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2206,
+      "line": 2207,
       "title": "Example A.143",
       "files": [
         {
@@ -35337,7 +36217,7 @@
       "id": "compile-errors-144",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2219,
+      "line": 2220,
       "title": "Example A.144",
       "files": [
         {
@@ -35359,7 +36239,7 @@
       "id": "compile-errors-145",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2242,
+      "line": 2243,
       "title": "Example A.145",
       "files": [
         {
@@ -35381,7 +36261,7 @@
       "id": "compile-errors-146",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2254,
+      "line": 2255,
       "title": "Example A.146",
       "files": [
         {
@@ -35403,7 +36283,7 @@
       "id": "compile-errors-147",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2284,
+      "line": 2285,
       "title": "Example A.147",
       "files": [
         {
@@ -35425,7 +36305,7 @@
       "id": "compile-errors-148",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2297,
+      "line": 2298,
       "title": "Example A.148",
       "files": [
         {
@@ -35447,7 +36327,7 @@
       "id": "compile-errors-149",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2320,
+      "line": 2321,
       "title": "Example A.149",
       "files": [
         {
@@ -35469,7 +36349,7 @@
       "id": "compile-errors-150",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2332,
+      "line": 2333,
       "title": "Example A.150",
       "files": [
         {
@@ -35491,7 +36371,7 @@
       "id": "compile-errors-151",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2357,
+      "line": 2358,
       "title": "Example A.151",
       "files": [
         {
@@ -35513,7 +36393,7 @@
       "id": "compile-errors-152",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2367,
+      "line": 2368,
       "title": "Example A.152",
       "files": [
         {
@@ -35535,7 +36415,7 @@
       "id": "compile-errors-153",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2386,
+      "line": 2387,
       "title": "Example A.153",
       "files": [
         {
@@ -35557,7 +36437,7 @@
       "id": "compile-errors-154",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2396,
+      "line": 2397,
       "title": "Example A.154",
       "files": [
         {
@@ -35579,7 +36459,7 @@
       "id": "compile-errors-155",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2415,
+      "line": 2416,
       "title": "Example A.155",
       "files": [
         {
@@ -35601,7 +36481,7 @@
       "id": "compile-errors-156",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2424,
+      "line": 2425,
       "title": "Example A.156",
       "files": [
         {
@@ -35623,7 +36503,7 @@
       "id": "compile-errors-157",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2448,
+      "line": 2449,
       "title": "Example A.157",
       "files": [
         {
@@ -35645,7 +36525,7 @@
       "id": "compile-errors-158",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2458,
+      "line": 2459,
       "title": "Example A.158",
       "files": [
         {
@@ -35667,7 +36547,7 @@
       "id": "compile-errors-159",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2481,
+      "line": 2482,
       "title": "Example A.159",
       "files": [
         {
@@ -35689,7 +36569,7 @@
       "id": "compile-errors-160",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2489,
+      "line": 2490,
       "title": "Example A.160",
       "files": [
         {
@@ -35711,7 +36591,7 @@
       "id": "compile-errors-161",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2507,
+      "line": 2508,
       "title": "Example A.161",
       "files": [
         {
@@ -35733,7 +36613,7 @@
       "id": "compile-errors-162",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2515,
+      "line": 2516,
       "title": "Example A.162",
       "files": [
         {
@@ -35755,7 +36635,7 @@
       "id": "compile-errors-163",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2539,
+      "line": 2540,
       "title": "Example A.163",
       "files": [
         {
@@ -35777,7 +36657,7 @@
       "id": "compile-errors-164",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2547,
+      "line": 2548,
       "title": "Example A.164",
       "files": [
         {
@@ -35799,7 +36679,7 @@
       "id": "compile-errors-165",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2565,
+      "line": 2566,
       "title": "Example A.165",
       "files": [
         {
@@ -35821,7 +36701,7 @@
       "id": "compile-errors-166",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2577,
+      "line": 2578,
       "title": "Example A.166",
       "files": [
         {
@@ -35843,7 +36723,7 @@
       "id": "compile-errors-167",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2600,
+      "line": 2601,
       "title": "Example A.167",
       "files": [
         {
@@ -35865,7 +36745,7 @@
       "id": "compile-errors-168",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2611,
+      "line": 2612,
       "title": "Example A.168",
       "files": [
         {
@@ -35887,7 +36767,7 @@
       "id": "compile-errors-169",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2634,
+      "line": 2635,
       "title": "Example A.169",
       "files": [
         {
@@ -35909,7 +36789,7 @@
       "id": "compile-errors-170",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2645,
+      "line": 2646,
       "title": "Example A.170",
       "files": [
         {
@@ -35931,7 +36811,7 @@
       "id": "compile-errors-171",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2666,
+      "line": 2667,
       "title": "Example A.171",
       "files": [
         {
@@ -35953,7 +36833,7 @@
       "id": "compile-errors-172",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2675,
+      "line": 2676,
       "title": "Example A.172",
       "files": [
         {
@@ -35975,7 +36855,7 @@
       "id": "compile-errors-173",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2699,
+      "line": 2700,
       "title": "Example A.173",
       "files": [
         {
@@ -35997,7 +36877,7 @@
       "id": "compile-errors-174",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2711,
+      "line": 2712,
       "title": "Example A.174",
       "files": [
         {
@@ -36019,7 +36899,7 @@
       "id": "compile-errors-175",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2737,
+      "line": 2738,
       "title": "Example A.175",
       "files": [
         {
@@ -36041,7 +36921,7 @@
       "id": "compile-errors-176",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2748,
+      "line": 2749,
       "title": "Example A.176",
       "files": [
         {
@@ -36063,7 +36943,7 @@
       "id": "compile-errors-177",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2774,
+      "line": 2775,
       "title": "Example A.177",
       "files": [
         {
@@ -36085,7 +36965,7 @@
       "id": "compile-errors-178",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2786,
+      "line": 2787,
       "title": "Example A.178",
       "files": [
         {
@@ -36107,7 +36987,7 @@
       "id": "compile-errors-179",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2811,
+      "line": 2812,
       "title": "Example A.179",
       "files": [
         {
@@ -36129,7 +37009,7 @@
       "id": "compile-errors-180",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2822,
+      "line": 2823,
       "title": "Example A.180",
       "files": [
         {
@@ -36151,7 +37031,7 @@
       "id": "compile-errors-181",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2847,
+      "line": 2848,
       "title": "Example A.181",
       "files": [
         {
@@ -36173,7 +37053,7 @@
       "id": "compile-errors-182",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2864,
+      "line": 2865,
       "title": "Example A.182",
       "files": [
         {
@@ -36195,7 +37075,7 @@
       "id": "compile-errors-183",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2896,
+      "line": 2897,
       "title": "Example A.183",
       "files": [
         {
@@ -36217,7 +37097,7 @@
       "id": "compile-errors-184",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2914,
+      "line": 2915,
       "title": "Example A.184",
       "files": [
         {
@@ -36239,7 +37119,7 @@
       "id": "compile-errors-185",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2943,
+      "line": 2944,
       "title": "Example A.185",
       "files": [
         {
@@ -36261,7 +37141,7 @@
       "id": "compile-errors-186",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2961,
+      "line": 2962,
       "title": "Example A.186",
       "files": [
         {
@@ -36283,7 +37163,7 @@
       "id": "compile-errors-187",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 2992,
+      "line": 2993,
       "title": "Example A.187",
       "files": [
         {
@@ -36305,7 +37185,7 @@
       "id": "compile-errors-188",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3006,
+      "line": 3007,
       "title": "Example A.188",
       "files": [
         {
@@ -36327,7 +37207,7 @@
       "id": "compile-errors-189",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3031,
+      "line": 3032,
       "title": "Example A.189",
       "files": [
         {
@@ -36349,7 +37229,7 @@
       "id": "compile-errors-190",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3049,
+      "line": 3050,
       "title": "Example A.190",
       "files": [
         {
@@ -36371,7 +37251,7 @@
       "id": "compile-errors-191",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3086,
+      "line": 3087,
       "title": "Example A.191",
       "files": [
         {
@@ -36393,7 +37273,7 @@
       "id": "compile-errors-192",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3103,
+      "line": 3104,
       "title": "Example A.192",
       "files": [
         {
@@ -36415,7 +37295,7 @@
       "id": "compile-errors-193",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3139,
+      "line": 3140,
       "title": "Example A.193",
       "files": [
         {
@@ -36437,7 +37317,7 @@
       "id": "compile-errors-194",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3151,
+      "line": 3152,
       "title": "Example A.194",
       "files": [
         {
@@ -36459,7 +37339,7 @@
       "id": "compile-errors-195",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3183,
+      "line": 3184,
       "title": "Example A.195",
       "files": [
         {
@@ -36481,7 +37361,7 @@
       "id": "compile-errors-196",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3195,
+      "line": 3196,
       "title": "Example A.196",
       "files": [
         {
@@ -36503,7 +37383,7 @@
       "id": "compile-errors-197",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3227,
+      "line": 3228,
       "title": "Example A.197",
       "files": [
         {
@@ -36525,7 +37405,7 @@
       "id": "compile-errors-198",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3239,
+      "line": 3240,
       "title": "Example A.198",
       "files": [
         {
@@ -36547,7 +37427,7 @@
       "id": "compile-errors-199",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3263,
+      "line": 3264,
       "title": "Example A.199",
       "files": [
         {
@@ -36569,7 +37449,7 @@
       "id": "compile-errors-200",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3273,
+      "line": 3274,
       "title": "Example A.200",
       "files": [
         {
@@ -36591,7 +37471,7 @@
       "id": "compile-errors-201",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3293,
+      "line": 3294,
       "title": "Example A.201",
       "files": [
         {
@@ -36613,7 +37493,7 @@
       "id": "compile-errors-202",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3307,
+      "line": 3308,
       "title": "Example A.202",
       "files": [
         {
@@ -36635,7 +37515,7 @@
       "id": "compile-errors-203",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3336,
+      "line": 3337,
       "title": "Example A.203",
       "files": [
         {
@@ -36657,7 +37537,7 @@
       "id": "compile-errors-204",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3343,
+      "line": 3344,
       "title": "Example A.204",
       "files": [
         {
@@ -36679,7 +37559,7 @@
       "id": "compile-errors-205",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3360,
+      "line": 3361,
       "title": "Example A.205",
       "files": [
         {
@@ -36701,7 +37581,7 @@
       "id": "compile-errors-206",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3373,
+      "line": 3374,
       "title": "Example A.206",
       "files": [
         {
@@ -36723,7 +37603,7 @@
       "id": "compile-errors-207",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3399,
+      "line": 3400,
       "title": "Example A.207",
       "files": [
         {
@@ -36745,7 +37625,7 @@
       "id": "compile-errors-208",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3410,
+      "line": 3411,
       "title": "Example A.208",
       "files": [
         {
@@ -36767,7 +37647,7 @@
       "id": "compile-errors-209",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3433,
+      "line": 3434,
       "title": "Example A.209",
       "files": [
         {
@@ -36789,7 +37669,7 @@
       "id": "compile-errors-210",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3452,
+      "line": 3453,
       "title": "Example A.210",
       "files": [
         {
@@ -36811,7 +37691,7 @@
       "id": "compile-errors-211",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3480,
+      "line": 3481,
       "title": "Example A.211",
       "files": [
         {
@@ -36833,7 +37713,7 @@
       "id": "compile-errors-212",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3497,
+      "line": 3498,
       "title": "Example A.212",
       "files": [
         {
@@ -36855,7 +37735,7 @@
       "id": "compile-errors-213",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3534,
+      "line": 3535,
       "title": "Example A.213",
       "files": [
         {
@@ -36877,7 +37757,7 @@
       "id": "compile-errors-214",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3546,
+      "line": 3547,
       "title": "Example A.214",
       "files": [
         {
@@ -36899,7 +37779,7 @@
       "id": "compile-errors-215",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3571,
+      "line": 3572,
       "title": "Example A.215",
       "files": [
         {
@@ -36921,7 +37801,7 @@
       "id": "compile-errors-216",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3583,
+      "line": 3584,
       "title": "Example A.216",
       "files": [
         {
@@ -36943,7 +37823,7 @@
       "id": "compile-errors-217",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3612,
+      "line": 3613,
       "title": "Example A.217",
       "files": [
         {
@@ -36965,7 +37845,7 @@
       "id": "compile-errors-218",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3620,
+      "line": 3621,
       "title": "Example A.218",
       "files": [
         {
@@ -36987,7 +37867,7 @@
       "id": "compile-errors-219",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3649,
+      "line": 3650,
       "title": "Example A.219",
       "files": [
         {
@@ -37009,7 +37889,7 @@
       "id": "compile-errors-220",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3666,
+      "line": 3667,
       "title": "Example A.220",
       "files": [
         {
@@ -37031,7 +37911,7 @@
       "id": "compile-errors-221",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3700,
+      "line": 3701,
       "title": "Example A.221",
       "files": [
         {
@@ -37053,7 +37933,7 @@
       "id": "compile-errors-222",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3714,
+      "line": 3715,
       "title": "Example A.222",
       "files": [
         {
@@ -37075,7 +37955,7 @@
       "id": "compile-errors-223",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3744,
+      "line": 3745,
       "title": "Example A.223",
       "files": [
         {
@@ -37097,7 +37977,7 @@
       "id": "compile-errors-224",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3754,
+      "line": 3755,
       "title": "Example A.224",
       "files": [
         {
@@ -37119,7 +37999,7 @@
       "id": "compile-errors-225",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3784,
+      "line": 3785,
       "title": "A light kind that does not exist",
       "files": [
         {
@@ -37141,7 +38021,7 @@
       "id": "compile-errors-226",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3792,
+      "line": 3793,
       "title": "Example A.226",
       "files": [
         {
@@ -37163,8 +38043,404 @@
       "id": "compile-errors-227",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3818,
-      "title": "Example A.227",
+      "line": 3815,
+      "title": "A thread call with a ByRef parameter",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Bump(ByRef n As Integer)\n    n += 1\nEnd Sub\nDim v As Integer\nDim t = Thread Bump(v)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2601",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-228",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3826,
+      "title": "Return the value instead of changing it",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Bumped(n As Integer) As Integer\n    Return n + 1\nEnd Function\nDim t = Thread Bumped(4)\nPrint \"bumped \" & t.Result\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "bumped 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-229",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3848,
+      "title": "A thread that writes a module-level variable",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim Counter As Integer\nFunction Store(n As Integer) As Integer\n    Counter = n\n    Return n\nEnd Function\nDim t = Thread Store(3)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2602",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-230",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3860,
+      "title": "Store the result in the main program",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Store(n As Integer) As Integer\n    Return n\nEnd Function\nDim counter As Integer\nDim t = Thread Store(3)\ncounter = t.Result\nPrint \"counter \" & counter\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "counter 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-231",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3883,
+      "title": "Cls in a thread",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Draw(n As Integer) As Integer\n    Cls\n    Return n\nEnd Function\nDim d = Thread Draw(3)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2603",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-232",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3894,
+      "title": "Compute in the thread and print in the main program",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Triple(n As Integer) As Integer\n    Return n * 3\nEnd Function\nDim d = Thread Triple(3)\nPrint \"tripled \" & d.Result\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "tripled 9\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-233",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3914,
+      "title": "A thread that starts a thread",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Pure(n As Integer) As Integer\n    Return n + 1\nEnd Function\nFunction Nested(n As Integer) As Integer\n    Dim t = Thread Pure(n)\n    Return t.Result\nEnd Function\nDim outer = Thread Nested(4)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2604",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-234",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3928,
+      "title": "Start the thread in the main program",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Pure(n As Integer) As Integer\n    Return n + 1\nEnd Function\nDim inner = Thread Pure(4)\nPrint \"inner \" & inner.Result\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "inner 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-235",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3948,
+      "title": "A function value passed to a thread",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Plus1(f As Function(Integer) As Integer) As Integer\n    Return f(1)\nEnd Function\nDim t = Thread Plus1(Function(k) k)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2605",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-236",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3958,
+      "title": "Pass the number, not the function",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Plus1(n As Integer) As Integer\n    Return n + 1\nEnd Function\nDim t = Thread Plus1(1)\nPrint \"plus one \" & t.Result\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "plus one 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-237",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3978,
+      "title": "Exit For inside a Parallel For",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim i As Integer\nParallel For i = 0 To 9\n    If i = 5 Then Exit For\nNext\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2606",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-238",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3988,
+      "title": "Run every pass and store its value",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim seen(9) As Integer\nDim i As Integer\nParallel For i = 0 To 9\n    seen(i) = i * 2\nNext\nPrint \"last \" & seen(9)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "last 18\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-239",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 4015,
+      "title": "A plain variable written in a Parallel For",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim g As Integer\nDim i As Integer\nParallel For i = 0 To 9\n    g = i\nNext\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2607",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-240",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 4026,
+      "title": "Add up in a reduction",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total As Integer\nDim i As Integer\nParallel For i = 0 To 9\n    total += i\nNext\nPrint \"total \" & total\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "total 45\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-241",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 4046,
+      "title": "A Double loop variable",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim d As Double\nDim count As Integer\nParallel For d = 0 To 9\n    count += 1\nNext\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2608",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-242",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 4057,
+      "title": "An Integer loop variable",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim i As Integer\nDim count As Integer\nParallel For i = 0 To 9\n    count += 1\nNext\nPrint \"count \" & count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "count 10\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-243",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 4078,
+      "title": "A written array read with another index",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim a(9) As Integer\nDim i As Integer\nParallel For i = 1 To 9\n    a(i) = a(i - 1)\nNext\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2609",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-244",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 4089,
+      "title": "Each element from its own index",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim a(9) As Integer\nDim i As Integer\nParallel For i = 0 To 9\n    a(i) = i * i\nNext\nPrint \"a(9) \" & a(9)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "a(9) 81\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-245",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 4114,
+      "title": "Example A.245",
       "files": [
         {
           "name": "main.bas",
@@ -37182,11 +38458,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-228",
+      "id": "compile-errors-246",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3828,
-      "title": "Example A.228",
+      "line": 4124,
+      "title": "Example A.246",
       "files": [
         {
           "name": "main.bas",
@@ -37204,11 +38480,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-229",
+      "id": "compile-errors-247",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3851,
-      "title": "Example A.229",
+      "line": 4147,
+      "title": "Example A.247",
       "files": [
         {
           "name": "main.bas",
@@ -37226,11 +38502,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-230",
+      "id": "compile-errors-248",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3860,
-      "title": "Example A.230",
+      "line": 4156,
+      "title": "Example A.248",
       "files": [
         {
           "name": "main.bas",
@@ -37248,11 +38524,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-231",
+      "id": "compile-errors-249",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3887,
-      "title": "Example A.231",
+      "line": 4183,
+      "title": "Example A.249",
       "files": [
         {
           "name": "main.bas",
@@ -37270,11 +38546,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-232",
+      "id": "compile-errors-250",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3898,
-      "title": "Example A.232",
+      "line": 4194,
+      "title": "Example A.250",
       "files": [
         {
           "name": "main.bas",
@@ -37292,11 +38568,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-233",
+      "id": "compile-errors-251",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3924,
-      "title": "Example A.233",
+      "line": 4220,
+      "title": "Example A.251",
       "files": [
         {
           "name": "main.bas",
@@ -37314,11 +38590,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-234",
+      "id": "compile-errors-252",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3935,
-      "title": "Example A.234",
+      "line": 4231,
+      "title": "Example A.252",
       "files": [
         {
           "name": "main.bas",
@@ -37336,11 +38612,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-235",
+      "id": "compile-errors-253",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3962,
-      "title": "Example A.235",
+      "line": 4258,
+      "title": "Example A.253",
       "files": [
         {
           "name": "main.bas",
@@ -37358,11 +38634,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-236",
+      "id": "compile-errors-254",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 3976,
-      "title": "Example A.236",
+      "line": 4272,
+      "title": "Example A.254",
       "files": [
         {
           "name": "main.bas",
@@ -37380,11 +38656,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-237",
+      "id": "compile-errors-255",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4007,
-      "title": "Example A.237",
+      "line": 4303,
+      "title": "Example A.255",
       "files": [
         {
           "name": "main.bas",
@@ -37402,11 +38678,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-238",
+      "id": "compile-errors-256",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4016,
-      "title": "Example A.238",
+      "line": 4312,
+      "title": "Example A.256",
       "files": [
         {
           "name": "main.bas",
@@ -37424,11 +38700,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-239",
+      "id": "compile-errors-257",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4044,
-      "title": "Example A.239",
+      "line": 4340,
+      "title": "Example A.257",
       "files": [
         {
           "name": "main.bas",
@@ -37454,11 +38730,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-240",
+      "id": "compile-errors-258",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4066,
-      "title": "Example A.240",
+      "line": 4362,
+      "title": "Example A.258",
       "files": [
         {
           "name": "main.bas",
@@ -37488,11 +38764,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-241",
+      "id": "compile-errors-259",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4108,
-      "title": "Example A.241",
+      "line": 4404,
+      "title": "Example A.259",
       "files": [
         {
           "name": "main.bas",
@@ -37514,11 +38790,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-242",
+      "id": "compile-errors-260",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4122,
-      "title": "Example A.242",
+      "line": 4418,
+      "title": "Example A.260",
       "files": [
         {
           "name": "main.bas",
@@ -37540,11 +38816,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-243",
+      "id": "compile-errors-261",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4150,
-      "title": "Example A.243",
+      "line": 4446,
+      "title": "Example A.261",
       "files": [
         {
           "name": "main.bas",
@@ -37562,11 +38838,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-244",
+      "id": "compile-errors-262",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4161,
-      "title": "Example A.244",
+      "line": 4457,
+      "title": "Example A.262",
       "files": [
         {
           "name": "main.bas",
@@ -37584,11 +38860,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-245",
+      "id": "compile-errors-263",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4188,
-      "title": "Example A.245",
+      "line": 4484,
+      "title": "Example A.263",
       "files": [
         {
           "name": "main.bas",
@@ -37606,11 +38882,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-246",
+      "id": "compile-errors-264",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4197,
-      "title": "Example A.246",
+      "line": 4493,
+      "title": "Example A.264",
       "files": [
         {
           "name": "main.bas",
@@ -37628,11 +38904,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-247",
+      "id": "compile-errors-265",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4221,
-      "title": "Example A.247",
+      "line": 4517,
+      "title": "Example A.265",
       "files": [
         {
           "name": "main.bas",
@@ -37650,11 +38926,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-248",
+      "id": "compile-errors-266",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4230,
-      "title": "Example A.248",
+      "line": 4526,
+      "title": "Example A.266",
       "files": [
         {
           "name": "main.bas",
@@ -37672,11 +38948,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-249",
+      "id": "compile-errors-267",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4261,
-      "title": "Example A.249",
+      "line": 4558,
+      "title": "Example A.267",
       "files": [
         {
           "name": "main.bas",
@@ -37694,11 +38970,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-250",
+      "id": "compile-errors-268",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4271,
-      "title": "Example A.250",
+      "line": 4568,
+      "title": "Example A.268",
       "files": [
         {
           "name": "main.bas",
@@ -37716,11 +38992,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-251",
+      "id": "compile-errors-269",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4295,
-      "title": "Example A.251",
+      "line": 4592,
+      "title": "Example A.269",
       "files": [
         {
           "name": "main.bas",
@@ -37738,11 +39014,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-252",
+      "id": "compile-errors-270",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4310,
-      "title": "Example A.252",
+      "line": 4607,
+      "title": "Example A.270",
       "files": [
         {
           "name": "main.bas",
@@ -37760,11 +39036,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-253",
+      "id": "compile-errors-271",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4339,
-      "title": "Example A.253",
+      "line": 4636,
+      "title": "Example A.271",
       "files": [
         {
           "name": "main.bas",
@@ -37782,10 +39058,10 @@
       "image": ""
     },
     {
-      "id": "compile-errors-254",
+      "id": "compile-errors-272",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4351,
+      "line": 4648,
       "title": "World coordinates computed by hand",
       "files": [
         {
@@ -37804,11 +39080,11 @@
       "image": "img/ex-896a92d538c56286.png"
     },
     {
-      "id": "compile-errors-255",
+      "id": "compile-errors-273",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4371,
-      "title": "Example A.255",
+      "line": 4668,
+      "title": "Example A.273",
       "files": [
         {
           "name": "main.bas",
@@ -37826,11 +39102,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-256",
+      "id": "compile-errors-274",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4381,
-      "title": "Example A.256",
+      "line": 4678,
+      "title": "Example A.274",
       "files": [
         {
           "name": "main.bas",
@@ -37848,11 +39124,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-257",
+      "id": "compile-errors-275",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4402,
-      "title": "Example A.257",
+      "line": 4699,
+      "title": "Example A.275",
       "files": [
         {
           "name": "main.bas",
@@ -37870,11 +39146,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-258",
+      "id": "compile-errors-276",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4414,
-      "title": "Example A.258",
+      "line": 4711,
+      "title": "Example A.276",
       "files": [
         {
           "name": "main.bas",
@@ -37892,11 +39168,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-259",
+      "id": "compile-errors-277",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4432,
-      "title": "Example A.259",
+      "line": 4729,
+      "title": "Example A.277",
       "files": [
         {
           "name": "main.bas",
@@ -37914,11 +39190,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-260",
+      "id": "compile-errors-278",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4441,
-      "title": "Example A.260",
+      "line": 4738,
+      "title": "Example A.278",
       "files": [
         {
           "name": "main.bas",
@@ -37936,11 +39212,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-261",
+      "id": "compile-errors-279",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4580,
-      "title": "Example A.261",
+      "line": 4877,
+      "title": "Example A.279",
       "files": [
         {
           "name": "main.bas",
@@ -37958,11 +39234,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-262",
+      "id": "compile-errors-280",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4600,
-      "title": "Example A.262",
+      "line": 4897,
+      "title": "Example A.280",
       "files": [
         {
           "name": "main.bas",
@@ -37980,11 +39256,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-263",
+      "id": "compile-errors-281",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4711,
-      "title": "Example A.263",
+      "line": 5008,
+      "title": "Example A.281",
       "files": [
         {
           "name": "main.bas",
@@ -38006,10 +39282,10 @@
       "image": ""
     },
     {
-      "id": "compile-errors-264",
+      "id": "compile-errors-282",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4735,
+      "line": 5032,
       "title": "A module that does not exist",
       "files": [
         {
@@ -38028,11 +39304,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-265",
+      "id": "compile-errors-283",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4745,
-      "title": "Example A.265",
+      "line": 5042,
+      "title": "Example A.283",
       "files": [
         {
           "name": "main.bas",
@@ -38054,10 +39330,10 @@
       "image": ""
     },
     {
-      "id": "compile-errors-266",
+      "id": "compile-errors-284",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4768,
+      "line": 5065,
       "title": "A model format WasBas cannot load",
       "files": [
         {
@@ -38076,11 +39352,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-267",
+      "id": "compile-errors-285",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 4777,
-      "title": "Example A.267",
+      "line": 5074,
+      "title": "Example A.285",
       "files": [
         {
           "name": "main.bas",
@@ -38101,7 +39377,7 @@
       "id": "runtime-errors-1",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 86,
+      "line": 89,
       "title": "Example B.1",
       "files": [
         {
@@ -38123,7 +39399,7 @@
       "id": "runtime-errors-2",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 101,
+      "line": 104,
       "title": "Example B.2",
       "files": [
         {
@@ -38145,7 +39421,7 @@
       "id": "runtime-errors-3",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 133,
+      "line": 136,
       "title": "Example B.3",
       "files": [
         {
@@ -38167,7 +39443,7 @@
       "id": "runtime-errors-4",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 142,
+      "line": 145,
       "title": "Example B.4",
       "files": [
         {
@@ -38189,7 +39465,7 @@
       "id": "runtime-errors-5",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 176,
+      "line": 179,
       "title": "Example B.5",
       "files": [
         {
@@ -38211,7 +39487,7 @@
       "id": "runtime-errors-6",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 186,
+      "line": 189,
       "title": "Example B.6",
       "files": [
         {
@@ -38233,7 +39509,7 @@
       "id": "runtime-errors-7",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 216,
+      "line": 219,
       "title": "Example B.7",
       "files": [
         {
@@ -38255,7 +39531,7 @@
       "id": "runtime-errors-8",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 225,
+      "line": 228,
       "title": "Example B.8",
       "files": [
         {
@@ -38277,7 +39553,7 @@
       "id": "runtime-errors-9",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 249,
+      "line": 252,
       "title": "Example B.9",
       "files": [
         {
@@ -38299,7 +39575,7 @@
       "id": "runtime-errors-10",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 258,
+      "line": 261,
       "title": "Example B.10",
       "files": [
         {
@@ -38321,7 +39597,7 @@
       "id": "runtime-errors-11",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 276,
+      "line": 279,
       "title": "Example B.11",
       "files": [
         {
@@ -38343,7 +39619,7 @@
       "id": "runtime-errors-12",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 284,
+      "line": 287,
       "title": "Example B.12",
       "files": [
         {
@@ -38365,7 +39641,7 @@
       "id": "runtime-errors-13",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 309,
+      "line": 312,
       "title": "Example B.13",
       "files": [
         {
@@ -38387,7 +39663,7 @@
       "id": "runtime-errors-14",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 320,
+      "line": 323,
       "title": "Example B.14",
       "files": [
         {
@@ -38409,7 +39685,7 @@
       "id": "runtime-errors-15",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 348,
+      "line": 351,
       "title": "Example B.15",
       "files": [
         {
@@ -38431,7 +39707,7 @@
       "id": "runtime-errors-16",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 359,
+      "line": 362,
       "title": "Example B.16",
       "files": [
         {
@@ -38453,7 +39729,7 @@
       "id": "runtime-errors-17",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 390,
+      "line": 393,
       "title": "Example B.17",
       "files": [
         {
@@ -38475,7 +39751,7 @@
       "id": "runtime-errors-18",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 401,
+      "line": 404,
       "title": "Example B.18",
       "files": [
         {
@@ -38497,7 +39773,7 @@
       "id": "runtime-errors-19",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 425,
+      "line": 428,
       "title": "Example B.19",
       "files": [
         {
@@ -38519,7 +39795,7 @@
       "id": "runtime-errors-20",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 433,
+      "line": 436,
       "title": "Example B.20",
       "files": [
         {
@@ -38541,7 +39817,7 @@
       "id": "runtime-errors-21",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 445,
+      "line": 448,
       "title": "Example B.21",
       "files": [
         {
@@ -38563,7 +39839,7 @@
       "id": "runtime-errors-22",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 461,
+      "line": 464,
       "title": "Example B.22",
       "files": [
         {
@@ -38585,7 +39861,7 @@
       "id": "runtime-errors-23",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 469,
+      "line": 472,
       "title": "Example B.23",
       "files": [
         {
@@ -38607,7 +39883,7 @@
       "id": "runtime-errors-24",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 479,
+      "line": 482,
       "title": "Example B.24",
       "files": [
         {
@@ -38629,7 +39905,7 @@
       "id": "runtime-errors-25",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 493,
+      "line": 496,
       "title": "Example B.25",
       "files": [
         {
@@ -38651,7 +39927,7 @@
       "id": "runtime-errors-26",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 517,
+      "line": 520,
       "title": "Example B.26",
       "files": [
         {
@@ -38673,7 +39949,7 @@
       "id": "runtime-errors-27",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 536,
+      "line": 539,
       "title": "Example B.27",
       "files": [
         {
@@ -38695,7 +39971,7 @@
       "id": "runtime-errors-28",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 551,
+      "line": 554,
       "title": "Example B.28",
       "files": [
         {
@@ -38717,7 +39993,7 @@
       "id": "runtime-errors-29",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 578,
+      "line": 581,
       "title": "Example B.29",
       "files": [
         {
@@ -38739,7 +40015,7 @@
       "id": "runtime-errors-30",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 594,
+      "line": 597,
       "title": "Example B.30",
       "files": [
         {
@@ -38761,7 +40037,7 @@
       "id": "runtime-errors-31",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 621,
+      "line": 624,
       "title": "Example B.31",
       "files": [
         {
@@ -38783,8 +40059,96 @@
       "id": "runtime-errors-32",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 641,
-      "title": "Example B.32",
+      "line": 644,
+      "title": "Reading the result of a cancelled thread",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Twice(n As Integer) As Integer\n    Return n * 2\nEnd Function\nDim x = Thread Twice(50)\nx.Cancel()\nPrint \"before the read\"\nPrint x.Result\nPrint \"never printed\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "before the read\n",
+      "error": "",
+      "runtimeError": 80,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-33",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 661,
+      "title": "Wait for the thread, then read its result",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Twice(n As Integer) As Integer\n    Return n * 2\nEnd Function\nDim t = Thread Twice(21)\nt.Wait()\nPrint \"result \" & t.Result\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "result 42\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-34",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 683,
+      "title": "A Receive that no thread answers",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Idle(ch As Channel(Of Integer))\n    Dim v As Integer = ch.Receive()\nEnd Sub\nDim ch As New Channel(Of Integer)\nThread Idle(ch): Print \"waiting\"\nPrint ch.Receive()\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "waiting\n",
+      "error": "",
+      "runtimeError": 81,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-35",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 698,
+      "title": "Send the value before it is received",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim ch As New Channel(Of Integer)\nch.Send 7\nPrint \"got \" & ch.Receive()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "got 7\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-36",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 716,
+      "title": "Example B.36",
       "files": [
         {
           "name": "main.bas",
@@ -38802,11 +40166,11 @@
       "image": ""
     },
     {
-      "id": "runtime-errors-33",
+      "id": "runtime-errors-37",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 653,
-      "title": "Example B.33",
+      "line": 728,
+      "title": "Example B.37",
       "files": [
         {
           "name": "main.bas",
@@ -38824,11 +40188,11 @@
       "image": ""
     },
     {
-      "id": "runtime-errors-34",
+      "id": "runtime-errors-38",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 675,
-      "title": "Example B.34",
+      "line": 750,
+      "title": "Example B.38",
       "files": [
         {
           "name": "main.bas",
@@ -38846,11 +40210,11 @@
       "image": ""
     },
     {
-      "id": "runtime-errors-35",
+      "id": "runtime-errors-39",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 682,
-      "title": "Example B.35",
+      "line": 757,
+      "title": "Example B.39",
       "files": [
         {
           "name": "main.bas",

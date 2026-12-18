@@ -1,0 +1,510 @@
+<article class="wbm-chapter" data-chapter="threads" data-part="advanced">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 51</p><h1 id="threads">Threads</h1><p class="wbm-chapter-summary">Run a function on a second copy of the program with Thread, pass values with Channel, split a loop over the cores with Parallel For, and follow the rules that code in a thread must keep.</p></header>
+<p>Most programs run one step after another. A <em>thread</em> runs a function at the same time as the rest of the program. WasBas starts each thread as a second copy of the program, and the copy works on copies of the data. No two threads change the same value, so a program needs no locks.</p>
+<p>This chapter covers the <code>Thread</code> and <code>Parallel For</code> statements, the prelude classes <code>Channel</code>, <code>Thread</code> and <code>ThreadError</code>, and the procedures <code>WaitAll</code>, <code>WaitAny</code>, <code>CpuCount</code> and <code>UseCores</code>. The functions that a thread runs are described in chapter <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a>. Chapter <a class="wbm-xref" href="#performance" data-anchor="performance">performance</a> explains how to measure a program before you make it faster.</p>
+<h2 id="threads--what-a-thread-is">What a thread is</h2>
+<p>A <em>thread</em> is a function that runs beside the main program. The <em>main program</em> is the code that starts at the top of the file. A thread has its own variables, and it works on copies of the values that it receives.</p>
+<p>So a thread cannot change a value of the main program. The main program gets results from a thread in one of two ways:</p>
+<ul>
+<li>the thread returns a value, and the main program reads it with <code>Result</code>;</li>
+<li>the thread sends values on a <a class="wbm-xref" href="#cls-channel" data-anchor="cls-channel">Channel</a>, and the main program receives them.</li>
+</ul>
+<p>A thread may run on another core of the computer. The IDE and the exported programs run each thread on a <em>worker</em>, a part of the browser that runs code in the background. You do not need to know about workers to write threads.</p>
+<h2 id="threads--starting-a-thread-and-reading-result">Starting a thread and reading Result</h2>
+<p>The word <code>Thread</code> followed by a call starts the call in a new thread. The statement does not wait for the thread. If the procedure is a Function, the statement gives a handle of type <code>Thread(Of R)</code>, where <code>R</code> is the type of the result. If the procedure is a Sub, the result of the handle is True.</p>
+<p>Read the result with <code>Result</code>. It waits until the thread has finished, and then it returns the value. The first read takes the value from the thread and keeps it. Later reads return the same object, and the value is not copied again.</p>
+<figure class="wbm-example" data-example="threads-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Two threads and their results</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> SumTo(n <span class="hl-kw">As</span> <span class="hl-type">Long</span>) <span class="hl-kw">As</span> <span class="hl-type">Long</span>
+    <span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
+    <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Long</span>
+    <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> n
+        s <span class="hl-op">+=</span> i
+    <span class="hl-kw">Next</span>
+    <span class="hl-kw">Return</span> s
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> a <span class="hl-op">=</span> Thread SumTo(<span class="hl-num">1000</span>)
+<span class="hl-kw">Dim</span> b <span class="hl-op">=</span> Thread SumTo(<span class="hl-num">2000</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;sums &quot;</span> <span class="hl-op">&amp;</span> a.Result <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> b.Result</code></pre>
+<pre class="wbm-output">sums 500500 2001000</pre>
+</figure>
+<p>Both threads add up their numbers while the main program goes on. Each <code>Result</code> waits only for its own thread.</p>
+<p><code>Thread</code> may also stand alone as a statement, such as <code>Thread Producer(words, 3)</code>. The thread then starts, and its handle is dropped.</p>
+<p>The word <code>Thread</code> followed by a name always starts a thread. Avoid naming your own procedures <code>Thread</code>. A file that declares its own procedure named <code>Thread</code> keeps the meaning that the word had before threads existed. A procedure named <code>Thread</code> that is declared in another file of the project is called with <code>Call Thread(...)</code>.</p>
+<h2 id="threads--done-wait-cancel-waitall-and-waitany">Done, Wait, Cancel, WaitAll and WaitAny</h2>
+<p>These members control a thread from the main program. They belong to the class <a class="wbm-xref" href="#cls-threadbase" data-anchor="cls-threadbase">ThreadBase</a>, which is the base class of every thread handle:</p>
+<ul>
+<li><code>Done</code> is True when the thread has finished, failed or been cancelled. When the thread is still busy, each read of <code>Done</code> lets the other threads run for one turn. A loop that waits with <code>Done</code> therefore makes progress.</li>
+<li><code>Wait</code> waits until <code>Done</code> is True. It does not raise the error of the thread. Only <code>Result</code> does that. If the thread can never finish, <code>Wait</code> still ends the program with error 81 (Deadlock).</li>
+<li><code>Cancel</code> stops the thread at once, even inside an endless loop. A cancelled thread gives no value. Its <code>Result</code> raises error 80, and its <code>Done</code> is True.</li>
+</ul>
+<p><a class="wbm-xref" href="#ref-waitall" data-anchor="ref-waitall">WaitAll</a> waits for several handles. <a class="wbm-xref" href="#ref-waitany" data-anchor="ref-waitany">WaitAny</a> waits until one of them is done, and it returns the position of that handle, counted from 0. <code>WaitAny</code> returns -1 when none of its arguments is a thread.</p>
+<p>The next program waits for two threads. Then it starts a third thread and waits for it with <code>WaitAny</code>:</p>
+<figure class="wbm-example" data-example="threads-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Waiting for several threads</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> SumTo(n <span class="hl-kw">As</span> <span class="hl-type">Long</span>) <span class="hl-kw">As</span> <span class="hl-type">Long</span>
+    <span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
+    <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Long</span>
+    <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> n
+        s <span class="hl-op">+=</span> i
+    <span class="hl-kw">Next</span>
+    <span class="hl-kw">Return</span> s
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> w1 <span class="hl-op">=</span> Thread SumTo(<span class="hl-num">10</span>)
+<span class="hl-kw">Dim</span> w2 <span class="hl-op">=</span> Thread SumTo(<span class="hl-num">20</span>)
+WaitAll w1, w2
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;waitall &quot;</span> <span class="hl-op">&amp;</span> w1.Done <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> w2.Done <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> w1.Result <span class="hl-op">+</span> w2.Result
+<span class="hl-kw">Dim</span> only <span class="hl-op">=</span> Thread SumTo(<span class="hl-num">3</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;waitany &quot;</span> <span class="hl-op">&amp;</span> WaitAny(only) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> only.Result</code></pre>
+<pre class="wbm-output">waitall True True 265
+waitany 0 6</pre>
+</figure>
+<p>The next program cancels a thread right after it starts. <code>Result</code> then raises error 80, and the <code>Catch</code> clause receives it:</p>
+<figure class="wbm-example" data-example="threads-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Cancelling a thread</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Twice(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> n <span class="hl-op">*</span> <span class="hl-num">2</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> x <span class="hl-op">=</span> Thread Twice(<span class="hl-num">50</span>)
+x.Cancel()
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Print</span> x.Result
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;cancelled &quot;</span> <span class="hl-op">&amp;</span> e.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> e.Message
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">cancelled 80 Thread was cancelled</pre>
+</figure>
+<h2 id="threads--what-is-copied">What is copied</h2>
+<p>When a thread starts, it receives a copy of each of its arguments, and a copy of each module-level variable that it reads. The copy is made at the start. Later changes do not reach it. The main program gets a copy of the result when it reads <code>Result</code>.</p>
+<p>The kind of copy depends on the value:</p>
+<ul>
+<li>A number, a Boolean or a string is copied by its value.</li>
+<li>An array is copied element by element. Two variables that name one array become two arrays after the copy.</li>
+<li>An object is copied with its class, and its fields keep their values. Objects that refer to each other stay linked inside the copy, so a cycle of objects is still a cycle. <a class="wbm-xref" href="#cls-list" data-anchor="cls-list">List</a>, <a class="wbm-xref" href="#cls-map" data-anchor="cls-map">Map</a>, <a class="wbm-xref" href="#cls-set" data-anchor="cls-set">Set</a>, <a class="wbm-xref" href="#cls-queue" data-anchor="cls-queue">Queue</a> and <a class="wbm-xref" href="#cls-stack" data-anchor="cls-stack">Stack</a> objects are copied in the same way.</li>
+<li>A <a class="wbm-xref" href="#cls-channel" data-anchor="cls-channel">Channel</a> is not copied. The copy refers to the same channel, so the thread and the main program share its queue.</li>
+</ul>
+<p>Two things follow. A change that a thread makes to its copy is not seen by the main program. A change that the main program makes after the start is not seen by the thread. The next program shows the first case. The thread changes the nodes of its copy, and the main program still sees the old values:</p>
+<figure class="wbm-example" data-example="threads-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A thread works on a copy of the objects</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Node
+    Public Value <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    Public Link <span class="hl-kw">As</span> Node
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Function</span> RingSum(head <span class="hl-kw">As</span> Node) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
+    <span class="hl-kw">Dim</span> p <span class="hl-kw">As</span> Node <span class="hl-op">=</span> head
+    <span class="hl-kw">Do</span>
+        s <span class="hl-op">+=</span> p.Value
+        p.Value <span class="hl-op">=</span> <span class="hl-num">0</span>
+        p <span class="hl-op">=</span> p.Link
+    <span class="hl-kw">Loop</span> <span class="hl-kw">Until</span> p <span class="hl-kw">Is</span> head
+    <span class="hl-kw">Return</span> s
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> n1 <span class="hl-kw">As</span> <span class="hl-kw">New</span> Node()
+<span class="hl-kw">Dim</span> n2 <span class="hl-kw">As</span> <span class="hl-kw">New</span> Node()
+n1.Value <span class="hl-op">=</span> <span class="hl-num">5</span>
+n2.Value <span class="hl-op">=</span> <span class="hl-num">8</span>
+n1.Link <span class="hl-op">=</span> n2
+n2.Link <span class="hl-op">=</span> n1
+<span class="hl-kw">Dim</span> r <span class="hl-op">=</span> Thread RingSum(n1)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;ring &quot;</span> <span class="hl-op">&amp;</span> r.Result <span class="hl-op">&amp;</span> <span class="hl-str">&quot; original &quot;</span> <span class="hl-op">&amp;</span> n1.Value <span class="hl-op">+</span> n2.Value</code></pre>
+<pre class="wbm-output">ring 13 original 13</pre>
+</figure>
+<p>The second case is shown by the next program. The thread reads <code>Scale</code> when it starts, so the change to 100 does not reach it:</p>
+<figure class="wbm-example" data-example="threads-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">The thread gets the value at its start</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> Scale <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">3</span>
+<span class="hl-kw">Function</span> Scaled(x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> x <span class="hl-op">*</span> Scale
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> c <span class="hl-op">=</span> Thread Scaled(<span class="hl-num">7</span>)
+Scale <span class="hl-op">=</span> <span class="hl-num">100</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;scaled &quot;</span> <span class="hl-op">&amp;</span> c.Result <span class="hl-op">&amp;</span> <span class="hl-str">&quot; main &quot;</span> <span class="hl-op">&amp;</span> Scale</code></pre>
+<pre class="wbm-output">scaled 21 main 100</pre>
+</figure>
+<p>To get a value back from a thread, return it, or send it on a channel. A value of a function type cannot be copied, so it cannot be passed to a thread. The compiler reports it as <a class="wbm-xref" href="#wb-2605" data-anchor="wb-2605">WB2605</a>. A thread handle cannot be copied either.</p>
+<h2 id="threads--the-most-common-mistake-changing-an-object-from-outside">The most common mistake: changing an object from outside</h2>
+<p>The most common mistake is a method call that changes an object declared outside a <code>Parallel For</code> body or a thread. Each chunk and each thread works on its own copy, so the change would be lost. The compiler reports the call instead of letting it run.</p>
+<p>In a <code>Parallel For</code> body, a call such as <code>results.Add(i * i)</code> is <a class="wbm-xref" href="#wb-2607" data-anchor="wb-2607">WB2607</a> when <code>results</code> is declared outside the loop:</p>
+<figure class="wbm-example" data-example="threads-6" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A list that a Parallel For body adds to</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> results <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">Integer</span>)()
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+Parallel <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">100</span>
+    results.Add(i <span class="hl-op">*</span> i)
+<span class="hl-kw">Next</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2607" data-anchor="wb-2607">WB2607</a>.</p>
+</figure>
+<p>The fix is to fill an array row by row, because each pass writes its own element. A reduction works too, as the section on <code>Parallel For</code> shows:</p>
+<figure class="wbm-example" data-example="threads-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Fill an array element by element</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> squares(<span class="hl-num">99</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+Parallel <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">99</span>
+    squares(i) <span class="hl-op">=</span> i <span class="hl-op">*</span> i
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;squares &quot;</span> <span class="hl-op">&amp;</span> squares(<span class="hl-num">9</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> squares(<span class="hl-num">99</span>)</code></pre>
+<pre class="wbm-output">squares 81 9801</pre>
+</figure>
+<p>In thread code, the same call is <a class="wbm-xref" href="#wb-2602" data-anchor="wb-2602">WB2602</a> at the <code>Thread</code> word:</p>
+<figure class="wbm-example" data-example="threads-8" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A thread that adds to a list outside it</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> seen <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">Integer</span>)()
+<span class="hl-kw">Function</span> Collect(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    seen.Add(n)
+    <span class="hl-kw">Return</span> n
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> t <span class="hl-op">=</span> Thread Collect(<span class="hl-num">4</span>)</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2602" data-anchor="wb-2602">WB2602</a>.</p>
+</figure>
+<p>The fix is to return the value from the thread, and to change the list in the main program:</p>
+<figure class="wbm-example" data-example="threads-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Return the value and add it in the main program</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> seen <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">Integer</span>)()
+<span class="hl-kw">Function</span> Collect(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> n
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> t <span class="hl-op">=</span> Thread Collect(<span class="hl-num">4</span>)
+seen.Add(t.Result)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;seen &quot;</span> <span class="hl-op">&amp;</span> seen.Count</code></pre>
+<pre class="wbm-output">seen 1</pre>
+</figure>
+<p>A thread may also send the value on a <a class="wbm-xref" href="#cls-channel" data-anchor="cls-channel">Channel</a>. The methods <code>Send</code>, <code>Receive</code>, <code>Available</code>, <code>Done</code> and <code>Wait</code> do not change their object, so they are allowed on an object from outside.</p>
+<p>The compiler follows a direct chain of names from a module-level variable, such as <code>gl.Add(n)</code> or <code>gt.Inner.Bump()</code>. It cannot see an alias such as <code>Dim x = results</code> followed by <code>x.Add(1)</code>, and it cannot see an object that you pass as an argument. In those cases the change is made on the copy and is lost, and no error is shown.</p>
+<h2 id="threads--channels">Channels</h2>
+<p>A <code>Channel(Of T)</code> is a queue for values of type <code>T</code>. A thread or the main program puts a value in at the end with <code>Send</code>, and takes the oldest value out with <code>Receive</code>. A channel has no limit on its size.</p>
+<ul>
+<li><code>Send</code> copies a value into the channel. It does not wait.</li>
+<li><code>Receive</code> takes the oldest value out of the channel. It waits until a value is there.</li>
+<li><code>Available</code> is True when <code>Receive</code> would not wait.</li>
+</ul>
+<p>A channel can be passed to a thread as an argument. The next program has a producer thread. It sends three texts and then an empty text. The main program receives the three texts:</p>
+<figure class="wbm-example" data-example="threads-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A producer thread and the main program</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Producer(ch <span class="hl-kw">As</span> Channel(Of <span class="hl-type">String</span>), n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+    <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> n
+        ch.Send <span class="hl-str">&quot;item &quot;</span> <span class="hl-op">&amp;</span> i
+    <span class="hl-kw">Next</span>
+    ch.Send <span class="hl-str">&quot;&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> words <span class="hl-kw">As</span> <span class="hl-kw">New</span> Channel(Of <span class="hl-type">String</span>)
+<span class="hl-kw">Dim</span> p <span class="hl-op">=</span> Thread Producer(words, <span class="hl-num">3</span>)
+<span class="hl-kw">Dim</span> k <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> k <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-kw">Print</span> words.Receive()
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;producer &quot;</span> <span class="hl-op">&amp;</span> p.Result</code></pre>
+<pre class="wbm-output">item 1
+item 2
+item 3
+producer True</pre>
+</figure>
+<p>The next program uses a channel in the main program only. It shows <code>Available</code> before and after the <code>Receive</code>:</p>
+<figure class="wbm-example" data-example="threads-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Available and Receive in one program</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> local <span class="hl-kw">As</span> <span class="hl-kw">New</span> Channel(Of <span class="hl-type">Integer</span>)
+local.Send <span class="hl-num">41</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;local &quot;</span> <span class="hl-op">&amp;</span> local.Available <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> (local.Receive() <span class="hl-op">+</span> <span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> local.Available</code></pre>
+<pre class="wbm-output">local True 42 False</pre>
+</figure>
+<p>Values come out in the order in which they were sent. When several receivers wait on one channel, the value that comes next goes to the receiver that started to wait first. The main program counts as a receiver too. In the next program the main program takes the first value, and the thread that waits for the second value gets the second one:</p>
+<figure class="wbm-example" data-example="threads-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Receivers are served in the order in which they wait</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Taker(ch <span class="hl-kw">As</span> Channel(Of <span class="hl-type">String</span>)) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Return</span> ch.Receive()
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Sub</span> Feeder(ch <span class="hl-kw">As</span> Channel(Of <span class="hl-type">String</span>))
+    ch.Send <span class="hl-str">&quot;one&quot;</span>
+    ch.Send <span class="hl-str">&quot;two&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> ch <span class="hl-kw">As</span> <span class="hl-kw">New</span> Channel(Of <span class="hl-type">String</span>)
+<span class="hl-kw">Dim</span> t <span class="hl-op">=</span> Thread Taker(ch)
+<span class="hl-kw">Dim</span> f <span class="hl-op">=</span> Thread Feeder(ch)
+<span class="hl-kw">Dim</span> first <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> ch.Receive()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;main &quot;</span> <span class="hl-op">&amp;</span> first
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;worker &quot;</span> <span class="hl-op">&amp;</span> t.Result
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;empty &quot;</span> <span class="hl-op">&amp;</span> ch.Available</code></pre>
+<pre class="wbm-output">main one
+worker two
+empty False</pre>
+</figure>
+<h2 id="threads--parallel-for">Parallel For</h2>
+<p><code>Parallel For</code> runs the passes of a loop on several cores. Write the word <code>Parallel</code> in front of <code>For</code>:</p>
+<pre class="wbm-syntax">Parallel For <var>v</var> = <var>a</var> To <var>b</var> <span class="wbm-opt">[Step <var>s</var>]</span>
+    <var>statements</var>
+Next</pre>
+<p>The passes are cut into <em>chunks</em>, and the chunks run on free workers. The chunks always have the same ranges, and their results are joined in the same order. Every chunk works on copies of the data. This holds on one core and inside a thread too, so the result never depends on the number of cores.</p>
+<p>The body of a <code>Parallel For</code> loop may write only these places:</p>
+<ul>
+<li>a variable that the body declares itself;</li>
+<li>the loop variable of an inner <code>For</code> loop. Each chunk has its own copy of it. After the loop, the variable keeps the value that it had before the loop;</li>
+<li>a reduction on a variable that the body reads nowhere else: <code>s += e</code>, <code>s -= e</code>, <code>s *= e</code>, <code>s = s + e</code>, <code>s = s * e</code>, <code>s = Min(s, e)</code> or <code>s = Max(s, e)</code>;</li>
+<li>an element <code>a(v, ...)</code> of an array, where <code>v</code> is the loop variable and is the first index.</li>
+</ul>
+<p>An array that the body writes may appear only in the form <code>a(v, ...)</code>. <code>LBound</code> and <code>UBound</code> of such an array are allowed for the second and later dimensions. Every other write is an error. The table in the section on the rules for thread code lists the codes.</p>
+<p>The loop variable must be an <code>Integer</code> or a <code>Long</code>. Any <code>Step</code> is allowed. After the loop, the loop variable holds the value that a normal <code>For</code> loop would leave: the first value past the end. After <code>Parallel For y = 0 To 99</code> it is 100.</p>
+<p>The body may not leave the loop with <code>Exit For</code>, <code>Return</code>, <code>GoTo</code> or <code>End</code>, and it may not contain a lambda.</p>
+<p>The rules for reductions and for procedures that the body calls are stricter than they look:</p>
+<ul>
+<li>An integer reduction variable (<code>Byte</code>, <code>Short</code>, <code>Integer</code> or <code>Long</code>) needs an integer operand. <code>isum -= 0.5</code> is <a class="wbm-xref" href="#wb-2607" data-anchor="wb-2607">WB2607</a>. A floating-point variable accepts any number.</li>
+<li>A procedure that the body calls may not read a module-level variable that the loop owns: the loop variable, an inner <code>For</code> variable, or a reduction variable. Pass the value as an argument instead. This is <a class="wbm-xref" href="#wb-2607" data-anchor="wb-2607">WB2607</a> at the owning place.</li>
+<li>A call of a method that changes an object declared outside the body is <a class="wbm-xref" href="#wb-2607" data-anchor="wb-2607">WB2607</a>, as the section on the most common mistake shows.</li>
+</ul>
+<figure class="wbm-example" data-example="threads-13" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A procedure that reads the loop variable</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> lv <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Function</span> ShowLv() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> lv
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+Parallel <span class="hl-kw">For</span> lv <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-kw">Dim</span> t <span class="hl-op">=</span> ShowLv()
+<span class="hl-kw">Next</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2607" data-anchor="wb-2607">WB2607</a>.</p>
+</figure>
+<figure class="wbm-example" data-example="threads-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Pass the loop variable as an argument</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> lv <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Function</span> Show(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> n
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+Parallel <span class="hl-kw">For</span> lv <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-kw">Dim</span> t <span class="hl-op">=</span> Show(lv)
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after &quot;</span> <span class="hl-op">&amp;</span> lv</code></pre>
+<pre class="wbm-output">after 4</pre>
+</figure>
+<figure class="wbm-example" data-example="threads-15" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A whole number reduced by a fraction</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> isum <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+Parallel <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">10</span>
+    isum <span class="hl-op">-=</span> <span class="hl-num">0.5</span>
+<span class="hl-kw">Next</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2607" data-anchor="wb-2607">WB2607</a>.</p>
+</figure>
+<figure class="wbm-example" data-example="threads-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A Double reduction accepts a fraction</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> dsum <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+Parallel <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">10</span>
+    dsum <span class="hl-op">+=</span> i <span class="hl-op">*</span> <span class="hl-num">0.5</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;half &quot;</span> <span class="hl-op">&amp;</span> dsum</code></pre>
+<pre class="wbm-output">half 27.5</pre>
+</figure>
+<p>The next program fills a grid of 100 rows with a parallel loop. Each element <code>grid(y, x)</code> has the loop variable as its first index, so each chunk writes its own rows. <code>total</code> and <code>best</code> are reductions, and all chunks update them:</p>
+<figure class="wbm-example" data-example="threads-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A Parallel For that sums and fills a grid</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Cell(y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> y <span class="hl-op">*</span> <span class="hl-num">10</span> <span class="hl-op">+</span> x
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> grid(<span class="hl-num">99</span>, <span class="hl-num">9</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Long</span>
+<span class="hl-kw">Dim</span> best <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+best <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">1</span>
+Parallel <span class="hl-kw">For</span> y <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">99</span>
+    <span class="hl-kw">For</span> x <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">9</span>
+        grid(y, x) <span class="hl-op">=</span> Cell(y, x)
+        total <span class="hl-op">+=</span> grid(y, x)
+        best <span class="hl-op">=</span> <span class="hl-fn">Max</span>(best, grid(y, x))
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;total &quot;</span> <span class="hl-op">&amp;</span> total <span class="hl-op">&amp;</span> <span class="hl-str">&quot; best &quot;</span> <span class="hl-op">&amp;</span> best <span class="hl-op">&amp;</span> <span class="hl-str">&quot; y &quot;</span> <span class="hl-op">&amp;</span> y <span class="hl-op">&amp;</span> <span class="hl-str">&quot; x &quot;</span> <span class="hl-op">&amp;</span> x
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;rows &quot;</span> <span class="hl-op">&amp;</span> grid(<span class="hl-num">0</span>, <span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> grid(<span class="hl-num">50</span>, <span class="hl-num">5</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> grid(<span class="hl-num">99</span>, <span class="hl-num">9</span>)</code></pre>
+<pre class="wbm-output">total 499500 best 999 y 100 x 0
+rows 0 505 999</pre>
+</figure>
+<p>The inner loop variable <code>x</code> keeps its value 0 from before the loop, and <code>y</code> holds the end value 100.</p>
+<h2 id="threads--cpucount-and-usecores">CpuCount and UseCores</h2>
+<p><code>CpuCount()</code> gives the number of cores that the host reports. In the browser it is the number of logical processors, and the Go interpreter uses 4. The number differs from one computer to another, so do not print it in a program whose output you compare.</p>
+<p><code>UseCores n</code> limits the number of workers that <code>Parallel For</code> uses. The value of <code>n</code> is kept between 1 and <code>CpuCount()</code>, and the default is <code>CpuCount()</code>. <code>UseCores</code> changes only the speed. A loop with one usable core, or with one chunk, runs its chunks one after another on the main program. The chunks still work on copies, so the result is the same as on many cores.</p>
+<figure class="wbm-example" data-example="threads-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">UseCores changes the speed, not the result</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Long</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+UseCores <span class="hl-num">1</span>
+Parallel <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">100</span>
+    total <span class="hl-op">+=</span> i
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;one core &quot;</span> <span class="hl-op">&amp;</span> total
+UseCores CpuCount()
+total <span class="hl-op">=</span> <span class="hl-num">0</span>
+Parallel <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">100</span>
+    total <span class="hl-op">+=</span> i
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;all cores &quot;</span> <span class="hl-op">&amp;</span> total</code></pre>
+<pre class="wbm-output">one core 5050
+all cores 5050</pre>
+</figure>
+<h2 id="threads--rules-for-code-in-a-thread">Rules for code in a thread</h2>
+<p>Every procedure that a thread runs is <em>thread code</em>. That includes the procedures that thread code calls, the methods that it calls, and the lambdas created inside it. The body of a <code>Parallel For</code> loop is thread code too. The checker reports a broken rule with the code in the table. Each code has its own entry in <a class="wbm-xref" href="#compile-errors" data-anchor="compile-errors">compile-errors</a>.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Rule</th>
+<th>Code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Thread</code> needs a call of a Function or Sub that is declared at the top level, with no <code>ByRef</code> parameter. A method call is not allowed.</td>
+<td><a class="wbm-xref" href="#wb-2601" data-anchor="wb-2601">WB2601</a></td>
+</tr>
+<tr>
+<td>Thread code may not write a module-level variable, a <code>Shared</code> field or a <code>Static</code> variable. Assigning a field of an object that a module-level variable holds is a write too, and so is a call of a method that changes such an object.</td>
+<td><a class="wbm-xref" href="#wb-2602" data-anchor="wb-2602">WB2602</a></td>
+</tr>
+<tr>
+<td>Thread code may not use a builtin that only the main program may use, and it may not use <code>Read</code> or <code>Restore</code>.</td>
+<td><a class="wbm-xref" href="#wb-2603" data-anchor="wb-2603">WB2603</a></td>
+</tr>
+<tr>
+<td>Thread code may not start a thread.</td>
+<td><a class="wbm-xref" href="#wb-2604" data-anchor="wb-2604">WB2604</a></td>
+</tr>
+<tr>
+<td>A parameter, a result or a global variable that thread code reads may not have a type that contains a function type.</td>
+<td><a class="wbm-xref" href="#wb-2605" data-anchor="wb-2605">WB2605</a></td>
+</tr>
+<tr>
+<td>A <code>Parallel For</code> body may not leave the loop, and it may not contain a lambda.</td>
+<td><a class="wbm-xref" href="#wb-2606" data-anchor="wb-2606">WB2606</a></td>
+</tr>
+<tr>
+<td>A <code>Parallel For</code> body may write only the places that the section on <code>Parallel For</code> lists. It may not call a method that changes an object declared outside the body, may not reduce an integer variable by a fraction, and may not call a procedure that reads a variable the loop owns.</td>
+<td><a class="wbm-xref" href="#wb-2607" data-anchor="wb-2607">WB2607</a></td>
+</tr>
+<tr>
+<td>The loop variable of <code>Parallel For</code> must be an <code>Integer</code> or a <code>Long</code>.</td>
+<td><a class="wbm-xref" href="#wb-2608" data-anchor="wb-2608">WB2608</a></td>
+</tr>
+<tr>
+<td>An array that a <code>Parallel For</code> body writes may appear only as <code>a(v, ...)</code>.</td>
+<td><a class="wbm-xref" href="#wb-2609" data-anchor="wb-2609">WB2609</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="threads--what-only-the-main-program-may-do">What only the main program may do</h2>
+<p>Some actions use the screen, the speakers, the keyboard, the files, the network or the clock of the main program. Thread code may not use them. Such a use is reported as <a class="wbm-xref" href="#wb-2603" data-anchor="wb-2603">WB2603</a>:</p>
+<ul>
+<li>drawing, sound, input, windows and forms;</li>
+<li>files and storage, the network, and the services of the host;</li>
+<li><code>Sleep</code>, <code>Timer</code>, <code>Cls</code>, <code>Locate</code>, <code>Color</code>, <code>Width</code>, <code>Input</code>, <code>InKey</code> and <code>End</code>;</li>
+<li><code>Read</code> and <code>Restore</code>, which read the <code>Data</code> lines.</li>
+</ul>
+<p><code>Randomize</code> without an argument works in a thread.</p>
+<h2 id="threads--print-in-a-thread">Print in a thread</h2>
+<p><code>Print</code> works in a thread. Its text goes to the console of the main program. The lines of one thread keep their order. The order of lines from several threads that run at the same time is not fixed, so do not depend on it.</p>
+<h2 id="threads--errors-in-a-thread">Errors in a thread</h2>
+<p>A runtime error in a thread stops that thread. Its worker is replaced, so the worker can run the next thread. The error does not reach the main program until the main program reads the result.</p>
+<p><code>Result</code> raises the error as a <a class="wbm-xref" href="#cls-threaderror" data-anchor="cls-threaderror">ThreadError</a> at the line where you read it. A <code>ThreadError</code> has the number, the message, the line and the file of the original error. So <code>e.Line</code> gives the line in the thread's own procedure, as the next program shows:</p>
+<figure class="wbm-example" data-example="threads-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">The error of a thread, raised by Result</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Divide(a <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, b <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> a <span class="hl-op">\</span> b
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> d <span class="hl-op">=</span> Thread Divide(<span class="hl-num">1</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Print</span> d.Result
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> ThreadError
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;thread error &quot;</span> <span class="hl-op">&amp;</span> e.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot; line &quot;</span> <span class="hl-op">&amp;</span> e.<span class="hl-kw">Line</span> <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> e.Message
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">thread error 11 line 2 Division by zero</pre>
+</figure>
+<p>A <code>Catch e As RuntimeError</code> clause also receives the error, because <code>ThreadError</code> inherits from <a class="wbm-xref" href="#cls-runtimeerror" data-anchor="cls-runtimeerror">RuntimeError</a>. A custom exception class is not kept across the thread. <code>Result</code> raises a <code>ThreadError</code> for it instead, so a <code>Catch</code> clause that names your exception class does not catch it.</p>
+<p>Two numbers have their own meaning:</p>
+<ul>
+<li>Error 80, &quot;Thread was cancelled&quot;, is raised by <code>Result</code> of a thread that <a class="wbm-xref" href="#cls-threadbase-cancel" data-anchor="cls-threadbase-cancel">ThreadBase.Cancel</a> stopped. See <a class="wbm-xref" href="#rt-80" data-anchor="rt-80">rt80</a>.</li>
+<li>Error 81, &quot;Deadlock&quot;, is raised when the main program waits for something that cannot happen, such as a <code>Receive</code> on a channel that no thread will fill, or a <code>Wait</code> on a thread that can never finish. The interpreter reports it. A browser with real workers cannot see that the workers are blocked, so the run waits until you stop it. Error 81 cannot be caught. See <a class="wbm-xref" href="#rt-81" data-anchor="rt-81">rt81</a>.</li>
+</ul>
+<p>A <code>Parallel For</code> loop raises the error of its lowest failing chunk, with the number and the line of the statement that failed. The chunks after the failing one are not started. The next program divides by zero in the chunk that contains <code>y = 30</code>:</p>
+<figure class="wbm-example" data-example="threads-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">An error inside a Parallel For</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Check(y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">If</span> y <span class="hl-op">=</span> <span class="hl-num">70</span> <span class="hl-kw">Or</span> y <span class="hl-op">=</span> <span class="hl-num">30</span> <span class="hl-kw">Then</span> <span class="hl-kw">Return</span> <span class="hl-num">1</span> <span class="hl-op">\</span> (y <span class="hl-op">-</span> y)
+    <span class="hl-kw">Return</span> y
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Long</span>
+<span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Try</span>
+    Parallel <span class="hl-kw">For</span> y <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">99</span>
+        total <span class="hl-op">+=</span> Check(y)
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;failed &quot;</span> <span class="hl-op">&amp;</span> e.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot; line &quot;</span> <span class="hl-op">&amp;</span> e.<span class="hl-kw">Line</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">failed 11 line 2</pre>
+</figure>
+<h2 id="threads--determinism">Determinism</h2>
+<p>Some results of threads are always the same, and some can change from one run to the next:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Same on every machine and for every number of cores</th>
+<th>Can differ between runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The results and the errors of threads</td>
+<td>The order of <code>Print</code> lines from several threads, with real browser workers</td>
+</tr>
+<tr>
+<td>The results of <code>Parallel For</code>, because the chunks are joined in the same order</td>
+<td>The order in which values arrive on a channel that several threads send to</td>
+</tr>
+<tr>
+<td>The random numbers of each thread and each chunk</td>
+<td>Which thread <a class="wbm-xref" href="#ref-waitany" data-anchor="ref-waitany">WaitAny</a> reports when several finish at the same time</td>
+</tr>
+<tr>
+<td>The error that <code>Parallel For</code> raises: the one of the lowest chunk</td>
+<td>When <code>Done</code> turns True, and the value of <a class="wbm-xref" href="#ref-cpucount" data-anchor="ref-cpucount">CpuCount</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>The random numbers of each thread and each chunk come from their own stream, so a program that uses them gives the same numbers on every run.</p>
+<h2 id="threads--limits">Limits</h2>
+<ul>
+<li>At most 64 threads run at the same time. A thread that starts while 64 are running waits in a queue, and it starts when one of them ends.</li>
+<li>A queued thread cannot run. If a running thread waits for a value that only the queued thread can send, the program deadlocks.</li>
+<li>Values that pass between threads, such as arguments, results, channel values and the data of a <code>Parallel For</code>, are limited to 16,777,216 UTF-16 units. Larger data raises error 7.</li>
+<li>A <code>Parallel For</code> loop uses at most 64 chunks, and at most as many workers as <a class="wbm-xref" href="#ref-usecores" data-anchor="ref-usecores">UseCores</a> allows. A loop that runs inside a thread, or inside the body of another <code>Parallel For</code>, runs its chunks in order on the same thread.</li>
+<li>A <code>Parallel For</code> loop with a <code>Step</code> of 0 raises error 5.</li>
+<li>Each worker has a number. After about 2,000 threads have failed or been cancelled, the worker numbers reach 2048, and from then on a thread cannot create a <a class="wbm-xref" href="#cls-channel" data-anchor="cls-channel">Channel</a>.</li>
+<li>Messages between threads move only at these calls: <a class="wbm-xref" href="#ref-sleep" data-anchor="ref-sleep">Sleep</a>, <code>Flip</code>, <code>Input</code>, and the calls <code>Wait</code>, <code>Result</code>, <code>Done</code>, <code>Receive</code>, <code>Send</code>, <a class="wbm-xref" href="#ref-waitall" data-anchor="ref-waitall">WaitAll</a> and <a class="wbm-xref" href="#ref-waitany" data-anchor="ref-waitany">WaitAny</a>. A main program that computes for a long time without any of them keeps the messages back. Call <a class="wbm-xref" href="#ref-sleep" data-anchor="ref-sleep">Sleep</a> now and then.</li>
+<li>A method call that changes an object held by a module-level variable, such as <code>g.Add(1)</code>, is reported as <a class="wbm-xref" href="#wb-2602" data-anchor="wb-2602">WB2602</a> in thread code and as <a class="wbm-xref" href="#wb-2607" data-anchor="wb-2607">WB2607</a> in a <code>Parallel For</code> body. The compiler follows only direct chains of names. An alias such as <code>Dim x = g</code> followed by <code>x.Add(1)</code>, and an object passed as an argument, are not seen. There the change is made on the copy and is lost.</li>
+<li>In a <code>Parallel For</code> body, a read of an array that the body writes, under another name, sees the values from before the loop. The result is the same on every run, but it is not what a sequential loop gives.</li>
+<li>An integer sum in a <code>Parallel For</code> loop can overflow where the same sum in a sequential loop would overflow in the middle of the loop, and so raise error 6. The chunked loop does not overflow in the same way.</li>
+<li>There are no locks, no shared memory, and no way to close a channel. A function value cannot be copied to a thread.</li>
+<li>In the in-thread mode, a thread that loops for a long time without any call that waits can keep the other threads from running.</li>
+</ul>
+<h2 id="threads--exports-and-browsers-without-workers">Exports and browsers without workers</h2>
+<p>A program that uses threads also runs them in an exported HTML file. The export gives the page permission to start workers from its own inline code. Only programs that use threads or <code>Parallel For</code> get that permission. Other exports keep their policy.</p>
+<p>When a browser cannot start a worker, the thread runs on the main page instead. Its turns alternate with the other threads, and a <code>Parallel For</code> loop runs its chunks on the main page. The results are the same, but the program does not run faster. The native desktop app may also run threads this way.</p>
+<p>The program does not wait for threads that are still running when it ends. The IDE shows a hint when that happens.</p>
+<h2 id="threads--qb-mode-files">QB-mode files</h2>
+<p>Threads and <code>Parallel For</code> are not available in QB-mode files. A QB-mode file that starts a thread or uses <code>Parallel For</code> reports <a class="wbm-xref" href="#wb-4103" data-anchor="wb-4103">WB4103</a>:</p>
+<figure class="wbm-example" data-example="threads-21" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Thread in a QB file</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-kw">SUB</span> Hello (n%)
+    <span class="hl-kw">PRINT</span> n%
+<span class="hl-kw">END</span> <span class="hl-kw">SUB</span>
+THREAD Hello(<span class="hl-num">3</span>)</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-4103" data-anchor="wb-4103">WB4103</a>.</p>
+</figure>
+<p>Write the program in the default dialect when it needs threads.</p>
+<h2 id="threads--summary">Summary</h2>
+<ul>
+<li>A thread runs a function on a copy of the program. Its result comes back through <code>Result</code>, and its values through a <a class="wbm-xref" href="#cls-channel" data-anchor="cls-channel">Channel</a>.</li>
+<li><code>Done</code>, <code>Wait</code>, <code>Cancel</code>, <a class="wbm-xref" href="#ref-waitall" data-anchor="ref-waitall">WaitAll</a> and <a class="wbm-xref" href="#ref-waitany" data-anchor="ref-waitany">WaitAny</a> control the threads. <code>Result</code> raises a <a class="wbm-xref" href="#cls-threaderror" data-anchor="cls-threaderror">ThreadError</a> for a failed or cancelled thread.</li>
+<li>A thread works on copies. A change that it makes to its copy is not seen by the main program.</li>
+<li><code>Parallel For</code> runs a loop in chunks. Its body may write body variables, inner loop variables, reductions and elements <code>a(v, ...)</code>.</li>
+<li>Thread code may not write module-level variables, start threads or use builtins that only the main program may use. The codes <a class="wbm-xref" href="#wb-2601" data-anchor="wb-2601">WB2601</a> to <a class="wbm-xref" href="#wb-2609" data-anchor="wb-2609">WB2609</a> name the rules.</li>
+<li><a class="wbm-xref" href="#ref-cpucount" data-anchor="ref-cpucount">CpuCount</a> gives the cores of the host, and <a class="wbm-xref" href="#ref-usecores" data-anchor="ref-usecores">UseCores</a> limits the workers. The results do not depend on them.</li>
+</ul>
+</article>

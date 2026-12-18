@@ -40,6 +40,8 @@ The export includes the sandboxed runtime and selected visible files from the pr
 
 The parent creates an opaque sandbox with a local runner document. It handles restart, stop, full screen and opt-in microphone levels. The application stores new saves in browser storage under a random key per export. Local-file storage, microphone access and audio activation depend on browser settings. No AuraGo service is needed to play a downloaded program.
 
+The export policy adds `worker-src blob:` only for a program that imports `wb_par`, which is the host module of threads (see Threads below). Other exports keep the policy unchanged, so a program without threads gets no permission to start workers.
+
 ## Native app export
 
 Select **Export → Desktop or Android app** and the destination device. Administrator access and Desktop write permission are required. The server packages the same offline player in memory with a fixed, prebuilt WebView host. Every AuraGo platform can export all targets without internet access, installed development tools or release downloads. Expand the application's bottom status line for playback and microphone controls.
@@ -232,7 +234,7 @@ Imports: 26 functions in module `wb` (P1). Only those still used after dead-code
 - `console.js` (8): `print_str`, `print_zone`, `cls`, `locate`, `color`, `width`, `input_line` (suspends; its result comes from `res_str`), `inkey`.
 - `core.js` (18): `sleep` (suspends), `timer`, `slice` (suspends), `rt_error` and `end` (never return), `math_sin`, `math_cos`, `math_tan`, `math_atan`, `math_exp`, `math_log`, `math_pow`, `fmt_f64`, `fmt_f32`, `parse_f64`, `res_i32`, `res_f64`, `res_str`.
 - `locate`, `color` and `width` return 0, or 5 for an invalid argument.
-- P4a adds two `core.js` imports to module `wb` for exceptions (see Language (P4a)): `err_take` returns and clears the error number that a failed statement import recorded, and `rt_exc(number, stmt, message)` reports an uncaught exception (never returns). The registry then holds 79 imports (P1, P3 and P4a). Today `host.Registry` holds 265 rows: module `wb` has 28 of them, and the other 237 belong to `wb_g3d` (83), `wb_gfx` (38), `wb_data` (26), `wb_phys` (16), `wb_snd` (14), `wb_in` (13), `wb_io` (13), `wb_net` (13), `wb_synth` (7), `wb_gui` (4), `wb_speech` (4), `wb_mod` (3), `wb_bfxr` (2) and `wb_midi` (1).
+- P4a adds two `core.js` imports to module `wb` for exceptions (see Language (P4a)): `err_take` returns and clears the error number that a failed statement import recorded, and `rt_exc(number, stmt, message)` reports an uncaught exception (never returns). The registry then holds 79 imports (P1, P3 and P4a). At that stage `host.Registry` held 265 rows (it holds 315 now: the later rows are the service rows and the eight `wb_par` rows of threads, see Threads below): module `wb` had 28 of them, and the other 237 belonged to `wb_g3d` (83), `wb_gfx` (38), `wb_data` (26), `wb_phys` (16), `wb_snd` (14), `wb_in` (13), `wb_io` (13), `wb_net` (13), `wb_synth` (7), `wb_gui` (4), `wb_speech` (4), `wb_mod` (3), `wb_bfxr` (2) and `wb_midi` (1).
 
 Strings and memory:
 - Host imports never receive GC references. A string argument crosses as `(ptr, len)` in UTF-16 code units, copied by the module into the scratch area at byte 16 (bytes 0..15 are reserved).
@@ -604,6 +606,25 @@ P6 adds a 3D world, rigid-body physics and sounds that come from a place in that
   - **Skinned copies.** A `CopyEntity` copy of a skinned model keeps its skin bound to the bones of the original, so it bends only where the original bends. Load the model again for a second figure.
   - **Images as textures.** `CreateTexture` copies the pixels of a loaded image or of a `SetPixel` image. Drawing 2D commands into an image moves to P7.
   - **Lost WebGL context.** three and the device have listeners for it, but no test covers it.
+
+### Threads (wb_par)
+
+Threads use the host module `wb_par`. Its functions are rows 307 to 314 of the host registry (`FirstPar` is 307 in `internal/wasbas/host/registry.go`). The language side is described in the handbook chapter Threads.
+
+**Instance per thread.** Each live thread runs in its own instance of the compiled program, with its own memory and its own copy of the module-level variables. Instance 0 is the main program. Instances share no memory. They talk only by posting message blobs, which the runtime copies. The browser runs each worker instance in a Web Worker. A shell that cannot start a worker falls back to in-thread instances. Their results are the same, but they do not run in parallel.
+
+| Row | Function | Signature | Meaning |
+|---|---|---|---|
+| 307 | `cores` | `() → i32` | The number of cores that threads may use. |
+| 308 | `spawn` | `() → i32` | Starts a worker instance and returns its id, or 0 when none is possible. |
+| 309 | `post` | `(to i32, blob String)` | Posts a message blob to an instance. Sending to 0 from a worker reaches the main program. |
+| 310 | `recv` | `() → String` | Returns the next message for the calling instance, or an empty string. |
+| 311 | `from` | `() → i32` | Returns the sender of the last received message. 0 is the main program. |
+| 312 | `wait` | `(block i32, stmt i32)` | With block 1, returns when the caller has a message. With 0, yields one turn. The second argument is the statement at which error 81 is reported. |
+| 313 | `kill` | `(worker i32)` | Terminates a worker and drops its messages. |
+| 314 | `stat` | `(running i32, total i32)` | Reports the running and the total thread count to the host. |
+
+**Export policy.** A standalone HTML export of a program that imports `wb_par` adds `worker-src blob:` to its content security policy, and the worker scripts are inline. The sentence in Standalone browser applications above gives the rule. Other exports keep the policy unchanged.
 
 ### Number formatting
 

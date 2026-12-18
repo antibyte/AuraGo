@@ -6890,6 +6890,150 @@
       "words": ""
     },
     {
+      "id": "threads",
+      "chapter": "threads",
+      "kind": "chapter",
+      "title": "Threads",
+      "text": "Run a function on a second copy of the program with Thread, pass values with Channel, split a loop over the cores with Parallel For, and follow the rules that code in a thread must keep.",
+      "words": ""
+    },
+    {
+      "id": "threads--what-a-thread-is",
+      "chapter": "threads",
+      "kind": "section",
+      "title": "What a thread is",
+      "text": "A thread is a function that runs beside the main program. The main program is the code that starts at the top of the file. A thread has its own variables, and it works on copies of the values that it receives. So a thread cannot change a value of the main program. The main program gets results from…",
+      "words": "in one two ways returns reads with result sends channel them may run another core computer ide exported programs each worker part browser background you do not need to know about workers write threads"
+    },
+    {
+      "id": "threads--starting-a-thread-and-reading-result",
+      "chapter": "threads",
+      "kind": "section",
+      "title": "Starting a thread and reading Result",
+      "text": "The word Thread followed by a call starts the call in a new thread. The statement does not wait for the thread. If the procedure is a Function, the statement gives a handle of type Thread(Of R), where R is the type of the result. If the procedure is a Sub, the result of the handle is True. Read the…",
+      "words": "with it waits until has finished then returns value first takes from keeps later reads return same object copied again both threads add up their numbers while main program goes on each only its own may also stand alone as such producer words 3 dropped name always avoid naming your procedures file that declares named meaning had before existed declared another project called"
+    },
+    {
+      "id": "threads--done-wait-cancel-waitall-and-waitany",
+      "chapter": "threads",
+      "kind": "section",
+      "title": "Done, Wait, Cancel, WaitAll and WaitAny",
+      "text": "These members control a thread from the main program. They belong to the class ThreadBase, which is the base class of every thread handle: Done is True when the thread has finished, failed or been cancelled. When the thread is still busy, each read of Done lets the other threads run for one turn. A…",
+      "words": "loop that waits with therefore makes progress until it does not raise error only result if can never finish ends 81 deadlock stops at once even inside an endless gives no value its raises 80 several handles them returns position counted 0 1 none arguments next two then starts third cancels right after catch clause receives"
+    },
+    {
+      "id": "threads--what-is-copied",
+      "chapter": "threads",
+      "kind": "section",
+      "title": "What is copied",
+      "text": "When a thread starts, it receives a copy of each of its arguments, and a copy of each module-level variable that it reads. The copy is made at the start. Later changes do not reach it. The main program gets a copy of the result when it reads Result. The kind of copy depends on the value: A number,…",
+      "words": "boolean or string by an array element two variables name one become arrays after object with class fields keep their values objects refer to other stay linked inside so cycle still list map set queue stack are in same way channel refers share things follow change makes seen next shows first case nodes sees old second shown scale 100 does get back from return send function type cannot be passed compiler reports as wb2605 handle either"
+    },
+    {
+      "id": "threads--the-most-common-mistake-changing-an-object-from-outside",
+      "chapter": "threads",
+      "kind": "section",
+      "title": "The most common mistake: changing an object from outside",
+      "text": "The most common mistake is a method call that changes an object declared outside a Parallel For body or a thread. Each chunk and each thread works on its own copy, so the change would be lost. The compiler reports the call instead of letting it run. In a Parallel For body, a call such as results.Ad…",
+      "words": "add i wb2607 when loop fix to fill array row by because pass writes element reduction too section shows code same wb2602 at word return value list main program may also send channel methods receive available done wait do not their they are allowed follows direct chain names module level variable gl n gt inner bump cannot see alias dim x followed 1 you argument those cases made no error shown"
+    },
+    {
+      "id": "threads--channels",
+      "chapter": "threads",
+      "kind": "section",
+      "title": "Channels",
+      "text": "A Channel(Of T) is a queue for values of type T. A thread or the main program puts a value in at the end with Send, and takes the oldest value out with Receive. A channel has no limit on its size. Send copies a value into the channel. It does not wait. Receive takes the oldest value out of the chan…",
+      "words": "waits until there available true when would can be passed to as an argument next producer sends three texts then empty text receives uses only shows before after come order which they were sent several receivers one that comes goes receiver started first counts too second gets"
+    },
+    {
+      "id": "threads--parallel-for",
+      "chapter": "threads",
+      "kind": "section",
+      "title": "Parallel For",
+      "text": "Parallel For runs the passes of a loop on several cores. Write the word Parallel in front of For: The passes are cut into chunks, and the chunks run on free workers. The chunks always have the same ranges, and their results are joined in the same order. Every chunk works on copies of the data. This…",
+      "words": "holds one core inside thread too so result never depends number body may only these places variable that declares itself an inner each has its own copy it after keeps value had before reduction reads nowhere else s e min or max element v array where is first index writes appear form lbound ubound such allowed second later dimensions other error table section rules code lists codes must be integer long any step normal would leave past end y 0 to 99 100 not with exit return goto contain lambda reductions procedures calls stricter than they look byte short needs operand isum 5 wb2607 floating point accepts procedure read module level owns pass as argument instead at owning place call method changes object declared outside most common mistake shows next program fills grid rows x total best all update them from"
+    },
+    {
+      "id": "threads--cpucount-and-usecores",
+      "chapter": "threads",
+      "kind": "section",
+      "title": "CpuCount and UseCores",
+      "text": "CpuCount() gives the number of cores that the host reports. In the browser it is the number of logical processors, and the Go interpreter uses 4. The number differs from one computer to another, so do not print it in a program whose output you compare. UseCores n limits the number of workers that P…",
+      "words": "parallel for value kept between 1 default changes only speed loop with usable core or chunk runs its chunks after on main still work copies result same as many"
+    },
+    {
+      "id": "threads--rules-for-code-in-a-thread",
+      "chapter": "threads",
+      "kind": "section",
+      "title": "Rules for code in a thread",
+      "text": "Every procedure that a thread runs is thread code. That includes the procedures that thread code calls, the methods that it calls, and the lambdas created inside it. The body of a Parallel For loop is thread code too. The checker reports a broken rule with the code in the table. Each code has its o…",
+      "words": "own entry compile errors needs call function or sub declared at top level no byref parameter method not allowed wb2601 may write module variable shared field static assigning an object holds so changes such wb2602 use builtin only main program read restore wb2603 start wb2604 result global reads have type contains wb2605 leave contain lambda wb2606 places section on lists outside reduce integer by fraction owns wb2607 must be long wb2608 array writes appear as v wb2609"
+    },
+    {
+      "id": "threads--what-only-the-main-program-may-do",
+      "chapter": "threads",
+      "kind": "section",
+      "title": "What only the main program may do",
+      "text": "Some actions use the screen, the speakers, the keyboard, the files, the network or the clock of the main program. Thread code may not use them. Such a use is reported as WB2603: drawing, sound, input, windows and forms; files and storage, the network, and the services of the host; Sleep, Timer, Cls…",
+      "words": "locate color width inkey end read restore which data lines randomize without an argument works in"
+    },
+    {
+      "id": "threads--print-in-a-thread",
+      "chapter": "threads",
+      "kind": "section",
+      "title": "Print in a thread",
+      "text": "Print works in a thread. Its text goes to the console of the main program. The lines of one thread keep their order. The order of lines from several threads that run at the same time is not fixed, so do not depend on it.",
+      "words": ""
+    },
+    {
+      "id": "threads--errors-in-a-thread",
+      "chapter": "threads",
+      "kind": "section",
+      "title": "Errors in a thread",
+      "text": "A runtime error in a thread stops that thread. Its worker is replaced, so the worker can run the next thread. The error does not reach the main program until the main program reads the result. Result raises the error as a ThreadError at the line where you read it. A ThreadError has the number, the…",
+      "words": "message and file of original e gives s own procedure shows catch runtimeerror clause also receives because inherits from custom exception class kept across for instead names your two numbers have their meaning 80 was cancelled raised by threadbase cancel stopped see rt80 81 deadlock when waits something cannot happen such receive on channel no will fill or wait never finish interpreter reports browser with real workers are blocked stop be caught rt81 parallel loop lowest failing chunk statement failed chunks after one started divides zero contains y 30"
+    },
+    {
+      "id": "threads--determinism",
+      "chapter": "threads",
+      "kind": "section",
+      "title": "Determinism",
+      "text": "Some results of threads are always the same, and some can change from one run to the next: Same on every machine and for every number of cores Can differ between runs The results and the errors of threads The order of Print lines from several threads, with real browser workers The results of Parall…",
+      "words": "parallel because chunks joined in which values arrive a channel that send random numbers each thread chunk waitany reports when finish at time error raises lowest done turns true value cpucount come their own stream so program uses them gives"
+    },
+    {
+      "id": "threads--limits",
+      "chapter": "threads",
+      "kind": "section",
+      "title": "Limits",
+      "text": "At most 64 threads run at the same time. A thread that starts while 64 are running waits in a queue, and it starts when one of them ends. A queued thread cannot run. If a running thread waits for a value that only the queued thread can send, the program deadlocks. Values that pass between threads,…",
+      "words": "such as arguments results channel data parallel limited to 16 777 216 utf units larger raises error 7 loop uses chunks many workers usecores allows runs inside or body another its order on with step 0 5 each worker has number after about 2 000 have failed been cancelled numbers reach 2048 from then create messages move these calls sleep flip input wait result done receive waitall waitany main computes long without any keeps back call now method changes an object held by module level variable g add 1 is reported wb2602 code wb2607 compiler follows direct chains names alias dim x followed passed argument not seen there change made copy lost read array writes under name sees before every but what sequential gives integer sum overflow where would middle so raise 6 chunked does way no locks shared memory close function be copied mode loops keep other"
+    },
+    {
+      "id": "threads--exports-and-browsers-without-workers",
+      "chapter": "threads",
+      "kind": "section",
+      "title": "Exports and browsers without workers",
+      "text": "A program that uses threads also runs them in an exported HTML file. The export gives the page permission to start workers from its own inline code. Only programs that use threads or Parallel For get that permission. Other exports keep their policy. When a browser cannot start a worker, the thread…",
+      "words": "on main instead turns alternate with loop chunks results are same but does not run faster native desktop app may this way wait still running it ends ide shows hint happens"
+    },
+    {
+      "id": "threads--qb-mode-files",
+      "chapter": "threads",
+      "kind": "section",
+      "title": "QB-mode files",
+      "text": "Threads and Parallel For are not available in QB-mode files. A QB-mode file that starts a thread or uses Parallel For reports WB4103: Write the program in the default dialect when it needs threads.",
+      "words": ""
+    },
+    {
+      "id": "threads--summary",
+      "chapter": "threads",
+      "kind": "section",
+      "title": "Summary",
+      "text": "A thread runs a function on a copy of the program. Its result comes back through Result, and its values through a Channel. Done, Wait, Cancel, WaitAll and WaitAny control the threads. Result raises a ThreadError for a failed or cancelled thread. A thread works on copies. A change that it makes to i…",
+      "words": "is not seen by main parallel loop in chunks body may write variables inner reductions elements v code module level start use builtins only codes wb2601 wb2609 name rules cpucount gives cores host usecores limits workers results do depend them"
+    },
+    {
       "id": "3d-scenes",
       "chapter": "3d-scenes",
       "kind": "chapter",
@@ -7838,7 +7982,7 @@
       "chapter": "reference-c",
       "kind": "chapter",
       "title": "Call to CUShort",
-      "text": "The keywords and builtins from Call to CUShort, with their forms, rules and examples.",
+      "text": "The keywords, builtins and prelude names from Call to CUShort, with their forms, rules and examples.",
       "words": ""
     },
     {
@@ -8000,6 +8144,46 @@
       "title": "CDbl",
       "text": "Converts x to a Double. An Integer and a Single are widened to a Double without loss, a Long keeps every digit up to 2^53, and a Boolean becomes -1 for True and 0 for False. x — the value to convert: an Integer, a Long, a Single, a Double or a Boolean. A Double. None. / always gives a Double, or a…",
       "words": "when both sides so is rarely needed before division use it store whole number as must keep type converted with rounding had was see csng no function string val read from text cint clng math"
+    },
+    {
+      "id": "cls-channel",
+      "chapter": "reference-c",
+      "kind": "cls",
+      "title": "Channel",
+      "text": "Class A Channel(Of T) is an unlimited first-in, first-out queue of values of type T. A thread sends values to the main program through a channel, and the main program sends values to a thread the same way. Channel is part of the prelude, so a program uses it without an Import. It is a generic class…",
+      "words": "described generics builtins whose names begin with such as channelbroadcast publish room messages server actions they are different feature not this copied when passed then share one must be that can function allowed come order which were sent several senders between them fixed receive no answer raises runtime error rt81 chapter threads describes use channels new send available"
+    },
+    {
+      "id": "cls-channel-new",
+      "chapter": "reference-c",
+      "kind": "cls",
+      "title": "Channel.New",
+      "text": "The constructor. It creates an empty channel. A Dim with As New does the same. None. The type T is given in the Of list, as in New Channel(Of Integer). A new Channel(Of T) with no values in it. None. Channel · Channel.Available",
+      "words": ""
+    },
+    {
+      "id": "cls-channel-send",
+      "chapter": "reference-c",
+      "kind": "cls",
+      "title": "Channel.Send",
+      "text": "Puts a copy of value at the end of the channel. It does not wait. value — the value to send, of type T. Nothing. None. The value is copied. A later change to the variable does not change the value in the channel. The channel has no limit on its size, so Send never waits. Channel · Channel.Receive",
+      "words": ""
+    },
+    {
+      "id": "cls-channel-receive",
+      "chapter": "reference-c",
+      "kind": "cls",
+      "title": "Channel.Receive",
+      "text": "Takes the oldest value out of the channel and returns it. When the channel is empty, it waits until a value arrives. A value of type T. Runtime error rt81 (Deadlock) when no value can ever arrive. The Go interpreter reports it. A browser with real workers waits until the run is stopped. Each value…",
+      "words": "taken once next after several receivers wait on one they are served in order which started to main program counts as receiver too send available threads"
+    },
+    {
+      "id": "cls-channel-available",
+      "chapter": "reference-c",
+      "kind": "cls",
+      "title": "Channel.Available",
+      "text": "A read-only Boolean property. It is True when Receive would not wait, which means that a value is in the channel. Reading Available does not take a value out of the channel. Channel · Channel.Receive",
+      "words": ""
     },
     {
       "id": "ref-channelbroadcast",
@@ -8184,6 +8368,14 @@
       "title": "Cos",
       "text": "Returns the cosine of x, an angle in radians. The result lies between -1 and 1. x — the angle in radians, a Double. An Integer or Long is converted to Double first. A Double. None. The angle is in radians, not degrees. A half turn is π, which is about 3.14159. Atn shows how to get π. Cos(0) is 1, a…",
       "words": "close but exactly because itself stored with rounding error sine same sin give coordinates point on circle radius chapter math covers trigonometric functions tan"
+    },
+    {
+      "id": "ref-cpucount",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CpuCount",
+      "text": "Function Returns the number of cores that the host reports. In the browser it is the number of logical processors that navigator.hardwareConcurrency gives. The Go interpreter uses 4 by default. CpuCount is a prelude procedure, so a program calls it without an Import. None. Write it with empty paren…",
+      "words": "parentheses as integer 1 or more differs from one computer to another do not print whose output must stay same usecores limits how many parallel for loop its value chapter threads describes and"
     },
     {
       "id": "ref-createcamera",
@@ -12222,7 +12414,7 @@
       "chapter": "reference-t",
       "kind": "chapter",
       "title": "TAB to TypeOf",
-      "text": "The keywords, builtins, constants and the Texture class from TAB to TypeOf, with their forms, rules and examples.",
+      "text": "The keywords, builtins, constants and the Texture and thread classes from TAB to TypeOf, with their forms, rules and examples.",
       "words": ""
     },
     {
@@ -12320,6 +12512,86 @@
       "title": "Then",
       "text": "Keyword Ends the condition of an If statement and starts the code that runs when the condition is true. The block form puts the statements on the lines below Then. The single-line form puts them on the same line. Then is required in every If and every ElseIf. A missing Then is compile error WB1010…",
       "words": "expected after at end run following up to next else or everything belongs colon joins several other branch write as break before decisions"
+    },
+    {
+      "id": "cls-thread",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "Thread",
+      "text": "Class A handle to a function or a Sub that runs in a thread. The statement starts the call and returns at once. The class Thread(Of R) inherits the members of ThreadBase. A Function gives a Thread(Of R), where R is its result type. Chapter threads describes threads. procedure — a module-level Funct…",
+      "words": "with no byref parameter see wb2601 arguments copies values gets on copy program changes are not seen by main cannot be copied into another start wb2604 threaderror"
+    },
+    {
+      "id": "cls-thread-result",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "Thread.Result",
+      "text": "A read-only property of type R. It waits until the thread has finished and returns the value that the thread returned. The value of the thread's Function, of type R. A thread that failed raises a ThreadError. It carries the number, the message and the line of the original error. A thread that Threa…",
+      "words": "threadbase cancel stopped with 80 see rt80 first takes from keeps later reads return same object is not copied again sub gives true as its wait waitall"
+    },
+    {
+      "id": "cls-threadbase",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "ThreadBase",
+      "text": "Class The base class of every thread handle. It holds the members that do not depend on the result type. You rarely create a ThreadBase directly. Use it as the parameter type when a procedure takes any thread, as WaitAll does. Use Thread to start a thread. A ThreadBase made with New is not connecte…",
+      "words": "connected done wait cancel"
+    },
+    {
+      "id": "cls-threadbase-new",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "ThreadBase.New",
+      "text": "The constructor. It takes no parameters and creates a handle that is not connected to a thread. ThreadBase",
+      "words": ""
+    },
+    {
+      "id": "cls-threadbase-done",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "ThreadBase.Done",
+      "text": "A read-only Boolean property. It is True when the thread has finished, failed or been cancelled. Each read gives other threads a turn to run, so a loop that waits with Done makes progress. The moment at which Done turns True is not fixed. ThreadBase.Wait · WaitAny",
+      "words": ""
+    },
+    {
+      "id": "cls-threadbase-wait",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "ThreadBase.Wait",
+      "text": "Waits until the thread has finished, failed or been cancelled. It does not raise the error of the thread. Only Thread.Result does that. Runtime error rt81 (Deadlock) when the thread can never finish. The Go interpreter reports it. A browser with real workers cannot see the deadlock, so the run wait…",
+      "words": "is stopped done waitall waitany"
+    },
+    {
+      "id": "cls-threadbase-cancel",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "ThreadBase.Cancel",
+      "text": "Stops the thread at once, even inside a loop. The thread gives no value. Its Result raises error 80. Cancelling a thread that has finished does nothing. rt80 · Thread.Result · threads",
+      "words": ""
+    },
+    {
+      "id": "cls-threaderror",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "ThreadError",
+      "text": "Class The error that Result raises when a thread failed or was cancelled. It inherits from RuntimeError, so it has the members Number, Line and File of that class. Its Message is the message of the original error. A Catch clause for ThreadError or for RuntimeError receives it. A program may also cr…",
+      "words": "create throw itself as example shows threads"
+    },
+    {
+      "id": "cls-threaderror-new",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "ThreadError.New",
+      "text": "The constructor. number is the error number and message is the text of the error. number — the error number, such as 80. message — the text that Message returns. ThreadError",
+      "words": ""
+    },
+    {
+      "id": "cls-threaderror-message",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "ThreadError.Message",
+      "text": "A read-only String property. It returns the text given to the constructor, or the message of the original error when the error came from a thread. ThreadError · ThreadError.New",
+      "words": ""
     },
     {
       "id": "ref-throw",
@@ -12488,6 +12760,14 @@
       "title": "UrlEncode",
       "text": "Percent-encodes one UTF-8 URL component. value — plain text. A String. Invalid input or a missing selection returns an empty string. Encode individual components only. Percent encoding is independent of network permission. UrlDecode · HttpGet",
       "words": ""
+    },
+    {
+      "id": "ref-usecores",
+      "chapter": "reference-u",
+      "kind": "ref",
+      "title": "UseCores",
+      "text": "Statement Sets how many cores a Parallel For loop may use. The value is kept between 1 and CpuCount. The default is CpuCount. UseCores is a prelude procedure, so a program calls it without an Import. n — the number of cores, an Integer. A value below 1 becomes 1, and a value above CpuCount becomes…",
+      "words": "nothing none changes speed not its result chapter threads explains why with one core runs chunks after another on main still work copies same as"
     },
     {
       "id": "ref-ushort",
@@ -12688,6 +12968,22 @@
       "title": "Wait",
       "text": "Statement In QB mode, WAIT &H3DA, 8 is the frame sync of QBasic demos. It shows the frame drawn so far and waits for the next frame of the display, like Flip. Put one at the end of each frame of an animation. x — optional. When bit 3 of x is set, as in WAIT &H3DA, 8, 8, the statement returns at onc…",
       "words": "once programs pair that line with a plain compile error wb4101 every other form which reads hardware port must be written or 986 mask counts headless run limit stops after many also works screen 0 where only"
+    },
+    {
+      "id": "ref-waitall",
+      "chapter": "reference-w",
+      "kind": "ref",
+      "title": "WaitAll",
+      "text": "Statement Waits until every thread in the list has finished, failed or been cancelled. It does not raise the errors of the threads. Use Thread.Result to read the values. WaitAll is a prelude procedure, so a program calls it without an Import. thread1, thread2, ... — thread handles of type ThreadBas…",
+      "words": "threadbase nothing entry skipped runtime error rt81 deadlock when can never finish go interpreter reports waitany wait"
+    },
+    {
+      "id": "ref-waitany",
+      "chapter": "reference-w",
+      "kind": "ref",
+      "title": "WaitAny",
+      "text": "Function Waits until one thread in the list has finished, failed or been cancelled. It returns the position of that thread in the list, counted from 0. WaitAny is a prelude procedure, so a program calls it without an Import. thread1, thread2, ... — thread handles of type ThreadBase. A Nothing entry…",
+      "words": "skipped integer based first 1 when no runtime error rt81 deadlock can finish go interpreter reports several threads at same time not fixed does raise errors use result to read value waitall done"
     },
     {
       "id": "ref-wend",
@@ -12935,7 +13231,7 @@
       "kind": "section",
       "title": "Code ranges",
       "text": "The number of a code tells you which part of the check found the problem. The first digit after WB names the group, and the rest of the number places the code inside it. Numbers that are missing from a range, such as WB1008, are not used by any code. Codes Found while Typical problems WB1001–WB1034…",
-      "words": "reading program text invalid characters literals blocks without their end exit or continue outside block option base $dialect lines wb2001 wb2018 naming declaring undeclared duplicate labels declarations type arguments call qb suffixes declare wb2101 wb2135 checking types mismatches operators conversions arrays constants for each loops fixed length strings shared swap wb2201 wb2221 classes inheritance interfaces constructors enums properties lambdas wb2301 expanding generics an error one use generic class function wb2401 wb2405 exceptions throw catch jumps into out try resume on wb2501 3d light kind body shape texture slot is allowed words wb3001 wb3204 looking likely mistakes warnings unused variables unreachable implicit rounding byref aliasing wb4001 wb4108 language level features this version wasbas does support structure modules only forms qbasic have wb5001 wb5009 limits nesting depth source size compile time wb6002 wb6006 loading project json file entry model files in unsupported format wb6003 warning wb9001 wb9003 compiler bug please report together with caused"
+      "words": "reading program text invalid characters literals blocks without their end exit or continue outside block option base $dialect lines wb2001 wb2018 naming declaring undeclared duplicate labels declarations type arguments call qb suffixes declare wb2101 wb2135 checking types mismatches operators conversions arrays constants for each loops fixed length strings shared swap wb2201 wb2221 classes inheritance interfaces constructors enums properties lambdas wb2301 expanding generics an error one use generic class function wb2401 wb2405 exceptions throw catch jumps into out try resume on wb2501 3d light kind body shape texture slot is allowed words wb2601 wb2609 threads starts thread what may write parallel loop wb3001 wb3204 looking likely mistakes warnings unused variables unreachable implicit rounding byref aliasing wb4001 wb4108 language level features this version wasbas does support structure modules only forms qbasic have wb5001 wb5009 limits nesting depth source size compile time wb6002 wb6006 loading project json file entry model files in unsupported format wb6003 warning wb9001 wb9003 compiler bug please report together with caused"
     },
     {
       "id": "compile-errors--reading-an-entry",
@@ -13850,6 +14146,78 @@
       "words": "placeholder value what names it should be choices lists allowed use listed compiler checks only that written variable or class such as passes on checked when program runs wrong raises runtime error rt5 chapters scenes physics list each builtin"
     },
     {
+      "id": "wb-2601",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2601",
+      "text": "Thread must be followed by a call of a Function or a Sub that is declared at the top level of the module. The checker reports the call when it is a method, such as b.Bump(), or when the procedure has a ByRef parameter. The error points at the Thread word. Chapter threads describes the thread statem…",
+      "words": "statement pass value and return new result"
+    },
+    {
+      "id": "wb-2602",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2602",
+      "text": "A procedure that a thread runs, directly or through the procedures it calls, writes a module-level variable, a Shared field or a Static variable. The placeholder {proc} names the procedure that makes the write, and {name} names the variable. Each thread has its own copy of every variable, so the wr…",
+      "words": "would change only be lost error points at word related note assigning an object holds such as gh x n is also call method changes seen add on list compiler follows direct chain alias dim not followed chapter threads explains fix in section most common mistake return value let main program store"
+    },
+    {
+      "id": "wb-2603",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2603",
+      "text": "A procedure that a thread runs uses a builtin that only the main program may use. The placeholder {proc} names the procedure and {builtin} names the builtin. The main-only builtins are the drawing, sound, input, window, file, network and host builtins, and Sleep, Timer, Cls, Locate, Color, Width, I…",
+      "words": "inkey end read restore too print is allowed in keep to computing return values"
+    },
+    {
+      "id": "wb-2604",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2604",
+      "text": "A procedure that a thread runs starts another thread with Thread. Only the main program starts threads. The error points at the Thread word of the call that starts the second thread, and a related note points at the call of the first thread. Start both threads in the main program:",
+      "words": ""
+    },
+    {
+      "id": "wb-2605",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2605",
+      "text": "A value of a type that contains a function type cannot be copied to a thread or back from one. The placeholder {type} names the type. The rule covers the parameters and the result of a thread procedure, and the global variables that it reads. A function value cannot be copied, so the compiler stops…",
+      "words": "program before runs call in main pass only numbers"
+    },
+    {
+      "id": "wb-2606",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2606",
+      "text": "The body of a Parallel For loop leaves the loop with Exit For, Return, GoTo or End, or it contains a lambda. The placeholder {stmt} names the statement. The chunks of the loop run at the same time, so one chunk cannot stop the others. The error points at the statement in the body. Let every pass ru…",
+      "words": "and store value each an element array"
+    },
+    {
+      "id": "wb-2607",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2607",
+      "text": "The body of a Parallel For loop writes a place that is not allowed. The allowed places are a variable that the body declares, the loop variable of an inner For loop, a reduction such as s += e, and an element a(v, ...) whose first index is the loop variable. The placeholder {name} names the place.…",
+      "words": "plain module level field shared member whole array error points at write related note word same code also reported three other cases call method changes object declared outside results add i integer by fraction isum 0 5 procedure reads or owning chapter threads lists these rules with fixes result which every chunk may update"
+    },
+    {
+      "id": "wb-2608",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2608",
+      "text": "The loop variable of a Parallel For loop is not an Integer or a Long. A Double, a Single or a String is not allowed. The error points at the Parallel word. Use an Integer loop variable. The Step of the loop may be any value:",
+      "words": ""
+    },
+    {
+      "id": "wb-2609",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2609",
+      "text": "A written array is used in a Parallel For body in a way that is not allowed. The placeholder {arr} names the array, and {var} names the loop variable. The array may appear only as {arr}({var}, ...). Reading or writing it with another first index, such as a(i - 1), passing it on, or using it as a wh…",
+      "words": "whole an error compute each element from"
+    },
+    {
       "id": "wb-3001",
       "chapter": "compile-errors",
       "kind": "wb",
@@ -13943,7 +14311,7 @@
       "kind": "wb",
       "title": "WB4103",
       "text": "A QB file uses a QBasic feature that needs DOS or a device that WasBas does not have. {feature} names it. The features are: the program and disk statements CHAIN, RUN, SHELL, ENVIRON, FILES, CHDIR, MKDIR, RMDIR and NAME; CLEAR, TRON, TROFF, IOCTL, VIEW PRINT and the metacommand '$INCLUDE; the KEY s…",
-      "words": "define list function keys such as 1 text date$ time$ pen strig stick functions environ$ command$ fre erdev erdev$ ioctl$ csrlin pos on off allowed do nothing n gives wb4104 remove statement to react read with inkey$ which returns an empty when no is waiting"
+      "words": "define list function keys such as 1 text date$ time$ pen strig stick functions environ$ command$ fre erdev erdev$ ioctl$ csrlin pos thread parallel for which exist only in default dialect chapter threads on off allowed do nothing n gives wb4104 remove statement to react read with inkey$ returns an empty when no is waiting"
     },
     {
       "id": "wb-4104",
@@ -14135,7 +14503,7 @@
       "kind": "section",
       "title": "Stopping and catching",
       "text": "A runtime error stops the program at the statement that raised it. No later statement runs. A Try block can catch most runtime errors, as chapter errors describes, and then the program goes on in the Catch clause. Two numbers cannot be caught: 7 (Out of memory) and 28 (Out of stack space), when the…",
-      "words": "raises them directly those stop even inside qb mode an goto handler traps well entries resume describe trap either some ends run are not they have number this appendix console reports reason instead meaning input_exhausted asked for input after given to had see rt62 memory_limit used more than limit allows its heap is limited 256 mb rt7 time_limit ran longer time allowed table below lists order 52 67 come from file statements store builtins savedata deletedata 53 also asset loaders 73 comes only 3d browser message catchable rt3 return without gosub yes rt4 data rt5 illegal function call rt6 overflow rt9 subscript range rt11 division by zero rt13 type mismatch rt20 rt28 rt52 bad name or rt53 found rt54 rt55 already open rt61 disk full past end rt64 rt67 too many files rt73 advanced feature unavailable rt91 object variable set rt1000 unhandled exception"
+      "words": "raises them directly 81 deadlock which thread raise those stop even inside qb mode an goto handler traps well entries resume describe trap either some ends run are not they have number this appendix console reports reason instead meaning input_exhausted asked for input after given to had see rt62 memory_limit used more than limit allows its heap is limited 256 mb rt7 time_limit ran longer time allowed table below lists order 52 67 come from file statements store builtins savedata deletedata 53 also asset loaders 73 comes only 3d browser 80 threads message catchable rt3 return without gosub yes rt4 data rt5 illegal function call rt6 overflow rt9 subscript range rt11 division by zero rt13 type mismatch rt20 rt28 rt52 bad name or rt53 found rt54 rt55 already open rt61 disk full past end rt64 rt67 too many files rt73 advanced feature unavailable rt80 was cancelled rt81 rt91 object variable set rt1000 unhandled exception"
     },
     {
       "id": "rt-3",
@@ -14288,6 +14656,22 @@
       "title": "73 · Advanced feature unavailable",
       "text": "The browser cannot run a 3D feature that the program uses. The message names the cause: 3D graphics need WebGL2 — the graphics screen runs without WebGL2. The first 3D builtin that the program calls raises 73. glTF extension <name> is not supported — LoadMesh got a model that requires an extension…",
       "words": "wasbas does have such as draco or ktx2 compression external files are file refers to other for its buffers images interpreter and node mode never raise so checker show it next in use current turn hardware acceleration on export again one binary glb meshopt works"
+    },
+    {
+      "id": "rt-80",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "80 · Thread was cancelled",
+      "text": "Result of a thread that ThreadBase.Cancel stopped raises 80. The thread may have been cancelled before it started, or while it ran. The error is a ThreadError, so both Catch e As ThreadError and Catch e As RuntimeError receive it. Done is True for a cancelled thread, and Wait does not raise the err…",
+      "words": "chapter threads describes read only below waited then its"
+    },
+    {
+      "id": "rt-81",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "81 · Deadlock",
+      "text": "The main program waits for something that cannot happen. The usual case is a Receive on a Channel that no thread sends to, while every thread is blocked or finished. Wait on a thread can raise it too. The Go interpreter reports the error at the statement that waits. A browser with real workers cann…",
+      "words": "see are so run does not stop until you be caught send value before receives start next first"
     },
     {
       "id": "rt-91",
