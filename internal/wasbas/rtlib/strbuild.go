@@ -9,6 +9,9 @@ func init() {
 	register("rt_sb_add", "bs>", buildSBAdd)
 	register("rt_sb_str", "b>s", buildSBStr)
 	register("rt_sb_add_slice", "bsiii>", buildSBAddSlice)
+	register("rt_sb_add_i32", "bi>", buildSBAddI32)
+	register("rt_sb_add_i64", "bl>", buildSBAddI64)
+	register("rt_sb_room", "bi>i", buildSBRoom)
 }
 
 // SBType returns the string builder struct "$sb" = {buf: ref $str, len: i32}, creating it on first use.
@@ -98,4 +101,52 @@ func buildSBAddSlice(g *fn) {
 	g.scopy(cur[0], l, s, off, lx)
 	g.sbSet(b, sbLen, total)
 	g.ret()
+}
+
+// sbReserve makes room for n more units in the builder b and returns the buffer and the old
+// length. A total above MaxLen raises 7 like buildSBAdd; growth is that of buildSBAdd.
+func (g *fn) sbReserve(b *ir.Value, n int64) (*ir.Value, *ir.Value) {
+	l := g.sbGet(b, sbLen, ir.I32)
+	total := g.add(l, g.i32(n))
+	g.raiseIf(g.cmp(ir.OpGt, total, g.i32(MaxLen)), 7, g.i32(-1))
+	buf := g.sbGet(b, sbBuf, g.strT())
+	room := g.slen(buf)
+	cur := g.ifElse(g.cmp(ir.OpGt, total, room), []ir.Type{g.strT()}, func() vals {
+		grown := g.snew(g.min(g.max(g.mul(room, g.i32(2)), total), g.i32(MaxLen)), g.i32(0))
+		g.scopy(grown, g.i32(0), buf, g.i32(0), l)
+		g.sbSet(b, sbBuf, grown)
+		return vals{grown}
+	}, func() vals { return vals{buf} })
+	g.sbSet(b, sbLen, total)
+	return cur[0], l
+}
+
+// buildSBAddI32: rt_sb_add_i32(b, x) appends x as 2 units, low 16 bits first (blob layout, plan C2).
+func buildSBAddI32(g *fn) {
+	b, x := g.p(0), g.p(1)
+	cur, l := g.sbReserve(b, 2)
+	mask := g.i32(0xFFFF)
+	g.sset(cur, l, g.bin(ir.OpAnd, x, mask))
+	g.sset(cur, g.add(l, g.i32(1)), g.bin(ir.OpAnd, g.bin(ir.OpShrU, x, g.i32(16)), mask))
+	g.ret()
+}
+
+// buildSBAddI64: rt_sb_add_i64(b, x) appends x as 4 units, low 16 bits first.
+func buildSBAddI64(g *fn) {
+	b, x := g.p(0), g.p(1)
+	cur, l := g.sbReserve(b, 4)
+	mask := g.i32(0xFFFF)
+	for k := int64(0); k < 4; k++ {
+		u := g.wrap(g.bin(ir.OpShrU, x, g.i64(16*k)))
+		g.sset(cur, g.add(l, g.i32(k)), g.bin(ir.OpAnd, u, mask))
+	}
+	g.ret()
+}
+
+// buildSBRoom: rt_sb_room(b, n) is 1 when 0 <= n and n more units fit within MaxLen, else 0.
+func buildSBRoom(g *fn) {
+	b, n := g.p(0), g.p(1)
+	free := g.sub(g.i32(MaxLen), g.sbGet(b, sbLen, ir.I32))
+	ok := g.bin(ir.OpAnd, g.cmp(ir.OpGe, n, g.i32(0)), g.cmp(ir.OpLe, n, free))
+	g.ret(ok)
 }

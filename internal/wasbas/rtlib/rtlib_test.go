@@ -391,3 +391,52 @@ func TestEndInputAndLimitsRun(t *testing.T) {
 		t.Fatalf("clock: stop %s stdout %q virtual %d", r.Stop, r.Stdout, r.VirtualMs)
 	}
 }
+
+func TestBlobRoundTrip(t *testing.T) {
+	p := newProg()
+	i := p.i32
+	var want []string
+	add := func(v *ir.Value, w string) {
+		p.out(v)
+		want = append(want, w)
+	}
+	same := func(op ir.Op, a, b *ir.Value) *ir.Value { return p.b.NewValue(op, ir.I32, a, b) }
+	lone := p.b.NewValue(ir.OpConstStr, ir.Ref(p.m.StrType()))
+	lone.AuxInt = int64(p.m.AddString([]uint16{0xD800, 'x'}))
+	empty := p.str("")
+
+	sb := p.call("rt_sb_new", empty)
+	p.call("rt_sb_add_i32", sb, i(-2))
+	p.call("rt_sb_add_i64", sb, p.i64(math.MinInt64))
+	p.call("rt_sb_add_i64", sb, p.i64(math.MaxInt64))
+	p.call("rt_sb_add_i32", sb, i(2))
+	p.call("rt_sb_add", sb, lone)
+	p.call("rt_sb_add_i32", sb, i(0))
+	p.call("rt_sb_add", sb, empty)
+	add(p.call("rt_sb_room", sb, i(10)), "1")
+	add(p.call("rt_sb_room", sb, i(MaxLen)), "0")
+	blob := p.call("rt_sb_str", sb)
+
+	rd := p.call("rt_rd_new", blob, i(0))
+	add(p.call("rt_rd_i32", rd), "-2")
+	add(p.call("rt_rd_pos", rd), "2")
+	add(p.call("rt_str_i64", p.call("rt_rd_i64", rd)), "-9223372036854775808")
+	add(p.call("rt_rd_pos", rd), "6")
+	add(p.call("rt_str_i64", p.call("rt_rd_i64", rd)), "9223372036854775807")
+	add(p.call("rt_rd_pos", rd), "10")
+	got := p.call("rt_rd_str", rd)
+	add(p.call("rt_str_eq", got, lone), "1")
+	add(p.call("rt_rd_pos", rd), "14")
+	add(p.call("rt_rd_str", rd), "")
+	add(p.call("rt_rd_pos", rd), "16")
+
+	f1, f2 := p.call("rt_rnd_fork", i(1)), p.call("rt_rnd_fork", i(2))
+	add(same(ir.OpNe, f1, f2), "1")
+	add(same(ir.OpEq, f1, p.call("rt_rnd_fork", i(1))), "1")
+	p.call("rt_rnd_set", p.i64(12345))
+	d1 := p.call("rt_rnd")
+	p.call("rt_rnd_set", p.i64(12345))
+	d2 := p.call("rt_rnd")
+	add(same(ir.OpEq, d1, d2), "1")
+	expectDone(t, p.run(t, interp.Options{}), want)
+}

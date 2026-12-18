@@ -80,6 +80,8 @@ func sigType(m *ir.Module, c rune) ir.Type {
 		return ir.Ref(m.StrType())
 	case 'b':
 		return ir.Ref(SBType(m))
+	case 'r':
+		return ir.Ref(RDType(m))
 	}
 	panic("rtlib: bad signature letter " + string(c))
 }

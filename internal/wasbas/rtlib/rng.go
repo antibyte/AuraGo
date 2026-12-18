@@ -7,6 +7,8 @@ func init() {
 	register("rt_rnd", ">d", buildRnd)
 	register("rt_rnd_arg", "d>d", buildRndArg)
 	register("rt_rnd_seed", "d>", buildRndSeed)
+	register("rt_rnd_fork", "i>l", buildRndFork)
+	register("rt_rnd_set", "l>", buildRndSet)
 	register("rt_randomize_timer", ">", func(g *fn) {
 		g.call("rt_rnd_seed", g.host("timer"))
 		g.ret()
@@ -73,7 +75,12 @@ func (g *fn) splitmix(z *ir.Value) (*ir.Value, *ir.Value) {
 }
 
 func buildRndSeed(g *fn) {
-	z := g.v(ir.OpBits, ir.I64, g.p(0))
+	g.seedState(g.v(ir.OpBits, ir.I64, g.p(0)))
+	g.ret()
+}
+
+// seedState seeds rng0-rng3 from two splitmix64 steps of z (the shared tail of Randomize).
+func (g *fn) seedState(z *ir.Value) {
 	z, a := g.splitmix(z)
 	_, b := g.splitmix(z)
 	lo := func(v *ir.Value) *ir.Value { return g.wrap(v) }
@@ -86,5 +93,28 @@ func buildRndSeed(g *fn) {
 	g.gset(st[1], s1)
 	g.gset(st[2], s2)
 	g.gset(st[3], s3)
+}
+
+// buildRndFork: rt_rnd_fork(k) is splitmix64 of (a ^ rotl(b, 17) ^ k*0x9E3779B97F4A7C15), where a and
+// b are the generator state as two 64-bit words (rng0 low, rng1 high; rng2 low, rng3 high). It
+// does not change the state.
+func buildRndFork(g *fn) {
+	st := rngState(g.m)
+	word := func(lo, hi *ir.Global) *ir.Value {
+		l := g.v(ir.OpExtendU, ir.I64, g.gget(lo))
+		h := g.v(ir.OpExtendU, ir.I64, g.gget(hi))
+		return g.bin(ir.OpOr, l, g.bin(ir.OpShl, h, g.i64(32)))
+	}
+	a, b := word(st[0], st[1]), word(st[2], st[3])
+	x := g.bin(ir.OpXor, a, g.bin(ir.OpRotl, b, g.i64(17)))
+	x = g.bin(ir.OpXor, x, g.mul(g.ext(g.p(0)), g.i64(u64(0x9E3779B97F4A7C15))))
+	_, r := g.splitmix(x)
+	g.ret(r)
+}
+
+// buildRndSet: rt_rnd_set(seed) seeds the generator from an integer and clears $rt_rnd_last.
+func buildRndSet(g *fn) {
+	g.seedState(g.p(0))
+	g.gset(rndLast(g.m), g.f64(0))
 	g.ret()
 }
