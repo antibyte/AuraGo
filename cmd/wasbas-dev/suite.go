@@ -43,6 +43,7 @@ type suiteCase struct {
 	Expect   suiteOutcome          `json:"expect"`
 	Interp   *suiteOutcome         `json:"interp"`
 	Assets   map[string]string     `json:"assets,omitempty"` // path → base64 bytes
+	AI       string                `json:"ai,omitempty"`     // raw NAME.ai.json sidecar text (K13)
 	Builds   map[string]suiteBuild `json:"builds"`
 }
 
@@ -183,6 +184,9 @@ func buildCase(c *conformance.Case, outDir string, profiles []ir.Profile, passLi
 			sc.Assets[p] = base64.StdEncoding.EncodeToString(b)
 		}
 	}
+	if c.AI != nil {
+		sc.AI = string(c.AI)
+	}
 	sc.Builds = map[string]suiteBuild{}
 	ok := true
 	if !c.Endless {
@@ -196,7 +200,7 @@ func buildCase(c *conformance.Case, outDir string, profiles []ir.Profile, passLi
 			printDiags(stderr, res.FileSet, res.Diagnostics)
 			ok = false
 		} else {
-			r := interp.Run(ctx, res.Module, interp.Options{Stdin: c.Stdin, Keys: c.Keys, MaxSteps: c.MaxSteps, Assets: c.AssetLoader()})
+			r := interp.Run(ctx, res.Module, interp.Options{Stdin: c.Stdin, Keys: c.Keys, MaxSteps: c.MaxSteps, Assets: c.AssetLoader(), AI: c.ScriptAI()})
 			screen, pix := r.Screen, r.PixelHash
 			sc.Interp = &suiteOutcome{Stop: string(r.Stop), ExitCode: r.ExitCode, Stdout: r.Stdout, Screen: &screen, Pix: &pix}
 			if r.Error != nil {

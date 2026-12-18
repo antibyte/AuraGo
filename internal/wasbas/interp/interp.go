@@ -49,6 +49,8 @@ type Options struct {
 	// it posted ParWorkerLife messages (0: it lives on).
 	ParSpawnLimit int
 	ParWorkerLife int
+	// AI is the engine behind the wb_ai rows; nil means none (every job is unavailable).
+	AI AI
 }
 
 // RuntimeError is a BASIC runtime error that stopped the program.
@@ -170,6 +172,8 @@ type interp struct {
 	par    *parSched
 	pin    *parInst
 	qStart int64
+
+	aiSt *aiState // wb_ai jobs (ai.go)
 }
 
 func newInterp(ctx context.Context, m *ir.Module, opts Options) (*interp, error) {

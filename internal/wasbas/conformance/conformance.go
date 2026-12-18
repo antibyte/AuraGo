@@ -12,10 +12,12 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"aurago/internal/wasbas/interp"
 )
 
 // Prefixes are the area prefixes; every case name starts with one of them.
-var Prefixes = []string{"fmt_", "num_", "str_", "ctl_", "proc_", "arr_", "type_", "io_", "data_", "rnd_", "math_", "err_", "yield_", "cls_", "fn_", "gen_", "exc_", "qb_", "qbc_", "opt_", "g3d_", "thread_", "parallel_", "media_"}
+var Prefixes = []string{"fmt_", "num_", "str_", "ctl_", "proc_", "arr_", "type_", "io_", "data_", "rnd_", "math_", "err_", "yield_", "cls_", "fn_", "gen_", "exc_", "qb_", "qbc_", "opt_", "g3d_", "thread_", "parallel_", "media_", "ai_"}
 
 var (
 	nameRE      = regexp.MustCompile(`^[a-z][a-z0-9_]{2,47}$`)
@@ -43,6 +45,7 @@ type Case struct {
 	Endless  bool
 	MaxSteps int64             // 0 = default
 	Assets   map[string][]byte // "assets/NAME.wav" → bytes of the NAME.wav sidecar; nil without one
+	AI       []byte            // the NAME.ai.json sidecar (K13); nil without one
 }
 
 // AssetLoader returns a loader over the case assets for interp.Options.Assets,
@@ -55,6 +58,19 @@ func (c *Case) AssetLoader() func(string) ([]byte, bool) {
 		b, ok := c.Assets[p]
 		return b, ok
 	}
+}
+
+// ScriptAI returns a fresh scripted engine for the case, or nil when it has no
+// NAME.ai.json sidecar. Load has already checked the sidecar.
+func (c *Case) ScriptAI() interp.AI {
+	if c.AI == nil {
+		return nil
+	}
+	p, err := NewScriptAI(c.AI)
+	if err != nil {
+		return nil
+	}
+	return p
 }
 
 // Outcome is what a runner observed for one case.
@@ -129,18 +145,26 @@ func Load(dir string) ([]*Case, error) {
 			problems = append(problems, n+": unexpected directory")
 			continue
 		}
+		if strings.HasSuffix(n, ".ai.json") {
+			present[n] = true
+			continue
+		}
 		switch ext := filepath.Ext(n); ext {
 		case ".bas":
 			names = append(names, strings.TrimSuffix(n, ext))
 		case ".out", ".in", ".screen", ".pix", ".wav":
 		default:
-			problems = append(problems, n+": unexpected file (allowed: .bas .out .in .screen .pix .wav)")
+			problems = append(problems, n+": unexpected file (allowed: .bas .out .in .screen .pix .wav .ai.json)")
 			continue
 		}
 		present[n] = true
 	}
 	for n := range present {
-		if ext := filepath.Ext(n); ext != ".bas" && !present[strings.TrimSuffix(n, ext)+".bas"] {
+		base := strings.TrimSuffix(n, ".ai.json")
+		if base == n {
+			base = strings.TrimSuffix(n, filepath.Ext(n))
+		}
+		if !strings.HasSuffix(n, ".bas") && !present[base+".bas"] {
 			problems = append(problems, n+": no matching .bas file")
 		}
 	}
@@ -225,6 +249,16 @@ func loadCase(dir, name string, present map[string]bool) (*Case, error) {
 			return nil, err
 		}
 		c.Assets = map[string][]byte{"assets/" + name + ".wav": b}
+	}
+	if present[name+".ai.json"] {
+		b, err := os.ReadFile(filepath.Join(dir, name+".ai.json"))
+		if err != nil {
+			return nil, err
+		}
+		if _, err := NewScriptAI(b); err != nil {
+			return nil, fmt.Errorf("%s.ai.json: %w", name, err)
+		}
+		c.AI = b
 	}
 	if c.Error != nil {
 		if n := lineCount(src); c.Error.Line > n {

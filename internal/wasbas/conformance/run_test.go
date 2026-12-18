@@ -150,6 +150,9 @@ func runCaseWith(t *testing.T, c *Case, spec runSpec, maxSteps int64, co compile
 	if ld := c.AssetLoader(); ld != nil {
 		opts.Assets = ld
 	}
+	if p := c.ScriptAI(); p != nil {
+		opts.AI = p
+	}
 	if spec.level == ir.L2 {
 		opts.Fuel = runnerFuel
 		opts.Chaos = spec.chaos
