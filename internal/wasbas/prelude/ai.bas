@@ -265,6 +265,7 @@ Public Function StartDescribe(image As Integer, Optional parts As String = "obje
     Dim w As Integer = ImageWidth(image)
     Dim h As Integer = ImageHeight(image)
     Dim sample As Scene
+    ' S8: an image side is at most 2048 in every host, so w * 4096 + h is unique.
     Return New Job(Of Scene)(__AiDescribe(image, opts), w * 4096 + h, sample)
 End Function
 
@@ -610,8 +611,68 @@ Private Function __AiStr(doc As String, ptr As String) As String
     Return JsonGet(doc, ptr)
 End Function
 
+' __AiSplit cuts a compact JSON array (the text JsonValue returns) into the
+' texts of its first n elements. Every JSON call parses the whole text it is
+' given, so the decoders take the answer apart once, here, and then read the
+' fields from the small element texts. Commas inside strings, arrays and
+' objects do not split.
+Private Function __AiSplit(arr As String, n As Integer) As String()
+    Dim out() As String
+    Dim k As Integer
+    Dim i As Integer = 2
+    Dim from As Integer = 2
+    Dim depth As Integer
+    Dim last As Integer = Len(arr) - 1
+    Dim c As Integer
+    Dim q As Integer
+    Dim b As Integer
+    ReDim out(n - 1)
+    Do While k < n AndAlso i <= last + 1
+        If i > last Then
+            c = 44
+            depth = 0
+        Else
+            c = Asc(Mid(arr, i, 1))
+        End If
+        Select Case c
+            Case 34
+                q = i
+                Do
+                    q = InStr(q + 1, arr, """")
+                    If q = 0 Then Exit Do
+                    b = 0
+                    Do While Mid(arr, q - 1 - b, 1) = "\"
+                        b = b + 1
+                    Loop
+                    If b Mod 2 = 0 Then Exit Do
+                Loop
+                If q = 0 Then i = last Else i = q
+            Case 91, 123
+                depth = depth + 1
+            Case 93, 125
+                depth = depth - 1
+            Case 44
+                If depth = 0 Then
+                    out(k) = Mid(arr, from, i - from)
+                    k = k + 1
+                    from = i + 1
+                End If
+        End Select
+        i = i + 1
+    Loop
+    Return out
+End Function
+
+' __AiElements returns the first n elements of the array at ptr of doc as
+' texts; no array gives an empty list.
+Private Function __AiElements(doc As String, ptr As String, n As Integer) As String()
+    Dim none() As String
+    If n < 1 OrElse JsonType(doc, ptr) <> "array" Then Return none
+    Return __AiSplit(JsonValue(doc, ptr), n)
+End Function
+
 ' __AiTranscriptDecode turns the engine's answer of a speech job into a
-' Transcript.
+' Transcript. At most 1024 words are read.
 Private Function __AiTranscriptDecode(raw As String, k As Integer) As Transcript
     Dim t As New Transcript()
     Dim i As Integer
@@ -620,9 +681,13 @@ Private Function __AiTranscriptDecode(raw As String, k As Integer) As Transcript
     Dim sum As Double
     t.Text = Trim(__AiStr(raw, "/text"))
     t.Language = __AiStr(raw, "/language")
-    Dim n As Integer = JsonCount(raw, "/words")
+    Dim n As Integer = 0
+    If JsonType(raw, "/words") = "array" Then n = JsonCount(raw, "/words")
+    If n > 1024 Then n = 1024
+    Dim els() As String = __AiElements(raw, "/words", n)
+    If UBound(els) < n - 1 Then n = UBound(els) + 1
     For i = 0 To n - 1
-        d = JsonValue(raw, "/words/" & i)
+        d = els(i)
         w = New Word()
         w.Text = Trim(__AiStr(d, "/word"))
         w.Start = Val(JsonGet(d, "/start"))
@@ -646,52 +711,71 @@ Private Function __AiPx(g As Double, n As Integer) As Integer
     Return Int(d)
 End Function
 
-' __AiOutline builds the outline of one object from the flat pairs of m. It owns
-' its array: a field shares the array it is assigned from, so every object needs
-' a fresh one.
+' __AiNum reads the number that starts at position at of the flat list m and
+' moves at behind the next comma. Past the end it gives 0.
+Private Function __AiNum(m As String, ByRef at As Integer) As Double
+    Dim e As Integer
+    If at > Len(m) Then Return 0
+    e = InStr(at, m, ",")
+    If e = 0 Then e = Len(m)
+    Dim v As Double
+    If e > at Then v = Val(Mid(m, at, e - at))
+    at = e + 1
+    Return v
+End Function
+
+' __AiOutline builds the outline of one object from the flat pairs of m (a
+' list of numbers, pc pairs). It owns its array: a field shares the array it is
+' assigned from, so every object needs a fresh one.
 Private Function __AiOutline(m As String, pc As Integer, w As Integer, h As Integer) As Vec2()
     Dim pts() As Vec2
     Dim j As Integer
+    Dim at As Integer = 2
+    Dim x As Double
     ReDim pts(pc - 1)
     For j = 0 To pc - 1
-        pts(j) = Vec2(Val(JsonGet(m, "/" & (2 * j))) * w / 1000, Val(JsonGet(m, "/" & (2 * j + 1))) * h / 1000)
+        x = __AiNum(m, at)
+        pts(j) = Vec2(x * w / 1000, __AiNum(m, at) * h / 1000)
     Next
     Return pts
 End Function
 
+' __AiBox sets the box of a scene piece from the bbox of d: x1 y1 x2 y2 on the
+' 0 to 1000 grid, in pixels of a w x h image. A reversed box has size 0.
+Private Sub __AiBox(d As String, w As Integer, h As Integer, ByRef x As Integer, ByRef y As Integer, ByRef bw As Integer, ByRef bh As Integer)
+    x = __AiPx(Val(JsonGet(d, "/bbox/0")), w)
+    y = __AiPx(Val(JsonGet(d, "/bbox/1")), h)
+    bw = __AiPx(Val(JsonGet(d, "/bbox/2")), w) - x
+    bh = __AiPx(Val(JsonGet(d, "/bbox/3")), h) - y
+    If bw < 0 Then bw = 0
+    If bh < 0 Then bh = 0
+End Sub
+
 ' __AiSceneDecode turns the engine's answer of a vision job into a Scene. k is
-' width * 4096 + height of the image.
+' width * 4096 + height of the image (S8: no image side is above 2048 in any
+' host, so both fit 12 bits). At most 256 objects and 256 texts are read, and
+' an outline keeps at most 4096 points.
 Private Function __AiSceneDecode(raw As String, k As Integer) As Scene
     Dim sc As New Scene()
     Dim w As Integer = k \ 4096
     Dim h As Integer = k Mod 4096
     Dim i As Integer
-    Dim j As Integer
     Dim d As String
     Dim m As String
     Dim base As String
     Dim o As SceneObject
     Dim tx As SceneText
     Dim sum As Double
-    Dim x1 As Double
-    Dim y1 As Double
-    Dim x2 As Double
-    Dim y2 As Double
     Dim pc As Integer
-    Dim n As Integer = JsonCount(raw, "/objects")
+    Dim n As Integer = 0
+    If JsonType(raw, "/objects") = "array" Then n = JsonCount(raw, "/objects")
+    If n > 256 Then n = 256
+    Dim els() As String = __AiElements(raw, "/objects", n)
+    If UBound(els) < n - 1 Then n = UBound(els) + 1
     For i = 0 To n - 1
-        d = JsonValue(raw, "/objects/" & i)
+        d = els(i)
         o = New SceneObject()
-        x1 = Val(JsonGet(d, "/bbox/0"))
-        y1 = Val(JsonGet(d, "/bbox/1"))
-        x2 = Val(JsonGet(d, "/bbox/2"))
-        y2 = Val(JsonGet(d, "/bbox/3"))
-        o.X = __AiPx(x1, w)
-        o.Y = __AiPx(y1, h)
-        o.Width = __AiPx(x2, w) - o.X
-        o.Height = __AiPx(y2, h) - o.Y
-        If o.Width < 0 Then o.Width = 0
-        If o.Height < 0 Then o.Height = 0
+        __AiBox(d, w, h, o.X, o.Y, o.Width, o.Height)
         o.Name = __AiStr(d, "/name")
         o.Score = Val(JsonGet(d, "/score"))
         o.Color = __AiStr(d, "/description/color")
@@ -704,26 +788,23 @@ Private Function __AiSceneDecode(raw As String, k As Integer) As Scene
         End If
         If base <> "" Then
             m = JsonValue(d, base)
-            pc = JsonCount(m, "") \ 2
-            If pc > 4096 Then pc = 4096
-            If pc > 0 Then o.Outline = __AiOutline(m, pc, w, h)
+            If InStr(2, m, "[") = 0 AndAlso InStr(m, "{") = 0 AndAlso InStr(m, """") = 0 Then
+                pc = JsonCount(m, "") \ 2
+                If pc > 4096 Then pc = 4096
+                If pc > 0 Then o.Outline = __AiOutline(m, pc, w, h)
+            End If
         End If
         sc.Objects.Add(o)
     Next
-    Dim nt As Integer = JsonCount(raw, "/text")
+    Dim nt As Integer = 0
+    If JsonType(raw, "/text") = "array" Then nt = JsonCount(raw, "/text")
+    If nt > 256 Then nt = 256
+    els = __AiElements(raw, "/text", nt)
+    If UBound(els) < nt - 1 Then nt = UBound(els) + 1
     For i = 0 To nt - 1
-        d = JsonValue(raw, "/text/" & i)
+        d = els(i)
         tx = New SceneText()
-        x1 = Val(JsonGet(d, "/bbox/0"))
-        y1 = Val(JsonGet(d, "/bbox/1"))
-        x2 = Val(JsonGet(d, "/bbox/2"))
-        y2 = Val(JsonGet(d, "/bbox/3"))
-        tx.X = __AiPx(x1, w)
-        tx.Y = __AiPx(y1, h)
-        tx.Width = __AiPx(x2, w) - tx.X
-        tx.Height = __AiPx(y2, h) - tx.Y
-        If tx.Width < 0 Then tx.Width = 0
-        If tx.Height < 0 Then tx.Height = 0
+        __AiBox(d, w, h, tx.X, tx.Y, tx.Width, tx.Height)
         tx.Text = __AiStr(d, "/string")
         tx.Score = Val(JsonGet(d, "/score"))
         sc.Texts.Add(tx)
