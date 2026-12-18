@@ -1,0 +1,133 @@
+' flow.bas - what happens when you act: select a note, add a note, search, refit. A note you type or a search is a
+' StartEmbed Job like the first 54; PumpPending polls it once per frame and, when it is done, places the note with
+' the frozen transform (AddNote) or ranks the notes (Search) and flies the camera to the top three.
+Import Notes
+Import Galaxy
+Import Map
+Import Words
+Import Scene
+Public Dim ft As Integer, stage As Integer, aiOff As Boolean, nReady As Integer, refitAt As Integer
+Public Dim pend As Job(Of Single()), pendKind As Integer, pendNote As Integer
+Public Dim sel As Integer = -1, hitsOn As Boolean, query As String
+Public Dim helpOn As Boolean, typing As Integer, buf As String
+Public Dim notice As String, noticeT As Integer
+
+Public Sub Notify(text As String)
+    notice = text
+    noticeT = ft + 90
+End Sub
+
+' Refit learns the transform again from all notes; the suns stay, the stars glide to their new places.
+Public Sub Refit()
+    Dim i As Integer
+    Fit nReady
+    PlaceAll nReady
+    For i = 0 To nReady - 1
+        PlaceStar i, ft, 0
+    Next
+    refitAt = nReady + nReady \ 2
+    Notify "The map was refitted: stars move, the suns stay."
+End Sub
+
+Public Sub Choose(i As Integer)
+    sel = i
+    hitsOn = False
+    If i >= 0 Then CameraGoal YawNow(), 0.34, 15, SUNR * px(i), SUNR * py(i), SUNR * pz(i)
+End Sub
+
+Public Sub StepNote(d As Integer)
+    If nReady = 0 Then Exit Sub
+    Dim k As Integer = 0
+    If sel >= 0 Then k = (sel + d + nReady) Mod nReady
+    Choose k
+End Sub
+
+' SameSun jumps to the next note of the same sun as the selected one.
+Public Sub SameSun(d As Integer)
+    Dim i As Integer, k As Integer
+    If sel < 0 Then StepNote 1: Exit Sub
+    For k = 1 To nReady - 1
+        i = (sel + d * k + nReady * 2) Mod nReady
+        If sunOf(i) = sunOf(sel) Then Choose i: Exit Sub
+    Next
+End Sub
+
+' SubmitNote adds your own note: embedded in the background, then placed with the frozen transform.
+Public Sub SubmitNote(text As String)
+    Dim i As Integer = nNotes
+    If i >= MAXN Then Notify "The galaxy is full (" & MAXN & " notes).": Exit Sub
+    noteText(i) = text: noteMeant(i) = -1
+    nNotes = nNotes + 1
+    SpawnStar i
+    If aiOff Then
+        PlaceKeyword i
+        PlaceStar i, ft, 0
+        nReady = nNotes
+        Choose i
+    Else
+        pend = StartEmbed(text): pendKind = 1: pendNote = i
+        Notify "Embedding your note ..."
+    End If
+End Sub
+
+Public Sub SubmitQuery(text As String)
+    query = text
+    If aiOff Then
+        SearchWords text, nReady
+        ShowHits
+    Else
+        pend = StartEmbed(text): pendKind = 2
+        Notify "Embedding your search ..."
+    End If
+End Sub
+
+Public Sub ShowHits()
+    Dim k As Integer, x As Double, y As Double, z As Double, r As Double, th As String = "none"
+    If hitN = 0 Then Exit Sub
+    hitsOn = True: sel = -1
+    For k = 0 To hitN - 1
+        x = x + SUNR * px(hitIdx(k)) / hitN: y = y + SUNR * py(hitIdx(k)) / hitN: z = z + SUNR * pz(hitIdx(k)) / hitN
+    Next
+    For k = 0 To hitN - 1
+        r = Max(r, Sqr(Sq(SUNR * px(hitIdx(k)) - x) + Sq(SUNR * py(hitIdx(k)) - y) + Sq(SUNR * pz(hitIdx(k)) - z)))
+    Next
+    CameraGoal YawNow(), 0.3, Max(13, 10 + r * 1.3), x, y, z
+    If detTheme >= 0 Then th = LCase(thName(detTheme))
+    Print "SEARCH " & query & " | " & hitIdx(0) & " " & hitIdx(1) & " " & hitIdx(2) & " | theme " & th
+End Sub
+
+' PumpPending finishes the note or search that is being embedded.
+Public Sub PumpPending()
+    Dim v() As Single
+    If pendKind = 0 Then Exit Sub
+    If Not pend.Done Then Exit Sub
+    Try
+        v = pend.Result
+        If pendKind = 1 Then
+            If StoreVec(NTH + pendNote, v) Then
+                AddNote pendNote
+                PlaceStar pendNote, ft, 0
+                nReady = nNotes
+                Choose pendNote
+                If nReady >= refitAt Then Refit
+            End If
+        Else
+            If StoreVec(QROW, v) Then Search nReady: ShowHits
+        End If
+    Catch e As RuntimeError
+        Notify "The model could not read that (error " & e.Number & ")."
+    End Try
+    pendKind = 0
+End Sub
+
+Public Sub Pick(mx As Integer, my As Integer)
+    Dim i As Integer, best As Integer = -1, d As Double, bd As Double = 400
+    For i = 0 To nReady - 1
+        Project cx(i), cy(i), cz(i)
+        If pjOk Then
+            d = (pjx - mx) * (pjx - mx) + (pjy - my) * (pjy - my)
+            If d < bd Then bd = d: best = i
+        End If
+    Next
+    If best >= 0 Then Choose best
+End Sub
