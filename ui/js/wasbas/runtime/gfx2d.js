@@ -12,6 +12,8 @@
 
   const START_W = 640;
   const START_H = 360;
+  const LIVE_W = 640; // the live camera image before the first frame
+  const LIVE_H = 480;
   const SCREEN_MIN = 16;
   const SIDE_MAX = 2048;
   const IMAGES_MAX = 1024;
@@ -112,7 +114,7 @@
     g.addLiveImage = function (stmt) {
       if (g.liveHandle !== 0 && images.has(g.liveHandle)) return g.liveHandle;
       if (images.size >= IMAGES_MAX) throw new R.WasBasRuntimeError(7, stmt);
-      const id = addPixels(START_W, 480, new Int32Array(START_W * 480));
+      const id = addPixels(LIVE_W, LIVE_H, new Int32Array(LIVE_W * LIVE_H));
       images.get(id).live = true;
       g.liveHandle = id;
       return id;

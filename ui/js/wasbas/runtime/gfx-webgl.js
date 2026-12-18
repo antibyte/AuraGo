@@ -98,7 +98,8 @@
   // triangles into the cleaned point list as {xs, ys, tris}: repeated neighbours and a closing duplicate are
   // dropped, fewer than 3 points give no triangles, and the order is made counter-clockwise (positive shoelace
   // area). A polygon that crosses itself has no ears left at some point: the rest is drawn as a fan, so the
-  // result there depends on the renderer (documented).
+  // result there depends on the renderer. For a bowtie (0,0), (4,4), (4,0), (0,4) this device fills more than the
+  // 2D device's nonzero rule does; for simple polygons, collinear points included, both devices agree.
   function earClip(xs, ys) {
     const px = [];
     const py = [];

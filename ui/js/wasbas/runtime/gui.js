@@ -411,6 +411,7 @@
             if (!im || picturePixels + im.w * im.h > 8388608) return;
             item.pixels = im.w * im.h;
             picturePixels += item.pixels;
+            host.gfx.materialize?.(im); // a live camera image keeps its newest frame as a bitmap until something reads the pixels
             const bitmap = element('canvas');
             bitmap.width = im.w;
             bitmap.height = im.h;

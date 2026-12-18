@@ -166,6 +166,22 @@ check('frames close the old bitmap and the size follows', () => {
   assert.deepEqual(sent.filter((m) => m.type === 'wb:cam-ack').map((m) => m.seq), [7, 8, 9]);
 });
 
+check('a camera size change resets the whole frame grid and keeps the WebGL token on the new frame', () => {
+  const { host, imp } = newCam();
+  const live = imp.image(1);
+  assert.equal(host.imports.wb_gfx.set_frames(live, 160, 120), 0);
+  const im = host.gfx.images.get(live);
+  assert.ok(im.cols === 4 && im.count === 16);
+  const first = bitmap(640, 480);
+  im.token = { bitmap: first }; // a texture that holds the previous frame
+  host.camDev.frame(first, 640, 480, 1);
+  const next = bitmap(320, 240);
+  host.camDev.frame(next, 320, 240, 2);
+  assert.ok(first.closed);
+  assert.equal(im.token.bitmap, next, 'the token follows the new frame');
+  assert.deepEqual([im.cols, im.count, im.fw, im.fh], [1, 1, 320, 240]);
+});
+
 check('the live image cannot be freed', () => {
   const { host, imp } = newCam();
   const live = imp.image(1);

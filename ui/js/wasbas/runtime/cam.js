@@ -56,9 +56,12 @@
         }
         if (im.bitmap && im.bitmap !== bmp && typeof im.bitmap.close === 'function') im.bitmap.close();
         im.bitmap = bmp;
+        // A texture that holds a bitmap (WebGL) must not keep the one just closed for a context restore.
+        if (im.token && im.token.bitmap) im.token.bitmap = bmp;
         if (w !== im.w || h !== im.h) {
           im.w = im.fw = w;
           im.h = im.fh = h;
+          im.cols = im.count = 1; // the frame grid of an earlier SetFrames no longer fits
           im.pixels = new Int32Array(w * h);
           if (im.token && typeof im.token.getContext === 'function') {
             im.token.width = w;

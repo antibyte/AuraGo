@@ -193,6 +193,8 @@ check('earClip triangulates convex, concave and degenerate polygons', () => {
   const ell = R.earClip([0, 6, 6, 3, 3, 0], [0, 0, 3, 3, 6, 6]);
   assert.equal(ell.tris.length, 12);
   assert.equal(area(ell), 27);
+  const col = R.earClip([0, 2, 4, 4, 2, 0], [0, 0, 0, 4, 4, 4]); // collinear points on two edges
+  assert.equal(area(col), 16);
   assert.equal(R.earClip([0, 1, 2], [0, 0, 0]).tris.length, 3);
   assert.equal(R.earClip([0, 0], [0, 0]).tris.length, 0);
 });
