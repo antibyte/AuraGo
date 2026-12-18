@@ -5763,6 +5763,11 @@
               "level": 2
             },
             {
+              "id": "ref-describe",
+              "title": "Describe",
+              "level": 2
+            },
+            {
               "id": "ref-dim",
               "title": "Dim",
               "level": 2
@@ -7668,6 +7673,116 @@
               "level": 2
             },
             {
+              "id": "cls-scene",
+              "title": "Scene",
+              "level": 2
+            },
+            {
+              "id": "cls-scene-new",
+              "title": "Scene.New",
+              "level": 3
+            },
+            {
+              "id": "cls-scene-objects",
+              "title": "Scene.Objects",
+              "level": 3
+            },
+            {
+              "id": "cls-scene-texts",
+              "title": "Scene.Texts",
+              "level": 3
+            },
+            {
+              "id": "cls-scene-background",
+              "title": "Scene.Background",
+              "level": 3
+            },
+            {
+              "id": "cls-scene-style",
+              "title": "Scene.Style",
+              "level": 3
+            },
+            {
+              "id": "cls-sceneobject",
+              "title": "SceneObject",
+              "level": 2
+            },
+            {
+              "id": "cls-sceneobject-name",
+              "title": "SceneObject.Name",
+              "level": 3
+            },
+            {
+              "id": "cls-sceneobject-x",
+              "title": "SceneObject.X",
+              "level": 3
+            },
+            {
+              "id": "cls-sceneobject-y",
+              "title": "SceneObject.Y",
+              "level": 3
+            },
+            {
+              "id": "cls-sceneobject-width",
+              "title": "SceneObject.Width",
+              "level": 3
+            },
+            {
+              "id": "cls-sceneobject-height",
+              "title": "SceneObject.Height",
+              "level": 3
+            },
+            {
+              "id": "cls-sceneobject-score",
+              "title": "SceneObject.Score",
+              "level": 3
+            },
+            {
+              "id": "cls-sceneobject-color",
+              "title": "SceneObject.Color",
+              "level": 3
+            },
+            {
+              "id": "cls-sceneobject-outline",
+              "title": "SceneObject.Outline",
+              "level": 3
+            },
+            {
+              "id": "cls-scenetext",
+              "title": "SceneText",
+              "level": 2
+            },
+            {
+              "id": "cls-scenetext-text",
+              "title": "SceneText.Text",
+              "level": 3
+            },
+            {
+              "id": "cls-scenetext-x",
+              "title": "SceneText.X",
+              "level": 3
+            },
+            {
+              "id": "cls-scenetext-y",
+              "title": "SceneText.Y",
+              "level": 3
+            },
+            {
+              "id": "cls-scenetext-width",
+              "title": "SceneText.Width",
+              "level": 3
+            },
+            {
+              "id": "cls-scenetext-height",
+              "title": "SceneText.Height",
+              "level": 3
+            },
+            {
+              "id": "cls-scenetext-score",
+              "title": "SceneText.Score",
+              "level": 3
+            },
+            {
               "id": "ref-screen",
               "title": "Screen",
               "level": 2
@@ -8198,6 +8313,11 @@
               "level": 3
             },
             {
+              "id": "ref-startdescribe",
+              "title": "StartDescribe",
+              "level": 2
+            },
+            {
               "id": "ref-startembed",
               "title": "StartEmbed",
               "level": 2
@@ -8205,6 +8325,11 @@
             {
               "id": "ref-startextract",
               "title": "StartExtract",
+              "level": 2
+            },
+            {
+              "id": "ref-starttranscribe",
+              "title": "StartTranscribe",
               "level": 2
             },
             {
@@ -8460,6 +8585,36 @@
               "id": "ref-touchy",
               "title": "TouchY",
               "level": 2
+            },
+            {
+              "id": "ref-transcribe",
+              "title": "Transcribe",
+              "level": 2
+            },
+            {
+              "id": "cls-transcript",
+              "title": "Transcript",
+              "level": 2
+            },
+            {
+              "id": "cls-transcript-new",
+              "title": "Transcript.New",
+              "level": 3
+            },
+            {
+              "id": "cls-transcript-text",
+              "title": "Transcript.Text",
+              "level": 3
+            },
+            {
+              "id": "cls-transcript-language",
+              "title": "Transcript.Language",
+              "level": 3
+            },
+            {
+              "id": "cls-transcript-words",
+              "title": "Transcript.Words",
+              "level": 3
             },
             {
               "id": "ref-translateentity",
@@ -8742,6 +8897,31 @@
               "id": "ref-width",
               "title": "Width",
               "level": 2
+            },
+            {
+              "id": "cls-word",
+              "title": "Word",
+              "level": 2
+            },
+            {
+              "id": "cls-word-text",
+              "title": "Word.Text",
+              "level": 3
+            },
+            {
+              "id": "cls-word-start",
+              "title": "Word.Start",
+              "level": 3
+            },
+            {
+              "id": "cls-word-finish",
+              "title": "Word.Finish",
+              "level": 3
+            },
+            {
+              "id": "cls-word-probability",
+              "title": "Word.Probability",
+              "level": 3
             },
             {
               "id": "ref-worldbloom",

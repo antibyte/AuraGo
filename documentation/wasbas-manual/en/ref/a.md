@@ -295,7 +295,7 @@ Print AgentAsk("Hello")
 AiConfidence()
 ```
 
-Returns the confidence that the engine gave for the last [[Understand]] or [[Extract]] call that finished. It is for display only. A program shows it and does not use it to decide anything.
+Returns the confidence that the engine gave for the last [[Understand]] or [[Extract]] call that finished, or for the last [[Transcribe]] or [[Describe]] result that was read. It is for display only. A program shows it and does not use it to decide anything.
 
 #### Parameters
 None.
@@ -308,7 +308,8 @@ None.
 
 #### Remarks
 - In the measurements, right answers had confidences from 0.02 to 0.88 and wrong answers reached 0.61. No threshold separates them, and the program has no threshold setting.
-- The value belongs to the last call that finished. Read it straight after that call.
+- After [[Transcribe]] it is the mean probability of the words, and after [[Describe]] it is the mean score of the objects. Both are 0 when there are none.
+- The value belongs to the last call that finished. Read it straight after that call. A job sets it when its result is read.
 
 #### Example
 ```basic
@@ -401,6 +402,7 @@ None.
 
 #### Remarks
 - `AiReady` only checks. [[AiWait]] waits until the answer is known.
+- A job depends only on its own model. A missing mirage model stops [[Describe]] but not [[Understand]], although `AiReady` is False, because it looks at every model that the program needs.
 
 #### Example
 ```basic
@@ -428,6 +430,7 @@ Returns the reason of the last [[Understand]] or [[Extract]] call that finished,
 A `String`. The reasons are:
 - after [[Understand]]: `""` when at least one call ran, `refused: <text>` for the first refused call, `withheld` when only suppressed calls came back, and `no call` otherwise (see [[Understanding.Reason]]);
 - after [[Extract]]: `no record`, `not grounded: <fields>` when the model could not ground a field in the text, or `negated request`;
+- after [[Transcribe]] and [[Describe]]: `""` when the result gave an answer, also with empty text or no objects;
 - error 92: `missing`, `declined`, `offline`, `checksum`, `network`, `failed` or `no engine`;
 - error 93: `engine restarted`, `engine stopped after repeated failures`, or the engine's own text cut to 200 characters.
 
@@ -466,12 +469,13 @@ None.
 A `Boolean`: True when every needed model is loaded.
 
 #### Errors
-None. A model that cannot be loaded gives False, and no error is raised here. The next model call raises [[rt92]] instead.
+None. A model that cannot be loaded gives False, and no error is raised here. The next call that needs that model raises [[rt92]] instead. A call that needs only a model that is loaded still runs.
 
 #### Remarks
 - Loading starts with the run. In the IDE a model is downloaded only after the player agrees. The question for a model that is not on the server yet appears once per run. **Download** starts the download and shows its progress. **Not now**, Escape, or stopping or starting the program while the question is open lets the run go on without the model, so calls that need it raise [[rt92]]. The next run asks again, also after a failed download. After a finished download the question does not come back.
 - AI models also load when the IDE is opened over a plain `http://` address in the local network.
 - `AiWait` waits while a model is still loading. It does not stop the program.
+- A job depends only on its own model: [[Understand]] needs needle3, [[Transcribe]] needs whistle and [[Describe]] needs mirage. [[AiReady]] describes the models of the whole program.
 - [[AiReady]] checks without waiting, and [[AiProgress]] reports how far the loading has come.
 
 #### Example

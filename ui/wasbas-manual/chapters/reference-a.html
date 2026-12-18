@@ -335,7 +335,7 @@ and 1, 1 is the top right corner.</li>
 <h2 id="ref-aiconfidence">AiConfidence</h2>
 <p><em>Function</em></p>
 <pre class="wbm-syntax">AiConfidence()</pre>
-<p>Returns the confidence that the engine gave for the last <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> or <a class="wbm-xref" href="#ref-extract" data-anchor="ref-extract">Extract</a> call that finished. It is for display only. A program shows it and does not use it to decide anything.</p>
+<p>Returns the confidence that the engine gave for the last <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> or <a class="wbm-xref" href="#ref-extract" data-anchor="ref-extract">Extract</a> call that finished, or for the last <a class="wbm-xref" href="#ref-transcribe" data-anchor="ref-transcribe">Transcribe</a> or <a class="wbm-xref" href="#ref-describe" data-anchor="ref-describe">Describe</a> result that was read. It is for display only. A program shows it and does not use it to decide anything.</p>
 <h4 id="ref-aiconfidence--parameters">Parameters</h4>
 <p>None.</p>
 <h4 id="ref-aiconfidence--returns">Returns</h4>
@@ -345,7 +345,8 @@ and 1, 1 is the top right corner.</li>
 <h4 id="ref-aiconfidence--remarks">Remarks</h4>
 <ul>
 <li>In the measurements, right answers had confidences from 0.02 to 0.88 and wrong answers reached 0.61. No threshold separates them, and the program has no threshold setting.</li>
-<li>The value belongs to the last call that finished. Read it straight after that call.</li>
+<li>After <a class="wbm-xref" href="#ref-transcribe" data-anchor="ref-transcribe">Transcribe</a> it is the mean probability of the words, and after <a class="wbm-xref" href="#ref-describe" data-anchor="ref-describe">Describe</a> it is the mean score of the objects. Both are 0 when there are none.</li>
+<li>The value belongs to the last call that finished. Read it straight after that call. A job sets it when its result is read.</li>
 </ul>
 <h4 id="ref-aiconfidence--example">Example</h4>
 <figure class="wbm-example" data-example="reference-a-11" data-mode="run">
@@ -446,6 +447,7 @@ and 1, 1 is the top right corner.</li>
 <h4 id="ref-aiready--remarks">Remarks</h4>
 <ul>
 <li><code>AiReady</code> only checks. <a class="wbm-xref" href="#ref-aiwait" data-anchor="ref-aiwait">AiWait</a> waits until the answer is known.</li>
+<li>A job depends only on its own model. A missing mirage model stops <a class="wbm-xref" href="#ref-describe" data-anchor="ref-describe">Describe</a> but not <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a>, although <code>AiReady</code> is False, because it looks at every model that the program needs.</li>
 </ul>
 <h4 id="ref-aiready--example">Example</h4>
 <figure class="wbm-example" data-example="reference-a-14" data-mode="run">
@@ -467,6 +469,7 @@ and 1, 1 is the top right corner.</li>
 <ul>
 <li>after <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a>: <code>&quot;&quot;</code> when at least one call ran, <code>refused: &lt;text&gt;</code> for the first refused call, <code>withheld</code> when only suppressed calls came back, and <code>no call</code> otherwise (see <a class="wbm-xref" href="#cls-understanding-reason" data-anchor="cls-understanding-reason">Understanding.Reason</a>);</li>
 <li>after <a class="wbm-xref" href="#ref-extract" data-anchor="ref-extract">Extract</a>: <code>no record</code>, <code>not grounded: &lt;fields&gt;</code> when the model could not ground a field in the text, or <code>negated request</code>;</li>
+<li>after <a class="wbm-xref" href="#ref-transcribe" data-anchor="ref-transcribe">Transcribe</a> and <a class="wbm-xref" href="#ref-describe" data-anchor="ref-describe">Describe</a>: <code>&quot;&quot;</code> when the result gave an answer, also with empty text or no objects;</li>
 <li>error 92: <code>missing</code>, <code>declined</code>, <code>offline</code>, <code>checksum</code>, <code>network</code>, <code>failed</code> or <code>no engine</code>;</li>
 <li>error 93: <code>engine restarted</code>, <code>engine stopped after repeated failures</code>, or the engine's own text cut to 200 characters.</li>
 </ul>
@@ -507,12 +510,13 @@ and 1, 1 is the top right corner.</li>
 <h4 id="ref-aiwait--returns">Returns</h4>
 <p>A <code>Boolean</code>: True when every needed model is loaded.</p>
 <h4 id="ref-aiwait--errors">Errors</h4>
-<p>None. A model that cannot be loaded gives False, and no error is raised here. The next model call raises <a class="wbm-xref" href="#rt-92" data-anchor="rt-92">rt92</a> instead.</p>
+<p>None. A model that cannot be loaded gives False, and no error is raised here. The next call that needs that model raises <a class="wbm-xref" href="#rt-92" data-anchor="rt-92">rt92</a> instead. A call that needs only a model that is loaded still runs.</p>
 <h4 id="ref-aiwait--remarks">Remarks</h4>
 <ul>
 <li>Loading starts with the run. In the IDE a model is downloaded only after the player agrees. The question for a model that is not on the server yet appears once per run. <strong>Download</strong> starts the download and shows its progress. <strong>Not now</strong>, Escape, or stopping or starting the program while the question is open lets the run go on without the model, so calls that need it raise <a class="wbm-xref" href="#rt-92" data-anchor="rt-92">rt92</a>. The next run asks again, also after a failed download. After a finished download the question does not come back.</li>
 <li>AI models also load when the IDE is opened over a plain <code>http://</code> address in the local network.</li>
 <li><code>AiWait</code> waits while a model is still loading. It does not stop the program.</li>
+<li>A job depends only on its own model: <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> needs needle3, <a class="wbm-xref" href="#ref-transcribe" data-anchor="ref-transcribe">Transcribe</a> needs whistle and <a class="wbm-xref" href="#ref-describe" data-anchor="ref-describe">Describe</a> needs mirage. <a class="wbm-xref" href="#ref-aiready" data-anchor="ref-aiready">AiReady</a> describes the models of the whole program.</li>
 <li><a class="wbm-xref" href="#ref-aiready" data-anchor="ref-aiready">AiReady</a> checks without waiting, and <a class="wbm-xref" href="#ref-aiprogress" data-anchor="ref-aiprogress">AiProgress</a> reports how far the loading has come.</li>
 </ul>
 <h4 id="ref-aiwait--example">Example</h4>

@@ -517,6 +517,54 @@ frame rate.</li>
 <h4 id="ref-deltatime--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> · <a class="wbm-xref" href="#ref-fixedstep" data-anchor="ref-fixedstep">FixedStep</a> · <a class="wbm-xref" href="#ref-setfps" data-anchor="ref-setfps">SetFPS</a> · <a class="wbm-xref" href="#ref-millisecs" data-anchor="ref-millisecs">Millisecs</a> · <a class="wbm-xref" href="#moving-pictures" data-anchor="moving-pictures">moving-pictures</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-describe">
+<h2 id="ref-describe">Describe</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">Describe(image As Integer <span class="wbm-opt">[, parts As String]</span> <span class="wbm-opt">[, language As String]</span>) As Scene</pre>
+<p>Lets the model mirage describe a picture as a <a class="wbm-xref" href="#cls-scene" data-anchor="cls-scene">Scene</a>: its objects with boxes, outlines and scores, the text that it can read, and the background and the style of the picture. The call waits for the result. The model runs on the device. <a class="wbm-xref" href="#ref-startdescribe" data-anchor="ref-startdescribe">StartDescribe</a> does the same in the background.</p>
+<h4 id="ref-describe--parameters">Parameters</h4>
+<ul>
+<li><em>image</em> — the handle of an image: from <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a>, <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> or <a class="wbm-xref" href="#ref-camimage" data-anchor="ref-camimage">CamImage</a>, which is the live camera picture.</li>
+<li><em>parts</em> — the parts to describe, separated by commas: <code>objects</code>, <code>text</code> and <code>scene</code>. The default is <code>&quot;objects,text,scene&quot;</code>. A name may appear only once, and at least one name is needed. Upper case and spaces around the names do not matter.</li>
+<li><em>language</em> — <code>&quot;&quot;</code> for automatic, or one of <code>en</code>, <code>de</code>, <code>fr</code>, <code>es</code>, <code>it</code>, <code>nl</code> or <code>pl</code>. The code is passed to the engine with the picture.</li>
+</ul>
+<h4 id="ref-describe--returns">Returns</h4>
+<p>A <a class="wbm-xref" href="#cls-scene" data-anchor="cls-scene">Scene</a>. The model is asked only for the parts in <em>parts</em>. A part that is missing from its answer comes back empty: its list is empty and its text is <code>&quot;&quot;</code>.</p>
+<h4 id="ref-describe--errors">Errors</h4>
+<ul>
+<li><a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> when <em>image</em> is not a valid image, when <em>parts</em> is empty, names something other than <code>objects</code>, <code>text</code> or <code>scene</code>, or names a part twice, or when <em>language</em> is not in the list.</li>
+<li><a class="wbm-xref" href="#rt-7" data-anchor="rt-7">rt7</a> when 64 jobs are already live.</li>
+<li><a class="wbm-xref" href="#rt-92" data-anchor="rt-92">rt92</a> when the mirage model is not available and <a class="wbm-xref" href="#rt-93" data-anchor="rt-93">rt93</a> when the engine fails. <a class="wbm-xref" href="#ref-aireason" data-anchor="ref-aireason">AiReason</a> gives the reason.</li>
+</ul>
+<h4 id="ref-describe--remarks">Remarks</h4>
+<ul>
+<li><strong>Coordinates.</strong> Every box and outline is in whole pixels of the picture as it was given to Describe. The model answers on a grid from 0 to 1000 for each side. A grid value <em>g</em> on a side of <em>n</em> pixels becomes <em>g</em> × <em>n</em> / 1000, rounded to the nearest whole pixel with halves going up, and kept between 0 and <em>n</em>. The width of a box is the difference of its two rounded edges. Outline points are not rounded.</li>
+<li><strong>Large pictures.</strong> When the longer side is more than 512 pixels, the model gets a smaller copy whose longer side is 512 pixels. The coordinates still refer to the original picture.</li>
+<li><strong>Transparent pixels</strong> count as black.</li>
+<li><strong>Outlines.</strong> An object without an outline has an empty <a class="wbm-xref" href="#cls-sceneobject-outline" data-anchor="cls-sceneobject-outline">SceneObject.Outline</a>.</li>
+<li><strong>Text.</strong> Reading text works for Latin script and may split a word into two pieces. <a class="wbm-xref" href="#cls-scenetext-text" data-anchor="cls-scenetext-text">SceneText.Text</a> is model output: see <a class="wbm-xref" href="#cls-transcript" data-anchor="cls-transcript">Transcript</a> for how a program treats it.</li>
+<li><strong>Weak cases.</strong> Detections on screenshots and drawings are weak.</li>
+<li><strong>Confidence.</strong> After a result is read, <a class="wbm-xref" href="#ref-aiconfidence" data-anchor="ref-aiconfidence">AiConfidence</a> is the mean score of the objects, and 0 when there are none. <a class="wbm-xref" href="#ref-aireason" data-anchor="ref-aireason">AiReason</a> is <code>&quot;&quot;</code> after a Describe that gave an answer, also when it found no objects. Both are for display only: the program has no threshold setting.</li>
+<li><strong>Speed.</strong> In a test, the vision model described a 256 × 256 test picture in about 4.2 s, and it placed the box of a rectangle within 8 pixels.</li>
+<li><strong>Camera.</strong> <a class="wbm-xref" href="#ref-camimage" data-anchor="ref-camimage">CamImage</a> works. The current camera picture is used.</li>
+<li><strong>Privacy.</strong> Nothing leaves the device. The picture is processed on the device.</li>
+</ul>
+<h4 id="ref-describe--example">Example</h4>
+<figure class="wbm-example" data-example="reference-d-18" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' List the objects of a photo with the position and size of each box, and the text on it</span>
+<span class="hl-kw">Dim</span> pic <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span class="hl-str">&quot;assets/kitchen.jpg&quot;</span>)
+<span class="hl-kw">Dim</span> sc <span class="hl-kw">As</span> Scene <span class="hl-op">=</span> Describe(pic, <span class="hl-str">&quot;objects,text&quot;</span>)
+<span class="hl-kw">For</span> Each o In sc.Objects
+    <span class="hl-kw">Print</span> o.Name <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> o.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> o.Y <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> o.Width <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> o.Height
+<span class="hl-kw">Next</span>
+<span class="hl-kw">For</span> Each tx In sc.Texts
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;text: &quot;</span> <span class="hl-op">&amp;</span> tx.Text
+<span class="hl-kw">Next</span></code></pre>
+</figure>
+<h4 id="ref-describe--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-startdescribe" data-anchor="ref-startdescribe">StartDescribe</a> · <a class="wbm-xref" href="#cls-scene" data-anchor="cls-scene">Scene</a> · <a class="wbm-xref" href="#cls-sceneobject" data-anchor="cls-sceneobject">SceneObject</a> · <a class="wbm-xref" href="#cls-scenetext" data-anchor="cls-scenetext">SceneText</a> · <a class="wbm-xref" href="#ref-aiconfidence" data-anchor="ref-aiconfidence">AiConfidence</a> · <a class="wbm-xref" href="#rt-92" data-anchor="rt-92">rt92</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-dim">
 <h2 id="ref-dim">Dim</h2>
 <p><em>Statement</em></p>
@@ -555,8 +603,8 @@ and later calls continue from the last value.</li>
 <li>The chapter <a class="wbm-xref" href="#variables" data-anchor="variables">variables</a> teaches <code>Dim</code> with examples, and <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a> covers the array forms.</li>
 </ul>
 <h4 id="ref-dim--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-18" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Dim declares variables, with or without a type and a start value</span>
 <span class="hl-kw">Dim</span> count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Dim</span> a, b <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -572,8 +620,8 @@ names(<span class="hl-num">0</span>) <span class="hl-op">=</span> <span class="h
 <pre class="wbm-output">items: 3, 12, 0.5
 names(0) = Ada, names(2) empty: True</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-d-19" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Static keeps its value between calls; a plain Dim starts again each time</span>
 <span class="hl-kw">Sub</span> Tick()
     <span class="hl-kw">Static</span> calls <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -587,8 +635,8 @@ Tick</code></pre>
 <pre class="wbm-output">calls: 1, fresh: 1
 calls: 2, fresh: 1</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-d-20" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example D.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-21" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example D.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A Dim needs a type or a start value</span>
 <span class="hl-kw">Dim</span> total
 <span class="hl-kw">Print</span> total</code></pre>
@@ -628,8 +676,8 @@ conversion to a subclass can fail.</li>
 <li>The chapter <a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> shows the class hierarchy that these conversions follow.</li>
 </ul>
 <h4 id="ref-directcast--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-21" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-22" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' DirectCast gives an Apple reference back its real class</span>
 <span class="hl-kw">Class</span> Fruit
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
@@ -644,8 +692,8 @@ conversion to a subclass can fail.</li>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;crate holds an apple: &quot;</span> <span class="hl-op">&amp;</span> (crate <span class="hl-kw">Is</span> basket)</code></pre>
 <pre class="wbm-output">crate holds an apple: True</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-d-22" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example D.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-23" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example D.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A Pear is a Fruit, but it is not an Apple, so the conversion stops the program</span>
 <span class="hl-kw">Class</span> Fruit
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
@@ -703,8 +751,8 @@ usual pattern.</li>
 <li>The chapter <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a> compares the forms, with the table of the right loop for each job.</li>
 </ul>
 <h4 id="ref-do--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-23" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-24" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Do While tests before each pass; Loop Until tests after it</span>
 <span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>
 <span class="hl-kw">Do</span> <span class="hl-kw">While</span> n <span class="hl-op">&lt;</span> <span class="hl-num">4</span>
@@ -750,8 +798,8 @@ first square above 50 is 64</pre>
 <h4 id="ref-docxcreate--remarks">Remarks</h4>
 <p>Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.</p>
 <h4 id="ref-docxcreate--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-24" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-25" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.25</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">DocxCreate</span>(<span class="hl-str">&quot;data/example.txt&quot;</span>, <span class="hl-str">&quot;{}&quot;</span>)</code></pre>
 </figure>
 <h4 id="ref-docxcreate--see-also">See also</h4>
@@ -781,8 +829,8 @@ differ from the expected value by a tiny amount.</li>
 as Visual Basic .NET does.</p>
 </aside>
 <h4 id="ref-double--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-25" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.25</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-26" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.26</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Double stores fractions; / always gives a Double, and \ cuts off the fraction</span>
 <span class="hl-kw">Dim</span> price <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">2.5</span>
 <span class="hl-kw">Dim</span> share <span class="hl-kw">As</span> <span class="hl-type">Double</span>
@@ -869,7 +917,7 @@ pixels, so a long path of small moves can end a pixel away from QBasic's.</li>
 <li><code>C</code>, <code>S</code>, <code>A</code> and <code>TA</code> keep their values for later <code>DRAW</code> statements until the next <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a>.</li>
 </ul>
 <h4 id="ref-draw--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-26" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-d-27" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A house drawn with DRAW</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' Walls and roof with pen moves, a red fill with P, then a yellow door</span>
@@ -919,7 +967,7 @@ without turning.</li>
 <li><a class="wbm-xref" href="#ref-imagepixels" data-anchor="ref-imagepixels">ImagePixels</a> reads every pixel of an image, and <a class="wbm-xref" href="#ref-camimage" data-anchor="ref-camimage">CamImage</a> is the live picture from the camera.</li>
 </ul>
 <h4 id="ref-drawimage--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-27" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-d-28" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">DrawImage draws a whole image</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A small checked image, drawn at the top left of the screen</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -941,8 +989,8 @@ tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span c
 <span class="hl-fn">Flip</span></code></pre>
 <img class="wbm-shot" src="/wasbas-manual/img/ex-641f8be843f4cb5c.png" alt="Screenshot of DrawImage draws a whole image" width="320" height="180">
 </figure>
-<figure class="wbm-example" data-example="reference-d-28" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example D.28</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-29" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example D.29</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' DrawImage needs the handle of an image that is still in use</span>
 <span class="hl-fn">DrawImage</span> <span class="hl-num">99</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
@@ -950,7 +998,7 @@ tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span c
 </figure>
 <p>With four numbers after the handle, the image is scaled into a rectangle. This example stretches a 4 by 2 image over
 120 by 60 pixels:</p>
-<figure class="wbm-example" data-example="reference-d-29" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-d-30" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">DrawImage with a size</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A 4 by 2 image stretched over a 120 by 60 rectangle</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -1000,7 +1048,7 @@ animation frames is used.</li>
 <li>The chapter <a class="wbm-xref" href="#images" data-anchor="images">images</a> shows sprite sheets and frames.</li>
 </ul>
 <h4 id="ref-drawsprite--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-30" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-d-31" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">DrawSprite turns and scales a tile</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The same checked tile drawn once plain and once turned and scaled</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -1023,8 +1071,8 @@ tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span c
 <span class="hl-fn">Flip</span></code></pre>
 <img class="wbm-shot" src="/wasbas-manual/img/ex-90db5be4ca48cc87.png" alt="Screenshot of DrawSprite turns and scales a tile" width="320" height="180">
 </figure>
-<figure class="wbm-example" data-example="reference-d-31" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example D.31</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-32" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example D.32</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' An image without SetFrames has only frame 0</span>
 <span class="hl-kw">Dim</span> tile <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">8</span>, <span class="hl-num">8</span>)
@@ -1060,7 +1108,7 @@ tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span c
 <h4 id="ref-drawspritequad--remarks">Remarks</h4>
 <p>The top left to bottom right diagonal splits the frame into two affine triangles. Keep corner order consistent when joining several strips. The current camera, opacity and blend apply.</p>
 <h4 id="ref-drawspritequad--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-32" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-d-33" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Mapping a checkerboard to a sail</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-fn">Screen</span> <span class="hl-num">240</span>, <span class="hl-num">150</span>
 <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">13</span>, <span class="hl-num">24</span>, <span class="hl-num">50</span>)
@@ -1106,7 +1154,7 @@ is 16 pixels when the program does not set it.</p>
 <li>The chapter <a class="wbm-xref" href="#text-graphics" data-anchor="text-graphics">text-graphics</a> covers text on the graphics screen.</li>
 </ul>
 <h4 id="ref-drawtext--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-33" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-d-34" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Text in two sizes</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Two lines of text, the second one drawn larger</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>

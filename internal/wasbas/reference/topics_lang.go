@@ -327,15 +327,15 @@ Dim b = Thread CountPrimes(5001, 10000)
 Print "primes up to 10000:"; a.Result + b.Result
 `,
 	},
-		{
-			ID:       "devices",
-			Title:    "Microphone, camera, pixels and polygons",
-			Keywords: []string{"MicRequest", "MicOn", "MicOff", "MicRecord", "MicStart", "MicStop", "MicUtterance", "MicSamples", "CamRequest", "CamOn", "CamOff", "CamImage", "CamFrame", "CamSnapshot", "CamWidth", "CamHeight", "ImagePixels", "SetImagePixels", "Polygon", "FillPolygon", "SoundSamples"},
-			Body: "MicRequest asks for the microphone through the consent bar, and CamRequest does the same for the camera. The player answers Allow or Deny. A device the player turns off, or denies, answers False for the rest of the run without another bar. Without a device the request is False.\n" +
-				"MicRecord(seconds) records 0.1 to 30 seconds and returns a clip that PlaySound can play. MicStart and MicStop mark a free recording, MicUtterance returns the next finished phrase without waiting, and MicSamples(count) reads recent samples as Single values at 16 kHz.\n" +
-				"CamImage() is the live camera image: one handle for the whole run, black 640 by 480 until the first frame. CamSnapshot copies it into a new image. Sound and pictures stay on this device.\n" +
-				"ImagePixels(img) returns every pixel as an Integer array indexed (row, column), with -1 for a transparent pixel. SetImagePixels writes the array back and needs the same size. Polygon and FillPolygon draw points from an array of Vec2, at most 4096. SoundSamples(sound) reads a loaded WAV file.",
-			Example: `' Ask for the microphone and the camera. Without them both take the False path.
+	{
+		ID:       "devices",
+		Title:    "Microphone, camera, pixels and polygons",
+		Keywords: []string{"MicRequest", "MicOn", "MicOff", "MicRecord", "MicStart", "MicStop", "MicUtterance", "MicSamples", "CamRequest", "CamOn", "CamOff", "CamImage", "CamFrame", "CamSnapshot", "CamWidth", "CamHeight", "ImagePixels", "SetImagePixels", "Polygon", "FillPolygon", "SoundSamples"},
+		Body: "MicRequest asks for the microphone through the consent bar, and CamRequest does the same for the camera. The player answers Allow or Deny. A device the player turns off, or denies, answers False for the rest of the run without another bar. Without a device the request is False.\n" +
+			"MicRecord(seconds) records 0.1 to 30 seconds and returns a clip that PlaySound can play. MicStart and MicStop mark a free recording, MicUtterance returns the next finished phrase without waiting, and MicSamples(count) reads recent samples as Single values at 16 kHz.\n" +
+			"CamImage() is the live camera image: one handle for the whole run, black 640 by 480 until the first frame. CamSnapshot copies it into a new image. Sound and pictures stay on this device.\n" +
+			"ImagePixels(img) returns every pixel as an Integer array indexed (row, column), with -1 for a transparent pixel. SetImagePixels writes the array back and needs the same size. Polygon and FillPolygon draw points from an array of Vec2, at most 4096. SoundSamples(sound) reads a loaded WAV file.",
+		Example: `' Ask for the microphone and the camera. Without them both take the False path.
 If MicRequest() Then
     Dim clip As Integer = MicRecord(1)
     Print "clip "; clip
@@ -363,15 +363,15 @@ FillPolygon tri, RGB(255, 200, 0)
 DrawImage pic, 0, 0, 40, 30
 Flip
 `,
-		},
-		{
-			ID:       "ai",
-			Title:    "AI models: readiness, Understand, Extract and Embed",
-			Keywords: []string{"AiWait", "AiReady", "AiProgress", "AiContext", "AiConfidence", "AiReason", "Understand", "StartUnderstand", "Extract", "StartExtract", "Embed", "StartEmbed", "Similarity", "Job", "Understanding", "ToolCall", "Tool"},
-			Body: "AiWait waits until the AI models that the program needs are loaded. It returns False when a model is not available, and AiReady checks without waiting. A call that needs a model that is not available raises error 92, and AiReason tells why.\n" +
-				"Understand lets the model choose Tool Subs for a text and runs the chosen ones, once every check of each call has passed. The model never writes reply text. Extract fills a record from a complete sentence with literal values. Embed and Similarity rank a text against short English theme descriptions. They are weak for German, and for comparing texts with each other. Confidence is for display only.\n" +
-				"Tool declares a Sub that the model may choose, and When gives it trigger words. Describe the tool in the comment above it, with the words that users write.",
-			Example: `' Without a model the readiness check says no, and an Embed call raises error 92.
+	},
+	{
+		ID:       "ai",
+		Title:    "AI models: readiness, Understand, Extract and Embed",
+		Keywords: []string{"AiWait", "AiReady", "AiProgress", "AiContext", "AiConfidence", "AiReason", "Understand", "StartUnderstand", "Extract", "StartExtract", "Embed", "StartEmbed", "Similarity", "Job", "Understanding", "ToolCall", "Tool"},
+		Body: "AiWait waits until the AI models that the program needs are loaded. It returns False when a model is not available, and AiReady checks without waiting. A call that needs a model that is not available raises error 92, and AiReason tells why.\n" +
+			"Understand lets the model choose Tool Subs for a text and runs the chosen ones, once every check of each call has passed. The model never writes reply text. Extract fills a record from a complete sentence with literal values. Embed and Similarity rank a text against short English theme descriptions. They are weak for German, and for comparing texts with each other. Confidence is for display only.\n" +
+			"Tool declares a Sub that the model may choose, and When gives it trigger words. Describe the tool in the comment above it, with the words that users write.",
+		Example: `' Without a model the readiness check says no, and an Embed call raises error 92.
 If AiWait() Then
     Print "ready"
 Else
@@ -384,7 +384,40 @@ Catch e As RuntimeError
     Print "error " & e.Number & " " & AiReason()
 End Try
 `,
-		},
+	},
+	{
+		ID:       "speech",
+		Title:    "Speech: Transcribe, Transcript and Word",
+		Keywords: []string{"Transcribe", "StartTranscribe", "Transcript", "Word"},
+		Body: "Transcribe turns the speech in a sound into a Transcript: the text, the language that the engine heard and one Word for each recognised word. The Word times are in seconds. The model is whistle, and it runs on the device. StartTranscribe does the same in the background and returns a Job(Of Transcript).\n" +
+			"The language is \"\" for automatic detection, or one of en, de, fr, es, it, nl or pl. The keywords are a hint of up to 4000 units for rare words. The sound must hold samples: a WAV file or a microphone clip, at most 120 seconds long. Other sounds raise error 5.\n" +
+			"Error 92 means that whistle is not available, and AiReason tells why. Error 93 means that the engine failed.",
+		Example: `' Without a sound the call stops with error 5 before any model runs
+Try
+    Dim t As Transcript = Transcribe(0)
+    Print "words " & t.Words.Count
+Catch e As RuntimeError
+    Print "error " & e.Number
+End Try
+`,
+	},
+	{
+		ID:       "vision",
+		Title:    "Pictures: Describe, Scene and SceneObject",
+		Keywords: []string{"Describe", "StartDescribe", "Scene", "SceneObject", "SceneText"},
+		Body: "Describe lets the model mirage describe a picture as a Scene: its objects with boxes, outlines and scores, the text that it can read, and the background and style of the picture. The parts argument picks objects, text and scene, separated by commas. StartDescribe does the same in the background and returns a Job(Of Scene).\n" +
+			"Boxes and outlines are in pixels of the picture as it was given. The model works on a copy whose longer side is at most 512 pixels, and the results are converted back. Transparent pixels count as black. Detections on screenshots and drawings are weak. AiConfidence is the mean score of the objects after a result is read, and it is for display only.\n" +
+			"Error 92 means that mirage is not available, and error 93 means that the engine failed. The live camera picture works too.",
+		Example: `' Without a model the call raises error 92, and AiReason tells why
+Dim pic As Integer = CreateImage(64, 48)
+Try
+    Dim sc As Scene = Describe(pic)
+    Print "objects " & sc.Objects.Count
+Catch e As RuntimeError
+    Print "error " & e.Number & " " & AiReason()
+End Try
+`,
+	},
 }
 
 // topics lists every topic in reference order: the P1 to P3 topics of

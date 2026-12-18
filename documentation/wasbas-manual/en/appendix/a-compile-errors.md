@@ -4199,7 +4199,7 @@ u = Understand("take the lamp")
 {{diagnostic WB2614}}
 
 #### Cause
-The type that [[Extract]] or [[StartExtract]] gets must be a record Type whose fields are String, Boolean, numbers or Enum values. The type of a [[Job]] must be an [[Understanding]], a record Type or `Single()`, so `Job(Of Integer)` is reported too. The error points at the call or the declaration.
+The type that [[Extract]] or [[StartExtract]] gets must be a record Type whose fields are String, Boolean, numbers or Enum values. The type of a [[Job]] must be an [[Understanding]], a [[Transcript]], a [[Scene]], a record Type or `Single()`, so `Job(Of Integer)` is reported too. The error points at the call or the declaration.
 
 ```basic error=WB2614 title="Extract into an Integer"
 Dim n As Integer

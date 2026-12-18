@@ -116,6 +116,432 @@ wheel at world x 6
 #### See also
 [[PositionEntity]] · [[RotateEntity]] · [[Entity.Scale]] · [[3d-scenes]]
 
+## Scene {#cls-scene}
+
+*Class*
+
+```syntax
+Dim *name* As Scene
+```
+
+The result of [[Describe]] and of a [[StartDescribe]] job: the objects, the pieces of text, and the background and the style of the picture.
+
+#### Remarks
+- The model is asked only for the parts named in the call. A part that is missing from its answer is empty: its list is empty and its text is `""`.
+- Reading the members does not call the model again.
+
+#### Example
+```basic no-run
+Dim pic As Integer = LoadImage("assets/kitchen.jpg")
+Dim sc As Scene = Describe(pic, "scene")
+Print sc.Background & " / " & sc.Style
+```
+
+#### See also
+[[Describe]] · [[SceneObject]] · [[SceneText]]
+
+### Scene.New {#cls-scene-new}
+
+```syntax
+Dim *name* As New Scene()
+```
+
+The constructor. It sets [[Scene.Objects]] and [[Scene.Texts]] to empty lists. [[Describe]] returns finished results, so a program rarely calls it. The class name is known only in a program that also uses [[Describe]] or [[StartDescribe]] (or another AI procedure).
+
+#### Example
+```basic no-run
+Dim sc As New Scene()
+Print "objects " & sc.Objects.Count & ", texts " & sc.Texts.Count
+If sc.Objects.Count > 0 Then sc = Describe(LoadImage("assets/kitchen.jpg"))
+```
+
+#### See also
+[[Scene]]
+
+### Scene.Objects {#cls-scene-objects}
+
+```syntax
+*scene*.Objects
+```
+
+A `List(Of SceneObject)`: the objects that the model found, in the order that it gave them. It is empty when nothing was found or the answer has no objects.
+
+#### Example
+```basic no-run
+Dim pic As Integer = LoadImage("assets/kitchen.jpg")
+Dim sc As Scene = Describe(pic, "objects")
+For Each o In sc.Objects
+    Print o.Name & " " & o.X & " " & o.Y
+Next
+```
+
+#### See also
+[[SceneObject]] · [[Scene.Texts]] · [[Describe]]
+
+### Scene.Texts {#cls-scene-texts}
+
+```syntax
+*scene*.Texts
+```
+
+A `List(Of SceneText)`: the pieces of text that the model read in the picture. It is empty when nothing was read or the answer has no text.
+
+#### Example
+```basic no-run
+Dim pic As Integer = LoadImage("assets/sign.png")
+Dim sc As Scene = Describe(pic, "text")
+For Each tx In sc.Texts
+    Print tx.Text
+Next
+```
+
+#### See also
+[[SceneText]] · [[Scene.Objects]] · [[Describe]]
+
+### Scene.Background {#cls-scene-background}
+
+```syntax
+*scene*.Background
+```
+
+A `String`: the background of the picture as the model names it. It is `""` when the answer has no scene part or the model named none. It is for display only.
+
+#### Example
+```basic no-run
+Dim pic As Integer = LoadImage("assets/kitchen.jpg")
+Dim sc As Scene = Describe(pic, "scene")
+Print "background: " & sc.Background
+```
+
+#### See also
+[[Scene.Style]] · [[Describe]]
+
+### Scene.Style {#cls-scene-style}
+
+```syntax
+*scene*.Style
+```
+
+A `String`: the style of the picture as the model names it. It is `""` when the answer has no scene part or the model named none. It is for display only.
+
+#### Example
+```basic no-run
+Dim pic As Integer = LoadImage("assets/kitchen.jpg")
+Dim sc As Scene = Describe(pic, "scene")
+Print "style: " & sc.Style
+```
+
+#### See also
+[[Scene.Background]] · [[Describe]]
+
+## SceneObject {#cls-sceneobject}
+
+*Class*
+
+```syntax
+Dim *name* As SceneObject
+```
+
+One object of a [[Scene]]: its name, its box in whole pixels of the picture, its score, its main colour and its outline.
+
+#### Remarks
+- The box is given by [[SceneObject.X]], [[SceneObject.Y]], [[SceneObject.Width]] and [[SceneObject.Height]]. The box lies inside the picture.
+- An object without a mask has an empty [[SceneObject.Outline]].
+- [[SceneObject.Score]] is for display only.
+
+#### Example
+```basic no-run
+Dim pic As Integer = LoadImage("assets/kitchen.jpg")
+Dim sc As Scene = Describe(pic, "objects")
+For Each o In sc.Objects
+    Print o.Name & " " & o.Width & " x " & o.Height & " " & o.Color
+Next
+```
+
+#### See also
+[[Scene]] · [[SceneText]] · [[Describe]]
+
+### SceneObject.Name {#cls-sceneobject-name}
+
+```syntax
+*object*.Name
+```
+
+A `String`: the name of the object as the model gives it.
+
+#### Example
+```basic no-run
+Dim pic As Integer = LoadImage("assets/kitchen.jpg")
+Dim sc As Scene = Describe(pic, "objects")
+If sc.Objects.Count > 0 Then Print sc.Objects.Item(0).Name
+```
+
+#### See also
+[[SceneObject]] · [[SceneObject.Color]]
+
+### SceneObject.X {#cls-sceneobject-x}
+
+```syntax
+*object*.X
+```
+
+An `Integer`: the X position of the left edge of the box, in whole pixels of the picture as it was given to [[Describe]]. It is between 0 and the width of the picture.
+
+#### Example
+```basic no-run
+Dim pic As Integer = LoadImage("assets/kitchen.jpg")
+Dim sc As Scene = Describe(pic, "objects")
+If sc.Objects.Count > 0 Then Print "x " & sc.Objects.Item(0).X
+```
+
+#### See also
+[[SceneObject.Y]] · [[SceneObject.Width]]
+
+### SceneObject.Y {#cls-sceneobject-y}
+
+```syntax
+*object*.Y
+```
+
+An `Integer`: the Y position of the box, in whole pixels of the picture as it was given to [[Describe]]. It is between 0 and the height of the picture.
+
+#### Example
+```basic no-run
+Dim pic As Integer = LoadImage("assets/kitchen.jpg")
+Dim sc As Scene = Describe(pic, "objects")
+If sc.Objects.Count > 0 Then Print "y " & sc.Objects.Item(0).Y
+```
+
+#### See also
+[[SceneObject.X]] · [[SceneObject.Height]]
+
+### SceneObject.Width {#cls-sceneobject-width}
+
+```syntax
+*object*.Width
+```
+
+An `Integer`: the width of the box in whole pixels, at least 0. X plus Width is never more than the width of the picture.
+
+#### Example
+```basic no-run
+Dim pic As Integer = LoadImage("assets/kitchen.jpg")
+Dim sc As Scene = Describe(pic, "objects")
+If sc.Objects.Count > 0 Then Print "width " & sc.Objects.Item(0).Width
+```
+
+#### See also
+[[SceneObject.Height]] · [[SceneObject.X]]
+
+### SceneObject.Height {#cls-sceneobject-height}
+
+```syntax
+*object*.Height
+```
+
+An `Integer`: the height of the box in whole pixels, at least 0. Y plus Height is never more than the height of the picture.
+
+#### Example
+```basic no-run
+Dim pic As Integer = LoadImage("assets/kitchen.jpg")
+Dim sc As Scene = Describe(pic, "objects")
+If sc.Objects.Count > 0 Then Print "height " & sc.Objects.Item(0).Height
+```
+
+#### See also
+[[SceneObject.Width]] · [[SceneObject.Y]]
+
+### SceneObject.Score {#cls-sceneobject-score}
+
+```syntax
+*object*.Score
+```
+
+A `Double`: the score that the model gave the object. It is for display only. After a Describe, [[AiConfidence]] is the mean of the scores of all objects.
+
+#### Example
+```basic no-run
+Dim pic As Integer = LoadImage("assets/kitchen.jpg")
+Dim sc As Scene = Describe(pic, "objects")
+If sc.Objects.Count > 0 Then Print "score " & sc.Objects.Item(0).Score
+```
+
+#### See also
+[[AiConfidence]] · [[SceneObject]]
+
+### SceneObject.Color {#cls-sceneobject-color}
+
+```syntax
+*object*.Color
+```
+
+A `String`: the main colour of the object as the model names it. It is `""` when the model names none.
+
+#### Example
+```basic no-run
+Dim pic As Integer = LoadImage("assets/kitchen.jpg")
+Dim sc As Scene = Describe(pic, "objects")
+If sc.Objects.Count > 0 Then Print "colour " & sc.Objects.Item(0).Color
+```
+
+#### See also
+[[SceneObject.Name]] · [[SceneObject]]
+
+### SceneObject.Outline {#cls-sceneobject-outline}
+
+```syntax
+*object*.Outline
+```
+
+A `Vec2()` array: the outline of the object as points in pixels of the picture, in the order that the model gave them. It is an empty array when the model gave no outline. An outline has at most 4096 points. The points are not rounded, so their X and Y parts can be fractions.
+
+#### Example
+```basic no-run
+Dim pic As Integer = LoadImage("assets/kitchen.jpg")
+Dim sc As Scene = Describe(pic, "objects")
+If sc.Objects.Count > 0 Then
+    Dim o As SceneObject = sc.Objects.Item(0)
+    If UBound(o.Outline) >= 0 Then Print "first point " & o.Outline(0).X & ", " & o.Outline(0).Y
+End If
+```
+
+#### See also
+[[Vec2]] · [[SceneObject]] · [[ImagePixels]]
+
+## SceneText {#cls-scenetext}
+
+*Class*
+
+```syntax
+Dim *name* As SceneText
+```
+
+One piece of text that the model read in a picture: its text, its box and its score.
+
+#### Remarks
+- Reading text works for Latin script. A word may be split into two pieces.
+- [[SceneText.Text]] is model output. See [[Transcript]] for how a program treats it.
+
+#### Example
+```basic no-run
+Dim pic As Integer = LoadImage("assets/sign.png")
+Dim sc As Scene = Describe(pic, "text")
+For Each tx In sc.Texts
+    Print tx.Text & " at " & tx.X & ", " & tx.Y
+Next
+```
+
+#### See also
+[[Scene]] · [[Scene.Texts]] · [[Describe]]
+
+### SceneText.Text {#cls-scenetext-text}
+
+```syntax
+*text*.Text
+```
+
+A `String`: the text as the model read it.
+
+#### Example
+```basic no-run
+Dim pic As Integer = LoadImage("assets/sign.png")
+Dim sc As Scene = Describe(pic, "text")
+If sc.Texts.Count > 0 Then Print sc.Texts.Item(0).Text
+```
+
+#### See also
+[[SceneText]] · [[SceneText.Score]]
+
+### SceneText.X {#cls-scenetext-x}
+
+```syntax
+*text*.X
+```
+
+An `Integer`: the X position of the left edge of the box, in whole pixels of the picture as it was given to [[Describe]].
+
+#### Example
+```basic no-run
+Dim pic As Integer = LoadImage("assets/sign.png")
+Dim sc As Scene = Describe(pic, "text")
+If sc.Texts.Count > 0 Then Print "x " & sc.Texts.Item(0).X
+```
+
+#### See also
+[[SceneText.Y]] · [[SceneText.Width]]
+
+### SceneText.Y {#cls-scenetext-y}
+
+```syntax
+*text*.Y
+```
+
+An `Integer`: the Y position of the box, in whole pixels of the picture as it was given to [[Describe]].
+
+#### Example
+```basic no-run
+Dim pic As Integer = LoadImage("assets/sign.png")
+Dim sc As Scene = Describe(pic, "text")
+If sc.Texts.Count > 0 Then Print "y " & sc.Texts.Item(0).Y
+```
+
+#### See also
+[[SceneText.X]] · [[SceneText.Height]]
+
+### SceneText.Width {#cls-scenetext-width}
+
+```syntax
+*text*.Width
+```
+
+An `Integer`: the width of the box in whole pixels, at least 0.
+
+#### Example
+```basic no-run
+Dim pic As Integer = LoadImage("assets/sign.png")
+Dim sc As Scene = Describe(pic, "text")
+If sc.Texts.Count > 0 Then Print "width " & sc.Texts.Item(0).Width
+```
+
+#### See also
+[[SceneText.Height]] · [[SceneText.X]]
+
+### SceneText.Height {#cls-scenetext-height}
+
+```syntax
+*text*.Height
+```
+
+An `Integer`: the height of the box in whole pixels, at least 0.
+
+#### Example
+```basic no-run
+Dim pic As Integer = LoadImage("assets/sign.png")
+Dim sc As Scene = Describe(pic, "text")
+If sc.Texts.Count > 0 Then Print "height " & sc.Texts.Item(0).Height
+```
+
+#### See also
+[[SceneText.Width]] · [[SceneText.Y]]
+
+### SceneText.Score {#cls-scenetext-score}
+
+```syntax
+*text*.Score
+```
+
+A `Double`: the score that the model gave the text. It is for display only.
+
+#### Example
+```basic no-run
+Dim pic As Integer = LoadImage("assets/sign.png")
+Dim sc As Scene = Describe(pic, "text")
+If sc.Texts.Count > 0 Then Print "score " & sc.Texts.Item(0).Score
+```
+
+#### See also
+[[SceneText.Text]] · [[SceneText]]
+
 ## Screen {#ref-screen}
 
 {{signatures Screen}}
@@ -2835,6 +3261,43 @@ size: 2
 #### See also
 [[Stack]] · [[Stack.Pop]] · [[Stack.Peek]]
 
+## StartDescribe {#ref-startdescribe}
+
+*Function*
+
+```syntax
+StartDescribe(image As Integer [, parts As String] [, language As String]) As Job(Of Scene)
+```
+
+The background form of [[Describe]], with the same arguments and checks. It returns a [[Job]] whose result is a [[Scene]].
+
+#### Parameters
+- *image*, *parts* and *language* — as for [[Describe]]. The picture is read when the job starts, so later drawing on it does not change the job.
+
+#### Returns
+A `Job(Of Scene)`.
+
+#### Errors
+- [[rt5]] at the call for an invalid image, parts or language.
+- [[rt7]] at the call when 64 jobs are already live.
+- [[rt92]], [[rt93]] and [[rt94]] when the result is read with [[Job.Result]]: the mirage model is not available, the engine failed or the job was cancelled.
+
+#### Remarks
+- A job whose mirage model is not available is finished at once: [[Job.Done]] is True and reading [[Job.Result]] raises [[rt92]].
+- [[AiConfidence]] and [[AiReason]] are set when the result is read, by [[Job.Result]] or [[Job.Success]].
+
+#### Example
+```basic no-run
+Dim pic As Integer = LoadImage("assets/kitchen.jpg")
+Dim j As Job(Of Scene) = StartDescribe(pic, "objects,text", "en")
+j.Wait()
+Dim sc As Scene = j.Result
+Print sc.Objects.Count & " objects"
+```
+
+#### See also
+[[Describe]] · [[Scene]] · [[Job]] · [[Job.Wait]]
+
 ## StartEmbed {#ref-startembed}
 
 *Function*
@@ -2908,6 +3371,45 @@ Print o.Item
 
 #### See also
 [[Extract]] · [[Job]]
+
+## StartTranscribe {#ref-starttranscribe}
+
+*Function*
+
+```syntax
+StartTranscribe(sound As Integer [, language As String] [, keywords As String]) As Job(Of Transcript)
+```
+
+The background form of [[Transcribe]], with the same arguments and checks. It returns a [[Job]] whose result is a [[Transcript]].
+
+#### Parameters
+- *sound*, *language* and *keywords* — as for [[Transcribe]]. The sound is read when the job starts.
+
+#### Returns
+A `Job(Of Transcript)`.
+
+#### Errors
+- [[rt5]] at the call for an invalid sound, language or keywords.
+- [[rt7]] at the call when 64 jobs are already live.
+- [[rt92]], [[rt93]] and [[rt94]] when the result is read with [[Job.Result]]: the whistle model is not available, the engine failed or the job was cancelled.
+
+#### Remarks
+- Jobs run one at a time, in the order they were started. A job waits for its own model.
+- A job whose whistle model is not available is finished at once: [[Job.Done]] is True and reading [[Job.Result]] raises [[rt92]].
+- [[AiConfidence]] and [[AiReason]] are set when the result is read, by [[Job.Result]] or [[Job.Success]].
+
+#### Example
+```basic no-run
+Dim snd As Integer = LoadSound("assets/speech.wav")
+Dim j As Job(Of Transcript) = StartTranscribe(snd, "de")
+Print "waiting"
+j.Wait()
+Dim t As Transcript = j.Result
+Print t.Text
+```
+
+#### See also
+[[Transcribe]] · [[Transcript]] · [[Job]] · [[Job.Wait]]
 
 ## StartUnderstand {#ref-startunderstand}
 

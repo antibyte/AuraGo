@@ -962,6 +962,126 @@ row of the screen. A screen 180 pixels high has the rows 0 to 179.</li>
 <h4 id="ref-touchy--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-touchx" data-anchor="ref-touchx">TouchX</a> · <a class="wbm-xref" href="#ref-touchcount" data-anchor="ref-touchcount">TouchCount</a> · <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-transcribe">
+<h2 id="ref-transcribe">Transcribe</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">Transcribe(sound As Integer <span class="wbm-opt">[, language As String]</span> <span class="wbm-opt">[, keywords As String]</span>) As Transcript</pre>
+<p>Turns the speech in a sound into a <a class="wbm-xref" href="#cls-transcript" data-anchor="cls-transcript">Transcript</a>: the text, the language that the engine heard and one <a class="wbm-xref" href="#cls-word" data-anchor="cls-word">Word</a> for each recognised word. The call waits for the result. The model is whistle, and it runs on the device. <a class="wbm-xref" href="#ref-starttranscribe" data-anchor="ref-starttranscribe">StartTranscribe</a> does the same in the background.</p>
+<h4 id="ref-transcribe--parameters">Parameters</h4>
+<ul>
+<li><em>sound</em> — the handle of a sound with samples: a WAV file from <a class="wbm-xref" href="#ref-loadsound" data-anchor="ref-loadsound">LoadSound</a> or a clip from <a class="wbm-xref" href="#ref-micrecord" data-anchor="ref-micrecord">MicRecord</a>.</li>
+<li><em>language</em> — <code>&quot;&quot;</code> for automatic detection, or one of <code>en</code>, <code>de</code>, <code>fr</code>, <code>es</code>, <code>it</code>, <code>nl</code> or <code>pl</code>. Upper case and spaces around the code do not matter, so <code>&quot; DE &quot;</code> is German.</li>
+<li><em>keywords</em> — words that the engine should expect, such as names, as a hint. <code>&quot;&quot;</code> for none. At most 4000 UTF-16 units, the unit that <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> counts in.</li>
+</ul>
+<h4 id="ref-transcribe--returns">Returns</h4>
+<p>A <a class="wbm-xref" href="#cls-transcript" data-anchor="cls-transcript">Transcript</a>.</p>
+<h4 id="ref-transcribe--errors">Errors</h4>
+<ul>
+<li><a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> when <em>sound</em> is not a sound with samples, when it is longer than 120 seconds, when <em>language</em> is not in the list, or when <em>keywords</em> is longer than 4000 units.</li>
+<li><a class="wbm-xref" href="#rt-7" data-anchor="rt-7">rt7</a> when 64 jobs are already live.</li>
+<li><a class="wbm-xref" href="#rt-92" data-anchor="rt-92">rt92</a> when the whistle model is not available and <a class="wbm-xref" href="#rt-93" data-anchor="rt-93">rt93</a> when the engine fails. <a class="wbm-xref" href="#ref-aireason" data-anchor="ref-aireason">AiReason</a> gives the reason.</li>
+</ul>
+<h4 id="ref-transcribe--remarks">Remarks</h4>
+<ul>
+<li><strong>Sounds.</strong> A WAV file from <a class="wbm-xref" href="#ref-loadsound" data-anchor="ref-loadsound">LoadSound</a> and a microphone clip work. A generated sound, such as one from <a class="wbm-xref" href="#ref-bfxr" data-anchor="ref-bfxr">Bfxr</a>, has no samples and gives error 5. The sound is not changed.</li>
+<li><strong>Length.</strong> A sound may be at most 120 seconds long. Cut a longer recording first.</li>
+<li><strong>Times.</strong> <a class="wbm-xref" href="#cls-word-start" data-anchor="cls-word-start">Word.Start</a> and <a class="wbm-xref" href="#cls-word-finish" data-anchor="cls-word-finish">Word.Finish</a> are in seconds.</li>
+<li><strong>Silence.</strong> A sound without speech gives an empty <a class="wbm-xref" href="#cls-transcript-text" data-anchor="cls-transcript-text">Transcript.Text</a> and no words. The call still succeeds, so <a class="wbm-xref" href="#cls-job-success" data-anchor="cls-job-success">Job.Success</a> is True.</li>
+<li><strong>Confidence.</strong> <a class="wbm-xref" href="#ref-aiconfidence" data-anchor="ref-aiconfidence">AiConfidence</a> is the mean probability of the words, and 0 with no words. <a class="wbm-xref" href="#ref-aireason" data-anchor="ref-aireason">AiReason</a> is <code>&quot;&quot;</code> after a transcribe that gave an answer.</li>
+<li><strong>Speed.</strong> In a test, the speech model returned &quot;Turn off the kitchen lights and set a timer for 10 minutes.&quot; with 12 timed words for a 3-second English clip, in about 1.2 s in Chrome.</li>
+<li><strong>Model.</strong> Transcribe needs only whistle. A missing whistle model raises <a class="wbm-xref" href="#rt-92" data-anchor="rt-92">rt92</a> for this call, and when the result of a <a class="wbm-xref" href="#ref-starttranscribe" data-anchor="ref-starttranscribe">StartTranscribe</a> job is read. Calls that need other models are not affected.</li>
+<li><strong>Privacy.</strong> Nothing leaves the device. The sound is processed on the device.</li>
+</ul>
+<h4 id="ref-transcribe--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-30" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.30</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Print the text, the language and the words of a clip, with their times</span>
+<span class="hl-kw">Dim</span> snd <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span class="hl-str">&quot;assets/speech.wav&quot;</span>)
+<span class="hl-kw">Dim</span> t <span class="hl-kw">As</span> Transcript <span class="hl-op">=</span> Transcribe(snd, <span class="hl-str">&quot;en&quot;</span>, <span class="hl-str">&quot;kitchen, timer&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> t.Text <span class="hl-op">&amp;</span> <span class="hl-str">&quot;] &quot;</span> <span class="hl-op">&amp;</span> t.Language
+<span class="hl-kw">For</span> Each w In t.Words
+    <span class="hl-kw">Print</span> w.Text <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> w.Start <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> w.Finish
+<span class="hl-kw">Next</span></code></pre>
+</figure>
+<h4 id="ref-transcribe--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-starttranscribe" data-anchor="ref-starttranscribe">StartTranscribe</a> · <a class="wbm-xref" href="#cls-transcript" data-anchor="cls-transcript">Transcript</a> · <a class="wbm-xref" href="#cls-word" data-anchor="cls-word">Word</a> · <a class="wbm-xref" href="#ref-loadsound" data-anchor="ref-loadsound">LoadSound</a> · <a class="wbm-xref" href="#ref-aiconfidence" data-anchor="ref-aiconfidence">AiConfidence</a> · <a class="wbm-xref" href="#rt-92" data-anchor="rt-92">rt92</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-transcript">
+<h2 id="cls-transcript">Transcript</h2>
+<p><em>Class</em></p>
+<pre class="wbm-syntax">Dim <var>name</var> As Transcript</pre>
+<p>The result of <a class="wbm-xref" href="#ref-transcribe" data-anchor="ref-transcribe">Transcribe</a> and of a <a class="wbm-xref" href="#ref-starttranscribe" data-anchor="ref-starttranscribe">StartTranscribe</a> job: the text, the language that the engine heard and the words.</p>
+<h4 id="cls-transcript--remarks">Remarks</h4>
+<ul>
+<li><strong>Model output.</strong> <a class="wbm-xref" href="#cls-transcript-text" data-anchor="cls-transcript-text">Transcript.Text</a> is text that a speech model wrote. A program must treat <a class="wbm-xref" href="#cls-transcript-text" data-anchor="cls-transcript-text">Transcript.Text</a> and <a class="wbm-xref" href="#cls-scenetext-text" data-anchor="cls-scenetext-text">SceneText.Text</a> as untrusted input: show it, or compare it with the program's own lists. Never run it, use it as a file name or an asset path, as an index without a range check, or as code.</li>
+<li>Reading the members does not call the model again.</li>
+</ul>
+<h4 id="cls-transcript--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-31" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.31</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> snd <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span class="hl-str">&quot;assets/speech.wav&quot;</span>)
+<span class="hl-kw">Dim</span> t <span class="hl-kw">As</span> Transcript <span class="hl-op">=</span> Transcribe(snd)
+<span class="hl-kw">Print</span> t.Language <span class="hl-op">&amp;</span> <span class="hl-str">&quot;: &quot;</span> <span class="hl-op">&amp;</span> t.Text</code></pre>
+</figure>
+<h4 id="cls-transcript--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-transcribe" data-anchor="ref-transcribe">Transcribe</a> · <a class="wbm-xref" href="#ref-starttranscribe" data-anchor="ref-starttranscribe">StartTranscribe</a> · <a class="wbm-xref" href="#cls-word" data-anchor="cls-word">Word</a> · <a class="wbm-xref" href="#ref-aiconfidence" data-anchor="ref-aiconfidence">AiConfidence</a></p>
+<section class="wbm-entry" data-anchor="cls-transcript-new">
+<h3 id="cls-transcript-new">Transcript.New</h3>
+<pre class="wbm-syntax">Dim <var>name</var> As New Transcript()</pre>
+<p>The constructor. It sets <a class="wbm-xref" href="#cls-transcript-words" data-anchor="cls-transcript-words">Transcript.Words</a> to an empty list. <a class="wbm-xref" href="#ref-transcribe" data-anchor="ref-transcribe">Transcribe</a> returns finished results, so a program rarely calls it. The class name is known only in a program that also uses <a class="wbm-xref" href="#ref-transcribe" data-anchor="ref-transcribe">Transcribe</a> or <a class="wbm-xref" href="#ref-starttranscribe" data-anchor="ref-starttranscribe">StartTranscribe</a> (or another AI procedure).</p>
+<h4 id="cls-transcript-new--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-32" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.32</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> t <span class="hl-kw">As</span> <span class="hl-kw">New</span> Transcript()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;words &quot;</span> <span class="hl-op">&amp;</span> t.Words.Count
+<span class="hl-kw">If</span> t.Words.Count <span class="hl-op">&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> t <span class="hl-op">=</span> Transcribe(<span class="hl-fn">LoadSound</span>(<span class="hl-str">&quot;assets/speech.wav&quot;</span>))</code></pre>
+</figure>
+<h4 id="cls-transcript-new--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-transcript" data-anchor="cls-transcript">Transcript</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-transcript-text">
+<h3 id="cls-transcript-text">Transcript.Text</h3>
+<pre class="wbm-syntax"><var>transcript</var>.Text</pre>
+<p>A <code>String</code>: the spoken text with the spaces at both ends removed. It is empty for silence.</p>
+<h4 id="cls-transcript-text--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-33" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.33</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> snd <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span class="hl-str">&quot;assets/speech.wav&quot;</span>)
+<span class="hl-kw">Dim</span> t <span class="hl-kw">As</span> Transcript <span class="hl-op">=</span> Transcribe(snd)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> t.Text <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span></code></pre>
+</figure>
+<h4 id="cls-transcript-text--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-transcript" data-anchor="cls-transcript">Transcript</a> · <a class="wbm-xref" href="#cls-transcript-words" data-anchor="cls-transcript-words">Transcript.Words</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-transcript-language">
+<h3 id="cls-transcript-language">Transcript.Language</h3>
+<pre class="wbm-syntax"><var>transcript</var>.Language</pre>
+<p>A <code>String</code>: the language code that the engine heard, such as <code>en</code>. It is <code>&quot;&quot;</code> when the engine gives none, for example for silence.</p>
+<h4 id="cls-transcript-language--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-34" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.34</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> snd <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span class="hl-str">&quot;assets/speech.wav&quot;</span>)
+<span class="hl-kw">Dim</span> t <span class="hl-kw">As</span> Transcript <span class="hl-op">=</span> Transcribe(snd)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;heard &quot;</span> <span class="hl-op">&amp;</span> t.Language</code></pre>
+</figure>
+<h4 id="cls-transcript-language--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-transcribe" data-anchor="ref-transcribe">Transcribe</a> · <a class="wbm-xref" href="#cls-transcript-text" data-anchor="cls-transcript-text">Transcript.Text</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-transcript-words">
+<h3 id="cls-transcript-words">Transcript.Words</h3>
+<pre class="wbm-syntax"><var>transcript</var>.Words</pre>
+<p>A <code>List(Of Word)</code>: one <a class="wbm-xref" href="#cls-word" data-anchor="cls-word">Word</a> for each recognised word, in the order that the engine gave them. It is empty for silence.</p>
+<h4 id="cls-transcript-words--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-35" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.35</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> snd <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span class="hl-str">&quot;assets/speech.wav&quot;</span>)
+<span class="hl-kw">Dim</span> t <span class="hl-kw">As</span> Transcript <span class="hl-op">=</span> Transcribe(snd)
+<span class="hl-kw">Print</span> t.Words.Count <span class="hl-op">&amp;</span> <span class="hl-str">&quot; words&quot;</span></code></pre>
+</figure>
+<h4 id="cls-transcript-words--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-word" data-anchor="cls-word">Word</a> · <a class="wbm-xref" href="#cls-transcript-text" data-anchor="cls-transcript-text">Transcript.Text</a> · <a class="wbm-xref" href="#ref-transcribe" data-anchor="ref-transcribe">Transcribe</a></p>
+</section>
+</section>
 <section class="wbm-entry" data-anchor="ref-translateentity">
 <h2 id="ref-translateentity">TranslateEntity</h2>
 <div class="wbm-sig">
@@ -993,8 +1113,8 @@ the next <a class="wbm-xref" href="#ref-physicsstep" data-anchor="ref-physicsste
 <li>The interpreter and the Node model mode compute the move exactly as the browser does.</li>
 </ul>
 <h4 id="ref-translateentity--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-30" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.30</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-36" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.36</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Turned to a yaw of 90 degrees, TranslateEntity still moves along the world's -Z</span>
 <span class="hl-kw">Dim</span> tank <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
 <span class="hl-fn">RotateEntity</span> tank, <span class="hl-num">0</span>, <span class="hl-num">90</span>, <span class="hl-num">0</span>
@@ -1038,7 +1158,7 @@ drawn as an outline when <em>filled</em> is <code>False</code>.</p>
 <li>The chapter <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a> lists the drawing commands together.</li>
 </ul>
 <h4 id="ref-triangle--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-31" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-t-37" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A filled and an outlined triangle</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
 <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
@@ -1080,8 +1200,8 @@ drawn as an outline when <em>filled</em> is <code>False</code>.</p>
 <li>To remove one side only, use <a class="wbm-xref" href="#ref-ltrim" data-anchor="ref-ltrim">LTrim</a> for the leading spaces and <a class="wbm-xref" href="#ref-rtrim" data-anchor="ref-rtrim">RTrim</a> for the trailing spaces.</li>
 </ul>
 <h4 id="ref-trim--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-32" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.32</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-38" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.38</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Trim removes the spaces at both ends; LTrim and RTrim remove one side</span>
 <span class="hl-kw">Dim</span> padded <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;   Ada Lovelace   &quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Trim</span>(padded) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
@@ -1116,8 +1236,8 @@ drawn as an outline when <em>filled</em> is <code>False</code>.</p>
 QBasic numbers: converted to a number, <code>True</code> is -1.</p>
 </aside>
 <h4 id="ref-true--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-33" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.33</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-39" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.39</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' True is -1 as a number; Xor gives True when exactly one side is True</span>
 <span class="hl-kw">Dim</span> ready <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">True</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;ready is &quot;</span> <span class="hl-op">&amp;</span> ready
@@ -1188,8 +1308,8 @@ outside. An error that nothing catches ends the program.</li>
 Visual Basic .NET.</p>
 </aside>
 <h4 id="ref-try--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-34" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.34</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-40" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.40</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The first Catch whose type matches handles each error</span>
 <span class="hl-kw">Function</span> Half(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">If</span> n <span class="hl-kw">Mod</span> <span class="hl-num">2</span> <span class="hl-op">&lt;&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;odd number &quot;</span> <span class="hl-op">&amp;</span> n)
@@ -1249,8 +1369,8 @@ not a class or interface value.</li>
 <p>QBasic has no classes and no <code>TryCast</code>. Visual Basic .NET has the same operator, and it works in the same way.</p>
 </aside>
 <h4 id="ref-trycast--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-35" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.35</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-41" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.41</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' TryCast gives a Dog reference, or Nothing when the object is not a Dog</span>
 <span class="hl-kw">Class</span> Animal
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
@@ -1302,8 +1422,8 @@ rolls, as the second line of the example shows.</li>
 <li>The interpreter and the Node model mode compute rotations exactly as the browser does.</li>
 </ul>
 <h4 id="ref-turnentity--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-36" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.36</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-42" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.42</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Turns happen around the entity's own axes</span>
 <span class="hl-kw">Dim</span> drone <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
 <span class="hl-fn">RotateEntity</span> drone, <span class="hl-num">0</span>, <span class="hl-num">90</span>, <span class="hl-num">0</span>
@@ -1365,8 +1485,8 @@ The chapter <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a
 operators. Visual Basic .NET calls the same idea a <code>Structure</code>.</p>
 </aside>
 <h4 id="ref-type--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-37" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.37</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-43" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.43</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A Type groups fields into one value; copying a Type copies every field</span>
 <span class="hl-kw">Type</span> Cell
     row <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -1428,8 +1548,8 @@ and then the <code>Boolean</code>.</li>
 <p>QBasic has no classes, so it has no <code>TypeOf</code>. Visual Basic .NET has <code>TypeOf … Is</code> with the same meaning.</p>
 </aside>
 <h4 id="ref-typeof--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-38" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.38</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-44" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.44</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' TypeOf tests the class of an object, including the classes it inherits from</span>
 <span class="hl-kw">Class</span> Vehicle
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>

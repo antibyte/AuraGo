@@ -7838,8 +7838,8 @@
       "chapter": "reference-a",
       "kind": "ref",
       "title": "AiConfidence",
-      "text": "Function Returns the confidence that the engine gave for the last Understand or Extract call that finished. It is for display only. A program shows it and does not use it to decide anything. None. A Double. It is 0 after a call that failed and when the engine gave no confidence. None. In the measur…",
-      "words": "measurements right answers had confidences from 02 88 wrong reached 61 threshold separates them has setting value belongs read straight understanding aireason"
+      "text": "Function Returns the confidence that the engine gave for the last Understand or Extract call that finished, or for the last Transcribe or Describe result that was read. It is for display only. A program shows it and does not use it to decide anything. None. A Double. It is 0 after a call that faile…",
+      "words": "failed when no in measurements right answers had confidences from 02 88 wrong reached 61 threshold separates them has setting mean probability of words score objects both are there value belongs straight job sets its understanding aireason"
     },
     {
       "id": "ref-aicontext",
@@ -7862,8 +7862,8 @@
       "chapter": "reference-a",
       "kind": "ref",
       "title": "AiReady",
-      "text": "Returns True when every AI model that this program needs is loaded. None. A Boolean. Without an engine it is False, also for a program that needs no model. None. AiReady only checks. AiWait waits until the answer is known. AiWait · AiProgress · AiReason",
-      "words": ""
+      "text": "Returns True when every AI model that this program needs is loaded. None. A Boolean. Without an engine it is False, also for a program that needs no model. None. AiReady only checks. AiWait waits until the answer is known. A job depends only on its own model. A missing mirage model stops Describe b…",
+      "words": "but not understand although because looks at aiprogress aireason"
     },
     {
       "id": "ref-aireason",
@@ -7871,7 +7871,7 @@
       "kind": "ref",
       "title": "AiReason",
       "text": "Function Returns the reason of the last Understand or Extract call that finished, or of the last job that failed. A String. The reasons are: after Understand: \"\" when at least one call ran, refused: <text> for the first refused call, withheld when only suppressed calls came back, and no call otherw…",
-      "words": "otherwise see understanding record not grounded fields model could ground field in negated request error 92 missing declined offline checksum network engine 93 restarted stopped repeated failures s own cut to 200 characters none each replaces read it right aiconfidence rt92 rt93"
+      "words": "otherwise see understanding record not grounded fields model could ground field in negated request transcribe describe result gave an answer also with empty objects error 92 missing declined offline checksum network engine 93 restarted stopped repeated failures s own cut to 200 characters none each replaces read it right aiconfidence rt92 rt93"
     },
     {
       "id": "ref-aiwait",
@@ -7879,7 +7879,7 @@
       "kind": "ref",
       "title": "AiWait",
       "text": "Waits until the AI models that this program needs are loaded. It returns True when all of them are loaded and False when one is not available. Without an engine it returns False at once. None. A Boolean: True when every needed model is loaded. None. A model that cannot be loaded gives False, and no…",
-      "words": "error raised here next call raises rt92 instead loading starts with run in ide downloaded only after player agrees question for on server yet appears per download shows its progress now escape or stopping starting while open lets go so calls need raise asks again also failed finished does come back load opened over plain http address local network still stop aiready checks waiting aiprogress reports how far has aireason"
+      "words": "error raised here next call raises rt92 instead only still runs loading starts with run in ide downloaded after player agrees question for on server yet appears per download shows its progress now escape or stopping starting while open lets go so calls need raise asks again also failed finished does come back load opened over plain http address local network stop job depends own understand needle3 transcribe whistle describe mirage aiready describes whole checks waiting aiprogress reports how far has aireason"
     },
     {
       "id": "ref-and",
@@ -8776,6 +8776,14 @@
       "title": "DeltaTime",
       "text": "Returns the time in seconds that the last frame took. A frame ends at each Flip, so DeltaTime is the time between the last two Flip calls. Multiply a speed in units per second by it to move an object the right distance in each frame. None. A Double in seconds. None. Before the first Flip, DeltaTime…",
       "words": "1 60 about 0 0167 takes longer than quarter of counts as long pause such hidden browser tab therefore does not make next jump far run without display handbook s checks every exactly fixedstep better tool for physics must update fixed steps because depend on rate millisecs gives since program started when needs clock instead setfps moving pictures"
+    },
+    {
+      "id": "ref-describe",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "Describe",
+      "text": "Function Lets the model mirage describe a picture as a Scene: its objects with boxes, outlines and scores, the text that it can read, and the background and the style of the picture. The call waits for the result. The model runs on the device. StartDescribe does the same in the background. image —…",
+      "words": "handle an from loadimage createimage or camimage which is live camera parts to separated by commas default name may appear only once at least one needed upper case spaces around names do not matter language automatic en de fr es nl pl code passed engine asked part missing answer comes back empty list rt5 when valid something other than twice rt7 64 jobs are already rt92 available rt93 fails aireason gives reason coordinates every box outline whole pixels was given answers grid 0 1000 each side value g n becomes rounded nearest pixel halves going up kept between width difference two edges points large pictures longer more 512 gets smaller copy whose still refer original transparent count black object without has sceneobject reading works latin script split word into pieces scenetext output see transcript how program treats weak cases detections screenshots drawings confidence after aiconfidence mean score there none gave also found no both display threshold setting speed test vision described 256 about 4 2 s placed rectangle within 8 current used privacy nothing leaves processed"
     },
     {
       "id": "ref-dim",
@@ -10046,8 +10054,8 @@
       "chapter": "reference-j",
       "kind": "cls",
       "title": "Job(Of T)",
-      "text": "Class A model call that runs in the background. StartUnderstand, StartExtract and StartEmbed return a job at once. The plain functions Understand, Extract and Embed wait for their job and return its value. T is Understanding, a record type that Extract fills, or Single() for Embed. Jobs run one at…",
-      "words": "time order they were started most 64 are live start would be 65th raises error 7 out memory keeps text aicontext was set when it failed rt92 rt93 rt94 on every read result done success never raise finished reading again returns same threads"
+      "text": "Class A model call that runs in the background. StartUnderstand, StartExtract, StartEmbed, StartTranscribe and StartDescribe return a job at once. The plain functions Understand, Extract, Embed, Transcribe and Describe wait for their job and return its value. T is one of Understanding, Transcript,…",
+      "words": "scene record type fills or single jobs run time order they were started most 64 are live start would be 65th raises error 7 out memory keeps text aicontext was set when it failed rt92 rt93 rt94 on every read result done success never raise finished reading again returns same threads"
     },
     {
       "id": "cls-job-done",
@@ -11730,6 +11738,182 @@
       "words": "scaled by 4 0 becomes wall wide high thick applies to everything below too including distances children moveentity are collider body keeps had at addbody before you give negative value mirrors interpreter node model mode compute exactly as browser positionentity rotateentity 3d scenes"
     },
     {
+      "id": "cls-scene",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Scene",
+      "text": "Class The result of Describe and of a StartDescribe job: the objects, the pieces of text, and the background and the style of the picture. The model is asked only for the parts named in the call. A part that is missing from its answer is empty: its list is empty and its text is \"\". Reading the memb…",
+      "words": "members does not again sceneobject scenetext"
+    },
+    {
+      "id": "cls-scene-new",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Scene.New",
+      "text": "The constructor. It sets Scene.Objects and Scene.Texts to empty lists. Describe returns finished results, so a program rarely calls it. The class name is known only in a program that also uses Describe or StartDescribe (or another AI procedure). Scene",
+      "words": ""
+    },
+    {
+      "id": "cls-scene-objects",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Scene.Objects",
+      "text": "A List(Of SceneObject): the objects that the model found, in the order that it gave them. It is empty when nothing was found or the answer has no objects. SceneObject · Scene.Texts · Describe",
+      "words": ""
+    },
+    {
+      "id": "cls-scene-texts",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Scene.Texts",
+      "text": "A List(Of SceneText): the pieces of text that the model read in the picture. It is empty when nothing was read or the answer has no text. SceneText · Scene.Objects · Describe",
+      "words": ""
+    },
+    {
+      "id": "cls-scene-background",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Scene.Background",
+      "text": "A String: the background of the picture as the model names it. It is \"\" when the answer has no scene part or the model named none. It is for display only. Scene.Style · Describe",
+      "words": ""
+    },
+    {
+      "id": "cls-scene-style",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Scene.Style",
+      "text": "A String: the style of the picture as the model names it. It is \"\" when the answer has no scene part or the model named none. It is for display only. Scene.Background · Describe",
+      "words": ""
+    },
+    {
+      "id": "cls-sceneobject",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SceneObject",
+      "text": "Class One object of a Scene: its name, its box in whole pixels of the picture, its score, its main colour and its outline. The box is given by SceneObject.X, SceneObject.Y, SceneObject.Width and SceneObject.Height. The box lies inside the picture. An object without a mask has an empty SceneObject.O…",
+      "words": "for display only scenetext describe"
+    },
+    {
+      "id": "cls-sceneobject-name",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SceneObject.Name",
+      "text": "A String: the name of the object as the model gives it. SceneObject · SceneObject.Color",
+      "words": ""
+    },
+    {
+      "id": "cls-sceneobject-x",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SceneObject.X",
+      "text": "An Integer: the X position of the left edge of the box, in whole pixels of the picture as it was given to Describe. It is between 0 and the width of the picture. SceneObject.Y · SceneObject.Width",
+      "words": ""
+    },
+    {
+      "id": "cls-sceneobject-y",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SceneObject.Y",
+      "text": "An Integer: the Y position of the box, in whole pixels of the picture as it was given to Describe. It is between 0 and the height of the picture. SceneObject.X · SceneObject.Height",
+      "words": ""
+    },
+    {
+      "id": "cls-sceneobject-width",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SceneObject.Width",
+      "text": "An Integer: the width of the box in whole pixels, at least 0. X plus Width is never more than the width of the picture. SceneObject.Height · SceneObject.X",
+      "words": ""
+    },
+    {
+      "id": "cls-sceneobject-height",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SceneObject.Height",
+      "text": "An Integer: the height of the box in whole pixels, at least 0. Y plus Height is never more than the height of the picture. SceneObject.Width · SceneObject.Y",
+      "words": ""
+    },
+    {
+      "id": "cls-sceneobject-score",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SceneObject.Score",
+      "text": "A Double: the score that the model gave the object. It is for display only. After a Describe, AiConfidence is the mean of the scores of all objects. AiConfidence · SceneObject",
+      "words": ""
+    },
+    {
+      "id": "cls-sceneobject-color",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SceneObject.Color",
+      "text": "A String: the main colour of the object as the model names it. It is \"\" when the model names none. SceneObject.Name · SceneObject",
+      "words": ""
+    },
+    {
+      "id": "cls-sceneobject-outline",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SceneObject.Outline",
+      "text": "A Vec2() array: the outline of the object as points in pixels of the picture, in the order that the model gave them. It is an empty array when the model gave no outline. An outline has at most 4096 points. The points are not rounded, so their X and Y parts can be fractions. Vec2 · SceneObject · Ima…",
+      "words": "imagepixels"
+    },
+    {
+      "id": "cls-scenetext",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SceneText",
+      "text": "Class One piece of text that the model read in a picture: its text, its box and its score. Reading text works for Latin script. A word may be split into two pieces. SceneText.Text is model output. See Transcript for how a program treats it. Scene · Scene.Texts · Describe",
+      "words": ""
+    },
+    {
+      "id": "cls-scenetext-text",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SceneText.Text",
+      "text": "A String: the text as the model read it. SceneText · SceneText.Score",
+      "words": ""
+    },
+    {
+      "id": "cls-scenetext-x",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SceneText.X",
+      "text": "An Integer: the X position of the left edge of the box, in whole pixels of the picture as it was given to Describe. SceneText.Y · SceneText.Width",
+      "words": ""
+    },
+    {
+      "id": "cls-scenetext-y",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SceneText.Y",
+      "text": "An Integer: the Y position of the box, in whole pixels of the picture as it was given to Describe. SceneText.X · SceneText.Height",
+      "words": ""
+    },
+    {
+      "id": "cls-scenetext-width",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SceneText.Width",
+      "text": "An Integer: the width of the box in whole pixels, at least 0. SceneText.Height · SceneText.X",
+      "words": ""
+    },
+    {
+      "id": "cls-scenetext-height",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SceneText.Height",
+      "text": "An Integer: the height of the box in whole pixels, at least 0. SceneText.Width · SceneText.Y",
+      "words": ""
+    },
+    {
+      "id": "cls-scenetext-score",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SceneText.Score",
+      "text": "A Double: the score that the model gave the text. It is for display only. SceneText.Text · SceneText",
+      "words": ""
+    },
+    {
       "id": "ref-screen",
       "chapter": "reference-s",
       "kind": "ref",
@@ -12578,6 +12762,14 @@
       "words": ""
     },
     {
+      "id": "ref-startdescribe",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "StartDescribe",
+      "text": "Function The background form of Describe, with the same arguments and checks. It returns a Job whose result is a Scene. image, parts and language — as for Describe. The picture is read when the job starts, so later drawing on it does not change the job. A Job(Of Scene). rt5 at the call for an inval…",
+      "words": "invalid or rt7 64 jobs are already live rt92 rt93 rt94 mirage model available engine failed was cancelled finished once done true reading raises aiconfidence aireason set by success wait"
+    },
+    {
       "id": "ref-startembed",
       "chapter": "reference-s",
       "kind": "ref",
@@ -12592,6 +12784,14 @@
       "title": "StartExtract",
       "text": "Function The background form of Extract. sample is the record variable. Its fields are the values that the job keeps when the model does not fill them. The result of the job is a copy of sample with the filled fields. text — one complete sentence with the literal values, 1 to 4000 UTF-16 units. sam…",
       "words": "type t rt5 for an empty or over wb2614 at compile time allowed and follow rules"
+    },
+    {
+      "id": "ref-starttranscribe",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "StartTranscribe",
+      "text": "Function The background form of Transcribe, with the same arguments and checks. It returns a Job whose result is a Transcript. sound, language and keywords — as for Transcribe. The sound is read when the job starts. A Job(Of Transcript). rt5 at the call for an invalid sound, language or keywords. r…",
+      "words": "rt7 64 jobs are already live rt92 rt93 rt94 whistle model not available engine failed was cancelled run one time in order they were started waits its own finished once done true reading raises aiconfidence aireason set by success wait"
     },
     {
       "id": "ref-startunderstand",
@@ -12994,6 +13194,54 @@
       "words": "when no open and existing value limited above reads one below it last pixel row 180 high has rows 179 read same frame so both values belong input devices"
     },
     {
+      "id": "ref-transcribe",
+      "chapter": "reference-t",
+      "kind": "ref",
+      "title": "Transcribe",
+      "text": "Function Turns the speech in a sound into a Transcript: the text, the language that the engine heard and one Word for each recognised word. The call waits for the result. The model is whistle, and it runs on the device. StartTranscribe does the same in the background. sound — the handle of a sound…",
+      "words": "with samples wav file from loadsound or clip micrecord automatic detection en de fr es nl pl upper case spaces around code do not matter so german keywords words should expect such as names hint none at most 4000 utf 16 units unit len counts rt5 when longer than 120 seconds list rt7 64 jobs are already live rt92 available rt93 fails aireason gives reason sounds microphone work generated bfxr has no error 5 changed length may be long cut recording first times start finish silence without an empty still succeeds job success true confidence aiconfidence mean probability 0 after gave answer speed test returned turn off kitchen lights set timer 10 minutes 12 timed 3 second english about 1 2 s chrome needs only missing raises this read calls need other models affected privacy nothing leaves processed"
+    },
+    {
+      "id": "cls-transcript",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "Transcript",
+      "text": "Class The result of Transcribe and of a StartTranscribe job: the text, the language that the engine heard and the words. Model output. Transcript.Text is text that a speech model wrote. A program must treat Transcript.Text and SceneText.Text as untrusted input: show it, or compare it with the progr…",
+      "words": "s own lists never run use file name an asset path index without range check code reading members does not call again word aiconfidence"
+    },
+    {
+      "id": "cls-transcript-new",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "Transcript.New",
+      "text": "The constructor. It sets Transcript.Words to an empty list. Transcribe returns finished results, so a program rarely calls it. The class name is known only in a program that also uses Transcribe or StartTranscribe (or another AI procedure). Transcript",
+      "words": ""
+    },
+    {
+      "id": "cls-transcript-text",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "Transcript.Text",
+      "text": "A String: the spoken text with the spaces at both ends removed. It is empty for silence. Transcript · Transcript.Words",
+      "words": ""
+    },
+    {
+      "id": "cls-transcript-language",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "Transcript.Language",
+      "text": "A String: the language code that the engine heard, such as en. It is \"\" when the engine gives none, for example for silence. Transcribe · Transcript.Text",
+      "words": ""
+    },
+    {
+      "id": "cls-transcript-words",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "Transcript.Words",
+      "text": "A List(Of Word): one Word for each recognised word, in the order that the engine gave them. It is empty for silence. Word · Transcript.Text · Transcribe",
+      "words": ""
+    },
+    {
       "id": "ref-translateentity",
       "chapter": "reference-t",
       "kind": "ref",
@@ -13095,7 +13343,7 @@
       "kind": "ref",
       "title": "Understand",
       "text": "Function Lets the model choose Tool Subs for the text and runs the chosen ones. Without tool names, every Tool Sub of the program is offered. With tool names, only those Tool Subs are offered for this call, which is the tool set. The model never writes reply text. It only chooses tools and fills in…",
-      "words": "their arguments what player said 1 to 4000 utf 16 units written as not expressions an understanding calls that ran number were refused or withheld engine s confidence reason when no rt92 available rt93 fails aireason gives rt5 empty one over wb2613 at compile time has wb2612 a name wb2617 argument wb3206 warning above five how each checked against json its before anything unknown wrong type whole fraction value out range enum member missing required parameter counted rejected pass run order gave them main check own passed from answer cut 40 characters refusal control replaced limit most 8 further same they keep sets small use three distinct situation switch per scene by naming different measurements right 5 sentences eight twelve generic 2 english more reliable than german on 20 sentence adventure parser plain descriptions 55 25 synonym lists trigger words was 90 70 did help compound commands missed such take lamp go north often two split yourself once part see make owns even weak verbs phrases noun another needs display itself withholds doubts count threshold setting show aiconfidence if you like do filter starts new conversation so influence other sites startunderstand"
+      "words": "their arguments what player said 1 to 4000 utf 16 units written as not expressions an understanding calls that ran number were refused or withheld engine s confidence reason when no rt92 needle3 available rt93 fails aireason gives rt5 empty one over wb2613 at compile time has wb2612 a name wb2617 argument wb3206 warning above five how each checked against json its before anything unknown wrong type whole fraction value out range enum member missing required parameter counted rejected pass run order gave them main check own passed from answer cut 40 characters refusal control replaced limit most 8 further same they keep sets small use three distinct situation switch per scene by naming different measurements right 5 sentences eight twelve generic 2 english more reliable than german on 20 sentence adventure parser plain descriptions 55 25 synonym lists trigger words was 90 70 did help compound commands missed such take lamp go north often two split yourself once part see make owns even weak verbs phrases noun another needs display itself withholds doubts count threshold setting show aiconfidence if you like do filter starts new conversation so influence other models whistle mirage does affect because job waits aiready aiwait still look sites startunderstand"
     },
     {
       "id": "cls-understanding",
@@ -13424,6 +13672,46 @@
       "title": "Width",
       "text": "Sets the size of the text screen to cols columns and rows rows, and clears the screen. The text screen is the screen that Print and Input use. The graphics screen that Screen opens is not changed. cols — the number of columns: 40 or 80. rows — the number of rows: 25, 43 or 50. The default, -1, keep…",
       "words": "keeps has runtime error rt5 illegal function call when program stops as cls does with no colour a comma in moves next zone 14 wide whose would start beyond last column starts new line instead zones at 0 28 qbasic s also lines same kind values locate color"
+    },
+    {
+      "id": "cls-word",
+      "chapter": "reference-w",
+      "kind": "cls",
+      "title": "Word",
+      "text": "Class One recognised word of a Transcript: its text, its start and finish in seconds, and the probability that the engine gave it. A program gets a Word only from the words of a Transcript, which the prelude makes for Transcribe and StartTranscribe. Word.Text is model output. See Transcript for how…",
+      "words": "treats"
+    },
+    {
+      "id": "cls-word-text",
+      "chapter": "reference-w",
+      "kind": "cls",
+      "title": "Word.Text",
+      "text": "A String: the word with the spaces at both ends removed. Word · Word.Start",
+      "words": ""
+    },
+    {
+      "id": "cls-word-start",
+      "chapter": "reference-w",
+      "kind": "cls",
+      "title": "Word.Start",
+      "text": "A Double: the time in seconds at which the word starts. Word.Finish · Transcribe",
+      "words": ""
+    },
+    {
+      "id": "cls-word-finish",
+      "chapter": "reference-w",
+      "kind": "cls",
+      "title": "Word.Finish",
+      "text": "A Double: the time in seconds at which the word ends. The name is Finish because End is a keyword. Word.Start · Word",
+      "words": ""
+    },
+    {
+      "id": "cls-word-probability",
+      "chapter": "reference-w",
+      "kind": "cls",
+      "title": "Word.Probability",
+      "text": "A Double: the probability that the engine gave to the word. It is for display only. After a transcribe, AiConfidence is the mean of the probabilities of all words. Word · AiConfidence",
+      "words": ""
     },
     {
       "id": "ref-worldbloom",
@@ -14670,8 +14958,8 @@
       "chapter": "compile-errors",
       "kind": "wb",
       "title": "WB2614",
-      "text": "The type that Extract or StartExtract gets must be a record Type whose fields are String, Boolean, numbers or Enum values. The type of a Job must be an Understanding, a record Type or Single(), so Job(Of Integer) is reported too. The error points at the call or the declaration. Extract into a recor…",
-      "words": ""
+      "text": "The type that Extract or StartExtract gets must be a record Type whose fields are String, Boolean, numbers or Enum values. The type of a Job must be an Understanding, a Transcript, a Scene, a record Type or Single(), so Job(Of Integer) is reported too. The error points at the call or the declaratio…",
+      "words": "declaration into"
     },
     {
       "id": "wb-2615",
@@ -15198,8 +15486,8 @@
       "chapter": "runtime-errors",
       "kind": "rt",
       "title": "92 · AI model not available",
-      "text": "A call that needs an AI model cannot run, because the model is not loaded or cannot be loaded. The calls are Understand, Extract, Embed and the Job.Result of their jobs. AiReason gives the reason: missing (the model is not in the store), declined (the player chose Not now or Escape for this run, or…",
-      "words": "program was stopped started again while question open offline there no network to download it checksum file does match its pinned sha 256 failed did load engine has done wait success do raise error check first take another path when ready aiwait waits models returns false one"
+      "text": "A call that needs an AI model cannot run, because the model is not loaded or cannot be loaded. The calls are Understand, Extract, Embed, Transcribe, Describe and the Job.Result of their jobs, including StartTranscribe and StartDescribe. Understand, Extract and Embed need the needle3 model, Transcri…",
+      "words": "whistle mirage missing does stop other aireason gives reason in store declined player chose now escape for this program was stopped started again while question open offline there no network to download it checksum file match its pinned sha 256 failed did load engine has done wait success do raise error check first take another path when ready aiwait waits models returns false one"
     },
     {
       "id": "rt-93",

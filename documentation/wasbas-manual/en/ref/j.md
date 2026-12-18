@@ -14,7 +14,7 @@ JSON documents are strings. An empty pointer selects the root. Use `/users/0/nam
 Dim *name* = StartEmbed(*text*)
 ```
 
-A model call that runs in the background. [[StartUnderstand]], [[StartExtract]] and [[StartEmbed]] return a job at once. The plain functions [[Understand]], [[Extract]] and [[Embed]] wait for their job and return its value. *T* is [[Understanding]], a record type that [[Extract]] fills, or `Single()` for [[Embed]].
+A model call that runs in the background. [[StartUnderstand]], [[StartExtract]], [[StartEmbed]], [[StartTranscribe]] and [[StartDescribe]] return a job at once. The plain functions [[Understand]], [[Extract]], [[Embed]], [[Transcribe]] and [[Describe]] wait for their job and return its value. *T* is one of [[Understanding]], [[Transcript]], [[Scene]], a record type that [[Extract]] fills, or `Single()` for [[Embed]].
 
 #### Remarks
 - Jobs run one at a time, in the order they were started. At most 64 jobs are live at once. A start that would be the 65th raises error 7 (Out of memory).

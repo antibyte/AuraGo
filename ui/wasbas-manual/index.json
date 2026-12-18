@@ -6917,6 +6917,34 @@
       "chapter": "reference-d",
       "title": "See also"
     },
+    "ref-describe": {
+      "chapter": "reference-d",
+      "title": "Describe"
+    },
+    "ref-describe--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-describe--returns": {
+      "chapter": "reference-d",
+      "title": "Returns"
+    },
+    "ref-describe--errors": {
+      "chapter": "reference-d",
+      "title": "Errors"
+    },
+    "ref-describe--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-describe--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-describe--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
     "ref-dim": {
       "chapter": "reference-d",
       "title": "Dim"
@@ -14761,6 +14789,282 @@
       "chapter": "reference-s",
       "title": "See also"
     },
+    "cls-scene": {
+      "chapter": "reference-s",
+      "title": "Scene"
+    },
+    "cls-scene--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "cls-scene--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-scene--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-scene-new": {
+      "chapter": "reference-s",
+      "title": "Scene.New"
+    },
+    "cls-scene-new--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-scene-new--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-scene-objects": {
+      "chapter": "reference-s",
+      "title": "Scene.Objects"
+    },
+    "cls-scene-objects--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-scene-objects--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-scene-texts": {
+      "chapter": "reference-s",
+      "title": "Scene.Texts"
+    },
+    "cls-scene-texts--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-scene-texts--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-scene-background": {
+      "chapter": "reference-s",
+      "title": "Scene.Background"
+    },
+    "cls-scene-background--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-scene-background--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-scene-style": {
+      "chapter": "reference-s",
+      "title": "Scene.Style"
+    },
+    "cls-scene-style--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-scene-style--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-sceneobject": {
+      "chapter": "reference-s",
+      "title": "SceneObject"
+    },
+    "cls-sceneobject--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "cls-sceneobject--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-sceneobject--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-sceneobject-name": {
+      "chapter": "reference-s",
+      "title": "SceneObject.Name"
+    },
+    "cls-sceneobject-name--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-sceneobject-name--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-sceneobject-x": {
+      "chapter": "reference-s",
+      "title": "SceneObject.X"
+    },
+    "cls-sceneobject-x--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-sceneobject-x--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-sceneobject-y": {
+      "chapter": "reference-s",
+      "title": "SceneObject.Y"
+    },
+    "cls-sceneobject-y--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-sceneobject-y--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-sceneobject-width": {
+      "chapter": "reference-s",
+      "title": "SceneObject.Width"
+    },
+    "cls-sceneobject-width--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-sceneobject-width--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-sceneobject-height": {
+      "chapter": "reference-s",
+      "title": "SceneObject.Height"
+    },
+    "cls-sceneobject-height--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-sceneobject-height--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-sceneobject-score": {
+      "chapter": "reference-s",
+      "title": "SceneObject.Score"
+    },
+    "cls-sceneobject-score--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-sceneobject-score--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-sceneobject-color": {
+      "chapter": "reference-s",
+      "title": "SceneObject.Color"
+    },
+    "cls-sceneobject-color--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-sceneobject-color--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-sceneobject-outline": {
+      "chapter": "reference-s",
+      "title": "SceneObject.Outline"
+    },
+    "cls-sceneobject-outline--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-sceneobject-outline--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-scenetext": {
+      "chapter": "reference-s",
+      "title": "SceneText"
+    },
+    "cls-scenetext--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "cls-scenetext--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-scenetext--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-scenetext-text": {
+      "chapter": "reference-s",
+      "title": "SceneText.Text"
+    },
+    "cls-scenetext-text--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-scenetext-text--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-scenetext-x": {
+      "chapter": "reference-s",
+      "title": "SceneText.X"
+    },
+    "cls-scenetext-x--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-scenetext-x--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-scenetext-y": {
+      "chapter": "reference-s",
+      "title": "SceneText.Y"
+    },
+    "cls-scenetext-y--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-scenetext-y--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-scenetext-width": {
+      "chapter": "reference-s",
+      "title": "SceneText.Width"
+    },
+    "cls-scenetext-width--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-scenetext-width--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-scenetext-height": {
+      "chapter": "reference-s",
+      "title": "SceneText.Height"
+    },
+    "cls-scenetext-height--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-scenetext-height--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-scenetext-score": {
+      "chapter": "reference-s",
+      "title": "SceneText.Score"
+    },
+    "cls-scenetext-score--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-scenetext-score--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
     "ref-screen": {
       "chapter": "reference-s",
       "title": "Screen"
@@ -16493,6 +16797,34 @@
       "chapter": "reference-s",
       "title": "See also"
     },
+    "ref-startdescribe": {
+      "chapter": "reference-s",
+      "title": "StartDescribe"
+    },
+    "ref-startdescribe--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-startdescribe--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-startdescribe--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-startdescribe--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-startdescribe--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-startdescribe--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
     "ref-startembed": {
       "chapter": "reference-s",
       "title": "StartEmbed"
@@ -16546,6 +16878,34 @@
       "title": "Example"
     },
     "ref-startextract--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-starttranscribe": {
+      "chapter": "reference-s",
+      "title": "StartTranscribe"
+    },
+    "ref-starttranscribe--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-starttranscribe--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-starttranscribe--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-starttranscribe--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-starttranscribe--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-starttranscribe--see-also": {
       "chapter": "reference-s",
       "title": "See also"
     },
@@ -17582,6 +17942,98 @@
       "title": "Example"
     },
     "ref-touchy--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "ref-transcribe": {
+      "chapter": "reference-t",
+      "title": "Transcribe"
+    },
+    "ref-transcribe--parameters": {
+      "chapter": "reference-t",
+      "title": "Parameters"
+    },
+    "ref-transcribe--returns": {
+      "chapter": "reference-t",
+      "title": "Returns"
+    },
+    "ref-transcribe--errors": {
+      "chapter": "reference-t",
+      "title": "Errors"
+    },
+    "ref-transcribe--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "ref-transcribe--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "ref-transcribe--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "cls-transcript": {
+      "chapter": "reference-t",
+      "title": "Transcript"
+    },
+    "cls-transcript--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "cls-transcript--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "cls-transcript--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "cls-transcript-new": {
+      "chapter": "reference-t",
+      "title": "Transcript.New"
+    },
+    "cls-transcript-new--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "cls-transcript-new--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "cls-transcript-text": {
+      "chapter": "reference-t",
+      "title": "Transcript.Text"
+    },
+    "cls-transcript-text--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "cls-transcript-text--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "cls-transcript-language": {
+      "chapter": "reference-t",
+      "title": "Transcript.Language"
+    },
+    "cls-transcript-language--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "cls-transcript-language--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "cls-transcript-words": {
+      "chapter": "reference-t",
+      "title": "Transcript.Words"
+    },
+    "cls-transcript-words--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "cls-transcript-words--see-also": {
       "chapter": "reference-t",
       "title": "See also"
     },
@@ -18738,6 +19190,70 @@
       "title": "Example"
     },
     "ref-width--see-also": {
+      "chapter": "reference-w",
+      "title": "See also"
+    },
+    "cls-word": {
+      "chapter": "reference-w",
+      "title": "Word"
+    },
+    "cls-word--remarks": {
+      "chapter": "reference-w",
+      "title": "Remarks"
+    },
+    "cls-word--example": {
+      "chapter": "reference-w",
+      "title": "Example"
+    },
+    "cls-word--see-also": {
+      "chapter": "reference-w",
+      "title": "See also"
+    },
+    "cls-word-text": {
+      "chapter": "reference-w",
+      "title": "Word.Text"
+    },
+    "cls-word-text--example": {
+      "chapter": "reference-w",
+      "title": "Example"
+    },
+    "cls-word-text--see-also": {
+      "chapter": "reference-w",
+      "title": "See also"
+    },
+    "cls-word-start": {
+      "chapter": "reference-w",
+      "title": "Word.Start"
+    },
+    "cls-word-start--example": {
+      "chapter": "reference-w",
+      "title": "Example"
+    },
+    "cls-word-start--see-also": {
+      "chapter": "reference-w",
+      "title": "See also"
+    },
+    "cls-word-finish": {
+      "chapter": "reference-w",
+      "title": "Word.Finish"
+    },
+    "cls-word-finish--example": {
+      "chapter": "reference-w",
+      "title": "Example"
+    },
+    "cls-word-finish--see-also": {
+      "chapter": "reference-w",
+      "title": "See also"
+    },
+    "cls-word-probability": {
+      "chapter": "reference-w",
+      "title": "Word.Probability"
+    },
+    "cls-word-probability--example": {
+      "chapter": "reference-w",
+      "title": "Example"
+    },
+    "cls-word-probability--see-also": {
       "chapter": "reference-w",
       "title": "See also"
     },
@@ -22042,6 +22558,7 @@
     "defstr": "ref-defint",
     "deletedata": "ref-deletedata",
     "deltatime": "ref-deltatime",
+    "describe": "ref-describe",
     "dim": "ref-dim",
     "directcast": "ref-directcast",
     "do": "ref-do",
@@ -22511,6 +23028,28 @@
     "savedata": "ref-savedata",
     "sbyte": "ref-sbyte",
     "scaleentity": "ref-scaleentity",
+    "scene": "cls-scene",
+    "scene.background": "cls-scene-background",
+    "scene.new": "cls-scene-new",
+    "scene.objects": "cls-scene-objects",
+    "scene.style": "cls-scene-style",
+    "scene.texts": "cls-scene-texts",
+    "sceneobject": "cls-sceneobject",
+    "sceneobject.color": "cls-sceneobject-color",
+    "sceneobject.height": "cls-sceneobject-height",
+    "sceneobject.name": "cls-sceneobject-name",
+    "sceneobject.outline": "cls-sceneobject-outline",
+    "sceneobject.score": "cls-sceneobject-score",
+    "sceneobject.width": "cls-sceneobject-width",
+    "sceneobject.x": "cls-sceneobject-x",
+    "sceneobject.y": "cls-sceneobject-y",
+    "scenetext": "cls-scenetext",
+    "scenetext.height": "cls-scenetext-height",
+    "scenetext.score": "cls-scenetext-score",
+    "scenetext.text": "cls-scenetext-text",
+    "scenetext.width": "cls-scenetext-width",
+    "scenetext.x": "cls-scenetext-x",
+    "scenetext.y": "cls-scenetext-y",
     "screen": "ref-screen",
     "screenheight": "ref-screenheight",
     "screenwidth": "ref-screenwidth",
@@ -22618,8 +23157,10 @@
     "stack.peek": "cls-stack-peek",
     "stack.pop": "cls-stack-pop",
     "stack.push": "cls-stack-push",
+    "startdescribe": "ref-startdescribe",
     "startembed": "ref-startembed",
     "startextract": "ref-startextract",
+    "starttranscribe": "ref-starttranscribe",
     "startunderstand": "ref-startunderstand",
     "static": "ref-static",
     "step": "ref-step",
@@ -22671,6 +23212,12 @@
     "touchcount": "ref-touchcount",
     "touchx": "ref-touchx",
     "touchy": "ref-touchy",
+    "transcribe": "ref-transcribe",
+    "transcript": "cls-transcript",
+    "transcript.language": "cls-transcript-language",
+    "transcript.new": "cls-transcript-new",
+    "transcript.text": "cls-transcript-text",
+    "transcript.words": "cls-transcript-words",
     "translateentity": "ref-translateentity",
     "triangle": "ref-triangle",
     "trim": "ref-trim",
@@ -22892,6 +23439,11 @@
     "when": "ref-when",
     "while": "ref-while",
     "width": "ref-width",
+    "word": "cls-word",
+    "word.finish": "cls-word-finish",
+    "word.probability": "cls-word-probability",
+    "word.start": "cls-word-start",
+    "word.text": "cls-word-text",
     "worldbloom": "ref-worldbloom",
     "worldclearcolor": "ref-worldclearcolor",
     "worldenvironment": "ref-worldenvironment",

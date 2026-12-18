@@ -130,7 +130,7 @@ müde becomes MÜDE</pre>
 <p>An <a class="wbm-xref" href="#cls-understanding" data-anchor="cls-understanding">Understanding</a>: the calls that ran, the number of calls that were refused or withheld, the engine's confidence and the reason when no call ran.</p>
 <h4 id="ref-understand--errors">Errors</h4>
 <ul>
-<li><a class="wbm-xref" href="#rt-92" data-anchor="rt-92">rt92</a> when no model is available and <a class="wbm-xref" href="#rt-93" data-anchor="rt-93">rt93</a> when the engine fails. <a class="wbm-xref" href="#ref-aireason" data-anchor="ref-aireason">AiReason</a> gives the reason.</li>
+<li><a class="wbm-xref" href="#rt-92" data-anchor="rt-92">rt92</a> when needle3 is not available and <a class="wbm-xref" href="#rt-93" data-anchor="rt-93">rt93</a> when the engine fails. <a class="wbm-xref" href="#ref-aireason" data-anchor="ref-aireason">AiReason</a> gives the reason.</li>
 <li><a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> for an empty text or one over 4000 units.</li>
 <li>WB2613 at compile time when the program has no Tool Sub, WB2612 when a name is not a Tool Sub and WB2617 when an argument is not a name. WB3206 is a warning above five tools.</li>
 </ul>
@@ -144,6 +144,7 @@ müde becomes MÜDE</pre>
 <li><strong>Trigger words</strong> (see <a class="wbm-xref" href="#ref-when" data-anchor="ref-when">When</a>) make the model choose the tool that owns them, even when its argument is weak. Use verbs or phrases that one tool owns, never a noun that another tool needs.</li>
 <li><strong>Confidence is for display.</strong> The engine itself withholds calls it doubts, and they count in <a class="wbm-xref" href="#cls-understanding-rejected" data-anchor="cls-understanding-rejected">Understanding.Rejected</a>. The program has no threshold setting. Show <a class="wbm-xref" href="#ref-aiconfidence" data-anchor="ref-aiconfidence">AiConfidence</a> if you like, and do not use it to filter calls.</li>
 <li><strong>Every call starts a new conversation</strong>, so calls do not influence each other.</li>
+<li><strong>Models.</strong> Understand needs needle3 only. A missing whistle or mirage model does not affect it, because each job waits only for its own model. <a class="wbm-xref" href="#ref-aiready" data-anchor="ref-aiready">AiReady</a> and <a class="wbm-xref" href="#ref-aiwait" data-anchor="ref-aiwait">AiWait</a> still look at every model that the program needs.</li>
 </ul>
 <h4 id="ref-understand--example">Example</h4>
 <figure class="wbm-example" data-example="reference-u-4" data-mode="run">

@@ -1020,6 +1020,149 @@ the first touch is at (0, 0)
 #### See also
 [[TouchX]] · [[TouchCount]] · [[input-devices]]
 
+## Transcribe {#ref-transcribe}
+
+*Function*
+
+```syntax
+Transcribe(sound As Integer [, language As String] [, keywords As String]) As Transcript
+```
+
+Turns the speech in a sound into a [[Transcript]]: the text, the language that the engine heard and one [[Word]] for each recognised word. The call waits for the result. The model is whistle, and it runs on the device. [[StartTranscribe]] does the same in the background.
+
+#### Parameters
+- *sound* — the handle of a sound with samples: a WAV file from [[LoadSound]] or a clip from [[MicRecord]].
+- *language* — `""` for automatic detection, or one of `en`, `de`, `fr`, `es`, `it`, `nl` or `pl`. Upper case and spaces around the code do not matter, so `" DE "` is German.
+- *keywords* — words that the engine should expect, such as names, as a hint. `""` for none. At most 4000 UTF-16 units, the unit that [[Len]] counts in.
+
+#### Returns
+A [[Transcript]].
+
+#### Errors
+- [[rt5]] when *sound* is not a sound with samples, when it is longer than 120 seconds, when *language* is not in the list, or when *keywords* is longer than 4000 units.
+- [[rt7]] when 64 jobs are already live.
+- [[rt92]] when the whistle model is not available and [[rt93]] when the engine fails. [[AiReason]] gives the reason.
+
+#### Remarks
+- **Sounds.** A WAV file from [[LoadSound]] and a microphone clip work. A generated sound, such as one from [[Bfxr]], has no samples and gives error 5. The sound is not changed.
+- **Length.** A sound may be at most 120 seconds long. Cut a longer recording first.
+- **Times.** [[Word.Start]] and [[Word.Finish]] are in seconds.
+- **Silence.** A sound without speech gives an empty [[Transcript.Text]] and no words. The call still succeeds, so [[Job.Success]] is True.
+- **Confidence.** [[AiConfidence]] is the mean probability of the words, and 0 with no words. [[AiReason]] is `""` after a transcribe that gave an answer.
+- **Speed.** In a test, the speech model returned "Turn off the kitchen lights and set a timer for 10 minutes." with 12 timed words for a 3-second English clip, in about 1.2 s in Chrome.
+- **Model.** Transcribe needs only whistle. A missing whistle model raises [[rt92]] for this call, and when the result of a [[StartTranscribe]] job is read. Calls that need other models are not affected.
+- **Privacy.** Nothing leaves the device. The sound is processed on the device.
+
+#### Example
+```basic no-run
+' Print the text, the language and the words of a clip, with their times
+Dim snd As Integer = LoadSound("assets/speech.wav")
+Dim t As Transcript = Transcribe(snd, "en", "kitchen, timer")
+Print "[" & t.Text & "] " & t.Language
+For Each w In t.Words
+    Print w.Text & " " & w.Start & " " & w.Finish
+Next
+```
+
+#### See also
+[[StartTranscribe]] · [[Transcript]] · [[Word]] · [[LoadSound]] · [[AiConfidence]] · [[rt92]]
+
+## Transcript {#cls-transcript}
+
+*Class*
+
+```syntax
+Dim *name* As Transcript
+```
+
+The result of [[Transcribe]] and of a [[StartTranscribe]] job: the text, the language that the engine heard and the words.
+
+#### Remarks
+- **Model output.** [[Transcript.Text]] is text that a speech model wrote. A program must treat [[Transcript.Text]] and [[SceneText.Text]] as untrusted input: show it, or compare it with the program's own lists. Never run it, use it as a file name or an asset path, as an index without a range check, or as code.
+- Reading the members does not call the model again.
+
+#### Example
+```basic no-run
+Dim snd As Integer = LoadSound("assets/speech.wav")
+Dim t As Transcript = Transcribe(snd)
+Print t.Language & ": " & t.Text
+```
+
+#### See also
+[[Transcribe]] · [[StartTranscribe]] · [[Word]] · [[AiConfidence]]
+
+### Transcript.New {#cls-transcript-new}
+
+```syntax
+Dim *name* As New Transcript()
+```
+
+The constructor. It sets [[Transcript.Words]] to an empty list. [[Transcribe]] returns finished results, so a program rarely calls it. The class name is known only in a program that also uses [[Transcribe]] or [[StartTranscribe]] (or another AI procedure).
+
+#### Example
+```basic no-run
+Dim t As New Transcript()
+Print "words " & t.Words.Count
+If t.Words.Count > 0 Then t = Transcribe(LoadSound("assets/speech.wav"))
+```
+
+#### See also
+[[Transcript]]
+
+### Transcript.Text {#cls-transcript-text}
+
+```syntax
+*transcript*.Text
+```
+
+A `String`: the spoken text with the spaces at both ends removed. It is empty for silence.
+
+#### Example
+```basic no-run
+Dim snd As Integer = LoadSound("assets/speech.wav")
+Dim t As Transcript = Transcribe(snd)
+Print "[" & t.Text & "]"
+```
+
+#### See also
+[[Transcript]] · [[Transcript.Words]]
+
+### Transcript.Language {#cls-transcript-language}
+
+```syntax
+*transcript*.Language
+```
+
+A `String`: the language code that the engine heard, such as `en`. It is `""` when the engine gives none, for example for silence.
+
+#### Example
+```basic no-run
+Dim snd As Integer = LoadSound("assets/speech.wav")
+Dim t As Transcript = Transcribe(snd)
+Print "heard " & t.Language
+```
+
+#### See also
+[[Transcribe]] · [[Transcript.Text]]
+
+### Transcript.Words {#cls-transcript-words}
+
+```syntax
+*transcript*.Words
+```
+
+A `List(Of Word)`: one [[Word]] for each recognised word, in the order that the engine gave them. It is empty for silence.
+
+#### Example
+```basic no-run
+Dim snd As Integer = LoadSound("assets/speech.wav")
+Dim t As Transcript = Transcribe(snd)
+Print t.Words.Count & " words"
+```
+
+#### See also
+[[Word]] · [[Transcript.Text]] · [[Transcribe]]
+
 ## TranslateEntity {#ref-translateentity}
 
 {{signatures TranslateEntity}}

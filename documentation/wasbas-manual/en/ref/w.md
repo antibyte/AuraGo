@@ -310,6 +310,104 @@ before
 #### See also
 [[Cls]] · [[Print]] · [[Locate]] · [[Color]] · [[screen]]
 
+## Word {#cls-word}
+
+*Class*
+
+```syntax
+Dim *name* As Word
+```
+
+One recognised word of a [[Transcript]]: its text, its start and finish in seconds, and the probability that the engine gave it.
+
+#### Remarks
+- A program gets a `Word` only from the words of a [[Transcript]], which the prelude makes for [[Transcribe]] and [[StartTranscribe]].
+- [[Word.Text]] is model output. See [[Transcript]] for how a program treats it.
+
+#### Example
+```basic no-run
+Dim snd As Integer = LoadSound("assets/speech.wav")
+Dim t As Transcript = Transcribe(snd)
+For Each w In t.Words
+    Print w.Text & " from " & w.Start & " to " & w.Finish & " s"
+Next
+```
+
+#### See also
+[[Transcript]] · [[Transcript.Words]] · [[Transcribe]]
+
+### Word.Text {#cls-word-text}
+
+```syntax
+*word*.Text
+```
+
+A `String`: the word with the spaces at both ends removed.
+
+#### Example
+```basic no-run
+Dim snd As Integer = LoadSound("assets/speech.wav")
+Dim t As Transcript = Transcribe(snd)
+If t.Words.Count > 0 Then Print t.Words.Item(0).Text
+```
+
+#### See also
+[[Word]] · [[Word.Start]]
+
+### Word.Start {#cls-word-start}
+
+```syntax
+*word*.Start
+```
+
+A `Double`: the time in seconds at which the word starts.
+
+#### Example
+```basic no-run
+Dim snd As Integer = LoadSound("assets/speech.wav")
+Dim t As Transcript = Transcribe(snd)
+If t.Words.Count > 0 Then Print "starts at " & t.Words.Item(0).Start
+```
+
+#### See also
+[[Word.Finish]] · [[Transcribe]]
+
+### Word.Finish {#cls-word-finish}
+
+```syntax
+*word*.Finish
+```
+
+A `Double`: the time in seconds at which the word ends. The name is `Finish` because `End` is a keyword.
+
+#### Example
+```basic no-run
+Dim snd As Integer = LoadSound("assets/speech.wav")
+Dim t As Transcript = Transcribe(snd)
+If t.Words.Count > 0 Then Print "ends at " & t.Words.Item(0).Finish
+```
+
+#### See also
+[[Word.Start]] · [[Word]]
+
+### Word.Probability {#cls-word-probability}
+
+```syntax
+*word*.Probability
+```
+
+A `Double`: the probability that the engine gave to the word. It is for display only. After a transcribe, [[AiConfidence]] is the mean of the probabilities of all words.
+
+#### Example
+```basic no-run
+Dim snd As Integer = LoadSound("assets/speech.wav")
+Dim t As Transcript = Transcribe(snd)
+If t.Words.Count > 0 Then Print "probability " & t.Words.Item(0).Probability
+```
+
+#### See also
+[[Word]] · [[AiConfidence]]
+
 ## WorldBloom {#ref-worldbloom}
 
 {{signatures WorldBloom}}

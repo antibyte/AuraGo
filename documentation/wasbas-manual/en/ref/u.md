@@ -130,7 +130,7 @@ Lets the model choose Tool Subs for the text and runs the chosen ones. Without t
 An [[Understanding]]: the calls that ran, the number of calls that were refused or withheld, the engine's confidence and the reason when no call ran.
 
 #### Errors
-- [[rt92]] when no model is available and [[rt93]] when the engine fails. [[AiReason]] gives the reason.
+- [[rt92]] when needle3 is not available and [[rt93]] when the engine fails. [[AiReason]] gives the reason.
 - [[rt5]] for an empty text or one over 4000 units.
 - WB2613 at compile time when the program has no Tool Sub, WB2612 when a name is not a Tool Sub and WB2617 when an argument is not a name. WB3206 is a warning above five tools.
 
@@ -143,6 +143,7 @@ An [[Understanding]]: the calls that ran, the number of calls that were refused 
 - **Trigger words** (see [[When]]) make the model choose the tool that owns them, even when its argument is weak. Use verbs or phrases that one tool owns, never a noun that another tool needs.
 - **Confidence is for display.** The engine itself withholds calls it doubts, and they count in [[Understanding.Rejected]]. The program has no threshold setting. Show [[AiConfidence]] if you like, and do not use it to filter calls.
 - **Every call starts a new conversation**, so calls do not influence each other.
+- **Models.** Understand needs needle3 only. A missing whistle or mirage model does not affect it, because each job waits only for its own model. [[AiReady]] and [[AiWait]] still look at every model that the program needs.
 
 #### Example
 ```basic

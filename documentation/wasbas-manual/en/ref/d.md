@@ -476,6 +476,57 @@ Next
 #### See also
 [[Flip]] · [[FixedStep]] · [[SetFPS]] · [[Millisecs]] · [[moving-pictures]]
 
+## Describe {#ref-describe}
+
+*Function*
+
+```syntax
+Describe(image As Integer [, parts As String] [, language As String]) As Scene
+```
+
+Lets the model mirage describe a picture as a [[Scene]]: its objects with boxes, outlines and scores, the text that it can read, and the background and the style of the picture. The call waits for the result. The model runs on the device. [[StartDescribe]] does the same in the background.
+
+#### Parameters
+- *image* — the handle of an image: from [[LoadImage]], [[CreateImage]] or [[CamImage]], which is the live camera picture.
+- *parts* — the parts to describe, separated by commas: `objects`, `text` and `scene`. The default is `"objects,text,scene"`. A name may appear only once, and at least one name is needed. Upper case and spaces around the names do not matter.
+- *language* — `""` for automatic, or one of `en`, `de`, `fr`, `es`, `it`, `nl` or `pl`. The code is passed to the engine with the picture.
+
+#### Returns
+A [[Scene]]. The model is asked only for the parts in *parts*. A part that is missing from its answer comes back empty: its list is empty and its text is `""`.
+
+#### Errors
+- [[rt5]] when *image* is not a valid image, when *parts* is empty, names something other than `objects`, `text` or `scene`, or names a part twice, or when *language* is not in the list.
+- [[rt7]] when 64 jobs are already live.
+- [[rt92]] when the mirage model is not available and [[rt93]] when the engine fails. [[AiReason]] gives the reason.
+
+#### Remarks
+- **Coordinates.** Every box and outline is in whole pixels of the picture as it was given to Describe. The model answers on a grid from 0 to 1000 for each side. A grid value *g* on a side of *n* pixels becomes *g* × *n* / 1000, rounded to the nearest whole pixel with halves going up, and kept between 0 and *n*. The width of a box is the difference of its two rounded edges. Outline points are not rounded.
+- **Large pictures.** When the longer side is more than 512 pixels, the model gets a smaller copy whose longer side is 512 pixels. The coordinates still refer to the original picture.
+- **Transparent pixels** count as black.
+- **Outlines.** An object without an outline has an empty [[SceneObject.Outline]].
+- **Text.** Reading text works for Latin script and may split a word into two pieces. [[SceneText.Text]] is model output: see [[Transcript]] for how a program treats it.
+- **Weak cases.** Detections on screenshots and drawings are weak.
+- **Confidence.** After a result is read, [[AiConfidence]] is the mean score of the objects, and 0 when there are none. [[AiReason]] is `""` after a Describe that gave an answer, also when it found no objects. Both are for display only: the program has no threshold setting.
+- **Speed.** In a test, the vision model described a 256 × 256 test picture in about 4.2 s, and it placed the box of a rectangle within 8 pixels.
+- **Camera.** [[CamImage]] works. The current camera picture is used.
+- **Privacy.** Nothing leaves the device. The picture is processed on the device.
+
+#### Example
+```basic no-run
+' List the objects of a photo with the position and size of each box, and the text on it
+Dim pic As Integer = LoadImage("assets/kitchen.jpg")
+Dim sc As Scene = Describe(pic, "objects,text")
+For Each o In sc.Objects
+    Print o.Name & " " & o.X & " " & o.Y & " " & o.Width & " " & o.Height
+Next
+For Each tx In sc.Texts
+    Print "text: " & tx.Text
+Next
+```
+
+#### See also
+[[StartDescribe]] · [[Scene]] · [[SceneObject]] · [[SceneText]] · [[AiConfidence]] · [[rt92]]
+
 ## Dim {#ref-dim}
 
 *Statement*

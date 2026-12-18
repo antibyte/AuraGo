@@ -742,7 +742,7 @@ Print c.Count
 {{runtime 92}}
 
 #### Cause
-A call that needs an AI model cannot run, because the model is not loaded or cannot be loaded. The calls are [[Understand]], [[Extract]], [[Embed]] and the [[Job.Result]] of their jobs. [[AiReason]] gives the reason: `missing` (the model is not in the store), `declined` (the player chose **Not now** or Escape for this run, or the program was stopped or started again while the question was open), `offline` (there is no network to download it), `checksum` (the file does not match its pinned SHA-256), `network`, `failed` (the model did not load) or `no engine` (this run has no engine). [[Job.Done]], [[Job.Wait]] and [[Job.Success]] do not raise this error.
+A call that needs an AI model cannot run, because the model is not loaded or cannot be loaded. The calls are [[Understand]], [[Extract]], [[Embed]], [[Transcribe]], [[Describe]] and the [[Job.Result]] of their jobs, including [[StartTranscribe]] and [[StartDescribe]]. [[Understand]], [[Extract]] and [[Embed]] need the needle3 model, [[Transcribe]] needs whistle and [[Describe]] needs mirage. A missing whistle or mirage model does not stop the other calls. [[AiReason]] gives the reason: `missing` (the model is not in the store), `declined` (the player chose **Not now** or Escape for this run, or the program was stopped or started again while the question was open), `offline` (there is no network to download it), `checksum` (the file does not match its pinned SHA-256), `network`, `failed` (the model did not load) or `no engine` (this run has no engine). [[Job.Done]], [[Job.Wait]] and [[Job.Success]] do not raise this error.
 
 ```basic runtime-error=92 title="A call without a model"
 ' Opens a door or a box.
