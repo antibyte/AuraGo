@@ -2,7 +2,10 @@ package server
 
 import (
 	"log/slog"
+	"net/url"
 	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -123,4 +126,43 @@ Print "</script><script>window.injected = true</script>"
 	}
 	page.MustEval(`()=>player().getElementById('restart').click()`)
 	wbnbWait(t, page, "the next run reads the same local save", `()=>runs()===2`)
+
+	// An exported program that asks for the microphone or the camera carries wasbas-devices.js: the consent bar
+	// appears in the export page, Deny answers False, and the page holds the hidden camera button.
+	t.Run("devices", func(t *testing.T) {
+		click("view-code")
+		wbnbSetText(t, page, "device program", "Print CamRequest(): Print MicOn()\n")
+		click("export")
+		page.MustEval(`()=>document.querySelector('.wb-export input').value='Devices'`)
+		click("download")
+		wbnbWait(t, page, "capture the device export", `()=>!!downloads.find(d=>d.name==='Devices.html')?.html`)
+		html := page.MustEval(`()=>downloads.find(d=>d.name==='Devices.html').html`).String()
+		path := filepath.Join(t.TempDir(), "devices.html")
+		if err := os.WriteFile(path, []byte(html), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		exported := page.Browser().MustPage()
+		defer exported.Close()
+		exported.MustEvalOnNewDocument(`(()=>{
+			window.wbSeen={out:'',exit:''};
+			window.addEventListener('message',e=>{
+				const m=e.data||{};
+				if(m.type==='wb:stdout')wbSeen.out+=m.text;
+				else if(m.type==='wb:exit')wbSeen.exit=m.status;
+			},true);
+		})()`)
+		fileURL := (&url.URL{Scheme: "file", Path: "/" + strings.TrimPrefix(filepath.ToSlash(path), "/")}).String()
+		exported.MustNavigate(fileURL).MustWaitLoad()
+		// MicOn only reads the state; CamRequest is the call that opens the consent bar.
+		wbnbWait(t, exported, "the camera consent bar appears", `()=>!!document.querySelector('.wb-consent[data-kind="cam"]')`)
+		exported.MustElement(`.wb-consent[data-kind="cam"] [data-act="deny"]`).MustClick()
+		wbnbWait(t, exported, "the exported program ends", `()=>!!window.wbSeen.exit`)
+		out := strings.Fields(exported.MustEval(`()=>wbSeen.out`).String())
+		if len(out) != 2 || out[0] != "False" || out[1] != "False" {
+			t.Fatalf("stdout after Deny = %q, want False False", out)
+		}
+		if !exported.MustEval(`()=>!!document.getElementById('cam')`).Bool() {
+			t.Fatal("the export page must hold a #cam button")
+		}
+	})
 }
