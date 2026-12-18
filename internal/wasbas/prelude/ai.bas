@@ -257,6 +257,28 @@ Private Function __AiArg(tools As String, prop As String, doc As String, ptr As 
     Return ""
 End Function
 
+' __AiClean shortens a name or key that the model supplied to 40 units and turns
+' control characters into spaces, so a refusal text stays short and plain.
+Private Function __AiClean(s As String) As String
+    Dim i As Integer
+    Dim c As Integer
+    Dim out As String
+    If Len(s) > 40 Then s = Left(s, 40)
+    If Len(s) > 0 Then
+        c = Asc(Mid(s, Len(s), 1))
+        If c >= 55296 AndAlso c <= 56319 Then s = Left(s, Len(s) - 1)
+    End If
+    For i = 1 To Len(s)
+        c = Asc(Mid(s, i, 1))
+        If c < 32 OrElse (c >= 127 AndAlso c <= 159) OrElse c = 8232 OrElse c = 8233 Then
+            out = out & " "
+        Else
+            out = out & Mid(s, i, 1)
+        End If
+    Next
+    Return out
+End Function
+
 ' __AiCheck checks one function call of the engine against set k. It returns ""
 ' when the call is valid, else the refusal text. A valid call gives the global
 ' number of its tool, the values object for __AiRun and the readable arguments.
@@ -266,14 +288,14 @@ Private Function __AiCheck(k As Integer, fc As String, ByRef tool As Integer, By
     Dim name As String = JsonGet(fc, "/name")
     Dim j As Integer
     Dim at As Integer = -1
-    If JsonType(fc, "/name") <> "string" Then Return "unknown tool " & name
+    If JsonType(fc, "/name") <> "string" Then Return "unknown tool " & __AiClean(name)
     For j = 0 To JsonCount(tools, "") - 1
         If LCase(JsonGet(tools, "/" & j & "/name")) = LCase(name) Then
             at = j
             Exit For
         End If
     Next
-    If at < 0 Then Return "unknown tool " & name
+    If at < 0 Then Return "unknown tool " & __AiClean(name)
     name = JsonGet(tools, "/" & at & "/name")
     tool = 0
     For j = 0 To JsonCount(all, "") - 1
@@ -295,7 +317,7 @@ Private Function __AiCheck(k As Integer, fc As String, ByRef tool As Integer, By
     For j = 0 To n - 1
         key = JsonKey(fc, "/arguments", j)
         prop = props & "/" & __AiEsc(key)
-        If JsonHas(tools, prop) = 0 Then Return name & ": unknown argument " & key
+        If JsonHas(tools, prop) = 0 Then Return name & ": unknown argument " & __AiClean(key)
         ptr = "/arguments/" & __AiEsc(key)
         why = __AiArg(tools, prop, fc, ptr, out, show)
         If why = "type" Then Return name & ": wrong type for " & key
@@ -327,15 +349,23 @@ Private Function __AiUnderstandDecode(raw As String, k As Integer) As Understand
     Dim shown As String
     Dim why As String
     Dim refused As String
+    Dim extra As String
     Dim fc As String
     Dim conf As Double
     Dim tc As ToolCall
     If JsonType(raw, "/confidence") = "number" Then conf = Val(JsonGet(raw, "/confidence"))
     u.Rejected = JsonCount(raw, "/suppressed_calls")
-    For i = 0 To JsonCount(raw, "/function_calls") - 1
+    Dim total As Integer = JsonCount(raw, "/function_calls")
+    If total > 8 Then
+        ' One answer runs at most 8 calls: the rest are not looked at, only counted as refused.
+        u.Rejected = u.Rejected + total - 8
+        extra = "too many calls in one answer"
+        total = 8
+    End If
+    For i = 0 To total - 1
         fc = JsonValue(raw, "/function_calls/" & i)
         why = __AiCheck(k, fc, tool, values, shown)
-        If why = "" AndAlso __AiRun(tool, values) <> 0 Then why = JsonGet(fc, "/name") & ": value out of range"
+        If why = "" AndAlso __AiRun(tool, values) <> 0 Then why = __AiClean(JsonGet(fc, "/name")) & ": value out of range"
         If why = "" Then
             tc = New ToolCall()
             tc.Name = JsonGet(__AiTools(0), "/" & (tool - 1) & "/name")
@@ -346,6 +376,7 @@ Private Function __AiUnderstandDecode(raw As String, k As Integer) As Understand
             If refused = "" Then refused = why
         End If
     Next
+    If refused = "" Then refused = extra
     u.Confidence = conf
     If u.Calls.Count > 0 Then
         u.Reason = ""

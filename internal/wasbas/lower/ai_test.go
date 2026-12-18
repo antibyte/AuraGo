@@ -185,3 +185,35 @@ Print Similarity(v, v)
 		"3 0.5 -0.25 1\n"+
 		" 1\n")
 }
+
+// TestAIUnderstandBoundsCallsAndModelText: one answer runs at most 8 calls (the rest count as
+// rejected), and a refusal text cuts a model supplied tool name or key to 40 units and turns
+// control characters into spaces. L0 and L1 print the same (aiRun checks).
+func TestAIUnderstandBoundsCallsAndModelText(t *testing.T) {
+	src := `' Takes something.
+Tool Sub Take(item As String)
+    Print "take " & item
+End Sub
+Dim u As Understanding = Understand("take it", Take)
+Print "calls=" & u.Calls.Count & " rejected=" & u.Rejected & " reason=[" & u.Reason & "]"
+Dim v As Understanding = Understand("take that", Take)
+Print "calls=" & v.Calls.Count & " rejected=" & v.Rejected & " reason=[" & v.Reason & "]"
+Dim w As Understanding = Understand("take more", Take)
+Print "calls=" & w.Calls.Count & " rejected=" & w.Rejected & " reason=[" & w.Reason & "]"
+`
+	var nine []string
+	for i := 0; i < 9; i++ {
+		nine = append(nine, `{"name":"Take","arguments":{"item":"x"}}`)
+	}
+	long := strings.Repeat("a", 60)
+	script := aiCalls(
+		strings.Join(nine, ","),
+		`{"name":"bad\ntool`+long+`"}`,
+		`{"name":"Take","arguments":{"k\u0001`+long+`":"x"}}`,
+	)
+	want := strings.Repeat("take x\n", 8) +
+		"calls=8 rejected=1 reason=[]\n" +
+		"calls=0 rejected=1 reason=[refused: unknown tool bad tool" + strings.Repeat("a", 32) + "]\n" +
+		"calls=0 rejected=1 reason=[refused: Take: unknown argument k " + strings.Repeat("a", 38) + "]\n"
+	wantOut(t, aiRun(t, src, script), want)
+}
