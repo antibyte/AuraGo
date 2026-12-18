@@ -264,12 +264,21 @@ type CaseItem struct {
 }
 
 // ForStmt is For Var = Start To End [Step Step] ... Next [NextVar]; Step nil = 1.
+// Parallel marks "Parallel For".
 type ForStmt struct {
 	Base
 	Var              *Ident
 	Start, End, Step Expr
 	Body             []Stmt
 	NextVar          *Ident
+	Parallel         bool
+}
+
+// ThreadStmt is "Thread F(args)" as a statement; the handle is discarded. Call
+// is a *CallExpr.
+type ThreadStmt struct {
+	Base
+	Call Expr
 }
 
 // DoStmt is any Do/Loop form.
@@ -389,6 +398,8 @@ func (*IfStmt) stmtNode() {}
 func (*SelectStmt) stmtNode() {}
 
 func (*ForStmt) stmtNode() {}
+
+func (*ThreadStmt) stmtNode() {}
 
 func (*DoStmt) stmtNode() {}
 

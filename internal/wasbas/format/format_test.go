@@ -260,3 +260,21 @@ func TestQBFileUnchanged(t *testing.T) {
 		t.Errorf("QB file: OK=%v Changed=%v Text=%q", r.OK, r.Changed, r.Text)
 	}
 }
+
+func TestParallelForAndThread(t *testing.T) {
+	in := lines(
+		"Parallel For y = 0 To 9",
+		"img(y) = y",
+		"Next y",
+		"Thread Worker(1)",
+		"Dim t = Thread Calc(2)",
+	)
+	want := lines(
+		"Parallel For y = 0 To 9",
+		"    img(y) = y",
+		"Next y",
+		"Thread Worker(1)",
+		"Dim t = Thread Calc(2)",
+	)
+	expectFormat(t, "parallel for", in, want)
+}

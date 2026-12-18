@@ -200,3 +200,11 @@ func (*ArrayLit) exprNode() {}
 func (*GenericExpr) exprNode() {}
 
 func (*NamedArg) exprNode() {}
+
+// ThreadExpr is "Thread F(args)" as an expression. Call is a *CallExpr.
+type ThreadExpr struct {
+	Base
+	Call Expr
+}
+
+func (*ThreadExpr) exprNode() {}

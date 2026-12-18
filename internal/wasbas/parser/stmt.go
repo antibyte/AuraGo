@@ -71,6 +71,23 @@ func (p *parser) parseStmt() ast.Stmt {
 		return fn(p)
 	}
 	if t.Kind == lexer.IDENT {
+		if isWord(t, "parallel") && p.peekKind(1) == lexer.FOR {
+			if p.singleLine > 0 {
+				p.errorAt(t.Span, "WB1027", "kind", "For")
+				p.skipToEOS()
+				return p.bad(t)
+			}
+			p.next()
+			f := parseFor(p)
+			if fs, ok := f.(*ast.ForStmt); ok {
+				fs.Parallel = true
+				fs.S.Start = t.Span.Start
+			}
+			return f
+		}
+		if p.threadStart() {
+			return p.parseThreadStmt()
+		}
 		if s, ok := p.qbStmt(); ok {
 			return s
 		}
@@ -79,6 +96,43 @@ func (p *parser) parseStmt() ast.Stmt {
 	p.errorAt(t.Span, "WB1011", "found", describe(t))
 	p.skipToEOS()
 	return p.bad(t)
+}
+
+// threadStart reports "Thread <name>": the contextual word Thread (no suffix)
+// followed by a name. "Thread(5)" and "Call Thread(6)" stay ordinary calls.
+func (p *parser) threadStart() bool {
+	return isWord(p.cur(), "thread") && p.peekKind(1) == lexer.IDENT
+}
+
+// parseThreadCall consumes "Thread" and parses the call after it. The call must
+// be a *ast.CallExpr; otherwise it reports WB1011 and returns a BadExpr.
+func (p *parser) parseThreadCall() ast.Expr {
+	call := p.parsePostfixName()
+	switch call.(type) {
+	case *ast.CallExpr, *ast.BadExpr:
+		return call
+	}
+	p.errorAt(call.Span(), "WB1011", "found", "a name that is not a call")
+	return &ast.BadExpr{Base: ast.Base{S: call.Span()}}
+}
+
+func (p *parser) parseThreadStmt() ast.Stmt {
+	t := p.next()
+	call := p.parseThreadCall()
+	if _, isBad := call.(*ast.BadExpr); isBad {
+		p.skipToEOS()
+		return p.bad(t)
+	}
+	return &ast.ThreadStmt{Base: ast.Base{S: p.span(t.Span.Start)}, Call: call}
+}
+
+func (p *parser) parseThreadExpr() ast.Expr {
+	t := p.next()
+	call := p.parseThreadCall()
+	if _, isBad := call.(*ast.BadExpr); isBad {
+		return call
+	}
+	return &ast.ThreadExpr{Base: ast.Base{S: p.span(t.Span.Start)}, Call: call}
 }
 
 func singleLineForbidden(k lexer.Kind) string {

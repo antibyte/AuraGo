@@ -207,6 +207,10 @@ func inspectP4a(n Node, f func(Node) bool) {
 		Inspect(n.X, f)
 	case *ExprStmt:
 		Inspect(n.X, f)
+	case *ThreadStmt:
+		Inspect(n.Call, f)
+	case *ThreadExpr:
+		Inspect(n.Call, f)
 	case *NewExpr:
 		Inspect(n.Type, f)
 		each(n.Args, f)

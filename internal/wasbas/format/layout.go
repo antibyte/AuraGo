@@ -367,6 +367,10 @@ func closedByEnd(k lexer.Kind) bool {
 // of modifier words that ends in Sub, Function, Property, Operator, Class,
 // Interface, Enum, Type, Const or Dim; otherwise it returns i.
 func skipMods(ts []lexer.Token, i int) int {
+	if i+1 < len(ts) && ts[i].Kind == lexer.IDENT && ts[i].Suffix == 0 &&
+		strings.EqualFold(ts[i].Text, "parallel") && ts[i+1].Kind == lexer.FOR {
+		return i + 1
+	}
 	j := i
 	for j < len(ts) && isModWord(ts[j]) {
 		j++
