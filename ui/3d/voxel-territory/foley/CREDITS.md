@@ -1,5 +1,9 @@
 # Voxel Territory sound design
 
+Three body impacts and the short bullet pass were generated for Voxel
+Territory with ElevenLabs Text to Sound v3. Each impact also mixes a
+quiet lead from the pass recording.
+
 The original foley pack and the two layered blasts use CC0 1.0 recordings.
 https://creativecommons.org/publicdomain/zero/1.0/
 

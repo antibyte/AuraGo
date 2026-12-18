@@ -2,7 +2,9 @@ import { captions, speechKey } from './captions.js';
 import { primary, items, gear } from './loadout.js';
 import { progressLine, objectiveHint, chargeHint, combatCues, aidHint, repairMarkers } from './signals.js';
 import { mineLimit, costFor } from './devices.js';
-import { chapterStart, missions, roles, sites, teams, teamSizes, missionMinutes, maxActors, clamp, rank, wrap, dist, spawns, arena, PANZER_SECONDS } from './maps.js';
+import { chapterStart, missions, roles, sites, teams, teamSizes, missionMinutes, clamp, rank, wrap, dist, spawns, arena, PANZER_SECONDS } from './maps.js';
+import { teamTags } from './team-tags.js';
+import { damageOpacity } from './hit-reaction.js';
 import { instruments } from './instruments.js';
 import { compass } from './compass.js';
 import { observerStrip } from './observer.js';
@@ -346,6 +348,9 @@ export function createPanels(root, tr, actions, profile) {
               ];
         if (!panzer) {
             kit[0].classList.add('vt-roles');
+            const task = el('strong', 'roleTask', tr(roles[m.role] + 'Task'));
+            kit[0].children[m.role].setAttribute('aria-description', task.textContent);
+            kit[1].prepend(task);
             roles.forEach((role, i) => kit[0].children[i].prepend(insignia(role)));
         }
         const ff = el('input');
@@ -675,13 +680,7 @@ export function createHud(root, tr, opts, portraits, kit) {
     const updateMap = compass(map);
     const updateInstruments = instruments(labels.vitals, el, portraits, kit);
     root.append(map);
-    const onScreen = new Uint8Array(maxActors);
-    const tags = Array.from({ length: maxActors }, () => {
-        const tag = el('small', 'tag');
-        root.append(tag);
-        tag.hidden = true;
-        return tag;
-    });
+    const tags = teamTags(root, el, tr);
     const speech = captions(labels.radioText, labels.dialogue, el, tr);
     let next = 0, lastFps = 0;
     function update(s, view, zoom = false, events = []) {
@@ -733,7 +732,11 @@ export function createHud(root, tr, opts, portraits, kit) {
         labels.marker.hidden = survival || panzer || replacingMarker;
         speech.draw(s, subject);
         updateMap(subject === s.player ? s : { ...s, player: subject });
-        updateInstruments(s.actors[subject], s.time, opts.reduced, survival || panzer, opts.hdFace);
+        const actor = s.actors[subject];
+        updateInstruments(actor, s.time, opts.reduced, survival || panzer, opts.hdFace);
+        const cameraActor = actor && (actor.hp || actor.down || s.watching >= 0) ? actor : null;
+        tags.update(s, view, cameraActor);
+        labels.flash.style.opacity = String(damageOpacity(cameraActor, s.time, s.viewSince, opts.reduced));
         if (s.botsOnly) {
             root.classList.remove('vt-watching', 'vt-optics', 'vt-scope');
             updateObserver(s, key, s.time >= next ? alive : null);
@@ -961,51 +964,6 @@ export function createHud(root, tr, opts, portraits, kit) {
         if (self.hp && !action && !self.climbing) action = aidHint(s, a, w, tr, use);
         write('notice', self.hp ? action : '');
         if (watching) write('guide', survival || panzer ? '' : key('classes') + '  ' + tr('classes'));
-        // Cull tags in screen space before ray tests. Leave the objective,
-        // minimap, side roster and reticle unobstructed in a full match.
-        onScreen.fill(0);
-        const placed = [];
-        for (const actor of s.actors) {
-            const tag = tags[actor.id],
-                masked = actor.hp && actor.team !== a.team && actor.disguise > s.time,
-                friendly = actor.team === a.team || masked;
-            if (
-                actor === a ||
-                (!friendly && actor.mark <= s.time) ||
-                (!actor.hp && (!friendly || actor.down <= s.time))
-            )
-                continue;
-            const pos = view.project(actor.x, actor.y + (actor.hp ? actor.height + 0.29 : 0.66), actor.z);
-            if (!pos) continue;
-            const [x, y] = pos;
-            if (x < 0.02 || x > 0.98 || y < 0.035 || y > 0.86 ||
-                (x > 0.2 && x < 0.8 && y < 0.13) || (x > 0.74 && y < 0.31) ||
-                (x < 0.14 && y < (s.teamSize === 16 ? 0.7 : 0.43))) continue;
-            const nearby = friendly && x > 0.065 && x < 0.935 && Math.hypot(a.x - actor.x, a.z - actor.z) < 5;
-            const half = nearby ? (medic ? 0.056 : 0.036) : 0.012;
-            if ((Math.abs(x - 0.5) < half + 0.012 && Math.abs(y - 0.5) < 0.036) ||
-                placed.some(p => Math.abs(x - p.x) < half + p.half && Math.abs(y - p.y) < 0.033) ||
-                !visible(view.world(), a, actor)) continue;
-            placed.push({ x, y, half });
-            const name = actor.hp ? (friendly ? (medic && actor.hp < actor.max ? '✚' : '▾') : '◆') : '✚';
-            const caption = name +
-                (nearby
-                    ? ' ' +
-                      (masked ? actor.coverName : actor.name) +
-                      (medic && actor.hp ? '  ' + Math.ceil(actor.hp) : '')
-                    : '');
-            if (tag.textContent !== caption) tag.textContent = caption;
-            tag.style.left = pos[0] * 100 + '%';
-            tag.style.top = pos[1] * 100 + '%';
-            tag.style.color = friendly ? (actor.hp ? '#99e3d2' : '#ff6151') : '#ff6e54';
-            onScreen[actor.id] = 1;
-        }
-        for (let i = 0; i < tags.length; i++)
-            if (tags[i].hidden === !!onScreen[i]) tags[i].hidden = !onScreen[i];
-        // Damage belongs to the local player. Do not replay a teammate's hit on a camera switch.
-        const age = s.time - self.hit;
-        const pulse = watching || !Number.isFinite(age) || age < 0 ? 0 : 1 - Math.min(1, age / 0.3);
-        labels.flash.style.opacity = String(pulse * pulse * (3 - 2 * pulse) * (opts.reduced ? 0.2 : 0.58));
         cues.update(s, self, events);
         if (s.time >= next) {
             next = s.time + 0.15;
@@ -1022,7 +980,8 @@ export function createHud(root, tr, opts, portraits, kit) {
         update,
         caption: speech.add,
         reset() {
-            for (const tag of tags) tag.hidden = true;
+            labels.flash.style.opacity = '0';
+            tags.reset();
             next = 0;
             speech.reset();
             cues.reset();

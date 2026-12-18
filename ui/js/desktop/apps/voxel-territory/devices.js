@@ -52,7 +52,7 @@ export function blast(g, p) {
         return Math.hypot(x - p.x, z - p.z, y - p.y) <= range * 0.41 && endpoint(w, p, x, y, z);
     });
     const objects = underground || p.kind === 'mine' ? [] : exposedProps(w, p, range * 0.55, endpoint);
-    const masonry = objects.length || underground || p.kind === 'launcher' || p.kind === 'mortar' || p.kind === 'fuel' || p.kind === 'support'
+    const masonry = objects.length || underground || p.kind === 'bomb' || p.kind === 'launcher' || p.kind === 'mortar' || p.kind === 'fuel' || p.kind === 'support'
         ? { first: w.cuts.length } : null;
     const strikes = [];
     const source = { x: p.x, y: p.y, z: p.z, radius: range, code: p.kind };
@@ -227,7 +227,7 @@ function takedown(g, a) {
 }
 // The preview and the action query the identical contact point, including
 // short placement against cover. No hidden opposing device affects this result.
-function groundContact(g, a) {
+export function groundContact(g, a) {
     const w = g.world,
         dx = Math.cos(a.yaw),
         dz = Math.sin(a.yaw);

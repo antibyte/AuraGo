@@ -162,6 +162,18 @@ def master(path, clips, supplied=None):
             x = trim(x, speech)
         if name == "helmet":
             x = x[:round(RATE * 0.19)]
+        if name == "bullet-pass":
+            x = trim(filter_band(x, 7900, "lowpass"), False)[:round(RATE * 0.175)]
+        if name.startswith("body-hit-"):
+            # Keep a soft air lead just ahead of the padded impact, even on a
+            # close hit where the separate near-miss cue must stay silent.
+            thud = trim(filter_band(x, 1550, "lowpass"), False)[:round(RATE * 0.21)]
+            air = read_master("foley/bullet-pass", clips).mean(axis=1)
+            air = trim(filter_band(air, 6300, "lowpass"), False)[:round(RATE * 0.11)]
+            air *= 0.075 * np.max(np.abs(thud)) / np.max(np.abs(air))
+            air *= np.sin(np.linspace(0, np.pi, len(air))) ** 2
+            x = np.pad(thud, (round(RATE * 0.043), 0))
+            x[:len(air)] += air
         if area == "radio":
             if path == "radio/de-medic-4":
                 # Restore the missing initial S of "Sanitäter" from the same
@@ -197,6 +209,8 @@ def master(path, clips, supplied=None):
         target = -21
     if name == "impact":
         target = -15.5
+    if name.startswith("body-hit-") or name == "bullet-pass":
+        target = -21 if name != "bullet-pass" else -25
     x *= min(10 ** ((target - level) / 20), 1.65 / np.max(np.abs(x)))
     # Smooth just the upper excursions, leaving quiet ambience intact.
     hot = np.abs(x) > 0.49

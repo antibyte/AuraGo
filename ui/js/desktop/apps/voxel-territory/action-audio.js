@@ -1,3 +1,5 @@
+import { takeRotation } from './audio-takes.js';
+
 // Small world sounds share a bounded secondary channel. Keep their clock
 // and pitch variations out of the simulation and its random stream.
 const gestures = {
@@ -17,6 +19,7 @@ const wood = new Set(['crate', 'tree', 'timber', 'log', 'shed', 'furniture', 'wo
 const metal = new Set(['gate', 'vehicle', 'rail', 'steel', 'tank', 'barrel', 'wagon']);
 
 export function actionAudio() {
+    const bodyHit = takeRotation(['body-hit-1', 'body-hit-2', 'body-hit-3']);
     const poses = new Map(), next = new Map(), rockets = new Map();
     let last = -1, listener, stage, point, post, flag, broken;
     function reset() {
@@ -75,21 +78,20 @@ export function actionAudio() {
                 const end = { x: e.tx, y: e.ty, z: e.tz };
                 if (e.slot && e.ty != null) at(e, 'brass', own ? 0.13 : 0.09, 6, 1.28, 0.22, 0.18);
                 if (e.victim != null) {
-                    if (e.victim === ear.id && !s.camera)
-                        at(ear, e.helmetHit ? 'helmet' : 'hit', e.helmetHit ? 0.48 : 0.23, 3, 0.89, 0, 0.12);
-                    else if (!own) at(end, 'hit', 0.2, 8, 0.87);
+                    if (e.victim === ear.id && !s.camera) {
+                        if (e.helmetHit) at(ear, 'helmet', 0.48, 3, 0.89, 0, 0.12);
+                        else if (!(next.get('body-hit') > t))
+                            at(ear, bodyHit(), 0.39, 3, 1, 0, 0.055, 'body-hit');
+                    } else if (!own) at(end, 'hit', 0.2, 8, 0.87);
                 } else if (e.surface || e.metal) {
                     const clip = e.cut === 'shattered' ? 'glass' : e.cut === 'cracked' ? 'glass-chip' :
                         e.metal || metal.has(e.surface) ? 'deflect' : wood.has(e.surface) ? 'smash' : 'chip';
                     at(end, clip, clip === 'glass' ? 0.55 : 0.28, 16, clip === 'smash' ? 1.48 : 1, 0, 0.105);
                 }
-                // A bullet passing close to the head can strike a distant wall.
-                if (!own && !e.hit && e.ty != null) {
-                    const x = e.tx - e.x, y = e.ty - e.y - 1.45, z = e.tz - e.z;
-                    const u = ((ear.x - e.x) * x + (ear.y + (ear.height || 0) * 0.9 - e.y - 1.45) * y +
-                        (ear.z - e.z) * z) / (x * x + y * y + z * z);
-                    if (u > 0.05 && u < 0.94) at({ x: e.x + x * u, y: e.y + 1.45 + y * u - (ear.height || 0) * 0.9,
-                        z: e.z + z * u }, 'whip', 0.42, 2.4, 1.16, 0, 0.36);
+                if (e.pass != null && !own && ear.human && ear.hp && !s.camera &&
+                    e.victim !== ear.id && !(next.get('bullet-pass') > t)) {
+                    emit('foley/bullet-pass', 0.19, e.pass, 0, 1, false, true);
+                    next.set('bullet-pass', t + 0.16);
                 }
             }
         }

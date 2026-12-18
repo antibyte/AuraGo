@@ -8,6 +8,7 @@ import { hullContact } from './escort.js';
 import { softGround } from './verges.js';
 import { event } from './rules.js';
 import { airLimit, airTarget } from './airstrike.js';
+import { canSabotage, reserveCharge } from './demolition.js';
 
 // A bot can switch to its sidearm under pressure. Reload the primary once
 // the contact is gone, without repeatedly cancelling a reload in progress.
@@ -306,7 +307,14 @@ export function useEquipment(g, a) {
     if (g.time < a.deviceAt || a.next > g.time) return false;
     const o = g.objective;
     if (o.tank && !o.broken && a.team !== g.attack && a.role === 0 && intercept(g, a, o)) return true;
-    if (o.kind === 'demolish' && a.role === 2 && a.team === g.attack) return false;
+    if (a.role === 2 && reserveCharge(g, a)) return false;
+    if (a.job === 'breach') {
+        if (!target && canSabotage(g, a)) {
+            activate(g, a, 'bomb');
+            return !!a.task;
+        }
+        return false;
+    }
     if (target) {
         if (!seesEnemy(g, a, target)) return false;
         const d = dist(a, target);

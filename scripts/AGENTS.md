@@ -74,8 +74,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `node scripts/build-voxel-territory-physics.mjs --compile-physics` from the root
   with Rust 1.96.0 and the `wasm32-unknown-unknown` target, then re-bundle.
   The normal build needs no Rust installation. Hash the portrait and two print atlases
-  and the figure kit and embed all four in the offline preview. Verify the 350
-  outputs against `assets/voxel-territory/soundtrack.json`. Check the 332
+  and the figure kit and embed all four in the offline preview. Verify the 382
+  outputs against `assets/voxel-territory/soundtrack.json`. Check the 364
   ElevenLabs masters, eight original CC0 effects, two rendered outdoor blast mixes
   and eight supplied mono clips for four hand grenade blasts, landing, launcher,
   mortar impact and smoke. Check immediate normal-speed grenade playback, all
@@ -91,8 +91,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   Embed actual film, tunnel, warning and radio durations for cue timing.
   Check independent four-voice warning cycles and protection of the longest shout.
   Check four distinct mono takes per tactical call and language. Verify
-  ten radio asides, seven travel remarks and six tunnel combat lines per language. Preserve
-  mono Opus for sixteen wounded voices and Vorbis elsewhere. Embed the
+  twenty radio asides, seven travel remarks and six tunnel combat lines per language. Preserve
+  mono Opus for 24 wounded voices and Vorbis elsewhere. Embed the
   four active audio credits. Exercise radio priority, winner selection, panning,
   repair loops, hit and collapse priority, interruption, distant layer rotation,
   shot levels by distance, track effects and delayed decoding in the presentation
@@ -107,6 +107,10 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   Check the rendered window openings on every site and the medic's
   posture, gaze, hand reach and return to idle.
   The offline
+  `test-voxel-territory-retention.mjs` checks the camera, respawn poses,
+  empty bags, landed debris and the friendly uniform marker. Exercise
+  blocked walkers, severed ladders, tactical plants and charge reserves in
+  `test-voxel-territory-groups.mjs`.
   `test-voxel-territory.mjs` accepts a positive integer of rounds per map
   and an optional team size. Keep its eight-per-side balance baseline independent
   of the 16-per-side menu default. Pass 16 for 32-actor self-play. Check each

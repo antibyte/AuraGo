@@ -3,7 +3,7 @@ import { fourTakes } from '../ui/js/desktop/apps/voxel-territory/audio-takes.js'
 import { missionCalls, radioClips } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
 import { chatterClip, chatterCodes } from '../ui/js/desktop/apps/voxel-territory/radio-chatter.js';
 import { tunnelLines } from '../ui/js/desktop/apps/voxel-territory/tunnel-voices.js';
-import { painTakes } from '../ui/js/desktop/apps/voxel-territory/wounded-voices.js';
+import { painFiles } from '../ui/js/desktop/apps/voxel-territory/wounded-voices.js';
 import { build } from 'esbuild';
 import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -58,6 +58,7 @@ const tracks = {
         'projector grenade-impact grenade-soft mortar-impact gas-grenade rocket-launch rocket-impact',
         ...Object.keys(originals),
         'ratchet handsaw hammer helmet',
+        'body-hit-1 body-hit-2 body-hit-3 bullet-pass',
         'trunk-snap pressure pack-ammo pack-medical',
         'kit draw rung body brass chip deflect glass-chip plaster pin vent flyby',
         'pliers first-aid syringe tracks wheels winded map-fold latch',
@@ -69,7 +70,7 @@ const tracks = {
     ].join(' ').split(' '),
     briefing: ['de', 'en'].flatMap(lang => Array.from({ length: 9 }, (_, i) => lang + '-' + i)),
     music: ['theme', 'dawn', 'iron', 'briefing'],
-    pain: Array.from({ length: painTakes }, (_, i) => String(i + 1)),
+    pain: painFiles,
 };
 if (Object.keys(mixes).length !== Object.values(tracks).flat().length)
     throw Error('Unexpected Voxel Territory audio catalog size');

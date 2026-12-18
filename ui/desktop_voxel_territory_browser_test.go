@@ -297,7 +297,8 @@ await start();window.loaded=true;
                    files.filter(p=>p.startsWith('tunnel/'+lang+'-fight-')).length!==6)throw Error('missing tunnel voices');
                 const warnings=['','-2','-3','-4'].map(suffix=>audio['warning/'+lang+'-grenade'+suffix+'.ogg']);
                 if(!warnings.every(Boolean)||new Set(warnings.map(w=>w.sha256)).size!==4)throw Error('missing or duplicate grenade warning');
-                if(files.filter(p=>p.startsWith('radio/'+lang+'-aside-')).length!==10)throw Error('missing radio chatter');
+                if(files.filter(p=>p.startsWith('radio/'+lang+'-aside-')).length!==20)throw Error('missing radio chatter');
+                for(let n=17;n<=20;n++)if(!audio['pain/'+lang+'-'+n+'.ogg'])throw Error('missing wounded voice '+lang+n);
             }
             const tools=['ratchet','handsaw','hammer'].map(id=>'foley/'+id+'.ogg');
             const physical=['trunk-snap','pressure','pack-medical','pack-ammo'].map(id=>'foley/'+id+'.ogg');
@@ -313,7 +314,9 @@ await start();window.loaded=true;
                 if(!variants.every(Boolean)||new Set(variants).size!==4)throw Error('missing radio variants '+lang+' '+code);
             }
             for(let i=1;i<=16;i++)if(!audio['pain/'+i+'.ogg'])throw Error('missing wounded voice '+i);
-            for(const path of files){
+            // Overlap fetch and decode while the flyover is rendering. Keep
+            // the number of decoded buffers in flight bounded on CI.
+            async function checkClip(path){
                 const response=await fetch('/3d/voxel-territory/'+path);
                 if(!response.ok)throw Error(path);
                 const clip=await ctx.decodeAudioData(await response.arrayBuffer());
@@ -341,10 +344,14 @@ await start();window.loaded=true;
                         throw Error('missing orchestral release '+path);
                 }
             }
+            const pending=files.values();
+            await Promise.all(Array.from({length:8},async()=>{
+                for(const path of pending)await checkClip(path);
+            }));
             return files.length;
         }`).Int()
-		if decoded != 350 {
-			t.Fatalf("expected 350 audio clips, got %d", decoded)
+		if decoded != 382 {
+			t.Fatalf("expected 382 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}
@@ -414,7 +421,17 @@ await start();window.loaded=true;
         return large&&small&&vt().teamSize===8}`).Bool() {
 		t.Fatal("briefing does not reflect team size")
 	}
-	page.MustEval(`()=>{document.querySelectorAll('.vt-choices')[2].children[2].click()}`)
+	if !page.MustEval(`()=>{const seen=new Set();
+        for(let i=0;i<5;i++){
+            click('.vt-roles .vt-option',i);
+            const task=document.querySelector('.vt-roleTask');
+            if(!task?.offsetHeight||task.textContent.length<24||task.textContent.includes('voxel_territory.'))return false;
+            seen.add(task.textContent);
+        }
+        click('.vt-roles .vt-option',2);
+        return seen.size===5}`).Bool() {
+		t.Fatal("class selection did not explain each role")
+	}
 	if !page.MustEval(`()=>menuTracks.length===1&&document.querySelector('.vt-music').getAttribute('aria-pressed')==='true'`).Bool() {
 		t.Fatal("settings or class selection restarted the title")
 	}

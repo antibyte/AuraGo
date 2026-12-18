@@ -8,6 +8,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 ## Ownership
 
 - The sibling window adapter owns asynchronous loading, retry and cancellation per window.
+  Explain the selected role above its kit in one or two localised sentences.
   `game.js` owns the lifecycle from menu to results and cleanup.
   Stop the match at the whistle. `outro.js` moves only presentation copies near the
   final objective or decisive elimination. Keep the closing shot in colour, the
@@ -161,9 +162,23 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   two per actor, follow the posed part, clear on healing or respawn and hide
   the first-person model's marks. With reduced motion omit the moving bead
   and retain the spreading stain.
+  `retention.js` tests bounds against the active camera after zoom and pose.
+  Keep retired bodies, old stains, empty timed-out pouches, settled small
+  stones and surface scars in view. Recheck support after cuts, recycle
+  off screen and reset between rounds. Keep retained visuals out of AI,
+  physics and pickups. Revivals and real interactions take effect immediately.
   `impact.js` places droplets and blood pools. Trace debris from the materials
   and pieces recorded by `excavation.js` in fixed 120 ms chords. Stagger
   lookahead across a shower and retain contact cursors across tier changes.
+  `detour.js` resolves obstructed feet and routes stalled walkers from their
+  actual position. Use intact ladders or supported positions on an isolated
+  upper level. Respect deliberate holds, work, enemy mines and prone orders.
+  `demolition.js` assigns an engineer to an occupied enemy vantage point
+  from recent team sightings. A nearby enemy group can justify denying a
+  platform with a clear firing lane onto the objective. Share firing positions
+  with `vantage.js`. Require a reachable interior footing, teammates clear
+  and seven seconds of work. Reserve charge through the final approach
+  and late game on demolition missions. Only depot plants trigger radio.
   `loadout.js` defines inventory and reload rules. `devices.js` owns the match-local effects,
   queued crate breaks and drum chains, team marks and the player-filtered view of equipment. `vantage.js` selects bot observation points.
   `tactics.js` chooses bot equipment and shares medic boosts with player controls.
@@ -366,7 +381,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   rotation across maps, including result calls. Time queued calls and captions
   with the chosen clip duration plus the carrier lead and tail. The static
   should be clearest at both ends and quieter under the words.
-  `radio-chatter.js` rotates ten incidental calls per side without replacement.
+  `radio-chatter.js` rotates twenty incidental calls per side without replacement.
   Start after 55–95 s, then wait 85–145 s or longer. Use living bots, keep
   tactical calls and captions first and avoid speech across team switches.
   `tunnel-voices.js` plays nearby world speech around the midpoint once per
@@ -420,7 +435,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Prioritize the listener's own repair, otherwise the most audible worker within
   13 m. Cancel late decodes and fade on interruption.
   `wounded-voices.js` consumes each `painAt` cue at most once and plays a
-  single positional voice from sixteen preloaded, locally shuffled takes.
+  single positional voice from twenty preloaded, locally shuffled takes per side.
+  Share 1–16 and select 17–20 by the casualty’s team. Subtitle the two
+  spoken pleas and leave gasps unfiltered. Clear captions on cancellation.
   Commit a cue and its take only on playback. Retry failed decodes and give
   a nearby casualty priority over a distant one within 23 m. Only play recent
   cues from settled, revivable actors. Recheck eligibility after decoding,
@@ -429,11 +446,18 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   On a damaging knife hit, play one of four short excerpts of the pain
   recordings at the victim. Shuffle separately from the wounded voice and
   finish before the next swing. Misses and protected teammates get no cry.
+  Rotate the three close body impacts on direct bullet hits. Keep helmet
+  hits distinct. Test a passing ray against the local stance before the
+  first obstruction. Only the live human hears a miss closer than 0.5 m.
   Play a pressure thump only for a recorded strike on the current listener.
   Separate the two pack throws from pickup and the trunk fracture from landing.
   `concussion.js` drives short first-person offsets without modifying aim.
   Mortar and airstrike impacts shake laterally for up to 380 ms. Keep the
   centre clear on damage and fade the red edges to zero over 300 ms.
+  Follow the current first-person subject for edge colour and bullet
+  reaction. Ignore earlier hits on a switch and keep free flight clear.
+  Drive subtle head roll and lateral motion from foot contact, suppress
+  during aiming and respect reduced motion. Never change worker aim.
   Emit plaster only under surviving room slabs after cuts have been applied.
   Disable both effects for reduced motion.
   Crossfade street and tunnel ambience for the current listener. Keep
@@ -625,7 +649,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   lining above tunnels and keep depressions on the surface navigation layer.
 - A scout can take one uniform per fallen opponent in 1.8 seconds until revival
   or respawn. Record the source life and copy the name and class. Clear hostile
-  targets on completion. Show the disguise to opponents and free observers.
+  targets on completion. Render the stolen uniform for everyone, including
+  first-person sleeves. Only allies with sight of a disguised teammate
+  get the overhead mask from `team-tags.js`. Follow the observed team in first person.
   While the source remains down, swap its outfit for the bare body and
   cotton boxers on the same skeleton. Hide gear and release its contacts.
   Restore the regular meshes on revival or respawn.
@@ -860,7 +886,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   match after the smoke views so gameplay cannot advance past the input checks.
   Surveys, benchmarks and native pointer checks keep their full graphics settings.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 350 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 382 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

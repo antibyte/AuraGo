@@ -22,6 +22,7 @@ export function captions(log, dialogue, el, tr) {
             return;
         }
         if (e.path) {
+            if (e.type === 'pain' && local?.until > from) return;
             const cue = local = { from, until: from + e.duration, text: tr(speechKey(e.path)) };
             return () => { if (local === cue) local = null; };
         }

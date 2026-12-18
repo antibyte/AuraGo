@@ -108,7 +108,7 @@ export function rubbleMesh(batch, a, site, gate = false) {
     }
 }
 
-export function fallingMasonry(pool, history, world) {
+export function fallingMasonry(pool, history, world, stones) {
     const mesh = pool(4608);
     mesh.name = 'Falling masonry';
     mesh.castShadow = mesh.receiveShadow = true;
@@ -150,7 +150,7 @@ export function fallingMasonry(pool, history, world) {
             for (const fall of falls) {
                 if (mesh.count === mesh.instanceMatrix.count) break draw;
                 const b = fall.chunks[i];
-                if (!b) continue;
+                if (!b || b.retained) continue;
                 const age = Math.max(0, t - fall.time - b.delay);
                 const bounce = Math.max(0, age - b.impact);
                 // Keep heavy courses on the ground until their rubble is visible.
@@ -158,7 +158,8 @@ export function fallingMasonry(pool, history, world) {
                 const rest = b.rigid ? 0.62 : Math.min(0.52, 0.12 + Math.cbrt(b.w * b.h * b.d) * 0.42);
                 const bury = fall.whole && !b.rigid && b.floor - b.h / 2 < 0.02
                     ? Math.max(rest, fall.duration - b.delay - b.impact + 0.06) : rest;
-                const scale = 1 - clamp((bounce - bury) * 3.4, 0, 1);
+                const settle = stones && bounce >= bury && !b.checked && Math.max(b.w, b.h, b.d) < 1.25;
+                const scale = settle ? 1 : 1 - clamp((bounce - bury) * 3.4, 0, 1);
                 if (!scale) continue;
                 const rebound = Math.min(2.15, b.impact * (1.46 + 0.54 * Math.abs(b.spin)));
                 const y = bounce ? b.floor + Math.max(0, bounce * (rebound - fallRate * bounce)) : b.y - fallRate * age ** 2;
@@ -173,6 +174,10 @@ export function fallingMasonry(pool, history, world) {
                 dummy.updateMatrix();
                 mesh.setMatrixAt(mesh.count, dummy.matrix);
                 mesh.setColorAt(mesh.count++, tint.set(b.color));
+                if (settle) {
+                    b.checked = true;
+                    b.retained = stones.keep(mesh);
+                }
             }
         }
         if (mesh.count) {

@@ -65,6 +65,8 @@ export async function mountGame(host, ctx) {
         mode = 'menu',
         motion = playback(),
         watching = -1,
+        lastSubject = -1,
+        viewSince = 0,
         observer = null,
         outro = null,
         intermission = null,
@@ -566,6 +568,11 @@ export async function mountGame(host, ctx) {
             const sample = motion.sample(now);
             const s = observer ? observer.view(sample, now) : sample;
             if (!observer) s.watching = watching;
+            if (s.watching !== lastSubject || s.time < viewSince) {
+                lastSubject = s.watching;
+                viewSince = s.watching >= 0 ? s.time : 0;
+            }
+            s.viewSince = viewSince;
             const pov = watching < 0 ? s : { ...s, player: watching };
             const contacts = view.draw(
                 pov,

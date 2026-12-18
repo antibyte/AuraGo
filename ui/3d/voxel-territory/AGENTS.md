@@ -7,9 +7,11 @@ Ship the same-origin figure kit, printed artwork, effects, faction and wounded v
 ## Ownership
 
 `kit.json` contains the indexed voxel parts. `foley/`, `music/`, `briefing/`, `radio/`, `warning/` and `tunnel/`
-contain Vorbis assets and their applicable credits. `pain/` ships sixteen mono
+contain Vorbis assets and their applicable credits. `pain/` ships 24 mono
 Ogg Opus takes (40 kbit/s VBR) and their credit. Source records and preparation
-live in `assets/voxel-territory/`.
+live in `assets/voxel-territory/`. Share the first 16 voices and keep two
+spoken pleas and two breathless reactions per language. Preserve all three
+body impacts and the separate near miss in `foley/`.
 The additional `foley/blast-heavy` and `foley/blast-dry` clips mix CC0
 demolition, outdoor cracks, thunder and stone scatter. Keep metallic ringing out of
 these blasts. Source credits are in `foley/CREDITS.md`.
@@ -31,12 +33,12 @@ these blasts. Source credits are in `foley/CREDITS.md`.
   Each faction has 21 tactical calls with four performances each. Keep the base name and
   suffixes `-2`, `-3` and `-4`. Keep `pain/1.ogg` through `pain/16.ogg`
   available on demand to both teams. Ship the necessary credits with the files.
-- Ship ten additional `radio/en-aside-*` and ten `radio/de-aside-*` lines,
+- Ship twenty `radio/en-aside-*` and twenty `radio/de-aside-*` lines,
   plus seven travel and six combat `tunnel/` lines per language. Credit both sets in `radio/LICENSE.md`.
 - Keep nine mono `briefing/` narrations per language (seven maps and two
   alternative rule sets), credited in `radio/LICENSE.md`. Ship a stereo
   `music/briefing.ogg` and a looping mono `foley/projector.ogg`.
-- Ship 350 clips, including ten CC0 effects, 332 ElevenLabs recordings
+- Ship 382 clips, including ten CC0 effects, 364 ElevenLabs recordings
   (including four distinct male grenade shouts per language in `warning/` and
   48 urgent mission reports in `radio/`), with voice credits in `radio/LICENSE.md`,
   six supplied effects for the launcher, four hand grenade blasts and landing,

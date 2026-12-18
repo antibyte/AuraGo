@@ -8,6 +8,7 @@ import { checkContact } from './test-voxel-territory-contact.mjs';
 import { checkCrawling } from './test-voxel-territory-crawl.mjs';
 import { checkCasualties } from './test-voxel-territory-casualties.mjs';
 import { checkBullets } from './test-voxel-territory-bullets.mjs';
+import { checkRetention } from './test-voxel-territory-retention.mjs';
 import { readFileSync } from 'node:fs';
 import { Matrix4, PerspectiveCamera, PointLight, Box3, Raycaster, Vector3, Scene, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { undergroundView } from '../ui/js/desktop/apps/voxel-territory/underground.js';
@@ -48,7 +49,7 @@ import { createAudio } from '../ui/js/desktop/apps/voxel-territory/audio.js';
 import { programme, runningTime } from '../ui/js/desktop/apps/voxel-territory/briefing.js';
 import { radioClips, radioPadding } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
 import { distantLayers } from '../ui/js/desktop/apps/voxel-territory/horizon.js';
-import { painTakes, woundedVoices } from '../ui/js/desktop/apps/voxel-territory/wounded-voices.js';
+import { painFiles, painName, painTakes, woundedVoices } from '../ui/js/desktop/apps/voxel-territory/wounded-voices.js';
 import { cameraPulse, fallingPlaster } from '../ui/js/desktop/apps/voxel-territory/concussion.js';
 import { createMatch, fire, snapshot, ability } from '../ui/js/desktop/apps/voxel-territory/match.js';
 
@@ -1270,7 +1271,10 @@ async function checkWoundedAudio(played) {
     audio.dispose();
     audio = createAudio(path => path, settings);
     audio.start(0);
-    assert.equal(painTakes, 16);
+    assert.equal(painTakes, 20);
+    assert.equal(new Set(painFiles).size, 24);
+    for (const team of [0, 1]) for (let n = 17; n <= 20; n++)
+        assert.equal(painName(n, team), (team ? 'de-' : 'en-') + n);
     for (let i = 0; i <= painTakes; i++) {
         const time = 80 + i * 31;
         down(self, time);
@@ -1295,7 +1299,7 @@ async function checkWoundedAudio(played) {
     }
     const names = voices().map(n => n.buffer.path);
     assert.deepEqual(new Set(names.slice(4, 4 + painTakes)),
-        new Set(Array.from({ length: painTakes }, (_, i) => 'pain/' + (i + 1) + '.ogg')));
+        new Set(Array.from({ length: painTakes }, (_, i) => 'pain/' + painName(i + 1, 0) + '.ogg')));
     assert.ok(names.slice(4).every((file, i, run) => file !== run[i - 1]));
     audio.dispose();
     assert.ok(voices().at(-1).stopped);
@@ -1429,6 +1433,18 @@ async function actionSounds(played) {
         p.climbing = false;
         assert.deepEqual(await hear(), ['foley/kit.ogg']);
         const shot = { ...p, type: 'shot', tx: 1, ty: 1, tz: 2, surface: 'wall' };
+        p.human = true;
+        const incoming = { ...shot, id: 1, victim: 0, surface: null, slot: 0 };
+        const hits = new Set();
+        for (let i = 0; i < 3; i++)
+            for (const clip of await hear(incoming)) if (clip.startsWith('foley/body-hit-')) hits.add(clip);
+        assert.equal(hits.size, 3, 'personal body sounds did not rotate');
+        const near = { ...incoming, victim: undefined, pass: 0.4 };
+        const flyby = 'foley/bullet-pass.ogg';
+        assert.equal((await hear(near, near)).filter(c => c === flyby).length, 1);
+        assert.ok(!(await hear({ ...near, id: 0 })).includes(flyby));
+        p.human = false;
+        assert.ok(!(await hear(near)).includes(flyby), 'spectator heard private near miss');
         const impact = await hear(shot, shot);
         for (const id of ['brass', 'chip']) assert.equal(impact.filter(path => path === 'foley/' + id + '.ogg').length, 1);
         assert.ok((await hear({ ...shot, cut: 'cracked' })).includes('foley/glass-chip.ogg'));
@@ -1512,7 +1528,8 @@ async function physicalAudio(played) {
         };
         audio.start(2);
         await flush();
-        assert.equal(new Set(fetched.filter(path => path.startsWith('pain/'))).size, painTakes);
+        assert.deepEqual(new Set(fetched.filter(path => path.startsWith('pain/'))),
+            new Set(painFiles.map(name => 'pain/' + name + '.ogg')));
         audio.consume([blast, blast, { type: 'timber', x: 3, y: 0, z: 2 },
             ...['ammo', 'health'].map(code => ({ ...actors[1], type: 'skill', code }))], s, world);
         await flush();
@@ -2773,6 +2790,7 @@ function concussion() {
 }
 
 export async function checkPresentation() {
+    checkRetention();
     checkBullets();
     concussion();
     checkInstruments();

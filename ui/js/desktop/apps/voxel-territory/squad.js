@@ -2,7 +2,7 @@ import { expose, uniformSource } from './scouting.js';
 import { bed } from './passages.js';
 import { crossingRoute, flankOrder, sighting } from './flank.js';
 import { dist, wrap, clamp, arena } from './maps.js';
-import { visible, nearest, onStreet, point, nextStep, cell, field, floorAt, focusHeight, trace } from './world.js';
+import { clear, visible, nearest, onStreet, point, nextStep, cell, field, floorAt, focusHeight, trace } from './world.js';
 import { ability, move, fire } from './match.js';
 import { chooseWeapon, useEquipment, vergeGoal, watchForThrow } from './tactics.js';
 import { station, platformStep, deckStep, avoid } from './vantage.js';
@@ -19,6 +19,8 @@ import { evacuate } from './evacuation.js';
 import { investigating, investigate } from './pain.js';
 import { crossesConvoy, insideConvoy } from './convoy.js';
 import { defendTunnel } from './tunnel-defense.js';
+import { descent, detour, freeFeet } from './detour.js';
+import { canSabotage, demolitionGoal, reserveCharge } from './demolition.js';
 
 // Decisions run at 5 Hz, spread across different simulation ticks. Only the
 // last observed position is retained when a contact disappears.
@@ -335,7 +337,11 @@ export function think(g, a) {
         const body = uniformSource(g.world, g.actors, a, g.time, 10);
         if (body) propose(84 - dist(a, body), 'uniform', body);
     }
-    if (a.role === 2 && value < 60) {
+    if (a.role === 2 && value < 67) {
+        const site = demolitionGoal(g, a);
+        if (site) propose(67, 'breach', site);
+    }
+    if (a.role === 2 && value < 60 && !reserveCharge(g, a)) {
         const patch = vergeGoal(g, a);
         if (patch) propose(60, 'verge', patch);
     }
@@ -351,7 +357,8 @@ export function think(g, a) {
         goal.reserved = g.time + 0.6;
     }
     const ridge = g.world.pass && ridgePost(g, a, job);
-    const watch = !ridge && (a.y >= 0 || onStreet(g.world, a)) && station(g, a, job, goal);
+    if (!ridge && a.y >= 3) descent(g.world, a);
+    const watch = !ridge && job !== 'breach' && (a.y >= 0 || onStreet(g.world, a)) && station(g, a, job, goal);
     if (watch) {
         goal = watch;
         job = a.perch.rescue ? job : 'watch';
@@ -375,6 +382,10 @@ export function think(g, a) {
     if (job === 'uniform') a.recover = null;
     a.job = job;
     a.goal = pos;
+    // Let the last shot settle and face the support. A distant contact
+    // must not keep restarting a firing burst at the planting point.
+    if (job === 'breach' && dist(a, goal) < 1.5 && a.target && dist(a, a.target) > 9 &&
+        g.time - a.hitAt > 1.1) a.target = null;
     chooseWeapon(g, a);
     const busy = useEquipment(g, a);
     if (
@@ -398,15 +409,14 @@ export function think(g, a) {
             a.showUntil = g.time + 0.45;
         }
     }
-    if (a.crossing || (watch && (a.y >= 3 || dist(a, goal) < 1.25))) return;
+    if (a.crossing) return;
     if (a.timeCheck === undefined || a.timeCheck <= g.time) {
-        if (Math.hypot(a.x - a.lastX, a.z - a.lastZ) < 0.5 && dist(a, pos) > 2) {
+        const stalled = Math.hypot(a.x - a.lastX, a.z - a.lastZ) < 0.5 &&
+            !a.prone && !a.using && !a.task && !a.mounted && a.vy === 0;
+        if (stalled && !freeFeet(g, a) && dist(a, pos) > 1.6 && !(watch && (a.y >= 3 || dist(a, goal) < 1.25))) {
             a.stuck++;
-            a.way = null;
-            // Re-centre on a reachable cell before requesting a fresh path.
-            const cell = nearest(g.world, a.x + (g.random() - 0.5) * 3, a.z + (g.random() - 0.5) * 3, a.y);
-            // A small correction should never trigger a trip up or down a ladder.
-            a.recover = Math.abs(g.world.level[cell] - a.y) < 1 ? { ...point(cell), y: g.world.level[cell] } : null;
+            a.way = a.convoyPath = null;
+            a.recover = detour(g, a, pos);
         } else a.stuck = 0;
         a.timeCheck = g.time + 1.4;
         a.lastX = a.x;
@@ -466,6 +476,10 @@ function standingPoint(a) {
 // speed on one side of a fixed stopping radius makes neighbours reverse
 // every other tick when two bots are assigned the same destination.
 function route(g, a, goal, dt) {
+    if (goal === a.recover) {
+        const speed = Math.min(3.55 / Math.max(0.3, dist(a, goal)), 1 / dt);
+        return [(goal.x - a.x) * speed, (goal.z - a.z) * speed, 0];
+    }
     if (a.job === 'defendTunnel') {
         const d = dist(a, goal), speed = Math.min(3.35, Math.max(0, d - 0.075) * 8) / (d || 1);
         return [(goal.x - a.x) * speed, (goal.z - a.z) * speed, 0];
@@ -587,7 +601,14 @@ export function steer(g, a, dt) {
         }
         a.speed = a.strideX = a.strideZ = 0;
         a.pitch += (-0.63 - a.pitch) * 0.18;
-        if (task && !depot && !task.target && activate(g, a, 'bomb')) {
+        if (task?.kind === 'bomb' && !depot && (reserveCharge(g, a) ||
+            (a.job === 'breach' && !canSabotage(g, a)))) {
+            a.task = null;
+            a.demolition = null;
+            return;
+        }
+        if (task?.kind === 'bomb' && !depot && !task.target && activate(g, a, 'bomb')) {
+            a.demolition = null;
             a.deviceAt = g.time + 18;
             a.retreat = { x: a.x - 9 * Math.cos(a.yaw), z: a.z - 9 * Math.sin(a.yaw), until: g.time + 3 };
         }
@@ -620,25 +641,31 @@ export function steer(g, a, dt) {
         walk(g, a, dx, dz, dt);
         return;
     }
-    if (a.recover && dist(a, a.recover) < 0.55) {
-        a.recover = null;
+    if (a.recover && (g.time >= a.recover.until || Math.abs(a.y - a.recover.y) > 0.45 ||
+        dist(a, a.recover) < 0.23 || dist(a, a.goal) < 0.75)) {
+        a.recover = g.time < a.recover.until && dist(a, a.recover) < 0.23 && dist(a, a.goal) >= 0.75
+            ? a.recover.next : null;
         a.way = null;
     }
     const goal = a.recover || a.goal;
     const holding = a.job === 'cover' && dist(a, goal) < (a.height < 1.6 ? 1.52 : 1.16);
     const changing = a.job === 'uniform' && uniformSource(g.world, g.actors, a, g.time);
     const defense = a.job === 'defendTunnel' && a.defense;
+    const preparing = a.job === 'breach' && dist(a, goal) < 1.5 && !a.target;
     const desired = defense ? (defense.phase === 'peek' && defense.screened ? 1.75 : 1.15) :
-        holding || changing ? 1.15 : posture(g, a);
+        holding || changing || preparing ? 1.15 : posture(g, a);
     // A sighting or a small correction at a waypoint must not cause a
     // second stance change before the first one has time to finish.
     const deliberate = !changing && !a.avoidFire && !a.perch &&
         ['guard', 'work', 'cover', 'patrol', 'pickup', 'flag', 'assist', 'uniform', 'post', 'flank'].includes(a.job);
     if (!deliberate || desired < 1 || a.prone || !(a.stanceUntil > g.time)) {
         if (desired !== a.height) a.stanceUntil = deliberate || changing ? g.time + (desired < 1.6 ? 0.76 : 0.62) : 0;
-        a.height = desired;
+        if (desired <= a.height || clear(g.world, a.x, a.z, a.y, 0.34, desired)) a.height = desired;
+        else if (a.height < 1 && clear(g.world, a.x, a.z, a.y, 0.34, 1.15)) a.height = 1.15;
     }
-    a.prone = a.height < 1;
+    // A low ceiling after a blast may force a short crawl out. Only an
+    // actual sentry order locks the feet and occupies the prone slot.
+    a.prone = desired < 1 && a.height < 1;
     if (a.prone) a.strideX = a.strideZ = 0;
     a.using = !defense && (
         !!changing ||
@@ -665,6 +692,7 @@ export function steer(g, a, dt) {
         const focus =
             changing ||
             studying ||
+            (a.job === 'breach' && dist(a, goal) < 1.5 ? a.demolition?.aim : null) ||
             (a.job === 'verge' ? a.goal : null) ||
             (a.memory && g.time < a.lookUntil ? a.memory : a.plan?.focus || (a.movingUntil > g.time ? null : g.objective));
         const x = focus ? focus.x - a.x : a.headingX;
@@ -759,7 +787,8 @@ export function steer(g, a, dt) {
         }
     }
     if (g.devices.length) [dx, dz] = avoid(g, a, dx, dz);
-    if (a.avoidFire) [dx, dz] = sidestepFire(a, dx, dz);
+    if (a.avoidFire && (!a.recover || dist(a.avoidFire, a.recover) < 0.68 + a.avoidFire.size * 1.18))
+        [dx, dz] = sidestepFire(a, dx, dz);
     if (a.prone && (dx || dz)) {
         a.prone = false;
         a.height = 1.75;

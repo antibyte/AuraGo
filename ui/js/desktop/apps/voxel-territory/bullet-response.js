@@ -2,6 +2,22 @@ import { STEP, clamp } from './maps.js';
 import { spaceStep } from './spacing.js';
 import { sweep } from './world.js';
 
+// Measure the actual shot at firing time. A wall or another body can cut the
+// ray short. Return a signed pan only if the round passes the local player.
+export function bulletPass(p, x, y, z, dx, dy, dz, range) {
+    const across = dx * dx + dz * dz;
+    if (across < 1e-8) return;
+    const u = ((p.x - x) * dx + (p.z - z) * dz) / across;
+    const high = p.y + p.height;
+    const height = clamp(y + dy * u, p.y, high);
+    // The closest point is either alongside the stance or beyond an end cap.
+    const along = u * across + (height - y) * dy;
+    if (along <= 0 || along >= range) return;
+    const rx = x + dx * along - p.x, rz = z + dz * along - p.z, ry = y + dy * along - height;
+    if (rx * rx + rz * rz + ry * ry >= 0.25) return;
+    return clamp((rz * Math.cos(p.yaw) - rx * Math.sin(p.yaw)) * 2.4, -0.85, 0.85);
+}
+
 // Keep the incident ray (including spread), not the bearing to the shooter.
 // The pose has a longer release than the actual transfer of momentum.
 export function bulletHit(a, at, zone, contact, dx, dy, dz, loss) {

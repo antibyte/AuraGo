@@ -11,7 +11,7 @@ import { structureSound } from './collapse-sound.js';
 import { groundSurface, stepBuffer, stepCue } from './footsteps.js';
 import { radioChatter } from './radio-chatter.js';
 import { tunnelLines, tunnelVoices } from './tunnel-voices.js';
-import { painTakes, woundedVoices } from './wounded-voices.js';
+import { painFiles, woundedVoices } from './wounded-voices.js';
 import { scoreFilm } from './film-sound.js';
 
 // Audio is unlocked by a user gesture and scoped to one window.
@@ -310,7 +310,8 @@ export function createAudio(asset, options) {
             for (const lang of ['en', 'de']) for (const clip of tunnelLines) buffer('tunnel/' + lang + '-' + clip);
         for (const id of ['tick', 'tock', 'release', 'seat', 'slide']) buffer('mechanical/' + id);
         for (const lang of ['en', 'de']) for (const clip of radioClips(lang + '-start')) buffer('radio/' + clip);
-        for (let i = 1; i <= painTakes; i++) buffer('pain/' + i);
+        for (const id of painFiles) buffer('pain/' + id);
+        for (const clip of ['body-hit-1', 'body-hit-2', 'body-hit-3', 'bullet-pass']) buffer('foley/' + clip);
     }
     function consume(events, s, world, subtitle) {
         const p = s.camera ?? s.actors[s.player];
@@ -505,7 +506,8 @@ export function createAudio(asset, options) {
                 if (e.hit && own) play(e.helmetHit ? 'foley/helmet' : 'foley/shot-hit',
                     e.helmetHit ? 0.28 : e.code === 'head' ? 0.26 : 0.2, 0, false, 0.025,
                     e.code === 'head' ? 1.19 : 0.94, false, false, feedback);
-                if (Math.hypot(e.tx - p.x, e.tz - p.z) < 4) play('foley/crack', 0.29, -pan);
+                if ((e.victim == null || e.victim !== p.id) && e.pass == null && Math.hypot(e.tx - p.x, e.tz - p.z) < 4)
+                    play('foley/crack', 0.29, -pan);
                 if (world.site.water && e.tz >= world.site.water && e.ty < 0.5) play('foley/splash', 0.18, pan);
             } else if (e.type === 'foot' && dist < 10) {
                 const cue = stepCue(s.actors[e.id], s.index, steps[e.id]++, e.y);
@@ -570,7 +572,7 @@ export function createAudio(asset, options) {
             }
             if (!audible) return;
             const occupied = Math.max(warningUntil, radioUntil, asideUntil);
-            wounded.update(s, p, world.tunnel, speech.size ? Math.max(occupied, s.time + 0.1) : occupied);
+            wounded.update(s, p, world.tunnel, speech.size ? Math.max(occupied, s.time + 0.1) : occupied, subtitle);
             horizon.update(s, p, inside, indoor, occupied);
         }
     }

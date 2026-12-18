@@ -4,7 +4,7 @@ import { tryLedgeFall, ledgeStep } from './ledge.js';
 import { trackContact } from './overrun.js';
 import { spaceStep, waitForRungs } from './spacing.js';
 import { pressureStep } from './pressure.js';
-import { bulletHit, bulletStep } from './bullet-response.js';
+import { bulletHit, bulletStep, bulletPass } from './bullet-response.js';
 import { crawlTick } from './crawl.js';
 import { kernel } from './physics.js';
 import { teamSizeOf, missionMinutes, roles, STEP, rank, random, clamp, dist, wrap, spawns, arena, PANZER_SECONDS } from './maps.js';
@@ -480,6 +480,11 @@ export function fire(g, a, spread = 0, intended, zoom = false) {
         impactCover(g, impact, contact, dx, dy, dz, gun.power, a);
     }
     const canHit = victim && (g.friendly || victim.team !== a.team);
+    const listener = g.actors[g.player];
+    if (listener?.human && listener.hp && listener !== a && listener !== victim) {
+        const pan = bulletPass(listener, a.x, ey, a.z, dx, dy, dz, range);
+        if (pan != null) contact.pass = pan;
+    }
     event(g, 'shot', a, zone, { ...contact, slot: a.slot, mounted: !!a.mounted, hit: !!canHit,
         helmetHit: !!(canHit && zone === 'head' && victim.helmet), victim: canHit ? victim.id : undefined });
     if (!canHit) return;

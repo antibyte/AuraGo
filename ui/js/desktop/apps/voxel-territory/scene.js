@@ -6,7 +6,8 @@ import { mountedWeapon } from './heavy-mg-view.js';
 import { exposure } from './precipitation.js';
 import { edgeView } from './edge-pose.js';
 import { cameraPulse } from './concussion.js';
-import { viewHit } from './hit-reaction.js';
+import { stepView, viewHit } from './hit-reaction.js';
+import { cameraFrame, retiredUnits } from './retention.js';
 import { fallMotion } from './fall.js';
 import { crawls, crawlCycle } from './crawl-pace.js';
 import { ease } from './motion.js';
@@ -346,12 +347,17 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         spots = [];
     const floor = (x, z, y) => floorAt(world, x, z, y);
     const bodies = bodyContacts(floor);
+    const frame = cameraFrame(), retired = retiredUnits(unitRoot, frame.contains);
     const room = (x, z, y) => clear(world, x, z, y, 0.28, 0.55);
     const extras = new T.Group(), cast = stagedSquad(extras, rig, floor, room);
     function load(index, ultra, reset) {
         if (!rebuildView && !reset && world?.index === index && !!post === ultra) return;
         rebuildView = false;
-        if (reset || world?.index !== index) history = {};
+        if (reset || world?.index !== index) {
+            retired.clear();
+            for (const model of units) if (model) model.corpse = false;
+            history = { inView: frame.contains };
+        }
         if (scene) {
             scene.remove(unitRoot, flashes.world, extras);
             disposeTree(scene);
@@ -392,7 +398,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         }
         world.refreshLights = glows(lights, scene);
         stage = machinery(world, scene, mat, light);
-        stores = fieldStores(scene, index);
+        stores = fieldStores(scene, index, history, world);
         gunView = mountedWeapon(scene, world);
         planes = flyover(scene);
         weather = atmosphere(world, scene, post);
@@ -523,6 +529,8 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         extras.visible = menu && !!s.camera && s.shot > 0 && s.shot < 4;
         if (extras.visible) cast(s, world, clock, reduced);
         if (menu) {
+            retired.clear();
+            for (const model of units) if (model) model.corpse = false;
             impactShake = lightFlash = lamp.intensity = 0;
             if (post) rim.color.setHex(0xa8d7fc);
             if (s.camera) {
@@ -549,16 +557,15 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                 impactShake = lightFlash = lamp.intensity = 0;
                 if (post) rim.color.setHex(0xa8d7fc);
             } else {
-                arms = display(arms, p.team, p.role, 0, true);
+                arms = display(arms, p.hp && p.disguise > s.time ? 1 - p.team : p.team, p.role, 0, true);
                 // Only a spectator follows the medic's gaze. Never steer a player's camera.
                 const watching = s.watching >= 0;
                 const gait = arms.update(p, s.time, zoom, floor, room, reduced, world, events,
                     watching ? patient(s, p) : undefined);
                 footfall(p, gait);
-                const bob =
-                    reduced || zoom || climbing || p.mounted || !p.hp || p.fall?.launch
-                        ? 0
-                        : gait.bob * (0.009 + 0.009 * gait.run) * (1 - gait.air) - 0.032 * gait.land;
+                const walking = !reduced && !zoom && !climbing && !p.mounted && p.hp && !p.fall?.launch;
+                const stride = walking && gait.move > 0 ? stepView(gait) : null;
+                const bob = walking ? gait.bob * (0.009 + 0.009 * gait.run) * (1 - gait.air) - 0.032 * gait.land : 0;
                 const fall = p.hp && !p.fall?.launch ? null : fallMotion(p, s.time, floor);
                 const launch = p.hp && p.fall?.launch;
                 const lift = launch?.stance && s.time >= launch.riseAt
@@ -580,8 +587,9 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                     (fall?.y ?? p.y) + eyeHeight + (fall && !reduced ? 0.04 * fall.bounce : bob),
                     p.z,
                 );
-                camera.position.x -= Math.sin(p.yaw) * p.lean;
-                camera.position.z += Math.cos(p.yaw) * p.lean;
+                const side = p.lean + (stride?.side ?? 0);
+                camera.position.x -= Math.sin(p.yaw) * side;
+                camera.position.z += Math.cos(p.yaw) * side;
                 lightFlash = reduced ? 0 : lightFlash * Math.exp(-dt * 5.4);
                 impactShake *= Math.exp(-dt * 9.1);
                 if (!reduced && p.hp)
@@ -609,9 +617,10 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                 const pitch = gait.aid ? T.MathUtils.lerp(p.pitch, Math.atan2(gait.py - camera.position.y,
                     Math.hypot(gait.px - p.x, gait.pz - p.z)), gait.aid) : p.pitch;
                 const sway = scoped && p.hp && !fall ? breath(p, s.time) : null;
-                const jolt = reduced || fall ? null : viewHit(p, s.time);
+                const jolt = reduced || fall || p.bullet?.at < s.viewSince ? null : viewHit(p, s.time);
+                tilt += stride?.roll ?? 0;
                 camera.rotation.set(
-                    (pitch + (sway?.pitch ?? 0)) * (1 - dip) - dip + recoil + (shake?.pitch ?? 0) + (jolt?.pitch ?? 0),
+                    (pitch + (sway?.pitch ?? 0) + (stride?.pitch ?? 0)) * (1 - dip) - dip + recoil + (shake?.pitch ?? 0) + (jolt?.pitch ?? 0),
                     -(gait.aid ? gait.facing : p.yaw) - (sway?.yaw ?? 0) - Math.PI / 2 + (shake?.yaw ?? 0) + (jolt?.yaw ?? 0),
                     reduced ? 0 : tilt - p.lean * 0.32 + recoil * 0.57 + (shake?.roll ?? 0) + (jolt?.roll ?? 0),
                     'YXZ',
@@ -628,15 +637,22 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                 else flashes.draw(p, held || arms.prop, camera, lamp, scoped);
                 if (post) rim.color.setHex(lightFlash > 0.08 ? 0xffba70 : 0xa8d7fc);
             }
+            frame.update(camera);
+            if (s.time < history.sootTime) {
+                retired.clear();
+                for (const model of units) if (model) model.corpse = false;
+            }
+            retired.update(world);
             // Pose casualties first so the medic can follow the chest in this frame.
             for (const actor of bodies.order(s.actors)) {
                 const a = flashes.present(actor);
+                retired.release(units, a, world);
                 if (a.id === s.player && a.hp && !a.fall?.launch) {
                     if (units[a.id]) units[a.id].root.visible = false;
                     continue;
                 }
                 let model = units[a.id];
-                const masked = a.hp && a.disguise > s.time && (free || a.team !== p.team);
+                const masked = a.hp && a.disguise > s.time;
                 const uniform = masked ? 1 - a.team : a.team;
                 const outfit = masked ? (a.coverRole ?? a.role) : a.role;
                 if (!model || model.role !== outfit || model.team !== uniform) {
@@ -651,6 +667,8 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                     (eye.x - a.x) ** 2 + (eye.z - a.z) ** 2 < 0.36 ** 2;
                 const fallen = !!a.fall?.launch || (!a.hp && (!!a.fall || a.down > s.time));
                 model.root.visible = a.id !== s.player && !inside && (a.hp > 0 || fallen);
+                model.corpse = !a.hp && fallen;
+                model.life = a.life;
                 // A hidden casualty still supports others during a camera switch.
                 if (model.root.visible || fallen) {
                     footfall(a, model.update(a, s.time, false, floor, room, reduced, world, events, patient(s, a), bodies));
@@ -730,6 +748,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         return v.z < 1 && v.z > 0 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 ? [(v.x + 1) * 0.5, (1 - v.y) * 0.5] : null;
     }
     function dispose() {
+        retired.clear();
         scene?.remove(unitRoot, extras);
         extras.clear();
         instances?.dispose();

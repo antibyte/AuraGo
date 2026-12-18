@@ -18,8 +18,9 @@ Maintain offline source material and reproducible preparation for the original g
   face. Keep the 16 crops aligned with `instruments.js`. See [portraits.md](portraits.md)
   for the generation prompt and row order.
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
-- `masters/` contains 332 ElevenLabs MP3 deliveries, including 48 objective
-  transmissions in `radio/`. Use four distinct urgent male voices per language
+- `masters/` contains 364 ElevenLabs MP3 deliveries, including 48 objective
+  transmissions in `radio/`. Keep the three subdued body thuds with their
+  short air lead and the separate private bullet pass in the foley mix. Use four distinct urgent male voices per language
   for each vehicle and depot order. Preserve the wording of the captions.
   Keep four different male voices per
   language in `warning/`. Use short, frightened shouts, check the German
@@ -59,7 +60,8 @@ Maintain offline source material and reproducible preparation for the original g
   The six `bare-*` parts share the clothed joint pivots. Use skin slot 6
   and cotton trim, waist stripe and fabric slots 10–12 for the boxers.
 - Keep original artwork and the complete instrumental menu performance. Use
-  only male voices. Preserve both languages, sixteen nonverbal takes and two
+  only male voices. Preserve both languages, sixteen shared nonverbal takes,
+  four added wound cues per language and two
   distinct orchestral endings. Keep signed URLs and credentials out of the tree.
 - Keep approved ElevenLabs takes in `masters/` and original CC0 source files in
   `foley/source/`. A normal build needs no model access.
@@ -74,7 +76,7 @@ single-contact boot sounds. Check the decoded fourfold oversampled peak before
 publishing. Keep four distinct readings per tactical message and language, with the
 original filename and suffixes `-2`, `-3` and `-4`. Apply the 435–2680 Hz
 handset filter and microphone saturation only to radio. The runtime adds
-switch clicks and a stronger burst of static around each line. Keep ten
+switch clicks and a stronger burst of static around each line. Keep twenty
 radio asides per side, seven unfiltered travel remarks and six combat taunts
 per language. Master the rail and track loops in mono for positional playback. Keep the two
 additional screams and two whimpers in the same level range as other pain takes.

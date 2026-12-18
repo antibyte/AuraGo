@@ -126,7 +126,6 @@ export function impactMarks(world, pool, voxel, history) {
         removed = world.broken.length;
         opened = world.open;
         gone = s?.gateGone;
-        if (marks.length > limit) marks = marks.slice(-limit);
         let repaint = reset || !history.marks || marks !== history.marks;
         marks = marks.filter(e => {
             const solid = world.walls[e.part] ?? world.fragile[e.cover];
@@ -159,6 +158,17 @@ export function impactMarks(world, pool, voxel, history) {
             }
             return true;
         });
+        if (marks.length > limit) {
+            let excess = marks.length - limit;
+            marks = marks.filter(e => {
+                if (!excess || history.inView?.(e.tx, e.ty, e.tz, 0.22)) return true;
+                excess--;
+                return false;
+            });
+            // If all slots are on screen, omit the newest mark.
+            marks.length = limit;
+            repaint = true;
+        }
         history.marks = marks;
         if (!repaint) return;
         fixed.count = 0;
