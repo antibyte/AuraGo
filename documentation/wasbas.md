@@ -628,7 +628,52 @@ Threads use the host module `wb_par`. Its functions are rows 307 to 314 of the h
 
 **Export policy.** A standalone HTML export of a program that imports `wb_par` adds `worker-src blob:` to its content security policy, and the worker scripts are inline. The sentence in Standalone browser applications above gives the rule. Other exports keep the policy unchanged.
 
-### Number formatting
+### Microphone and camera (wb_mic, wb_cam)
+
+The microphone and the camera use the host modules `wb_mic` and `wb_cam`. Their functions are rows 320 to 335 of the host registry. `FirstMedia` is 315 in `internal/wasbas/host/registry_media.go`. The rows stay aligned with the builtins in `builtins/media.go`, the Go stand-ins in `interp/devices.go`, and the browser files `runtime/mic.js` and `runtime/cam.js`. The pixel and polygon functions use rows 315 to 319: `wb_gfx.polygon`, `wb_gfx.image_pixels`, `wb_gfx.set_image_pixels`, `wb_gfx.draw_image_rect` and `wb_snd.sound_samples`. The language side is described in the reference entries of the handbook, for example `MicRequest`, `CamImage` and `ImagePixels`, and in the F1 topic `devices`.
+
+**Consent.** The sandboxed program never receives a media stream, a device list or a permission API. The parent page owns the devices. When the program asks for one, the consent bar appears with Allow and Deny, and Escape means Deny. The bar says that sound or pictures stay on this device. A device that the player turns off in the toolbar, or denies, answers later requests of the same run with `denied` and no bar. The toolbar button can turn it on again. Native shells have no camera.
+
+| Row | Function | Parameters and results | Meaning |
+|---|---|---|---|
+| 320 | `wb_mic.request` | → i32 | Asks through the consent bar. The answer is -1 when on, else 0. Suspends. |
+| 321 | `wb_mic.state` | → i32 | -1 while the microphone delivers sound, else 0. |
+| 322 | `wb_mic.off` | | Turns the microphone off for this run. |
+| 323 | `wb_mic.record` | (seconds f64, stmt i32) → i32 | Records the given time and returns a clip handle, or 0 when the microphone is off. Error 5 outside 0.1 to 30 seconds. Suspends. |
+| 324 | `wb_mic.start` | | Marks the start of a free recording. |
+| 325 | `wb_mic.stop` | → i32 | Returns the clip from the mark, or 0 without a mark. |
+| 326 | `wb_mic.utterance` | → i32 | Returns the next finished phrase as a clip, or 0. Never waits. |
+| 327 | `wb_mic.samples` | (count i32, stmt i32) → String | Returns a samples blob of the last `count` samples. Error 5 outside 1 to 16000. |
+| 328 | `wb_cam.request` | (width i32, height i32, stmt i32) → i32 | Asks through the consent bar for a picture fitted into width by height. Error 5 for a size out of range. Suspends. |
+| 329 | `wb_cam.state` | → i32 | -1 while frames arrive, else 0. |
+| 330 | `wb_cam.off` | | Turns the camera off for this run. |
+| 331 | `wb_cam.image` | (stmt i32) → i32 | Returns the live image handle. The first call creates the image. |
+| 332 | `wb_cam.frame` | → i32 | Returns the number of frames received so far. |
+| 333 | `wb_cam.snapshot` | (stmt i32) → i32 | Returns a new image with a copy of the live picture. |
+| 334 | `wb_cam.width` | → i32 | Width of the live image. |
+| 335 | `wb_cam.height` | → i32 | Height of the live image. |
+
+**Blobs.** Pixels, samples and polygon points cross the boundary as UTF-16 blobs, and the functions that read them check the layout. A pixels blob is a rank-2 array with the bounds 0 to *h* − 1 and 0 to *w* − 1, followed by one 32-bit value per pixel, row by row. A samples blob is a rank-1 array of 32-bit floats. A points blob is a rank-1 array of pairs of 64-bit floats. A blob that does not match its layout gives error 5. The microphone and camera rows never reach the command log. For a points blob and for a pixels blob, the log keeps the element count instead of the text.
+
+**Limits.**
+
+| Item | Limit | Error |
+|---|---|---|
+| Microphone ring | 30 seconds at 16 kHz, 480,000 samples. `MicStop` and `MicSamples` see at most the last 30 seconds. | |
+| Microphone blocks | 1,600 samples (0.1 second) from the browser. | |
+| `MicRecord` | 0.1 to 30 seconds | 5 |
+| `MicSamples` | 1 to 16,000 samples | 5 |
+| Phrases for `MicUtterance` | A phrase starts after about 0.1 second of speech and ends after about 0.6 second of quiet. A phrase longer than 15 seconds is cut. Up to four finished phrases wait; a fifth drops the oldest. | |
+| Camera request | Width 16 to 1280 and height 16 to 960. The default is 640 by 480. | 5 |
+| Camera frames | Scaled down to fit the request and keep their proportions. A frame is never enlarged. | |
+| Live image | One handle for the run. It is black, 640 by 480, until the first frame, and then takes the size of each frame. `FreeImage` on it gives 5. | 7 at the image limit |
+| Images | 1,024 live images at the same time. | 7 |
+| Polygon | 3 to 4,096 points. Fewer than 3 points draw nothing. | 5 above 4,096 or for a malformed blob |
+| `SetImagePixels` | The array must have exactly the size of the image. | 5 |
+| Pixel values | -1 is transparent. Any other value is `&HRRGGBB`; a written value keeps its low 24 bits. | |
+| `SoundSamples` | RIFF/WAVE files with PCM or float samples, up to 120 seconds. Converted to 16 kHz. | 5 |
+
+**Without a device.** The Go interpreter and Node have no microphone or camera. `MicRequest` and `CamRequest` give False, `MicOn` and `CamOn` give False, `MicRecord` gives 0, and `MicSamples` gives silence. The live image is black and `CamFrame` stays at 0. The pixel, image and polygon functions compute their results in every host.
 
 `Str`, `Val`, `Print` of numbers and numeric `Input` fields use one algorithm (Part 0 §6.6). It is implemented twice: in Go `internal/wasbas/numfmt` for the interpreter and in `core.js` for wasm.
 - Double: shortest round-trip digits (`strconv.FormatFloat(a, 'e', -1, 64)` in Go, `toExponential()` in JS). Fixed form for decimal exponents −5..15, otherwise `d.dddE±x`.

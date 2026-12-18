@@ -954,6 +954,284 @@ True
 #### See also
 [[SoundLevel]] · [[sound]]
 
+## MicOff {#ref-micoff}
+
+{{signatures MicOff}}
+
+Turns the microphone off for this run. [[MicOn]] returns False afterwards. A [[MicRecord]] that is still waiting ends early and returns the sound recorded so far. The player can turn the microphone on again from the toolbar.
+
+#### Parameters
+None.
+
+#### Errors
+None. Calling `MicOff` when the microphone is already off does nothing.
+
+#### Remarks
+- A microphone the player turned off or denied stays off for the rest of the run, as [[MicRequest]] describes.
+
+#### Example
+```basic
+' MicOff is safe without a microphone
+MicOff
+If MicOn() Then
+    Print "microphone on"
+Else
+    Print "microphone off"
+End If
+```
+```output
+microphone off
+```
+
+#### See also
+[[MicOn]] · [[MicRequest]] · [[MicRecord]]
+
+## MicOn {#ref-micon}
+
+{{signatures MicOn}}
+
+Returns True while the microphone delivers sound.
+
+#### Parameters
+None.
+
+#### Returns
+A `Boolean`. It is False until [[MicRequest]] has been allowed, after [[MicOff]], and when there is no microphone.
+
+#### Errors
+None.
+
+#### Remarks
+- Use `MicOn` to check the microphone before a recording. A recording that starts while the microphone is off returns 0.
+
+#### Example
+```basic
+If MicOn() Then
+    Print "listening"
+Else
+    Print "silent"
+End If
+```
+```output
+silent
+```
+
+#### See also
+[[MicRequest]] · [[MicOff]] · [[MicLevel]]
+
+## MicRecord {#ref-micrecord}
+
+{{signatures MicRecord}}
+
+Records the next *seconds* of sound and returns the recording as a clip, a sound handle. The program waits until the recording has its full length, and then goes on.
+
+#### Parameters
+- *seconds* — the length of the recording, as a `Double` from 0.1 to 30.
+
+#### Returns
+An `Integer`: the handle of the clip, or 0 when the microphone is off. If the player turns the microphone off during the recording, the clip holds the sound recorded so far.
+
+#### Errors
+Runtime error 5 (Illegal function call) when *seconds* is below 0.1, above 30 or not a number.
+
+#### Remarks
+- A clip is a sound. [[PlaySound]] plays it and [[FreeSound]] releases it.
+- The clip is mono, at 16 kHz. Sound stays on this device.
+- [[MicStart]] and [[MicStop]] make a recording of unknown length, and [[MicUtterance]] returns the next spoken phrase.
+
+#### Example
+```basic
+' Without a microphone MicRecord gives 0 and no clip
+Dim clip As Integer = MicRecord(2)
+Print "clip: " & clip
+```
+```output
+clip: 0
+```
+
+```basic runtime-error=5
+' A recording lasts from 0.1 to 30 seconds
+Print MicRecord(0.05)
+```
+
+#### See also
+[[MicStop]] · [[MicUtterance]] · [[PlaySound]] · [[FreeSound]] · [[sound]]
+
+## MicRequest {#ref-micrequest}
+
+{{signatures MicRequest}}
+
+Asks for the microphone through the consent bar of the desktop. The program waits for the player's answer, and it gets True when the microphone is on.
+
+#### Parameters
+None.
+
+#### Returns
+A `Boolean`: True when the microphone is on. False when there is no microphone, when the player denied it, or when the player turned it off earlier in this run.
+
+#### Errors
+None.
+
+#### Remarks
+- The consent bar shows the question. Allow turns the microphone on, and Deny or Escape refuses it. A microphone that was denied or turned off gives False for later requests in the same run, without another bar.
+- The consent text says that sound stays on this device.
+- The microphone can be turned on from the toolbar even after a denial in the same run.
+
+#### Example
+```basic
+' Without a microphone the request is False
+If MicRequest() Then
+    Print "microphone on"
+Else
+    Print "no microphone"
+End If
+```
+```output
+no microphone
+```
+
+#### See also
+[[MicOn]] · [[MicRecord]] · [[CamRequest]] · [[sound]]
+
+## MicSamples {#ref-micsamples}
+
+*Function*
+
+```syntax
+MicSamples(count)
+```
+
+Returns the most recent *count* microphone samples as a `Single()` array. The first sample has index 0 and the last one has index *count* − 1. Samples that were not recorded yet are 0. `MicSamples` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *count* — the number of samples, from 1 to 16000 (one second at 16 kHz), as an `Integer`.
+
+#### Returns
+A `Single()` array with *count* values from index 0.
+
+#### Errors
+Runtime error 5 (Illegal function call) when *count* is outside 1 to 16000.
+
+#### Remarks
+- The samples come from the same recent sound as [[MicStop]], and they are mono at 16 kHz.
+- Without a microphone every sample is 0.
+
+#### Example
+```basic
+' Without a microphone the samples are silence
+Dim wave() As Single = MicSamples(160)
+Print "samples: " & (UBound(wave) + 1)
+Print "first: " & wave(0)
+```
+```output
+samples: 160
+first: 0
+```
+
+```basic runtime-error=5
+' The count must be at least 1
+Dim wave() As Single = MicSamples(0)
+Print UBound(wave)
+```
+
+#### See also
+[[MicRecord]] · [[MicUtterance]] · [[SoundSamples]] · [[sound]]
+
+## MicStart {#ref-micstart}
+
+{{signatures MicStart}}
+
+Marks the start of a free recording. [[MicStop]] ends the recording and returns the sound from this mark to the time of the call.
+
+#### Parameters
+None.
+
+#### Errors
+None.
+
+#### Remarks
+- A free recording keeps at most the last 30 seconds. A longer recording starts 30 seconds before the call to [[MicStop]].
+- Call `MicStart` again to move the mark.
+
+#### Example
+```basic
+' Start a free recording, then stop it
+MicStart
+Dim take As Integer = MicStop()
+Print "take: " & take
+```
+```output
+take: 0
+```
+
+#### See also
+[[MicStop]] · [[MicRecord]] · [[sound]]
+
+## MicStop {#ref-micstop}
+
+{{signatures MicStop}}
+
+Returns the sound from the [[MicStart]] mark up to now as a clip, and ends the free recording. Returns 0 when there is no mark.
+
+#### Parameters
+None.
+
+#### Returns
+An `Integer`: the handle of the clip, or 0 when [[MicStart]] was not called.
+
+#### Errors
+None.
+
+#### Remarks
+- The clip is at most the last 30 seconds of sound.
+- [[PlaySound]] plays the clip and [[FreeSound]] releases it.
+
+#### Example
+```basic
+' MicStop without a mark gives 0
+Dim take As Integer = MicStop()
+Print "take: " & take
+```
+```output
+take: 0
+```
+
+#### See also
+[[MicStart]] · [[MicRecord]] · [[PlaySound]] · [[sound]]
+
+## MicUtterance {#ref-micutterance}
+
+{{signatures MicUtterance}}
+
+Returns the next finished spoken phrase as a clip, or 0 when no phrase is waiting. It never waits, so call it in each pass of a loop.
+
+#### Parameters
+None.
+
+#### Returns
+An `Integer`: the handle of the clip, or 0.
+
+#### Errors
+None.
+
+#### Remarks
+- A phrase starts when speech is heard and ends after about 0.6 seconds of quiet. A phrase longer than 15 seconds is cut into several clips.
+- Up to four finished phrases wait for the program. When a fifth one finishes, the oldest waiting phrase is dropped.
+- The phrase is a clip, so [[PlaySound]] and [[FreeSound]] work on it.
+
+#### Example
+```basic
+' Without a microphone no phrase is ready
+Dim phrase As Integer = MicUtterance()
+Print "phrase: " & phrase
+```
+```output
+phrase: 0
+```
+
+#### See also
+[[MicRecord]] · [[MicStart]] · [[PlaySound]] · [[sound]]
+
 ## Mid {#ref-mid}
 
 {{signatures Mid}}

@@ -123,6 +123,54 @@ Print ImageHeight(img)
 #### See also
 [[ImageWidth]] · [[CreateImage]] · [[LoadImage]] · [[FreeImage]] · [[images]]
 
+## ImagePixels {#ref-imagepixels}
+
+*Function*
+
+```syntax
+ImagePixels(img)
+```
+
+Returns every pixel of an image as a two-dimensional `Integer` array. The first index is the row *y* and the second is the column *x*, both counted from 0. `ImagePixels` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *img* — the handle of an image, from [[CreateImage]], [[LoadImage]], [[CamImage]] or [[CamSnapshot]].
+
+#### Returns
+An `Integer(,)` array with the bounds 0 to *h* − 1 for the rows and 0 to *w* − 1 for the columns, where *w* and *h* are the width and the height of the image. A transparent pixel is -1. Any other pixel is a colour in the form `&HRRGGBB`, as [[RGB]] builds it.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *img* is not the handle of a live image.
+
+#### Remarks
+- The array is a copy. Changing it does nothing to the image until [[SetImagePixels]] writes it back.
+- An image of 640 by 480 pixels gives an array of 307,200 values, so read a large image only when the program needs all of it.
+- [[SetPixel]] and [[GetPixel]] change and read one pixel at a time, which is quicker for a few pixels.
+
+#### Example
+```basic
+' Read the pixels of a small image through the array
+Dim img As Integer = CreateImage(3, 2)
+SetPixel img, 1, 0, RGB(255, 0, 0)
+Dim pix(,) As Integer = ImagePixels(img)
+Print "row 0, column 1: " & pix(0, 1)
+Print "rows: " & (UBound(pix, 1) + 1) & ", columns: " & (UBound(pix, 2) + 1)
+FreeImage img
+```
+```output
+row 0, column 1: 16711680
+rows: 2, columns: 3
+```
+
+```basic runtime-error=5
+' The handle must belong to a live image
+Dim pix(,) As Integer = ImagePixels(99)
+Print UBound(pix, 1)
+```
+
+#### See also
+[[SetImagePixels]] · [[CreateImage]] · [[GetPixel]] · [[SetPixel]] · [[images]]
+
 ## ImageWidth {#ref-imagewidth}
 
 {{signatures ImageWidth}}

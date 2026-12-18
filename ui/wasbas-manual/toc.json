@@ -5344,6 +5344,46 @@
               "level": 2
             },
             {
+              "id": "ref-camframe",
+              "title": "CamFrame",
+              "level": 2
+            },
+            {
+              "id": "ref-camheight",
+              "title": "CamHeight",
+              "level": 2
+            },
+            {
+              "id": "ref-camimage",
+              "title": "CamImage",
+              "level": 2
+            },
+            {
+              "id": "ref-camoff",
+              "title": "CamOff",
+              "level": 2
+            },
+            {
+              "id": "ref-camon",
+              "title": "CamOn",
+              "level": 2
+            },
+            {
+              "id": "ref-camrequest",
+              "title": "CamRequest",
+              "level": 2
+            },
+            {
+              "id": "ref-camsnapshot",
+              "title": "CamSnapshot",
+              "level": 2
+            },
+            {
+              "id": "ref-camwidth",
+              "title": "CamWidth",
+              "level": 2
+            },
+            {
               "id": "ref-case",
               "title": "Case",
               "level": 2
@@ -6191,6 +6231,11 @@
               "level": 2
             },
             {
+              "id": "ref-fillpolygon",
+              "title": "FillPolygon",
+              "level": 2
+            },
+            {
               "id": "ref-finally",
               "title": "Finally",
               "level": 2
@@ -6410,6 +6455,11 @@
             {
               "id": "ref-imageheight",
               "title": "ImageHeight",
+              "level": 2
+            },
+            {
+              "id": "ref-imagepixels",
+              "title": "ImagePixels",
               "level": 2
             },
             {
@@ -7044,6 +7094,46 @@
               "level": 2
             },
             {
+              "id": "ref-micoff",
+              "title": "MicOff",
+              "level": 2
+            },
+            {
+              "id": "ref-micon",
+              "title": "MicOn",
+              "level": 2
+            },
+            {
+              "id": "ref-micrecord",
+              "title": "MicRecord",
+              "level": 2
+            },
+            {
+              "id": "ref-micrequest",
+              "title": "MicRequest",
+              "level": 2
+            },
+            {
+              "id": "ref-micsamples",
+              "title": "MicSamples",
+              "level": 2
+            },
+            {
+              "id": "ref-micstart",
+              "title": "MicStart",
+              "level": 2
+            },
+            {
+              "id": "ref-micstop",
+              "title": "MicStop",
+              "level": 2
+            },
+            {
+              "id": "ref-micutterance",
+              "title": "MicUtterance",
+              "level": 2
+            },
+            {
               "id": "ref-mid",
               "title": "Mid",
               "level": 2
@@ -7273,6 +7363,11 @@
             {
               "id": "ref-pointentity",
               "title": "PointEntity",
+              "level": 2
+            },
+            {
+              "id": "ref-polygon",
+              "title": "Polygon",
               "level": 2
             },
             {
@@ -7618,6 +7713,11 @@
               "level": 2
             },
             {
+              "id": "ref-setimagepixels",
+              "title": "SetImagePixels",
+              "level": 2
+            },
+            {
               "id": "ref-setpixel",
               "title": "SetPixel",
               "level": 2
@@ -7715,6 +7815,11 @@
             {
               "id": "ref-soundposition",
               "title": "SoundPosition",
+              "level": 2
+            },
+            {
+              "id": "ref-soundsamples",
+              "title": "SoundSamples",
               "level": 2
             },
             {

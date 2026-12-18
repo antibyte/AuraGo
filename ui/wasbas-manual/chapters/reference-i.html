@@ -118,6 +118,48 @@ while the image exists.</li>
 <h4 id="ref-imageheight--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-imagewidth" data-anchor="ref-imagewidth">ImageWidth</a> · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a> · <a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a> · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-imagepixels">
+<h2 id="ref-imagepixels">ImagePixels</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">ImagePixels(img)</pre>
+<p>Returns every pixel of an image as a two-dimensional <code>Integer</code> array. The first index is the row <em>y</em> and the second is the column <em>x</em>, both counted from 0. <code>ImagePixels</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-imagepixels--parameters">Parameters</h4>
+<ul>
+<li><em>img</em> — the handle of an image, from <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a>, <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a>, <a class="wbm-xref" href="#ref-camimage" data-anchor="ref-camimage">CamImage</a> or <a class="wbm-xref" href="#ref-camsnapshot" data-anchor="ref-camsnapshot">CamSnapshot</a>.</li>
+</ul>
+<h4 id="ref-imagepixels--returns">Returns</h4>
+<p>An <code>Integer(,)</code> array with the bounds 0 to <em>h</em> − 1 for the rows and 0 to <em>w</em> − 1 for the columns, where <em>w</em> and <em>h</em> are the width and the height of the image. A transparent pixel is -1. Any other pixel is a colour in the form <code>&amp;HRRGGBB</code>, as <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> builds it.</p>
+<h4 id="ref-imagepixels--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>img</em> is not the handle of a live image.</p>
+<h4 id="ref-imagepixels--remarks">Remarks</h4>
+<ul>
+<li>The array is a copy. Changing it does nothing to the image until <a class="wbm-xref" href="#ref-setimagepixels" data-anchor="ref-setimagepixels">SetImagePixels</a> writes it back.</li>
+<li>An image of 640 by 480 pixels gives an array of 307,200 values, so read a large image only when the program needs all of it.</li>
+<li><a class="wbm-xref" href="#ref-setpixel" data-anchor="ref-setpixel">SetPixel</a> and <a class="wbm-xref" href="#ref-getpixel" data-anchor="ref-getpixel">GetPixel</a> change and read one pixel at a time, which is quicker for a few pixels.</li>
+</ul>
+<h4 id="ref-imagepixels--example">Example</h4>
+<figure class="wbm-example" data-example="reference-i-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Read the pixels of a small image through the array</span>
+<span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">3</span>, <span class="hl-num">2</span>)
+<span class="hl-fn">SetPixel</span> img, <span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Dim</span> pix(,) <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ImagePixels(img)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;row 0, column 1: &quot;</span> <span class="hl-op">&amp;</span> pix(<span class="hl-num">0</span>, <span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;rows: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">UBound</span>(pix, <span class="hl-num">1</span>) <span class="hl-op">+</span> <span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, columns: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">UBound</span>(pix, <span class="hl-num">2</span>) <span class="hl-op">+</span> <span class="hl-num">1</span>)
+<span class="hl-fn">FreeImage</span> img</code></pre>
+<pre class="wbm-output">row 0, column 1: 16711680
+rows: 2, columns: 3</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-i-5" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example I.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The handle must belong to a live image</span>
+<span class="hl-kw">Dim</span> pix(,) <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ImagePixels(<span class="hl-num">99</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">UBound</span>(pix, <span class="hl-num">1</span>)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="ref-imagepixels--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-setimagepixels" data-anchor="ref-setimagepixels">SetImagePixels</a> · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · <a class="wbm-xref" href="#ref-getpixel" data-anchor="ref-getpixel">GetPixel</a> · <a class="wbm-xref" href="#ref-setpixel" data-anchor="ref-setpixel">SetPixel</a> · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-imagewidth">
 <h2 id="ref-imagewidth">ImageWidth</h2>
 <div class="wbm-sig">
@@ -145,8 +187,8 @@ loaded.</li>
 <li>The images themselves are described in <a class="wbm-xref" href="#images" data-anchor="images">images</a>.</li>
 </ul>
 <h4 id="ref-imagewidth--example">Example</h4>
-<figure class="wbm-example" data-example="reference-i-4" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-i-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Each pass makes a scratch image, measures it and frees it again</span>
 <span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -177,8 +219,8 @@ table is in <a class="wbm-xref" href="#operators" data-anchor="operators">operat
 WB2102.</li>
 </ul>
 <h4 id="ref-imp--example">Example</h4>
-<figure class="wbm-example" data-example="reference-i-5" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-i-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Imp gives False only for True Imp False; on numbers it works bit by bit</span>
 <span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">12</span>
 <span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">10</span>
@@ -223,8 +265,8 @@ variable with <code>Nothing</code> by using <a class="wbm-xref" href="#ref-is" d
 <li>Compile error WB1031 when <code>Implements</code> stands after a member, or in an interface, a <code>Type</code> or an <code>Enum</code>.</li>
 </ul>
 <h4 id="ref-implements--example">Example</h4>
-<figure class="wbm-example" data-example="reference-i-6" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-i-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A class that implements an interface provides each member as a Public member</span>
 <span class="hl-kw">Interface</span> IShape
     <span class="hl-kw">Function</span> Area() <span class="hl-kw">As</span> <span class="hl-type">Double</span>
@@ -275,15 +317,15 @@ Such a name must be written with the module name in front.</li>
 <li>Compile error WB4003 when a module file holds a statement that is not a declaration.</li>
 </ul>
 <h4 id="ref-import--example">Example</h4>
-<figure class="wbm-example" data-example="reference-i-7" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example I.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-i-9" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example I.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Import belongs to the top of the file, before the first statement</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;first&quot;</span>
 <span class="hl-kw">Import</span> geometry</code></pre>
 <p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-1030" data-anchor="wb-1030">WB1030</a>.</p>
 </figure>
 <p>A program that imports a module needs the module's file in its project. This project has two files:</p>
-<figure class="wbm-example" data-example="reference-i-8" data-mode="run">
+<figure class="wbm-example" data-example="reference-i-10" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Importing a module</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <p class="wbm-file-name">main.bas</p>
 <pre class="wbm-code" data-file="main.bas"><code><span class="hl-com">' main.bas imports geometry.bas from the same project</span>
@@ -334,8 +376,8 @@ call <code>MyBase.New</code> must be the first statement of a constructor (WB221
 <li>Compile error WB1031 when <code>Inherits</code> stands after a member.</li>
 </ul>
 <h4 id="ref-inherits--example">Example</h4>
-<figure class="wbm-example" data-example="reference-i-9" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-i-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A subclass inherits Name and replaces Noise</span>
 <span class="hl-kw">Class</span> Animal
     Public Name <span class="hl-kw">As</span> <span class="hl-type">String</span>
@@ -396,8 +438,8 @@ out of the queue.</p>
 <li>The handbook's examples feed characters into the queue with the <code>keys</code> attribute of the example.</li>
 </ul>
 <h4 id="ref-inkey--example">Example</h4>
-<figure class="wbm-example" data-example="reference-i-10" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-i-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' InKey takes one typed character per call; &quot;&quot; means the queue is empty</span>
 <span class="hl-kw">Dim</span> k <span class="hl-kw">As</span> <span class="hl-type">String</span>
 <span class="hl-kw">Dim</span> count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -445,8 +487,8 @@ a runtime error.</li>
 <li>Compile error WB2014 when a target is not a variable, array element or field.</li>
 </ul>
 <h4 id="ref-input--example">Example</h4>
-<figure class="wbm-example" data-example="reference-i-11" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-i-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Input reads one line; the commas split it into the two targets</span>
 <span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -490,8 +532,8 @@ can begin at a given position.</p>
 <li>The search compares the characters exactly. Use <a class="wbm-xref" href="#ref-lcase" data-anchor="ref-lcase">LCase</a> on both texts for a search that ignores case.</li>
 </ul>
 <h4 id="ref-instr--example">Example</h4>
-<figure class="wbm-example" data-example="reference-i-12" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-i-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' InStr finds the first match, from a start position when one is given</span>
 <span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;banana&quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;first an at &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">InStr</span>(s, <span class="hl-str">&quot;an&quot;</span>)
@@ -538,8 +580,8 @@ zero than the number itself.</p>
 <li>Compare <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a>, which rounds to the nearest whole number, half to even.</li>
 </ul>
 <h4 id="ref-int--example">Example</h4>
-<figure class="wbm-example" data-example="reference-i-13" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-i-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Int rounds down; Fix drops the fraction toward zero</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;Int(3.7) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Int</span>(<span class="hl-num">3.7</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;Int(-3.7) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Int</span>(<span class="hl-op">-</span><span class="hl-num">3.7</span>)
@@ -570,8 +612,8 @@ gives warning WB3101. <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint
 QB programs run with <code>Option Checked On</code>, so an overflow raises error 6.</li>
 </ul>
 <h4 id="ref-integer--example">Example</h4>
-<figure class="wbm-example" data-example="reference-i-14" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-i-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Integer arithmetic wraps around at its limits</span>
 <span class="hl-kw">Dim</span> big <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2147483647</span>
 <span class="hl-kw">Print</span> big <span class="hl-op">+</span> <span class="hl-num">1</span>
@@ -612,8 +654,8 @@ compile error WB1031.</li>
 <li>Compile error WB2203 when a class or a variable uses a name as an interface that is not one.</li>
 </ul>
 <h4 id="ref-interface--example">Example</h4>
-<figure class="wbm-example" data-example="reference-i-15" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-i-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Unrelated classes implement one interface; calls through it reach each class</span>
 <span class="hl-kw">Interface</span> IGreeter
     <span class="hl-kw">Function</span> Greet(who <span class="hl-kw">As</span> <span class="hl-type">String</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
@@ -665,8 +707,8 @@ operator.</li>
 operator and the type that was found.</li>
 </ul>
 <h4 id="ref-is--example">Example</h4>
-<figure class="wbm-example" data-example="reference-i-16" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-i-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Is compares references: two variables can name one object</span>
 <span class="hl-kw">Class</span> Box
     Public Size <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -704,8 +746,8 @@ other is not first: True</pre>
 <li>Compile error WB2131 when an operand is not an object, interface, function value or <code>Nothing</code>.</li>
 </ul>
 <h4 id="ref-isnot--example">Example</h4>
-<figure class="wbm-example" data-example="reference-i-17" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-i-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example I.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' IsNot tests whether an object variable holds an object</span>
 <span class="hl-kw">Class</span> Box
     Public Size <span class="hl-kw">As</span> <span class="hl-type">Integer</span>

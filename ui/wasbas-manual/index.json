@@ -4837,6 +4837,226 @@
       "chapter": "reference-c",
       "title": "See also"
     },
+    "ref-camframe": {
+      "chapter": "reference-c",
+      "title": "CamFrame"
+    },
+    "ref-camframe--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-camframe--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-camframe--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-camframe--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-camframe--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-camframe--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-camheight": {
+      "chapter": "reference-c",
+      "title": "CamHeight"
+    },
+    "ref-camheight--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-camheight--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-camheight--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-camheight--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-camheight--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-camheight--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-camimage": {
+      "chapter": "reference-c",
+      "title": "CamImage"
+    },
+    "ref-camimage--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-camimage--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-camimage--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-camimage--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-camimage--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-camimage--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-camoff": {
+      "chapter": "reference-c",
+      "title": "CamOff"
+    },
+    "ref-camoff--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-camoff--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-camoff--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-camoff--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-camoff--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-camon": {
+      "chapter": "reference-c",
+      "title": "CamOn"
+    },
+    "ref-camon--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-camon--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-camon--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-camon--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-camon--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-camon--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-camrequest": {
+      "chapter": "reference-c",
+      "title": "CamRequest"
+    },
+    "ref-camrequest--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-camrequest--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-camrequest--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-camrequest--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-camrequest--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-camrequest--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-camsnapshot": {
+      "chapter": "reference-c",
+      "title": "CamSnapshot"
+    },
+    "ref-camsnapshot--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-camsnapshot--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-camsnapshot--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-camsnapshot--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-camsnapshot--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-camsnapshot--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-camwidth": {
+      "chapter": "reference-c",
+      "title": "CamWidth"
+    },
+    "ref-camwidth--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-camwidth--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-camwidth--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-camwidth--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-camwidth--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-camwidth--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
     "ref-case": {
       "chapter": "reference-c",
       "title": "Case"
@@ -8361,6 +8581,30 @@
       "chapter": "reference-f",
       "title": "See also"
     },
+    "ref-fillpolygon": {
+      "chapter": "reference-f",
+      "title": "FillPolygon"
+    },
+    "ref-fillpolygon--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-fillpolygon--errors": {
+      "chapter": "reference-f",
+      "title": "Errors"
+    },
+    "ref-fillpolygon--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-fillpolygon--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-fillpolygon--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
     "ref-finally": {
       "chapter": "reference-f",
       "title": "Finally"
@@ -9330,6 +9574,34 @@
       "title": "Example"
     },
     "ref-imageheight--see-also": {
+      "chapter": "reference-i",
+      "title": "See also"
+    },
+    "ref-imagepixels": {
+      "chapter": "reference-i",
+      "title": "ImagePixels"
+    },
+    "ref-imagepixels--parameters": {
+      "chapter": "reference-i",
+      "title": "Parameters"
+    },
+    "ref-imagepixels--returns": {
+      "chapter": "reference-i",
+      "title": "Returns"
+    },
+    "ref-imagepixels--errors": {
+      "chapter": "reference-i",
+      "title": "Errors"
+    },
+    "ref-imagepixels--remarks": {
+      "chapter": "reference-i",
+      "title": "Remarks"
+    },
+    "ref-imagepixels--example": {
+      "chapter": "reference-i",
+      "title": "Example"
+    },
+    "ref-imagepixels--see-also": {
       "chapter": "reference-i",
       "title": "See also"
     },
@@ -11965,6 +12237,222 @@
       "chapter": "reference-m",
       "title": "See also"
     },
+    "ref-micoff": {
+      "chapter": "reference-m",
+      "title": "MicOff"
+    },
+    "ref-micoff--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "ref-micoff--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "ref-micoff--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "ref-micoff--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "ref-micoff--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "ref-micon": {
+      "chapter": "reference-m",
+      "title": "MicOn"
+    },
+    "ref-micon--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "ref-micon--returns": {
+      "chapter": "reference-m",
+      "title": "Returns"
+    },
+    "ref-micon--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "ref-micon--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "ref-micon--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "ref-micon--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "ref-micrecord": {
+      "chapter": "reference-m",
+      "title": "MicRecord"
+    },
+    "ref-micrecord--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "ref-micrecord--returns": {
+      "chapter": "reference-m",
+      "title": "Returns"
+    },
+    "ref-micrecord--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "ref-micrecord--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "ref-micrecord--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "ref-micrecord--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "ref-micrequest": {
+      "chapter": "reference-m",
+      "title": "MicRequest"
+    },
+    "ref-micrequest--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "ref-micrequest--returns": {
+      "chapter": "reference-m",
+      "title": "Returns"
+    },
+    "ref-micrequest--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "ref-micrequest--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "ref-micrequest--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "ref-micrequest--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "ref-micsamples": {
+      "chapter": "reference-m",
+      "title": "MicSamples"
+    },
+    "ref-micsamples--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "ref-micsamples--returns": {
+      "chapter": "reference-m",
+      "title": "Returns"
+    },
+    "ref-micsamples--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "ref-micsamples--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "ref-micsamples--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "ref-micsamples--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "ref-micstart": {
+      "chapter": "reference-m",
+      "title": "MicStart"
+    },
+    "ref-micstart--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "ref-micstart--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "ref-micstart--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "ref-micstart--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "ref-micstart--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "ref-micstop": {
+      "chapter": "reference-m",
+      "title": "MicStop"
+    },
+    "ref-micstop--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "ref-micstop--returns": {
+      "chapter": "reference-m",
+      "title": "Returns"
+    },
+    "ref-micstop--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "ref-micstop--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "ref-micstop--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "ref-micstop--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "ref-micutterance": {
+      "chapter": "reference-m",
+      "title": "MicUtterance"
+    },
+    "ref-micutterance--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "ref-micutterance--returns": {
+      "chapter": "reference-m",
+      "title": "Returns"
+    },
+    "ref-micutterance--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "ref-micutterance--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "ref-micutterance--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "ref-micutterance--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
     "ref-mid": {
       "chapter": "reference-m",
       "title": "Mid"
@@ -12998,6 +13486,30 @@
       "title": "Example"
     },
     "ref-pointentity--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-polygon": {
+      "chapter": "reference-p",
+      "title": "Polygon"
+    },
+    "ref-polygon--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-polygon--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-polygon--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-polygon--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-polygon--see-also": {
       "chapter": "reference-p",
       "title": "See also"
     },
@@ -14529,6 +15041,30 @@
       "chapter": "reference-s",
       "title": "See also"
     },
+    "ref-setimagepixels": {
+      "chapter": "reference-s",
+      "title": "SetImagePixels"
+    },
+    "ref-setimagepixels--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-setimagepixels--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-setimagepixels--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-setimagepixels--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-setimagepixels--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
     "ref-setpixel": {
       "chapter": "reference-s",
       "title": "SetPixel"
@@ -15054,6 +15590,34 @@
       "title": "Example"
     },
     "ref-soundposition--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-soundsamples": {
+      "chapter": "reference-s",
+      "title": "SoundSamples"
+    },
+    "ref-soundsamples--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-soundsamples--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-soundsamples--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-soundsamples--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-soundsamples--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-soundsamples--see-also": {
       "chapter": "reference-s",
       "title": "See also"
     },
@@ -20603,6 +21167,14 @@
     "camerapick": "ref-camerapick",
     "cameraproject": "ref-cameraproject",
     "camerarange": "ref-camerarange",
+    "camframe": "ref-camframe",
+    "camheight": "ref-camheight",
+    "camimage": "ref-camimage",
+    "camoff": "ref-camoff",
+    "camon": "ref-camon",
+    "camrequest": "ref-camrequest",
+    "camsnapshot": "ref-camsnapshot",
+    "camwidth": "ref-camwidth",
     "case": "ref-case",
     "catch": "ref-catch",
     "cbyte": "ref-cbyte",
@@ -20772,6 +21344,7 @@
     "filereadbytes": "ref-filereadbytes",
     "filewrite": "ref-filewrite",
     "filewritebytes": "ref-filewritebytes",
+    "fillpolygon": "ref-fillpolygon",
     "finally": "ref-finally",
     "findchild": "ref-findchild",
     "fix": "ref-fix",
@@ -20811,6 +21384,7 @@
     "httpstatus": "ref-httpstatus",
     "if": "ref-if",
     "imageheight": "ref-imageheight",
+    "imagepixels": "ref-imagepixels",
     "imagewidth": "ref-imagewidth",
     "imp": "ref-imp",
     "implements": "ref-implements",
@@ -21016,6 +21590,14 @@
     "mesh.triangle": "cls-mesh-triangle",
     "mesh.vertex": "cls-mesh-vertex",
     "miclevel": "ref-miclevel",
+    "micoff": "ref-micoff",
+    "micon": "ref-micon",
+    "micrecord": "ref-micrecord",
+    "micrequest": "ref-micrequest",
+    "micsamples": "ref-micsamples",
+    "micstart": "ref-micstart",
+    "micstop": "ref-micstop",
+    "micutterance": "ref-micutterance",
     "mid": "ref-mid",
     "mid$": "ref-mid",
     "midimessage": "ref-midimessage",
@@ -21058,6 +21640,7 @@
     "playsound": "ref-playsound",
     "point": "ref-point",
     "pointentity": "ref-pointentity",
+    "polygon": "ref-polygon",
     "positionentity": "ref-positionentity",
     "preserve": "ref-preserve",
     "preset": "ref-preset",
@@ -21146,6 +21729,7 @@
     "setblend": "ref-setblend",
     "setfps": "ref-setfps",
     "setframes": "ref-setframes",
+    "setimagepixels": "ref-setimagepixels",
     "setpixel": "ref-setpixel",
     "setvelocity": "ref-setvelocity",
     "sgn": "ref-sgn",
@@ -21166,6 +21750,7 @@
     "soundlistener": "ref-soundlistener",
     "soundplaying": "ref-soundplaying",
     "soundposition": "ref-soundposition",
+    "soundsamples": "ref-soundsamples",
     "space": "ref-space",
     "space$": "ref-space",
     "speak": "ref-speak",

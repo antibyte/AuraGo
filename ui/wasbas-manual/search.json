@@ -8114,6 +8114,70 @@
       "words": "1000 runtime error rt5 illegal function call when is not live keep as large scene allows very small together with makes distant surfaces flicker where they overlap worldfog can hide edge so world fades out instead ending sharply camerafov createcamera 3d scenes"
     },
     {
+      "id": "ref-camframe",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CamFrame",
+      "text": "Returns the number of camera frames that have arrived in this run. It is 0 until the first picture arrives, and it stays at 0 while the camera is off. None. An Integer, 0 or more. None. Frames arrive while the program runs. In a loop, compare the count with the value of the previous pass to see whe…",
+      "words": "whether new came live image camimage always shows latest frame so needs only detect pictures camon camrequest"
+    },
+    {
+      "id": "ref-camheight",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CamHeight",
+      "text": "Returns the height of the live camera image in pixels. It is 480 before the first frame, and the height of the latest frame after that. None. An Integer, at least 1. None. The live image takes the size of each frame, so CamWidth and CamHeight can change while the program runs. See CamRequest for ho…",
+      "words": "how a fitted into requested camimage"
+    },
+    {
+      "id": "ref-camimage",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CamImage",
+      "text": "Returns the handle of the live camera image. The camera writes every frame into this image, so the same handle serves the whole run. None. An Integer, the handle of an image. Pass it to DrawImage, ImagePixels, ImageWidth and the other image functions. The first call creates the image, which starts…",
+      "words": "black opaque at 640 by 480 pixels runtime error 7 out memory when cannot be created because program already holds 1024 images camrequest or camsnapshot takes next as any new does freeimage free calling raises 5 illegal function keep a picture copy with not change frames arrive camframe"
+    },
+    {
+      "id": "ref-camoff",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CamOff",
+      "text": "Turns the camera off for this run, and frames stop arriving. The player can turn the camera on again from the toolbar. None. None. Calling CamOff when the camera is already off does nothing. The live image keeps its handle, so a program can still draw it or read it. CamOn returns False after CamOff…",
+      "words": "camrequest camframe"
+    },
+    {
+      "id": "ref-camon",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CamOn",
+      "text": "Returns True while camera frames arrive, which is while the camera is on for this run. None. A Boolean. It is False until CamRequest has been allowed, after CamOff, and when the player denies the camera. None. CamOn only tells whether the camera is on. Use CamFrame to see whether pictures actually…",
+      "words": "arrived"
+    },
+    {
+      "id": "ref-camrequest",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CamRequest",
+      "text": "Asks for the camera through the consent bar of the desktop. Each frame is scaled down to fit into width by height pixels, keeping its proportions. The program waits for the player's answer, and it gets True when the camera is on. width — the largest width of a frame, from 16 to 1280, as an Integer.…",
+      "words": "optional default 640 960 480 boolean false there no denies or has turned off earlier in this run runtime error 5 illegal function call outside 7 out memory live image cannot be created because already holds 1024 images shows question allow lets start deny escape refuses that denied gives later requests same without another never enlarged with size 1920 1080 frames 360 takes so can smaller than read camwidth camheight native shells have request chapter covers camimage picture camon camsnapshot micrequest"
+    },
+    {
+      "id": "ref-camsnapshot",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CamSnapshot",
+      "text": "Returns the handle of a new image that holds a copy of the current live picture. The copy keeps its pixels when later frames arrive. None. An Integer, the handle of a new image with the size of the live image. Runtime error 7 (Out of memory) when the program already holds 1024 images. The snapshot…",
+      "words": "is ordinary drawimage imagepixels imagewidth and freeimage work on it before first frame black camimage createimage"
+    },
+    {
+      "id": "ref-camwidth",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CamWidth",
+      "text": "Returns the width of the live camera image in pixels. It is 640 before the first frame, and the width of the latest frame after that. None. An Integer, at least 1. None. The live image takes the size of each frame. See CamRequest for how a frame is fitted. CamHeight · CamImage · CamRequest",
+      "words": ""
+    },
+    {
       "id": "ref-case",
       "chapter": "reference-c",
       "kind": "ref",
@@ -8718,8 +8782,8 @@
       "chapter": "reference-d",
       "kind": "ref",
       "title": "DrawImage",
-      "text": "Draws the whole image img with its top left corner at x, y. The image keeps its transparent pixels, so the background shows through them. img — the handle of the image, from CreateImage or LoadImage. x, y — the top left corner in pixels, as Double values. They are world units while a Camera is on.…",
-      "words": "runtime error rt5 illegal function call when not live always to draw one frame sheet frames use drawsprite like every drawing command paints that being drawn picture reaches screen next flip described there turn scale an which takes angle and chapter images covers commands lists other setpixel"
+      "text": "Draws the whole image img. DrawImage img, x, y puts its top left corner at x, y and draws it at its own size. DrawImage img, x, y, width, height scales the whole image into the rectangle that starts at x, y and is width pixels wide and height pixels high. The image keeps its transparent pixels, so…",
+      "words": "background shows through them handle of from createimage loadimage camimage or camsnapshot in as double values they are world units while a camera on 0 less nothing runtime error rt5 illegal function call when not live always to draw one frame sheet frames use drawsprite like every drawing command paints being drawn picture reaches screen with next flip described there turn an which takes angle scale form without turning chapter images covers commands lists other imagepixels reads pixel four numbers after scaled this example stretches 4 by 2 over 120 60 setpixel"
     },
     {
       "id": "ref-drawsprite",
@@ -9450,6 +9514,14 @@
       "words": ""
     },
     {
+      "id": "ref-fillpolygon",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "FillPolygon",
+      "text": "Sub Draws a filled polygon. Its corners are the points of the array points, in order, and the last corner joins the first one. FillPolygon is a prelude procedure, so a program calls it without an Import. points — an array of vec2 values, in any index range. Each point is one corner. color — the col…",
+      "words": "colour as integer form hrrggbb rgb builds runtime error rt5 illegal function call when has more than 4096 fewer 3 draw nothing only outline same shape appears at next flip like every drawing command limit exists because work to fill grows with square number commands"
+    },
+    {
       "id": "ref-finally",
       "chapter": "reference-f",
       "kind": "ref",
@@ -9784,6 +9856,14 @@
       "title": "ImageHeight",
       "text": "Returns the height of an image in pixels. img — a handle that CreateImage or LoadImage returned. An Integer, at least 1. Runtime error 5 (Illegal function call) when img is not the handle of a live image: 0, a number that was never returned, or an image that is already freed. ImageWidth and ImageHe…",
       "words": "give size gave does change while exists are counted from top left so last row has been no longer same then raises freeimage images"
+    },
+    {
+      "id": "ref-imagepixels",
+      "chapter": "reference-i",
+      "kind": "ref",
+      "title": "ImagePixels",
+      "text": "Function Returns every pixel of an image as a two-dimensional Integer array. The first index is the row y and the second is the column x, both counted from 0. ImagePixels is a prelude procedure, so a program calls it without an Import. img — the handle of an image, from CreateImage, LoadImage, CamI…",
+      "words": "camimage or camsnapshot with bounds to h 1 for rows w columns where are width height transparent any other colour in form hrrggbb rgb builds runtime error rt5 illegal call when not live copy changing does nothing until setimagepixels writes back 640 by 480 pixels gives 307 200 values read large only needs all setpixel getpixel change one at time which quicker few images"
     },
     {
       "id": "ref-imagewidth",
@@ -10770,6 +10850,70 @@
       "words": "button appears builds that import this function click enable it run browser may require secure connection and only four levels reach program again hide tab stop end sharing soundlevel sound"
     },
     {
+      "id": "ref-micoff",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MicOff",
+      "text": "Turns the microphone off for this run. MicOn returns False afterwards. A MicRecord that is still waiting ends early and returns the sound recorded so far. The player can turn the microphone on again from the toolbar. None. None. Calling MicOff when the microphone is already off does nothing. A micr…",
+      "words": "turned or denied stays rest of as micrequest describes"
+    },
+    {
+      "id": "ref-micon",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MicOn",
+      "text": "Returns True while the microphone delivers sound. None. A Boolean. It is False until MicRequest has been allowed, after MicOff, and when there is no microphone. None. Use MicOn to check the microphone before a recording. A recording that starts while the microphone is off returns 0. MicRequest · Mi…",
+      "words": "miclevel"
+    },
+    {
+      "id": "ref-micrecord",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MicRecord",
+      "text": "Records the next seconds of sound and returns the recording as a clip, a sound handle. The program waits until the recording has its full length, and then goes on. seconds — the length of the recording, as a Double from 0.1 to 30. An Integer: the handle of the clip, or 0 when the microphone is off.…",
+      "words": "if player turns during holds recorded so far runtime error 5 illegal function call below above not number playsound plays it freesound releases mono at 16 khz stays this device micstart micstop make unknown micutterance spoken phrase"
+    },
+    {
+      "id": "ref-micrequest",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MicRequest",
+      "text": "Asks for the microphone through the consent bar of the desktop. The program waits for the player's answer, and it gets True when the microphone is on. None. A Boolean: True when the microphone is on. False when there is no microphone, when the player denied it, or when the player turned it off earl…",
+      "words": "earlier in this run shows question allow turns deny escape refuses that was gives later requests same without another text says sound stays device can be from toolbar even after denial micon micrecord camrequest"
+    },
+    {
+      "id": "ref-micsamples",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MicSamples",
+      "text": "Function Returns the most recent count microphone samples as a Single() array. The first sample has index 0 and the last one has index count − 1. Samples that were not recorded yet are 0. MicSamples is a prelude procedure, so a program calls it without an Import. count — the number of samples, from…",
+      "words": "to 16000 second at 16 khz integer with values runtime error 5 illegal call when outside come same sound micstop they mono every micrecord micutterance soundsamples"
+    },
+    {
+      "id": "ref-micstart",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MicStart",
+      "text": "Marks the start of a free recording. MicStop ends the recording and returns the sound from this mark to the time of the call. None. None. A free recording keeps at most the last 30 seconds. A longer recording starts 30 seconds before the call to MicStop. Call MicStart again to move the mark. MicSto…",
+      "words": "micrecord"
+    },
+    {
+      "id": "ref-micstop",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MicStop",
+      "text": "Returns the sound from the MicStart mark up to now as a clip, and ends the free recording. Returns 0 when there is no mark. None. An Integer: the handle of the clip, or 0 when MicStart was not called. None. The clip is at most the last 30 seconds of sound. PlaySound plays the clip and FreeSound rel…",
+      "words": "releases it micrecord"
+    },
+    {
+      "id": "ref-micutterance",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MicUtterance",
+      "text": "Returns the next finished spoken phrase as a clip, or 0 when no phrase is waiting. It never waits, so call it in each pass of a loop. None. An Integer: the handle of the clip, or 0. None. A phrase starts when speech is heard and ends after about 0.6 seconds of quiet. A phrase longer than 15 seconds…",
+      "words": "cut into several clips up to four phrases wait for program fifth one finishes oldest dropped playsound freesound work on micrecord micstart sound"
+    },
+    {
       "id": "ref-mid",
       "chapter": "reference-m",
       "kind": "ref",
@@ -11120,6 +11264,14 @@
       "title": "PointEntity",
       "text": "Turns an entity so that its front (-Z) faces another entity. entity — the handle of the entity to turn. target — the handle of the entity to face. Its position in the world counts, also when it has a parent. Runtime error rt5 (Illegal function call) when either entity does not exist. It works for e…",
       "words": "every kind cameras lights meshes and models alike stays upright without roll once follow moving frame example camera watches player is lookat with straight above or below yaw defined interpreter node model mode compute rotation exactly as browser pointat entitydistance 3d scenes"
+    },
+    {
+      "id": "ref-polygon",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "Polygon",
+      "text": "Sub Draws the outline of a polygon. Its corners are the points of the array points, in order, and the last corner joins the first one. Polygon is a prelude procedure, so a program calls it without an Import. points — an array of vec2 values, in any index range. Each point is one corner. color — the…",
+      "words": "colour as integer form hrrggbb rgb builds runtime error rt5 illegal function call when has more than 4096 fewer 3 draw nothing like other drawing commands opens graphics screen shape appears at next flip fillpolygon same filled with chapter lists"
     },
     {
       "id": "ref-positionentity",
@@ -11650,6 +11802,14 @@
       "words": "height none runtime error 5 illegal function call when is not live outside range keeps earlier split see rt5 where whole division parts do fill at right bottom edge counted new again it does change raises for count minus imagewidth images"
     },
     {
+      "id": "ref-setimagepixels",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "SetImagePixels",
+      "text": "Sub Writes an array of pixels back into an image. The array must have the size of the image, with the same bounds that ImagePixels returns. SetImagePixels is a prelude procedure, so a program calls it without an Import. img — the handle of an image, from CreateImage, LoadImage, CamImage or CamSnaps…",
+      "words": "camsnapshot two dimensional integer 0 to h 1 for rows and w columns runtime error rt5 illegal function call when not live does its are different value below makes pixel transparent any other keeps colour in form hrrggbb bits above dropped setpixel changes one at time replaces all them once images"
+    },
+    {
       "id": "ref-setpixel",
       "chapter": "reference-s",
       "kind": "ref",
@@ -11808,6 +11968,14 @@
       "title": "SoundPosition",
       "text": "Playback position of the newest voice in seconds, or 0. snd — sound handle to inspect. A Double in seconds, or 0 if unavailable. None. The playhead follows playback speed and wraps at the start of each loop. A stopped voice has position zero. SoundPlaying · SoundDuration · sound",
       "words": ""
+    },
+    {
+      "id": "ref-soundsamples",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "SoundSamples",
+      "text": "Function Returns the samples of a loaded sound as a Single() array, mono at 16 kHz. A program can measure a sound or draw its shape from these values. SoundSamples is a prelude procedure, so a program calls it without an Import. sound — the handle that LoadSound returned. A Single() array from inde…",
+      "words": "index 0 with one value per sample run about 1 to file another rate converted runtime error rt5 illegal call when not riff wave pcm float longer than 120 seconds only has made by synthesizer none chapter describes and other functions micsamples soundduration"
     },
     {
       "id": "ref-space",

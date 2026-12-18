@@ -498,6 +498,44 @@ PointEntity turret, target
 #### See also
 [[LookAt]] · [[Entity.PointAt]] · [[EntityDistance]] · [[3d-scenes]]
 
+## Polygon {#ref-polygon}
+
+*Sub*
+
+```syntax
+Polygon points, color
+```
+
+Draws the outline of a polygon. Its corners are the points of the array *points*, in order, and the last corner joins the first one. `Polygon` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *points* — an array of [[vec2]] values, in any index range. Each point is one corner.
+- *color* — the colour as an `Integer` in the form `&HRRGGBB`, as [[RGB]] builds it.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when the array has more than 4096 points. Fewer than 3 points draw nothing.
+
+#### Remarks
+- Like the other drawing commands, `Polygon` opens the graphics screen when it is the first, and the shape appears at the next [[Flip]].
+- [[FillPolygon]] draws the same polygon filled with its colour.
+- The chapter [[drawing-commands]] lists the other drawing commands.
+
+#### Example
+```basic graphics title="A triangle outline"
+' Three points make a triangle, drawn as an outline
+Screen 320, 180
+Cls RGB(16, 24, 48)
+Dim tri(2) As Vec2
+tri(0) = Vec2(20, 150)
+tri(1) = Vec2(160, 20)
+tri(2) = Vec2(300, 150)
+Polygon tri, RGB(255, 200, 0)
+Flip
+```
+
+#### See also
+[[FillPolygon]] · [[vec2]] · [[drawing-commands]]
+
 ## PositionEntity {#ref-positionentity}
 
 {{signatures PositionEntity}}

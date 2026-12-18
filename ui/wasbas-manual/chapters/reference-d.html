@@ -890,15 +890,19 @@ DRAW <span class="hl-str">&quot;BM150,150 C14 U15 R10 D15&quot;</span></code></p
 <thead><tr><th>Signature</th><th>Returns</th></tr></thead>
 <tbody>
 <tr><td><code>DrawImage img As Integer, x As Double, y As Double</code></td><td>—</td></tr>
+<tr><td><code>DrawImage img As Integer, x As Double, y As Double, width As Double, height As Double</code></td><td>—</td></tr>
 </tbody>
 </table>
 </div>
-<p>Draws the whole image <em>img</em> with its top left corner at <em>x</em>, <em>y</em>. The image keeps its transparent pixels, so the
-background shows through them.</p>
+<p>Draws the whole image <em>img</em>. <code>DrawImage img, x, y</code> puts its top left corner at <em>x</em>, <em>y</em> and draws it at its own size.
+<code>DrawImage img, x, y, width, height</code> scales the whole image into the rectangle that starts at <em>x</em>, <em>y</em> and is <em>width</em>
+pixels wide and <em>height</em> pixels high. The image keeps its transparent pixels, so the background shows through them.</p>
 <h4 id="ref-drawimage--parameters">Parameters</h4>
 <ul>
-<li><em>img</em> — the handle of the image, from <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> or <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a>.</li>
+<li><em>img</em> — the handle of the image, from <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a>, <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a>, <a class="wbm-xref" href="#ref-camimage" data-anchor="ref-camimage">CamImage</a> or <a class="wbm-xref" href="#ref-camsnapshot" data-anchor="ref-camsnapshot">CamSnapshot</a>.</li>
 <li><em>x</em>, <em>y</em> — the top left corner in pixels, as <code>Double</code> values. They are world units while a <a class="wbm-xref" href="#ref-camera" data-anchor="ref-camera">Camera</a> is on.</li>
+<li><em>width</em>, <em>height</em> — the size of the rectangle in pixels, as <code>Double</code> values. A width or height of 0 or less draws
+nothing.</li>
 </ul>
 <h4 id="ref-drawimage--errors">Errors</h4>
 <ul>
@@ -909,8 +913,10 @@ background shows through them.</p>
 <li><code>DrawImage</code> always draws the whole image. To draw one frame of a sheet of frames, use <a class="wbm-xref" href="#ref-drawsprite" data-anchor="ref-drawsprite">DrawSprite</a>.</li>
 <li>Like every drawing command, <code>DrawImage</code> paints the frame that is being drawn. The picture reaches the screen with
 the next <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a>, as described there.</li>
-<li>To turn or scale an image, use <a class="wbm-xref" href="#ref-drawsprite" data-anchor="ref-drawsprite">DrawSprite</a>, which takes an angle and a scale.</li>
+<li>To turn an image, use <a class="wbm-xref" href="#ref-drawsprite" data-anchor="ref-drawsprite">DrawSprite</a>, which takes an angle and a scale. The form with <em>width</em> and <em>height</em> scales
+without turning.</li>
 <li>The chapter <a class="wbm-xref" href="#images" data-anchor="images">images</a> covers images, and <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a> lists the other drawing commands.</li>
+<li><a class="wbm-xref" href="#ref-imagepixels" data-anchor="ref-imagepixels">ImagePixels</a> reads every pixel of an image, and <a class="wbm-xref" href="#ref-camimage" data-anchor="ref-camimage">CamImage</a> is the live picture from the camera.</li>
 </ul>
 <h4 id="ref-drawimage--example">Example</h4>
 <figure class="wbm-example" data-example="reference-d-27" data-mode="graphics">
@@ -942,8 +948,22 @@ tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span c
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
+<p>With four numbers after the handle, the image is scaled into a rectangle. This example stretches a 4 by 2 image over
+120 by 60 pixels:</p>
+<figure class="wbm-example" data-example="reference-d-29" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">DrawImage with a size</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A 4 by 2 image stretched over a 120 by 60 rectangle</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">32</span>, <span class="hl-num">64</span>)
+<span class="hl-kw">Dim</span> band <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">4</span>, <span class="hl-num">2</span>)
+<span class="hl-fn">SetPixel</span> band, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+<span class="hl-fn">SetPixel</span> band, <span class="hl-num">3</span>, <span class="hl-num">1</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">60</span>, <span class="hl-num">200</span>)
+<span class="hl-fn">DrawImage</span> band, <span class="hl-num">100</span>, <span class="hl-num">60</span>, <span class="hl-num">120</span>, <span class="hl-num">60</span>
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-647fe48cbc8f7e2e.png" alt="Screenshot of DrawImage with a size" width="320" height="180">
+</figure>
 <h4 id="ref-drawimage--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-drawsprite" data-anchor="ref-drawsprite">DrawSprite</a> · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a> · <a class="wbm-xref" href="#ref-setpixel" data-anchor="ref-setpixel">SetPixel</a> · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
+<p><a class="wbm-xref" href="#ref-drawsprite" data-anchor="ref-drawsprite">DrawSprite</a> · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a> · <a class="wbm-xref" href="#ref-setpixel" data-anchor="ref-setpixel">SetPixel</a> · <a class="wbm-xref" href="#ref-imagepixels" data-anchor="ref-imagepixels">ImagePixels</a> · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-drawsprite">
 <h2 id="ref-drawsprite">DrawSprite</h2>
@@ -980,7 +1000,7 @@ animation frames is used.</li>
 <li>The chapter <a class="wbm-xref" href="#images" data-anchor="images">images</a> shows sprite sheets and frames.</li>
 </ul>
 <h4 id="ref-drawsprite--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-29" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-d-30" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">DrawSprite turns and scales a tile</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The same checked tile drawn once plain and once turned and scaled</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -1003,8 +1023,8 @@ tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span c
 <span class="hl-fn">Flip</span></code></pre>
 <img class="wbm-shot" src="/wasbas-manual/img/ex-90db5be4ca48cc87.png" alt="Screenshot of DrawSprite turns and scales a tile" width="320" height="180">
 </figure>
-<figure class="wbm-example" data-example="reference-d-30" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example D.30</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-31" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example D.31</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' An image without SetFrames has only frame 0</span>
 <span class="hl-kw">Dim</span> tile <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">8</span>, <span class="hl-num">8</span>)
@@ -1040,7 +1060,7 @@ tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span c
 <h4 id="ref-drawspritequad--remarks">Remarks</h4>
 <p>The top left to bottom right diagonal splits the frame into two affine triangles. Keep corner order consistent when joining several strips. The current camera, opacity and blend apply.</p>
 <h4 id="ref-drawspritequad--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-31" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-d-32" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Mapping a checkerboard to a sail</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-fn">Screen</span> <span class="hl-num">240</span>, <span class="hl-num">150</span>
 <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">13</span>, <span class="hl-num">24</span>, <span class="hl-num">50</span>)
@@ -1086,7 +1106,7 @@ is 16 pixels when the program does not set it.</p>
 <li>The chapter <a class="wbm-xref" href="#text-graphics" data-anchor="text-graphics">text-graphics</a> covers text on the graphics screen.</li>
 </ul>
 <h4 id="ref-drawtext--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-32" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-d-33" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Text in two sizes</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Two lines of text, the second one drawn larger</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>

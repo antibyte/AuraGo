@@ -995,6 +995,55 @@ drawing frame 8
 #### See also
 [[DrawSprite]] · [[CreateImage]] · [[LoadImage]] · [[ImageWidth]] · [[images]]
 
+## SetImagePixels {#ref-setimagepixels}
+
+*Sub*
+
+```syntax
+SetImagePixels img, pixels
+```
+
+Writes an array of pixels back into an image. The array must have the size of the image, with the same bounds that [[ImagePixels]] returns. `SetImagePixels` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *img* — the handle of an image, from [[CreateImage]], [[LoadImage]], [[CamImage]] or [[CamSnapshot]].
+- *pixels* — a two-dimensional `Integer` array with the bounds 0 to *h* − 1 for the rows and 0 to *w* − 1 for the columns.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *img* is not the handle of a live image, when *pixels* does not have the size of the image, or when its bounds are different.
+
+#### Remarks
+- A value below 0 makes the pixel transparent. Any other value keeps its colour in the form `&HRRGGBB`; the bits above the colour are dropped.
+- [[SetPixel]] changes one pixel at a time. `SetImagePixels` replaces all of them at once.
+
+#### Example
+```basic
+' Paint two corners of a 2 by 2 image and read them back
+Dim img As Integer = CreateImage(2, 2)
+Dim pix(,) As Integer = ImagePixels(img)
+pix(0, 0) = RGB(0, 0, 255)
+pix(1, 1) = RGB(255, 255, 255)
+SetImagePixels img, pix
+Dim check(,) As Integer = ImagePixels(img)
+Print "top left: " & check(0, 0)
+Print "bottom right: " & check(1, 1)
+FreeImage img
+```
+```output
+top left: 255
+bottom right: 16777215
+```
+
+```basic runtime-error=5
+' The array must have the size of the image
+Dim small As Integer = CreateImage(2, 2)
+Dim big(,) As Integer = ImagePixels(CreateImage(3, 3))
+SetImagePixels small, big
+```
+
+#### See also
+[[ImagePixels]] · [[SetPixel]] · [[CreateImage]] · [[images]]
+
 ## SetPixel {#ref-setpixel}
 
 {{signatures SetPixel}}
@@ -1812,6 +1861,39 @@ Print SoundPosition(song)
 
 #### See also
 [[SoundPlaying]] · [[SoundDuration]] · [[sound]]
+
+## SoundSamples {#ref-soundsamples}
+
+*Function*
+
+```syntax
+SoundSamples(sound)
+```
+
+Returns the samples of a loaded sound as a `Single()` array, mono at 16 kHz. A program can measure a sound or draw its shape from these values. `SoundSamples` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *sound* — the handle that [[LoadSound]] returned.
+
+#### Returns
+A `Single()` array from index 0 with one value per sample. The values run from about -1 to 1. A file at another rate is converted to 16 kHz.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *sound* is not the handle of a loaded sound, when the file is not a RIFF/WAVE file with PCM or float samples, or when it is longer than 120 seconds.
+
+#### Remarks
+- Only a sound loaded from a file has samples. A sound made by [[Sound]] or by the synthesizer has none.
+- The chapter [[sound]] describes [[LoadSound]] and the other sound functions.
+
+#### Example
+```basic runtime-error=5
+' Handle 0 is not a loaded sound, so it has no samples
+Dim wave() As Single = SoundSamples(0)
+Print UBound(wave)
+```
+
+#### See also
+[[LoadSound]] · [[MicSamples]] · [[SoundDuration]] · [[sound]]
 
 ## Space {#ref-space}
 

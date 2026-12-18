@@ -211,6 +211,44 @@ Print FileWriteBytes("data/example.txt", "SGk=")
 #### See also
 [[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
 
+## FillPolygon {#ref-fillpolygon}
+
+*Sub*
+
+```syntax
+FillPolygon points, color
+```
+
+Draws a filled polygon. Its corners are the points of the array *points*, in order, and the last corner joins the first one. `FillPolygon` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *points* — an array of [[vec2]] values, in any index range. Each point is one corner.
+- *color* — the colour as an `Integer` in the form `&HRRGGBB`, as [[RGB]] builds it.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when the array has more than 4096 points. Fewer than 3 points draw nothing.
+
+#### Remarks
+- [[Polygon]] draws only the outline of the same shape.
+- The shape appears at the next [[Flip]], like every drawing command.
+- The limit of 4096 points exists because the work to fill a polygon grows with the square of its number of points.
+
+#### Example
+```basic graphics title="A filled triangle"
+' A filled triangle with its corners at the left, top and right of the screen
+Screen 320, 180
+Cls RGB(16, 24, 48)
+Dim tri(2) As Vec2
+tri(0) = Vec2(20, 150)
+tri(1) = Vec2(160, 20)
+tri(2) = Vec2(300, 150)
+FillPolygon tri, RGB(0, 200, 120)
+Flip
+```
+
+#### See also
+[[Polygon]] · [[vec2]] · [[drawing-commands]]
+
 ## Finally {#ref-finally}
 
 *Keyword*
