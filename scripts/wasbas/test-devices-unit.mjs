@@ -299,9 +299,10 @@ check('the consent bar focuses the declining button, not Allow', async () => {
   devices.dispose();
 });
 
-check('the consent bar carries the send line if and only if the imports contain a sending row', async () => {
-  const has = (imports, extra) => {
+check('the consent bar carries the send line for wb_net, reachable wb_host rows and server speech only', async () => {
+  const has = (imports, extra, speechRemote) => {
     const { devices, host } = newShell(imports, extra);
+    if (speechRemote !== undefined) devices.enable(imports, speechRemote);
     devices.request({ kind: 'mic' });
     const bar = host.children.find((c) => c.className === 'wb-consent');
     assert.ok(bar);
@@ -309,12 +310,22 @@ check('the consent bar carries the send line if and only if the imports contain 
     devices.dispose();
     return found;
   };
+  // Only local rows: no line.
   assert.equal(has(['wb_mic.request']), false);
-  assert.equal(has(['wb_mic.request', 'wb_host.file_read', 'wb_host.service_socket_open', 'wb_ai.complete']), false);
+  assert.equal(has(['wb_mic.request', 'wb_ai.complete', 'wb_io.save', 'wb_data.get', 'wb_speech.speak']), false);
+  assert.equal(has(['wb_mic.request', 'wb_speech.speak'], {}, false), false, 'the browser voices stay in the tab');
+  // Rule 1: any wb_net row.
   assert.equal(has(['wb_mic.request', 'wb_net.http_get']), true);
-  assert.equal(has(['wb_mic.request', 'wb_host.agent_ask']), true);
-  assert.equal(has(['wb_mic.request', 'wb_host.agent_ask'], { hostReach: false }), false);
   assert.equal(has(['wb_mic.request', 'wb_net.socket_send'], { hostReach: false }), true);
+  // Rule 2: any wb_host row, also a read only one, while a host can be reached.
+  assert.equal(has(['wb_mic.request', 'wb_host.agent_ask']), true);
+  assert.equal(has(['wb_mic.request', 'wb_host.file_read']), true);
+  assert.equal(has(['wb_mic.request', 'wb_host.service_socket_open']), true);
+  assert.equal(has(['wb_mic.request', 'wb_host.file_read'], { hostReach: false }), false);
+  assert.equal(has(['wb_mic.request', 'wb_host.agent_ask'], { hostReach: false }), false);
+  // Rule 3: wb_speech.speak when the run's speech goes to the server.
+  assert.equal(has(['wb_mic.request', 'wb_speech.speak'], {}, true), true);
+  assert.equal(has(['wb_mic.request', 'wb_speech.speaking'], {}, true), false);
 });
 
 check('a run that is stopping gets no bar and answers denied', async () => {

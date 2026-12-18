@@ -13,7 +13,7 @@
      traffic waiting, that capture stops and the state becomes 'off' (a new request shows the bar again).
    - A device the user turned off, or denied, answers later requests of the same run with 'denied' and no bar.
    Publishes WasBasIDE.createDevices({host, t, micButton, camButton, native, send(msg, transfer), levels(levels, seq),
-   onMicError, onCamError, focus, stopping(), now(), hostReach}) → {enable(imports), request(msg), release(kind), ack(seq),
+   onMicError, onCamError, focus, stopping(), now(), hostReach}) → {enable(imports, speechRemote), request(msg), release(kind), ack(seq),
    ackStream(seq), watchdog(), reset(), dispose()}.
    send() posts parent → runner messages (wb:device, wb:mic, wb:cam) and adds the run id. */
 (function () {
@@ -30,22 +30,19 @@
     const LEVEL_WINDOW = 32; // unacked wb:mic / wb:levels messages after which levels are dropped
     const MIC_WINDOW = 80; // ... and after which PCM blocks are dropped (about 2 s of audio, 0.5 MB)
 
-    // SEND_ROWS lists the imports that can carry data out of the browser tab. With one of them in the program the
-    // consent bar adds a line saying so. It is the single list for the IDE, the installed player and exports.
-    //  - every wb_net row (HTTP request and body, WebSocket): any wb_net import counts, see sendsOut();
-    //  - wb_host rows whose arguments leave the tab for the server or a service, as text, bytes or documents:
-    //    the agent, decisions, server action, HTTPS service, service socket send, channel send and broadcast, the
-    //    server-side file writes, database inserts and updates, and the DOCX, XLSX and PDF writers.
-    //  Left out: wb_host rows that only read, list, open, close, delete or ask for state (file_read, file_list,
-    //  db_select, db_query, file_delete, db_delete, host_* and server_user), service_socket_open, receive and close,
-    //  channel_open, receive and close. wb_ai (on-device models), wb_speech (local voices), wb_io (the program's own
-    //  store) and wb_data stay inside the tab.
-    const SEND_ROWS = new Set(['agent_ask', 'decide', 'server_call', 'service_request', 'service_socket_send',
-        'channel_send', 'channel_broadcast', 'file_write', 'file_append', 'file_write_bytes', 'db_insert', 'db_update',
-        'docx_create', 'xlsx_create', 'pdf_create'].map(name => 'wb_host.' + name));
-    // hostReach: the wb_host rows can work in this host (an export without a server backend has none).
-    function sendsOut(list, hostReach) {
-        return list.some(name => name.startsWith('wb_net.') || (hostReach && SEND_ROWS.has(name)));
+    // sendsOut says whether the program can carry data out of the browser tab; the consent bar then adds a line
+    // saying so. There is no row list: the line is shown when the program imports
+    //  - any wb_net row (HTTP request and body, WebSocket);
+    //  - any wb_host row while the run can reach a host (hostReach: a standalone export without a server backend
+    //    cannot). Every such row sends its string arguments (a path, a filter, a query, a room name) to the server,
+    //    also the ones that only read;
+    //  - wb_speech.speak while the run's speech goes to the server (speechRemote: the host reports mode 'aurago'
+    //    with the 'speech' capability, so the text reaches the configured speech provider; the browser's own
+    //    voices keep it in the tab).
+    // wb_ai (on-device models), wb_io (the program's own store) and wb_data stay inside the tab.
+    function sendsOut(list, hostReach, speechRemote) {
+        return list.some(name => name.startsWith('wb_net.') || (hostReach && name.startsWith('wb_host.')) ||
+            (speechRemote && name === 'wb_speech.speak'));
     }
 
     // makeResampler turns blocks of mono input at `rate` into 16 kHz output with linear interpolation. It is
@@ -408,12 +405,12 @@
         }
 
         // ---- Public API ----------------------------------------------------------------------------------------
-        function enable(imports) {
+        function enable(imports, speechRemote) {
             const list = Array.isArray(imports) ? imports.map(String) : [];
             const micWanted = list.some(name => name.startsWith('wb_mic.') || name === 'wb_snd.mic_level');
             const camWanted = list.some(name => name.startsWith('wb_cam.'));
             pump = list.some(name => name.startsWith('wb_mic.'));
-            sends = sendsOut(list, hostReach);
+            sends = sendsOut(list, hostReach, !!speechRemote);
             dev.mic.wanted = micWanted;
             dev.cam.wanted = camWanted;
             showButton(dev.mic, micWanted);

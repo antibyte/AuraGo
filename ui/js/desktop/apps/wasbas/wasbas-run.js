@@ -800,7 +800,7 @@
             runStoreRoot = loaded.mirror ? root : null;
             lastRunId = currentRunId;
             running = true;
-            devices.enable(resp.imports);
+            devices.enable(resp.imports, !!hostInfo && hostInfo.mode === 'aurago' && Array.isArray(hostInfo.capabilities) && hostInfo.capabilities.includes('speech')); // speech goes to the server
             runImports = Array.isArray(resp.imports) ? resp.imports : [];
             aiRunId = '';
             modelLine.clear();
