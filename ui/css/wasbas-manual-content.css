@@ -175,3 +175,10 @@
 .wbm-chapter .hl-num { color: var(--wbm-hl-num); }
 .wbm-chapter .hl-com { color: var(--wbm-hl-com); font-style: italic; }
 .wbm-chapter .hl-op { color: var(--wbm-text-2); }
+
+/* Narrow handbook pane (the container is the handbook window, see desktop-app-wasbas-manual.css): the mistake badge takes a row of its own, so the title keeps the room it had without the badge. */
+@container wbm (max-width: 639px) {
+    .wbm-example-head { flex-wrap: wrap; row-gap: 6px; }
+    .wbm-mistake { margin-right: 100%; }
+    .wbm-mistake ~ .wbm-example-title { flex: 1 1 0; }
+}
