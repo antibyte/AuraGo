@@ -126,6 +126,9 @@ func (g *gen) build() (*wasm.Module, error) {
 	if f := g.m.QBFlush; f != nil && (f.Index < 0 || f.Index >= len(g.m.Funcs) || g.m.Funcs[f.Index] != f || len(f.Params) != 0 || len(f.Results) != 0) {
 		return nil, fmt.Errorf("wb_qb_flush: %s is not a function of the module without parameters and results", f.Name)
 	}
+	if f := g.m.ParRoot(); f != nil && (f.Index < 0 || f.Index >= len(g.m.Funcs) || g.m.Funcs[f.Index] != f || len(f.Params) != 0 || len(f.Results) != 0) {
+		return nil, fmt.Errorf("wb_par_worker: %s is not a function of the module without parameters and results", f.Name)
+	}
 	if g.emitBody == nil {
 		return nil, fmt.Errorf("no body emitter")
 	}
@@ -229,7 +232,8 @@ func (g *gen) data(mod *wasm.Module) {
 
 // exports lists the module's exports: the memory, the runtime functions and,
 // when the program includes the qbscreen prelude module, wb_qb_flush (P4c
-// F.5), which takes no arguments and returns nothing.
+// F.5), which takes no arguments and returns nothing, then wb_par_worker and
+// wb_par_resume when the module has a worker root.
 func (g *gen) exports() []wasm.Export {
 	out := []wasm.Export{{Name: "memory", Kind: wasm.ExternMemory, Index: 0}}
 	for k := rtAbiVersion; k <= rtStrIn; k++ {
@@ -237,6 +241,10 @@ func (g *gen) exports() []wasm.Export {
 	}
 	if f := g.m.QBFlush; f != nil {
 		out = append(out, wasm.Export{Name: "wb_qb_flush", Kind: wasm.ExternFunc, Index: g.funcBase + uint32(f.Index)})
+	}
+	if g.m.ParRoot() != nil {
+		out = append(out, wasm.Export{Name: parWorkerName, Kind: wasm.ExternFunc, Index: g.rtIndex(rtCount)},
+			wasm.Export{Name: parResumeName, Kind: wasm.ExternFunc, Index: g.rtIndex(rtCount + 1)})
 	}
 	return out
 }

@@ -45,6 +45,7 @@ type tableSnap struct {
 	hosts   []*ir.HostImport
 	funcs   []*ir.Func
 	entry   *ir.Func
+	parRoot *ir.Func
 }
 
 func sameSlice[T comparable](a, b []T) bool {
@@ -60,7 +61,7 @@ func sameSlice[T comparable](a, b []T) bool {
 }
 
 func (s *tableSnap) matches(m *ir.Module) bool {
-	return s != nil && s.entry == m.Entry && sameSlice(s.types, m.Types) && sameSlice(s.globals, m.Globals) &&
+	return s != nil && s.entry == m.Entry && s.parRoot == m.ParRoot() && sameSlice(s.types, m.Types) && sameSlice(s.globals, m.Globals) &&
 		sameSlice(s.hosts, m.Hosts) && sameSlice(s.funcs, m.Funcs)
 }
 
@@ -87,7 +88,7 @@ func (pc *passCtx) verify(full bool) error {
 	}
 	pc.snap = &tableSnap{
 		types: append([]*ir.HeapType(nil), pc.m.Types...), globals: append([]*ir.Global(nil), pc.m.Globals...),
-		hosts: append([]*ir.HostImport(nil), pc.m.Hosts...), funcs: append([]*ir.Func(nil), pc.m.Funcs...), entry: pc.m.Entry,
+		hosts: append([]*ir.HostImport(nil), pc.m.Hosts...), funcs: append([]*ir.Func(nil), pc.m.Funcs...), entry: pc.m.Entry, parRoot: pc.m.ParRoot(),
 	}
 	return nil
 }

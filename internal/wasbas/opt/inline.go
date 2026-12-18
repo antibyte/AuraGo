@@ -106,7 +106,7 @@ func (in *inliner) measure(g *ir.Func) *inlineInfo {
 // takes reports whether the call v in caller f is inlined, with the callee's facts.
 func (in *inliner) takes(f *ir.Func, v *ir.Value) (*inlineInfo, bool) {
 	g := v.Func
-	if g == nil || g == f || g == in.m.Entry || g == in.m.QBFlush || in.calls.Recursive[g] || len(g.Blocks) == 0 {
+	if g == nil || g == f || g == in.m.Entry || g == in.m.QBFlush || g == in.m.ParRoot() || in.calls.Recursive[g] || len(g.Blocks) == 0 {
 		return nil, false
 	}
 	x := in.measure(g)

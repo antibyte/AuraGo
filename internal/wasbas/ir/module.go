@@ -69,7 +69,11 @@ type Module struct {
 	Entry   *Func
 	QBFlush *Func // qbscreen.__QbFlush when the program includes qbscreen, else nil; exported as wb_qb_flush (P4c)
 
-	strIndex   map[string]int
+	// parRoot is $par_root, the resumable entry point of a worker instance (exported as wb_par_worker and
+	// wb_par_resume), or nil. It is unexported, so the image format does not carry it.
+	parRoot *Func
+
+	strIndex  map[string]int
 	strIndexed int
 }
 
@@ -145,6 +149,26 @@ type Value struct {
 
 // NewModule returns an empty L0 module.
 func NewModule(name string) *Module { return &Module{Name: name} }
+
+// ParRoot returns $par_root, the resumable root of a worker instance, or nil.
+func (m *Module) ParRoot() *Func { return m.parRoot }
+
+// SetParRoot makes f the worker root. It panics unless f is one of m.Funcs; nil clears the root.
+func (m *Module) SetParRoot(f *Func) {
+	if f != nil {
+		ok := false
+		for _, g := range m.Funcs {
+			if g == f {
+				ok = true
+				break
+			}
+		}
+		if !ok {
+			panic("ir: SetParRoot: function is not in the module")
+		}
+	}
+	m.parRoot = f
+}
 
 func (m *Module) addType(h *HeapType) *HeapType {
 	h.Index = len(m.Types)

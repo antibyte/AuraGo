@@ -97,8 +97,29 @@ func (g *gen) runtimeFuncs() []rtFunc {
 	for k := range out {
 		out[k].name = rtNames[k]
 	}
+	if root := g.m.ParRoot(); root != nil {
+		// The worker twins of wb_main and wb_resume; they follow the rtCount runtime functions.
+		rootIdx := g.funcBase + uint32(root.Index)
+		a = wasm.Asm{}
+		a.Call(rootIdx)
+		g.modeIsUnwinding(&a)
+		out = append(out, rtFunc{name: parWorkerName, results: i32, body: finish(&a)})
+
+		a = wasm.Asm{}
+		a.I32Const(2)
+		a.GlobalSet(g.gMode)
+		a.Call(rootIdx)
+		g.modeIsUnwinding(&a)
+		out = append(out, rtFunc{name: parResumeName, results: i32, body: finish(&a)})
+	}
 	return out
 }
+
+// Names of the exports that enter and resume the worker root ($par_root).
+const (
+	parWorkerName = "wb_par_worker"
+	parResumeName = "wb_par_resume"
+)
 
 func (g *gen) modeIsUnwinding(a *wasm.Asm) {
 	a.GlobalGet(g.gMode)

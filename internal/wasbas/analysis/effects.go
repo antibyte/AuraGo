@@ -142,6 +142,9 @@ func Analyze(m *ir.Module) *Effects {
 	if _, listed := e.calls.posOf[m.QBFlush]; m.QBFlush != nil && !listed {
 		e.markOutside(m.QBFlush)
 	}
+	if _, listed := e.calls.posOf[m.ParRoot()]; m.ParRoot() != nil && !listed {
+		e.markOutside(m.ParRoot())
+	}
 	merged := map[*Summary]*Summary{}
 	for _, comp := range e.calls.SCCs {
 		s := &Summary{}
