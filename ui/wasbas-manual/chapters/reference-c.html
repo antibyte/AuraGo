@@ -758,6 +758,7 @@ frames: 0</pre>
 <li>The first call of <a class="wbm-xref" href="#ref-camrequest" data-anchor="ref-camrequest">CamRequest</a>, <code>CamImage</code> or <a class="wbm-xref" href="#ref-camsnapshot" data-anchor="ref-camsnapshot">CamSnapshot</a> creates the live image. It takes the next image handle, as any new image does.</li>
 <li><a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a> cannot free the live image. Calling it raises runtime error 5 (Illegal function call).</li>
 <li>To keep a picture, copy it with <a class="wbm-xref" href="#ref-camsnapshot" data-anchor="ref-camsnapshot">CamSnapshot</a>. A copy does not change when new frames arrive.</li>
+<li>A picture control that is given the live image shows the frame of the moment it is set. To follow the camera, set the control again, or draw the image on the canvas with <a class="wbm-xref" href="#ref-drawimage" data-anchor="ref-drawimage">DrawImage</a>.</li>
 </ul>
 <h4 id="ref-camimage--example">Example</h4>
 <figure class="wbm-example" data-example="reference-c-22" data-mode="run">
@@ -882,6 +883,7 @@ size: 640 by 480</pre>
 <li>The live image takes the size of each frame, so it can be smaller than 640 by 480. Read <a class="wbm-xref" href="#ref-camwidth" data-anchor="ref-camwidth">CamWidth</a> and <a class="wbm-xref" href="#ref-camheight" data-anchor="ref-camheight">CamHeight</a> for its size.</li>
 <li>Native shells have no camera, and the request gives False there.</li>
 <li>The chapter <a class="wbm-xref" href="#images" data-anchor="images">images</a> covers images, and <a class="wbm-xref" href="#ref-camimage" data-anchor="ref-camimage">CamImage</a> gives the live picture.</li>
+<li>When the program can also send data out of the browser tab, for example over the network, the consent bar says so in one extra line.</li>
 </ul>
 <h4 id="ref-camrequest--example">Example</h4>
 <figure class="wbm-example" data-example="reference-c-26" data-mode="run">

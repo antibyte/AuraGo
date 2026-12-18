@@ -518,6 +518,7 @@ Runtime error [[rt5]] (Illegal function call) when the array has more than 4096 
 #### Remarks
 - Like the other drawing commands, `Polygon` opens the graphics screen when it is the first, and the shape appears at the next [[Flip]].
 - [[FillPolygon]] draws the same polygon filled with its colour.
+- The points must describe a simple polygon, whose edges do not cross. Where edges cross, the two graphics devices may fill the shape differently.
 - The chapter [[drawing-commands]] lists the other drawing commands.
 
 #### Example

@@ -239,7 +239,7 @@
       "kind": "section",
       "title": "Layout and properties",
       "text": "Drag a control to move it. Drag a handle to resize it. The corner of the form changes its size. Arrow keys move a selected control, Shift+arrows resize it and Ctrl+arrows move by one pixel. The grid snaps to eight pixels. Toggle the dotted grid button for free placement. Use the object list to sele…",
-      "words": "select covered controls toolbar can duplicate delete reorder undo or redo edits shortcuts d z y work on design surface narrow windows have buttons toolbox property panel uses client scales down as unit in player frame visually groups coordinates remain relative their own change backcolor forecolor fontsize bold italic align visible enabled tooltip tabindex where applicable colours six hexadecimal digits after number sign example 225588 following collect input display results label linklabel commandbutton textbox textarea richtextbox edit text accepts local formatting returns plain raises click checkbox optionbutton value 0 1 set group radio combobox listbox tabstrip menubar items such red green blue is zero based index selection pages run command treeview paths two listview datagrid take rows id name ada 2 lin row contains column headings reports col cell slider hscrollbar vscrollbar spinbutton progressbar numeric values datepicker timepicker colorpicker return chosen picturebox image snapshot wasbas picture returned loadimage createimage converted with str shape line statusbar provide decoration status"
+      "words": "select covered controls toolbar can duplicate delete reorder undo or redo edits shortcuts d z y work on design surface narrow windows have buttons toolbox property panel uses client scales down as unit in player frame visually groups coordinates remain relative their own change backcolor forecolor fontsize bold italic align visible enabled tooltip tabindex where applicable colours six hexadecimal digits after number sign example 225588 following collect input display results label linklabel commandbutton textbox textarea richtextbox edit text accepts local formatting returns plain raises click checkbox optionbutton value 0 1 set group radio combobox listbox tabstrip menubar items such red green blue is zero based index selection pages run command treeview paths two listview datagrid take rows id name ada 2 lin row contains column headings reports col cell slider hscrollbar vscrollbar spinbutton progressbar numeric values datepicker timepicker colorpicker return chosen picturebox image snapshot wasbas picture returned loadimage createimage converted with str that given live camera camimage shows moment follow again draw canvas drawimage shape line statusbar provide decoration status"
     },
     {
       "id": "ide--timers-and-graphics",
@@ -8183,7 +8183,7 @@
       "kind": "ref",
       "title": "CamImage",
       "text": "Returns the handle of the live camera image. The camera writes every frame into this image, so the same handle serves the whole run. None. An Integer, the handle of an image. Pass it to DrawImage, ImagePixels, ImageWidth and the other image functions. The first call creates the image, which starts…",
-      "words": "black opaque at 640 by 480 pixels runtime error 7 out memory when cannot be created because program already holds 1024 images camrequest or camsnapshot takes next as any new does freeimage free calling raises 5 illegal function keep a picture copy with not change frames arrive camframe"
+      "words": "black opaque at 640 by 480 pixels runtime error 7 out memory when cannot be created because program already holds 1024 images camrequest or camsnapshot takes next as any new does freeimage free calling raises 5 illegal function keep a picture copy with not change frames arrive control that is given shows moment set follow again draw on canvas camframe"
     },
     {
       "id": "ref-camoff",
@@ -8207,7 +8207,7 @@
       "kind": "ref",
       "title": "CamRequest",
       "text": "Asks for the camera through the consent bar of the desktop. Each frame is scaled down to fit into width by height pixels, keeping its proportions. The program waits for the player's answer, and it gets True when the camera is on. width — the largest width of a frame, from 16 to 1280, as an Integer.…",
-      "words": "optional default 640 960 480 boolean false there no denies or has turned off earlier in this run runtime error 5 illegal function call outside 7 out memory live image cannot be created because already holds 1024 images shows question allow lets start deny escape refuses that denied gives later requests same without another never enlarged with size 1920 1080 frames 360 takes so can smaller than read camwidth camheight native shells have request chapter covers camimage picture camon camsnapshot micrequest"
+      "words": "optional default 640 960 480 boolean false there no denies or has turned off earlier in this run runtime error 5 illegal function call outside 7 out memory live image cannot be created because already holds 1024 images shows question allow lets start deny escape refuses that denied gives later requests same without another never enlarged with size 1920 1080 frames 360 takes so can smaller than read camwidth camheight native shells have request chapter covers camimage picture also send data browser tab example over network says one extra line camon camsnapshot micrequest"
     },
     {
       "id": "ref-camsnapshot",
@@ -9583,7 +9583,7 @@
       "kind": "ref",
       "title": "FillPolygon",
       "text": "Sub Draws a filled polygon. Its corners are the points of the array points, in order, and the last corner joins the first one. FillPolygon is a prelude procedure, so a program calls it without an Import. points — an array of vec2 values, in any index range. Each point is one corner. color — the col…",
-      "words": "colour as integer form hrrggbb rgb builds runtime error rt5 illegal function call when has more than 4096 fewer 3 draw nothing only outline same shape appears at next flip like every drawing command limit exists because work to fill grows with square number commands"
+      "words": "colour as integer form hrrggbb rgb builds runtime error rt5 illegal function call when has more than 4096 fewer 3 draw nothing only outline same shape must describe simple whose edges do not cross where two graphics devices may fill differently appears at next flip like every drawing command limit exists because work to grows with square number commands"
     },
     {
       "id": "ref-finally",
@@ -10999,7 +10999,7 @@
       "kind": "ref",
       "title": "MicRequest",
       "text": "Asks for the microphone through the consent bar of the desktop. The program waits for the player's answer, and it gets True when the microphone is on. None. A Boolean: True when the microphone is on. False when there is no microphone, when the player denied it, or when the player turned it off earl…",
-      "words": "earlier in this run shows question allow turns deny escape refuses that was gives later requests same without another text says sound stays device can be from toolbar even after denial micon micrecord camrequest"
+      "words": "earlier in this run shows question allow turns deny escape refuses that was gives later requests same without another text says sound stays device can also send data out browser tab example over network adds one line so be from toolbar even after denial micon micrecord camrequest"
     },
     {
       "id": "ref-micsamples",
@@ -11391,7 +11391,7 @@
       "kind": "ref",
       "title": "Polygon",
       "text": "Sub Draws the outline of a polygon. Its corners are the points of the array points, in order, and the last corner joins the first one. Polygon is a prelude procedure, so a program calls it without an Import. points — an array of vec2 values, in any index range. Each point is one corner. color — the…",
-      "words": "colour as integer form hrrggbb rgb builds runtime error rt5 illegal function call when has more than 4096 fewer 3 draw nothing like other drawing commands opens graphics screen shape appears at next flip fillpolygon same filled with chapter lists"
+      "words": "colour as integer form hrrggbb rgb builds runtime error rt5 illegal function call when has more than 4096 fewer 3 draw nothing like other drawing commands opens graphics screen shape appears at next flip fillpolygon same filled with must describe simple whose edges do not cross where two devices may fill differently chapter lists"
     },
     {
       "id": "ref-positionentity",

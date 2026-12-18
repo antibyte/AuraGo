@@ -1074,7 +1074,7 @@ None.
 
 #### Remarks
 - The consent bar shows the question. Allow turns the microphone on, and Deny or Escape refuses it. A microphone that was denied or turned off gives False for later requests in the same run, without another bar.
-- The consent text says that sound stays on this device.
+- The consent text says that sound stays on this device. When the program can also send data out of the browser tab, for example over the network, the bar adds one line that says so.
 - The microphone can be turned on from the toolbar even after a denial in the same run.
 
 #### Example

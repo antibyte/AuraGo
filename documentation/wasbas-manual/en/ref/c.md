@@ -705,6 +705,7 @@ Runtime error 7 (Out of memory) when the live image cannot be created, because t
 - The first call of [[CamRequest]], `CamImage` or [[CamSnapshot]] creates the live image. It takes the next image handle, as any new image does.
 - [[FreeImage]] cannot free the live image. Calling it raises runtime error 5 (Illegal function call).
 - To keep a picture, copy it with [[CamSnapshot]]. A copy does not change when new frames arrive.
+- A picture control that is given the live image shows the frame of the moment it is set. To follow the camera, set the control again, or draw the image on the canvas with [[DrawImage]].
 
 #### Example
 ```basic
@@ -817,6 +818,7 @@ A `Boolean`: True when the camera is on. False when there is no camera, when the
 - The live image takes the size of each frame, so it can be smaller than 640 by 480. Read [[CamWidth]] and [[CamHeight]] for its size.
 - Native shells have no camera, and the request gives False there.
 - The chapter [[images]] covers images, and [[CamImage]] gives the live picture.
+- When the program can also send data out of the browser tab, for example over the network, the consent bar says so in one extra line.
 
 #### Example
 ```basic

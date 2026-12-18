@@ -264,6 +264,7 @@ the QBasic numbers: converted to a number, <code>False</code> is 0 and <code>Tru
 <h4 id="ref-fillpolygon--remarks">Remarks</h4>
 <ul>
 <li><a class="wbm-xref" href="#ref-polygon" data-anchor="ref-polygon">Polygon</a> draws only the outline of the same shape.</li>
+<li>The points must describe a simple polygon, whose edges do not cross. Where edges cross, the two graphics devices may fill the shape differently.</li>
 <li>The shape appears at the next <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a>, like every drawing command.</li>
 <li>The limit of 4096 points exists because the work to fill a polygon grows with the square of its number of points.</li>
 </ul>

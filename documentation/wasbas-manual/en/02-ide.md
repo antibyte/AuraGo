@@ -288,7 +288,7 @@ Use the following controls to collect input or display results.
 - **Slider**, **HScrollBar**, **VScrollBar**, **SpinButton** and **ProgressBar** use numeric values.
   **DatePicker**, **TimePicker** and **ColorPicker** return the chosen value as text.
 - **PictureBox** and **Image** display a snapshot of a WasBas image. Set Picture to the handle
-  returned by [[LoadImage]] or [[CreateImage]], converted with [[Str]]. **Shape**, **Line** and **StatusBar**
+  returned by [[LoadImage]] or [[CreateImage]], converted with [[Str]]. A picture control that is given the live camera image ([[CamImage]]) shows the frame of the moment it is set. To follow the camera, set Picture again, or draw the image on the canvas with [[DrawImage]]. **Shape**, **Line** and **StatusBar**
   provide decoration and status text.
 
 ### Timers and graphics

@@ -230,6 +230,7 @@ Runtime error [[rt5]] (Illegal function call) when the array has more than 4096 
 
 #### Remarks
 - [[Polygon]] draws only the outline of the same shape.
+- The points must describe a simple polygon, whose edges do not cross. Where edges cross, the two graphics devices may fill the shape differently.
 - The shape appears at the next [[Flip]], like every drawing command.
 - The limit of 4096 points exists because the work to fill a polygon grows with the square of its number of points.
 
