@@ -1,0 +1,956 @@
+[
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "go",
+  "text": "Geh nach Norden",
+  "expect": [
+   "go:north"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "go",
+  "text": "Ich möchte nach Westen gehen",
+  "expect": [
+   "go:west"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "go",
+  "text": "Lauf Richtung Osten",
+  "expect": [
+   "go:east"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "go",
+  "text": "Steig die Treppe nach oben",
+  "expect": [
+   "go:up"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "go",
+  "text": "Klettere nach unten",
+  "expect": [
+   "go:down"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "go",
+  "text": "Gehen wir nach Süden",
+  "expect": [
+   "go:south"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "take",
+  "text": "Nimm die rostige Laterne",
+  "expect": [
+   "take:lantern"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "take",
+  "text": "Hebe den Schlüssel auf",
+  "expect": [
+   "take:key"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "take",
+  "text": "Ich nehme das Seil",
+  "expect": [
+   "take:rope"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "take",
+  "text": "Schnapp dir das Schwert",
+  "expect": [
+   "take:sword"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "take",
+  "text": "Pack die Münze ein",
+  "expect": [
+   "take:coin"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "look",
+  "text": "Schau dich um",
+  "expect": [
+   "look:room"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "look",
+  "text": "Sieh dir das Gemälde an",
+  "expect": [
+   "look:painting"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "look",
+  "text": "Untersuche die Truhe",
+  "expect": [
+   "look:chest"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "look",
+  "text": "Was ist das für eine Statue?",
+  "expect": [
+   "look:statue"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "look",
+  "text": "Betrachte den Brunnen genauer",
+  "expect": [
+   "look:well"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "compound",
+  "text": "Nimm den Schlüssel und geh nach Norden",
+  "expect": [
+   "take:key",
+   "go:north"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "compound",
+  "text": "Geh nach Osten und sieh dich um",
+  "expect": [
+   "go:east",
+   "look:room"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "compound",
+  "text": "Nimm die Laterne und schau dir die Karte an",
+  "expect": [
+   "take:lantern",
+   "look:map"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "natural",
+  "text": "Lass uns nach Süden gehen",
+  "expect": [
+   "go:south"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "natural",
+  "text": "Die Fackel an der Wand würde ich gern mitnehmen",
+  "expect": [
+   "take:torch"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "natural",
+  "text": "Was liegt auf dem Tisch?",
+  "expect": [
+   "look:table"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "none",
+  "text": "Wie spät ist es?",
+  "expect": [],
+  "heldBack": false,
+  "none": true
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "none",
+  "text": "Erzähl mir einen Witz",
+  "expect": [],
+  "heldBack": false,
+  "none": true
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "en",
+  "kind": "go",
+  "text": "go north",
+  "expect": [
+   "go:north"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "en",
+  "kind": "go",
+  "text": "walk to the east",
+  "expect": [
+   "go:east"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "en",
+  "kind": "go",
+  "text": "climb down the ladder",
+  "expect": [
+   "go:down"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "en",
+  "kind": "go",
+  "text": "go up the stairs",
+  "expect": [
+   "go:up"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "en",
+  "kind": "take",
+  "text": "pick up the rusty lantern",
+  "expect": [
+   "take:lantern"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "en",
+  "kind": "take",
+  "text": "grab the key",
+  "expect": [
+   "take:key"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "en",
+  "kind": "take",
+  "text": "I want to take the rope",
+  "expect": [
+   "take:rope"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "en",
+  "kind": "look",
+  "text": "look around",
+  "expect": [
+   "look:room"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "en",
+  "kind": "look",
+  "text": "examine the strange statue",
+  "expect": [
+   "look:statue"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "en",
+  "kind": "look",
+  "text": "what does the painting show?",
+  "expect": [
+   "look:painting"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "en",
+  "kind": "compound",
+  "text": "take the sword and go west",
+  "expect": [
+   "take:sword",
+   "go:west"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "hall",
+  "lang": "en",
+  "kind": "none",
+  "text": "what is the capital of France?",
+  "expect": [],
+  "heldBack": false,
+  "none": true
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "talk",
+  "text": "Sprich mit dem Wirt",
+  "expect": [
+   "talk:innkeeper"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "talk",
+  "text": "Rede mit der alten Frau",
+  "expect": [
+   "talk:woman"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "talk",
+  "text": "Ich möchte mit dem Zauberer sprechen",
+  "expect": [
+   "talk:wizard"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "talk",
+  "text": "Frag den Händler",
+  "expect": [
+   "talk:merchant"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "talk",
+  "text": "Unterhalte dich mit dem Wächter",
+  "expect": [
+   "talk:guard"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "give",
+  "text": "Gib dem Wirt die Münze",
+  "expect": [
+   "give:coin>innkeeper"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "give",
+  "text": "Gib den Schlüssel an den Wächter",
+  "expect": [
+   "give:key>guard"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "give",
+  "text": "Ich gebe der Frau das Brot",
+  "expect": [
+   "give:bread>woman"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "give",
+  "text": "Überreiche dem Zauberer den Ring",
+  "expect": [
+   "give:ring>wizard"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "give",
+  "text": "Schenke dem Händler die Karte",
+  "expect": [
+   "give:map>merchant"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "give",
+  "text": "Gib die Laterne dem Kind",
+  "expect": [
+   "give:lantern>child"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "go",
+  "text": "Geh nach Norden",
+  "expect": [
+   "go:north"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "go",
+  "text": "Steig nach unten",
+  "expect": [
+   "go:down"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "go",
+  "text": "Lauf nach Osten",
+  "expect": [
+   "go:east"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "go",
+  "text": "Wir gehen nach Süden",
+  "expect": [
+   "go:south"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "go",
+  "text": "Ich gehe nach Westen",
+  "expect": [
+   "go:west"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "go",
+  "text": "Geh nach oben",
+  "expect": [
+   "go:up"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "compound",
+  "text": "Sprich mit dem Wirt und geh nach Norden",
+  "expect": [
+   "talk:innkeeper",
+   "go:north"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "compound",
+  "text": "Gib dem Wächter den Schlüssel und geh nach Osten",
+  "expect": [
+   "give:key>guard",
+   "go:east"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "natural",
+  "text": "Ich würde gern den Händler ansprechen",
+  "expect": [
+   "talk:merchant"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "natural",
+  "text": "Kannst du dem Kind das Brot geben?",
+  "expect": [
+   "give:bread>child"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "natural",
+  "text": "Hey Wirt, wie geht es dir?",
+  "expect": [
+   "talk:innkeeper"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "none",
+  "text": "Wie wird das Wetter morgen?",
+  "expect": [],
+  "heldBack": false,
+  "none": true
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "none",
+  "text": "Danke!",
+  "expect": [],
+  "heldBack": false,
+  "none": true
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "en",
+  "kind": "talk",
+  "text": "talk to the innkeeper",
+  "expect": [
+   "talk:innkeeper"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "en",
+  "kind": "talk",
+  "text": "speak with the old woman",
+  "expect": [
+   "talk:woman"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "en",
+  "kind": "talk",
+  "text": "ask the wizard",
+  "expect": [
+   "talk:wizard"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "en",
+  "kind": "give",
+  "text": "give the coin to the innkeeper",
+  "expect": [
+   "give:coin>innkeeper"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "en",
+  "kind": "give",
+  "text": "hand the key to the guard",
+  "expect": [
+   "give:key>guard"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "en",
+  "kind": "give",
+  "text": "give the merchant the map",
+  "expect": [
+   "give:map>merchant"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "en",
+  "kind": "go",
+  "text": "go south",
+  "expect": [
+   "go:south"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "en",
+  "kind": "go",
+  "text": "head west",
+  "expect": [
+   "go:west"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "en",
+  "kind": "go",
+  "text": "climb up",
+  "expect": [
+   "go:up"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "en",
+  "kind": "compound",
+  "text": "talk to the guard and go east",
+  "expect": [
+   "talk:guard",
+   "go:east"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "en",
+  "kind": "compound",
+  "text": "give the ring to the wizard and go north",
+  "expect": [
+   "give:ring>wizard",
+   "go:north"
+  ],
+  "heldBack": false,
+  "none": false
+ },
+ {
+  "set": "main",
+  "scene": "tavern",
+  "lang": "en",
+  "kind": "none",
+  "text": "tell me a joke",
+  "expect": [],
+  "heldBack": false,
+  "none": true
+ },
+ {
+  "set": "held",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "go",
+  "text": "Geh bitte nach Westen",
+  "expect": [
+   "go:west"
+  ],
+  "heldBack": true,
+  "none": false
+ },
+ {
+  "set": "held",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "take",
+  "text": "Nimm den Pilz",
+  "expect": [
+   "take:mushroom"
+  ],
+  "heldBack": true,
+  "none": false
+ },
+ {
+  "set": "held",
+  "scene": "hall",
+  "lang": "en",
+  "kind": "look",
+  "text": "look at the door",
+  "expect": [
+   "look:door"
+  ],
+  "heldBack": true,
+  "none": false
+ },
+ {
+  "set": "held",
+  "scene": "hall",
+  "lang": "de",
+  "kind": "none",
+  "text": "Wie heißt du?",
+  "expect": [],
+  "heldBack": true,
+  "none": true
+ },
+ {
+  "set": "held",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "talk",
+  "text": "Sprich mit dem Bäcker",
+  "expect": [
+   "talk:baker"
+  ],
+  "heldBack": true,
+  "none": false
+ },
+ {
+  "set": "held",
+  "scene": "tavern",
+  "lang": "de",
+  "kind": "give",
+  "text": "Gib der Wirtin den Ring",
+  "expect": [
+   "give:ring>innkeeper"
+  ],
+  "heldBack": true,
+  "none": false
+ },
+ {
+  "set": "held",
+  "scene": "tavern",
+  "lang": "en",
+  "kind": "give",
+  "text": "give the book to the guard",
+  "expect": [
+   "give:book>guard"
+  ],
+  "heldBack": true,
+  "none": false
+ },
+ {
+  "set": "held",
+  "scene": "tavern",
+  "lang": "en",
+  "kind": "go",
+  "text": "walk north",
+  "expect": [
+   "go:north"
+  ],
+  "heldBack": true,
+  "none": false
+ }
+]
