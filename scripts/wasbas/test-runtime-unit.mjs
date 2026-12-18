@@ -1035,6 +1035,40 @@ check('par.js in-thread hub routes, reports from() and detects deadlock', () => 
   }
 });
 
+check('par.js asynchronous wait slices the in-thread stepping, continues in order and stops on cancel', () => {
+  vm.runInThisContext(readFileSync(path.join(RUNTIME_DIR, 'par.js'), 'utf8'), { filename: 'par.js' });
+  try {
+    const host = newHost({});
+    let clock = 0;
+    let steps = 0;
+    let ctx0 = null;
+    const makeInstance = (id, ctx) => (ctx0 = ctx, { start() {}, resume() { steps++; clock++; }, deliver() {}, kill() {}, runnable: () => true });
+    R.parHub(host, { makeInstance, now: () => clock, sliceMs: 5 });
+    host.imports.wb_par.spawn();
+    const ticks = [];
+    const tick = (fn) => { ticks.push(fn); return () => { ticks.splice(ticks.indexOf(fn), 1); }; };
+    const runTick = () => ticks.shift()();
+    let resumed = 0;
+    const request = { kind: 'par', block: 1, stmt: 7 };
+    host.parAwait(request, tick, () => { resumed++; });
+    assert.equal(steps, 5, 'the first stretch ends with the slice');
+    assert.equal(ticks.length, 1);
+    runTick();
+    assert.equal(steps, 10, 'the next stretch continues');
+    ctx0.post(0, 'Rx');
+    runTick();
+    assert.equal(ticks.length, 1, 'ready: main resumes on a tick');
+    runTick();
+    assert.equal(resumed, 1);
+    const stopped = host.parAwait({ kind: 'par', block: 1, stmt: 7 }, tick, () => { resumed++; });
+    stopped();
+    assert.equal(ticks.length, 0);
+    assert.equal(steps, 10);
+  } finally {
+    delete R.modules.par;
+  }
+});
+
 check('loadRuntime loads the runtime files once; each except the WebGL2 device registers its module in load order', () => {
   assert.deepEqual(RUNTIME_FILES, ['core.js', 'console.js', 'gfx2d.js', 'gfx-webgl.js', 'input.js', 'audio.js', 'qb-screen.js', 'storage.js', 'gui.js', 'data.js', 'net.js', 'host.js']);
   assert.equal(loadRuntime(), R);

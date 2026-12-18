@@ -78,6 +78,9 @@
     let mainFrom = 0;
     let nextId = 1;
     let waiter = null;
+    let disposed = false;
+    const sliceMs = opts && opts.sliceMs >= 0 ? opts.sliceMs : 10;
+    const now = opts && typeof opts.now === 'function' ? opts.now : () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
     function wake() {
       if (!waiter) return;
@@ -140,13 +143,17 @@
     // turn runs the in-thread instances for main's wait. It returns true when main may resume and false when it must
     // wait for a Web Worker. wait(0) gives the next runnable instance one turn. wait(1) runs them until
     // main's queue is non-empty; with everything blocked and nothing coming it raises error 81.
-    function turn(block, stmt) {
+    // With request.timed (the runner's asynchronous wait) a blocking wait stops after about sliceMs and returns
+    // 'slice'; request.cur keeps the baton, so the next call continues exactly there. The slice only decides when the
+    // event loop gets control, never the order of the steps. Node's synchronous performer is never timed.
+    function turn(block, stmt, request) {
       if (block === 0) {
         const id = nextRunnable(0);
         if (id >= 0) step(id, insts.get(id));
         return true;
       }
-      let cur = 0;
+      let cur = request && request.cur ? request.cur : 0;
+      const t0 = request && request.timed ? now() : 0;
       while (mainQueue.length === 0) {
         const id = nextRunnable(cur);
         if (id < 0) {
@@ -155,7 +162,12 @@
         }
         step(id, insts.get(id));
         cur = id;
+        if (request && request.timed && mainQueue.length === 0 && now() - t0 >= sliceMs) {
+          request.cur = cur;
+          return 'slice';
+        }
       }
+      if (request) request.cur = 0;
       return true;
     }
 
@@ -163,6 +175,7 @@
       turn,
       wake,
       dispose() {
+        disposed = true;
         waiter = null;
         mainQueue.length = 0;
         for (const e of insts.values()) {
@@ -236,12 +249,22 @@
       let cancelled = false;
       let cancelTick = null;
       const attempt = function () {
+        if (cancelled || disposed) return;
+        request.timed = true;
         let ready;
         try {
-          ready = turn(request.block | 0, request.stmt);
+          ready = turn(request.block | 0, request.stmt, request);
         } catch (err) {
           request.error = err;
           ready = true;
+        }
+        if (ready === 'slice') {
+          // Hand the event loop a turn (Stop, messages, drawing) and continue from the same baton.
+          cancelTick = tick(function () {
+            cancelTick = null;
+            attempt();
+          });
+          return;
         }
         if (!ready) {
           waiter = function () {
@@ -272,7 +295,7 @@
   };
 
   // createWorkerHost builds the host of a worker instance: the core and data modules only, its own scratch state and
-  // pending slot. Print goes to sink (the main console). Every other main-only import (input_line, inkey, cls, locate, color, width, end, sleep) is a stub that raises error 73; timer is kept for Randomize.
+  // pending slot. Print goes to sink (the main console). Only sleep and end are stubbed explicitly (error 73); timer stays real on purpose (Randomize seeds from it). The other main-only imports are absent because this host loads only the core and data modules, so the missing-import loop below stubs them.
   // io is {recv() → {blob, from} | null, post(to, blob)}.
   function createWorkerHost(module, sink, io, sliceSuspends) {
     const saved = R.modules;
