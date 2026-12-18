@@ -286,7 +286,8 @@ type Reduction struct {
 // ProcRole says what kind of body a Proc is: a module procedure (and Main), a
 // method, a constructor, a property getter or setter, an operator, the field
 // initializer procedure of a class (run by every constructor after the base
-// call) or a lambda (Part C).
+// call), a lambda (Part C) or the body of a Parallel For (RoleParallel, with
+// Parent set like a lambda).
 type ProcRole uint8
 
 // Procedure roles.
@@ -299,6 +300,7 @@ const (
 	RoleOperator
 	RoleInit
 	RoleLambda
+	RoleParallel
 )
 
 // Proc is a procedure body or the main program. Main has a zero Sym, Decl and
@@ -346,10 +348,11 @@ type Proc struct {
 // imported module and "<name>" in the entry module, "#n" appended for overload
 // n >= 2; Member.IRName for methods, constructors, operators and accessors;
 // "<class>.__init" for the field initializer procedure; "<parent>$lambda<k>"
-// for a lambda, with "$main" for a lambda at the top level.
+// for a lambda, with "$main" for a lambda at the top level; "<parent>$par<k>" for
+// the body of a Parallel For (k is the kind number).
 func (p *Proc) IRName() string {
 	switch {
-	case p.Role == RoleLambda:
+	case p.Role == RoleLambda || p.Role == RoleParallel:
 		parent := "$main"
 		if p.Parent != nil {
 			if n := p.Parent.IRName(); n != "" {

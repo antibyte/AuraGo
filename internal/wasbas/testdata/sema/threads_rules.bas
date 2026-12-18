@@ -51,3 +51,40 @@ Dim h = Thread UsesHook(5) ' expect: WB2605 @50:9
 Dim r = Thread Reads(6) ' expect: WB2603 @51:9
 Print ok.Result
 Data 1
+Class Holder
+    Public X As Integer
+    Public Inner As Box
+    Public Property P As Integer
+End Class
+Dim gh As New Holder()
+Function SetX(n As Integer) As Integer
+    gh.X = n
+    Return n
+End Function
+Function SetP(n As Integer) As Integer
+    gh.P = n
+    Return n
+End Function
+Function SetDeep(n As Integer) As Integer
+    gh.Inner.V = n
+    Return n
+End Function
+Function AddX(n As Integer) As Integer
+    gh.X += n
+    Return n
+End Function
+Function CallsMethod(n As Integer) As Integer
+    gh.Inner.Bump()
+    Return n
+End Function
+Function LocalObj(n As Integer) As Integer
+    Dim o As New Holder()
+    o.X = n
+    Return o.X
+End Function
+Dim q1 = Thread SetX(1) ' expect: WB2602 @85:10
+Dim q2 = Thread SetP(2) ' expect: WB2602 @86:10
+Dim q3 = Thread SetDeep(3) ' expect: WB2602 @87:10
+Dim q4 = Thread AddX(4) ' expect: WB2602 @88:10
+Dim q5 = Thread CallsMethod(5)
+Dim q6 = Thread LocalObj(6)

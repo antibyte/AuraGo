@@ -157,6 +157,11 @@ type threadWalk struct {
 	members  map[*types.Member]bool
 	reads    map[*Symbol]bool
 	findings []finding
+	// loop marks the walk of a Parallel For body: the writes of the body itself
+	// are classified by the loop rules (WB2607), not reported as WB2602.
+	// calleeReads holds the globals that procedures other than the root read.
+	loop        bool
+	calleeReads map[*Symbol]bool
 }
 
 // hop says from where a procedure was first reached.
@@ -175,6 +180,14 @@ func (c *checker) threadRules() {
 	kinds := map[*Proc]*ParKind{}
 	finds := map[*ParKind][]finding{}
 	for _, n := range starts {
+		if loop, ok := n.(*ast.ForStmt); ok {
+			k := c.info.Parallel[loop]
+			k.K = len(c.prog.ParKinds) + 1
+			c.prog.ParKinds = append(c.prog.ParKinds, k)
+			numberParallel(k)
+			c.parallelRules(k)
+			continue
+		}
 		ts := c.info.Threads[n]
 		p := ts.Call.Proc
 		k := kinds[p]
@@ -196,8 +209,8 @@ func (c *checker) threadRules() {
 	}
 }
 
-// sortedThreadStarts lists the checked thread starts in source order: the
-// file order of Program.Modules, then the offset.
+// sortedThreadStarts lists the checked thread starts and Parallel For loops
+// in source order: the file order of Program.Modules, then the offset.
 func (c *checker) sortedThreadStarts() []ast.Node {
 	rank := map[int]int{}
 	for i, m := range c.prog.Modules {
@@ -208,6 +221,9 @@ func (c *checker) sortedThreadStarts() []ast.Node {
 	var out []ast.Node
 	for n := range c.info.Threads {
 		out = append(out, n)
+	}
+	for loop := range c.info.Parallel {
+		out = append(out, loop)
 	}
 	sort.Slice(out, func(i, j int) bool {
 		a, b := out[i].Span().Start, out[j].Span().Start
@@ -353,7 +369,7 @@ func (w *threadWalk) visit(n ast.Node) bool {
 
 // mainOnly records a statement that only the main program may use (WB2603).
 func (w *threadWalk) mainOnly(n ast.Node, name string) {
-	w.find("WB2603", n, "'"+name+"' is used here", "proc", w.root.Name, "builtin", name)
+	w.find("WB2603", n, "'"+name+"' is used here", "proc", w.rootName(), "builtin", name)
 }
 
 // read notes a read of a module-level variable or Shared member.
@@ -365,6 +381,9 @@ func (w *threadWalk) read(sym *Symbol) {
 		return
 	}
 	w.reads[sym] = true
+	if w.calleeReads != nil && w.cur != w.root {
+		w.calleeReads[sym] = true
+	}
 }
 
 // write checks the target x of a write at node n (WB2602).
@@ -373,37 +392,80 @@ func (w *threadWalk) write(x ast.Expr, n ast.Node) {
 	if sym == nil || (sym.Storage != StorageGlobal && sym.Storage != StorageStatic) {
 		return
 	}
-	if w.cur.Module != nil && w.cur.Module.isPrelude() {
+	if w.cur.Module != nil && w.cur.Module.isPrelude() || (w.loop && w.cur == w.root) {
 		return
 	}
-	w.find("WB2602", n, "'"+sym.Name+"' is written here", "proc", w.root.Name, "name", sym.Name)
+	w.find("WB2602", x, "'"+sym.Name+"' is written here", "proc", w.rootName(), "name", sym.Name)
 }
 
 // writeRoot is the variable that a write to x changes: the variable itself, the
-// array of an element, the variable of a TYPE field, or a Shared member. A
-// field of a class object is the object's state, not a variable.
+// array of an element, the variable of a TYPE field, a Shared member, or the
+// variable that holds the object whose field or property is assigned
+// ("g.X = 1" changes the object that g refers to).
 func (c *checker) writeRoot(x ast.Expr) *Symbol {
+	sym, _ := c.writeChain(x, nil)
+	return sym
+}
+
+// writeChain is writeRoot with one more answer: obj says that the write goes
+// through an object (a class field or property), so that it changes the state
+// of the object and not the variable itself. me stands for the current Me
+// (nil: not tracked). The root is nil when the write has none that the checker
+// can see, for instance a field of a call result.
+func (c *checker) writeChain(x ast.Expr, me *Symbol) (sym *Symbol, obj bool) {
 	switch x := x.(type) {
 	case *ast.ParenExpr:
-		return c.writeRoot(x.X)
+		return c.writeChain(x.X, me)
+	case *ast.MeExpr:
+		return me, false
 	case *ast.Ident:
-		if ref := c.info.Members[x]; ref != nil && ref.Sym != nil && ref.Sym.Storage == StorageGlobal {
-			return ref.Sym
+		if ref := c.info.Members[x]; ref != nil {
+			switch {
+			case ref.Sym != nil && ref.Sym.Storage == StorageGlobal:
+				return ref.Sym, false
+			case ref.Me:
+				return me, true
+			}
+			return nil, false
 		}
-		return c.info.Uses[x]
+		if pr := c.info.Props[x]; pr != nil {
+			if (pr.Set != nil && pr.Set.ImplicitMe) || (pr.Get != nil && pr.Get.ImplicitMe) {
+				return me, true
+			}
+			return nil, false
+		}
+		return c.info.Uses[x], false
 	case *ast.CallExpr:
 		if c.info.Indexes[x] != nil {
-			return c.writeRoot(x.Fun)
+			return c.writeChain(x.Fun, me)
+		}
+		if c.info.Props[x] != nil {
+			if sel, ok := x.Fun.(*ast.SelectorExpr); ok {
+				r, _ := c.writeChain(sel.X, me)
+				return r, true
+			}
+			return c.writeChain(x.Fun, me)
 		}
 	case *ast.SelectorExpr:
-		if ref := c.info.Members[x]; ref != nil && ref.Sym != nil && ref.Sym.Storage == StorageGlobal {
-			return ref.Sym
+		if ref := c.info.Members[x]; ref != nil {
+			if ref.Sym != nil && ref.Sym.Storage == StorageGlobal {
+				return ref.Sym, false
+			}
+			r, _ := c.writeChain(x.X, me)
+			return r, true
+		}
+		if c.info.Props[x] != nil {
+			r, _ := c.writeChain(x.X, me)
+			return r, true
 		}
 		if c.info.Fields[x] != nil {
-			return c.writeRoot(x.X)
+			return c.writeChain(x.X, me)
+		}
+		if q := c.info.Qualified[x]; q != nil && q.Kind == SymVar {
+			return q, false
 		}
 	}
-	return nil
+	return nil, false
 }
 
 // Accessor selection of a property call.
@@ -453,7 +515,7 @@ func (w *threadWalk) builtin(call *Call, span source.Span) {
 	if mod == "wb_data" || mod == "wb_par" || (mod == "wb" && !mainOnlyWB[name]) {
 		return
 	}
-	w.find("WB2603", spanNode{span}, "'"+call.Builtin.Name+"' is used here", "proc", w.root.Name, "builtin", call.Builtin.Name)
+	w.find("WB2603", spanNode{span}, "'"+call.Builtin.Name+"' is used here", "proc", w.rootName(), "builtin", call.Builtin.Name)
 }
 
 // spanNode lets a bare span stand for a node.
@@ -586,4 +648,13 @@ func (c *checker) threadBase() *types.ClassType {
 		}
 	}
 	return nil
+}
+
+// rootName is the name the findings give the walked code: the thread
+// procedure, or "Parallel For" for the body of a loop.
+func (w *threadWalk) rootName() string {
+	if w.loop {
+		return "Parallel For"
+	}
+	return w.root.Name
 }
