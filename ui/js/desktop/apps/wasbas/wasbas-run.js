@@ -26,6 +26,7 @@
     const ASSET_URL = '/api/wasbas/asset?path=';
     const ASSET_MAX_BYTES = 16 * 1024 * 1024;
     const REQ_ID_MAX = 2147483647;
+    const SEQ_MAX = 2147483647; // wb:cam-ack and wb:mic-ack sequence numbers
     const ASSET_PATH_MAX = 240;
     const ASSET_ERRORS = { 400: 'bad_path', 404: 'not_found', 413: 'too_large' };
     const EXIT_STATUSES = ['done', 'error', 'stopped', 'trap'];
@@ -127,8 +128,10 @@
                 if (!isInt(msg.reqId) || msg.reqId < 1 || msg.reqId > REQ_ID_MAX || typeof msg.path !== 'string') return null;
                 return Object.assign(base, { reqId: msg.reqId, path: msg.path.slice(0, ASSET_PATH_MAX + 1) });
             case 'wb:audio-blocked':
-            case 'wb:cam-ack':
                 return base;
+            case 'wb:cam-ack':
+            case 'wb:mic-ack':
+                return isInt(msg.seq) && msg.seq >= 1 && msg.seq <= SEQ_MAX ? Object.assign(base, { seq: msg.seq }) : null;
             case 'wb:ai-status':
                 return AI_STATES.indexOf(msg.state) >= 0 && typeof msg.busy === 'boolean' ? Object.assign(base, { state: msg.state, busy: msg.busy }) : null;
             case 'wb:device-request':
@@ -415,9 +418,10 @@
         const devices = IDE.createDevices({
             host, t, micButton: o.micButton, camButton: o.camButton, native: !!o.native,
             send: (msg, transfer) => running && post(Object.assign({}, msg, { runId: currentRunId }), transfer),
-            levels: levels => {
-                if (running) post({ type: 'wb:levels', runId: currentRunId, levels });
+            levels: (levels, seq) => {
+                if (running) post({ type: 'wb:levels', runId: currentRunId, levels, seq });
             },
+            stopping: () => !!stopping,
             onMicError: () => emit('onMicError'),
             onCamError: () => emit('onCamError'),
             focus: () => frame && frame.focus(),
@@ -551,9 +555,12 @@
             } else if (msg.type === 'wb:status') emit('onStatus', msg.state);
             else if (msg.type === 'wb:threads') emit('onThreads', { running: msg.running, total: msg.total, mode: msg.mode });
             else if (msg.type === 'wb:exit') endRun(Object.assign({ status: msg.status, exitCode: msg.exitCode, error: msg.error, detail: msg.detail }, msg.threads ? { threads: msg.threads } : {}));
-            else if (msg.type === 'wb:device-request') devices.request(msg);
-            else if (msg.type === 'wb:device-release') devices.release(msg.kind);
-            else if (msg.type === 'wb:cam-ack') devices.ack();
+            else if (msg.type === 'wb:device-request') {
+                if (!stopping) devices.request(msg); // like wb:net: nothing new starts while the run ends
+            } else if (msg.type === 'wb:device-release') {
+                if (!stopping) devices.release(msg.kind);
+            } else if (msg.type === 'wb:cam-ack') devices.ack(msg.seq);
+            else if (msg.type === 'wb:mic-ack') devices.ackStream(msg.seq);
             else if (msg.type === 'wb:ai-status') aiStatus(msg);
             else if (msg.type === 'wb:asset-request') answerAsset(msg.runId, msg.reqId, msg.path).catch((err) => console.error('wasbas runner: asset reply failed', err));
             else if (msg.type === 'wb:audio-blocked' && audioBlockedRunId !== msg.runId) {

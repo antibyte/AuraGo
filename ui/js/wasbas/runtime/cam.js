@@ -47,11 +47,11 @@
         want = null;
         for (const done of list) answer(done, state === 'on' ? -1 : 0);
       },
-      frame(bmp, w, h) {
+      frame(bmp, w, h, seq) {
         const im = live();
         if (!im) {
           if (bmp && typeof bmp.close === 'function') bmp.close();
-          post({ type: 'wb:cam-ack' });
+          post({ type: 'wb:cam-ack', seq });
           return;
         }
         if (im.bitmap && im.bitmap !== bmp && typeof im.bitmap.close === 'function') im.bitmap.close();
@@ -72,7 +72,7 @@
           drawTexture(im, bmp);
           for (const tex of im.textures) tex.needsUpdate = true;
         }
-        post({ type: 'wb:cam-ack' });
+        post({ type: 'wb:cam-ack', seq });
       },
     };
 

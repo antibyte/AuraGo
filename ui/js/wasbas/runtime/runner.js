@@ -32,6 +32,7 @@
   const DEVICE_STATES = ['on', 'off', 'denied', 'unavailable'];
   const MIC_CHUNK_MAX = 4800;
   const CAM_SIDE_MAX = 2048;
+  const SEQ_MAX = 2147483647; // sequence numbers of wb:mic, wb:cam and wb:levels (the acks echo them)
   const ASSET_MAX_BYTES = 16 * 1024 * 1024;
   const ASSET_ERRORS = ['not_found', 'too_large', 'bad_path', 'no_project', 'network'];
   // STORE_POST_MS is the shortest time between two wb:store posts at yields (P4c Part K, J.10).
@@ -81,6 +82,8 @@
     return { type: 'wb:asset', runId: msg.runId, reqId: msg.reqId, ok: msg.ok, bytes: msg.bytes, error: msg.error };
   }
 
+  const validSeq = (n) => Number.isInteger(n) && n >= 1 && n <= SEQ_MAX;
+
   // checkRunnerMessage returns a cleaned copy of an IDE message (wb:run, wb:stop, wb:focus; Part 0 §6.2;
   // wb:asset, P3 Part 0 §6.1) or null. wb:run needs a non-empty ArrayBuffer; profile, fuel and debugMap fall
   // back to safe defaults. store (P4c Part K) is the IDE's {version: 1, data, files} or null; storage.js drops
@@ -99,18 +102,19 @@
     }
     if (msg.type === 'wb:mic') {
       const samples = msg.samples;
-      if (!(samples instanceof Float32Array) || samples.length < 1 || samples.length > MIC_CHUNK_MAX) return null;
-      return { type: msg.type, runId: msg.runId, samples: samples };
+      if (!(samples instanceof Float32Array) || samples.length < 1 || samples.length > MIC_CHUNK_MAX || !validSeq(msg.seq)) return null;
+      return { type: msg.type, runId: msg.runId, samples: samples, seq: msg.seq };
     }
     if (msg.type === 'wb:cam') {
       const frame = msg.frame;
-      const ok = frame && typeof frame === 'object' && Number.isInteger(msg.width) && Number.isInteger(msg.height) &&
-        msg.width >= 1 && msg.width <= CAM_SIDE_MAX && msg.height >= 1 && msg.height <= CAM_SIDE_MAX;
+      const ok = frame && typeof frame === 'object' && Number.isInteger(msg.width) && Number.isInteger(msg.height) && validSeq(msg.seq) &&
+        msg.width >= 1 && msg.width <= CAM_SIDE_MAX && msg.height >= 1 && msg.height <= CAM_SIDE_MAX &&
+        frame.width === msg.width && frame.height === msg.height && (typeof ImageBitmap !== 'function' || frame instanceof ImageBitmap); // exact size, real bitmap
       if (!ok) {
         if (frame && typeof frame.close === 'function') frame.close();
         return null;
       }
-      return { type: msg.type, runId: msg.runId, frame: frame, width: msg.width, height: msg.height };
+      return { type: msg.type, runId: msg.runId, frame: frame, width: msg.width, height: msg.height, seq: msg.seq };
     }
     if (msg.type === 'wb:levels') {
       const levels = msg.levels;
@@ -118,7 +122,7 @@
         if (!Array.isArray(levels) || levels.length !== 4) return null;
         for (const x of levels) if (!Number.isFinite(x) || x < 0 || x > 1) return null;
       }
-      return { type: msg.type, runId: msg.runId, levels: levels && levels.slice() };
+      return validSeq(msg.seq) ? { type: msg.type, runId: msg.runId, levels: levels && levels.slice(), seq: msg.seq } : null;
     }
     if (msg.type !== 'wb:run') return null;
     if (!isArrayBuffer(msg.wasm) || msg.wasm.byteLength === 0 || msg.wasm.byteLength > WASM_MAX_BYTES) return null;
@@ -769,21 +773,26 @@
       }
       if (msg.type === 'wb:levels') {
         const r = run;
-        if (r && r.id === msg.runId && !r.ended && r.host && r.host.snd) r.host.snd.mic = msg.levels;
+        if (r && r.id === msg.runId && !r.ended) {
+          if (r.host && r.host.snd) r.host.snd.mic = msg.levels;
+          post({ type: 'wb:mic-ack', runId: r.id, seq: msg.seq });
+        }
         return undefined;
       }
       if (msg.type === 'wb:device' || msg.type === 'wb:mic' || msg.type === 'wb:cam') {
         const r = run;
         const live = r && r.id === msg.runId && !r.ended && r.host;
         if (msg.type === 'wb:cam') {
-          if (live && r.host.camDev) r.host.camDev.frame(msg.frame, msg.width, msg.height);
+          if (live && r.host.camDev) r.host.camDev.frame(msg.frame, msg.width, msg.height, msg.seq); // cam.js acks the frame
           else if (typeof msg.frame.close === 'function') msg.frame.close();
         } else if (live) {
           const dev = msg.kind === 'cam' ? r.host.camDev : r.host.micDev;
           if (msg.type === 'wb:device') {
             if (dev) dev.state(msg.state);
+          } else if (msg.type === 'wb:mic') {
+            if (r.host.micDev) r.host.micDev.push(msg.samples);
+            post({ type: 'wb:mic-ack', runId: r.id, seq: msg.seq });
           }
-          else if (msg.type === 'wb:mic' && r.host.micDev) r.host.micDev.push(msg.samples);
         }
         return undefined;
       }

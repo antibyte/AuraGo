@@ -20,7 +20,7 @@ export async function checkLiveAudio(R, fakeDOM, build) {
   host.snd.mic = [0.2, 0.15, 0.1, 0.05];
   assert.equal(snd.mic_level(3), 0.05);
   assert.equal(snd.mic_level(-1), -1);
-  const msg = { type: 'wb:levels', runId: 'live', levels: host.snd.mic };
+  const msg = { type: 'wb:levels', runId: 'live', levels: host.snd.mic, seq: 1 };
   const clean = R.checkRunnerMessage({ ...msg, extra: true });
   assert.deepEqual(clean, msg);
   assert.notEqual(clean.levels, msg.levels);
@@ -49,7 +49,7 @@ export async function checkLiveAudio(R, fakeDOM, build) {
     saved.set(key, () => desc ? Object.defineProperty(o, key, desc) : delete o[key]);
     Object.defineProperty(o, key, { value, configurable: true });
   }
-  replace(globalThis, 'setInterval', fn => { tick = fn; return 100; });
+  replace(globalThis, 'setInterval', (fn, ms) => { if (ms !== 40) return 101; tick = fn; return 100; }); // 40 ms is the level meter; the watchdog is not driven here
   replace(globalThis, 'clearInterval', id => { if (id === 100) tick = null; });
   replace(globalThis, 'AudioContext', class {
     sampleRate = 48000;
@@ -116,7 +116,7 @@ export async function checkLiveAudio(R, fakeDOM, build) {
     document.hidden = true;
     listeners.get('visibilitychange')();
     assert.equal(tick, null);
-    assert.deepEqual(frame.posted.filter(p => p.msg.type === 'wb:levels').at(-1).msg, { ...update, levels: null });
+    assert.deepEqual(frame.posted.filter(p => p.msg.type === 'wb:levels').at(-1).msg, { ...update, levels: null, seq: update.seq + 1 });
     ended();
     assert.equal(stopped, 2);
     assert.equal(closed, 3);

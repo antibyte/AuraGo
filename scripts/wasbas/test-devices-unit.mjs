@@ -4,13 +4,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { loadRuntime, RUNTIME_DIR } from './node-host.mjs';
+import { loadRuntime, RUNTIME_DIR, REPO_ROOT } from './node-host.mjs';
 
 const R = loadRuntime();
 const file = path.join(RUNTIME_DIR, 'mic.js');
 vm.runInThisContext(readFileSync(file, 'utf8'), { filename: file });
 const camFile = path.join(RUNTIME_DIR, 'cam.js');
 vm.runInThisContext(readFileSync(camFile, 'utf8'), { filename: camFile });
+
+const runnerFile = path.join(RUNTIME_DIR, 'runner.js');
+vm.runInThisContext(readFileSync(runnerFile, 'utf8'), { filename: runnerFile });
 
 const checks = [];
 function check(name, fn) {
@@ -146,21 +149,21 @@ check('CamImage is stable and snapshot gives a new handle', () => {
 
 check('frames close the old bitmap and the size follows', () => {
   const { host, imp, sent } = newCam();
-  host.camDev.frame(bitmap(1, 1), 1, 1); // no live image yet: closed and acknowledged
-  assert.deepEqual(sent, [{ type: 'wb:cam-ack' }]);
+  host.camDev.frame(bitmap(1, 1), 1, 1, 7); // no live image yet: closed and acknowledged with its sequence number
+  assert.deepEqual(sent, [{ type: 'wb:cam-ack', seq: 7 }]);
   imp.image(1);
   const a = bitmap(320, 240);
   const b = bitmap(160, 120);
-  host.camDev.frame(a, 320, 240);
+  host.camDev.frame(a, 320, 240, 8);
   assert.equal(a.closed, false);
-  host.camDev.frame(b, 160, 120);
+  host.camDev.frame(b, 160, 120, 9);
   assert.equal(a.closed, true);
   assert.equal(imp.frame(), 2);
   assert.equal(imp.width(), 160);
   assert.equal(imp.height(), 120);
   const im = host.gfx.images.get(imp.image(1));
   assert.ok(im.stale && im.dirty && im.pixels.length === 160 * 120);
-  assert.equal(sent.filter((m) => m.type === 'wb:cam-ack').length, 3);
+  assert.deepEqual(sent.filter((m) => m.type === 'wb:cam-ack').map((m) => m.seq), [7, 8, 9]);
 });
 
 check('the live image cannot be freed', () => {
@@ -198,10 +201,220 @@ check('headless CamRequest is 0', () => {
   assert.equal(host.result.i32, 0);
 });
 
+// ---- The parent shell (wasbas-devices.js) against fake browser objects ----------------------------------------------
+class FakeEl {
+  constructor(tag) {
+    this.tag = tag;
+    this.children = [];
+    this.attributes = {};
+    this.dataset = {};
+    this.listeners = {};
+    this.hidden = false;
+    this.isConnected = true;
+    this.className = '';
+    this.textContent = '';
+  }
+  setAttribute(k, v) { this.attributes[k] = String(v); }
+  append(...kids) { this.children.push(...kids); }
+  appendChild(kid) { this.children.push(kid); return kid; }
+  addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
+  removeEventListener() {}
+  remove() { this.removed = true; }
+  focus() { focusLog.push(this); }
+  click() { for (const fn of this.listeners.click || []) fn({ isTrusted: true, target: this }); }
+  play() { return Promise.resolve(); }
+}
+const focusLog = [];
+let fakeNow = 0;
+const timers = new Set();
+
+function fakeBrowser() {
+  const tracks = () => [{ stop() {}, addEventListener() {} }];
+  const procs = [];
+  globalThis.window = { isSecureContext: true, addEventListener() {}, removeEventListener() {} };
+  globalThis.document = { hidden: false, createElement: (tag) => { const el = new FakeEl(tag); if (tag === 'video') Object.assign(el, { readyState: 4, videoWidth: 640, videoHeight: 480, requestVideoFrameCallback(fn) { this.cb = fn; } }); return el; }, addEventListener() {}, removeEventListener() {} };
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { mediaDevices: { getUserMedia: async () => ({ getTracks: tracks }) } } });
+  globalThis.Element = FakeEl;
+  globalThis.AudioContext = class {
+    constructor() { this.sampleRate = 16000; this.destination = {}; }
+    resume() { return Promise.resolve(); }
+    close() { return Promise.resolve(); }
+    createAnalyser() { return { connect() {}, disconnect() {}, frequencyBinCount: 512, getFloatTimeDomainData() {}, getByteFrequencyData() {} }; }
+    createMediaStreamSource() { return { channelCount: 1, connect() {}, disconnect() {} }; }
+    createGain() { return { gain: {}, connect() {}, disconnect() {} }; }
+    createScriptProcessor() { const p = { connect() {}, disconnect() {}, onaudioprocess: null }; procs.push(p); return p; }
+  };
+  globalThis.setInterval = (fn, ms) => { const id = { fn, ms }; timers.add(id); return id; };
+  globalThis.clearInterval = (id) => { timers.delete(id); };
+  globalThis.performance = { now: () => fakeNow };
+  const file2 = path.join(REPO_ROOT, 'ui', 'js', 'desktop', 'apps', 'wasbas', 'wasbas-devices.js');
+  vm.runInThisContext(readFileSync(file2, 'utf8'), { filename: file2 });
+  return { IDE: globalThis.window.WasBasIDE, procs };
+}
+
+function newShell(imports, extra = {}) {
+  const env = fakeBrowser();
+  const sent = [], levels = [];
+  const micButton = new FakeEl('button'), camButton = new FakeEl('button');
+  const host = new FakeEl('div');
+  const devices = env.IDE.createDevices(Object.assign({
+    host, t: (k) => k, micButton, camButton, native: false, now: () => fakeNow,
+    send: (msg, transfer) => sent.push(msg),
+    levels: (l, seq) => levels.push({ l, seq }),
+  }, extra));
+  devices.enable(imports);
+  return { devices, sent, levels, micButton, camButton, host, procs: env.procs };
+}
+const tick = () => new Promise((r) => setImmediate(r));
+const pcmBlock = (proc, blocks) => {
+  const n = 1600 * blocks;
+  proc.onaudioprocess({ inputBuffer: { length: n, numberOfChannels: 1, getChannelData: () => new Float32Array(n).fill(0.1) } });
+};
+
+check('the consent bar focuses the declining button, not Allow', async () => {
+  focusLog.length = 0;
+  const { devices, host } = newShell(['wb_mic.request']);
+  devices.request({ kind: 'mic' });
+  const bar = host.children.find((c) => c.className === 'wb-consent');
+  assert.ok(bar);
+  const act = (name) => bar.children.find((c) => c.dataset && c.dataset.act === name);
+  assert.equal(focusLog.at(-1), act('deny'));
+  assert.notEqual(focusLog.at(-1), act('allow'));
+  devices.dispose();
+});
+
+check('a run that is stopping gets no bar and answers denied', async () => {
+  let stopping = true;
+  const { devices, host, sent } = newShell(['wb_cam.request'], { stopping: () => stopping });
+  devices.request({ kind: 'cam', width: 320, height: 240 });
+  assert.equal(host.children.some((c) => c.className === 'wb-consent'), false);
+  assert.deepEqual(sent, [{ type: 'wb:device', kind: 'cam', state: 'denied' }]);
+  stopping = false;
+  devices.request({ kind: 'cam', width: 320, height: 240 });
+  assert.equal(host.children.some((c) => c.className === 'wb-consent'), true);
+  devices.dispose();
+});
+
+check('a runner that never acks bounds the microphone queue; five seconds without acks stop the capture', async () => {
+  fakeNow = 1000;
+  const { devices, sent, micButton, procs } = newShell(['wb_mic.request', 'wb_snd.mic_level']);
+  micButton.click();
+  await tick(); await tick();
+  assert.equal(sent.at(-1).state, 'on');
+  const proc = procs[0];
+  for (let i = 0; i < 200; i++) pcmBlock(proc, 1);
+  const blocks = sent.filter((m) => m.type === 'wb:mic');
+  assert.equal(blocks.length, 80, 'blocks in flight are capped');
+  assert.deepEqual(blocks.slice(0, 3).map((m) => m.seq), [1, 2, 3]);
+  // two seconds of silence from the runner lose no device
+  fakeNow += 2000;
+  devices.watchdog();
+  assert.equal(micButton.dataset.mic, 'on');
+  // an ack frees the window again
+  devices.ackStream(blocks[39].seq);
+  pcmBlock(proc, 1);
+  assert.equal(sent.filter((m) => m.type === 'wb:mic').length, 81);
+  devices.ackStream(1); // an old ack changes nothing
+  devices.ackStream(99999); // an ack from the future neither
+  fakeNow += 5001; // no ack for more than 5 s: stalled
+  devices.watchdog();
+  assert.equal(micButton.dataset.mic, 'off');
+  assert.deepEqual(sent.at(-1), { type: 'wb:device', kind: 'mic', state: 'off' });
+  devices.dispose();
+});
+
+check('levels are dropped before the PCM blocks and a live runner is never stopped', async () => {
+  fakeNow = 1000;
+  const { devices, sent, levels, micButton, procs } = newShell(['wb_mic.request']);
+  micButton.click();
+  await tick(); await tick();
+  const meter = [...timers].filter((t) => t.ms === 40).at(-1);
+  for (let i = 0; i < 100; i++) meter.fn();
+  assert.equal(levels.filter((x) => x.l !== null).length, 32, 'levels stop at the window');
+  const proc = procs[0];
+  for (let i = 0; i < 10; i++) pcmBlock(proc, 1);
+  assert.equal(sent.filter((m) => m.type === 'wb:mic').length, 10);
+  // a runner that keeps acking never trips the watchdog
+  for (let i = 0; i < 30; i++) {
+    fakeNow += 1000;
+    pcmBlock(proc, 1);
+    const last = sent.filter((m) => m.type === 'wb:mic').at(-1).seq;
+    devices.ackStream(Math.max(last, 1));
+    devices.watchdog();
+  }
+  assert.equal(micButton.dataset.mic, 'on');
+  devices.dispose();
+});
+
+check('one camera frame in flight, never resent; only the matching ack releases it; five seconds stop the camera', async () => {
+  fakeNow = 1000;
+  globalThis.createImageBitmap = async (v, o) => ({ width: o.resizeWidth, height: o.resizeHeight, close() { this.closed = true; } });
+  const { devices, sent, camButton, host } = newShell(['wb_cam.request']);
+  camButton.click();
+  await tick(); await tick();
+  assert.equal(sent.at(-1).state, 'on');
+  const video = host.children.find((c) => c.tag === 'video');
+  const frames = () => sent.filter((m) => m.type === 'wb:cam');
+  video.cb();
+  await tick();
+  assert.equal(frames().length, 1);
+  assert.equal(frames()[0].seq, 1);
+  fakeNow += 100;
+  video.cb();
+  await tick();
+  fakeNow += 3000; // past the old two second resend timeout, short of the stall limit
+  video.cb();
+  await tick();
+  assert.equal(frames().length, 1, 'a missing ack never causes a resend');
+  devices.ack(99); // a forged or stale ack does not release the frame
+  devices.ack(undefined);
+  fakeNow += 100;
+  video.cb();
+  await tick();
+  assert.equal(frames().length, 1);
+  devices.ack(1);
+  video.cb();
+  await tick();
+  assert.equal(frames().length, 2);
+  assert.equal(frames()[1].seq, 2);
+  fakeNow += 5001; // frame 2 is still unacked
+  devices.watchdog();
+  assert.equal(camButton.dataset.cam, 'off');
+  assert.deepEqual(sent.at(-1), { type: 'wb:device', kind: 'cam', state: 'off' });
+  devices.dispose();
+});
+
+check('checkRunnerMessage validates the device messages: sequence numbers, frame size, sample blocks', () => {
+  const C = R.checkRunnerMessage;
+  const samples = new Float32Array(1600);
+  assert.deepEqual(C({ type: 'wb:mic', runId: 'a', samples, seq: 3, extra: 1 }), { type: 'wb:mic', runId: 'a', samples, seq: 3 });
+  assert.equal(C({ type: 'wb:mic', runId: 'a', samples }), null, 'no seq');
+  assert.equal(C({ type: 'wb:mic', runId: 'a', samples, seq: 0 }), null);
+  assert.equal(C({ type: 'wb:mic', runId: 'a', samples, seq: 1.5 }), null);
+  assert.equal(C({ type: 'wb:mic', runId: 'a', samples: new Float32Array(4801), seq: 1 }), null);
+  const frame = (w, h) => ({ width: w, height: h, closed: false, close() { this.closed = true; } });
+  const ok = frame(320, 240);
+  assert.deepEqual(C({ type: 'wb:cam', runId: 'a', frame: ok, width: 320, height: 240, seq: 5 }), { type: 'wb:cam', runId: 'a', frame: ok, width: 320, height: 240, seq: 5 });
+  assert.equal(ok.closed, false);
+  for (const bad of [
+    { frame: frame(320, 240), width: 320, height: 240 }, // no seq
+    { frame: frame(320, 240), width: 320, height: 240, seq: -1 },
+    { frame: frame(320, 240), width: 640, height: 240, seq: 1 }, // the frame is not the announced size
+    { frame: frame(320, 241), width: 320, height: 240, seq: 1 },
+    { frame: frame(4096, 240), width: 4096, height: 240, seq: 1 },
+  ]) {
+    assert.equal(C(Object.assign({ type: 'wb:cam', runId: 'a' }, bad)), null);
+    assert.equal(bad.frame.closed, true, 'a rejected frame is closed');
+  }
+  assert.deepEqual(C({ type: 'wb:levels', runId: 'a', levels: null, seq: 9 }), { type: 'wb:levels', runId: 'a', levels: null, seq: 9 });
+  assert.equal(C({ type: 'wb:levels', runId: 'a', levels: [0, 0, 0, 0] }), null);
+  assert.equal(C({ type: 'wb:levels', runId: 'a', levels: [0, 0, 0, 2], seq: 1 }), null);
+});
+
 let failed = 0;
 for (const c of checks) {
   try {
-    c.fn();
+    await c.fn();
     console.log('ok   ' + c.name);
   } catch (err) {
     failed++;
