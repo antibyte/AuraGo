@@ -202,6 +202,7 @@ func (it *interp) parSpawn() int {
 	c.mode, c.fuel, c.cont, c.depth, c.stmt, c.errTaken = ir.ModeRun, int64(it.opts.Fuel), nil, 0, -1, 0
 	c.tmpI, c.tmpF, c.tmpR = nil, nil, nil
 	c.gui = guiState{}
+	c.opts.AI, c.aiSt = nil, nil // an instance has no provider and its own, empty job table (G18)
 	in := &parInst{id: id, it: &c, wake: make(chan struct{}, 1), exited: make(chan struct{})}
 	c.pin = in
 	s.live = append(s.live, in)
@@ -288,6 +289,9 @@ func (s *parSched) pick(in *parInst) *parInst {
 func (s *parSched) hand(from, to *parInst) {
 	to.it.steps, to.it.heap = from.it.steps, from.it.heap
 	to.it.qStart = to.it.steps
+	if len(s.live) > 0 { // main alone moves the deadline (aiTimed); the others follow it
+		to.it.deadline = s.live[0].it.deadline
+	}
 	select {
 	case to.wake <- struct{}{}:
 	default:

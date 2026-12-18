@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"strings"
+	"time"
 
 	"aurago/internal/wasbas/host"
 	"aurago/internal/wasbas/ir"
@@ -51,6 +52,11 @@ const (
 	aiMaxJobs    = 64
 	aiMaxContext = 4000
 	aiMaxReason  = 200
+
+	// aiRunBudget is the default time all provider calls of a run may take together
+	// (Options.AIBudget); aiCallLimit is the most one call may take.
+	aiRunBudget = 300 * time.Second
+	aiCallLimit = 150 * time.Second
 )
 
 // Job states of wb_ai.state (K2).
@@ -78,6 +84,7 @@ type aiState struct {
 	next    int32
 	scanned bool
 	needed  []string
+	spent   time.Duration // provider time used so far (aiTimed)
 }
 
 func (it *interp) ai() *aiState {
@@ -144,6 +151,7 @@ func (it *interp) aiCall(mc *host.Machine, h *ir.HostImport, args []any) ([]any,
 	if h.Registry < host.IdxAiReadyWait || h.Registry > host.IdxAiDescribe {
 		return nil, false
 	}
+	it.steps++ // an AI row is one step more than its call instruction, so a loop of them stays inside the step limit
 	s := it.ai()
 	switch h.Registry {
 	case host.IdxAiReadyWait, host.IdxAiReady:
@@ -249,6 +257,41 @@ func (it *interp) aiReason(kind int) string {
 	return "missing"
 }
 
+// aiTimed runs one provider call under the AI budget. The call gets a context
+// of min(aiCallLimit, budget left). Its duration is added to the spent time and
+// to the run deadline, so the program's own Timeout does not count it, whether
+// the call succeeds, fails or is cancelled. A spent budget returns "time limit"
+// without calling fn. A call that ran into its own limit while the run context is
+// alive also reports "time limit". A cancelled run context leaves the provider's
+// error alone: the run ends at its next poll, as before.
+func (it *interp) aiTimed(fn func(ctx context.Context) error) error {
+	s := it.ai()
+	budget := it.opts.AIBudget
+	if budget <= 0 {
+		budget = aiRunBudget
+	}
+	left := budget - s.spent
+	if left <= 0 {
+		return &AIError{Code: 93, Detail: "time limit"}
+	}
+	parent := it.ctx
+	if parent == nil {
+		parent = context.Background()
+	}
+	ctx, cancel := context.WithTimeout(parent, min(aiCallLimit, left))
+	start := time.Now()
+	err := fn(ctx)
+	d := time.Since(start)
+	own := errors.Is(ctx.Err(), context.DeadlineExceeded) && parent.Err() == nil
+	cancel()
+	s.spent += d
+	it.deadline = it.deadline.Add(d)
+	if err != nil && own {
+		err = &AIError{Code: 93, Detail: "time limit"}
+	}
+	return err
+}
+
 // aiFinish records the outcome of a provider call in the job.
 func aiFinish(j *aiJob, err error) {
 	if err == nil {
@@ -280,15 +323,18 @@ func (it *interp) aiStart(args []any, kind int) []any {
 		j.state, j.reason = aiUnavailable, it.aiReason(kind)
 		return resI32(id)
 	}
-	var err error
-	if kind == aiKindEmbed {
-		var v []float32
-		if v, err = it.opts.AI.Embed(it.ctx, text); err == nil {
-			j.blob = host.SamplesBlob(v)
+	err := it.aiTimed(func(ctx context.Context) error {
+		var err error
+		if kind == aiKindEmbed {
+			var v []float32
+			if v, err = it.opts.AI.Embed(ctx, text); err == nil {
+				j.blob = host.SamplesBlob(v)
+			}
+		} else {
+			j.text, err = it.opts.AI.Complete(ctx, it.ai().context, argStr(args, 1), text)
 		}
-	} else {
-		j.text, err = it.opts.AI.Complete(it.ctx, it.ai().context, argStr(args, 1), text)
-	}
+		return err
+	})
 	aiFinish(j, err)
 	return resI32(id)
 }
@@ -334,12 +380,15 @@ func (it *interp) aiMediaStart(mc *host.Machine, args []any, kind int) []any {
 		j.state, j.reason = aiUnavailable, it.aiReason(kind)
 		return resI32(id)
 	}
-	var err error
-	if kind == aiKindTranscribe {
-		j.text, err = it.opts.AI.Transcribe(it.ctx, pcm, language, keys)
-	} else {
-		j.text, err = it.opts.AI.Describe(it.ctx, rgb, tw, th, engineDescribeOptions(sections), language)
-	}
+	err := it.aiTimed(func(ctx context.Context) error {
+		var err error
+		if kind == aiKindTranscribe {
+			j.text, err = it.opts.AI.Transcribe(ctx, pcm, language, keys)
+		} else {
+			j.text, err = it.opts.AI.Describe(ctx, rgb, tw, th, engineDescribeOptions(sections), language)
+		}
+		return err
+	})
 	aiFinish(j, err)
 	return resI32(id)
 }

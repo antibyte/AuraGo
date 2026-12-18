@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"aurago/internal/wasbas/host"
 	"aurago/internal/wasbas/ir"
@@ -21,7 +22,8 @@ type fakeAI struct {
 	systems []string
 	descOpt []string // engine options of each Describe call
 	descLng []string
-	trans   [][2]string // language, keywords of each Transcribe call
+	trans   [][2]string   // language, keywords of each Transcribe call
+	sleep   time.Duration // every call takes this long and ignores its context
 }
 
 func (f *fakeAI) Available(model string) bool {
@@ -31,20 +33,26 @@ func (f *fakeAI) Available(model string) bool {
 	return f.avail && model == "needle3"
 }
 func (f *fakeAI) Transcribe(_ context.Context, _ []float32, language, keywords string) (string, error) {
+	time.Sleep(f.sleep)
 	f.trans = append(f.trans, [2]string{language, keywords})
 	return f.text, f.err
 }
 func (f *fakeAI) Describe(_ context.Context, _ []byte, _, _ int, options, language string) (string, error) {
+	time.Sleep(f.sleep)
 	f.descOpt = append(f.descOpt, options)
 	f.descLng = append(f.descLng, language)
 	return f.text, f.err
 }
 func (f *fakeAI) Complete(_ context.Context, system, tools, text string) (string, error) {
+	time.Sleep(f.sleep)
 	f.systems = append(f.systems, system)
 	return f.text, f.err
 }
-func (f *fakeAI) Embed(_ context.Context, text string) ([]float32, error) { return f.vec, f.err }
-func (f *fakeAI) Close()                                                  { f.closed++ }
+func (f *fakeAI) Embed(_ context.Context, text string) ([]float32, error) {
+	time.Sleep(f.sleep)
+	return f.vec, f.err
+}
+func (f *fakeAI) Close() { f.closed++ }
 
 // reasonAI is a fakeAI that also implements the optional Reason method.
 type reasonAI struct {
@@ -463,4 +471,90 @@ func catchStop(fn func()) (sig *stopSignal) {
 	}()
 	fn()
 	return nil
+}
+
+// ctxAI is a provider whose calls block until their context ends.
+type ctxAI struct{ fakeAI }
+
+func (c *ctxAI) Complete(ctx context.Context, _, _, _ string) (string, error) {
+	<-ctx.Done()
+	return "", ctx.Err()
+}
+
+func TestAIBudget(t *testing.T) {
+	f := &fakeAI{avail: true, text: "{}", sleep: 60 * time.Millisecond}
+	r := newAIRig(f, host.IdxAiComplete)
+	r.it.opts.AIBudget = 100 * time.Millisecond
+	a, b, c := r.complete("x"), r.complete("x"), r.complete("x")
+	if r.state(a) != 2 || r.state(b) != 2 || r.state(c) != 3 || r.errText(c) != "time limit" {
+		t.Fatalf("states %d %d %d reason %q, want 2 2 3 time limit", r.state(a), r.state(b), r.state(c), r.errText(c))
+	}
+	if len(f.systems) != 2 {
+		t.Fatalf("provider calls = %d, want 2 (none once the budget is used up)", len(f.systems))
+	}
+}
+
+func TestAIDeadlineShift(t *testing.T) {
+	f := &fakeAI{avail: true, text: "{}", sleep: 120 * time.Millisecond}
+	r := newAIRig(f, host.IdxAiComplete)
+	r.it.deadline = time.Now().Add(50 * time.Millisecond)
+	before := r.it.deadline
+	id := r.complete("x")
+	if r.state(id) != 2 {
+		t.Fatalf("state %d, want 2", r.state(id))
+	}
+	r.it.poll() // would halt with StopTimeLimit without the shift
+	if shift := r.it.deadline.Sub(before); shift < 120*time.Millisecond || shift > 5*time.Second {
+		t.Fatalf("deadline moved by %v, want the call time (about 120ms)", shift)
+	}
+}
+
+func TestAICallTimeoutIsTimeLimit(t *testing.T) {
+	r := newAIRig(&ctxAI{fakeAI{avail: true}}, host.IdxAiComplete)
+	r.it.opts.AIBudget = 80 * time.Millisecond
+	r.it.deadline = time.Now().Add(time.Minute)
+	before := r.it.deadline
+	id := r.complete("x")
+	if r.state(id) != 3 || r.errText(id) != "time limit" {
+		t.Fatalf("state %d reason %q, want 3 time limit", r.state(id), r.errText(id))
+	}
+	if r.it.deadline.Sub(before) < 70*time.Millisecond {
+		t.Fatal("a call that ran into its limit must still give its time back")
+	}
+	// A cancelled run is not a job failure: the error stays the provider's own.
+	ctx, cancel := context.WithCancel(context.Background())
+	r2 := newAIRig(&ctxAI{fakeAI{avail: true}}, host.IdxAiComplete)
+	r2.it.ctx = ctx
+	cancel()
+	id = r2.complete("x")
+	if r2.errText(id) == "time limit" {
+		t.Fatal("a cancelled run context must not become a time limit")
+	}
+}
+
+func TestAIThreadInstanceNoProvider(t *testing.T) {
+	m := &ir.Module{}
+	f := &ir.Func{}
+	m.Funcs = []*ir.Func{f}
+	m.SetParRoot(f)
+	m.Hosts = append(m.Hosts, &ir.HostImport{Registry: host.IdxAiComplete, Module: "wb_ai"})
+	p := &fakeAI{avail: true, text: "{}"}
+	it := &interp{ctx: context.Background(), m: m, opts: Options{AI: p}.withDefaults()}
+	defer it.parShutdown()
+	id := it.parSpawn()
+	if id == 0 {
+		t.Fatal("no instance was created")
+	}
+	c := it.par.find(id).it
+	if c.opts.AI != nil || c.aiReady() {
+		t.Fatal("a thread instance must see no provider")
+	}
+	rig := &aiRig{it: c}
+	j := rig.complete("x")
+	if rig.state(j) != 4 || rig.errText(j) != "missing" || len(p.systems) != 0 {
+		t.Fatalf("instance job: state %d reason %q, provider calls %d", rig.state(j), rig.errText(j), len(p.systems))
+	}
+	if it.aiSt != nil && len(it.aiSt.jobs) != 0 {
+		t.Fatal("the instance must not share the main job table")
+	}
 }

@@ -51,6 +51,9 @@ type Options struct {
 	ParWorkerLife int
 	// AI is the engine behind the wb_ai rows; nil means none (every job is unavailable).
 	AI AI
+	// AIBudget is the time all provider calls of a run may take together; 0 means 300 s.
+	// The time a call takes is not counted against Timeout.
+	AIBudget time.Duration
 }
 
 // RuntimeError is a BASIC runtime error that stopped the program.

@@ -19,6 +19,7 @@ const (
 	defaultTimeout   = 5 * time.Second
 	maxTimeout       = 30 * time.Second
 	defaultMaxOutput = 1 << 20
+	maxAIBudget      = 300 * time.Second
 )
 
 // runSlots bounds concurrent runs process-wide. A run holds its slot while it
@@ -28,7 +29,10 @@ var runSlots = make(chan struct{}, 2)
 // RunOptions configure Run. Zero values select the defaults: MaxSteps
 // 50,000,000 (capped at 500,000,000), Timeout 5 s (capped at 30 s), MaxOutput
 // 1 MiB and MaxFrames 0 (no frame limit). KeyEvents drive KeyDown and KeyHit
-// (P3 Part 0 section 7.6); a nil Assets makes every asset missing.
+// (P3 Part 0 section 7.6); a nil Assets makes every asset missing. AI is the
+// engine behind the wb_ai rows (nil: every job is unavailable). AIBudget is the
+// time all its calls may take together (0 means 300 s, capped at 300 s); that time
+// is not counted against Timeout.
 type RunOptions struct {
 	Stdin     []string
 	Keys      string
@@ -39,6 +43,8 @@ type RunOptions struct {
 	MaxFrames int
 	KeyEvents []host.KeyEvent
 	Assets    host.AssetLoader
+	AI        interp.AI
+	AIBudget  time.Duration
 }
 
 // interpOptions applies the defaults and caps. Chaos stays off.
@@ -57,7 +63,7 @@ func (o RunOptions) interpOptions() interp.Options {
 	if output <= 0 {
 		output = defaultMaxOutput
 	}
-	return interp.Options{Stdin: o.Stdin, Keys: o.Keys, MaxSteps: steps, Timeout: timeout, MaxOutput: output, StartMs: o.StartMs, MaxFrames: max(o.MaxFrames, 0), KeyEvents: o.KeyEvents, Assets: o.Assets}
+	return interp.Options{Stdin: o.Stdin, Keys: o.Keys, MaxSteps: steps, Timeout: timeout, MaxOutput: output, StartMs: o.StartMs, MaxFrames: max(o.MaxFrames, 0), KeyEvents: o.KeyEvents, Assets: o.Assets, AI: o.AI, AIBudget: min(max(o.AIBudget, 0), maxAIBudget)}
 }
 
 // RunError is the runtime error that stopped a run. File is "" when the error
