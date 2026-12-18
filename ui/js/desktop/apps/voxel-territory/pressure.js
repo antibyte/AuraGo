@@ -1,7 +1,16 @@
 import { clamp, random, STEP } from './maps.js';
-import { clear, floorAt } from './world.js';
+import { clear, floorAt, trace } from './world.js';
 import { event, suffer, joinWave } from './rules.js';
 import { haltCrawl } from './crawl-pace.js';
+
+// Damage, throw previews and evacuation must agree on what stops a blast.
+export function endpoint(w, p, x, y, z) {
+    const dx = x - p.x,
+        dy = y - p.y,
+        dz = z - p.z;
+    const d = Math.hypot(dx, dy, dz);
+    return d < 0.05 || trace(w, p.x, p.y, p.z, dx / d, dy / d, dz / d, d) >= d - 0.04;
+}
 
 // Horizontal travel on open, level ground at a one-metre separation.
 // Spread and strength are game tuning parameters, independent of the VFX.

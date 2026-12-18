@@ -94,8 +94,9 @@ window.Worker=class extends Worker {
             }
             if(!window.casualty)return;
             const p=s.actors[s.player], down=window.casualty==='down';
-            if(window.casualty==='hit'||window.casualty==='faded'){
-                Object.assign(p,{hp:70,down:0,respawn:0,hit:s.time-(window.casualty==='hit'?0:1.2)});
+            if(['hit','fading','faded'].includes(window.casualty)){
+                const age={hit:0,fading:0.15,faded:1.2}[window.casualty];
+                Object.assign(p,{hp:70,down:0,respawn:0,hit:s.time-age});
                 s.directional=true;
                 s.hitYaw=p.yaw+Math.PI/2;
                 return;
@@ -293,6 +294,7 @@ await start();window.loaded=true;
                 for(let id=0;id<9;id++)if(!audio['briefing/'+lang+'-'+id+'.ogg'])throw Error('missing mission film');
                 if(files.filter(p=>p.startsWith('tunnel/'+lang+'-')).length!==13 ||
                    files.filter(p=>p.startsWith('tunnel/'+lang+'-fight-')).length!==6)throw Error('missing tunnel voices');
+                if(!audio['warning/'+lang+'-grenade.ogg'] || !audio['warning/'+lang+'-grenade-2.ogg'])throw Error('missing grenade warning');
                 if(files.filter(p=>p.startsWith('radio/'+lang+'-aside-')).length!==10)throw Error('missing radio chatter');
             }
             const tools=['ratchet','handsaw','hammer'].map(id=>'foley/'+id+'.ogg');
@@ -303,7 +305,7 @@ await start();window.loaded=true;
             const endings=['music/dawn.ogg','music/iron.ogg'];
             if(!endings.every(path=>audio[path])||audio[endings[0]].sha256===audio[endings[1]].sha256)
                 throw Error('missing distinct victory cues');
-            const calls='start medic supply here help yes no done lost revived thanks win defeat last contact'.split(' ');
+            const calls='start medic supply here help yes no done lost revived thanks win defeat last contact tank-repair tank-stop wagon-repair wagon-stop depot-guard depot-defuse'.split(' ');
             for(const lang of ['en','de'])for(const code of calls){
                 const variants=['','-2','-3','-4'].map(take=>audio['radio/'+lang+'-'+code+take+'.ogg']?.sha256);
                 if(!variants.every(Boolean)||new Set(variants).size!==4)throw Error('missing radio variants '+lang+' '+code);
@@ -339,8 +341,8 @@ await start();window.loaded=true;
             }
             return files.length;
         }`).Int()
-		if decoded != 294 {
-			t.Fatalf("expected 294 audio clips, got %d", decoded)
+		if decoded != 346 {
+			t.Fatalf("expected 346 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}
@@ -510,6 +512,13 @@ await start();window.loaded=true;
             arc.style.transform.includes('rotate(1.570');
     }`)
 	shot("damage")
+	page.MustEval(`()=>{window.casualty='fading'}`)
+	page.Timeout(10 * time.Second).MustWait(`()=>{
+        const flash=getComputedStyle(document.querySelector('.vt-flash'));
+        const peak=matchMedia('(prefers-reduced-motion: reduce)').matches ? .2 : .58;
+        return Math.abs(Number(flash.opacity)-peak/2)<.01 && flash.backgroundImage.includes('radial-gradient')
+            && flash.backgroundImage.includes('rgba(228, 20, 16, 0)');
+    }`)
 	page.MustEval(`()=>{window.casualty='faded'}`)
 	page.Timeout(10 * time.Second).MustWait(`()=>getComputedStyle(document.querySelector('.vt-flash')).opacity==='0' && document.querySelector('.vt-bearing').hidden`)
 	page.MustEval(`()=>{window.casualty='down'}`)

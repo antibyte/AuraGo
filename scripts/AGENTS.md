@@ -74,13 +74,15 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `node scripts/build-voxel-territory-physics.mjs --compile-physics` from the root
   with Rust 1.96.0 and the `wasm32-unknown-unknown` target, then re-bundle.
   The normal build needs no Rust installation. Hash the portrait and two print atlases
-  and the figure kit and embed all four in the offline preview. Verify the 294
+  and the figure kit and embed all four in the offline preview. Verify the 346
   outputs against `assets/voxel-territory/soundtrack.json`. Check the 276
-  ElevenLabs masters, eight original CC0 effects, two rendered outdoor blast mixes
+  ElevenLabs masters, 52 Supertonic 3 masters, eight original CC0 effects, two rendered outdoor blast mixes
   and eight supplied mono clips for four hand grenade blasts, landing, launcher,
   mortar impact and smoke. Check immediate normal-speed grenade playback, all
   four takes per shuffle and no repeats across cycles. Test both landing surfaces
   separately from the three-second fuse and the mortar report.
+  `test-voxel-territory-grenades.mjs` covers mission stock, selective throws,
+  warning relay, bot evasion, wagon sabotage and non-objective charges.
   Verify the dedicated Panzerfaust impact at close and long range, separately from launch.
   Verify cloud position, elapsed playback and
   teardown separately from MG overheating.

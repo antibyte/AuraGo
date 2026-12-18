@@ -419,6 +419,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Play a pressure thump only for a recorded strike on the current listener.
   Separate the two pack throws from pickup and the trunk fracture from landing.
   `concussion.js` drives short first-person offsets without modifying aim.
+  Mortar and airstrike impacts shake laterally for up to 380 ms. Keep the
+  centre clear on damage and fade the red edges to zero over 300 ms.
   Emit plaster only under surviving room slabs after cuts have been applied.
   Disable both effects for reduced motion.
   Crossfade street and tunnel ambience for the current listener. Keep
@@ -450,7 +452,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - `marksmanship.js` shares scope sway between view and shot direction and
   widens the cone only for rapid MG fire. Apply a repeatable stance-dependent
   kick to handheld player aim at the fixed simulation step. Preserve mouse
-  corrections through recovery. `squad.js` chooses short bursts
+  corrections through recovery. Keep the engineer's carbine rise visible in
+  zoom, increasing with quick follow-up shots. `squad.js` chooses short bursts
   for visible groups and rechecks the target with each shot. Follow the
   medic's bent posture in `rules.js` and `world.js` during treatment.
 - Schedule wounded voices in match time on a separate random stream. Muting,
@@ -565,6 +568,18 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `grenade.js` shares hand grenade bounces and surface checks with the bot
   preview. Run at 30 Hz relative to release. Detonate after three seconds
   of match time, even in flight. Impacts never reset or shorten the fuse.
+- Issue two hand grenades per actor and mission, none in launcher-only mode.
+  Preserve the count through resupply, revival, respawn, class changes and
+  stopwatch halves. Bots confirm contact and a worthwhile target before
+  spending one. `evacuation.js` treats landed grenades as local threats
+  until detonation. Respect cover, friendly fire and the safety of the route.
+  Relay a warning once per endangered side and grenade with a 2.5 s team
+  cooldown. Use nearby unfiltered voices and a local subtitle, independent
+  of the simulation's hearing checks and listener settings.
+- `missionRadio` emits paired orders by attacking side only on tank or
+  wagon disablement and successful arming of a depot charge. Prioritize
+  the order over queued traffic. Ordinary charges remain off this channel.
+  The escorted tank travels at 0.63 m/s while operational and accompanied.
 - In class modes keep the knife on 1 and the soldier mortar on 6. Share swing
   timing across first-person and world rigs. Use one fixed-step arc for the marker
   and live projectile. Preserve inventory and charge on a rejected action.
@@ -823,7 +838,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   match after the smoke views so gameplay cannot advance past the input checks.
   Surveys, benchmarks and native pointer checks keep their full graphics settings.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 294 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 346 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

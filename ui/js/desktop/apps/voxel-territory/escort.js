@@ -38,6 +38,15 @@ export function hullContact(w, from, y) {
     return hit.box?.kind === 'convoy' ? distance : false;
 }
 
+// Command speaks to both sides, including the stopwatch return leg.
+// Emit only when the objective changes state, never on a repair tick.
+export function missionRadio(g, order, counter) {
+    const { x, y = 0, z } = g.objective;
+    for (const team of [0, 1]) {
+        event(g, 'radio', { id: -1, x, y, z, team }, team === g.attack ? order : counter, { command: true });
+    }
+}
+
 export function objectiveImpact(g, p, owner) {
     const o = g.objective;
     if (o.tank && !o.broken && o.fired === undefined && owner.team !== g.attack &&
@@ -51,6 +60,7 @@ export function objectiveImpact(g, p, owner) {
             o.moving = false;
             o.service = 0;
             points(g, owner, 5);
+            missionRadio(g, 'tank-repair', 'tank-stop');
         }
     }
     if (o.kind === 'demolish' && p.depot && p.team === g.attack) {
@@ -97,7 +107,8 @@ export function serviceVehicle(g, o, dt) {
         o.service = 0;
         if (!o.broken) o.protectedUntil = g.time + 35;
         points(g, worker, o.broken ? 5 : 3);
-        event(g, 'radio', worker, 'done');
+        if (o.broken) missionRadio(g, 'wagon-repair', 'wagon-stop');
+        else event(g, 'radio', worker, 'done');
     }
     return !!o.broken;
 }
@@ -137,7 +148,7 @@ export function escortStep(g, dt, blast) {
     if (!escort) return false;
     const [tx, tz] = o.path[o.part];
     const dx = tx - o.x, dz = tz - o.z, left = Math.hypot(dx, dz);
-    const delta = Math.min(left, dt * 0.6);
+    const delta = Math.min(left, dt * 0.63);
     o.yaw += clamp(wrap(Math.atan2(dz, dx) - o.yaw), -dt * 0.9, dt * 0.9);
     o.travel += delta;
     o.odometer += delta;

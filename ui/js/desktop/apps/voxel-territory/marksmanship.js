@@ -12,7 +12,7 @@ export function breath(a, time) {
 
 // Degrees of rise per round, with a reproducible lateral pull. This is
 // independent of both random dispersion and the view model's animation.
-const rise = { heavy: 0.94, compact: 0.68, carbine: 1.28, scope: 1.85, pistol: 1.16 };
+const rise = { heavy: 0.94, compact: 0.68, carbine: 1.54, scope: 1.85, pistol: 1.16 };
 const drift = [0.09, 0.31, 0.45, 0.27, -0.15, -0.52, -0.61, -0.37, -0.17, 0.32, 0.51, 0.17];
 
 export function impulse(a, gun, time, zoom) {
@@ -20,8 +20,14 @@ export function impulse(a, gun, time, zoom) {
     const r = a.recoil ??= { x: 0, y: 0, dx: 0, dy: 0 };
     r.round = r.key === gun.key && time - a.lastShot < gun.delay + 0.115 ? r.round + 1 : 0;
     r.key = gun.key;
-    const scale = (zoom ? 0.66 : 1) * (a.prone ? 0.29 : a.height < 1.5 ? 0.64 : 1);
-    const kick = rise[gun.key] * Math.PI / 180 * scale * (1 + Math.min(5, r.round) * 0.065);
+    // Keep the engineer's sight picture moving even when the stock is
+    // shouldered. Quick follow-up shots arrive before it has settled.
+    const carbine = gun.key === 'carbine';
+    const scale = carbine
+        ? (zoom ? 0.91 : 1) * (a.prone ? 0.43 : a.height < 1.5 ? 0.72 : 1)
+        : (zoom ? 0.66 : 1) * (a.prone ? 0.29 : a.height < 1.5 ? 0.64 : 1);
+    const climb = carbine ? Math.min(3, r.round) * 0.15 : Math.min(5, r.round) * 0.065;
+    const kick = rise[gun.key] * Math.PI / 180 * scale * (1 + climb);
     r.dx += kick * drift[r.round % drift.length];
     r.dy += kick;
     r.rest = time + Math.min(0.18, gun.delay + 0.04);

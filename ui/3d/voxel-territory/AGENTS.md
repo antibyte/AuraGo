@@ -6,7 +6,7 @@ Ship the same-origin figure kit, printed artwork, effects, faction and wounded v
 
 ## Ownership
 
-`kit.json` contains the indexed voxel parts. `foley/`, `music/`, `briefing/`, `radio/` and `tunnel/`
+`kit.json` contains the indexed voxel parts. `foley/`, `music/`, `briefing/`, `radio/`, `warning/` and `tunnel/`
 contain Vorbis assets and their applicable credits. `pain/` ships sixteen mono
 Ogg Opus takes (40 kbit/s VBR) and their credit. Source records and preparation
 live in `assets/voxel-territory/`.
@@ -28,7 +28,7 @@ these blasts. Source credits are in `foley/CREDITS.md`.
 - `portraits.webp` is a transparent 4 × 4 head atlas. Preserve the crop coordinates
   in `instruments.js`, manifest digest and offline preview.
 - Keep audio filenames aligned with `audio.js` and the radio event identifiers.
-  Each faction has 15 tactical calls with four performances each. Keep the base name and
+  Each faction has 21 tactical calls with four performances each. Keep the base name and
   suffixes `-2`, `-3` and `-4`. Keep `pain/1.ogg` through `pain/16.ogg`
   available on demand to both teams. Ship the necessary credits with the files.
 - Ship ten additional `radio/en-aside-*` and ten `radio/de-aside-*` lines,
@@ -36,7 +36,9 @@ these blasts. Source credits are in `foley/CREDITS.md`.
 - Keep nine mono `briefing/` narrations per language (seven maps and two
   alternative rule sets), credited in `radio/LICENSE.md`. Ship a stereo
   `music/briefing.ogg` and a looping mono `foley/projector.ogg`.
-- Ship 294 clips, including ten CC0 effects, 276 ElevenLabs recordings,
+- Ship 346 clips, including ten CC0 effects, 276 ElevenLabs recordings,
+  48 Supertonic 3 mission reports and four local `warning/` calls,
+  credited in `radio/LICENSE.md`,
   six supplied effects for the launcher, four hand grenade blasts and landing,
   and two Pixabay effects for mortar and smoke. Keep `rocket-launch`, the four
   `hand-grenade` takes (base name and suffixes `-2`, `-3`, `-4`),

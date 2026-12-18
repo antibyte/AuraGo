@@ -2,11 +2,11 @@ import { rank } from './maps.js';
 
 // Arcade game values. The simulation owns ammunition even while another item is selected.
 export const primary = [
-    { key: 'heavy', clip: 60, delay: 0.116, power: 18, spread: 1.55, grenades: 4 },
-    { key: 'compact', clip: 36, delay: 0.15, power: 18, spread: 1, grenades: 1 },
-    { key: 'carbine', clip: 20, delay: 0.245, power: 22, spread: 0.65, grenades: 4 },
-    { key: 'compact', clip: 36, delay: 0.15, power: 18, spread: 1, grenades: 1 },
-    { key: 'scope', clip: 10, delay: 0.53, power: 37, spread: 0.47, grenades: 2 },
+    { key: 'heavy', clip: 60, delay: 0.116, power: 18, spread: 1.55 },
+    { key: 'compact', clip: 36, delay: 0.15, power: 18, spread: 1 },
+    { key: 'carbine', clip: 20, delay: 0.245, power: 22, spread: 0.65 },
+    { key: 'compact', clip: 36, delay: 0.15, power: 18, spread: 1 },
+    { key: 'scope', clip: 10, delay: 0.53, power: 37, spread: 0.47 },
 ];
 const sidearm = { key: 'pistol', clip: 8, delay: 0.23, power: 15, spread: 1.15 };
 const mounted = { key: 'heavyMG', delay: 1 / 12, power: 48, spread: 0.82 };
@@ -38,7 +38,7 @@ export const slots = (role, xp) => [
 ];
 export const LAUNCH_INTERVAL = 0.95;
 export function loadout(a, extra) {
-    const { clip, grenades } = primary[a.role];
+    const { clip } = primary[a.role];
     const only = a.launcherOnly;
     return {
         slot: only ? 5 : 3,
@@ -48,7 +48,6 @@ export function loadout(a, extra) {
         reserve: only ? 0 : clip * (a.role === 1 ? extra : 2 + extra),
         pistol: only ? 0 : 8,
         spare: only ? 0 : 24,
-        grenades: only ? 0 : grenades,
         rockets: only ? Infinity : a.role === 0 ? 3 : 0,
         shells: !only && a.role === 0 ? 3 : 0,
         swing: -5,
@@ -91,7 +90,6 @@ export function resupply(a, p) {
     const factor = p.amount === 72 ? 2 : 1;
     a.reserve = Math.min(a.capacity, a.reserve + type.clip * factor);
     a.spare = Math.min(24, a.spare + 8 * factor);
-    a.grenades = Math.min(type.grenades, a.grenades + 1);
     if (a.role === 0) {
         a.rockets = Math.min(3, a.rockets + 1);
         a.shells = Math.min(3, a.shells + 1);

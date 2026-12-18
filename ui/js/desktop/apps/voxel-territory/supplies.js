@@ -1,4 +1,4 @@
-import { primary, resupply } from './loadout.js';
+import { resupply } from './loadout.js';
 import { hold } from './fieldwork.js';
 import { rank, dist, clamp } from './maps.js';
 import { floorAt, clear, visible, withinReach } from './world.js';
@@ -104,7 +104,6 @@ export function wants(a, kind) {
         : a.reserve < a.capacity ||
               a.syringes < a.limit ||
               a.spare < 24 ||
-              a.grenades < primary[a.role].grenades ||
               (a.role === 0 && (a.rockets < 3 || a.shells < 3));
 }
 
@@ -173,7 +172,8 @@ export function revive(g, a) {
     b.prone = false;
     b.height = clear(g.world, b.x, b.z, b.y) ? 1.75 : 1.18;
     b.goal = b.way = b.target = b.convoyPath = null;
-    b.listen = b.escape = null;
+    b.listen = b.escape = b.grenadeWatch = null;
+    b.grenadeUntil = 0;
     b.listenAfter = b.alert = 0;
     b.footPhase = 0.5;
     b.plan = b.pair = b.shelter = b.memory = b.crateStop = null;

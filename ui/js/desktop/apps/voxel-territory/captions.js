@@ -1,6 +1,11 @@
 // The radio log is team-scoped. Nearby voices belong to the scene and
 // disappear as soon as the mixer cuts the line, even in spectator mode.
+import { missionCalls } from './receiver.js';
+
 export function speechKey(clip) {
+    // All four HQ voices read the same order. Teams swap roles at halftime.
+    const order = clip.slice(3).replace(/-[2-4]$/, '');
+    if (missionCalls.includes(order)) return 'call_' + order.replaceAll('-', '_');
     const id = clip.replace(/^tunnel\//, '').replaceAll('-', '_');
     return 'speech_' + (clip.startsWith('tunnel/') && id.endsWith('_lost') ? 'tunnel_' : '') + id;
 }
@@ -12,10 +17,15 @@ export function captions(log, dialogue, el, tr) {
     dialogue.setAttribute('aria-live', 'polite');
     function add(e, delay = 0) {
         const from = e.time + delay;
+        if (e.type === 'shout' && e.code === 'grenade') {
+            local = { from, until: from + e.duration, text: tr('grenade') + '!' };
+            return;
+        }
         if (e.path) {
             const cue = local = { from, until: from + e.duration, text: tr(speechKey(e.path)) };
             return () => { if (local === cue) local = null; };
         }
+        if (e.command) messages = messages.filter(m => m.from < from);
         const aside = e.code.startsWith('aside_');
         if (!aside) messages = messages.filter(m => !m.aside || m.end <= from);
         const end = from + (e.duration || 2.35);

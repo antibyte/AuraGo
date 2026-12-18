@@ -1,10 +1,11 @@
 import { bounce, fuse, interval } from './grenade.js';
 import { gunBlast } from './placement.js';
-import { pressure, pressureRadius, airRadius, slideBody } from './pressure.js';
+import { grenadeAlert } from './evacuation.js';
+import { endpoint, pressure, pressureRadius, airRadius, slideBody } from './pressure.js';
 import { hold, seconds } from './fieldwork.js';
 import { flightTick, flightView, requestFlight } from './airstrike.js';
 import { ignite, blastCloud } from './heat.js';
-import { atDepot, fuseSeconds, objectiveImpact } from './escort.js';
+import { atDepot, fuseSeconds, missionRadio, objectiveImpact } from './escort.js';
 import { exposedProps, fractureProp } from './object-damage.js';
 import { structureTick } from './collapse.js';
 import { damageLadders } from './ladder-damage.js';
@@ -34,13 +35,6 @@ const effects = {
 const costs = { mine: 0.5, bomb: 1, satchel: 0.75, launcher: 1, mortar: 0.6, grenade: 0, smoke: 0.5, support: 1 };
 export const costFor = (item, level) => costs[item] * (level >= 3 ? 0.75 : 1);
 const pocket = (g, a, kind) => g.devices.find((m) => m.owner === a.id && m.kind === kind);
-function endpoint(w, p, x, y, z) {
-    const dx = x - p.x,
-        dy = y - p.y,
-        dz = z - p.z;
-    const d = Math.hypot(dx, dy, dz);
-    return d < 0.05 || trace(w, p.x, p.y, p.z, dx / d, dy / d, dz / d, d) >= d - 0.04;
-}
 
 // Resolve cover before changing connectivity. Every observer sees the same
 // world revision, even when a single effect removes several voxel sections.
@@ -299,6 +293,7 @@ export function activate(g, a, item = gear(a), target = null) {
             p.depot = true;
             p.until = g.time + fuseSeconds;
             g.objective.fuse = p.until;
+            missionRadio(g, 'depot-guard', 'depot-defuse');
         }
         p.marked = false;
         g.devices.push(p);
@@ -523,6 +518,7 @@ export function projectileTick(g, dt = 0) {
         const contact = bounce(g.world, p);
         p.nextStep += interval;
         if (contact) event(g, 'action', g.actors[p.owner], 'grenade-land', contact);
+        if (p.landed) grenadeAlert(g, p, contact);
         if (Math.abs(p.x) > 60 || Math.abs(p.z) > 40) g.shells.splice(i, 1);
         else if (g.time + 1e-8 >= p.until) {
             g.shells.splice(i, 1);

@@ -990,7 +990,7 @@ export function createHud(root, tr, opts, portraits, kit) {
             if (tags[i].hidden === !!onScreen[i]) tags[i].hidden = !onScreen[i];
         // Damage belongs to the local player. Do not replay a teammate's hit on a camera switch.
         const age = s.time - self.hit;
-        const pulse = watching || age < 0 ? 0 : 1 - clamp((age - 0.05) / 0.25, 0, 1);
+        const pulse = watching || !Number.isFinite(age) || age < 0 ? 0 : 1 - Math.min(1, age / 0.3);
         labels.flash.style.opacity = String(pulse * pulse * (3 - 2 * pulse) * (opts.reduced ? 0.2 : 0.58));
         cues.update(s, self, events);
         if (s.time >= next) {

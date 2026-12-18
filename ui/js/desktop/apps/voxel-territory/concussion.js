@@ -18,23 +18,31 @@ export function cameraPulse() {
         last = t;
         if (disabled) return null;
         const p = s.actors[id];
-        const decay = a => Math.max(0, 1 - a / 0.54) ** 2;
+        const decay = (at, rapid) => Math.max(0, 1 - Math.max(0, t - at) / (rapid ? 0.38 : 0.54)) ** 2;
         for (const e of events) {
             if (e.type !== 'blast' || !reach(e)) continue;
             const dx = e.x - p.x, dz = e.z - p.z;
             const distance = Math.hypot(dx, e.y - p.y, dz);
             const level = Math.min(1.25, yieldFactor[e.code]) * (1 - distance / (reach(e) * 1.32));
-            const age = Math.max(0, t - e.time);
-            if (level <= 0 || !decay(age) || (pulse && pulse.level * decay(t - pulse.at) > level * decay(age))) continue;
-            pulse = { at: e.time, level, side: dz * Math.cos(p.yaw) < dx * Math.sin(p.yaw) ? -1 : 1 };
+            const rapid = e.code === 'support' || e.code === 'mortar';
+            const current = level * decay(e.time, rapid);
+            if (current <= 0 || (pulse && pulse.level * decay(pulse.at, pulse.rapid) > current)) continue;
+            pulse = { at: e.time, level, rapid, side: dz * Math.cos(p.yaw) < dx * Math.sin(p.yaw) ? -1 : 1 };
         }
         if (!pulse) return null;
         const age = Math.max(0, t - pulse.at);
-        const strength = pulse.level * decay(age);
+        const strength = pulse.level * decay(pulse.at, pulse.rapid);
         if (!strength) {
             pulse = null;
             return null;
         }
+        // A short lateral jolt for incoming shells, independent of render FPS.
+        // Never stack the individual bombs in a strike into a larger rotation.
+        if (pulse.rapid) return {
+            pitch: strength * (0.032 * Math.cos(age * 75) + 0.008 * Math.sin(age * 55)),
+            yaw: pulse.side * strength * 0.039 * Math.cos(age * 70),
+            roll: pulse.side * strength * 0.018 * Math.sin(age * 62),
+        };
         return {
             pitch: strength * (0.037 * Math.cos(age * 56) + 0.009 * Math.sin(age * 87)),
             yaw: pulse.side * strength * 0.019 * Math.sin(age * 43 + 0.6),

@@ -1,6 +1,7 @@
 import { fourTakes, takeRotation } from './audio-takes.js';
 
 export const radioClips = fourTakes;
+export const missionCalls = ['tank-repair', 'tank-stop', 'wagon-repair', 'wagon-stop', 'depot-guard', 'depot-defuse'];
 const lead = 0.095, tail = 0.222;
 export const radioPadding = lead + tail;
 

@@ -4,7 +4,7 @@ import { crossingRoute, flankOrder, sighting } from './flank.js';
 import { dist, wrap, clamp, arena } from './maps.js';
 import { visible, nearest, onStreet, point, nextStep, cell, field, floorAt, focusHeight, trace } from './world.js';
 import { ability, move, fire } from './match.js';
-import { chooseWeapon, useEquipment, vergeGoal } from './tactics.js';
+import { chooseWeapon, useEquipment, vergeGoal, watchForThrow } from './tactics.js';
 import { station, platformStep, deckStep, avoid } from './vantage.js';
 import { primary } from './loadout.js';
 import { sidestepFire } from './heat.js';
@@ -55,6 +55,7 @@ function perceive(g, a) {
     }
     if (best !== a.target) a.ready = g.time + 0.22 + 0.33 * (1 - a.focus) + 0.13 * (1 - g.difficulty);
     a.target = best;
+    watchForThrow(g, a, best);
     if (best) {
         a.listen = null;
         a.memory = sighting(g, best);
@@ -136,7 +137,7 @@ function shelter(g, a) {
 }
 
 export function think(g, a) {
-    if ((g.world.falling.length || a.escape) && evacuate(g, a)) return;
+    if ((g.world.falling.length || a.escape || a.grenadeUntil > g.time) && evacuate(g, a)) return;
     // Finish the crossing before accepting an interaction that stops movement.
     if (a.climbing && a.crossing) return;
     if (a.task || (a.scan && a.role === 2)) return;
@@ -546,8 +547,10 @@ function fireBurst(g, a, b, d) {
 export function steer(g, a, dt) {
     // Check warnings at the movement rate. The first pieces may already
     // have broken loose by the time the next ordinary decision is due.
-    if ((g.world.falling.length || a.escape) && evacuate(g, a)) {
+    if ((g.world.falling.length || a.escape || a.grenadeUntil > g.time) && evacuate(g, a)) {
         leaveGun(g, a);
+        a.scan = 0;
+        a.focusMine = null;
         a.task = null;
         a.using = false;
         const x = a.escape.x - a.x, z = a.escape.z - a.z, d = Math.hypot(x, z);

@@ -1863,7 +1863,7 @@ async function sound() {
         const flush = () => new Promise(resolve => setImmediate(resolve));
         const previousDurations = globalThis.VT_RADIO_SECONDS;
         try {
-            const clips = ['en-medic', 'en-contact', 'de-medic'].flatMap(radioClips);
+            const clips = ['en-medic', 'en-contact', 'de-medic', 'en-tank-repair', 'de-tank-stop'].flatMap(radioClips);
             globalThis.VT_RADIO_SECONDS = Object.fromEntries(clips.map((id, i) => [id, 1.1 + (i % 4) * 0.21]));
             const captions = [];
             const message = (code, time) => ({ type: 'radio', code, time });
@@ -1896,6 +1896,24 @@ async function sound() {
                 for (let i = 0; i < names.length; i += 4) assert.deepEqual(new Set(names.slice(i, i + 4)), expected);
                 assert.ok(names.every((file, i) => file !== names[i - 1]));
             }
+            const listener = { ...actors[1], team: 1, y: 0 };
+            const sample = { ...scene, time: 130, camera: listener };
+            const warning = { ...listener, type: 'shout', code: 'grenade', time: 130, x: listener.x + 5 };
+            const received = [], before = played.length;
+            const receive = (e, wait) => received.push([e.code, wait]);
+            calls.consume([{ ...warning, x: listener.x + 25 }], sample, world, receive);
+            assert.deepEqual(received, []);
+            const report = (team, code) => ({ ...message(code, 130), team, command: true });
+            calls.consume([{ ...warning, team: 0 }, warning, report(0, 'tank-repair'), report(1, 'tank-stop')],
+                sample, world, receive);
+            calls.consume([warning], sample, world, receive);
+            await flush();
+            assert.deepEqual(received, [['tank-stop', 0], ['grenade', 0]]);
+            const sources = played.slice(before).map(label);
+            assert.equal(sources.filter(x => x.startsWith('warning/')).length, 1);
+            assert.ok(sources.includes('warning/de-grenade.ogg'));
+            assert.ok(sources.some(x => x.startsWith('radio/de-tank-stop')));
+            assert.ok(!sources.some(x => x.startsWith('radio/en-tank-repair')));
             calls.dispose();
         } finally {
             if (previousDurations === undefined) delete globalThis.VT_RADIO_SECONDS;
@@ -2621,6 +2639,18 @@ function concussion() {
     assert.deepEqual(pulse(frame, [shot, shot], false), near, 'blasts accumulated');
     assert.equal(pulse({ ...frame, time: 2.55 }, [], false), null);
     assert.equal(pulse(frame, [shot], true), null);
+    for (const code of ['support', 'mortar']) {
+        const rapid = cameraPulse();
+        const impact = { ...shot, code };
+        const a = rapid(frame, [impact], false);
+        assert.ok(a.yaw > near.yaw);
+        const b = rapid({ ...frame, time: 2.045 }, [], false);
+        const c = rapid({ ...frame, time: 2.09 }, [], false);
+        assert.ok(b.yaw < 0 && c.yaw > 0 && c.yaw < a.yaw, 'short damped oscillation');
+        assert.equal(rapid({ ...frame, time: 2.39 }, [], false), null);
+        assert.equal(rapid(frame, [impact], true), null);
+        assert.equal(rapid(frame, [{ ...impact, x: x + 45 }], false), null);
+    }
     assert.deepEqual([eye.pitch, eye.yaw], [0, 0]);
     assert.equal(pulse(frame, [{ ...shot, x: x + 45 }], false), null);
     const history = {}, rendered = [];

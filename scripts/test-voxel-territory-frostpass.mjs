@@ -81,10 +81,13 @@ function damageAndRepair() {
     hit('mortar');
     const damaged = o.integrity;
     assert.ok(damaged > 0 && damaged < 100);
+    const reports = () => g.events.filter(e => e.command).map(e => [e.team, e.code]);
+    assert.deepEqual(reports(), [], 'still mobile');
     hit('launcher');
     assert.ok(o.integrity < damaged);
     hit('launcher');
     assert.equal(o.integrity, 0);
+    assert.deepEqual(reports(), [[0, 'tank-repair'], [1, 'tank-stop']]);
     assert.ok(o.broken);
     Object.assign(p, { x: o.x, z: o.z + repairRadius + 0.12, y: 0, shield: 999 });
     advance(g, 60, { use: true });
@@ -107,6 +110,7 @@ function damageAndRepair() {
     advance(g, 30, { shoot: true });
     assert.equal(o.integrity, 100);
     assert.ok(!o.broken && o.x > stop);
+    assert.equal(reports().length, 0, 'repair or idle ticks repeated the alarm');
 }
 
 function tracks() {
@@ -182,8 +186,12 @@ function fullMission() {
     p.role = 2;
     advance(g, 840, { use: true });
     assert.equal(g.devices.length, 0);
+    const reports = () => g.events.filter(e => e.command).map(e => [e.team, e.code]);
+    const armed = [[0, 'depot-guard'], [1, 'depot-defuse']];
+    assert.deepEqual(reports(), []);
     advance(g, 6, { use: true });
     assert.ok(g.devices[0].depot && g.objective.fuse > g.time);
+    assert.deepEqual(reports(), armed);
     assert.equal(g.winner, -1);
     const defender = g.actors[10];
     Object.assign(defender, { x: g.objective.x, z: 4, hp: 100, y: 0, target: null });
@@ -198,6 +206,7 @@ function fullMission() {
     p.yaw = 0;
     advance(g, 841, { slot: 6, shoot: true });
     assert.ok(g.devices[0].depot);
+    assert.deepEqual(reports(), [...armed, ...armed], 'new charge after a defusal');
     advance(g, 1452);
     assert.ok(g.objective.blown);
     assert.equal(g.winner, -1);

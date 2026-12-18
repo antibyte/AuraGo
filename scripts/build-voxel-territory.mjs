@@ -1,6 +1,6 @@
 import './build-voxel-territory-physics.mjs';
 import { fourTakes } from '../ui/js/desktop/apps/voxel-territory/audio-takes.js';
-import { radioClips } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
+import { missionCalls, radioClips } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
 import { chatterClip, chatterCodes } from '../ui/js/desktop/apps/voxel-territory/radio-chatter.js';
 import { tunnelLines } from '../ui/js/desktop/apps/voxel-territory/tunnel-voices.js';
 import { painTakes } from '../ui/js/desktop/apps/voxel-territory/wounded-voices.js';
@@ -45,9 +45,10 @@ const supplied = {
     'foley/mortar-impact': [6055, '0fa67c8726d997c3f20fe3c0269ce6d1c4d71d2996163d083bb6d8658aca84e9'],
     'foley/gas-grenade': [95255, 'db3f346476802061aebf3bcb2310689c3561e287b2e8ace6cea7ccb8c059621e'],
 };
-const calls = 'start medic supply here help yes no done lost revived thanks win defeat last contact'.split(' ');
+const calls = 'start medic supply here help yes no done lost revived thanks win defeat last contact'.split(' ').concat(missionCalls);
 const tracks = {
     tunnel: ['de', 'en'].flatMap(lang => tunnelLines.map(code => lang + '-' + code)),
+    warning: ['de-grenade', 'de-grenade-2', 'en-grenade', 'en-grenade-2'],
     radio: [
         ...['de', 'en'].flatMap(lang => calls.flatMap(code => radioClips(lang + '-' + code))),
         ...chatterCodes.flatMap((codes, team) => codes.map(code => chatterClip(team, code))),
@@ -113,7 +114,7 @@ for (const [area, names] of Object.entries(tracks)) {
         if (info?.sha256 !== sha256 || !(info.duration_seconds > 0) || !(info.peak_4x > 0 && info.peak_4x <= 0.9) ||
             info.master_sha256 !== (external ? external[1] : digest(await fs.readFile(library + master))))
             throw Error('Source manifest mismatch: ' + path);
-        if (area === 'radio' || area === 'pain' || area === 'tunnel' || area === 'briefing') {
+        if (area === 'radio' || area === 'pain' || area === 'tunnel' || area === 'warning' || area === 'briefing') {
             if (!info.voice_id || info.gender !== 'male') throw Error('Missing male performance: ' + path);
             if (info.channels !== 1 || performances.has(info.master_sha256) || performances.has(sha256))
                 throw Error('Expected a distinct mono voice: ' + path);

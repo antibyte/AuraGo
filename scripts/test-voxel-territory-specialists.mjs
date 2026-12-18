@@ -1,3 +1,4 @@
+import { checkGrenades } from './test-voxel-territory-grenades.mjs';
 import { completeRevive } from './test-voxel-territory-fieldwork.mjs';
 import assert from 'node:assert/strict';
 import { createMatch, step, move, snapshot, fire, ability } from '../ui/js/desktop/apps/voxel-territory/match.js';
@@ -8,7 +9,7 @@ import { avoid, station } from '../ui/js/desktop/apps/voxel-territory/vantage.js
 import { activate, blast, equipmentTick, equipmentView, mineLimit, known } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { profile, gear, slots, resupply } from '../ui/js/desktop/apps/voxel-territory/loadout.js';
 import { heatTick, sidestepFire } from '../ui/js/desktop/apps/voxel-territory/heat.js';
-import { useEquipment, chooseWeapon } from '../ui/js/desktop/apps/voxel-territory/tactics.js';
+import { useEquipment, chooseWeapon, watchForThrow } from '../ui/js/desktop/apps/voxel-territory/tactics.js';
 import { placeConvoy } from '../ui/js/desktop/apps/voxel-territory/convoy.js';
 import { think, steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
 import { collect } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
@@ -243,7 +244,7 @@ function kits() {
     g.packs.push({ kind: 'ammo', ready: 0, owner: -1, x: p.x, y: 0, z: p.z, height: 0.35 });
     collect(g);
     assert.equal(p.reserve, profile(p).clip);
-    assert.equal(p.grenades, 1);
+    assert.equal(p.grenades, 0, 'ammo pack replenished mission grenades');
 }
 
 function terrainAndFlags() {
@@ -911,15 +912,23 @@ function equipmentDecisions() {
         Object.assign(b,{x:-44,z:0});
         Object.assign(p,{human:false,target:b,hp:55,ready:0});
         if (role === 3) { g.time = 35; b.x = -39; }
+        if (key === 'grenade') {
+            Object.assign(g.actors[9], { x: -44, z: 1.35 });
+            for (let i = 0; i <= 8; i++) {
+                g.time = i / 5;
+                watchForThrow(g, p, b);
+                if (i <= 5) assert.equal(useEquipment(g, p), false, 'spent grenade on first contact');
+            }
+        }
         assert.ok(useEquipment(g,p),key);
         if (role === 3) assert.equal(g.flights.length, 1);
         else assert.equal(g.shells[0]?.kind,key);
         assert.equal(gear(snapshot(g).actors[0]),role === 3 ? 'binoculars' : key);
         assert.equal(useEquipment(g,p),false,'ignored cooldown');
         if (key === 'grenade') {
-            assert.equal(p.grenades, role === 1 ? 0 : 3);
+            assert.equal(p.grenades, 1);
             assert.equal(g.shells[0].vy, Math.sin(p.pitch) * 16 + 3.1, 'bot ignored the preview pitch');
-            assert.equal(g.shells[0].until - g.time, 3);
+            assert.equal(g.shells[0].until, g.time + 3);
         }
         if(key==='launcher')assert.equal(p.rockets,2);
     }
@@ -1198,6 +1207,7 @@ export function checkSpecialists() {
     radio();
     surfaceDamage();
     kits();
+    checkGrenades();
     terrainAndFlags();
     mines();
     positions();

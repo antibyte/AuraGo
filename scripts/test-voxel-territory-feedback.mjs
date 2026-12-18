@@ -56,6 +56,25 @@ function controls() {
         assert.ok(Math.abs(p.yaw - 0.13) < 0.0001 && Math.abs(p.pitch + 0.07) < 0.0001);
         return peak;
     };
+    // The engineer's carbine must still displace the sight in zoom, even
+    // when the user has not moved the mouse. Measure the actual view snapshot.
+    const carbine = (zoom, stance = {}) => {
+        const { g, p, advance } = fixture(2);
+        advance(1, stance);
+        advance(7, { shoot: true, zoom });
+        const first = snapshot(g).actors[0].pitch;
+        advance(60, { shoot: true, zoom });
+        const third = snapshot(g).actors[0].pitch;
+        assert.equal(p.ammo, 17);
+        assert.ok(third > first * 1.5 && third < first * 2.6);
+        advance(145, { lookX: 0.1, lookY: -0.045 });
+        assert.ok(Math.abs(p.yaw - 0.1) < 0.0001 && Math.abs(p.pitch + 0.045) < 0.0001);
+        return first;
+    };
+    const aimed = carbine(true);
+    assert.ok(aimed > Math.PI / 180 && aimed < carbine(false));
+    const kneeling = carbine(true, { toggleDuck: true });
+    assert.ok(kneeling < aimed && carbine(true, { prone: true }) < kneeling);
     const standing = burst({}, false);
     assert.equal(standing, burst({}, false), 'spray is not repeatable');
     assert.ok(burst({ toggleDuck: true }, false) < standing);

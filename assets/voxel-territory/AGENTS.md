@@ -18,7 +18,9 @@ Maintain offline source material and reproducible preparation for the original g
   face. Keep the 16 crops aligned with `instruments.js`. See [portraits.md](portraits.md)
   for the generation prompt and row order.
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
-- `masters/` contains the 276 selected ElevenLabs MP3 deliveries. `soundtrack.json`
+- `masters/` contains 276 ElevenLabs MP3 deliveries and 52 local Supertonic 3
+  recordings. Keep the 48 male objective transmissions in `radio/` and
+  the four unfiltered male grenade calls in `warning/`. `soundtrack.json`
   records prompts, models, generation and voice IDs, source and encoded hashes,
   channel counts, peaks and exact durations. `master.py` prepares the local Ogg pack.
   Trim the leading silence on the pressure hit, trunk fracture and both pack throws.

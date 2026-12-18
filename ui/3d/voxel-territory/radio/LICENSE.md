@@ -1,5 +1,11 @@
 # Field radio
 
+48 objective radio performances and four nearby grenade warnings were
+generated locally for Voxel Territory using [Supertonic 3](https://huggingface.co/Supertone/supertonic-3).
+The tank, wagon and fuel depot orders use male voices M1 through M4 in
+English and German. The two warning takes per language use M1 without
+the radio filter. Only the rendered recordings ship with the game.
+
 120 tactical radio performances generated with ElevenLabs Eleven v4 for Voxel Territory.
 The English cast uses Callum, Daniel and Harry. The German cast uses Christoph,
 Hinnerk and Marek. Each side has fifteen messages with localized captions

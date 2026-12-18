@@ -118,6 +118,8 @@ export function createMatch({
             name: names[side][position],
             team: side,
             launcherOnly,
+            // Mission stock belongs to the player, independent of deaths and class changes.
+            grenades: launcherOnly ? 0 : 2,
             role: launcherOnly ? 0 : player ? role : roster[position % roster.length],
             human: player,
             xp: player ? g.xp : emptySkills(),
@@ -260,6 +262,8 @@ function spawn(g, a) {
         listen: null,
         listenAfter: 0,
         escape: null,
+        grenadeWatch: null,
+        grenadeUntil: 0,
         speed: 0,
         firing: false,
         mark: 0,
@@ -377,7 +381,7 @@ function finish(g, team) {
         next.duration = first.time;
         for (const a of next.actors) {
             const previous = g.actors[a.id];
-            for (const stat of ['kills', 'deaths', 'revives', 'heads', 'assists', 'points']) a[stat] = previous[stat];
+            for (const stat of ['kills', 'deaths', 'revives', 'heads', 'assists', 'points', 'grenades']) a[stat] = previous[stat];
         }
         next.score = g.score;
         Object.assign(g, next);

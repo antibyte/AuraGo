@@ -73,7 +73,8 @@ export function createAudio(asset, options) {
     const pool = (limit) => Object.assign(new Set(), { limit });
     const details = pool(18), handling = pool(10), controls = pool(2);
     const banter = tunnelVoices(), speech = pool(1), chatter = radioChatter();
-    let asideUntil = 0, asideTeam;
+    const warnings = pool(1), warningTake = [0, 0];
+    let warningUntil = 0, asideUntil = 0, asideTeam;
     const active = pool(24), personal = pool(16), feedback = pool(10);
     const nearby = pool(24), distant = pool(24);
     const impacts = pool(26), masonry = pool(20), chips = pool(4), score = pool(4);
@@ -240,7 +241,7 @@ export function createAudio(asset, options) {
         radio?.clear();
         beds?.clear();
         horizon?.clear();
-        for (const voices of [active, personal, feedback, nearby, distant, impacts, masonry, chips, speech, score,
+        for (const voices of [active, personal, feedback, nearby, distant, impacts, masonry, chips, speech, warnings, score,
             packs, fractures, pressure, airstrikes, details, handling, controls]) {
             for (const source of voices) {
                 if (fade && source === loop && titleLevel) {
@@ -278,6 +279,10 @@ export function createAudio(asset, options) {
         buffer('foley/mortar-impact');
         buffer('foley/grenade-impact');
         buffer('foley/grenade-soft');
+        for (const lang of ['en', 'de']) {
+            buffer('warning/' + lang + '-grenade');
+            buffer('warning/' + lang + '-grenade-2');
+        }
         for (const name of ['ratchet', 'handsaw', 'hammer']) buffer('foley/' + name);
         buffer('foley/rocket-launch');
         buffer('foley/rocket-impact');
@@ -302,6 +307,9 @@ export function createAudio(asset, options) {
             mechanics.reset();
             banter.reset();
             chatter.reset();
+            warningUntil = 0;
+            for (const source of warnings) source.stop();
+            warnings.clear();
             asideUntil = 0;
             tools?.stop();
             radioUntil = 0;
@@ -327,7 +335,7 @@ export function createAudio(asset, options) {
         }
         const indoor =
             inside || world.site.blocks.some(([x, z, w, d]) => Math.abs(p.x - x) < w / 2 && Math.abs(p.z - z) < d / 2);
-        let thump = 0;
+        let thump = 0, warning;
         for (const e of events) {
             const dx = e.x - p.x,
                 dz = e.z - p.z,
@@ -335,6 +343,14 @@ export function createAudio(asset, options) {
             const pan = (dz * Math.cos(p.yaw) - dx * Math.sin(p.yaw)) / (dist + 0.5);
             const acrossFloor = world.tunnel && e.y < -1 !== inside;
             const gain = (acrossFloor ? 0.16 : 1) / (1 + dist * 0.17);
+            if (e.type === 'shout' && e.code === 'grenade') {
+                const distance = Math.hypot(dx, dz, (e.y ?? 0) - (p.y ?? 0));
+                if (distance < 24 && !acrossFloor && s.time >= warningUntil) {
+                    const priority = (e.team === p.team ? 24 : 0) - distance;
+                    if (!warning || priority > warning.priority) warning = { e, distance, pan, priority };
+                }
+                continue;
+            }
             if (e.groundImpact && dist < 24) {
                 const landing = e.soft ? 'foley/grenade-soft' : 'foley/grenade-impact';
                 play(landing, reportGain(dist, acrossFloor, 0.88, 8) * Math.min(1, (24 - dist) / 6),
@@ -346,6 +362,12 @@ export function createAudio(asset, options) {
             } else if (e.type === 'radio') {
                 // Time-sensitive contact calls never queue behind another report.
                 if (e.team !== p.team || (e.code === 'contact' && e.time < radioUntil)) continue;
+                // Do not lose an objective order to an occupied channel or a
+                // queued acknowledgement. The depot fuse is already running.
+                if (e.command) {
+                    radio?.clear();
+                    radioUntil = asideUntil = 0;
+                }
                 const wait = Math.max(e.delay || 0, radioUntil - e.time, 0);
                 if (wait > 3) continue;
                 // An incoming tactical call always takes the channel immediately.
@@ -471,6 +493,17 @@ export function createAudio(asset, options) {
         if (audible) actions.update(s, p, world, events, indoor, (path, gain, pan, delay, rate, room, own) =>
             play(path, gain, pan, false, delay, rate, room, own, details));
         if (audible || subtitle) {
+            if (warning) {
+                const { e, distance, pan } = warning;
+                warningUntil = s.time + 1.15;
+                stopSpeech();
+                subtitle?.({ ...e, time: s.time, duration: 1.15 }, 0);
+                if (audible) {
+                    const path = 'warning/' + (e.team ? 'de' : 'en') + '-grenade' + (warningTake[e.team]++ % 2 ? '-2' : '');
+                    play(path, reportGain(distance, false, 1.55, 10) * Math.min(1, (24 - distance) / 6),
+                        pan, false, 0, 1, indoor, false, warnings);
+                }
+            }
             if (world.tunnel?.via || world.pass) {
                 if (line) {
                     const a = s.actors[line.id];
@@ -485,7 +518,7 @@ export function createAudio(asset, options) {
                         line.fade = fade;
                     }
                 }
-                const cue = banter.update(s, p, world.tunnel, !!line || s.time < Math.max(radioUntil, asideUntil), world.pass);
+                const cue = banter.update(s, p, world.tunnel, !!line || s.time < Math.max(warningUntil, radioUntil, asideUntil), world.pass);
                 if (cue) {
                     const duration = typeof VT_SPEECH_SECONDS === 'undefined' ? 2.5 : VT_SPEECH_SECONDS[cue.path];
                     cue.until = s.time + duration;
@@ -496,7 +529,7 @@ export function createAudio(asset, options) {
                     if (audible) play(cue.path, cue.gain, cue.pan, false, 0, 1, true, false, speech);
                 }
             }
-            const aside = chatter.update(s, p, inside || speech.size || radioUntil + 6 > s.time ||
+            const aside = chatter.update(s, p, inside || speech.size || warningUntil > s.time || radioUntil + 6 > s.time ||
                 events.some(e => e.type === 'down' || e.type === 'blast'));
             if (aside) {
                 asideTeam = s.actors[aside.id].team;
@@ -506,7 +539,7 @@ export function createAudio(asset, options) {
                 subtitle?.({ ...aside, team: asideTeam }, 0);
             }
             if (!audible) return;
-            const occupied = Math.max(radioUntil, asideUntil);
+            const occupied = Math.max(warningUntil, radioUntil, asideUntil);
             wounded.update(s, p, world.tunnel, speech.size ? Math.max(occupied, s.time + 0.1) : occupied);
             horizon.update(s, p, inside, indoor, occupied);
         }

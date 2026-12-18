@@ -1,4 +1,52 @@
-import { clear, floorAt } from './world.js';
+import { clear, floorAt, withinReach, visible } from './world.js';
+import { event } from './rules.js';
+import { endpoint, pressureRadius } from './pressure.js';
+import { inView } from './perception.js';
+
+// A soft landing is harder to hear. Anyone who hears the warning can
+// react outside their own hearing range, but never through a solid floor.
+export function grenadeAlert(g, p, contact) {
+    if (p.listenAt > g.time || p.until <= g.time) return;
+    p.listenAt = g.time + 0.12;
+    const callers = [null, null], nearest = [Infinity, Infinity];
+    let exposed = 0;
+    for (const a of g.actors) {
+        if (a.human || !a.hp || a.shock?.topple || (!g.friendly && a.team === p.team && a.id !== p.owner)) continue;
+        const d = Math.hypot(a.x - p.x, a.z - p.z, a.y - p.y);
+        if (d >= pressureRadius || !endpoint(g.world, p, a.x, a.y + a.height * 0.48, a.z)) continue;
+        exposed |= 1 << a.id;
+        // The impact can be behind the listener. A late arrival has to see it.
+        const heard = contact && d < (contact.soft ? 5 : 7);
+        if (d >= 8 || (!heard && !(p.listeners & (1 << a.id)) && d > 1.5 &&
+            (!inView(g.world, a, p) || !visible(g.world, a, p)))) continue;
+        p.listeners |= 1 << a.id;
+        a.grenadeUntil = Math.max(a.grenadeUntil || 0, p.until);
+        if (d < nearest[a.team]) {
+            nearest[a.team] = d;
+            callers[a.team] = a;
+        }
+    }
+    for (const caller of callers) {
+        if (!caller) continue;
+        const side = 1 << caller.team;
+        if (!(p.warned & side)) {
+            p.warned |= side;
+            const cooldown = g.grenadeCall ??= [0, 0];
+            if (g.time >= cooldown[caller.team] && p.until - g.time >= 0.3) {
+                event(g, 'shout', caller, 'grenade');
+                cooldown[caller.team] = g.time + 2.5;
+            }
+        }
+        for (const a of g.actors) {
+            const bit = 1 << a.id;
+            if (!(exposed & bit) || (p.listeners & bit) || a.team !== caller.team) continue;
+            if (Math.hypot(caller.x - a.x, caller.z - a.z, caller.y - a.y) > 13 ||
+                !withinReach(g.world, caller, a)) continue;
+            p.listeners |= bit;
+            a.grenadeUntil = Math.max(a.grenadeUntil || 0, p.until);
+        }
+    }
+}
 
 // The strain and collapse sounds have the same lifetime as the failure
 // in the simulation. Listen for both, even behind the listener or off camera.
@@ -48,8 +96,12 @@ function zone(f) {
 
 // Positive inside a danger area. Choose an exit from the union of nearby
 // falls so that dodging one wall does not lead straight under the next.
-function depth(w, x, y, z) {
+function depth(w, x, y, z, threats) {
     let worst = -Infinity;
+    if (threats) for (const p of threats) {
+        const d = Math.hypot(x - p.x, z - p.z, Math.max(0, y - p.y, p.y - y - 1.75));
+        if (d <= pressureRadius + 0.6 && endpoint(w, p, x, y + 0.84, z)) worst = Math.max(worst, pressureRadius - d);
+    }
     for (const f of w.falling) {
         if (f.blocks && !f.blocks.length) continue;
         const r = zone(f);
@@ -61,7 +113,7 @@ function depth(w, x, y, z) {
     return worst;
 }
 
-function exit(g, a) {
+function exit(g, a, threats) {
     const w = g.world;
     let best = Infinity, goal;
     // Sample short, walkable runs on the actual storey. The street route
@@ -71,14 +123,16 @@ function exit(g, a) {
         const dx = Math.cos(angle), dz = Math.sin(angle);
         const braking = Math.max(0, -a.strideX * dx - a.strideZ * dz) * 0.1;
         let y = a.y;
-        for (let step = 1; step <= 40; step++) {
+        for (let step = 1; step <= (threats ? 45 : 40); step++) {
             const d = step * 0.24, x = a.x + dx * d, z = a.z + dz * d;
             const h = floorAt(w, x, z, y);
             if (Math.abs(h - y) > 0.3 || !clear(w, x, z, h, 0.34, a.height)) break;
             if (a.avoidFire && (x - a.avoidFire.x) ** 2 + (z - a.avoidFire.z) ** 2 <
                 (a.x - a.avoidFire.x) ** 2 + (a.z - a.avoidFire.z) ** 2) break;
+            if (threats && g.devices.some(m => m.kind === 'mine' && m.team !== a.team && m.marked &&
+                Math.abs(h - m.y) < 1 && (x - m.x) ** 2 + (z - m.z) ** 2 < 1.5)) break;
             y = h;
-            const risk = depth(w, x, y, z);
+            const risk = depth(w, x, y, z, threats);
             const score = d + braking + (risk > -0.5 ? 12 + risk * 4 : 0);
             if (score < best) {
                 best = score;
@@ -92,17 +146,21 @@ function exit(g, a) {
 
 export function evacuate(g, a) {
     const w = g.world;
-    if (a.crossing || a.climbing || a.y < -0.3 || !w.falling.length) {
+    const warned = a.grenadeUntil > g.time;
+    if (a.climbing || (!warned && (a.crossing || a.y < -0.3 || !w.falling.length))) {
         a.escape = null;
         return false;
     }
     const old = a.escape;
-    if (old && old.cuts === w.cuts.length && old.count === w.falling.length && old.check > g.time) return true;
-    const risk = depth(w, a.x, a.y, a.z);
-    if (risk <= 0 && depth(w, a.x + a.strideX * 0.25, a.y, a.z + a.strideZ * 0.25) <= 0) {
+    if (old && old.until === a.grenadeUntil && old.cuts === w.cuts.length &&
+        old.count === w.falling.length && old.check > g.time) return true;
+    const threats = warned ? g.shells.filter(p => p.kind === 'grenade' && p.until > g.time &&
+        (p.listeners & (1 << a.id))) : null;
+    const risk = depth(w, a.x, a.y, a.z, threats);
+    if (risk <= 0 && depth(w, a.x + a.strideX * 0.25, a.y, a.z + a.strideZ * 0.25, threats) <= 0) {
         // Brake just outside the drop until it settles. A normal order must
         // not immediately send the bot back under the same falling roof.
-        if (!old || risk < -1.6) {
+        if (!old || (!warned && risk < -1.6)) {
             a.escape = null;
             return false;
         }
@@ -111,10 +169,10 @@ export function evacuate(g, a) {
     a.using = a.prone = false;
     a.height = clear(w, a.x, a.z, a.y, 0.34, 1.75) ? 1.75 : 1.15;
     a.job = 'withdraw';
-    const safe = old && depth(w, old.x, a.y, old.z) < -0.25;
+    const safe = old && depth(w, old.x, a.y, old.z, threats) < -0.25;
     const continuing = safe && old.cuts === w.cuts.length && a.speed > 0.55;
-    a.goal = continuing ? old : old && risk <= 0 ? { x: a.x, z: a.z } : exit(g, a);
-    a.escape = { ...a.goal, check: g.time + 0.16, cuts: w.cuts.length, count: w.falling.length };
+    a.goal = continuing ? old : old && risk <= 0 ? { x: a.x, z: a.z } : exit(g, a, threats);
+    a.escape = { ...a.goal, until: a.grenadeUntil, check: g.time + 0.16, cuts: w.cuts.length, count: w.falling.length };
     a.timeCheck = g.time + 1.4;
     return true;
 }

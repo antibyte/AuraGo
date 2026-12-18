@@ -116,7 +116,7 @@ def master(path, clips, supplied=None):
     if "cc0_id" in take:
         return original_effect(take)
     x = read_master(path, clips, supplied)
-    music, speech = area == "music", area in ("radio", "pain", "tunnel", "briefing")
+    music, speech = area == "music", area in ("radio", "pain", "tunnel", "briefing", "warning")
     mono_loops = ("static", "fire", "motor", "prop", "ratchet", "handsaw", "hammer", "tracks", "wheels", "projector")
     if path == "music/briefing":
         # Enter on the downbeat of the second variation, retaining the complete
@@ -190,7 +190,7 @@ def master(path, clips, supplied=None):
     pad = max(0, RATE // 2 - len(x))
     measured = np.pad(x, [(0, pad)] + [(0, 0)] * (x.ndim - 1))
     level = pyln.Meter(RATE).integrated_loudness(measured)
-    target = {"music": -17, "pain": -21, "radio": -17}.get(area, -21 if distant or take.get("loop") else -18)
+    target = {"music": -17, "pain": -21, "radio": -17, "warning": -15}.get(area, -21 if distant or take.get("loop") else -18)
     if path in GRENADES or name in ("mortar-impact", "rocket-launch", "rocket-impact"):
         target = -16
     if name == "gas-grenade":

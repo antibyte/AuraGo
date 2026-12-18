@@ -1376,7 +1376,8 @@
     inset: 0;
     pointer-events: none;
     opacity: 0;
-    background: radial-gradient(ellipse at center, #eb171426 0%, #ed201437 35%, #c8100d88 74%, #700500ce 100%);
+    background: radial-gradient(ellipse 66% 66% at center,
+        #e4141000 0% 34%, #ec171342 58%, #db100caa 76%, #a70703dc 100%);
 }
 .vt-game .vt-scope::before {
     content: '';

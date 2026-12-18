@@ -331,7 +331,10 @@ function hands(rig, a, m, reduced) {
         return;
     }
     const { kick, loading, aim, work, turn, step, land, inhale, run } = m;
-    const punch = kick * (a.role === 0 || a.role === 4 ? 1.15 : 0.94) * (1 - 0.45 * aim);
+    // A longer stock movement keeps the carbine kick visible between frames.
+    const punch = a.role === 2 && a.slot === 3
+        ? Math.pow(kick, 0.72) * (1.14 - 0.25 * aim)
+        : kick * (a.role === 0 || a.role === 4 ? 1.15 : 0.94) * (1 - 0.45 * aim);
     const sway = reduced ? 0 : 1 - aim * 0.86;
     const walk = reduced ? 0 : 1 - aim;
     for (const { sign, hand, cuff } of sleeves) {

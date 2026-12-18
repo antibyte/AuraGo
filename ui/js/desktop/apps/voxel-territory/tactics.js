@@ -1,4 +1,5 @@
-import { clamp, dist, rank } from './maps.js';
+import { endpoint } from './pressure.js';
+import { arena, clamp, dist, rank } from './maps.js';
 import { primary, reload } from './loadout.js';
 import { activate, mineCount, mineLimit, costFor, previewLanding, arcPreview } from './devices.js';
 import { trace, visible, cell } from './world.js';
@@ -56,6 +57,43 @@ function attempt(g, a, kind, slot, delay, target) {
     a.showUntil = g.time + 0.58;
     return true;
 }
+
+// Require a sustained, personal sighting. A new life at the same spot is a new contact.
+export function watchForThrow(g, a, b) {
+    if (!a.grenades || !b) {
+        a.grenadeWatch = null;
+        return;
+    }
+    const watch = a.grenadeWatch;
+    if (!watch || watch.id !== b.id || watch.life !== b.life || g.time - watch.seen > 0.55) {
+        a.grenadeWatch = { id: b.id, life: b.life, x: b.x, z: b.z, since: g.time, held: g.time, seen: g.time };
+        return;
+    }
+    watch.seen = g.time;
+    if (dist(watch, b) > 1.7) {
+        watch.x = b.x;
+        watch.z = b.z;
+        watch.held = g.time;
+    }
+}
+
+function worthThrowing(g, a, b, landing) {
+    const watch = a.grenadeWatch;
+    if (Math.abs(b.y - landing.y) > 1.6 || dist(b, landing) > 3.2 ||
+        !endpoint(g.world, landing, b.x, b.y + b.height * 0.48, b.z)) return false;
+    // A close pair, a gunner, or someone actually holding the objective
+    // justifies spending the last grenade. Keep it against passing runners.
+    for (const other of g.actors) {
+        if (other === b || other.team === a.team || dist(landing, other) > 3.6 ||
+            Math.abs(landing.y - other.y) > 1.6 || !seesEnemy(g, a, other)) continue;
+        if (endpoint(g.world, landing, other.x, other.y + other.height * 0.48, other.z)) return true;
+    }
+    const held = g.time - watch.held;
+    if (b.mounted || (held > 1 && (b.using || (!arena(g.mode) && dist(b, g.objective) < 4.5)))) return true;
+    if (b.speed > 1.4) return false;
+    return held >= (a.grenades === 1 ? 4.5 : 2.4) && (b.prone || b.height < 1.5 || b.job === 'cover' || b.job === 'guard');
+}
+
 function ranged(g, a, b, d) {
     if (
         a.role === 0 &&
@@ -104,13 +142,18 @@ function ranged(g, a, b, d) {
     const item = heavy ? 'launcher' : screen ? 'smoke' : 'grenade';
     if ((!heavy && d > 19) || (!screen && d < 7) || (item === 'grenade' && !a.grenades)) return false;
     if (g.time < a.ready || a.next > g.time || g.time < a.tryAt) return heavy;
+    if (item === 'grenade') {
+        const watch = a.grenadeWatch;
+        if (!watch || watch.id !== b.id || watch.life !== b.life || g.time - watch.seen > 0.55 ||
+            g.time - watch.since < (a.grenades === 1 ? 1.65 : 1.05) + a.prefer * 0.38) return false;
+    }
     const aligned = Math.cos(a.yaw - Math.atan2(b.z - a.z, b.x - a.x)) > 0.996;
     if (!aligned) return heavy;
     a.tryAt = g.time + 1.1;
     const radius = heavy ? 6.2 : 5;
     const pitch = heavy
         ? Math.atan2(b.y + b.height * 0.52 - a.y - a.height * 0.9, d)
-        : clamp((d - 10) * 0.039 - (screen ? 0.16 : 0), -0.27, 0.4);
+        : clamp((d - 10) * 0.039 - (screen ? 0.16 : 0.08), screen ? -0.27 : -0.34, 0.4);
     const landing = previewLanding(g, a, item, pitch);
     if (
         !landing ||
@@ -118,6 +161,7 @@ function ranged(g, a, b, d) {
         (!screen && (dist(a, landing) < radius || friendNear(g, a, landing, radius)))
     )
         return false;
+    if (item === 'grenade' && !worthThrowing(g, a, b, landing)) return false;
     if (screen && g.world.smoke.some((f) => dist(f, landing) < 6)) return false;
     if (g.shells.some((s) => s.team === a.team && s.kind === item)) return false;
     // Activation reads the thrower's current pitch. Use the same aim that

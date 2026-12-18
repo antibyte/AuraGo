@@ -67,6 +67,12 @@ function subtitles() {
         assert.equal(log.rows.length, 3);
         c.draw(s, 1);
         assert.equal(log.rows.length, 0);
+        c.add({ ...call, id: -1, team: 1, code: 'tank-stop', command: true, clip: 'de-tank-stop-4', time: 2 });
+        c.add({ type: 'shout', code: 'grenade', time: 2, duration: 1.15 });
+        c.draw(s, 1);
+        assert.equal(dialog.textContent, 'grenade!');
+        assert.equal(log.rows.length, 1);
+        assert.equal(log.rows[0].rows[1].trim(), 'call_tank_stop');
         const cancel = c.add({ path: 'tunnel/de-lost', time: 2, duration: 2 });
         c.draw(s, 1);
         assert.equal(dialog.textContent, 'speech_tunnel_de_lost');
