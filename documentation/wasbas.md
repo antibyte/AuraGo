@@ -602,6 +602,8 @@ P6 adds a 3D world, rigid-body physics and sounds that come from a place in that
   - 30, Neon City (`neoncity`): a 60 s flyover of 576 towers with glowing windows, neon crowns, blinking aviation lights and holographic billboards; wet streets, violet haze, 3,200 stars, bloom, 61 flying cars with light trails, 5,400 raindrops, and a city hum, whooshes and a siren in 3D sound.
 - **Thread demo.** Gallery demo 48 uses threads, as the handbook chapter Threads describes.
   - 48, Ray Cores (`raycores`): a ray tracer that renders every frame on several CPU cores at once with `Parallel For` over the 180 image rows and a pure `Shade` function. Keys 1 to 8 choose the number of cores and show the speed-up, B measures the one-core baseline, and Space pauses the animation.
+- **Camera demo.** Gallery demo 49 uses the camera and the pixel functions.
+  - 49, Hall of Mirrors (`mirrors`): your camera bent through six mirrors in a gold frame (`ImagePixels`, `SetImagePixels`, `FillPolygon`, scaled `DrawImage`). Keys: `C` camera, `1`-`6` effect (kaleidoscope, thermal, funhouse, slit-scan echo, neon edges, hex mosaic), Space auto-cycle, `F` freeze, `P` photo. Without a camera a mirror ball and a walking silhouette are the subject. The gallery test runs it headless at 160 x 120.
 - **Known limits.**
   - **Gallery previews.** The gallery opens examples as in-memory previews in every workspace. `LoadMesh` and `LoadSound` can use their validated assets. **Save as project** prompts for a new name before writing the edited sources and assets in a writable workspace.
   - **Later formats.** Draco and KTX2/basisu compression, MTL files and `.gltf` files with external buffers or images move to P7. Their decoders need fetches and blob workers, and the runner's `connect-src` has no `'self'`. A model that uses Draco raises runtime error 73 with the detail `glTF extension KHR_draco_mesh_compression is not supported`.
@@ -683,6 +685,74 @@ The microphone and the camera use the host modules `wb_mic` and `wb_cam`. Their 
   - reads `&H`, `&O` and `&B` literals, a sign, digits, a fraction and an `e`/`E`/`d`/`D` exponent;
   - ignores everything after the number. More than six exponent digits saturate to 999999.
 - Cross-check: `wasbas-dev numcorpus` writes 10,500 doubles, 8,400 singles and 2,100 `Val` inputs (fixed edge cases plus seeded random values, seed 1). `npm run test:wasbas` compares every entry with the JS functions bit for bit, at least 21,000 values per run.
+
+### AI models (wb_ai)
+
+The AI functions use the host module `wb_ai`. Its functions are rows 336 to 347 of the host registry. `FirstAI` is 336 in `internal/wasbas/host/registry_ai.go`, and the rows stay aligned with `builtins/ai.go` (the readiness builtins), `interp/ai.go`, `runtime/ai.js` and `runtime/ai-worker.js`. The language side is in the handbook reference entries (`AiWait`, `Understand`, `Extract`, `Embed`, `Job` and `Tool`) and in the F1 topic `ai`. The prelude module `ai` (`prelude/ai.bas`) holds `Understand`, `Extract`, `Embed`, `Similarity`, the `Job(Of T)` class and the `Understanding` and `ToolCall` classes. It reaches the host only through the `__Ai…` intrinsics.
+
+| Row | Function | Parameters and results | Meaning |
+|---|---|---|---|
+| 336 | `wb_ai.ready_wait` | → i32 | Waits until every needed model is loaded (-1) or one failed (0). Suspends. |
+| 337 | `wb_ai.ready` | → i32 | -1 when every needed model is loaded, else 0. |
+| 338 | `wb_ai.progress` | → f64 | 0 to 1 over the bytes of all needed models; 1 when none is needed. |
+| 339 | `wb_ai.context` | (text) → i32 | Sets the system text for later jobs. "" removes it. Error 5 above 4000 UTF-16 units. |
+| 340 | `wb_ai.complete` | (text, tools JSON, stmt) → i32 | Starts a text job and returns its id. Error 7 when 64 jobs are live. |
+| 341 | `wb_ai.embed` | (text, stmt) → i32 | Starts an embedding job and returns its id. Error 7 when 64 jobs are live. |
+| 342 | `wb_ai.wait` | (job, block) | With block 1 waits until the job is finished. With 0 yields one turn. Suspends. |
+| 343 | `wb_ai.state` | (job) → i32 | -1 unknown, 0 queued, 1 running, 2 done, 3 failed, 4 unavailable, 5 cancelled. |
+| 344 | `wb_ai.result` | (job) → String | The JSON text of a done text job, or the `Single()` blob of an embed job. "" otherwise. |
+| 345 | `wb_ai.error` | (job) → String | The reason of a failed or unavailable job, or "". |
+| 346 | `wb_ai.cancel` | (job) | Cancels a queued or running job. A finished job is unchanged. |
+| 347 | `wb_ai.free` | (job) | Drops a job id. Later calls with it see state -1. |
+
+The rows never enter the command trace or the Go command log. An empty text, or one over 4000 units, is checked in BASIC before a job starts and gives error 5. The Go interpreter and Node have no engine in this stage: with no engine every job is unavailable (state 4, error 92), and only the conformance tests supply scripted answers.
+
+**Jobs.** A run has at most 64 live job ids, numbered from 1 and never reused. A job captures the context text of `AiContext` when it starts. Jobs run one at a time, in start order. A failed job (state 3) raises error 93, an unavailable one (state 4) raises 92 and a cancelled one (state 5) raises 94. The reasons come from `wb_ai.error`:
+- for 92: `missing`, `declined`, `offline`, `checksum`, `network`, `failed` or `no engine`;
+- for 93: `engine restarted`, or the engine's own text cut to 200 characters.
+
+Cancel removes a queued job and makes it 5. A running job becomes 5 and its answer is dropped. A finished job is not changed. Jobs that finish at start, as the headless hosts do, are already `Done` when the program reads them.
+
+**Models and messages.** The text model is needle3. It runs as WebAssembly with the pinned Cactus 4.2.2 engine (`cactus.js` and `cactus.wasm` in `ui/js/vendor/wasbas/`), in a Blob worker of the runner. The catalogue in `internal/wasbas/models/catalog.go` lists needle3, whistle and mirage, with the repository, revision, file, size and SHA-256 of each. Stage 2 uses needle3 only. The runner exchanges these messages with the parent page:
+
+| Message | Direction | Content |
+|---|---|---|
+| `wb:ai-status` | runner → parent | `state` is `loading`, `ready` or `failed`, and `busy` is a Boolean. Posted once when the run starts with models, and then on each change. |
+| `wb:ai-engine` | parent → runner | `wasm`: the engine bytes from `/js/vendor/wasbas/cactus.wasm`, checked against the engine pin. |
+| `wb:ai-model` | parent → runner | `name` (needle3, whistle or mirage) and either `bytes`, a verified copy of the model file, or `error`, one of the texts of error 92. |
+| `wb:ai-progress` | parent → runner | `loaded` and `total`, whole numbers with 0 ≤ `loaded` ≤ `total`. |
+
+The runner drops anything else. A `wasm` or `bytes` value is an ArrayBuffer of 1 byte to 64 MiB. Today the runtime module `ui/js/wasbas/runtime/ai.js` receives and checks these messages and posts `wb:ai-status`. The parent side that answers them (the model line, the download consent and the sourcing of the model bytes from the server routes below) is not written yet.
+
+**Engine restart (§4.6).** An abort inside a wasm call, a RuntimeError out of the engine, kills that instance. The worker creates a new instance from the wasm bytes it kept, reloads each model from the bytes it kept, and the running job fails with error 93 and the reason `engine restarted`. The next job runs on the new engine. A second abort while the models reload fails the models that are not reloaded yet. The reference tests compare answers in canonical form, with the timing keys removed.
+
+**Go API.** The `models` package has `Catalog()`, `Lookup(name)` and `URL(m)`. `NewStore(dir, fetch)` returns the store, with `Status`, `StatusAll`, `Start`, `Ensure` and `Open`. The directory is `<DataDir>/wasbas-models`. `Open` returns a file only when it is verified. Verification compares the size and the SHA-256, and caches the result by size and modification time. A download runs at most once per model, writes `<name>.cact.part`, verifies it and renames it. Its size is limited to the catalogue size plus one byte. The fetcher is nil in production, which uses the public HTTP client with a 30-minute limit.
+
+**Server routes.** The routes are in `internal/server/wasbas_models.go`, and every one needs an administrator:
+- `GET /api/wasbas/models` returns `{"models": [...], "downloads": bool}`. `downloads` is true when the server allows network requests.
+- `POST /api/wasbas/models/download` with `{"name"}` returns 202 `{"started": bool}`. It gives 400 for a name that is not in the catalogue, and 403 when network requests are not allowed.
+- `GET /api/wasbas/models/file?name=` returns the verified file as `application/octet-stream`, with `ETag: "<sha256>"`. It gives 404 unless the model is ready.
+
+A request reaches a path or a URL only through a catalogue name. Tests replace the downloader with the `wasbasModelFetch` seam, and no test downloads anything.
+
+**Scripted answers (tests).** A conformance case `NAME.ai.json` holds the answers of a scripted engine: `{"text": …}` for a text job, `{"vector": [...]}` for an embed job and `{"error": …, "restarted": …}` for a failed job. The answers are used in job start order. A kind mismatch or an empty list fails the job with `script`. A case without a sidecar has no engine, so every job is unavailable.
+
+**What the model can do.** The model calls tools and fills in values that are literally in the text. It never writes reply text. It works best with few, distinct tools that have trigger words, and English is more reliable than German. `Extract` is for complete sentences with literal values, and `Embed` and `Similarity` rank a text against short English theme descriptions. They are weak for German and for comparing two texts with each other. `Confidence` is for display only.
+
+**Limits.**
+
+| Item | Limit | Error |
+|---|---|---|
+| Text input of `Understand`, `Extract` and `Embed` | 4000 UTF-16 units | 5 |
+| Embed vector | 3072 `Single` values | |
+| Embed speed | 13 to 18 ms per word | |
+| Tools per `Understand` call | 5 recommended | WB3206 above 5 |
+| Trigger words | 24 per Tool Sub, 40 characters each | WB2618 |
+| Live jobs | 64 | 7 |
+| Engine text output | 64 KiB | |
+| Model file | the catalogue size, at most 64 MiB | |
+
+The engine needs WebAssembly SIMD. A browser without SIMD reports the model as failed. The engine and the model bytes stay in the memory of the browser run. The Go interpreter has no engine in this stage, and the checks against a real model run only when `WASBAS_AI_MODELS` is set.
 
 ### Feature probes
 
