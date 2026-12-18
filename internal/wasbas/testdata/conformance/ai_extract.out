@@ -1,0 +1,5 @@
+True [orange] 2 True [] 0.875
+False [] 0 False [no record] 0.125
+False [] 0 False [not grounded: Count] 0.5
+False [] 0 False [negated request] 0.25
+True [plum] 1 False [] 0.625

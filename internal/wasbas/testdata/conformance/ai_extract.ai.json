@@ -1,0 +1,7 @@
+{"answers": [
+  {"text": "{\"function_calls\":[{\"name\":\"Order\",\"arguments\":{\"Item\":\"orange\",\"Count\":2,\"Rush\":true}}],\"suppressed_calls\":[],\"confidence\":0.875}"},
+  {"text": "{\"function_calls\":[],\"suppressed_calls\":[],\"confidence\":0.125}"},
+  {"text": "{\"function_calls\":[{\"name\":\"Order\",\"arguments\":{\"Item\":\"pear\",\"Count\":3}}],\"suppressed_calls\":[],\"confidence\":0.5,\"validation\":{\"ungrounded\":[\"Order.arguments.Count\"],\"negation\":false}}"},
+  {"text": "{\"function_calls\":[],\"suppressed_calls\":[{\"name\":\"Order\",\"arguments\":{\"Item\":\"apple\"}}],\"confidence\":0.25,\"validation\":{\"ungrounded\":[],\"negation\":true}}"},
+  {"text": "{\"function_calls\":[{\"name\":\"Order\",\"arguments\":{\"Item\":\"plum\",\"Count\":1}}],\"suppressed_calls\":[],\"confidence\":0.625,\"validation\":{\"ungrounded\":[],\"negation\":false}}"}
+]}

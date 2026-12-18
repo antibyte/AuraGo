@@ -1,0 +1,9 @@
+{"answers": [
+  {"text": "{\"function_calls\":[{\"name\":\"Take\",\"arguments\":{\"item\":\"lantern\"}}],\"suppressed_calls\":[],\"confidence\":0.75}"},
+  {"text": "{\"function_calls\":[{\"name\":\"Go\",\"arguments\":{\"way\":\"north\",\"steps\":42}}],\"suppressed_calls\":[],\"confidence\":0.5}"},
+  {"text": "{\"function_calls\":[],\"suppressed_calls\":[{\"name\":\"Take\",\"arguments\":{\"item\":\"lantern\"}}],\"confidence\":0.25}"},
+  {"error": "boom", "restarted": true},
+  {"text": "{\"function_calls\":[{\"name\":\"Talk\",\"arguments\":{\"person\":\"Anna\"}}],\"suppressed_calls\":[],\"confidence\":0.875}"},
+  {"text": "{\"function_calls\":[{\"name\":\"go\",\"arguments\":{\"way\":\"SOUTH\",\"steps\":2}}],\"suppressed_calls\":[],\"confidence\":0.625}"},
+  {"text": "{\"function_calls\":[],\"suppressed_calls\":[],\"confidence\":0.125}"}
+]}
