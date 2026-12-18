@@ -52,6 +52,14 @@ var uses = map[string]string{
 		"cam.Position(0, 1, 5)\n" +
 		"cam.Render()\n" +
 		"Print box.WorldX(); lamp.Handle\n",
+	"media": "Dim pix(,) As Integer = ImagePixels(1)\n" +
+		"SetImagePixels 1, pix\n" +
+		"Dim pts(2) As Vec2\n" +
+		"Polygon pts, &HFF0000\n" +
+		"FillPolygon pts, &H00FF00\n" +
+		"Dim m() As Single = MicSamples(160)\n" +
+		"Dim s() As Single = SoundSamples(1)\n" +
+		"Print UBound(m); UBound(s); UBound(pix, 1)\n",
 	"qb": "'$DIALECT: QB\n" +
 		"CLS\n" +
 		"COLOR 20, 1\n" +

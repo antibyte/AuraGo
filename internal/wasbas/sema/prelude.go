@@ -262,6 +262,13 @@ var intrinsics = map[string]struct {
 	"__parraise":    {3, types.TVoid},
 	"__pardispatch": {1, types.TString},
 	"__parfork":     {1, types.TLong},
+
+	// The media intrinsics (AI and media plan 1, contract C3).
+	"__mediapolygon":        {3, types.TVoid},
+	"__mediaimagepixels":    {1, types.TString},
+	"__mediasetimagepixels": {2, types.TVoid},
+	"__mediasoundsamples":   {1, types.TString},
+	"__mediamicsamples":     {1, types.TString},
 }
 
 // intrinsicExpr checks "__Name(args)" in an expression of a prelude file. Like
@@ -347,8 +354,14 @@ func (c *checker) intrinsic(node ast.Node, id *ast.Ident, args []ast.Expr, inExp
 		// __ParDecode(sample As T, blob As String, pos As Integer) As T.
 		ok = c.parArgs(args, t, t, types.TString, types.TInteger) && ok
 		result = t
+	case "__mediapolygon":
+		ok = c.parArgs(args, t, types.TString, types.TInteger, types.TInteger) && ok
+	case "__mediaimagepixels", "__mediasoundsamples", "__mediamicsamples":
+		ok = c.parArgs(args, t, types.TInteger) && ok
+	case "__mediasetimagepixels":
+		ok = c.parArgs(args, t, types.TInteger, types.TString) && ok
 	default:
-		// __ParWait, __ParKill and __ParFork take one Integer.
+		// __ParWait,__ParKill and __ParFork take one Integer.
 		ok = c.coerce(args[0], t, types.TInteger, ctxConvert)
 	}
 	if !ok {
