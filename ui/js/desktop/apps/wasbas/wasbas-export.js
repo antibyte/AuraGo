@@ -7,10 +7,12 @@
     const VENDOR = '/js/vendor/wasbas/';
     const BASE = ['core', 'console', 'gfx2d', 'gfx-webgl', 'input', 'audio', 'qb-screen', 'storage', 'screen-view'];
     const RUN_LABELS = ['idle', 'building', 'running', 'sleeping', 'input', 'waiting_key', 'loading',
-        'done', 'stopped', 'error', 'trap', 'ready_timeout', 'audio_blocked', 'store_failed', 'mic_failed'];
+        'done', 'stopped', 'error', 'trap', 'ready_timeout', 'audio_blocked', 'store_failed', 'mic_failed', 'threads', 'threads_stopped'];
     const TOOL_LABELS = ['restart', 'stop', 'fullscreen', 'mic', 'mic_off', 'mic_on', 'mic_pending'];
     const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; " +
         "frame-src about:; connect-src data: blob:; media-src data: blob:; img-src data: blob:; base-uri 'none'; form-action 'none'";
+    // Only programs with threads may start blob: Workers; every other export keeps POLICY unchanged.
+    const policyFor = threads => threads ? POLICY.replace('base-uri', 'worker-src blob:; base-uri') : POLICY;
 
     // The server still authorizes each operation independently. This list is
     // advisory and never grants permissions to a downloaded program.
@@ -115,6 +117,7 @@
     async function runtime(imports, signal, native) {
         const data = imports.some(name => name.startsWith('wb_data.'));
         const net = imports.some(name => name.startsWith('wb_net.'));
+        const threads = imports.some(name => name.startsWith('wb_par.'));
         const forms = imports.some(name => name.startsWith('wb_gui.'));
         const physics = imports.some(name => name.startsWith('wb_phys.'));
         const geometry = physics || imports.some(name => name.startsWith('wb_g3d.'));
@@ -142,9 +145,11 @@
             if (!value.trim() || /^\s*<(?:!doctype|html)/i.test(value)) throw new Error(url);
             return value;
         }
+        const raw = Object.create(null);
         async function script(name, folder, preload) {
             const file = name + '.js';
             const code = await source((folder === 'vendor' ? VENDOR : RUNTIME) + file);
+            raw[folder + '/' + file] = code;
             const mark = preload ? '\n;WasBasRuntime.loadedScripts.add("' + folder + '/' + file + '");' : '';
             return inline(code + mark);
         }
@@ -158,6 +163,7 @@
                 ...(net ? [script('net', 'runtime')] : []),
                 ...vendor.map(name => script(name, 'vendor', true)),
                 ...extra.map(name => script(name, 'runtime', true)),
+                ...(threads ? [script('par', 'runtime', true)] : []),
                 script('runner', 'runtime')
             ]),
             source('/js/desktop/apps/wasbas/wasbas-run.js'),
@@ -166,17 +172,21 @@
             vendor.length ? source(VENDOR + 'LICENSES.txt') : '',
             net ? script('transport', 'runtime') : ''
         ]);
+        // The Worker script is built from these texts (par.js workerSources: core, data, par); the page has no origin to load from.
+        const workers = threads ? inline('WasBasRuntime.workerSources = ' + JSON.stringify(Object.fromEntries(
+            [['core', 'runtime/core.js'], ['data', data && 'runtime/data.js'], ['par', 'runtime/par.js']]
+                .filter(([, key]) => key).map(([name, key]) => [name, raw[key]]))).replace(/</g, '\x5cu003c') + ';') : '';
         const doc = '<!doctype html><html data-wb-parent="*"' + (native ? ' data-wb-native' : '') + '><head><meta charset="utf-8">' +
-            '<meta http-equiv="Content-Security-Policy" content="' + POLICY + '"><style>' + css +
-            '</style>' + scripts.join('') + '</head><body><div id="wb-screen" class="wb-screen" tabindex="0"></div></body></html>';
-        return { doc, bridge, player, style, licenses, transport };
+            '<meta http-equiv="Content-Security-Policy" content="' + policyFor(threads) + '"><style>' + css +
+            '</style>' + scripts.join('') + workers + '</head><body><div id="wb-screen" class="wb-screen" tabindex="0"></div></body></html>';
+        return { doc, bridge, player, style, licenses, transport, threads };
     }
 
     function application(title, lang, data, resources, t, esc) {
         const labels = { 'desktop.app_wasbas': 'WasBas' };
         for (const key of RUN_LABELS) labels['wasbas.run.' + key] = t('wasbas.run.' + key);
         for (const key of TOOL_LABELS) labels['wasbas.toolbar.' + key] = t('wasbas.toolbar.' + key);
-        let policy = resources.transport ? POLICY.replace('connect-src data: blob:', 'connect-src data: blob: https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*') : POLICY;
+        let policy = resources.transport ? policyFor(resources.threads).replace('connect-src data: blob:', 'connect-src data: blob: https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*') : policyFor(resources.threads);
         if (data.backend) {
             policy = policy.replace('connect-src data:', "connect-src 'self' data:");
             labels['wasbas.toolbar.logout'] = t('wasbas.export.logout');

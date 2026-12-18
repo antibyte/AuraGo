@@ -86,7 +86,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	head.Set("Referrer-Policy", "same-origin")
 	head.Set("X-Content-Type-Options", "nosniff")
 	head.Set("X-Frame-Options", "DENY")
-	head.Set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; frame-src about:; connect-src 'self' https: wss: blob: data:; media-src blob: data:; img-src blob: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+	head.Set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; frame-src about:; connect-src 'self' https: wss: blob: data:; media-src blob: data:; img-src blob: data:; worker-src blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 	cfg := h.cfg.Server
 	ip, _, e := net.SplitHostPort(r.RemoteAddr)
 	if e != nil || net.ParseIP(ip) == nil {

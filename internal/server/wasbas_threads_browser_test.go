@@ -3,10 +3,15 @@ package server
 import (
 	"encoding/json"
 	"log/slog"
+	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
+
+	"github.com/go-rod/rod/lib/proto"
 )
 
 const wbThreadsPrimes = `' Threads smoke
@@ -93,7 +98,7 @@ func TestWasBasThreadsBrowser(t *testing.T) {
 	run := func(step, source string) {
 		t.Helper()
 		page.MustEval(`()=>{
-			const root=document.querySelector(`+wbnbJS(wbnbRoot)+`);
+			const root=document.querySelector(` + wbnbJS(wbnbRoot) + `);
 			window.wbTexts=[];
 			window.wbObserver?.disconnect();
 			const status=root.querySelector('[data-wb="status"]');
@@ -167,6 +172,89 @@ func TestWasBasThreadsBrowser(t *testing.T) {
 		wbnbWait(t, page, "Stop ends the run", `()=>Number(document.querySelector(`+wbnbJS(wbnbRoot)+`).dataset.exitSeq)>window.wbSeq`)
 		if st := wbnbState(t, page); st.Exit != "stopped" {
 			t.Fatalf("after Stop: %+v\ninfo: %s", st, info())
+		}
+	})
+
+	// The exported page has an opaque origin and a narrow policy: only worker-src blob: lets its runner start the
+	// worker instances. The runner lives in a sandboxed iframe, so its messages to the export page are the evidence.
+	t.Run("export", func(t *testing.T) {
+		source, err := os.ReadFile(filepath.Join("..", "wasbas", "testdata", "conformance", "thread_basic.bas"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		want, err := os.ReadFile(filepath.Join("..", "wasbas", "testdata", "conformance", "thread_basic.out"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		page.MustEval(`()=>{
+			window.downloads=[];
+			const click=HTMLAnchorElement.prototype.click;
+			HTMLAnchorElement.prototype.click=function(){
+				if(!this.download||!this.href.startsWith("blob:"))return click.call(this);
+				const item={name:this.download};
+				downloads.push(item);
+				fetch(this.href).then(res=>res.text()).then(html=>{item.html=html;});
+			};
+		}`)
+		wbnbSetText(t, page, "thread_basic program", string(source))
+		wbnbClick(t, page, "open export", wbnbWin+` [data-wb="export"]`)
+		wbnbClick(t, page, "download", `.wb-export [data-wb="download"]`)
+		wbnbWait(t, page, "the exported page is captured", `()=>!!downloads[0]?.html`)
+		html := page.MustEval(`()=>downloads[0].html`).String()
+		path := filepath.Join(t.TempDir(), "threads.html")
+		if err := os.WriteFile(path, []byte(html), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		exported := page.Browser().MustPage()
+		defer exported.Close()
+		var mu sync.Mutex
+		var violations []string
+		if err := (proto.LogEnable{}).Call(exported); err != nil {
+			t.Fatal(err)
+		}
+		go exported.EachEvent(func(e *proto.LogEntryAdded) {
+			text := e.Entry.Text
+			if e.Entry.Source == proto.LogLogEntrySourceSecurity || strings.Contains(text, "Content Security Policy") || strings.Contains(text, "Refused to") {
+				mu.Lock()
+				violations = append(violations, text)
+				mu.Unlock()
+			}
+		})()
+		exported.MustEvalOnNewDocument(`(()=>{
+			window.wbSeen={out:'',modes:[],exit:'',violations:[]};
+			document.addEventListener('securitypolicyviolation',e=>wbSeen.violations.push(e.violatedDirective+' '+e.blockedURI));
+			window.addEventListener('message',e=>{
+				const m=e.data||{};
+				if(m.type==='wb:stdout')wbSeen.out+=m.text;
+				else if(m.type==='wb:threads'&&!wbSeen.modes.includes(m.mode))wbSeen.modes.push(m.mode);
+				else if(m.type==='wb:exit')wbSeen.exit=m.status;
+			},true);
+		})()`)
+		fileURL := (&url.URL{Scheme: "file", Path: "/" + strings.TrimPrefix(filepath.ToSlash(path), "/")}).String()
+		exported.MustNavigate(fileURL).MustWaitLoad()
+		wbnbWait(t, exported, "the exported program ends", `()=>!!window.wbSeen&&!!window.wbSeen.exit`)
+		seen := exported.MustEval(`()=>JSON.stringify(wbSeen)`).String()
+		var got struct {
+			Out        string   `json:"out"`
+			Modes      []string `json:"modes"`
+			Exit       string   `json:"exit"`
+			Violations []string `json:"violations"`
+		}
+		if err := json.Unmarshal([]byte(seen), &got); err != nil {
+			t.Fatal(err)
+		}
+		mu.Lock()
+		got.Violations = append(got.Violations, violations...)
+		mu.Unlock()
+		if len(got.Violations) > 0 {
+			t.Fatalf("the export page reported policy violations: %v\nseen: %s", got.Violations, seen)
+		}
+		if len(got.Modes) != 1 || got.Modes[0] != "workers" {
+			t.Fatalf("threads mode = %v, want workers\nseen: %s", got.Modes, seen)
+		}
+		if got.Exit != "done" || strings.ReplaceAll(got.Out, "\r\n", "\n") != strings.ReplaceAll(string(want), "\r\n", "\n") {
+			t.Fatalf("exit %q, output = %q, want %q", got.Exit, got.Out, string(want))
 		}
 	})
 }
