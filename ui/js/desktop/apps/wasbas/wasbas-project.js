@@ -22,12 +22,12 @@
     const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}$/;
     const SEGMENT_RE = /^[A-Za-z0-9_][A-Za-z0-9 _.-]{0,63}$/;
     const BAS_RE = /\.bas$/i;
-    // Gallery models, sound files and music: 1 byte to 512 KiB each, together at most
-    // 1 MiB and 32 files. The server's examples package enforces the same limits.
-    const ASSET_RE = /^assets\/[a-z0-9][a-z0-9_-]{0,63}\.(glb|wav|mid|midi|mod|bfxr)$/;
+    // Gallery models, sound files, music and pictures (PNG, JPEG): 1 byte to 512 KiB each, together at most
+    // 2 MiB and 32 files. The server's examples package enforces the same limits.
+    const ASSET_RE = /^assets\/[a-z0-9][a-z0-9_-]{0,63}\.(glb|wav|mid|midi|mod|bfxr|png|jpg)$/;
     const BASE64_RE = /^[A-Za-z0-9+\/]*={0,2}$/;
     const MAX_ASSET_BYTES = 512 * 1024;
-    const MAX_DEMO_ASSET_BYTES = 1024 * 1024;
+    const MAX_DEMO_ASSET_BYTES = 2 * 1024 * 1024;
     const MAX_DEMO_ASSETS = 32;
 
     function mainText(name) {

@@ -610,7 +610,7 @@ func TestLoadDemoModules(t *testing.T) {
 // TestLoadDemoAssets checks the assets/ folder of a demo (P6-15): sorted
 // "assets/<name>" paths, and a skipped demo for another extension, an upper
 // case or dot name, a subfolder, an empty file, a file over 512 KiB and more
-// than 1 MiB in all.
+// than 2 MiB in all. PNG and JPEG pictures are allowed (S3-T09), GIF is not.
 func TestLoadDemoAssets(t *testing.T) {
 	base := func(extra fstest.MapFS) fstest.MapFS {
 		fsys := fstest.MapFS{
@@ -625,23 +625,40 @@ func TestLoadDemoAssets(t *testing.T) {
 	ds, problems := loadAll(base(fstest.MapFS{
 		"d/assets/zap.wav":   {Data: []byte("RIFF")},
 		"d/assets/model.glb": {Data: []byte("glTF")},
+		"d/assets/pic.png":   {Data: []byte("\x89PNG")},
+		"d/assets/photo.jpg": {Data: []byte("\xff\xd8")},
 	}))
 	if len(problems) != 0 || len(ds) != 1 {
 		t.Fatalf("loadAll = %d demos, problems %v", len(ds), problems)
 	}
-	want := []Asset{{Path: "assets/model.glb", Data: []byte("glTF")}, {Path: "assets/zap.wav", Data: []byte("RIFF")}}
+	want := []Asset{
+		{Path: "assets/model.glb", Data: []byte("glTF")},
+		{Path: "assets/photo.jpg", Data: []byte("\xff\xd8")},
+		{Path: "assets/pic.png", Data: []byte("\x89PNG")},
+		{Path: "assets/zap.wav", Data: []byte("RIFF")},
+	}
 	if !reflect.DeepEqual(ds[0].assets, want) {
 		t.Errorf("assets = %q, want %q", ds[0].assets, want)
 	}
 	half := make([]byte, maxAssetBytes)
+	// Four files of 512 KiB are 2 MiB in all.
+	four := fstest.MapFS{}
+	for _, n := range []string{"a.wav", "b.wav", "c.png", "d.jpg"} {
+		four["d/assets/"+n] = &fstest.MapFile{Data: half}
+	}
+	if ds, problems := loadAll(base(four)); len(problems) != 0 || len(ds) != 1 || len(ds[0].assets) != 4 {
+		t.Errorf("2 MiB in all: loadAll = %d demos, problems %v; want it accepted", len(ds), problems)
+	}
 	bad := map[string]fstest.MapFS{
+		"gif":             {"d/assets/anim.gif": {Data: []byte("GIF89a")}},
+		"jpeg extension":  {"d/assets/photo.jpeg": {Data: []byte("x")}},
 		"other extension": {"d/assets/notes.txt": {Data: []byte("x")}},
 		"upper case":      {"d/assets/Zap.WAV": {Data: []byte("x")}},
 		"dot name":        {"d/assets/..wav": {Data: []byte("x")}},
 		"folder":          {"d/assets/sub/zap.wav": {Data: []byte("x")}},
 		"empty":           {"d/assets/zap.wav": {}},
 		"over 512 KiB":    {"d/assets/zap.wav": {Data: make([]byte, maxAssetBytes+1)}},
-		"over 1 MiB":      {"d/assets/a.wav": {Data: half}, "d/assets/b.wav": {Data: half}, "d/assets/c.wav": {Data: []byte("x")}},
+		"over 2 MiB":      {"d/assets/a.wav": {Data: half}, "d/assets/b.wav": {Data: half}, "d/assets/c.png": {Data: half}, "d/assets/d.jpg": {Data: half}, "d/assets/e.wav": {Data: []byte("x")}},
 	}
 	for name, extra := range bad {
 		if ds, problems := loadAll(base(extra)); len(ds) != 0 || len(problems) != 1 {

@@ -282,9 +282,16 @@ check('copyExample uploads the checked assets first, create-only, then the files
   assert.deepEqual([...ws.files.get('WasBas/orrery/assets/orrery.glb')], [...glb]);
   assert.deepEqual([...ws.files.get('WasBas/orrery/assets/tick.wav')], [...wav]);
   for (const c of ws.calls.filter((c) => c.upload)) assert.equal(c.headers['If-None-Match'], '*');
+  const pics = [{ path: 'assets/pic.png', data: b64(wav) }, { path: 'assets/photo-1.jpg', data: b64(wav) }];
+  assert.deepEqual(plain(await store.copyExample({ id: 'pics', files, assets: pics })), { root: 'WasBas/pics' });
+  assert.ok(ws.files.has('WasBas/pics/assets/photo-1.jpg'));
+  const full = ['a.wav', 'b.wav', 'c.png', 'd.jpg'].map((n) => ({ path: 'assets/' + n, data: b64(new Uint8Array(512 * 1024)) }));
+  assert.deepEqual(plain(await store.copyExample({ id: 'full', files, assets: full })), { root: 'WasBas/full' });
   const bad = [
     { path: 'assets/../x.glb', data: b64(glb) },
     { path: 'assets/x.exe', data: b64(glb) },
+    { path: 'assets/x.gif', data: b64(wav) },
+    { path: 'assets/x.jpeg', data: b64(wav) },
     { path: 'src/x.wav', data: b64(wav) },
     { path: 'assets/Tick.wav', data: b64(wav) },
     { path: 'assets/x.wav', data: 'not base64!' },
@@ -294,6 +301,8 @@ check('copyExample uploads the checked assets first, create-only, then the files
   for (const asset of bad) {
     assert.equal((await rejection(store.copyExample({ id: 'evil', files, assets: [asset] }))).code, 'bad_path', asset.path);
   }
+  const over = full.concat([{ path: 'assets/e.wav', data: b64(wav) }]);
+  assert.equal((await rejection(store.copyExample({ id: 'evil', files, assets: over }))).code, 'bad_path');
   const twice = [{ path: 'assets/x.wav', data: b64(wav) }, { path: 'assets/x.wav', data: b64(wav) }];
   assert.equal((await rejection(store.copyExample({ id: 'evil', files, assets: twice }))).code, 'bad_path');
   assert.equal([...ws.files.keys()].some((p) => p.startsWith('WasBas/evil')), false);

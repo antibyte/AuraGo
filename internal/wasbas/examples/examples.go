@@ -1,7 +1,7 @@
 // Package examples is the WasBas demo gallery (Part 0 sections 4.5 and 9):
 // console and graphics programs that show what WasBas can do, one folder <id>/ each with
 // main.bas, optional module files <name>.bas (Import, spec section 3.9),
-// meta.json and an optional assets/ folder of model, music and sound files
+// meta.json and an optional assets/ folder of model, music, sound and picture files
 // (P6-15). The test files next to them (expect.out, expect.screen,
 // expect.json) are not embedded.
 package examples
@@ -67,11 +67,11 @@ type Asset struct {
 const (
 	assetDir          = "assets"
 	maxAssetBytes     = 512 << 10
-	maxDemoAssetBytes = 1 << 20
+	maxDemoAssetBytes = 2 << 20
 	maxDemoAssets     = 32
 )
 
-var assetPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}\.(glb|wav|mid|midi|mod|bfxr)$`)
+var assetPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}\.(glb|wav|mid|midi|mod|bfxr|png|jpg)$`)
 
 // meta is the decoded meta.json of a demo.
 type meta struct {
@@ -249,7 +249,7 @@ func loadAssets(fsys fs.FS, dir string) ([]Asset, error) {
 	for _, e := range entries {
 		name := e.Name()
 		if e.IsDir() || !assetPattern.MatchString(name) {
-			return nil, fmt.Errorf("%s/%s: not a .glb or .wav file with a lowercase name", assetDir, name)
+			return nil, fmt.Errorf("%s/%s: not a lowercase .glb, .wav, .mid, .midi, .mod, .bfxr, .png or .jpg file", assetDir, name)
 		}
 		data, err := fs.ReadFile(fsys, path.Join(dir, assetDir, name))
 		if err != nil {
