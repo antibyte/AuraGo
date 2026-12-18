@@ -9,6 +9,12 @@
   const MAX_LIVE = 64;
   const TEXT_MAX = 4000;
   const REASON_MAX = 200;
+  const PCM_MAX = 1920000; // 120 s at 16 kHz
+  const IMAGE_SIDE = 512;
+  // The model of each job kind (plan V3).
+  const MODEL_OF = { complete: 'needle3', embed: 'needle3', transcribe: 'whistle', describe: 'mirage' };
+  const LANGS = ['', 'en', 'de', 'fr', 'es', 'it', 'nl', 'pl'];
+  const PARTS = ['objects', 'text', 'scene'];
   // The texts of error 92 that the parent may send as the error of a model (K2).
   const REASONS = ['missing', 'declined', 'offline', 'checksum', 'network', 'failed', 'no engine'];
   const QUEUED = 0;
@@ -58,20 +64,49 @@
   function isCount(v) {
     return typeof v === 'number' && Number.isInteger(v) && v >= 0;
   }
+  // rowOptions parses the options JSON of a media row (plan V2): a plain object with exactly the allowed keys, all
+  // of the required ones present. Anything else is null (error 5).
+  function rowOptions(text, required, optional) {
+    let o = null;
+    try {
+      o = JSON.parse(text);
+    } catch (err) {
+      return null;
+    }
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+    const keys = Object.keys(o);
+    if (!required.every((k) => keys.indexOf(k) >= 0) || !keys.every((k) => required.indexOf(k) >= 0 || optional.indexOf(k) >= 0)) return null;
+    return typeof o.language === 'string' && LANGS.indexOf(o.language) >= 0 ? o : null;
+  }
+  // The engine options of a describe job, built here from the checked fields and never copied from the program.
+  function sectionsOf(o) {
+    if (!Object.prototype.hasOwnProperty.call(o, 'sections')) return '{}';
+    const s = o.sections;
+    if (!Array.isArray(s) || s.length < 1 || s.length > 2) return null;
+    let last = -1;
+    for (const name of s) {
+      const at = typeof name === 'string' ? PARTS.indexOf(name) : -1;
+      if (at <= last) return null;
+      last = at;
+    }
+    return '{"sections":' + JSON.stringify(s) + '}';
+  }
 
   R.modules.ai = function (host, opts) {
     host.imports.wb_ai = {};
     const def = (name, sig, fn) => R.defineImport(host, 'wb_ai', name, sig, fn);
     host.awaiters = host.awaiters || {};
 
-    // The models this program needs: complete or embed need needle3. Without the compiled module (a program that
-    // does not use wb_ai after ai.js was loaded) the module is inert.
+    // The models this program needs (MODEL_OF of its imported job rows), in catalogue order. Without the compiled
+    // module (a program that does not use wb_ai after ai.js was loaded) the module is inert.
     const required = [];
     const mod = opts && opts.wasmModule;
     if (mod && typeof WebAssembly === 'object' && typeof WebAssembly.Module.imports === 'function') {
+      const wanted = new Set();
       for (const imp of WebAssembly.Module.imports(mod)) {
-        if (imp.module === 'wb_ai' && (imp.name === 'complete' || imp.name === 'embed') && required.indexOf('needle3') < 0) required.push('needle3');
+        if (imp.module === 'wb_ai' && Object.prototype.hasOwnProperty.call(MODEL_OF, imp.name)) wanted.add(MODEL_OF[imp.name]);
       }
+      for (const name of MODEL_NAMES) if (wanted.has(name)) required.push(name);
     }
     if (opts && opts.aiScript) checkScript(opts.aiScript);
     const script = opts && opts.aiScript ? opts.aiScript : null;
@@ -126,19 +161,18 @@
       }
       return wait ? -1 : 1;
     }
-    function failedReason() {
-      for (const m of models.values()) if (m.state === 'failed') return m.reason;
-      return 'missing';
-    }
     function update() {
       if (!send || script || required.length === 0) return;
       const r = readiness();
       const state = r === 1 ? 'ready' : r === 0 ? 'failed' : 'loading';
       const busy = running !== 0;
-      const sig = state + (busy ? '!' : '');
+      // The first failed model in catalogue order (the keys are the catalogue names), only with the state failed.
+      let name = '';
+      if (state === 'failed') for (const [n, m] of models) if (m.state === 'failed') { name = n; break; }
+      const sig = state + (busy ? '!' : '') + name;
       if (sig === lastStatus) return;
       lastStatus = sig;
-      post({ type: 'wb:ai-status', state, busy });
+      post(name ? { type: 'wb:ai-status', state, busy, name } : { type: 'wb:ai-status', state, busy });
     }
     function terminal(job) {
       return !job || job.state >= DONE;
@@ -163,14 +197,15 @@
       job.state = state;
       job.reason = reason || '';
       job.text = '';
+      job.media = null;
     }
-    function failQueued() {
-      // A failed model fails every job that waits for it with 92.
-      if (readiness() !== 0) return;
-      const reason = failedReason();
+    function failQueued(name, reason) {
+      // A failed model fails every queued job of that model with 92; the jobs of the other models keep their place.
       for (const id of queue.splice(0)) {
         const job = jobs.get(id);
-        if (job && job.state === QUEUED) finish(job, UNAVAILABLE, reason);
+        if (!job || job.state !== QUEUED) continue;
+        if (job.model === name) finish(job, UNAVAILABLE, reason);
+        else queue.push(id);
       }
     }
 
@@ -179,7 +214,7 @@
       const a = script.answers[scriptAt++];
       if (!a || typeof a !== 'object') return finish(job, FAILED, 'script');
       if (typeof a.error === 'string') return finish(job, FAILED, a.restarted === true ? 'engine restarted' : cutReason(a.error));
-      if (job.kind === 'complete' && typeof a.text === 'string') {
+      if (job.kind !== 'embed' && typeof a.text === 'string') {
         job.state = DONE;
         job.text = a.text;
         return undefined;
@@ -192,36 +227,77 @@
       return finish(job, FAILED, 'script');
     }
 
-    // pump hands the next queued job to the worker when it is idle and the model is loaded.
+    // pump hands the head of the queue to the worker when it is idle and the head job's own model is loaded. The queue
+    // stays first in, first out: a head job that waits for its model holds the jobs behind it.
     function pump() {
       if (mode !== 'worker' || !worker || running !== 0 || queue.length === 0) return;
-      const m = models.get('needle3');
+      const job = jobs.get(queue[0]);
+      if (!job || job.state !== QUEUED) {
+        queue.shift();
+        return pump();
+      }
+      const m = models.get(job.model);
       if (!m || m.state !== 'loaded') return;
-      const id = queue.shift();
-      const job = jobs.get(id);
-      if (!job || job.state !== QUEUED) return pump();
+      queue.shift();
       job.state = RUNNING;
-      running = id;
-      worker.postMessage({ type: 'job', id, kind: job.kind, system: job.system, tools: job.tools, text: job.input });
+      running = job.id;
+      const msg = { type: 'job', id: job.id, kind: job.kind };
+      const transfer = [];
+      if (job.kind === 'transcribe' || job.kind === 'describe') {
+        Object.assign(msg, job.media);
+        transfer.push((job.media.pcm || job.media.rgb).buffer);
+        job.media = null;
+      } else {
+        Object.assign(msg, { system: job.system, tools: job.tools, text: job.input });
+      }
+      worker.postMessage(msg, transfer);
       return undefined;
     }
 
-    function startJob(kind, input, tools, stmt) {
-      if (jobs.size >= MAX_LIVE) throw new R.WasBasRuntimeError(7, stmt);
-      if (typeof input !== 'string' || input.length < 1 || input.length > TEXT_MAX) throw new R.WasBasRuntimeError(5, stmt);
+    // newJob registers a job that passed its checks. A job whose own model failed is finished at once as unavailable.
+    function newJob(kind, input, tools, media) {
       const id = nextId++;
-      const job = { id, kind, state: QUEUED, reason: '', text: '', input, tools, system: context };
+      const model = MODEL_OF[kind];
+      const job = { id, kind, model, state: QUEUED, reason: '', text: '', input, tools, system: context, media };
       jobs.set(id, job);
+      const m = models.get(model);
       if (mode === 'script') {
         runScripted(job);
-      } else if (readiness() === 0 || mode === 'none') {
-        finish(job, UNAVAILABLE, failedReason());
+      } else if (mode === 'none' || !m || m.state === 'failed') {
+        finish(job, UNAVAILABLE, m ? m.reason : 'missing');
       } else {
         queue.push(id);
         pump();
         update();
       }
       return id;
+    }
+    function startJob(kind, input, tools, stmt) {
+      if (jobs.size >= MAX_LIVE) throw new R.WasBasRuntimeError(7, stmt);
+      if (typeof input !== 'string' || input.length < 1 || input.length > TEXT_MAX) throw new R.WasBasRuntimeError(5, stmt);
+      return newJob(kind, input, tools, null);
+    }
+    // The media rows check in the order of J24: 64 live jobs (7), the sound or image (5), the options (5), the job.
+    function startTranscribe(handle, optionsText, stmt) {
+      if (jobs.size >= MAX_LIVE) throw new R.WasBasRuntimeError(7, stmt);
+      const pcm = host.snd && typeof host.snd.pcmOf === 'function' ? host.snd.pcmOf(handle) : null;
+      if (!(pcm instanceof Float32Array) || pcm.length < 1 || pcm.length > PCM_MAX) throw new R.WasBasRuntimeError(5, stmt);
+      const o = rowOptions(optionsText, ['language', 'keywords'], []);
+      if (!o || typeof o.keywords !== 'string' || o.keywords.length > TEXT_MAX) throw new R.WasBasRuntimeError(5, stmt);
+      return newJob('transcribe', '', '', { pcm: pcm.slice(), language: o.language, keywords: o.keywords });
+    }
+    function startDescribe(handle, optionsText, stmt) {
+      if (jobs.size >= MAX_LIVE) throw new R.WasBasRuntimeError(7, stmt);
+      const g = host.gfx;
+      const im = g && g.images ? g.images.get(handle) : null;
+      if (!im || !Number.isInteger(im.w) || !Number.isInteger(im.h) || im.w < 1 || im.h < 1) throw new R.WasBasRuntimeError(5, stmt);
+      if (typeof g.materialize === 'function') g.materialize(im);
+      if (!im.pixels || im.pixels.length < im.w * im.h) throw new R.WasBasRuntimeError(5, stmt);
+      const o = rowOptions(optionsText, ['language'], ['sections']);
+      const engine = o ? sectionsOf(o) : null;
+      if (engine === null) throw new R.WasBasRuntimeError(5, stmt);
+      const small = R.downscaleRGB(im.w, im.h, im.pixels, IMAGE_SIDE);
+      return newJob('describe', '', '', { rgb: small.rgb, width: small.w, height: small.h, options: engine, language: o.language });
     }
 
     // Worker side -----------------------------------------------------------------------------------------------
@@ -230,8 +306,9 @@
       if (!m || m.state === 'failed') return;
       m.state = 'failed';
       m.reason = reason;
-      failQueued();
+      failQueued(name, reason);
       wake();
+      pump(); // the jobs of the other models behind it may run now
       update();
     }
     function onWorker(d) {
@@ -254,7 +331,7 @@
         if (job && job.state === RUNNING) {
           if (d.type === 'error') {
             finish(job, FAILED, d.restarted === true ? 'engine restarted' : cutReason(d.text === undefined ? '' : d.text));
-          } else if (job.kind === 'complete' && typeof d.result === 'string') {
+          } else if (job.kind !== 'embed' && typeof d.result === 'string') {
             job.state = DONE;
             job.text = d.result;
           } else if (job.kind === 'embed' && d.result instanceof Float32Array && d.result.length > 0) {
@@ -407,6 +484,8 @@
     });
     def('complete', 'sst', (text, tools, stmt) => startJob('complete', text, tools, stmt));
     def('embed', 'st', (text, stmt) => startJob('embed', text, '', stmt));
+    def('transcribe', 'ist', startTranscribe);
+    def('describe', 'ist', startDescribe);
     def('wait', 'ii', function (job, block) {
       host.pending = { kind: 'ai', op: 'wait', job, block: block === 1 ? 1 : 0 };
       return 1;

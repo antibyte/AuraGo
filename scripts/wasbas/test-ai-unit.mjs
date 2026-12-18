@@ -104,6 +104,7 @@ function newAi(options) {
       return got;
     },
     worker: () => FakeWorker.all.at(-1),
+    S,
   };
   return t;
 }
@@ -481,12 +482,12 @@ check('canonical drops timing keys at any depth and keeps order and text', () =>
 
 // createEngine with a fake Cactus: call sequence, init cache, restart.
 function fakeCactus(log, options) {
-  const o = Object.assign({ abortInit: 0, abortLoad: 0, abortComplete: 0, abortInitAlways: false }, options || {});
+  const o = Object.assign({ abortInit: 0, abortLoad: 0, abortComplete: 0, abortInitAlways: false, abortMedia: false }, options || {});
   let instances = 0;
   return async () => {
     const id = ++instances;
     log.push('boot ' + id);
-    const heap = new Uint8Array(1 << 20);
+    const heap = new Uint8Array(1 << 22);
     let aborted = false; // a free on an aborted instance throws, like a trapped wasm instance
     let top = 16;
     const cstr = (p) => {
@@ -540,6 +541,24 @@ function fakeCactus(log, options) {
       _cactus_embed(a, b, c, out, dim) {
         if (!out) return 3;
         new Float32Array(heap.buffer, out, dim).set([1, 2, 3]);
+        return 0;
+      },
+      _cactus_transcribe(p, n, lang, kw, wt, out, cap) {
+        log.push('transcribe ' + id + ' ' + n + ' ' + (lang ? cstr(lang) : 'null') + ' ' + (kw ? cstr(kw) : 'null') + ' ' + wt + ' ' + cap + ' ' + new Float32Array(heap.buffer, p, 1)[0]);
+        if (o.abortMedia) {
+          aborted = true;
+          throw new WebAssembly.RuntimeError('unreachable');
+        }
+        put(out, '{"text":"hi","words":[],"total_time_ms":5.5}');
+        return 0;
+      },
+      _cactus_describe(p, w, h, opt, lang, kw, out, cap) {
+        log.push('describe ' + id + ' ' + w + 'x' + h + ' ' + heap[p] + ' ' + cstr(opt) + ' ' + (lang ? cstr(lang) : 'null') + ' ' + (kw ? cstr(kw) : 'null') + ' ' + cap);
+        if (o.abortMedia) {
+          aborted = true;
+          throw new WebAssembly.RuntimeError('unreachable');
+        }
+        put(out, '{"objects":[],"decode_tps":3}');
         return 0;
       },
     };
@@ -625,6 +644,162 @@ check('reasons are cut at 200 code points on both hosts, and a bad scripted side
     { nothing: [] },
   ]) assert.throws(() => newAi({ device: false, script: bad }), /ai script/, JSON.stringify(bad));
   newAi({ device: false, script: { answers: [{ text: 'a', error: null }, { error: 'x', restarted: true }] } });
+});
+
+// mediaAi: a host with the three job kinds, a stub sound (handle 1, 16000 samples) and stub images (2: 1024x600, 3: 2x2),
+// and a worker whose models are the ones named in load.
+function mediaAi(load, options) {
+  const t = newAi(Object.assign({ imports: ['complete', 'transcribe', 'describe'] }, options));
+  t.pcm = Float32Array.from({ length: 16000 }, (_, i) => i / 16000);
+  const big = { w: 1024, h: 600, pixels: new Int32Array(1024 * 600).fill(0x102030) };
+  const small = { w: 2, h: 2, pixels: Int32Array.of(-1, 0xff0000, 0x00ff00, 0x0000ff) };
+  t.host.snd = { pcmOf: (h) => (h === 1 ? t.pcm : null) };
+  t.host.gfx = { images: new Map([[2, big], [3, small]]), materialize() {} };
+  t.tr = (h, o = '{"language":"","keywords":""}') => t.imp.transcribe(h, t.S(o), 1, 7);
+  t.ds = (h, o = '{"language":""}') => t.imp.describe(h, t.S(o), 1, 7);
+  if (load) {
+    t.host.aiDev.message({ type: 'wb:ai-engine', wasm: new ArrayBuffer(8) });
+    for (const name of load) t.worker().emit({ type: 'loaded', name });
+  }
+  return t;
+}
+const code = (fn) => (e) => e instanceof R.WasBasRuntimeError && e.number === fn;
+
+check('transcribe posts a copy of the PCM and the sound keeps its own', () => {
+  const t = mediaAi(['needle3', 'whistle', 'mirage']);
+  const id = t.tr(1, '{"language":"de","keywords":"Aurora Polaris"}');
+  const m = t.worker().posted.at(-1);
+  assert.deepEqual([m.type, m.id, m.kind, m.language, m.keywords], ['job', id, 'transcribe', 'de', 'Aurora Polaris']);
+  assert.ok(m.pcm instanceof Float32Array && m.pcm !== t.pcm && m.pcm.buffer !== t.pcm.buffer);
+  assert.deepEqual(Array.from(m.pcm), Array.from(t.pcm));
+  assert.equal(t.imp.state(id), 1);
+  t.worker().emit({ type: 'done', id, result: '{"text":"hi"}' });
+  assert.equal(t.imp.state(id), 2);
+  assert.equal(t.result(id), '{"text":"hi"}');
+  assert.equal(t.pcm.length, 16000, 'the sound keeps its PCM');
+});
+
+check('describe posts a 512-sided RGB for a 1024x600 image and builds the engine options itself', () => {
+  const t = mediaAi(['needle3', 'whistle', 'mirage']);
+  const a = t.ds(2);
+  const m = t.worker().posted.at(-1);
+  assert.deepEqual([m.kind, m.width, m.height, m.options, m.language], ['describe', 512, 300, '{}', '']);
+  assert.equal(m.rgb.length, 512 * 300 * 3);
+  assert.deepEqual(Array.from(m.rgb.subarray(0, 3)), [0x10, 0x20, 0x30]);
+  t.worker().emit({ type: 'done', id: a, result: '{"objects":[]}' });
+  assert.equal(t.result(a), '{"objects":[]}');
+  t.ds(3, '{"language":"fr","sections":["objects","scene"]}');
+  const s = t.worker().posted.at(-1);
+  assert.deepEqual([s.width, s.height, s.options, s.language], [2, 2, '{"sections":["objects","scene"]}', 'fr']);
+  assert.deepEqual(Array.from(s.rgb), [0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255], 'transparent counts as black');
+});
+
+check('media rows: 7 before 5, bad sound or image before bad options, bad options are 5', () => {
+  const t = mediaAi(null, { device: false, script: { answers: Array.from({ length: 70 }, () => ({ text: '{}' })) } });
+  assert.throws(() => t.tr(9), code(5));
+  assert.throws(() => t.ds(9), code(5));
+  t.host.snd.pcmOf = () => new Float32Array(0);
+  assert.throws(() => t.tr(1), code(5));
+  t.host.snd.pcmOf = () => new Float32Array(1920001);
+  assert.throws(() => t.tr(1), code(5));
+  t.host.snd.pcmOf = (h) => (h === 1 ? t.pcm : null);
+  for (const o of ['', 'x', '[]', 'null', '{}', '{"language":""}', '{"keywords":""}', '{"language":"xx","keywords":""}', '{"language":"","keywords":5}', '{"language":"","keywords":""' + ',"extra":1}', '{"language":"","keywords":"' + 'k'.repeat(4001) + '"}', '{"__proto__":{},"language":"","keywords":""}']) assert.throws(() => t.tr(1, o), code(5), o);
+  for (const o of ['', '{}', '{"language":"xx"}', '{"language":"","sections":[]}', '{"language":"","sections":"objects"}', '{"language":"","sections":["scene","objects"]}', '{"language":"","sections":["text","text"]}', '{"language":"","sections":["objects","text","scene"]}', '{"language":"","sections":["bogus"]}', '{"language":"","other":1}']) assert.throws(() => t.ds(2, o), code(5), o);
+  t.host.gfx.images.set(4, { w: 4, h: 4, pixels: new Int32Array(3) });
+  assert.throws(() => t.ds(4), code(5), 'short pixel array');
+  assert.equal(t.imp.state(t.tr(1, '{"language":"pl","keywords":"' + 'k'.repeat(4000) + '"}')), 2, 'scripted text answer for transcribe');
+  assert.equal(t.imp.state(t.ds(2)), 2, 'scripted text answer for describe');
+  for (let i = 0; i < 62; i++) t.tr(1);
+  assert.throws(() => t.tr(9), code(7), 'the live limit comes first');
+  assert.throws(() => t.ds(9), code(7));
+});
+
+check('scripted engine: vector for transcribe or describe and an error answer fail like complete', () => {
+  const t = mediaAi(null, { device: false, script: { answers: [{ vector: [1] }, { error: 'boom' }, { text: 'a' }] } });
+  const a = t.tr(1);
+  assert.deepEqual([t.imp.state(a), t.error(a)], [3, 'script']);
+  const b = t.ds(2);
+  assert.deepEqual([t.imp.state(b), t.error(b)], [3, 'boom']);
+  assert.equal(t.result(t.tr(1)), 'a');
+});
+
+check('a failed whistle leaves a queued complete job running, names the model and keeps order', () => {
+  const t = mediaAi(['needle3']);
+  const w = t.worker();
+  const a = t.complete('first');
+  const b = t.tr(1);
+  const c = t.complete('third');
+  assert.deepEqual([t.imp.state(a), t.imp.state(b), t.imp.state(c)], [1, 0, 0]);
+  w.emit({ type: 'done', id: a, result: '{}' });
+  assert.equal(w.posted.filter((m) => m.type === 'job').length, 1, 'the head job waits for its own model and holds the rest');
+  t.host.aiDev.message({ type: 'wb:ai-model', name: 'whistle', error: 'declined' });
+  assert.deepEqual([t.imp.state(b), t.error(b)], [4, 'declined']);
+  assert.equal(t.imp.state(c), 1, 'the complete job is handed out');
+  assert.equal(w.posted.at(-1).id, c);
+  assert.equal(t.imp.ready(), 0);
+  assert.deepEqual(t.sent.at(-1), { type: 'wb:ai-status', state: 'failed', busy: true, name: 'whistle' });
+  assert.ok(t.sent.filter((m) => m.state !== 'failed').every((m) => !('name' in m)), 'name only with failed');
+  const d = t.tr(1);
+  assert.deepEqual([t.imp.state(d), t.error(d)], [4, 'declined'], 'a new job of the failed model is unavailable at start');
+  assert.equal(t.imp.state(t.complete('fourth')), 0, 'other models stay available');
+  t.host.aiDev.message({ type: 'wb:ai-model', name: 'mirage', error: 'offline' });
+  w.emit({ type: 'done', id: c, result: '{}' });
+  assert.equal(t.imp.state(t.ds(2)), 4);
+  assert.deepEqual(t.sent.at(-1), { type: 'wb:ai-status', state: 'failed', busy: true, name: 'whistle' }, 'the first failed model in catalogue order; the fourth job runs now');
+});
+
+check('cancel and a worker error apply to the media kinds like complete', () => {
+  const t = mediaAi(['needle3', 'whistle', 'mirage']);
+  const w = t.worker();
+  const a = t.tr(1);
+  const b = t.ds(2);
+  t.imp.cancel(a);
+  assert.equal(t.imp.state(a), 5);
+  assert.equal(w.posted.at(-1).type, 'cancel');
+  assert.equal(t.result(a), '');
+  w.emit({ type: 'done', id: a, result: '{"late":1}' });
+  assert.equal(t.imp.state(a), 5, 'a late answer of a cancelled job is dropped');
+  assert.equal(t.imp.state(b), 1);
+  w.emit({ type: 'error', id: b, text: 'bad input', restarted: false });
+  assert.deepEqual([t.imp.state(b), t.error(b)], [3, 'bad input']);
+  const c = t.tr(1);
+  w.emit({ type: 'error', id: c, text: 'x'.repeat(300), restarted: false });
+  assert.equal(t.error(c).length, 200);
+  const d = t.ds(2);
+  w.emit({ type: 'done', id: d, result: new Float32Array(2) });
+  assert.equal(t.imp.state(d), 3, 'a wrong result kind fails the job');
+});
+
+check('createEngine: transcribe and describe call sequence, bad input, aborts and the three-abort stop', async () => {
+  const log = [];
+  const e = await worker.createEngine(fakeCactus(log), wasmBytes);
+  await e.load('whistle', new Uint8Array(10));
+  assert.equal(await e.transcribe(Float32Array.of(0.5, 1), 'de', ''), '{"text":"hi","words":[]}');
+  assert.equal(await e.describe(new Uint8Array(12).fill(7), 2, 2, '', null), '{"objects":[]}');
+  assert.deepEqual(log.slice(2), ['transcribe 1 2 de null 1 262144 0.5', 'describe 1 2x2 7 {} null null 262144']);
+  const bad = (err) => err.restarted === false && err.text === 'bad input';
+  await assert.rejects(e.transcribe(new Float32Array(0), '', ''), bad);
+  await assert.rejects(e.transcribe(new Float32Array(1920001), '', ''), bad);
+  await assert.rejects(e.transcribe(Array.of(1), '', ''), bad);
+  await assert.rejects(e.transcribe(Float32Array.of(1), 'x'.repeat(4001), ''), bad);
+  await assert.rejects(e.transcribe(Float32Array.of(1), '', 5), bad);
+  await assert.rejects(e.describe(new Uint8Array(11), 2, 2, '{}', ''), bad);
+  await assert.rejects(e.describe(new Uint8Array(3 * 513), 513, 1, '{}', ''), bad);
+  await assert.rejects(e.describe(new Uint8Array(0), 0, 4, '{}', ''), bad);
+  await assert.rejects(e.describe(new Uint8Array(12), 2.5, 2, '{}', ''), bad);
+  await assert.rejects(e.describe(new Uint8Array(12), 2, 2, null, ''), bad);
+  await assert.rejects(e.describe(new Uint8Array(12), 2, 2, '{}', 'x'.repeat(4001)), bad);
+  assert.equal(log.length, 4, 'no refused input reaches the engine');
+
+  const log2 = [];
+  const f = await worker.createEngine(fakeCactus(log2, { abortMedia: true }), wasmBytes);
+  await f.load('whistle', new Uint8Array(10));
+  await assert.rejects(f.transcribe(Float32Array.of(1), '', ''), (err) => err.restarted === true && err.text === 'engine restarted');
+  await assert.rejects(f.describe(new Uint8Array(3), 1, 1, '{}', ''), (err) => err.restarted === true);
+  const stopped = (err) => err.restarted === false && err.text === 'engine stopped after repeated failures';
+  await assert.rejects(f.transcribe(Float32Array.of(1), '', ''), stopped);
+  await assert.rejects(f.describe(new Uint8Array(3), 1, 1, '{}', ''), stopped);
+  assert.equal(log2.filter((l) => l.startsWith('boot')).length, 3, 'no fourth engine');
 });
 
 let failed = 0;

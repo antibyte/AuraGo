@@ -96,6 +96,11 @@
     s.clip = function (pcm) {
       return s.addSound(dev ? dev.bufferFromPCM(pcm) : null, pcm);
     };
+    // pcmOf gives ai.js the 16 kHz PCM of a sound, or null (an unknown handle or a sound without PCM).
+    s.pcmOf = function (snd) {
+      const sound = sounds.get(snd);
+      return sound && sound.pcm ? sound.pcm : null;
+    };
     // The headless LoadSound (P6 Part 0 §4.2): with an asset loader (host.assetBytes) a sound that exists gets a
     // silent handle, as Go's LoadSound with an asset loader does; otherwise the fetch raises 53.
     host.assetPerformers.sound = function (request) {

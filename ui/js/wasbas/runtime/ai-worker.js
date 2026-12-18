@@ -10,6 +10,10 @@
   'use strict';
   const TEXT_MAX = 200;
   const OUT_CAP = 65536;
+  const MEDIA_CAP = 262144; // output buffer of transcribe and describe (spec 11)
+  const PCM_MAX = 1920000; // 120 s at 16 kHz
+  const IMAGE_SIDE = 512;
+  const TEXT_IN = 4000; // longest keyword, language or options text, in UTF-16 units
   const MAX_TOKENS = 256;
   const MAX_ABORTS = 3;
   const STOPPED_TEXT = 'engine stopped after repeated failures';
@@ -33,6 +37,11 @@
   // canonical removes the timing keys at any depth and writes the JSON again, so equal answers compare equal.
   function canonical(text) {
     return JSON.stringify(dropTiming(JSON.parse(text)));
+  }
+
+  // optText: an optional string input (null, undefined or a string of at most TEXT_IN units).
+  function optText(v) {
+    return v === null || v === undefined || (typeof v === 'string' && v.length <= TEXT_IN);
   }
 
   function message(err) {
@@ -140,6 +149,41 @@
       if (!M) throw fail('no engine');
     }
 
+    // media runs one transcribe or describe call. call(alloc, out, cap) allocates its inputs through alloc and returns
+    // the engine's code; every block is freed afterwards unless the instance aborted (nothing is freed on a dead one).
+    function media(what, call) {
+      return guarded(() => {
+        const ptrs = [];
+        const alloc = (p) => {
+          if (p) ptrs.push(p);
+          return p;
+        };
+        let dead = false;
+        try {
+          const out = alloc(M._malloc(MEDIA_CAP));
+          if (!out) throw fail('out of memory');
+          M.HEAPU8[out] = 0;
+          if (call(alloc, out, MEDIA_CAP) < 0) throw fail(lastError() || what + ' failed');
+          const h = M.HEAPU8;
+          let end = out;
+          while (end < out + MEDIA_CAP && h[end]) end++;
+          let answer;
+          try {
+            answer = canonical(dec.decode(h.subarray(out, end)));
+          } catch (err) {
+            throw fail('unreadable answer');
+          }
+          aborts = 0; // a finished job ends the streak
+          return answer;
+        } catch (err) {
+          dead = isAbort(err);
+          throw err;
+        } finally {
+          if (!dead) for (const p of ptrs) M._free(p);
+        }
+      });
+    }
+
     M = await boot();
 
     return {
@@ -226,6 +270,33 @@
           }
         });
       },
+      // transcribe and describe check their input here, the last line of defence: the runner sits beside program code.
+      // Neither call touches the init cache or cactus_reset (probe: the complete state is unchanged after both).
+      async transcribe(pcm, language, keywords) {
+        if (!(pcm instanceof Float32Array) || pcm.length < 1 || pcm.length > PCM_MAX || !optText(language) || !optText(keywords)) throw fail('bad input');
+        ready();
+        return media('transcribe', (alloc, out, cap) => {
+          const p = alloc(M._malloc(pcm.length * 4));
+          if (!p) throw fail('out of memory');
+          new Float32Array(M.HEAPU8.buffer, p, pcm.length).set(pcm);
+          const lang = alloc(str(language));
+          const kw = alloc(str(keywords));
+          return M._cactus_transcribe(p, pcm.length, lang, kw, 1, out, cap);
+        });
+      },
+      async describe(rgb, width, height, options, language) {
+        const side = (n) => Number.isInteger(n) && n >= 1 && n <= IMAGE_SIDE;
+        if (!(rgb instanceof Uint8Array) || !side(width) || !side(height) || rgb.length !== width * height * 3 || typeof options !== 'string' || options.length > TEXT_IN || !optText(language)) throw fail('bad input');
+        ready();
+        return media('describe', (alloc, out, cap) => {
+          const p = alloc(M._malloc(rgb.length));
+          if (!p) throw fail('out of memory');
+          M.HEAPU8.set(rgb, p);
+          const opt = alloc(str(options || '{}')); // always a real string, never null
+          const lang = alloc(str(language));
+          return M._cactus_describe(p, width, height, opt, lang, 0, out, cap);
+        });
+      },
       close() {
         M = null;
         models.clear();
@@ -277,6 +348,10 @@
           if (m.kind === 'embed') {
             const vec = await engine.embed(m.text);
             post({ type: 'done', id: m.id, result: vec }, [vec.buffer]);
+          } else if (m.kind === 'transcribe') {
+            post({ type: 'done', id: m.id, result: await engine.transcribe(m.pcm, m.language, m.keywords) });
+          } else if (m.kind === 'describe') {
+            post({ type: 'done', id: m.id, result: await engine.describe(m.rgb, m.width, m.height, m.options, m.language) });
           } else {
             post({ type: 'done', id: m.id, result: await engine.complete(m.system || '', m.tools || '', m.text) });
           }
