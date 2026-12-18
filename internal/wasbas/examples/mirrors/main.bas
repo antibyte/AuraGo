@@ -134,6 +134,8 @@ Do
     If KeyHit(KEY_6) Then SetEffect 6: auto = False
     If KeyHit(KEY_SPACE) Then auto = Not auto: held = 0
     If KeyHit(KEY_F) Then frozen = Not frozen
+    ' M prints the frame cost of the current effect (for measurements).
+    If KeyHit(KEY_M) Then Print names(cur - 1) & " " & CInt(ms * 10) & " tenths of ms"
     If KeyHit(KEY_C) Then
         If CamOn() Then CamOff Else If CamRequest(SW, SH) Then frozen = False
     End If

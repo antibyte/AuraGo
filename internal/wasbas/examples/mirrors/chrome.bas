@@ -126,7 +126,7 @@ End Function
 
 Public Sub DrawGuide()
     Dim x As Integer = 62
-    SetAlpha 0.66
+    SetAlpha 0.9
     Plate 52, 421, 536, 28, 6, &H0C0818, &H0C0818
     SetAlpha 1
     x = KeyCap(x, 426, "C", "camera")
@@ -140,7 +140,7 @@ End Sub
 Public Sub DrawChips(idx As Integer, label As String, auto As Boolean, frozen As Boolean, camState As Integer, ms As Double)
     Dim w As Integer = 54 + Len(label) * 10
     Dim cam As String, ccol As Integer, msText As String, cw As Integer
-    SetAlpha 0.7
+    SetAlpha 0.93
     Plate 52, 52, w, 28, 7, &H0C0818, &H0C0818
     SetAlpha 1
     Circle 68, 66, 10, &HF2D27A, True
@@ -148,15 +148,15 @@ Public Sub DrawChips(idx As Integer, label As String, auto As Boolean, frozen As
     DrawText 63, 58, "" & idx, INK
     DrawText 86, 58, label, GOLD
     TextSize 13
-    SetAlpha 0.7
-    Plate 52 + w + 8, 52, 62, 28, 7, &H0C0818, &H0C0818
+    SetAlpha 0.93
+    Plate 52 + w + 8, 52, 78, 28, 7, &H0C0818, &H0C0818
     SetAlpha 1
-    If auto Then DrawText 52 + w + 18, 59, "AUTO", &H8CF0A8 Else DrawText 52 + w + 18, 59, "MAN", &H9AA0C0
+    If auto Then DrawText 52 + w + 18, 59, "AUTO", &H8CF0A8 Else DrawText 52 + w + 18, 59, "MANUAL", &HB4BAD8
     If frozen Then
-        SetAlpha 0.7
-        Plate 52 + w + 78, 52, 78, 28, 7, &H0C0818, &H0C0818
+        SetAlpha 0.93
+        Plate 52 + w + 94, 52, 78, 28, 7, &H0C0818, &H0C0818
         SetAlpha 1
-        DrawText 52 + w + 88, 59, "FROZEN", &HFFB070
+        DrawText 52 + w + 104, 59, "FROZEN", &HFFB070
     End If
     If camState = 2 Then
         cam = "CAMERA LIVE": ccol = &H5CF28C
@@ -166,13 +166,13 @@ Public Sub DrawChips(idx As Integer, label As String, auto As Boolean, frozen As
         cam = "NO CAMERA - DEMO SUBJECT": ccol = &HFF7A8C
     End If
     cw = 40 + Len(cam) * 8
-    SetAlpha 0.7
+    SetAlpha 0.93
     Plate 588 - cw, 52, cw, 28, 7, &H0C0818, &H0C0818
     SetAlpha 1
     Circle 588 - cw + 16, 66, 5.5, ccol, True
     DrawText 588 - cw + 28, 59, cam, &HE6EAFF
     If ms > 0 Then msText = (CInt(ms * 10) \ 10) & "." & (CInt(ms * 10) Mod 10) & " ms/frame" Else msText = "-- ms/frame"
-    SetAlpha 0.7
+    SetAlpha 0.93
     Plate 588 - 118, 86, 118, 24, 6, &H0C0818, &H0C0818
     SetAlpha 1
     DrawText 588 - 108, 91, msText, &H9AF0FF
