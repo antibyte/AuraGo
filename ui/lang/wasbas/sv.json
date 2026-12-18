@@ -108,6 +108,7 @@
   "wasbas.run.cam_failed": "Kameran är inte tillgänglig. Kontrollera webbläsarens behörigheter.",
   "wasbas.consent.mic": "Det här programmet ber om mikrofonen. Ljudet stannar kvar på den här enheten.",
   "wasbas.consent.cam": "Det här programmet ber om kameran. Bilderna stannar kvar på den här enheten.",
+  "wasbas.consent.send": "Det här programmet kan också skicka data över nätverket.",
   "wasbas.consent.allow": "Tillåt",
   "wasbas.consent.deny": "Neka",
   "wasbas.app.title": "WasBas",

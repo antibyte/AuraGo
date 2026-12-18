@@ -108,6 +108,7 @@
   "wasbas.run.cam_failed": "Kamera niedostępna. Sprawdź uprawnienia przeglądarki.",
   "wasbas.consent.mic": "Ten program prosi o dostęp do mikrofonu. Dźwięk zostaje na tym urządzeniu.",
   "wasbas.consent.cam": "Ten program prosi o dostęp do kamery. Obraz zostaje na tym urządzeniu.",
+  "wasbas.consent.send": "Ten program może także wysyłać dane przez sieć.",
   "wasbas.consent.allow": "Zezwól",
   "wasbas.consent.deny": "Odmów",
   "wasbas.app.title": "WasBas",

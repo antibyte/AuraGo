@@ -331,6 +331,8 @@
 .wb-consent { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--wb-line); background: var(--vd-mat-bar, var(--vd-theme-panel-bg)); box-shadow: var(--vd-mat-bar-edge, none); color: var(--vd-text); }
 .wb-consent + .wb-consent { bottom: 48px; }
 .wb-consent-text { flex: 1 1 220px; margin: 0; font-size: 12px; }
+.wb-consent-send { order: 1; flex: 1 1 100%; margin: -2px 0 0; font-size: 11px; line-height: 14px; opacity: .8; }
+.wb-consent:has(.wb-consent-send) + .wb-consent { bottom: 64px; }
 .wb-consent-btn[data-act="allow"] { border-color: transparent; background: var(--vd-accent); color: var(--vd-accent-contrast, var(--vd-text)); }
 /* Model line (AI models): a quiet chip after the run status. Fixed width and a single ellipsised line, so neither the
    toolbar nor a narrow window jumps when the text changes. The ask itself is the consent bar above. */

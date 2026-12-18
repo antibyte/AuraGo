@@ -108,6 +108,7 @@
   "wasbas.run.cam_failed": "Kamera není dostupná. Zkontrolujte oprávnění prohlížeče.",
   "wasbas.consent.mic": "Tento program žádá o mikrofon. Zvuk zůstane v tomto zařízení.",
   "wasbas.consent.cam": "Tento program žádá o kameru. Obraz zůstane v tomto zařízení.",
+  "wasbas.consent.send": "Tento program může také odesílat data po síti.",
   "wasbas.consent.allow": "Povolit",
   "wasbas.consent.deny": "Odmítnout",
   "wasbas.app.title": "WasBas",

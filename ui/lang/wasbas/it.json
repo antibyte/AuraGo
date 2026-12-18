@@ -108,6 +108,7 @@
   "wasbas.run.cam_failed": "Fotocamera non disponibile. Controlla le autorizzazioni del browser.",
   "wasbas.consent.mic": "Questo programma richiede il microfono. L'audio resta su questo dispositivo.",
   "wasbas.consent.cam": "Questo programma richiede la fotocamera. Le immagini restano su questo dispositivo.",
+  "wasbas.consent.send": "Questo programma può anche inviare dati in rete.",
   "wasbas.consent.allow": "Consenti",
   "wasbas.consent.deny": "Nega",
   "wasbas.app.title": "WasBas",

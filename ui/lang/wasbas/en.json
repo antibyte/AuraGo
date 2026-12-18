@@ -108,6 +108,7 @@
   "wasbas.run.cam_failed": "Camera unavailable. Check your browser permissions.",
   "wasbas.consent.mic": "This program asks for the microphone. Sound stays on this device.",
   "wasbas.consent.cam": "This program asks for the camera. Pictures stay on this device.",
+  "wasbas.consent.send": "This program can also send data over the network.",
   "wasbas.consent.allow": "Allow",
   "wasbas.consent.deny": "Deny",
   "wasbas.app.title": "WasBas",

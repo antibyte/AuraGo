@@ -299,6 +299,24 @@ check('the consent bar focuses the declining button, not Allow', async () => {
   devices.dispose();
 });
 
+check('the consent bar carries the send line if and only if the imports contain a sending row', async () => {
+  const has = (imports, extra) => {
+    const { devices, host } = newShell(imports, extra);
+    devices.request({ kind: 'mic' });
+    const bar = host.children.find((c) => c.className === 'wb-consent');
+    assert.ok(bar);
+    const found = bar.children.some((c) => c.className === 'wb-consent-send' && c.textContent === 'wasbas.consent.send');
+    devices.dispose();
+    return found;
+  };
+  assert.equal(has(['wb_mic.request']), false);
+  assert.equal(has(['wb_mic.request', 'wb_host.file_read', 'wb_host.service_socket_open', 'wb_ai.complete']), false);
+  assert.equal(has(['wb_mic.request', 'wb_net.http_get']), true);
+  assert.equal(has(['wb_mic.request', 'wb_host.agent_ask']), true);
+  assert.equal(has(['wb_mic.request', 'wb_host.agent_ask'], { hostReach: false }), false);
+  assert.equal(has(['wb_mic.request', 'wb_net.socket_send'], { hostReach: false }), true);
+});
+
 check('a run that is stopping gets no bar and answers denied', async () => {
   let stopping = true;
   const { devices, host, sent } = newShell(['wb_cam.request'], { stopping: () => stopping });

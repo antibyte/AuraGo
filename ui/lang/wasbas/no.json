@@ -108,6 +108,7 @@
   "wasbas.run.cam_failed": "Kameraet er utilgjengelig. Sjekk tillatelsene i nettleseren.",
   "wasbas.consent.mic": "Dette programmet ber om mikrofonen. Lyden blir på denne enheten.",
   "wasbas.consent.cam": "Dette programmet ber om kameraet. Bildene blir på denne enheten.",
+  "wasbas.consent.send": "Dette programmet kan også sende data over nettverket.",
   "wasbas.consent.allow": "Tillat",
   "wasbas.consent.deny": "Avslå",
   "wasbas.app.title": "WasBas",

@@ -9,7 +9,7 @@
     const RUN_LABELS = ['idle', 'building', 'running', 'sleeping', 'input', 'waiting_key', 'loading',
         'done', 'stopped', 'error', 'trap', 'ready_timeout', 'audio_blocked', 'store_failed', 'mic_failed', 'cam_failed', 'threads', 'threads_stopped'];
     const TOOL_LABELS = ['restart', 'stop', 'fullscreen', 'mic', 'mic_off', 'mic_on', 'mic_pending', 'cam', 'cam_off', 'cam_on', 'cam_pending'];
-    const CONSENT_LABELS = ['mic', 'cam', 'allow', 'deny'];
+    const CONSENT_LABELS = ['mic', 'cam', 'send', 'allow', 'deny'];
     const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; " +
         "frame-src about:; connect-src data: blob:; media-src data: blob:; img-src data: blob:; base-uri 'none'; form-action 'none'";
     // Only programs with threads may start blob: Workers; every other export keeps POLICY unchanged.

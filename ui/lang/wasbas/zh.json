@@ -108,6 +108,7 @@
   "wasbas.run.cam_failed": "摄像头不可用。请检查浏览器权限。",
   "wasbas.consent.mic": "此程序请求使用麦克风。声音只保留在此设备上。",
   "wasbas.consent.cam": "此程序请求使用摄像头。图像只保留在此设备上。",
+  "wasbas.consent.send": "此程序还可以通过网络发送数据。",
   "wasbas.consent.allow": "允许",
   "wasbas.consent.deny": "拒绝",
   "wasbas.app.title": "WasBas",

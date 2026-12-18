@@ -110,7 +110,7 @@ func TestWasBasTranslations(t *testing.T) {
 		}
 		for _, key := range []string{"wasbas.toolbar.mic_off", "wasbas.toolbar.mic_pending", "wasbas.toolbar.mic_on", "wasbas.run.mic_failed",
 			"wasbas.toolbar.cam", "wasbas.toolbar.cam_off", "wasbas.toolbar.cam_pending", "wasbas.toolbar.cam_on", "wasbas.run.cam_failed",
-			"wasbas.consent.mic", "wasbas.consent.cam", "wasbas.consent.allow", "wasbas.consent.deny",
+			"wasbas.consent.mic", "wasbas.consent.cam", "wasbas.consent.send", "wasbas.consent.allow", "wasbas.consent.deny",
 			"wasbas.models.ask", "wasbas.models.not_now", "wasbas.models.progress", "wasbas.models.ready", "wasbas.models.working",
 			"wasbas.models.failed", "wasbas.models.offline", "wasbas.models.declined", "wasbas.export.ai_later"} {
 			if locale != "en" && values[key] == en[key] {

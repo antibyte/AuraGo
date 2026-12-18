@@ -417,6 +417,7 @@
         let storeErrorRunId = '';
         const devices = IDE.createDevices({
             host, t, micButton: o.micButton, camButton: o.camButton, native: !!o.native,
+            hostReach: !o.embedded || !!o.embedded.backend, // an export without a server backend has no wb_host path
             send: (msg, transfer) => running && postDevice(Object.assign({}, msg, { runId: currentRunId }), transfer),
             levels: (levels, seq) => {
                 if (running) postDevice({ type: 'wb:levels', runId: currentRunId, levels, seq });

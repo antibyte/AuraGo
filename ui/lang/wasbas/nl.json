@@ -108,6 +108,7 @@
   "wasbas.run.cam_failed": "Camera niet beschikbaar. Controleer de rechten van je browser.",
   "wasbas.consent.mic": "Dit programma vraagt om de microfoon. Het geluid blijft op dit apparaat.",
   "wasbas.consent.cam": "Dit programma vraagt om de camera. De beelden blijven op dit apparaat.",
+  "wasbas.consent.send": "Dit programma kan ook gegevens via het netwerk verzenden.",
   "wasbas.consent.allow": "Toestaan",
   "wasbas.consent.deny": "Weigeren",
   "wasbas.app.title": "WasBas",
