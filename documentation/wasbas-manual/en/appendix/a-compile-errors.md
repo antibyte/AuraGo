@@ -4098,6 +4098,250 @@ Print "a(9) " & a(9)
 a(9) 81
 ```
 
+## WB2610 {#wb-2610}
+
+{{diagnostic WB2610}}
+
+#### Cause
+`Tool` must come before a module-level `Sub`, because only a Sub can be a Tool Sub. A `Tool Function`, and a `Tool` inside a class, are reported. The error points at the `Tool` word.
+
+```basic error=WB2610 title="A Tool Function"
+Tool Function Bad() As Integer
+    Return 1
+End Function
+```
+
+#### Fix
+Write a Sub. The model gets no return value from a tool.
+
+```basic no-run title="A Tool Sub"
+' Opens a door or a box.
+Tool Sub Open(target As String)
+    Print "open " & target
+End Sub
+```
+
+## WB2611 {#wb-2611}
+
+{{diagnostic WB2611}}
+
+#### Cause
+A parameter of a Tool Sub has a type that the model cannot fill. The placeholders name the Tool Sub `{name}`, the parameter `{param}` and its type `{type}`. The allowed types are String, Boolean, Byte, SByte, Short, UShort, Integer, Long, Single, Double and Enum. Arrays, objects, `ByRef`, `ParamArray` and generic types are not allowed. The error points at the parameter.
+
+```basic error=WB2611 title="An array parameter"
+Tool Sub Store(items() As Integer)
+End Sub
+```
+
+#### Fix
+Give each item its own parameter of an allowed type:
+
+```basic no-run title="One value per parameter"
+' Stores one item.
+Tool Sub Store(item As String, count As Integer)
+    Print item & " " & count
+End Sub
+```
+
+## WB2612 {#wb-2612}
+
+{{diagnostic WB2612}}
+
+#### Cause
+A name in the tool list of [[Understand]] or [[StartUnderstand]] is not a Tool Sub. It may be a Function or a Sub without `Tool`. The placeholder `{name}` names it, and the error points at the name.
+
+```basic error=WB2612 title="A Function in the tool list"
+Function Plain() As Integer
+    Return 1
+End Function
+Dim u As Understanding
+u = Understand("take the lamp", Plain)
+```
+
+#### Fix
+Name only Tool Subs:
+
+```basic no-run title="A Tool Sub in the tool list"
+' Takes an item.
+Tool Sub Take(item As String)
+    Print "take " & item
+End Sub
+Dim u As Understanding
+u = Understand("take the lamp", Take)
+```
+
+## WB2613 {#wb-2613}
+
+{{diagnostic WB2613}}
+
+#### Cause
+[[Understand]] or [[StartUnderstand]] is called without tool names, and the program declares no Tool Sub. There is nothing for the model to choose. The error points at the call.
+
+```basic error=WB2613 title="Understand without any Tool Sub"
+Dim u As Understanding
+u = Understand("take the lamp")
+```
+
+#### Fix
+Declare the tools that the call should choose from:
+
+```basic no-run title="A program with a Tool Sub"
+' Takes an item.
+Tool Sub Take(item As String)
+    Print "take " & item
+End Sub
+Dim u As Understanding
+u = Understand("take the lamp")
+```
+
+## WB2614 {#wb-2614}
+
+{{diagnostic WB2614}}
+
+#### Cause
+The type that [[Extract]] or [[StartExtract]] gets must be a record Type whose fields are String, Boolean, numbers or Enum values. The type of a [[Job]] must be an [[Understanding]], a record Type or `Single()`, so `Job(Of Integer)` is reported too. The error points at the call or the declaration.
+
+```basic error=WB2614 title="Extract into an Integer"
+Dim n As Integer
+Dim ok As Boolean = Extract("two oranges", n)
+```
+
+#### Fix
+Extract into a record Type:
+
+```basic no-run title="Extract into a record"
+Type Order
+    Item As String
+    Count As Integer
+End Type
+Dim o As Order
+Dim ok As Boolean = Extract("two oranges", o)
+```
+
+## WB2615 {#wb-2615}
+
+{{diagnostic WB2615}}
+
+#### Cause
+A range line of a Tool Sub description (`' name [lo To hi]: text`) is wrong. The parameter is not a number, or its lower bound is above its upper bound. The placeholder `{param}` names the parameter, and the error points at it.
+
+```basic error=WB2615 title="A reversed range"
+' speed [9 To 1]: a range with the lower bound above the upper one
+Tool Sub Speed(speed As Integer)
+End Sub
+```
+
+#### Fix
+Write the lower bound first:
+
+```basic no-run title="A range in order"
+' speed [1 To 9]: the speed the speaker names
+Tool Sub Speed(speed As Integer)
+    Print "speed " & speed
+End Sub
+```
+
+## WB2616 {#wb-2616}
+
+{{diagnostic WB2616}}
+
+#### Cause
+Two Tool Subs have the same name, whatever the capitals. The model could not tell them apart. The placeholder `{name}` gives the name, and the error points at the second declaration.
+
+```basic error=WB2616 title="Two tools with one name"
+Tool Sub Twice(a As String)
+End Sub
+Tool Sub TWICE(a As Integer)
+End Sub
+```
+
+#### Fix
+Give each tool its own name:
+
+```basic no-run title="Distinct names"
+' Repeats a word.
+Tool Sub Echo(word As String)
+    Print word & word
+End Sub
+' Doubles a number.
+Tool Sub Twice(a As Integer)
+    Print a * 2
+End Sub
+```
+
+## WB2617 {#wb-2617}
+
+{{diagnostic WB2617}}
+
+#### Cause
+A tool list of [[Understand]] or [[StartUnderstand]] holds something other than a plain name, such as a call like `Chr(65)` or a parenthesised name. The placeholder `{name}` names the item, and the error points at it.
+
+```basic error=WB2617 title="A call in the tool list"
+' Takes an item.
+Tool Sub Take(item As String)
+End Sub
+Dim u As Understanding
+u = Understand("take the lamp", Take, Chr(65))
+```
+
+#### Fix
+List the Tool Subs by name only:
+
+```basic no-run title="Names only"
+' Takes an item.
+Tool Sub Take(item As String)
+    Print "take " & item
+End Sub
+Dim u As Understanding
+u = Understand("take the lamp", Take)
+```
+
+## WB2618 {#wb-2618}
+
+{{diagnostic WB2618}}
+
+#### Cause
+A trigger word of [[When]] is not a String literal of 1 to 40 characters, or the list holds more than 24 words. The placeholder `{n}` gives the position of the word in the list, and the error points at the word.
+
+```basic error=WB2618 title="An empty trigger word"
+' Takes an item.
+Tool Sub Take(item As String) When "take", ""
+End Sub
+```
+
+#### Fix
+Use plain words or phrases, as the player writes them:
+
+```basic no-run title="Trigger words of the right size"
+' Takes an item. Also: grab, pick up.
+Tool Sub Take(item As String) When "take", "grab", "pick up"
+    Print "take " & item
+End Sub
+```
+
+## WB2619 {#wb-2619}
+
+{{diagnostic WB2619}}
+
+#### Cause
+`When` follows a Sub that is not a Tool Sub. Trigger words belong to tools only. The error points at the `When` word.
+
+```basic error=WB2619 title="When on a plain Sub"
+' Looks at something.
+Sub Look(target As String) When "look"
+End Sub
+```
+
+#### Fix
+Declare the Sub as `Tool Sub`:
+
+```basic no-run title="A Tool Sub with trigger words"
+' Looks at something. Also: look, see.
+Tool Sub Look(target As String) When "look", "see"
+    Print "look " & target
+End Sub
+```
+
 ## WB3001 {#wb-3001}
 
 {{diagnostic WB3001}}
@@ -4284,6 +4528,78 @@ Print total
 ```
 
 The rules of `ByRef` and `ByVal` parameters are in chapter [[procedures]].
+
+## WB3205 {#wb-3205}
+
+{{diagnostic WB3205}}
+
+#### Cause
+This is a warning. The program still compiles, but the model has no description of the tool and chooses by its name alone. The placeholder `{name}` names the tool, and the error points at the name.
+
+```basic error=WB3205 title="A Tool Sub without a description"
+Tool Sub NoDoc(a As String)
+End Sub
+```
+
+#### Fix
+Write the comment lines directly above the `Tool Sub` line:
+
+```basic no-run title="A described tool"
+' Opens a door or a box. Also: open, öffne.
+Tool Sub Open(target As String)
+    Print "open " & target
+End Sub
+```
+
+## WB3206 {#wb-3206}
+
+{{diagnostic WB3206}}
+
+#### Cause
+This is a warning. A call of [[Understand]] or [[StartUnderstand]] gives the model more than five tools. In the measurements, accuracy fell as the number of tools grew. The placeholder `{n}` gives the number of tools, and the error points at the tool list.
+
+```basic error=WB3206 title="Six tools in one call"
+' Takes an item.
+Tool Sub Take(item As String)
+End Sub
+' Drops an item.
+Tool Sub Drop(item As String)
+End Sub
+' Walks somewhere.
+Tool Sub Walk(item As String)
+End Sub
+' Rests.
+Tool Sub Rest(item As String)
+End Sub
+' Looks around.
+Tool Sub Look(item As String)
+End Sub
+' Opens something.
+Tool Sub Open(item As String)
+End Sub
+Dim u As Understanding
+u = Understand("take the lamp", Take, Drop, Walk, Rest, Look, Open)
+```
+
+#### Fix
+Pass only the tools of the current situation:
+
+```basic no-run title="Three tools for the situation"
+' Takes an item. Also: grab, pick up.
+Tool Sub Take(item As String) When "take", "grab", "pick up"
+    Print "take " & item
+End Sub
+' Looks around. Also: look, see.
+Tool Sub Look(target As String)
+    Print "look " & target
+End Sub
+' Opens something. Also: open, öffne.
+Tool Sub Open(target As String) When "open", "öffne"
+    Print "open " & target
+End Sub
+Dim u As Understanding
+u = Understand("take the lamp", Take, Look, Open)
+```
 
 ## WB4001 {#wb-4001}
 

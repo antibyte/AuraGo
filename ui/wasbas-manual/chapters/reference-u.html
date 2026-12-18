@@ -116,6 +116,169 @@ müde becomes MÜDE</pre>
 <h4 id="ref-ucase--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-lcase" data-anchor="ref-lcase">LCase</a> · <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> · <a class="wbm-xref" href="#ref-trim" data-anchor="ref-trim">Trim</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-understand">
+<h2 id="ref-understand">Understand</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">Understand(text As String <span class="wbm-opt">[, tool, tool …]</span>) As Understanding</pre>
+<p>Lets the model choose Tool Subs for the text and runs the chosen ones. Without tool names, every Tool Sub of the program is offered. With tool names, only those Tool Subs are offered for this call, which is the tool set. The model never writes reply text. It only chooses tools and fills in their arguments.</p>
+<h4 id="ref-understand--parameters">Parameters</h4>
+<ul>
+<li><em>text</em> — what the player said, 1 to 4000 UTF-16 units.</li>
+<li><em>tool</em> — the names of Tool Subs of the program, written as names and not as expressions.</li>
+</ul>
+<h4 id="ref-understand--returns">Returns</h4>
+<p>An <a class="wbm-xref" href="#cls-understanding" data-anchor="cls-understanding">Understanding</a>: the calls that ran, the number of calls that were refused or withheld, the engine's confidence and the reason when no call ran.</p>
+<h4 id="ref-understand--errors">Errors</h4>
+<ul>
+<li><a class="wbm-xref" href="#rt-92" data-anchor="rt-92">rt92</a> when no model is available and <a class="wbm-xref" href="#rt-93" data-anchor="rt-93">rt93</a> when the engine fails. <a class="wbm-xref" href="#ref-aireason" data-anchor="ref-aireason">AiReason</a> gives the reason.</li>
+<li><a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> for an empty text or one over 4000 units.</li>
+<li>WB2613 at compile time when the program has no Tool Sub, WB2612 when a name is not a Tool Sub and WB2617 when an argument is not a name. WB3206 is a warning above five tools.</li>
+</ul>
+<h4 id="ref-understand--remarks">Remarks</h4>
+<ul>
+<li><strong>How a call runs.</strong> Each call of the model is checked against the JSON of its tool before anything runs. A call with an unknown tool, a wrong type, a whole number with a fraction, a value out of range, an enum value that is no member, a missing required parameter or an unknown argument is refused. Refused calls are counted in <a class="wbm-xref" href="#cls-understanding-rejected" data-anchor="cls-understanding-rejected">Understanding.Rejected</a>. The calls that pass run in the order the model gave them, in the main program. No Tool Sub runs before every check of its own call has passed.</li>
+<li><strong>Keep the tool sets small.</strong> Use three to five distinct tools for one situation, and switch the set per scene by naming different tools at each call. In the measurements, three distinct tools were right in 5 of 5 sentences. Five, eight and twelve tools with one generic <code>use</code> tool were right in 1, 1 and 2 of 5.</li>
+<li><strong>English is more reliable than German.</strong> On a 20-sentence adventure parser, plain descriptions were right for 55 % of the English sentences and for 25 % of the German ones. With synonym lists and trigger words it was 90 % and 70 %. German tool names did not help.</li>
+<li><strong>Compound commands are missed.</strong> A sentence such as <code>take the lamp and go north</code> often gives only one of its two calls. Split the sentence yourself and call <code>Understand</code> once per part.</li>
+<li><strong>Trigger words</strong> (see <a class="wbm-xref" href="#ref-when" data-anchor="ref-when">When</a>) make the model choose the tool that owns them, even when its argument is weak. Use verbs or phrases that one tool owns, never a noun that another tool needs.</li>
+<li><strong>Confidence is for display.</strong> The engine itself withholds calls it doubts, and they count in <a class="wbm-xref" href="#cls-understanding-rejected" data-anchor="cls-understanding-rejected">Understanding.Rejected</a>. The program has no threshold setting. Show <a class="wbm-xref" href="#ref-aiconfidence" data-anchor="ref-aiconfidence">AiConfidence</a> if you like, and do not use it to filter calls.</li>
+<li><strong>Every call starts a new conversation</strong>, so calls do not influence each other.</li>
+</ul>
+<h4 id="ref-understand--example">Example</h4>
+<figure class="wbm-example" data-example="reference-u-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Opens a door or a box. Also: open, öffne, aufmachen.</span>
+Tool <span class="hl-kw">Sub</span> Open(target <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;open &quot;</span> <span class="hl-op">&amp;</span> target
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Dim</span> u <span class="hl-kw">As</span> Understanding <span class="hl-op">=</span> Understand(<span class="hl-str">&quot;open the door&quot;</span>, Open)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;no error&quot;</span>
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;understand &quot;</span> <span class="hl-op">&amp;</span> e.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> AiReason()
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">understand 92 missing</pre>
+</figure>
+<p>A program with two tool sets names the tools of each scene at its call sites:</p>
+<figure class="wbm-example" data-example="reference-u-5" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Takes an item. Also: grab, pick up, nimm.</span>
+Tool <span class="hl-kw">Sub</span> Take(item <span class="hl-kw">As</span> <span class="hl-type">String</span>) When <span class="hl-str">&quot;take&quot;</span>, <span class="hl-str">&quot;grab&quot;</span>, <span class="hl-str">&quot;pick up&quot;</span>, <span class="hl-str">&quot;nimm&quot;</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;take &quot;</span> <span class="hl-op">&amp;</span> item
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-com">' Looks at something. Also: look, see, schau.</span>
+Tool <span class="hl-kw">Sub</span> Look(target <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;look &quot;</span> <span class="hl-op">&amp;</span> target
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> u <span class="hl-kw">As</span> Understanding
+u <span class="hl-op">=</span> Understand(<span class="hl-str">&quot;take the lantern&quot;</span>, Take)
+<span class="hl-kw">Print</span> u.Calls.Count</code></pre>
+</figure>
+<h4 id="ref-understand--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-understanding" data-anchor="cls-understanding">Understanding</a> · <a class="wbm-xref" href="#ref-startunderstand" data-anchor="ref-startunderstand">StartUnderstand</a> · <a class="wbm-xref" href="#ref-when" data-anchor="ref-when">When</a> · <a class="wbm-xref" href="#ref-tool" data-anchor="ref-tool">Tool</a> · <a class="wbm-xref" href="#ref-aiconfidence" data-anchor="ref-aiconfidence">AiConfidence</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-understanding">
+<h2 id="cls-understanding">Understanding</h2>
+<p><em>Class</em></p>
+<pre class="wbm-syntax">Dim <var>name</var> As Understanding</pre>
+<p>The result of <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a>: the calls that ran, the number of calls that were refused or withheld, the engine's confidence and the reason when no call ran.</p>
+<h4 id="cls-understanding--remarks">Remarks</h4>
+<ul>
+<li>Reading the members does not call the model again.</li>
+</ul>
+<h4 id="cls-understanding--example">Example</h4>
+<figure class="wbm-example" data-example="reference-u-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> u <span class="hl-kw">As</span> <span class="hl-kw">New</span> Understanding()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;calls &quot;</span> <span class="hl-op">&amp;</span> u.Calls.Count <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, rejected &quot;</span> <span class="hl-op">&amp;</span> u.Rejected</code></pre>
+<pre class="wbm-output">calls 0, rejected 0</pre>
+</figure>
+<h4 id="cls-understanding--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> · <a class="wbm-xref" href="#cls-toolcall" data-anchor="cls-toolcall">ToolCall</a> · <a class="wbm-xref" href="#ref-aiconfidence" data-anchor="ref-aiconfidence">AiConfidence</a></p>
+<section class="wbm-entry" data-anchor="cls-understanding-new">
+<h3 id="cls-understanding-new">Understanding.New</h3>
+<pre class="wbm-syntax">Dim <var>name</var> As New Understanding()</pre>
+<p>The constructor. It sets <a class="wbm-xref" href="#cls-understanding-calls" data-anchor="cls-understanding-calls">Understanding.Calls</a> to an empty list. <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> returns finished results, so a program rarely calls it.</p>
+<h4 id="cls-understanding-new--example">Example</h4>
+<figure class="wbm-example" data-example="reference-u-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> u <span class="hl-kw">As</span> <span class="hl-kw">New</span> Understanding()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;confidence &quot;</span> <span class="hl-op">&amp;</span> u.Confidence</code></pre>
+<pre class="wbm-output">confidence 0</pre>
+</figure>
+<h4 id="cls-understanding-new--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-understanding" data-anchor="cls-understanding">Understanding</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-understanding-calls">
+<h3 id="cls-understanding-calls">Understanding.Calls</h3>
+<pre class="wbm-syntax"><var>result</var>.Calls</pre>
+<p>A <code>List(Of ToolCall)</code> of the calls that ran, in the order that the model gave them. Each item has the <a class="wbm-xref" href="#cls-toolcall-name" data-anchor="cls-toolcall-name">ToolCall.Name</a> and the <a class="wbm-xref" href="#cls-toolcall-arguments" data-anchor="cls-toolcall-arguments">ToolCall.Arguments</a> of the call.</p>
+<h4 id="cls-understanding-calls--example">Example</h4>
+<figure class="wbm-example" data-example="reference-u-8" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Looks at something. Also: look, see, schau.</span>
+Tool <span class="hl-kw">Sub</span> Look(target <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;look &quot;</span> <span class="hl-op">&amp;</span> target
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> u <span class="hl-kw">As</span> Understanding
+u <span class="hl-op">=</span> Understand(<span class="hl-str">&quot;look at the door&quot;</span>, Look)
+<span class="hl-kw">For</span> Each c In u.Calls
+    <span class="hl-kw">Print</span> c.Name <span class="hl-op">&amp;</span> <span class="hl-str">&quot;: &quot;</span> <span class="hl-op">&amp;</span> c.Arguments
+<span class="hl-kw">Next</span></code></pre>
+</figure>
+<h4 id="cls-understanding-calls--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-toolcall" data-anchor="cls-toolcall">ToolCall</a> · <a class="wbm-xref" href="#cls-understanding-rejected" data-anchor="cls-understanding-rejected">Understanding.Rejected</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-understanding-rejected">
+<h3 id="cls-understanding-rejected">Understanding.Rejected</h3>
+<pre class="wbm-syntax"><var>result</var>.Rejected</pre>
+<p>An <code>Integer</code>: the calls that the engine withheld, plus the calls that the checks of <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> refused.</p>
+<h4 id="cls-understanding-rejected--example">Example</h4>
+<figure class="wbm-example" data-example="reference-u-9" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Looks at something. Also: look, see, schau.</span>
+Tool <span class="hl-kw">Sub</span> Look(target <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;look &quot;</span> <span class="hl-op">&amp;</span> target
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> u <span class="hl-kw">As</span> Understanding
+u <span class="hl-op">=</span> Understand(<span class="hl-str">&quot;look at the door&quot;</span>, Look)
+<span class="hl-kw">Print</span> u.Rejected <span class="hl-op">&amp;</span> <span class="hl-str">&quot; refused or withheld&quot;</span></code></pre>
+</figure>
+<h4 id="cls-understanding-rejected--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-understanding-calls" data-anchor="cls-understanding-calls">Understanding.Calls</a> · <a class="wbm-xref" href="#cls-understanding-reason" data-anchor="cls-understanding-reason">Understanding.Reason</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-understanding-confidence">
+<h3 id="cls-understanding-confidence">Understanding.Confidence</h3>
+<pre class="wbm-syntax"><var>result</var>.Confidence</pre>
+<p>A <code>Double</code> that the engine gave with the answer. It is for display only. <a class="wbm-xref" href="#ref-aiconfidence" data-anchor="ref-aiconfidence">AiConfidence</a> gives the same value for the last finished call.</p>
+<h4 id="cls-understanding-confidence--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-aiconfidence" data-anchor="ref-aiconfidence">AiConfidence</a> · <a class="wbm-xref" href="#cls-understanding-reason" data-anchor="cls-understanding-reason">Understanding.Reason</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-understanding-reason">
+<h3 id="cls-understanding-reason">Understanding.Reason</h3>
+<pre class="wbm-syntax"><var>result</var>.Reason</pre>
+<p>A <code>String</code> that says why no call ran:</p>
+<ul>
+<li><code>&quot;&quot;</code> when at least one call ran;</li>
+<li><code>refused: &lt;text&gt;</code> for the first refused call;</li>
+<li><code>withheld</code> when only withheld calls came back;</li>
+<li><code>no call</code> when the model gave neither a call nor a withheld one.</li>
+</ul>
+<h4 id="cls-understanding-reason--example">Example</h4>
+<figure class="wbm-example" data-example="reference-u-10" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Looks at something. Also: look, see, schau.</span>
+Tool <span class="hl-kw">Sub</span> Look(target <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;look &quot;</span> <span class="hl-op">&amp;</span> target
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> u <span class="hl-kw">As</span> Understanding
+u <span class="hl-op">=</span> Understand(<span class="hl-str">&quot;look at the door&quot;</span>, Look)
+<span class="hl-kw">If</span> u.Reason <span class="hl-op">&lt;&gt;</span> <span class="hl-str">&quot;&quot;</span> <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;no call: &quot;</span> <span class="hl-op">&amp;</span> u.Reason</code></pre>
+</figure>
+<h4 id="cls-understanding-reason--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-understanding-rejected" data-anchor="cls-understanding-rejected">Understanding.Rejected</a> · <a class="wbm-xref" href="#ref-aireason" data-anchor="ref-aireason">AiReason</a></p>
+</section>
+</section>
 <section class="wbm-entry" data-anchor="ref-until">
 <h2 id="ref-until">Until</h2>
 <p><em>Keyword</em></p>
@@ -138,8 +301,8 @@ explains.</li>
 <li><code>While</code> and <code>Until</code> are the two words of the <code>Do</code> loop. <code>Until</code> is not used with <code>While … Wend</code>.</li>
 </ul>
 <h4 id="ref-until--example">Example</h4>
-<figure class="wbm-example" data-example="reference-u-4" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-u-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Do Until repeats while the condition is still false</span>
 <span class="hl-kw">Dim</span> tries <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Do</span> <span class="hl-kw">Until</span> tries <span class="hl-op">=</span> <span class="hl-num">3</span>
@@ -178,8 +341,8 @@ stopped after 3 tries</pre>
 <h4 id="ref-urldecode--remarks">Remarks</h4>
 <p>Encode individual components only. Percent encoding is independent of network permission.</p>
 <h4 id="ref-urldecode--example">Example</h4>
-<figure class="wbm-example" data-example="reference-u-5" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-u-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">UrlDecode</span>(<span class="hl-str">&quot;a%2Fb&quot;</span>)</code></pre>
 <pre class="wbm-output">a/b</pre>
 </figure>
@@ -209,8 +372,8 @@ stopped after 3 tries</pre>
 <h4 id="ref-urlencode--remarks">Remarks</h4>
 <p>Encode individual components only. Percent encoding is independent of network permission.</p>
 <h4 id="ref-urlencode--example">Example</h4>
-<figure class="wbm-example" data-example="reference-u-6" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-u-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">UrlEncode</span>(<span class="hl-str">&quot;a/b c&quot;</span>)</code></pre>
 <pre class="wbm-output">a%2Fb%20c</pre>
 </figure>
@@ -237,8 +400,8 @@ stopped after 3 tries</pre>
 <li>With one core, <code>Parallel For</code> runs its chunks one after another on the main program. The chunks still work on copies, so the result is the same as on many cores.</li>
 </ul>
 <h4 id="ref-usecores--example">Example</h4>
-<figure class="wbm-example" data-example="reference-u-7" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-u-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Long</span>
 <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 UseCores <span class="hl-num">1</span>
@@ -264,8 +427,8 @@ Parallel <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span cla
 <li>Convert a wider value with <a class="wbm-xref" href="#ref-cushort" data-anchor="ref-cushort">CUShort</a>. <a class="wbm-xref" href="#ref-byte" data-anchor="ref-byte">Byte</a> describes the rules that all small whole-number types share.</li>
 </ul>
 <h4 id="ref-ushort--example">Example</h4>
-<figure class="wbm-example" data-example="reference-u-8" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-u-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' UShort runs from 0 to 65535 and wraps around below 0</span>
 <span class="hl-kw">Dim</span> u <span class="hl-kw">As</span> <span class="hl-type">UShort</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
 <span class="hl-kw">Print</span> u <span class="hl-op">-</span> <span class="hl-fn">CUShort</span>(<span class="hl-num">1</span>)</code></pre>

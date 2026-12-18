@@ -764,6 +764,79 @@ Wed is later</pre>
 <h4 id="ref-to--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-for" data-anchor="ref-for">For</a> · <a class="wbm-xref" href="#ref-dim" data-anchor="ref-dim">Dim</a> · <a class="wbm-xref" href="#ref-redim" data-anchor="ref-redim">ReDim</a> · <a class="wbm-xref" href="#ref-select" data-anchor="ref-select">Select</a> · <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a> · <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-tool">
+<h2 id="ref-tool">Tool</h2>
+<pre class="wbm-syntax"><span class="wbm-opt">[Public]</span> Tool Sub <var>name</var>(<var>parameters</var>) <span class="wbm-opt">[When <var>words</var>]</span></pre>
+<p><code>Tool</code> marks a module-level Sub as a tool that the model can choose with <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a>. A Tool Sub may be Public or Private, like any Sub. The model fills in its parameters from the text, and the Sub runs only when a call from the model passes every check. <code>Tool</code> is a contextual word: anywhere else it is an ordinary name, so a variable called <code>tool</code> keeps working.</p>
+<h4 id="ref-tool--parameters">Parameters</h4>
+<ul>
+<li><em>name</em> — the name of the tool. Two tools may not share a name, whatever the capitals (WB2616).</li>
+<li><em>parameters</em> — the arguments the model fills in. Their types are <code>String</code>, <code>Boolean</code>, <code>Byte</code>, <code>SByte</code>, <code>Short</code>, <code>UShort</code>, <code>Integer</code>, <code>Long</code>, <code>Single</code>, <code>Double</code> and <code>Enum</code>. Arrays, objects, <code>ByRef</code>, <code>ParamArray</code> and generic types are not allowed (WB2611). <code>Optional</code> with a default makes a parameter optional for the model.</li>
+<li><em>words</em> — the trigger words of <a class="wbm-xref" href="#ref-when" data-anchor="ref-when">When</a>.</li>
+</ul>
+<h4 id="ref-tool--remarks">Remarks</h4>
+<ul>
+<li><strong>The description</strong> is the block of comment lines directly above the <code>Tool Sub</code> line. A blank line ends the block. A line such as <code>' item: the thing to pick up</code> describes the parameter <code>item</code>, and every other line describes the tool. Without a description the compiler warns (WB3205).</li>
+<li><strong>Terse descriptions work best.</strong> One sentence, then an <code>Also:</code> list of the words that users write, in each language the program expects. Do not add rules or example values. They leak into the answers, and long rule lists gave worse results in the measurements.</li>
+<li><strong>Give every number a range.</strong> A line such as <code>' warp [0 To 9]: the warp factor</code> declares the range of the parameter. The model's value outside the range is refused, and the program falls back. A range needs a number parameter and a lower bound that is not above the upper one (WB2615).</li>
+<li><strong>Enum parameters</strong> take the member names, ignoring case. The model copies enum values from words of the text, so members should be words that users write. Words in other languages are reached only in some cases. A program that expects German uses a <code>String</code> parameter and its own table.</li>
+<li><strong>QB mode</strong> has no <code>Tool</code>: the compiler reports WB4103.</li>
+</ul>
+<h4 id="ref-tool--errors">Errors</h4>
+<ul>
+<li>WB2610 when <code>Tool</code> is put before something other than a module-level Sub.</li>
+<li>WB2611, WB2615, WB2616, WB2618 and WB2619 for the declaration rules above and for <a class="wbm-xref" href="#ref-when" data-anchor="ref-when">When</a>.</li>
+<li>WB3205 (a warning) when the description is missing.</li>
+</ul>
+<h4 id="ref-tool--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-25" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.25</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Takes an item. Also: grab, pick up, nimm.</span>
+<span class="hl-com">' item: the thing to pick up, in the player's words</span>
+Tool <span class="hl-kw">Sub</span> Take(item <span class="hl-kw">As</span> <span class="hl-type">String</span>) When <span class="hl-str">&quot;take&quot;</span>, <span class="hl-str">&quot;grab&quot;</span>, <span class="hl-str">&quot;pick up&quot;</span>, <span class="hl-str">&quot;nimm&quot;</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;take &quot;</span> <span class="hl-op">&amp;</span> item
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-com">' Sets the ship's speed. Also: warp, speed, Geschwindigkeit.</span>
+<span class="hl-com">' warp [0 To 9]: the warp factor the speaker names</span>
+Tool <span class="hl-kw">Sub</span> Speed(warp <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;speed &quot;</span> <span class="hl-op">&amp;</span> warp
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+</figure>
+<h4 id="ref-tool--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-when" data-anchor="ref-when">When</a> · <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> · <a class="wbm-xref" href="#cls-toolcall" data-anchor="cls-toolcall">ToolCall</a> · <a class="wbm-xref" href="#wb-2610" data-anchor="wb-2610">WB2610</a> · <a class="wbm-xref" href="#wb-3205" data-anchor="wb-3205">WB3205</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-toolcall">
+<h2 id="cls-toolcall">ToolCall</h2>
+<p><em>Class</em></p>
+<pre class="wbm-syntax">Dim <var>name</var> As ToolCall</pre>
+<p>One call of a Tool Sub that <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> ran. The items of <a class="wbm-xref" href="#cls-understanding-calls" data-anchor="cls-understanding-calls">Understanding.Calls</a> are <code>ToolCall</code> objects. The prelude makes them, so a program reads them and does not change them.</p>
+<h4 id="cls-toolcall--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-26" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.26</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code>Tool <span class="hl-kw">Sub</span> Take(item <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;take &quot;</span> <span class="hl-op">&amp;</span> item
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> u <span class="hl-kw">As</span> Understanding
+u <span class="hl-op">=</span> Understand(<span class="hl-str">&quot;take the lantern&quot;</span>, Take)
+<span class="hl-kw">If</span> u.Calls.Count <span class="hl-op">&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> u.Calls.Item(<span class="hl-num">0</span>).Arguments</code></pre>
+</figure>
+<h4 id="cls-toolcall--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-understanding-calls" data-anchor="cls-understanding-calls">Understanding.Calls</a> · <a class="wbm-xref" href="#cls-toolcall-name" data-anchor="cls-toolcall-name">ToolCall.Name</a> · <a class="wbm-xref" href="#cls-toolcall-arguments" data-anchor="cls-toolcall-arguments">ToolCall.Arguments</a></p>
+<section class="wbm-entry" data-anchor="cls-toolcall-name">
+<h3 id="cls-toolcall-name">ToolCall.Name</h3>
+<pre class="wbm-syntax"><var>call</var>.Name</pre>
+<p>A <code>String</code>: the name of the Tool Sub as it is declared, with the capitals of the declaration.</p>
+<h4 id="cls-toolcall-name--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-toolcall-arguments" data-anchor="cls-toolcall-arguments">ToolCall.Arguments</a> · <a class="wbm-xref" href="#ref-tool" data-anchor="ref-tool">Tool</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-toolcall-arguments">
+<h3 id="cls-toolcall-arguments">ToolCall.Arguments</h3>
+<pre class="wbm-syntax"><var>call</var>.Arguments</pre>
+<p>A <code>String</code> that reads like the call: <code>item = &quot;lantern&quot;</code>. Text values are in quotes, enum values are written as member names, booleans as <code>True</code> or <code>False</code>, and several arguments are separated by <code>, </code>. The arguments are sorted by parameter name, whatever the order of the parameters in the Sub or of the keys in the model's answer.</p>
+<h4 id="cls-toolcall-arguments--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-toolcall-name" data-anchor="cls-toolcall-name">ToolCall.Name</a> · <a class="wbm-xref" href="#cls-understanding-calls" data-anchor="cls-understanding-calls">Understanding.Calls</a></p>
+</section>
+</section>
 <section class="wbm-entry" data-anchor="ref-touchcount">
 <h2 id="ref-touchcount">TouchCount</h2>
 <div class="wbm-sig">
@@ -793,8 +866,8 @@ is still on the screen.</li>
 <li>The chapter <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a> shows the keyboard, mouse, gamepad and touch functions together.</li>
 </ul>
 <h4 id="ref-touchcount--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-25" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.25</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-27" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.27</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Report every touch on the screen; a headless run reports none</span>
 <span class="hl-kw">Dim</span> count <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">TouchCount</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;touches: &quot;</span> <span class="hl-op">&amp;</span> count
@@ -838,8 +911,8 @@ of it reads as the last pixel column of the screen. A screen 320 pixels wide has
 <li><a class="wbm-xref" href="#ref-touchy" data-anchor="ref-touchy">TouchY</a> gives the vertical position of the same touch.</li>
 </ul>
 <h4 id="ref-touchx--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-26" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.26</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-28" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.28</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Without a touch, and for a touch number that does not exist, the position is 0</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;x: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">TouchX</span>(<span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, y: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">TouchY</span>(<span class="hl-num">1</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;touch 0 at: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">TouchX</span>(<span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">TouchY</span>(<span class="hl-num">0</span>)</code></pre>
@@ -878,8 +951,8 @@ row of the screen. A screen 180 pixels high has the rows 0 to 179.</li>
 <li>Read <code>TouchX</code> and <code>TouchY</code> for the same <em>i</em> in the same frame, so that both values belong to the same touch.</li>
 </ul>
 <h4 id="ref-touchy--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-27" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.27</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-29" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.29</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Make a point from the first touch, which reads 0, 0 in a headless run</span>
 <span class="hl-kw">Dim</span> px <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">TouchX</span>(<span class="hl-num">1</span>)
 <span class="hl-kw">Dim</span> py <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">TouchY</span>(<span class="hl-num">1</span>)
@@ -920,8 +993,8 @@ the next <a class="wbm-xref" href="#ref-physicsstep" data-anchor="ref-physicsste
 <li>The interpreter and the Node model mode compute the move exactly as the browser does.</li>
 </ul>
 <h4 id="ref-translateentity--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-28" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.28</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-30" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.30</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Turned to a yaw of 90 degrees, TranslateEntity still moves along the world's -Z</span>
 <span class="hl-kw">Dim</span> tank <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
 <span class="hl-fn">RotateEntity</span> tank, <span class="hl-num">0</span>, <span class="hl-num">90</span>, <span class="hl-num">0</span>
@@ -965,7 +1038,7 @@ drawn as an outline when <em>filled</em> is <code>False</code>.</p>
 <li>The chapter <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a> lists the drawing commands together.</li>
 </ul>
 <h4 id="ref-triangle--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-29" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-t-31" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A filled and an outlined triangle</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
 <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
@@ -1007,8 +1080,8 @@ drawn as an outline when <em>filled</em> is <code>False</code>.</p>
 <li>To remove one side only, use <a class="wbm-xref" href="#ref-ltrim" data-anchor="ref-ltrim">LTrim</a> for the leading spaces and <a class="wbm-xref" href="#ref-rtrim" data-anchor="ref-rtrim">RTrim</a> for the trailing spaces.</li>
 </ul>
 <h4 id="ref-trim--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-30" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.30</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-32" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.32</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Trim removes the spaces at both ends; LTrim and RTrim remove one side</span>
 <span class="hl-kw">Dim</span> padded <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;   Ada Lovelace   &quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Trim</span>(padded) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
@@ -1043,8 +1116,8 @@ drawn as an outline when <em>filled</em> is <code>False</code>.</p>
 QBasic numbers: converted to a number, <code>True</code> is -1.</p>
 </aside>
 <h4 id="ref-true--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-31" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.31</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-33" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.33</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' True is -1 as a number; Xor gives True when exactly one side is True</span>
 <span class="hl-kw">Dim</span> ready <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">True</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;ready is &quot;</span> <span class="hl-op">&amp;</span> ready
@@ -1115,8 +1188,8 @@ outside. An error that nothing catches ends the program.</li>
 Visual Basic .NET.</p>
 </aside>
 <h4 id="ref-try--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-32" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.32</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-34" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.34</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The first Catch whose type matches handles each error</span>
 <span class="hl-kw">Function</span> Half(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">If</span> n <span class="hl-kw">Mod</span> <span class="hl-num">2</span> <span class="hl-op">&lt;&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;odd number &quot;</span> <span class="hl-op">&amp;</span> n)
@@ -1176,8 +1249,8 @@ not a class or interface value.</li>
 <p>QBasic has no classes and no <code>TryCast</code>. Visual Basic .NET has the same operator, and it works in the same way.</p>
 </aside>
 <h4 id="ref-trycast--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-33" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.33</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-35" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.35</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' TryCast gives a Dog reference, or Nothing when the object is not a Dog</span>
 <span class="hl-kw">Class</span> Animal
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
@@ -1229,8 +1302,8 @@ rolls, as the second line of the example shows.</li>
 <li>The interpreter and the Node model mode compute rotations exactly as the browser does.</li>
 </ul>
 <h4 id="ref-turnentity--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-34" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.34</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-36" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.36</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Turns happen around the entity's own axes</span>
 <span class="hl-kw">Dim</span> drone <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
 <span class="hl-fn">RotateEntity</span> drone, <span class="hl-num">0</span>, <span class="hl-num">90</span>, <span class="hl-num">0</span>
@@ -1292,8 +1365,8 @@ The chapter <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a
 operators. Visual Basic .NET calls the same idea a <code>Structure</code>.</p>
 </aside>
 <h4 id="ref-type--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-35" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.35</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-37" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.37</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A Type groups fields into one value; copying a Type copies every field</span>
 <span class="hl-kw">Type</span> Cell
     row <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -1355,8 +1428,8 @@ and then the <code>Boolean</code>.</li>
 <p>QBasic has no classes, so it has no <code>TypeOf</code>. Visual Basic .NET has <code>TypeOf … Is</code> with the same meaning.</p>
 </aside>
 <h4 id="ref-typeof--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-36" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.36</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-38" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.38</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' TypeOf tests the class of an object, including the classes it inherits from</span>
 <span class="hl-kw">Class</span> Vehicle
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>

@@ -1,7 +1,7 @@
 ---
 id: reference-e
-title: Ellipse to Exp
-summary: The builtin Ellipse, the keywords, builtins and the classes Entity and Exception from Else to Exp, with their forms, rules and examples.
+title: Ellipse to Extract
+summary: The builtin Ellipse, the keywords, builtins and the classes Entity and Exception from Else to Extract, with their forms, rules and examples.
 ---
 
 This part of the reference covers every keyword and builtin whose name starts with E, and the prelude classes `Entity`
@@ -155,6 +155,49 @@ Next
 
 #### See also
 [[If]] · [[Else]] · [[End]] · [[control-flow]]
+
+## Embed {#ref-embed}
+
+*Function*
+
+```syntax
+Embed(text As String) As Single()
+```
+
+Returns the embedding of *text*: a vector of 3072 `Single` values from the needle3 model. The call waits until the vector is ready. [[StartEmbed]] gives the same vector as a background job.
+
+#### Parameters
+- *text* — the text to embed, 1 to 4000 UTF-16 units. An empty text or a longer one raises error 5.
+
+#### Returns
+A `Single()` of 3072 values. The values are not normalised: no threshold separates related from unrelated texts.
+
+#### Errors
+- [[rt92]] when no model is available. [[AiReason]] gives the reason.
+- [[rt93]] when the engine fails.
+- [[rt5]] for an empty text or one over 4000 units.
+
+#### Remarks
+- The vector is meant for ranking a text against a few short English theme descriptions written like tool descriptions, for example `Notes about cooking: recipes, food, kitchen, baking, ingredients.`
+- It is weak for German texts, for comparing two texts with each other, and for absolute values. Compare the order of the scores, and never show them as percentages.
+- The text is embedded as written. A prefix or a different spelling changes the vector.
+- It takes about 13 to 18 ms per word. [[Similarity]] gives the cosine of two vectors.
+
+#### Example
+```basic
+Try
+    Dim v() As Single = Embed("bread with rye flour")
+    Print "vector " & UBound(v)
+Catch e As RuntimeError
+    Print "no vector, error " & e.Number
+End Try
+```
+```output
+no vector, error 92
+```
+
+#### See also
+[[StartEmbed]] · [[Similarity]] · [[AiReason]] · [[rt92]]
 
 ## EmitBurst {#ref-emitburst}
 
@@ -2327,3 +2370,54 @@ Exp(10) is above 22000: True
 
 #### See also
 [[Log]] · [[Sqr]] · [[math]]
+
+## Extract {#ref-extract}
+
+*Function*
+
+```syntax
+Extract(text As String, ByRef target As T) As Boolean
+```
+
+Fills the fields of *target* that the text names, and returns True when the model gave a record. *T* is a user `Type` whose fields are `String`, `Boolean`, whole numbers, `Single`, `Double` or an `Enum`. [[StartExtract]] does the same as a background job.
+
+#### Parameters
+- *text* — one complete sentence with the literal values, 1 to 4000 UTF-16 units.
+- *target* — the variable of the record type. Fields that the text does not name keep their value.
+
+#### Returns
+`True` when step 6 of the record check ran and the fields were filled. `False` when no record came back, when a field was not grounded in the text or when the request was negated. The variable is then unchanged, and [[AiReason]] says why.
+
+#### Errors
+- [[rt92]] or [[rt93]] when the model is not available or fails.
+- [[rt5]] for an empty text or one over 4000 units.
+- WB2614 at compile time when *T* is not a record type with the allowed fields.
+
+#### Remarks
+- The description of the record is the comment block above its `Type` line. The model sees it as the description of one tool named after the record. Every field is optional.
+- Use it on complete sentences with literal values: names, numbers, amounts, and dates and times as written. It is weak on fragments such as `um 16 Uhr mit Ben`: in the measurements 3 of 12 fragments came back fully right.
+- String fields keep the language of the text.
+- An `Enum` field takes a word from the text that matches a member. The model does not infer a class that the text does not name.
+- The model may normalise values, so `12,50` can come back as `12.5`. Accept the normalised value, or read the original line again.
+
+#### Example
+```basic
+' An order that Extract fills from a sentence
+Type Order
+    Item As String
+    Count As Integer
+End Type
+Dim o As Order
+Try
+    Dim ok As Boolean = Extract("two oranges", o)
+    Print "found " & ok
+Catch e As RuntimeError
+    Print "extract " & e.Number & " " & AiReason()
+End Try
+```
+```output
+extract 92 missing
+```
+
+#### See also
+[[StartExtract]] · [[Understand]] · [[AiReason]] · [[WB2614]]

@@ -364,6 +364,27 @@ DrawImage pic, 0, 0, 40, 30
 Flip
 `,
 		},
+		{
+			ID:       "ai",
+			Title:    "AI models: readiness, Understand, Extract and Embed",
+			Keywords: []string{"AiWait", "AiReady", "AiProgress", "AiContext", "AiConfidence", "AiReason", "Understand", "StartUnderstand", "Extract", "StartExtract", "Embed", "StartEmbed", "Similarity", "Job", "Understanding", "ToolCall", "Tool"},
+			Body: "AiWait waits until the AI models that the program needs are loaded. It returns False when a model is not available, and AiReady checks without waiting. A call that needs a model that is not available raises error 92, and AiReason tells why.\n" +
+				"Understand lets the model choose Tool Subs for a text and runs the chosen ones, once every check of each call has passed. The model never writes reply text. Extract fills a record from a complete sentence with literal values. Embed and Similarity rank a text against short English theme descriptions. They are weak for German, and for comparing texts with each other. Confidence is for display only.\n" +
+				"Tool declares a Sub that the model may choose, and When gives it trigger words. Describe the tool in the comment above it, with the words that users write.",
+			Example: `' Without a model the readiness check says no, and an Embed call raises error 92.
+If AiWait() Then
+    Print "ready"
+Else
+    Print "no model"
+End If
+Try
+    Dim v() As Single = Embed("bread with rye flour")
+    Print "vector " & UBound(v)
+Catch e As RuntimeError
+    Print "error " & e.Number & " " & AiReason()
+End Try
+`,
+		},
 }
 
 // topics lists every topic in reference order: the P1 to P3 topics of

@@ -737,6 +737,83 @@ Print c.Count
  0
 ```
 
+## 92 · AI model not available {#rt-92}
+
+{{runtime 92}}
+
+#### Cause
+A call that needs an AI model cannot run, because the model is not loaded or cannot be loaded. The calls are [[Understand]], [[Extract]], [[Embed]] and the [[Job.Result]] of their jobs. [[AiReason]] gives the reason: `missing` (the model is not in the store), `declined` (the player said no for this run), `offline` (there is no network to download it), `checksum` (the file does not match its pinned SHA-256), `network`, `failed` (the model did not load) or `no engine` (this run has no engine). [[Job.Done]], [[Job.Wait]] and [[Job.Success]] do not raise this error.
+
+```basic runtime-error=92 title="A call without a model"
+' Opens a door or a box.
+Tool Sub Open(target As String)
+    Print "open " & target
+End Sub
+Print "before"
+Dim u As Understanding = Understand("open the door", Open)
+Print "not printed"
+```
+```output
+before
+```
+
+#### Fix
+Check the model first, and take another path when it is not ready. [[AiWait]] waits for the models and returns False when one is not available:
+
+```basic title="Check the model before the call"
+If AiWait() Then
+    Print "ask the model"
+Else
+    Print "no model, use the menu"
+End If
+```
+```output
+no model, use the menu
+```
+
+## 93 · AI request failed {#rt-93}
+
+{{runtime 93}}
+
+#### Cause
+The engine answered with an error, or it was restarted while the job ran. The job fails, and every read of its [[Job.Result]] raises this error. [[AiReason]] gives the reason: `engine restarted` after a restart of the engine, or the engine's own text cut to 200 characters. A program without a model does not see this error. Its calls raise [[rt92]] instead.
+
+```basic no-run title="Catch a failed call"
+' Opens a door or a box.
+Tool Sub Open(target As String)
+    Print "open " & target
+End Sub
+Dim u As Understanding
+Try
+    u = Understand("open the door", Open)
+Catch e As RuntimeError
+    If e.Number = 93 Then Print "engine failed: " & AiReason()
+End Try
+```
+
+#### Fix
+Catch the error and go on with a plain answer. After a restart the engine reloads its models, so a later call can work again.
+
+## 94 · AI job was cancelled {#rt-94}
+
+{{runtime 94}}
+
+#### Cause
+The [[Job.Result]] of a job that [[Job.Cancel]] stopped. A queued job is removed, and the answer of a running job is dropped. The error is raised on every read. A job that had finished before the cancel keeps its value.
+
+```basic no-run title="Read the result of a cancelled job"
+Dim j As Job(Of Single()) = StartEmbed("bread with rye flour")
+j.Cancel()
+Try
+    Dim v() As Single = j.Result
+Catch e As RuntimeError
+    Print "result " & e.Number
+End Try
+```
+
+#### Fix
+Read the result only of a job that was not cancelled. [[Job.Success]] is False for a cancelled job and does not raise.
+
 ## 1000 · Unhandled exception {#rt-1000}
 
 {{runtime 1000}}

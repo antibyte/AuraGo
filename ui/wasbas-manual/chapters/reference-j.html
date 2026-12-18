@@ -1,6 +1,143 @@
 <article class="wbm-chapter" data-chapter="reference-j" data-part="reference">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference J</p><h1 id="reference-j">JoyAxis to JsonValue</h1><p class="wbm-chapter-summary">Read gamepads and work with JSON documents.</p></header>
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference J</p><h1 id="reference-j">Job to JsonValue</h1><p class="wbm-chapter-summary">The background job of the AI functions, read gamepads and work with JSON documents.</p></header>
 <p>JSON documents are strings. An empty pointer selects the root. Use <code>/users/0/name</code> to read the name of the first user. In keys write <code>~1</code> for a slash and <code>~0</code> for a tilde. Keys are case-sensitive. Numbers use double precision. Keep long identifiers in strings. Object keys are sorted on output. Inputs are limited to 1 MiB of UTF-8 and 64 levels.</p>
+<section class="wbm-entry" data-anchor="cls-job">
+<h2 id="cls-job">Job(Of T)</h2>
+<p><em>Class</em></p>
+<pre class="wbm-syntax">Dim <var>name</var> = StartEmbed(<var>text</var>)</pre>
+<p>A model call that runs in the background. <a class="wbm-xref" href="#ref-startunderstand" data-anchor="ref-startunderstand">StartUnderstand</a>, <a class="wbm-xref" href="#ref-startextract" data-anchor="ref-startextract">StartExtract</a> and <a class="wbm-xref" href="#ref-startembed" data-anchor="ref-startembed">StartEmbed</a> return a job at once. The plain functions <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a>, <a class="wbm-xref" href="#ref-extract" data-anchor="ref-extract">Extract</a> and <a class="wbm-xref" href="#ref-embed" data-anchor="ref-embed">Embed</a> wait for their job and return its value. <em>T</em> is <a class="wbm-xref" href="#cls-understanding" data-anchor="cls-understanding">Understanding</a>, a record type that <a class="wbm-xref" href="#ref-extract" data-anchor="ref-extract">Extract</a> fills, or <code>Single()</code> for <a class="wbm-xref" href="#ref-embed" data-anchor="ref-embed">Embed</a>.</p>
+<h4 id="cls-job--remarks">Remarks</h4>
+<ul>
+<li>Jobs run one at a time, in the order they were started. At most 64 jobs are live at once. A start that would be the 65th raises error 7 (Out of memory).</li>
+<li>A job keeps the text of <a class="wbm-xref" href="#ref-aicontext" data-anchor="ref-aicontext">AiContext</a> that was set when it started.</li>
+<li>A failed job raises <a class="wbm-xref" href="#rt-92" data-anchor="rt-92">rt92</a>, <a class="wbm-xref" href="#rt-93" data-anchor="rt-93">rt93</a> or <a class="wbm-xref" href="#rt-94" data-anchor="rt-94">rt94</a> on every read of <a class="wbm-xref" href="#cls-job-result" data-anchor="cls-job-result">Job.Result</a>. <a class="wbm-xref" href="#cls-job-done" data-anchor="cls-job-done">Job.Done</a>, <a class="wbm-xref" href="#cls-job-wait" data-anchor="cls-job-wait">Job.Wait</a> and <a class="wbm-xref" href="#cls-job-success" data-anchor="cls-job-success">Job.Success</a> never raise.</li>
+<li>A finished job keeps its value. Reading <a class="wbm-xref" href="#cls-job-result" data-anchor="cls-job-result">Job.Result</a> again returns the same value.</li>
+</ul>
+<h4 id="cls-job--example">Example</h4>
+<figure class="wbm-example" data-example="reference-j-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> j <span class="hl-kw">As</span> Job(Of <span class="hl-type">Single</span>()) <span class="hl-op">=</span> StartEmbed(<span class="hl-str">&quot;bread with rye flour&quot;</span>)
+<span class="hl-kw">Print</span> j.Done <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> j.Success
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Dim</span> v() <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> j.Result
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;vector&quot;</span>
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;result &quot;</span> <span class="hl-op">&amp;</span> e.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> AiReason()
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">True False
+result 92 missing</pre>
+</figure>
+<h4 id="cls-job--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-startembed" data-anchor="ref-startembed">StartEmbed</a> · <a class="wbm-xref" href="#cls-job-done" data-anchor="cls-job-done">Job.Done</a> · <a class="wbm-xref" href="#cls-job-result" data-anchor="cls-job-result">Job.Result</a> · <a class="wbm-xref" href="#threads" data-anchor="threads">threads</a></p>
+<section class="wbm-entry" data-anchor="cls-job-done">
+<h3 id="cls-job-done">Job.Done</h3>
+<pre class="wbm-syntax"><var>job</var>.Done</pre>
+<p>A read-only <code>Boolean</code> property. It is True when the job has finished, failed or been cancelled.</p>
+<h4 id="cls-job-done--remarks">Remarks</h4>
+<ul>
+<li>While the job is pending, each read lets the rest of the program run for one turn. A loop that waits with <code>Done</code> therefore makes progress.</li>
+</ul>
+<h4 id="cls-job-done--example">Example</h4>
+<figure class="wbm-example" data-example="reference-j-2" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> j <span class="hl-kw">As</span> Job(Of <span class="hl-type">Single</span>()) <span class="hl-op">=</span> StartEmbed(<span class="hl-str">&quot;bread with rye flour&quot;</span>)
+<span class="hl-kw">Do</span> <span class="hl-kw">While</span> <span class="hl-kw">Not</span> j.Done
+<span class="hl-kw">Loop</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;finished&quot;</span></code></pre>
+</figure>
+<h4 id="cls-job-done--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-job-wait" data-anchor="cls-job-wait">Job.Wait</a> · <a class="wbm-xref" href="#cls-job-success" data-anchor="cls-job-success">Job.Success</a> · <a class="wbm-xref" href="#ref-waitany" data-anchor="ref-waitany">WaitAny</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-job-wait">
+<h3 id="cls-job-wait">Job.Wait</h3>
+<pre class="wbm-syntax"><var>job</var>.Wait()</pre>
+<p>Waits until the job has finished, failed or been cancelled. It never raises an error. <a class="wbm-xref" href="#cls-job-result" data-anchor="cls-job-result">Job.Result</a> raises the error of the job.</p>
+<h4 id="cls-job-wait--example">Example</h4>
+<figure class="wbm-example" data-example="reference-j-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> j <span class="hl-kw">As</span> Job(Of <span class="hl-type">Single</span>()) <span class="hl-op">=</span> StartEmbed(<span class="hl-str">&quot;bread with rye flour&quot;</span>)
+j.Wait()
+<span class="hl-kw">Print</span> j.Done</code></pre>
+<pre class="wbm-output">True</pre>
+</figure>
+<h4 id="cls-job-wait--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-job-done" data-anchor="cls-job-done">Job.Done</a> · <a class="wbm-xref" href="#cls-job-result" data-anchor="cls-job-result">Job.Result</a> · <a class="wbm-xref" href="#ref-waitall" data-anchor="ref-waitall">WaitAll</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-job-result">
+<h3 id="cls-job-result">Job.Result</h3>
+<pre class="wbm-syntax"><var>job</var>.Result</pre>
+<p>A read-only property of type <em>T</em>. It waits until the job has finished and returns its value: the <a class="wbm-xref" href="#cls-understanding" data-anchor="cls-understanding">Understanding</a>, the record or the vector.</p>
+<h4 id="cls-job-result--errors">Errors</h4>
+<ul>
+<li><a class="wbm-xref" href="#rt-92" data-anchor="rt-92">rt92</a> when no model is available, <a class="wbm-xref" href="#rt-93" data-anchor="rt-93">rt93</a> when the engine failed and <a class="wbm-xref" href="#rt-94" data-anchor="rt-94">rt94</a> when the job was cancelled. Every read raises the error again.</li>
+</ul>
+<h4 id="cls-job-result--example">Example</h4>
+<figure class="wbm-example" data-example="reference-j-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> j <span class="hl-kw">As</span> Job(Of <span class="hl-type">Single</span>()) <span class="hl-op">=</span> StartEmbed(<span class="hl-str">&quot;bread with rye flour&quot;</span>)
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Dim</span> v() <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> j.Result
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;vector &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">UBound</span>(v)
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;result &quot;</span> <span class="hl-op">&amp;</span> e.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> AiReason()
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">result 92 missing</pre>
+</figure>
+<h4 id="cls-job-result--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-job-success" data-anchor="cls-job-success">Job.Success</a> · <a class="wbm-xref" href="#ref-aireason" data-anchor="ref-aireason">AiReason</a> · <a class="wbm-xref" href="#cls-job-done" data-anchor="cls-job-done">Job.Done</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-job-success">
+<h3 id="cls-job-success">Job.Success</h3>
+<pre class="wbm-syntax"><var>job</var>.Success</pre>
+<p>A read-only <code>Boolean</code> property. It is False until the job is done. After that it is True when the job gave an answer: a record, at least one executed call, a text, or a vector.</p>
+<h4 id="cls-job-success--remarks">Remarks</h4>
+<ul>
+<li>It is False for a failed or cancelled job, and for an extraction that found no record.</li>
+<li>Reading it does not raise an error.</li>
+</ul>
+<h4 id="cls-job-success--example">Example</h4>
+<figure class="wbm-example" data-example="reference-j-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> j <span class="hl-kw">As</span> Job(Of <span class="hl-type">Single</span>()) <span class="hl-op">=</span> StartEmbed(<span class="hl-str">&quot;bread with rye flour&quot;</span>)
+<span class="hl-kw">Print</span> j.Done <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> j.Success</code></pre>
+<pre class="wbm-output">True False</pre>
+</figure>
+<h4 id="cls-job-success--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-job-done" data-anchor="cls-job-done">Job.Done</a> · <a class="wbm-xref" href="#cls-job-result" data-anchor="cls-job-result">Job.Result</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-job-cancel">
+<h3 id="cls-job-cancel">Job.Cancel</h3>
+<pre class="wbm-syntax"><var>job</var>.Cancel()</pre>
+<p>Cancels a queued job, which then ends with error 94 when its result is read. A running job is stopped, and its answer is dropped. A job that has finished is not changed.</p>
+<h4 id="cls-job-cancel--example">Example</h4>
+<figure class="wbm-example" data-example="reference-j-6" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> j <span class="hl-kw">As</span> Job(Of <span class="hl-type">Single</span>()) <span class="hl-op">=</span> StartEmbed(<span class="hl-str">&quot;bread with rye flour&quot;</span>)
+j.Cancel()
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Dim</span> v() <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> j.Result
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;result &quot;</span> <span class="hl-op">&amp;</span> e.Number
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+</figure>
+<h4 id="cls-job-cancel--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-job-result" data-anchor="cls-job-result">Job.Result</a> · <a class="wbm-xref" href="#rt-94" data-anchor="rt-94">rt94</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-job-new">
+<h3 id="cls-job-new">Job.New</h3>
+<pre class="wbm-syntax">Dim <var>name</var> As New Job(Of T)()</pre>
+<p>The constructor. The <code>Start</code> functions create jobs, so a program rarely calls it. A job made with <code>New</code> is not connected to a host job: <code>Done</code> is True, <code>Success</code> is False and <code>Result</code> raises error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</p>
+<h4 id="cls-job-new--example">Example</h4>
+<figure class="wbm-example" data-example="reference-j-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> none <span class="hl-kw">As</span> <span class="hl-kw">New</span> Job(Of <span class="hl-type">Single</span>())()
+<span class="hl-kw">Print</span> none.Done <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> none.Success</code></pre>
+<pre class="wbm-output">True False</pre>
+</figure>
+<h4 id="cls-job-new--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-job" data-anchor="cls-job">Job</a> · <a class="wbm-xref" href="#cls-job-done" data-anchor="cls-job-done">Job.Done</a></p>
+</section>
+</section>
 <section class="wbm-entry" data-anchor="ref-joyaxis">
 <h2 id="ref-joyaxis">JoyAxis</h2>
 <div class="wbm-sig">
@@ -33,8 +170,8 @@ gamepad is read.</li>
 <li>The chapter <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a> describes the input devices together.</li>
 </ul>
 <h4 id="ref-joyaxis--example">Example</h4>
-<figure class="wbm-example" data-example="reference-j-1" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-j-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Without a gamepad every axis reads 0, and the pad count is 0</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;pads: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">JoyCount</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;axis 0: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">JoyAxis</span>(<span class="hl-num">0</span>)
@@ -69,8 +206,8 @@ alone can skip the gamepad code when the count is 0.</li>
 <li>The count is 0 in every run without a gamepad, such as the handbook's examples.</li>
 </ul>
 <h4 id="ref-joycount--example">Example</h4>
-<figure class="wbm-example" data-example="reference-j-2" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-j-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' JoyCount is the number of connected gamepads</span>
 <span class="hl-kw">Dim</span> pads <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">JoyCount</span>
 <span class="hl-kw">If</span> pads <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span>
@@ -115,8 +252,8 @@ only when the value changes from <code>False</code> to <code>True</code>.</li>
 <li>The keyboard equivalents are <a class="wbm-xref" href="#ref-keydown" data-anchor="ref-keydown">KeyDown</a> and <a class="wbm-xref" href="#ref-keyhit" data-anchor="ref-keyhit">KeyHit</a>.</li>
 </ul>
 <h4 id="ref-joydown--example">Example</h4>
-<figure class="wbm-example" data-example="reference-j-3" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-j-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Without a gamepad no button is down, so the action never runs</span>
 <span class="hl-kw">Dim</span> jumping <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-fn">JoyDown</span>(<span class="hl-num">0</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;button 0 down: &quot;</span> <span class="hl-op">&amp;</span> jumping
@@ -152,8 +289,8 @@ button 40 down: False</pre>
 <h4 id="ref-jsoncompact--remarks">Remarks</h4>
 <p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
 <h4 id="ref-jsoncompact--example">Example</h4>
-<figure class="wbm-example" data-example="reference-j-4" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-j-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonCompact</span>(<span class="hl-str">&quot;[ 2, 4 ]&quot;</span>)</code></pre>
 <pre class="wbm-output">[2,4]</pre>
 </figure>
@@ -184,8 +321,8 @@ button 40 down: False</pre>
 <h4 id="ref-jsoncount--remarks">Remarks</h4>
 <p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
 <h4 id="ref-jsoncount--example">Example</h4>
-<figure class="wbm-example" data-example="reference-j-5" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-j-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonCount</span>(<span class="hl-str">&quot;[3,4]&quot;</span>, <span class="hl-str">&quot;&quot;</span>)</code></pre>
 <pre class="wbm-output"> 2</pre>
 </figure>
@@ -215,8 +352,8 @@ button 40 down: False</pre>
 <h4 id="ref-jsonerror--remarks">Remarks</h4>
 <p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
 <h4 id="ref-jsonerror--example">Example</h4>
-<figure class="wbm-example" data-example="reference-j-6" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-j-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonError</span>(<span class="hl-str">&quot;{&quot;</span>)</code></pre>
 <pre class="wbm-output">Invalid JSON</pre>
 </figure>
@@ -247,8 +384,8 @@ button 40 down: False</pre>
 <h4 id="ref-jsonget--remarks">Remarks</h4>
 <p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
 <h4 id="ref-jsonget--example">Example</h4>
-<figure class="wbm-example" data-example="reference-j-7" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-j-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonGet</span>(<span class="hl-str">&quot;[&quot;&quot;red&quot;&quot;]&quot;</span>, <span class="hl-str">&quot;/0&quot;</span>)</code></pre>
 <pre class="wbm-output">red</pre>
 </figure>
@@ -279,8 +416,8 @@ button 40 down: False</pre>
 <h4 id="ref-jsonhas--remarks">Remarks</h4>
 <p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
 <h4 id="ref-jsonhas--example">Example</h4>
-<figure class="wbm-example" data-example="reference-j-8" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-j-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonHas</span>(<span class="hl-str">&quot;[null]&quot;</span>, <span class="hl-str">&quot;/0&quot;</span>)</code></pre>
 <pre class="wbm-output"> 1</pre>
 </figure>
@@ -312,8 +449,8 @@ button 40 down: False</pre>
 <h4 id="ref-jsonkey--remarks">Remarks</h4>
 <p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
 <h4 id="ref-jsonkey--example">Example</h4>
-<figure class="wbm-example" data-example="reference-j-9" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-j-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonKey</span>(<span class="hl-str">&quot;{&quot;&quot;z&quot;&quot;:1,&quot;&quot;a&quot;&quot;:2}&quot;</span>, <span class="hl-str">&quot;&quot;</span>, <span class="hl-num">0</span>)</code></pre>
 <pre class="wbm-output">a</pre>
 </figure>
@@ -343,8 +480,8 @@ button 40 down: False</pre>
 <h4 id="ref-jsonpretty--remarks">Remarks</h4>
 <p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
 <h4 id="ref-jsonpretty--example">Example</h4>
-<figure class="wbm-example" data-example="reference-j-10" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-j-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonPretty</span>(<span class="hl-str">&quot;[1]&quot;</span>)</code></pre>
 <pre class="wbm-output">[
   1
@@ -376,8 +513,8 @@ button 40 down: False</pre>
 <h4 id="ref-jsonquote--remarks">Remarks</h4>
 <p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
 <h4 id="ref-jsonquote--example">Example</h4>
-<figure class="wbm-example" data-example="reference-j-11" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-j-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonQuote</span>(<span class="hl-str">&quot;blue&quot;</span>)</code></pre>
 <pre class="wbm-output">&quot;blue&quot;</pre>
 </figure>
@@ -408,8 +545,8 @@ button 40 down: False</pre>
 <h4 id="ref-jsonremove--remarks">Remarks</h4>
 <p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
 <h4 id="ref-jsonremove--example">Example</h4>
-<figure class="wbm-example" data-example="reference-j-12" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-j-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonRemove</span>(<span class="hl-str">&quot;[1,2]&quot;</span>, <span class="hl-str">&quot;/0&quot;</span>)</code></pre>
 <pre class="wbm-output">[2]</pre>
 </figure>
@@ -441,8 +578,8 @@ button 40 down: False</pre>
 <h4 id="ref-jsonset--remarks">Remarks</h4>
 <p>Intermediate containers must exist. Assign a final key to create a member, or use <code>/-</code> to append. The empty path replaces the root.</p>
 <h4 id="ref-jsonset--example">Example</h4>
-<figure class="wbm-example" data-example="reference-j-13" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-j-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonSet</span>(<span class="hl-str">&quot;[1]&quot;</span>, <span class="hl-str">&quot;/-&quot;</span>, <span class="hl-str">&quot;2&quot;</span>)</code></pre>
 <pre class="wbm-output">[1,2]</pre>
 </figure>
@@ -473,8 +610,8 @@ button 40 down: False</pre>
 <h4 id="ref-jsontype--remarks">Remarks</h4>
 <p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
 <h4 id="ref-jsontype--example">Example</h4>
-<figure class="wbm-example" data-example="reference-j-14" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-j-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonType</span>(<span class="hl-str">&quot;[true]&quot;</span>, <span class="hl-str">&quot;/0&quot;</span>)</code></pre>
 <pre class="wbm-output">boolean</pre>
 </figure>
@@ -504,8 +641,8 @@ button 40 down: False</pre>
 <h4 id="ref-jsonvalid--remarks">Remarks</h4>
 <p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
 <h4 id="ref-jsonvalid--example">Example</h4>
-<figure class="wbm-example" data-example="reference-j-15" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-j-22" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonValid</span>(<span class="hl-str">&quot;[]&quot;</span>)</code></pre>
 <pre class="wbm-output"> 1</pre>
 </figure>
@@ -536,8 +673,8 @@ button 40 down: False</pre>
 <h4 id="ref-jsonvalue--remarks">Remarks</h4>
 <p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
 <h4 id="ref-jsonvalue--example">Example</h4>
-<figure class="wbm-example" data-example="reference-j-16" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-j-23" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonValue</span>(<span class="hl-str">&quot;[&quot;&quot;red&quot;&quot;]&quot;</span>, <span class="hl-str">&quot;/0&quot;</span>)</code></pre>
 <pre class="wbm-output">&quot;red&quot;</pre>
 </figure>

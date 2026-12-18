@@ -1395,6 +1395,54 @@ False
 #### See also
 [[Single]] · [[Millisecs]] · [[sound]]
 
+## Similarity {#ref-similarity}
+
+*Function*
+
+```syntax
+Similarity(a() As Single, b() As Single) As Double
+```
+
+Returns the cosine of two vectors: 1 for vectors that point the same way, and values below 1 for the rest. A zero vector gives 0. It is pure BASIC, so it needs no model and runs everywhere.
+
+#### Parameters
+- *a*, *b* — two `Single()` arrays of the same length, with at least one element.
+
+#### Returns
+A `Double`. A zero vector gives 0.
+
+#### Errors
+[[rt5]] (Illegal function call) when the arrays differ in length or are empty.
+
+#### Remarks
+- It is a ranking tool. No threshold separates related from unrelated texts. Compare the scores of one text against several others, and never show them as percentages.
+- It works on any `Single()` of equal length, so reduced vectors work too.
+- It is weak for German texts and for comparing two texts with each other. [[Embed]] vectors of short English theme descriptions give the best results.
+
+#### Example
+```basic
+Dim a(1) As Single
+Dim b(1) As Single
+Dim z(1) As Single
+a(0) = 3
+a(1) = 4
+b(0) = 4
+b(1) = 3
+Print Similarity(a, a) = 1
+Print Similarity(a, z) = 0
+Print Similarity(a, b) > 0.9
+Print Similarity(a, b) < 1
+```
+```output
+True
+True
+True
+True
+```
+
+#### See also
+[[Embed]] · [[StartEmbed]] · [[Job]]
+
 ## Sin {#ref-sin}
 
 {{signatures Sin}}
@@ -2786,6 +2834,115 @@ size: 2
 
 #### See also
 [[Stack]] · [[Stack.Pop]] · [[Stack.Peek]]
+
+## StartEmbed {#ref-startembed}
+
+*Function*
+
+```syntax
+StartEmbed(text As String) As Job(Of Single())
+```
+
+The background form of [[Embed]]. It returns a [[Job]] at once, and the [[Job.Result]] of that job is the vector.
+
+#### Parameters
+- *text* — as for [[Embed]]: 1 to 4000 UTF-16 units.
+
+#### Returns
+A `Job(Of Single())`.
+
+#### Errors
+[[rt5]] for an empty text or one over 4000 units. Errors of the model come from the job's [[Job.Result]] as [[rt92]] or [[rt93]].
+
+#### Remarks
+- Jobs run one at a time, in the order they were started. At most 64 are live.
+
+#### Example
+```basic
+Dim j As Job(Of Single()) = StartEmbed("bread with rye flour")
+j.Wait()
+Print "waited " & j.Done
+```
+```output
+waited True
+```
+
+#### See also
+[[Embed]] · [[Job]] · [[Job.Wait]]
+
+## StartExtract {#ref-startextract}
+
+*Function*
+
+```syntax
+StartExtract(text As String, sample As T) As Job(Of T)
+```
+
+The background form of [[Extract]]. *sample* is the record variable. Its fields are the values that the job keeps when the model does not fill them. The result of the job is a copy of *sample* with the filled fields.
+
+#### Parameters
+- *text* — one complete sentence with the literal values, 1 to 4000 UTF-16 units.
+- *sample* — a variable of the record type *T*.
+
+#### Returns
+A `Job(Of T)`.
+
+#### Errors
+[[rt5]] for an empty text or one over 4000 units. WB2614 at compile time when *T* is not a record type with the allowed fields.
+
+#### Remarks
+- The record and its fields follow the rules of [[Extract]].
+
+#### Example
+```basic no-run
+Type Order
+    Item As String
+    Count As Integer
+End Type
+Dim sample As Order
+Dim j As Job(Of Order) = StartExtract("two oranges", sample)
+j.Wait()
+Dim o As Order = j.Result
+Print o.Item
+```
+
+#### See also
+[[Extract]] · [[Job]]
+
+## StartUnderstand {#ref-startunderstand}
+
+*Function*
+
+```syntax
+StartUnderstand(text As String [, tool, tool …]) As Job(Of Understanding)
+```
+
+The background form of [[Understand]], with the same tool names. It returns a [[Job]] whose result is an [[Understanding]].
+
+#### Parameters
+- *text* — the words to understand, 1 to 4000 UTF-16 units.
+- *tool* — the names of the Tool Subs of this call. Without names, every Tool Sub of the program is offered.
+
+#### Returns
+A `Job(Of Understanding)`.
+
+#### Errors
+[[rt5]] for an empty text or one over 4000 units. WB2612, WB2613, WB2617 and WB3206 at compile time, as for [[Understand]].
+
+#### Example
+```basic no-run
+' Looks at something. Also: look, see, schau.
+Tool Sub Look(target As String)
+    Print "look " & target
+End Sub
+Dim j As Job(Of Understanding) = StartUnderstand("look at the door", Look)
+j.Wait()
+Dim u As Understanding = j.Result
+Print u.Calls.Count
+```
+
+#### See also
+[[Understand]] · [[Understanding]] · [[Job]]
 
 ## static {#ref-static}
 

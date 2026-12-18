@@ -287,6 +287,208 @@ Print AgentAsk("Hello")
 #### See also
 [[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
 
+## AiConfidence {#ref-aiconfidence}
+
+*Function*
+
+```syntax
+AiConfidence()
+```
+
+Returns the confidence that the engine gave for the last [[Understand]] or [[Extract]] call that finished. It is for display only. A program shows it and does not use it to decide anything.
+
+#### Parameters
+None.
+
+#### Returns
+A `Double`. It is 0 after a call that failed and when the engine gave no confidence.
+
+#### Errors
+None.
+
+#### Remarks
+- In the measurements, right answers had confidences from 0.02 to 0.88 and wrong answers reached 0.61. No threshold separates them, and the program has no threshold setting.
+- The value belongs to the last call that finished. Read it straight after that call.
+
+#### Example
+```basic
+' Without a model no call finishes, so the confidence is 0
+Print "confidence " & AiConfidence()
+```
+```output
+confidence 0
+```
+
+#### See also
+[[Understand]] · [[Understanding]] · [[AiReason]]
+
+## AiContext {#ref-aicontext}
+
+{{signatures AiContext}}
+
+Sets facts that the later [[Understand]] and [[Extract]] calls get, such as the date. An empty text removes them.
+
+#### Parameters
+- *text* — the facts as a `String`, for example `"Today is Friday, 18 December 2026."`. At most 4000 UTF-16 units. `""` removes the facts.
+
+#### Returns
+Nothing.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *text* is longer than 4000 units.
+
+#### Remarks
+- A job keeps the facts that were set when it started. A later `AiContext` does not change a job that is already running.
+- The facts are context for the model. They are not a script: the model reads them while it chooses a tool.
+
+#### Example
+```basic
+AiContext "Today is Friday, 18 December 2026."
+Print "context set"
+```
+```output
+context set
+```
+
+#### See also
+[[Understand]] · [[Extract]] · [[AiReady]]
+
+## AiProgress {#ref-aiprogress}
+
+{{signatures AiProgress}}
+
+Returns how far the loading of the AI models that this program needs has come, from 0 to 1.
+
+#### Parameters
+None.
+
+#### Returns
+A `Double` from 0 to 1. It is 1 when the program needs no model.
+
+#### Errors
+None.
+
+#### Remarks
+- The value counts the bytes of all needed models together. The IDE shows the same progress in its model line.
+- Without an engine, the value stays at 0 while a call needs a model.
+
+#### Example
+```basic
+' A program that calls no model needs nothing to load
+Print "Progress: " & AiProgress()
+```
+```output
+Progress: 1
+```
+
+#### See also
+[[AiWait]] · [[AiReady]]
+
+## AiReady {#ref-aiready}
+
+{{signatures AiReady}}
+
+Returns True when every AI model that this program needs is loaded.
+
+#### Parameters
+None.
+
+#### Returns
+A `Boolean`. Without an engine it is False, also for a program that needs no model.
+
+#### Errors
+None.
+
+#### Remarks
+- `AiReady` only checks. [[AiWait]] waits until the answer is known.
+
+#### Example
+```basic
+' Without an engine nothing is ready
+Print AiReady()
+```
+```output
+False
+```
+
+#### See also
+[[AiWait]] · [[AiProgress]] · [[AiReason]]
+
+## AiReason {#ref-aireason}
+
+*Function*
+
+```syntax
+AiReason()
+```
+
+Returns the reason of the last [[Understand]] or [[Extract]] call that finished, or of the last job that failed.
+
+#### Returns
+A `String`. The reasons are:
+- after [[Understand]]: `""` when at least one call ran, `refused: <text>` for the first refused call, `withheld` when only suppressed calls came back, and `no call` otherwise (see [[Understanding.Reason]]);
+- after [[Extract]]: `no record`, `not grounded: <fields>` when the model could not ground a field in the text, or `negated request`;
+- error 92: `missing`, `declined`, `offline`, `checksum`, `network`, `failed` or `no engine`;
+- error 93: `engine restarted`, or the engine's own text cut to 200 characters.
+
+#### Errors
+None.
+
+#### Remarks
+- Each finished call replaces the reason. Read it right after the call that failed.
+
+#### Example
+```basic
+Try
+    Dim v() As Single = Embed("bread with rye flour")
+    Print "vector " & UBound(v)
+Catch e As RuntimeError
+    Print "error " & e.Number & " " & AiReason()
+End Try
+```
+```output
+error 92 missing
+```
+
+#### See also
+[[AiConfidence]] · [[Understanding.Reason]] · [[rt92]] · [[rt93]]
+
+## AiWait {#ref-aiwait}
+
+{{signatures AiWait}}
+
+Waits until the AI models that this program needs are loaded. It returns True when all of them are loaded and False when one is not available. Without an engine it returns False at once.
+
+#### Parameters
+None.
+
+#### Returns
+A `Boolean`: True when every needed model is loaded.
+
+#### Errors
+None. A model that cannot be loaded gives False, and no error is raised here. The next model call raises [[rt92]] instead.
+
+#### Remarks
+- Loading starts with the run. In the IDE a model is downloaded only after the player agrees.
+- `AiWait` waits while a model is still loading. It does not stop the program.
+- [[AiReady]] checks without waiting, and [[AiProgress]] reports how far the loading has come.
+
+#### Example
+```basic
+' Without a model AiWait returns False at once
+If AiWait() Then
+    Print "ready"
+Else
+    Print "no model"
+End If
+```
+```output
+no model
+```
+
+#### See also
+[[AiReady]] · [[AiProgress]] · [[AiReason]] · [[rt92]]
+
 ## And {#ref-and}
 
 *Operator*

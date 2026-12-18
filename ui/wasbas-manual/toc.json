@@ -5161,6 +5161,36 @@
               "level": 2
             },
             {
+              "id": "ref-aiconfidence",
+              "title": "AiConfidence",
+              "level": 2
+            },
+            {
+              "id": "ref-aicontext",
+              "title": "AiContext",
+              "level": 2
+            },
+            {
+              "id": "ref-aiprogress",
+              "title": "AiProgress",
+              "level": 2
+            },
+            {
+              "id": "ref-aiready",
+              "title": "AiReady",
+              "level": 2
+            },
+            {
+              "id": "ref-aireason",
+              "title": "AiReason",
+              "level": 2
+            },
+            {
+              "id": "ref-aiwait",
+              "title": "AiWait",
+              "level": 2
+            },
+            {
               "id": "ref-and",
               "title": "And",
               "level": 2
@@ -5787,8 +5817,8 @@
         {
           "id": "reference-e",
           "label": "Reference E",
-          "title": "Ellipse to Exp",
-          "summary": "The builtin Ellipse, the keywords, builtins and the classes Entity and Exception from Else to Exp, with their forms, rules and examples.",
+          "title": "Ellipse to Extract",
+          "summary": "The builtin Ellipse, the keywords, builtins and the classes Entity and Exception from Else to Extract, with their forms, rules and examples.",
           "file": "chapters/reference-e.html",
           "sections": [
             {
@@ -5804,6 +5834,11 @@
             {
               "id": "ref-elseif",
               "title": "ElseIf",
+              "level": 2
+            },
+            {
+              "id": "ref-embed",
+              "title": "Embed",
               "level": 2
             },
             {
@@ -6175,6 +6210,11 @@
               "id": "ref-exp",
               "title": "Exp",
               "level": 2
+            },
+            {
+              "id": "ref-extract",
+              "title": "Extract",
+              "level": 2
             }
           ]
         },
@@ -6532,10 +6572,45 @@
         {
           "id": "reference-j",
           "label": "Reference J",
-          "title": "JoyAxis to JsonValue",
-          "summary": "Read gamepads and work with JSON documents.",
+          "title": "Job to JsonValue",
+          "summary": "The background job of the AI functions, read gamepads and work with JSON documents.",
           "file": "chapters/reference-j.html",
           "sections": [
+            {
+              "id": "cls-job",
+              "title": "Job(Of T)",
+              "level": 2
+            },
+            {
+              "id": "cls-job-done",
+              "title": "Job.Done",
+              "level": 3
+            },
+            {
+              "id": "cls-job-wait",
+              "title": "Job.Wait",
+              "level": 3
+            },
+            {
+              "id": "cls-job-result",
+              "title": "Job.Result",
+              "level": 3
+            },
+            {
+              "id": "cls-job-success",
+              "title": "Job.Success",
+              "level": 3
+            },
+            {
+              "id": "cls-job-cancel",
+              "title": "Job.Cancel",
+              "level": 3
+            },
+            {
+              "id": "cls-job-new",
+              "title": "Job.New",
+              "level": 3
+            },
             {
               "id": "ref-joyaxis",
               "title": "JoyAxis",
@@ -7753,6 +7828,11 @@
               "level": 2
             },
             {
+              "id": "ref-similarity",
+              "title": "Similarity",
+              "level": 2
+            },
+            {
               "id": "ref-sin",
               "title": "Sin",
               "level": 2
@@ -8118,6 +8198,21 @@
               "level": 3
             },
             {
+              "id": "ref-startembed",
+              "title": "StartEmbed",
+              "level": 2
+            },
+            {
+              "id": "ref-startextract",
+              "title": "StartExtract",
+              "level": 2
+            },
+            {
+              "id": "ref-startunderstand",
+              "title": "StartUnderstand",
+              "level": 2
+            },
+            {
               "id": "ref-static",
               "title": "static",
               "level": 2
@@ -8332,6 +8427,26 @@
               "level": 2
             },
             {
+              "id": "ref-tool",
+              "title": "Tool",
+              "level": 2
+            },
+            {
+              "id": "cls-toolcall",
+              "title": "ToolCall",
+              "level": 2
+            },
+            {
+              "id": "cls-toolcall-name",
+              "title": "ToolCall.Name",
+              "level": 3
+            },
+            {
+              "id": "cls-toolcall-arguments",
+              "title": "ToolCall.Arguments",
+              "level": 3
+            },
+            {
               "id": "ref-touchcount",
               "title": "TouchCount",
               "level": 2
@@ -8409,6 +8524,41 @@
               "id": "ref-ucase",
               "title": "UCase",
               "level": 2
+            },
+            {
+              "id": "ref-understand",
+              "title": "Understand",
+              "level": 2
+            },
+            {
+              "id": "cls-understanding",
+              "title": "Understanding",
+              "level": 2
+            },
+            {
+              "id": "cls-understanding-new",
+              "title": "Understanding.New",
+              "level": 3
+            },
+            {
+              "id": "cls-understanding-calls",
+              "title": "Understanding.Calls",
+              "level": 3
+            },
+            {
+              "id": "cls-understanding-rejected",
+              "title": "Understanding.Rejected",
+              "level": 3
+            },
+            {
+              "id": "cls-understanding-confidence",
+              "title": "Understanding.Confidence",
+              "level": 3
+            },
+            {
+              "id": "cls-understanding-reason",
+              "title": "Understanding.Reason",
+              "level": 3
             },
             {
               "id": "ref-until",
@@ -8576,6 +8726,11 @@
             {
               "id": "ref-wend",
               "title": "Wend",
+              "level": 2
+            },
+            {
+              "id": "ref-when",
+              "title": "When",
               "level": 2
             },
             {
@@ -9360,6 +9515,56 @@
               "level": 2
             },
             {
+              "id": "wb-2610",
+              "title": "WB2610",
+              "level": 2
+            },
+            {
+              "id": "wb-2611",
+              "title": "WB2611",
+              "level": 2
+            },
+            {
+              "id": "wb-2612",
+              "title": "WB2612",
+              "level": 2
+            },
+            {
+              "id": "wb-2613",
+              "title": "WB2613",
+              "level": 2
+            },
+            {
+              "id": "wb-2614",
+              "title": "WB2614",
+              "level": 2
+            },
+            {
+              "id": "wb-2615",
+              "title": "WB2615",
+              "level": 2
+            },
+            {
+              "id": "wb-2616",
+              "title": "WB2616",
+              "level": 2
+            },
+            {
+              "id": "wb-2617",
+              "title": "WB2617",
+              "level": 2
+            },
+            {
+              "id": "wb-2618",
+              "title": "WB2618",
+              "level": 2
+            },
+            {
+              "id": "wb-2619",
+              "title": "WB2619",
+              "level": 2
+            },
+            {
               "id": "wb-3001",
               "title": "WB3001",
               "level": 2
@@ -9382,6 +9587,16 @@
             {
               "id": "wb-3204",
               "title": "WB3204",
+              "level": 2
+            },
+            {
+              "id": "wb-3205",
+              "title": "WB3205",
+              "level": 2
+            },
+            {
+              "id": "wb-3206",
+              "title": "WB3206",
               "level": 2
             },
             {
@@ -9651,6 +9866,21 @@
             {
               "id": "rt-91",
               "title": "91 · Object variable not set",
+              "level": 2
+            },
+            {
+              "id": "rt-92",
+              "title": "92 · AI model not available",
+              "level": 2
+            },
+            {
+              "id": "rt-93",
+              "title": "93 · AI request failed",
+              "level": 2
+            },
+            {
+              "id": "rt-94",
+              "title": "94 · AI job was cancelled",
               "level": 2
             },
             {

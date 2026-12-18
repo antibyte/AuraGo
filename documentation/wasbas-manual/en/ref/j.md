@@ -1,10 +1,182 @@
 ---
 id: reference-j
-title: JoyAxis to JsonValue
-summary: Read gamepads and work with JSON documents.
+title: Job to JsonValue
+summary: The background job of the AI functions, read gamepads and work with JSON documents.
 ---
 
 JSON documents are strings. An empty pointer selects the root. Use `/users/0/name` to read the name of the first user. In keys write `~1` for a slash and `~0` for a tilde. Keys are case-sensitive. Numbers use double precision. Keep long identifiers in strings. Object keys are sorted on output. Inputs are limited to 1 MiB of UTF-8 and 64 levels.
+
+## Job(Of T) {#cls-job}
+
+*Class*
+
+```syntax
+Dim *name* = StartEmbed(*text*)
+```
+
+A model call that runs in the background. [[StartUnderstand]], [[StartExtract]] and [[StartEmbed]] return a job at once. The plain functions [[Understand]], [[Extract]] and [[Embed]] wait for their job and return its value. *T* is [[Understanding]], a record type that [[Extract]] fills, or `Single()` for [[Embed]].
+
+#### Remarks
+- Jobs run one at a time, in the order they were started. At most 64 jobs are live at once. A start that would be the 65th raises error 7 (Out of memory).
+- A job keeps the text of [[AiContext]] that was set when it started.
+- A failed job raises [[rt92]], [[rt93]] or [[rt94]] on every read of [[Job.Result]]. [[Job.Done]], [[Job.Wait]] and [[Job.Success]] never raise.
+- A finished job keeps its value. Reading [[Job.Result]] again returns the same value.
+
+#### Example
+```basic
+Dim j As Job(Of Single()) = StartEmbed("bread with rye flour")
+Print j.Done & " " & j.Success
+Try
+    Dim v() As Single = j.Result
+    Print "vector"
+Catch e As RuntimeError
+    Print "result " & e.Number & " " & AiReason()
+End Try
+```
+```output
+True False
+result 92 missing
+```
+
+#### See also
+[[StartEmbed]] · [[Job.Done]] · [[Job.Result]] · [[threads]]
+
+### Job.Done {#cls-job-done}
+
+```syntax
+*job*.Done
+```
+
+A read-only `Boolean` property. It is True when the job has finished, failed or been cancelled.
+
+#### Remarks
+- While the job is pending, each read lets the rest of the program run for one turn. A loop that waits with `Done` therefore makes progress.
+
+#### Example
+```basic no-run
+Dim j As Job(Of Single()) = StartEmbed("bread with rye flour")
+Do While Not j.Done
+Loop
+Print "finished"
+```
+
+#### See also
+[[Job.Wait]] · [[Job.Success]] · [[WaitAny]]
+
+### Job.Wait {#cls-job-wait}
+
+```syntax
+*job*.Wait()
+```
+
+Waits until the job has finished, failed or been cancelled. It never raises an error. [[Job.Result]] raises the error of the job.
+
+#### Example
+```basic
+Dim j As Job(Of Single()) = StartEmbed("bread with rye flour")
+j.Wait()
+Print j.Done
+```
+```output
+True
+```
+
+#### See also
+[[Job.Done]] · [[Job.Result]] · [[WaitAll]]
+
+### Job.Result {#cls-job-result}
+
+```syntax
+*job*.Result
+```
+
+A read-only property of type *T*. It waits until the job has finished and returns its value: the [[Understanding]], the record or the vector.
+
+#### Errors
+- [[rt92]] when no model is available, [[rt93]] when the engine failed and [[rt94]] when the job was cancelled. Every read raises the error again.
+
+#### Example
+```basic
+Dim j As Job(Of Single()) = StartEmbed("bread with rye flour")
+Try
+    Dim v() As Single = j.Result
+    Print "vector " & UBound(v)
+Catch e As RuntimeError
+    Print "result " & e.Number & " " & AiReason()
+End Try
+```
+```output
+result 92 missing
+```
+
+#### See also
+[[Job.Success]] · [[AiReason]] · [[Job.Done]]
+
+### Job.Success {#cls-job-success}
+
+```syntax
+*job*.Success
+```
+
+A read-only `Boolean` property. It is False until the job is done. After that it is True when the job gave an answer: a record, at least one executed call, a text, or a vector.
+
+#### Remarks
+- It is False for a failed or cancelled job, and for an extraction that found no record.
+- Reading it does not raise an error.
+
+#### Example
+```basic
+Dim j As Job(Of Single()) = StartEmbed("bread with rye flour")
+Print j.Done & " " & j.Success
+```
+```output
+True False
+```
+
+#### See also
+[[Job.Done]] · [[Job.Result]]
+
+### Job.Cancel {#cls-job-cancel}
+
+```syntax
+*job*.Cancel()
+```
+
+Cancels a queued job, which then ends with error 94 when its result is read. A running job is stopped, and its answer is dropped. A job that has finished is not changed.
+
+#### Example
+```basic no-run
+Dim j As Job(Of Single()) = StartEmbed("bread with rye flour")
+j.Cancel()
+Try
+    Dim v() As Single = j.Result
+Catch e As RuntimeError
+    Print "result " & e.Number
+End Try
+```
+
+#### See also
+[[Job.Result]] · [[rt94]]
+
+### Job.New {#cls-job-new}
+
+```syntax
+Dim *name* As New Job(Of T)()
+```
+
+The constructor. The `Start` functions create jobs, so a program rarely calls it. A job made with `New` is not connected to a host job: `Done` is True, `Success` is False and `Result` raises error [[rt5]].
+
+#### Example
+```basic
+Dim none As New Job(Of Single())()
+Print none.Done & " " & none.Success
+```
+```output
+True False
+```
+
+#### See also
+[[Job]] · [[Job.Done]]
 
 ## JoyAxis {#ref-joyaxis}
 

@@ -4151,6 +4151,270 @@ Parallel <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span cla
 <pre class="wbm-output">a(9) 81</pre>
 </figure>
 </section>
+<section class="wbm-entry" data-anchor="wb-2610">
+<h2 id="wb-2610">WB2610</h2>
+<div class="wbm-diag">
+<p><code class="wbm-code-badge">WB2610</code> <span class="wbm-severity">Error</span></p>
+<p class="wbm-template">'Tool' must come before a module-level Sub</p>
+</div>
+<h4 id="wb-2610--cause">Cause</h4>
+<p><code>Tool</code> must come before a module-level <code>Sub</code>, because only a Sub can be a Tool Sub. A <code>Tool Function</code>, and a <code>Tool</code> inside a class, are reported. The error points at the <code>Tool</code> word.</p>
+<figure class="wbm-example" data-example="compile-errors-245" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A Tool Function</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code>Tool <span class="hl-kw">Function</span> Bad() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> <span class="hl-num">1</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2610" data-anchor="wb-2610">WB2610</a>.</p>
+</figure>
+<h4 id="wb-2610--fix">Fix</h4>
+<p>Write a Sub. The model gets no return value from a tool.</p>
+<figure class="wbm-example" data-example="compile-errors-246" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A Tool Sub</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Opens a door or a box.</span>
+Tool <span class="hl-kw">Sub</span> Open(target <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;open &quot;</span> <span class="hl-op">&amp;</span> target
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+</figure>
+</section>
+<section class="wbm-entry" data-anchor="wb-2611">
+<h2 id="wb-2611">WB2611</h2>
+<div class="wbm-diag">
+<p><code class="wbm-code-badge">WB2611</code> <span class="wbm-severity">Error</span></p>
+<p class="wbm-template">Tool Sub '<var>name</var>': parameter '<var>param</var>' cannot be '<var>type</var>'; use String, Boolean, a number or an Enum</p>
+</div>
+<h4 id="wb-2611--cause">Cause</h4>
+<p>A parameter of a Tool Sub has a type that the model cannot fill. The placeholders name the Tool Sub <code>{name}</code>, the parameter <code>{param}</code> and its type <code>{type}</code>. The allowed types are String, Boolean, Byte, SByte, Short, UShort, Integer, Long, Single, Double and Enum. Arrays, objects, <code>ByRef</code>, <code>ParamArray</code> and generic types are not allowed. The error points at the parameter.</p>
+<figure class="wbm-example" data-example="compile-errors-247" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">An array parameter</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code>Tool <span class="hl-kw">Sub</span> Store(items() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2611" data-anchor="wb-2611">WB2611</a>.</p>
+</figure>
+<h4 id="wb-2611--fix">Fix</h4>
+<p>Give each item its own parameter of an allowed type:</p>
+<figure class="wbm-example" data-example="compile-errors-248" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">One value per parameter</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Stores one item.</span>
+Tool <span class="hl-kw">Sub</span> Store(item <span class="hl-kw">As</span> <span class="hl-type">String</span>, count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+    <span class="hl-kw">Print</span> item <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> count
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+</figure>
+</section>
+<section class="wbm-entry" data-anchor="wb-2612">
+<h2 id="wb-2612">WB2612</h2>
+<div class="wbm-diag">
+<p><code class="wbm-code-badge">WB2612</code> <span class="wbm-severity">Error</span></p>
+<p class="wbm-template">'<var>name</var>' is not a Tool Sub</p>
+</div>
+<h4 id="wb-2612--cause">Cause</h4>
+<p>A name in the tool list of <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> or <a class="wbm-xref" href="#ref-startunderstand" data-anchor="ref-startunderstand">StartUnderstand</a> is not a Tool Sub. It may be a Function or a Sub without <code>Tool</code>. The placeholder <code>{name}</code> names it, and the error points at the name.</p>
+<figure class="wbm-example" data-example="compile-errors-249" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A Function in the tool list</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Plain() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> <span class="hl-num">1</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> u <span class="hl-kw">As</span> Understanding
+u <span class="hl-op">=</span> Understand(<span class="hl-str">&quot;take the lamp&quot;</span>, Plain)</code></pre>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2612" data-anchor="wb-2612">WB2612</a>.</p>
+</figure>
+<h4 id="wb-2612--fix">Fix</h4>
+<p>Name only Tool Subs:</p>
+<figure class="wbm-example" data-example="compile-errors-250" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A Tool Sub in the tool list</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Takes an item.</span>
+Tool <span class="hl-kw">Sub</span> Take(item <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;take &quot;</span> <span class="hl-op">&amp;</span> item
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> u <span class="hl-kw">As</span> Understanding
+u <span class="hl-op">=</span> Understand(<span class="hl-str">&quot;take the lamp&quot;</span>, Take)</code></pre>
+</figure>
+</section>
+<section class="wbm-entry" data-anchor="wb-2613">
+<h2 id="wb-2613">WB2613</h2>
+<div class="wbm-diag">
+<p><code class="wbm-code-badge">WB2613</code> <span class="wbm-severity">Error</span></p>
+<p class="wbm-template">Understand needs a Tool Sub, but the program declares none</p>
+</div>
+<h4 id="wb-2613--cause">Cause</h4>
+<p><a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> or <a class="wbm-xref" href="#ref-startunderstand" data-anchor="ref-startunderstand">StartUnderstand</a> is called without tool names, and the program declares no Tool Sub. There is nothing for the model to choose. The error points at the call.</p>
+<figure class="wbm-example" data-example="compile-errors-251" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Understand without any Tool Sub</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> u <span class="hl-kw">As</span> Understanding
+u <span class="hl-op">=</span> Understand(<span class="hl-str">&quot;take the lamp&quot;</span>)</code></pre>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2613" data-anchor="wb-2613">WB2613</a>.</p>
+</figure>
+<h4 id="wb-2613--fix">Fix</h4>
+<p>Declare the tools that the call should choose from:</p>
+<figure class="wbm-example" data-example="compile-errors-252" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A program with a Tool Sub</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Takes an item.</span>
+Tool <span class="hl-kw">Sub</span> Take(item <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;take &quot;</span> <span class="hl-op">&amp;</span> item
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> u <span class="hl-kw">As</span> Understanding
+u <span class="hl-op">=</span> Understand(<span class="hl-str">&quot;take the lamp&quot;</span>)</code></pre>
+</figure>
+</section>
+<section class="wbm-entry" data-anchor="wb-2614">
+<h2 id="wb-2614">WB2614</h2>
+<div class="wbm-diag">
+<p><code class="wbm-code-badge">WB2614</code> <span class="wbm-severity">Error</span></p>
+<p class="wbm-template">Extract needs a variable of a Type whose fields are String, Boolean, numbers or Enum values</p>
+</div>
+<h4 id="wb-2614--cause">Cause</h4>
+<p>The type that <a class="wbm-xref" href="#ref-extract" data-anchor="ref-extract">Extract</a> or <a class="wbm-xref" href="#ref-startextract" data-anchor="ref-startextract">StartExtract</a> gets must be a record Type whose fields are String, Boolean, numbers or Enum values. The type of a <a class="wbm-xref" href="#cls-job" data-anchor="cls-job">Job</a> must be an <a class="wbm-xref" href="#cls-understanding" data-anchor="cls-understanding">Understanding</a>, a record Type or <code>Single()</code>, so <code>Job(Of Integer)</code> is reported too. The error points at the call or the declaration.</p>
+<figure class="wbm-example" data-example="compile-errors-253" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Extract into an Integer</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> ok <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> Extract(<span class="hl-str">&quot;two oranges&quot;</span>, n)</code></pre>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2614" data-anchor="wb-2614">WB2614</a>.</p>
+</figure>
+<h4 id="wb-2614--fix">Fix</h4>
+<p>Extract into a record Type:</p>
+<figure class="wbm-example" data-example="compile-errors-254" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Extract into a record</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Type</span> Order
+    Item <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    Count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+<span class="hl-kw">Dim</span> o <span class="hl-kw">As</span> Order
+<span class="hl-kw">Dim</span> ok <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> Extract(<span class="hl-str">&quot;two oranges&quot;</span>, o)</code></pre>
+</figure>
+</section>
+<section class="wbm-entry" data-anchor="wb-2615">
+<h2 id="wb-2615">WB2615</h2>
+<div class="wbm-diag">
+<p><code class="wbm-code-badge">WB2615</code> <span class="wbm-severity">Error</span></p>
+<p class="wbm-template">Tool description of '<var>param</var>': a range needs a number parameter and lower ≤ upper</p>
+</div>
+<h4 id="wb-2615--cause">Cause</h4>
+<p>A range line of a Tool Sub description (<code>' name [lo To hi]: text</code>) is wrong. The parameter is not a number, or its lower bound is above its upper bound. The placeholder <code>{param}</code> names the parameter, and the error points at it.</p>
+<figure class="wbm-example" data-example="compile-errors-255" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A reversed range</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' speed [9 To 1]: a range with the lower bound above the upper one</span>
+Tool <span class="hl-kw">Sub</span> Speed(speed <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2615" data-anchor="wb-2615">WB2615</a>.</p>
+</figure>
+<h4 id="wb-2615--fix">Fix</h4>
+<p>Write the lower bound first:</p>
+<figure class="wbm-example" data-example="compile-errors-256" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A range in order</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' speed [1 To 9]: the speed the speaker names</span>
+Tool <span class="hl-kw">Sub</span> Speed(speed <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;speed &quot;</span> <span class="hl-op">&amp;</span> speed
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+</figure>
+</section>
+<section class="wbm-entry" data-anchor="wb-2616">
+<h2 id="wb-2616">WB2616</h2>
+<div class="wbm-diag">
+<p><code class="wbm-code-badge">WB2616</code> <span class="wbm-severity">Error</span></p>
+<p class="wbm-template">Two Tool Subs are named '<var>name</var>'</p>
+</div>
+<h4 id="wb-2616--cause">Cause</h4>
+<p>Two Tool Subs have the same name, whatever the capitals. The model could not tell them apart. The placeholder <code>{name}</code> gives the name, and the error points at the second declaration.</p>
+<figure class="wbm-example" data-example="compile-errors-257" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Two tools with one name</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code>Tool <span class="hl-kw">Sub</span> Twice(a <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+Tool <span class="hl-kw">Sub</span> TWICE(a <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2616" data-anchor="wb-2616">WB2616</a>.</p>
+</figure>
+<h4 id="wb-2616--fix">Fix</h4>
+<p>Give each tool its own name:</p>
+<figure class="wbm-example" data-example="compile-errors-258" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Distinct names</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Repeats a word.</span>
+Tool <span class="hl-kw">Sub</span> Echo(word <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+    <span class="hl-kw">Print</span> word <span class="hl-op">&amp;</span> word
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-com">' Doubles a number.</span>
+Tool <span class="hl-kw">Sub</span> Twice(a <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+    <span class="hl-kw">Print</span> a <span class="hl-op">*</span> <span class="hl-num">2</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+</figure>
+</section>
+<section class="wbm-entry" data-anchor="wb-2617">
+<h2 id="wb-2617">WB2617</h2>
+<div class="wbm-diag">
+<p><code class="wbm-code-badge">WB2617</code> <span class="wbm-severity">Error</span></p>
+<p class="wbm-template">'<var>name</var>' needs a Tool Sub name here, not an expression</p>
+</div>
+<h4 id="wb-2617--cause">Cause</h4>
+<p>A tool list of <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> or <a class="wbm-xref" href="#ref-startunderstand" data-anchor="ref-startunderstand">StartUnderstand</a> holds something other than a plain name, such as a call like <code>Chr(65)</code> or a parenthesised name. The placeholder <code>{name}</code> names the item, and the error points at it.</p>
+<figure class="wbm-example" data-example="compile-errors-259" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A call in the tool list</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Takes an item.</span>
+Tool <span class="hl-kw">Sub</span> Take(item <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> u <span class="hl-kw">As</span> Understanding
+u <span class="hl-op">=</span> Understand(<span class="hl-str">&quot;take the lamp&quot;</span>, Take, <span class="hl-fn">Chr</span>(<span class="hl-num">65</span>))</code></pre>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2617" data-anchor="wb-2617">WB2617</a>.</p>
+</figure>
+<h4 id="wb-2617--fix">Fix</h4>
+<p>List the Tool Subs by name only:</p>
+<figure class="wbm-example" data-example="compile-errors-260" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Names only</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Takes an item.</span>
+Tool <span class="hl-kw">Sub</span> Take(item <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;take &quot;</span> <span class="hl-op">&amp;</span> item
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> u <span class="hl-kw">As</span> Understanding
+u <span class="hl-op">=</span> Understand(<span class="hl-str">&quot;take the lamp&quot;</span>, Take)</code></pre>
+</figure>
+</section>
+<section class="wbm-entry" data-anchor="wb-2618">
+<h2 id="wb-2618">WB2618</h2>
+<div class="wbm-diag">
+<p><code class="wbm-code-badge">WB2618</code> <span class="wbm-severity">Error</span></p>
+<p class="wbm-template">Trigger word <var>n</var>: use a String literal of 1 to 40 characters; at most 24 words per Tool Sub</p>
+</div>
+<h4 id="wb-2618--cause">Cause</h4>
+<p>A trigger word of <a class="wbm-xref" href="#ref-when" data-anchor="ref-when">When</a> is not a String literal of 1 to 40 characters, or the list holds more than 24 words. The placeholder <code>{n}</code> gives the position of the word in the list, and the error points at the word.</p>
+<figure class="wbm-example" data-example="compile-errors-261" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">An empty trigger word</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Takes an item.</span>
+Tool <span class="hl-kw">Sub</span> Take(item <span class="hl-kw">As</span> <span class="hl-type">String</span>) When <span class="hl-str">&quot;take&quot;</span>, <span class="hl-str">&quot;&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2618" data-anchor="wb-2618">WB2618</a>.</p>
+</figure>
+<h4 id="wb-2618--fix">Fix</h4>
+<p>Use plain words or phrases, as the player writes them:</p>
+<figure class="wbm-example" data-example="compile-errors-262" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Trigger words of the right size</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Takes an item. Also: grab, pick up.</span>
+Tool <span class="hl-kw">Sub</span> Take(item <span class="hl-kw">As</span> <span class="hl-type">String</span>) When <span class="hl-str">&quot;take&quot;</span>, <span class="hl-str">&quot;grab&quot;</span>, <span class="hl-str">&quot;pick up&quot;</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;take &quot;</span> <span class="hl-op">&amp;</span> item
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+</figure>
+</section>
+<section class="wbm-entry" data-anchor="wb-2619">
+<h2 id="wb-2619">WB2619</h2>
+<div class="wbm-diag">
+<p><code class="wbm-code-badge">WB2619</code> <span class="wbm-severity">Error</span></p>
+<p class="wbm-template">'When' trigger words need a Tool Sub</p>
+</div>
+<h4 id="wb-2619--cause">Cause</h4>
+<p><code>When</code> follows a Sub that is not a Tool Sub. Trigger words belong to tools only. The error points at the <code>When</code> word.</p>
+<figure class="wbm-example" data-example="compile-errors-263" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">When on a plain Sub</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Looks at something.</span>
+<span class="hl-kw">Sub</span> Look(target <span class="hl-kw">As</span> <span class="hl-type">String</span>) When <span class="hl-str">&quot;look&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2619" data-anchor="wb-2619">WB2619</a>.</p>
+</figure>
+<h4 id="wb-2619--fix">Fix</h4>
+<p>Declare the Sub as <code>Tool Sub</code>:</p>
+<figure class="wbm-example" data-example="compile-errors-264" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A Tool Sub with trigger words</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Looks at something. Also: look, see.</span>
+Tool <span class="hl-kw">Sub</span> Look(target <span class="hl-kw">As</span> <span class="hl-type">String</span>) When <span class="hl-str">&quot;look&quot;</span>, <span class="hl-str">&quot;see&quot;</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;look &quot;</span> <span class="hl-op">&amp;</span> target
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+</figure>
+</section>
 <section class="wbm-entry" data-anchor="wb-3001">
 <h2 id="wb-3001">WB3001</h2>
 <div class="wbm-diag">
@@ -4164,8 +4428,8 @@ as it was declared. Variables of an imported module that are declared <code>Publ
 use them.</p>
 <p>A variable that the program assigns but never reads does not get this warning, because an assignment counts as a use.
 The next program declares <code>unused</code> and never touches it:</p>
-<figure class="wbm-example" data-example="compile-errors-245" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.245</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-265" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.265</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> unused <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 total <span class="hl-op">=</span> <span class="hl-num">5</span>
@@ -4174,8 +4438,8 @@ total <span class="hl-op">=</span> <span class="hl-num">5</span>
 </figure>
 <h4 id="wb-3001--fix">Fix</h4>
 <p>Delete the declaration of the variable that the program does not need. The variable <code>total</code> stays:</p>
-<figure class="wbm-example" data-example="compile-errors-246" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.246</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-266" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.266</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 total <span class="hl-op">=</span> <span class="hl-num">5</span>
 <span class="hl-kw">Print</span> total</code></pre>
@@ -4195,8 +4459,8 @@ total <span class="hl-op">=</span> <span class="hl-num">5</span>
 does run in each such stretch, and only once. The checker ignores statements that do not run code, such as <code>Const</code>,
 <code>Option</code> and <code>DATA</code> lines, and the declarations of procedures, classes and types.</p>
 <p>The next program has a statement after <code>End</code>:</p>
-<figure class="wbm-example" data-example="compile-errors-247" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.247</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-267" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.267</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;start&quot;</span>
 <span class="hl-kw">End</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;never printed&quot;</span></code></pre>
@@ -4204,8 +4468,8 @@ does run in each such stretch, and only once. The checker ignores statements tha
 </figure>
 <h4 id="wb-3002--fix">Fix</h4>
 <p>Delete the statement, or move it in front of the <code>End</code> statement if the program should run it:</p>
-<figure class="wbm-example" data-example="compile-errors-248" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.248</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-268" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.268</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;start&quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;finished&quot;</span>
 <span class="hl-kw">End</span></code></pre>
@@ -4228,8 +4492,8 @@ means that no <code>Return</code> with a value and no assignment to the function
 value on some paths and not on others gets no warning from this check. A body whose last statement is <code>End</code>, <code>GoTo</code> or
 <code>Throw</code> is also exempt.</p>
 <p>The next function prints a value but does not return it:</p>
-<figure class="wbm-example" data-example="compile-errors-249" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.249</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-269" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.269</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Function</span> Half(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">Print</span> n <span class="hl-op">\</span> <span class="hl-num">2</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
@@ -4239,8 +4503,8 @@ value on some paths and not on others gets no warning from this check. A body wh
 </figure>
 <h4 id="wb-3003--fix">Fix</h4>
 <p>Return the value with <code>Return</code>:</p>
-<figure class="wbm-example" data-example="compile-errors-250" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.250</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-270" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.270</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Function</span> Half(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">Return</span> n <span class="hl-op">\</span> <span class="hl-num">2</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
@@ -4263,8 +4527,8 @@ as <code>Double</code> and <code>Integer</code>. The conversion rounds to the ne
 the even neighbor, so 2.5 becomes 2 and 3.5 becomes 4. The warning applies to a value in a variable and to a constant
 with a fraction, such as <code>2.5</code>.</p>
 <p>The next program stores a <code>Double</code> in an <code>Integer</code>. The rounding is not what the program states, so the compiler warns:</p>
-<figure class="wbm-example" data-example="compile-errors-251" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.251</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-271" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.271</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> price <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">19.5</span>
 <span class="hl-kw">Dim</span> cents <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 cents <span class="hl-op">=</span> price
@@ -4274,8 +4538,8 @@ cents <span class="hl-op">=</span> price
 <h4 id="wb-3101--fix">Fix</h4>
 <p>Write the conversion in the program with <code>CInt</code>, which says that you want the rounding. The warning goes away, and
 the program prints the same value:</p>
-<figure class="wbm-example" data-example="compile-errors-252" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.252</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-272" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.272</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> price <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">19.5</span>
 <span class="hl-kw">Dim</span> cents <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 cents <span class="hl-op">=</span> <span class="hl-fn">CInt</span>(price)
@@ -4300,8 +4564,8 @@ reports WB3204 in two cases, and the placeholders name the variable <code>{name}
 call is reported.</li>
 </ul>
 <p>The next program passes the global <code>total</code> to <code>AddTo</code>, and <code>AddTo</code> reads and writes the same <code>total</code> in its body:</p>
-<figure class="wbm-example" data-example="compile-errors-253" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.253</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-273" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.273</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Sub</span> AddTo(<span class="hl-kw">ByRef</span> amount <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
     total <span class="hl-op">=</span> total <span class="hl-op">+</span> amount
@@ -4314,8 +4578,8 @@ AddTo total
 <h4 id="wb-3204--fix">Fix</h4>
 <p>Give the procedure the value that it needs, and return the new value from a <code>Function</code>. The function below reads the
 module-level <code>total</code> but does not receive it as a <code>ByRef</code> argument:</p>
-<figure class="wbm-example" data-example="compile-errors-254" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.254</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-274" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.274</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Function</span> Plus(amount <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">Return</span> total <span class="hl-op">+</span> amount
@@ -4327,6 +4591,82 @@ total <span class="hl-op">=</span> Plus(<span class="hl-num">10</span>)
 <pre class="wbm-output"> 15</pre>
 </figure>
 <p>The rules of <code>ByRef</code> and <code>ByVal</code> parameters are in chapter <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a>.</p>
+</section>
+<section class="wbm-entry" data-anchor="wb-3205">
+<h2 id="wb-3205">WB3205</h2>
+<div class="wbm-diag">
+<p><code class="wbm-code-badge">WB3205</code> <span class="wbm-severity">Warning</span></p>
+<p class="wbm-template">Tool Sub '<var>name</var>' has no description; write a comment line above it</p>
+</div>
+<h4 id="wb-3205--cause">Cause</h4>
+<p>This is a warning. The program still compiles, but the model has no description of the tool and chooses by its name alone. The placeholder <code>{name}</code> names the tool, and the error points at the name.</p>
+<figure class="wbm-example" data-example="compile-errors-275" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A Tool Sub without a description</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code>Tool <span class="hl-kw">Sub</span> NoDoc(a <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+<p class="wbm-error-note"><strong>Compiles with a warning, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-3205" data-anchor="wb-3205">WB3205</a>.</p>
+</figure>
+<h4 id="wb-3205--fix">Fix</h4>
+<p>Write the comment lines directly above the <code>Tool Sub</code> line:</p>
+<figure class="wbm-example" data-example="compile-errors-276" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A described tool</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Opens a door or a box. Also: open, öffne.</span>
+Tool <span class="hl-kw">Sub</span> Open(target <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;open &quot;</span> <span class="hl-op">&amp;</span> target
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+</figure>
+</section>
+<section class="wbm-entry" data-anchor="wb-3206">
+<h2 id="wb-3206">WB3206</h2>
+<div class="wbm-diag">
+<p><code class="wbm-code-badge">WB3206</code> <span class="wbm-severity">Warning</span></p>
+<p class="wbm-template">Understand gets <var>n</var> tools; more than 5 lowers accuracy, pass the tools of this situation</p>
+</div>
+<h4 id="wb-3206--cause">Cause</h4>
+<p>This is a warning. A call of <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> or <a class="wbm-xref" href="#ref-startunderstand" data-anchor="ref-startunderstand">StartUnderstand</a> gives the model more than five tools. In the measurements, accuracy fell as the number of tools grew. The placeholder <code>{n}</code> gives the number of tools, and the error points at the tool list.</p>
+<figure class="wbm-example" data-example="compile-errors-277" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Six tools in one call</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Takes an item.</span>
+Tool <span class="hl-kw">Sub</span> Take(item <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-com">' Drops an item.</span>
+Tool <span class="hl-kw">Sub</span> Drop(item <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-com">' Walks somewhere.</span>
+Tool <span class="hl-kw">Sub</span> Walk(item <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-com">' Rests.</span>
+Tool <span class="hl-kw">Sub</span> Rest(item <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-com">' Looks around.</span>
+Tool <span class="hl-kw">Sub</span> Look(item <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-com">' Opens something.</span>
+Tool <span class="hl-kw">Sub</span> Open(item <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> u <span class="hl-kw">As</span> Understanding
+u <span class="hl-op">=</span> Understand(<span class="hl-str">&quot;take the lamp&quot;</span>, Take, Drop, Walk, Rest, Look, Open)</code></pre>
+<p class="wbm-error-note"><strong>Compiles with a warning, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-3206" data-anchor="wb-3206">WB3206</a>.</p>
+</figure>
+<h4 id="wb-3206--fix">Fix</h4>
+<p>Pass only the tools of the current situation:</p>
+<figure class="wbm-example" data-example="compile-errors-278" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Three tools for the situation</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Takes an item. Also: grab, pick up.</span>
+Tool <span class="hl-kw">Sub</span> Take(item <span class="hl-kw">As</span> <span class="hl-type">String</span>) When <span class="hl-str">&quot;take&quot;</span>, <span class="hl-str">&quot;grab&quot;</span>, <span class="hl-str">&quot;pick up&quot;</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;take &quot;</span> <span class="hl-op">&amp;</span> item
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-com">' Looks around. Also: look, see.</span>
+Tool <span class="hl-kw">Sub</span> Look(target <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;look &quot;</span> <span class="hl-op">&amp;</span> target
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-com">' Opens something. Also: open, öffne.</span>
+Tool <span class="hl-kw">Sub</span> Open(target <span class="hl-kw">As</span> <span class="hl-type">String</span>) When <span class="hl-str">&quot;open&quot;</span>, <span class="hl-str">&quot;öffne&quot;</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;open &quot;</span> <span class="hl-op">&amp;</span> target
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> u <span class="hl-kw">As</span> Understanding
+u <span class="hl-op">=</span> Understand(<span class="hl-str">&quot;take the lamp&quot;</span>, Take, Look, Open)</code></pre>
+</figure>
 </section>
 <section class="wbm-entry" data-anchor="wb-4001">
 <h2 id="wb-4001">WB4001</h2>
@@ -4343,8 +4683,8 @@ function <code>PLAY(n)</code>, which counts the notes in QBasic's music buffer, 
 then skips the rest of the statement. The QBasic forms that work in QB mode, such as <code>GoSub</code> and <code>On … GoTo</code>, give
 <a class="wbm-xref" href="#wb-4004" data-anchor="wb-4004">WB4004</a> in other files instead.</p>
 <p>The next program assigns a whole fixed-size array:</p>
-<figure class="wbm-example" data-example="compile-errors-255" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.255</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-279" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.279</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> x(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Dim</span> y(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 x <span class="hl-op">=</span> y</code></pre>
@@ -4352,8 +4692,8 @@ x <span class="hl-op">=</span> y</code></pre>
 </figure>
 <h4 id="wb-4001--fix">Fix</h4>
 <p>Write the feature in a form that the language supports. For an array, copy the elements with a loop:</p>
-<figure class="wbm-example" data-example="compile-errors-256" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.256</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-280" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.280</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> x(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Dim</span> y(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -4378,8 +4718,8 @@ loaded. The placeholder <code>{cycle}</code> is the chain of module names, joine
 back to itself. The compiler reports the cycle at the <code>Import</code> statement that closes it.</p>
 <p>The next project has a cycle. <code>main.bas</code> imports <code>alpha.bas</code>, which imports <code>beta.bas</code>, which imports <code>alpha.bas</code>
 again:</p>
-<figure class="wbm-example" data-example="compile-errors-257" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.257</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-281" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.281</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <p class="wbm-file-name">main.bas</p>
 <pre class="wbm-code" data-file="main.bas"><code><span class="hl-kw">Import</span> Alpha
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;never reached&quot;</span></code></pre>
@@ -4399,8 +4739,8 @@ Public <span class="hl-kw">Sub</span> Pong()
 <p>Move the declarations that both modules need into a third module, and let both modules import that one. The imports then
 form a line instead of a loop. In the next project <code>alpha.bas</code> and <code>beta.bas</code> import <code>helpers.bas</code>, which imports
 nothing:</p>
-<figure class="wbm-example" data-example="compile-errors-258" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.258</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-282" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.282</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <p class="wbm-file-name">main.bas</p>
 <pre class="wbm-code" data-file="main.bas"><code><span class="hl-kw">Import</span> Alpha
 <span class="hl-kw">Import</span> Beta
@@ -4437,8 +4777,8 @@ Public <span class="hl-kw">Function</span> Pong() <span class="hl-kw">As</span> 
 as <code>Print</code>, has no clear time to run, because the module starts before the entry module does. The compiler reports
 WB4003 for each such statement. The placeholder <code>{module}</code> is the name of the module that holds the statement.</p>
 <p>The entry module, <code>main.bas</code>, may contain statements. The next project puts a <code>Print</code> into the imported module:</p>
-<figure class="wbm-example" data-example="compile-errors-259" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.259</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-283" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.283</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <p class="wbm-file-name">main.bas</p>
 <pre class="wbm-code" data-file="main.bas"><code><span class="hl-kw">Import</span> Helper
 <span class="hl-kw">Print</span> Helper.Twice(<span class="hl-num">4</span>)</code></pre>
@@ -4451,8 +4791,8 @@ WB4003 for each such statement. The placeholder <code>{module}</code> is the nam
 </figure>
 <h4 id="wb-4003--fix">Fix</h4>
 <p>Remove the statement from the imported module, and keep it in the entry module if the program needs it there:</p>
-<figure class="wbm-example" data-example="compile-errors-260" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.260</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-284" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.284</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <p class="wbm-file-name">main.bas</p>
 <pre class="wbm-code" data-file="main.bas"><code><span class="hl-kw">Import</span> Helper
 <span class="hl-kw">Print</span> Helper.Twice(<span class="hl-num">4</span>)</code></pre>
@@ -4479,8 +4819,8 @@ WB4003 for each such statement. The placeholder <code>{module}</code> is the nam
 <li>a type suffix on a declared name, such as <code>Type suffix '%'</code> for <code>Dim total%</code>.</li>
 </ul>
 <p>A suffix on the use of a name gives <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a> instead.</p>
-<figure class="wbm-example" data-example="compile-errors-261" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.261</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-285" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.285</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">GoSub</span> Greet
 <span class="hl-kw">End</span>
 Greet:
@@ -4490,8 +4830,8 @@ Greet:
 </figure>
 <h4 id="wb-4004--fix">Fix</h4>
 <p>Put <code>'$DIALECT: QB</code> on line 1, so that the file runs in QB mode:</p>
-<figure class="wbm-example" data-example="compile-errors-262" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.262</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-286" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.286</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' GOSUB works in QB mode</span>
 <span class="hl-kw">GOSUB</span> Greet
@@ -4516,8 +4856,8 @@ are <code>PEEK</code>, <code>POKE</code>, <code>INP</code>, <code>OUT</code>, <c
 <code>SETMEM</code>, <code>INTERRUPT</code>, <code>INTERRUPTX</code>, <code>CALL ABSOLUTE</code>, <code>CALL INTERRUPT</code> and <code>CALL INTERRUPTX</code>. A WasBas program has no
 such memory and no ports. <code>{feature}</code> names the feature. One form of <code>WAIT</code> is allowed: <code>WAIT &amp;H3DA, 8</code>, the frame
 sync of QBasic demos, waits for the next frame (see <a class="wbm-xref" href="#ref-wait" data-anchor="ref-wait">Wait</a>).</p>
-<figure class="wbm-example" data-example="compile-errors-263" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.263</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-287" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.287</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' POKE writes to DOS memory</span>
 POKE <span class="hl-num">100</span>, <span class="hl-num">1</span></code></pre>
@@ -4525,8 +4865,8 @@ POKE <span class="hl-num">100</span>, <span class="hl-num">1</span></code></pre>
 </figure>
 <h4 id="wb-4101--fix">Fix</h4>
 <p>Keep the values in variables or arrays of the program:</p>
-<figure class="wbm-example" data-example="compile-errors-264" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.264</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-288" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.288</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' An array takes the place of the memory cells</span>
 <span class="hl-kw">DIM</span> cells(<span class="hl-num">255</span>) <span class="hl-kw">AS</span> <span class="hl-type">INTEGER</span>
@@ -4550,8 +4890,8 @@ reads and writes them line by line or item by item. <code>{feature}</code> names
 <li>the functions <code>LOC</code>, <code>MKI$</code>, <code>MKL$</code>, <code>MKS$</code>, <code>MKD$</code>, <code>CVI</code>, <code>CVL</code>, <code>CVS</code> and <code>CVD</code>;</li>
 <li>a file name in quotes that contains <code>:</code>, such as a drive or a device, in <code>OPEN</code> and <code>KILL</code>.</li>
 </ul>
-<figure class="wbm-example" data-example="compile-errors-265" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.265</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-289" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.289</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' A file of fixed-length records</span>
 OPEN <span class="hl-str">&quot;data.bin&quot;</span> <span class="hl-kw">FOR</span> RANDOM <span class="hl-kw">AS</span> #<span class="hl-num">1</span> <span class="hl-fn">LEN</span> <span class="hl-op">=</span> <span class="hl-num">16</span></code></pre>
@@ -4559,8 +4899,8 @@ OPEN <span class="hl-str">&quot;data.bin&quot;</span> <span class="hl-kw">FOR</s
 </figure>
 <h4 id="wb-4102--fix">Fix</h4>
 <p>Write the values as text with <code>WRITE #</code> and read them back with <code>INPUT #</code>, or keep single values with <a class="wbm-xref" href="#ref-savedata" data-anchor="ref-savedata">SaveData</a>:</p>
-<figure class="wbm-example" data-example="compile-errors-266" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.266</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-290" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.290</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' A record as a line of text</span>
 OPEN <span class="hl-str">&quot;data.txt&quot;</span> <span class="hl-kw">FOR</span> OUTPUT <span class="hl-kw">AS</span> #<span class="hl-num">1</span>
@@ -4591,8 +4931,8 @@ features are:</p>
 <li>the thread statements <code>Thread</code> and <code>Parallel For</code>, which exist only in the default dialect (chapter <a class="wbm-xref" href="#threads" data-anchor="threads">threads</a>).</li>
 </ul>
 <p><code>KEY ON</code> and <code>KEY OFF</code> are allowed and do nothing. <code>KEY(n)</code> gives <a class="wbm-xref" href="#wb-4104" data-anchor="wb-4104">WB4104</a>.</p>
-<figure class="wbm-example" data-example="compile-errors-267" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.267</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-291" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.291</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' KEY 1 would put a text on the F1 key</span>
 KEY <span class="hl-num">1</span>, <span class="hl-str">&quot;HELP&quot;</span>
@@ -4601,8 +4941,8 @@ KEY <span class="hl-num">1</span>, <span class="hl-str">&quot;HELP&quot;</span>
 </figure>
 <h4 id="wb-4103--fix">Fix</h4>
 <p>Remove the statement. To react to a key, read it with <code>INKEY$</code>, which returns an empty text when no key is waiting:</p>
-<figure class="wbm-example" data-example="compile-errors-268" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.268</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-292" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.292</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' INKEY$ reads a key without waiting</span>
 k$ <span class="hl-op">=</span> <span class="hl-fn">INKEY$</span>
@@ -4625,8 +4965,8 @@ k$ <span class="hl-op">=</span> <span class="hl-fn">INKEY$</span>
 </ul>
 <p>Event trapping runs a subroutine between two statements when the event happens, and WasBas has no such mechanism.
 <code>{feature}</code> names the form.</p>
-<figure class="wbm-example" data-example="compile-errors-269" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.269</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-293" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.293</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' ON TIMER would run Tick every second</span>
 <span class="hl-kw">ON</span> <span class="hl-fn">TIMER</span>(<span class="hl-num">1</span>) <span class="hl-kw">GOSUB</span> Tick
@@ -4640,8 +4980,8 @@ Tick:
 <h4 id="wb-4104--fix">Fix</h4>
 <p>Check for the event yourself, in a loop. <code>INKEY$</code> tells you whether a key is waiting, and <code>SLEEP</code> and <code>TIMER</code> measure
 the time. This loop prints a tick each second:</p>
-<figure class="wbm-example" data-example="compile-errors-270" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.270</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-294" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.294</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' SLEEP 1 waits one second in QB mode</span>
 <span class="hl-kw">FOR</span> n% <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">TO</span> <span class="hl-num">3</span>
@@ -4669,8 +5009,8 @@ pixel coordinates. <code>{feature}</code> names the feature:</p>
 <li><code>PAINT</code> with a tile pattern, <code>PALETTE USING</code>, and <code>POINT(n)</code> with one argument.</li>
 </ul>
 <p><code>VIEW PRINT</code> gives <a class="wbm-xref" href="#wb-4103" data-anchor="wb-4103">WB4103</a>.</p>
-<figure class="wbm-example" data-example="compile-errors-271" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.271</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-295" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.295</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' WINDOW would turn on world coordinates</span>
 <span class="hl-fn">SCREEN</span> <span class="hl-num">13</span>
@@ -4681,7 +5021,7 @@ WINDOW (<span class="hl-op">-</span><span class="hl-num">1</span>, <span class="
 <h4 id="wb-4105--fix">Fix</h4>
 <p>Compute the pixel position yourself. For a picture that changes, redraw it and end each frame with <a class="wbm-xref" href="#ref-wait" data-anchor="ref-wait">Wait</a> instead
 of copying pages:</p>
-<figure class="wbm-example" data-example="compile-errors-272" data-mode="graphics">
+<figure class="wbm-example" data-example="compile-errors-296" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">World coordinates computed by hand</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' Map x and y from -1 to 1 onto the 320 by 200 screen</span>
@@ -4704,8 +5044,8 @@ of copying pages:</p>
 <p>In a QB file, a name is used as an array, as in <code>x(2)</code>, and also as a plain variable. In QBasic, the variable <code>x</code> and
 the array <code>x()</code> are two different things. QB mode gives each name one meaning, and it reports the use that does not
 fit. <code>{name}</code> is the name.</p>
-<figure class="wbm-example" data-example="compile-errors-273" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.273</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-297" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.297</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' x is a variable, and x(2) uses it as an array</span>
 x <span class="hl-op">=</span> <span class="hl-num">1</span>
@@ -4714,8 +5054,8 @@ x <span class="hl-op">=</span> <span class="hl-num">1</span>
 </figure>
 <h4 id="wb-4106--fix">Fix</h4>
 <p>Give the array a name of its own:</p>
-<figure class="wbm-example" data-example="compile-errors-274" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.274</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-298" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.298</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' The array xs has its own name</span>
 x <span class="hl-op">=</span> <span class="hl-num">1</span>
@@ -4735,8 +5075,8 @@ xs(<span class="hl-num">2</span>) <span class="hl-op">=</span> <span class="hl-n
 <p>A <code>DEF FN</code> function in a QB file has a body of several lines that ends with <code>END DEF</code>. QB mode supports only the
 single-line form, <code>DEF FNname(parameters) = expression</code>. The checker reports the <code>DEF FN</code> line and skips the lines up
 to <code>END DEF</code>. An <code>EXIT DEF</code> or an <code>END DEF</code> outside such a body gives WB4107 as well.</p>
-<figure class="wbm-example" data-example="compile-errors-275" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.275</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-299" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.299</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' A DEF FN with a body of several lines</span>
 DEF FNtwice(n)
@@ -4747,8 +5087,8 @@ DEF FNtwice(n)
 </figure>
 <h4 id="wb-4107--fix">Fix</h4>
 <p>Write the function in one line. A function that needs several statements becomes a <code>FUNCTION</code>:</p>
-<figure class="wbm-example" data-example="compile-errors-276" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.276</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-300" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.300</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' A single-line DEF FN</span>
 DEF FNtwice(n) <span class="hl-op">=</span> n <span class="hl-op">*</span> <span class="hl-num">2</span>
@@ -4765,8 +5105,8 @@ DEF FNtwice(n) <span class="hl-op">=</span> n <span class="hl-op">*</span> <span
 <h4 id="wb-4108--cause">Cause</h4>
 <p>A QB file prints to a printer with <code>LPRINT</code>, <code>LPRINT USING</code> or <code>WIDTH LPRINT</code>, or asks for the position of the print
 head with <code>LPOS</code>. WasBas has no printer. <code>{feature}</code> names the word.</p>
-<figure class="wbm-example" data-example="compile-errors-277" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.277</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-301" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.301</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' LPRINT sends the text to a printer</span>
 LPRINT <span class="hl-str">&quot;report&quot;</span></code></pre>
@@ -4774,8 +5114,8 @@ LPRINT <span class="hl-str">&quot;report&quot;</span></code></pre>
 </figure>
 <h4 id="wb-4108--fix">Fix</h4>
 <p>Print to the screen with <code>PRINT</code> or <code>PRINT USING</code>:</p>
-<figure class="wbm-example" data-example="compile-errors-278" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.278</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-302" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.302</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' PRINT shows the text on the screen</span>
 <span class="hl-kw">PRINT</span> <span class="hl-str">&quot;report&quot;</span></code></pre>
@@ -4914,8 +5254,8 @@ placeholder <code>{limit}</code> is the limit, 16.</p>
 <p>The usual cause is a generic class that creates an instance of itself with a bigger type argument each time, such as
 <code>Nest(Of Box(Of T))</code> inside <code>Nest(Of T)</code>. Each new instance then needs another one, and the chain never ends. The next
 program does that:</p>
-<figure class="wbm-example" data-example="compile-errors-279" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.279</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-303" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.303</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Box(Of T)
     Public Content <span class="hl-kw">As</span> T
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
@@ -4934,8 +5274,8 @@ start.Deeper()</code></pre>
 <h4 id="wb-5009--fix">Fix</h4>
 <p>Give the class a type argument that stays the same in its own body. Here the class creates a <code>Box</code> of the same type
 as its own parameter:</p>
-<figure class="wbm-example" data-example="compile-errors-280" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.280</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-304" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.304</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Box(Of T)
     Public Content <span class="hl-kw">As</span> T
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
@@ -5028,8 +5368,8 @@ project with two or more <code>.bas</code> files and no <code>main.bas</code> ha
 IDE always creates one. The error appears in a project that a user builds by hand, without <code>main.bas</code>.</p>
 <h4 id="wb-6004--fix">Fix</h4>
 <p>Add a <code>main.bas</code> file. It starts the program, and it imports the other modules:</p>
-<figure class="wbm-example" data-example="compile-errors-281" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.281</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-305" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.305</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <p class="wbm-file-name">main.bas</p>
 <pre class="wbm-code" data-file="main.bas"><code><span class="hl-kw">Import</span> Helper
 <span class="hl-kw">Print</span> Helper.Twice(<span class="hl-num">4</span>)</code></pre>
@@ -5051,7 +5391,7 @@ IDE always creates one. The error appears in a project that a user builds by han
 <code>missing.bas</code> in the same project. The placeholder <code>{name}</code> is the name in the <code>Import</code> statement, and <code>{path}</code> is the
 file that the compiler looked for. The compiler reports WB6005 at the <code>Import</code> statement.</p>
 <p>The next program imports a module that the project does not have:</p>
-<figure class="wbm-example" data-example="compile-errors-282" data-mode="error">
+<figure class="wbm-example" data-example="compile-errors-306" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A module that does not exist</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: there is no file missing.bas in the project</span>
 <span class="hl-kw">Import</span> Missing
@@ -5061,8 +5401,8 @@ file that the compiler looked for. The compiler reports WB6005 at the <code>Impo
 <h4 id="wb-6005--fix">Fix</h4>
 <p>Create the file with the name of the module, and put the module's declarations in it. The next project has the file
 <code>helper.bas</code>, and the <code>Import</code> statement finds it:</p>
-<figure class="wbm-example" data-example="compile-errors-283" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.283</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-307" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.307</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <p class="wbm-file-name">main.bas</p>
 <pre class="wbm-code" data-file="main.bas"><code><span class="hl-kw">Import</span> Helper
 <span class="hl-kw">Print</span> Helper.Twice(<span class="hl-num">4</span>)</code></pre>
@@ -5083,7 +5423,7 @@ file that the compiler looked for. The compiler reports WB6005 at the <code>Impo
 <h4 id="wb-6006--cause">Cause</h4>
 <p><a class="wbm-xref" href="#ref-loadmesh" data-anchor="ref-loadmesh">LoadMesh</a> gets a string literal whose file extension is not <code>.glb</code>, <code>.gltf</code>, <code>.obj</code> or <code>.stl</code>. Upper and lower
 case do not matter, so <code>.GLB</code> is fine. The placeholder <code>{path}</code> is the path in the call.</p>
-<figure class="wbm-example" data-example="compile-errors-284" data-mode="error">
+<figure class="wbm-example" data-example="compile-errors-308" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A model format WasBas cannot load</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: FBX files are not supported</span>
 <span class="hl-kw">Dim</span> robot <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadMesh</span>(<span class="hl-str">&quot;assets/robot.fbx&quot;</span>)</code></pre>
@@ -5092,8 +5432,8 @@ case do not matter, so <code>.GLB</code> is fine. The placeholder <code>{path}</
 <h4 id="wb-6006--fix">Fix</h4>
 <p>Export the model as binary glTF (<code>.glb</code>) and load that file. The example needs the file, so the checker does not run
 it.</p>
-<figure class="wbm-example" data-example="compile-errors-285" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.285</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-309" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.309</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> robot <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadMesh</span>(<span class="hl-str">&quot;assets/robot.glb&quot;</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;loaded &quot;</span> <span class="hl-op">&amp;</span> robot</code></pre>
 </figure>
