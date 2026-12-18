@@ -28,6 +28,8 @@ func Run(ctx context.Context, m *ir.Module, opts Options) (res Result) {
 		return res
 	}
 	mc := host.NewMachine(host.MachineOptions{Stdin: opts.Stdin, Keys: opts.Keys, StartMs: opts.StartMs, MaxOutput: it.opts.MaxOutput, MaxFrames: opts.MaxFrames, KeyEvents: opts.KeyEvents, Assets: opts.Assets})
+	it.mc = mc
+	defer it.parShutdown()
 	if m.Level == ir.L2 {
 		d := newDriver(it, mc)
 		it.host = d.call
@@ -127,6 +129,9 @@ func (it *interp) hostCall(mc *host.Machine, h *ir.HostImport, args []any) []any
 	case host.IdxParseF64:
 		return []any{host.ParseF64(args[0].(*strObj).u)}
 	default:
+		if res, ok := it.parCall(h, args); ok {
+			return res
+		}
 		if res, ok := it.g3dCall(mc, h, args); ok {
 			return res
 		}

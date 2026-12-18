@@ -13,6 +13,7 @@ const chaosStream = 0x9E3779B97F4A7C15
 // driver plays the host side of the L2 protocol (Part 0 §5.4) for one run.
 type driver struct {
 	it       *interp
+	entry    *ir.Func
 	mc       *host.Machine
 	rng      *rand.Rand
 	req      *ir.HostImport
@@ -23,7 +24,7 @@ type driver struct {
 }
 
 func newDriver(it *interp, mc *host.Machine) *driver {
-	d := &driver{it: it, mc: mc}
+	d := &driver{it: it, mc: mc, entry: it.m.Entry}
 	if it.opts.Chaos {
 		d.rng = rand.New(rand.NewPCG(it.opts.Seed, chaosStream))
 	}
@@ -90,7 +91,7 @@ func (d *driver) enter(resume bool) bool {
 		it.halt(StopInternal, "wb_main precondition failed")
 	}
 	it.fuel = int64(it.opts.Fuel)
-	it.callFunc(it.m.Entry, nil)
+	it.callFunc(d.entry, nil)
 	switch {
 	case it.mode == ir.ModeUnwinding:
 		if len(it.cont) == 0 {

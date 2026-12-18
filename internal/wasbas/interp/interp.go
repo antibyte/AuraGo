@@ -43,6 +43,7 @@ type Options struct {
 	KeyEvents  []host.KeyEvent   // headless key script (section 7.6)
 	Assets     host.AssetLoader  // nil: every asset is missing
 	CallCounts map[string]uint64 // optional caller-owned profile of user function entries
+	Cores      int               // wb_par.cores; 0 means 4
 }
 
 // RuntimeError is a BASIC runtime error that stopped the program.
@@ -157,6 +158,13 @@ type interp struct {
 	// section 9.2); a failing Stmt import then records its error in errTaken.
 	catchable bool
 	errTaken  int32
+
+	// Thread instances (par.go): mc is the run's machine, par the scheduler shared by all
+	// instances, pin this instance and qStart the step count at which it got the baton.
+	mc     *host.Machine
+	par    *parSched
+	pin    *parInst
+	qStart int64
 }
 
 func newInterp(ctx context.Context, m *ir.Module, opts Options) (*interp, error) {
@@ -240,6 +248,9 @@ func (it *interp) alloc(n int64) {
 }
 
 func (it *interp) poll() {
+	if it.pin != nil && it.pin.id != 0 && it.steps-it.qStart >= parQuantum {
+		it.parYield()
+	}
 	if time.Now().After(it.deadline) {
 		it.halt(StopTimeLimit, "time limit exceeded")
 	}
