@@ -181,24 +181,24 @@ of the unhandled-exception error, because no runtime error was involved.</p>
 <p><code>Err</code> is read-only. Its <code>Number</code> and <code>Description</code> describe the last caught exception, and a program cannot change them.
 Assigning to them is an error, WB2003. <code>Err</code> has no other members, so a name such as <code>Err.Message</code> is WB2122.</p>
 <figure class="wbm-example" data-example="errors-5" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Assigning to Err</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Assigning to Err</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: Err describes the last error and cannot be changed</span>
 <span class="hl-kw">Try</span>
     <span class="hl-kw">Print</span> <span class="hl-num">1</span> <span class="hl-op">\</span> <span class="hl-num">0</span>
 <span class="hl-kw">Catch</span>
     Err.Number <span class="hl-op">=</span> <span class="hl-num">5</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2003" data-anchor="wb-2003">WB2003</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2003" data-anchor="wb-2003">WB2003</a>.</p>
 </figure>
 <figure class="wbm-example" data-example="errors-6" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">A member Err does not have</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A member Err does not have</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: Err has Number and Description only; use e.Message for an exception</span>
 <span class="hl-kw">Try</span>
     <span class="hl-kw">Print</span> <span class="hl-num">1</span> <span class="hl-op">\</span> <span class="hl-num">0</span>
 <span class="hl-kw">Catch</span>
     <span class="hl-kw">Print</span> Err.Message
 <span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2122" data-anchor="wb-2122">WB2122</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2122" data-anchor="wb-2122">WB2122</a>.</p>
 </figure>
 <h2 id="errors--division-and-overflow">Division and overflow</h2>
 <p>Not every bad number is an error. Division by zero depends on the operator. The <code>/</code> operator gives a special value, <code>Inf</code>
@@ -216,7 +216,7 @@ zero over zero: NaN</pre>
 <p>The backslash operator <code>\</code> divides whole numbers, and <a class="wbm-xref" href="#ref-mod" data-anchor="ref-mod">Mod</a> gives the remainder. A divisor of 0 in either one is runtime
 error 11, as the next example shows:</p>
 <figure class="wbm-example" data-example="errors-8" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Integer division by zero</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Integer division by zero</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The backslash operator stops the program on a zero divisor</span>
 <span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">7</span>
 <span class="hl-kw">Dim</span> parts <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
@@ -224,7 +224,7 @@ error 11, as the next example shows:</p>
 <span class="hl-kw">Print</span> total <span class="hl-op">\</span> parts
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;never reached&quot;</span></code></pre>
 <pre class="wbm-output">start</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-11" data-anchor="rt-11">Error 11</a>: Division by zero.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-11" data-anchor="rt-11">Error 11</a>: Division by zero.</p>
 </figure>
 <p>An integer overflow wraps around by default. The number after the largest <code>Integer</code> is the smallest one, so the next
 program prints a negative number instead of stopping:</p>
@@ -239,7 +239,7 @@ n <span class="hl-op">=</span> n <span class="hl-op">+</span> <span class="hl-nu
 <p><code>Option Checked On</code> changes that. The overflow then stops the program with error 6, as the next example shows. The same
 setting is available in the project file, as the <code>checked</code> option in chapter <a class="wbm-xref" href="#modules" data-anchor="modules">modules</a> describes:</p>
 <figure class="wbm-example" data-example="errors-10" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Overflow with Option Checked</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Overflow with Option Checked</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' With Option Checked On, an Integer overflow is runtime error 6</span>
 <span class="hl-kw">Option</span> Checked <span class="hl-kw">On</span>
 <span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2147483647</span>
@@ -247,7 +247,7 @@ setting is available in the project file, as the <code>checked</code> option in 
 n <span class="hl-op">=</span> n <span class="hl-op">+</span> <span class="hl-num">1</span>
 <span class="hl-kw">Print</span> n</code></pre>
 <pre class="wbm-output">before</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-6" data-anchor="rt-6">Error 6</a>: Overflow.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-6" data-anchor="rt-6">Error 6</a>: Overflow.</p>
 </figure>
 <h2 id="errors--what-ends-a-program">What ends a program</h2>
 <p>Several things end a program, and they differ in whether a <code>Try</code> block can catch them.</p>
@@ -279,7 +279,7 @@ limits.</p>
 nest too deeply, and an out-of-memory condition, error 7, happens when the program needs more memory than the run allows.
 Both stop the program at once:</p>
 <figure class="wbm-example" data-example="errors-13" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Calls nested without end</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Calls nested without end</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Spin calls itself forever; the call stack runs out and the program stops with error 28</span>
 <span class="hl-kw">Sub</span> Spin()
     Spin()
@@ -287,23 +287,23 @@ Both stop the program at once:</p>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;start&quot;</span>
 Spin()</code></pre>
 <pre class="wbm-output">start</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-28" data-anchor="rt-28">Error 28</a>: Out of stack space.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-28" data-anchor="rt-28">Error 28</a>: Out of stack space.</p>
 </figure>
 <p>An exception that no <code>Catch</code> clause handles is an unhandled exception. It stops the program with runtime error 1000:</p>
 <figure class="wbm-example" data-example="errors-14" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">An uncaught exception</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">An uncaught exception</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Throw with no Catch around it stops the program with runtime error 1000</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;before&quot;</span>
 <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;bad input&quot;</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;after&quot;</span></code></pre>
 <pre class="wbm-output">before</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-1000" data-anchor="rt-1000">Error 1000</a>: Unhandled exception.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-1000" data-anchor="rt-1000">Error 1000</a>: Unhandled exception.</p>
 </figure>
 <h2 id="errors--null-references">Null references</h2>
 <p>A variable of a class type that has not been given an object holds <code>Nothing</code>. Using a member of such a variable is error
 91, &quot;Object variable not set&quot;. The next program declares a <code>Box</code> without creating one:</p>
 <figure class="wbm-example" data-example="errors-15" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">A member of Nothing</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A member of Nothing</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A variable that has no object yet holds Nothing; calling a member fails with 91</span>
 <span class="hl-kw">Class</span> Box
     Public <span class="hl-kw">Sub</span> Show()
@@ -314,7 +314,7 @@ Spin()</code></pre>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;start&quot;</span>
 b.Show()</code></pre>
 <pre class="wbm-output">start</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-91" data-anchor="rt-91">Error 91</a>: Object variable not set.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-91" data-anchor="rt-91">Error 91</a>: Object variable not set.</p>
 </figure>
 <h2 id="errors--common-mistakes">Common mistakes</h2>
 <p>Three mistakes account for most of the trouble with errors. The first is catching the error with a clause that is too

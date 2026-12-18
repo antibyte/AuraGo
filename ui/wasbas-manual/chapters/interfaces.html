@@ -263,7 +263,7 @@ no flight</pre>
 <p>A class that lists an interface must have every member of it. The compiler reports the first missing member as
 <a class="wbm-xref" href="#wb-2206" data-anchor="wb-2206">WB2206</a>:</p>
 <figure class="wbm-example" data-example="interfaces-6" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">A missing interface member</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A missing interface member</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Interface</span> IPriced
     <span class="hl-kw">Function</span> Price() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">Function</span> Label() <span class="hl-kw">As</span> <span class="hl-type">String</span>
@@ -275,14 +275,14 @@ no flight</pre>
         <span class="hl-kw">Return</span> <span class="hl-num">12</span>
     <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2206" data-anchor="wb-2206">WB2206</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2206" data-anchor="wb-2206">WB2206</a>.</p>
 </figure>
 <p>Add the <code>Label</code> function to <code>Book</code>, with the same return type as the interface.</p>
 <h3 id="interfaces--a-class-without-implements">A class without Implements</h3>
 <p>A class that has the right members is not an interface value by that fact alone. Without the <code>Implements</code> line the
 assignment is a type mismatch, <a class="wbm-xref" href="#wb-2104" data-anchor="wb-2104">WB2104</a>:</p>
 <figure class="wbm-example" data-example="interfaces-7" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">A class that forgets Implements</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A class that forgets Implements</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Interface</span> IPriced
     <span class="hl-kw">Function</span> Price() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Interface</span>
@@ -294,14 +294,14 @@ assignment is a type mismatch, <a class="wbm-xref" href="#wb-2104" data-anchor="
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
 
 <span class="hl-kw">Dim</span> item <span class="hl-kw">As</span> IPriced <span class="hl-op">=</span> <span class="hl-kw">New</span> Book()</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2104" data-anchor="wb-2104">WB2104</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2104" data-anchor="wb-2104">WB2104</a>.</p>
 </figure>
 <p>Add <code>Implements IPriced</code> to the class.</p>
 <h3 id="interfaces--a-private-member-that-does-not-implement">A private member that does not implement</h3>
 <p>The interface method is public. A <code>Private</code> method with the same name is not an implementation, so the class is
 still missing the member, <a class="wbm-xref" href="#wb-2206" data-anchor="wb-2206">WB2206</a>:</p>
 <figure class="wbm-example" data-example="interfaces-8" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">A private method does not implement a member</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A private method does not implement a member</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Interface</span> IPriced
     <span class="hl-kw">Function</span> Price() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Interface</span>
@@ -312,36 +312,36 @@ still missing the member, <a class="wbm-xref" href="#wb-2206" data-anchor="wb-22
         <span class="hl-kw">Return</span> <span class="hl-num">12</span>
     <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2206" data-anchor="wb-2206">WB2206</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2206" data-anchor="wb-2206">WB2206</a>.</p>
 </figure>
 <p>Make the method <code>Public</code>.</p>
 <h3 id="interfaces--implements-with-a-class-name">Implements with a class name</h3>
 <p><code>Implements</code> names interfaces only. A class is not an interface, and the compiler reports it as <a class="wbm-xref" href="#wb-2203" data-anchor="wb-2203">WB2203</a>:</p>
 <figure class="wbm-example" data-example="interfaces-9" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Implements a class</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Implements a class</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Animal
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
 
 <span class="hl-kw">Class</span> Dog
     <span class="hl-kw">Implements</span> Animal
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2203" data-anchor="wb-2203">WB2203</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2203" data-anchor="wb-2203">WB2203</a>.</p>
 </figure>
 <p>Use <code>Inherits</code> to build on a class, and <code>Implements</code> only for an interface.</p>
 <h3 id="interfaces--access-modifiers-and-inherits-in-an-interface">Access modifiers and Inherits in an interface</h3>
 <p>Members of an interface have no modifiers, because every member is public. A <code>Public</code> in front of a member is an error,
 <a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a>:</p>
 <figure class="wbm-example" data-example="interfaces-10" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">A modifier in an interface</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A modifier in an interface</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Interface</span> IShape
     Public <span class="hl-kw">Function</span> Area() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Interface</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a>.</p>
 </figure>
 <p>Remove the <code>Public</code>. Interfaces cannot inherit from one another either, so a second interface that begins with
 <code>Inherits</code> is also reported as <a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a>:</p>
 <figure class="wbm-example" data-example="interfaces-11" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Inherits in an interface</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Inherits in an interface</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Interface</span> IPriced
     <span class="hl-kw">Function</span> Price() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Interface</span>
@@ -350,7 +350,7 @@ still missing the member, <a class="wbm-xref" href="#wb-2206" data-anchor="wb-22
     <span class="hl-kw">Inherits</span> IPriced
     <span class="hl-kw">Function</span> Discount() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Interface</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a>.</p>
 </figure>
 <p>List the members that the second interface needs, and write them again.</p>
 <h2 id="interfaces--summary">Summary</h2>

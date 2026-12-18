@@ -1098,7 +1098,7 @@ html.wbm-print body {
 }
 
 .wbm-print .wbm-chapter-body figure.wbm-example[data-mode="error"] {
-  border-left: 0.9mm solid var(--wbm-error);
+  border-left: 0.9mm solid var(--wbm-mistake);
 }
 
 .wbm-print .wbm-example-head {
@@ -1110,6 +1110,28 @@ html.wbm-print body {
   background: var(--wbm-surface);
   font-size: 7.8pt;
   line-height: 10pt;
+}
+
+.wbm-print .wbm-mistake {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 1.2mm;
+  margin-right: 2.4mm;
+  padding: 0.5mm 2.2mm 0.5mm 1.6mm;
+  border-radius: 2mm;
+  background: var(--wbm-mistake-bg);
+  color: var(--wbm-mistake);
+  font-size: 6.8pt;
+  line-height: 8.5pt;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.wbm-print .wbm-mistake-icon {
+  width: 2.6mm;
+  height: 2.6mm;
+  align-self: center;
 }
 
 .wbm-print .wbm-example-title {
@@ -1173,11 +1195,15 @@ html.wbm-print body {
   margin: 0;
   padding: 2mm 3.2mm;
   border-top: 0.6pt solid var(--wbm-border);
-  background: var(--wbm-error-bg);
-  color: var(--wbm-error);
+  background: var(--wbm-mistake-bg);
+  color: var(--wbm-text);
   font-size: 8.2pt;
   line-height: 11.5pt;
   text-align: left;
+}
+
+.wbm-print .wbm-chapter-body p.wbm-error-note strong {
+  color: var(--wbm-mistake);
 }
 
 .wbm-print .hl-kw {

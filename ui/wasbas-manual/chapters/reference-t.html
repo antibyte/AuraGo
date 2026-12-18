@@ -128,13 +128,13 @@ the size is 16 pixels.</p>
 </figure>
 <p>The picture shows three lines of text. Each line is drawn after the size that belongs to it was set.</p>
 <figure class="wbm-example" data-example="reference-t-4" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example T.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A size of 4 is below the smallest size, so the program stops at TextSize</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;before the error&quot;</span>
 <span class="hl-fn">TextSize</span> <span class="hl-num">4</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;this line never runs&quot;</span></code></pre>
 <pre class="wbm-output">before the error</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-textsize--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-drawtext" data-anchor="ref-drawtext">DrawText</a> · <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> · <a class="wbm-xref" href="#ref-color" data-anchor="ref-color">Color</a> · <a class="wbm-xref" href="#text-graphics" data-anchor="text-graphics">text-graphics</a></p>
@@ -236,10 +236,10 @@ wall.SetTexture(tiles)
 </ul>
 <h4 id="cls-texture-load--example">Example</h4>
 <figure class="wbm-example" data-example="reference-t-7" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example T.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The checker has no asset files, so the file is not found</span>
 <span class="hl-kw">Dim</span> wood <span class="hl-kw">As</span> Texture <span class="hl-op">=</span> Texture.Load(<span class="hl-str">&quot;assets/wood.png&quot;</span>)</code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">Error 53</a>: File not found.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">Error 53</a>: File not found.</p>
 </figure>
 <h4 id="cls-texture-load--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-loadtexture" data-anchor="ref-loadtexture">LoadTexture</a> · <a class="wbm-xref" href="#cls-texture" data-anchor="cls-texture">Texture</a></p>
@@ -287,14 +287,14 @@ wall.SetTexture(tiles)
 <p>Frees the texture with <a class="wbm-xref" href="#ref-freetexture" data-anchor="ref-freetexture">FreeTexture</a>. It leaves every entity that showed it.</p>
 <h4 id="cls-texture-free--example">Example</h4>
 <figure class="wbm-example" data-example="reference-t-8" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example T.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A texture can be freed only once</span>
 <span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">1</span>, <span class="hl-num">1</span>)
 <span class="hl-fn">SetPixel</span> img, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
 <span class="hl-kw">Dim</span> white <span class="hl-kw">As</span> Texture <span class="hl-op">=</span> Texture.FromImage(img)
 white.Free()
 white.Free()</code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="cls-texture-free--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-freetexture" data-anchor="ref-freetexture">FreeTexture</a> · <a class="wbm-xref" href="#cls-texture" data-anchor="cls-texture">Texture</a></p>
@@ -345,13 +345,13 @@ repeats, make two textures from the same image.</li>
 <pre class="wbm-output">fence 1 shows texture 1</pre>
 </figure>
 <figure class="wbm-example" data-example="reference-t-10" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example T.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A repeat must be above 0</span>
 <span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">1</span>, <span class="hl-num">1</span>)
 <span class="hl-fn">SetPixel</span> img, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
 <span class="hl-kw">Dim</span> t <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateTexture</span>(img)
 <span class="hl-fn">TextureRepeat</span> t, <span class="hl-num">0</span>, <span class="hl-num">1</span></code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-texturerepeat--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> · <a class="wbm-xref" href="#ref-createtexture" data-anchor="ref-createtexture">CreateTexture</a> · <a class="wbm-xref" href="#cls-texture-repeat" data-anchor="cls-texture-repeat">Texture.Repeat</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>

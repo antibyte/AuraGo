@@ -226,6 +226,8 @@
   "wasbas.manual.contents": "Inhalt",
   "wasbas.manual.copy": "Kopieren",
   "wasbas.manual.open_in_editor": "Im Editor öffnen",
+  "wasbas.manual.example_mistake": "Absichtlich falsch",
+  "wasbas.manual.example_mistake_title": "Dieses Beispiel zeigt absichtlich einen Fehler. Die Zeile darunter nennt die Meldung, die du bekommst.",
   "wasbas.manual.back": "Zurück (Alt+Links)",
   "wasbas.manual.forward": "Vorwärts (Alt+Rechts)",
   "wasbas.manual.search": "Im Handbuch suchen",

@@ -225,7 +225,7 @@ text.Content <span class="hl-op">&amp;=</span> <span class="hl-str">&quot;!&quot
 <p>When the body fails for a type, the compiler reports the error as <a class="wbm-xref" href="#wb-2301" data-anchor="wb-2301">WB2301</a> at the place where the generic was used. The message names the instance, such as <code>Half(Of String)</code>, and gives the original message. Section <a class="wbm-xref" href="#generics--common-mistakes" data-anchor="generics--common-mistakes">Common mistakes</a> shows an example.</p>
 <p>A runtime error inside a generic instance stops the program like any other runtime error, and the report gives the line of the statement in the generic class. The next program fails in the <code>Store</code> method of a <code>Grid</code> of strings:</p>
 <figure class="wbm-example" data-example="generics-9" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">A runtime error inside a generic class</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A runtime error inside a generic class</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Grid(Of T)
     Private cells(<span class="hl-num">3</span>) <span class="hl-kw">As</span> T
     <span class="hl-kw">Sub</span> Store(i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, v <span class="hl-kw">As</span> T)
@@ -239,7 +239,7 @@ names.Store(<span class="hl-num">1</span>, <span class="hl-str">&quot;one&quot;<
 names.Store(<span class="hl-num">4</span>, <span class="hl-str">&quot;four&quot;</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;never&quot;</span></code></pre>
 <pre class="wbm-output">stored one</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-9" data-anchor="rt-9">Error 9</a>: Subscript out of range.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-9" data-anchor="rt-9">Error 9</a>: Subscript out of range.</p>
 </figure>
 <p>The array <code>cells</code> holds the indexes 0 to 3, so the store at index 4 raises runtime error 9. The statement <code>Print &quot;never&quot;</code> does not run.</p>
 <h2 id="generics--what-generics-do-not-have">What generics do not have</h2>
@@ -304,7 +304,7 @@ names.Store(<span class="hl-num">4</span>, <span class="hl-str">&quot;four&quot;
 <h3 id="generics--a-type-argument-that-cannot-be-inferred">A type argument that cannot be inferred</h3>
 <p>The procedure <code>Describe</code> takes a <code>Box(Of T)</code>. That parameter gives no candidate, so the call <code>Describe(tag)</code> leaves <code>T</code> open. The compiler reports <a class="wbm-xref" href="#wb-2220" data-anchor="wb-2220">WB2220</a> and asks for <code>(Of ...)</code>:</p>
 <figure class="wbm-example" data-example="generics-10" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">A type parameter that no argument gives</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A type parameter that no argument gives</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Box(Of T)
     Public Content <span class="hl-kw">As</span> T
     <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(v <span class="hl-kw">As</span> T)
@@ -318,54 +318,54 @@ names.Store(<span class="hl-num">4</span>, <span class="hl-str">&quot;four&quot;
 
 <span class="hl-kw">Dim</span> tag <span class="hl-kw">As</span> <span class="hl-kw">New</span> Box(Of <span class="hl-type">String</span>)(<span class="hl-str">&quot;open&quot;</span>)
 <span class="hl-kw">Print</span> Describe(tag)</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2220" data-anchor="wb-2220">WB2220</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2220" data-anchor="wb-2220">WB2220</a>.</p>
 </figure>
 <p>Write the type argument: <code>Describe(Of String)(tag)</code>. The rules of the section <a class="wbm-xref" href="#generics--how-the-compiler-infers-type-arguments" data-anchor="generics--how-the-compiler-infers-type-arguments">How the compiler infers type arguments</a> explain which parameters give a type.</p>
 <h3 id="generics--a-generic-class-used-without-type-arguments">A generic class used without type arguments</h3>
 <p>A generic class is a template, not a type. Declaring a variable with the bare name <code>Box</code> gives <a class="wbm-xref" href="#wb-2219" data-anchor="wb-2219">WB2219</a>, which says how many type arguments the class needs:</p>
 <figure class="wbm-example" data-example="generics-11" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">A generic class used without type arguments</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A generic class used without type arguments</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Box(Of T)
     Public Content <span class="hl-kw">As</span> T
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
 
 <span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> Box</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2219" data-anchor="wb-2219">WB2219</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2219" data-anchor="wb-2219">WB2219</a>.</p>
 </figure>
 <p>Write <code>Dim b As Box(Of Integer)</code> or whichever type the box holds.</p>
 <h3 id="generics--an-error-inside-an-instance">An error inside an instance</h3>
 <p>The next function divides its parameter by 2. The division is legal for <code>Integer</code> but not for <code>String</code>. When the program passes a <code>String</code>, the compiler reports the error inside the instance as <a class="wbm-xref" href="#wb-2301" data-anchor="wb-2301">WB2301</a>, at the call:</p>
 <figure class="wbm-example" data-example="generics-12" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">An error inside an instance</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">An error inside an instance</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Function</span> Half(Of T)(v <span class="hl-kw">As</span> T) <span class="hl-kw">As</span> T
     <span class="hl-kw">Return</span> v <span class="hl-op">\</span> <span class="hl-num">2</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
 
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;half: &quot;</span> <span class="hl-op">&amp;</span> Half(<span class="hl-str">&quot;ten&quot;</span>)</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2301" data-anchor="wb-2301">WB2301</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2301" data-anchor="wb-2301">WB2301</a>.</p>
 </figure>
 <p>The message names the instance <code>Half(Of String)</code> and the operator that the type lacks. The fix is to call the function with a number, such as <code>Half(20)</code>, or to write a separate function for text.</p>
 <h3 id="generics--a-method-with-its-own-type-parameters">A method with its own type parameters</h3>
 <p>A method of a class cannot have type parameters. The class may have type parameters, and its methods use them, as <code>Box</code> does above. The next class puts <code>(Of T)</code> on a method, and the compiler reports <a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a>:</p>
 <figure class="wbm-example" data-example="generics-13" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">A method with its own type parameter</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A method with its own type parameter</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Bag
     Private items <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">Sub</span> Put(Of T)(item <span class="hl-kw">As</span> T)
         items <span class="hl-op">+=</span> <span class="hl-num">1</span>
     <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a>.</p>
 </figure>
 <p>Move the type parameter to the class: <code>Class Bag(Of T)</code> with <code>Sub Put(item As T)</code>.</p>
 <h3 id="generics--a-shared-initializer-in-a-generic-class">A Shared initializer in a generic class</h3>
 <p>A <code>Shared</code> field with an initial value needs a program statement to run the initializer once. A generic class has no such statement, because each instance has its own statements. The compiler reports <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>:</p>
 <figure class="wbm-example" data-example="generics-14" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">A Shared initializer in a generic class</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A Shared initializer in a generic class</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Counter(Of T)
     Public <span class="hl-kw">Shared</span> Total <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">5</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>.</p>
 </figure>
 <p>Remove the initializer and set the value in a <code>Sub New</code> that runs for each object, or make the class ordinary.</p>
 <h2 id="generics--summary">Summary</h2>

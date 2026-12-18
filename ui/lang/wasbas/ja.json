@@ -226,6 +226,8 @@
   "wasbas.manual.contents": "Contents",
   "wasbas.manual.copy": "Copy",
   "wasbas.manual.open_in_editor": "Open in editor",
+  "wasbas.manual.example_mistake": "わざと間違えています",
+  "wasbas.manual.example_mistake_title": "この例はわざとミスを示しています。下の行に、表示されるメッセージが書かれています。",
   "wasbas.manual.back": "Back (Alt+Left)",
   "wasbas.manual.forward": "Forward (Alt+Right)",
   "wasbas.manual.search": "Search the handbook",

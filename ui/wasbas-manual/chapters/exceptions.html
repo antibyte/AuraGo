@@ -224,7 +224,7 @@ outer saw Division by zero</pre>
 <h2 id="exceptions--uncaught-exceptions">Uncaught exceptions</h2>
 <p>When an exception reaches the top of the program with no handler, the program stops with the error. For a <code>RuntimeError</code> the error is the runtime error number, and for your own exception the error is number 1000. The following program stops after a <code>Finally</code> block has run:</p>
 <figure class="wbm-example" data-example="exceptions-11" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">An exception nobody catches</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">An exception nobody catches</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Sub</span> Launch(code <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
     <span class="hl-kw">Try</span>
         <span class="hl-kw">Print</span> <span class="hl-str">&quot;countdown &quot;</span> <span class="hl-op">&amp;</span> code
@@ -245,7 +245,7 @@ pad cleared
 countdown 3
 abort
 pad cleared</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-1000" data-anchor="rt-1000">Error 1000</a>: Unhandled exception.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-1000" data-anchor="rt-1000">Error 1000</a>: Unhandled exception.</p>
 </figure>
 <p>The statement <code>Print &quot;never printed&quot;</code> did not run. The <code>Finally</code> block ran in both calls, and then the exception stopped the program with error 1000 at the <code>Throw</code> line.</p>
 <aside class="wbm-callout wbm-callout-note">
@@ -256,38 +256,38 @@ pad cleared</pre>
 <h3 id="exceptions--an-empty-try">An empty Try</h3>
 <p>A <code>Try</code> must have a <code>Catch</code> clause or a <code>Finally</code> block. A <code>Try</code> with neither has nothing to do, and the compiler reports <a class="wbm-xref" href="#wb-1013" data-anchor="wb-1013">WB1013</a>:</p>
 <figure class="wbm-example" data-example="exceptions-12" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">A Try with no Catch and no Finally</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A Try with no Catch and no Finally</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> d <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Try</span>
     <span class="hl-kw">Print</span> <span class="hl-num">10</span> <span class="hl-op">\</span> d
 <span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1013" data-anchor="wb-1013">WB1013</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-1013" data-anchor="wb-1013">WB1013</a>.</p>
 </figure>
 <p>Add a <code>Catch</code> clause, or a <code>Finally</code> block when the statements need clean-up only.</p>
 <h3 id="exceptions--a-throw-of-a-class-that-is-not-an-exception">A Throw of a class that is not an exception</h3>
 <p><code>Throw</code> raises objects of classes that inherit <code>Exception</code>. A class that does not inherit it is not an exception, and the compiler reports <a class="wbm-xref" href="#wb-2401" data-anchor="wb-2401">WB2401</a>:</p>
 <figure class="wbm-example" data-example="exceptions-13" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Throwing a class that is not an exception</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Throwing a class that is not an exception</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Oops
     Public Note <span class="hl-kw">As</span> <span class="hl-type">String</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
 
 <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Oops()</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2401" data-anchor="wb-2401">WB2401</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2401" data-anchor="wb-2401">WB2401</a>.</p>
 </figure>
 <p>Write <code>Inherits Exception</code> in the class, and call <code>MyBase.New</code> in its constructor.</p>
 <h3 id="exceptions--a-bare-throw-outside-a-catch">A bare Throw outside a Catch</h3>
 <p>A <code>Throw</code> with no expression rethrows the exception that the <code>Catch</code> block is handling. Outside a <code>Catch</code> block there is nothing to rethrow, and the compiler reports <a class="wbm-xref" href="#wb-2402" data-anchor="wb-2402">WB2402</a>:</p>
 <figure class="wbm-example" data-example="exceptions-14" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">A bare Throw outside a Catch</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A bare Throw outside a Catch</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;start&quot;</span>
 <span class="hl-kw">Throw</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2402" data-anchor="wb-2402">WB2402</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2402" data-anchor="wb-2402">WB2402</a>.</p>
 </figure>
 <h3 id="exceptions--a-return-inside-a-finally">A Return inside a Finally</h3>
 <p>A <code>Finally</code> block may not leave the procedure. The <code>Return</code> below would replace the value of the <code>Try</code> block, so the compiler reports <a class="wbm-xref" href="#wb-2404" data-anchor="wb-2404">WB2404</a>:</p>
 <figure class="wbm-example" data-example="exceptions-15" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">A Return inside a Finally block</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A Return inside a Finally block</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Function</span> Value() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">Try</span>
         <span class="hl-kw">Return</span> <span class="hl-num">1</span>
@@ -295,13 +295,13 @@ pad cleared</pre>
         <span class="hl-kw">Return</span> <span class="hl-num">2</span>
     <span class="hl-kw">End</span> <span class="hl-kw">Try</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Function</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2404" data-anchor="wb-2404">WB2404</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2404" data-anchor="wb-2404">WB2404</a>.</p>
 </figure>
 <p>Move the clean-up out of the <code>Finally</code> block, or keep the value in a variable and return it after <code>End Try</code>.</p>
 <h3 id="exceptions--a-when-test-that-does-not-match">A When test that does not match</h3>
 <p>A <code>When</code> test that is False for the error leaves the <code>Catch</code> clause unused, and the error travels on. The next program divides by zero, and its handler is for error 9 only. The error is not handled, so the program stops with error 11:</p>
 <figure class="wbm-example" data-example="exceptions-16" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">A When test that does not match</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A When test that does not match</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> d <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Try</span>
     <span class="hl-kw">Print</span> <span class="hl-str">&quot;dividing&quot;</span>
@@ -311,7 +311,7 @@ pad cleared</pre>
 <span class="hl-kw">End</span> <span class="hl-kw">Try</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;never printed&quot;</span></code></pre>
 <pre class="wbm-output">dividing</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-11" data-anchor="rt-11">Error 11</a>: Division by zero.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-11" data-anchor="rt-11">Error 11</a>: Division by zero.</p>
 </figure>
 <p>Catch only the errors you can handle, and give a handler a <code>When</code> test that says which errors it handles. A handler that catches everything and does nothing hides the cause of the error.</p>
 <h3 id="exceptions--an-error-inside-the-finally-block">An error inside the Finally block</h3>

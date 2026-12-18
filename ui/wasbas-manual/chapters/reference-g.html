@@ -75,12 +75,12 @@ parameters, and it can be called from any place in the program. See <a class="wb
 </ul>
 <h4 id="ref-gosub--example">Example</h4>
 <figure class="wbm-example" data-example="reference-g-2" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example G.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example G.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' GoSub needs QB mode; in the default dialect the subroutine must be a Sub</span>
 <span class="hl-kw">GoSub</span> Show
 Show:
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;shown&quot;</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-4004" data-anchor="wb-4004">WB4004</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-4004" data-anchor="wb-4004">WB4004</a>.</p>
 </figure>
 <p>Write the same work as a <code>Sub</code>, and call it by its name:</p>
 <figure class="wbm-example" data-example="reference-g-3" data-mode="run">

@@ -226,6 +226,8 @@
   "wasbas.manual.contents": "Contents",
   "wasbas.manual.copy": "Copy",
   "wasbas.manual.open_in_editor": "Open in editor",
+  "wasbas.manual.example_mistake": "जान-बूझकर गलत",
+  "wasbas.manual.example_mistake_title": "यह उदाहरण जान-बूझकर एक गलती दिखाता है। इसके नीचे की पंक्ति वह संदेश बताती है जो तुम्हें मिलता है।",
   "wasbas.manual.back": "Back (Alt+Left)",
   "wasbas.manual.forward": "Forward (Alt+Right)",
   "wasbas.manual.search": "Search the handbook",

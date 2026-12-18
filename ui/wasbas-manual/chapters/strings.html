@@ -443,11 +443,11 @@ WasBas program needs no line ends at all, because <code>Print</code> already sta
 <p>Three mistakes account for most text errors: passing a number where text is expected, asking for a negative count and
 trusting <a class="wbm-xref" href="#ref-val" data-anchor="ref-val">Val</a> to report bad input. The first one is a compile error, because <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> accepts text only:</p>
 <figure class="wbm-example" data-example="strings-17" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Len of a number</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Len of a number</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: Len measures text, and a number is not text</span>
 <span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">12345</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">Len</span>(total)</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2011" data-anchor="wb-2011">WB2011</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2011" data-anchor="wb-2011">WB2011</a>.</p>
 </figure>
 <p>The fix is to convert the number first. <a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> turns it into text, and then <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> can measure it:</p>
 <figure class="wbm-example" data-example="strings-18" data-mode="run">
@@ -461,14 +461,14 @@ trusting <a class="wbm-xref" href="#ref-val" data-anchor="ref-val">Val</a> to re
 program with runtime error 5, &quot;Illegal function call&quot;. The same error comes from <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a> with a start below 1, from
 <a class="wbm-xref" href="#ref-asc" data-anchor="ref-asc">Asc</a> of an empty text, from <a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a> with a code outside the range 0 to 65535. The program prints what it has printed up to that point:</p>
 <figure class="wbm-example" data-example="strings-19" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">A negative count</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A negative count</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: Left needs a count of 0 or more</span>
 <span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">Left</span>(<span class="hl-str">&quot;WasBas&quot;</span>, n)
 n <span class="hl-op">=</span> n <span class="hl-op">-</span> <span class="hl-num">5</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">Left</span>(<span class="hl-str">&quot;WasBas&quot;</span>, n)</code></pre>
 <pre class="wbm-output">Wa</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <p>The first call works and prints <code>Wa</code>. The second call has the count -3, and the program stops at that line. The error
 is listed as <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> in the runtime error appendix.</p>

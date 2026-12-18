@@ -226,6 +226,8 @@
   "wasbas.manual.contents": "Contents",
   "wasbas.manual.copy": "Copy",
   "wasbas.manual.open_in_editor": "Open in editor",
+  "wasbas.manual.example_mistake": "Faux volontairement",
+  "wasbas.manual.example_mistake_title": "Cet exemple montre volontairement une erreur. La ligne en dessous indique le message que tu obtiens.",
   "wasbas.manual.back": "Back (Alt+Left)",
   "wasbas.manual.forward": "Forward (Alt+Right)",
   "wasbas.manual.search": "Search the handbook",

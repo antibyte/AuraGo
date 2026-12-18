@@ -226,6 +226,8 @@
   "wasbas.manual.contents": "Contents",
   "wasbas.manual.copy": "Copy",
   "wasbas.manual.open_in_editor": "Open in editor",
+  "wasbas.manual.example_mistake": "Errado de propósito",
+  "wasbas.manual.example_mistake_title": "Este exemplo mostra um erro de propósito. A linha abaixo indica a mensagem que você recebe.",
   "wasbas.manual.back": "Back (Alt+Left)",
   "wasbas.manual.forward": "Forward (Alt+Right)",
   "wasbas.manual.search": "Search the handbook",

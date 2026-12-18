@@ -200,8 +200,11 @@ test('renders every source extension once', () => {
   has('<span class="wbm-example-title">Example 99.2</span>');
   has('<img class="wbm-shot" src="/wasbas-manual/img/ex-');
   has('width="320" height="180">');
-  has('<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1020" data-anchor="wb-1020">WB1020</a>.</p>');
-  has('<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-9" data-anchor="rt-9">Error 9</a>: Subscript out of range.</p>');
+  has('<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon"');
+  has('<span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">');
+  assert.equal((r.html.match(/class="wbm-mistake"/g) || []).length, 2);
+  has('<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-1020" data-anchor="wb-1020">WB1020</a>.</p>');
+  has('<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-9" data-anchor="rt-9">Error 9</a>: Subscript out of range.</p>');
   has('<p class="wbm-file-name">helper.bas</p>\n<pre class="wbm-code" data-file="helper.bas"><code>');
   has('<pre class="wbm-text">a/\n  b.txt</pre>');
   has('<aside class="wbm-callout wbm-callout-tip">\n<p class="wbm-callout-title">Tip</p>\n<p>Tip body.</p>\n</aside>');

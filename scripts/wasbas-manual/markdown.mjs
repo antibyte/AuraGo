@@ -47,6 +47,10 @@ const KIND_NAMES = { function: 'Function', sub: 'Sub', const: 'Constant', statem
 const BUTTONS = '<button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button>'
   + '<button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button>';
 
+const MISTAKE_BADGE = '<span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get.">'
+  + '<svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg>'
+  + '<span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span>';
+
 function problem(ctx, line, message) {
   ctx.errors.push({ file: ctx.file, line, message });
 }
@@ -817,9 +821,10 @@ function noteLink(r, anchor, text, tag) {
 }
 
 function renderExample(ex, r, lookups, highlight) {
+  const badge = ex.mode === 'error' || ex.mode === 'runtime-error' ? MISTAKE_BADGE : '';
   const lines = [
     `<figure class="wbm-example" data-example="${escapeHtml(ex.id)}" data-mode="${ex.mode}">`,
-    `<figcaption class="wbm-example-head"><span class="wbm-example-title">${escapeHtml(ex.title)}</span><span class="wbm-example-actions">${BUTTONS}</span></figcaption>`,
+    `<figcaption class="wbm-example-head">${badge}<span class="wbm-example-title">${escapeHtml(ex.title)}</span><span class="wbm-example-actions">${BUTTONS}</span></figcaption>`,
   ];
   if (ex.project) {
     for (const f of ex.files) {
@@ -836,12 +841,12 @@ function renderExample(ex, r, lookups, highlight) {
   }
   if (ex.mode === 'error') {
     const entry = lookups.diagnostics.get(ex.error);
-    const lead = entry && entry.severity === 'warning' ? 'Compiles with a warning.' : 'Does not compile.';
+    const lead = entry && entry.severity === 'warning' ? 'Compiles with a warning, on purpose.' : 'Does not compile, on purpose.';
     lines.push(`<p class="wbm-error-note"><strong>${lead}</strong> The checker reports ${noteLink(r, `wb-${ex.error.slice(2)}`, ex.error, 'code')}.</p>`);
   }
   if (ex.mode === 'runtime-error') {
     const entry = lookups.runtime.get(ex.runtimeError);
-    lines.push(`<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> ${noteLink(r, `rt-${ex.runtimeError}`, `Error ${ex.runtimeError}`, '')}: ${escapeHtml(entry ? entry.message : '')}.</p>`);
+    lines.push(`<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> ${noteLink(r, `rt-${ex.runtimeError}`, `Error ${ex.runtimeError}`, '')}: ${escapeHtml(entry ? entry.message : '')}.</p>`);
   }
   lines.push('</figure>');
   return `${lines.join('\n')}\n`;

@@ -226,6 +226,8 @@
   "wasbas.manual.contents": "Contents",
   "wasbas.manual.copy": "Copy",
   "wasbas.manual.open_in_editor": "Open in editor",
+  "wasbas.manual.example_mistake": "Opzettelijk fout",
+  "wasbas.manual.example_mistake_title": "Dit voorbeeld toont opzettelijk een fout. De regel eronder noemt de melding die je krijgt.",
   "wasbas.manual.back": "Back (Alt+Left)",
   "wasbas.manual.forward": "Forward (Alt+Right)",
   "wasbas.manual.search": "Search the handbook",

@@ -214,12 +214,12 @@ versions, so the trail is the only sign of the mistake.</p>
 <p><code>SetFPS</code> accepts values from 0 to 1000. A larger value stops the program with runtime error 5, &quot;Illegal function
 call&quot;:</p>
 <figure class="wbm-example" data-example="moving-pictures-8" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">SetFPS above 1000</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">SetFPS above 1000</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: 2000 frames per second is above the limit of 1000</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
 <span class="hl-fn">SetFPS</span> <span class="hl-num">2000</span>
 <span class="hl-fn">Flip</span></code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <p>The fix is a value from 0 to 1000, and 0 for the rate of the display. The list of runtime errors is in the
 <a class="wbm-xref" href="#runtime-errors" data-anchor="runtime-errors">runtime-errors</a> appendix.</p>
@@ -227,7 +227,7 @@ call&quot;:</p>
 <p>A key constant that is not declared stops the compiler with an error about the name. The next program misspells
 <code>KEY_LEFT</code> as <code>KEY_LEFTT</code>:</p>
 <figure class="wbm-example" data-example="moving-pictures-9" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">A misspelled key name</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A misspelled key name</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: KEY_LEFTT is not a key constant; the name is KEY_LEFT</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
 <span class="hl-kw">Dim</span> paddleX <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">160</span>
@@ -235,7 +235,7 @@ call&quot;:</p>
     <span class="hl-kw">If</span> <span class="hl-fn">KeyDown</span>(KEY_LEFTT) <span class="hl-kw">Then</span> paddleX <span class="hl-op">-=</span> <span class="hl-num">3</span>
     <span class="hl-fn">Flip</span>
 <span class="hl-kw">Loop</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2001" data-anchor="wb-2001">WB2001</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2001" data-anchor="wb-2001">WB2001</a>.</p>
 </figure>
 <p>The compiler reports <a class="wbm-xref" href="#wb-2001" data-anchor="wb-2001">WB2001</a>, &quot;'KEY_LEFTT' is not declared&quot;. The fix is to write the name as it appears in the
 table of key constants above.</p>

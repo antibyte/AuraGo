@@ -335,6 +335,12 @@
                 const text = t(key);
                 if (text && text !== key) el.textContent = text;
             });
+            fragment.querySelectorAll('[data-i18n-title]').forEach(el => {
+                const key = el.dataset.i18nTitle || '';
+                if (!key.startsWith('wasbas.manual.')) return;
+                const text = t(key);
+                if (text && text !== key) el.title = text;
+            });
             fragment.querySelectorAll('a[href]').forEach(link => {
                 const href = link.getAttribute('href') || '';
                 if (href.startsWith('#')) {

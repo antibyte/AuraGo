@@ -433,20 +433,20 @@ modifier as <a class="wbm-xref" href="#wb-2214" data-anchor="wb-2214">WB2214</a>
 <h3 id="classes--reading-a-private-field-from-outside">Reading a private field from outside</h3>
 <p>A <code>Private</code> member is visible inside its class only. Code outside the class that names it gets <a class="wbm-xref" href="#wb-2123" data-anchor="wb-2123">WB2123</a>:</p>
 <figure class="wbm-example" data-example="classes-16" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">A private field read from outside</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A private field read from outside</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Account
     Private balance <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
 
 <span class="hl-kw">Dim</span> acc <span class="hl-kw">As</span> <span class="hl-kw">New</span> Account
 <span class="hl-kw">Print</span> acc.balance</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2123" data-anchor="wb-2123">WB2123</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2123" data-anchor="wb-2123">WB2123</a>.</p>
 </figure>
 <p>Read the value through a method or a <code>Public</code> property instead, as the <code>Account</code> example above does with <code>Total</code>.</p>
 <h3 id="classes--changing-a-readonly-field-outside-its-constructor">Changing a ReadOnly field outside its constructor</h3>
 <p>A <code>ReadOnly</code> field can be set only in a constructor of its own class. A method that sets it is an error, <a class="wbm-xref" href="#wb-2003" data-anchor="wb-2003">WB2003</a>:</p>
 <figure class="wbm-example" data-example="classes-17" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">A ReadOnly field set by a method</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A ReadOnly field set by a method</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Ticket
     Public ReadOnly Number <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
@@ -459,14 +459,14 @@ modifier as <a class="wbm-xref" href="#wb-2214" data-anchor="wb-2214">WB2214</a>
 
 <span class="hl-kw">Dim</span> t <span class="hl-kw">As</span> <span class="hl-kw">New</span> Ticket(<span class="hl-num">5</span>)
 t.Renumber(<span class="hl-num">6</span>)</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2003" data-anchor="wb-2003">WB2003</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2003" data-anchor="wb-2003">WB2003</a>.</p>
 </figure>
 <p>The fix is to pass the value to the constructor, or to make the field a normal <code>Public</code> field if it must change.</p>
 <h3 id="classes--calling-an-instance-member-through-the-class-name">Calling an instance member through the class name</h3>
 <p>The name of a class names the class, not an object. An instance method or field has no object to work on when you
 reach it through the class name, so the compiler reports <a class="wbm-xref" href="#wb-2209" data-anchor="wb-2209">WB2209</a>:</p>
 <figure class="wbm-example" data-example="classes-18" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">An instance method through the class name</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">An instance method through the class name</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Ticket
     Public Number <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">Function</span> Label() <span class="hl-kw">As</span> <span class="hl-type">String</span>
@@ -475,14 +475,14 @@ reach it through the class name, so the compiler reports <a class="wbm-xref" hre
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
 
 <span class="hl-kw">Print</span> Ticket.Label()</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2209" data-anchor="wb-2209">WB2209</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2209" data-anchor="wb-2209">WB2209</a>.</p>
 </figure>
 <p>Create an object first, as in <code>Dim t As New Ticket</code> followed by <code>t.Label()</code>.</p>
 <h3 id="classes--using-an-object-that-is-nothing">Using an object that is Nothing</h3>
 <p>A member access through a variable that holds <code>Nothing</code> stops the program with runtime error 91, &quot;Object variable not
 set&quot;. The statements before it still run:</p>
 <figure class="wbm-example" data-example="classes-19" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">A member of Nothing</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A member of Nothing</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Token
     Public Label <span class="hl-kw">As</span> <span class="hl-type">String</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
@@ -496,21 +496,21 @@ slot <span class="hl-op">=</span> <span class="hl-kw">Nothing</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
 <pre class="wbm-output">label key
 reading</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-91" data-anchor="rt-91">Error 91</a>: Object variable not set.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-91" data-anchor="rt-91">Error 91</a>: Object variable not set.</p>
 </figure>
 <p>Check that an object variable holds an object before you use it. A test such as <code>If slot IsNot Nothing Then</code> makes the
 program safe.</p>
 <h3 id="classes--declaring-a-class-inside-a-procedure">Declaring a class inside a procedure</h3>
 <p>A class belongs at the top level of a module. A <code>Class</code> inside a <code>Sub</code> is an error, <a class="wbm-xref" href="#wb-1019" data-anchor="wb-1019">WB1019</a>:</p>
 <figure class="wbm-example" data-example="classes-20" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">A class inside a Sub</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A class inside a Sub</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Sub</span> Build()
     <span class="hl-kw">Class</span> Inner
         Public Size <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
 Build()</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1019" data-anchor="wb-1019">WB1019</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-1019" data-anchor="wb-1019">WB1019</a>.</p>
 </figure>
 <h2 id="classes--summary">Summary</h2>
 <ul>
