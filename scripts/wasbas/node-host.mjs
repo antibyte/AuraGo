@@ -158,6 +158,7 @@ export async function runModule(input, opts = {}) {
     store: opts.store,
     assets: assets ? (p) => (Object.prototype.hasOwnProperty.call(assets, p) ? assets[p] : null) : null,
     g3dModel,
+    wasmModule: module,
   });
   const out = { stop: 'done', exitCode: 0, stdout: '', screen: '', error: null, yields: 0, slices: 0, frames: 0, commands: { counts: {}, last: [] }, assetsMissing: [], pix: '' };
   let flush = null;
@@ -179,6 +180,7 @@ export async function runModule(input, opts = {}) {
     out.commands = { counts: { ...host.commands.counts }, last: host.commands.last.slice() };
     out.assetsMissing = host.assetsMissing.slice();
     out.pix = host.qbScreen ? host.qbScreen.hash : '';
+    if (host.parDispose) host.parDispose();
     if (host.storage) host.storage.closeAll();
     out.store = host.storage ? host.storage.snapshot() : null;
     return out;

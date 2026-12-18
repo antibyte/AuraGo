@@ -170,7 +170,8 @@
   }
 
   function defaultInstantiate(bytes, imports) {
-    return WebAssembly.compile(bytes).then(function (module) {
+    // A program with threads hands over the module it compiled for wb_par.
+    return (bytes instanceof WebAssembly.Module ? Promise.resolve(bytes) : WebAssembly.compile(bytes)).then(function (module) {
       return WebAssembly.instantiate(module, imports);
     });
   }
@@ -334,6 +335,7 @@
       const qbError = info.status === 'trap' ? '' : qbFlush(r);
       if (qbError) info = { status: 'trap', detail: qbError };
       cancelPending(r);
+      const threads = parStop(r);
       r.input = null;
       renderNow(r);
       flushStdout(r);
@@ -347,7 +349,17 @@
       disposeG3d(r);
       if (r.host.gui) r.host.gui.dispose();
       postStore(r, true);
-      post({ type: 'wb:exit', runId: r.id, status: info.status, exitCode: info.exitCode | 0, error: info.error || null, detail: info.detail || '' });
+      const exit = { type: 'wb:exit', runId: r.id, status: info.status, exitCode: info.exitCode | 0, error: info.error || null, detail: info.detail || '' };
+      if (threads > 0) exit.threads = threads;
+      post(exit);
+    }
+
+    // parStop ends the worker instances of a run (par.js) and returns how many threads were still running (C11).
+    function parStop(r) {
+      const host = r.host;
+      const running = host && host.parStat ? Math.min(Math.max(host.parStat.running | 0, 0), 1000000) : 0;
+      if (host && host.parDispose) host.parDispose();
+      return running;
     }
 
     // disposeG3d frees the run's Rapier world (P6 Part D, change request D2) and the GPU resources of its real 3D scene
@@ -378,6 +390,7 @@
       cancelPending(r);
       if (r.host) {
         r.host.requestStop();
+        parStop(r);
         if (r.host.gui) r.host.gui.dispose();
         disposeG3d(r);
       }
@@ -432,6 +445,12 @@
       } else if (request.kind === 'input') {
         r.input = { text: '', cursor: 0 };
         setState(r, 'input');
+      } else if (request.kind === 'par' && r.host.parAwait) {
+        // Worker messages wake the run (par.js); block 0 waits one tick.
+        r.cancel = r.host.parAwait(request, env.tick, function () {
+          r.cancel = null;
+          resume(r);
+        });
       } else {
         r.cancel = env.tick(function () {
           r.cancel = null;
@@ -604,9 +623,21 @@
         }
         setState(r, 'running');
       }
+      // A module with wb_par is compiled here, so its worker instances can share the Module (par.js).
+      let wasmModule = null;
+      if (modules.indexOf('wb_par') >= 0) {
+        try {
+          wasmModule = await WebAssembly.compile(msg.wasm);
+        } catch (err) {
+          wasmModule = null;
+        }
+        if (run !== r || r.ended) return;
+      }
       let host;
       try {
         host = R.createHost({
+          wasmModule: wasmModule,
+          scriptBase: env.scriptBase || '',
           fuel: msg.fuel,
           sliceSuspends: function () {
             return env.now() - r.lastYield >= SLICE_MS;
@@ -628,6 +659,11 @@
         return;
       }
       boundStream(host.console);
+      if (wasmModule) {
+        host.onParStat = function (stat) {
+          post({ type: 'wb:threads', runId: r.id, running: Math.min(Math.max(stat.running | 0, 0), 1000000), total: Math.min(Math.max(stat.total | 0, 0), 1000000), mode: host.parMode === 'workers' ? 'workers' : 'inline' });
+        };
+      }
       host.wb.timer = function () {
         return env.localSeconds();
       };
@@ -638,7 +674,7 @@
       requestFrame();
       let instance;
       try {
-        instance = await instantiate(msg.wasm, host.imports);
+        instance = await instantiate(wasmModule || msg.wasm, host.imports);
       } catch (err) {
         finish(r, { status: 'trap', detail: ('instantiate: ' + (err && err.message ? err.message : String(err))).slice(0, DETAIL_MAX) });
         return;
@@ -920,6 +956,7 @@
       },
       focus: focusScreen,
       loadScripts: loadOnDemand,
+      scriptBase: parentOrigin + '/js/wasbas/runtime/',
     });
     window.addEventListener('message', function (event) {
       if (event.source !== window.parent) return;

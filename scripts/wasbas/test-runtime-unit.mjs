@@ -1,7 +1,10 @@
 // Unit tests for the WasBas JS runtime (core.js, console.js) and the Node host (Part 0 §5, §6, §10).
 // Run: node scripts/wasbas/test-runtime-unit.mjs
 import assert from 'node:assert/strict';
-import { loadRuntime, mulberry32, runModule, RUNTIME_FILES } from './node-host.mjs';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { loadRuntime, mulberry32, runModule, RUNTIME_DIR, RUNTIME_FILES } from './node-host.mjs';
 
 const R = loadRuntime();
 const SCRATCH = 16;
@@ -978,6 +981,58 @@ check('gfx-webgl: endExternal restores program, vertex array, buffer, back buffe
   const layer = { name: 'three target texture' };
   dev.drawLayer(layer, 640, 360);
   assert.deepEqual(draws.at(-1), { texture: layer, count: 6 }, 'one quad of the layer texture, drawn at once');
+});
+
+check('par.js in-thread hub routes, reports from() and detects deadlock', () => {
+  vm.runInThisContext(readFileSync(path.join(RUNTIME_DIR, 'par.js'), 'utf8'), { filename: 'par.js' });
+  try {
+    const host = newHost({});
+    const made = [];
+    const makeInstance = (id, ctx) => {
+      const f = {
+        id, ctx, started: false, killed: false, queue: [], delivered: [],
+        start() { this.started = true; },
+        resume() {
+          const m = this.queue.shift();
+          if (m) ctx.post(0, 'R' + m.blob.slice(1));
+        },
+        deliver(blob, from) { this.queue.push({ blob, from }); this.delivered.push(blob); },
+        kill() { this.killed = true; },
+        runnable() { return !this.started || this.queue.length > 0; },
+      };
+      made.push(f);
+      return f;
+    };
+    R.parHub(host, { makeInstance });
+    const par = host.imports.wb_par;
+    const send = (to, text) => par.post(to, SCRATCH, host.writeStr(text));
+    const recv = () => host.readStr(SCRATCH, par.recv());
+    assert.equal(par.spawn(), 1);
+    assert.equal(par.spawn(), 2);
+    send(1, 'Tx');
+    assert.deepEqual(made[0].delivered, ['Tx']);
+    par.wait(1);
+    assert.deepEqual(host.pending, { kind: 'par', block: 1 });
+    host.perform();
+    assert.equal(recv(), 'Rx');
+    assert.equal(par.from(), 1);
+    assert.equal(recv(), '');
+    par.kill(2);
+    assert.equal(made[1].killed, true);
+    send(2, 'Ty');
+    assert.deepEqual(made[1].delivered, []);
+    made[1].ctx.post(0, 'Rlate');
+    assert.equal(recv(), '');
+    par.wait(1);
+    assert.throws(() => host.perform(), (err) => err instanceof R.WasBasRuntimeError && err.number === 81);
+    const stats = [];
+    host.onParStat = (s) => stats.push(s);
+    par.stat(1, 2);
+    assert.deepEqual(stats, [{ running: 1, total: 2 }]);
+    assert.deepEqual(host.parStat, { running: 1, total: 2 });
+  } finally {
+    delete R.modules.par;
+  }
 });
 
 check('loadRuntime loads the runtime files once; each except the WebGL2 device registers its module in load order', () => {
