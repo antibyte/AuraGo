@@ -165,6 +165,7 @@ func (l *lowerer) run() {
 		}
 		l.lowerProc(p, l.funcs[p])
 	}
+	l.lowerParBodies()
 	l.fillStmtTables()
 	l.fillThreads()
 	l.unwindPass()

@@ -286,6 +286,100 @@ func (l *lowerer) decFunc(t types.Type) *ir.Func {
 	return l.decObjFunc()
 }
 
+// encSliceTop writes the rows vlo..vhi of the array arr (clamped to its first dimension) into sb
+// in the layout of a whole array whose first dimension is only those rows (plan C6, $enc_slice_).
+func (fs *fnState) encSliceTop(arr, vlo, vhi, sb *ir.Value, t *types.ArrayType) {
+	fs.callFunc(fs.l.encSliceFunc(t), arr, vlo, vhi, sb)
+	if hasObjects(t, map[types.Type]bool{}) {
+		fs.callVoid(fs.l.unmarkFunc())
+	}
+}
+
+// decSliceTop reads such an array from rd and writes its rows back into arr ($dec_slice_).
+func (fs *fnState) decSliceTop(arr, rd *ir.Value, t *types.ArrayType) {
+	objs := hasObjects(t, map[types.Type]bool{})
+	if objs {
+		fs.gset(fs.l.codec().ntab, fs.i32(0))
+	}
+	fs.callFunc(fs.l.decSliceFunc(t), arr, rd)
+	if objs {
+		fs.callVoid(fs.l.untabFunc())
+	}
+}
+
+// rowSize is the number of elements of one row of arr: the product of the lengths of the
+// dimensions after the first.
+func (fs *fnState) rowSize(h *ir.HeapType, arr *ir.Value, rank int) *ir.Value {
+	size := fs.i32(1)
+	for d := 1; d < rank; d++ {
+		size = fs.v(ir.OpMul, ir.I32, size, fs.sget(h, arr, 2+2*d))
+	}
+	return size
+}
+
+// encSliceFunc is $enc_slice_<key>(a, vlo, vhi, sb). The first dimension of the written array
+// runs from max(lb, vlo) to min(ub, vhi) (empty when they cross); the other dimensions are whole.
+func (l *lowerer) encSliceFunc(a *types.ArrayType) *ir.Func {
+	return l.genFunc("$enc_slice_"+l.codecKey(a), []ir.Type{l.irType(a), ir.I32, ir.I32, sbType(l)}, nil, func(fs *fnState) {
+		p := fs.f.Entry().Params
+		arr, vlo, vhi, sb := p[0], p[1], p[2], p[3]
+		h, dh := fs.arrHeap(a)
+		lb0, n0 := fs.sget(h, arr, 1), fs.sget(h, arr, 2)
+		ub0 := fs.v(ir.OpSub, ir.I32, fs.v(ir.OpAdd, ir.I32, lb0, n0), fs.i32(1))
+		rlo := fs.v(ir.OpSelect, ir.I32, fs.v(ir.OpGt, ir.I32, vlo, lb0), vlo, lb0)
+		rhi := fs.v(ir.OpSelect, ir.I32, fs.v(ir.OpLt, ir.I32, vhi, ub0), vhi, ub0)
+		cnt := fs.v(ir.OpAdd, ir.I32, fs.v(ir.OpSub, ir.I32, rhi, rlo), fs.i32(1))
+		cnt = fs.v(ir.OpSelect, ir.I32, fs.v(ir.OpLt, ir.I32, cnt, fs.i32(0)), fs.i32(0), cnt)
+		rlo = fs.v(ir.OpSelect, ir.I32, fs.v(ir.OpEq, ir.I32, cnt, fs.i32(0)), lb0, rlo)
+		fs.rt("rt_sb_add_i32", sb, fs.i32(int64(a.Rank)))
+		fs.rt("rt_sb_add_i32", sb, rlo)
+		fs.rt("rt_sb_add_i32", sb, cnt)
+		for d := 1; d < a.Rank; d++ {
+			fs.rt("rt_sb_add_i32", sb, fs.sget(h, arr, 1+2*d))
+			fs.rt("rt_sb_add_i32", sb, fs.sget(h, arr, 2+2*d))
+		}
+		row := fs.rowSize(h, arr, a.Rank)
+		first := fs.v(ir.OpMul, ir.I32, fs.v(ir.OpSub, ir.I32, rlo, lb0), row)
+		total := fs.v(ir.OpMul, ir.I32, cnt, row)
+		data := fs.sget(h, arr, 0)
+		et := l.irType(a.Elem)
+		fs.loopN(total, func(k *ir.Value) {
+			fs.encV(fs.dop(ir.OpDataGet, et, dh, data, fs.v(ir.OpAdd, ir.I32, first, k)), a.Elem, sb)
+		})
+		fs.cur().SetReturn()
+	})
+}
+
+// decSliceFunc is $dec_slice_<key>(a, rd): it reads an array written by $enc_slice_ (or the
+// whole slice array of a worker) and stores its rows into a. Rank, the other dimensions and the
+// row range must match a, else error 5.
+func (l *lowerer) decSliceFunc(a *types.ArrayType) *ir.Func {
+	return l.genFunc("$dec_slice_"+l.codecKey(a), []ir.Type{l.irType(a), rdType(l)}, nil, func(fs *fnState) {
+		p := fs.f.Entry().Params
+		arr, rd := p[0], p[1]
+		h, dh := fs.arrHeap(a)
+		fs.raiseUnless(fs.v(ir.OpEq, ir.I32, fs.rt("rt_rd_i32", rd), fs.i32(int64(a.Rank))))
+		lb, cnt := fs.rt("rt_rd_i32", rd), fs.rt("rt_rd_i32", rd)
+		fs.raiseUnless(fs.v(ir.OpGe, ir.I32, cnt, fs.i32(0)))
+		for d := 1; d < a.Rank; d++ {
+			rlb, rn := fs.rt("rt_rd_i32", rd), fs.rt("rt_rd_i32", rd)
+			fs.raiseUnless(fs.v(ir.OpAnd, ir.I32, fs.v(ir.OpEq, ir.I32, rlb, fs.sget(h, arr, 1+2*d)), fs.v(ir.OpEq, ir.I32, rn, fs.sget(h, arr, 2+2*d))))
+		}
+		lb0, n0 := fs.sget(h, arr, 1), fs.sget(h, arr, 2)
+		off := fs.v(ir.OpSub, ir.I32, lb, lb0)
+		fits := fs.v(ir.OpAnd, ir.I32, fs.v(ir.OpGe, ir.I32, off, fs.i32(0)), fs.v(ir.OpLe, ir.I32, fs.v(ir.OpAdd, ir.I32, off, cnt), n0))
+		fs.raiseUnless(fs.v(ir.OpOr, ir.I32, fs.v(ir.OpEq, ir.I32, cnt, fs.i32(0)), fits))
+		row := fs.rowSize(h, arr, a.Rank)
+		first := fs.v(ir.OpMul, ir.I32, off, row)
+		total := fs.v(ir.OpMul, ir.I32, cnt, row)
+		data := fs.sget(h, arr, 0)
+		fs.loopN(total, func(k *ir.Value) {
+			fs.dop(ir.OpDataSet, ir.Void, dh, data, fs.v(ir.OpAdd, ir.I32, first, k), fs.decV(rd, a.Elem))
+		})
+		fs.cur().SetReturn()
+	})
+}
+
 // raiseUnless raises error 5 (a damaged message) unless the Boolean c holds.
 func (fs *fnState) raiseUnless(c *ir.Value) {
 	ok, bad := fs.f.NewBlock(), fs.f.NewBlock()

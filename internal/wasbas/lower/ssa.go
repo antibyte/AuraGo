@@ -47,6 +47,10 @@ type fnState struct {
 
 	// QB (P4b C3): the GOSUB return stack of this procedure, nil until first use.
 	qb *qbFn
+
+	// asLocal holds the module-level symbols that the outlined body of a Parallel For keeps as
+	// plain SSA variables: loop variable, reductions, written arrays and inner For variables.
+	asLocal map[*sema.Symbol]bool
 }
 
 func newFnState(l *lowerer, p *sema.Proc, f *ir.Func) *fnState {

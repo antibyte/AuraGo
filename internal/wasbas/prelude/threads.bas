@@ -17,6 +17,8 @@
 '   Q worker to main: channel i32, mode i32     (mode 1 waits for a value, 0 polls)
 '   V main to worker: channel i32, value        (also the shape of main's queue entries)
 '   N main to worker: channel i32               (a poll found the channel empty)
+'   C main to worker: self i32, loop i32, chunk i32, lo i64, hi i64, seed i64, captures, slices
+'   D worker to main: loop i32, chunk i32, reductions, slices
 ' Main owns every channel queue. A worker's Send, Receive and Available are messages
 ' to main, so the order of values is the order of the sends (one sender per channel).
 ' The tag is unit 0. Thread ids count from 1, thread state is 0 never started,
@@ -202,6 +204,8 @@ Private Class __ParTab
     Public chn As Integer
     Public cnext As Integer
     Public ch() As __ParChan
+    Public pc() As Integer
+    Public lw As __ParLoop
 
     Public Sub New()
         cap = 15
@@ -217,6 +221,7 @@ Private Class __ParTab
         ReDim text(15)
         ReDim pw(63)
         ReDim pt(63)
+        ReDim pc(63)
     End Sub
 
     ' Grow makes room for thread id.
@@ -288,6 +293,38 @@ Private Class __ParTab
         pw(s) = 0
         pt(s) = 0
         pcount -= 1
+    End Sub
+End Class
+
+' __ParLoop is the state of one Parallel For, held by its site: the chunks, their
+' replies and failures. mode 1 sends the chunks to loop workers (pool slots whose
+' pt is -1), mode 0 runs them in order on this instance. At most one loop with
+' mode 1 exists at a time; ParTab.lw points to it so replies can be routed.
+Private Class __ParLoop
+    Public mode As Integer
+    Public n As Integer
+    Public kind As Integer
+    Public got As Integer
+    Public nxt As Integer
+    Public done As Integer
+    Public fail As Integer
+    Public st() As Integer
+    Public res() As String
+    Public msg() As String
+    Public num() As Integer
+    Public stmt() As Integer
+    Public text() As String
+
+    Public Sub New(chunks As Integer, kind As Integer)
+        n = chunks
+        Me.kind = kind
+        fail = chunks
+        ReDim st(chunks - 1)
+        ReDim res(chunks - 1)
+        ReDim msg(chunks - 1)
+        ReDim num(chunks - 1)
+        ReDim stmt(chunks - 1)
+        ReDim text(chunks - 1)
     End Sub
 End Class
 
@@ -475,6 +512,8 @@ Private Sub __ThrRoute(t As __ParTab, m As String, w As Integer)
         __ThrFail(t, w, __ParDecode(0, m, 1), __ParDecode(0, m, 3), __ParDecode("", m, 5))
     ElseIf tag = "X" Then
         __ThrFail(t, w, 7, -1, "")
+    ElseIf tag = "D" Then
+        __ThrLoopDone(t, m, w)
     ElseIf tag = "S" Then
         __ChanPut(t.Chan(__ParDecode(0, m, 1)), "V" & Mid(m, 2))
     ElseIf tag = "Q" Then
@@ -577,6 +616,10 @@ Private Sub __ThrFail(t As __ParTab, w As Integer, number As Integer, stmt As In
     Dim id As Integer
     If s < 0 Then Exit Sub
     id = t.pt(s)
+    If id = -1 Then
+        __ThrLoopFail(t, s, number, stmt, text)
+        Exit Sub
+    End If
     t.Forget(s)
     If id >= 1 AndAlso t.st(id) = 2 Then
         t.st(id) = 4
@@ -675,4 +718,203 @@ Private Sub __ParWorkerLoop()
             If r <> "" Then __ParPost 0, r
         End If
     Loop
+End Sub
+
+' The Parallel For procedures (contract C5, with a loop handle). A site calls
+' __ThrLoopOpen, then __ThrLoopChunk for each chunk, __ThrLoopWait, __ThrLoopResult
+' for each chunk in order and __ThrLoopClose. Loop workers are pool slots with
+' pt = -1, and pc(slot) is the chunk the worker runs (-1 when it is free).
+
+' __ThrLoopOpen makes the loop state. It uses workers only on main and when at
+' least two chunks and two usable cores exist; otherwise the chunks run inline.
+Private Function __ThrLoopOpen(kind As Integer, chunks As Integer) As __ParLoop
+    Dim t As __ParTab = __ThrTab()
+    Dim lp As __ParLoop = New __ParLoop(chunks, kind)
+    Dim want As Integer
+    If __parSelf > 0 Then Return lp
+    want = Min(chunks, __ThrUsable())
+    If want < 2 Then Return lp
+    ' No loop with workers can be running here, so a state that is left is stale
+    ' (an error went through the loop): free its workers.
+    If Not (t.lw Is Nothing) Then __ThrLoopRelease(t)
+    If __ThrLoopGrow(t, want) = 0 Then Return lp
+    lp.mode = 1
+    t.lw = lp
+    Return lp
+End Function
+
+' __ThrLoopGrow makes sure that want pool workers are loop workers, and returns how many are.
+Private Function __ThrLoopGrow(t As __ParTab, want As Integer) As Integer
+    Dim s As Integer
+    Dim w As Integer
+    Dim got As Integer
+    For s = 0 To 63
+        If t.pt(s) = -1 Then got += 1
+    Next
+    Do While got < want
+        s = t.IdleSlot()
+        If s < 0 Then
+            If t.pcount >= 64 Then Exit Do
+            w = __ParSpawn()
+            If w = 0 Then Exit Do
+            s = t.FreeSlot()
+            t.pw(s) = w
+            t.pcount += 1
+        End If
+        t.pt(s) = -1
+        t.pc(s) = -1
+        got += 1
+    Loop
+    Return got
+End Function
+
+' __ThrLoopRelease gives the loop workers back to the pool; a worker that still runs a chunk is killed.
+Private Sub __ThrLoopRelease(t As __ParTab)
+    Dim s As Integer
+    For s = 0 To 63
+        If t.pt(s) = -1 Then
+            If t.pc(s) >= 0 Then
+                t.Forget(s)
+            Else
+                t.pt(s) = 0
+            End If
+        End If
+    Next
+    t.lw = Nothing
+End Sub
+
+' __ThrLoopChunk hands chunk c to the loop: inline it runs at once with self -1, with
+' workers it waits for a free loop worker. msg is the C message without self.
+Private Sub __ThrLoopChunk(lp As __ParLoop, chunk As Integer, msg As String)
+    If lp.mode = 0 Then
+        lp.res(chunk) = __ParDispatch(Left(msg, 1) & __ParEncode(-1) & Mid(msg, 2))
+        lp.st(chunk) = 2
+        lp.done += 1
+        Exit Sub
+    End If
+    lp.msg(chunk) = msg
+    lp.got = chunk + 1
+    __ThrLoopFeed(__ThrTab(), lp)
+End Sub
+
+' __ThrLoopFeed sends the known chunks, in order, to the free loop workers. A chunk
+' after a failed one is skipped, because the lowest failing chunk decides.
+Private Sub __ThrLoopFeed(t As __ParTab, lp As __ParLoop)
+    Dim s As Integer
+    Dim c As Integer
+    Dim w As Integer
+    Dim m As String
+    For s = 0 To 63
+        If t.pt(s) = -1 AndAlso t.pc(s) = -1 Then
+            Do While lp.nxt < lp.got AndAlso t.pc(s) = -1
+                c = lp.nxt
+                lp.nxt += 1
+                If c > lp.fail Then
+                    lp.st(c) = 4
+                    lp.done += 1
+                Else
+                    w = t.pw(s)
+                    m = lp.msg(c)
+                    lp.msg(c) = ""
+                    lp.st(c) = 1
+                    t.pc(s) = c
+                    __ParPost w, Left(m, 1) & __ParEncode(w) & Mid(m, 2)
+                End If
+            Loop
+        End If
+    Next
+End Sub
+
+' __ThrLoopWorkers is the number of loop workers.
+Private Function __ThrLoopWorkers(t As __ParTab) As Integer
+    Dim s As Integer
+    Dim n As Integer
+    For s = 0 To 63
+        If t.pt(s) = -1 Then n += 1
+    Next
+    Return n
+End Function
+
+' __ThrLoopHere runs the next chunk on this instance when no worker is left for it.
+Private Sub __ThrLoopHere(lp As __ParLoop)
+    Dim c As Integer = lp.nxt
+    Dim m As String
+    lp.nxt += 1
+    If c > lp.fail Then
+        lp.st(c) = 4
+    Else
+        m = lp.msg(c)
+        lp.msg(c) = ""
+        lp.res(c) = __ParDispatch(Left(m, 1) & __ParEncode(-1) & Mid(m, 2))
+        lp.st(c) = 2
+    End If
+    lp.done += 1
+End Sub
+
+' __ThrLoopDone files the D reply of worker w and frees the worker for the next chunk.
+Private Sub __ThrLoopDone(t As __ParTab, m As String, w As Integer)
+    Dim s As Integer = t.SlotOf(w)
+    Dim lp As __ParLoop = t.lw
+    Dim c As Integer
+    If lp Is Nothing Then Exit Sub
+    If s < 0 Then Exit Sub
+    If t.pt(s) <> -1 Then Exit Sub
+    c = t.pc(s)
+    If c < 0 Then Exit Sub
+    If lp.st(c) <> 1 Then Exit Sub
+    lp.res(c) = m
+    lp.st(c) = 2
+    lp.done += 1
+    t.pc(s) = -1
+End Sub
+
+' __ThrLoopFail ends the chunk of the loop worker in slot s with an error and drops the worker.
+Private Sub __ThrLoopFail(t As __ParTab, s As Integer, number As Integer, stmt As Integer, text As String)
+    Dim lp As __ParLoop = t.lw
+    Dim c As Integer = t.pc(s)
+    t.Forget(s)
+    If lp Is Nothing Then Exit Sub
+    If c < 0 Then Exit Sub
+    If lp.st(c) <> 1 Then Exit Sub
+    lp.st(c) = 3
+    lp.num(c) = number
+    lp.stmt(c) = stmt
+    lp.text(c) = text
+    lp.done += 1
+    If c < lp.fail Then lp.fail = c
+End Sub
+
+' __ThrLoopWait pumps until every chunk has a reply, a failure or was skipped. It
+' then frees the workers and raises the error of the lowest failing chunk.
+Private Sub __ThrLoopWait(lp As __ParLoop)
+    Dim t As __ParTab
+    Dim f As Integer
+    If lp.mode = 0 Then Exit Sub
+    t = __ThrTab()
+    Do
+        __ThrLoopFeed(t, lp)
+        If lp.done >= lp.n Then Exit Do
+        If __ThrPumpN() = 0 Then
+            If lp.nxt < lp.got AndAlso __ThrLoopWorkers(t) = 0 Then
+                If __ThrLoopGrow(t, 1) = 0 Then __ThrLoopHere(lp)
+            Else
+                __ParWait(1)
+            End If
+        End If
+    Loop
+    f = lp.fail
+    If f < lp.n Then
+        __ThrLoopRelease(t)
+        __ParRaise(lp.num(f), lp.stmt(f), lp.text(f))
+    End If
+End Sub
+
+' __ThrLoopResult is the D reply of chunk c.
+Private Function __ThrLoopResult(lp As __ParLoop, chunk As Integer) As String
+    Return lp.res(chunk)
+End Function
+
+' __ThrLoopClose gives the loop workers back to the pool.
+Private Sub __ThrLoopClose(lp As __ParLoop)
+    If lp.mode = 1 Then __ThrLoopRelease(__ThrTab())
 End Sub

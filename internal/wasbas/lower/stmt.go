@@ -66,7 +66,11 @@ func (fs *fnState) statement(s ast.Stmt) {
 	case *ast.SelectStmt:
 		fs.selectStmt(s)
 	case *ast.ForStmt:
-		fs.forStmt(s)
+		if k := fs.l.info.Parallel[s]; k != nil && s.Parallel {
+			fs.parallelFor(s, k)
+		} else {
+			fs.forStmt(s)
+		}
 	case *ast.ForEachStmt:
 		fs.forEach(s)
 	case *ast.DoStmt:
@@ -114,7 +118,7 @@ func (fs *fnState) symOf(id *ast.Ident) *sema.Symbol {
 }
 
 func (fs *fnState) load(sym *sema.Symbol) *ir.Value {
-	if g := fs.l.globals[sym]; g != nil {
+	if g := fs.l.globals[sym]; g != nil && !fs.asLocal[sym] {
 		v := fs.v(ir.OpGlobalGet, g.Type)
 		v.Global = g
 		return v
@@ -126,7 +130,7 @@ func (fs *fnState) load(sym *sema.Symbol) *ir.Value {
 }
 
 func (fs *fnState) store(sym *sema.Symbol, v *ir.Value) {
-	if g := fs.l.globals[sym]; g != nil {
+	if g := fs.l.globals[sym]; g != nil && !fs.asLocal[sym] {
 		fs.v(ir.OpGlobalSet, ir.Void, v).Global = g
 		return
 	}

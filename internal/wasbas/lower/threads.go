@@ -34,6 +34,9 @@ type thrState struct {
 	filled map[string]bool
 	// errClass is the prelude class ThreadError.
 	errClass *types.ClassType
+	// plans and byProc describe the Parallel For kinds (parallel.go).
+	plans  map[int]*parPlan
+	byProc map[*sema.Proc]*sema.ParKind
 }
 
 // inThreadsModule reports whether m is the threads prelude module.
@@ -69,6 +72,9 @@ func (l *lowerer) declareThreads() {
 		}
 	}
 	l.thr = t
+	if l.prog.Threads {
+		l.declareParallel()
+	}
 }
 
 // inThreads reports whether the function being lowered belongs to the threads prelude.
@@ -156,6 +162,11 @@ func (l *lowerer) fillThreads() {
 		}
 	}
 	for _, k := range kinds {
+		if k.Loop != nil {
+			l.fillLoopStart(k)
+			l.fillLoopRun(k)
+			continue
+		}
 		l.fillStart(k)
 		l.fillRun(k)
 	}
@@ -270,41 +281,60 @@ func (l *lowerer) parDispatchFunc() *ir.Func {
 	return l.newGen("$par_dispatch", []ir.Type{ir.Ref(l.str)}, []ir.Type{ir.Ref(l.str)})
 }
 
-// fillDispatch builds $par_dispatch: a T message (tag unit 'T') runs the kind at unit 5 of its
-// message; every other message and every unknown kind gives "".
+// fillDispatch builds $par_dispatch: a T message (tag unit 'T') runs the thread kind at unit 5 of
+// its message, a C message the loop kind at unit 3 (inline when its self is -1); every other
+// message and every unknown kind gives "".
 func (l *lowerer) fillDispatch(kinds []*sema.ParKind) {
 	f := l.parDispatchFunc()
 	l.fillFunc(f, func(fs *fnState) {
 		msg := f.Entry().Params[0]
-		none, some, task := fs.f.NewBlock(), fs.f.NewBlock(), fs.f.NewBlock()
+		none, some, task, rest, chunk := fs.f.NewBlock(), fs.f.NewBlock(), fs.f.NewBlock(), fs.f.NewBlock(), fs.f.NewBlock()
 		fs.branch(fs.v(ir.OpGt, ir.I32, fs.dop(ir.OpDataLen, ir.I32, l.str, msg), fs.i32(0)), some, none)
 		fs.start(some)
 		tag := fs.dop(ir.OpDataGet, ir.I32, l.str, msg, fs.i32(0))
-		fs.branch(fs.v(ir.OpEq, ir.I32, tag, fs.i32('T')), task, none)
-		fs.start(task)
-		kind := fs.rt("rt_rd_i32", fs.rt("rt_rd_new", msg, fs.i32(5)))
-		rd := fs.rt("rt_rd_new", msg, fs.i32(3))
-		max := 0
-		for _, k := range kinds {
-			if k.K > max {
-				max = k.K
+		fs.branch(fs.v(ir.OpEq, ir.I32, tag, fs.i32('T')), task, rest)
+		fs.start(rest)
+		fs.branch(fs.v(ir.OpEq, ir.I32, tag, fs.i32('C')), chunk, none)
+		pick := func(unit int64, loops bool, inline func() *ir.Value) {
+			kind := fs.rt("rt_rd_i32", fs.rt("rt_rd_new", msg, fs.i32(unit)))
+			rd := fs.rt("rt_rd_new", msg, fs.i32(3))
+			max := 0
+			var mine []*sema.ParKind
+			for _, k := range kinds {
+				if (k.Loop != nil) == loops {
+					mine = append(mine, k)
+					if k.K > max {
+						max = k.K
+					}
+				}
+			}
+			if len(mine) == 0 {
+				fs.jump(none)
+				return
+			}
+			blocks := map[int]*ir.Block{}
+			cases := make([]ir.Edge, max)
+			for i := range cases {
+				cases[i] = ir.Edge{To: none}
+			}
+			for _, k := range mine {
+				blocks[k.K] = fs.f.NewBlock()
+				cases[k.K-1] = ir.Edge{To: blocks[k.K]}
+			}
+			fs.cur().SetSwitch(fs.v(ir.OpSub, ir.I32, kind, fs.i32(1)), cases, ir.Edge{To: none})
+			for _, k := range mine {
+				fs.start(blocks[k.K])
+				r := fs.callFunc(l.gen["$par_run_"+strconv.Itoa(k.K)], rd, inline())
+				fs.cur().SetReturn(r)
 			}
 		}
-		blocks := map[int]*ir.Block{}
-		cases := make([]ir.Edge, max)
-		for i := range cases {
-			cases[i] = ir.Edge{To: none}
-		}
-		for _, k := range kinds {
-			blocks[k.K] = fs.f.NewBlock()
-			cases[k.K-1] = ir.Edge{To: blocks[k.K]}
-		}
-		fs.cur().SetSwitch(fs.v(ir.OpSub, ir.I32, kind, fs.i32(1)), cases, ir.Edge{To: none})
-		for _, k := range kinds {
-			fs.start(blocks[k.K])
-			r := fs.callFunc(l.gen["$par_run_"+strconv.Itoa(k.K)], rd, fs.i32(0))
-			fs.cur().SetReturn(r)
-		}
+		fs.start(task)
+		pick(5, false, func() *ir.Value { return fs.i32(0) })
+		fs.start(chunk)
+		pick(3, true, func() *ir.Value {
+			self := fs.rt("rt_rd_i32", fs.rt("rt_rd_new", msg, fs.i32(1)))
+			return fs.v(ir.OpEq, ir.I32, self, fs.i32(-1))
+		})
 		fs.start(none)
 		fs.cur().SetReturn(fs.strConst(""))
 	})
