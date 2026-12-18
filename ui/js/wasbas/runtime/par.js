@@ -272,7 +272,7 @@
   };
 
   // createWorkerHost builds the host of a worker instance: the core and data modules only, its own scratch state and
-  // pending slot. Print goes to sink (the main console). Every other import of the module is a stub that raises error 73.
+  // pending slot. Print goes to sink (the main console). Every other main-only import (input_line, inkey, cls, locate, color, width, end, sleep) is a stub that raises error 73; timer is kept for Randomize.
   // io is {recv() → {blob, from} | null, post(to, blob)}.
   function createWorkerHost(module, sink, io, sliceSuspends) {
     const saved = R.modules;
@@ -287,6 +287,13 @@
       R.modules = saved;
     }
     wh.performers.par = function () {};
+    // The main-only imports of core are stubs too (spec 2.4). wb.timer stays real: Randomize without an argument
+    // seeds the generator of a thread from it (rt_randomize_timer), and a thread has no other use for it.
+    for (const name of ['sleep', 'end']) {
+      wh.wb[name] = function () {
+        throw new R.WasBasRuntimeError(73, -1);
+      };
+    }
     wh.wb.print_str = (ptr, len) => sink.print(wh.readStr(ptr, len));
     wh.wb.print_zone = () => sink.zone();
     let lastFrom = 0;
