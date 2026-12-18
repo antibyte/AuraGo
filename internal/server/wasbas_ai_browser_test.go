@@ -335,6 +335,18 @@ func TestWasBasAIBrowser(t *testing.T) {
 		if states := wbaiStates(wbaiLog(t, page)); states != "declined" {
 			t.Fatalf("the model line went through %q, want declined", states)
 		}
+		// A decline holds for the run only: run again and the question comes back; stop while it is open, run
+		// again, and it comes back once more.
+		wbnbWait(t, page, "the first run ended", `()=>document.querySelector('.wb-app').dataset.runState==='idle'`)
+		wbnbClick(t, page, "run again after the decline", wbnbWin+` [data-wb="run"]`)
+		wbaiWatch(t, page, shots, "the question comes back after a decline", 60*time.Second, func(state, _ string) bool { return state == "ask" })
+		wbnbClick(t, page, "stop while the question is open", wbnbWin+` [data-wb="stop"]`)
+		wbnbWait(t, page, "stopped with the question open", `()=>document.querySelector('.wb-app').dataset.runState==='idle'`)
+		if page.MustEval(`(win)=>!!document.querySelector(win+' .wb-consent[data-kind="models"]')`, wbnbWin).Bool() {
+			t.Fatalf("the question is still open after Stop\nstate: %s", wbnbDump(page))
+		}
+		wbnbClick(t, page, "run again after the stop", wbnbWin+` [data-wb="run"]`)
+		wbaiWatch(t, page, shots, "the question comes back after a stop", 60*time.Second, func(state, _ string) bool { return state == "ask" })
 		if got := page.MustEval(`()=>JSON.stringify(window.fixtureErrors)`).String(); got != "[]" {
 			t.Fatalf("script errors in the page: %s", got)
 		}

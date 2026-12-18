@@ -64,7 +64,7 @@ function harness({ downloads = true, answer = true, good = true, listStates } = 
     await source.start(['wb_ai.complete', 'wb.print'], 'run-1', (m, transfer) => posted.push({ m, transfer }));
     return posted;
   };
-  return { calls, source, run };
+  return { calls, source, run, rewind: () => { listN = 0; } };
 }
 
 const tests = [];
@@ -110,14 +110,91 @@ test('ask, download, progress and ready post the engine and a model copy', async
 });
 
 test('Not now posts declined and downloads nothing', async () => {
-  const h = harness({ answer: false });
+  const h = harness({ answer: false, listStates: [{ state: 'missing' }] });
   const posted = await h.run();
   assert.deepEqual(posted.filter(p => p.m.type === 'wb:ai-model').map(p => p.m), [{ type: 'wb:ai-model', name: 'needle3', error: 'declined' }]);
   assert.ok(h.calls.show.some(([s]) => s === 'declined'));
   assert.equal(h.calls.api.filter(c => c[1] === 'POST').length, 0);
-  // The answer is remembered for the session: no second ask.
+  // A decline holds for the run only: the next run asks again.
+  await h.run();
+  assert.equal(h.calls.asks.length, 2);
+});
+
+test('a question cleared by stop or re-run is not in this run and the next run asks again', async () => {
+  const calls = { asks: 0, api: 0 };
+  const releases = [];
+  const status = {
+    show() {},
+    clear() {},
+    ask: () => { calls.asks++; return new Promise(resolve => { releases.push(resolve); }); },
+  };
+  const api = async url => {
+    if (url === '/api/wasbas/models/download') return { started: true };
+    return { downloads: true, models: [{ name: 'needle3', state: calls.asks >= 3 ? 'ready' : 'missing' }] };
+  };
+  const doFetch = async url => url.includes('cactus.wasm') ? { status: 200, arrayBuffer: async () => bytesOf(WASM.size, 1) } : { status: 200, arrayBuffer: async () => bytesOf(NEEDLE.size, 1) };
+  const source = IDE.createModelSource({ api, t: k => k, status, fetch: doFetch, subtle, pollMs: 0 });
+  const posted = [];
+  const first = source.start(['wb_ai.complete'], 'run-1', m => posted.push(m));
+  await new Promise(r => setTimeout(r, 5));
+  assert.equal(calls.asks, 1);
+  source.stop(); // stop while the question is open
+  releases[0](false); // the cleared bar resolves "not in this run"
+  await first;
+  assert.equal(posted.some(m => m.type === 'wb:ai-model'), false);
+  const second = source.start(['wb_ai.complete'], 'run-2', m => posted.push(m));
+  await new Promise(r => setTimeout(r, 5));
+  assert.equal(calls.asks, 2, 'the next run asks again');
+  // A re-run without stop() in between drops the open question too.
+  const third = source.start(['wb_ai.complete'], 'run-3', m => posted.push(m));
+  await new Promise(r => setTimeout(r, 5));
+  assert.equal(calls.asks, 3);
+  releases[1](false); // the bar of run 2 was cleared by run 3
+  await second;
+  releases[2](true);
+  await third;
+  assert.equal(posted.filter(m => m.type === 'wb:ai-model').length, 1);
+});
+
+test('consent covers one attempt: a failed download asks again, a good one is remembered', async () => {
+  const h = harness({ good: false });
   await h.run();
   assert.equal(h.calls.asks.length, 1);
+  h.rewind();
+  await h.run();
+  assert.equal(h.calls.asks.length, 2, 'a checksum failure asks again');
+  const ok = harness();
+  await ok.run();
+  await ok.run();
+  assert.equal(ok.calls.asks.length, 1, 'a finished download is not asked again');
+});
+
+test('the model line resolves a cleared question as not in this run', async () => {
+  class El {
+    constructor() { this.children = []; this.dataset = {}; this.attrs = {}; this.parentNode = null; this.hidden = false; }
+    setAttribute(k, v) { this.attrs[k] = v; }
+    append(...els) { for (const e of els) this.appendChild(e); }
+    appendChild(e) { e.parentNode = this; this.children.push(e); return e; }
+    insertBefore(e) { return this.appendChild(e); }
+    addEventListener() {}
+    remove() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter(c => c !== this); this.parentNode = null; }
+    focus() {}
+    querySelector() { return null; }
+  }
+  globalThis.document = { createElement: () => new El() };
+  const host = new El();
+  const node = new El();
+  host.appendChild(node);
+  const line = IDE.createModelStatus(host, node, k => k);
+  const a = line.ask('needle3', NEEDLE.size);
+  line.clear();
+  assert.equal(await a, false);
+  const b = line.ask('needle3', NEEDLE.size);
+  const c = line.ask('needle3', NEEDLE.size); // a newer question replaces the open one
+  assert.equal(await b, false);
+  line.clear();
+  assert.equal(await c, false);
+  delete globalThis.document;
 });
 
 test('downloads off posts offline', async () => {

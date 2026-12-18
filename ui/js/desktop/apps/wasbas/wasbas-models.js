@@ -77,7 +77,8 @@
         const delay = o.delay || (ms => new Promise(resolve => setTimeout(resolve, ms)));
         const subtle = o.subtle;
         const cache = new Map(); // verified bytes for the session: 'engine' and the model names
-        const asked = new Map(); // model name → the user's answer (true: download)
+        const asked = new Map(); // model name → {promise, yes}: one question per model and run; only "Download" outlives a run
+        const dropPending = () => { for (const [name, q] of asked) if (!q.yes) asked.delete(name); };
         let current = null;
 
         async function getBytes(url) {
@@ -117,6 +118,7 @@
             };
             const fail = (name, reason, line) => {
                 if (!live()) return;
+                asked.delete(name); // consent covers one attempt: a failed one asks again next run
                 post({ type: 'wb:ai-model', name, error: reason });
                 status.show(line || 'failed', { name });
             };
@@ -173,18 +175,19 @@
                             await delay(o.pollMs === undefined ? POLL_MS : o.pollMs);
                         } else {
                             if (!info.downloads) return fail(name, 'offline', 'offline');
-                            if (!asked.has(name)) asked.set(name, status.ask(name, sizes[name]));
-                            let yes = false;
-                            try {
-                                yes = !!await asked.get(name);
-                            } catch (err) {
-                                yes = false;
+                            let q = asked.get(name);
+                            if (!q) {
+                                q = { yes: false };
+                                q.promise = Promise.resolve().then(() => status.ask(name, sizes[name])).then(v => (q.yes = !!v), () => false);
+                                asked.set(name, q);
                             }
+                            const yes = await q.promise;
+                            if (!live()) return;
                             if (!yes) {
-                                asked.set(name, false);
+                                // A decline holds for this run only: the next run asks again.
+                                if (asked.get(name) === q) asked.delete(name);
                                 return fail(name, 'declined', 'declined');
                             }
-                            if (!live()) return;
                             visible = true;
                             report();
                             try {
@@ -219,12 +222,16 @@
                 const required = requiredModels(imports);
                 const job = { runId, post: (msg, transfer, own) => post(msg, own ? [msg.wasm || msg.bytes] : transfer) };
                 current = job;
+                dropPending();
                 if (required.length === 0) return Promise.resolve();
                 return run(job, required).catch(() => {
                     if (current === job) for (const name of required) job.post({ type: 'wb:ai-model', name, error: 'failed' });
                 });
             },
-            stop() { current = null; },
+            stop() {
+                current = null;
+                dropPending();
+            },
         };
     }
 
@@ -237,6 +244,7 @@
         if (node && node.parentNode) node.parentNode.insertBefore(chip, node.nextSibling);
         let state = '';
         let bar = null;
+        let pending = null; // resolves the open question
 
         function show(next, info) {
             const i = info || {};
@@ -264,6 +272,11 @@
                 bar.remove();
                 bar = null;
             }
+            if (pending) {
+                const settle = pending;
+                pending = null;
+                settle(false); // a cleared question counts as "not in this run"
+            }
             state = '';
             chip.textContent = '';
             chip.title = '';
@@ -272,8 +285,9 @@
             if (chip.style) chip.style.removeProperty('--wb-model-pct');
         }
         function ask(name, size) {
-            if (bar) bar.remove();
+            clear();
             return new Promise(resolve => {
+                pending = resolve;
                 const el = bar = document.createElement('div');
                 el.className = 'wb-consent';
                 el.dataset.kind = 'models';
@@ -298,6 +312,7 @@
                     if (bar !== el) return;
                     el.remove();
                     bar = null;
+                    pending = null;
                     const frame = root.querySelector('.wb-runner-frame');
                     if (frame && typeof frame.focus === 'function') frame.focus();
                     resolve(value);
