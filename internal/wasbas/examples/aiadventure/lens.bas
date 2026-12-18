@@ -92,7 +92,7 @@ Function SrcText(src As Integer, busy As Boolean, ft As Integer) As String
         Case 2
             Return "AI"
         Case 3
-            Return "AI > TABLE"
+            Return "AI, THEN VERB TABLE"
     End Select
     Return "-"
 End Function

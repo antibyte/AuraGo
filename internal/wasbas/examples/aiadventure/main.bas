@@ -4,7 +4,7 @@
 ' tools of the current scene, and a "thinking" animation while the Job runs. A part the model leaves without a
 ' call goes to the classic parser too. When there is no model (error 92), the banner says so and the classic parser
 ' reads every sentence, so the game is complete without AI. /lens shows what was understood and does nothing.
-' Each part prints one transcript line: > part | verb, ai or none | actions (with "dry" in front in lens mode).
+' Each part prints one transcript line: > part | verb, ai, fallback or none | actions (with "dry" in front in lens mode).
 Import Scroll
 Import World
 Import Words
@@ -37,6 +37,8 @@ Sub Finish(p As String, src As Integer, handled As Boolean)
         a = "none": name = "none"
     ElseIf src = 2 Then
         name = "ai"
+    ElseIf src = 3 Then
+        name = "fallback"
     End If
     If Not handled AndAlso actLog = "" Then Say Tx("I do not understand.", "Das verstehe ich nicht."), 0
     at = InStr(1, a, ",")
