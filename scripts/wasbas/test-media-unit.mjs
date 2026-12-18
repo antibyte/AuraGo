@@ -109,7 +109,7 @@ check('command log keeps blob arguments as counts and skips wb_mic', () => {
   const text = fromUnits(vectors.blobs[0].units);
   host.ensureMemory(16 + 2 * text.length);
   new Uint16Array(host.memory.buffer, 16, text.length).set(toUnits(text));
-  R.defineImport(host, 'wb_gfx', 'set_image_pixels', 'is', () => 0);
+  R.modules.gfx2d(host, {});
   host.imports.wb_gfx.set_image_pixels(99, 16, text.length);
   const last = host.commands.last[host.commands.last.length - 1];
   assert.equal(last.name, 'wb_gfx.set_image_pixels');
@@ -118,6 +118,73 @@ check('command log keeps blob arguments as counts and skips wb_mic', () => {
   R.defineImport(host, 'wb_mic', 'state', '', () => 0);
   host.imports.wb_mic.state();
   assert.equal(host.commands.counts['wb_mic.state'], undefined);
+});
+
+check('headless pixels, polygon and scaled image rows', () => {
+  const host = R.createHost({});
+  host.bind({ memory: new WebAssembly.Memory({ initial: 1, maximum: 16 }) });
+  R.modules.gfx2d(host, {});
+  const gfx = host.imports.wb_gfx;
+  const put = (text) => {
+    host.ensureMemory(16 + 2 * text.length);
+    new Uint16Array(host.memory.buffer, 16, text.length).set(toUnits(text));
+    return text.length;
+  };
+  const img = gfx.create_image(2, 2, 0);
+  const data = Int32Array.from([0x112233, -1, 0x01000005, 7]);
+  const blob = R.blob.pixels(2, 2, data);
+  assert.equal(gfx.set_image_pixels(img, 16, put(blob)), 0);
+  const len = gfx.image_pixels(img, 0);
+  assert.equal(len, 10 + 2 * 4);
+  assert.equal(gfx.get_pixel(img, 0, 0, 0), 0x112233);
+  assert.equal(gfx.get_pixel(img, 1, 0, 0), -1);
+  assert.equal(gfx.get_pixel(img, 0, 1, 0), 5);
+  assert.equal(gfx.get_pixel(img, 1, 1, 0), 7);
+  assert.equal(gfx.set_image_pixels(img, 16, put(R.blob.pixels(3, 1, new Int32Array(3)))), 5);
+  assert.equal(gfx.set_image_pixels(999, 16, put(blob)), 5);
+  assert.equal(gfx.set_image_pixels(img, 16, put('xx')), 5);
+  assert.throws(() => gfx.image_pixels(999, 0), (err) => err.number === 5);
+  const tri = new Float64Array([0, 0, 10, 0, 0, 10]);
+  const pts = (arr) => {
+    const u = new Uint16Array(6 + 4 * arr.length);
+    u[0] = 1;
+    u[4] = arr.length / 2;
+    new Uint8Array(u.buffer).set(new Uint8Array(arr.buffer), 12);
+    return String.fromCharCode(...u);
+  };
+  assert.equal(gfx.polygon(16, put(pts(tri)), 0xff0000, -1), 0);
+  assert.equal(gfx.polygon(16, put(pts(tri.slice(0, 2))), 0, 0), 0);
+  assert.equal(gfx.polygon(16, put(pts(new Float64Array(2 * 4097))), 0, 0), 5);
+  assert.equal(gfx.polygon(16, put('bad'), 0, 0), 5);
+  assert.equal(gfx.draw_image_rect(img, 1, 2, 30, 40), 0);
+  assert.equal(gfx.draw_image_rect(img, 1, 2, -1, 40), 0);
+  assert.equal(gfx.draw_image_rect(999, 1, 2, 30, 40), 5);
+  const live = host.gfx.addLiveImage(0);
+  assert.equal(gfx.image_width(live, 0), 640);
+  assert.equal(gfx.get_pixel(live, 5, 5, 0), 0);
+  assert.equal(host.gfx.addLiveImage(0), live);
+  assert.equal(gfx.free_image(live), 5);
+});
+
+check('earClip triangulates convex, concave and degenerate polygons', () => {
+  const area = (c) => {
+    let sum = 0;
+    for (let i = 0; i < c.tris.length; i += 3) {
+      const [a, b, d] = [c.tris[i], c.tris[i + 1], c.tris[i + 2]];
+      sum += Math.abs((c.xs[b] - c.xs[a]) * (c.ys[d] - c.ys[a]) - (c.ys[b] - c.ys[a]) * (c.xs[d] - c.xs[a])) / 2;
+    }
+    return sum;
+  };
+  const sq = R.earClip([0, 4, 4, 0, 0], [0, 0, 4, 4, 0]);
+  assert.equal(sq.tris.length, 6);
+  assert.equal(area(sq), 16);
+  const cw = R.earClip([0, 0, 4, 4], [0, 4, 4, 0]);
+  assert.equal(area(cw), 16);
+  const ell = R.earClip([0, 6, 6, 3, 3, 0], [0, 0, 3, 3, 6, 6]);
+  assert.equal(ell.tris.length, 12);
+  assert.equal(area(ell), 27);
+  assert.equal(R.earClip([0, 1, 2], [0, 0, 0]).tris.length, 3);
+  assert.equal(R.earClip([0, 0], [0, 0]).tris.length, 0);
 });
 
 let failed = 0;
