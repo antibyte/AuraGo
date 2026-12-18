@@ -279,6 +279,9 @@ func (c *checker) caseValue(x ast.Expr, op ast.BinaryOp, st types.Type) {
 }
 
 func (c *checker) forStmt(s *ast.ForStmt) {
+	if s.Parallel && c.qbAt(s.S) {
+		c.report("WB4103", s.S, "feature", "Parallel For")
+	}
 	var vt types.Type
 	if s.Var != nil {
 		vt = c.forVar(s)

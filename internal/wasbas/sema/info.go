@@ -52,6 +52,11 @@ type Info struct {
 	ErrUses map[*ast.SelectorExpr]bool
 	// ArrayArgs maps a QB "a()" that names a whole array to the array (P4b).
 	ArrayArgs map[*ast.CallExpr]*Symbol
+	// Threads maps every checked thread start (*ast.ThreadExpr or
+	// *ast.ThreadStmt) to its start record.
+	Threads map[ast.Node]*ThreadStart
+	// Parallel maps every checked Parallel For to its kind.
+	Parallel map[*ast.ForStmt]*ParKind
 }
 
 func newInfo() *Info {
@@ -75,6 +80,8 @@ func newInfo() *Info {
 		Lambdas:   map[*ast.LambdaExpr]*Proc{},
 		ErrUses:   map[*ast.SelectorExpr]bool{},
 		ArrayArgs: map[*ast.CallExpr]*Symbol{},
+		Threads:   map[ast.Node]*ThreadStart{},
+		Parallel:  map[*ast.ForStmt]*ParKind{},
 	}
 }
 
@@ -237,6 +244,43 @@ type Program struct {
 	// Erl is set when a QB program reads ERL (B3); StmtLines is set by Part D.
 	Erl       bool
 	StmtLines bool
+	// Threads is set when a Thread start or a Parallel For exists; it gates
+	// the worker root, the pump hooks and the threads prelude. ParKinds lists
+	// the thread and loop kinds, numbered from 1 in source order.
+	Threads  bool
+	ParKinds []*ParKind
+}
+
+// ThreadStart is a checked thread start. Call is the call of the thread
+// procedure, Type the Thread(Of R) instance it creates and Kind the kind of
+// that procedure.
+type ThreadStart struct {
+	Kind *ParKind
+	Call *Call
+	Type *types.ClassType
+}
+
+// ParKind is one thread procedure (Proc) or one Parallel For (Loop) that runs
+// on a worker. K counts from 1. Reads are the globals and Shared members the
+// code reads, Captures, Arrays and Reductions describe a loop, and Locals its
+// body variables.
+type ParKind struct {
+	K          int
+	Proc       *Proc
+	Loop       *ast.ForStmt
+	Reads      []*Symbol
+	Captures   []*Symbol
+	Arrays     []*Symbol
+	Reductions []Reduction
+	Locals     []*Symbol
+}
+
+// Reduction is a loop variable that the body only combines: Op is the compound
+// operator, or "min" or "max" in Name.
+type Reduction struct {
+	Sym  *Symbol
+	Op   ast.AssignOp
+	Name string
 }
 
 // ProcRole says what kind of body a Proc is: a module procedure (and Main), a

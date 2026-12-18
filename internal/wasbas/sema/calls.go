@@ -216,7 +216,7 @@ func (c *checker) call(node ast.Node, name *ast.Ident, sym *Symbol, args []ast.E
 		return nil
 	}
 	c.info.Calls[node] = res
-	if inExpr && res.Result.Kind() == types.Void {
+	if inExpr && res.Result.Kind() == types.Void && node != c.voidCall {
 		c.report("WB2005", name.S, "name", name.Name)
 		return nil
 	}

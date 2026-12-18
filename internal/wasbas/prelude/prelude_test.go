@@ -66,6 +66,26 @@ var uses = map[string]string{
 	"qbsound": "'$DIALECT: QB\n" +
 		"SOUND 440, 2\n" +
 		"PLAY \"MB CDE\"\n",
+	"threads": "Function Sq(n As Integer) As Integer\n" +
+		"    Return n * n\n" +
+		"End Function\n" +
+		"Sub Hello(n As Integer)\n" +
+		"    Print n\n" +
+		"End Sub\n" +
+		"Dim a = Thread Sq(3)\n" +
+		"Dim b As Thread(Of Boolean) = Thread Hello(4)\n" +
+		"Thread Hello(5)\n" +
+		"WaitAll(a, b)\n" +
+		"UseCores 2\n" +
+		"Dim any As Integer = WaitAny(a, b)\n" +
+		"Dim base As ThreadBase = a\n" +
+		"base.Cancel()\n" +
+		"Print a.Result; b.Result; base.Done; any; CpuCount()\n" +
+		"Try\n" +
+		"    Print a.Result\n" +
+		"Catch e As ThreadError\n" +
+		"    Print e.Number; e.Message\n" +
+		"End Try\n",
 	"vec": "Dim a As Vec2 = Vec2(3, 4)\n" +
 		"Dim b As Vec2 = -a + a * 2.0 - 2.0 * a / 2.0\n" +
 		"Print a.Length(); a.Normalized().X; a.Dot(b); a = b; a <> b\n" +
@@ -97,7 +117,8 @@ func TestModulesCompile(t *testing.T) {
 		text := strings.ToLower(m.Text)
 		for _, n := range m.Names {
 			n = strings.ToLower(n)
-			if !strings.Contains(text, "public class "+n) && !strings.Contains(text, "public type "+n) {
+			if !strings.Contains(text, "public class "+n) && !strings.Contains(text, "public type "+n) &&
+				!strings.Contains(text, "public sub "+n+"(") && !strings.Contains(text, "public function "+n+"(") {
 				t.Errorf("%s: no Public declaration of %s", m.Name, n)
 			}
 		}

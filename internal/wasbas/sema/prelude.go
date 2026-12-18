@@ -119,6 +119,12 @@ func (c *checker) scanIdents(files []*ast.File, user bool) (map[string]bool, boo
 				}
 			case *ast.TryStmt, *ast.ThrowStmt, *ast.OnErrorStmt, *ast.ResumeStmt:
 				exc = true
+			case *ast.ThreadExpr, *ast.ThreadStmt:
+				idents["thread"] = true
+			case *ast.ForStmt:
+				if n.Parallel {
+					idents["thread"] = true
+				}
 			}
 			return true
 		})
@@ -240,6 +246,22 @@ var intrinsics = map[string]struct {
 	"__pixpresent": {4, types.TVoid},
 	"__pixset":     {3, types.TVoid},
 	"__raise":      {1, types.TVoid},
+
+	// The thread intrinsics (threads design section 4.4, contract C3).
+	// __ParDecode has the type of its sample; the entry is a placeholder.
+	"__parcores":    {0, types.TInteger},
+	"__parspawn":    {0, types.TInteger},
+	"__parpost":     {2, types.TVoid},
+	"__parrecv":     {0, types.TString},
+	"__parfrom":     {0, types.TInteger},
+	"__parwait":     {1, types.TVoid},
+	"__parkill":     {1, types.TVoid},
+	"__parstat":     {2, types.TVoid},
+	"__parencode":   {1, types.TString},
+	"__pardecode":   {3, types.TVoid},
+	"__parraise":    {3, types.TVoid},
+	"__pardispatch": {1, types.TString},
+	"__parfork":     {1, types.TLong},
 }
 
 // intrinsicExpr checks "__Name(args)" in an expression of a prelude file. Like
@@ -286,8 +308,13 @@ func (c *checker) intrinsic(node ast.Node, id *ast.Ident, args []ast.Expr, inExp
 		c.exprs(args)
 		return nil
 	}
-	t := c.expr(args[0])
-	ok := !bad(t)
+	var t types.Type
+	ok := true
+	if len(args) > 0 {
+		t = c.expr(args[0])
+		ok = !bad(t)
+	}
+	result := spec.result
 	switch fold(id.Name) {
 	case "__equals":
 		ok = c.coerce(args[1], c.expr(args[1]), t, ctxConvert) && ok
@@ -305,19 +332,63 @@ func (c *checker) intrinsic(node ast.Node, id *ast.Ident, args []ast.Expr, inExp
 		}
 	case "__pixnew", "__pixget", "__pixset", "__pixfill", "__pixpresent":
 		ok = c.pixArgs(fold(id.Name), args, t) && ok
+	case "__parcores", "__parspawn", "__parrecv", "__parfrom":
+	case "__parpost":
+		ok = c.parArgs(args, t, types.TInteger, types.TString) && ok
+	case "__parstat":
+		ok = c.parArgs(args, t, types.TInteger, types.TInteger) && ok
+	case "__parraise":
+		ok = c.parArgs(args, t, types.TInteger, types.TInteger, types.TString) && ok
+	case "__pardispatch":
+		ok = c.parArgs(args, t, types.TString) && ok
+	case "__parencode":
+		// The copyability check (WB2605) belongs to the thread rules.
+		ok = ok && c.parEncodeArg(id, args[0], t)
+	case "__pardecode":
+		// __ParDecode(sample As T, blob As String, pos As Integer) As T.
+		ok = c.parArgs(args, t, t, types.TString, types.TInteger) && ok
+		result = t
 	default:
+		// __ParWait, __ParKill and __ParFork take one Integer.
 		ok = c.coerce(args[0], t, types.TInteger, ctxConvert)
 	}
 	if !ok {
 		return nil
 	}
 	n := len(args)
-	c.info.Calls[node] = &Call{Kind: CallIntrinsic, Args: args, Defaults: make([]*types.ConstValue, n), ByRefOut: make([]bool, n), Result: spec.result}
-	if inExpr && spec.result.Kind() == types.Void {
+	c.info.Calls[node] = &Call{Kind: CallIntrinsic, Args: args, Defaults: make([]*types.ConstValue, n), ByRefOut: make([]bool, n), Result: result}
+	if inExpr && result.Kind() == types.Void {
 		c.report("WB2005", id.S, "name", id.Name)
 		return nil
 	}
-	return spec.result
+	return result
+}
+
+// parArgs converts the arguments of a thread intrinsic to want, in order. t is
+// the type of args[0], already checked (nil when the intrinsic has no
+// arguments or its first one failed).
+func (c *checker) parArgs(args []ast.Expr, t types.Type, want ...types.Type) bool {
+	ok := true
+	for i, x := range args {
+		xt := t
+		if i > 0 {
+			xt = c.expr(x)
+		}
+		if bad(xt) || bad(want[i]) {
+			ok = false
+			continue
+		}
+		ok = c.coerce(x, xt, want[i], ctxConvert) && ok
+	}
+	return ok
+}
+
+// parEncodeArg accepts any value type for __ParEncode(v).
+func (c *checker) parEncodeArg(id *ast.Ident, x ast.Expr, t types.Type) bool {
+	if bad(t) || t.Kind() == types.Void {
+		return false
+	}
+	return true
 }
 
 // hashable reports whether __Hash takes a value of type t (Part 0 section 7.3).

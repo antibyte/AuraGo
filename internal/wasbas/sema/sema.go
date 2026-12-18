@@ -116,6 +116,9 @@ type checker struct {
 
 	// P4b Part B state: DEF tables, QB parameter keys (qb_names.go).
 	qbState
+
+	// Thread state: the thread start being checked (threads.go).
+	threadState
 }
 
 func newChecker(opts Options) *checker {
