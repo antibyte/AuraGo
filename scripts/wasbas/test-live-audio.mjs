@@ -70,6 +70,11 @@ export async function checkLiveAudio(R, fakeDOM, build) {
       return new Promise((resolve, reject) => { request = resolve; cancel = reject; });
     },
   } });
+  // The parent sends device data over a MessageChannel port; the fake records it with the frame's other posts.
+  replace(globalThis, 'MessageChannel', class {
+    port1 = { postMessage: (msg, transfer) => dom.frames[0].posted.push({ msg, origin: 'port', transfer }), close() {} };
+    port2 = {};
+  });
   let runner;
   try {
     const imports = [];

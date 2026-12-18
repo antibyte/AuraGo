@@ -417,9 +417,9 @@
         let storeErrorRunId = '';
         const devices = IDE.createDevices({
             host, t, micButton: o.micButton, camButton: o.camButton, native: !!o.native,
-            send: (msg, transfer) => running && post(Object.assign({}, msg, { runId: currentRunId }), transfer),
+            send: (msg, transfer) => running && postDevice(Object.assign({}, msg, { runId: currentRunId }), transfer),
             levels: (levels, seq) => {
-                if (running) post({ type: 'wb:levels', runId: currentRunId, levels, seq });
+                if (running) postDevice({ type: 'wb:levels', runId: currentRunId, levels, seq });
             },
             stopping: () => !!stopping,
             onMicError: () => emit('onMicError'),
@@ -476,6 +476,19 @@
             return true;
         }
 
+        // Live microphone and camera data goes over a private MessageChannel whose far end is handed to the runner
+        // with wb:run, never through postMessage(…, '*'): a document that replaced the runner could not read it.
+        let devicePort = null;
+        function postDevice(msg, transfer) {
+            if (disposed || !devicePort) return false;
+            devicePort.postMessage(msg, transfer || []);
+            return true;
+        }
+        function closeDevicePort() {
+            if (devicePort) devicePort.close();
+            devicePort = null;
+        }
+
         function settleReady(value) {
             const waiters = readyWaiters;
             readyWaiters = [];
@@ -501,6 +514,7 @@
         function endRun(fields) {
             closeNetwork();
             devices.reset();
+            closeDevicePort();
             if (models) models.stop();
             modelLine.clear();
             running = false;
@@ -791,7 +805,10 @@
             modelLine.clear();
             const debugMap = isObject(resp.debug_map) ? resp.debug_map : {};
             const profile = PROFILES.indexOf(resp.profile) >= 0 ? resp.profile : req.profile;
-            post({ type: 'wb:run', runId: currentRunId, wasm: wasm, debugMap: debugMap, profile: profile, fuel: RUN_FUEL, ...(hostInfo ? { hostInfo } : {}), store: loaded.store }, [wasm]);
+            closeDevicePort();
+            const channel = typeof MessageChannel === 'function' ? new MessageChannel() : null;
+            devicePort = channel && channel.port1;
+            post({ type: 'wb:run', runId: currentRunId, wasm: wasm, debugMap: debugMap, profile: profile, fuel: RUN_FUEL, ...(hostInfo ? { hostInfo } : {}), store: loaded.store, ...(channel ? { devicePort: channel.port2 } : {}) }, channel ? [wasm, channel.port2] : [wasm]);
             if (loaded.failed) reportStoreError(currentRunId);
             focus();
         }

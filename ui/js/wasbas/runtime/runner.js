@@ -135,6 +135,7 @@
       fuel: Number.isInteger(msg.fuel) && msg.fuel >= 1 && msg.fuel <= FUEL_MAX ? msg.fuel : R.DEFAULT_FUEL,
       ...(isPlainObject(msg.hostInfo) ? { hostInfo: msg.hostInfo } : {}),
       store: isPlainObject(msg.store) && msg.store.version === 1 ? msg.store : null,
+      ...(typeof MessagePort === 'function' && msg.devicePort instanceof MessagePort ? { devicePort: msg.devicePort } : {}),
     };
   }
 
@@ -643,6 +644,8 @@
     }
 
     async function start(msg) {
+      // Device traffic (wb:device, wb:mic, wb:cam, wb:levels) arrives on this private port, not on window.
+      if (msg.devicePort) msg.devicePort.onmessage = (event) => handle(event.data);
       drop(run);
       cancelFrame();
       keys = '';
@@ -787,12 +790,8 @@
           else if (typeof msg.frame.close === 'function') msg.frame.close();
         } else if (live) {
           const dev = msg.kind === 'cam' ? r.host.camDev : r.host.micDev;
-          if (msg.type === 'wb:device') {
-            if (dev) dev.state(msg.state);
-          } else if (msg.type === 'wb:mic') {
-            if (r.host.micDev) r.host.micDev.push(msg.samples);
-            post({ type: 'wb:mic-ack', runId: r.id, seq: msg.seq });
-          }
+          if (msg.type === 'wb:device') { if (dev) dev.state(msg.state); }
+          else if (r.host.micDev) { r.host.micDev.push(msg.samples); post({ type: 'wb:mic-ack', runId: r.id, seq: msg.seq }); }
         }
         return undefined;
       }

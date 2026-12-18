@@ -409,6 +409,13 @@ check('checkRunnerMessage validates the device messages: sequence numbers, frame
   assert.deepEqual(C({ type: 'wb:levels', runId: 'a', levels: null, seq: 9 }), { type: 'wb:levels', runId: 'a', levels: null, seq: 9 });
   assert.equal(C({ type: 'wb:levels', runId: 'a', levels: [0, 0, 0, 0] }), null);
   assert.equal(C({ type: 'wb:levels', runId: 'a', levels: [0, 0, 0, 2], seq: 1 }), null);
+  // wb:run keeps a real MessagePort (the private device port) and drops anything else in that field
+  const channel = new MessageChannel();
+  const wasm = new ArrayBuffer(8);
+  assert.equal(C({ type: 'wb:run', runId: 'a', wasm, devicePort: channel.port2 }).devicePort, channel.port2);
+  assert.equal('devicePort' in C({ type: 'wb:run', runId: 'a', wasm, devicePort: { postMessage() {} } }), false);
+  channel.port1.close();
+  channel.port2.close();
 });
 
 let failed = 0;

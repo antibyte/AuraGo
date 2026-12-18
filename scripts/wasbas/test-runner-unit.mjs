@@ -551,7 +551,7 @@ check('createRunner builds, waits for wb:ready, posts wb:run and accepts only it
   const sent = lastSent(frame, 'wb:run');
   assert.equal(sent.origin, '*');
   assert.deepEqual([...new Uint8Array(sent.msg.wasm)], [0, 97, 115, 109, 1, 0, 0, 0]);
-  assert.deepEqual(sent.transfer, [sent.msg.wasm]);
+  assert.deepEqual(sent.transfer, [sent.msg.wasm, sent.msg.devicePort]); // the private device port travels with the module
   assert.deepEqual(sent.msg.debugMap, TEST_MAP);
   assert.equal(sent.msg.profile, 'ide');
   assert.equal(sent.msg.fuel, 1000000);
