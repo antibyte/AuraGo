@@ -627,7 +627,7 @@ var parImports = []Import{
 	{Module: "wb_par", Name: "post", Params: []ValType{VI32, VStr}, JSFile: "par.js", Phase: 7, Doc: "Posts a message blob to an instance; 0 from a worker is the main program."},
 	{Module: "wb_par", Name: "recv", Results: []ValType{VStr}, JSFile: "par.js", Phase: 7, Doc: "Returns the next message for the calling instance, or an empty string."},
 	{Module: "wb_par", Name: "from", Results: []ValType{VI32}, JSFile: "par.js", Phase: 7, Doc: "Returns the sender of the last received message; 0 is the main program."},
-	{Module: "wb_par", Name: "wait", Params: []ValType{VI32}, Suspends: true, JSFile: "par.js", Phase: 7, Doc: "With 1 returns when the caller has a message; with 0 yields one turn."},
+	{Module: "wb_par", Name: "wait", Params: []ValType{VI32, VI32}, Suspends: true, JSFile: "par.js", Phase: 7, Doc: "With block 1 returns when the caller has a message; with 0 yields one turn. The second argument is the statement error 81 is reported at."},
 	{Module: "wb_par", Name: "kill", Params: []ValType{VI32}, JSFile: "par.js", Phase: 7, Doc: "Terminates a worker and drops its messages."},
 	{Module: "wb_par", Name: "stat", Params: []ValType{VI32, VI32}, JSFile: "par.js", Phase: 7, Doc: "Reports the running and the total thread count to the host."},
 }

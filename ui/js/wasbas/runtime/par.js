@@ -49,7 +49,7 @@
   }
 
   // installRows defines the eight wb_par rows on host.imports.wb_par. fns is {cores, spawn, post, recv, from, kill,
-  // stat}; wait always suspends with {kind: 'par', block}.
+  // stat}; wait always suspends with {kind: 'par', block, stmt}.
   function installRows(host, fns) {
     host.imports.wb_par = {};
     const def = (name, sig, fn) => R.defineImport(host, 'wb_par', name, sig, fn);
@@ -58,8 +58,8 @@
     def('post', 'is', fns.post);
     def('recv', '', fns.recv);
     def('from', '', fns.from);
-    def('wait', 'i', block => {
-      host.pending = { kind: 'par', block: block | 0 };
+    def('wait', 'ii', (block, stmt) => {
+      host.pending = { kind: 'par', block: block | 0, stmt: stmt | 0 };
       return 1;
     });
     def('kill', 'i', fns.kill);
@@ -140,7 +140,7 @@
     // turn runs the in-thread instances for main's wait. It returns true when main may resume and false when it must
     // wait for a Web Worker. wait(0) gives the next runnable instance one turn. wait(1) runs them until
     // main's queue is non-empty; with everything blocked and nothing coming it raises error 81.
-    function turn(block) {
+    function turn(block, stmt) {
       if (block === 0) {
         const id = nextRunnable(0);
         if (id >= 0) step(id, insts.get(id));
@@ -151,7 +151,7 @@
         const id = nextRunnable(cur);
         if (id < 0) {
           if (asyncAlive()) return false;
-          throw new R.WasBasRuntimeError(81, -1);
+          throw new R.WasBasRuntimeError(81, stmt === undefined ? -1 : stmt | 0);
         }
         step(id, insts.get(id));
         cur = id;
@@ -227,7 +227,7 @@
         if (request.error) throw request.error;
         return;
       }
-      turn(request.block | 0);
+      turn(request.block | 0, request.stmt);
     };
 
     // parAwait is the runner's asynchronous wait: it serves main's pending par request and calls cb on a later tick
@@ -238,7 +238,7 @@
       const attempt = function () {
         let ready;
         try {
-          ready = turn(request.block | 0);
+          ready = turn(request.block | 0, request.stmt);
         } catch (err) {
           request.error = err;
           ready = true;

@@ -1011,8 +1011,8 @@ check('par.js in-thread hub routes, reports from() and detects deadlock', () => 
     assert.equal(par.spawn(), 2);
     send(1, 'Tx');
     assert.deepEqual(made[0].delivered, ['Tx']);
-    par.wait(1);
-    assert.deepEqual(host.pending, { kind: 'par', block: 1 });
+    par.wait(1, 7);
+    assert.deepEqual(host.pending, { kind: 'par', block: 1, stmt: 7 });
     host.perform();
     assert.equal(recv(), 'Rx');
     assert.equal(par.from(), 1);
@@ -1023,8 +1023,8 @@ check('par.js in-thread hub routes, reports from() and detects deadlock', () => 
     assert.deepEqual(made[1].delivered, []);
     made[1].ctx.post(0, 'Rlate');
     assert.equal(recv(), '');
-    par.wait(1);
-    assert.throws(() => host.perform(), (err) => err instanceof R.WasBasRuntimeError && err.number === 81);
+    par.wait(1, 9);
+    assert.throws(() => host.perform(), (err) => err instanceof R.WasBasRuntimeError && err.number === 81 && err.stmt === 9);
     const stats = [];
     host.onParStat = (s) => stats.push(s);
     par.stat(1, 2);

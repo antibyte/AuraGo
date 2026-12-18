@@ -60,6 +60,8 @@ type parInst struct {
 	exited   chan struct{}
 	killed   bool
 	deadlock bool
+	// waitStmt is the statement of the instance's pending wait(1); main raises error 81 there.
+	waitStmt int
 }
 
 func (in *parInst) ready() bool {
@@ -120,6 +122,7 @@ func (it *interp) parCall(h *ir.HostImport, args []any) ([]any, bool) {
 	case host.IdxParWait:
 		s, in := it.self()
 		if argI32(args, 0) != 0 {
+			in.waitStmt = int(argI32(args, 1))
 			s.wait1(in)
 		} else {
 			s.wait0(in)
@@ -261,7 +264,7 @@ func (s *parSched) park(in *parInst) {
 	}
 	if in.deadlock {
 		in.deadlock = false
-		in.it.raise(81, in.it.stmt)
+		in.it.raise(81, in.waitStmt)
 	}
 }
 
@@ -286,7 +289,7 @@ func (s *parSched) wait1(in *parInst) {
 		if next == nil {
 			if in.id == 0 {
 				in.state = parReady
-				in.it.raise(81, in.it.stmt)
+				in.it.raise(81, in.waitStmt)
 			}
 			main := s.insts[0]
 			main.deadlock = true

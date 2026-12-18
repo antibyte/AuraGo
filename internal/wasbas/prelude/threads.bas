@@ -13,6 +13,12 @@
 '   R worker to main: id i32, result
 '   F host-made:      number i32, stmt i32, message str
 '   X host-made:      the worker died; main treats it as number 7
+'   S worker to main: channel i32, value        (a Send)
+'   Q worker to main: channel i32, mode i32     (mode 1 waits for a value, 0 polls)
+'   V main to worker: channel i32, value        (also the shape of main's queue entries)
+'   N main to worker: channel i32               (a poll found the channel empty)
+' Main owns every channel queue. A worker's Send, Receive and Available are messages
+' to main, so the order of values is the order of the sends (one sender per channel).
 ' The tag is unit 0. Thread ids count from 1, thread state is 0 never started,
 ' 1 queued, 2 running, 3 done, 4 failed, 5 cancelled.
 
@@ -86,6 +92,33 @@ Public Class ThreadError
     End Property
 End Class
 
+' Channel is a typed queue between threads and the main program. It holds only its
+' id, so the class codec copies it to a thread as that id; the queues live in the
+' tables of the instance that owns them (main).
+Public Class Channel(Of T)
+    Private __id As Integer
+
+    Sub New()
+        __id = __ChanNew()
+    End Sub
+
+    Sub Send(value As T)
+        __ChanSend(__id, "V" & __ParEncode(__id) & __ParEncode(value))
+    End Sub
+
+    ' Receive waits for the next value; the program may deadlock (error 81).
+    Function Receive() As T
+        Dim sample As T
+        Return __ParDecode(sample, __ChanTake(__id), 3)
+    End Function
+
+    ReadOnly Property Available As Boolean
+        Get
+            Return __ChanAvail(__id)
+        End Get
+    End Property
+End Class
+
 Public Sub WaitAll(ParamArray ts() As ThreadBase)
     Dim i As Integer
     For i = 0 To UBound(ts)
@@ -152,9 +185,13 @@ Private Class __ParTab
     Public text() As String
     Public pw() As Integer
     Public pt() As Integer
+    Public chn As Integer
+    Public cnext As Integer
+    Public ch() As __ParChan
 
     Public Sub New()
         cap = 15
+        ReDim ch(7)
         qh = 1
         ReDim st(15)
         ReDim kind(15)
@@ -214,12 +251,114 @@ Private Class __ParTab
         Return -1
     End Function
 
+    ' Chan is the queue of channel id; the first use creates it.
+    Public Function Chan(id As Integer) As __ParChan
+        Dim i As Integer
+        For i = 0 To chn - 1
+            If ch(i).id = id Then Return ch(i)
+        Next
+        If chn > UBound(ch) Then ReDim Preserve ch(chn * 2 + 1)
+        ch(chn) = New __ParChan()
+        ch(chn).id = id
+        chn += 1
+        Return ch(chn - 1)
+    End Function
+
     ' Forget kills the worker of slot s and empties the slot.
     Public Sub Forget(s As Integer)
+        Dim i As Integer
+        For i = 0 To chn - 1
+            ch(i).DropWaiter(pw(s))
+        Next
         __ParKill(pw(s))
         pw(s) = 0
         pt(s) = 0
         pcount -= 1
+    End Sub
+End Class
+
+' __ParChan is one channel queue: V-shaped values, oldest first, and on main the
+' workers whose Receive waits for a value, oldest first.
+Private Class __ParChan
+    Public id As Integer
+    Public q() As String
+    Public qh As Integer
+    Public qn As Integer
+    Public cw() As Integer
+    Public wh As Integer
+    Public wn As Integer
+
+    Public Sub New()
+        ReDim q(7)
+        ReDim cw(7)
+    End Sub
+
+    Public Sub Push(b As String)
+        Dim i As Integer
+        If qh = qn Then
+            qh = 0
+            qn = 0
+        End If
+        If qn > UBound(q) Then
+            If qh > 0 Then
+                For i = qh To qn - 1
+                    q(i - qh) = q(i)
+                Next
+                qn -= qh
+                qh = 0
+            Else
+                ReDim Preserve q(qn * 2 + 1)
+            End If
+        End If
+        q(qn) = b
+        qn += 1
+    End Sub
+
+    Public Function Pop() As String
+        Dim b As String = q(qh)
+        q(qh) = ""
+        qh += 1
+        Return b
+    End Function
+
+    Public Sub PushWaiter(w As Integer)
+        Dim i As Integer
+        If wh = wn Then
+            wh = 0
+            wn = 0
+        End If
+        If wn > UBound(cw) Then
+            If wh > 0 Then
+                For i = wh To wn - 1
+                    cw(i - wh) = cw(i)
+                Next
+                wn -= wh
+                wh = 0
+            Else
+                ReDim Preserve cw(wn * 2 + 1)
+            End If
+        End If
+        cw(wn) = w
+        wn += 1
+    End Sub
+
+    Public Function PopWaiter() As Integer
+        Dim w As Integer = cw(wh)
+        wh += 1
+        Return w
+    End Function
+
+    ' DropWaiter forgets the requests of worker w.
+    Public Sub DropWaiter(w As Integer)
+        Dim i As Integer
+        Dim k As Integer = wh
+        For i = wh To wn - 1
+            If cw(i) <> w Then
+                cw(k) = cw(i)
+                k += 1
+            End If
+        Next
+        wn = k
     End Sub
 End Class
 
@@ -322,8 +461,101 @@ Private Sub __ThrRoute(t As __ParTab, m As String, w As Integer)
         __ThrFail(t, w, __ParDecode(0, m, 1), __ParDecode(0, m, 3), __ParDecode("", m, 5))
     ElseIf tag = "X" Then
         __ThrFail(t, w, 7, -1, "")
+    ElseIf tag = "S" Then
+        __ChanPut(t.Chan(__ParDecode(0, m, 1)), "V" & Mid(m, 2))
+    ElseIf tag = "Q" Then
+        If t.SlotOf(w) >= 0 Then __ChanRequest(t.Chan(__ParDecode(0, m, 1)), w, __ParDecode(0, m, 3))
     End If
 End Sub
+
+' __ChanPut hands blob to the oldest waiting worker, or queues it.
+Private Sub __ChanPut(c As __ParChan, blob As String)
+    If c.wn > c.wh Then
+        __ParPost c.PopWaiter(), blob
+    Else
+        c.Push blob
+    End If
+End Sub
+
+' __ChanRequest answers a Q of worker w: a queued value, else N for a poll, else w waits.
+Private Sub __ChanRequest(c As __ParChan, w As Integer, mode As Integer)
+    If c.qn > c.qh Then
+        __ParPost w, c.Pop()
+    ElseIf mode = 1 Then
+        c.PushWaiter w
+    Else
+        __ParPost w, "N" & __ParEncode(c.id)
+    End If
+End Sub
+
+' __ChanNew makes the id of a new channel: the creating instance times 1,048,576 plus a counter.
+Private Function __ChanNew() As Integer
+    Dim t As __ParTab = __ThrTab()
+    t.cnext += 1
+    Return __parSelf * 1048576 + t.cnext
+End Function
+
+' __ChanSend is Channel.Send: main queues the value, a worker posts it to main.
+Private Sub __ChanSend(id As Integer, blob As String)
+    If __parSelf = 0 Then
+        __ChanPut(__ThrTab().Chan(id), blob)
+    Else
+        __ParPost 0, "S" & Mid(blob, 2)
+    End If
+End Sub
+
+' __ChanFile keeps a V message that a worker received in the queue of its channel.
+Private Sub __ChanFile(t As __ParTab, m As String)
+    Dim c As __ParChan
+    If Left(m, 1) = "V" Then
+        c = t.Chan(__ParDecode(0, m, 1))
+        c.Push m
+    End If
+End Sub
+
+' __ChanTake is Channel.Receive: it returns the V message of the next value. Main
+' keeps pumping other messages while it waits; a worker asks main and waits.
+Private Function __ChanTake(id As Integer) As String
+    Dim t As __ParTab = __ThrTab()
+    Dim c As __ParChan = t.Chan(id)
+    If __parSelf = 0 Then
+        Do While c.qn = c.qh
+            If __ThrPumpN() = 0 Then
+                If c.qn = c.qh Then __ParWait(1)
+            End If
+        Loop
+    ElseIf c.qn = c.qh Then
+        __ParPost 0, "Q" & __ParEncode(id) & __ParEncode(1)
+        Do While c.qn = c.qh
+            __ParWait(1)
+            __ChanFile(t, __ParRecv())
+        Loop
+    End If
+    Return c.Pop()
+End Function
+
+' __ChanAvail is Channel.Available. A worker asks main once; a value that comes back
+' stays in its local queue for the next Receive.
+Private Function __ChanAvail(id As Integer) As Boolean
+    Dim t As __ParTab = __ThrTab()
+    Dim c As __ParChan = t.Chan(id)
+    Dim m As String
+    If c.qn > c.qh Then Return True
+    If __parSelf = 0 Then
+        If __ThrPumpN() = 0 Then __ParWait(0)
+        Return c.qn > c.qh
+    End If
+    __ParPost 0, "Q" & __ParEncode(id) & __ParEncode(0)
+    Do
+        __ParWait(1)
+        m = __ParRecv()
+        If Left(m, 1) = "V" Then
+            __ChanFile(t, m)
+            Return c.qn > c.qh
+        End If
+        If Left(m, 1) = "N" Then Return False
+    Loop
+End Function
 
 ' __ThrFail ends the task of worker w with an error and replaces the worker.
 Private Sub __ThrFail(t As __ParTab, w As Integer, number As Integer, stmt As Integer, text As String)

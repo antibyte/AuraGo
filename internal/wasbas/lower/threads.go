@@ -360,7 +360,7 @@ func (fs *fnState) parIntrinsic(c *sema.Call, name string) (*ir.Value, types.Typ
 		fs.host("wb_par.post", to, blob)
 	case "__parwait":
 		intrinsicArgs(c, name, 1)
-		fs.host("wb_par.wait", arg(0, types.TInteger))
+		fs.host("wb_par.wait", arg(0, types.TInteger), fs.gget(fs.l.thr.ustmt))
 	case "__parkill":
 		intrinsicArgs(c, name, 1)
 		fs.host("wb_par.kill", arg(0, types.TInteger))

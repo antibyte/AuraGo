@@ -61,6 +61,6 @@ func Modules() []Module {
 		{Name: "qbsound", Path: "@prelude/qbsound.bas", Text: qbsoundText, Need: ast.QBNeedSound},
 		{Name: "sprites", Path: "@prelude/sprites.bas", Text: spritesText, Names: []string{"Sprite2D", "SpritePath"}},
 		{Name: "g3d", Path: "@prelude/g3d.bas", Text: g3dText, Names: []string{"Entity", "Mesh", "Camera3D", "Light", "Material", "Texture"}},
-		{Name: "threads", Path: "@prelude/threads.bas", Text: threadsText, Names: []string{"ThreadBase", "Thread", "ThreadError", "WaitAll", "WaitAny", "CpuCount", "UseCores"}},
+		{Name: "threads", Path: "@prelude/threads.bas", Text: threadsText, Names: []string{"ThreadBase", "Thread", "ThreadError", "Channel", "WaitAll", "WaitAny", "CpuCount", "UseCores"}},
 	}
 }

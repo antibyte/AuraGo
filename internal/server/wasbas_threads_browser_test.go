@@ -48,6 +48,21 @@ Dim t = Thread Spin()
 Print "end"
 `
 
+const wbThreadsChannel = `' Threads channel
+Sub Producer(ch As Channel(Of String), n As Integer)
+    Dim i As Integer
+    For i = 1 To n
+        ch.Send "item " & i
+    Next
+End Sub
+Dim ch As New Channel(Of String)
+Thread Producer(ch, 3)
+Dim k As Integer
+For k = 1 To 3
+    Print ch.Receive()
+Next
+`
+
 // TestWasBasThreadsBrowser runs thread programs in the real IDE: two worker threads count primes and the status bar
 // shows them, and a program that ends while a thread still spins prints the stopped hint. Gated by
 // AURAGO_RUN_BROWSER_SMOKE=1:
@@ -123,6 +138,16 @@ func TestWasBasThreadsBrowser(t *testing.T) {
 		}
 		if len(seen.Modes) != 1 || seen.Modes[0] != "workers" {
 			t.Fatalf("data-threads-mode = %v, want workers\ninfo: %s", seen.Modes, info())
+		}
+	})
+
+	t.Run("channel", func(t *testing.T) {
+		run("channel program", wbThreadsChannel)
+		wbnbWait(t, page, "the program ends", `()=>Number(document.querySelector(`+wbnbJS(wbnbRoot)+`).dataset.exitSeq)>window.wbSeq`)
+		out := page.MustEval(`(sel)=>document.querySelector(sel)?.textContent||''`, wbnbWin+` [data-wb="console-out"]`).String()
+		first, second, third := strings.Index(out, "item 1"), strings.Index(out, "item 2"), strings.Index(out, "item 3")
+		if first < 0 || second < first || third < second {
+			t.Fatalf("console output = %q, want item 1, item 2, item 3 in order\ninfo: %s\nstate: %s", out, info(), wbnbDump(page))
 		}
 	})
 
